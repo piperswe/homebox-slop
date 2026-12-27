@@ -3060,6 +3060,13 @@ definitions:
     - PurposeLogin
   repo.APIKeyCreate:
     properties:
+      cableScope:
+        enum:
+        - none
+        - read
+        - write
+        type: string
+        x-omitempty: true
       expiresAt:
         type: string
         x-nullable: true
@@ -3072,6 +3079,8 @@ definitions:
     type: object
   repo.APIKeyCreatedOut:
     properties:
+      cableScope:
+        type: string
       createdAt:
         type: string
       expiresAt:
@@ -3091,6 +3100,8 @@ definitions:
     type: object
   repo.APIKeyOut:
     properties:
+      cableScope:
+        type: string
       createdAt:
         type: string
       expiresAt:
@@ -4823,6 +4834,13 @@ definitions:
         maxLength: 1024
         minLength: 1
         type: string
+      cableScope:
+        enum:
+        - none
+        - read
+        - write
+        type: string
+        x-omitempty: true
       claimConditions:
         additionalProperties:
           type: string
@@ -4851,6 +4869,8 @@ definitions:
   repo.FederatedCredentialOut:
     properties:
       audience:
+        type: string
+      cableScope:
         type: string
       claimConditions:
         additionalProperties:
@@ -10349,6 +10369,13 @@ definitions:
         type: string
       version:
         type: string
+    type: object
+  v1.CableMemberAccess:
+    properties:
+      readOnly:
+        type: boolean
+    required:
+    - readOnly
     type: object
   v1.ChangePassword:
     properties:
@@ -17000,6 +17027,28 @@ paths:
       security:
       - Bearer: []
       summary: Get All Group Members
+      tags:
+      - Group
+  /v1/groups/members/{id}/cables:
+    put:
+      parameters:
+      - description: Member ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Cable access
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/v1.CableMemberAccess'
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Set a collection member's Cable Library viewer restriction
       tags:
       - Group
   /v1/groups/members/{user_id}:

@@ -122,6 +122,9 @@ func disconnectCables(ctx context.Context, db *ent.Client, gid, id uuid.UUID, co
 		}
 		return nil
 	}
+	if err := cableAccess(ctx, db, gid, true); err != nil {
+		return err
+	}
 	if confirmation != nil && *confirmation != cableDeletion(id, links).Confirmation {
 		return ErrCableLinks
 	}
@@ -133,6 +136,9 @@ func disconnectCables(ctx context.Context, db *ent.Client, gid, id uuid.UUID, co
 }
 
 func wipeCables(ctx context.Context, tx *ent.Tx, gid uuid.UUID) error {
+	if err := guardCableWipe(ctx, tx.Client(), gid); err != nil {
+		return err
+	}
 	if _, err := tx.CableLink.Delete().Where(cablelink.GroupID(gid)).Exec(ctx); err != nil {
 		return err
 	}

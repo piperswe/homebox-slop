@@ -175,7 +175,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 
 		// User API keys (static tokens that authenticate as the owning user)
 		r.Get("/users/self/api-keys", chain.ToHandlerFunc(v1Ctrl.HandleUserAPIKeysList(), accountMW...))
-		r.Post("/users/self/api-keys", chain.ToHandlerFunc(v1Ctrl.HandleUserAPIKeyCreate(), accountMW...))
+		r.Post("/users/self/api-keys", chain.ToHandlerFunc(v1Ctrl.HandleUserAPIKeyCreate(), sessionOnlyMW...))
 		r.Delete("/users/self/api-keys/{id}", chain.ToHandlerFunc(v1Ctrl.HandleUserAPIKeyDelete(), accountMW...))
 
 		// User passkeys (interactive session only — API keys and workload tokens rejected)
@@ -188,7 +188,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		// workload exchange its OIDC token for a short-lived token.
 		r.Get("/users/self/federated-credentials/config", chain.ToHandlerFunc(v1Ctrl.HandleWorkloadIdentityConfig(), accountMW...))
 		r.Get("/users/self/federated-credentials", chain.ToHandlerFunc(v1Ctrl.HandleFederatedCredentialsList(), accountMW...))
-		r.Post("/users/self/federated-credentials", chain.ToHandlerFunc(v1Ctrl.HandleFederatedCredentialCreate(), accountMW...))
+		r.Post("/users/self/federated-credentials", chain.ToHandlerFunc(v1Ctrl.HandleFederatedCredentialCreate(), sessionOnlyMW...))
 		r.Delete("/users/self/federated-credentials/{id}", chain.ToHandlerFunc(v1Ctrl.HandleFederatedCredentialDelete(), accountMW...))
 
 		// Group management endpoints
@@ -198,6 +198,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Put("/groups", chain.ToHandlerFunc(v1Ctrl.HandleGroupUpdate(), accountOwnerMW...))
 		r.Delete("/groups", chain.ToHandlerFunc(v1Ctrl.HandleGroupDelete(), accountOwnerMW...))
 
+		r.Put("/groups/members/{id}/cables", chain.ToHandlerFunc(v1Ctrl.HandleCableMemberAccess(), append(slices.Clone(accountOwnerMW), a.mwRequireInteractiveSession)...))
 		r.Get("/groups/members", chain.ToHandlerFunc(v1Ctrl.HandleGroupMembersGetAll(), accountMW...))
 		r.Delete("/groups/members/{user_id}", chain.ToHandlerFunc(v1Ctrl.HandleGroupMemberRemove(), accountOwnerMW...))
 

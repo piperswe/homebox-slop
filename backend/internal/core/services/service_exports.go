@@ -504,6 +504,12 @@ func (s *ExportService) buildArtifact(ctx context.Context, exportID, gid uuid.UU
 		return "", 0, err
 	}
 
+	if mf.hasCableData() {
+		if err := s.repos.Exports.MarkCableArchive(ctx, gid, exportID); err != nil {
+			_ = zw.Close()
+			return "", 0, err
+		}
+	}
 	// Progress writes are outside the snapshot, including on single-connection SQLite.
 	_ = s.repos.Exports.SetProgress(ctx, gid, exportID, 95)
 	mw, err := zw.Create(manifestFile)
@@ -1263,9 +1269,13 @@ func (s *ExportService) checkRestoreDestination(ctx context.Context, db sqlRowQu
 		return "", repo.GarageSettings{}, err
 	}
 	var confirmedCurrency string
-	q = rebindPlaceholders("SELECT confirmed_import_currency FROM exports WHERE id = ? AND group_id = ? AND kind = 'import' AND status = 'running'", s.dialect)
-	if err := db.QueryRowContext(ctx, q, importID.String(), gid.String()).Scan(&confirmedCurrency); err != nil {
+	var allowed bool
+	q = rebindPlaceholders("SELECT confirmed_import_currency,allow_cable_import FROM exports WHERE id = ? AND group_id = ? AND kind = 'import' AND status = 'running'", s.dialect)
+	if err := db.QueryRowContext(ctx, q, importID.String(), gid.String()).Scan(&confirmedCurrency, &allowed); err != nil {
 		return "", repo.GarageSettings{}, fmt.Errorf("recheck running restore job: %w", err)
+	}
+	if mf.hasCableData() && !allowed {
+		return "", repo.GarageSettings{}, repo.ErrCableAccess
 	}
 	currency, garage, err := restoreCollectionSettings(mf, destinationCurrency, confirmedCurrency)
 	if err != nil {

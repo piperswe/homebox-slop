@@ -1913,6 +1913,11 @@ func (r *EntityRepository) DeletionPreview(ctx context.Context, gid, id uuid.UUI
 	if err != nil {
 		return result, err
 	}
+	if len(links) > 0 {
+		if err := cableAccess(ctx, r.db, gid, false); err != nil {
+			return result, err
+		}
+	}
 	result.Cables = cableDeletion(id, links)
 	result.VehicleProfiles, err = q.Clone().QueryVehicleProfile().Count(ctx)
 	if err != nil {
@@ -1979,6 +1984,14 @@ func (r *EntityRepository) DeleteWithConfirmation(ctx context.Context, gid, id u
 
 	if err := assertEntityInGroup(ctx, tx.Entity, gid, id); err != nil {
 		return err
+	}
+	if err := rejectCableProfiles(ctx, tx.Client(), gid, entity.ID(id)); err != nil {
+		if !errors.Is(err, ErrCableIdentity) {
+			return err
+		}
+		if err := cableAccess(ctx, tx.Client(), gid, true); err != nil {
+			return err
+		}
 	}
 	if err := guardPartsItemDeletion(ctx, tx, gid, []predicate.Entity{entity.ID(id), entity.HasGroupWith(group.ID(gid))}); err != nil {
 		return err

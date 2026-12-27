@@ -1199,6 +1199,12 @@
         }
     },
     "cables": {
+        "access": {
+            "label": "Cable Library access",
+            "none": "No access",
+            "read": "Read only",
+            "write": "Read and write"
+        },
         "settings": {
             "title": "Cable Library",
             "enable": "Enable Cable Library for this collection",

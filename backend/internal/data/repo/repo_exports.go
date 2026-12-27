@@ -91,8 +91,10 @@ func (r *ExportRepository) groupHasExport(ctx context.Context, gid uuid.UUID) (b
 // to "{gid}/imports/{uuid}.zip", and sizeBytes is the streamed upload
 // size so the UI can show "X MB queued" before the worker even starts.
 func (r *ExportRepository) CreateImport(ctx context.Context, gid uuid.UUID, uploadKey string, sizeBytes int64, confirmedCurrency string) (ExportOut, error) {
+	allowed := cableAccess(ctx, r.db, gid, true) == nil
 	e, err := r.db.Export.Create().
 		SetGroupID(gid).
+		SetAllowCableImport(allowed).
 		SetKind(export.KindImport).
 		SetArtifactPath(uploadKey).
 		SetConfirmedImportCurrency(confirmedCurrency).

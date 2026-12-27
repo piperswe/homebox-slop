@@ -6448,6 +6448,30 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/repo.UserSummary"
+  "/v1/groups/members/{id}/cables":
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Group
+      summary: Set a collection member's Cable Library viewer restriction
+      parameters:
+        - description: Member ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/v1.CableMemberAccess"
+        description: Cable access
+        required: true
+      responses:
+        "204":
+          description: No Content
   "/v1/groups/members/{user_id}":
     delete:
       security:
@@ -11465,6 +11489,13 @@ components:
       required:
         - name
       properties:
+        cableScope:
+          type: string
+          enum:
+            - none
+            - read
+            - write
+          x-omitempty: true
         expiresAt:
           type: string
           nullable: true
@@ -11475,6 +11506,8 @@ components:
     repo.APIKeyCreatedOut:
       type: object
       properties:
+        cableScope:
+          type: string
         createdAt:
           type: string
         expiresAt:
@@ -11494,6 +11527,8 @@ components:
     repo.APIKeyOut:
       type: object
       properties:
+        cableScope:
+          type: string
         createdAt:
           type: string
         expiresAt:
@@ -13239,6 +13274,13 @@ components:
           type: string
           maxLength: 1024
           minLength: 1
+        cableScope:
+          type: string
+          enum:
+            - none
+            - read
+            - write
+          x-omitempty: true
         claimConditions:
           description: >-
             ClaimConditions are extra claims the token must carry, each compared
@@ -13263,6 +13305,8 @@ components:
       type: object
       properties:
         audience:
+          type: string
+        cableScope:
           type: string
         claimConditions:
           type: object
@@ -18763,6 +18807,13 @@ components:
           type: string
         version:
           type: string
+    v1.CableMemberAccess:
+      type: object
+      required:
+        - readOnly
+      properties:
+        readOnly:
+          type: boolean
     v1.ChangePassword:
       type: object
       properties:

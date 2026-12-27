@@ -283,3 +283,34 @@ func (ctrl *V1Controller) HandleGroupInvitationsAccept() errchain.HandlerFunc {
 
 	return adapters.Command(fn, http.StatusOK)
 }
+
+type CableMemberAccess struct {
+	ReadOnly *bool `json:"readOnly" validate:"required"`
+}
+
+// HandleCableMemberAccess godoc
+//
+//	@Summary	Set a collection member's Cable Library viewer restriction
+//	@Tags		Group
+//	@Param		id		path	string				true	"Member ID"
+//	@Param		payload	body	CableMemberAccess	true	"Cable access"
+//	@Success	204
+//	@Router		/v1/groups/members/{id}/cables [put]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleCableMemberAccess() errchain.HandlerFunc {
+	return adapters.Action(func(r *http.Request, body CableMemberAccess) (any, error) {
+		ctx := services.NewContext(r.Context())
+		id, err := ctrl.routeID(r)
+		if err != nil {
+			return nil, err
+		}
+		if body.ReadOnly == nil {
+			return nil, validate.NewRequestError(errors.New("readOnly is required"), http.StatusBadRequest)
+		}
+		err = ctrl.repo.Groups.SetCableViewer(ctx, ctx.GID, id, *body.ReadOnly)
+		if errors.Is(err, repo.ErrCableAccess) {
+			return nil, validate.NewRequestError(err, http.StatusForbidden)
+		}
+		return nil, err
+	}, http.StatusNoContent)
+}

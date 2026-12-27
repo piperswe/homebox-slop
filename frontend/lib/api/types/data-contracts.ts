@@ -1847,6 +1847,7 @@ export interface LabelmakerSheetLayout {
 }
 
 export interface APIKeyCreate {
+  cableScope: "none" | "read" | "write";
   expiresAt?: string | null;
   /**
    * @minLength 1
@@ -1856,6 +1857,7 @@ export interface APIKeyCreate {
 }
 
 export interface APIKeyCreatedOut {
+  cableScope: string;
   createdAt: Date | string;
   expiresAt?: string | null;
   id: string;
@@ -1866,6 +1868,7 @@ export interface APIKeyCreatedOut {
 }
 
 export interface APIKeyOut {
+  cableScope: string;
   createdAt: Date | string;
   expiresAt?: string | null;
   id: string;
@@ -2727,6 +2730,7 @@ export interface FederatedCredentialCreate {
    * @maxLength 1024
    */
   audience: string;
+  cableScope: "none" | "read" | "write";
   /**
    * ClaimConditions are extra claims the token must carry, each compared
    * exactly against its string value, e.g. {"environment": "production"}.
@@ -2751,6 +2755,7 @@ export interface FederatedCredentialCreate {
 
 export interface FederatedCredentialOut {
   audience: string;
+  cableScope: string;
   claimConditions: Record<string, string>;
   createdAt: Date | string;
   id: string;
@@ -5308,6 +5313,10 @@ export interface Build {
   buildTime: string;
   commit: string;
   version: string;
+}
+
+export interface CableMemberAccess {
+  readOnly: boolean;
 }
 
 export interface ChangePassword {

@@ -33,3 +33,15 @@ var cableArchiveTables = []tableSpec{
 	cableArchiveTable("cable_ports", map[string]string{cableprofile.FieldEntityID: entitiesTable}, nil),
 	cableArchiveTable("cable_links", map[string]string{"endpoint_id": cableendpoint.Table, "port_id": "cable_ports", "configuration_id": cableconfiguration.Table}, nil),
 }
+
+func (mf Manifest) hasCableData() bool {
+	if mf.CablesEnabled {
+		return true
+	}
+	for _, table := range cableArchiveTables {
+		if mf.Counts[table.name] > 0 {
+			return true
+		}
+	}
+	return false
+}

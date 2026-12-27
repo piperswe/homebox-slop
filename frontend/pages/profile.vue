@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import CableScopeSelect from "~/components/Profile/CableScopeSelect.vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import type { Detail } from "~~/components/global/DetailsSection/types";
@@ -163,6 +164,7 @@
   });
 
   const apiKeyForm = reactive({
+    cableScope: "none" as "none" | "read" | "write",
     name: "",
     setExpiration: false,
     expiresAt: "",
@@ -170,6 +172,7 @@
   });
 
   function openCreateApiKey() {
+    apiKeyForm.cableScope = "none";
     apiKeyForm.name = "";
     apiKeyForm.setExpiration = false;
     apiKeyForm.expiresAt = "";
@@ -191,6 +194,7 @@
     }
 
     const { data, error } = await api.user.createApiKey({
+      cableScope: apiKeyForm.cableScope,
       name: apiKeyForm.name.trim(),
       expiresAt,
     });
@@ -343,6 +347,7 @@
         </DialogHeader>
 
         <form @submit.prevent="submitCreateApiKey">
+          <CableScopeSelect v-model="apiKeyForm.cableScope" />
           <FormTextField
             v-model="apiKeyForm.name"
             :label="$t('profile.api_key_name')"

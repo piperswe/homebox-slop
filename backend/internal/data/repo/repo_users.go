@@ -50,16 +50,17 @@ type (
 	}
 
 	UserOut struct {
-		ID             uuid.UUID   `json:"id"`
-		Name           string      `json:"name"`
-		Email          string      `json:"email"`
-		IsSuperuser    bool        `json:"isSuperuser"`
-		DefaultGroupID uuid.UUID   `json:"defaultGroupId"`
-		GroupIDs       []uuid.UUID `json:"groupIds"`
-		PasswordHash   string      `json:"-"`
-		HasPassword    bool        `json:"hasPassword"`
-		OidcIssuer     *string     `json:"oidcIssuer"`
-		OidcSubject    *string     `json:"oidcSubject"`
+		CredentialCableScope string      `json:"-"              swaggerignore:"true"`
+		ID                   uuid.UUID   `json:"id"`
+		Name                 string      `json:"name"`
+		Email                string      `json:"email"`
+		IsSuperuser          bool        `json:"isSuperuser"`
+		DefaultGroupID       uuid.UUID   `json:"defaultGroupId"`
+		GroupIDs             []uuid.UUID `json:"groupIds"`
+		PasswordHash         string      `json:"-"`
+		HasPassword          bool        `json:"hasPassword"`
+		OidcIssuer           *string     `json:"oidcIssuer"`
+		OidcSubject          *string     `json:"oidcSubject"`
 	}
 
 	UserSummary struct {

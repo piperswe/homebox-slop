@@ -9988,6 +9988,42 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/groups/members/{id}/cables": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Group"
+                ],
+                "summary": "Set a collection member's Cable Library viewer restriction",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Member ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Cable access",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/v1.CableMemberAccess"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/v1/groups/members/{user_id}": {
             "delete": {
                 "security": [
@@ -17096,6 +17132,15 @@ const docTemplate = `{
                 "name"
             ],
             "properties": {
+                "cableScope": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "read",
+                        "write"
+                    ],
+                    "x-omitempty": true
+                },
                 "expiresAt": {
                     "type": "string",
                     "x-nullable": true
@@ -17110,6 +17155,9 @@ const docTemplate = `{
         "repo.APIKeyCreatedOut": {
             "type": "object",
             "properties": {
+                "cableScope": {
+                    "type": "string"
+                },
                 "createdAt": {
                     "type": "string"
                 },
@@ -17138,6 +17186,9 @@ const docTemplate = `{
         "repo.APIKeyOut": {
             "type": "object",
             "properties": {
+                "cableScope": {
+                    "type": "string"
+                },
                 "createdAt": {
                     "type": "string"
                 },
@@ -19640,6 +19691,15 @@ const docTemplate = `{
                     "maxLength": 1024,
                     "minLength": 1
                 },
+                "cableScope": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "read",
+                        "write"
+                    ],
+                    "x-omitempty": true
+                },
                 "claimConditions": {
                     "description": "ClaimConditions are extra claims the token must carry, each compared\nexactly against its string value, e.g. {\"environment\": \"production\"}.",
                     "type": "object",
@@ -19668,6 +19728,9 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "audience": {
+                    "type": "string"
+                },
+                "cableScope": {
                     "type": "string"
                 },
                 "claimConditions": {
@@ -27778,6 +27841,17 @@ const docTemplate = `{
                 },
                 "version": {
                     "type": "string"
+                }
+            }
+        },
+        "v1.CableMemberAccess": {
+            "type": "object",
+            "required": [
+                "readOnly"
+            ],
+            "properties": {
+                "readOnly": {
+                    "type": "boolean"
                 }
             }
         },
