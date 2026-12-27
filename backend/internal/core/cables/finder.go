@@ -1,0 +1,376 @@
+package cables
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/google/uuid"
+)
+
+const Contactless = "contactless"
+const BitsPerSecond = "bit/s"
+
+// Socket describes the device side of a proposed connection.
+type Socket struct {
+	PortID      *uuid.UUID `json:"portId"      extensions:"x-nullable"`
+	Connector   string     `json:"connector"`
+	Termination string     `json:"termination"`
+	Subtype     string     `json:"subtype"`
+	Role        string     `json:"role"`
+	Polarity    string     `json:"polarity"`
+	DeviceID    *uuid.UUID `json:"deviceId"    extensions:"x-nullable"`
+}
+type Finder struct {
+	Source         Socket        `json:"source"`
+	Destination    Socket        `json:"destination"`
+	Protocol       string        `json:"protocol"`
+	Signals        []string      `json:"signals"`
+	Requirements   []Requirement `json:"requirements"`
+	MinimumMM      int64         `json:"minimumMm"`
+	Intermediates  int           `json:"intermediates"`
+	IncludeUnknown bool          `json:"includeUnknown"`
+	InputMV        *int64        `json:"inputMv"        extensions:"x-nullable"`
+	OutputMV       *int64        `json:"outputMv"       extensions:"x-nullable"`
+}
+type Candidate struct {
+	ID             uuid.UUID
+	Name, Location string
+	Profile        Profile
+	Facts          []Fact
+}
+type Segment struct {
+	ID       uuid.UUID `json:"id"`
+	Name     string    `json:"name"`
+	Location string    `json:"location"`
+	From     Endpoint  `json:"from"`
+	To       Endpoint  `json:"to"`
+	Match    Match     `json:"match"`
+	LengthMM *int64    `json:"lengthMm" extensions:"x-nullable"`
+}
+type Proposal struct {
+	Segments   []Segment `json:"segments"`
+	Confidence string    `json:"confidence"`
+	Reasons    []string  `json:"reasons"`
+}
+type Suggestions struct {
+	Routes    []Proposal `json:"routes"`
+	Truncated bool       `json:"truncated"`
+}
+type leg struct {
+	facts []Fact
+	Segment
+	gaps       []string
+	verified   bool
+	conversion bool
+}
+
+func (q Finder) Valid(c Catalog) bool {
+	if q.Intermediates < 0 || q.Intermediates > 2 || q.MinimumMM < 0 || len(q.Requirements) > 32 || len(q.Signals) > 64 || len(q.Protocol) > 255 {
+		return false
+	}
+	for _, s := range []Socket{q.Source, q.Destination} {
+		if !c.HasConnector(s.Connector) || !slices.Contains(c.Terminations, s.Termination) || !bounded(s.Subtype, s.Polarity) {
+			return false
+		}
+	}
+	for _, req := range q.Requirements {
+		if !req.Valid(c) {
+			return false
+		}
+	}
+	return true
+}
+
+func roleFits(role string, source bool) bool {
+	switch role {
+	case "source", "output", "power_output", "host":
+		return source
+	case "sink", "input", "power_input", "device":
+		return !source
+	}
+	return true
+}
+
+// mate returns a hard rejection for known mismatches and an explanation
+// when connector geometry alone cannot establish fit.
+func mate(port Socket, end Endpoint, mates map[string]string) (bool, string) {
+	if end.HostID != nil {
+		if port.DeviceID == nil {
+			return true, "Target device not specified"
+		}
+		if *port.DeviceID != *end.HostID {
+			return false, ""
+		}
+	}
+	if port.Connector == Unknown || end.Connector == Unknown {
+		return true, "Unknown connector"
+	}
+	if port.Connector != end.Connector && mates[port.Connector] != end.Connector && mates[end.Connector] != port.Connector {
+		return false, ""
+	}
+	if port.Subtype != end.Subtype {
+		if port.Subtype != "" && end.Subtype != "" {
+			return false, ""
+		}
+		return true, "Unconfirmed keyed geometry"
+	}
+	return terminationFits(port, end, mates)
+}
+func terminationFits(port Socket, end Endpoint, mates map[string]string) (bool, string) {
+	if port.Termination == Unknown || end.Termination == Unknown {
+		return true, "Unknown termination"
+	}
+	if port.Termination == Contactless || end.Termination == Contactless {
+		if port.Termination != end.Termination {
+			return false, ""
+		}
+		if end.HostID == nil {
+			return true, "Receiver fit not established"
+		}
+		return true, ""
+	}
+	if (port.Termination != "plug" || end.Termination != "receptacle") && (port.Termination != "receptacle" || end.Termination != "plug") {
+		if port.Termination == end.Termination && (end.Termination == "plug" || end.Termination == "receptacle") {
+			return false, ""
+		}
+		return true, "Termination requires manual fit check"
+	}
+	if strings.HasPrefix(end.Connector, "network.") && end.HostID == nil {
+		return true, "Module host acceptance unknown"
+	}
+	if end.Connector == "dc.barrel" || end.Connector == "magnetic.2pin" {
+		if end.Subtype == "" {
+			return true, "Dimensions or pinout unknown"
+		}
+		if port.Polarity == "" {
+			return true, "Polarity unknown"
+		}
+		return true, ""
+	}
+	if mates[end.Connector] == "" && mates[port.Connector] == "" && end.HostID == nil {
+		return true, "No confirmed mating rule"
+	}
+	return true, ""
+}
+
+func (q Finder) pathGaps(p Path, from, to Endpoint) ([]string, bool) {
+	var gaps []string
+	if !roleFits(from.Role, false) || !roleFits(to.Role, true) {
+		return nil, false
+	}
+	if p.Direction == Unknown || p.Direction == "" {
+		gaps = append(gaps, "Direction unknown")
+	}
+	if p.Kind == Unknown || p.Kind == "" {
+		gaps = append(gaps, "Path type unknown")
+	}
+	if p.Kind == Contactless || to.Termination == Contactless || from.Termination == Contactless {
+		if strings.Contains(strings.ToLower(q.Protocol), "usb") || slices.ContainsFunc(q.Requirements, func(r Requirement) bool { return r.Unit == BitsPerSecond }) {
+			return nil, false
+		}
+		if p.Kind != Contactless {
+			gaps = append(gaps, "Coupling not documented")
+		}
+	}
+	if p.Kind == "conversion" {
+		v := p.Converter
+		if v == nil || q.InputMV == nil || q.OutputMV == nil || v.InputMinMV == nil || v.InputMaxMV == nil || v.OutputMV == nil {
+			gaps = append(gaps, "Converter limits or operating conditions unknown")
+		} else if *q.InputMV < *v.InputMinMV || *q.InputMV > *v.InputMaxMV || *q.OutputMV != *v.OutputMV {
+			return nil, false
+		}
+	}
+	if (strings.HasPrefix(from.Connector, "network.") || strings.HasPrefix(to.Connector, "network.")) && q.Protocol == "" {
+		gaps = append(gaps, "Specify a module protocol")
+	}
+	if from.Connector != to.Connector && p.Kind == "direct" && len(p.Protocols) == 0 {
+		gaps = append(gaps, "Protocol continuity unknown")
+	}
+	return gaps, true
+}
+
+func (q Finder) legs(c Candidate, limit int) []leg {
+	ends := map[uuid.UUID]Endpoint{}
+	for _, e := range c.Profile.Endpoints {
+		ends[e.ID] = e
+	}
+	paths := c.Profile.Paths
+	if len(paths) == 0 && len(c.Profile.Endpoints) == 2 {
+		paths = []Path{{From: c.Profile.Endpoints[0].ID, To: c.Profile.Endpoints[1].ID}}
+	}
+	configs := c.Profile.Configurations
+	if len(configs) == 0 {
+		configs = []Configuration{{}}
+	}
+	spec := Specification{Protocol: q.Protocol, Signals: q.Signals, Requirements: q.Requirements, IncludeUnknown: q.IncludeUnknown}
+	var out []leg
+	for _, p := range paths {
+		if !spec.matchesPath(p, ends[p.From], ends[p.To]) {
+			continue
+		}
+		for _, cfg := range configs {
+			if p.ConfigurationID != nil && *p.ConfigurationID != cfg.ID {
+				continue
+			}
+			m, ok := spec.matchFacts(p, cfg.ID, c.Facts)
+			if !ok {
+				continue
+			}
+			verified := len(m.Assertions) > 0
+			for _, id := range m.Assertions {
+				if !slices.ContainsFunc(c.Facts, func(f Fact) bool { return f.ID == id && f.Verified }) {
+					verified = false
+				}
+			}
+			length := p.LengthMM
+			if length == nil {
+				length = c.Profile.LengthMM
+			}
+			for _, reverse := range []bool{false, true} {
+				if reverse && p.Direction == "forward" || !reverse && p.Direction == "reverse" {
+					continue
+				}
+				a, b := ends[p.From], ends[p.To]
+				if reverse {
+					a, b = b, a
+				}
+				gaps, ok := q.pathGaps(p, a, b)
+				if !ok {
+					continue
+				}
+				out = append(out, leg{facts: c.Facts, Segment: Segment{ID: c.ID, Name: c.Name, Location: c.Location, From: a, To: b, Match: m, LengthMM: length}, gaps: append(gaps, m.Missing...), verified: verified, conversion: p.Kind == "conversion"})
+				if len(out) >= limit {
+					return out
+				}
+			}
+		}
+	}
+	return out
+}
+
+func (l leg) fits(port Socket, end Endpoint, mates map[string]string) (bool, string) {
+	ok, gap := mate(port, end, mates)
+	if !ok || end.Connector != "dc.barrel" && end.Connector != "magnetic.2pin" {
+		return ok, gap
+	}
+	known := false
+	for _, f := range l.facts {
+		if !f.Current || f.Property != "power.polarity" || f.KeyValue == nil || f.Status != Supported || f.Conflict || f.NeedsRetest || f.Outcome == "fail" {
+			continue
+		}
+		if f.EndpointID != nil && *f.EndpointID != end.ID || f.PathID != nil && (l.Match.PathID == nil || *l.Match.PathID != *f.PathID) || f.ConfigurationID != nil && (l.Match.ConfigurationID == nil || *l.Match.ConfigurationID != *f.ConfigurationID) {
+			continue
+		}
+		if port.Polarity != "" && port.Polarity != *f.KeyValue {
+			return false, ""
+		}
+		known = true
+	}
+	if !known {
+		return true, "Cable polarity unknown"
+	}
+	return true, gap
+}
+
+func (q Finder) finish(chain []leg, gaps []string, matched bool) (Proposal, bool) {
+	var total int64
+	allKnown := true
+	result := Proposal{Confidence: Claimed, Reasons: slices.Clone(gaps)}
+	for _, part := range chain {
+		result.Segments = append(result.Segments, part.Segment)
+		if part.LengthMM == nil {
+			allKnown = false
+		} else {
+			total += *part.LengthMM
+		}
+		if part.conversion && len(chain) > 1 {
+			return Proposal{}, false
+		}
+	}
+	if total < q.MinimumMM {
+		if allKnown {
+			return Proposal{}, false
+		}
+		result.Reasons = append(result.Reasons, "Length unknown")
+	}
+	if q.InputMV != nil && q.OutputMV != nil && *q.InputMV != *q.OutputMV && !chain[0].conversion {
+		return Proposal{}, false
+	}
+	switch {
+	case len(result.Reasons) > 0:
+		if !q.IncludeUnknown {
+			return Proposal{}, false
+		}
+		result.Confidence = Unknown
+	case matched:
+		result.Confidence = Verified
+		result.Reasons = []string{"Requested capabilities verified on each selected path"}
+	default:
+		result.Reasons = []string{"Documented connector and path match"}
+	}
+	return result, true
+}
+
+// Find checks direct paths before spending a bounded work budget on chains.
+// A chain never borrows a requirement from another leg or reuses an item.
+func (q Finder) Find(c Catalog, items []Candidate) Suggestions {
+	out := Suggestions{Routes: []Proposal{}}
+	if !q.Valid(c) || !roleFits(q.Source.Role, true) || !roleFits(q.Destination.Role, false) {
+		return out
+	}
+	mates := map[string]string{}
+	for _, v := range c.Connectors {
+		mates[v.Key] = v.Mate
+	}
+	var legs []leg
+	for _, item := range items {
+		legs = append(legs, q.legs(item, 2048-len(legs))...)
+		if len(legs) >= 2048 {
+			out.Truncated = true
+			break
+		}
+	}
+	budget := 50000
+	var visit func(Socket, []leg, []string, bool, int)
+	visit = func(socket Socket, chain []leg, gaps []string, verified bool, left int) {
+		for _, l := range legs {
+			if budget <= 0 || len(out.Routes) >= 100 {
+				out.Truncated = true
+				return
+			}
+			budget--
+			if slices.ContainsFunc(chain, func(x leg) bool { return x.ID == l.ID }) {
+				continue
+			}
+			ok, reason := l.fits(socket, l.From, mates)
+			if !ok || len(chain) > 0 && reason != "" {
+				continue
+			}
+			missing := append(slices.Clone(gaps), l.gaps...)
+			if reason != "" {
+				missing = append(missing, reason)
+			}
+			next := append(slices.Clone(chain), l)
+			if left > 1 {
+				if len(missing) == 0 && !l.conversion && l.To.HostID == nil {
+					visit(Socket{Connector: l.To.Connector, Termination: l.To.Termination, Subtype: l.To.Subtype}, next, missing, verified && l.verified, left-1)
+				}
+				continue
+			}
+			ok, reason = l.fits(q.Destination, l.To, mates)
+			if !ok {
+				continue
+			}
+			if reason != "" {
+				missing = append(missing, reason)
+			}
+			if proposal, ok := q.finish(next, missing, verified && l.verified); ok {
+				out.Routes = append(out.Routes, proposal)
+			}
+		}
+	}
+	for n := 1; n <= q.Intermediates+1; n++ {
+		visit(q.Source, nil, nil, true, n)
+	}
+	return out
+}
