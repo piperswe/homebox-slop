@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import CableComponentPicker from "./CableComponentPicker.vue";
+  import CableScan from "./CableScan.vue";
   import CableTests from "./CableTests.vue";
   import WireStock from "./WireStock.vue";
   import type { CableDetail, CablesCatalog, CablesProfile, EntityOut } from "~/lib/api/types/data-contracts";
@@ -126,7 +127,8 @@
 </script>
 <template>
   <section v-if="ready || message" data-cable class="mt-6 rounded-lg border p-4" aria-label="Cable profile">
-    <h2 class="text-lg font-semibold">Cable profile</h2>
+    <h2 id="cable-profile" class="text-lg font-semibold">Cable profile</h2>
+    <CableScan v-if="ready && !draft" />
     <p role="status">{{ message }}</p>
     <button v-if="!ready" type="button" @click="load">Reload</button>
     <template v-else-if="catalog && !draft">

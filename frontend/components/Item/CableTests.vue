@@ -10,14 +10,48 @@
   } from "~/lib/api/types/data-contracts";
   import { blankObservation, describeResult, presets, selectValue } from "~/lib/cable-tests";
   import { cableUUID } from "~/lib/cable-profile";
-  import { useDialog } from "~/components/ui/dialog-provider";
-  import { DialogID } from "~/components/ui/dialog-provider/utils";
+  import { AttachmentTypes } from "~/lib/api/types/non-generated";
+
   import LabelTemplatePrintButton from "~/components/LabelTemplate/PrintButton.vue";
   import CableComponentPicker from "./CableComponentPicker.vue";
   const props = defineProps<{ item: EntityOut; detail: CableDetail; catalog: CablesCatalog }>();
   const emit = defineEmits<{ changed: [revision: number] }>();
-  const { openDialog } = useDialog();
+
   const api = useUserApi();
+  const attachments = ref(props.item.attachments ?? []);
+  watch(
+    () => props.item.attachments,
+    value => {
+      attachments.value = value ?? [];
+    }
+  );
+  async function upload(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file || !draft.value || busy.value) return;
+    input.value = "";
+    busy.value = true;
+    try {
+      const before = new Set(attachments.value.map(a => a.id));
+      const result = await api.items.attachments.add(
+        props.item.id,
+        file,
+        file.name,
+        file.type.startsWith("image/") ? AttachmentTypes.Photo : AttachmentTypes.Attachment,
+        false
+      );
+      if (result.error) {
+        notice.value = "Upload failed. Check the item before retrying.";
+        return;
+      }
+      attachments.value = result.data.attachments;
+      const added = attachments.value.filter(a => !before.has(a.id));
+      draft.value.attachmentId = added.length === 1 ? added[0]!.id : null;
+      notice.value = added.length === 1 ? "Attachment saved on item." : "Select the uploaded attachment.";
+    } finally {
+      busy.value = false;
+    }
+  }
   const history = ref<CableHistory>();
   const draft = ref<CableTestInput>();
   const preview = ref<CableHistory>();
@@ -146,7 +180,7 @@
       </div>
       <template v-if="!draft">
         <button type="button" @click="start()">Record cable test</button>
-        <button type="button" @click="openDialog(DialogID.Scanner)">Scan next item</button>
+
         <LabelTemplatePrintButton :id="item.id" type="item" :name="item.name" variant="outline" />
         <details>
           <summary>Test history ({{ history.results.length }} observations)</summary>
@@ -155,7 +189,7 @@
             <p>{{ r.observedAt }} · {{ r.operator }} · {{ r.method }} · {{ r.tester }} · {{ r.conditions }}</p>
             <p>
               {{ r.citation }} {{ r.notes }} {{ r.rawText }}
-              {{ item.attachments?.find(a => a.id === r.attachmentId)?.title }}
+              {{ attachments?.find(a => a.id === r.attachmentId)?.title }}
             </p>
             <button v-if="r.runId && !r.corrected" type="button" @click="start(r)">Correct run</button>
           </article>
@@ -198,9 +232,13 @@
             <label
               >Evidence attachment<select v-model="draft.attachmentId">
                 <option :value="null">None</option>
-                <option v-for="a in item.attachments" :key="a.id" :value="a.id">{{ a.title || a.path }}</option>
+                <option v-for="a in attachments" :key="a.id" :value="a.id">{{ a.title || a.path }}</option>
               </select></label
             >
+            <label
+              >Upload evidence to item<input type="file" accept="image/*,application/pdf" @change="upload"
+            /></label>
+            <p>Uploads remain on the item if you cancel this test.</p>
             <label>Raw readout<textarea v-model="draft.rawText" /></label>
             <fieldset v-for="(o, i) in draft.measurements" :key="i" class="rounded border p-3">
               <legend>Measurement {{ i + 1 }}</legend>

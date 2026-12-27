@@ -281,6 +281,10 @@ test("Cable Library previews a mixed test and preserves correction history", asy
   const panel = page.getByRole("region", { name: "Cable evidence" });
   await panel.getByText("Record cable test").click();
   await panel.getByLabel("Setup, target and orientation").fill("Port A to B");
+  await panel
+    .getByLabel("Upload evidence to item")
+    .setInputFiles({ name: "meter.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
+  await expect(panel.getByText("Attachment saved on item.")).toBeVisible();
   const marker = panel.getByRole("group", { name: "Measurement 1" });
   await marker.getByRole("combobox", { name: "Property", exact: true }).selectOption("power.rating");
   await marker.getByRole("combobox", { name: "Support", exact: true }).selectOption("supported");
@@ -308,5 +312,18 @@ test("Cable Library previews a mixed test and preserves correction history", asy
   await panel.getByLabel("Raw readout").fill("Corrected operator notes");
   await panel.getByText("Preview test").click();
   await panel.getByText("Confirm test").click();
+  await expect(panel.getByText(/Test history \(4 observations\)/)).toBeVisible();
+  const other = await page.request.post("/api/v1/entities", { data: { name: "Unprofiled item", quantity: 1 } });
+  const next = await other.json();
+  const code = page.getByLabel("Asset ID or Homebox QR link");
+  await code.fill("https://foreign.invalid/item/" + next.id);
+  await code.press("Enter");
+  await expect(page.getByText("No unique single item found in this collection.")).toBeVisible();
+  await code.fill("/item/" + next.id);
+  await code.press("Enter");
+  await expect(page.getByText("Add cable profile")).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(next.id + "#cable-profile$"));
+  await code.fill("/item/" + id);
+  await code.press("Enter");
   await expect(panel.getByText(/Test history \(4 observations\)/)).toBeVisible();
 });
