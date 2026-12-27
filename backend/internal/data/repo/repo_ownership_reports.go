@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagevaluationpoint"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
@@ -58,7 +59,33 @@ type OwnershipMeasurement struct {
 	Rate     []garage.CurrencyTotal `json:"rate"`
 }
 
+type DispositionProceeds struct {
+	Amounts        []garage.CurrencyTotal `json:"amounts"`
+	MissingAmounts int                    `json:"missingAmounts"`
+	ExcludedByDate int                    `json:"excludedByDate"`
+}
+
+func (p *DispositionProceeds) record(d *garage.Disposition, period garage.CostPeriod, category garage.CostCategory) {
+	if d == nil || category != "" {
+		return
+	}
+	days, _ := d.Bounds()
+	if !period.Includes(days.From, days.To) {
+		if period.Overlaps(days.From, days.To) {
+			p.ExcludedByDate++
+		}
+		return
+	}
+	if d.Proceeds == nil {
+		p.MissingAmounts++
+	} else {
+		p.Amounts = append(p.Amounts, garage.CurrencyTotal{Currency: d.Proceeds.Currency, Amount: d.Proceeds.Decimal()})
+	}
+}
+
 type OwnershipReport struct {
+	Disposition           *garage.Disposition            `json:"disposition,omitempty"   extensions:"x-nullable,x-omitempty"`
+	DispositionProceeds   DispositionProceeds            `json:"dispositionProceeds"`
 	GroupID               uuid.UUID                      `json:"groupId"`
 	ItemID                *uuid.UUID                     `json:"itemId,omitempty"        extensions:"x-nullable,x-omitempty"`
 	Today                 string                         `json:"today"`
@@ -116,7 +143,7 @@ func (r *GarageRepository) OwnershipReport(ctx context.Context, gid, itemID uuid
 	}
 	if scope.item != nil {
 		out.ItemID = &itemID
-		if err := scope.itemCosts(ctx, db, &out, &ledger, f.MeterID); err != nil {
+		if err := scope.itemCosts(ctx, db, &out, &ledger, f.MeterID, f.Category); err != nil {
 			return OwnershipReport{}, err
 		}
 	} else if err := scope.portfolio(ctx, db, &out, &ledger, f.Category); err != nil {
@@ -153,7 +180,8 @@ func newOwnershipReport(scope ownershipScope, ledger garage.CostLedger, period g
 	events := ledger.Events(period, f.Category)
 	out := OwnershipReport{GroupID: scope.group.ID, Currency: scope.group.Currency, CurrencyExponent: exponent, Today: scope.today,
 		Exclusions: garage.OwnershipExclusions(), Period: period, CanWrite: scope.group.GarageEnabled && !paused,
-		Totals: ledger.Total(period, f.Category), MaintenanceYTD: ledger.Total(ytd, garage.CostMaintenance),
+		DispositionProceeds: DispositionProceeds{Amounts: []garage.CurrencyTotal{}},
+		Totals:              ledger.Total(period, f.Category), MaintenanceYTD: ledger.Total(ytd, garage.CostMaintenance),
 		Annual: annualOwnershipCosts(&ledger, period, f.Category), Events: []garage.CostEvent{}, Projects: []OwnershipProjectReport{}, Valuations: []OwnershipValuation{}, Warnings: []string{}}
 	if f.Offset < len(events) {
 		end := min(f.Offset+100, len(events))
@@ -192,12 +220,17 @@ func annualOwnershipCosts(ledger *garage.CostLedger, filter garage.CostPeriod, c
 	return out
 }
 
-func (s ownershipScope) itemCosts(ctx context.Context, db *ent.Client, out *OwnershipReport, ledger *garage.CostLedger, meterID *uuid.UUID) error {
+func (s ownershipScope) itemCosts(ctx context.Context, db *ent.Client, out *OwnershipReport, ledger *garage.CostLedger, meterID *uuid.UUID, category garage.CostCategory) error {
 	item := s.item
 	out.ItemUpdatedAt = &item.UpdatedAt
 	out.PurchaseDate, out.SaleDate = types.DateFromDBTime(item.PurchaseDate).String(), types.DateFromDBTime(item.SoldDate).String()
 	out.Purchase = garage.InventoryAmount(item.PurchasePrice, out.Currency, out.CurrencyExponent, item.GaragePurchasePriceKnown)
-	out.Sale = garage.InventoryAmount(item.SoldPrice, out.Currency, out.CurrencyExponent, item.GarageSalePriceKnown)
+	out.Disposition = itemDisposition(item, out.Currency, out.CurrencyExponent)
+	out.DispositionProceeds.record(out.Disposition, out.Period, category)
+	sold := out.Disposition != nil
+	if sold && out.SaleDate != "" {
+		out.Sale = out.Disposition.Proceeds
+	}
 	valuation, err := latestOwnershipValuations(ctx, db, s.group.ID, item, out.Today, out.Currency, out.CurrencyExponent)
 	if err != nil {
 		return err
@@ -206,19 +239,17 @@ func (s ownershipScope) itemCosts(ctx context.Context, db *ent.Client, out *Owne
 	if len(valuation) != 0 {
 		out.Valuation = &valuation[0]
 		date := types.DateFromString(out.Today).Time()
-		out.ValuationStale = out.Valuation.Date < date.AddDate(0, -12, 0).Format(time.DateOnly)
+		out.ValuationStale = !sold && out.Valuation.Date < date.AddDate(0, -12, 0).Format(time.DateOnly)
 	}
-	sold := garage.HasInventoryDate(item.SoldDate)
-	recovery := out.Sale
-	if !sold {
-		recovery = nil
-		if out.Valuation != nil {
-			recovery = &out.Valuation.Price
-		}
+	var recovery *garage.CostAmount
+	if sold {
+		recovery = out.Disposition.Proceeds
+	} else if out.Valuation != nil {
+		recovery = &out.Valuation.Price
 	}
 	result := ledger.LifecycleCost(garage.CostPeriod{From: out.PurchaseDate, To: out.Today}, out.Purchase, recovery, sold)
 	out.Lifecycle = &result
-	if out.PurchaseDate == "" || out.Period.From != "" && out.Period.From < out.PurchaseDate || out.SaleDate != "" && out.Period.To > out.SaleDate {
+	if out.PurchaseDate == "" || out.Period.From != "" && out.Period.From < out.PurchaseDate || sold && (out.Disposition.Precision == garage.DispositionUndated || (dispositionLastDay(item) != "" && out.Period.To > dispositionLastDay(item))) {
 		out.Warnings = append(out.Warnings, "ownership_period_gap")
 	}
 	if meterID != nil || out.Period.From != "" && out.Period.To != "" {
@@ -322,21 +353,44 @@ func latestOwnershipValuations(ctx context.Context, db *ent.Client, gid uuid.UUI
 }
 
 func (r *GarageRepository) OwnershipCostEvents(ctx context.Context, gid, itemID uuid.UUID, f OwnershipFilter,
-	decimals func(string) (int, error), now time.Time) ([]garage.CostEvent, garage.CostPeriod, error) {
+	decimals func(string) (int, error), now time.Time) ([]garage.CostEvent, []garage.DispositionExportRow, garage.CostPeriod, error) {
 	period, err := f.period()
 	if err != nil {
-		return nil, period, err
+		return nil, nil, period, err
 	}
 	tx, err := usageReadTx(ctx, r.db)
 	if err != nil {
-		return nil, period, err
+		return nil, nil, period, err
 	}
 	defer func() { _ = tx.Rollback() }()
 	db := tx.Client()
 	scope, exponent, err := readOwnershipScope(ctx, db, gid, itemID, decimals, now)
 	if err != nil {
-		return nil, period, err
+		return nil, nil, period, err
 	}
 	ledger, err := scope.collect(ctx, db, exponent)
-	return ledger.Events(period, f.Category), period, err
+	if err != nil {
+		return nil, nil, period, err
+	}
+	var dispositions []garage.DispositionExportRow
+	if f.Category == "" {
+		items, err := db.Entity.Query().Where(scope.items(), vehicleDispositionPredicate()).
+			Order(ent.Asc(entity.FieldID)).Limit(ownershipSourceLimit + 1).All(ctx)
+		if err != nil {
+			return nil, nil, period, err
+		}
+		if len(items) > ownershipSourceLimit {
+			return nil, nil, period, errOwnershipSourceLimit
+		}
+		for _, item := range items {
+			d := itemDisposition(item, scope.group.Currency, exponent)
+			if d != nil {
+				days, _ := d.Bounds()
+				if period.Includes(days.From, days.To) {
+					dispositions = append(dispositions, garage.DispositionExportRow{ItemID: item.ID, Disposition: *d})
+				}
+			}
+		}
+	}
+	return ledger.Events(period, f.Category), dispositions, period, nil
 }

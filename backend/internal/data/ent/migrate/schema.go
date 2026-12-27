@@ -247,6 +247,7 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "item_disposition", Type: field.TypeBool, Default: false},
 		{Name: "digest", Type: field.TypeString, Size: 64},
 		{Name: "source_key", Type: field.TypeString, Size: 64},
 		{Name: "task", Type: field.TypeString, Size: 20},
@@ -269,43 +270,43 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "capture_sources_groups_group",
-				Columns:    []*schema.Column{CaptureSourcesColumns[9]},
+				Columns:    []*schema.Column{CaptureSourcesColumns[10]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "capture_sources_entities_entity",
-				Columns:    []*schema.Column{CaptureSourcesColumns[10]},
+				Columns:    []*schema.Column{CaptureSourcesColumns[11]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "capture_sources_attachments_attachment",
-				Columns:    []*schema.Column{CaptureSourcesColumns[11]},
+				Columns:    []*schema.Column{CaptureSourcesColumns[12]},
 				RefColumns: []*schema.Column{AttachmentsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "capture_sources_garage_documents_document",
-				Columns:    []*schema.Column{CaptureSourcesColumns[12]},
+				Columns:    []*schema.Column{CaptureSourcesColumns[13]},
 				RefColumns: []*schema.Column{GarageDocumentsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "capture_sources_usage_readings_usage_reading",
-				Columns:    []*schema.Column{CaptureSourcesColumns[13]},
+				Columns:    []*schema.Column{CaptureSourcesColumns[14]},
 				RefColumns: []*schema.Column{UsageReadingsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "capture_sources_service_visits_service_visit",
-				Columns:    []*schema.Column{CaptureSourcesColumns[14]},
+				Columns:    []*schema.Column{CaptureSourcesColumns[15]},
 				RefColumns: []*schema.Column{ServiceVisitsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "capture_sources_historical_events_historical_event",
-				Columns:    []*schema.Column{CaptureSourcesColumns[15]},
+				Columns:    []*schema.Column{CaptureSourcesColumns[16]},
 				RefColumns: []*schema.Column{HistoricalEventsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -314,37 +315,37 @@ var (
 			{
 				Name:    "capturesource_group_id_entity_id_source_key",
 				Unique:  true,
-				Columns: []*schema.Column{CaptureSourcesColumns[9], CaptureSourcesColumns[10], CaptureSourcesColumns[4]},
+				Columns: []*schema.Column{CaptureSourcesColumns[10], CaptureSourcesColumns[11], CaptureSourcesColumns[5]},
 			},
 			{
 				Name:    "capturesource_group_id_digest",
 				Unique:  false,
-				Columns: []*schema.Column{CaptureSourcesColumns[9], CaptureSourcesColumns[3]},
+				Columns: []*schema.Column{CaptureSourcesColumns[10], CaptureSourcesColumns[4]},
 			},
 			{
 				Name:    "capturesource_attachment_id",
 				Unique:  false,
-				Columns: []*schema.Column{CaptureSourcesColumns[11]},
+				Columns: []*schema.Column{CaptureSourcesColumns[12]},
 			},
 			{
 				Name:    "capturesource_document_id",
 				Unique:  false,
-				Columns: []*schema.Column{CaptureSourcesColumns[12]},
+				Columns: []*schema.Column{CaptureSourcesColumns[13]},
 			},
 			{
 				Name:    "capturesource_usage_reading_id",
 				Unique:  true,
-				Columns: []*schema.Column{CaptureSourcesColumns[13]},
+				Columns: []*schema.Column{CaptureSourcesColumns[14]},
 			},
 			{
 				Name:    "capturesource_service_visit_id",
 				Unique:  true,
-				Columns: []*schema.Column{CaptureSourcesColumns[14]},
+				Columns: []*schema.Column{CaptureSourcesColumns[15]},
 			},
 			{
 				Name:    "capturesource_historical_event_id",
 				Unique:  true,
-				Columns: []*schema.Column{CaptureSourcesColumns[15]},
+				Columns: []*schema.Column{CaptureSourcesColumns[16]},
 			},
 		},
 	}
@@ -466,6 +467,10 @@ var (
 		{Name: "sold_to", Type: field.TypeString, Nullable: true},
 		{Name: "sold_price", Type: field.TypeFloat64, Default: 0},
 		{Name: "garage_sale_price_known", Type: field.TypeBool, Default: false},
+		{Name: "garage_disposition_kind", Type: field.TypeString, Size: 7, Default: ""},
+		{Name: "garage_disposition_precision", Type: field.TypeString, Size: 7, Default: ""},
+		{Name: "garage_disposition_date", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "garage_disposition_notes", Type: field.TypeString, Size: 1000, Default: ""},
 		{Name: "sold_notes", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "entity_children", Type: field.TypeUUID, Nullable: true},
 		{Name: "entity_location_entities", Type: field.TypeUUID, Nullable: true},
@@ -480,25 +485,25 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "entities_entities_children",
-				Columns:    []*schema.Column{EntitiesColumns[31]},
+				Columns:    []*schema.Column{EntitiesColumns[35]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "entities_entities_location_entities",
-				Columns:    []*schema.Column{EntitiesColumns[32]},
+				Columns:    []*schema.Column{EntitiesColumns[36]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "entities_entity_types_entities",
-				Columns:    []*schema.Column{EntitiesColumns[33]},
+				Columns:    []*schema.Column{EntitiesColumns[37]},
 				RefColumns: []*schema.Column{EntityTypesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "entities_groups_entities",
-				Columns:    []*schema.Column{EntitiesColumns[34]},
+				Columns:    []*schema.Column{EntitiesColumns[38]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -4678,7 +4683,7 @@ func init() {
 	CaptureSourcesTable.ForeignKeys[6].RefTable = HistoricalEventsTable
 	CaptureSourcesTable.Annotation = &entsql.Annotation{}
 	CaptureSourcesTable.Annotation.Checks = map[string]string{
-		"capture_source_one_target": "(CASE WHEN usage_reading_id IS NULL THEN 0 ELSE 1 END + CASE WHEN service_visit_id IS NULL THEN 0 ELSE 1 END + CASE WHEN historical_event_id IS NULL THEN 0 ELSE 1 END) = 1",
+		"capture_source_one_target": "((CASE WHEN usage_reading_id IS NULL THEN 0 ELSE 1 END + CASE WHEN service_visit_id IS NULL THEN 0 ELSE 1 END + CASE WHEN historical_event_id IS NULL THEN 0 ELSE 1 END + CASE WHEN item_disposition THEN 1 ELSE 0 END) = 1 AND (NOT item_disposition OR task = 'csv'))",
 	}
 	CatalogComponentObservationsTable.ForeignKeys[0].RefTable = EquipmentRolesTable
 	CatalogComponentObservationsTable.ForeignKeys[1].RefTable = ServiceLinesTable

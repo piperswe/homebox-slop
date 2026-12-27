@@ -17,12 +17,15 @@ export function classifyPull(dx: number, dy: number, pulling: boolean): PullStat
       return { kind: "cancelled" };
     }
   }
-  return { kind: "pulling", distance: Math.min(PULL_MAX, Math.max(0, dy * DAMPING)) };
+  return {
+    kind: "pulling",
+    distance: Math.min(PULL_MAX, Math.max(0, dy * DAMPING)),
+  };
 }
 
 // Views only: a refresh on an edit page would overwrite unsaved input.
 const REFRESHABLE = [
-  /^\/(home|search|locations|tags|maintenance|warranties|insurance|value|box)$/,
+  /^\/(home|search|locations|tags|maintenance|warranties|insurance|value)$/,
   /^\/item\/[^/]+(\/maintenance)?$/,
   /^\/garage\/[^/]+$/,
   /^\/(location|tag)\/[^/]+$/,

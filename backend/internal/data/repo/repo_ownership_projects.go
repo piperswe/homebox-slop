@@ -64,7 +64,7 @@ func (s ownershipScope) reportProjects(ctx context.Context, db *ent.Client, repo
 	for _, row := range rows {
 		project := projects[row.ID]
 		item := row.Edges.Entity
-		active := row.Status != restorationComplete && garage.ItemLifecycle(item.Archived, item.SoldDate) == garage.Active
+		active := row.Status != restorationComplete && itemLifecycle(item) == garage.Active
 		if active {
 			activeTasks = append(activeTasks, project.tasks...)
 		}

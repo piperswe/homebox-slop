@@ -23,6 +23,7 @@ import type {
   GarageExpenseInput,
   GarageExpenseView,
   GarageSaleChecklist,
+  DispositionInput,
   OwnershipReport,
   OwnershipTransactionInput,
   OwnershipValuation,
@@ -799,6 +800,32 @@ export class GarageAPI extends BaseAPI {
       url: route(`/entities/${itemId}/ownership-costs/${kind}`),
       headers: { "X-Tenant": tenant },
       body,
+      signal,
+    });
+  }
+
+  saveDisposition(tenant: string, itemId: string, body: DispositionInput, signal?: AbortSignal) {
+    return this.http.put<DispositionInput, OwnershipReport>({
+      url: route(`/entities/${itemId}/ownership-costs/disposition`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  clearDisposition(
+    tenant: string,
+    itemId: string,
+    body: { expectedUpdatedAt: string; requestKey: string; confirmGarageResume: boolean },
+    signal?: AbortSignal
+  ) {
+    return this.http.delete<OwnershipReport>({
+      url: route(`/entities/${itemId}/ownership-costs/disposition`, {
+        expectedUpdatedAt: body.expectedUpdatedAt,
+        requestKey: body.requestKey,
+        confirmGarageResume: body.confirmGarageResume,
+      }),
+      headers: { "X-Tenant": tenant },
       signal,
     });
   }

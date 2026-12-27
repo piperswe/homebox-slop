@@ -20,7 +20,7 @@
 
   const { t } = useI18n();
   const confirm = useConfirm();
-  const { setArchived, deleteItems, duplicateItems, changeLocation, changeTags, changeBoxCode } = useItemBulkActions();
+  const { setArchived, deleteItems, duplicateItems, changeLocation, changeTags } = useItemBulkActions();
   const preferences = useViewPreferences();
   const { openDialog } = useDialog();
   const { isQuickPrintAvailable, quickPrintItems } = useQuickPrint();
@@ -38,7 +38,9 @@
         openDialog(DialogID.PrintLabelTemplate, { params: { itemIds } });
       }
     } catch (e) {
-      toast.error(t("components.item.view.table.dropdown.quick_print_failed"), { description: (e as Error).message });
+      toast.error(t("components.item.view.table.dropdown.quick_print_failed"), {
+        description: (e as Error).message,
+      });
     } finally {
       isQuickPrinting.value = false;
     }
@@ -182,10 +184,6 @@
       <!-- change tags -->
       <DropdownMenuItem v-write-guard @click="changeTags(targets(), resetSelection)">
         {{ t("components.item.view.table.dropdown.change_tags") }}
-      </DropdownMenuItem>
-      <!-- box code -->
-      <DropdownMenuItem v-write-guard @click="changeBoxCode(targets(), resetSelection)">
-        {{ t("box_code.bulk.menu") }}
       </DropdownMenuItem>
       <!-- maintenance -->
       <!-- one unthrottled request per entry, so not offered beyond the listed page -->

@@ -292,8 +292,8 @@ func checkEnergyArchive(t *testing.T, f garageFixture, sc Context, item repo.Ent
 		case manifestFile:
 			var mf Manifest
 			require.NoError(t, json.Unmarshal(data, &mf))
-			require.Equal(t, 15, mf.SchemaVersion)
-			mf.SchemaVersion = 14
+			require.Equal(t, ExportSchemaVersion, mf.SchemaVersion)
+			mf.SchemaVersion = costArchiveVersion
 			delete(mf.Counts, "garage_energy_events")
 			out, err := json.Marshal(mf)
 			require.NoError(t, err)

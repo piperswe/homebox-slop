@@ -18,7 +18,7 @@ func retainedOwnershipParts(ctx context.Context, db *ent.Client, gid, itemID uui
 	parts, err := db.GarageComponent.Query().Where(
 		garagecomponent.Or(garagecomponent.OriginalHostID(itemID), garagecomponent.DesignatedHostID(itemID)),
 		garagecomponent.HasPartWith(entity.HasGroupWith(group.ID(gid)),
-			entity.Or(entity.SoldDateIsNil(), entity.SoldDateLT(firstInventoryDate))),
+			entity.Not(vehicleDispositionPredicate())),
 	).WithPart().Order(ent.Asc(garagecomponent.FieldID)).All(ctx)
 	if err != nil || len(parts) == 0 {
 		return parts, err

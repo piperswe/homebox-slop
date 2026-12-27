@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
@@ -11,6 +13,39 @@ import (
 
 func ownershipTools(env *Env) []ToolDef {
 	return []ToolDef{
+		{
+			Name: "vehicles_disposition_checklist", Description: "Review pending maintenance, issues and retained parts before recording a disposition.",
+			InputSchema: schemaObj(map[string]any{"id": propSafeID("Vehicle item UUID")}, "id"),
+			Handler: func(ctx context.Context, args map[string]any) (any, error) {
+				auth, item, _, err := serviceArgs(ctx, args)
+				if err != nil {
+					return nil, err
+				}
+				return env.Services.Garage.GarageSaleChecklist(auth, item, time.Now())
+			},
+		},
+		scheduleWriteTool("vehicles_disposition_save", "Record or correct a reviewed vehicle disposition. For unknown dates use precision unknown and omit date. Omit amountMinor for unknown proceeds or pass zero for a confirmed zero. Review the sale checklist and any retained parts first.",
+			schemaObj(map[string]any{
+				"kind":      propEnum("Disposition type", "sale", "gift", "other", "unknown"),
+				"precision": propEnum("Civil date precision", "day", "month", "year", "unknown"),
+				"date":      propStr("Civil date as YYYY-MM-DD, YYYY-MM or YYYY"),
+				"notes":     propStr("Source notes"), "amountMinor": propInt("Proceeds in collection currency minor units", intPtr(0), nil),
+				"expectedUpdatedAt": propStr("Item revision timestamp from vehicles_ownership_costs"),
+				serviceRequestKey:   propStr("Idempotency key"), "reviewDisposition": propBool("Disposition checklist reviewed"),
+				"garageSaleIncludes": map[string]any{"type": "array", keyItems: schemaObj(map[string]any{"id": propSafeID("Installation UUID"), "revision": propInt("Current revision", intPtr(1), nil)}, "id", "revision")},
+				"garageSaleKeeps":    map[string]any{"type": "array", keyItems: schemaObj(map[string]any{keyPartID: propSafeID("Part UUID"), "revision": propInt("Current revision", intPtr(1), nil)}, keyPartID, "revision")},
+			}, "kind", "precision", "expectedUpdatedAt", serviceRequestKey, "reviewDisposition"), false, false, env,
+			func(g *services.GarageService, auth services.Context, item, _ uuid.UUID, in repo.DispositionInput, now time.Time) (repo.OwnershipReport, error) {
+				return g.SaveDisposition(auth, item, in, now)
+			}),
+		scheduleWriteTool("vehicles_disposition_clear", "Correct a vehicle recorded as disposed in error after reviewing pending work and confirming resumption.",
+			schemaObj(map[string]any{
+				"expectedUpdatedAt": propStr("Item revision timestamp from vehicles_ownership_costs"),
+				serviceRequestKey:   propStr("Idempotency key"), "confirmGarageResume": propBool("Explicitly confirm resumption"),
+			}, "expectedUpdatedAt", serviceRequestKey, "confirmGarageResume"), false, true, env,
+			func(g *services.GarageService, auth services.Context, item, _ uuid.UUID, in repo.DispositionClear, now time.Time) (repo.OwnershipReport, error) {
+				return g.ClearDisposition(auth, item, in, now)
+			}),
 		{
 			Name: "vehicles_ownership_costs", Description: "Report costs for one scoped item or the collection's Garage vehicles. Includes separate currencies, annual costs, missing amounts and item ownership estimates.",
 			InputSchema: schemaObj(map[string]any{

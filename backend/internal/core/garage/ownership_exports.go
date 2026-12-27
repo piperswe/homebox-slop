@@ -22,10 +22,15 @@ func OwnershipExclusions() []string { return slices.Clone(ownershipExclusions) }
 
 func (a CostAmount) Decimal() string { return a.ratio().FloatString(a.Exponent) }
 
-func WriteOwnershipCSV(w io.Writer, period CostPeriod, category CostCategory, events []CostEvent) error {
+type DispositionExportRow struct {
+	ItemID uuid.UUID
+	Disposition
+}
+
+func WriteOwnershipCSV(w io.Writer, period CostPeriod, category CostCategory, events []CostEvent, dispositions ...DispositionExportRow) error {
 	writer := csv.NewWriter(w)
 	if err := writer.Write([]string{"item_id", "date_from", "date_to", "source", "source_id", "title", "category", "kind",
-		"original_amount", "original_currency", "confirmed_amount", "confirmed_currency", "legacy_omitted"}); err != nil {
+		"original_amount", "original_currency", "confirmed_amount", "confirmed_currency", "legacy_omitted", "disposition_type", "date_precision", "disposition_date", "source_notes"}); err != nil {
 		return err
 	}
 	for _, event := range events {
@@ -44,9 +49,21 @@ func WriteOwnershipCSV(w io.Writer, period CostPeriod, category CostCategory, ev
 			}
 			if err := writer.Write([]string{event.ItemID.String(), event.Date, event.DateTo, string(event.Source), event.ID.String(),
 				csvSafeText(event.Title), string(portion.Category), kind, original, currency, converted, convertedCurrency,
-				fmt.Sprint(event.LegacyOmitted)}); err != nil {
+				fmt.Sprint(event.LegacyOmitted), "", "", "", ""}); err != nil {
 				return err
 			}
+		}
+	}
+	for _, disposition := range dispositions {
+		day := ""
+		if disposition.Precision == DispositionDay {
+			day = disposition.Date
+		}
+		amount, currency := csvCostAmount(disposition.Proceeds)
+		if err := writer.Write([]string{disposition.ItemID.String(), day, day, "disposition", disposition.ItemID.String(),
+			"", "", "disposition", amount, currency, "", "", "false", string(disposition.Kind),
+			string(disposition.Precision), disposition.Date, csvSafeText(disposition.Notes)}); err != nil {
+			return err
 		}
 	}
 	if err := writer.Write([]string{"period", period.From, period.To}); err != nil {

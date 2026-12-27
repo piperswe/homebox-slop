@@ -296,3 +296,47 @@ func (ctrl *V1Controller) HandleBuyerHistoryDownload() errchain.HandlerFunc {
 		return writeOwnershipDownload(w, content, name, mime)
 	})
 }
+
+// HandleGarageDisposition godoc
+//
+//	@Summary	Record or correct a reviewed vehicle disposition
+//	@Tags		Garage
+//	@Param		id		path		string					true	"Item ID"
+//	@Param		input	body		repo.DispositionInput	true	"Disposition input"
+//	@Success	200		{object}	repo.OwnershipReport
+//	@Router		/v1/entities/{id}/ownership-costs/disposition [put]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleGarageDisposition() errchain.HandlerFunc {
+	return serviceEndpoint(itemCostsPath+"/disposition", true, http.StatusOK, func(ctx services.Context, item, _ uuid.UUID, in repo.DispositionInput, now time.Time) (repo.OwnershipReport, error) {
+		return ctrl.svc.Garage.SaveDisposition(ctx, item, in, now)
+	})
+}
+
+// HandleGarageDispositionClear godoc
+//
+//	@Summary	Clear a vehicle disposition after reviewing pending work
+//	@Tags		Garage
+//	@Param		id					path		string	true	"Item ID"
+//	@Param		expectedUpdatedAt	query		string	true	"Current item revision timestamp"
+//	@Param		requestKey			query		string	true	"Idempotency key"
+//	@Param		confirmGarageResume	query		boolean	true	"Confirm Garage resumption review"
+//	@Success	200					{object}	repo.OwnershipReport
+//	@Router		/v1/entities/{id}/ownership-costs/disposition [delete]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleGarageDispositionClear() errchain.HandlerFunc {
+	return privateGarageResponse(adapters.Command(func(r *http.Request) (repo.OwnershipReport, error) {
+		item, err := usagePathID(r, "id")
+		if err != nil {
+			return repo.OwnershipReport{}, serviceError(err)
+		}
+		q := r.URL.Query()
+		expected, err := time.Parse(time.RFC3339Nano, q.Get("expectedUpdatedAt"))
+		if err != nil {
+			return repo.OwnershipReport{}, serviceError(garage.ErrOwnershipCost)
+		}
+		in := repo.DispositionClear{ExpectedUpdatedAt: expected, RequestKey: q.Get("requestKey"),
+			ConfirmGarageResume: q.Get("confirmGarageResume") == "true"}
+		out, err := ctrl.svc.Garage.ClearDisposition(services.NewContext(r.Context()), item, in, time.Now())
+		return out, serviceError(err)
+	}, http.StatusOK))
+}

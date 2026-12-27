@@ -215,7 +215,7 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 			attribute.Int("items.count", len(items.Items)))
 		totalPrice := new(big.Int)
 		for _, item := range items.Items {
-			if !item.SoldDate.Time().IsZero() {
+			if item.DispositionRecorded || !item.SoldDate.Time().IsZero() {
 				continue
 			}
 			effectiveValue := item.PurchasePrice

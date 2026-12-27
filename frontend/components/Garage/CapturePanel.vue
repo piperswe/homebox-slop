@@ -63,7 +63,19 @@
       return isImage(item) || /\.pdf$/i.test(item.title) || item.mimeType === "application/pdf";
     })
   );
-  const mapFields = ["kind", "date", "order", "value", "unit", "title", "notes", "source_id"];
+  const mapFields = [
+    "kind",
+    "date",
+    "order",
+    "value",
+    "unit",
+    "title",
+    "notes",
+    "source_id",
+    "disposition_type",
+    "date_precision",
+    "proceeds_minor",
+  ];
   const inputClass = "min-w-0 rounded-md border bg-background px-3 py-2 text-sm";
   const original = computed(() => {
     if (!active.value) return "";
