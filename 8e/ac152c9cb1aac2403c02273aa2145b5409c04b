@@ -1,0 +1,395 @@
+backend/app/api/account_security_test.go
+  s_88e6b34bef8dec::t_e73579c23f6c81 1-87
+backend/app/api/cables_test.go
+  s_88e6b34bef8dec::t_cbccbe1dd95e46 68-88
+backend/app/api/handlers/v1/helpers_upload_test.go
+  s_88e6b34bef8dec::t_3517996b0c452c 5,71-79
+backend/app/api/handlers/v1/v1_ctrl_cables.go
+  s_88e6b34bef8dec::t_f63a0c577be7c5 178-305
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  s_88e6b34bef8dec::t_ebf76dad58e639 395-407,441-452
+backend/app/api/handlers/v1/v1_ctrl_entities_attachments.go
+  s_88e6b34bef8dec::t_0d4e42e09fff08 5,86-88,150-152,319,337,343-348,374-379,389-394
+backend/app/api/handlers/v1/v1_ctrl_label_templates.go
+  s_88e6b34bef8dec::t_14830a518f649e 220-248,297,299-300,313-316,318-322,417-423,425
+backend/app/api/handlers/v1/v1_ctrl_label_templates_test.go
+  s_88e6b34bef8dec::t_5d0b73394da228 6,47-69
+backend/app/api/handlers/v1/v1_ctrl_user.go
+  s_88e6b34bef8dec::t_7fec0dc7413baf 161-163,277,287-289,291-294
+backend/app/api/mcp_atomic_mutations_test.go
+  s_88e6b34bef8dec::t_d173098d097cc2 1-125
+backend/app/api/mcp_query_validation_test.go
+  s_88e6b34bef8dec::t_2fe5894e0cfd56 1-76
+backend/app/api/mcp_robust_search_test.go
+  s_88e6b34bef8dec::t_d067457c1f5e85 77,99-120,255
+backend/app/api/mcp_tools_test.go
+  s_88e6b34bef8dec::t_af01be378dfb5b 192,209-212,220-224,558,560-564
+backend/app/api/routes.go
+  s_88e6b34bef8dec::t_86b1af138088d0 156,164,168,170,463-465,468,471-473
+backend/app/api/setup.go
+  s_88e6b34bef8dec::t_6664f93114ea3e 6,132,134-140,147-152,154,157,164,171,178,187-223
+backend/app/api/setup_database_test.go
+  s_88e6b34bef8dec::t_dafd9f6f2531d4 1-60
+backend/app/api/static/docs/docs.go
+  s_88e6b34bef8dec::t_f21e73184bc5f1 280-379,773,866,1542-1662,8649-8693,13333-13347,13496,13499,13502-13505,13508-13546,13571-13613,13631-13655,13855-13994,15124-15127,18541-18740,18836-18931,18937-18938,18940-18965,19108-19165,19201-19203,19208-19210,19218-19221,19234-19236,19294-19317,19970-20014,20288-20325,21495-21499,21504-21506,21519-21523,21537-21539,21558-21562,21567-21569,24431,28002-28011,30136-30159,30337-30345
+backend/app/api/static/docs/openapi-3.json
+  s_88e6b34bef8dec::t_9ed7a198300dcc 284-380,827,936,1723-1850,9291-9337,14523-14537,14686,14689-14730,14761-14803,14821-14845,15045-15184,16314-16317,19731-19930,20026-20121,20127-20128,20130-20155,20298-20355,20391-20393,20398-20400,20408-20411,20424-20426,20484-20507,21160-21204,21478-21515,22685-22689,22694-22696,22709-22713,22727-22729,22748-22752,22757-22759,25621,29192-29201,31326-31349,31527-31535
+backend/app/api/static/docs/openapi-3.yaml
+  s_88e6b34bef8dec::t_a0214c91be8966 167-222,498-505,571-576,1055-1130,5632-5659,8799-8808,8908-8934,8958-8986,8998-9014,9146,9149,9151-9159,9162-9163,9165,9167,9169,9171-9172,9176-9180,9183-9290,10017-10019,12410-12540,12613-12614,12618-12693,12788-12825,12850-12851,12855-12856,12862-12864,12874-12875,12913-12928,13371-13400,13582-13606,14439-14442,14447-14448,14456-14459,14470-14471,14483-14486,14491-14492,16469-16470,18882-18889,20328-20345,20471-20475
+backend/app/api/static/docs/swagger.json
+  s_88e6b34bef8dec::t_8b6d5fbf793398 277-376,770,863,1539-1659,8646-8690,13330-13344,13493,13496,13499-13502,13505-13543,13568-13610,13628-13652,13852-13991,15121-15124,18538-18737,18833-18928,18934-18935,18937-18962,19105-19162,19198-19200,19205-19207,19215-19218,19231-19233,19291-19314,19967-20011,20285-20322,21492-21496,21501-21503,21516-21520,21534-21536,21555-21559,21564-21566,24428,27999-28008,30133-30156,30334-30342
+backend/app/api/static/docs/swagger.yaml
+  s_88e6b34bef8dec::t_efb7e6642f5d71 47-56,156-182,206-234,246-262,394-484,1258-1260,3632-3762,3831-3832,3840-3915,4005-4045,4071-4072,4076-4077,4083-4085,4095-4096,4135-4150,4593-4622,4804-4828,5654-5657,5662-5663,5671-5674,5685-5686,5698-5701,5706-5707,7679-7680,10093-10100,11537-11554,11677-11681,11995-12054,12239-12242,12272-12276,12706-12780,17198-17225
+backend/go.mod
+  s_88e6b34bef8dec::t_7f968006c60807 31
+backend/go.sum
+  s_88e6b34bef8dec::t_6afab857b0cbb8 319-320
+backend/internal/core/cables/allocation.go
+  s_88e6b34bef8dec::t_3ff8be9da11bcf 1-112
+backend/internal/core/cables/allocation_test.go
+  s_88e6b34bef8dec::t_f5f0d124f0e490 1-49
+backend/internal/core/cables/evidence.go
+  s_88e6b34bef8dec::t_9a6bf8a9cb2c1b 13,20,23,25,93,121,124,147,197,223,232
+backend/internal/core/cables/finder.go
+  s_88e6b34bef8dec::t_3177a0d08cb3d0 1-573
+backend/internal/core/cables/finder_test.go
+  s_88e6b34bef8dec::t_7bdad5a3732dd6 1-215
+backend/internal/core/cables/profile.go
+  s_88e6b34bef8dec::t_1231ab1684fd5d 130,158,160,164,173
+backend/internal/core/cables/registry.go
+  s_88e6b34bef8dec::t_b38e326eedc161 8-9,12-14,49,128,132-133,136-137,141,145
+backend/internal/core/cables/search.go
+  s_88e6b34bef8dec::t_da438be3921999 1-277
+backend/internal/core/cables/search_test.go
+  s_88e6b34bef8dec::t_b52764564ad145 1-103
+backend/internal/core/services/all.go
+  s_88e6b34bef8dec::t_3e94d360346121 168
+backend/internal/core/services/cable-search-benchmark.md
+  s_88e6b34bef8dec::t_48de2001fe1716 1-18
+backend/internal/core/services/reporting/io_sheet.go
+  s_88e6b34bef8dec::t_41bdf615b98999 166-168,220-293,424
+backend/internal/core/services/reporting/io_sheet_test.go
+  s_88e6b34bef8dec::t_93b92a1a28f403 406
+backend/internal/core/services/service_account_lifecycle_test.go
+  s_88e6b34bef8dec::t_ae0f4a2c213b59 1-120
+backend/internal/core/services/service_archive_scalars.go
+  s_88e6b34bef8dec::t_571d4e3ad2f557 1-193
+backend/internal/core/services/service_archive_scalars_test.go
+  s_88e6b34bef8dec::t_f6ecc356894a72 1-265
+backend/internal/core/services/service_archive_staging.go
+  s_88e6b34bef8dec::t_361d2425c70926 169
+backend/internal/core/services/service_attachment_session_test.go
+  s_88e6b34bef8dec::t_680411054a51b3 1-82
+backend/internal/core/services/service_cable_restore.go
+  s_88e6b34bef8dec::t_ab432695560844 51-53,57,115-149
+backend/internal/core/services/service_cable_search_test.go
+  s_88e6b34bef8dec::t_bca441d3ffd7d0 1-166
+backend/internal/core/services/service_cable_test.go
+  s_88e6b34bef8dec::t_19c74df2c8156d 14,17-18,20,29-30,75-86,89-90,105,112-158,182-189,191-195,197-237,245,247,250,368-377,393,408-412,484,489-490,583,663-1081
+backend/internal/core/services/service_entities_test.go
+  s_88e6b34bef8dec::t_23493154346708 4,6,12-13,16-17,125-303
+backend/internal/core/services/service_entity_type_color_upgrade_test.go
+  s_88e6b34bef8dec::t_f0b4395c5bd088 1-53
+backend/internal/core/services/service_exports.go
+  s_88e6b34bef8dec::t_5998d1a3dc4f98 153-154,163-169,183,421,1614-1616,2242-2267,2277,2289,2311-2314,2323-2330,2404-2406,2408-2410,2557-2561
+backend/internal/core/services/service_exports_limits_test.go
+  s_88e6b34bef8dec::t_5956d4779aa823 13-14,39-40,61,66,82,85,93,96
+backend/internal/core/services/service_exports_test.go
+  s_88e6b34bef8dec::t_48d91679365328 130,728,791-805,1079,1091,1101
+backend/internal/core/services/service_group.go
+  s_88e6b34bef8dec::t_15b6240fd23e67 78,86-87,142-146,148-149,155
+backend/internal/core/services/service_items_attachments.go
+  s_88e6b34bef8dec::t_d4bac5bae214fb 48,154-157,165
+backend/internal/core/services/service_items_attachments_test.go
+  s_88e6b34bef8dec::t_75132e63dcdca2 12,113-147
+backend/internal/core/services/service_user.go
+  s_88e6b34bef8dec::t_95fb436b5f4a30 135-140,142-145,150-151,154,159-169,174-175,190-200,237-240,248-249,254-257,259-263,269,618-622,627,638,688,704,709-715,725-729,734,742,750,758,770,785
+backend/internal/core/services/service_user_defaults.go
+  s_88e6b34bef8dec::t_4dc92a5447288e 3
+backend/internal/data/ent/cableassertion/cableassertion.go
+  s_88e6b34bef8dec::t_347660f4225faf 74-75,129-132,348-361,417-423,428
+backend/internal/data/ent/cableassertion/where.go
+  s_88e6b34bef8dec::t_0f425cd5e5c8b1 1175-1197,1203
+backend/internal/data/ent/cablerun/cablerun.go
+  s_88e6b34bef8dec::t_a6432741abe7cf 50-51,77-80,220-233,261-267,272
+backend/internal/data/ent/cablerun/where.go
+  s_88e6b34bef8dec::t_2461b9e5f4b755 803-825,831
+backend/internal/data/ent/cablestockmovement/cablestockmovement.go
+  s_88e6b34bef8dec::t_77db7a7336d31c 54-55,81-84,238-251,279-285,290
+backend/internal/data/ent/cablestockmovement/where.go
+  s_88e6b34bef8dec::t_5e123cd2c415f6 848-870,876
+backend/internal/data/ent/entitytype/entitytype.go
+  s_88e6b34bef8dec::t_829c2d3523b9b3 30-31,72,112-113,156-160
+backend/internal/data/ent/entitytype/where.go
+  s_88e6b34bef8dec::t_e096761cd38731 89-93,399-473
+backend/internal/data/ent/migrate/schema.go
+  s_88e6b34bef8dec::t_6fd75dca584294 204,255,984,1011,1057,1084,1685,1697,1703
+backend/internal/data/ent/schema/cable.go
+  s_88e6b34bef8dec::t_3666197104b2bb 454-455,495-496,534-535
+backend/internal/data/ent/schema/entity_type.go
+  s_88e6b34bef8dec::t_f3b663b245960f 32-34
+backend/internal/data/migrations/postgres/20261231000023_cable_corrections.sql
+  s_88e6b34bef8dec::t_9dcccfd7fd8339 1-35
+backend/internal/data/migrations/postgres/20261231000024_pair_attachment_credentials.sql
+  s_88e6b34bef8dec::t_bcb9a9cd1e9b69 1-12
+backend/internal/data/migrations/postgres/20261231000025_archive_timestamp_representation.sql
+  s_88e6b34bef8dec::t_8eac97b88a8748 1-6
+backend/internal/data/migrations/postgres/20261231000026_entitytype_color.sql
+  s_88e6b34bef8dec::t_6765a30f86bad2 1-5
+backend/internal/data/migrations/sqlite3/20261231000023_cable_corrections.sql
+  s_88e6b34bef8dec::t_f12bc8cd6bfab3 1-35
+backend/internal/data/migrations/sqlite3/20261231000024_pair_attachment_credentials.sql
+  s_88e6b34bef8dec::t_d72800e9ae7201 1-12
+backend/internal/data/migrations/sqlite3/20261231000025_archive_timestamp_representation.sql
+  s_88e6b34bef8dec::t_49001a6539bd7b 1-15
+backend/internal/data/migrations/sqlite3/20261231000026_entitytype_color.sql
+  s_88e6b34bef8dec::t_75d51b67cf5f46 1-5
+backend/internal/data/repo/repo_cable_batch.go
+  s_88e6b34bef8dec::t_80e3e909927942 1-342
+backend/internal/data/repo/repo_cable_connections.go
+  s_88e6b34bef8dec::t_5a105d3c2f97c0 1-282
+backend/internal/data/repo/repo_cable_cut.go
+  s_88e6b34bef8dec::t_571d138952fbd1 1-293
+backend/internal/data/repo/repo_cable_definitions.go
+  s_88e6b34bef8dec::t_ba60676403e199 63
+backend/internal/data/repo/repo_cable_finder.go
+  s_88e6b34bef8dec::t_175dc69ae2185e 1-132
+backend/internal/data/repo/repo_cable_history.go
+  s_88e6b34bef8dec::t_c1ccf4b9f65b53 63-71,73,76,78,80,86-92,94,96-103,105
+backend/internal/data/repo/repo_cable_labels.go
+  s_88e6b34bef8dec::t_0aa0bf5fb11559 1-201
+backend/internal/data/repo/repo_cable_labels_test.go
+  s_88e6b34bef8dec::t_78ea65dab01aca 1-50
+backend/internal/data/repo/repo_cable_lifecycle.go
+  s_88e6b34bef8dec::t_258acb6744d59e 97-105,108
+backend/internal/data/repo/repo_cable_ranking_test.go
+  s_88e6b34bef8dec::t_772d5bac72d9db 1-54
+backend/internal/data/repo/repo_cable_search.go
+  s_88e6b34bef8dec::t_4f7b54358e8daf 1-573
+backend/internal/data/repo/repo_cable_search_test.go
+  s_88e6b34bef8dec::t_a70eb8b82ae708 1-31
+backend/internal/data/repo/repo_cable_stock.go
+  s_88e6b34bef8dec::t_15852d8f0599b6 17,26-29,55,90,124-129,131
+backend/internal/data/repo/repo_cable_tests.go
+  s_88e6b34bef8dec::t_9f10b6d47f61aa 43
+backend/internal/data/repo/repo_cables.go
+  s_88e6b34bef8dec::t_3ac6ed62f8bafd 196-198,406-420
+backend/internal/data/repo/repo_entities.go
+  s_88e6b34bef8dec::t_cab5cd62e93b5a 2138-2148,2154-2158,2162-2166,2406-2408,2508-2515,2519,2522-2532,2536-2548,2823-2827,3021-3026,3029-3030,3032,3036,3038,3040-3041,3044-3046,3052,3078-3150,3365,3403-3408,3439,3441-3444,3453,3688-3689,3697-3698,3794,3800-3802,3814-3816,3830-3832,3867,3873-3875,3888-3890,3937,3978-3979
+backend/internal/data/repo/repo_entities_test.go
+  s_88e6b34bef8dec::t_ccb64815689e49 359-435
+backend/internal/data/repo/repo_entity_location.go
+  s_88e6b34bef8dec::t_6f0f1d2171df36 221-236
+backend/internal/data/repo/repo_entity_location_test.go
+  s_88e6b34bef8dec::t_fb397d9bda0394 571-685
+backend/internal/data/repo/repo_entity_types.go
+  s_88e6b34bef8dec::t_73693ddcfa3a74 14,26-27,35-36,45-46,64-70,112-116,126-127,145-149,202-213
+backend/internal/data/repo/repo_entity_types_color_test.go
+  s_88e6b34bef8dec::t_f1935ef3aa24f0 1-63
+backend/internal/data/repo/repo_group.go
+  s_88e6b34bef8dec::t_f2ca6c54cc0867 316,338-341,458,482-492,584-595,599-621,644-652,689-691,730
+backend/internal/data/repo/repo_inventory_csv.go
+  s_88e6b34bef8dec::t_823d87d00a40a6 111
+backend/internal/data/repo/repo_item_attachments.go
+  s_88e6b34bef8dec::t_dc89669a329fd4 117,299-345,349,358,370-372,391-398,401-403,407,453-455,502-513,517-519,564,574-592,626-637,645,649-650,652-654,658-662,668-673,680-685,690,694-697,883-885,889-890,893,899,903,905,909-913,916-928
+backend/internal/data/repo/repo_item_attachments_test.go
+  s_88e6b34bef8dec::t_234b8ad6fe010f 6,11,13,139,597-788
+backend/internal/data/repo/repo_label_templates.go
+  s_88e6b34bef8dec::t_af505e049190b8 5,50-54,93-110,303
+backend/internal/data/repo/repo_label_templates_test.go
+  s_88e6b34bef8dec::t_88a204c52f2197 5,11,47-73
+backend/internal/data/repo/repo_tokens.go
+  s_88e6b34bef8dec::t_f40a625b909835 70-86,115-128,130-131,135,139-141,154-192,230-231,234-235,242
+backend/internal/data/repo/repo_users.go
+  s_88e6b34bef8dec::t_d2fa26b897623e 213,217-226,228-233,261-321,323,325,418-471
+backend/internal/mcp/server_test.go
+  s_88e6b34bef8dec::t_f9f1a6071baed8 154-169
+backend/internal/mcp/tools/actions.go
+  s_88e6b34bef8dec::t_2b10189dee8554 146-149,188
+backend/internal/mcp/tools/attachments.go
+  s_88e6b34bef8dec::t_af0d6572e358a1 713
+backend/internal/mcp/tools/bulk.go
+  s_88e6b34bef8dec::t_0a1110a2a6eeb4 273,472,474-479,633-634,662-670,750,752-757
+backend/internal/mcp/tools/cables.go
+  s_88e6b34bef8dec::t_e8488e1d61813d 1-229
+backend/internal/mcp/tools/custom_fields.go
+  s_88e6b34bef8dec::t_71ec98160cf433 91-92,609,707
+backend/internal/mcp/tools/entity_types.go
+  s_88e6b34bef8dec::t_76533df750c45e 34,58,82
+backend/internal/mcp/tools/identity.go
+  s_88e6b34bef8dec::t_959fb529149e0a 83
+backend/internal/mcp/tools/index.go
+  s_88e6b34bef8dec::t_00b1faaa192ccb 11
+backend/internal/mcp/tools/inventory.go
+  s_88e6b34bef8dec::t_bb0caa120fd649 12,44-47,49-56,446-449,482-484,491-494,553-559,567-572,580,583,585,709
+backend/internal/mcp/tools/items.go
+  s_88e6b34bef8dec::t_308bb64d1f87b7 56-58,60-61,65,88-90,280,292,689,693-701,703-713,715-716,718-719,721
+backend/internal/mcp/tools/misc.go
+  s_88e6b34bef8dec::t_56e51d4d7e5960 41,43
+backend/internal/mcp/tools/types.go
+  s_88e6b34bef8dec::t_beec583e7ed255 7,353-363,371,376,383-414
+backend/internal/mcp/tools/users.go
+  s_88e6b34bef8dec::t_36b8682077df80 67-69,92-94,103-104
+backend/internal/sys/validate/hex_color.go
+  s_88e6b34bef8dec::t_39415f3c9f6fd3 1-35
+backend/pkgs/hasher/token.go
+  s_88e6b34bef8dec::t_2d32416cc3e7f3 10,71-95
+backend/pkgs/hasher/token_test.go
+  s_88e6b34bef8dec::t_b5054e2618cd79 97-111
+backend/pkgs/labelmaker/starters_test.go
+  s_88e6b34bef8dec::t_093d3096e16a44 53,69-72,88-96
+backend/pkgs/labelmaker/template_renderer.go
+  s_88e6b34bef8dec::t_6cad86aa4537d3 35,639-644,1270-1271,1277,1302-1305,1314-1330,1333-1334,1447-1467
+backend/pkgs/labelmaker/template_renderer_placeholders_test.go
+  s_88e6b34bef8dec::t_37f371d2ec97f0 61-69
+backend/pkgs/utils/image.go
+  s_88e6b34bef8dec::t_8309a169ad4bae 44,76,80
+backend/pkgs/utils/image_test.go
+  s_88e6b34bef8dec::t_6a648992fb957b 1-37
+docs/public/api/openapi-3.0.json
+  s_88e6b34bef8dec::t_2168182f5254a6 284-380,827,936,1723-1850,9291-9337,14523-14537,14686,14689-14730,14761-14803,14821-14845,15045-15184,16314-16317,19731-19930,20026-20121,20127-20128,20130-20155,20298-20355,20391-20393,20398-20400,20408-20411,20424-20426,20484-20507,21160-21204,21478-21515,22685-22689,22694-22696,22709-22713,22727-22729,22748-22752,22757-22759,25621,29192-29201,31326-31349,31527-31535
+docs/public/api/openapi-3.0.yaml
+  s_88e6b34bef8dec::t_0e18b0b200f536 167-222,498-505,571-576,1055-1130,5632-5659,8799-8808,8908-8934,8958-8986,8998-9014,9146,9149,9151-9159,9162-9163,9165,9167,9169,9171-9172,9176-9180,9183-9290,10017-10019,12410-12540,12613-12614,12618-12693,12788-12825,12850-12851,12855-12856,12862-12864,12874-12875,12913-12928,13371-13400,13582-13606,14439-14442,14447-14448,14456-14459,14470-14471,14483-14486,14491-14492,16469-16470,18882-18889,20328-20345,20471-20475
+docs/public/api/swagger-2.0.json
+  s_88e6b34bef8dec::t_7b70c3fb15620b 277-376,770,863,1539-1659,8646-8690,13330-13344,13493,13496,13499-13502,13505-13543,13568-13610,13628-13652,13852-13991,15121-15124,18538-18737,18833-18928,18934-18935,18937-18962,19105-19162,19198-19200,19205-19207,19215-19218,19231-19233,19291-19314,19967-20011,20285-20322,21492-21496,21501-21503,21516-21520,21534-21536,21555-21559,21564-21566,24428,27999-28008,30133-30156,30334-30342
+docs/public/api/swagger-2.0.yaml
+  s_88e6b34bef8dec::t_aeadf9e3096e9b 47-56,156-182,206-234,246-262,394-484,1258-1260,3632-3762,3831-3832,3840-3915,4005-4045,4071-4072,4076-4077,4083-4085,4095-4096,4135-4150,4593-4622,4804-4828,5654-5657,5662-5663,5671-5674,5685-5686,5698-5701,5706-5707,7679-7680,10093-10100,11537-11554,11677-11681,11995-12054,12239-12242,12272-12276,12706-12780,17198-17225
+docs/src/content/docs/en/advanced/cable-library.mdx
+  s_88e6b34bef8dec::t_c4a5c5696d73ed 115-197
+docs/src/content/docs/en/advanced/entity-merge-upgrade.mdx
+  s_88e6b34bef8dec::t_ba93b8ad81b0af 39,128-201,205-218
+docs/src/content/docs/en/advanced/import-csv.mdx
+  s_88e6b34bef8dec::t_7903ffbfef9f3c 85
+frontend/components/Entity/CreateModal.vue
+  s_88e6b34bef8dec::t_480c03af6dfe66 751-757
+frontend/components/Form/IconSelector.vue
+  s_88e6b34bef8dec::t_990be5b89613d0 40,46,50
+frontend/components/Garage/OwnershipTransactionForm.vue
+  s_88e6b34bef8dec::t_e79350844a7138 73,125,292-294
+frontend/components/Garage/ServicePanel.vue
+  s_88e6b34bef8dec::t_330bfb3ff49197 89,96-97,198,204-209,240,246-247,252-253,261,268-275,287-288,293-301,306-314,328,334-339,352,361-362,367-375,531,558
+frontend/components/Item/CableBatchForm.vue
+  s_88e6b34bef8dec::t_693a556d9be26a 1-181
+frontend/components/Item/CableFinder.vue
+  s_88e6b34bef8dec::t_27d43819c4f7c7 1-220
+frontend/components/Item/CablePanel.vue
+  s_88e6b34bef8dec::t_1477028b434a08 2-3,5,20-24,37-38,55-61,136-138,143,163,167-201,429-435
+frontend/components/Item/CablePorts.vue
+  s_88e6b34bef8dec::t_b02955e80c648e 1-272
+frontend/components/Item/CableScan.vue
+  s_88e6b34bef8dec::t_58b6be3a494468 10-11,26,46-53,70-79,81,84-97
+frontend/components/Item/CableSelection.vue
+  s_88e6b34bef8dec::t_65cdf3084072cb 1-167
+frontend/components/Item/CableTests.vue
+  s_88e6b34bef8dec::t_2d628d8b38d284 59-71,188-189,192,203,215,234,237
+frontend/components/Item/WireStock.vue
+  s_88e6b34bef8dec::t_e33c8f37444c19 2,4,12-14,24-60,64,100,103-105,109,113-182
+frontend/components/LabelTemplate/Editor/PreviewPanel.vue
+  s_88e6b34bef8dec::t_7fa8724d0f1a4e 2,30-34,39-42,44-50,53,55-68,70,73
+frontend/components/LabelTemplate/Editor/TextToolbar.vue
+  s_88e6b34bef8dec::t_840f57d9a28e36 53-74,234-237
+frontend/components/LabelTemplate/PrintDialog.vue
+  s_88e6b34bef8dec::t_70cdbbf62dd2bb 199,249,251,259-261,263,356-357,371-374,376-379,382-384,480-485,611,625
+frontend/components/LabelTemplate/starters.json
+  s_88e6b34bef8dec::t_4a89d9db46d83a 255-445,447
+frontend/components/Location/Card.vue
+  s_88e6b34bef8dec::t_e678ee411a2bcf 15-19,41
+frontend/components/Location/Tree/Node.vue
+  s_88e6b34bef8dec::t_c0268ae208c790 9-10,84-94
+frontend/composables/use-direct-print.ts
+  s_88e6b34bef8dec::t_b26f9290313bb7 2,105-107
+frontend/composables/use-garage-context.ts
+  s_88e6b34bef8dec::t_59e24c54bdbf4e 17-24,26
+frontend/composables/use-label-templates.ts
+  s_88e6b34bef8dec::t_bf3aab90d80c41 125-126,135
+frontend/composables/use-quick-add.test.ts
+  s_88e6b34bef8dec::t_f7f3cda5951db7 19,34-36,76,89-96,123,209,214-221,296,343,347,475,477
+frontend/composables/use-quick-add.ts
+  s_88e6b34bef8dec::t_9a3819fb06bdd2 195-198,378,533
+frontend/layouts/default.vue
+  s_88e6b34bef8dec::t_77dbae5eaa19a0 290,511-517,617,630,635-640
+frontend/lib/api/base/index.test.ts
+  s_88e6b34bef8dec::t_0b8748682910ac 2,29-42
+frontend/lib/api/base/urls.ts
+  s_88e6b34bef8dec::t_d6a43321b108b0 16-17,19-23,25,30,32,40-47,53
+frontend/lib/api/classes/items.ts
+  s_88e6b34bef8dec::t_d78e8647f258fd 5-7,14-21,223-242,267-273
+frontend/lib/cable-money.test.ts
+  s_88e6b34bef8dec::t_6b9317f624d5e6 1-9
+frontend/lib/cable-money.ts
+  s_88e6b34bef8dec::t_f3af2894ee9678 1-9
+frontend/lib/cable-search.test.ts
+  s_88e6b34bef8dec::t_6d630aa286523e 1-89
+frontend/lib/cable-search.ts
+  s_88e6b34bef8dec::t_8318ca1180b478 1-172
+frontend/lib/cable-transfer.test.ts
+  s_88e6b34bef8dec::t_224c9600a24785 1-25
+frontend/lib/cable-transfer.ts
+  s_88e6b34bef8dec::t_38039bcb6ce282 1-95
+frontend/lib/icons.ts
+  s_88e6b34bef8dec::t_bf4bc6669e3dfa 17-21,28,30-36,50
+frontend/lib/label-printing.test.ts
+  s_88e6b34bef8dec::t_8f48fa8f970e45 1-170
+frontend/lib/label-printing.ts
+  s_88e6b34bef8dec::t_d3ccfccc851bed 1-120
+frontend/lib/offline/guard.test.ts
+  s_88e6b34bef8dec::t_2a48b9dc661667 65-89
+frontend/lib/offline/guard.ts
+  s_88e6b34bef8dec::t_570b8c4f9252f4 6-7
+frontend/lib/quick-add/session.test.ts
+  s_88e6b34bef8dec::t_e867c86b63664b 101-103,105-119,124,130,141,145,156,159
+frontend/lib/quick-add/session.ts
+  s_88e6b34bef8dec::t_c9902cdd57fa76 156-157,163-164,167-169,172-193,195-198,200
+frontend/locales/en.json
+  s_88e6b34bef8dec::t_b4d7f2dcedfc6b 263-264,286-287,678
+frontend/package.json
+  s_88e6b34bef8dec::t_ddd047afebe071 43,80,92
+frontend/pages/cables.vue
+  s_88e6b34bef8dec::t_a8afd517fc88da 1-542
+frontend/pages/collection/index/entity-types.vue
+  s_88e6b34bef8dec::t_79ad3f3f4949ef 13-14,26-29,46,54,68,90,99-100,123,181-186,214-219,242-247,249-250
+frontend/pages/collection/index/settings.vue
+  s_88e6b34bef8dec::t_f427594b83848d 23,160
+frontend/pages/item/[id]/index.vue
+  s_88e6b34bef8dec::t_f70fa6e75bba94 68-69,856-864,866,1128-1133
+frontend/pages/label-templates/batch.vue
+  s_88e6b34bef8dec::t_b6ae51ecd7f8f4 25-32,57-62,76-82,84-87,89-90,94,96-98,100-111,114-118,121,123,127-157,164,166,179-180,226-228,231-234,238,303-304,311,320-322,324-328,330,332-342,352,411-417,447-449,502,508,515-523,637,642
+frontend/pages/location/[id]/index/index.vue
+  s_88e6b34bef8dec::t_76de2240b3009b 8,41-42,269-277,279
+frontend/pages/quick-add.vue
+  s_88e6b34bef8dec::t_020c7f2b811eca 8-9,20-51,61-71
+frontend/pnpm-lock.yaml
+  s_88e6b34bef8dec::t_f00c7ff96469c7 42,102,134-135,170-171,190,252-253,1235-1236,1239-1240,1247-1248,1255-1258,2894-2895,4839-4840,6688-6689,6694-6695,8056,8068,8070,8072-8074,8076,8078-8079,8086-8089,8093-8095,8098,8100,8114,8124,8131,8185,8189,10074,10078,10105,10109,12187,12556,14356,14358-14360,14364
+frontend/test/e2e/garage-ownership-costs.browser.spec.ts
+  s_88e6b34bef8dec::t_eeb150b7b00dfa 520-550
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_88e6b34bef8dec::t_2579118d6ca9f3 1021-1092
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_88e6b34bef8dec::t_858cc110c40d8a 1,39-70,81,250,257,263-270,293,304-355,374,412-416,419,426,433-435,454-460,462,464,482-483,488,493-700
+frontend/test/e2e/label-batch.browser.spec.ts
+  s_88e6b34bef8dec::t_08fab04b33d901 1-120
+frontend/test/e2e/label-live-preview.browser.spec.ts
+  s_88e6b34bef8dec::t_eb7e03feb41029 1-113
+frontend/test/e2e/quick-add.browser.spec.ts
+  s_88e6b34bef8dec::t_4d4b4a6e8641c0 105-117,363-377
+frontend/test/run-playwright.sh
+  s_88e6b34bef8dec::t_7bcb1b7d9e2419 53-54,62-63
+ptouch-wasm/Cargo.lock
+  s_88e6b34bef8dec::t_ba30c0568b92d7 50,52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8eac152c9cb1aac2403c02273aa2145b5409c04b",
+  "prompts": {},
+  "sessions": {
+    "s_88e6b34bef8dec": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d48cc537fffedm1nXrw0dA1XpH",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

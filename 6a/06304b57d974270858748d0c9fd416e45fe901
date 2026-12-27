@@ -1,0 +1,20 @@
+backend/pkgs/labelmaker/auto_length.go
+  h_cb7f8177e9a94f 99-100,103
+backend/pkgs/labelmaker/element_transform.go
+  h_cb7f8177e9a94f 70-80,89-117,119-120
+backend/pkgs/labelmaker/element_transform_test.go
+  h_cb7f8177e9a94f 114-162
+backend/pkgs/labelmaker/template_renderer.go
+  h_cb7f8177e9a94f 1252,1259-1261,1263-1266,1269
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6a06304b57d974270858748d0c9fd416e45fe901",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
