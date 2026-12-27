@@ -334,6 +334,10 @@ func checkConsentedCapture(t *testing.T, f garageFixture, ctx Context, item repo
 	draft, err := s.RunCapture(ctx, item.ID, request, usageTestNow)
 	require.NoError(t, err)
 	require.EqualValues(t, 1, fake.calls.Load())
+	retriedDraft, err := s.RunCapture(ctx, item.ID, request, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, draft, retriedDraft)
+	require.EqualValues(t, 1, fake.calls.Load())
 	require.Len(t, draft.Warnings, 3)
 	require.Zero(t, f.client.UsageReading.Query().CountX(ctx))
 	require.Zero(t, f.client.ServiceVisit.Query().CountX(ctx))
@@ -390,6 +394,9 @@ func checkCSVConfirmation(t *testing.T, f garageFixture, ctx Context, item repo.
 		"kind,date,value,unit,title,source_id\nreading,2025-07-20,1700,mi,,a\nreading,2025-06-15,1500,mi,,b\nhistory,2024-01-02,,,Rebuilt fork,c\nreading,2025-03-02,1200,mi,,\nhistory,2025-04-02,,,Observed odometer,d\n"))
 	draft, err := s.PrepareCaptureCSV(ctx, item.ID, CaptureCSVInput{AttachmentID: src}, usageTestNow)
 	require.NoError(t, err)
+	retriedDraft, err := s.PrepareCaptureCSV(ctx, item.ID, CaptureCSVInput{AttachmentID: src}, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, draft, retriedDraft)
 	require.Len(t, draft.CSVRows, 5)
 	require.NotEmpty(t, draft.CSVRows[1].Problems)
 	history := &repo.HistoricalServiceInput{
@@ -692,4 +699,58 @@ func requireCaptureScheduleUsage(t *testing.T, f garageFixture, ctx Context, ite
 		}
 	}
 	t.Fatal("usage-based schedule for the captured visit was not returned")
+}
+
+func TestGarageReviewedCaptureHistoricalReading(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			for _, former := range []bool{true, false} {
+				sc, item := usageFixture(t, f)
+				g := f.svc.Garage
+				_, err := g.SaveVehicle(sc, item.ID, repo.VehicleUpdate{Kind: captureFixtureVehicleKind, RequestKey: "historical-capture-profile"}, usageTestNow)
+				require.NoError(t, err)
+				meter, err := g.SaveMeter(sc, item.ID, uuid.Nil, repo.MeterUpdate{RequestKey: "historical-capture-meter",
+					MeterSettings: repo.MeterSettings{Name: "History odometer", Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "mi", Primary: true},
+				}, usageTestNow)
+				require.NoError(t, err)
+				if former {
+					current, err := f.repos.Entities.GetOneByGroup(sc, sc.GID, item.ID)
+					require.NoError(t, err)
+					_, err = g.SaveDisposition(sc, item.ID, repo.DispositionInput{
+						DispositionFields: garage.DispositionFields{Kind: garage.DispositionSale, Precision: garage.DispositionDay, Date: "2026-01-15"},
+						ExpectedUpdatedAt: current.UpdatedAt, RequestKey: "historical-capture-disposition", ReviewDisposition: true,
+					}, usageTestNow)
+					require.NoError(t, err)
+				} else {
+					require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, item.ID, repo.EntityPatch{Archived: new(true)}))
+				}
+				model := config.CaptureModel{Provider: config.OpenRouterCaptureProvider, Model: "fixture/history", Vision: true}
+				g.capture.models[config.CaptureOdometer] = []config.CaptureModel{model}
+				g.capture.clients[model] = &captureFixtureProvider{}
+				var content bytes.Buffer
+				require.NoError(t, png.Encode(&content, image.NewRGBA(image.Rect(0, 0, 80, 40))))
+				id := captureAttachmentFixture(t, f, sc, item, "historical-dashboard.png", content.Bytes())
+				preview, err := g.PreviewCapture(sc, item.ID, CaptureSelection{AttachmentID: id, Task: config.CaptureOdometer})
+				require.NoError(t, err)
+				draft, err := g.RunCapture(sc, item.ID, CaptureRun{CaptureSelection: preview.CaptureSelection, Token: preview.Token, Provider: preview.Provider, Consent: true}, usageTestNow)
+				require.NoError(t, err)
+				input := CaptureConfirmation{Reviewed: true, RequestKey: "historical-capture-confirm", Decisions: []CaptureDecision{
+					{Reading: captureObservation("2025-12-20", "2040")},
+				}}
+				if former {
+					bad := input
+					bad.Decisions = []CaptureDecision{{Reading: captureObservation("2026-02-20", "2040")}}
+					_, err = g.ConfirmCapture(sc, item.ID, draft.ID, bad, usageTestNow)
+					require.ErrorIs(t, err, garage.ErrUsageInput)
+				}
+				_, err = g.ConfirmCapture(sc, item.ID, draft.ID, input, usageTestNow)
+				require.NoError(t, err)
+				history, err := g.MeterHistory(sc, item.ID, meter.ID, uuid.Nil, 10, usageTestNow)
+				require.NoError(t, err)
+				require.Len(t, history.Readings, 1)
+				require.Equal(t, "capture", history.Readings[0].Source)
+			}
+		})
+	}
 }
