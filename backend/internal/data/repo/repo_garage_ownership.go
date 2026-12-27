@@ -84,7 +84,7 @@ func (r *GarageRepository) GarageOwnership(ctx context.Context, gid, itemID uuid
 		hasLinked = hasLinked || term.LegacyLinked
 	}
 	if !hasLinked {
-		out.Legacy, err = legacyWarrantyReview(item, now)
+		out.Legacy, err = legacyWarrantyReview(item, now.In(local))
 		if err != nil {
 			return GarageOwnershipSnapshot{}, err
 		}

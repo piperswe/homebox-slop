@@ -5,6 +5,7 @@ import * as Locales from "date-fns/locale";
 import { isDateOnlyString, parseDateOnly } from "~/lib/datelib/dateOnly";
 import { formatDateValue } from "~/lib/datelib/formatDate";
 import { fmtCurrency, fmtCurrencyAsync } from "./utils";
+import { formatLocale } from "~~/lib/format-locale";
 
 const cache = reactive({
   currency: "",
@@ -55,9 +56,9 @@ export function getLocaleCode() {
   const preferences = useViewPreferences();
   // TODO: make reactive
   if (preferences.value.overrideFormatLocale) {
-    return preferences.value.overrideFormatLocale;
+    return formatLocale(preferences.value.overrideFormatLocale);
   }
-  return ($i18nGlobal?.locale?.value as string) ?? "en-US";
+  return formatLocale($i18nGlobal?.locale?.value as string);
 }
 
 function getLocaleForDate() {

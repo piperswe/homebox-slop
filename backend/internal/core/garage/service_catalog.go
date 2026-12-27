@@ -204,9 +204,9 @@ func ServiceText(s string, max int, required bool) bool {
 }
 
 func ValidServiceDay(s string) bool {
-	if len(s) != len(time.DateOnly) || s[:4] == "0000" {
+	if len(s) != len(time.DateOnly) {
 		return false
 	}
-	_, err := time.Parse(time.DateOnly, s)
-	return err == nil
+	day, err := time.Parse(time.DateOnly, s)
+	return err == nil && HasInventoryDate(day)
 }

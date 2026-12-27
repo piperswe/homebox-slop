@@ -508,7 +508,7 @@ func (r *EntityRepository) GetWarrantyExpiringOn(ctx context.Context, gid uuid.U
 			entity.WarrantyExpiresGTE(start),
 			entity.WarrantyExpiresLT(end),
 			entity.Not(entity.HasGarageCoverageTermsWith(garagecoverageterm.LegacyLinked(true))),
-			entity.Not(vehicleDispositionPredicate()),
+			vehicleActivePredicate(),
 		).
 		All(ctx)
 	if err != nil {

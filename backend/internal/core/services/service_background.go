@@ -42,29 +42,35 @@ func (svc *BackgroundService) SendNotifiersToday(ctx context.Context) error {
 	}
 
 	now := time.Now()
-	warrantyTarget := types.DateFromTime(now.AddDate(0, 0, warrantyNotifyLeadDays))
 	var failures []error
 	for _, group := range groups {
 		if err := ctx.Err(); err != nil {
 			return errors.Join(append(failures, err)...)
 		}
-		if err := svc.sendLegacyNotifiers(ctx, group, now, warrantyTarget); err != nil {
+		if err := svc.sendLegacyNotifiers(ctx, group, now); err != nil {
 			failures = append(failures, fmt.Errorf("legacy reminders for collection %s: %w", group.ID, err))
 		}
 	}
 	return errors.Join(failures...)
 }
 
-func (svc *BackgroundService) sendLegacyNotifiers(ctx context.Context, group repo.Group, now time.Time, warrantyTarget types.Date) error {
-	today := types.DateFromTime(now)
-	if group.Garage.UsesCollectionCalendar() {
-		zone, err := time.LoadLocation(group.Garage.TimeZone)
+func legacyReminderDays(settings repo.GarageSettings, now time.Time) (today, warrantyTarget types.Date, err error) {
+	today = types.DateFromTime(now)
+	if settings.UsesCollectionCalendar() {
+		zone, err := time.LoadLocation(settings.TimeZone)
 		if err != nil {
-			return err
+			return today, warrantyTarget, err
 		}
 		today = types.DateFromTime(now.In(zone))
 	}
+	return today, types.DateFromTime(today.Time().AddDate(0, 0, warrantyNotifyLeadDays)), nil
+}
 
+func (svc *BackgroundService) sendLegacyNotifiers(ctx context.Context, group repo.Group, now time.Time) error {
+	today, warrantyTarget, err := legacyReminderDays(group.Garage, now)
+	if err != nil {
+		return err
+	}
 	entries, err := svc.repos.MaintEntry.GetScheduled(ctx, group.ID, today)
 	if err != nil {
 		return err

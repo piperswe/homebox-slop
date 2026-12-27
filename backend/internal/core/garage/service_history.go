@@ -127,7 +127,7 @@ func (d HistoricalDate) Validate(today string) error {
 	if d.Precision == "unknown" && d.DateFrom == "" && d.DateTo == "" {
 		return nil
 	}
-	if !ValidServiceDay(d.DateFrom) || !ValidServiceDay(d.DateTo) || d.DateFrom > d.DateTo || d.DateFrom > today {
+	if !ValidServiceDay(d.DateFrom) || !ValidServiceDay(d.DateTo) || d.DateFrom > d.DateTo || d.DateTo > today {
 		return fmt.Errorf("%w: provide valid historical date bounds", ErrServiceInput)
 	}
 	from, _ := time.Parse(time.DateOnly, d.DateFrom)
