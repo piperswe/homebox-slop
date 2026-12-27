@@ -133,7 +133,15 @@ func (r *GarageRepository) EnrollGarageLegacy(ctx context.Context, tx *ent.Tx, g
 	if itemLifecycle(item) != garage.Active {
 		return uuid.Nil, fmt.Errorf("%w: enroll the warranty on an active item", ErrOwnershipConflict)
 	}
-	review, err := legacyWarrantyReview(item, now)
+	group, err := tx.Group.Get(ctx, gid)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	zone, err := time.LoadLocation(group.GarageTimeZone)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	review, err := legacyWarrantyReview(item, now.In(zone))
 	if err != nil {
 		return uuid.Nil, err
 	}
