@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"sort"
 	"strings"
 	"time"
 
@@ -21,6 +22,8 @@ import (
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 )
+
+const csvLocationKind = "location"
 
 func entityServiceTracer() trace.Tracer {
 	return otel.Tracer("service")
@@ -280,7 +283,21 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 	finished := 0
 	rowLocationIDs := make(map[string]uuid.UUID, len(sheet.Rows))
 
-	for i := range sheet.Rows {
+	// Restore explicit location rows before items and parents before
+	// descendants. Use original indices for field overlays and diagnostics.
+	order := make([]int, len(sheet.Rows))
+	for i := range order {
+		order[i] = i
+	}
+	sort.SliceStable(order, func(i, j int) bool {
+		a, b := sheet.Rows[order[i]], sheet.Rows[order[j]]
+		al, bl := a.EntityKind == csvLocationKind, b.EntityKind == csvLocationKind
+		if al != bl {
+			return al
+		}
+		return al && len(a.Location) < len(b.Location)
+	})
+	for _, i := range order {
 		row := sheet.Rows[i]
 
 		rowCtx, rowSpan := entityServiceTracer().Start(importCtx, "service.EntityService.CsvImport.row",
@@ -294,6 +311,7 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 		ctx := rowCtx
 
 		createRequired := true
+		var matchedLocation uuid.UUID
 
 		if row.ImportRef != "" {
 			exists, err := work.CheckRef(ctx, gid, row.ImportRef)
@@ -308,6 +326,17 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 
 			if exists {
 				createRequired = false
+			}
+		}
+		// Existing default locations (or an older CSV with no import ref)
+		// can be matched by their complete location path rather than
+		// duplicated. Never replace a different explicit reference.
+		var ownPath string
+		if row.EntityKind == csvLocationKind {
+			ownPath = serializeLocation(append(append([]string(nil), row.Location...), row.Name))
+			if createRequired {
+				matchedLocation = locationMap[ownPath]
+				createRequired = matchedLocation == uuid.Nil
 			}
 		}
 		rowSpan.SetAttributes(attribute.Bool("row.create_required", createRequired))
@@ -399,12 +428,29 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 				TagIDs:      tagIds,
 			}
 
-			entity, err = work.Create(ctx, gid, newEntity)
+			if row.EntityKind == csvLocationKind {
+				entity, err = work.CreateContainer(ctx, gid, newEntity)
+			} else {
+				entity, err = work.Create(ctx, gid, newEntity)
+			}
 			if err != nil {
 				recordServiceSpanError(rowSpan, err)
 				rowSpan.End()
 				recordServiceSpanError(importSpan, err)
 				recordServiceSpanError(span, err)
+				return 0, err
+			}
+		case matchedLocation != uuid.Nil:
+			entity, err = work.GetOneByGroup(ctx, gid, matchedLocation)
+			if err == nil && row.ImportRef != "" && entity.ImportRef != row.ImportRef {
+				if entity.ImportRef != "" {
+					err = fmt.Errorf("location %q already has a different import reference", ownPath)
+				} else {
+					err = work.Patch(ctx, gid, entity.ID, repo.EntityPatch{ImportRef: &row.ImportRef})
+				}
+			}
+			if err != nil {
+				rowSpan.End()
 				return 0, err
 			}
 		default:
@@ -418,6 +464,11 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 			}
 		}
 
+		isLocation := entity.EntityType != nil && entity.EntityType.IsLocation
+		if row.EntityKind != "" && isLocation != (row.EntityKind == csvLocationKind) {
+			rowSpan.End()
+			return 0, fmt.Errorf("CSV row %d: entity kind conflicts with existing import reference", i+2)
+		}
 		if entity.ID == uuid.Nil {
 			wrapped := fmt.Errorf("entity ID is nil for entity with import ref %q", row.ImportRef)
 			recordServiceSpanError(rowSpan, wrapped)
@@ -437,6 +488,9 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 			return 0, err
 		}
 
+		if row.EntityKind == csvLocationKind {
+			locationMap[ownPath] = entity.ID
+		}
 		finished++
 		rowSpan.End()
 	}
@@ -622,6 +676,9 @@ func (svc *EntityService) patchCSVParentRefs(
 			return err
 		}
 		row := rows[i]
+		if row.EntityKind == csvLocationKind && row.ParentImportRef != "" {
+			return fmt.Errorf("location %q cannot have an item parent reference", row.Name)
+		}
 		if row.ImportRef == "" || row.ParentImportRef == "" {
 			continue
 		}

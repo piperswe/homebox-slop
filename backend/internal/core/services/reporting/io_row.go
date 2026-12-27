@@ -11,10 +11,12 @@ import (
 type ExportItemFields struct {
 	Name  string
 	Value string
+	Type  string // empty means legacy text column (preserve existing type on update)
 }
 
 type ExportCSVRow struct {
 	ID                                string             `csv:"HB.id"`
+	EntityKind                        string             `csv:"HB.entity_kind"`
 	PurchaseDate                      types.Date         `csv:"HB.purchase_date|HB.purchase_time"`
 	EstimatedMarketValueDate          types.Date         `csv:"HB.estimated_market_value_date"`
 	WarrantyExpires                   types.Date         `csv:"HB.warranty_expires"`

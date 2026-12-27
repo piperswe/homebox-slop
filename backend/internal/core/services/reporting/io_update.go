@@ -27,7 +27,7 @@ func (s *IOSheet) Overlay(i int, item repo.EntityOut) (repo.EntityUpdate, error)
 	for j := 0; j < row.NumField(); j++ {
 		f := row.Type().Field(j)
 		switch f.Name {
-		case "ID", "ImportRef", "ParentImportRef", "URL", "Location", "TagStr", "Fields", "AssetID":
+		case "ID", "EntityKind", "ImportRef", "ParentImportRef", "URL", "Location", "TagStr", "Fields", "AssetID":
 			continue
 		}
 		if s.Has(f.Tag.Get("csv")) {
@@ -49,21 +49,54 @@ func orderFields(fields []repo.EntityFieldData) {
 
 func mergeFields(existing []repo.EntityFieldData, cells []ExportItemFields) ([]repo.EntityFieldData, error) {
 	orderFields(existing)
-	indices := map[string][]int{}
+	// Typed columns identify a field by name and type. If a sheet contains
+	// any typed column for a name, its legacy text columns refer to text
+	// siblings only; old sheets with no type annotations retain the legacy
+	// matching behavior (by name and position).
+	typedNames := map[string]bool{}
+	for _, cell := range cells {
+		if cell.Type != "" {
+			typedNames[cell.Name] = true
+		}
+	}
+	type fieldKey struct{ name, kind string }
+	indices := map[fieldKey][]int{}
 	for i, f := range existing {
-		indices[f.Name] = append(indices[f.Name], i)
+		key := fieldKey{name: f.Name}
+		if typedNames[f.Name] {
+			key.kind = f.Type
+			if key.kind == "" {
+				key.kind = "text"
+			}
+		}
+		indices[key] = append(indices[key], i)
 	}
 	removed := map[int]bool{}
 	for _, cell := range cells {
-		ids := indices[cell.Name]
+		key := fieldKey{name: cell.Name}
+		if typedNames[cell.Name] {
+			key.kind = cell.Type
+			if key.kind == "" {
+				key.kind = "text"
+			}
+		}
+		ids := indices[key]
 		if len(ids) == 0 {
 			if cell.Value != "" {
-				existing = append(existing, repo.EntityFieldData{Name: cell.Name, Type: "text", TextValue: cell.Value})
+				kind := cell.Type
+				if kind == "" {
+					kind = "text"
+				}
+				f := repo.EntityFieldData{Name: cell.Name, Type: kind}
+				if err := setFieldValue(&f, cell.Value); err != nil {
+					return nil, fmt.Errorf("field %q: %w", cell.Name, err)
+				}
+				existing = append(existing, f)
 			}
 			continue
 		}
 		idx := ids[0]
-		indices[cell.Name] = ids[1:]
+		indices[key] = ids[1:]
 		f := &existing[idx]
 		if cell.Value == "" {
 			removed[idx] = true
@@ -116,7 +149,7 @@ func fieldValue(f repo.EntityFieldData) string {
 		}
 	case "time":
 		if val == "" && f.TimeValue != nil {
-			val = f.TimeValue.UTC().Format(time.RFC3339)
+			val = f.TimeValue.UTC().Format(time.RFC3339Nano)
 		}
 	}
 	return val
