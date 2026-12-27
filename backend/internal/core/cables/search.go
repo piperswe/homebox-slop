@@ -20,9 +20,9 @@ type Requirement struct {
 	Comparator  string     `json:"comparator"`
 	Unit        string     `json:"unit"`
 	NumberValue *int64     `json:"numberValue" extensions:"x-nullable"`
-	BoolValue   *bool      `json:"boolValue" extensions:"x-nullable"`
-	KeyValue    *string    `json:"keyValue" extensions:"x-nullable"`
-	Mode        *VideoMode `json:"mode" extensions:"x-nullable"`
+	BoolValue   *bool      `json:"boolValue"   extensions:"x-nullable"`
+	KeyValue    *string    `json:"keyValue"    extensions:"x-nullable"`
+	Mode        *VideoMode `json:"mode"        extensions:"x-nullable"`
 	Members     []string   `json:"members"`
 }
 
@@ -43,20 +43,20 @@ func (q Requirement) Valid(c Catalog) bool {
 			return false
 		}
 	case "contains":
-		if p.Kind == "range" {
+		if p.Kind == RangeKind {
 			return q.NumberValue != nil && q.BoolValue == nil && q.Mode == nil && q.KeyValue == nil && len(q.Members) == 0
 		}
 		if p.Kind != "set" {
 			return false
 		}
 	case "eq", "ne":
-		if p.Kind == "range" {
+		if p.Kind == RangeKind {
 			return false
 		}
 	default:
 		return false
 	}
-	o := Observation{Property: q.Property, Unit: q.Unit, Source: "user", Outcome: "not_attempted", Status: "supported", NumberValue: q.NumberValue, BoolValue: q.BoolValue, KeyValue: q.KeyValue, Mode: q.Mode, Members: q.Members}
+	o := Observation{Property: q.Property, Unit: q.Unit, Source: "user", Outcome: "not_attempted", Status: Supported, NumberValue: q.NumberValue, BoolValue: q.BoolValue, KeyValue: q.KeyValue, Mode: q.Mode, Members: q.Members}
 	return o.Valid(p)
 }
 
@@ -67,8 +67,7 @@ func (q Requirement) matchesValue(o Observation) bool {
 	var equal bool
 	switch {
 	case q.NumberValue != nil && o.Range != nil && q.Comparator == "contains":
-		n, r := *q.NumberValue, o.Range
-		return (n > r.Lower || n == r.Lower && r.LowerInclusive) && (n < r.Upper || n == r.Upper && r.UpperInclusive)
+		return o.Range.contains(*q.NumberValue)
 	case q.NumberValue != nil && o.NumberValue != nil:
 		n, target := *o.NumberValue, *q.NumberValue
 		switch q.Comparator {
@@ -87,11 +86,7 @@ func (q Requirement) matchesValue(o Observation) bool {
 	case q.KeyValue != nil && o.KeyValue != nil:
 		equal = *q.KeyValue == *o.KeyValue
 	case q.Mode != nil && o.Mode != nil:
-		m, v := q.Mode, o.Mode
-		if m.DepthBits != nil && v.DepthBits == nil || m.HDR != "" && v.HDR == "" || m.Chroma != "" && v.Chroma == "" {
-			return false
-		}
-		equal = m.Width == v.Width && m.Height == v.Height && m.RefreshMHZ == v.RefreshMHZ && (m.DepthBits == nil || *m.DepthBits == *v.DepthBits) && (m.HDR == "" || m.HDR == v.HDR) && (m.Chroma == "" || m.Chroma == v.Chroma)
+		return q.matchesMode(o.Mode)
 	case len(q.Members) > 0 && len(o.Members) > 0:
 		equal = q.Comparator == "contains" || len(q.Members) == len(o.Members)
 		for _, s := range q.Members {
@@ -147,7 +142,7 @@ type Specification struct {
 }
 
 type Match struct {
-	PathID          *uuid.UUID  `json:"pathId" extensions:"x-nullable"`
+	PathID          *uuid.UUID  `json:"pathId"          extensions:"x-nullable"`
 	ConfigurationID *uuid.UUID  `json:"configurationId" extensions:"x-nullable"`
 	Assertions      []uuid.UUID `json:"assertions"`
 	Missing         []string    `json:"missing"`
@@ -237,7 +232,7 @@ func (q Specification) matchFacts(p Path, config uuid.UUID, facts []Fact) (Match
 			if f.Conflict || f.NeedsRetest || !req.accepts(f) {
 				continue
 			}
-			if req.Comparator == "unsupported" && f.Status == "explicitly_unsupported" || req.Comparator != Unknown && f.Status == "supported" && req.matchesValue(f.Observation) {
+			if req.Comparator == "unsupported" && f.Status == "explicitly_unsupported" || req.Comparator != Unknown && f.Status == Supported && req.matchesValue(f.Observation) {
 				m.Assertions = append(m.Assertions, f.ID)
 				matched = true
 				break
@@ -252,4 +247,16 @@ func (q Specification) matchFacts(p Path, config uuid.UUID, facts []Fact) (Match
 		m.Missing = append(m.Missing, req.Property)
 	}
 	return m, true
+}
+func (q Requirement) matchesMode(v *VideoMode) bool {
+	m := q.Mode
+	if m.DepthBits != nil && v.DepthBits == nil || m.HDR != "" && v.HDR == "" || m.Chroma != "" && v.Chroma == "" {
+		return false
+	}
+	equal := m.Width == v.Width && m.Height == v.Height && m.RefreshMHZ == v.RefreshMHZ && (m.DepthBits == nil || *m.DepthBits == *v.DepthBits) && (m.HDR == "" || m.HDR == v.HDR) && (m.Chroma == "" || m.Chroma == v.Chroma)
+	return equal != (q.Comparator == "ne")
+}
+
+func (r Interval) contains(n int64) bool {
+	return (n > r.Lower || n == r.Lower && r.LowerInclusive) && (n < r.Upper || n == r.Upper && r.UpperInclusive)
 }

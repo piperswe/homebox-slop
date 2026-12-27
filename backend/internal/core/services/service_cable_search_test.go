@@ -76,6 +76,7 @@ func TestCableLibrarySearch(t *testing.T) {
 			}
 			plan, err := db.QueryContext(ctx, rebindPlaceholders(prefix+"SELECT p.id FROM cable_profiles p WHERE p.group_id=? AND EXISTS (SELECT 1 FROM cable_assertions a WHERE a.profile_id=p.id AND a.group_id=? AND a.property_key='usb.rate' AND a.is_current=true AND a.number_value>=40000000000) ORDER BY p.id LIMIT 500", driver), g.ID, g.ID)
 			require.NoError(t, err)
+			defer func() { require.NoError(t, plan.Close()) }()
 			for plan.Next() {
 				var line string
 				if driver == config.DriverSqlite3 {
@@ -88,7 +89,7 @@ func TestCableLibrarySearch(t *testing.T) {
 				t.Log(line)
 			}
 			require.NoError(t, plan.Err())
-			require.NoError(t, plan.Close())
+
 			var before, after runtime.MemStats
 			runtime.ReadMemStats(&before)
 			var durations []time.Duration

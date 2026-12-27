@@ -89,7 +89,7 @@ func (o Observation) Valid(p Property) bool {
 	if p.Key != o.Property || p.Unit != o.Unit || !ValidSource(o.Source, o.Property) || !bounded(o.Notes) {
 		return false
 	}
-	if !slices.Contains([]string{"supported", "explicitly_unsupported", Unknown, "not_applicable"}, o.Status) ||
+	if !slices.Contains([]string{Supported, "explicitly_unsupported", Unknown, "not_applicable"}, o.Status) ||
 		!slices.Contains([]string{"pass", "fail", "inconclusive", "not_attempted", "error"}, o.Outcome) {
 		return false
 	}
@@ -117,10 +117,10 @@ func (o Observation) Valid(p Property) bool {
 		kinds = append(kinds, "mode")
 	}
 	if o.Range != nil {
-		kinds = append(kinds, "range")
+		kinds = append(kinds, RangeKind)
 	}
 	if len(kinds) == 0 {
-		return o.Status == Unknown || o.Status == "not_applicable" || o.Status == "explicitly_unsupported" && !slices.Contains([]string{"set", "mode", "range"}, p.Kind)
+		return o.Status == Unknown || o.Status == "not_applicable" || o.Status == "explicitly_unsupported" && !slices.Contains([]string{"set", "mode", RangeKind}, p.Kind)
 	}
 	return o.Status != Unknown && o.Status != "not_applicable" && len(kinds) == 1 && kinds[0] == p.Kind && o.validValue(p)
 }
@@ -143,7 +143,7 @@ func (o Observation) validValue(p Property) bool {
 	case "mode":
 		m := o.Mode
 		return m.Width > 0 && m.Height > 0 && m.RefreshMHZ > 0 && (m.DepthBits == nil || *m.DepthBits > 0) && bounded(m.HDR, m.Chroma)
-	case "range":
+	case RangeKind:
 		r := o.Range
 		return r.Lower < r.Upper || r.Lower == r.Upper && r.LowerInclusive && r.UpperInclusive
 	}
@@ -219,7 +219,7 @@ func Assess(rows []Reading) []Assessment {
 			continue
 		}
 		if (r.Outcome == "pass" || r.Outcome == "fail") && r.ObservedAt.Before(latest[k]) {
-			if r.Outcome == "pass" && r.Status == "supported" {
+			if r.Outcome == "pass" && r.Status == Supported {
 				g := groups[k.value]
 				g.priorPass = true
 				groups[k.value] = g
@@ -228,7 +228,7 @@ func Assess(rows []Reading) []Assessment {
 		}
 		a := &result[i]
 		a.Current = true
-		a.Verified = r.physical() && r.Setup != "" && r.Status == "supported" && r.Outcome == "pass"
+		a.Verified = r.physical() && r.Setup != "" && r.Status == Supported && r.Outcome == "pass"
 		g := groups[k.value]
 		g.record(r, a.Verified)
 		groups[k.value] = g

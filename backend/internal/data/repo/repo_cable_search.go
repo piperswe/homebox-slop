@@ -35,11 +35,11 @@ type CableQuery struct {
 	Asset           int64      `json:"asset"`
 	Kind            string     `json:"kind"`
 	Stock           bool       `json:"stock"`
-	MinimumMM       *int64     `json:"minimumMm" extensions:"x-nullable"`
-	MaximumMM       *int64     `json:"maximumMm" extensions:"x-nullable"`
-	RemainingMM     *int64     `json:"remainingMm" extensions:"x-nullable"`
+	MinimumMM       *int64     `json:"minimumMm"       extensions:"x-nullable"`
+	MaximumMM       *int64     `json:"maximumMm"       extensions:"x-nullable"`
+	RemainingMM     *int64     `json:"remainingMm"     extensions:"x-nullable"`
 	Construction    string     `json:"construction"`
-	LocationID      *uuid.UUID `json:"locationId" extensions:"x-nullable"`
+	LocationID      *uuid.UUID `json:"locationId"      extensions:"x-nullable"`
 	Subtree         bool       `json:"subtree"`
 	IncludeArchived bool       `json:"includeArchived"`
 	IncludeSold     bool       `json:"includeSold"`
@@ -53,12 +53,12 @@ type CableRow struct {
 	Item        EntitySummary     `json:"item"`
 	Kind        string            `json:"kind"`
 	Endpoints   []cables.Endpoint `json:"endpoints"`
-	LengthMM    *int64            `json:"lengthMm" extensions:"x-nullable"`
+	LengthMM    *int64            `json:"lengthMm"    extensions:"x-nullable"`
 	RemainingMM *int64            `json:"remainingMm" extensions:"x-nullable"`
 	Installed   bool              `json:"installed"`
 	Reserved    bool              `json:"reserved"`
 	Sold        bool              `json:"sold"`
-	LastTest    *time.Time        `json:"lastTest" extensions:"x-nullable"`
+	LastTest    *time.Time        `json:"lastTest"    extensions:"x-nullable"`
 	Match       cables.Match      `json:"match"`
 	Evidence    []CableResult     `json:"evidence"`
 	rate        int64
@@ -79,13 +79,8 @@ func (r *EntityRepository) SearchCables(ctx context.Context, gid uuid.UUID, q Ca
 	if q.Limit == 0 {
 		q.Limit = 50
 	}
-	if q.Limit < 1 || q.Limit > 100 || q.Offset < 0 || len(q.Requirements) > 32 || len(q.Signals) > 128 || len(q.Text) > 512 || len(q.RankText) > 512 || q.RemainingMM != nil && !q.Stock || !slices.Contains([]string{"", "installed", "available"}, q.Availability) || !slices.Contains([]string{"", "name", "length", "location", "recent", "rate"}, q.Sort) {
+	if !q.valid(c) {
 		return CablePage{}, cables.ErrInvalid
-	}
-	for _, req := range q.Requirements {
-		if !req.Valid(c) {
-			return CablePage{}, cables.ErrInvalid
-		}
 	}
 	query := r.db.CableProfile.Query().Where(cableprofile.GroupID(gid), cableprofile.HasEntityWith(entity.HasGroupWith(group.ID(gid))))
 	if err := r.filterProfiles(ctx, gid, q, query); err != nil {
@@ -457,4 +452,15 @@ func (r *EntityRepository) CableCounts(ctx context.Context, gid uuid.UUID) (Cabl
 	counts.Untested = max(0, counts.Profiles-len(seen))
 	counts.RecentFailures, err = current.Where(cableassertion.ObservedAtGTE(time.Now().AddDate(0, 0, -30)), cableassertion.HasEvidenceWith(cableevidence.OutcomeIn("fail", "error"))).Count(ctx)
 	return counts, err
+}
+func (q CableQuery) valid(c cables.Catalog) bool {
+	if q.Limit < 1 || q.Limit > 100 || q.Offset < 0 || len(q.Requirements) > 32 || len(q.Signals) > 128 || len(q.Text) > 512 || len(q.RankText) > 512 || q.RemainingMM != nil && !q.Stock || !slices.Contains([]string{"", "installed", "available"}, q.Availability) || !slices.Contains([]string{"", "name", "length", "location", "recent", "rate"}, q.Sort) {
+		return false
+	}
+	for _, req := range q.Requirements {
+		if !req.Valid(c) {
+			return false
+		}
+	}
+	return true
 }
