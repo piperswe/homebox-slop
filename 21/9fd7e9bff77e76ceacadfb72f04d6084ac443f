@@ -1,0 +1,22 @@
+backend/internal/core/cables/finder_test.go
+  s_83e9f51e5dda2c::t_6cc8de7805726b 67-78,190-214
+  s_83e9f51e5dda2c::t_5671de9e3ef742 215
+backend/internal/core/cables/finder.go
+  s_83e9f51e5dda2c::t_453c28af66bb1c 263-275,277,283-284,286,288-294,296,384
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "219fd7e9bff77e76ceacadfb72f04d6084ac443f",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

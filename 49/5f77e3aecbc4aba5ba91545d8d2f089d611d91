@@ -1,0 +1,21 @@
+backend/internal/core/services/service_entities.go
+  s_4f2928e1ad1771::t_74243ffd4a6297 562-566,580-581,591-605,610-612,635-639,655-656,660,664-666,668-676,681-683,689,695-698,703,705,707-710,716,721,724-726,728,731,734,743
+backend/internal/core/services/service_exports_test.go
+  s_4f2928e1ad1771::t_bc0fcb491f6719 11,563-590
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "495f77e3aecbc4aba5ba91545d8d2f089d611d91",
+  "prompts": {},
+  "sessions": {
+    "s_4f2928e1ad1771": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ab71-95bf-73a0-be34-3ea6bf77e14a",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

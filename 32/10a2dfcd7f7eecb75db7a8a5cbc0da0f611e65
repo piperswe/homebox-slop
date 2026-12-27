@@ -1,0 +1,37 @@
+backend/app/api/static/docs/swagger.json
+  s_bd7437cea06038::t_f3936ac7b6e7ed 2732-2765,4952-4959,6145-6147,7090-7097,7101-7106,7167-7179,7682-7692
+backend/app/api/static/docs/docs.go
+  s_bd7437cea06038::t_f3936ac7b6e7ed 2735-2768,4955-4962,6148-6150,7093-7100,7104-7109,7170-7182,7685-7695
+docs/public/api/swagger-2.0.yaml
+  s_bd7437cea06038::t_f3936ac7b6e7ed 652-657,1496-1497,2173-2177,2180-2183,2223-2235,2580-2586,4916-4938
+backend/app/api/static/docs/openapi-3.yaml
+  s_bd7437cea06038::t_f3936ac7b6e7ed 1775-1799,3261-3266,4117-4118,4800-4804,4808-4811,4851-4863,5207-5213
+backend/app/api/static/docs/openapi-3.json
+  s_bd7437cea06038::t_f3936ac7b6e7ed 2963-3001,5253-5260,6446-6448,7391-7398,7402-7407,7468-7480,7983-7992
+  s_bd7437cea06038::t_9088f51cd9a53d 7993
+backend/app/api/static/docs/swagger.yaml
+  s_bd7437cea06038::t_f3936ac7b6e7ed 652-657,1496-1497,2173-2177,2180-2183,2223-2235,2580-2586,4916-4938
+docs/public/api/swagger-2.0.json
+  s_bd7437cea06038::t_f3936ac7b6e7ed 2732-2765,4952-4959,6145-6147,7090-7097,7101-7106,7167-7179,7682-7692
+docs/public/api/openapi-3.0.yaml
+  s_bd7437cea06038::t_f3936ac7b6e7ed 1775-1799,3261-3266,4117-4118,4800-4804,4808-4811,4851-4863,5207-5213
+docs/public/api/openapi-3.0.json
+  s_bd7437cea06038::t_f3936ac7b6e7ed 2963-3001,5253-5260,6446-6448,7391-7398,7402-7407,7468-7480,7983-7992
+  s_bd7437cea06038::t_2ceb5ab2f5e06f 7993
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3210a2dfcd7f7eecb75db7a8a5cbc0da0f611e65",
+  "prompts": {},
+  "sessions": {
+    "s_bd7437cea06038": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6db5c05d-e076-4ceb-b473-07b7f42cc594",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

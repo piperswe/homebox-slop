@@ -1,0 +1,112 @@
+frontend/components/Item/View/table/data-table-dropdown.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 205,222,243,259,278-281,315-318
+frontend/pages/collection/index/members.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 124
+frontend/components/Item/PdfDialog.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 62-68
+frontend/components/LabelTemplate/CreateModal.vue
+  s_a63af3494e9a0b::t_e6de15bb6b56dc 134
+frontend/pages/collection/index/tools.vue
+  s_a63af3494e9a0b::t_e6de15bb6b56dc 67,89,128,152,171,176,181,187,193,199
+frontend/pages/collection/index.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 243
+frontend/components/Box/CodeChange.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 10
+  s_a63af3494e9a0b::t_e6de15bb6b56dc 13
+frontend/pages/collection/index/entity-types.vue
+  s_a63af3494e9a0b::t_e6de15bb6b56dc 174,201,210,278
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 243,258
+frontend/pages/location/[id]/index/index.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 302-307,320
+  s_a63af3494e9a0b::t_e6de15bb6b56dc 313
+frontend/components/ui/dialog-provider/DialogProvider.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 5,8-9,28-59,62-67
+frontend/pages/location/[id]/index/edit.vue
+  s_a63af3494e9a0b::t_e6de15bb6b56dc 386,414
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 530,607,620-625
+frontend/pages/templates.vue
+  s_a63af3494e9a0b::t_e6de15bb6b56dc 44,64
+frontend/layouts/default.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 20,60-73,191-204,332-333,358,593-594,607-616
+frontend/pages/profile.vue
+  s_a63af3494e9a0b::t_ad128f0c751064 365,423,463,486,489,574,676
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 28,513,516,540-546,585
+  s_a63af3494e9a0b::t_95bd932399672d 586
+frontend/components/Box/LabelWizard.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 57-59
+frontend/layouts/empty.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 7,9-12
+frontend/assets/css/main.css
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 1080-1085
+frontend/components/Profile/Passkeys.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 139-144,176,211
+frontend/lib/offline/cache.ts
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 66-98
+frontend/pages/item/[id]/index/edit.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 937,1038,1051-1056
+  s_a63af3494e9a0b::t_e6de15bb6b56dc 752,780
+frontend/pages/item/[id]/index.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 819-824,870,922,932
+  s_a63af3494e9a0b::t_e6de15bb6b56dc 837,841,846
+frontend/components/App/OfflineBanner.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 1-38
+frontend/components/Maintenance/EditModal.vue
+  s_a63af3494e9a0b::t_e6de15bb6b56dc 18
+frontend/pages/label-templates/index.vue
+  s_a63af3494e9a0b::t_e6de15bb6b56dc 132,137,163
+frontend/pages/collection/index/notifiers.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 147-153,184,197-203
+  s_a63af3494e9a0b::t_e6de15bb6b56dc 157,225
+frontend/plugins/write-guard.ts
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 12-13,18-20,22-23,27-28,44-47,50
+frontend/pages/collection/index/settings.vue
+  s_a63af3494e9a0b::t_e6de15bb6b56dc 184
+frontend/pages/box/labels.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 106-108,110,122
+frontend/components/Template/Card.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 100,110
+frontend/pages/template/[id].vue
+  s_a63af3494e9a0b::t_e6de15bb6b56dc 252,273,277
+frontend/components/Item/ImageDialog.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 89
+frontend/components/Profile/WorkloadIdentity.vue
+  s_a63af3494e9a0b::t_e6de15bb6b56dc 244,336
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 270-276
+frontend/components/Profile/OfflineData.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 1-134
+frontend/components/LabelTemplate/Card.vue
+  s_a63af3494e9a0b::t_e6de15bb6b56dc 187,202
+frontend/components/QuickAdd/Capture.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 100
+frontend/pages/tag/[id].vue
+  s_a63af3494e9a0b::t_e6de15bb6b56dc 270,316,320
+frontend/locales/en.json
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 1481
+  s_a63af3494e9a0b::t_ebee9b00fb754d 1444-1479
+  s_a63af3494e9a0b::t_e258cab70a8482 1480
+frontend/plugins/connectivity.client.ts
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 10,83
+frontend/pages/label-templates/[id]/edit.vue
+  s_a63af3494e9a0b::t_e6de15bb6b56dc 473
+frontend/pages/collection/index/invites.vue
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 131,202
+frontend/components/Maintenance/ListView.vue
+  s_a63af3494e9a0b::t_e6de15bb6b56dc 267
+  s_a63af3494e9a0b::t_0cf8f3cd43f7ed 158,235-241,246,275
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9631f29645565db86e5a78c6aa3d194ff1cce131",
+  "prompts": {},
+  "sessions": {
+    "s_a63af3494e9a0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a66cfe1-6b26-425d-b546-3dd69759496b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,83 @@
+backend/go.mod
+  s_2a95b3973b1093::t_2942e55bbe08d0 31
+backend/go.sum
+  s_2a95b3973b1093::t_2a626189932433 319-320
+backend/internal/core/services/service_exports.go
+  s_2a95b3973b1093::t_085fb851364d70 422
+backend/internal/data/ent/schema/entity_type.go
+  s_83e9f51e5dda2c::t_45b540f5951448 32-34
+backend/internal/data/migrations/postgres/20261231000030_entitytype_color.sql
+  s_e84891b4e0b52c::t_e3abb38bebb8a2 1-5
+backend/internal/data/migrations/sqlite3/20261231000030_entitytype_color.sql
+  s_83e9f51e5dda2c::t_e1897627b12e94 1-5
+backend/internal/data/repo/repo_entities_test.go
+  s_83e9f51e5dda2c::t_5ea7eb962bd371 359-435
+backend/internal/data/repo/repo_entity_location.go
+  s_83e9f51e5dda2c::t_a9d4ab5dbee57f 221-236
+backend/internal/data/repo/repo_entity_location_test.go
+  s_83e9f51e5dda2c::t_0e7b7165837322 571-685
+backend/internal/data/repo/repo_entity_types_color_test.go
+  s_83e9f51e5dda2c::t_5203c3f3ad3878 1-63
+backend/internal/sys/validate/hex_color.go
+  s_83e9f51e5dda2c::t_7d83fcea841122 1-35
+docs/src/content/docs/en/advanced/entity-merge-upgrade.mdx
+  s_83e9f51e5dda2c::t_61a52379ffb9ea 39,128-187,191-204
+docs/src/content/docs/en/advanced/import-csv.mdx
+  s_2a95b3973b1093::t_bf32ea977b583a 85
+frontend/components/Entity/CreateModal.vue
+  s_83e9f51e5dda2c::t_1313a441159485 751-757
+frontend/components/Form/IconSelector.vue
+  s_83e9f51e5dda2c::t_df384fcaac9ccc 40,46,50
+frontend/components/Location/Card.vue
+  s_83e9f51e5dda2c::t_0edf065edeef05 15-19,41
+frontend/components/Location/Tree/Node.vue
+  s_83e9f51e5dda2c::t_c02676960ee8e3 9-10,84-94
+frontend/lib/icons.ts
+  s_83e9f51e5dda2c::t_70b143426700b6 17-21,28,30-36,50
+frontend/locales/en.json
+  s_83e9f51e5dda2c::t_239e4ae2aeab24 263-264,286-287
+frontend/package.json
+  s_2a95b3973b1093::t_4db3e226386690 43,80,92
+frontend/pages/collection/index/entity-types.vue
+  s_83e9f51e5dda2c::t_8a543a5a61e9c7 13-14,26-29,46,54,68,90,99-100,123,181-186,214-219,242-247,249-250
+frontend/pages/item/[id]/index.vue
+  s_83e9f51e5dda2c::t_9c51734d3101c2 68-69,856-864,866
+frontend/pnpm-lock.yaml
+  s_2a95b3973b1093::t_5330a86a9cf4ea 42,102,134-135,170-171,190,252-253,1235-1236,1239-1240,1247-1248,1255-1258,2894-2895,4839-4840,6688-6689,6694-6695,8056,8068,8070,8072-8074,8076,8078-8079,8086-8089,8093-8095,8098,8100,8114,8124,8131,8185,8189,10074,10078,10105,10109,12187,12556,14356,14358-14360,14364
+ptouch-wasm/Cargo.lock
+  s_2a95b3973b1093::t_7ef8caa8b72bb9 50,52
+backend/internal/data/ent/migrate/schema.go
+  s_83e9f51e5dda2c::t_c4f12ed52c12c6 1685,1697,1703
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5def975a78220ee9e8465b136a2728268449a79b",
+  "prompts": {},
+  "sessions": {
+    "s_2a95b3973b1093": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d494796c7ffeDncWhqUTTAlGlD",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_e84891b4e0b52c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d494ccfc0ffeBCVXBdmZX0muKw",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

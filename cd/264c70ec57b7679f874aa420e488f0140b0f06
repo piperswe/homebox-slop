@@ -1,0 +1,49 @@
+backend/internal/core/services/service_vehicles_test.go
+  s_cdee9ebd31bc41::t_3aa496f48a3c5e 176
+  s_cdee9ebd31bc41::t_bea3e785a716d7 217-244
+  s_cdee9ebd31bc41::t_60747945b10a28 15,167-175,177-216,245-259
+backend/app/api/handlers/v1/v1_ctrl_vehicles.go
+  s_cdee9ebd31bc41::t_0b79922ab055b5 53,62
+backend/app/api/static/docs/docs.go
+  s_cdee9ebd31bc41::t_bfef1913c012db 3942-3947,15888-15926,15958
+backend/app/api/static/docs/openapi-3.json
+  s_cdee9ebd31bc41::t_13a5eec92f3965 4222-4229,16484-16522,16554
+backend/app/api/static/docs/openapi-3.yaml
+  s_cdee9ebd31bc41::t_985aabb5efb5ac 2561-2565,10712-10737,10761
+backend/app/api/static/docs/swagger.json
+  s_cdee9ebd31bc41::t_02df0c313e8a9d 3939-3944,15885-15923,15955
+backend/app/api/static/docs/swagger.yaml
+  s_cdee9ebd31bc41::t_6c746d79dc3ae8 5715-5740,5762,8849-8852
+backend/app/api/vehicles_test.go
+  s_cdee9ebd31bc41::t_cbfb58e938441c 63-72
+backend/internal/core/services/service_vehicles.go
+  s_cdee9ebd31bc41::t_555e7e25e16db8 41
+backend/internal/data/repo/repo_entities.go
+  s_cdee9ebd31bc41::t_5b43f42ae10acc 283-301,1218
+backend/internal/data/repo/repo_vehicles.go
+  s_cdee9ebd31bc41::t_58bf614da9a74c 45-49,51-55,59-64,197-202,206,208-213
+docs/public/api/openapi-3.0.json
+  s_cdee9ebd31bc41::t_abb8603f4ff7b2 4222-4229,16484-16522,16554
+docs/public/api/openapi-3.0.yaml
+  s_cdee9ebd31bc41::t_c9159596fbc5e6 2561-2565,10712-10737,10761
+docs/public/api/swagger-2.0.json
+  s_cdee9ebd31bc41::t_b24b3098140932 3939-3944,15885-15923,15955
+docs/public/api/swagger-2.0.yaml
+  s_cdee9ebd31bc41::t_1e491694100a62 5715-5740,5762,8849-8852
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cd264c70ec57b7679f874aa420e488f0140b0f06",
+  "prompts": {},
+  "sessions": {
+    "s_cdee9ebd31bc41": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b343-8e24-7800-881d-b0628d8b06c9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

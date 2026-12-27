@@ -1,0 +1,19 @@
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  s_f4fe3ba72e4df0::t_f47c501d90f671 568-594,596-603,605-609,611-616,618,621-652,654-682,684-697
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0a0f99f5a17495665c42dbcbd5460df4133016ea",
+  "prompts": {},
+  "sessions": {
+    "s_f4fe3ba72e4df0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b422-33df-74c3-b65a-8e20e7c6f0c9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

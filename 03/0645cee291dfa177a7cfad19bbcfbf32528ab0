@@ -1,0 +1,447 @@
+Taskfile.yml
+  s_dfe69e00001d4f::t_fb28fd5f3e1e37 290-316
+backend/app/api/app.go
+  s_dfe69e00001d4f::t_f7ae03b4d4c40e 16-27,50-52
+backend/app/api/handlers/v1/controller.go
+  s_dfe69e00001d4f::t_612c2c65fab69f 132,167-170,208-211
+backend/app/api/handlers/v1/helpers.go
+  s_dfe69e00001d4f::t_d709d8350d5eb2 108,117-120,122-124,126-127,129-130,132
+backend/app/api/handlers/v1/helpers_test.go
+  s_dfe69e00001d4f::t_bf6ab9212e58a5 26-27,29-30,34-35,37,42,46,51,53-54,58,60-61,65,67-68,71-72,74,76-77,81,83-84,87-88,90,92
+backend/app/api/handlers/v1/v1_ctrl_auth.go
+  s_dfe69e00001d4f::t_0ad78f64098c8f 8,18,23,103-113,158,170,253-255,473,606-615,617,659-667,672-675,677-679,691-692,807
+backend/app/api/handlers/v1/v1_ctrl_entity_templates.go
+  s_dfe69e00001d4f::t_ef42fa601d2e5b 122-123,126-131,134,139
+backend/app/api/handlers/v1/v1_ctrl_entity_templates_test.go
+  s_dfe69e00001d4f::t_6a2c49c33154d6 53-65
+backend/app/api/handlers/v1/v1_ctrl_exports.go
+  s_dfe69e00001d4f::t_31491811fe3e9c 16,54,62-64,161,177-186,197-221
+backend/app/api/handlers/v1/v1_ctrl_exports_test.go
+  s_dfe69e00001d4f::t_a32bd3243b27fd 1-29
+backend/app/api/handlers/v1/v1_ctrl_label_templates.go
+  s_dfe69e00001d4f::t_3034821f81d8f5 489,494,497-500,502
+backend/app/api/handlers/v1/v1_ctrl_oidc_mcp_test.go
+  s_dfe69e00001d4f::t_63f70cf4f3ef18 4-5,9,66-67,77-79,82,88-134,144-146,149
+backend/app/api/handlers/v1/v1_ctrl_passkeys.go
+  s_dfe69e00001d4f::t_6f0eab4c9c620a 1-355
+backend/app/api/main.go
+  s_dfe69e00001d4f::t_51bde829e5ce0e 209
+backend/app/api/mcp.go
+  s_dfe69e00001d4f::t_3fc4bea4b01382 22,63-65,141,144,164,176-178
+backend/app/api/mcp_auth_test.go
+  s_dfe69e00001d4f::t_1cda58ba70aaac 4,30,32,38,52-66,78,80,90,95,100-104,109-122,126-129,133,136-141,146,180,182-183,185,190-193,225,248-249,256,263
+backend/app/api/mcp_test.go
+  s_dfe69e00001d4f::t_89edc633d59709 60,111,150,160,164,168,175-179,182-185,187-213,215-220,224,232,237,242-254,256-340,343-348,465
+backend/app/api/middleware.go
+  s_dfe69e00001d4f::t_1ac71bc7ecda30 21,23,360-364,376-418
+backend/app/api/middleware_passkeys_test.go
+  s_dfe69e00001d4f::t_a3d371d440afd3 1-317
+backend/app/api/providers/local.go
+  s_dfe69e00001d4f::t_5880643c1c5ccd 27,40,53,56
+backend/app/api/providers/oidc.go
+  s_dfe69e00001d4f::t_568dc2e6243003 8,22,26-30,424-425,444,466,547-550,555-556,558,561-562,568,576-580,635-636,640,646,651-659,661,669,677,683,721,726,728,733,736-742,744-750
+backend/app/api/providers/oidc_test.go
+  s_dfe69e00001d4f::t_f9ab854ff2a970 76-100
+backend/app/api/recurring.go
+  s_dfe69e00001d4f::t_909a6c1b00f13c 45-51,59-64
+backend/app/api/routes.go
+  s_dfe69e00001d4f::t_6855d778c49a62 55-57,118-120,148-152,155-157,162,165-166,181-186,201,213-214,216-218,310-314,351
+backend/app/api/routes_swagger_host_test.go
+  s_dfe69e00001d4f::t_bea5ddffe6f419 17-18,75,78-79,83
+backend/app/api/static/docs/docs.go
+  s_dfe69e00001d4f::t_e0eee008fea58c 1252-1257,1317-1322,3395-3446,3955-4070,5633-5782,6097-6110,6453-6463,6675,8215-8247,8847-8849,9262-9309
+backend/app/api/static/docs/openapi-3.json
+  s_dfe69e00001d4f::t_1b860827f013b6 1371-1380,1445-1454,3681-3731,4234-4351,5944-6093,6408-6421,6764-6774,6986,8526-8558,9158-9160,9573-9620
+backend/app/api/static/docs/openapi-3.yaml
+  s_dfe69e00001d4f::t_f66fef94701d8c 834-839,878-883,2208-2238,2542-2609,3715-3819,4044-4053,4305-4312,4466,5560-5581,5994-5995,6282-6312
+backend/app/api/static/docs/swagger.json
+  s_dfe69e00001d4f::t_458ce59f0a57e7 1249-1254,1314-1319,3392-3443,3952-4067,5630-5779,6094-6107,6450-6460,6672,8212-8244,8844-8846,9259-9306
+backend/app/api/static/docs/swagger.yaml
+  s_dfe69e00001d4f::t_49c38e296b815c 929-1031,1251-1261,1512-1519,1670,2760-2781,3194-3195,3481-3511,4364-4367,4385-4388,5686-5718,6031-6099
+backend/go.mod
+  s_dfe69e00001d4f::t_aeab0adf067194 23,143,162-163,166,214
+backend/go.sum
+  s_dfe69e00001d4f::t_8b79436cd7d84d 185-186,251-256,279-280,460-461,539-540
+backend/internal/core/services/all.go
+  s_dfe69e00001d4f::t_e605c18047ea8a 21,37-39,91-99,132,134,155
+backend/internal/core/services/service_exports.go
+  s_dfe69e00001d4f::t_03ef83eb42adfe 5,8,55-71,286-291,400-417,425-428,430-433,438-440,443-446,452-455,540,902-904,914,916,951,971,1012,1048,1093-1095,1101,1106-1113,1118-1121,1126,1128,1131-1136,1138-1218,1220-1256,1602-1724,1726-1729,1731,1734-1735,1745-1841,1849,1869,1872-1875,1889,1892-1913,1915,1918,1922,1927-1930,1935,1944,1949-1952,1987-1990,2034-2041
+backend/internal/core/services/service_exports_limits_test.go
+  s_dfe69e00001d4f::t_216f07454e25c7 1-98
+backend/internal/core/services/service_exports_test.go
+  s_dfe69e00001d4f::t_f907dab27b2a23 118-119
+backend/internal/core/services/service_exports_value_test.go
+  s_dfe69e00001d4f::t_75e3c96df014dd 24-25,27-32
+backend/internal/core/services/service_passkeys.go
+  s_dfe69e00001d4f::t_c384596d4a10fd 1-494
+backend/internal/core/services/service_passkeys_test.go
+  s_dfe69e00001d4f::t_ef221de6c08c47 1-257
+backend/internal/data/ent/export/export.go
+  s_dfe69e00001d4f::t_60036560858ba4 25-26,58,171-175
+backend/internal/data/ent/export/where.go
+  s_dfe69e00001d4f::t_7b7d543e668d16 74-78,199-248
+backend/internal/data/ent/hook/hook.go
+  s_dfe69e00001d4f::t_60746d7c22add6 204-227
+backend/internal/data/ent/migrate/schema.go
+  s_dfe69e00001d4f::t_98997d6122b821 347,364,373,378,627-716,940-941,976-977
+backend/internal/data/ent/passkeychallenge/passkeychallenge.go
+  s_dfe69e00001d4f::t_e211396fab0a8d 1-150
+backend/internal/data/ent/passkeychallenge/where.go
+  s_dfe69e00001d4f::t_18c63da9891139 1-430
+backend/internal/data/ent/passkeycredential/passkeycredential.go
+  s_dfe69e00001d4f::t_45fcfbd59caee2 1-215
+backend/internal/data/ent/passkeycredential/where.go
+  s_dfe69e00001d4f::t_999b7751c910f4 1-750
+backend/internal/data/ent/predicate/predicate.go
+  s_dfe69e00001d4f::t_94ac72855595ba 57-62
+backend/internal/data/ent/schema/export.go
+  s_dfe69e00001d4f::t_ce7febf5d6b809 7,31-37
+backend/internal/data/ent/schema/passkey_challenge.go
+  s_dfe69e00001d4f::t_bd388075c862b8 1-65
+backend/internal/data/ent/schema/passkey_credential.go
+  s_dfe69e00001d4f::t_e3962784487ed5 1-73
+backend/internal/data/ent/schema/user.go
+  s_dfe69e00001d4f::t_fed1e66da6ec27 89-96
+backend/internal/data/ent/user/user.go
+  s_dfe69e00001d4f::t_df01ba06a8759b 52-55,97-110,321-348,425-438
+backend/internal/data/ent/user/where.go
+  s_dfe69e00001d4f::t_ec7b24fdce81ff 794-839
+backend/internal/data/migrations/passkeys_test.go
+  s_dfe69e00001d4f::t_96829c51a19351 1-100
+backend/internal/data/migrations/postgres/20261228000000_add_collection_export_slot.sql
+  s_dfe69e00001d4f::t_21c157deb04b9f 1-4
+backend/internal/data/migrations/postgres/20261229000000_add_passkeys.sql
+  s_dfe69e00001d4f::t_374234ef2d54cd 1-48
+backend/internal/data/migrations/sqlite3/20261228000000_add_collection_export_slot.sql
+  s_dfe69e00001d4f::t_3c16e6764d61e8 1-4
+backend/internal/data/migrations/sqlite3/20261229000000_add_passkeys.sql
+  s_dfe69e00001d4f::t_cb9b8dbbac3523 1-68
+backend/internal/data/repo/repo_box_code.go
+  s_dfe69e00001d4f::t_7e8dc315d9c38f 25-28,32-35,37-41,47-58
+backend/internal/data/repo/repo_entities.go
+  s_dfe69e00001d4f::t_9ed4a1967b8571 99
+backend/internal/data/repo/repo_exports.go
+  s_dfe69e00001d4f::t_9a4776db8196a7 5,21-25,58-65,67,71-77,83-88,132-184,211,259-262
+backend/internal/data/repo/repo_exports_test.go
+  s_dfe69e00001d4f::t_c2426e6f6833cd 1-134
+backend/internal/data/repo/repo_item_attachments.go
+  s_dfe69e00001d4f::t_babd29bf5c6d38 414-422,444,457,469,475,484
+backend/internal/data/repo/repo_item_attachments_test.go
+  s_dfe69e00001d4f::t_e634b927e31b04 5,116-173
+backend/internal/data/repo/repo_list_filters_test.go
+  s_dfe69e00001d4f::t_97867a2e14e2c2 74-81,88
+backend/internal/data/repo/repo_passkeys.go
+  s_dfe69e00001d4f::t_27a1a229a9452a 1-728
+backend/internal/data/repo/repo_passkeys_test.go
+  s_dfe69e00001d4f::t_410cb982fa45e2 1-270
+backend/internal/data/repo/repos_all.go
+  s_dfe69e00001d4f::t_c82c409c50b6c6 18,45
+backend/internal/data/search/embedding.go
+  s_dfe69e00001d4f::t_d5789ec6fbb18d 603,609-613,634,1027-1067,1072,1092
+backend/internal/data/search/embedding_test.go
+  s_dfe69e00001d4f::t_69a88338fe7998 27-28,109,180,254,301,339-405
+backend/internal/data/search/experimental.go
+  s_dfe69e00001d4f::t_61a456019059c3 147-150
+backend/internal/data/search/experimental_test.go
+  s_dfe69e00001d4f::t_7365684e767fae 29-31,58
+backend/internal/mcp/codemode.go
+  s_dfe69e00001d4f::t_63ae79063926f9 463-470
+backend/internal/mcp/oauth/binding.go
+  s_dfe69e00001d4f::t_60a14874911f4f 12-14,42-43,65,82-91,93-94,96-130
+backend/internal/mcp/oauth/oauth_test.go
+  s_dfe69e00001d4f::t_007d4169413012 7,16,20-24,28-31,36-47,52-53,66-73,110,112-118,123-124,127-135,139,149,159-190,205,227-229,237,239,241-242,247,249-251,253-377
+backend/internal/mcp/oauth/provider.go
+  s_dfe69e00001d4f::t_135f62d2befa5f 14-15,21,27-30,32-33,43-50,69-70,72-86,116,124,130-132,153-155,162-164,170-172,199-203,206,210-243,246,250-256,258-280,334-337,339-376,378-391,393,396-404,406,408-410,412-475,489,499,502,505,509-511,515-545,547,563-568,583,589,600-602,608,627,640-642,657
+backend/internal/mcp/oauth/router.go
+  s_dfe69e00001d4f::t_d1a4e426211ec4 5,15,19-23,32,46,48,56-86,119-124,133-150,162,204-206,216,234,238-249,251-254,257-274,276-288,290-302,304-308,310-318,320-329,331-345,347-352,354-355,357-363,372-378,380-387,389-395,397-402,404-405,407-423,425-429,431-435,437-445,447-450,453-459,461,463-464,467-472,474,477-500,503-506,509-514,516,519-629
+backend/internal/mcp/oauth/scopes.go
+  s_dfe69e00001d4f::t_6f7b2837e4ccf9 1-162
+backend/internal/mcp/oauth/security_test.go
+  s_dfe69e00001d4f::t_1ec5a316cf275b 4-5,22-28,40-54,65,69-71,78-82,85,96,102-105,113,119-131,134,141,144,149-157,159,161,164-171,173-177,180-184,186-222,224-236,238-276,294,296,310-338
+backend/internal/mcp/server.go
+  s_dfe69e00001d4f::t_79b6095b521014 146-194,198-201,251-253,361-367,422-424,459-460,472-473,512-514
+backend/internal/mcp/server_test.go
+  s_dfe69e00001d4f::t_3c692f0d3a1c73 10,41-137
+backend/internal/mcp/tools/notifiers.go
+  s_dfe69e00001d4f::t_90a988d56539ec 23,40,66,103,125
+backend/internal/mcp/tools/notifiers_test.go
+  s_dfe69e00001d4f::t_cfc39297da64bc 1-45
+backend/internal/mcp/tools/users.go
+  s_dfe69e00001d4f::t_f839356794a789 19
+backend/internal/sys/config/conf.go
+  s_dfe69e00001d4f::t_44d9faf313e16e 545-698,843-846
+backend/internal/sys/config/conf_passkeys_test.go
+  s_dfe69e00001d4f::t_6cdce1a91ea446 1-98
+backend/internal/web/mid/security.go
+  s_dfe69e00001d4f::t_dcadd39057ff61 4,8-9,26-27,37-73
+backend/internal/web/mid/security_test.go
+  s_dfe69e00001d4f::t_d6c9adfac237f2 56,62-105
+backend/pkgs/httputil/origin.go
+  s_dfe69e00001d4f::t_7ff1c9a3a77e7f 1,4,10-13,15-27,30-36,38-40,42-44,46-67,69-70,72-81,83-84,86,88-89,91-95,98-104,106-107,109
+backend/pkgs/httputil/origin_test.go
+  s_dfe69e00001d4f::t_cec4ee284278b0 1-84
+backend/pkgs/labelmaker/pdf_renderer.go
+  s_dfe69e00001d4f::t_ffb974275eb644 21-25,327-356,373-384
+backend/pkgs/labelmaker/template_renderer_limits_test.go
+  s_dfe69e00001d4f::t_c34573e129a1a9 73-119
+docs/public/api/openapi-3.0.json
+  s_dfe69e00001d4f::t_7516d862185048 1371-1380,1445-1454,3681-3731,4234-4351,5944-6093,6408-6421,6764-6774,6986,8526-8558,9158-9160,9573-9620
+docs/public/api/openapi-3.0.yaml
+  s_dfe69e00001d4f::t_29d2f6a4d2eb6c 834-839,878-883,2208-2238,2542-2609,3715-3819,4044-4053,4305-4312,4466,5560-5581,5994-5995,6282-6312
+docs/public/api/swagger-2.0.json
+  s_dfe69e00001d4f::t_6672460eef3005 1249-1254,1314-1319,3392-3443,3952-4067,5630-5779,6094-6107,6450-6460,6672,8212-8244,8844-8846,9259-9306
+docs/public/api/swagger-2.0.yaml
+  s_dfe69e00001d4f::t_01660ccfd63e02 929-1031,1251-1261,1512-1519,1670,2760-2781,3194-3195,3481-3511,4364-4367,4385-4388,5686-5718,6031-6099
+docs/superpowers/plans/2026-12-24-mobile-scanning-sharing.md
+  s_dfe69e00001d4f::t_efea5c7755e756 1-118
+frontend/app.vue
+  s_dfe69e00001d4f::t_12c02bf4c112bf 2-8,10-25,30-31
+frontend/components/App/CopyReportButton.vue
+  s_dfe69e00001d4f::t_16c8d4edc29612 1-51
+frontend/components/App/ErrorBoundary.vue
+  s_dfe69e00001d4f::t_a9013daff0a1ad 1-52
+frontend/components/App/ErrorReport.vue
+  s_dfe69e00001d4f::t_9862a83f3fbf61 1-68
+frontend/components/App/OAuthConsentCard.vue
+  s_dfe69e00001d4f::t_8ead41d1e8003c 1-221
+frontend/components/App/PageErrorBoundary.vue
+  s_dfe69e00001d4f::t_9c98425273b46a 1-16
+frontend/components/App/ScannerModal.vue
+  s_dfe69e00001d4f::t_825e1e17fdf7d9 3-4,38-60,62,71,76-79,87-93,102-111,122-123,127-157,170-229,255-257,286-288,304-306,315-317,319-320,322,329-330
+frontend/components/Box/CameraScan.vue
+  s_dfe69e00001d4f::t_226af1d03e1f8c 1-45
+frontend/components/Box/CodeChange.vue
+  s_dfe69e00001d4f::t_37feb383f75a82 1-91
+frontend/components/Box/CodeInput.vue
+  s_dfe69e00001d4f::t_cbfefd46ac6bad 1-61
+frontend/components/Box/LabelSample.vue
+  s_dfe69e00001d4f::t_f69c09171dcaf9 1-31
+frontend/components/Box/LabelWizard.vue
+  s_dfe69e00001d4f::t_902e4b321608f8 1-114
+frontend/components/Entity/CreateModal.vue
+  s_dfe69e00001d4f::t_65a02abc8e2a9e 198,283-284,430,654,768-775,801,812,832,893
+frontend/components/Item/PdfViewer.vue
+  s_dfe69e00001d4f::t_e147ba3a0864fd 104
+frontend/components/Item/View/ItemChangeDetails.vue
+  s_dfe69e00001d4f::t_3699f328429a48 12,29,31-32,64-66,145-147,149-155,169
+frontend/components/Item/View/Selectable.vue
+  s_dfe69e00001d4f::t_04d5db9a838016 23,94-97,115
+frontend/components/Item/View/table/card-view.vue
+  s_dfe69e00001d4f::t_1ae6030eaf4acd 5,15,55-64
+frontend/components/Item/View/table/data-table-dropdown.vue
+  s_dfe69e00001d4f::t_3e8d9a02941034 239-253
+frontend/components/Item/View/table/data-table.vue
+  s_dfe69e00001d4f::t_b76993ffbfb5d1 38,249,259,261,272,281-287
+frontend/components/Item/View/table/table-view.vue
+  s_dfe69e00001d4f::t_7ba5452e780c92 2,11,54-64
+frontend/components/LabelTemplate/PrintDialog.vue
+  s_dfe69e00001d4f::t_f13b3fae2b39dd 161-178,204,215,242-243,250,388-394,401-402,412-469,610
+frontend/components/Profile/Passkeys.vue
+  s_dfe69e00001d4f::t_f98e72effd7552 1-217
+frontend/components/QuickAdd/Capture.vue
+  s_dfe69e00001d4f::t_f3888eae268ad1 1-233
+frontend/components/QuickAdd/MenuItem.vue
+  s_dfe69e00001d4f::t_d22c6b266f1be2 1-18
+frontend/components/QuickAdd/Notices.vue
+  s_dfe69e00001d4f::t_5770a59ddd52a5 1-103
+frontend/components/QuickAdd/Setup.vue
+  s_dfe69e00001d4f::t_440c44f9e6b965 1-86
+frontend/components/Scanner/ARControls.vue
+  s_dfe69e00001d4f::t_1c79f5cb221c87 28-39,49-50,54-55,61
+frontend/components/Scanner/AROverlayCard.vue
+  s_dfe69e00001d4f::t_9ef905ddd250a4 87-104,138,282-283
+frontend/components/Scanner/ARView.vue
+  s_dfe69e00001d4f::t_b9ea7514dbb313 31-38,55-56
+frontend/components/global/PageQRCode.vue
+  s_dfe69e00001d4f::t_5db1137c1b2609 2,7-8,12-14,16-20,22-80,86,92-122
+frontend/components/ui/dialog-provider/utils.ts
+  s_dfe69e00001d4f::t_01ff9ae39f7c75 20,84
+frontend/composables/use-api.ts
+  s_dfe69e00001d4f::t_5201511616bc8c 3,29,43-45
+frontend/composables/use-auth-context.ts
+  s_dfe69e00001d4f::t_6244f05111ea57 2,6,36-46,93-96,102-109,114-130,141-143
+frontend/composables/use-barcode-detector.ts
+  s_dfe69e00001d4f::t_9b7c4940f2393e 3-6,12,14-15,35,203-204,225-227,287-290,337,356,399-410,430-454,458,488-494,496-499,507-509,520,556,562-567,573,688-690
+frontend/composables/use-box-code-editor.ts
+  s_dfe69e00001d4f::t_3a010cac93a977 1-43
+frontend/composables/use-box-settings.ts
+  s_dfe69e00001d4f::t_3f0e764a9230aa 1-28
+frontend/composables/use-camera-capture.test.ts
+  s_dfe69e00001d4f::t_14f4ec6086fa71 1-85
+frontend/composables/use-camera-capture.ts
+  s_dfe69e00001d4f::t_26f5dc558403c9 1-119
+frontend/composables/use-error-boundary.test.ts
+  s_dfe69e00001d4f::t_55e8e8d5fe2e1d 1-142
+frontend/composables/use-error-boundary.ts
+  s_dfe69e00001d4f::t_67d9a8ae769244 1-47
+frontend/composables/use-min-loader.test.ts
+  s_dfe69e00001d4f::t_6176196925e05a 1-59
+frontend/composables/use-min-loader.ts
+  s_dfe69e00001d4f::t_f55376c03df50e 1,5-6,12-14,16-20,23-26,28-30,32
+frontend/composables/use-quick-add-fields.test.ts
+  s_dfe69e00001d4f::t_77039af5ae0bf8 1-103
+frontend/composables/use-quick-add-fields.ts
+  s_dfe69e00001d4f::t_b9b4f2b091520c 1-52
+frontend/composables/use-quick-add.test.ts
+  s_dfe69e00001d4f::t_a0b5b702ee5690 1-490
+frontend/composables/use-quick-add.ts
+  s_dfe69e00001d4f::t_bcd507ba8d6c70 1-529
+frontend/error.vue
+  s_dfe69e00001d4f::t_bedf337c021d6e 3-4,14-22,27
+frontend/layouts/default.vue
+  s_dfe69e00001d4f::t_89f5472283d7b1 98,279-280,436-442
+frontend/lib/api/__test__/user/templates.test.ts
+  s_dfe69e00001d4f::t_de76ecaec844b9 178
+frontend/lib/api/base/index.ts
+  s_dfe69e00001d4f::t_50fd5f84e7ebd7 2
+frontend/lib/api/base/urls.ts
+  s_dfe69e00001d4f::t_3af382a12c3de9 40-60
+frontend/lib/api/classes/items.ts
+  s_dfe69e00001d4f::t_4f40fd624d1c88 36,51-58,72,160-161
+frontend/lib/api/classes/users.ts
+  s_dfe69e00001d4f::t_8ed6ae5abbdcce 2,10-11,17-18,120-144
+frontend/lib/api/public.ts
+  s_dfe69e00001d4f::t_b5763c07810bd3 1,3,8-9,16-36,64-123
+frontend/lib/box-code/bulk.ts
+  s_dfe69e00001d4f::t_572e33ba053822 1-87
+frontend/lib/box-code/fields.test.ts
+  s_dfe69e00001d4f::t_89ff0835237b34 1-133
+frontend/lib/box-code/fields.ts
+  s_dfe69e00001d4f::t_15cb42011a46c1 1-148
+frontend/lib/box-code/match.test.ts
+  s_dfe69e00001d4f::t_952ebb511866af 1-254
+frontend/lib/box-code/match.ts
+  s_dfe69e00001d4f::t_9d4fdddad268ef 1-87
+frontend/lib/box-code/rules.test.ts
+  s_dfe69e00001d4f::t_02408c630cf91d 1-128
+frontend/lib/box-code/rules.ts
+  s_dfe69e00001d4f::t_3f237ea0101367 1-244
+frontend/lib/box-code/scan.ts
+  s_dfe69e00001d4f::t_e69be44535dc2a 1-83
+frontend/lib/camera/scan-session.test.ts
+  s_dfe69e00001d4f::t_68f2f91b25390d 1-102
+frontend/lib/camera/scan-session.ts
+  s_dfe69e00001d4f::t_f72ae3c053a8f5 1-56
+frontend/lib/camera/stream.test.ts
+  s_dfe69e00001d4f::t_660073e2794a0e 1-34
+frontend/lib/camera/stream.ts
+  s_dfe69e00001d4f::t_b893470c53321d 1-15
+frontend/lib/camera/torch.test.ts
+  s_dfe69e00001d4f::t_fef014e6ce7385 1-33
+frontend/lib/camera/torch.ts
+  s_dfe69e00001d4f::t_37c24bd00a7356 1-15
+frontend/lib/diagnostics/api-log.test.ts
+  s_dfe69e00001d4f::t_fd2bf44cff9158 1-103
+frontend/lib/diagnostics/api-log.ts
+  s_dfe69e00001d4f::t_ed808831bb47db 1-101
+frontend/lib/diagnostics/categorize.test.ts
+  s_dfe69e00001d4f::t_41a238f7748918 1-31
+frontend/lib/diagnostics/categorize.ts
+  s_dfe69e00001d4f::t_5c2d96efbd6560 1-45
+frontend/lib/diagnostics/detail.ts
+  s_dfe69e00001d4f::t_a096477c63355e 1-35
+frontend/lib/diagnostics/errors.test.ts
+  s_dfe69e00001d4f::t_e1e9ada273b9e6 1-49
+frontend/lib/diagnostics/errors.ts
+  s_dfe69e00001d4f::t_f328dd05232df2 1-67
+frontend/lib/diagnostics/probe.test.ts
+  s_dfe69e00001d4f::t_cbdf9ca1afd156 1-108
+frontend/lib/diagnostics/probe.ts
+  s_dfe69e00001d4f::t_3cc3660161c553 1-190
+frontend/lib/diagnostics/redact.test.ts
+  s_dfe69e00001d4f::t_954994a09d2bb5 1-121
+frontend/lib/diagnostics/redact.ts
+  s_dfe69e00001d4f::t_3a1fa136c408fe 1-90
+frontend/lib/oauth-scopes.test.ts
+  s_dfe69e00001d4f::t_d3e14c970d56ae 1-86
+frontend/lib/oauth-scopes.ts
+  s_dfe69e00001d4f::t_f2e920b01303f2 1-74
+frontend/lib/qr-label.test.ts
+  s_dfe69e00001d4f::t_e348f242b4544d 1-19
+frontend/lib/qr-label.ts
+  s_dfe69e00001d4f::t_fb523e527050c2 1-53
+frontend/lib/quick-add/lock.test.ts
+  s_dfe69e00001d4f::t_4d9ae3bb12c1df 1-57
+frontend/lib/quick-add/lock.ts
+  s_dfe69e00001d4f::t_023a5c11cb3200 1-88
+frontend/lib/quick-add/session.test.ts
+  s_dfe69e00001d4f::t_e334033bb25136 1-155
+frontend/lib/quick-add/session.ts
+  s_dfe69e00001d4f::t_994a6cee85074d 1-245
+frontend/lib/requests/requests.test.ts
+  s_dfe69e00001d4f::t_be8258feb307c2 1-58
+frontend/lib/requests/requests.ts
+  s_dfe69e00001d4f::t_a077bdaf1f9459 11-22,43,49-63,128-137
+frontend/lib/scan/classify.test.ts
+  s_dfe69e00001d4f::t_ed7b322e9d9b3d 1-118
+frontend/lib/scan/classify.ts
+  s_dfe69e00001d4f::t_31098f379e1372 1-89
+frontend/lib/share.test.ts
+  s_dfe69e00001d4f::t_dd9560bc7b13aa 1-60
+frontend/lib/share.ts
+  s_dfe69e00001d4f::t_abffc593875ddc 1-49
+frontend/lib/webauthn.test.ts
+  s_dfe69e00001d4f::t_f1dc3c402d9119 1-107
+frontend/lib/webauthn.ts
+  s_dfe69e00001d4f::t_a60673a0a76373 1-196
+frontend/locales/en.json
+  s_dfe69e00001d4f::t_0f599f282abd6e 2-92,153-163,355-357,360-362,886-888,965-1014,1111-1141,1171-1172,1461,1469-1537,1697-1720,1832-1833,1849
+frontend/locales/zh-TW.test.ts
+  s_dfe69e00001d4f::t_8286bd47f0ced4 12
+frontend/nuxt.config.ts
+  s_dfe69e00001d4f::t_167db0c04fb817 56-57,62,84-85
+frontend/pages/box/index.vue
+  s_dfe69e00001d4f::t_0059f17c5b9b32 1-98
+frontend/pages/box/labels.vue
+  s_dfe69e00001d4f::t_22e666eee938d8 1-132
+frontend/pages/diagnostics.vue
+  s_dfe69e00001d4f::t_9a4edb65ebca95 1-150
+frontend/pages/index.vue
+  s_dfe69e00001d4f::t_c76267ddfd43e3 13-14,24,28-35,46,48-51,53-54,69-101,123,128-319,321-354,356-361,371-391,415,418,440-441,451-452,457-472,477,495-498,502-512,514-516,518-527,529-532,534,536-566,570-572,574-577,581-583,694-717,786-797,799-803,806-843,851,857,865-878,884,900,902,919,927-928,931-932
+frontend/pages/item/[id]/index.vue
+  s_dfe69e00001d4f::t_d8856710804e86 47,226-227,273-275,690-698,815,890-898
+frontend/pages/item/[id]/index/edit.vue
+  s_dfe69e00001d4f::t_dce3f4258d72ec 39,89-90,96,108-110,161-167,670-672,687-690,875-877
+frontend/pages/location/[id]/index/edit.vue
+  s_dfe69e00001d4f::t_0370db972d739d 38,79-80,86,99-103,119,477-479
+frontend/pages/location/[id]/index/index.vue
+  s_dfe69e00001d4f::t_8d91437adaecde 31,176-177,189-191,298,332-342
+frontend/pages/profile.vue
+  s_dfe69e00001d4f::t_5aaffaad5d21a7 28,31,135,575-576,581-608
+frontend/pages/quick-add.vue
+  s_dfe69e00001d4f::t_760f6edda0b9fe 1-34
+frontend/pages/search.vue
+  s_dfe69e00001d4f::t_d29946348389aa 224,410,412,424,541-543,545,592-602,1015
+frontend/pages/tag/[id].vue
+  s_dfe69e00001d4f::t_3a516de68b521b 312
+frontend/test/e2e/box-code.browser.spec.ts
+  s_dfe69e00001d4f::t_32fde1957c6447 1-290
+frontend/test/e2e/passkeys.browser.spec.ts
+  s_dfe69e00001d4f::t_8e18cb787d1187 1-212
+frontend/test/e2e/paste-image.browser.spec.ts
+  s_dfe69e00001d4f::t_a994e50c0ee0c7 3,28,50,59,82,86
+frontend/test/e2e/pdf-viewer.browser.spec.ts
+  s_dfe69e00001d4f::t_838271f5a839b3 3,114-117,140,170,191,205,219,231,245
+frontend/test/e2e/quick-add.browser.spec.ts
+  s_dfe69e00001d4f::t_3678145336f3c4 1-330
+frontend/test/e2e/session.ts
+  s_dfe69e00001d4f::t_1d660ede5d091d 1-22
+frontend/workers/barcode-detector.ts
+  s_dfe69e00001d4f::t_1e838cf3402cda 34-47,50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "030645cee291dfa177a7cfad19bbcfbf32528ab0",
+  "prompts": {},
+  "sessions": {
+    "s_dfe69e00001d4f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "693c7fbb-541a-4df8-9269-8d099ac3a1aa",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

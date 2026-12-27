@@ -1,0 +1,91 @@
+backend/go.mod
+  s_44ef9108fea0c3::t_8cf003aa3a46dd 23,143,162-163,166,214
+backend/go.sum
+  s_44ef9108fea0c3::t_3528333283dbe3 185-186,251-256,279-280,460-461,539-540
+backend/internal/core/services/all.go
+  s_44ef9108fea0c3::t_4328180b77e263 21,37-39,91-99,132,134,155
+backend/internal/core/services/service_passkeys.go
+  s_44ef9108fea0c3::t_a4c216a584a324 1-494
+backend/internal/data/ent/hook/hook.go
+  s_6b09cfa1c208f9::t_9557affe5c9e0f 204-227
+backend/internal/data/ent/migrate/schema.go
+  s_6b09cfa1c208f9::t_82847dcbf63465 627-716,940-941,976-977
+backend/internal/data/ent/passkeychallenge/passkeychallenge.go
+  s_6b09cfa1c208f9::t_b87bb43d5abe43 1-150
+backend/internal/data/ent/passkeychallenge/where.go
+  s_6b09cfa1c208f9::t_fb01f27c20c8ac 1-430
+backend/internal/data/ent/passkeycredential/passkeycredential.go
+  s_6b09cfa1c208f9::t_aaeec67eb8426d 1-215
+backend/internal/data/ent/passkeycredential/where.go
+  s_6b09cfa1c208f9::t_3b5e81d079f600 1-750
+backend/internal/data/ent/predicate/predicate.go
+  s_6b09cfa1c208f9::t_b785219d7bdaed 57-62
+backend/internal/data/ent/schema/passkey_challenge.go
+  s_6b09cfa1c208f9::t_f0a8a2b46fc270 1-65
+backend/internal/data/ent/schema/passkey_credential.go
+  s_6b09cfa1c208f9::t_0f2a00ebd21f5f 1-73
+backend/internal/data/ent/schema/user.go
+  s_6b09cfa1c208f9::t_96b7407c52536e 89-96
+backend/internal/data/ent/user/user.go
+  s_6b09cfa1c208f9::t_7f54347271aea7 52-55,97-110,321-348,425-438
+backend/internal/data/ent/user/where.go
+  s_6b09cfa1c208f9::t_4d996a986824c8 794-839
+backend/internal/data/migrations/passkeys_test.go
+  s_6b09cfa1c208f9::t_78609e5237f6b4 1-100
+backend/internal/data/migrations/postgres/20261229000000_add_passkeys.sql
+  s_6b09cfa1c208f9::t_658cf81143e98c 1-48
+backend/internal/data/migrations/sqlite3/20261229000000_add_passkeys.sql
+  s_6b09cfa1c208f9::t_311ea480c9b4ba 1-68
+backend/internal/data/repo/repo_passkeys.go
+  s_44ef9108fea0c3::t_7831921773ee0c 1-683
+backend/internal/data/repo/repo_passkeys_test.go
+  s_44ef9108fea0c3::t_d96f292bd52668 1-234
+backend/internal/data/repo/repos_all.go
+  s_44ef9108fea0c3::t_26f30a66be7227 18,45
+backend/internal/sys/config/conf.go
+  s_44ef9108fea0c3::t_7b26d142fcd558 545-698,843-846
+backend/internal/sys/config/conf_passkeys_test.go
+  s_44ef9108fea0c3::t_390c894efaf940 1-98
+backend/internal/web/mid/security.go
+  s_44ef9108fea0c3::t_662534e79a9602 4,8-9,26-27,37-73
+backend/internal/web/mid/security_test.go
+  s_44ef9108fea0c3::t_a9632cb05f9b90 56,62-105
+backend/pkgs/httputil/origin.go
+  s_44ef9108fea0c3::t_93b48dad13019b 1-109
+backend/pkgs/httputil/origin_test.go
+  s_44ef9108fea0c3::t_65be2c93df5ba8 1-81
+backend/internal/core/services/service_passkeys_test.go
+  s_4675cdd5808278::t_1a04635b938bee 1-257
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "806b7100a2e08be5db4c0f849aaa81f5d2514004",
+  "prompts": {},
+  "sessions": {
+    "s_44ef9108fea0c3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a64bee9-35d2-41ad-9513-662484de6dc2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_4675cdd5808278": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34c2931d-a34a-42e1-a4f0-8ebbbe42536a",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_6b09cfa1c208f9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6627beda-848c-4174-8101-27c5c13dadae",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

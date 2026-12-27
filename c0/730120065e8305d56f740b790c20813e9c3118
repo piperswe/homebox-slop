@@ -1,0 +1,29 @@
+frontend/components/Entity/CreateModal.vue
+  s_6674a19935cb83::t_8e863a7ed16ca8 437
+frontend/pages/item/[id]/index/edit.vue
+  s_6674a19935cb83::t_8e863a7ed16ca8 46,133,137,139,142-144,146,156-157,204,219,780-781,792,804
+frontend/lib/product-barcode.ts
+  s_6674a19935cb83::t_8e863a7ed16ca8 161-184
+frontend/lib/product-barcode.test.ts
+  s_6674a19935cb83::t_8e863a7ed16ca8 13,141-159
+  s_6674a19935cb83::t_02bd1252b06c3e 160
+frontend/test/e2e/paste-image.browser.spec.ts
+  s_6674a19935cb83::t_8e863a7ed16ca8 430-448,450-453
+  s_6674a19935cb83::t_2890c5acdb61ee 449
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c0730120065e8305d56f740b790c20813e9c3118",
+  "prompts": {},
+  "sessions": {
+    "s_6674a19935cb83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24374ab4-e65b-40b9-bca3-309ab1e85861",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

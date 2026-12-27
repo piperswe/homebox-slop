@@ -1,0 +1,30 @@
+backend/app/api/service_schedules_test.go
+  s_74a3efa75254fd::t_7eee8eecec7591 211-241
+  s_74a3efa75254fd::t_1cb0de2e217aed 23-28,60,147-169
+  s_74a3efa75254fd::t_ed0eb88d30f656 5,10,17,138-146,170-210,242-248
+backend/internal/data/repo/repo_schedule_rules.go
+  s_74a3efa75254fd::t_15e0e6e4b5fb0a 27,79-98,147-149,185-187,346-348,350
+  s_74a3efa75254fd::t_45074bbea89b5c 22-26
+backend/internal/core/services/service_schedules.go
+  s_74a3efa75254fd::t_15e0e6e4b5fb0a 59-61,73-75
+backend/internal/mcp/tools/service_schedules.go
+  s_74a3efa75254fd::t_15e0e6e4b5fb0a 182
+backend/internal/core/services/service_schedules_test.go
+  s_74a3efa75254fd::t_199c3cabe2e6bf 4-5,496-524
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "63ddeda14ea2144e49bee3b3ca917284d64b2244",
+  "prompts": {},
+  "sessions": {
+    "s_74a3efa75254fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b150-2b1c-7cb2-9784-117bee2e95e0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

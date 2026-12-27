@@ -1,0 +1,31 @@
+backend/internal/core/services/service_exports.go
+  s_83e9f51e5dda2c::t_c7a6a3863d3a43 38
+backend/internal/data/ent/cableevidence/cableevidence.go
+  s_83e9f51e5dda2c::t_1b0d3a660d9f6e 30-31,89,113-114,157-161
+backend/internal/data/ent/migrate/schema.go
+  s_83e9f51e5dda2c::t_d5aa91ccc88751 569,586,592,598,604,613,618,623,628
+backend/internal/data/ent/schema/cable.go
+  s_83e9f51e5dda2c::t_c7534b79d73b3e 184
+backend/internal/data/migrations/postgres/20261231000022_cable_observation_outcome.sql
+  s_83e9f51e5dda2c::t_0a6ce9d3781877 1-6
+backend/internal/data/migrations/sqlite3/20261231000022_cable_observation_outcome.sql
+  s_83e9f51e5dda2c::t_862030f3f0a367 1-6
+backend/internal/data/ent/cableevidence/where.go
+  s_83e9f51e5dda2c::t_3c6c843e7f5566 89-93,327-391
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4b328e55cbf6392af5f457737c71a9ea9951aec7",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

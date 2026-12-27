@@ -1,0 +1,34 @@
+frontend/locales/en.json
+  s_910b062f0ebeb4::t_a2252f71dff792 1301,1306,1312
+frontend/components/QuickAdd/Notices.vue
+  s_910b062f0ebeb4::t_a2252f71dff792 13,47-49,66-71,93-95
+frontend/composables/use-quick-add.test.ts
+  s_910b062f0ebeb4::t_a2252f71dff792 144,146-147,150-151,271-277,294-354
+  s_910b062f0ebeb4::t_58ab194208f47c 278-293
+  s_910b062f0ebeb4::t_76331a4c4dcc0e 355
+frontend/composables/use-quick-add.ts
+  s_910b062f0ebeb4::t_58ab194208f47c 93,283,349
+  s_910b062f0ebeb4::t_a2252f71dff792 21,41,77-78,82-92,94-95,281-282,308-348,350-352,360,366-372,376-379,401-402
+frontend/components/QuickAdd/Capture.vue
+  s_910b062f0ebeb4::t_a2252f71dff792 55-58,122,158-175,200-201
+  s_910b062f0ebeb4::t_0cdc13d6bfda67 202
+frontend/test/e2e/quick-add.browser.spec.ts
+  s_910b062f0ebeb4::t_a2252f71dff792 222-223,228-271
+  s_910b062f0ebeb4::t_1b151b3fb34f32 272
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4aa04c8dbc2d79de2bd49ff8a3ae1473fc08aea7",
+  "prompts": {},
+  "sessions": {
+    "s_910b062f0ebeb4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e1b2085-da5c-4340-a76e-d7f5b3238ba9",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+backend/internal/core/cables/search_test.go
+  h_cb7f8177e9a94f 46-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e53741a151a8ec771ff6b44c9e3c67c71f65a239",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

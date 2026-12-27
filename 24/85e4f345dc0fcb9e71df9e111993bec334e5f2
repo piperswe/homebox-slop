@@ -1,0 +1,21 @@
+frontend/components/Entity/CreateModal.vue
+  s_c5c03ddd8e6a4e::t_3a655a2e42640f 309,616-627,630,645-649,665-671,713,778-780
+frontend/pages/item/[id]/index/edit.vue
+  s_c5c03ddd8e6a4e::t_c821c4540e1e26 14,749,751,757,766-779
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2485e4f345dc0fcb9e71df9e111993bec334e5f2",
+  "prompts": {},
+  "sessions": {
+    "s_c5c03ddd8e6a4e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b622-9302-77b0-a9cb-f6c55bbbd175",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

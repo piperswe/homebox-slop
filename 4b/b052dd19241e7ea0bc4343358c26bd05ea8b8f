@@ -1,0 +1,95 @@
+frontend/locales/en.json
+  s_a63af3494e9a0b::t_f1fefe85cd2974 450-482,1133,1172,1187,1191,1372-1373
+frontend/lib/attachments/media.test.ts
+  s_a63af3494e9a0b::t_f1fefe85cd2974 1-66
+backend/internal/data/repo/repo_item_attachments.go
+  s_a63af3494e9a0b::t_f1fefe85cd2974 1107,1126-1148
+  s_a63af3494e9a0b::t_6f0409b96a684a 1149-1150
+backend/app/api/handlers/v1/controller.go
+  s_a63af3494e9a0b::t_f1fefe85cd2974 131,202
+backend/internal/web/mid/security.go
+  s_a63af3494e9a0b::t_f1fefe85cd2974 24,28
+frontend/lib/attachments/upload.ts
+  s_a63af3494e9a0b::t_f1fefe85cd2974 1-87
+backend/app/api/handlers/v1/helpers.go
+  s_a63af3494e9a0b::t_f1fefe85cd2974 4,7,38-84
+  s_a63af3494e9a0b::t_c4f1d71f4f5241 85
+backend/app/api/static/docs/swagger.json
+  s_a63af3494e9a0b::t_f1fefe85cd2974 8875-8878
+frontend/lib/attachments/media.ts
+  s_a63af3494e9a0b::t_f1fefe85cd2974 1-86
+backend/internal/data/repo/repo_item_attachments_video_test.go
+  s_a63af3494e9a0b::t_f1fefe85cd2974 1-36
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_a63af3494e9a0b::t_f1fefe85cd2974 1-453
+frontend/pages/location/[id]/index/index.vue
+  s_a63af3494e9a0b::t_f1fefe85cd2974 38,130,132-135,150,243
+frontend/pages/item/[id]/index/edit.vue
+  s_a63af3494e9a0b::t_7aef93b87ab760 77
+  s_a63af3494e9a0b::t_f1fefe85cd2974 15-18,65-69,100,108-115,117-119,121-145,215-216,220,441,520-521,940-942,954,956-957,960,963,986-1005
+docs/public/api/swagger-2.0.yaml
+  s_a63af3494e9a0b::t_f1fefe85cd2974 3192-3194
+Taskfile.yml
+  s_a63af3494e9a0b::t_f1fefe85cd2974 105-106
+backend/app/api/handlers/v1/v1_ctrl_entities_attachments.go
+  s_a63af3494e9a0b::t_f1fefe85cd2974 56-57,296-300
+frontend/composables/use-attachment-upload.ts
+  s_a63af3494e9a0b::t_7aef93b87ab760 36,64-68
+  s_a63af3494e9a0b::t_f1fefe85cd2974 1-35,37-63,69-130
+frontend/components/Item/AttachmentUploadControls.vue
+  s_a63af3494e9a0b::t_f1fefe85cd2974 1-48,50-52,54-83,85-92,94-111
+  s_a63af3494e9a0b::t_7aef93b87ab760 53,84,93
+  s_a63af3494e9a0b::t_6c2fd31d60d38e 49
+frontend/lib/attachments/upload.test.ts
+  s_a63af3494e9a0b::t_f1fefe85cd2974 1-97
+frontend/components/Item/VideoUploadDialog.vue
+  s_a63af3494e9a0b::t_7aef93b87ab760 228-233
+  s_a63af3494e9a0b::t_f1fefe85cd2974 1-227,234-240
+backend/app/api/static/docs/openapi-3.yaml
+  s_a63af3494e9a0b::t_f1fefe85cd2974 6005-6007
+docs/public/api/openapi-3.0.yaml
+  s_a63af3494e9a0b::t_f1fefe85cd2974 6005-6007
+docs/src/content/docs/en/quick-start/configure/index.mdx
+  s_a63af3494e9a0b::t_f1fefe85cd2974 133-139
+backend/app/api/static/docs/swagger.yaml
+  s_a63af3494e9a0b::t_f1fefe85cd2974 3192-3194
+frontend/pages/item/[id]/index.vue
+  s_a63af3494e9a0b::t_f1fefe85cd2974 7,43-47,86-103,128-133,161,193,229,259-260,584,586-592,607,815-816,1070-1076
+  s_a63af3494e9a0b::t_7aef93b87ab760 106
+backend/app/api/static/docs/openapi-3.json
+  s_a63af3494e9a0b::t_f1fefe85cd2974 9188-9191
+frontend/components/Item/VideoDialog.vue
+  s_a63af3494e9a0b::t_7aef93b87ab760 75-81
+  s_a63af3494e9a0b::t_f1fefe85cd2974 1-74,82-109
+backend/app/api/handlers/v1/helpers_upload_test.go
+  s_a63af3494e9a0b::t_f1fefe85cd2974 1-69
+frontend/components/Item/AttachmentsList.vue
+  s_a63af3494e9a0b::t_f1fefe85cd2974 54-63,96-97,134-136
+  s_a63af3494e9a0b::t_5cef6eeb8c5a41 137-139
+frontend/components/ui/dialog-provider/utils.ts
+  s_a63af3494e9a0b::t_f1fefe85cd2974 11,35-36,76-77
+frontend/components/ui/dialog-provider/DialogProvider.vue
+  s_a63af3494e9a0b::t_7aef93b87ab760 56
+backend/app/api/static/docs/docs.go
+  s_a63af3494e9a0b::t_f1fefe85cd2974 8878-8881
+docs/public/api/swagger-2.0.json
+  s_a63af3494e9a0b::t_f1fefe85cd2974 8875-8878
+docs/public/api/openapi-3.0.json
+  s_a63af3494e9a0b::t_f1fefe85cd2974 9188-9191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4bb052dd19241e7ea0bc4343358c26bd05ea8b8f",
+  "prompts": {},
+  "sessions": {
+    "s_a63af3494e9a0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a66cfe1-6b26-425d-b546-3dd69759496b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

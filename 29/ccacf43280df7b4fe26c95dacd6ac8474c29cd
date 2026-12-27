@@ -1,0 +1,57 @@
+frontend/lib/api/classes/items.ts
+  s_f4fe3ba72e4df0::t_451ab077fa647e 107-110,112-114,150,153,190,193,215,217
+  s_f4fe3ba72e4df0::t_a470faa8cbb0b8 111
+frontend/composables/use-api.ts
+  s_f4fe3ba72e4df0::t_451ab077fa647e 33,38-40
+frontend/lib/api/classes/assets.ts
+  s_f4fe3ba72e4df0::t_451ab077fa647e 8-11,13
+  s_f4fe3ba72e4df0::t_835fda76f094d2 6
+  s_09c8ba42cabe41::t_425e46d4564430 12
+frontend/lib/scan/bulk-move.ts
+  s_f4fe3ba72e4df0::t_451ab077fa647e 1-11,13-17,19-25,27,29,31-43,45,48-52,60-68,77-78,83,91-95,97-100,102,104-111,118-123,125-128
+  s_f4fe3ba72e4df0::t_835fda76f094d2 12,18,30,44,53-58,70-73,76,80-82,85-88,90,101,103,112-115,117,124
+  s_f4fe3ba72e4df0::t_191a1404ed007b 26
+  s_f4fe3ba72e4df0::t_46ada449cea613 28
+  s_f4fe3ba72e4df0::t_68a8a374717d95 46-47
+  s_f4fe3ba72e4df0::t_81e7f3f64bd6b1 59
+  s_f4fe3ba72e4df0::t_6022e42d5b0517 69
+  s_f4fe3ba72e4df0::t_547f54f1be511b 74-75
+  s_f4fe3ba72e4df0::t_6751302a53f736 79
+  s_f4fe3ba72e4df0::t_e048f527ba5b65 84
+  s_f4fe3ba72e4df0::t_e789c55aefac00 89
+  s_f4fe3ba72e4df0::t_b164f65e018cf0 96
+  s_f4fe3ba72e4df0::t_fd9ccb8c4d5a28 116
+frontend/lib/scan/bulk-move.test.ts
+  s_f4fe3ba72e4df0::t_02530356b1030c 1-15,17-33,35-48,50-58,61,64,67-82,84-86
+  s_f4fe3ba72e4df0::t_0336f1a7d7a82b 16
+  s_f4fe3ba72e4df0::t_1dd41947d54cc0 34
+  s_f4fe3ba72e4df0::t_78afd578a2be62 49
+  s_f4fe3ba72e4df0::t_5fa22e189f1bd8 59-60
+  s_f4fe3ba72e4df0::t_3bd94c54a3f3ce 62-63
+  s_f4fe3ba72e4df0::t_ee9aefb76e6b9e 65-66
+  s_f4fe3ba72e4df0::t_5ea7a7205d5ebb 83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "29ccacf43280df7b4fe26c95dacd6ac8474c29cd",
+  "prompts": {},
+  "sessions": {
+    "s_09c8ba42cabe41": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "82ee0b26-774a-4924-8456-48bc048ce229",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_f4fe3ba72e4df0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b422-33df-74c3-b65a-8e20e7c6f0c9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

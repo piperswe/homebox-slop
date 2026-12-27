@@ -1,0 +1,31 @@
+frontend/lib/offline/sw-plugins.ts
+  s_a63af3494e9a0b::t_876037cb05449c 44-64,66-76,80-86,91-101,113-122
+frontend/lib/offline/cache.test.ts
+  s_a63af3494e9a0b::t_876037cb05449c 14,91,96,109,112,114-132
+frontend/nuxt.config.ts
+  s_a63af3494e9a0b::t_876037cb05449c 13,119
+frontend/composables/use-box-code-editor.ts
+  s_a63af3494e9a0b::t_876037cb05449c 13,37-43
+frontend/components/Profile/OfflineData.vue
+  s_a63af3494e9a0b::t_876037cb05449c 110-111
+frontend/lib/offline/cache.ts
+  s_a63af3494e9a0b::t_876037cb05449c 35-36,61-62,65-66,139-145,176-178,223
+frontend/pages/item/[id]/index/edit.vue
+  s_a63af3494e9a0b::t_6d89b2809fa85b 818
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "82992f5a4de9914d2bc7ac7df5479f5e3f241f17",
+  "prompts": {},
+  "sessions": {
+    "s_a63af3494e9a0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a66cfe1-6b26-425d-b546-3dd69759496b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,114 @@
+backend/internal/data/repo/repo_service_appointment_completion.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 68-70,86-88
+backend/internal/core/services/service_catalog_test.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 62-152
+backend/internal/data/repo/repo_vehicles.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 95-110
+backend/internal/data/repo/repo_schedule_context.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 115-117,144-146
+frontend/components/Garage/AppointmentsPanel.vue
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 19,119-127,204-210,220-224,299,309-316
+backend/internal/data/repo/repo_schedule_rules.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 184-186,216-222
+backend/internal/data/repo/repo_catalog_adoption.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 167-169,394-395
+  s_f3f04e0c3929f7::t_a066437733ad28 396
+backend/internal/core/services/service_garage_calendar_test.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 58-60,65-119
+  s_f3f04e0c3929f7::t_90ce095d01f8ea 120-121
+backend/internal/data/repo/repo_garage_reminder_run.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 181-182
+backend/internal/data/repo/repo_schedule_projection.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 26-33,160-161,165,195,203,217,220-222,224-226,231-232
+docs/public/api/openapi-3.0.json
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 3303,5520,17561-17563,17607-17609,18455-18457
+docs/public/api/swagger-2.0.yaml
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 5869-5870,5899-5900,6479-6480,8916-8917,10368-10369
+frontend/components/Garage/UpcomingServicePanel.vue
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 89-91,94-95
+frontend/composables/use-garage-context.ts
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 62-64
+backend/app/api/static/docs/openapi-3.json
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 3303,5520,17561-17563,17607-17609,18455-18457
+frontend/test/e2e/garage-appointments.browser.spec.ts
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 133-149
+backend/internal/data/repo/repo_service_appointments.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 242-244
+frontend/test/e2e/garage-catalog.browser.spec.ts
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 108
+backend/internal/core/services/service_garage_release_test.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 510
+backend/internal/core/services/service_appointments_test.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 100,105-205,628
+backend/internal/data/repo/repo_schedule_actions.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 165-167,170-171,177-186,247,276
+backend/internal/data/repo/repo_schedule_budget.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 1-206
+docs/public/api/swagger-2.0.json
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 2968,5151,16838-16840,16884-16886,17732-17734
+backend/internal/data/repo/repo_garage_reminder_store.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 19,108-114,116
+docs/superpowers/plans/garage-m16-handoff.md
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 7
+frontend/components/Garage/SchedulePanel.vue
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 57-59,178-179,516,532-534,536,552,556,571-575,660-664,688-690,798,820-822,832
+backend/internal/core/garage/reminders/notices.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 75-79,96-97,102
+backend/app/api/handlers/v1/v1_ctrl_service_schedules.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 18-25,38
+backend/app/api/static/docs/docs.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 2971,5154,16841-16843,16887-16889,17735-17737
+backend/app/api/static/docs/openapi-3.yaml
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 2007-2008,3329-3330,11379-11380,11409-11410,11989-11990
+backend/app/api/static/docs/swagger.json
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 2968,5151,16838-16840,16884-16886,17732-17734
+backend/internal/core/services/service_schedule_zone_test.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 1-133
+backend/app/api/service_schedules_test.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 86-112
+backend/internal/core/services/service_vehicles.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 72-74
+backend/internal/core/services/service_schedule_review_test.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 29
+backend/app/api/handlers/v1/v1_ctrl_service_visits.go
+  s_f3f04e0c3929f7::t_6e6a07a1840fe8 24-25
+backend/internal/data/repo/repo_schedule_plans.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 106-108,124-126,202,206-208,223
+backend/app/api/static/docs/swagger.yaml
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 5869-5870,5899-5900,6479-6480,8916-8917,10368-10369
+backend/internal/core/services/service_schedule_budget_test.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 1-210
+docs/superpowers/plans/garage-m4-handoff.md
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 16,18
+frontend/locales/en.json
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 1308-1309,1697
+backend/internal/data/repo/repo_schedule_status.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 26-38,42-45,57,79-81,122,158-161,184-185,193-229,233,245,254,259
+backend/internal/data/repo/repo_schedule_restore.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 85-96
+backend/internal/mcp/tools/service_schedules.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 33-34,46
+docs/public/api/openapi-3.0.yaml
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 2007-2008,3329-3330,11379-11380,11409-11410,11989-11990
+docs/superpowers/plans/garage-m5-handoff.md
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 24-25
+backend/internal/core/services/service_schedules_test.go
+  s_f3f04e0c3929f7::t_5b2cfe4d4f4b58 25-34,73,78,134-135,139,327,332,337,477-509
+  s_f3f04e0c3929f7::t_16c431d4911246 510-511
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c924cd3baf25b62d122ca0a5db0d11f7d1bf3b6e",
+  "prompts": {},
+  "sessions": {
+    "s_f3f04e0c3929f7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b150-6d81-7b30-b2ac-31e25fd88866",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

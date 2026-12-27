@@ -1,0 +1,40 @@
+backend/internal/garageadapter/bmw_test.go
+  s_d7c0dc5520e3d1::t_0a1596424fc760 8,35,50,73
+  s_d7c0dc5520e3d1::t_785fbe80347530 61-66
+  s_d7c0dc5520e3d1::t_eebc4f0f4d747b 1-7,9-34,36-49,51-60,67-68,70-72,74-79,82-86
+  s_d7c0dc5520e3d1::t_b7583727471a38 69,80-81
+backend/internal/garageadapter/bmw.go
+  s_d7c0dc5520e3d1::t_785fbe80347530 36-37,40-50,111-116,128-129
+  s_d7c0dc5520e3d1::t_d78a4f097dc456 122
+  s_d7c0dc5520e3d1::t_d8b540f6e9c31f 1-35,38-39,51-52,56-59,61-79,86-91,94-96,98-110,117-121,123-127,130-151
+  s_d7c0dc5520e3d1::t_8cba7299d09cfe 53-55
+  s_d7c0dc5520e3d1::t_b7583727471a38 60,80-85,92-93,97
+backend/internal/garageadapter/bmw_budget.go
+  s_d7c0dc5520e3d1::t_785fbe80347530 1-23,25-107,109-114,116-117,119-122
+  s_d7c0dc5520e3d1::t_d78a4f097dc456 24,108
+  s_d7c0dc5520e3d1::t_b7583727471a38 115,118
+backend/internal/garageadapter/bmw_budget_test.go
+  s_d7c0dc5520e3d1::t_b7583727471a38 1-19,21-22,24-84,86-93,95-102
+  s_d7c0dc5520e3d1::t_847a810c46e21b 20,23,85,94
+backend/internal/core/garage/connector.go
+  s_d7c0dc5520e3d1::t_bb0356b4ba7d9b 1-14,18-67,69-72,74-90
+  s_d7c0dc5520e3d1::t_8cba7299d09cfe 68
+  s_d7c0dc5520e3d1::t_99394e3878a6eb 73
+  s_d7c0dc5520e3d1::t_e8179e74f81410 15-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d2ca59ff50ac305564a593c3e5f2171ab7e9f1a0",
+  "prompts": {},
+  "sessions": {
+    "s_d7c0dc5520e3d1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c6-df2f-7bf2-a107-d5455c158d18",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

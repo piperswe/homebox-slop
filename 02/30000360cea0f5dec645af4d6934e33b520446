@@ -1,0 +1,29 @@
+frontend/test/e2e/paste-image.browser.spec.ts
+  s_6674a19935cb83::t_2a7e2dccd743b1 362-371
+frontend/components/Entity/CreateModal.vue
+  s_6674a19935cb83::t_2a7e2dccd743b1 710,1012
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  s_6674a19935cb83::t_2a7e2dccd743b1 551-561
+frontend/components/App/ScannerModal.vue
+  s_6674a19935cb83::t_2a7e2dccd743b1 226-234
+frontend/lib/product-merge.test.ts
+  s_6674a19935cb83::t_2a7e2dccd743b1 46-57
+frontend/lib/product-merge.ts
+  s_6674a19935cb83::t_2a7e2dccd743b1 41-42,56,63,69,76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0230000360cea0f5dec645af4d6934e33b520446",
+  "prompts": {},
+  "sessions": {
+    "s_6674a19935cb83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24374ab4-e65b-40b9-bca3-309ab1e85861",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

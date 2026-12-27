@@ -1,0 +1,14 @@
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  h_cb7f8177e9a94f 344,430-431,434,569-589,591
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c6cb9b5b30f89cb2cafadb8641645bdffdc1826d",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

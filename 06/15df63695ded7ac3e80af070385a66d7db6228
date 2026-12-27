@@ -1,0 +1,62 @@
+backend/internal/core/services/service_catalog.go
+  s_f3f04e0c3929f7::t_ba56ef5d95ea2c 43-45,50-52
+backend/internal/data/repo/repo_schedule_rules.go
+  s_f3f04e0c3929f7::t_ba56ef5d95ea2c 23-28,80-104,154-156,196-198,377-379,381
+backend/internal/core/services/service_schedules.go
+  s_f3f04e0c3929f7::t_ba56ef5d95ea2c 59-61,73-75
+backend/internal/data/repo/repo_catalog_adoption.go
+  s_f3f04e0c3929f7::t_ba56ef5d95ea2c 57-69,104-106,116-118,128
+backend/internal/data/repo/repo_service_stock.go
+  s_f3f04e0c3929f7::t_3754394030c4c6 238
+backend/app/api/usage_test.go
+  s_f3f04e0c3929f7::t_10001ae01d6f89 17-18,41
+backend/app/api/installations_test.go
+  s_f3f04e0c3929f7::t_10001ae01d6f89 79
+backend/app/api/service_schedules_test.go
+  s_f3f04e0c3929f7::t_10001ae01d6f89 147
+  s_f3f04e0c3929f7::t_ba56ef5d95ea2c 5,10,17,23-28,60,138-146,148-247
+  s_5375d2b6915b62::t_a2a1e17c1d69cc 248
+backend/internal/data/repo/repo_catalog_draft.go
+  s_f3f04e0c3929f7::t_ba56ef5d95ea2c 54-55
+backend/internal/mcp/tools/service_catalog.go
+  s_f3f04e0c3929f7::t_ba56ef5d95ea2c 9,90
+backend/internal/core/services/service_parts_test.go
+  s_f3f04e0c3929f7::t_9bcf07a5c94253 24
+  s_f3f04e0c3929f7::t_3754394030c4c6 161-168,408-409,411-413,483-484,496
+backend/internal/data/repo/repo_installation_evidence.go
+  s_f3f04e0c3929f7::t_3754394030c4c6 93
+backend/internal/core/services/service_catalog_test.go
+  s_f3f04e0c3929f7::t_ba56ef5d95ea2c 4,34-58
+  s_f3f04e0c3929f7::t_b56f2ca239e26b 59
+backend/internal/core/services/service_schedules_test.go
+  s_f3f04e0c3929f7::t_ba56ef5d95ea2c 4-5,511-539
+  s_f3f04e0c3929f7::t_db6b259122a843 540
+backend/internal/data/repo/repo_service_history.go
+  s_f3f04e0c3929f7::t_3754394030c4c6 207-208
+backend/internal/mcp/tools/service_schedules.go
+  s_f3f04e0c3929f7::t_ba56ef5d95ea2c 183
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0615df63695ded7ac3e80af070385a66d7db6228",
+  "prompts": {},
+  "sessions": {
+    "s_5375d2b6915b62": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4ec17a6cffe9S6PuBG66EmZSI",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_f3f04e0c3929f7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b150-6d81-7b30-b2ac-31e25fd88866",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

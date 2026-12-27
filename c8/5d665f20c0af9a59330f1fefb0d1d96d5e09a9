@@ -1,0 +1,23 @@
+backend/internal/data/repo/query_helpers.go
+  s_4dfae48592c30b::t_6ad47ff3566822 4,9-16
+backend/internal/data/repo/repo_entities.go
+  s_4dfae48592c30b::t_e4527556e9d4c4 2870-2876,2887-2902,2916-2920,2933-2936
+backend/internal/data/repo/repo_group.go
+  s_4dfae48592c30b::t_3858458537fc98 207-210,212-213,217,226,242-249,253-264,281,294,296,298
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c85d665f20c0af9a59330f1fefb0d1d96d5e09a9",
+  "prompts": {},
+  "sessions": {
+    "s_4dfae48592c30b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b623-fcd2-77b2-8ab3-174d118a69eb",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

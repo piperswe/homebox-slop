@@ -1,0 +1,65 @@
+backend/app/api/handlers/v1/v1_ctrl_label_templates.go
+  s_83e9f51e5dda2c::t_5e3ec474505401 220-248,297,299-300,313-316,318-322
+backend/app/api/handlers/v1/v1_ctrl_label_templates_test.go
+  s_83e9f51e5dda2c::t_4ce9b812447beb 4,47-69
+backend/app/api/static/docs/docs.go
+  s_83e9f51e5dda2c::t_719d6e89d79e73 24390,30085-30108,30286-30294
+backend/app/api/static/docs/openapi-3.json
+  s_988d40a2d5a0cd::t_797a1a6031b418 25580,31275-31298,31476-31484
+backend/app/api/static/docs/openapi-3.yaml
+  s_03a4768ed5ed80::t_e32fcdfd9aff97 16426-16427,20277-20294,20420-20424
+backend/app/api/static/docs/swagger.json
+  s_83e9f51e5dda2c::t_4c006974dc485e 24387,30082-30105,30283-30291
+backend/app/api/static/docs/swagger.yaml
+  s_83e9f51e5dda2c::t_a9260bb4de289a 7650-7651,11500-11517,11640-11644
+backend/internal/data/repo/repo_label_templates.go
+  s_83e9f51e5dda2c::t_ffc99a7d72d07d 5,50-54,93-110,303
+backend/internal/data/repo/repo_label_templates_test.go
+  s_83e9f51e5dda2c::t_87420852934f90 5,11,47-73
+docs/public/api/openapi-3.0.json
+  s_03a4768ed5ed80::t_cef3a9e22b7a42 25580,31275-31298,31476-31484
+docs/public/api/openapi-3.0.yaml
+  s_03a4768ed5ed80::t_09c6d7e0081627 16426-16427,20277-20294,20420-20424
+docs/public/api/swagger-2.0.json
+  s_03a4768ed5ed80::t_6432f3353c9547 24387,30082-30105,30283-30291
+docs/public/api/swagger-2.0.yaml
+  s_03a4768ed5ed80::t_66add85c5f6f6f 7650-7651,11500-11517,11640-11644
+frontend/components/LabelTemplate/Editor/PreviewPanel.vue
+  s_83e9f51e5dda2c::t_ccba7829828e79 44-50,53-60
+frontend/composables/use-label-templates.ts
+  s_83e9f51e5dda2c::t_5d74f56f400235 125-126,135
+frontend/test/e2e/label-live-preview.browser.spec.ts
+  s_03a4768ed5ed80::t_8c562b4ff16cc5 1-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9370ea37fd91f35f3f2476680f93c13ab51d9098",
+  "prompts": {},
+  "sessions": {
+    "s_03a4768ed5ed80": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d49d0df80ffdljrYTD309flRyY",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_988d40a2d5a0cd": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d49d0df80ffep9pwpgazQJkRtq",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,76 @@
+backend/internal/core/garage/capture/provider.go
+  s_0fcf0a7e29690d::t_10871becc959ef 123
+backend/internal/data/repo/repo_catalog_draft.go
+  s_0fcf0a7e29690d::t_b21d8ed41cd0b0 54-55
+backend/internal/mcp/tools/service_schedules.go
+  s_0fcf0a7e29690d::t_b21d8ed41cd0b0 183
+backend/internal/data/repo/repo_schedule_rules.go
+  s_0fcf0a7e29690d::t_b21d8ed41cd0b0 23-28,80-104,154-156,196-198,377-379,381
+frontend/public/garage-cache-upgrade.js
+  s_0fcf0a7e29690d::t_3c19c99feedc2f 13
+backend/internal/core/services/service_garage_capture_test.go
+  s_0fcf0a7e29690d::t_a570dcc8f378e8 405
+  s_0fcf0a7e29690d::t_95a53f9480b5a8 328-330
+backend/internal/core/services/service_catalog.go
+  s_0fcf0a7e29690d::t_b21d8ed41cd0b0 43-45,50-52
+frontend/test/e2e/garage-capture.browser.spec.ts
+  s_0fcf0a7e29690d::t_95a53f9480b5a8 8,271-286,288-291,293,299,303,308,310,331-334,353-355,384-388,397-401
+  s_1ac9f4b0d9ec2c::t_c9cff58b875e15 292
+backend/internal/core/garage/capture/proposals.go
+  s_0fcf0a7e29690d::t_10871becc959ef 11,16-24,40-43,58,68
+backend/internal/data/repo/repo_catalog_adoption.go
+  s_0fcf0a7e29690d::t_b21d8ed41cd0b0 57-69,104-106,116-118,128
+backend/internal/mcp/tools/service_catalog.go
+  s_0fcf0a7e29690d::t_b21d8ed41cd0b0 9,90
+backend/internal/core/services/service_schedules.go
+  s_0fcf0a7e29690d::t_b21d8ed41cd0b0 59-61,73-75
+backend/app/api/service_schedules_test.go
+  s_0fcf0a7e29690d::t_b21d8ed41cd0b0 5,10,17,23-28,60,138-247
+  s_0fcf0a7e29690d::t_d8f800d076d66e 248
+frontend/lib/api/classes/garage-capture.test.ts
+  s_0fcf0a7e29690d::t_3c19c99feedc2f 1-2,56-93
+  s_54b4dea6db94d1::t_10b58baf34dfc8 94
+backend/internal/core/services/service_schedules_test.go
+  s_0fcf0a7e29690d::t_b21d8ed41cd0b0 4-5,496-524
+  s_0fcf0a7e29690d::t_edc435cbcbca52 525
+backend/internal/core/services/service_catalog_test.go
+  s_0fcf0a7e29690d::t_b21d8ed41cd0b0 4,31-55
+  s_0fcf0a7e29690d::t_18eae54c04fc1c 56
+frontend/components/Garage/CaptureReview.vue
+  s_0fcf0a7e29690d::t_10871becc959ef 154,159-160,407
+  s_0fcf0a7e29690d::t_c4da597e1a06f6 182,189-195,200
+backend/internal/core/garage/capture/capture_test.go
+  s_0fcf0a7e29690d::t_1adf263261903c 131-135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fa180c8fba400805ed1a2bf1eb5e0bdf22aae610",
+  "prompts": {},
+  "sessions": {
+    "s_0fcf0a7e29690d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c4-5726-7d81-ad52-5559a9b6fa30",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_1ac9f4b0d9ec2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b198-6a64-7271-9924-4cf03811293f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_54b4dea6db94d1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b19a-0527-7212-bce9-00c523ed7409",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

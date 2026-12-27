@@ -1,0 +1,90 @@
+frontend/components/Item/View/ItemChangeDetails.vue
+  s_1cfa5281cdd114::t_45d0769e5b0219 14,34,36-37,73-75,177-179,181-185,188,202
+  s_1cfa5281cdd114::t_169714965d6a88 28,66,109,186
+  s_1cfa5281cdd114::t_9c4c2b11cb765a 187
+frontend/lib/box-code/fields.ts
+  s_1cfa5281cdd114::t_45d0769e5b0219 1-148
+frontend/components/Box/LabelSample.vue
+  s_1cfa5281cdd114::t_45d0769e5b0219 1-31
+frontend/components/Box/CodeInput.vue
+  s_1cfa5281cdd114::t_45d0769e5b0219 1-61
+frontend/locales/en.json
+  s_1cfa5281cdd114::t_45d0769e5b0219 2-92
+frontend/lib/api/classes/items.ts
+  s_1cfa5281cdd114::t_45d0769e5b0219 36
+frontend/lib/box-code/rules.ts
+  s_1cfa5281cdd114::t_45d0769e5b0219 1-244
+frontend/components/Entity/CreateModal.vue
+  s_1cfa5281cdd114::t_45d0769e5b0219 198,283-284,430,654,768-775,801,812,832,893
+frontend/pages/location/[id]/index/edit.vue
+  s_1cfa5281cdd114::t_45d0769e5b0219 39,81-82,88,101-105,121,479-480
+  s_1cfa5281cdd114::t_4ab536333d16fb 481
+frontend/composables/use-item-bulk-actions.ts
+  s_1cfa5281cdd114::t_9c4c2b11cb765a 123-128
+frontend/components/App/ScannerModal.vue
+  s_1cfa5281cdd114::t_45d0769e5b0219 76-79,104-107,109,129-131,170-229,286,304,317,319-320,322
+frontend/pages/item/[id]/index/edit.vue
+  s_1cfa5281cdd114::t_45d0769e5b0219 40,91-92,98,110-112,163-169,672-674,689-692,877-878
+  s_1cfa5281cdd114::t_7744a7afbda272 879
+frontend/components/Box/CodeChange.vue
+  s_1cfa5281cdd114::t_9c4c2b11cb765a 10,13,30,32-33,37-38,77,87-89,95
+  s_1cfa5281cdd114::t_45d0769e5b0219 1-9,11-12,14-29,31,34-36,39-76,78-86,90-94,96-98
+frontend/components/Box/LabelWizard.vue
+  s_1cfa5281cdd114::t_45d0769e5b0219 1-114
+backend/app/api/handlers/v1/v1_ctrl_entity_templates_test.go
+  s_1cfa5281cdd114::t_45d0769e5b0219 53-65
+frontend/lib/box-code/scan.ts
+  s_1cfa5281cdd114::t_45d0769e5b0219 1-83
+backend/app/api/handlers/v1/v1_ctrl_entity_templates.go
+  s_1cfa5281cdd114::t_45d0769e5b0219 122-123,126-131,134,139
+frontend/components/Item/View/table/data-table-dropdown.vue
+  s_1cfa5281cdd114::t_9c4c2b11cb765a 23,187
+  s_1cfa5281cdd114::t_45d0769e5b0219 186,188-189
+frontend/lib/box-code/fields.test.ts
+  s_1cfa5281cdd114::t_45d0769e5b0219 1-132
+frontend/pages/box/labels.vue
+  s_1cfa5281cdd114::t_45d0769e5b0219 1-132
+frontend/components/ui/dialog-provider/utils.ts
+  s_1cfa5281cdd114::t_45d0769e5b0219 85
+frontend/pages/location/[id]/index/index.vue
+  s_1cfa5281cdd114::t_45d0769e5b0219 31,176-177,189-191,332-342
+frontend/lib/box-code/bulk.ts
+  s_1cfa5281cdd114::t_45d0769e5b0219 1-87
+frontend/pages/item/[id]/index.vue
+  s_1cfa5281cdd114::t_45d0769e5b0219 50,272-273,319-321,736-744,952-960
+frontend/components/Box/CameraScan.vue
+  s_1cfa5281cdd114::t_45d0769e5b0219 1-45
+frontend/pages/box/index.vue
+  s_1cfa5281cdd114::t_45d0769e5b0219 1-98
+frontend/composables/use-box-settings.ts
+  s_1cfa5281cdd114::t_45d0769e5b0219 1-28
+frontend/lib/box-code/match.test.ts
+  s_1cfa5281cdd114::t_45d0769e5b0219 1-254
+frontend/lib/box-code/match.ts
+  s_1cfa5281cdd114::t_45d0769e5b0219 1-87
+frontend/test/e2e/box-code.browser.spec.ts
+  s_1cfa5281cdd114::t_45d0769e5b0219 1-290
+frontend/composables/use-box-code-editor.ts
+  s_1cfa5281cdd114::t_45d0769e5b0219 1-43
+frontend/pages/profile.vue
+  s_1cfa5281cdd114::t_45d0769e5b0219 578-588
+  s_1cfa5281cdd114::t_e0d0c68e2c9c12 575-577
+frontend/lib/box-code/rules.test.ts
+  s_1cfa5281cdd114::t_45d0769e5b0219 1-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "da8e890b4734719d21b2302aefa97c9bd344f20b",
+  "prompts": {},
+  "sessions": {
+    "s_1cfa5281cdd114": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "14bc7dff-3ac7-456a-b1bc-d3b166ae4183",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

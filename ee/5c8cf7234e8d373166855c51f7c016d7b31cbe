@@ -1,0 +1,43 @@
+frontend/components/Garage/OwnershipCostPanel.vue
+  s_1bee8e1e285f45::t_8614cf890c301f 30,275-301,305-307,423,426-428
+  s_1bee8e1e285f45::t_0311bc72ee62d8 170-171,174-177
+  s_1bee8e1e285f45::t_abece1aac0db7d 445-448
+frontend/pages/garage/[id].vue
+  s_1bee8e1e285f45::t_8614cf890c301f 349-352
+  s_1bee8e1e285f45::t_4430449e66b18a 328
+frontend/lib/api/classes/garage.ts
+  s_1bee8e1e285f45::t_8614cf890c301f 26,807-822,828-831
+  s_1bee8e1e285f45::t_070b7a95aa851b 823-827,832
+frontend/components/Garage/OwnershipTransactionForm.vue
+  s_1bee8e1e285f45::t_8614cf890c301f 6-13,18,31-42,69,78,99-118,152-176,183-226,230-234,246,251-253,274,277-278,282-285,291-300
+frontend/lib/garage.ts
+  s_1bee8e1e285f45::t_8614cf890c301f 22
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_1bee8e1e285f45::t_0592fa582783e2 203-212
+docs/superpowers/plans/2026-12-25-garage.md
+  s_1bee8e1e285f45::t_08610b75c19f92 12,238-239,243-244,266
+frontend/components/Garage/CapturePanel.vue
+  s_1bee8e1e285f45::t_00f02deed369c6 66-78
+frontend/locales/en.json
+  s_1bee8e1e285f45::t_d4d3fa6df54862 1287-1290,3728-3756
+frontend/test/e2e/garage-ownership-costs.browser.spec.ts
+  s_1bee8e1e285f45::t_1b4c8f6815cf78 418-501
+frontend/components/Garage/CaptureReview.vue
+  s_1bee8e1e285f45::t_6a26cb4559372a 15,60,64-67,229-243,307-311,317-337
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ee5c8cf7234e8d373166855c51f7c016d7b31cbe",
+  "prompts": {},
+  "sessions": {
+    "s_1bee8e1e285f45": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b4c6-2e2d-7f42-8763-b7300132fed1",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

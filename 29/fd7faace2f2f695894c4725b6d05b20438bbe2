@@ -1,0 +1,22 @@
+frontend/test/e2e/pdf-viewer.browser.spec.ts
+  s_87431c86ba21c6::t_4c31262ffcc3d2 55-62,66-67,74-78,269-279
+  s_87431c86ba21c6::t_e93f60db0fac4f 280
+frontend/pages/location/[id]/index/edit.vue
+  s_87431c86ba21c6::t_3c506df28cbeb2 15,337
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "29fd7faace2f2f695894c4725b6d05b20438bbe2",
+  "prompts": {},
+  "sessions": {
+    "s_87431c86ba21c6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae820b14-51f9-452e-9412-1170c985f911",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
