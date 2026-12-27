@@ -90,10 +90,11 @@ type (
 	}
 
 	DuplicateOptions struct {
-		CopyMaintenance  bool   `json:"copyMaintenance"`
-		CopyAttachments  bool   `json:"copyAttachments"`
-		CopyCustomFields bool   `json:"copyCustomFields"`
-		CopyPrefix       string `json:"copyPrefix"`
+		CopyMaintenance    bool   `json:"copyMaintenance"`
+		CopyAttachments    bool   `json:"copyAttachments"`
+		CopyCustomFields   bool   `json:"copyCustomFields"`
+		CopyPrefix         string `json:"copyPrefix"`
+		DisableAutoAssetID bool   `json:"-"`
 	}
 
 	EntityFieldData struct {
@@ -865,12 +866,15 @@ func orderByLocation(gid uuid.UUID, desc bool) entity.OrderOption {
 		// Seed the walk with every entity in the group that has a parent,
 		// paired with that parent and a depth of zero.
 		child := d.Table(entity.Table)
-		seed := d.Select(child.C(entity.FieldID), child.C(entity.ParentColumn)).
+		seed := d.Select(child.C(entity.FieldID)).
+			AppendSelectExpr(sql.ExprFunc(func(b *sql.Builder) {
+				b.WriteString("COALESCE(").Ident(child.C(entity.LocationColumn)).WriteString(", ").Ident(child.C(entity.ParentColumn)).WriteString(")")
+			})).
 			AppendSelectExpr(sql.Expr("0")). // literal, so Postgres can type the depth column
 			From(child).
 			Where(sql.And(
 				sql.EQ(child.C(entity.GroupColumn), gid),
-				sql.NotNull(child.C(entity.ParentColumn)),
+				sql.Or(sql.NotNull(child.C(entity.ParentColumn)), sql.NotNull(child.C(entity.LocationColumn))),
 			))
 
 		// Climb one level for as long as the ancestor reached so far is not a
@@ -887,8 +891,9 @@ func orderByLocation(gid uuid.UUID, desc bool) entity.OrderOption {
 			Join(parentType).On(parentType.C(entitytype.FieldID), parent.C(entity.EntityTypeColumn)).
 			Where(sql.And(
 				sql.EQ(parentType.C(entitytype.FieldIsLocation), false),
+				sql.EQ(parent.C(entity.GroupColumn), gid),
 				sql.NotNull(parent.C(entity.ParentColumn)),
-				sql.LT(walked.C(colDepth), maxAncestorDepth),
+				sql.LT(walked.C(colDepth), maxAncestorDepth-1),
 			))
 
 		// Every chain stops at the first location it reaches, so at most one
@@ -903,7 +908,7 @@ func orderByLocation(gid uuid.UUID, desc bool) entity.OrderOption {
 			From(ancestors).
 			Join(location).On(location.C(entity.FieldID), ancestors.C(colAncestorID)).
 			Join(locationType).On(locationType.C(entitytype.FieldID), location.C(entity.EntityTypeColumn)).
-			Where(sql.EQ(locationType.C(entitytype.FieldIsLocation), true)).
+			Where(sql.And(sql.EQ(locationType.C(entitytype.FieldIsLocation), true), sql.EQ(location.C(entity.GroupColumn), gid))).
 			GroupBy(ancestors.C(entity.FieldID))
 
 		ctes := sql.WithRecursive(ancestorsCTE, entity.FieldID, colAncestorID, colDepth).
@@ -931,6 +936,7 @@ func orderByLocation(gid uuid.UUID, desc bool) entity.OrderOption {
 		s.OrderExprFunc(func(b *sql.Builder) {
 			b.Ident(sql.Lower(s.C(entity.FieldName)))
 		})
+		s.OrderBy(sql.Asc(s.C(entity.FieldID)))
 	}
 }
 
@@ -1132,7 +1138,7 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 				}
 				andPredicates = append(andPredicates, entity.IDIn(descendants...))
 			} else {
-				andPredicates = append(andPredicates, effectiveLocationIn(q.ParentIDs))
+				andPredicates = append(andPredicates, effectiveLocationIn(gid, q.ParentIDs))
 			}
 		}
 
@@ -1291,18 +1297,17 @@ func (r *EntityRepository) getChildItemCounts(ctx context.Context, gid uuid.UUID
 		args = append(args, id)
 	}
 
-	// Count by effective location, not by parent (#1688).
-	eff := locationOrParentColumn("e")
-	query := fmt.Sprintf(`
-		SELECT %s, COALESCE(SUM(e.quantity), 0)
-		FROM entities e
+	query := fmt.Sprintf(effectiveLocationCTE+`
+		SELECT p.location_id, COALESCE(SUM(e.quantity), 0)
+		FROM effective_location p
+		JOIN entities e ON e.id = p.item_id
 		JOIN entity_types et ON et.id = e.entity_type_entities
 		WHERE e.group_entities = $1
 			AND et.is_location = false
 			AND e.archived = false
-			AND %s IN (%s)
-		GROUP BY %s
-	`, eff, eff, strings.Join(placeholders, ","), eff)
+			AND p.location_id IN (%s)
+		GROUP BY p.location_id
+	`, strings.Join(placeholders, ","))
 
 	rows, err := r.db.Sql().QueryContext(ctx, query, args...)
 	if err != nil {
@@ -1698,19 +1703,20 @@ func insertEntity(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data EntityCre
 
 // EntityCreateFromTemplate contains all data needed to create an entity from a template.
 type EntityCreateFromTemplate struct {
-	Name             string
-	Description      string
-	Manufacturer     string
-	ModelNumber      string
-	WarrantyDetails  string
-	TagIDs           []uuid.UUID
-	Fields           []EntityFieldData
-	Quantity         float64
-	ParentID         uuid.UUID
-	LocationID       uuid.UUID
-	EntityTypeID     uuid.UUID
-	Insured          bool
-	LifetimeWarranty bool
+	Name               string
+	Description        string
+	Manufacturer       string
+	ModelNumber        string
+	WarrantyDetails    string
+	TagIDs             []uuid.UUID
+	Fields             []EntityFieldData
+	Quantity           float64
+	ParentID           uuid.UUID
+	LocationID         uuid.UUID
+	EntityTypeID       uuid.UUID
+	Insured            bool
+	LifetimeWarranty   bool
+	DisableAutoAssetID bool
 }
 
 // CreateFromTemplate creates an entity with all template data in a single transaction.
@@ -1780,12 +1786,15 @@ func (r *EntityRepository) CreateFromTemplate(ctx context.Context, gid uuid.UUID
 	}()
 
 	// Get next asset ID within transaction
-	nextAssetID, err := r.GetHighestAssetIDTx(ctx, tx, gid)
-	if err != nil {
-		recordSpanError(span, err)
-		return EntityOut{}, err
+	var nextAssetID AssetID
+	if !data.DisableAutoAssetID {
+		highest, err := r.GetHighestAssetIDTx(ctx, tx, gid)
+		if err != nil {
+			recordSpanError(span, err)
+			return EntityOut{}, err
+		}
+		nextAssetID = highest + 1
 	}
-	nextAssetID++
 	span.SetAttributes(attribute.Int64("entity.asset_id", int64(nextAssetID)))
 
 	// Create entity with all template data
@@ -3171,12 +3180,15 @@ func (r *EntityRepository) duplicateInTx(ctx context.Context, tx *ent.Tx, gid, i
 		options.CopyCustomFields = false
 	}
 
-	nextAssetID, err := r.GetHighestAssetIDTx(ctx, tx, gid)
-	if err != nil {
-		recordSpanError(span, err)
-		return EntityOut{}, err
+	var nextAssetID AssetID
+	if !options.DisableAutoAssetID {
+		highest, err := r.GetHighestAssetIDTx(ctx, tx, gid)
+		if err != nil {
+			recordSpanError(span, err)
+			return EntityOut{}, err
+		}
+		nextAssetID = highest + 1
 	}
-	nextAssetID++
 
 	if options.CopyPrefix == "" {
 		options.CopyPrefix = "Copy of "
@@ -3201,6 +3213,7 @@ func (r *EntityRepository) duplicateInTx(ctx context.Context, tx *ent.Tx, gid, i
 		SetManufacturer(originalEntity.Manufacturer).
 		SetLifetimeWarranty(originalEntity.LifetimeWarranty).
 		SetWarrantyDetails(originalEntity.WarrantyDetails).
+		SetNotifyWarrantyExpiration(originalEntity.NotifyWarrantyExpiration).
 		SetPurchaseFrom(originalEntity.PurchaseFrom).
 		SetPurchasePrice(originalEntity.PurchasePrice).
 		SetEstimatedMarketValueJustification(originalEntity.EstimatedMarketValueJustification).
@@ -3303,26 +3316,43 @@ func (r *EntityRepository) duplicateInTx(ctx context.Context, tx *ent.Tx, gid, i
 		copied := 0
 		for _, att := range originalEntity.Attachments {
 			originalAttachment, err := tx.Attachment.Query().
-				Where(attachment.ID(att.ID)).
-				Only(attCtx)
+				Where(attachment.ID(att.ID), attachment.HasEntityWith(entity.ID(id), entity.HasGroupWith(group.ID(gid)))).
+				WithThumbnail(WithThumbnailRelationships).Only(attCtx)
 			if err != nil {
 				recordSpanError(attSpan, err)
-				log.Warn().Err(err).Str("attachment_id", att.ID.String()).Msg("failed to find attachment during duplication")
-				continue
+				attSpan.End()
+				return EntityOut{}, err
 			}
 
-			_, err = tx.Attachment.Create().
+			if originalAttachment.Type == attachment.TypeThumbnail {
+				continue
+			}
+			builder := tx.Attachment.Create().
 				SetEntityID(newEntityID).
 				SetType(originalAttachment.Type).
 				SetTitle(originalAttachment.Title).
 				SetPath(originalAttachment.Path).
 				SetMimeType(originalAttachment.MimeType).
-				SetPrimary(originalAttachment.Primary).
-				Save(attCtx)
+				SetPrimary(originalAttachment.Primary)
+			if originalAttachment.Edges.Thumbnail != nil {
+				thumb, err := AttachmentThumbnail(gid, originalAttachment)
+				if err != nil {
+					attSpan.End()
+					return EntityOut{}, err
+				}
+				cloned, err := tx.Attachment.Create().SetType(thumb.Type).SetPath(thumb.Path).
+					SetTitle(thumb.Title).SetMimeType(thumb.MimeType).Save(attCtx)
+				if err != nil {
+					attSpan.End()
+					return EntityOut{}, err
+				}
+				builder.SetThumbnailID(cloned.ID)
+			}
+			_, err = builder.Save(attCtx)
 			if err != nil {
 				recordSpanError(attSpan, err)
-				log.Warn().Err(err).Str("original_attachment_id", att.ID.String()).Msg("failed to copy attachment during duplication")
-				continue
+				attSpan.End()
+				return EntityOut{}, err
 			}
 			copied++
 		}
@@ -3382,7 +3412,7 @@ func (r *EntityRepository) GetAllContainers(ctx context.Context, gid uuid.UUID, 
 		))
 	defer span.End()
 
-	query := `--sql
+	query := effectiveLocationCTE + `--sql
 		SELECT
 			e.id,
 			e.name,
@@ -3393,11 +3423,11 @@ func (r *EntityRepository) GetAllContainers(ctx context.Context, gid uuid.UUID, 
 				SELECT
 					SUM(child.quantity)
 				FROM
-					entities child
+					effective_location p JOIN entities child ON child.id = p.item_id
 				JOIN
 					entity_types ct ON ct.id = child.entity_type_entities
 				WHERE
-					child.entity_children = e.id
+					p.location_id = e.id
 					AND child.archived = false
 					AND ct.is_location = false
 			) as item_count,

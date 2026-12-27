@@ -394,6 +394,16 @@ func TestBillOfMaterialsCSV_EstimatedMarketValue(t *testing.T) {
 	assert.Equal(t, "100", records[3][8])
 }
 
+func TestBillOfMaterialsCSV_ExcludesLocations(t *testing.T) {
+	raw, err := BillOfMaterialsCSV([]repo.EntityOut{
+		{EntitySummary: repo.EntitySummary{Name: "Fixture location", EntityType: &repo.EntityTypeSummary{IsLocation: true}}},
+		{EntitySummary: repo.EntitySummary{Name: "Fixture material", EntityType: &repo.EntityTypeSummary{IsLocation: false}}},
+	})
+	require.NoError(t, err)
+	require.NotContains(t, string(raw), "Fixture location")
+	require.Contains(t, string(raw), "Fixture material")
+}
+
 func TestSheetRejectsInvalidScalars(t *testing.T) {
 	for _, tc := range [][]string{
 		{"HB.quantity", "abc"}, {"HB.quantity", "-1"}, {"HB.purchase_price", "NaN"},

@@ -126,17 +126,22 @@ func (svc *GroupService) NewInvitation(ctx Context, uses int, expiresAt time.Tim
 }
 
 func (svc *GroupService) RemoveMember(ctx Context, userID uuid.UUID) error {
-	if err := svc.requireOwner(ctx); err != nil {
+	if userID == uuid.Nil {
+		return validate.NewRequestError(errors.New("user ID cannot be empty"), http.StatusBadRequest)
+	}
+
+	// Every member may leave their own collection, but cannot orphan it.
+	// Administrative removal of anyone else still requires ownership.
+	if userID == ctx.UID {
+		err := svc.repos.Groups.LeaveMember(ctx.Context, ctx.GID, ctx.UID)
+		if errors.Is(err, repo.ErrLeaveNeedsOwner) {
+			return validate.NewRequestError(err, http.StatusBadRequest)
+		}
 		return err
 	}
 
-	if userID == uuid.Nil {
-		return errors.New("user ID cannot be empty")
-	}
-
-	// Safeguard: prevent user from removing themselves
-	if userID == ctx.UID {
-		return validate.NewRequestError(errors.New("cannot remove yourself from the group"), http.StatusBadRequest)
+	if err := svc.requireOwner(ctx); err != nil {
+		return err
 	}
 
 	// Recheck ownership within the transaction. A valid actor remaining in

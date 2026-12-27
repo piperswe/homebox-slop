@@ -372,7 +372,7 @@ func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid 
 		item := entities[i]
 
 		var locString LocationString
-		var parentImportRef string
+		var parentImportRef, locationImportRef string
 		if item.Parent != nil {
 			if parent, ok := entitiesByID[item.Parent.ID]; ok && parent.EntityType != nil && !parent.EntityType.IsLocation {
 				parentImportRef = parent.ImportRef
@@ -383,6 +383,9 @@ func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid 
 			return err
 		}
 		if locationID != uuid.Nil {
+			if location, ok := entitiesByID[locationID]; ok {
+				locationImportRef = location.ImportRef
+			}
 			if cached, ok := pathCache[locationID]; ok {
 				locString = cached
 			} else {
@@ -427,15 +430,16 @@ func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid 
 			Location: locString,
 			TagStr:   tagString,
 
-			ImportRef:       item.ImportRef,
-			ParentImportRef: parentImportRef,
-			AssetID:         item.AssetID,
-			Name:            item.Name,
-			Quantity:        item.Quantity,
-			Description:     item.Description,
-			Insured:         item.Insured,
-			Archived:        item.Archived,
-			URL:             url,
+			ImportRef:         item.ImportRef,
+			ParentImportRef:   parentImportRef,
+			LocationImportRef: locationImportRef,
+			AssetID:           item.AssetID,
+			Name:              item.Name,
+			Quantity:          item.Quantity,
+			Description:       item.Description,
+			Insured:           item.Insured,
+			Archived:          item.Archived,
+			URL:               url,
 
 			PurchasePrice: item.PurchasePrice,
 			PurchaseFrom:  item.PurchaseFrom,

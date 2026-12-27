@@ -89,12 +89,27 @@ function connect(onmessage: (m: EventMessage) => void) {
   const ws = new WebSocket(url, protocols);
 
   ws.onopen = () => {
+    if (socket !== ws) return;
+    const reconnecting = reconnectAttempts > 0;
     reconnectAttempts = 0;
     clearReconnectTimer();
     console.debug("connected to server");
+    if (reconnecting) {
+      // Changes (including terminal import/export events) may have happened
+      // while the socket was disconnected.
+      for (const event of [
+        ServerEvent.EntityMutation,
+        ServerEvent.TagMutation,
+        ServerEvent.ImportMutation,
+        ServerEvent.ExportMutation,
+      ]) {
+        onmessage({ event });
+      }
+    }
   };
 
   ws.onclose = () => {
+    if (socket !== ws) return;
     console.debug("disconnected from server");
     socket = null;
     scheduleReconnect(onmessage);
@@ -104,18 +119,21 @@ function connect(onmessage: (m: EventMessage) => void) {
     console.error("websocket error", err);
   };
 
-  const thorttled = new Map<ServerEvent, (m: EventMessage) => void>();
+  const throttled = new Map<ServerEvent, (m: EventMessage) => void>();
+  const deliver = (message: EventMessage) => {
+    if (socket === ws) onmessage(message);
+  };
 
-  thorttled.set(ServerEvent.EntityMutation, useThrottleFn(onmessage, 1000));
-  thorttled.set(ServerEvent.TagMutation, useThrottleFn(onmessage, 1000));
+  throttled.set(ServerEvent.EntityMutation, useThrottleFn(deliver, 1000, true));
+  throttled.set(ServerEvent.TagMutation, useThrottleFn(deliver, 1000, true));
   // Refresh after the last settings change, including changes during the throttle window.
-  thorttled.set(ServerEvent.UserMutation, useThrottleFn(onmessage, 1000, true));
-  thorttled.set(ServerEvent.ExportMutation, useThrottleFn(onmessage, 500));
-  thorttled.set(ServerEvent.ImportMutation, useThrottleFn(onmessage, 500));
+  throttled.set(ServerEvent.UserMutation, useThrottleFn(deliver, 1000, true));
+  throttled.set(ServerEvent.ExportMutation, useThrottleFn(deliver, 500, true));
+  throttled.set(ServerEvent.ImportMutation, useThrottleFn(deliver, 500, true));
 
   ws.onmessage = msg => {
     const pm = JSON.parse(msg.data);
-    const fn = thorttled.get(pm.event);
+    const fn = throttled.get(pm.event);
     if (fn) {
       fn(pm);
     }

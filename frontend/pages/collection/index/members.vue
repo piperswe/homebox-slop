@@ -18,6 +18,7 @@
   const api = useUserApi();
   const auth = useAuthContext();
   const confirm = useConfirm();
+  const { selectedId, clear: clearCollection, load: reloadCollections } = useCollections();
 
   const loading = ref(true);
   const members = ref<UserSummary[]>([]);
@@ -53,7 +54,8 @@
   };
 
   const handleRemove = async (user: UserSummary) => {
-    if (!user?.id) return;
+    if (!user?.id || !selectedId.value) return;
+    const collectionId = selectedId.value;
 
     if (isLastMember.value && user.id === currentUserId.value) {
       toast.error(t("collection.members.cannot_remove_last"));
@@ -68,13 +70,20 @@
     removing.value = { ...removing.value, [user.id]: true };
 
     try {
-      const res = await api.group.removeMember(user.id);
+      const res = await api.group.removeMember(user.id, collectionId);
       if (res.error) {
         const msg = t("errors.api_failure") + String(res.error);
         toast.error(msg);
       } else {
         members.value = members.value.filter(m => m.id !== user.id);
-        toast.success(t("collection.members.removed"));
+        if (user.id === currentUserId.value) {
+          toast.success(t("collection.left_collection"));
+          if (selectedId.value === collectionId) clearCollection();
+          await reloadCollections();
+          window.location.reload();
+        } else {
+          toast.success(t("collection.members.removed"));
+        }
       }
     } catch (e) {
       const msg = (e as Error).message ?? String(e);

@@ -27,7 +27,7 @@ func (s *IOSheet) Overlay(i int, item repo.EntityOut) (repo.EntityUpdate, error)
 	for j := 0; j < row.NumField(); j++ {
 		f := row.Type().Field(j)
 		switch f.Name {
-		case "ID", "EntityKind", "ImportRef", "ParentImportRef", "URL", "Location", "TagStr", "Fields", "AssetID":
+		case "ID", "EntityKind", "ImportRef", "ParentImportRef", "LocationImportRef", "URL", "Location", "TagStr", "Fields", "AssetID":
 			continue
 		}
 		if s.Has(f.Tag.Get("csv")) {

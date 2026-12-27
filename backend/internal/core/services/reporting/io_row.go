@@ -23,6 +23,7 @@ type ExportCSVRow struct {
 	SoldDate                          types.Date         `csv:"HB.sold_date|HB.sold_time"`
 	ImportRef                         string             `csv:"HB.import_ref"`
 	ParentImportRef                   string             `csv:"HB.parent_import_ref"`
+	LocationImportRef                 string             `csv:"HB.location_import_ref"`
 	URL                               string             `csv:"HB.url"`
 	Name                              string             `csv:"HB.name"`
 	Description                       string             `csv:"HB.description"`
