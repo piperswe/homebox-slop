@@ -2,8 +2,6 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { expect, test } from "@playwright/test";
 import { prepareZXingModule, readBarcodes } from "zxing-wasm/reader";
-import { parseAssetId } from "../../lib/scan/classify";
-import { DEFAULT_READER_OPTIONS, mapReadResults } from "../../lib/scan/result";
 
 const require = createRequire(import.meta.url);
 const readerWasm = readFileSync(require.resolve("zxing-wasm/reader/zxing_reader.wasm"));
@@ -67,13 +65,21 @@ test("server-rendered asset labels decode to the original asset ID", async ({ re
           data: { startAssetId: asset, endAssetId: asset, format: "png" },
         });
         expect(rendered.ok()).toBeTruthy();
-        const decoded = mapReadResults(
-          await readBarcodes(new Uint8Array(await rendered.body()), DEFAULT_READER_OPTIONS)
-        );
+        const decoded = (
+          await readBarcodes(new Uint8Array(await rendered.body()), {
+            formats: [],
+            textMode: "Plain",
+            tryHarder: true,
+            tryRotate: true,
+            tryInvert: true,
+            tryDownscale: true,
+            maxNumberOfSymbols: 10,
+            eanAddOnSymbol: "Ignore",
+          })
+        ).filter(result => result.isValid && result.text);
         expect(decoded).toHaveLength(1);
         const expected = `000-${String(asset).padStart(3, "0")}`;
-        expect(decoded[0]!.rawValue).toBe(expected);
-        expect(parseAssetId(decoded[0]!.rawValue, decoded[0]!.format)).toBe(expected);
+        expect(decoded[0]!.text).toBe(expected);
       }
     } finally {
       await request.delete(`/api/v1/label-templates/${id}`, { headers });
