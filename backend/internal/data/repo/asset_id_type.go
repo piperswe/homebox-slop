@@ -44,7 +44,7 @@ func (aid AssetID) MarshalJSON() ([]byte, error) {
 
 func (aid *AssetID) UnmarshalJSON(d []byte) error {
 	if len(d) == 0 || bytes.Equal(d, []byte(`""`)) {
-		*aid = -1
+		*aid = 0
 		return nil
 	}
 
