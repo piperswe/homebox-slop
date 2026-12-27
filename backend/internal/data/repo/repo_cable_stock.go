@@ -14,6 +14,7 @@ import (
 )
 
 type CableMeasurement struct {
+	Restock          bool       `json:"restock"`
 	RequestKey       string     `json:"requestKey"       validate:"required,max=128"`
 	ExpectedRevision int64      `json:"expectedRevision"`
 	RemainingMM      *int64     `json:"remainingMm"      extensions:"x-nullable"`
@@ -120,8 +121,14 @@ func appendMeasurement(ctx context.Context, db *ent.Client, gid, id uuid.UUID, i
 	if err != nil && !ent.IsNotFound(err) {
 		return err
 	}
+	if in.Restock {
+		if prior == nil || prior.RemainingMm == nil || in.RemainingMM == nil || *in.RemainingMM <= *prior.RemainingMm || in.CorrectsID != nil {
+			return cables.ErrInvalid
+		}
+		q.SetOperation("restock")
+	}
 	if in.CorrectsID != nil {
-		if prior == nil || prior.Operation == "cut" || prior.ID != *in.CorrectsID {
+		if prior == nil || (prior.Operation == "cut" || prior.Operation == "reversal") || prior.ID != *in.CorrectsID {
 			return ErrCableConflict
 		}
 		q.SetCorrectsID(prior.ID).SetOperation("correction")

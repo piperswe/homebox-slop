@@ -17,6 +17,7 @@ import (
 )
 
 type CableCut struct {
+	ReverseID        *uuid.UUID      `json:"reverseId"        extensions:"x-nullable"`
 	RequestKey       string          `json:"requestKey"       validate:"required,max=128"`
 	ExpectedRevision int64           `json:"expectedRevision"`
 	LeadID           uuid.UUID       `json:"leadId"`
@@ -67,7 +68,7 @@ func applyAllocation(ctx context.Context, db *ent.Client, gid, id uuid.UUID, a c
 // them back. Confirmation binds both the stock revision and monetary shares.
 func (r *EntityRepository) CutCable(ctx context.Context, gid, id uuid.UUID, in CableCut, autoAsset bool) (cables.CutPlan, error) {
 	var plan cables.CutPlan
-	if in.LeadID == uuid.Nil || strings.TrimSpace(in.Name) == "" || len(in.Name) > 255 || strings.TrimSpace(in.Source) == "" || len(in.Source) > 255 {
+	if in.LeadID == uuid.Nil || (in.ReverseID == nil && strings.TrimSpace(in.Name) == "") || len(in.Name) > 255 || strings.TrimSpace(in.Source) == "" || len(in.Source) > 255 {
 		return plan, cables.ErrInvalid
 	}
 	tx, err := beginStorageMutation(ctx, r.db)
@@ -116,14 +117,21 @@ func (r *EntityRepository) CutCable(ctx context.Context, gid, id uuid.UUID, in C
 	if err != nil {
 		return plan, err
 	}
-	plan, err = amount.PlanCut(prior.RemainingMm, in.LengthMM, in.WasteMM)
+	if in.ReverseID != nil {
+		plan, err = reverseCut(ctx, db, gid, prior, in, amount)
+	} else {
+		plan, err = amount.PlanCut(prior.RemainingMm, in.LengthMM, in.WasteMM)
+	}
 	if err != nil {
 		return plan, err
 	}
 	if in.Confirm != nil && !reflect.DeepEqual(*in.Confirm, plan) {
 		return plan, ErrCableConflict
 	}
-	if err = r.createLead(ctx, tx, gid, spool, in, autoAsset); err != nil {
+	if in.ReverseID == nil {
+		err = r.createLead(ctx, tx, gid, spool, in, autoAsset)
+	}
+	if err != nil {
 		return plan, err
 	}
 	if err = applyAllocation(ctx, db, gid, id, plan.Spool); err != nil {
@@ -181,5 +189,54 @@ func recordCut(ctx context.Context, db *ent.Client, gid uuid.UUID, spool *ent.En
 		now = prior.OccurredAt.Add(2 * time.Microsecond)
 	}
 	snapshot := fmt.Sprintf("%s → %s · %d mm + %d mm waste charged to lead · %s · %s", spool.Name, in.Name, in.LengthMM, in.WasteMM, in.Source, user.Name)
-	return db.CableStockMovement.Create().SetGroupID(gid).SetSpoolID(spool.ID).SetLeadID(in.LeadID).SetSnapshot(snapshot).SetOperation("cut").SetOccurredAt(now).SetSequenceNo(prior.SequenceNo + 1).SetDeltaMm(-in.LengthMM - in.WasteMM).SetRemainingMm(plan.RemainingMM).SetWasteMm(in.WasteMM).SetAmountMinor(plan.Output.Purchase).SetCurrency(g.Currency).Exec(ctx)
+	q := db.CableStockMovement.Create().SetGroupID(gid).SetSpoolID(spool.ID).SetLeadID(in.LeadID).SetOccurredAt(now).SetSequenceNo(prior.SequenceNo + 1).SetRemainingMm(plan.RemainingMM).SetCurrency(g.Currency)
+	if in.ReverseID != nil {
+		if g.Currency != prior.Currency {
+			return ErrCableConflict
+		}
+		return q.SetOperation("reversal").SetCorrectsID(prior.ID).SetDeltaMm(-*prior.DeltaMm).SetWasteMm(0).SetAmountMinor(-prior.AmountMinor).SetSnapshot("Reversed recorded cut · " + in.Source + " · " + user.Name).Exec(ctx)
+	}
+	return q.SetSnapshot(snapshot).SetOperation("cut").SetDeltaMm(-in.LengthMM - in.WasteMM).SetWasteMm(in.WasteMM).SetAmountMinor(plan.Output.Purchase).Exec(ctx)
+}
+
+// reverseCut corrects an erroneous record only. Physical offcuts cannot be
+// joined back onto a spool. Keep the lead archived for provenance.
+func reverseCut(ctx context.Context, db *ent.Client, gid uuid.UUID, prior *ent.CableStockMovement, in CableCut, amount cables.Allocation) (cables.CutPlan, error) {
+	var plan cables.CutPlan
+	if prior.ID != *in.ReverseID || prior.Operation != "cut" || prior.LeadID == nil || *prior.LeadID != in.LeadID || prior.DeltaMm == nil || prior.RemainingMm == nil || *prior.DeltaMm >= 0 || *prior.DeltaMm < -1_000_000_000 || *prior.RemainingMm > 1_000_000_000+*prior.DeltaMm {
+		return plan, ErrCableConflict
+	}
+	n, err := db.Entity.Update().Where(entity.ID(in.LeadID), entity.HasGroupWith(group.ID(gid)), entity.HasCableProfileWith(cableprofile.GroupID(gid), cableprofile.Revision(1), cableprofile.Reserved(false)), entity.Archived(false), entity.SoldDateIsNil(), entity.GarageDispositionKind("")).SetArchived(true).Save(ctx)
+	if err != nil {
+		return plan, err
+	}
+	if n != 1 {
+		return plan, ErrCableConflict
+	}
+	links, err := activeCableLinks(ctx, db, gid, in.LeadID)
+	if err != nil {
+		return plan, err
+	}
+	if len(links) > 0 {
+		return plan, ErrCableConflict
+	}
+	lead, err := db.Entity.Get(ctx, in.LeadID)
+	if err != nil {
+		return plan, err
+	}
+	cost, err := itemAllocation(lead)
+	if err != nil {
+		return plan, err
+	}
+	if cost.Purchase != prior.AmountMinor || (cost.Market == nil) != (amount.Market == nil) {
+		return plan, ErrCableConflict
+	}
+	amount.Purchase += cost.Purchase
+	amount.Sold += cost.Sold
+	if amount.Market != nil {
+		*amount.Market += *cost.Market
+	}
+	plan.RemainingMM = *prior.RemainingMm - *prior.DeltaMm
+	plan.Spool = amount
+	return plan, nil
 }

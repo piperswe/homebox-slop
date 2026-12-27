@@ -19586,6 +19586,10 @@
                         "type": "string",
                         "maxLength": 128
                     },
+                    "reverseId": {
+                        "type": "string",
+                        "nullable": true
+                    },
                     "source": {
                         "type": "string"
                     },
@@ -19699,6 +19703,9 @@
                     "requestKey": {
                         "type": "string",
                         "maxLength": 128
+                    },
+                    "restock": {
+                        "type": "boolean"
                     },
                     "source": {
                         "type": "string",

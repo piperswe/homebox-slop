@@ -593,11 +593,25 @@ func TestCableSpoolCut(t *testing.T) {
 			spool := f.client.Entity.GetX(ctx, item.ID)
 			require.NotZero(t, lead.AssetID)
 			require.NotEqual(t, lead.AssetID, spool.AssetID)
-			require.Equal(t, 100.0, lead.PurchasePrice+spool.PurchasePrice)
+			require.InDelta(t, 100.0, lead.PurchasePrice+spool.PurchasePrice, 0.00001)
 			require.InDelta(t, 85.17, *lead.EstimatedMarketValue+*spool.EstimatedMarketValue, 0.00001)
 			profile, err := e.CableProfile(ctx, g.ID, in.LeadID)
 			require.NoError(t, err)
 			require.Equal(t, in.LengthMM, *profile.Profile.LengthMM)
+			undo := repo.CableCut{RequestKey: uuid.NewString(), ExpectedRevision: stock.Revision, LeadID: in.LeadID, ReverseID: &stock.Movements[0].ID, Source: "Recorded in error"}
+			reversal, err := e.CutCable(ctx, g.ID, item.ID, undo, true)
+			require.NoError(t, err)
+			require.Equal(t, int64(10000), reversal.RemainingMM)
+			require.False(t, f.client.Entity.GetX(ctx, lead.ID).Archived)
+			undo.Confirm = &reversal
+			_, err = e.CutCable(ctx, g.ID, item.ID, undo, true)
+			require.NoError(t, err)
+			require.True(t, f.client.Entity.GetX(ctx, lead.ID).Archived)
+			require.InDelta(t, 100.0, f.client.Entity.GetX(ctx, item.ID).PurchasePrice, 0.00001)
+			after, err := e.CableStock(ctx, g.ID, item.ID)
+			require.NoError(t, err)
+			require.Equal(t, "reversal", after.Movements[0].Operation)
+			require.Equal(t, stock.Movements[0].ID, *after.Movements[0].CorrectsID)
 		})
 	}
 }
@@ -640,7 +654,7 @@ func TestCableBatch(t *testing.T) {
 				require.False(t, seen[row.Asset])
 				seen[row.Asset] = true
 				unit := f.client.Entity.GetX(ctx, row.ID)
-				require.Equal(t, 1.0, unit.Quantity)
+				require.InDelta(t, 1.0, unit.Quantity, 0.00001)
 				history, err := e.CableHistory(ctx, g.ID, row.ID)
 				require.NoError(t, err)
 				require.Len(t, history.Results, 1)

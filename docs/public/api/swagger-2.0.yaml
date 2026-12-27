@@ -3609,6 +3609,9 @@ definitions:
       requestKey:
         maxLength: 128
         type: string
+      reverseId:
+        type: string
+        x-nullable: true
       source:
         type: string
       wasteMm:
@@ -3684,6 +3687,8 @@ definitions:
       requestKey:
         maxLength: 128
         type: string
+      restock:
+        type: boolean
       source:
         maxLength: 255
         type: string

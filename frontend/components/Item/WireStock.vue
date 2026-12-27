@@ -8,6 +8,8 @@
   const remaining = ref<number | "">("");
   const source = ref("");
   const correction = ref(false);
+  const restock = ref(false);
+  const reverse = ref(false);
   const busy = ref(false);
   const error = ref("");
   let key = "",
@@ -20,7 +22,7 @@
   const lead = reactive({ name: "", lengthMm: 1, wasteMm: 0, source: "" });
   const pending = ref<{ input: CableCut; plan: CablesCutPlan }>();
   watch(
-    [lead, () => props.revision],
+    [lead, reverse, () => props.revision],
     () => {
       pending.value = undefined;
     },
@@ -32,7 +34,8 @@
     const input = preview?.input ?? {
       ...lead,
       expectedRevision: Math.max(props.revision, stock.value.revision),
-      leadId: cableUUID(),
+      leadId: reverse.value ? stock.value.movements[0]!.leadId! : cableUUID(),
+      reverseId: reverse.value ? stock.value.movements[0]!.id : null,
       requestKey: cableUUID(),
     };
     busy.value = true;
@@ -55,6 +58,7 @@
   async function measure() {
     if (!stock.value || busy.value) return;
     const payload = {
+      restock: restock.value,
       remainingMm: remaining.value === "" ? null : remaining.value,
       source: source.value.trim(),
       expectedRevision: Math.max(props.revision, stock.value.revision),
@@ -90,8 +94,11 @@
         >Remaining millimetres<input v-model.number="remaining" type="number" min="0" placeholder="Unknown"
       /></label>
       <label>Measurement source<input v-model="source" required maxlength="255" /></label>
-      <label v-if="stock.movements.length && stock.movements[0]?.operation !== 'cut'"
+      <label v-if="!restock && stock.movements.length && !['cut', 'reversal'].includes(stock.movements[0]!.operation)"
         ><input v-model="correction" type="checkbox" /> Correct latest measurement</label
+      >
+      <label v-if="!correction && stock.movements[0]?.remainingMm != null"
+        ><input v-model="restock" type="checkbox" /> Record increased balance as restock</label
       >
       <button type="submit" :disabled="busy">Record measurement</button>
       <p v-for="m in stock.movements" :key="m.id">
@@ -100,17 +107,31 @@
       </p>
     </details>
   </form>
-  <details v-if="stock && (stock.movements[0]?.remainingMm ?? 0) > 0">
+  <details v-if="stock && ((stock.movements[0]?.remainingMm ?? 0) > 0 || stock.movements[0]?.operation === 'cut')">
     <summary>Cut wire</summary>
     <form @submit.prevent="cut">
       <fieldset :disabled="busy" class="flex flex-col gap-2">
-        <label>Lead name<input v-model.trim="lead.name" required maxlength="255" /></label>
-        <label>Cut length (mm)<input v-model.number="lead.lengthMm" type="number" min="1" required /></label>
-        <label>Trimming waste (mm)<input v-model.number="lead.wasteMm" type="number" min="0" required /></label>
-        <label>Cut measurement source<input v-model.trim="lead.source" required maxlength="255" /></label>
+        <label v-if="stock.movements[0]?.operation === 'cut' && stock.movements[0]?.leadId">
+          <input v-model="reverse" type="checkbox" /> Reverse the latest cut recorded in error
+        </label>
+        <p v-if="reverse">
+          Only reverse a cut that never happened. The lead will be archived and its value and recorded length, including
+          waste, returned to the spool.
+        </p>
+        <template v-else>
+          <label>Lead name<input v-model.trim="lead.name" required maxlength="255" /></label>
+          <label>Cut length (mm)<input v-model.number="lead.lengthMm" type="number" min="1" required /></label>
+          <label>Trimming waste (mm)<input v-model.number="lead.wasteMm" type="number" min="0" required /></label>
+        </template>
+        <label
+          >{{ reverse ? "Reason for reversal" : "Cut measurement source"
+          }}<input v-model.trim="lead.source" required maxlength="255"
+        /></label>
         <div v-if="pending" role="status">
-          <p>After cut · {{ pending.plan.remainingMm }} mm remaining</p>
-          <p>The new bare lead includes the cost of trimming waste. Amounts in {{ stock.movements[0]?.currency }}.</p>
+          <p>{{ reverse ? "After reversal" : "After cut" }} · {{ pending.plan.remainingMm }} mm remaining</p>
+          <p v-if="!reverse">
+            The new bare lead includes the cost of trimming waste. Amounts in {{ stock.movements[0]?.currency }}.
+          </p>
           <p>
             Purchase · lead {{ (pending.plan.output.purchase / 100).toFixed(2) }} · spool
             {{ (pending.plan.spool.purchase / 100).toFixed(2) }}
@@ -121,7 +142,9 @@
           </p>
           <button type="button" @click="pending = undefined">Cancel preview</button>
         </div>
-        <button type="submit">{{ pending ? "Confirm cut" : "Preview cut" }}</button>
+        <button type="submit">
+          {{ reverse ? (pending ? "Confirm reversal" : "Preview reversal") : pending ? "Confirm cut" : "Preview cut" }}
+        </button>
       </fieldset>
     </form>
   </details>

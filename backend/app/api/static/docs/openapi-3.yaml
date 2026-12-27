@@ -12307,6 +12307,9 @@ components:
         requestKey:
           type: string
           maxLength: 128
+        reverseId:
+          type: string
+          nullable: true
         source:
           type: string
         wasteMm:
@@ -12383,6 +12386,8 @@ components:
         requestKey:
           type: string
           maxLength: 128
+        restock:
+          type: boolean
         source:
           type: string
           maxLength: 255

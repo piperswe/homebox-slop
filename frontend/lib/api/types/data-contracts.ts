@@ -2116,6 +2116,7 @@ export interface CableCut {
   name: string;
   /** @maxLength 128 */
   requestKey: string;
+  reverseId?: string | null;
   source: string;
   wasteMm: number;
 }
@@ -2157,6 +2158,7 @@ export interface CableMeasurement {
   remainingMm?: number | null;
   /** @maxLength 128 */
   requestKey: string;
+  restock: boolean;
   /** @maxLength 255 */
   source: string;
 }

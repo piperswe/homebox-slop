@@ -212,15 +212,15 @@ func (ctrl *V1Controller) HandleCableCounts() errchain.HandlerFunc {
 
 // HandleCableCut godoc
 //
-// @Summary Preview a spool cut or confirm the returned allocation
-// @Tags Cables
-// @Accept json
-// @Produce json
-// @Param id path string true "Spool ID"
-// @Param payload body repo.CableCut true "Cut and optional confirmation"
-// @Success 200 {object} cables.CutPlan
-// @Router /v1/entities/{id}/wire-cuts [post]
-// @Security Bearer
+//	@Summary	Preview a spool cut or confirm the returned allocation
+//	@Tags		Cables
+//	@Accept		json
+//	@Produce	json
+//	@Param		id		path		string			true	"Spool ID"
+//	@Param		payload	body		repo.CableCut	true	"Cut and optional confirmation"
+//	@Success	200		{object}	cables.CutPlan
+//	@Router		/v1/entities/{id}/wire-cuts [post]
+//	@Security	Bearer
 func (ctrl *V1Controller) HandleCableCut() errchain.HandlerFunc {
 	return adapters.ActionID("id", func(r *http.Request, id uuid.UUID, in repo.CableCut) (cables.CutPlan, error) {
 		out, err := ctrl.svc.Entities.CutCable(services.NewContext(r.Context()), id, in)
@@ -230,15 +230,15 @@ func (ctrl *V1Controller) HandleCableCut() errchain.HandlerFunc {
 
 // HandleCableBatch godoc
 //
-// @Summary Preview or confirm batch creation or lot conversion
-// @Tags Cables
-// @Accept json
-// @Produce json
-// @Param id path string true "Template or lot ID"
-// @Param payload body repo.CableBatch true "Units and optional confirmation"
-// @Success 200 {object} repo.CableBatchPlan
-// @Router /v1/entities/{id}/cable-batches [post]
-// @Security Bearer
+//	@Summary	Preview or confirm batch creation or lot conversion
+//	@Tags		Cables
+//	@Accept		json
+//	@Produce	json
+//	@Param		id		path		string			true	"Template or lot ID"
+//	@Param		payload	body		repo.CableBatch	true	"Units and optional confirmation"
+//	@Success	200		{object}	repo.CableBatchPlan
+//	@Router		/v1/entities/{id}/cable-batches [post]
+//	@Security	Bearer
 func (ctrl *V1Controller) HandleCableBatch() errchain.HandlerFunc {
 	fn := adapters.ActionID("id", func(r *http.Request, id uuid.UUID, in repo.CableBatch) (repo.CableBatchPlan, error) {
 		out, err := ctrl.svc.Entities.BatchCables(services.NewContext(r.Context()), id, in)

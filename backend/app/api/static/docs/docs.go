@@ -18399,6 +18399,10 @@ const docTemplate = `{
                     "type": "string",
                     "maxLength": 128
                 },
+                "reverseId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
                 "source": {
                     "type": "string"
                 },
@@ -18512,6 +18516,9 @@ const docTemplate = `{
                 "requestKey": {
                     "type": "string",
                     "maxLength": 128
+                },
+                "restock": {
+                    "type": "boolean"
                 },
                 "source": {
                     "type": "string",
