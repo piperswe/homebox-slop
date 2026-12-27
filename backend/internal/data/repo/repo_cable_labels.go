@@ -86,11 +86,14 @@ func profileFields(p cables.Profile, c cables.Catalog) map[string]string {
 		out["cable_connector_pair"] = strings.Join(ends, " / ")
 	}
 	for _, path := range p.Paths {
+		if path.ConfigurationID != nil {
+			continue
+		}
 		for _, ch := range path.Channels {
 			channels = append(channels, ch.Signal)
 		}
 	}
-	if len(p.Paths) == 1 && len(ends) == 2 {
+	if len(p.Paths) == 1 && p.Paths[0].ConfigurationID == nil && len(ends) == 2 {
 		path := p.Paths[0]
 		arrow := map[string]string{"forward": "A → B", "reverse": "B → A", "both": "A ↔ B"}
 		if path.From == p.Endpoints[1].ID {
@@ -101,7 +104,9 @@ func profileFields(p cables.Profile, c cables.Catalog) map[string]string {
 	for _, cfg := range p.Configurations {
 		configs = append(configs, cfg.Label)
 	}
-	out["cable_configuration"] = strings.Join(configs, ", ")
+	if len(configs) > 0 {
+		out["cable_configuration"] = "Base · options " + strings.Join(configs, " / ")
+	}
 	out["cable_channels"] = strings.Join(channels, ", ")
 	return out
 }
@@ -117,6 +122,9 @@ func addLabelEvidence(out map[string]string, results []CableResult) {
 		if r.RunID != nil && r.Source != cables.Marker && r.Outcome != "not_attempted" && r.ObservedAt.After(last) {
 			last = r.ObservedAt
 			status = r.Outcome
+			if scopedLabelReading(r) {
+				status = "Scoped " + r.Outcome
+			}
 			out["cable_last_tested"] = last.UTC().Format(time.DateOnly)
 		}
 		if r.Conflict || r.NeedsRetest || r.Outcome == "fail" || r.Outcome == "error" {
@@ -127,7 +135,7 @@ func addLabelEvidence(out map[string]string, results []CableResult) {
 			continue
 		}
 		// Scoped readings cannot be advertised as a whole-cable capability.
-		if r.ConfigurationID != nil || r.ChannelID != nil || r.EndpointID != nil || r.PathID != nil {
+		if scopedLabelReading(r) {
 			continue
 		}
 		prefix := "cable_claimed_"
@@ -136,15 +144,7 @@ func addLabelEvidence(out map[string]string, results []CableResult) {
 		} else if r.RunID != nil && r.Source != cables.Marker && r.Method != "Documented claim" {
 			continue
 		}
-		n := *r.NumberValue
-		switch r.Unit {
-		case "mW":
-			out[prefix+"power"] = strconv.FormatFloat(float64(n)/1000, 'f', -1, 64) + " W"
-		case "bit/s":
-			out[prefix+"data_rate"] = strconv.FormatFloat(float64(n)/1e9, 'f', -1, 64) + " Gbit/s"
-		case "AWG":
-			out["wire_gauge"] = strconv.FormatInt(n, 10) + " AWG"
-		}
+		addLabelReading(out, prefix, r)
 	}
 	if attention {
 		status = "Check evidence"
@@ -164,4 +164,38 @@ func addLabelEvidence(out map[string]string, results []CableResult) {
 		}
 	}
 	out["cable_capability_summary"] = strings.Join(summary, " · ")
+}
+
+func addLabelReading(out map[string]string, prefix string, r CableResult) {
+	n := *r.NumberValue
+	// History is newest first. A shared unit alone cannot establish what
+	// was measured, especially for custom or newer registry properties.
+	switch r.Property {
+	case "power.rating", "power.sustained":
+		if r.Unit != "mW" || out[prefix+"power"] != "" {
+			return
+		}
+		out[prefix+"power"] = strconv.FormatFloat(float64(n)/1000, 'f', -1, 64) + " W"
+	case "usb.rate", "data.negotiated", "data.payload", "ethernet.link":
+		if r.Unit != "bit/s" || out[prefix+"data_rate"] != "" {
+			return
+		}
+		out[prefix+"data_rate"] = strconv.FormatFloat(float64(n)/1e9, 'f', -1, 64) + " Gbit/s"
+		switch r.Property {
+		case "data.negotiated":
+			out[prefix+"data_rate"] += " negotiated"
+		case "data.payload":
+			out[prefix+"data_rate"] += " payload"
+		case "ethernet.link":
+			out[prefix+"data_rate"] += " Ethernet"
+		}
+	case "wire.gauge":
+		if r.Unit != "AWG" || out["wire_gauge"] != "" {
+			return
+		}
+		out["wire_gauge"] = strconv.FormatInt(n, 10) + " AWG"
+	}
+}
+func scopedLabelReading(r CableResult) bool {
+	return r.ConfigurationID != nil || r.ChannelID != nil || r.EndpointID != nil || r.PathID != nil
 }
