@@ -1,13 +1,19 @@
 package repo
 
 import (
-	"time"
+	"entgo.io/ent/dialect"
 
 	"github.com/samber/lo"
 )
 
-func sqliteDateFormat(t time.Time) string {
-	return t.Format("2006-01-02 15:04:05")
+// statsTimeExpr compares SQLite timestamps as instants instead of comparing
+// their textual representations; Postgres compares typed timestamptz values.
+// Inputs are static SQL expressions (never user-provided identifiers).
+func statsTimeExpr(dialectName, expr string) string {
+	if dialectName == dialect.SQLite {
+		return "julianday(" + expr + ")"
+	}
+	return expr
 }
 
 // orDefault returns the value of the pointer if it is not nil, otherwise it returns the default value
