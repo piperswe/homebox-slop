@@ -1,0 +1,43 @@
+docs/public/api/swagger-2.0.yaml
+  s_83e9f51e5dda2c::t_c2f08bd0fce1c6 162-163
+docs/public/api/openapi-3.0.yaml
+  s_83e9f51e5dda2c::t_c2f08bd0fce1c6 8832-8833
+docs/public/api/swagger-2.0.json
+  s_83e9f51e5dda2c::t_c2f08bd0fce1c6 13386-13388
+backend/app/api/static/docs/openapi-3.yaml
+  s_83e9f51e5dda2c::t_c2f08bd0fce1c6 8832-8833
+docs/public/api/openapi-3.0.json
+  s_83e9f51e5dda2c::t_c2f08bd0fce1c6 14576-14578
+frontend/components/Item/CableBatchForm.vue
+  s_83e9f51e5dda2c::t_c2f08bd0fce1c6 116
+backend/internal/core/cables/allocation.go
+  s_83e9f51e5dda2c::t_bd658a11c9168a 73
+backend/internal/core/services/service_cable_test.go
+  s_83e9f51e5dda2c::t_3b7b55cb0a9040 661-665,669-672,680
+backend/internal/data/repo/repo_cable_cut.go
+  s_83e9f51e5dda2c::t_17ecab38f8b1dd 5-6,138-147
+backend/app/api/static/docs/docs.go
+  s_83e9f51e5dda2c::t_21ea74a4293ae5 13389-13391
+backend/app/api/static/docs/openapi-3.json
+  s_83e9f51e5dda2c::t_5799f7c2330bbe 14576-14578
+backend/app/api/static/docs/swagger.json
+  s_83e9f51e5dda2c::t_00a831dc7e616c 13386-13388
+backend/app/api/static/docs/swagger.yaml
+  s_83e9f51e5dda2c::t_af1c4f31cad84e 162-163
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7179facdd67ae5efc80c3b20c4775d80f55eb5f0",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
