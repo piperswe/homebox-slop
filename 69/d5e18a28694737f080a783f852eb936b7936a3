@@ -2,6 +2,22 @@ backend/internal/data/migrations/postgres/20261231000028_merge_values_transferre
   s_f0ee6d3f7d5796::t_148d721b897775 1-5
 backend/internal/data/migrations/sqlite3/20261231000028_merge_values_transferred.sql
   s_f0ee6d3f7d5796::t_bb27c1c70d8c92 1-5
+backend/internal/data/ent/entity/entity.go
+  s_3236d51a649955::t_8adf9af0b96299 62-63,229,315-316,463-467
+backend/internal/data/ent/entity/where.go
+  s_3236d51a649955::t_3318e49a9ce93e 169-173,1259-1268
+backend/internal/data/ent/migrate/schema.go
+  s_3236d51a649955::t_f52d7df438b524 1517,1543,1549,1555,1561
+backend/internal/data/ent/schema/entity.go
+  s_3236d51a649955::t_ce3c81660bd360 89
+backend/internal/data/repo/repo_entities.go
+  s_3236d51a649955::t_32af9f350e3244 222-224,369-371
+backend/internal/data/repo/repo_entity_merge.go
+  s_3236d51a649955::t_1e1d7eba06eb82 14,27,89-90,93,187,200-201,232-263,265,268-275,309-313,341
+backend/internal/mcp/tools/items.go
+  s_3236d51a649955::t_438701a35f5f39 798
+backend/internal/mcp/tools/reporting.go
+  s_3236d51a649955::t_521bdeb47fdfcc 62-64
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -9,6 +25,14 @@ backend/internal/data/migrations/sqlite3/20261231000028_merge_values_transferred
   "base_commit_sha": "69d5e18a28694737f080a783f852eb936b7936a3",
   "prompts": {},
   "sessions": {
+    "s_3236d51a649955": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b62b-8110-7990-aff7-f0a0a0ce08a6",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
     "s_f0ee6d3f7d5796": {
       "agent_id": {
         "tool": "opencode",
