@@ -54,6 +54,7 @@
   const preferences = useViewPreferences();
 
   const locationId = computed<string>(() => route.params.id as string);
+  const viewerDeletedIds = new Set<string>();
 
   const unavailable = useUnavailableOffline(() => refreshLocation());
   const {
@@ -70,13 +71,16 @@
       return;
     }
 
-    return data;
+    return { ...data, attachments: data.attachments.filter(a => !viewerDeletedIds.has(a.id)) };
   });
 
   onDataRefresh(
     location,
     pending,
-    async () => unwrap(await api.items.getLocation(locationId.value)),
+    async () => {
+      const data = unwrap(await api.items.getLocation(locationId.value));
+      return { ...data, attachments: data.attachments.filter(a => !viewerDeletedIds.has(a.id)) };
+    },
     () => locationId.value
   );
 
@@ -150,6 +154,12 @@
     };
   }
 
+  onViewerAttachmentDeleted(target => {
+    if (locationId.value !== target.itemId) return;
+    viewerDeletedIds.add(target.attachmentId);
+    if (location.value?.id === target.itemId) removeAttachment(target.attachmentId);
+  });
+
   function openImageDialog(img: Photo, entityId: string) {
     openDialog(DialogID.ItemImage, {
       params: {
@@ -159,11 +169,6 @@
         thumbnailSrc: img.thumbnailSrc,
         attachmentId: img.attachmentId,
         itemId: entityId,
-      },
-      onClose: result => {
-        if (result?.action === "delete") {
-          removeAttachment(result.id);
-        }
       },
     });
   }
@@ -372,7 +377,7 @@
         <div class="border-t px-4 py-2">
           <div v-for="group in nonPhotoAttachments" :key="group.type" class="mb-3">
             <h3 class="mb-1 text-sm font-medium">{{ $t(group.label) }}</h3>
-            <ItemAttachmentsList :attachments="group.attachments" :item-id="location.id" @deleted="removeAttachment" />
+            <ItemAttachmentsList :attachments="group.attachments" :item-id="location.id" />
           </div>
         </div>
       </BaseCard>

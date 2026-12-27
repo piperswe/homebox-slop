@@ -114,7 +114,7 @@
       const missed = uploader.storedSince(seq, response.data.id);
       response.data = {
         ...response.data,
-        attachments: withAdded(response.data.attachments, missed),
+        attachments: uploader.withoutRemoved(withAdded(response.data.attachments, missed)),
       };
     }
     return response;
@@ -150,7 +150,7 @@
       const shown = item.value;
       const data = unwrap(await api.items.get(id));
       if (itemId.value === id && item.value === shown) {
-        item.value = data;
+        item.value = { ...data, attachments: uploader.withoutRemoved(data.attachments) };
       }
     });
   });
@@ -554,6 +554,12 @@
     uploader.remove(attachmentId);
   }
 
+  onViewerAttachmentDeleted(target => {
+    if (itemId.value !== target.itemId) return;
+    uploader.remove(target.attachmentId);
+    if (item.value?.id === target.itemId) removeAttachment(target.attachmentId);
+  });
+
   function openImageDialog(img: Photo, itemId: string) {
     openDialog(DialogID.ItemImage, {
       params: {
@@ -563,11 +569,6 @@
         thumbnailSrc: img.thumbnailSrc,
         attachmentId: img.attachmentId,
         itemId,
-      },
-      onClose: result => {
-        if (result?.action === "delete") {
-          removeAttachment(result.id);
-        }
       },
     });
   }
@@ -1090,7 +1091,7 @@
             <template #title> {{ $t("items.attachments") }} </template>
             <DetailsSection v-if="attachmentDetails.length > 0" :details="attachmentDetails">
               <template v-for="group in attachmentGroups" :key="group.type" #[group.type]>
-                <ItemAttachmentsList :attachments="group.attachments" :item-id="item.id" @deleted="removeAttachment" />
+                <ItemAttachmentsList :attachments="group.attachments" :item-id="item.id" />
               </template>
             </DetailsSection>
             <div v-else>

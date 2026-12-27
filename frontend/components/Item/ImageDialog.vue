@@ -1,17 +1,11 @@
 <script setup lang="ts">
-  import { useI18n } from "vue-i18n";
   import { Dialog, DialogContent } from "@/components/ui/dialog";
   import { Button, buttonVariants } from "@/components/ui/button";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
-  import { useConfirm } from "@/composables/use-confirm";
-  import { toast } from "@/components/ui/sonner";
   import MdiClose from "~icons/mdi/close";
   import MdiDownload from "~icons/mdi/download";
   import MdiDelete from "~icons/mdi/delete";
-
-  const { t } = useI18n();
-  const confirm = useConfirm();
 
   const { closeDialog, registerOpenDialogCallback } = useDialog();
 
@@ -29,14 +23,17 @@
     originalSrc: "",
   });
 
+  const { opened, deleteAttachment, deletionPending } = useAttachmentViewerDeletion(DialogID.ItemImage, () => image);
+
   onMounted(() => {
     const cleanup = registerOpenDialogCallback(DialogID.ItemImage, params => {
+      opened();
       image.attachmentId = params.attachmentId;
       image.itemId = params.itemId;
       if (params.type === "preloaded") {
         image.originalSrc = params.originalSrc;
         image.originalType = params.originalType;
-        image.thumbnailSrc = params.thumbnailSrc;
+        image.thumbnailSrc = params.thumbnailSrc ?? params.originalSrc;
       } else if (params.type === "attachment") {
         image.originalSrc = api.authURL(`/entities/${params.itemId}/attachments/${params.attachmentId}`);
         image.originalType = params.mimeType;
@@ -58,34 +55,6 @@
       });
     });
   });
-
-  async function deleteAttachment() {
-    const { itemId, attachmentId } = image;
-    const confirmed = await confirm.open(t("items.delete_attachment_confirm"));
-
-    if (
-      confirmed.isCanceled ||
-      !itemId ||
-      !attachmentId ||
-      image.itemId !== itemId ||
-      image.attachmentId !== attachmentId
-    ) {
-      return;
-    }
-
-    const { error } = await api.items.attachments.delete(itemId, attachmentId);
-
-    if (error) {
-      toast.error(t("items.toast.failed_delete_attachment"));
-      return;
-    }
-
-    closeDialog(DialogID.ItemImage, {
-      action: "delete",
-      id: attachmentId,
-    });
-    toast.success(t("items.toast.attachment_deleted"));
-  }
 </script>
 
 <template>
@@ -108,6 +77,7 @@
         size="icon"
         class="absolute right-[84px] top-1"
         :aria-label="$t('global.delete')"
+        :disabled="deletionPending"
         @click="deleteAttachment"
       >
         <MdiDelete aria-hidden="true" />

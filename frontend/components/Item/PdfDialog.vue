@@ -1,18 +1,12 @@
 <script setup lang="ts">
-  import { useI18n } from "vue-i18n";
   import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
   import { Button, buttonVariants } from "@/components/ui/button";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
-  import { useConfirm } from "@/composables/use-confirm";
-  import { toast } from "@/components/ui/sonner";
   import PdfViewer from "~/components/Item/PdfViewer.vue";
   import MdiClose from "~icons/mdi/close";
   import MdiDownload from "~icons/mdi/download";
   import MdiDelete from "~icons/mdi/delete";
-
-  const { t } = useI18n();
-  const confirm = useConfirm();
 
   const { closeDialog, registerOpenDialogCallback } = useDialog();
 
@@ -20,8 +14,11 @@
 
   const pdf = reactive({ attachmentId: "", itemId: "", title: "", src: "" });
 
+  const { opened, deleteAttachment, deletionPending } = useAttachmentViewerDeletion(DialogID.ItemPdf, () => pdf);
+
   onMounted(() => {
     const cleanup = registerOpenDialogCallback(DialogID.ItemPdf, params => {
+      opened();
       pdf.attachmentId = params.attachmentId;
       pdf.itemId = params.itemId;
       pdf.title = params.title;
@@ -34,34 +31,6 @@
       Object.assign(pdf, { attachmentId: "", itemId: "", title: "", src: "" });
     });
   });
-
-  async function deleteAttachment() {
-    const { itemId, attachmentId } = pdf;
-    const confirmed = await confirm.open(t("items.delete_attachment_confirm"));
-
-    if (
-      confirmed.isCanceled ||
-      !itemId ||
-      !attachmentId ||
-      pdf.itemId !== itemId ||
-      pdf.attachmentId !== attachmentId
-    ) {
-      return;
-    }
-
-    const { error } = await api.items.attachments.delete(itemId, attachmentId);
-
-    if (error) {
-      toast.error(t("items.toast.failed_delete_attachment"));
-      return;
-    }
-
-    closeDialog(DialogID.ItemPdf, {
-      action: "delete",
-      id: attachmentId,
-    });
-    toast.success(t("items.toast.attachment_deleted"));
-  }
 </script>
 
 <template>
@@ -75,6 +44,7 @@
           variant="destructive"
           size="icon"
           :aria-label="$t('global.delete')"
+          :disabled="deletionPending"
           @click="deleteAttachment"
         >
           <MdiDelete aria-hidden="true" />

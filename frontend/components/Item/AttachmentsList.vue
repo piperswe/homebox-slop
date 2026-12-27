@@ -115,19 +115,12 @@
     },
   });
 
-  const emit = defineEmits<{ deleted: [attachmentId: string] }>();
-
   const api = useUserApi();
   const { openDialog } = useDialog();
 
   function openPdfDialog(attachment: ItemAttachment) {
     openDialog(DialogID.ItemPdf, {
       params: { itemId: props.itemId, attachmentId: attachment.id, title: attachment.title },
-      onClose: result => {
-        if (result?.action === "delete") {
-          emit("deleted", result.id);
-        }
-      },
     });
   }
 

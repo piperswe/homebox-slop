@@ -281,3 +281,131 @@ test.describe("attachment save failure", () => {
     });
   }
 });
+
+test.describe("viewer delete response ownership", () => {
+  test.use({ serviceWorkers: "block" });
+  for (const kind of ["pdf", "image"] as const) {
+    test(`${kind} does not accept a proxy's 200 response as a deletion`, async ({ page, request }) => {
+      const fixture = await seed(request);
+      const name = kind === "pdf" ? "proxy.pdf" : "proxy.png";
+      await upload(
+        request,
+        fixture.token,
+        fixture.itemId,
+        name,
+        kind === "pdf" ? makePdf(1) : PNG,
+        kind === "pdf" ? undefined : { mimeType: "image/png", type: "photo" }
+      );
+      await page.route(`**/api/v1/entities/${fixture.itemId}/attachments/*`, async route => {
+        if (route.request().method() === "DELETE")
+          await route.fulfill({
+            status: 200,
+            contentType: "text/html",
+            body: "<html>Sign in</html>",
+          });
+        else await route.continue();
+      });
+      await openAuthenticatedPage(page, fixture, `/item/${fixture.itemId}/edit`);
+      const row = page.locator("li", { hasText: name });
+      if (kind === "pdf") await row.getByRole("button", { name: "View PDF" }).click();
+      else await row.locator("button:not([aria-label])").click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+      await page.getByRole("button", { name: "Confirm", exact: true }).click();
+      await expect(page.getByText("Failed to delete attachment", { exact: false })).toBeVisible();
+      await expect(dialog).toHaveAttribute("data-state", "open");
+      await expect(row).toBeVisible();
+    });
+
+    test(`${kind} late deletion cannot close a reused viewer or delete the new target`, async ({ page, request }) => {
+      const fixture = await seed(request);
+      const ext = kind === "pdf" ? "pdf" : "png";
+      for (const name of ["first", "second"])
+        await upload(
+          request,
+          fixture.token,
+          fixture.itemId,
+          `${name}.${ext}`,
+          kind === "pdf" ? makePdf(1) : PNG,
+          kind === "pdf" ? undefined : { mimeType: "image/png", type: "photo" }
+        );
+      const detail = await api(request, fixture.token, "get", `/entities/${fixture.itemId}`);
+      const first = detail.attachments.find((a: { title: string }) => a.title === `first.${ext}`).id;
+      const second = detail.attachments.find((a: { title: string }) => a.title === `second.${ext}`).id;
+      let release!: () => void;
+      const wait = new Promise<void>(resolve => (release = resolve));
+      const deletes: string[] = [];
+      await page.route(`**/api/v1/entities/${fixture.itemId}/attachments/*`, async route => {
+        if (route.request().method() === "DELETE") {
+          deletes.push(new URL(route.request().url()).pathname.split("/").pop()!);
+          await wait;
+          await route.fulfill({ status: 204 });
+        } else await route.continue();
+      });
+      await openAuthenticatedPage(page, fixture, `/item/${fixture.itemId}/edit`);
+      const open = async (name: string) => {
+        const row = page.locator("li", { hasText: `${name}.${ext}` });
+        if (kind === "pdf") await row.getByRole("button", { name: "View PDF" }).click();
+        else await row.locator("button:not([aria-label])").click();
+      };
+      await open("first");
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+      await expect(page.getByRole("alertdialog")).toBeVisible();
+      // Even an injected click at the other opener cannot replace the active
+      // target while the global confirmation alert owns the foreground.
+      const secondOpener = page
+        .locator("li", { hasText: `second.${ext}` })
+        .locator(kind === "pdf" ? 'button[aria-label="View PDF"]' : "button:not([aria-label])");
+      await secondOpener.dispatchEvent("click");
+      expect(deletes).toEqual([]);
+      await page.getByRole("button", { name: "Confirm", exact: true }).click();
+      await expect.poll(() => deletes).toEqual([first]);
+      await dialog.getByRole("button", { name: "Close", exact: true }).click();
+      await open("second");
+      await expect(dialog.getByRole("link", { name: "Download" })).toHaveAttribute("href", new RegExp(second));
+      const response = page.waitForResponse(res => res.request().method() === "DELETE");
+      release();
+      await response;
+      await expect(page.getByText("Attachment deleted", { exact: false })).toBeVisible();
+      await expect(dialog).toHaveAttribute("data-state", "open");
+      await expect(dialog.getByRole("link", { name: "Download" })).toHaveAttribute("href", new RegExp(second));
+      await expect(page.locator("li", { hasText: `first.${ext}` })).toHaveCount(0);
+      expect(deletes).toEqual([first]);
+    });
+  }
+
+  test("image deletion from the edit tab updates the details page after the opener unmounts", async ({
+    page,
+    request,
+  }) => {
+    const fixture = await seed(request);
+    await upload(request, fixture.token, fixture.itemId, "cross-tab.png", PNG, {
+      mimeType: "image/png",
+      type: "photo",
+    });
+    const detail = await api(request, fixture.token, "get", `/entities/${fixture.itemId}`);
+    const photoId = detail.attachments.find((a: { title: string }) => a.title === "cross-tab.png").id;
+    const deletes: string[] = [];
+    await page.route(`**/api/v1/entities/${fixture.itemId}/attachments/*`, async route => {
+      if (route.request().method() === "DELETE") {
+        deletes.push(new URL(route.request().url()).pathname.split("/").pop()!);
+        // This is a synthetic response; no real DELETE ever reaches the server.
+        await route.fulfill({ status: 204 });
+      } else await route.continue();
+    });
+    await openAuthenticatedPage(page, fixture, `/item/${fixture.itemId}`);
+    await expect(page.getByRole("img", { name: "Photo", exact: true })).toHaveCount(1);
+    await page.getByRole("link", { name: "Edit", exact: true }).click();
+    await page.locator("li", { hasText: "cross-tab.png" }).locator("button:not([aria-label])").click();
+    await page.goBack();
+    await expect(page).toHaveURL(`/item/${fixture.itemId}`);
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("img", { name: "Photo", exact: true })).toHaveCount(0);
+    expect(deletes).toEqual([photoId]);
+  });
+});
