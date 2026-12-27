@@ -233,3 +233,73 @@ func TestWorkloadIdentityTokenAuthentication(t *testing.T) {
 		assert.Equal(t, http.StatusUnauthorized, status(serve(everyday, bearer(token))))
 	})
 }
+
+func TestFederatedCredentialInvalidNormalizedFields(t *testing.T) {
+	w := newWorkloadIdentityTest(t)
+	usr, err := w.app.services.User.GetSelf(context.Background(), w.session)
+	require.NoError(t, err)
+	ctrl := v1.NewControllerV1(w.app.services, w.app.repos, nil, &config.Config{})
+	chain := errchain.New(mid.Errors(zerolog.Nop()))
+	h := chain.ToHandlerFunc(ctrl.HandleFederatedCredentialCreate())
+	paddedRef := " ref " // Intentional normalization collision.
+	for _, tc := range []struct {
+		name   string
+		change map[string]any
+	}{
+		{"blank name", map[string]any{"name": "  "}},
+		{"blank subject", map[string]any{"subject": "  "}},
+		{"blank audience", map[string]any{"audience": "  "}},
+		{"blank condition name", map[string]any{"claimConditions": map[string]string{"  ": "value"}}},
+		{"duplicate normalized conditions", map[string]any{"claimConditions": map[string]string{"ref": "main", paddedRef: "dev"}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			before, err := w.app.services.WorkloadIdentity.ListCredentials(context.Background(), usr.ID)
+			require.NoError(t, err)
+			body := map[string]any{"name": "ci", "issuer": w.idp.Issuer(), "subject": "workload", "audience": "homebox"}
+			for k, v := range tc.change {
+				body[k] = v
+			}
+			payload, err := json.Marshal(body)
+			require.NoError(t, err)
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/users/self/federated-credentials", strings.NewReader(string(payload)))
+			req.Header.Set("Content-Type", "application/json")
+			req = req.WithContext(services.SetUserCtx(req.Context(), &usr, w.session))
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+			after, err := w.app.services.WorkloadIdentity.ListCredentials(context.Background(), usr.ID)
+			require.NoError(t, err)
+			require.Len(t, after, len(before), "invalid credential must not be created")
+		})
+	}
+}
+
+func TestTokenExchangeExactClaimAndRequiredSubject(t *testing.T) {
+	w := newWorkloadIdentityTest(t)
+	usr, err := w.app.services.User.GetSelf(context.Background(), w.session)
+	require.NoError(t, err)
+	cred, err := w.app.services.WorkloadIdentity.CreateCredential(context.Background(), usr.ID, repo.FederatedCredentialCreate{
+		Name: "numeric", Issuer: w.idp.Issuer(), Subject: "*", Audience: "homebox", ClaimConditions: map[string]string{"run_id": "9007199254740993"},
+	})
+	require.NoError(t, err)
+	for _, tc := range []struct {
+		name   string
+		claims map[string]any
+		status int
+	}{
+		{"exact number", map[string]any{"run_id": int64(9007199254740993)}, http.StatusOK},
+		{"rounded neighbor", map[string]any{"run_id": int64(9007199254740992)}, http.StatusBadRequest},
+		{"missing subject", map[string]any{"run_id": int64(9007199254740993), "sub": nil}, http.StatusBadRequest},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := w.postForm(url.Values{paramGrantType: {tokenExchangeGrant}, paramSubjectToken: {w.idp.Token(t, tc.claims)}, paramClientID: {cred.ID.String()}})
+			require.Equal(t, tc.status, rec.Code)
+			if tc.status == http.StatusBadRequest {
+				var out map[string]string
+				require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &out))
+				require.Equal(t, "invalid_grant", out["error"])
+				require.NotContains(t, out, "access_token")
+			}
+		})
+	}
+}

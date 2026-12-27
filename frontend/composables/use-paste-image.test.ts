@@ -1,5 +1,5 @@
-import { describe, expect, test } from "vitest";
-import { imageFilesFromClipboard, pastedImageName } from "./use-paste-image";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { imageFilesFromClipboard, pastedImageName, usePasteImage } from "./use-paste-image";
 
 function file(name: string, type: string): File {
   return new File(["x"], name, { type });
@@ -79,5 +79,42 @@ describe("imageFilesFromClipboard", () => {
     } as unknown as DataTransfer;
 
     expect(imageFilesFromClipboard(data)).toHaveLength(1);
+  });
+});
+
+describe("foreground paste dispatch", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  test("only the active dialog receives the image, independent of listener order", () => {
+    const handlers: Array<(event: ClipboardEvent) => void> = [];
+    vi.stubGlobal("document", {});
+    vi.stubGlobal("useEventListener", (_target: unknown, _name: string, handler: (event: ClipboardEvent) => void) =>
+      handlers.push(handler)
+    );
+    let dialogOpen = true;
+    const page = vi.fn();
+    const dialog = vi.fn();
+    usePasteImage(page, () => !dialogOpen);
+    usePasteImage(dialog, () => dialogOpen);
+
+    const event = () => {
+      const e = {
+        clipboardData: clipboard([file("image.png", "image/png")]),
+        defaultPrevented: false,
+        preventDefault: () => {
+          e.defaultPrevented = true;
+        },
+      };
+      return e as unknown as ClipboardEvent;
+    };
+
+    for (const handler of handlers) handler(event());
+    expect(page).not.toHaveBeenCalled();
+    expect(dialog).toHaveBeenCalledTimes(1);
+    dialogOpen = false;
+    const next = event();
+    for (const handler of handlers.toReversed()) handler(next);
+    expect(page).toHaveBeenCalledTimes(1);
+    expect(dialog).toHaveBeenCalledTimes(1);
   });
 });

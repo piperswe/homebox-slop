@@ -147,6 +147,7 @@ func workloadIdentityError(err error) error {
 	switch {
 	case errors.Is(err, services.ErrWorkloadIdentityDisabled),
 		errors.Is(err, services.ErrIssuerNotAllowed),
+		errors.Is(err, services.ErrInvalidFederatedCredential),
 		errors.Is(err, services.ErrReservedClaimCondition):
 		return validate.NewRequestError(err, http.StatusBadRequest)
 	}
