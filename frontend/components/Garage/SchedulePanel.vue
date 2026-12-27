@@ -322,7 +322,10 @@
   // Retain only unacknowledged one-shot commands for the current request
   // scope. An identical retry must replay a possibly committed mutation;
   // a newly acknowledged command or a different payload gets its own key.
-  const oneShotRequests = new WeakMap<AbortController, Map<string, string>>();
+  const oneShotRequests = new WeakMap<AbortController, Map<string, { fingerprint: string; requestKey: string }>>();
+  function mutableOccurrenceSlot(operation: string, key: GarageServiceOccurrenceKey) {
+    return JSON.stringify([operation, key.revisionId, key.anchorId, key.slot, key.contextId, key.phase, key.session]);
+  }
   function saveOneShot<P extends object, T>(
     operation: string,
     payload: P,
@@ -331,21 +334,27 @@
       itemId: string,
       body: P & { requestKey: string },
       signal: AbortSignal
-    ) => Promise<{ error: boolean; data: T }>
+    ) => Promise<{ error: boolean; data: T }>,
+    mutableSlot?: string
   ) {
     const scope = requests;
     if (!scope || scope.signal.aborted) return;
     const fingerprint = JSON.stringify([operation, payload]);
+    const slot = mutableSlot ?? fingerprint;
     return saved(async (groupId, itemId, signal) => {
       let pending = oneShotRequests.get(scope);
       if (!pending) {
         pending = new Map();
         oneShotRequests.set(scope, pending);
       }
-      const requestKey = pending.get(fingerprint) ?? crypto.randomUUID();
-      pending.set(fingerprint, requestKey);
+      const previous = pending.get(slot);
+      const requestKey = previous?.fingerprint === fingerprint ? previous.requestKey : crypto.randomUUID();
+      // A changed decision or completion supersedes a previous uncertain
+      // intent for that same occurrence. Returning to its old payload later
+      // must apply a new command, not replay the superseded result.
+      pending.set(slot, { fingerprint, requestKey });
       const response = await action(groupId, itemId, { ...payload, requestKey }, signal);
-      if (!response.error) pending.delete(fingerprint);
+      if (!response.error) pending.delete(slot);
       return response;
     });
   }
@@ -539,7 +548,8 @@
           expectedLink:
             status.checklistLinkId && status.checklistLinkId !== wholeItemRole ? status.checklistLinkId : undefined,
         },
-        (groupId, itemId, body, signal) => api.garage.linkScheduleCompletion(groupId, itemId, body, signal)
+        (groupId, itemId, body, signal) => api.garage.linkScheduleCompletion(groupId, itemId, body, signal),
+        mutableOccurrenceSlot("completion", key)
       );
     }
     return saveDecision({
@@ -559,8 +569,11 @@
   }
 
   function saveDecision(payload: Omit<ScheduleDecisionUpdate, "requestKey">) {
-    return saveOneShot("decision", payload, (groupId, itemId, body, signal) =>
-      api.garage.applyScheduleDecision(groupId, itemId, body, signal)
+    return saveOneShot(
+      "decision",
+      payload,
+      (groupId, itemId, body, signal) => api.garage.applyScheduleDecision(groupId, itemId, body, signal),
+      mutableOccurrenceSlot("decision", payload.occurrence)
     );
   }
 

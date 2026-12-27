@@ -615,3 +615,45 @@ test("drops the hidden skip reason and replays an unchanged snooze decision afte
   expect(commands[0]?.reason).toBe("");
   expect(commands[1]).toEqual(commands[0]);
 });
+
+test("reapplies a superseded snooze date as a new intent after a lost acknowledgement", async ({ page, request }) => {
+  const { session, headers, root, itemId } = await scheduleVehicle(request);
+  await addPreparationChecklist(request, root, headers);
+  const initial = await (await request.get(root + "/schedules", { headers })).json();
+  const day = (offset: number) =>
+    new Date(Date.parse(initial.today + "T00:00:00Z") + offset * 86_400_000).toISOString().slice(0, 10);
+  const a = day(1);
+  const b = day(2);
+  const commands: Record<string, unknown>[] = [];
+  await page.route(
+    url => url.pathname.endsWith("/schedules/decisions"),
+    async route => {
+      commands.push(route.request().postDataJSON());
+      const result = await route.fetch();
+      expect(result.ok(), await result.text()).toBeTruthy();
+      if (commands.length === 1) await route.fulfill({ status: 502, json: { error: "Synthetic lost decision A" } });
+      else await route.fulfill({ response: result });
+    }
+  );
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${itemId}?tab=service`);
+  const panel = page.getByTestId("service-schedules");
+  const manage = panel.getByRole("button", { name: "Manage occurrence" });
+  const save = panel.getByRole("button", { name: "Save", exact: true });
+  const until = panel.getByLabel("Snooze until", { exact: true });
+  await manage.click();
+  await until.fill(a);
+  await save.click();
+  await expect(panel.getByRole("alert").filter({ hasText: "Synthetic lost decision A" })).toBeVisible();
+  await until.fill(b);
+  await save.click();
+  await expect(until).toHaveCount(0);
+  await manage.click();
+  await until.fill(a);
+  await save.click();
+  await expect(until).toHaveCount(0);
+  expect(commands).toHaveLength(3);
+  expect(commands[2]?.requestKey).not.toBe(commands[0]?.requestKey);
+  const snapshot = await (await request.get(root + "/schedules", { headers })).json();
+  expect(snapshot.statuses[0].decision.untilDate).toBe(a);
+});
