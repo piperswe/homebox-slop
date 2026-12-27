@@ -1,6 +1,7 @@
 package v1
 
 import (
+	"github.com/google/uuid"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -42,4 +43,27 @@ func TestSheetLayoutFor(t *testing.T) {
 	t.Run("no layout", func(t *testing.T) {
 		assert.Nil(t, sheetLayoutFor(repo.LabelTemplateOut{OffsetX: 2}, &labelmaker.TemplateData{}))
 	})
+}
+
+func TestLivePreviewDimensionsDoNotAffectRegularRender(t *testing.T) {
+	data := &labelmaker.TemplateData{Width: 35, Height: 10, DPI: 180}
+	req := LabelTemplateRenderRequest{ItemIDs: []uuid.UUID{uuid.New()}, Format: "png", CanvasData: `{"objects":[]}`}
+	changed, err := applyPreviewDimensions(req, data)
+	require.NoError(t, err)
+	require.False(t, changed)
+	require.Equal(t, 35.0, data.Width)
+	req.PreviewDimensions = &LabelPreviewDimensions{Width: 80, Height: 30, DPI: 600}
+	changed, err = applyPreviewDimensions(req, data)
+	require.NoError(t, err)
+	require.True(t, changed)
+	require.Equal(t, 80.0, data.Width)
+	require.Equal(t, 30.0, data.Height)
+	require.Equal(t, 600, data.DPI)
+	req.Format = "pdf"
+	_, err = applyPreviewDimensions(req, data)
+	require.Error(t, err)
+	req.Format = "png"
+	req.PreviewDimensions.DPI = 2000
+	_, err = applyPreviewDimensions(req, data)
+	require.Error(t, err)
 }

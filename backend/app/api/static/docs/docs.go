@@ -23377,7 +23377,7 @@ const docTemplate = `{
                     "x-nullable": true
                 },
                 "sheetLayout": {
-                    "description": "SheetLayout overrides the preset's page layout; null follows the preset",
+                    "description": "SheetLayout overrides the preset's page layout. Omitted preserves the stored layout; null follows the preset.",
                     "allOf": [
                         {
                             "$ref": "#/definitions/labelmaker.SheetLayout"
@@ -29072,6 +29072,30 @@ const docTemplate = `{
                 }
             }
         },
+        "v1.LabelPreviewDimensions": {
+            "type": "object",
+            "required": [
+                "height",
+                "width"
+            ],
+            "properties": {
+                "dpi": {
+                    "type": "integer",
+                    "maximum": 1200,
+                    "minimum": 72
+                },
+                "height": {
+                    "description": "mm",
+                    "type": "number",
+                    "maximum": 1000
+                },
+                "width": {
+                    "description": "mm",
+                    "type": "number",
+                    "maximum": 1000
+                }
+            }
+        },
         "v1.LabelPrintItem": {
             "type": "object",
             "required": [
@@ -29248,6 +29272,15 @@ const docTemplate = `{
                 "pageSize": {
                     "description": "\"Letter\", \"A4\", or \"Custom\" for PDF",
                     "type": "string"
+                },
+                "previewDimensions": {
+                    "description": "Unsaved dimensions and resolution for a single live PNG preview.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/v1.LabelPreviewDimensions"
+                        }
+                    ],
+                    "x-nullable": true
                 },
                 "showCutGuides": {
                     "description": "Draw light borders around labels for cutting",

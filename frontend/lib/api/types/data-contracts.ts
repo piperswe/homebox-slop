@@ -3841,7 +3841,7 @@ export interface LabelTemplateUpdate {
   offsetY: number;
   outputFormat: "png" | "pdf";
   preset?: string | null;
-  /** SheetLayout overrides the preset's page layout; null follows the preset */
+  /** SheetLayout overrides the preset's page layout. Omitted preserves the stored layout; null follows the preset. */
   sheetLayout?: LabelmakerSheetLayout | null;
   /** @max 1000 */
   width: number;
@@ -5627,6 +5627,24 @@ export interface GroupInvitationCreate {
   uses: number;
 }
 
+export interface LabelPreviewDimensions {
+  /**
+   * @min 72
+   * @max 1200
+   */
+  dpi: number;
+  /**
+   * mm
+   * @max 1000
+   */
+  height: number;
+  /**
+   * mm
+   * @max 1000
+   */
+  width: number;
+}
+
 export interface LabelPrintItem {
   id: string;
   /** Number of copies for this item */
@@ -5704,6 +5722,8 @@ export interface LabelTemplateRenderRequest {
   itemIds: string[];
   /** "Letter", "A4", or "Custom" for PDF */
   pageSize: string;
+  /** Unsaved dimensions and resolution for a single live PNG preview. */
+  previewDimensions?: LabelPreviewDimensions | null;
   /** Draw light borders around labels for cutting */
   showCutGuides: boolean;
   /** Leave this many positions empty on the first sheet */
