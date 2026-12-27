@@ -14,12 +14,13 @@ import {
   X,
 } from "lucide-vue-next";
 import { useMcpApp } from "@/shared/useMcpApp";
+import { createRequestTracker, spendInputDefaults } from "@/shared/requestState";
 import { buildHomeboxItemUrl, cn, formatMoney } from "@/shared/cn";
 import type { SpendBucket, SpendSummary } from "@/shared/types";
 
 type Dimension = "location" | "vendor" | "tag" | "month";
 
-const { config, toolInput, toolResult, error, callTool, openLink } =
+const { config, toolInput, toolResult, remotePending, error, callTool, openLink } =
   useMcpApp<SpendSummary>("homebox-spend-dashboard");
 
 const summary = ref<SpendSummary | null>(null);
@@ -45,14 +46,33 @@ const drillItems = ref<DrillItem[]>([]);
 const drillTotal = ref(0);
 const drillLoading = ref(false);
 const baseArgs = ref<Record<string, unknown>>({});
+const summaryRequests = createRequestTracker();
+const drillRequests = createRequestTracker();
+
+function clearDrillDown() {
+  drillRequests.invalidate();
+  drillBucket.value = null;
+  drillDim.value = null;
+  drillItems.value = [];
+  drillTotal.value = 0;
+  drillLoading.value = false;
+  hoveredBucket.value = null;
+}
 
 watch(
   toolInput,
   inp => {
     if (!inp) return;
+    summaryRequests.invalidate();
+    loading.value = false;
+    localError.value = null;
+    summary.value = null;
+    activeDim.value = "location";
+    clearDrillDown();
     baseArgs.value = { ...inp };
-    if (typeof inp.startDate === "string") startDate.value = inp.startDate;
-    if (typeof inp.endDate === "string") endDate.value = inp.endDate;
+    const defaults = spendInputDefaults(inp);
+    startDate.value = defaults.startDate;
+    endDate.value = defaults.endDate;
   },
   { immediate: true },
 );
@@ -60,9 +80,12 @@ watch(
 watch(
   toolResult,
   res => {
+    summary.value = res;
     if (res) {
-      summary.value = res;
+      summaryRequests.invalidate();
+      loading.value = false;
       localError.value = null;
+      clearDrillDown();
     }
   },
   { immediate: true },
@@ -131,8 +154,12 @@ function canDrillDown(_bucket: SpendBucket): boolean {
 }
 
 async function refreshSummary() {
+  const request = summaryRequests.start();
   loading.value = true;
+  error.value = null;
   localError.value = null;
+  summary.value = null;
+  clearDrillDown();
   try {
     // Preserve original filters (locationIds, tagIds, topN) when updating dates.
     const args: Record<string, unknown> = { topN: 20, ...baseArgs.value };
@@ -147,22 +174,20 @@ async function refreshSummary() {
       delete args.endDate;
     }
     baseArgs.value = args;
-    summary.value = await callTool<SpendSummary>("reporting_spend_summary", args);
-    drillBucket.value = null;
-    drillItems.value = [];
-    drillTotal.value = 0;
+    const result = await callTool<SpendSummary>("reporting_spend_summary", args);
+    if (summaryRequests.isCurrent(request)) summary.value = result;
   } catch (err) {
-    localError.value = err instanceof Error ? err.message : String(err);
+    if (summaryRequests.isCurrent(request)) {
+      localError.value = err instanceof Error ? err.message : String(err);
+    }
   } finally {
-    loading.value = false;
+    if (summaryRequests.isCurrent(request)) loading.value = false;
   }
 }
 
-let drillRequestSeq = 0;
-
 async function onSelectBucket(bucket: SpendBucket) {
   if (!canDrillDown(bucket)) return;
-  const reqId = ++drillRequestSeq;
+  const reqId = drillRequests.start();
   drillBucket.value = bucket;
   drillDim.value = activeDim.value;
   drillItems.value = [];
@@ -189,14 +214,14 @@ async function onSelectBucket(bucket: SpendBucket) {
       args.tagIds = baseArgs.value.tagIds;
     }
     const res = await callTool<{ items: DrillItem[]; total: number }>("reporting_spend_items", args);
-    if (reqId !== drillRequestSeq) return;
+    if (!drillRequests.isCurrent(reqId)) return;
     drillItems.value = res.items ?? [];
     drillTotal.value = res.total ?? drillItems.value.length;
   } catch (err) {
-    if (reqId !== drillRequestSeq) return;
+    if (!drillRequests.isCurrent(reqId)) return;
     localError.value = err instanceof Error ? err.message : String(err);
   } finally {
-    if (reqId === drillRequestSeq) {
+    if (drillRequests.isCurrent(reqId)) {
       drillLoading.value = false;
     }
   }
@@ -267,12 +292,12 @@ const tabs: Array<{ id: Dimension; label: string; icon: typeof MapPin }> = [
     </div>
 
     <!-- Waiting state -->
-    <div v-if="!summary" class="flex items-center justify-center gap-2 rounded-lg border bg-card p-8 text-muted-foreground">
+    <div v-if="!summary && !error && !localError" class="flex items-center justify-center gap-2 rounded-lg border bg-card p-8 text-muted-foreground">
       <Loader2 class="h-4 w-4 animate-spin" />
-      <span>Waiting for spend summary data…</span>
+      <span>{{ remotePending || loading ? "Loading spend summary…" : "Waiting for spend summary data…" }}</span>
     </div>
 
-    <template v-else>
+    <template v-else-if="summary">
       <!-- KPI cards -->
       <section class="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div class="rounded-lg border bg-card p-3">
@@ -326,7 +351,7 @@ const tabs: Array<{ id: Dimension; label: string; icon: typeof MapPin }> = [
               "
               @click="
                 activeDim = tab.id;
-                hoveredBucket = null;
+                clearDrillDown();
               "
             >
               <component :is="tab.icon" class="h-3.5 w-3.5" />
@@ -470,10 +495,7 @@ const tabs: Array<{ id: Dimension; label: string; icon: typeof MapPin }> = [
             type="button"
             class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label="Close drill-down"
-            @click="
-              drillBucket = null;
-              drillItems = [];
-            "
+            @click="clearDrillDown"
           >
             <X class="h-3.5 w-3.5" />
           </button>
