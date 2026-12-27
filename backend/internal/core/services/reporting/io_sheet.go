@@ -9,7 +9,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
@@ -26,6 +25,7 @@ const customFieldHeaderPrefix = "HB.field."
 //
 // See ExportCSVRow for the format of the data in the sheet.
 type IOSheet struct {
+	cells   [][]ExportItemFields
 	headers []string
 	custom  []int
 	index   map[string][]int
@@ -128,6 +128,7 @@ func (s *IOSheet) Read(data io.Reader) error {
 	s.headers = sheet[0]
 	s.indexHeaders()
 	s.Rows = make([]ExportCSVRow, len(sheet)-1)
+	s.cells = make([][]ExportItemFields, len(s.Rows))
 
 	for i, row := range sheet[1:] {
 		if len(row) != len(s.headers) {
@@ -208,6 +209,7 @@ func (s *IOSheet) Read(data io.Reader) error {
 		for _, col := range s.custom {
 			colName := strings.TrimPrefix(s.headers[col], customFieldHeaderPrefix)
 			customVal := restoreCSVCell(row[col])
+			s.cells[i] = append(s.cells[i], ExportItemFields{Name: colName, Value: customVal})
 			if customVal == "" {
 				continue
 			}
@@ -336,24 +338,11 @@ func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid 
 		url := generateEntityURL(item, hbURL)
 
 		clear(fieldCounts)
+		orderFields(item.Fields)
 		customFields := lo.Map(item.Fields, func(f repo.EntityFieldData, _ int) ExportItemFields {
 			fieldCounts[f.Name]++
 			maxFieldCounts[f.Name] = max(maxFieldCounts[f.Name], fieldCounts[f.Name])
-			val := f.TextValue
-			switch f.Type {
-			case "number":
-				if val == "" {
-					val = strconv.Itoa(f.NumberValue)
-				}
-			case "boolean":
-				if val == "" {
-					val = strconv.FormatBool(f.BooleanValue)
-				}
-			case "time":
-				if val == "" && f.TimeValue != nil {
-					val = f.TimeValue.UTC().Format(time.RFC3339)
-				}
-			}
+			val := fieldValue(f)
 			return ExportItemFields{
 				Name:  f.Name,
 				Value: val,

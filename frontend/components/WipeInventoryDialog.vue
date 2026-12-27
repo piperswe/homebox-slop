@@ -2,7 +2,7 @@
   <AlertDialog :open="dialog" @update:open="handleOpenChange">
     <AlertDialogContent>
       <AlertDialogHeader>
-        <AlertDialogTitle>{{ $t("tools.actions_set.wipe_inventory") }}</AlertDialogTitle>
+        <AlertDialogTitle>{{ $t("tools.actions_set.wipe_inventory") }} — {{ collectionName }}</AlertDialogTitle>
         <AlertDialogDescription>
           {{ $t("tools.actions_set.wipe_inventory_confirm") }}
         </AlertDialogDescription>
@@ -70,7 +70,19 @@
   const wipeMaintenance = ref(false);
   const isConfirming = ref(false);
 
-  registerOpenDialogCallback(DialogID.WipeInventory, () => {
+  const collectionName = ref("");
+  const prefs = useViewPreferences();
+  const { selectedId } = useCollections();
+  watch(
+    [selectedId, () => prefs.value.collectionId],
+    () => {
+      if (dialog.value) close();
+    },
+    { flush: "sync" }
+  );
+
+  registerOpenDialogCallback(DialogID.WipeInventory, params => {
+    collectionName.value = params.name;
     dialog.value = true;
     wipeTags.value = false;
     wipeLocations.value = false;
