@@ -217,7 +217,7 @@ func (ctrl *V1Controller) HandleLabelTemplatesPreview() errchain.HandlerFunc {
 
 // LabelTemplateRenderRequest represents a request to render labels
 type LabelTemplateRenderRequest struct {
-	ItemIDs           []uuid.UUID             `json:"itemIds"              validate:"required,min=1"`
+	ItemIDs           []uuid.UUID             `json:"itemIds"                     validate:"required,min=1"`
 	Format            string                  `json:"format"`                                              // "png" or "pdf", defaults to "png"
 	PageSize          string                  `json:"pageSize"`                                            // "Letter", "A4", or "Custom" for PDF
 	ShowCutGuides     bool                    `json:"showCutGuides"`                                       // Draw light borders around labels for cutting
@@ -228,9 +228,9 @@ type LabelTemplateRenderRequest struct {
 
 // LabelPreviewDimensions are preview-only overrides and are never persisted.
 type LabelPreviewDimensions struct {
-	Width  float64 `json:"width" validate:"required,gt=0,lte=1000"`  // mm
+	Width  float64 `json:"width"  validate:"required,gt=0,lte=1000"` // mm
 	Height float64 `json:"height" validate:"required,gt=0,lte=1000"` // mm
-	DPI    int     `json:"dpi" validate:"gte=72,lte=1200"`
+	DPI    int     `json:"dpi"    validate:"gte=72,lte=1200"`
 }
 
 func applyPreviewDimensions(req LabelTemplateRenderRequest, data *labelmaker.TemplateData) (bool, error) {
