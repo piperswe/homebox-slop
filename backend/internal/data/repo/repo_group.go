@@ -141,15 +141,13 @@ func (r *GroupRepository) GetAllGroups(ctx context.Context, userID uuid.UUID) ([
 func (r *GroupRepository) StatsLocationsByPurchasePrice(ctx context.Context, gid uuid.UUID) ([]TotalsByOrganizer, error) {
 	var v []TotalsByOrganizer
 
-	// Query entities that are containers (is_location=true) and sum effective values of their children
-	q := `
+	q := effectiveLocationCTE + `
 		SELECT parent.id, parent.name,
 			COALESCE(SUM(COALESCE(child.estimated_market_value, child.purchase_price)), 0) AS total
-		FROM entities parent
-		JOIN entity_types et ON et.id = parent.entity_type_entities
-		LEFT JOIN entities child ON child.entity_children = parent.id
-			AND child.entity_type_entities IN (SELECT id FROM entity_types WHERE is_location = false)
-		WHERE parent.group_entities = $1 AND et.is_location = true
+		FROM effective_location p
+		JOIN entities parent ON parent.id = p.location_id
+		JOIN entities child ON child.id = p.item_id AND child.archived = false
+		JOIN entity_types et ON et.id = child.entity_type_entities AND et.is_location = false
 		GROUP BY parent.id, parent.name
 		HAVING COALESCE(SUM(COALESCE(child.estimated_market_value, child.purchase_price)), 0) > 0
 	`
@@ -186,6 +184,13 @@ func (r *GroupRepository) StatsTagsByPurchasePrice(ctx context.Context, gid uuid
 
 			sq.Join(jt).On(sq.C(tag.FieldID), jt.C(tag.EntitiesPrimaryKey[0]))
 			sq.Join(entityTable).On(jt.C(tag.EntitiesPrimaryKey[1]), entityTable.C(entity.FieldID))
+			et := sql.Table(entitytype.Table)
+			sq.Join(et).On(entityTable.C(entity.EntityTypeColumn), et.C(entitytype.FieldID))
+			sq.Where(sql.And(
+				sql.EQ(entityTable.C(entity.FieldArchived), false),
+				sql.EQ(entityTable.C(entity.GroupColumn), gid),
+				sql.EQ(et.C(entitytype.FieldIsLocation), false),
+			))
 
 			return sql.As(
 				fmt.Sprintf("SUM(COALESCE(%s, %s))",
@@ -266,6 +271,7 @@ func (r *GroupRepository) StatsPurchasePrice(ctx context.Context, gid uuid.UUID,
 			effectiveValue = *vv.EstimatedMarketValue
 		}
 		return ValueOverTimeEntry{
+			Name:  vv.Name,
 			Date:  vv.CreatedAt,
 			Value: effectiveValue,
 		}
