@@ -3866,6 +3866,24 @@
         }
     },
     "service_log": {
+        "field_labels": {
+            "window_film": {
+                "install": {
+                    "recorded_panes": "Glazing positions",
+                    "product": "Film brand and product",
+                    "recorded_shade": "Tint or visible light transmission (VLT)",
+                    "recorded_coverage": "Coverage details"
+                }
+            }
+        },
+        "field_hints": {
+            "window_film": {
+                "install": {
+                    "recorded_panes": "List all treated panes, such as windshield, side windows, rear window, or panoramic roof.",
+                    "recorded_shade": "Enter the shade or VLT for each pane where documented."
+                }
+            }
+        },
         "catalog": {
             "wiper_mechanism": {
                 "repair": "Repair wiper mechanism"
@@ -3877,7 +3895,7 @@
                 "replace": "Replace window regulator"
             },
             "window_film": {
-                "install": "Apply window film"
+                "install": "Install window film"
             },
             "wheel_speed_sensor": {
                 "replace": "Replace wheel speed sensor"
@@ -4263,6 +4281,9 @@
                 "calibrate": "Calibrate a driver assistance system"
             },
             "drive_motor": {
+                "replace_automobile": "Replace traction motor",
+                "replace_motorcycle": "Replace traction motor",
+                "replace_bicycle": "Replace assist motor",
                 "service": "Service electric drive motor",
                 "replace": "Replace traction or assist motor"
             },
@@ -4631,6 +4652,8 @@
                 "service": "Service bicycle fork lower legs"
             },
             "frame": {
+                "inspect_motorcycle": "Inspect frame",
+                "inspect_bicycle": "Inspect frame",
                 "repair": "Repair bicycle frame",
                 "inspect": "Inspect frame or structural body"
             },
@@ -4817,7 +4840,13 @@
             },
             "vehicle": {
                 "road_test": "Road-test or test-ride",
+                "road_test_automobile": "Road-test vehicle",
+                "road_test_motorcycle": "Test-ride motorcycle",
+                "road_test_bicycle": "Test-ride bicycle",
                 "inspect": "Inspect vehicle or complete bicycle",
+                "inspect_automobile": "Inspect vehicle",
+                "inspect_motorcycle": "Inspect vehicle",
+                "inspect_bicycle": "Inspect complete bicycle",
                 "service": "Record documented service package"
             },
             "wheel": {

@@ -64,8 +64,14 @@ type OperationUpdate struct {
 	Retired    bool                       `json:"retired"`
 }
 
+type ServiceOperationLabel struct {
+	DisplayLabel string `json:"displayLabel,omitempty" extensions:"x-nullable,x-omitempty"`
+	LabelVariant string `json:"labelVariant,omitempty" extensions:"x-nullable,x-omitempty"`
+}
+
 type ServiceOperation struct {
 	garage.OperationDefinition
+	ServiceOperationLabel
 	Aliases   []string `json:"aliases,omitempty" extensions:"x-nullable,x-omitempty"`
 	Retired   bool     `json:"retired"`
 	Custom    bool     `json:"custom"`
@@ -98,6 +104,7 @@ type ServiceLineRelation struct {
 }
 
 type ServiceLineView struct {
+	ServiceOperationLabel
 	Order int `json:"order"`
 	ServiceLineInput
 	LineKind      string                     `json:"lineKind"`

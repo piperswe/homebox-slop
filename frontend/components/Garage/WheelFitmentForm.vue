@@ -33,6 +33,7 @@
   }>();
   const emit = defineEmits<{ saved: []; cancel: [] }>();
   const { t } = useI18n();
+  const { operationLabel } = useServiceOperationLabels();
   const api = useUserApi();
   const { tenant: activeTenant, session, readOnly } = useGarageContext();
   const picked = ref<EntitySummary>();
@@ -152,7 +153,7 @@
               .filter(line =>
                 ["tire_set.changeover", "tire.rotate", "tire.replace", "inner_tube.replace"].includes(line.operationKey)
               )
-              .map(line => ({ id: line.id, title: `${visit.title} · ${line.definition.label}` }))
+              .map(line => ({ id: line.id, title: `${visit.title} · ${operationLabel(line.definition, line)}` }))
           : []
       );
     },

@@ -101,6 +101,8 @@ export type ServiceLineDraft = {
   statedAmount?: string;
   suggested?: Record<string, GarageServiceAnswer>;
   definition?: GarageOperationDefinition;
+  displayLabel?: string | null;
+  labelVariant?: string | null;
   roleId: string;
   answers: Record<string, GarageServiceAnswer>;
   notes: string;
@@ -116,10 +118,15 @@ export type ServiceLineDraft = {
 
 export const serviceLinePriceFields = ["amount", "parts", "labor", "discount"] as const;
 
-export function newServiceLineDraft(definition?: GarageOperationDefinition, roleId = ""): ServiceLineDraft {
+export function newServiceLineDraft(
+  definition?: GarageOperationDefinition & Pick<ServiceLineView, "displayLabel" | "labelVariant">,
+  roleId = ""
+): ServiceLineDraft {
   return {
     id: crypto.randomUUID(),
     definition,
+    displayLabel: definition?.displayLabel,
+    labelVariant: definition?.labelVariant,
     roleId,
     answers: {},
     notes: "",
@@ -137,6 +144,8 @@ export function serviceLineDrafts(lines: ServiceLineView[] | undefined, exponent
     savedId: line.id,
     relatedId: line.relatedLineId ?? undefined,
     definition: line.definition,
+    displayLabel: line.displayLabel,
+    labelVariant: line.labelVariant,
     roleId: line.roleId ?? "",
     answers: Object.fromEntries(Object.entries(line.answers ?? {}).map(([id, answer]) => [id, { ...answer }])),
     notes: line.notes,

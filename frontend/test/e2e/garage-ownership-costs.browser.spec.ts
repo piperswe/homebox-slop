@@ -90,7 +90,7 @@ test("records costs, filters the ledger and downloads a redacted buyer history f
   const preview = costs.getByRole("article").filter({ has: page.getByRole("heading", { name: "Redaction preview" }) });
   await expect(preview.getByRole("heading", { name: "Redaction preview" })).toBeVisible();
   await expect(preview.getByText(/555|seller@example/)).toHaveCount(0);
-  await expect(preview.getByText("Inspect vehicle or complete bicycle", { exact: true })).toBeVisible();
+  await expect(preview.getByText("Inspect vehicle", { exact: true })).toBeVisible();
   await costs.getByLabel("Record titles", { exact: true }).check();
   await expect(preview).toHaveCount(0);
   await costs.getByRole("button", { name: "Preview redaction" }).click();

@@ -40,6 +40,7 @@
   }>();
   const emit = defineEmits<{ saved: [] }>();
   const { t } = useI18n();
+  const { operationLabel } = useServiceOperationLabels();
   const api = useUserApi();
   const { tenant, session, readOnly } = useGarageContext();
   const open = ref(false);
@@ -473,8 +474,9 @@
               @change="choose(match, ($event.target as HTMLInputElement).checked)"
             />
             {{
-              operationByKey[match.rule.operation]?.label ??
-              selectorLabel(match.rule.operation.replaceAll(/[_.]/g, " "))
+              operationByKey[match.rule.operation]
+                ? operationLabel(operationByKey[match.rule.operation]!, operationByKey[match.rule.operation])
+                : selectorLabel(match.rule.operation.replaceAll(/[_.]/g, " "))
             }}
             <span v-if="match.position" class="text-xs text-muted-foreground">{{ match.position.name }}</span>
             <span v-if="match.reconfirm" class="text-xs text-muted-foreground">{{

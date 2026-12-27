@@ -125,7 +125,11 @@ func buyerServiceEntries(ctx context.Context, db *ent.Client, gid, itemID uuid.U
 	if len(vrows)+len(hrows)+len(lrows) > buyerHistoryMaxRows {
 		return nil, errBuyerHistoryRowLimit
 	}
-	entries, err := combineBuyerServiceEntries(ctx, db, vrows, hrows)
+	kind, err := serviceVehicleKind(ctx, db, gid, itemID)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := combineBuyerServiceEntries(ctx, db, kind, vrows, hrows)
 	if err != nil {
 		return nil, err
 	}
@@ -136,13 +140,13 @@ func buyerServiceEntries(ctx context.Context, db *ent.Client, gid, itemID uuid.U
 	return entries, nil
 }
 
-func combineBuyerServiceEntries(ctx context.Context, db *ent.Client, visits []*ent.ServiceVisit, recorded []*ent.HistoricalEvent) ([]garage.BuyerHistoryEntry, error) {
+func combineBuyerServiceEntries(ctx context.Context, db *ent.Client, kind string, visits []*ent.ServiceVisit, recorded []*ent.HistoricalEvent) ([]garage.BuyerHistoryEntry, error) {
 	entries := make([]garage.BuyerHistoryEntry, 0, len(visits)+len(recorded))
 	for start := 0; start < len(visits)+len(recorded); start += 300 {
 		end := min(start+300, len(visits)+len(recorded))
 		batchVisits := visits[min(start, len(visits)):min(end, len(visits))]
 		batchHistory := recorded[max(0, start-len(visits)):max(0, end-len(visits))]
-		bySource, err := buyerOperationLabels(ctx, db, batchVisits, batchHistory)
+		bySource, err := buyerOperationLabels(ctx, db, kind, batchVisits, batchHistory)
 		if err != nil {
 			return nil, err
 		}
@@ -167,7 +171,7 @@ func combineBuyerServiceEntries(ctx context.Context, db *ent.Client, visits []*e
 	return entries, nil
 }
 
-func buyerOperationLabels(ctx context.Context, db *ent.Client, visits []*ent.ServiceVisit, history []*ent.HistoricalEvent) (map[uuid.UUID][]string, error) {
+func buyerOperationLabels(ctx context.Context, db *ent.Client, kind string, visits []*ent.ServiceVisit, history []*ent.HistoricalEvent) (map[uuid.UUID][]string, error) {
 	visitIDs := make([]uuid.UUID, 0, len(visits))
 	historyIDs := make([]uuid.UUID, 0, len(history))
 	for _, row := range visits {
@@ -193,6 +197,9 @@ func buyerOperationLabels(ctx context.Context, db *ent.Client, visits []*ent.Ser
 		label := "Custom service operation"
 		if operation, ok := garage.BuiltinOperation(line.OperationKey); ok && operation.Revision == line.OperationRevision {
 			label = operation.Label
+			if display := serviceOperationLabel(operation.Key, operation.Revision, kind).DisplayLabel; display != "" {
+				label = display
+			}
 		}
 		labels[*id] = append(labels[*id], label)
 	}

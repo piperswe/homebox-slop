@@ -4356,8 +4356,10 @@ export interface ServiceLineView {
   answers: Record<string, GarageServiceAnswer>;
   definition: GarageOperationDefinition;
   discountMinor?: number | null;
+  displayLabel?: string | null;
   followUp: boolean;
   id: string;
+  labelVariant?: string | null;
   laborMinor?: number | null;
   lineId?: string | null;
   lineKind: string;
@@ -4380,11 +4382,13 @@ export interface ServiceOperation {
   category: string;
   component: string;
   custom: boolean;
+  displayLabel?: string | null;
   effect: string;
   fields: GarageServiceField[];
   key: string;
   kinds?: string[] | null;
   label: string;
+  labelVariant?: string | null;
   positions?: string[] | null;
   retired: boolean;
   revision: number;

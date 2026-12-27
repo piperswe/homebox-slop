@@ -48,6 +48,7 @@
   }>();
   const emit = defineEmits<{ close: []; saved: [] }>();
   const { t } = useI18n();
+  const { operationLabel } = useServiceOperationLabels();
   const api = useUserApi();
   const confirm = useConfirm();
   const { tenant, session, readOnly } = useGarageContext();
@@ -594,7 +595,7 @@
                   {{
                     t("garage.appointments.actual_line", {
                       number: lines.indexOf(line) + 1,
-                      name: line.definition?.label,
+                      name: line.definition ? operationLabel(line.definition, line) : "",
                     })
                   }}
                 </option>

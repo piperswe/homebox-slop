@@ -24670,11 +24670,21 @@ const docTemplate = `{
                     "x-nullable": true,
                     "x-omitempty": true
                 },
+                "displayLabel": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "followUp": {
                     "type": "boolean"
                 },
                 "id": {
                     "type": "string"
+                },
+                "labelVariant": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "laborMinor": {
                     "type": "integer",
@@ -24775,6 +24785,11 @@ const docTemplate = `{
                 "custom": {
                     "type": "boolean"
                 },
+                "displayLabel": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "effect": {
                     "type": "string"
                 },
@@ -24797,6 +24812,11 @@ const docTemplate = `{
                 },
                 "label": {
                     "type": "string"
+                },
+                "labelVariant": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "positions": {
                     "type": "array",

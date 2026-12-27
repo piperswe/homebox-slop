@@ -31,7 +31,8 @@
     }
   );
   const emit = defineEmits<{ changed: []; recordLinkHandled: [kind: "appointment" | "visit", id: string] }>();
-  const { t, te } = useI18n();
+  const { t } = useI18n();
+  const { operationLabel } = useServiceOperationLabels();
   const api = useUserApi();
   const confirm = useConfirm();
   const route = useRoute();
@@ -256,11 +257,6 @@
     if (tenant.value !== groupId || session.value !== user || readOnly.value) return;
     if (result.error) error.value = t("service_log.load_error");
     else readDetails.value = result.data;
-  }
-
-  function catalogLabel(key: string, name: string) {
-    const label = `service_log.catalog.${key}`;
-    return te(label) ? t(label) : name;
   }
 
   function reportedAmount(record: ServiceVisit | HistoricalService) {
@@ -621,7 +617,7 @@
         </div>
         <ul v-if="(record.visit ?? record.source)?.lines.length" class="list-inside list-disc text-sm">
           <li v-for="line in (record.visit ?? record.source)?.lines" :key="line.id">
-            {{ catalogLabel(line.definition.key, line.definition.label) }}
+            {{ operationLabel(line.definition, line) }}
           </li>
         </ul>
       </li>
