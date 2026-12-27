@@ -156,7 +156,7 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   });
 
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${car}`);
+  await page.goto(`/garage/${car}?tab=equipment`);
   const panel = page.getByRole("region", { name: "Wheels & tires", exact: true });
   const frontRight = panel.getByRole("button", { name: "Front right", exact: true });
   await frontRight.focus();
@@ -172,8 +172,10 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   await expect(
     panel.getByRole("table", { name: "Pressure and tread observations" }).getByText(/35\.25 psi/)
   ).toBeVisible();
+  await page.getByRole("tab", { name: "Service", exact: true }).click();
   await expect(page.getByTestId("service-schedules").getByText(/35\.25 psi cold/)).toBeVisible();
 
+  await page.getByRole("tab", { name: "Wheels & Parts", exact: true }).click();
   const winterSet = panel.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Browser winter set" }) });
   const winterDistance = winterSet.locator("details").filter({ hasText: "Mounted distance" });
   await winterDistance.getByText("Mounted distance", { exact: true }).click();
@@ -210,11 +212,9 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
       });
   await pullToRefresh();
   await expect(winterDistance.getByText(`200 ${distanceUnit}`, { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
   await expect(
     page.getByRole("region", { name: "Usage", exact: true }).getByText(`1,200 ${distanceUnit}`, { exact: true }).first()
-  ).toBeVisible();
-  await expect(
-    panel.getByRole("table", { name: "Pressure and tread observations" }).getByText(/31\.75 psi/)
   ).toBeVisible();
   const meterPicker = page.getByRole("region", { name: "Usage", exact: true }).getByRole("combobox", { name: "Meter" });
   const alternateHistoryPath = `/api/v1/entities/${car}/meters/${alternateId}`;
@@ -225,6 +225,10 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   await Promise.all([waitForAlternate(), pullToRefresh()]);
   await expect(meterPicker).toHaveValue(alternateId);
 
+  await page.getByRole("tab", { name: "Wheels & Parts", exact: true }).click();
+  await expect(
+    panel.getByRole("table", { name: "Pressure and tread observations" }).getByText(/31\.75 psi/)
+  ).toBeVisible();
   const nextSet = panel.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Browser summer set" }) });
   await nextSet.getByRole("button", { name: "Mount or swap" }).click();
   await panel.getByLabel("Date", { exact: true }).fill("2025-06-01");
@@ -238,6 +242,45 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   const rearPair = panel.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Browser rear pair" }) });
   await expect(rearPair.getByText("Mounted on Wheel browser car")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+  const serviceVisit = await request.post(`/api/v1/entities/${car}/visits`, {
+    headers,
+    data: {
+      requestKey: crypto.randomUUID(),
+      title: "Linked tire inspection",
+      payer: "current_owner",
+      costKind: "unknown",
+      date: "2025-01-02",
+      lines: [{ operationKey: "tire.inspect", operationRevision: 1, roleId }],
+    },
+  });
+  expect(serviceVisit.ok(), await serviceVisit.text()).toBeTruthy();
+  const visit = await serviceVisit.json();
+  const linkedMeasurement = await request.post(`/api/v1/entities/${car}/wheel-measurements`, {
+    headers,
+    data: {
+      requestKey: crypto.randomUUID(),
+      at: { date: "2025-01-02", order: 2 },
+      position: "front_right",
+      kind: "pressure",
+      basis: "cold",
+      value: "33",
+      unit: "psi",
+      lineId: visit.lines[0].id,
+    },
+  });
+  expect(linkedMeasurement.ok(), await linkedMeasurement.text()).toBeTruthy();
+  await pullToRefresh();
+  await panel.getByRole("link", { name: "Service visit", exact: true }).click();
+  const service = page.getByRole("tabpanel", { name: "Service", exact: true });
+  await expect(service.getByLabel("Title", { exact: true })).toHaveValue("Linked tire inspection");
+  await expect(page).toHaveURL(url => url.searchParams.get("tab") === "service");
+  await page.goto(`/garage/${car}?visit=${visit.id}`);
+  await expect(service.getByLabel("Title", { exact: true })).toHaveValue("Linked tire inspection");
+  await service.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page).toHaveURL(url => url.search === "?tab=service");
+  await expect(service.getByLabel("Title", { exact: true })).toHaveCount(0);
+  await expect(service.getByRole("heading", { name: "Service history" })).toBeVisible();
 
   const wheel = await create("Browser front wheel");
   const tire = await create("Browser individual tire");

@@ -56,7 +56,7 @@ test("records a fuel stop and filters separate energy streams on a narrow screen
 
   await page.setViewportSize({ width: 360, height: 760 });
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${id}`);
+  await page.goto(`/garage/${id}?tab=usage`);
   const energy = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Fuel and charging", exact: true }) });
@@ -157,7 +157,7 @@ test("an energy edit stays open while a replacement odometer reading is recorded
   const { id: eventId } = await entry.json();
 
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${id}`);
+  await page.goto(`/garage/${id}?tab=usage`);
   const energy = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Fuel and charging", exact: true }) });
@@ -224,7 +224,7 @@ test("loads more observations with the last applied filters", async ({ page, req
   }
 
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${id}`);
+  await page.goto(`/garage/${id}?tab=usage`);
   const energy = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Fuel and charging", exact: true }) });

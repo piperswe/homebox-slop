@@ -63,7 +63,7 @@ test("records costs, filters the ledger and downloads a redacted buyer history f
   });
   expect(visit.ok()).toBeTruthy();
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${item.id}`);
+  await page.goto(`/garage/${item.id}?tab=ownership`);
   await page.getByRole("button", { name: "Show costs" }).press("Enter");
   await page.getByRole("button", { name: "Record expense or credit" }).click();
   const editor = page.locator("form").filter({
@@ -146,7 +146,7 @@ test("reviews the sale and keeps a former vehicle's history", async ({ page, req
   });
   expect(retained.ok()).toBeTruthy();
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${item.id}`);
+  await page.goto(`/garage/${item.id}?tab=ownership`);
   await page.getByRole("button", { name: "Show costs" }).click();
   await page.getByRole("button", { name: "Record sale", exact: true }).click();
   const form = page.locator("form").filter({
@@ -161,7 +161,9 @@ test("reviews the sale and keeps a former vehicle's history", async ({ page, req
   const partsReview = page.getByRole("alertdialog");
   await expect(partsReview.getByText(/Retained original carburetor/)).toBeVisible();
   await partsReview.getByRole("button", { name: "Confirm", exact: true }).click();
+  await page.getByRole("tab", { name: "Activity", exact: true }).click();
   await expect(page.getByText("Vehicle sold", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Ownership", exact: true }).click();
   await page.getByRole("button", { name: "Show costs" }).click();
   await expect(page.getByText("$7,000.00", { exact: true })).toBeVisible();
   await page.goto("/garage");
@@ -199,7 +201,7 @@ test("attributes an expense while preserving separate project budget, estimate a
   expect(task.ok()).toBeTruthy();
 
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${item.id}`);
+  await page.goto(`/garage/${item.id}?tab=ownership`);
   const costs = page.getByRole("region", { name: "Ownership costs" });
   await costs.getByRole("button", { name: "Show costs" }).click();
   const projectRow = costs.getByRole("listitem").filter({
@@ -281,7 +283,7 @@ test.describe("credit visit selection", () => {
       }
     );
     await setSessionCookies(page, session);
-    await page.goto(`/garage/${item.id}`);
+    await page.goto(`/garage/${item.id}?tab=ownership`);
     const costs = page.getByRole("region", { name: "Ownership costs" });
     await costs.getByRole("button", { name: "Show costs" }).click();
     await costs.getByRole("button", { name: "Record expense or credit" }).click();
@@ -386,7 +388,7 @@ test.describe("saved expense conversion precision", () => {
       );
 
       await setSessionCookies(page, session);
-      await page.goto(`/garage/${item.id}`);
+      await page.goto(`/garage/${item.id}?tab=ownership`);
       const costs = page.getByRole("region", { name: "Ownership costs" });
       const report = page.waitForResponse(response => new URL(response.url()).pathname === reportPath);
       await costs.getByRole("button", { name: "Show costs" }).click();
@@ -423,7 +425,7 @@ test("records, corrects and clears a vehicle disposition without inventing dates
   const { item, path, headers, session } = await ownershipFixture(request);
   await page.setViewportSize({ width: 390, height: 844 });
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${item.id}`);
+  await page.goto(`/garage/${item.id}?tab=ownership`);
   await page.getByRole("button", { name: "Show costs" }).click();
   await page.getByRole("button", { name: "Record disposition" }).click();
   const edit = page.locator("form").filter({ has: page.getByRole("heading", { name: "Record disposition" }) });
@@ -434,7 +436,9 @@ test("records, corrects and clears a vehicle disposition without inventing dates
   await edit.getByLabel("Source notes").fill("Donation receipt without a date");
   await edit.getByText("I’ve reviewed pending work and retained parts.").click();
   await edit.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("tab", { name: "Activity", exact: true }).click();
   await expect(page.getByText("Date unknown", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Ownership", exact: true }).click();
   const saved = await (await request.get(`${path}/ownership-costs`, { headers })).json();
   expect(saved.disposition).toMatchObject({ kind: "gift", precision: "unknown", proceeds: { amountMinor: 0 } });
   expect(saved.disposition.date).toBeUndefined();
@@ -445,7 +449,9 @@ test("records, corrects and clears a vehicle disposition without inventing dates
   await edit.getByLabel("Proceeds (USD)").clear();
   await edit.getByText("I’ve reviewed pending work and retained parts.").click();
   await edit.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("tab", { name: "Activity", exact: true }).click();
   await expect(page.getByText("2025-02", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Ownership", exact: true }).click();
   const corrected = await (await request.get(`${path}/ownership-costs`, { headers })).json();
   expect(corrected.disposition).toMatchObject({
     date: "2025-02",
@@ -459,10 +465,12 @@ test("records, corrects and clears a vehicle disposition without inventing dates
   await edit.getByLabel("Date", { exact: true }).fill("2025-02-03");
   await edit.getByText("I’ve reviewed pending work and retained parts.").click();
   await edit.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("tab", { name: "Activity", exact: true }).click();
   const activity = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Recent activity", exact: true }) });
   await expect(activity.getByRole("listitem").getByText("Gifted", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Ownership", exact: true }).click();
 
   await page.getByRole("button", { name: "Edit disposition" }).click();
   await edit.getByText("I’ve reviewed pending work and want to clear this disposition.").click();
@@ -475,7 +483,7 @@ test("records, corrects and clears a vehicle disposition without inventing dates
 test("reviews a partial disposition CSV before making the vehicle former", async ({ page, request }) => {
   const { item, path, headers, session } = await ownershipFixture(request);
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${item.id}`);
+  await page.goto(`/garage/${item.id}?tab=imports`);
   await page.getByRole("button", { name: "Capture documents and mileage" }).click();
   const panel = page.locator("section").filter({
     has: page.getByRole("heading", { name: "Capture documents and mileage" }),

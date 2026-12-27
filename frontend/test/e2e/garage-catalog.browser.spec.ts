@@ -155,7 +155,7 @@ test("keeps the rolling first-service draft when meter and service evidence refr
   });
   expect(meter.ok(), await meter.text()).toBeTruthy();
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${itemId}`);
+  await page.goto(`/garage/${itemId}?tab=service`);
   const catalog = page.getByTestId("garage-catalog");
   await catalog.getByRole("button", { name: "Find recommendations" }).click();
   await catalog.getByRole("combobox", { name: "Model Code" }).selectOption("F8575X9");
@@ -182,11 +182,19 @@ test("keeps the rolling first-service draft when meter and service evidence refr
   const preview = catalog.getByTestId("catalog-preview");
   await expect(preview).toBeVisible();
 
+  await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
   const usage = page.getByRole("region", { name: "Usage", exact: true });
   await usage.getByRole("button", { name: "Record reading" }).click();
   await usage.getByLabel("Observation date").fill("2025-12-20");
   await usage.getByLabel("Value shown on the counter").fill("60");
+  const references = Promise.all(
+    ["service-operations", "equipment-roles", "meters"].map(resource =>
+      page.waitForResponse(response => new URL(response.url()).pathname === `${base}/${resource}`)
+    )
+  );
   await usage.getByRole("button", { name: "Save", exact: true }).click();
+  await references;
+  await page.getByRole("tab", { name: "Service", exact: true }).click();
   await expect(preview).toHaveCount(0);
   await expect(choice).toBeChecked();
   await expect(phase).toHaveValue("initial");
@@ -282,7 +290,7 @@ test("uses an explicit lifetime reading for a recurring catalog interval", async
   expect(secondaryReading.ok(), await secondaryReading.text()).toBeTruthy();
 
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${itemId}`);
+  await page.goto(`/garage/${itemId}?tab=service`);
   const catalog = page.getByTestId("garage-catalog");
   await catalog.getByRole("button", { name: "Find recommendations" }).click();
   await catalog.getByRole("combobox", { name: "Engine", exact: true }).selectOption("Lambda 3.3 T-GDI");
@@ -410,7 +418,7 @@ test("uses a later meter page for catalog and schedule intervals", async ({ page
   expect(latest.ok(), await latest.text()).toBeTruthy();
 
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${itemId}`);
+  await page.goto(`/garage/${itemId}?tab=service`);
   const catalog = page.getByTestId("garage-catalog");
   await catalog.getByRole("button", { name: "Find recommendations" }).click();
   await catalog.getByRole("combobox", { name: "Engine", exact: true }).selectOption("Lambda 3.3 T-GDI");
@@ -545,7 +553,7 @@ test("keeps replacement links when confirming the fitted assembly again on the s
   expect((await schedules()).statuses[0].applicabilityReview).toBe(true);
 
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${itemId}`);
+  await page.goto(`/garage/${itemId}?tab=service`);
   const catalog = page.getByTestId("garage-catalog");
   await catalog.getByRole("button", { name: "Find recommendations" }).click();
   await catalog.locator("summary").filter({ hasText: "Confirm installed assembly" }).click();
@@ -603,7 +611,7 @@ test("adopts a fitted component condition without interval limits", async ({ pag
   expect(observation.ok(), await observation.text()).toBeTruthy();
 
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${itemId}`);
+  await page.goto(`/garage/${itemId}?tab=service`);
   const catalog = page.getByTestId("garage-catalog");
   const matched = page.waitForResponse(response => response.url().endsWith(`${base}/catalog/matches`));
   await catalog.getByRole("button", { name: "Find recommendations" }).click();

@@ -113,6 +113,11 @@ test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, requ
   await expect(page.getByRole("link", { name: /1965 Fixture/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Untagged bike/ })).toHaveCount(0);
   await page.getByRole("link", { name: /1965 Fixture/ }).click();
+  const issuePanel = page.getByRole("region", { name: "Issues and restoration" });
+  await expect(page.getByRole("tablist")).toHaveCount(0);
+  await issuePanel.getByRole("button", { name: "Add issue", exact: true }).click();
+  const issueTitle = issuePanel.getByLabel("Issue title", { exact: true });
+  await issueTitle.fill("Unsaved setup inspection");
   await page.getByRole("button", { name: "Set up vehicle" }).click();
   await page.getByLabel("Model year").fill("1965");
   await page.getByLabel("VIN", { exact: true }).fill(fixtureVIN);
@@ -129,6 +134,8 @@ test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, requ
   await expect(page.getByText("Original trim", { exact: true })).toBeVisible();
   const screenFits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   expect(screenFits).toBeTruthy();
+  await page.getByRole("tab", { name: "Issues", exact: true }).click();
+  await expect(issueTitle).toHaveValue("Unsaved setup inspection");
 
   await page.goto("/garage");
   await page.getByRole("button", { name: "Add vehicle" }).click();
@@ -168,8 +175,84 @@ test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, requ
     .getByRole("link", { name: /Former fixture car/ })
     .click();
   await expect(page.getByRole("heading", { name: "Former fixture car" })).toBeVisible();
-  await expect(page.getByText("Vehicle sold")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/garage/${car.id}$`));
+  await page.getByRole("tab", { name: "Activity", exact: true }).click();
+  await expect(page.getByText("Vehicle sold")).toBeVisible();
+});
+
+test("navigates vehicle tabs by keyboard and restores them with browser history", async ({ page, request }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const { session, headers } = await setupGarage(request);
+  const created = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Tabbed vehicle", quantity: 1 },
+  });
+  expect(created.ok()).toBeTruthy();
+  const { id } = await created.json();
+  const root = `/api/v1/entities/${id}`;
+  const setup = await request.put(`${root}/vehicle`, {
+    headers,
+    data: { kind: "automobile", requestKey: crypto.randomUUID() },
+  });
+  expect(setup.ok()).toBeTruthy();
+
+  await setSessionCookies(page, session);
+  const paths = [`${root}/vehicle`, `${root}/service-history`, `${root}/garage-ownership`];
+  const ready = Promise.all(
+    paths.map(path => page.waitForResponse(response => new URL(response.url()).pathname === path))
+  );
+  await page.goto(`/garage/${id}?tab=invalid&source=test`);
+  await ready;
+  const tablist = page.getByRole("tablist", { name: "Vehicle sections" });
+  const overview = tablist.getByRole("tab", { name: "Overview", exact: true });
+  const service = tablist.getByRole("tab", { name: "Service", exact: true });
+  const usage = tablist.getByRole("tab", { name: "Usage & Energy", exact: true });
+  await expect(overview).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel")).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "Service history" })).toBeHidden();
+  await expect(page.getByRole("tabpanel", { name: "Overview" })).toBeVisible();
+
+  const requests: string[] = [];
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (paths.includes(path)) requests.push(path);
+  });
+  await overview.focus();
+  await overview.press("ArrowRight");
+  await expect(service).toBeFocused();
+  await expect(overview).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(url => url.searchParams.get("tab") === "invalid");
+  await service.press("Enter");
+  await expect(service).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel", { name: "Service" })).toBeVisible();
+  await expect(page).toHaveURL(
+    url => url.searchParams.get("tab") === "service" && url.searchParams.get("source") === "test"
+  );
+  await usage.click();
+  await expect(usage).toHaveAttribute("aria-selected", "true");
+  await page.goBack();
+  await expect(service).toHaveAttribute("aria-selected", "true");
+  await page.goBack();
+  await expect(overview).toHaveAttribute("aria-selected", "true");
+  await page.goForward();
+  await expect(service).toHaveAttribute("aria-selected", "true");
+
+  for (const label of ["Issues", "Wheels & Parts", "Usage & Energy", "Ownership", "Imports", "Activity", "Overview"]) {
+    await tablist.getByRole("tab", { name: label, exact: true }).click();
+    await expect(page.getByRole("tabpanel", { name: label, exact: true })).toBeVisible();
+    await expect(page.getByRole("tabpanel")).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  }
+  await expect(page).toHaveURL(url => url.search === "?source=test");
+  expect(requests).toEqual([]);
+
+  await page.goto(`/garage/${id}?tab=service&tab=activity`);
+  await expect(overview).toHaveAttribute("aria-selected", "true");
+  await page.goto(`/garage/${id}#garage-ownership`);
+  await expect(page.getByRole("tabpanel", { name: "Ownership" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Warranties", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await overview.click();
+  await expect(page).toHaveURL(url => !url.hash && !url.search);
 });
 
 test("switches collections without exposing a vehicle from the previous collection", async ({ page, request }) => {
@@ -189,7 +272,7 @@ test("switches collections without exposing a vehicle from the previous collecti
   });
   expect(enabled.ok()).toBeTruthy();
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${id}`);
+  await page.goto(`/garage/${id}?tab=imports`);
   await expect(page.getByRole("heading", { name: "Vehicle in first collection" })).toBeVisible();
   const connectors = page.getByRole("region", { name: "Data connections" });
   await expect(connectors).toBeVisible();
@@ -232,7 +315,7 @@ test("reviews BMW access, keeps the grant secret transient, and revokes it", asy
   expect(meter.ok()).toBeTruthy();
 
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${id}`);
+  await page.goto(`/garage/${id}?tab=imports`);
   const panel = page.getByRole("region", { name: "Data connections" });
   await panel.getByRole("button", { name: "Connect BMW CarData" }).click();
   await expect(panel.getByText(/compatible EU-market BMW/)).toBeVisible();
@@ -258,6 +341,7 @@ test("reviews BMW access, keeps the grant secret transient, and revokes it", asy
   await panel.getByRole("button", { name: "Disconnect and revoke" }).click();
   await expect(panel.getByText("Disconnected", { exact: true })).toBeVisible();
   expect((await request.post(readings, { headers: apiSecret, data: sample })).status()).toBe(401);
+  await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
   await expect(
     page
       .getByRole("region", { name: "Usage" })
@@ -303,7 +387,7 @@ test("reviews stored OBD-II codes on an existing issue", async ({ page, request 
   expect(existing.ok(), await existing.text()).toBeTruthy();
 
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${id}`);
+  await page.goto(`/garage/${id}?tab=imports`);
   const panel = page.getByRole("region", { name: "Data connections" });
   await panel.getByRole("button", { name: "Connect OBD-II" }).click();
   await expect(panel.getByText(/USB serial ELM327/)).toBeVisible();
@@ -315,12 +399,14 @@ test("reviews stored OBD-II codes on an existing issue", async ({ page, request 
   const secret = await field.inputValue();
   await panel.getByRole("button", { name: "Hide secret" }).click();
   await expect(field).toHaveCount(0);
+  await page.getByRole("tab", { name: "Issues", exact: true }).click();
   const issues = page.getByRole("region", { name: "Issues and restoration" });
   await issues.getByRole("button", { name: "Investigate engine light" }).click();
   await expect(issues.getByRole("heading", { name: "Issue timeline" })).toBeVisible();
   await issues.getByRole("button", { name: "Add observation" }).click();
   const finding = issues.getByLabel("Technician finding");
   await finding.fill("Unsaved manual finding");
+  await page.getByRole("tab", { name: "Imports", exact: true }).click();
   await expect(panel.getByText("Never", { exact: true })).toBeVisible();
 
   const sample = { observedAt, codes: ["P0133"] };
@@ -337,10 +423,14 @@ test("reviews stored OBD-II codes on an existing issue", async ({ page, request 
 
   await expect(panel.getByText("P0133", { exact: true })).toHaveCount(0);
   await pullToRefresh(page);
+  await page.getByRole("tab", { name: "Issues", exact: true }).click();
   await expect(issues.getByText("P0133", { exact: true })).toHaveCount(0);
+  await page.getByRole("tab", { name: "Imports", exact: true }).click();
   await expect(panel.getByText("P0133", { exact: true })).toBeVisible();
   await expect(panel.getByText("Never", { exact: true })).toHaveCount(0);
+  await page.getByRole("tab", { name: "Issues", exact: true }).click();
   await expect(finding).toHaveValue("Unsaved manual finding");
+  await page.getByRole("tab", { name: "Imports", exact: true }).click();
   await panel.getByRole("button", { name: "Review stored codes" }).click();
   const targetIssue = panel.getByLabel("Existing issue");
   const approval = panel.getByLabel(/I reviewed these codes/);
@@ -354,7 +444,9 @@ test("reviews stored OBD-II codes on an existing issue", async ({ page, request 
   await expect(panel.getByText("P0420", { exact: true })).toBeVisible();
   await expect(targetIssue).toHaveValue(issueId);
   await expect(approval).toBeChecked();
+  await page.getByRole("tab", { name: "Issues", exact: true }).click();
   await expect(finding).toHaveValue("Unsaved manual finding");
+  await page.getByRole("tab", { name: "Imports", exact: true }).click();
   const refreshedTimeline = page.waitForResponse(response => {
     const url = new URL(response.url());
     return (
@@ -368,6 +460,7 @@ test("reviews stored OBD-II codes on an existing issue", async ({ page, request 
   await expect(panel.getByRole("status")).toContainText("Stored codes added to the issue history.");
   await expect(panel.getByText("P0133", { exact: true })).toHaveCount(0);
   await expect(panel.getByText("P0420", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Issues", exact: true }).click();
   await expect(issues.getByText("P0133", { exact: true })).toBeVisible();
   await expect(issues.getByText("Existing same-day finding", { exact: true })).toBeVisible();
   await expect(finding).toHaveValue("Unsaved manual finding");
@@ -405,12 +498,49 @@ test.describe("collection recovery on a mounted Garage page", () => {
     expect(profile.ok()).toBeTruthy();
     await setSessionCookies(page, session);
     await page.route(`**${path}/connectors`, route => route.fulfill({ status: 503 }), { times: 1 });
-    await page.goto(`/garage/${id}`);
+    await page.goto(`/garage/${id}?tab=imports`);
     const panel = page.getByRole("region", { name: "Data connections" });
     await expect(panel.getByRole("alert")).toBeVisible();
     await panel.getByRole("button", { name: "Try again" }).click();
     await expect(panel.getByRole("button", { name: "Connect OBD-II" })).toBeVisible();
     await expect(panel.getByRole("alert")).toHaveCount(0);
+  });
+
+  test("shows why imports are unavailable when the vehicle is read-only and connections are restricted", async ({
+    page,
+    request,
+  }) => {
+    const { session, headers } = await setupGarage(request);
+    const created = await request.post("/api/v1/entities", {
+      headers,
+      data: { name: "Read-only imports vehicle", quantity: 1 },
+    });
+    expect(created.ok()).toBeTruthy();
+    const { id } = await created.json();
+    const root = `/api/v1/entities/${id}`;
+    const setup = await request.put(`${root}/vehicle`, {
+      headers,
+      data: { kind: "automobile", requestKey: crypto.randomUUID() },
+    });
+    expect(setup.ok()).toBeTruthy();
+    await page.route(
+      url => url.pathname === `${root}/vehicle`,
+      async route => {
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...(await response.json()), canWrite: false } });
+      }
+    );
+    await page.route(
+      url => url.pathname === `${root}/connectors`,
+      route => route.fulfill({ status: 403 })
+    );
+    await setSessionCookies(page, session);
+    const denied = page.waitForResponse(response => new URL(response.url()).pathname === `${root}/connectors`);
+    await page.goto(`/garage/${id}?tab=imports`);
+    expect((await denied).status()).toBe(403);
+    const imports = page.getByRole("tabpanel", { name: "Imports" });
+    await expect(imports.getByText("Document and mileage imports are unavailable for this vehicle.")).toBeVisible();
+    await expect(imports.getByRole("region", { name: "Data connections" })).toHaveCount(0);
   });
 
   test("loads the validated collection and discards the previous list response", async ({ page, request }) => {
@@ -562,7 +692,7 @@ test("records a classic rollover and corrects it from the item on a narrow phone
   });
   expect(enabled.ok()).toBeTruthy();
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${id}`);
+  await page.goto(`/garage/${id}?tab=usage`);
   const usage = page.getByRole("region", { name: "Usage" });
   await usage.getByRole("button", { name: "Add meter" }).press("Enter");
   await usage.getByLabel("Meter name").fill("Odometer");

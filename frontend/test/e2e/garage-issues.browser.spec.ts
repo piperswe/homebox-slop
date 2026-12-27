@@ -71,7 +71,7 @@ test("confirms a failed measured check and retains the linked visit on reopening
   await page.setViewportSize({ width: 390, height: 844 });
   const { session, root, headers, item, visit } = await issueVehicle(request);
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${item.id}`);
+  await page.goto(`/garage/${item.id}?tab=issues`);
   const panel = page.getByRole("region", { name: "Issues and restoration" });
   await expect(panel.getByText("No open issues", { exact: true })).toBeVisible();
   await panel.getByRole("button", { name: "Inspections", exact: true }).press("Enter");
@@ -145,7 +145,7 @@ test("refreshes an issue timeline after a linked repair date changes", async ({ 
     });
   }
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${item.id}`);
+  await page.goto(`/garage/${item.id}?tab=issues`);
   const panel = page.getByRole("region", { name: "Issues and restoration" });
   await panel.getByRole("button", { name: "Track repair chronology" }).click();
   await expect(panel.getByText("Balance wheels", { exact: true })).toBeVisible();
@@ -182,7 +182,7 @@ test("keeps partial restoration work and its storage label without adding a repa
 }) => {
   const { session, root, headers, item } = await issueVehicle(request);
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${item.id}`);
+  await page.goto(`/garage/${item.id}?tab=issues`);
   const panel = page.getByRole("region", { name: "Issues and restoration" });
   await panel.getByRole("button", { name: "Restoration", exact: true }).click();
   await panel.getByRole("button", { name: "New restoration project" }).click();
@@ -381,7 +381,7 @@ test("reuses an indexed document across an issue and a restoration project", asy
     status: "active",
   });
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${item.id}`);
+  await page.goto(`/garage/${item.id}?tab=issues`);
   const panel = page.getByRole("region", { name: "Issues and restoration" });
   const linkDocument = async () => {
     await panel.getByRole("button", { name: "Link indexed document", exact: true }).click();

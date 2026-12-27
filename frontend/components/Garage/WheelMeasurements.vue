@@ -314,7 +314,7 @@
               <NuxtLink
                 v-if="row.visitId"
                 class="block underline"
-                :to="{ path: `/garage/${row.itemId}`, query: { visit: row.visitId } }"
+                :to="{ path: `/garage/${row.itemId}`, query: { tab: 'service', visit: row.visitId } }"
                 >{{ t("garage_wheels.visit") }}</NuxtLink
               >
               <Button v-if="canWrite && row.itemId === itemId" variant="ghost" size="sm" @click="edit(row)">{{
