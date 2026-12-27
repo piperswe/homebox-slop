@@ -22,6 +22,14 @@
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
   import BaseContainer from "@/components/Base/Container.vue";
   import SearchFilter from "~/components/Search/Filter.vue";
+  import {
+    createLabelPreview,
+    labelCopyCount,
+    labelSheetInfo,
+    labelSkipCount,
+    latestLabelRequest,
+    printLabelInBrowser,
+  } from "~/lib/label-printing";
 
   const { t } = useI18n();
   const measurement = useMeasurement();
@@ -46,6 +54,12 @@
   const loading = ref(false);
   const results = ref<EntitySummary[]>([]);
   const query = ref("");
+  const resultPage = ref(1);
+  const resultTotal = ref(0);
+  const resultPageSize = 100;
+  const resultPages = computed(() => Math.max(1, Math.ceil(resultTotal.value / resultPageSize)));
+  const latestSearch = latestLabelRequest();
+  let searchAbort: AbortController | undefined;
 
   const locationsStore = useLocationStore();
   const tagStore = useTagStore();
@@ -59,46 +73,97 @@
     await search();
   });
 
-  async function search() {
+  function invalidateSearch() {
+    latestSearch.invalidate();
+    searchAbort?.abort();
+    results.value = [];
     loading.value = true;
+  }
+
+  async function search() {
+    const token = latestSearch.start();
+    searchAbort?.abort();
+    const controller = new AbortController();
+    searchAbort = controller;
+    loading.value = true;
+    const requestedPage = resultPage.value;
+    const q = query.value.trim();
     try {
       if (kind.value === "locations") {
         const { data, error } = await api.items.getLocations({ filterChildren: false });
+        if (!latestSearch.isCurrent(token)) return;
         if (error) throw new Error("locations");
-        const q = query.value.trim().toLowerCase();
-        results.value = (data ?? []).filter(l => !q || l.name.toLowerCase().includes(q));
+        const filtered = (data ?? []).filter(l => !q || l.name.toLowerCase().includes(q.toLowerCase()));
+        resultTotal.value = filtered.length;
+        results.value = filtered.slice((requestedPage - 1) * resultPageSize, requestedPage * resultPageSize);
       } else {
-        const { data, error } = await api.items.getAll({
-          q: query.value || "",
-          parentIds: selectedLocations.value.map(l => l.id),
-          tags: selectedTags.value.map(l => l.id),
-          pageSize: 100,
-        });
+        const { data, error } = await api.items.getAll(
+          {
+            q,
+            parentIds: selectedLocations.value.map(l => l.id),
+            tags: selectedTags.value.map(l => l.id),
+            page: requestedPage,
+            pageSize: resultPageSize,
+          },
+          undefined,
+          controller.signal
+        );
+        if (!latestSearch.isCurrent(token)) return;
         if (error) throw new Error("items");
         results.value = data.items || [];
+        resultTotal.value = data.total ?? results.value.length;
+      }
+      if (resultPage.value > resultPages.value) {
+        resultPage.value = resultPages.value;
+        void search();
       }
     } catch {
-      toast.error(t("items.toast.failed_search_items"));
+      if (latestSearch.isCurrent(token)) toast.error(t("items.toast.failed_search_items"));
     } finally {
-      loading.value = false;
+      if (latestSearch.isCurrent(token)) loading.value = false;
     }
   }
 
-  watchDebounced([query, selectedTags, selectedLocations], search, { debounce: 250, maxWait: 1000 });
-  watch(kind, () => {
-    selectedIds.value = [];
-    quantities.value = {};
-    search();
-  });
+  const searchInputs = [query, selectedTags, selectedLocations] as const;
+  watch(
+    searchInputs,
+    () => {
+      resultPage.value = 1;
+      resultTotal.value = 0;
+      invalidateSearch();
+    },
+    { flush: "sync", deep: true }
+  );
+  watchDebounced(searchInputs, search, { debounce: 250, maxWait: 1000, deep: true });
+  watch(
+    kind,
+    () => {
+      selectedIds.value = [];
+      quantities.value = {};
+      resultPage.value = 1;
+      resultTotal.value = 0;
+      invalidateSearch();
+      void search();
+    },
+    { flush: "sync" }
+  );
+
+  function changePage(delta: number) {
+    const next = resultPage.value + delta;
+    if (next < 1 || next > resultPages.value || loading.value) return;
+    resultPage.value = next;
+    invalidateSearch();
+    void search();
+  }
 
   // ---------------------------------------------------------------------------
   // Selection (ordered) and copies
   // ---------------------------------------------------------------------------
   const selectedIds = ref<string[]>([]);
   const quantities = ref<Record<string, number>>({});
-  const getQuantity = (id: string) => quantities.value[id] ?? 1;
+  const getQuantity = (id: string) => labelCopyCount(quantities.value[id] ?? 1);
   const setQuantity = (id: string, qty: number) => {
-    quantities.value[id] = Math.max(1, Math.min(100, Number.isFinite(qty) ? qty : 1));
+    quantities.value[id] = labelCopyCount(qty);
   };
 
   const isSelected = (id: string) => selectedIds.value.includes(id);
@@ -111,7 +176,8 @@
   const allSelected = computed(() => results.value.length > 0 && results.value.every(r => isSelected(r.id)));
   function toggleAll() {
     if (allSelected.value) {
-      selectedIds.value = [];
+      const pageIds = new Set(results.value.map(row => row.id));
+      selectedIds.value = selectedIds.value.filter(id => !pageIds.has(id));
     } else {
       const current = new Set(selectedIds.value);
       selectedIds.value = [...selectedIds.value, ...results.value.filter(r => !current.has(r.id)).map(r => r.id)];
@@ -157,14 +223,19 @@
   );
   const selectedTemplate = computed(() => templates.value?.find(tpl => tpl.id === selectedTemplateId.value) ?? null);
   const preset = computed(() => findPreset(selectedTemplate.value?.preset));
-  const isSheet = computed(() => preset.value?.kind === "sheet");
-  const perSheet = computed(() => preset.value?.perSheet ?? 0);
+  const sheetInfo = computed(() => labelSheetInfo(selectedTemplate.value, preset.value));
+  const isSheet = computed(() => sheetInfo.value.isSheet);
+  const perSheet = computed(() => sheetInfo.value.perSheet);
 
   const skipLabels = ref(0);
+  const safeSkipLabels = computed(() => labelSkipCount(skipLabels.value, perSheet.value));
+  watch(perSheet, () => {
+    skipLabels.value = safeSkipLabels.value;
+  });
   const showCutGuides = ref(false);
   const pageSize = ref<"Letter" | "A4">("Letter");
   const sheetCount = computed(() =>
-    perSheet.value ? Math.ceil((totalLabels.value + skipLabels.value) / perSheet.value) : 0
+    perSheet.value ? Math.ceil((totalLabels.value + safeSkipLabels.value) / perSheet.value) : 0
   );
 
   const { printLabels, printLocationLabels } = useDirectPrint();
@@ -229,15 +300,15 @@
   );
 
   // Sheet preview (first sheet) or a single label
-  const previewUrl = ref<string | null>(null);
-  const isLoadingPreview = ref(false);
+  const preview = createLabelPreview();
+  const { url: previewUrl, loading: isLoadingPreview } = preview;
 
   async function renderBlob(format: "png" | "pdf", ids: string[]): Promise<Blob> {
     const body = {
       format,
       pageSize: pageSize.value,
       showCutGuides: showCutGuides.value,
-      skipLabels: isSheet.value ? skipLabels.value : 0,
+      skipLabels: isSheet.value ? safeSkipLabels.value : 0,
       canvasData: "",
     };
     return kind.value === "locations"
@@ -246,24 +317,29 @@
   }
 
   async function updatePreview() {
-    if (previewUrl.value) {
-      URL.revokeObjectURL(previewUrl.value);
-      previewUrl.value = null;
+    if (!selectedTemplateId.value) {
+      preview.clear();
+      return;
     }
-    if (!selectedTemplateId.value) return;
-    const ids = isSheet.value ? expandedIds.value.slice(0, perSheet.value || 1) : selectedIds.value.slice(0, 1);
-    if (ids.length === 0) return;
-    isLoadingPreview.value = true;
-    try {
-      const blob = await renderBlob("png", ids);
-      previewUrl.value = URL.createObjectURL(blob);
-    } catch {
-      previewUrl.value = null;
-    } finally {
-      isLoadingPreview.value = false;
+    const slots = Math.max(1, perSheet.value - safeSkipLabels.value);
+    const ids = isSheet.value ? expandedIds.value.slice(0, slots) : selectedIds.value.slice(0, 1);
+    if (ids.length === 0) {
+      preview.clear();
+      return;
     }
+    await preview.update(() => renderBlob("png", ids));
   }
-  watchDebounced([selectedTemplateId, expandedIds, isSheet], updatePreview, { debounce: 400, deep: true });
+  const previewInputs = [
+    selectedTemplateId,
+    expandedIds,
+    isSheet,
+    safeSkipLabels,
+    showCutGuides,
+    pageSize,
+    kind,
+  ] as const;
+  watch(previewInputs, preview.clear, { deep: true, flush: "sync" });
+  watchDebounced(previewInputs, updatePreview, { debounce: 400, deep: true });
 
   // ---------------------------------------------------------------------------
   // Go
@@ -273,7 +349,7 @@
   const canGo = computed(() => !!selectedTemplateId.value && selectedIds.value.length > 0 && !isBusy.value);
 
   const queueLabels = useQueueLabels();
-  const canQueue = computed(() => !!preset.value?.tapeMm && usbSupported());
+  const canQueue = computed(() => !isSheet.value && !!preset.value?.tapeMm && usbSupported());
 
   function addToQueue() {
     queueLabels(
@@ -332,10 +408,13 @@
         triggerDownload(blob, `labels-batch-${Date.now()}.${pdf ? "pdf" : "png"}`);
         toast.success(t("components.label_template.toast.downloaded"));
       } else if (destination.value === BROWSER) {
-        const blob = await renderBlob(pdf ? "pdf" : "png", pdf ? expandedIds.value : selectedIds.value);
-        const url = URL.createObjectURL(blob);
-        const w = window.open(url, "_blank");
-        if (w) w.onload = () => w.print();
+        const opened = await printLabelInBrowser(() =>
+          renderBlob(pdf ? "pdf" : "png", pdf ? expandedIds.value : selectedIds.value)
+        );
+        if (!opened) {
+          toast.error(t("components.label_template.toast.print_failed"));
+          return;
+        }
         toast.success(t("components.label_template.toast.printed"));
       } else if (destination.value === SERVER) {
         const withQty = selectedIds.value.map(id => ({ id, quantity: getQuantity(id) }));
@@ -365,7 +444,9 @@
   }
 
   onBeforeUnmount(() => {
-    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
+    latestSearch.invalidate();
+    searchAbort?.abort();
+    preview.clear();
   });
 </script>
 
@@ -418,17 +499,27 @@
             <label class="flex items-center gap-2">
               <Checkbox
                 :model-value="allSelected"
+                :disabled="loading"
                 :aria-label="$t('pages.label_templates.batch.select_all')"
                 @update:model-value="toggleAll"
               />
               {{
                 $t("pages.label_templates.batch.results_selected", {
-                  results: results.length,
+                  results: resultTotal,
                   selected: selectedIds.length,
                 })
               }}
             </label>
             <span class="hidden sm:inline">{{ $t("pages.label_templates.batch.drag_hint") }}</span>
+          </div>
+          <div v-if="resultPages > 1" class="flex items-center justify-between text-sm">
+            <Button variant="outline" size="sm" :disabled="loading || resultPage <= 1" @click="changePage(-1)">
+              {{ $t("items.prev_page") }}
+            </Button>
+            <span>{{ resultPage }} / {{ resultPages }}</span>
+            <Button variant="outline" size="sm" :disabled="loading || resultPage >= resultPages" @click="changePage(1)">
+              {{ $t("items.next_page") }}
+            </Button>
           </div>
         </div>
 
@@ -543,11 +634,12 @@
             <label class="flex items-center gap-2">
               {{ $t("pages.label_templates.batch.skip_first") }}
               <Input
-                v-model.number="skipLabels"
+                :model-value="safeSkipLabels"
                 type="number"
                 min="0"
                 :max="Math.max(perSheet - 1, 0)"
                 class="h-8 w-16 text-center"
+                @update:model-value="skipLabels = labelSkipCount(Number($event), perSheet)"
               />
             </label>
             <label class="flex items-center gap-2">
