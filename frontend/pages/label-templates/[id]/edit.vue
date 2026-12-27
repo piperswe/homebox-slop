@@ -50,7 +50,7 @@
     title: computed(() => `HomeBox | ${t("components.label_template.editor.title")}`),
   });
 
-  const { template, pending, refresh } = useLabelTemplate(templateId);
+  const { template, pending, refresh, scopeKey } = useLabelTemplate(templateId);
   const { update } = useLabelTemplateActions();
   const { presets } = useLabelPresets();
   const { title: presetTitle } = useLabelPresetLookup();
@@ -208,7 +208,7 @@
     object: any;
   }
   const layers = ref<LayerItem[]>([]);
-  watch(templateId, () => {
+  watch(scopeKey, () => {
     selectedObject.value = null;
     previewItem.value = null;
     layers.value = [];
@@ -536,7 +536,7 @@
               </span>
               <!-- Keep the canvas for this design, but never reuse its objects/history for another template. -->
               <LabelTemplateEditorCanvas
-                :key="template.id"
+                :key="scopeKey"
                 ref="canvasRef"
                 :width="settings.width"
                 :height="settings.height"
@@ -602,7 +602,7 @@
 
             <!-- Live print preview -->
             <LabelTemplateEditorPreviewPanel
-              :key="template.id"
+              :key="scopeKey"
               :template-id="templateId"
               :canvas-data="localCanvasData"
               :canvas-data-json="canvasDataJson"

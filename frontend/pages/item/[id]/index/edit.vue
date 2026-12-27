@@ -140,7 +140,7 @@
 
       // Files stored while this was loading may be missing from it.
       const missed = uploader.storedSince(uploadSeqAtFetch.get(fetched) ?? 0, fetched.id);
-      item.value.attachments = withAdded(item.value.attachments, missed);
+      item.value.attachments = uploader.withoutRemoved(withAdded(item.value.attachments, missed));
     },
     { immediate: true }
   );
@@ -161,7 +161,7 @@
 
   watch(uploader.removed, removal => {
     if (removal && item.value) {
-      item.value.attachments = item.value.attachments.filter(a => a.id !== removal.attachmentId);
+      item.value.attachments = uploader.withoutRemoved(item.value.attachments);
     }
   });
 
@@ -1157,11 +1157,6 @@
                               attachmentId: attachment.id,
                               title: attachment.title,
                             },
-                            onClose: result => {
-                              if (result?.action === 'delete') {
-                                item.attachments = item.attachments.filter(a => a.id !== result.id);
-                              }
-                            },
                           })
                         "
                       >
@@ -1206,11 +1201,6 @@
                               attachmentId: attachment.id,
                               thumbnailId: attachment.thumbnail?.id,
                               mimeType: attachment.mimeType,
-                            },
-                            onClose: result => {
-                              if (result?.action === 'delete') {
-                                item.attachments = item.attachments.filter(a => a.id !== result.id);
-                              }
                             },
                           })
                         "

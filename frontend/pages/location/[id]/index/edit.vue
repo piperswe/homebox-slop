@@ -52,6 +52,7 @@
   const entityTypeStore = useEntityTypeStore();
 
   const locationId = computed<string>(() => route.params.id as string);
+  const viewerDeletedIds = new Set<string>();
 
   const tagStore = useTagStore();
   const tags = computed(() => tagStore.tags);
@@ -77,11 +78,18 @@
       parent.value = data.parent;
     }
 
-    return data;
+    return { ...data, attachments: data.attachments.filter(a => !viewerDeletedIds.has(a.id)) };
   });
 
   const item = ref<EntityOut & { tagIds: string[] }>(null as never);
   const serially = useSerialEntitySave();
+  onViewerAttachmentDeleted(target => {
+    if (locationId.value !== target.itemId) return;
+    viewerDeletedIds.add(target.attachmentId);
+    if (item.value?.id === target.itemId) {
+      item.value.attachments = item.value.attachments.filter(a => a.id !== target.attachmentId);
+    }
+  });
 
   watchEffect(() => {
     if (nullableItem.value) {
@@ -588,11 +596,6 @@
                               attachmentId: attachment.id,
                               title: attachment.title,
                             },
-                            onClose: result => {
-                              if (result?.action === 'delete') {
-                                item.attachments = item.attachments.filter(a => a.id !== result.id);
-                              }
-                            },
                           })
                         "
                       >
@@ -614,11 +617,6 @@
                               attachmentId: attachment.id,
                               thumbnailId: attachment.thumbnail?.id,
                               mimeType: attachment.mimeType,
-                            },
-                            onClose: result => {
-                              if (result?.action === 'delete') {
-                                item.attachments = item.attachments.filter(a => a.id !== result.id);
-                              }
                             },
                           })
                         "

@@ -116,7 +116,20 @@ export function useAttachmentUploader(itemId: Ref<string>) {
       .map(entry => entry.attachment);
   }
 
-  const uploader = { busy, progress, stored, finished, removed, maxUploadMB, upload, remove, storedSince };
+  const withoutRemoved = (attachments: ItemAttachment[]) => attachments.filter(a => !removedIds.has(a.id));
+
+  const uploader = {
+    busy,
+    progress,
+    stored,
+    finished,
+    removed,
+    maxUploadMB,
+    upload,
+    remove,
+    storedSince,
+    withoutRemoved,
+  };
   provide(uploaderKey, uploader);
   return uploader;
 }

@@ -98,8 +98,11 @@ export class AttachmentsAPI extends BaseAPI {
     });
   }
 
-  delete(id: string, attachmentId: string) {
-    return this.http.delete<void>({ url: route(`/entities/${id}/attachments/${attachmentId}`) });
+  delete(id: string, attachmentId: string, tenant?: string) {
+    return this.http.delete<void>({
+      url: route(`/entities/${id}/attachments/${attachmentId}`),
+      headers: tenant ? { "X-Tenant": tenant } : undefined,
+    });
   }
 
   update(id: string, attachmentId: string, data: ItemAttachmentUpdate) {
