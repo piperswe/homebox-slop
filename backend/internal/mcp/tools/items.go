@@ -53,14 +53,16 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				if s, ok := getString(args, "q"); ok {
 					q.Search = s
 					if strings.HasPrefix(s, "#") {
-						if aid, valid := repo.ParseAssetID(strings.TrimPrefix(s, "#")); valid && !aid.Nil() {
-							q.Search = ""
-							q.AssetID = aid
+						aid, valid := parsePositiveAssetID(strings.TrimPrefix(s, "#"))
+						if !valid {
+							return nil, NewStructuredError(errCodeValidation, "invalid asset ID")
 						}
+						q.Search = ""
+						q.AssetID = aid
 					}
 				}
 				if s, ok := getString(args, "sortBy"); ok {
-					q.SortBy = s
+					q.OrderBy = s
 				}
 				if s, ok := getString(args, "orderBy"); ok {
 					q.OrderBy = s
@@ -83,14 +85,9 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				if b, ok := getBool(args, keyIncludeArchived); ok {
 					q.IncludeArchived = b
 				}
-				if p, ok := getInt(args, "page"); ok && p > 0 {
-					q.Page = p
-				}
-				if ps, ok := getInt(args, "pageSize"); ok && ps > 0 {
-					if ps > 200 {
-						ps = 200
-					}
-					q.PageSize = ps
+				q.Page, q.PageSize, _, err = inventoryPage(args, 200)
+				if err != nil {
+					return nil, err
 				}
 				if ids, err := parseUUIDSlice(args, "parentIds"); err != nil {
 					return nil, err

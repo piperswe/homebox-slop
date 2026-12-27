@@ -270,7 +270,7 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 					idx++
 				}
 				for _, rawAid := range assetIDs {
-					aid, ok := repo.ParseAssetID(rawAid)
+					aid, ok := parsePositiveAssetID(rawAid)
 					if !ok {
 						results = append(results, bulkItemResult{Index: idx, AssetID: rawAid, Status: errCodeError, Code: errCodeValidation, Error: "invalid asset ID"})
 						idx++
