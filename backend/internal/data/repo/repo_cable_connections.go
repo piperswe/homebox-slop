@@ -163,8 +163,15 @@ func changePort(ctx context.Context, db *ent.Client, gid, id uuid.UUID, in Conne
 	if p == nil || p.ID == uuid.Nil {
 		return cables.ErrInvalid
 	}
-	if p.Revision != 0 {
-		busy, err := db.CableLink.Query().Where(cablelink.GroupID(gid), cablelink.PortID(p.ID), cablelink.DisconnectedAtIsNil()).Exist(ctx)
+	deleting := in.Action == "delete_port"
+	if p.Revision != 0 || deleting {
+		// The port is the device-side identity for historical links. Edits
+		// preserve that identity, but removal would null their foreign key.
+		links := db.CableLink.Query().Where(cablelink.GroupID(gid), cablelink.PortID(p.ID))
+		if !deleting {
+			links.Where(cablelink.DisconnectedAtIsNil())
+		}
+		busy, err := links.Exist(ctx)
 		if err != nil {
 			return err
 		}
@@ -173,7 +180,7 @@ func changePort(ctx context.Context, db *ent.Client, gid, id uuid.UUID, in Conne
 		}
 	}
 	where := db.CablePort.Query().Where(cableport.ID(p.ID), cableport.EntityID(id), cableport.GroupID(gid), cableport.Revision(p.Revision))
-	if in.Action == "delete_port" {
+	if deleting {
 		row, err := where.Only(ctx)
 		if err != nil {
 			return err

@@ -623,4 +623,10 @@ test("Cable Library finds a directional lead from a device port and records hist
   await panel.getByText("Device ports and connections").click();
   await panel.getByText("Disconnect", { exact: true }).click();
   await expect(panel.getByText(/^Disconnected /)).toBeVisible();
+  await page.goto(`/item/${device}`);
+  await panel.getByText("Device ports and connections").click();
+  await expect(panel.getByText(/^Disconnected /)).toBeVisible();
+  await panel.getByText("Edit port", { exact: true }).click();
+  await expect(panel.getByText(/This port is kept for connection history/)).toBeVisible();
+  await expect(panel.getByText("Remove unused port")).toHaveCount(0);
 });

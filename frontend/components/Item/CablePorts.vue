@@ -140,6 +140,7 @@
         keyValue: value,
       });
   }
+  const hasHistory = (id: string) => data.value?.links.some(l => l.portId === id);
   const occupied = (id: string) => data.value?.links.some(l => l.portId === id && !l.disconnectedAt);
 </script>
 <template>
@@ -207,7 +208,10 @@
             </label>
           </fieldset>
           <button type="submit">Save port</button>
-          <button v-if="draft.revision" type="button" @click="send({ action: 'delete_port', port: draft })">
+          <p v-if="hasHistory(draft.id)">
+            This port is kept for connection history. You can edit it or reconnect a cable.
+          </p>
+          <button v-else-if="draft.revision" type="button" @click="send({ action: 'delete_port', port: draft })">
             Remove unused port
           </button>
           <button type="button" @click="draft = undefined">Cancel</button>

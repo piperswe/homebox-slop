@@ -932,6 +932,13 @@ func TestCableConnections(t *testing.T) {
 			off, err := e.ChangeConnection(ctx, g.ID, lead.ID, end)
 			require.NoError(t, err)
 			require.NotNil(t, off.Links[0].DisconnectedAt)
+			_, err = e.ChangeConnection(ctx, g.ID, device.ID, repo.ConnectionCommand{Action: "delete_port", Port: &port, RequestKey: uuid.NewString()})
+			require.ErrorIs(t, err, repo.ErrCableConflict)
+			retained, err := e.CableConnections(ctx, g.ID, device.ID)
+			require.NoError(t, err)
+			require.Len(t, retained.Links, 1)
+			require.Equal(t, off.Links[0].ID, retained.Links[0].ID)
+
 			require.NoError(t, connect(0))
 			require.NoError(t, e.Patch(ctx, g.ID, device.ID, repo.EntityPatch{Archived: new(true)}))
 			history, err = e.CableConnections(ctx, g.ID, lead.ID)
