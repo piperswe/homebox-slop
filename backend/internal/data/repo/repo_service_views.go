@@ -9,11 +9,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/invoiceallocation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
 
@@ -30,6 +33,9 @@ func serviceVisitView(ctx context.Context, db *ent.Client, gid, itemID, id uuid.
 	p := serviceParent{visit: &id}
 	out.Lines, err = readServiceLines(ctx, db, p)
 	if err != nil {
+		return out, err
+	}
+	if err := labelServiceLines(ctx, db, gid, itemID, out.Lines); err != nil {
 		return out, err
 	}
 	if err := populateServiceStock(ctx, db, gid, out.Lines); err != nil {
@@ -90,6 +96,9 @@ func (r *GarageRepository) HistoricalService(ctx context.Context, gid, itemID, i
 	p := serviceParent{history: &id}
 	out.Lines, err = readServiceLines(ctx, r.db, p)
 	if err != nil {
+		return out, err
+	}
+	if err := labelServiceLines(ctx, r.db, gid, itemID, out.Lines); err != nil {
 		return out, err
 	}
 	if err := populateServiceStock(ctx, r.db, gid, out.Lines); err != nil {
@@ -205,17 +214,31 @@ func applyServiceCursors(ctx context.Context, visits *ent.ServiceVisitQuery, his
 func visitHistoryLines(ctx context.Context, db *ent.Client, out ServiceHistoryPage, visits []*ent.ServiceVisit, history []*ent.HistoricalEvent) (ServiceHistoryPage, error) {
 	visitIDs := make([]uuid.UUID, 0, len(visits))
 	historyIDs := make([]uuid.UUID, 0, len(history))
+	itemsByRecord := make(map[uuid.UUID]uuid.UUID, len(visits)+len(history))
+	items := make([]uuid.UUID, 0, len(visits)+len(history))
 	for _, row := range visits {
+		itemsByRecord[row.ID] = row.EntityID
+		items = append(items, row.EntityID)
 		visitIDs = append(visitIDs, row.ID)
 		summary := serviceVisitSummary(row)
 		summary.Notes = ""
 		out.Visits = append(out.Visits, summary)
 	}
 	for _, row := range history {
+		itemsByRecord[row.ID] = row.EntityID
+		items = append(items, row.EntityID)
 		historyIDs = append(historyIDs, row.ID)
 		summary := historicalSummary(row)
 		summary.Notes = ""
 		out.Historical = append(out.Historical, summary)
+	}
+	profiles, err := db.VehicleProfile.Query().Where(vehicleprofile.HasEntityWith(entity.HasGroupWith(group.ID(out.GroupID))), vehicleprofile.EntityIDIn(items...)).All(ctx)
+	if err != nil {
+		return out, err
+	}
+	kinds := make(map[uuid.UUID]string, len(profiles))
+	for _, profile := range profiles {
+		kinds[profile.EntityID] = profile.Kind
 	}
 	rows, err := db.ServiceLine.Query().Where(serviceline.Or(serviceline.VisitIDIn(visitIDs...),
 		serviceline.HistoricalEventIDIn(historyIDs...))).Order(ent.Asc(serviceline.FieldLineOrder)).All(ctx)
@@ -234,8 +257,10 @@ func visitHistoryLines(ctx context.Context, db *ent.Client, out ServiceHistoryPa
 		item.Definition = garage.OperationDefinition{Key: def.Key, Revision: def.Revision, Label: def.Label, Category: def.Category,
 			Component: def.Component, Action: def.Action, Effect: def.Effect}
 		if line.VisitID != nil {
+			item.ServiceOperationLabel = serviceOperationLabel(def.Key, def.Revision, kinds[itemsByRecord[*line.VisitID]])
 			byVisit[*line.VisitID] = append(byVisit[*line.VisitID], item)
 		} else {
+			item.ServiceOperationLabel = serviceOperationLabel(def.Key, def.Revision, kinds[itemsByRecord[*line.HistoricalEventID]])
 			byHistory[*line.HistoricalEventID] = append(byHistory[*line.HistoricalEventID], item)
 		}
 	}

@@ -22,12 +22,14 @@
   const draft = defineModel<ScheduleRuleUpdate>({ required: true });
   const emit = defineEmits<{ save: []; preview: []; cancel: [] }>();
   const { t } = useI18n();
+  const { operationLabel } = useServiceOperationLabels();
   const query = ref("");
   const includeAll = ref(false);
   const filtered = computed(() =>
     searchServiceOperations(
       props.operations.filter(op => !op.retired && (includeAll.value || op.suggested)),
-      query.value
+      query.value,
+      op => operationLabel(op, op)
     )
   );
   const selectedOperation = computed(() => props.operations.find(op => op.key === draft.value.target.operation));
@@ -121,10 +123,10 @@
             v-if="draft.target.operation && !filtered.some(op => op.key === draft.target.operation)"
             :value="draft.target.operation"
           >
-            {{ selectedOperation?.label ?? draft.target.operation }}
+            {{ selectedOperation ? operationLabel(selectedOperation, selectedOperation) : draft.target.operation }}
           </option>
           <option v-for="op in filtered" :key="op.key" :value="op.key">
-            {{ op.label }}
+            {{ operationLabel(op, op) }}
           </option>
         </select>
       </label>

@@ -223,7 +223,8 @@ func (r *GarageRepository) ServiceOperations(ctx context.Context, gid, itemID uu
 	}
 	out := make([]ServiceOperation, 0)
 	for _, def := range garage.Operations() {
-		out = append(out, ServiceOperation{OperationDefinition: def, Aliases: garage.OperationAliases(def.Key), Suggested: operationSuggested(def, profile, kind)})
+		out = append(out, ServiceOperation{OperationDefinition: def, ServiceOperationLabel: serviceOperationLabel(def.Key, def.Revision, kind),
+			Aliases: garage.OperationAliases(def.Key), Suggested: operationSuggested(def, profile, kind)})
 	}
 	revs, err := operationRevisions(r.db, gid).Order(ent.Asc(serviceoperationrevision.FieldKey), ent.Desc(serviceoperationrevision.FieldRevision)).All(ctx)
 	if err != nil {

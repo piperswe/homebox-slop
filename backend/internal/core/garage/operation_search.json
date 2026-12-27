@@ -271,7 +271,7 @@
   "wheel_rim.repair": {"aliases": ["Bent rim", "wheel straightening"]},
   "wheel_rim.replace": {"aliases": ["Rim swap"]},
   "wheel_speed_sensor.replace": {"aliases": ["ABS sensor"]},
-  "window_film.install": {"aliases": ["Window tint"]},
+  "window_film.install": {"aliases": ["Window tint", "Tint installation", "Apply window film"]},
   "window_regulator.replace": {"aliases": ["Window lift"]},
   "wiper_blade.replace": {"aliases": ["Wiper insert", "wiper refill"]},
   "wiper_mechanism.repair": {"aliases": ["Wiper transmission"]}

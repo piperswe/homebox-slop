@@ -878,7 +878,13 @@ func runCodemode(ctx context.Context, reg codemodeRegistry, limits codemodeLimit
 
 		res, err := invokeToolHandler(execCtx, target, parsedArgs)
 		if err != nil {
-			panic(vm.NewGoError(fmt.Errorf("tool %q failed: %w", name, err)))
+			exception := vm.NewGoError(fmt.Errorf("tool %q failed: %w", name, err))
+			var structured *tools.StructuredError
+			if errors.As(err, &structured) && structured.RetryAfterSeconds > 0 {
+				_ = exception.Set("code", structured.Code)
+				_ = exception.Set("retryAfterSeconds", structured.RetryAfterSeconds)
+			}
+			panic(exception)
 		}
 
 		normalized, err := normalizeToolResult(res)

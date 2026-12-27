@@ -927,3 +927,94 @@ test("keeps allocated receipt reference amounts in the shared invoice currency",
   expect(saved.totalMinor).toBe(1000);
   expect(saved.visits.find(visit => visit.itemId === first.id)?.lines[0]?.answers.stated_amount?.value).toBe("550");
 });
+
+test("replaces a generic service line with window film and preserves the price", async ({ page, request }) => {
+  const { session, headers } = await serviceSession(request, true, "usd");
+  const item = await serviceFixtureItem(request, headers, "Window film fixture");
+  const path = `/api/v1/entities/${item.id}/visits`;
+  const creation = await request.post(path, {
+    headers,
+    data: {
+      requestKey: crypto.randomUUID(),
+      title: "Glazing service",
+      date: "2025-12-01",
+      payer: "current_owner",
+      costKind: "actual",
+      currency: "usd",
+      totalMinor: 75000,
+      lines: [
+        { operationKey: "vehicle.service", operationRevision: 1, amountMinor: 75000, notes: "Keep installer notes" },
+      ],
+    },
+  });
+  expect(creation.ok(), await creation.text()).toBeTruthy();
+  const before: ServiceVisit = await creation.json();
+  const recordPath = `${path}/${before.id}`;
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${item.id}?tab=service`);
+  await page.getByRole("button", { name: "Service details" }).click();
+  const operation = page.getByRole("combobox", { name: "Operation", exact: true });
+  await operation.selectOption({ label: "Install window film" });
+  await page.getByLabel("Glazing positions", { exact: true }).fill("Front side windows and panoramic roof");
+  await page.getByLabel("Film brand and product", { exact: true }).fill("Documented brand and series");
+  await page.getByLabel("Tint or visible light transmission (VLT)", { exact: true }).fill("Side windows 35% VLT");
+  await expect(page.getByLabel("Line notes", { exact: true })).toHaveValue("Keep installer notes");
+  await expect(page.getByLabel("Amount", { exact: true })).toHaveValue("750.00");
+  const saving = page.waitForResponse(r => r.url().endsWith(recordPath) && r.request().method() === "PUT");
+  await page.getByRole("button", { name: "Save service record" }).click();
+  const saved = await saving;
+  expect(saved.ok(), await saved.text()).toBeTruthy();
+  await page.reload();
+  await page.getByRole("button", { name: "Service details" }).click();
+  await expect(operation).toHaveValue("window_film.install");
+  await expect(page.getByLabel("Glazing positions", { exact: true })).toHaveValue(
+    "Front side windows and panoramic roof"
+  );
+  const updated: ServiceVisit = await (await request.get(recordPath, { headers })).json();
+  expect(updated.totalMinor).toBe(75000);
+  expect(updated.lines).toHaveLength(1);
+  expect(updated.lines[0]).toMatchObject({
+    operationKey: "window_film.install",
+    amountMinor: 75000,
+    notes: "Keep installer notes",
+  });
+  expect(updated.lines[0]?.id).not.toBe(before.lines[0]?.id);
+});
+
+test("uses the bicycle inspection label in service editing and previews", async ({ page, request }) => {
+  const { session, headers } = await serviceSession(request);
+  const created = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Inspection bicycle", quantity: 1 },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const { id } = await created.json();
+  const path = `/api/v1/entities/${id}`;
+  const profile = await request.put(`${path}/vehicle`, {
+    headers,
+    data: { kind: "bicycle", requestKey: crypto.randomUUID() },
+  });
+  expect(profile.ok(), await profile.text()).toBeTruthy();
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${id}?tab=service`);
+  await page.getByRole("button", { name: "Log service visit" }).click();
+  await page.getByLabel("Title", { exact: true }).fill("Bicycle inspection");
+  await page.getByRole("button", { name: "Detailed mode" }).click();
+  await page.getByRole("button", { name: "Add operation" }).click();
+  await page
+    .getByRole("combobox", { name: "Operation", exact: true })
+    .selectOption({ label: "Inspect complete bicycle" });
+  const checking = page.waitForResponse(r => r.url().endsWith(`${path}/visits/preview`));
+  await page.getByRole("button", { name: "Preview effects" }).click();
+  const preview = await checking;
+  expect(preview.ok(), await preview.text()).toBeTruthy();
+  expect((await preview.json()).lines[0]).toMatchObject({
+    operationKey: "vehicle.inspect",
+    displayLabel: "Inspect complete bicycle",
+  });
+  await page.getByRole("button", { name: "Save service record" }).click();
+  await page.getByRole("button", { name: "Service details" }).click();
+  await expect(page.getByRole("combobox", { name: "Operation", exact: true }).locator("option:checked")).toHaveText(
+    "Inspect complete bicycle"
+  );
+});

@@ -28,6 +28,19 @@ export function usageDecimal(value: string, locale: string) {
   return integer + decimal + Array.from(fraction, digit => formatter.format(Number(digit))).join("");
 }
 
+// Round estimates half up in their display unit, keeping decimal arithmetic exact.
+export function usageForecastDecimal(value: string, unit: string, locale: string) {
+  const places = unit === "h" || unit === "L" || unit === "gal_us" ? 2 : 0;
+  const [whole = "0", fraction = ""] = value.split(".");
+  const digits = whole + fraction.slice(0, places).padEnd(places, "0");
+  const roundUp = (fraction[places] ?? "0") >= "5";
+  const rounded = (BigInt(digits) + (roundUp ? 1n : 0n)).toString().padStart(places + 1, "0");
+  if (!places) return usageDecimal(rounded, locale);
+  const decimals = rounded.slice(-places).replace(/0+$/, "");
+  const integer = rounded.slice(0, -places);
+  return usageDecimal(decimals ? `${integer}.${decimals}` : integer, locale);
+}
+
 export function inputUsageDecimal(value: string, locale: string) {
   const { formatter, decimal } = symbols(locale);
   let canonical = value.trim().replace(decimal, ".");

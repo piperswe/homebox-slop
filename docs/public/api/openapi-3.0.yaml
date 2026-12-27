@@ -16654,10 +16654,18 @@ components:
           type: integer
           x-omitempty: true
           nullable: true
+        displayLabel:
+          type: string
+          x-omitempty: true
+          nullable: true
         followUp:
           type: boolean
         id:
           type: string
+        labelVariant:
+          type: string
+          x-omitempty: true
+          nullable: true
         laborMinor:
           type: integer
           x-omitempty: true
@@ -16727,6 +16735,10 @@ components:
           type: string
         custom:
           type: boolean
+        displayLabel:
+          type: string
+          x-omitempty: true
+          nullable: true
         effect:
           type: string
         fields:
@@ -16743,6 +16755,10 @@ components:
           nullable: true
         label:
           type: string
+        labelVariant:
+          type: string
+          x-omitempty: true
+          nullable: true
         positions:
           type: array
           items:

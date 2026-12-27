@@ -25834,11 +25834,21 @@
                         "x-omitempty": true,
                         "nullable": true
                     },
+                    "displayLabel": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "followUp": {
                         "type": "boolean"
                     },
                     "id": {
                         "type": "string"
+                    },
+                    "labelVariant": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
                     },
                     "laborMinor": {
                         "type": "integer",
@@ -25939,6 +25949,11 @@
                     "custom": {
                         "type": "boolean"
                     },
+                    "displayLabel": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "effect": {
                         "type": "string"
                     },
@@ -25961,6 +25976,11 @@
                     },
                     "label": {
                         "type": "string"
+                    },
+                    "labelVariant": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
                     },
                     "positions": {
                         "type": "array",

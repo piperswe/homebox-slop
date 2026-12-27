@@ -8246,10 +8246,18 @@ definitions:
         type: integer
         x-nullable: true
         x-omitempty: true
+      displayLabel:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       followUp:
         type: boolean
       id:
         type: string
+      labelVariant:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       laborMinor:
         type: integer
         x-nullable: true
@@ -8319,6 +8327,10 @@ definitions:
         type: string
       custom:
         type: boolean
+      displayLabel:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       effect:
         type: string
       fields:
@@ -8335,6 +8347,10 @@ definitions:
         x-omitempty: true
       label:
         type: string
+      labelVariant:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       positions:
         items:
           type: string

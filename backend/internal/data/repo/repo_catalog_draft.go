@@ -19,8 +19,15 @@ func catalogScheduleDraft(ctx context.Context, db *ent.Client, gid, itemID uuid.
 	def := ScheduleRuleDefinition{Name: strings.TrimSpace(in.Name), Mode: rule.Mode, OperationRevision: rule.OperationRevision, Confirmed: true,
 		Target:   garage.ServiceTarget{Operation: rule.Operation, Effect: rule.Effect, RoleID: optionalScheduleID(in.RoleID)},
 		Baseline: in.Baseline, BaselinePhase: in.BaselinePhase, Limits: []ScheduleLimitSettings{}}
-	if def.Name == "" {
+	if def.Name == "" && previous == nil {
+		kind, err := serviceVehicleKind(ctx, db, gid, itemID)
+		if err != nil {
+			return ScheduleRuleUpdate{}, err
+		}
 		def.Name = op.Label
+		if label := serviceOperationLabel(op.Key, op.Revision, kind).DisplayLabel; label != "" {
+			def.Name = label
+		}
 	}
 	if previous != nil {
 		if previous.Target != def.Target || previous.Mode != rule.Mode || previous.OperationRevision != rule.OperationRevision {

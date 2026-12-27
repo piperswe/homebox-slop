@@ -6,6 +6,7 @@
 
   const props = defineProps<{ groupId: string; operations: ServiceOperation[] }>();
   const { t } = useI18n();
+  const { operationLabel } = useServiceOperationLabels();
   const api = useUserApi();
   const { tenant, session, readOnly } = useGarageContext();
   const owner = session.value;
@@ -24,10 +25,18 @@
   const error = ref("");
   const busy = ref(false);
   const selectedPackage = computed(() => packages.value.find(item => item.id === selected.value));
+  function packageLabel(operation: ServiceOperation) {
+    return operationLabel(operation, { labelVariant: kinds.value.length === 1 ? kinds.value[0] : undefined });
+  }
+  function stepOperationLabel(key: string) {
+    const operation = props.operations.find(item => item.key === key);
+    return operation ? packageLabel(operation) : key;
+  }
   const search = computed(() =>
     searchServiceOperations(
       props.operations.filter(item => !item.retired),
-      query.value
+      query.value,
+      packageLabel
     )
   );
 
@@ -138,9 +147,7 @@
       <input v-model="retired" type="checkbox" />{{ t("service_log.retired") }}
     </label>
     <fieldset v-for="(step, index) in steps" :key="step.id" class="space-y-2 rounded border p-2">
-      <legend class="px-1">
-        {{ index + 1 }}. {{ operations.find(item => item.key === step.operation)?.label ?? step.operation }}
-      </legend>
+      <legend class="px-1">{{ index + 1 }}. {{ stepOperationLabel(step.operation) }}</legend>
       <div class="grid gap-2 sm:grid-cols-3">
         <label class="grid gap-1">
           {{ t("service_log.name") }}
@@ -189,7 +196,7 @@
       {{ t("service_log.operation") }}
       <select v-model="operation" class="rounded border bg-background p-2">
         <option value="">{{ t("service_log.choose") }}</option>
-        <option v-for="item in search" :key="item.key" :value="item.key">{{ item.label }}</option>
+        <option v-for="item in search" :key="item.key" :value="item.key">{{ packageLabel(item) }}</option>
       </select>
     </label>
     <div class="flex flex-wrap gap-2">

@@ -27,7 +27,8 @@
     historical?: boolean;
   }>();
   const lines = defineModel<ServiceLineDraft[]>({ required: true });
-  const { t, te } = useI18n();
+  const { t } = useI18n();
+  const { operationLabel, operationFieldLabel, operationFieldHint } = useServiceOperationLabels();
   const api = useUserApi();
   const { tenant, session, readOnly } = useGarageContext();
   const owner = session.value;
@@ -62,7 +63,7 @@
     searchServiceOperations(
       operations.value.filter(op => !op.retired && (includeAll.value || op.suggested)),
       operationQuery.value,
-      op => catalogLabel(op.key, op.label)
+      op => operationLabel(op, op)
     )
   );
   const effects = computed(() =>
@@ -176,15 +177,13 @@
   function selectOperation(line: ServiceLineDraft, key: string) {
     line.savedId = undefined;
     line.physicalTarget = undefined;
-    line.definition = operations.value.find(op => op.key === key);
+    const definition = operations.value.find(op => op.key === key);
+    line.definition = definition;
+    line.displayLabel = definition?.displayLabel;
+    line.labelVariant = definition?.labelVariant;
     line.roleId = "";
     line.answers = {};
     line.suggested = undefined;
-  }
-
-  function catalogLabel(key: string, name: string) {
-    const label = `service_log.catalog.${key}`;
-    return te(label) ? t(label) : name;
   }
 
   async function suggestAnswers(line: ServiceLineDraft) {
@@ -248,7 +247,7 @@
       <template v-if="selectedPackage">
         <ul class="list-inside list-disc text-sm">
           <li v-for="({ step, operation }, index) in packageSteps" :key="index">
-            {{ operation ? catalogLabel(operation.key, operation.label) : step.operation }}
+            {{ operation ? operationLabel(operation, operation) : step.operation }}
             <span v-if="step.position">({{ step.position }})</span>
             <span v-if="step.optional"> · {{ t("service_log.package_optional") }}</span>
             <span v-if="step.quantity > 1"> × {{ step.quantity }}</span>
@@ -305,10 +304,10 @@
               v-if="line.definition && !catalog.some(op => op.key === line.definition?.key)"
               :value="line.definition.key"
             >
-              {{ catalogLabel(line.definition.key, line.definition.label) }}
+              {{ operationLabel(line.definition, line) }}
             </option>
             <option v-for="operation in catalog" :key="operation.key" :value="operation.key">
-              {{ catalogLabel(operation.key, operation.label) }}
+              {{ operationLabel(operation, operation) }}
             </option>
           </select>
         </label>
@@ -338,7 +337,7 @@
         </label>
         <template v-for="field in line.definition?.fields" :key="field.id">
           <label class="grid min-w-0 gap-1"
-            >{{ field.label }}
+            >{{ operationFieldLabel(line.definition?.key ?? "", field) }}
             <select
               v-if="field.type === 'enum' || field.type === 'boolean'"
               :required="field.required ?? false"
@@ -367,6 +366,9 @@
             <input
               v-else
               :type="field.type === 'date' ? 'date' : 'text'"
+              :aria-describedby="
+                operationFieldHint(line.definition?.key ?? '', field.id) ? `${line.id}-${field.id}-hint` : undefined
+              "
               :inputmode="['integer', 'number'].includes(field.type) ? 'decimal' : 'text'"
               :required="field.required ?? false"
               class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
@@ -381,6 +383,13 @@
               "
             />
           </label>
+          <p
+            v-if="operationFieldHint(line.definition?.key ?? '', field.id)"
+            :id="`${line.id}-${field.id}-hint`"
+            class="text-xs text-muted-foreground"
+          >
+            {{ operationFieldHint(line.definition?.key ?? "", field.id) }}
+          </p>
           <label v-if="field.units?.length" class="grid gap-1"
             >{{ t("service_log.unit_for", { field: field.label }) }}
             <select
@@ -421,7 +430,12 @@
         </p>
         <ul v-else-if="line.suggested" class="space-y-1 text-sm">
           <li v-for="(answer, id) in line.suggested" :key="id">
-            {{ line.definition.fields.find(field => field.id === id)?.label ?? id }}: {{ answer.value }}
+            {{
+              operationFieldLabel(
+                line.definition.key,
+                line.definition.fields.find(field => field.id === id) ?? { id, label: id }
+              )
+            }}: {{ answer.value }}
             {{ answer.unit }}
           </li>
         </ul>
@@ -457,7 +471,7 @@
             :key="target.id"
             :value="target.id"
           >
-            {{ lines.indexOf(target) + 1 }}. {{ target.definition?.label }}
+            {{ lines.indexOf(target) + 1 }}. {{ target.definition ? operationLabel(target.definition, target) : "" }}
           </option>
         </select>
       </label>

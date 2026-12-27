@@ -37,6 +37,7 @@
   }>();
   const emit = defineEmits<{ confirm: [input: CaptureConfirmation]; dismiss: [] }>();
   const { t } = useI18n();
+  const { operationLabel } = useServiceOperationLabels();
   const field = (name: string) => props.draft.fields?.find(f => f.kind === name && !f.uncertain)?.value ?? "";
   const reviewed = ref(false);
   const requestKey = ref(crypto.randomUUID());
@@ -89,9 +90,11 @@
   const shownServiceChoices = computed(() =>
     searchServiceOperations(
       serviceChoices.value.filter(op => showAllOperations.value || op.suggested),
-      operationQuery.value
+      operationQuery.value,
+      op => operationLabel(op, op)
     )
   );
+  const selectedServiceOperation = computed(() => serviceChoices.value.find(op => op.key === operation.value));
   function operationFor(work: ServiceAppointmentWorkView) {
     return serviceChoices.value.find(op => op.key === work.target.operation && op.effect === work.target.effect);
   }
@@ -551,9 +554,15 @@
               <select v-model="operation" :class="inputClass">
                 <option value="">{{ t("capture.skip_operation") }}</option>
                 <option v-if="operation && !shownServiceChoices.some(op => op.key === operation)" :value="operation">
-                  {{ serviceChoices.find(op => op.key === operation)?.label ?? operation }}
+                  {{
+                    selectedServiceOperation
+                      ? operationLabel(selectedServiceOperation, selectedServiceOperation)
+                      : operation
+                  }}
                 </option>
-                <option v-for="op in shownServiceChoices" :key="op.key" :value="op.key">{{ op.label }}</option>
+                <option v-for="op in shownServiceChoices" :key="op.key" :value="op.key">
+                  {{ operationLabel(op, op) }}
+                </option>
               </select>
             </label>
             <label v-if="operation && recordCost" class="grid gap-1"

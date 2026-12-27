@@ -62,7 +62,11 @@ func serviceTools(env *Env) []ToolDef {
 				query, _ := getString(args, "q")
 				suggestedOnly, _ := getBool(args, "suggestedOnly")
 				return slices.DeleteFunc(operations, func(op repo.ServiceOperation) bool {
-					return (suggestedOnly && !op.Suggested) || !garage.SearchOperation(op.OperationDefinition, op.Aliases, query)
+					aliases := op.Aliases
+					if op.DisplayLabel != "" {
+						aliases = append(slices.Clone(aliases), op.DisplayLabel)
+					}
+					return (suggestedOnly && !op.Suggested) || !garage.SearchOperation(op.OperationDefinition, aliases, query)
 				}), nil
 			},
 		},
