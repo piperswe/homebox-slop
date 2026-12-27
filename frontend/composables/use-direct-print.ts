@@ -1,4 +1,5 @@
 import { useI18n } from "vue-i18n";
+import { labelSheetInfo } from "~/lib/label-printing";
 import type { LabelTemplatePrintResponse, LabelPrintItem, LabelPrintLocation } from "~~/lib/api/types/data-contracts";
 
 /**
@@ -101,7 +102,9 @@ export function useQuickPrint() {
 
   // The server prints one label at a time, so a sheet template (Avery and the
   // like) cannot be quick printed; the print dialog offers PDF instead.
-  const defaultIsSheet = computed(() => findPreset(defaultTemplate.value?.preset)?.kind === "sheet");
+  const defaultIsSheet = computed(
+    () => labelSheetInfo(defaultTemplate.value, findPreset(defaultTemplate.value?.preset)).isSheet
+  );
 
   const isQuickPrintAvailable = computed(() => labelPrinting.value && !!defaultTemplate.value && !defaultIsSheet.value);
 
