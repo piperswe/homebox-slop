@@ -35,7 +35,8 @@ import (
 
 // ExportSchemaVersion is the on-disk version of the export zip layout.
 // Bump this when older importers would omit records or misinterpret the layout.
-const ExportSchemaVersion = 19
+const ExportSchemaVersion = 20
+const labelContactArchiveVersion = 20
 
 const garageExportGroupScope = "group_id = ?"
 const archivePartColumn = "part_id"
@@ -110,7 +111,7 @@ type tableSpec struct {
 	// currencyFK is a scalar part of a composite reference to the owning group.
 	currencyFK string
 	// userCols are columns whose values are remapped to the importing user
-	// (notifiers being the only example).
+	// (e.g. shared label templates).
 	userCols []string
 	// fkCols are immediate foreign keys: { column → target table }. The
 	// import looks each value up in the id map populated by earlier table
@@ -155,6 +156,18 @@ type tableSpec struct {
 // reference is lost on import. Templates and tags both still come across
 // individually; only the template→tag default association is dropped.
 var exportTables = slices.Concat([]tableSpec{
+	{
+		name:         "label_templates",
+		firstVersion: labelContactArchiveVersion,
+		scope:        "group_label_templates = ? AND is_shared",
+		pkCol:        "id",
+		groupCols:    []string{"group_label_templates"},
+		userCols:     []string{"owner_id"},
+		// Private designs are never exported, or affected by a restore.
+		// Readiness rejects existing shared templates; retaining them here
+		// also avoids deleting a newly-created design on a concurrent edit.
+		keepOnWipe: true,
+	},
 	{
 		name:      "entity_types",
 		scope:     "group_entity_types = ?",
@@ -269,16 +282,24 @@ type GarageArchiveSettings struct {
 	TimeZone string `json:"timeZone"`
 }
 
+// ContactArchiveSettings contains only the public lost-item return details,
+// not member identities, credentials or notification endpoints.
+type ContactArchiveSettings struct {
+	Message string `json:"message"`
+	Details string `json:"details"`
+}
+
 // Manifest is the contents of manifest.json inside the export zip.
 type Manifest struct {
-	CablesEnabled  bool                   `json:"cablesEnabled,omitempty"`
-	SchemaVersion  int                    `json:"schemaVersion"`
-	ExportedAt     time.Time              `json:"exportedAt"`
-	GroupID        uuid.UUID              `json:"groupId"`
-	HomeboxVersion string                 `json:"homeboxVersion,omitempty"`
-	Counts         map[string]int         `json:"counts"`
-	SourceCurrency string                 `json:"sourceCurrency,omitempty"`
-	Garage         *GarageArchiveSettings `json:"garage,omitempty"`
+	CablesEnabled  bool                    `json:"cablesEnabled,omitempty"`
+	SchemaVersion  int                     `json:"schemaVersion"`
+	ExportedAt     time.Time               `json:"exportedAt"`
+	GroupID        uuid.UUID               `json:"groupId"`
+	HomeboxVersion string                  `json:"homeboxVersion,omitempty"`
+	Counts         map[string]int          `json:"counts"`
+	SourceCurrency string                  `json:"sourceCurrency,omitempty"`
+	Garage         *GarageArchiveSettings  `json:"garage,omitempty"`
+	Contact        *ContactArchiveSettings `json:"contact,omitempty"`
 }
 
 // ExportService orchestrates the export and import jobs. It is wired into
@@ -614,12 +635,13 @@ func (s *ExportService) dumpArchiveSnapshot(ctx context.Context, spool string, g
 	defer func() { _ = tx.Rollback() }()
 
 	settings := GarageArchiveSettings{}
+	contact := ContactArchiveSettings{}
 	mf := Manifest{
 		SchemaVersion: ExportSchemaVersion, ExportedAt: time.Now().UTC(), GroupID: gid,
-		Garage: &settings, Counts: make(map[string]int, len(exportTables)),
+		Garage: &settings, Contact: &contact, Counts: make(map[string]int, len(exportTables)),
 	}
-	q := rebindPlaceholders("SELECT currency, garage_enabled, garage_time_zone, cables_enabled FROM groups WHERE id = ?", s.dialect)
-	if err := tx.QueryRowContext(ctx, q, gid.String()).Scan(&mf.SourceCurrency, &settings.Enabled, &settings.TimeZone, &mf.CablesEnabled); err != nil {
+	q := rebindPlaceholders("SELECT currency, garage_enabled, garage_time_zone, cables_enabled, COALESCE(contact_message,''), COALESCE(contact_details,'') FROM groups WHERE id = ?", s.dialect)
+	if err := tx.QueryRowContext(ctx, q, gid.String()).Scan(&mf.SourceCurrency, &settings.Enabled, &settings.TimeZone, &mf.CablesEnabled, &contact.Message, &contact.Details); err != nil {
 		return Manifest{}, nil, err
 	}
 	mf.SourceCurrency = strings.ToUpper(mf.SourceCurrency)
@@ -635,6 +657,10 @@ func (s *ExportService) dumpArchiveSnapshot(ctx context.Context, spool string, g
 			}
 		}
 		for _, row := range rows {
+			if spec.name == "label_templates" {
+				// The source account ID is unnecessary; restore always assigns ownership to the importing user.
+				row["owner_id"] = uuid.Nil.String()
+			}
 			for _, col := range spec.omitColumns {
 				delete(row, col)
 			}
@@ -1183,6 +1209,14 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 	if _, err := tx.ExecContext(ctx, q, mf.SchemaVersion >= cableArchiveVersion && mf.CablesEnabled, currency, garage.Enabled, garage.TimeZone, true, gid.String()); err != nil {
 		return err
 	}
+	// Older backups omitted contact information: keep the destination's
+	// existing settings when restoring one of those archives.
+	if mf.SchemaVersion >= labelContactArchiveVersion && mf.Contact != nil {
+		q = rebindPlaceholders("UPDATE groups SET contact_message = ?, contact_details = ? WHERE id = ?", s.dialect)
+		if _, err := tx.ExecContext(ctx, q, mf.Contact.Message, mf.Contact.Details, gid.String()); err != nil {
+			return err
+		}
+	}
 	if err := s.replayImportRows(ctx, tx, spool, gid, userID, currency, mf.SchemaVersion, plan.rows); err != nil {
 		return err
 	}
@@ -1318,6 +1352,9 @@ func validateImportManifest(zr *zip.Reader, mf Manifest) error {
 				}
 			}
 		}
+	}
+	if mf.SchemaVersion >= labelContactArchiveVersion && mf.Contact == nil {
+		return errors.New("archive is missing collection contact settings")
 	}
 	if mf.SchemaVersion >= 2 {
 		if mf.Garage == nil || strings.TrimSpace(mf.SourceCurrency) == "" {
@@ -2250,6 +2287,9 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 			}
 			if err := coerceBoolColumns(row, boolCols); err != nil {
 				return fmt.Errorf("insert %s: %w", spec.name, err)
+			}
+			if spec.name == "label_templates" && row["is_shared"] != true {
+				return errors.New("archive contains a non-shared label template")
 			}
 			if err := remapPartsArchiveRow(spec.name, row, idMap, deletedStockSources); err != nil {
 				return err
