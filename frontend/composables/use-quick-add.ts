@@ -372,6 +372,7 @@ export function useQuickAdd() {
       const { itemId, name } = created;
 
       const failed = await uploadPhotos(
+        itemId,
         (photo, primary, signal) =>
           api.items.attachments.add(itemId, photo.file, photo.photoName, AttachmentTypes.Photo, primary, signal),
         photos

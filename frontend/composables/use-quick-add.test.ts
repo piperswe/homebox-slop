@@ -16,6 +16,7 @@ let run = 0;
 
 function fakeApi() {
   let created = 0;
+  let attached = 0;
   return {
     entityTypes: {
       getAll: vi.fn(async () => ok([{ id: "location", isLocation: true }, { id: "item" }])),
@@ -30,7 +31,9 @@ function fakeApi() {
       ),
       getLocation: vi.fn(async () => ok({ id: "loc" })),
       attachments: {
-        add: vi.fn<(...args: unknown[]) => Promise<ReturnType<typeof ok>>>(async () => ok({}, 201)),
+        add: vi.fn<(...args: unknown[]) => Promise<ReturnType<typeof ok>>>(async (itemId, _file, title) =>
+          ok({ id: itemId, attachments: [{ id: `photo-${++attached}`, title, type: "photo" }] }, 201)
+        ),
       },
     },
   };
@@ -198,6 +201,14 @@ describe("useQuickAdd", () => {
     const quickAdd = useQuickAdd();
     expect(quickAdd.unresolved.value).toMatchObject([{ name: "Box 4" }]);
     expect(quickAdd.interrupted.value).toMatchObject([{ itemId: "three" }]);
+  });
+
+  it("keeps an ambiguous 200 HTML upload in the manual follow-up report", async () => {
+    api.items.attachments.add.mockResolvedValueOnce(ok("<html>not Homebox</html>", 200) as never);
+    const quickAdd = await session();
+    expect(await quickAdd.save()).toMatchObject({ kind: "saved", itemId: "item-1", failed: 1 });
+    expect(quickAdd.reports.value[0]).toMatchObject({ itemId: "item-1", failedNames: ["a"] });
+    expect(quickAdd.state.failedPhotos[quickAdd.reports.value[0]!.saveId]).toHaveLength(1);
   });
 
   it("keeps each failure report, and its photos, until dismissed", async () => {
@@ -453,9 +464,9 @@ describe("useQuickAdd", () => {
     it("keeps another tab's creating marker when an upload finishes meanwhile", async () => {
       let finishUpload!: () => void;
       const uploaded = new Promise<void>(resolve => (finishUpload = resolve));
-      api.items.attachments.add.mockImplementationOnce(async () => {
+      api.items.attachments.add.mockImplementationOnce(async (itemId, _file, title) => {
         await uploaded;
-        return ok({}, 201) as never;
+        return ok({ id: itemId, attachments: [{ id: "slow-photo", title, type: "photo" }] }, 201) as never;
       });
       const [first] = await tabs();
       const saving = first.save();
