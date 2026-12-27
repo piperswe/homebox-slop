@@ -18,6 +18,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
@@ -334,6 +335,7 @@ func (r *GarageRepository) vehicleActivity(ctx context.Context, gid uuid.UUID, i
 	slices.SortStableFunc(activity, func(a, b VehicleActivity) int { return b.At.Compare(a.At) })
 	pending, err := r.db.MaintenanceEntry.Query().Where(maintenanceentry.EntityID(item.ID),
 		maintenanceentry.ScheduledDateGTE(firstInventoryDate),
+		withoutAppointment(serviceappointment.StateCancelled),
 		scheduledMaintenance(types.DateFromString(day).Time())).Count(ctx)
 	return activity[:min(len(activity), maxEvents)], pending, err
 }

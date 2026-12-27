@@ -12,6 +12,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissue"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagevaluationpoint"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
 
@@ -65,6 +66,7 @@ func readSaleChecklist(ctx context.Context, db *ent.Client, gid, itemID uuid.UUI
 		return GarageSaleChecklist{}, err
 	}
 	pending, err := db.MaintenanceEntry.Query().Where(maintenanceentry.EntityID(itemID),
+		withoutAppointment(serviceappointment.StateCancelled),
 		scheduledMaintenance(types.DateFromString(today).Time())).Count(ctx)
 	if err != nil {
 		return GarageSaleChecklist{}, err

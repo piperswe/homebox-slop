@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
@@ -290,37 +291,55 @@ func (r *GroupRepository) StatsPurchasePrice(ctx context.Context, gid uuid.UUID,
 }
 
 func (r *GroupRepository) StatsGroup(ctx context.Context, gid uuid.UUID) (GroupStatistics, error) {
-	q := fmt.Sprintf(`
-		SELECT
-            (SELECT COUNT(*) FROM user_groups WHERE group_id = $2) AS total_users,
-            (SELECT COUNT(*) FROM entities e JOIN entity_types et ON et.id = e.entity_type_entities WHERE e.group_entities = $2 AND e.archived = false AND et.is_location = false) AS total_items,
-            (SELECT COUNT(*) FROM entities e JOIN entity_types et ON et.id = e.entity_type_entities WHERE e.group_entities = $2 AND et.is_location = true) AS total_locations,
-            (SELECT COUNT(*) FROM tags WHERE group_tags = $2) AS total_tags,
-            (SELECT SUM(COALESCE(e.estimated_market_value, e.purchase_price)) FROM entities e JOIN entity_types et ON et.id = e.entity_type_entities WHERE e.group_entities = $2 AND e.archived = false AND et.is_location = false) AS total_item_price,
-            (SELECT COUNT(*)
-                FROM entities e
-                JOIN entity_types et ON et.id = e.entity_type_entities
-                    WHERE e.group_entities = $2
-                    AND e.archived = false
-                    AND et.is_location = false
-                    AND (e.lifetime_warranty = true OR %s > %s)
-                ) AS total_with_warranty;
-`, statsTimeExpr(r.db.Dialect(), "e.warranty_expires"), statsTimeExpr(r.db.Dialect(), "$1"))
-	var stats GroupStatistics
-	row := r.db.Sql().QueryRowContext(ctx, q, statsTimeArg(r.db.Dialect(), time.Now()), gid)
-
-	var maybeTotalItemPrice *float64
-	var maybeTotalWithWarranty *int
-
-	err := row.Scan(&stats.TotalUsers, &stats.TotalItems, &stats.TotalLocations, &stats.TotalTags, &maybeTotalItemPrice, &maybeTotalWithWarranty)
+	tx, err := usageReadTx(ctx, r.db)
 	if err != nil {
 		return GroupStatistics{}, err
 	}
-
-	stats.TotalItemPrice = orDefault(maybeTotalItemPrice, 0)
-	stats.TotalWithWarranty = orDefault(maybeTotalWithWarranty, 0)
-
-	return stats, nil
+	defer func() { _ = tx.Rollback() }()
+	var stats GroupStatistics
+	if stats.TotalUsers, err = tx.UserGroup.Query().Where(usergroup.GroupID(gid)).Count(ctx); err != nil {
+		return stats, err
+	}
+	if stats.TotalLocations, err = tx.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)),
+		entity.HasEntityTypeWith(entitytype.IsLocation(true))).Count(ctx); err != nil {
+		return stats, err
+	}
+	if stats.TotalTags, err = tx.Tag.Query().Where(tag.HasGroupWith(group.ID(gid))).Count(ctx); err != nil {
+		return stats, err
+	}
+	// The active-item population must exclude both legacy sales and explicit
+	// dispositions even when the item has not been archived.
+	active := tx.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)),
+		entity.HasEntityTypeWith(entitytype.IsLocation(false)), entity.Archived(false),
+		entity.Or(entity.Not(entity.HasVehicleProfile()), entity.Not(vehicleDispositionPredicate())))
+	var totals []struct {
+		Count int      `json:"count"`
+		Value *float64 `json:"value"`
+	}
+	err = active.Clone().Aggregate(ent.Count(), func(sq *sql.Selector) string {
+		return sql.As(fmt.Sprintf("SUM(COALESCE(%s, %s))", sq.C(entity.FieldEstimatedMarketValue),
+			sq.C(entity.FieldPurchasePrice)), "value")
+	}).Scan(ctx, &totals)
+	if err != nil {
+		return stats, err
+	}
+	if len(totals) == 1 {
+		stats.TotalItems = totals[0].Count
+		stats.TotalItemPrice = orDefault(totals[0].Value, 0)
+	}
+	now := time.Now()
+	stats.TotalWithWarranty, err = active.Where(entity.Or(entity.LifetimeWarranty(true),
+		func(s *sql.Selector) {
+			// Retain instant comparisons for the same active population. SQLite
+			// custom DSNs can hold both Go-default and SQLite timestamps.
+			if s.Dialect() == dialect.SQLite {
+				column := statsTimeExpr(s.Dialect(), s.C(entity.FieldWarrantyExpires))
+				s.Where(sql.ExprP(column+" > julianday(?)", statsTimeArg(s.Dialect(), now)))
+				return
+			}
+			entity.WarrantyExpiresGT(now.UTC())(s)
+		})).Count(ctx)
+	return stats, err
 }
 
 func (r *GroupRepository) GroupCreate(ctx context.Context, name string, userID uuid.UUID) (Group, error) {
@@ -378,6 +397,19 @@ func (r *GroupRepository) GroupUpdate(ctx context.Context, id uuid.UUID, data Gr
 	currency := strings.ToLower(data.Currency)
 	q := tx.Group.UpdateOneID(id).SetName(data.Name).SetNillableCablesEnabled(data.CablesEnabled)
 	if currency != current.Currency {
+		// Item-backed Garage transactions do not have the currency foreign key
+		// used by other priced records. Check under the same storage lock as
+		// ownership writes so their amounts cannot be silently relabeled.
+		priced, err := tx.Entity.Query().Where(entity.HasGroupWith(group.ID(id)), entity.HasVehicleProfile(),
+			entity.Or(entity.PurchasePriceGT(0), entity.GaragePurchasePriceKnown(true),
+				entity.And(vehicleDispositionPredicate(),
+					entity.Or(entity.SoldPriceGT(0), entity.GarageSalePriceKnown(true))))).Exist(ctx)
+		if err != nil {
+			return Group{}, err
+		}
+		if priced {
+			return Group{}, ErrGarageCurrencyLocked
+		}
 		q.SetCurrency(currency)
 	}
 

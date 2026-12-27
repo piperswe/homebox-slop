@@ -884,3 +884,68 @@ func checkOwnershipTravel(t *testing.T, g *GarageService, ctx Context, itemID uu
 	require.Nil(t, report.Measurement)
 	require.Contains(t, report.Warnings, "usage_gap")
 }
+
+func TestGarageItemBackedCurrencyAndActiveInventory(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			sc, item := garageOwnershipFixture(t, f)
+			g := f.svc.Garage
+			initial, err := g.OwnershipCosts(sc, item.ID, repo.OwnershipFilter{}, usageTestNow)
+			require.NoError(t, err)
+			purchase, err := g.SaveOwnershipTransaction(sc, item.ID, repo.OwnershipTransactionInput{
+				Date: m13SeasonalFirstFit, AmountMinor: new(int64(3_000_055)), ExpectedUpdatedAt: *initial.ItemUpdatedAt,
+				RequestKey: "currency-purchase",
+			}, false, usageTestNow)
+			require.NoError(t, err)
+			collection, err := f.repos.Groups.GroupByID(sc, sc.GID)
+			require.NoError(t, err)
+			_, err = f.repos.Groups.GroupUpdate(sc, sc.GID, repo.GroupUpdate{Name: collection.Name, Currency: "JPY"})
+			require.ErrorIs(t, err, repo.ErrGarageCurrencyLocked)
+			sale, err := g.SaveOwnershipTransaction(sc, item.ID, repo.OwnershipTransactionInput{
+				Date: "2025-08-31", AmountMinor: new(int64(2_500_000)), ExpectedUpdatedAt: *purchase.ItemUpdatedAt,
+				RequestKey: "currency-sale", ReviewSale: true,
+			}, true, usageTestNow)
+			require.NoError(t, err)
+			_, err = f.repos.Groups.GroupUpdate(sc, sc.GID, repo.GroupUpdate{Name: collection.Name, Currency: "JPY"})
+			require.ErrorIs(t, err, repo.ErrGarageCurrencyLocked)
+			require.Equal(t, int64(500_055), sale.Purchase.Minor-sale.Sale.Minor)
+			group, err := f.repos.Groups.GroupByID(sc, sc.GID)
+			require.NoError(t, err)
+			require.Equal(t, collection.Currency, group.Currency)
+
+			verifyDisposedInventoryStats(t, f)
+		})
+	}
+}
+
+func verifyDisposedInventoryStats(t *testing.T, f garageFixture) {
+	t.Helper()
+	sc, item := garageOwnershipFixture(t, f)
+	g := f.svc.Garage
+	require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetEstimatedMarketValue(25000).SetLifetimeWarranty(true).Exec(sc))
+	stats, err := f.repos.Groups.StatsGroup(sc, sc.GID)
+	require.NoError(t, err)
+	require.Equal(t, 1, stats.TotalItems)
+	require.InDelta(t, 25000, stats.TotalItemPrice, 0.001)
+	require.Equal(t, 1, stats.TotalWithWarranty)
+	report, err := g.OwnershipCosts(sc, item.ID, repo.OwnershipFilter{}, usageTestNow)
+	require.NoError(t, err)
+	_, err = g.SaveDisposition(sc, item.ID, repo.DispositionInput{
+		DispositionFields: garage.DispositionFields{Kind: garage.DispositionGift, Precision: garage.DispositionUndated},
+		AmountMinor:       new(int64(0)), ExpectedUpdatedAt: *report.ItemUpdatedAt, RequestKey: "gift-vehicle", ReviewDisposition: true,
+	}, usageTestNow)
+	require.NoError(t, err)
+	stats, err = f.repos.Groups.StatsGroup(sc, sc.GID)
+	require.NoError(t, err)
+	require.Zero(t, stats.TotalItems)
+	require.Zero(t, stats.TotalItemPrice)
+	require.Zero(t, stats.TotalWithWarranty)
+	value, err := f.repos.Value.Report(sc, sc.GID)
+	require.NoError(t, err)
+	require.Empty(t, value.Items)
+	collection, err := f.repos.Groups.GroupByID(sc, sc.GID)
+	require.NoError(t, err)
+	_, err = f.repos.Groups.GroupUpdate(sc, sc.GID, repo.GroupUpdate{Name: collection.Name, Currency: "JPY"})
+	require.ErrorIs(t, err, repo.ErrGarageCurrencyLocked)
+}
