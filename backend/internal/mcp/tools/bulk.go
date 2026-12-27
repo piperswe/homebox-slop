@@ -469,9 +469,14 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 						results = append(results, bulkItemResult{Index: i, ID: id.String(), AssetID: existing.AssetID.String(), Status: "would_update"})
 						continue
 					}
-					saved, err := env.Repos.Entities.UpdateByGroup(ctx, sc.GID, upd)
+					saved, err := updateVersionedItem(ctx, env, sc.GID, existing, upd)
 					if err != nil {
-						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: errCodeError, Code: errCodeError, Error: err.Error()})
+						code, conflict := errorCodeFrom(err)
+						status := errCodeError
+						if conflict {
+							status = errCodeConflict
+						}
+						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: status, Code: code, Conflict: conflict, Error: err.Error()})
 						continue
 					}
 					results = append(results, bulkItemResult{Index: i, ID: saved.ID.String(), AssetID: saved.AssetID.String(), Status: "updated"})
@@ -625,8 +630,8 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 
 				results := make([]bulkItemResult, 0, len(ids))
 				for i, id := range ids {
-					existing, ok := byID[id]
-					if !ok {
+					existing, err := env.Repos.Entities.GetOneByGroup(ctx, sc.GID, id)
+					if err != nil {
 						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: errCodeError, Code: errCodeNotFound, Error: "entity not found"})
 						continue
 					}
@@ -654,8 +659,15 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: errCodeError, Code: errCodeValidation, Error: err.Error()})
 						continue
 					}
-					if _, err := env.Repos.Entities.UpdateByGroup(ctx, sc.GID, upd); err != nil {
-						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: errCodeError, Code: errCodeValidation, Error: err.Error()})
+					if _, err := updateVersionedItem(ctx, env, sc.GID, existing, upd); err != nil {
+						code, conflict := errorCodeFrom(err)
+						status := errCodeError
+						if conflict {
+							status = errCodeConflict
+						} else if code == errCodeError {
+							code = errCodeValidation
+						}
+						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: status, Code: code, Conflict: conflict, Error: err.Error()})
 						continue
 					}
 					results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: "moved"})
@@ -735,9 +747,14 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: "would_update"})
 						continue
 					}
-					saved, err := env.Repos.Entities.UpdateByGroup(ctx, sc.GID, upd)
+					saved, err := updateVersionedItem(ctx, env, sc.GID, existing, upd)
 					if err != nil {
-						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: errCodeError, Code: errCodeError, Error: err.Error()})
+						code, conflict := errorCodeFrom(err)
+						status := errCodeError
+						if conflict {
+							status = errCodeConflict
+						}
+						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: status, Code: code, Conflict: conflict, Error: err.Error()})
 						continue
 					}
 					results = append(results, bulkItemResult{Index: i, ID: saved.ID.String(), AssetID: saved.AssetID.String(), Status: "updated"})

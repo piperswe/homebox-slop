@@ -610,7 +610,7 @@ func customFieldTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool
 				if err := validate.Check(upd); err != nil {
 					return nil, NewStructuredError(errCodeValidation, err.Error())
 				}
-				saved, err := env.Repos.Entities.UpdateByGroup(ctx, sc.GID, upd)
+				saved, err := updateVersionedItem(ctx, env, sc.GID, existing, upd)
 				if err != nil {
 					return nil, err
 				}
@@ -708,7 +708,7 @@ func customFieldTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool
 					return nil, err
 				}
 				upd.Fields = kept
-				saved, err := env.Repos.Entities.UpdateByGroup(ctx, sc.GID, upd)
+				saved, err := updateVersionedItem(ctx, env, sc.GID, existing, upd)
 				if err != nil {
 					return nil, err
 				}
