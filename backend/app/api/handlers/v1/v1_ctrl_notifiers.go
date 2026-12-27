@@ -1,6 +1,7 @@
 package v1
 
 import (
+	"context"
 	"errors"
 	"net/http"
 
@@ -45,7 +46,7 @@ func (ctrl *V1Controller) HandleCreateNotifier() errchain.HandlerFunc {
 		auth := services.NewContext(r.Context())
 
 		// Validate notifier URL against block/allow lists
-		if err := ctrl.validateNotifierURL(in.URL); err != nil {
+		if err := ctrl.validateNotifierURL(r.Context(), in.URL); err != nil {
 			return repo.NotifierOut{}, validate.NewRequestError(err, http.StatusBadRequest)
 		}
 
@@ -87,7 +88,7 @@ func (ctrl *V1Controller) HandleUpdateNotifier() errchain.HandlerFunc {
 
 		// Validate notifier URL against block/allow lists if URL is being updated
 		if in.URL != nil {
-			if err := ctrl.validateNotifierURL(*in.URL); err != nil {
+			if err := ctrl.validateNotifierURL(r.Context(), *in.URL); err != nil {
 				return repo.NotifierOut{}, validate.NewRequestError(err, http.StatusBadRequest)
 			}
 		}
@@ -114,13 +115,13 @@ func (ctrl *V1Controller) HandlerNotifierTest() errchain.HandlerFunc {
 
 	fn := func(r *http.Request, q body) (any, error) {
 		// Validate notifier URL against block/allow lists
-		if err := ctrl.validateNotifierURL(q.URL); err != nil {
+		if err := ctrl.validateNotifierURL(r.Context(), q.URL); err != nil {
 			return nil, validate.NewRequestError(err, http.StatusBadRequest)
 		}
 
 		// Deliver through the guarded client so redirect hops and the resolved
 		// address are re-checked against the same policy.
-		if err := validate.SendNotifierMessage(q.URL, "Test message from Homebox", &ctrl.config.Notifier); err != nil {
+		if err := validate.SendNotifierMessageContext(r.Context(), q.URL, "Test message from Homebox", &ctrl.config.Notifier); err != nil {
 			// The delivery error can quote the URL, which carries the notifier's
 			// credentials; do not log the raw error or URL.
 			log.Warn().Msg("notifier test failed")
@@ -135,6 +136,6 @@ func (ctrl *V1Controller) HandlerNotifierTest() errchain.HandlerFunc {
 
 var errTestNotifierFailed = errors.New("failed to send test notification")
 
-func (ctrl *V1Controller) validateNotifierURL(url string) error {
-	return validate.ValidateNotifierURL(url, &ctrl.config.Notifier)
+func (ctrl *V1Controller) validateNotifierURL(ctx context.Context, url string) error {
+	return validate.ValidateNotifierURLContext(ctx, url, &ctrl.config.Notifier)
 }

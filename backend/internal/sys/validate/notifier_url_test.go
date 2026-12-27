@@ -19,6 +19,9 @@ const (
 var dns64DefaultNets = []string{"64:ff9b::/96", "64:ff9b:1::/48"}
 
 func TestValidateNotifierURL(t *testing.T) {
+	// Resolve the example hostname through an isolated DNS fixture rather
+	// than relying on internet DNS for these deterministic policy tests.
+	startRebindingDNS(t, 100)
 	tests := []struct {
 		name        string
 		url         string
