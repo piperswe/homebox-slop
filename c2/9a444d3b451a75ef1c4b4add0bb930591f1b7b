@@ -1,0 +1,39 @@
+backend/internal/core/services/service_cable_test.go
+  s_83e9f51e5dda2c::t_de706882e64816 16-17,19,74,101-130,156-194,202,204,207,325-334,350,441,866-911
+backend/internal/data/ent/cablestockmovement/cablestockmovement.go
+  s_83e9f51e5dda2c::t_2a9c377ead2ece 54-55,81-84,238-251,279-285,290
+backend/internal/data/ent/schema/cable.go
+  s_83e9f51e5dda2c::t_4b1ead355b2911 454-455,495-496,534-535
+backend/internal/data/migrations/postgres/20261231000023_cable_corrections.sql
+  s_83e9f51e5dda2c::t_d80cbb90d6d684 1-35
+backend/internal/data/migrations/sqlite3/20261231000023_cable_corrections.sql
+  s_83e9f51e5dda2c::t_62f1e669c4c2ed 1-35
+backend/internal/data/ent/cableassertion/cableassertion.go
+  s_83e9f51e5dda2c::t_3c45ee37a01d05 74-75,129-132,348-361,417-423,428
+backend/internal/data/ent/cableassertion/where.go
+  s_83e9f51e5dda2c::t_68f26e767af168 1175-1197,1203
+backend/internal/data/ent/cablerun/cablerun.go
+  s_83e9f51e5dda2c::t_c0ffbbe95305c7 50-51,77-80,220-233,261-267,272
+backend/internal/data/ent/cablerun/where.go
+  s_83e9f51e5dda2c::t_49a36c1c7522a6 803-825,831
+backend/internal/data/ent/cablestockmovement/where.go
+  s_83e9f51e5dda2c::t_9e0358044bdba6 848-870,876
+backend/internal/data/ent/migrate/schema.go
+  s_83e9f51e5dda2c::t_e3dd4a7e17f46e 204,255,984,1011,1057,1084
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c29a444d3b451a75ef1c4b4add0bb930591f1b7b",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
