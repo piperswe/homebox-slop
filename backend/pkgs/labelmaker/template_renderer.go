@@ -1290,23 +1290,14 @@ func (r *TemplateRenderer) renderGroup(img *image.RGBA, elem CanvasElement, enti
 		}
 	}
 
-	// Fabric stores group children relative to the group's centre.
-	// Render the original local frame, then scale and rotate the composite.
-	width, height := scaleCoord(elem.Width, dpi), scaleCoord(elem.Height, dpi)
-	targetW, targetH := scaleCoord(elem.Width*elem.ScaleX, dpi), scaleCoord(elem.Height*elem.ScaleY, dpi)
-	if width <= 0 || height <= 0 || targetW <= 0 || targetH <= 0 {
+	// Fabric group geometry positions children relative to its centre, but
+	// the saved frame is not a clipping path. Allocate the union of child
+	// extents, allowing e.g. longer resolved data fields to draw outside it.
+	if elem.ScaleX <= 0 || elem.ScaleY <= 0 {
 		return nil
 	}
-	pixels := float64(width) * float64(height)
-	targetPixels := float64(targetW) * float64(targetH)
-	intermediate := max(float64(width)*float64(targetH), float64(targetW)*float64(height))
-	if max(pixels, targetPixels, intermediate) > maxRenderPixels {
-		return fmt.Errorf("%w: group raster", errRenderLimit)
-	}
-	if err := elem.work.spend(pixels + targetPixels + intermediate); err != nil {
-		return err
-	}
-	tile := image.NewRGBA(image.Rect(0, 0, width, height))
+	var bounds contentBox
+	children := make([]CanvasElement, 0, len(elem.Objects))
 	for _, raw := range elem.Objects {
 		m, ok := raw.(map[string]interface{})
 		if !ok {
@@ -1319,6 +1310,28 @@ func (r *TemplateRenderer) renderGroup(img *image.RGBA, elem CanvasElement, enti
 		child.Left += elem.Width / 2
 		child.Top += elem.Height / 2
 		child.work = elem.work
+		child.unbounded = elem.unbounded
+		if err := r.accumulateBounds(child, entity, dpi, affineFor(0, 0, 0, 1, 1), &bounds); err != nil {
+			return err
+		}
+		children = append(children, child)
+	}
+	if !bounds.visible {
+		return nil
+	}
+	const margin = 2 // Allow glyph overhang and the edge of a stroked line.
+	box := image.Rect(int(math.Floor(bounds.left))-margin, int(math.Floor(bounds.top))-margin,
+		int(math.Ceil(bounds.right))+margin, int(math.Ceil(bounds.bottom))+margin)
+	pixels := float64(box.Dx()) * float64(box.Dy())
+	scaledPixels := pixels * elem.ScaleX * elem.ScaleY
+	if pixels <= 0 || max(pixels, scaledPixels) > maxRenderPixels {
+		return fmt.Errorf("%w: group raster", errRenderLimit)
+	}
+	if err := elem.work.spend(pixels); err != nil {
+		return err
+	}
+	tile := image.NewRGBA(box)
+	for _, child := range children {
 		if err := elem.work.spend(pixels); err != nil {
 			return err
 		}
@@ -1326,11 +1339,8 @@ func (r *TemplateRenderer) renderGroup(img *image.RGBA, elem CanvasElement, enti
 			return err
 		}
 	}
-	var result image.Image = tile
-	if width != targetW || height != targetH {
-		result = resizeNearest(tile, targetW, targetH)
-	}
-	return drawTransformed(img, result, float64(scaleCoord(elem.Left, dpi)), float64(scaleCoord(elem.Top, dpi)), 0, 0, elem.Angle, elem.work)
+	return drawScaledTransformed(img, tile, float64(scaleCoord(elem.Left, dpi)), float64(scaleCoord(elem.Top, dpi)),
+		float64(-box.Min.X), float64(-box.Min.Y), elem.Angle, elem.ScaleX, elem.ScaleY, elem.work)
 
 }
 

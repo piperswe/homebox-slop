@@ -66,30 +66,51 @@ func (r *TemplateRenderer) autoLengthWidth(canvasData map[string]interface{}, en
 	return int(width), nil
 }
 
-// contentBounds excludes hidden descendants as well as hidden top-level
-// objects. A group's local frame is centred just like its drawn children.
+// contentBounds excludes hidden descendants and measures the complete composed
+// transform of each leaf, rather than rotating an already axis-aligned box.
+type contentBox struct {
+	left, top, right, bottom float64
+	visible                  bool
+}
+
+func (b *contentBox) include(x, y float64) error {
+	if math.IsNaN(x) || math.IsNaN(y) || math.IsInf(x, 0) || math.IsInf(y, 0) || max(math.Abs(x), math.Abs(y)) > maxRenderPixels {
+		return fmt.Errorf("%w: transformed group geometry", errRenderLimit)
+	}
+	if !b.visible {
+		b.left, b.top, b.right, b.bottom, b.visible = x, y, x, y, true
+		return nil
+	}
+	b.left, b.top, b.right, b.bottom = min(b.left, x), min(b.top, y), max(b.right, x), max(b.bottom, y)
+	return nil
+}
+
 func (r *TemplateRenderer) contentBounds(elem CanvasElement, entity *EntityData, dpi int) (minX, minY, maxX, maxY float64, ok bool, err error) {
+	var bounds contentBox
+	err = r.accumulateBounds(elem, entity, dpi, affineFor(0, 0, 0, 1, 1), &bounds)
+	return bounds.left, bounds.top, bounds.right, bounds.bottom, bounds.visible, err
+}
+
+func (r *TemplateRenderer) accumulateBounds(elem CanvasElement, entity *EntityData, dpi int, parent elementAffine, bounds *contentBox) error {
 	if elem.Hidden {
-		return 0, 0, 0, 0, false, nil
+		return nil
 	}
 	if strings.EqualFold(elem.Type, "line") {
 		ax, ay, bx, by := transformedLine(elem, dpi)
+		ax, ay = parent.point(ax, ay)
+		bx, by = parent.point(bx, by)
 		radius := float64(max(1, scaleCoord(elem.StrokeWidth*max(math.Abs(elem.ScaleX), math.Abs(elem.ScaleY)), dpi))) / 2
-		return min(ax, bx) - radius, min(ay, by) - radius, max(ax, bx) + radius, max(ay, by) + radius, true, nil
-	}
-	angle := elem.Angle * math.Pi / 180
-	sin, cos := math.Sincos(angle)
-	x, y := scaleSize(elem.Left, dpi), scaleSize(elem.Top, dpi)
-	add := func(px, py float64) {
-		tx, ty := x+px*cos-py*sin, y+px*sin+py*cos
-		if !ok {
-			minX, minY, maxX, maxY, ok = tx, ty, tx, ty, true
-			return
+		rx, ry := radius*math.Hypot(parent.a, parent.b), radius*math.Hypot(parent.c, parent.d)
+		if err := bounds.include(min(ax, bx)-rx, min(ay, by)-ry); err != nil {
+			return err
 		}
-		minX, minY, maxX, maxY = min(minX, tx), min(minY, ty), max(maxX, tx), max(maxY, ty)
+		return bounds.include(max(ax, bx)+rx, max(ay, by)+ry)
 	}
+	x, y := float64(scaleCoord(elem.Left, dpi)), float64(scaleCoord(elem.Top, dpi))
 	dataType, _ := elem.Data["type"].(string)
 	if strings.EqualFold(elem.Type, "group") && dataType != "barcode" && dataType != "data_field" {
+		local := parent.then(affineFor(x, y, elem.Angle, elem.ScaleX, elem.ScaleY)).then(
+			affineFor(scaleSize(elem.Width/2, dpi), scaleSize(elem.Height/2, dpi), 0, 1, 1))
 		for _, raw := range elem.Objects {
 			m, valid := raw.(map[string]interface{})
 			if !valid {
@@ -97,79 +118,81 @@ func (r *TemplateRenderer) contentBounds(elem CanvasElement, entity *EntityData,
 			}
 			child := parseCanvasElement(m)
 			child.work = elem.work
-			l, t, right, b, visible, err := r.contentBounds(child, entity, dpi)
-			if err != nil {
-				return 0, 0, 0, 0, false, err
-			}
-			if !visible {
-				continue
-			}
-			for _, p := range [][2]float64{{l, t}, {right, t}, {l, b}, {right, b}} {
-				add((p[0]+scaleSize(elem.Width/2, dpi))*elem.ScaleX, (p[1]+scaleSize(elem.Height/2, dpi))*elem.ScaleY)
+			child.unbounded = elem.unbounded
+			if err := r.accumulateBounds(child, entity, dpi, local, bounds); err != nil {
+				return err
 			}
 		}
-		return minX, minY, maxX, maxY, ok, nil
+		return nil
 	}
-	w, h, visible, err := r.elementExtent(elem, entity, dpi)
+	l, t, right, bottom, visible, err := r.elementExtent(elem, entity, dpi)
 	if err != nil || !visible {
-		return 0, 0, 0, 0, false, err
+		return err
 	}
-	for _, p := range [][2]float64{{0, 0}, {w, 0}, {0, h}, {w, h}} {
-		add(p[0], p[1])
+	local := parent.then(affineFor(x, y, elem.Angle, 1, 1))
+	for _, p := range [][2]float64{{l, t}, {right, t}, {l, bottom}, {right, bottom}} {
+		px, py := local.point(p[0], p[1])
+		if err := bounds.include(px, py); err != nil {
+			return err
+		}
 	}
-	return minX, minY, maxX, maxY, ok, nil
+	return nil
 }
 
-// elementExtent is the unrotated size, in render pixels, of what an element
-// draws. ok is false when it draws nothing.
-func (r *TemplateRenderer) elementExtent(elem CanvasElement, entity *EntityData, dpi int) (w, h float64, ok bool, err error) {
+// elementExtent is the unrotated bounding rectangle of what an element
+// draws; unframed text may extend left of its saved alignment frame.
+func (r *TemplateRenderer) elementExtent(elem CanvasElement, entity *EntityData, dpi int) (left, top, right, bottom float64, ok bool, err error) {
 	dataType, _ := elem.Data["type"].(string)
 	elemType := strings.ToLower(elem.Type)
-	box := func() (float64, float64, bool, error) {
-		return float64(scaleCoord(elem.Width*elem.ScaleX, dpi)),
-			float64(scaleCoord(elem.Height*elem.ScaleY, dpi)), true, nil
+	box := func() (float64, float64, float64, float64, bool, error) {
+		return 0, 0, float64(scaleCoord(elem.Width*elem.ScaleX, dpi)), float64(scaleCoord(elem.Height*elem.ScaleY, dpi)), true, nil
 	}
-	text := func(s string) (float64, float64, bool, error) {
+	text := func(s string) (float64, float64, float64, float64, bool, error) {
 		if s == "" {
-			return 0, 0, false, nil
+			return 0, 0, 0, 0, false, nil
 		}
 		ctx, err := r.prepareTextRender(elem, s, dpi)
 		if err != nil {
-			return 0, 0, false, err
+			return 0, 0, 0, 0, false, err
 		}
 		defer func() { _ = ctx.face.Close() }()
-		width := ctx.textWidth
+		start := min(0, calculateAlignedX(ctx.textAlign, ctx.scaledContainerWidth, ctx.textWidth, 0))
+		end := ctx.textWidth + start
 		if ctx.textAlign != "left" {
-			width = max(width, ctx.scaledContainerWidth)
+			end = max(end, ctx.scaledContainerWidth)
 		}
-		return float64(width), float64(ctx.textHeight), true, nil
+		height := ctx.textHeight
+		if ctx.autofit.frame {
+			start = 0
+			end = ctx.scaledContainerWidth
+			if ctx.frameHeight > 0 {
+				height = min(height, ctx.frameHeight)
+			}
+		}
+		return float64(start), 0, float64(end), float64(height), true, nil
 	}
-
 	switch dataType {
 	case "barcode":
 		source, _ := elem.Data["contentSource"].(string)
 		if r.getBarcodeContent(source, entity) == "" {
-			return 0, 0, false, nil
+			return 0, 0, 0, 0, false, nil
 		}
 		return box()
 	case "data_field":
 		field, _ := elem.Data["field"].(string)
 		return text(r.getFieldValue(field, entity))
 	}
-
 	switch elemType {
 	case "itext", "i-text", "text", "textbox":
 		content, err := r.resolveTextContent(elem.Text, entity)
 		if err != nil {
-			return 0, 0, false, err
+			return 0, 0, 0, 0, false, err
 		}
 		return text(content)
-	case "rect", "image", "group":
-		return box()
-	case "line":
+	case "rect", "image", "group", "line":
 		return box()
 	}
-	return 0, 0, false, nil
+	return 0, 0, 0, 0, false, nil
 }
 
 // renderTapePDF puts each auto-length label on a page of its own size, since

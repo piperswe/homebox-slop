@@ -78,3 +78,31 @@ func TestRotatedBarcodeInkFollowsAnchor(t *testing.T) {
 	require.Less(t, got.Max.X, 115)
 	require.Less(t, got.Max.Y, 141)
 }
+
+func TestGroupDoesNotClipContentOutsideSavedFrame(t *testing.T) {
+	r, err := NewTemplateRenderer()
+	require.NoError(t, err)
+	group := canvasObject("Group", 10, 10, 20, 20, map[string]interface{}{
+		"objects": []interface{}{
+			canvasObject("Textbox", -10, -10, 20, 20, map[string]interface{}{"text": "LONGER LABEL TEXT", "fontSize": 14.0, "fill": "#000000"}),
+		},
+	})
+	ink, ok := inkBounds(renderGeometry(t, r, false, group))
+	require.True(t, ok)
+	require.Greater(t, ink.Max.X, 60, "unframed content overflows the group's saved frame")
+}
+
+func TestNestedRotationsMeasureComposedCorners(t *testing.T) {
+	r, err := NewTemplateRenderer()
+	require.NoError(t, err)
+	group := canvasObject("Group", 100, 100, 40, 40, map[string]interface{}{
+		"angle": -45.0, "objects": []interface{}{
+			canvasObject("Rect", 0, 0, 40, 40, map[string]interface{}{"angle": 45.0, "originX": "center", "originY": "center", "fill": "#000000"}),
+		},
+	})
+	elem := parseCanvasElement(group)
+	left, _, right, _, visible, err := r.contentBounds(elem, nil, 96)
+	require.NoError(t, err)
+	require.True(t, visible)
+	require.InDelta(t, 40, right-left, 1, "opposing rotations leave a square axis-aligned")
+}

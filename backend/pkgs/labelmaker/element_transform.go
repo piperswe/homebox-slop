@@ -9,28 +9,52 @@ import (
 	"golang.org/x/image/math/f64"
 )
 
-// Rotate clockwise in raster (downward Y) coordinates about an explicit
-// object origin. Nearest-neighbour sampling preserves barcode modules.
-func drawTransformed(dst *image.RGBA, src image.Image, x, y, originX, originY, angle float64, work *renderWorkBudget) error {
-	b := src.Bounds()
-	if angle == 0 {
-		at := image.Pt(int(math.Round(x-originX)), int(math.Round(y-originY)))
-		draw.Draw(dst, image.Rectangle{Min: at, Max: at.Add(b.Size())}, src, b.Min, draw.Over)
-		return nil
-	}
+// An affine transform in render pixels. Composition keeps each child corner
+// intact until all of its ancestor transforms have been applied.
+type elementAffine struct{ a, b, c, d, x, y float64 }
+
+func affineFor(x, y, angle, sx, sy float64) elementAffine {
 	sin, cos := math.Sincos(angle * math.Pi / 180)
-	// For exact right angles, avoid tiny floating point offsets changing pixels.
 	if math.Abs(sin) < 1e-10 {
 		sin = 0
 	}
 	if math.Abs(cos) < 1e-10 {
 		cos = 0
 	}
+	return elementAffine{a: cos * sx, b: -sin * sy, c: sin * sx, d: cos * sy, x: x, y: y}
+}
+
+func (a elementAffine) then(b elementAffine) elementAffine {
+	return elementAffine{
+		a: a.a*b.a + a.b*b.c, b: a.a*b.b + a.b*b.d,
+		c: a.c*b.a + a.d*b.c, d: a.c*b.b + a.d*b.d,
+		x: a.a*b.x + a.b*b.y + a.x, y: a.c*b.x + a.d*b.y + a.y,
+	}
+}
+
+func (a elementAffine) point(x, y float64) (float64, float64) {
+	return a.a*x + a.b*y + a.x, a.c*x + a.d*y + a.y
+}
+
+// Rotate clockwise in raster (downward Y) coordinates about an explicit
+// object origin. Nearest-neighbour sampling preserves barcode modules.
+func drawTransformed(dst *image.RGBA, src image.Image, x, y, originX, originY, angle float64, work *renderWorkBudget) error {
+	return drawScaledTransformed(dst, src, x, y, originX, originY, angle, 1, 1, work)
+}
+
+func drawScaledTransformed(dst *image.RGBA, src image.Image, x, y, originX, originY, angle, sx, sy float64, work *renderWorkBudget) error {
+	b := src.Bounds()
+	if angle == 0 && sx == 1 && sy == 1 {
+		at := image.Pt(int(math.Round(x-originX)), int(math.Round(y-originY)))
+		draw.Draw(dst, image.Rectangle{Min: at, Max: at.Add(b.Size())}, src, b.Min, draw.Over)
+		return nil
+	}
 	if err := work.spend(float64(dst.Bounds().Dx()) * float64(dst.Bounds().Dy())); err != nil {
 		return err
 	}
 	ox, oy := float64(b.Min.X)+originX, float64(b.Min.Y)+originY
-	m := f64.Aff3{cos, -sin, x - cos*ox + sin*oy, sin, cos, y - sin*ox - cos*oy}
+	a := affineFor(x, y, angle, sx, sy).then(affineFor(-ox, -oy, 0, 1, 1))
+	m := f64.Aff3{a.a, a.b, a.x, a.c, a.d, a.y}
 	xdraw.NearestNeighbor.Transform(dst, m, src, b, draw.Over, nil)
 	return nil
 }
@@ -62,10 +86,4 @@ func transformedLine(e CanvasElement, dpi int) (float64, float64, float64, float
 	x1, y1 := point(e.X1, e.Y1)
 	x2, y2 := point(e.X2, e.Y2)
 	return x1, y1, x2, y2
-}
-
-func resizeNearest(src image.Image, width, height int) image.Image {
-	out := image.NewRGBA(image.Rect(0, 0, width, height))
-	xdraw.NearestNeighbor.Scale(out, out.Bounds(), src, src.Bounds(), draw.Src, nil)
-	return out
 }
