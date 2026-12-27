@@ -75,19 +75,7 @@ func (svc *GroupService) CreateGroup(ctx Context, name string) (repo.Group, erro
 		return repo.Group{}, errors.New("user ID cannot be empty when creating a group")
 	}
 
-	group, err := svc.repos.Groups.GroupCreate(ctx.Context, name, ctx.UID)
-	if err != nil {
-		return repo.Group{}, err
-	}
-
-	// Unlike registration, this path doesn't seed default locations/tags, so
-	// nothing would lazily create the entity types — leaving the collection
-	// unable to create items or locations until a type was added by hand.
-	if err := ensureDefaultEntityTypes(ctx.Context, svc.repos, group.ID); err != nil {
-		return repo.Group{}, err
-	}
-
-	return group, nil
+	return svc.repos.Groups.GroupCreate(ctx.Context, name, ctx.UID)
 }
 
 func (svc *GroupService) DeleteGroup(ctx Context) error {
@@ -95,12 +83,8 @@ func (svc *GroupService) DeleteGroup(ctx Context) error {
 		return err
 	}
 
-	created, err := svc.repos.Groups.GroupDelete(ctx.Context, ctx.GID)
-	if err != nil {
-		return err
-	}
-
-	return svc.seedCreatedGroups(ctx, created)
+	_, err := svc.repos.Groups.GroupDelete(ctx.Context, ctx.GID)
+	return err
 }
 
 // EnsureCanDeleteGroup refuses a user-initiated delete of the only group the
@@ -114,18 +98,6 @@ func (svc *GroupService) EnsureCanDeleteGroup(ctx Context) error {
 
 	if len(currentUser.GroupIDs) <= 1 {
 		return validate.NewRequestError(errors.New("cannot delete the only group you are a member of"), http.StatusBadRequest)
-	}
-
-	return nil
-}
-
-// seedCreatedGroups gives collections created for orphaned members the same
-// default entity types a user-created collection gets.
-func (svc *GroupService) seedCreatedGroups(ctx Context, groupIDs []uuid.UUID) error {
-	for _, gid := range groupIDs {
-		if err := ensureDefaultEntityTypes(ctx.Context, svc.repos, gid); err != nil {
-			return err
-		}
 	}
 
 	return nil
@@ -167,23 +139,17 @@ func (svc *GroupService) RemoveMember(ctx Context, userID uuid.UUID) error {
 		return validate.NewRequestError(errors.New("cannot remove yourself from the group"), http.StatusBadRequest)
 	}
 
-	// Safeguard: prevent removing the last member
-	members, err := svc.repos.Users.GetUsersByGroupID(ctx.Context, ctx.GID)
-	if err != nil {
-		return err
+	// Recheck ownership within the transaction. A valid actor remaining in
+	// this group guarantees a surviving member and owner.
+	_, err := svc.repos.Groups.RemoveMember(ctx.Context, ctx.GID, userID, ctx.UID)
+	if errors.Is(err, repo.ErrCollectionMembershipChanged) {
+		return validate.NewRequestError(ErrNotGroupOwner, http.StatusForbidden)
 	}
-	if len(members) <= 1 {
-		return validate.NewRequestError(errors.New("cannot remove the last member from the group"), http.StatusBadRequest)
-	}
-
-	// The repository reassigns the removed user's default group in the same
-	// transaction, creating a personal collection if this was their only one.
-	created, err := svc.repos.Groups.RemoveMember(ctx.Context, ctx.GID, userID)
 	if err != nil {
 		return err
 	}
 
-	return svc.seedCreatedGroups(ctx, created)
+	return nil
 }
 
 func (svc *GroupService) DeleteInvitation(ctx Context, id uuid.UUID) error {
