@@ -1,0 +1,21 @@
+backend/internal/data/migrations/postgres/20261231000028_merge_values_transferred.sql
+  s_f0ee6d3f7d5796::t_148d721b897775 1-5
+backend/internal/data/migrations/sqlite3/20261231000028_merge_values_transferred.sql
+  s_f0ee6d3f7d5796::t_bb27c1c70d8c92 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "69d5e18a28694737f080a783f852eb936b7936a3",
+  "prompts": {},
+  "sessions": {
+    "s_f0ee6d3f7d5796": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d488f535effeNa9n0bddCg1kMp",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
