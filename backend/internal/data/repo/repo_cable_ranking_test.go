@@ -41,3 +41,14 @@ func TestCableInventoryIncludesUnavailableConfiguration(t *testing.T) {
 	require.False(t, candidate.matches(CableQuery{Availability: "available"}, nil))
 	require.Len(t, candidate.profile.Configurations, 1)
 }
+
+func TestCableLocationSort(t *testing.T) {
+	rows := []CableRow{
+		{Item: EntitySummary{ID: uuid.UUID{1}, Parent: &EntitySummary{Name: "Workshop"}}},
+		{Item: EntitySummary{ID: uuid.UUID{2}, Parent: &EntitySummary{Name: "Attic"}, Location: &EntitySummary{Name: "Desk"}}},
+		{Item: EntitySummary{ID: uuid.UUID{3}, Parent: &EntitySummary{Name: "Cabinet"}}},
+		{Item: EntitySummary{ID: uuid.UUID{4}}},
+	}
+	sortCableRows(rows, "location")
+	require.Equal(t, []byte{4, 3, 2, 1}, []byte{rows[0].Item.ID[0], rows[1].Item.ID[0], rows[2].Item.ID[0], rows[3].Item.ID[0]})
+}

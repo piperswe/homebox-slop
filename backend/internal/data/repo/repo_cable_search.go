@@ -235,8 +235,11 @@ func rankCableRows(ctx context.Context, rows []CableRow, rank func(context.Conte
 
 func sortCableRows(rows []CableRow, by string) {
 	location := func(row CableRow) string {
-		if row.Item.Location != nil {
+		if row.Item.Location != nil && row.Item.Location.Name != "" {
 			return row.Item.Location.Name
+		}
+		if row.Item.Parent != nil {
+			return row.Item.Parent.Name
 		}
 		return ""
 	}
