@@ -2,7 +2,7 @@
 import type { CompileError, MessageContext } from "vue-i18n";
 import { createI18n } from "vue-i18n";
 import { IntlMessageFormat } from "intl-messageformat";
-import { formatLocale, translationLocale } from "~~/lib/format-locale";
+import { formatLocale, normalizeLanguageCatalog, translationLocale } from "~~/lib/format-locale";
 
 export default defineNuxtPlugin(({ vueApp }) => {
   function checkDefaultLanguage() {
@@ -53,10 +53,13 @@ export default defineNuxtPlugin(({ vueApp }) => {
 
 export const messages = () => {
   const messages: Record<string, any> = {};
-  const modules = import.meta.glob("~//locales/**.json", { eager: true });
+  const modules = import.meta.glob<Record<string, unknown>>("~//locales/**.json", {
+    eager: true,
+    import: "default",
+  });
   for (const path in modules) {
     const key = translationLocale(path.slice(9, -5));
-    messages[key] = modules[path];
+    messages[key] = normalizeLanguageCatalog(modules[path]!);
   }
   return messages;
 };

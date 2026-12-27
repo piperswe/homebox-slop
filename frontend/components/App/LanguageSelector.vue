@@ -81,9 +81,7 @@
       </SelectTrigger>
       <SelectContent>
         <SelectItem v-for="lang in $i18n.availableLocales" :key="lang" :value="lang">
-          {{ $t(`languages.${localeCatalog(lang)}`) }} ({{
-            $t(`languages.${localeCatalog(lang)}`, 1, { locale: lang })
-          }})
+          {{ $t(`languages.${lang}`) }} ({{ $t(`languages.${lang}`, 1, { locale: lang }) }})
         </SelectItem>
       </SelectContent>
     </Select>

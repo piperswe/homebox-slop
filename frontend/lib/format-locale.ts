@@ -19,3 +19,19 @@ export function formatLocale(locale?: string | null): string {
     return "en-US";
   }
 }
+
+/** Older translations store the Pirate name under a flat, literal key.
+ * Normalize it to the same nested key used for other language menu labels.
+ */
+export function normalizeLanguageCatalog<T extends Record<string, unknown>>(catalog: T): T {
+  const pirate = catalog[`languages.${PIRATE_CATALOG}`];
+  if (typeof pirate !== "string") return catalog;
+  const languages = catalog.languages;
+  return {
+    ...catalog,
+    languages: {
+      ...(languages && typeof languages === "object" ? languages : {}),
+      [PIRATE_LOCALE]: pirate,
+    },
+  };
+}

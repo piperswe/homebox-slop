@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { IntlMessageFormat } from "intl-messageformat";
-import { formatLocale, localeCatalog, translationLocale } from "./format-locale";
+import { createI18n } from "vue-i18n";
+import english from "../locales/en.json";
+import pirate from "../locales/en@pirate.json";
+import { formatLocale, localeCatalog, normalizeLanguageCatalog, translationLocale } from "./format-locale";
 
 describe("Pirate language selection", () => {
   it("uses a valid Intl tag without changing saved legacy settings or translation keys", () => {
@@ -13,6 +16,19 @@ describe("Pirate language selection", () => {
     expect(new IntlMessageFormat("{count, plural, one {# item} other {# items}}", selected).format({ count: 2 })).toBe(
       "2 items"
     );
+  });
+
+  it("resolves the localized Pirate language label from the real legacy catalogs", () => {
+    const i18n = createI18n({
+      legacy: false,
+      locale: translationLocale("en@pirate"),
+      fallbackLocale: "en",
+      messages: { en: normalizeLanguageCatalog(english), "en-x-pirate": normalizeLanguageCatalog(pirate) },
+    });
+    expect(i18n.global.t("languages.en-x-pirate")).toBe("English (Pirate)");
+    i18n.global.locale.value = "en";
+    expect(i18n.global.t("languages.en-x-pirate")).toBe("English (Pirate)");
+    expect(i18n.global.t("languages.en")).toBe("English");
   });
 
   it("preserves regular locale choices and guards invalid overrides", () => {
