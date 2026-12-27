@@ -1,0 +1,20 @@
+backend/app/api/mcp_test.go
+  h_cb7f8177e9a94f 568,637
+backend/app/api/mcp_tools_test.go
+  h_cb7f8177e9a94f 475
+backend/app/api/mcp_valuation_location_test.go
+  h_cb7f8177e9a94f 11-12,30-31
+backend/internal/data/repo/repo_location_stats_test.go
+  h_cb7f8177e9a94f 47,64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8b71ce99727e449220536dc28fb72f815c81ae26",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
