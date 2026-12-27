@@ -1,0 +1,25 @@
+backend/app/api/setup_currency_config_test.go
+  s_6acb8e0db22115::t_a75388d925e34b 1-48
+backend/internal/core/currencies/currencies.go
+  s_6acb8e0db22115::t_562d4f74d4deb5 9,45-55,101-103
+backend/internal/core/services/service_maintenance_garage_test.go
+  s_6acb8e0db22115::t_b5c480a76243bd 136-138
+backend/internal/core/currencies/currencies_test.go
+  s_6acb8e0db22115::t_830af29e265d47 1-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c04cc80843f1ed601ab207adbc984a0368e793ac",
+  "prompts": {},
+  "sessions": {
+    "s_6acb8e0db22115": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b967-82a9-70e2-baa5-11c08a305d77",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
