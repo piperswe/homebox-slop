@@ -87,6 +87,7 @@ export class Requests {
   private baseUrl: string;
   private token: () => string;
   private headers: Record<string, string> = {};
+  private valid: () => boolean;
   private responseInterceptors: ResponseInterceptor[] = [];
   private exchangeListeners: ExchangeListener[] = [];
 
@@ -117,10 +118,16 @@ export class Requests {
     return this.baseUrl + rest;
   }
 
-  constructor(baseUrl: string, token: string | (() => string) = "", headers: Record<string, string> = {}) {
+  constructor(
+    baseUrl: string,
+    token: string | (() => string) = "",
+    headers: Record<string, string> = {},
+    valid: () => boolean = () => true
+  ) {
     this.baseUrl = baseUrl;
     this.token = typeof token === "string" ? () => token : token;
     this.headers = headers;
+    this.valid = valid;
   }
 
   public get<T>(args: RequestArgs<T>): Promise<TResponse<T>> {
@@ -148,6 +155,7 @@ export class Requests {
   }
 
   private async do<T>(method: Method, rargs: RequestArgs<unknown>): Promise<TResponse<T>> {
+    if (!this.valid()) return { ...noResponse<T>(false), refused: true };
     const explicit = new Headers();
     for (const [name, value] of Object.entries(rargs.headers ?? {})) explicit.set(name, value);
     const headers = new Headers(explicit);
@@ -183,7 +191,7 @@ export class Requests {
 
     // Collection changes can cancel a write while the offline guard is waiting.
     rargs.signal?.throwIfAborted();
-    if (hooks?.session?.() !== session) return { ...noResponse<T>(false), refused: true };
+    if (!this.valid() || hooks?.session?.() !== session) return { ...noResponse<T>(false), refused: true };
     const upload = !isRead && !!rargs.data;
     const started = performance.now();
     let response: Response;
@@ -192,6 +200,7 @@ export class Requests {
       response = await fetch(url, payload);
     } catch (error) {
       if (upload) hooks?.uploadFinished();
+      if (!this.valid() || hooks?.session?.() !== session) return { ...noResponse<T>(false), refused: true };
       this.callExchangeListeners({ method, url, durationMs: performance.now() - started, error });
       // Cancelling is the caller's own doing and keeps rejecting.
       if (rargs.signal?.aborted || (error as Error)?.name === "AbortError") {
@@ -201,11 +210,12 @@ export class Requests {
       return noResponse<T>(true);
     }
     if (upload) hooks?.uploadFinished();
-    this.callExchangeListeners({ method, url, durationMs: performance.now() - started, response });
     // An answer to an ended session says nothing about the current one: a late
     // 401 must not sign the next person out.
-    const current = () => !rargs.signal?.aborted && hooks?.session?.() === session;
-    if (current()) this.callResponseInterceptors(response, payload);
+    const current = () => this.valid() && !rargs.signal?.aborted && hooks?.session?.() === session;
+    if (!current()) return { ...noResponse<T>(false), refused: true };
+    this.callExchangeListeners({ method, url, durationMs: performance.now() - started, response });
+    this.callResponseInterceptors(response, payload);
 
     const data: T = await (async () => {
       if (response.status === 204) {
@@ -223,6 +233,7 @@ export class Requests {
       return response.body as unknown as T;
     })();
 
+    if (!current()) return { ...noResponse<T>(false), refused: true };
     const fromCache = response.headers.get("X-HB-Cache") === "hit";
     const networkError = GATEWAY_STATUSES.includes(response.status);
     if (networkError) {
@@ -231,6 +242,7 @@ export class Requests {
       await hooks?.response({ method, url, response, data, fromCache });
     }
 
+    if (!current()) return { ...noResponse<T>(false), refused: true };
     return {
       status: response.status,
       error: !response.ok,

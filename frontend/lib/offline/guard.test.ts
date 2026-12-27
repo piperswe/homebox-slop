@@ -62,6 +62,31 @@ describe("write guard", () => {
     expect(notify).toHaveBeenCalledWith("read-only");
   });
 
+  test("retries cable searches while unreachable and still refuses cable writes", async () => {
+    const fetcher = server(() => json());
+    const { requests, notify, monitor } = setup({ status: "unreachable" });
+    await requests.post({ url: "/api/v1/cables/search?live=1" });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(monitor.reportSuccess).toHaveBeenCalledOnce();
+    expect(notify).not.toHaveBeenCalled();
+    for (const url of ["/api/v1/entities/1/cable-tests", "/api/v1/cables/search/edit"]) {
+      await expect(requests.post({ url })).resolves.toMatchObject({ refused: true });
+    }
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  test("allows cable compatibility queries without allowing connection changes", async () => {
+    const fetcher = server(() => json());
+    const { requests, notify } = setup({ status: "unreachable" });
+    await requests.post({ url: "/api/v1/cables/find" });
+    expect(fetcher).toHaveBeenCalledOnce();
+    expect(notify).not.toHaveBeenCalled();
+    await expect(requests.post({ url: "/api/v1/entities/1/cable-connections" })).resolves.toMatchObject({
+      refused: true,
+    });
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+
   test("lets signing in and label previews through", async () => {
     const fetcher = server(() => json());
     const { requests, notify } = setup({ status: "unreachable" });
@@ -82,6 +107,16 @@ describe("write guard", () => {
     await requests.put({ url: "/api/v1/tags/1" });
     expect(notify).toHaveBeenCalledWith("unreachable");
     expect(monitor.reportFailure).toHaveBeenCalledTimes(2);
+  });
+
+  test("leaves failed offline authentication to the login form", async () => {
+    server(() => Promise.reject(new TypeError("Failed to fetch")));
+    const { requests, notify, monitor } = setup();
+    for (const url of ["/api/v1/users/login", "/api/v1/users/login/passkey/finish", "/api/v1/users/register"]) {
+      await expect(requests.post({ url })).resolves.toMatchObject({ status: 0, networkError: true });
+    }
+    expect(notify).not.toHaveBeenCalled();
+    expect(monitor.reportFailure).toHaveBeenCalledTimes(3);
   });
 
   test("still rejects a cancelled request", async () => {

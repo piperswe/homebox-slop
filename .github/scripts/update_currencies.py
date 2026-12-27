@@ -15,7 +15,7 @@ API_URL = 'https://api.restcountries.com/countries/v5'
 API_KEY_ENV = 'RESTCOUNTRIES_API_KEY'
 API_PAGE_LIMIT = 100
 # Default to a pinned commit for supply-chain security
-DEFAULT_ISO_4217_URL = 'https://raw.githubusercontent.com/datasets/currency-codes/refs/heads/main/data/codes-all.csv'
+DEFAULT_ISO_4217_URL = 'https://raw.githubusercontent.com/datasets/currency-codes/aa9ca4b5a52eeb80d4d04cb2fee136aed9edd483/data/codes-all.csv'
 ISO_4217_URL = os.environ.get('ISO_4217_URL', DEFAULT_ISO_4217_URL)
 SAVE_PATH  = Path('backend/internal/core/currencies/currencies.json')
 TIMEOUT    = 10  # seconds
@@ -37,7 +37,7 @@ CANONICAL_CURRENCY_LOCALS = {
 
 DEFAULT_DECIMALS = 2
 MIN_DECIMALS = 0
-MAX_DECIMALS = 6
+MAX_DECIMALS = 18  # Match the backend currency registry metadata range.
 
 
 def setup_logging():

@@ -199,6 +199,21 @@ func (_u *CableRunUpdate) SetTester(v *Entity) *CableRunUpdate {
 	return _u.SetTesterID(v.ID)
 }
 
+// AddCorrectionIDs adds the "corrections" edge to the CableRun entity by IDs.
+func (_u *CableRunUpdate) AddCorrectionIDs(ids ...uuid.UUID) *CableRunUpdate {
+	_u.mutation.AddCorrectionIDs(ids...)
+	return _u
+}
+
+// AddCorrections adds the "corrections" edges to the CableRun entity.
+func (_u *CableRunUpdate) AddCorrections(v ...*CableRun) *CableRunUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCorrectionIDs(ids...)
+}
+
 // SetCorrects sets the "corrects" edge to the CableRun entity.
 func (_u *CableRunUpdate) SetCorrects(v *CableRun) *CableRunUpdate {
 	return _u.SetCorrectsID(v.ID)
@@ -219,6 +234,27 @@ func (_u *CableRunUpdate) ClearProfile() *CableRunUpdate {
 func (_u *CableRunUpdate) ClearTester() *CableRunUpdate {
 	_u.mutation.ClearTester()
 	return _u
+}
+
+// ClearCorrections clears all "corrections" edges to the CableRun entity.
+func (_u *CableRunUpdate) ClearCorrections() *CableRunUpdate {
+	_u.mutation.ClearCorrections()
+	return _u
+}
+
+// RemoveCorrectionIDs removes the "corrections" edge to CableRun entities by IDs.
+func (_u *CableRunUpdate) RemoveCorrectionIDs(ids ...uuid.UUID) *CableRunUpdate {
+	_u.mutation.RemoveCorrectionIDs(ids...)
+	return _u
+}
+
+// RemoveCorrections removes "corrections" edges to CableRun entities.
+func (_u *CableRunUpdate) RemoveCorrections(v ...*CableRun) *CableRunUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCorrectionIDs(ids...)
 }
 
 // ClearCorrects clears the "corrects" edge to the CableRun entity.
@@ -368,13 +404,58 @@ func (_u *CableRunUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.CorrectionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   cablerun.CorrectionsTable,
+			Columns: []string{cablerun.CorrectionsColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablerun.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCorrectionsIDs(); len(nodes) > 0 && !_u.mutation.CorrectionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   cablerun.CorrectionsTable,
+			Columns: []string{cablerun.CorrectionsColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablerun.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CorrectionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   cablerun.CorrectionsTable,
+			Columns: []string{cablerun.CorrectionsColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablerun.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _u.mutation.CorrectsCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
 			Table:   cablerun.CorrectsTable,
 			Columns: []string{cablerun.CorrectsColumn},
-			Bidi:    true,
+			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(cablerun.FieldID, field.TypeUUID),
 			},
@@ -383,11 +464,11 @@ func (_u *CableRunUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if nodes := _u.mutation.CorrectsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
 			Table:   cablerun.CorrectsTable,
 			Columns: []string{cablerun.CorrectsColumn},
-			Bidi:    true,
+			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(cablerun.FieldID, field.TypeUUID),
 			},
@@ -585,6 +666,21 @@ func (_u *CableRunUpdateOne) SetTester(v *Entity) *CableRunUpdateOne {
 	return _u.SetTesterID(v.ID)
 }
 
+// AddCorrectionIDs adds the "corrections" edge to the CableRun entity by IDs.
+func (_u *CableRunUpdateOne) AddCorrectionIDs(ids ...uuid.UUID) *CableRunUpdateOne {
+	_u.mutation.AddCorrectionIDs(ids...)
+	return _u
+}
+
+// AddCorrections adds the "corrections" edges to the CableRun entity.
+func (_u *CableRunUpdateOne) AddCorrections(v ...*CableRun) *CableRunUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCorrectionIDs(ids...)
+}
+
 // SetCorrects sets the "corrects" edge to the CableRun entity.
 func (_u *CableRunUpdateOne) SetCorrects(v *CableRun) *CableRunUpdateOne {
 	return _u.SetCorrectsID(v.ID)
@@ -605,6 +701,27 @@ func (_u *CableRunUpdateOne) ClearProfile() *CableRunUpdateOne {
 func (_u *CableRunUpdateOne) ClearTester() *CableRunUpdateOne {
 	_u.mutation.ClearTester()
 	return _u
+}
+
+// ClearCorrections clears all "corrections" edges to the CableRun entity.
+func (_u *CableRunUpdateOne) ClearCorrections() *CableRunUpdateOne {
+	_u.mutation.ClearCorrections()
+	return _u
+}
+
+// RemoveCorrectionIDs removes the "corrections" edge to CableRun entities by IDs.
+func (_u *CableRunUpdateOne) RemoveCorrectionIDs(ids ...uuid.UUID) *CableRunUpdateOne {
+	_u.mutation.RemoveCorrectionIDs(ids...)
+	return _u
+}
+
+// RemoveCorrections removes "corrections" edges to CableRun entities.
+func (_u *CableRunUpdateOne) RemoveCorrections(v ...*CableRun) *CableRunUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCorrectionIDs(ids...)
 }
 
 // ClearCorrects clears the "corrects" edge to the CableRun entity.
@@ -784,13 +901,58 @@ func (_u *CableRunUpdateOne) sqlSave(ctx context.Context) (_node *CableRun, err 
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.CorrectionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   cablerun.CorrectionsTable,
+			Columns: []string{cablerun.CorrectionsColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablerun.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCorrectionsIDs(); len(nodes) > 0 && !_u.mutation.CorrectionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   cablerun.CorrectionsTable,
+			Columns: []string{cablerun.CorrectionsColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablerun.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CorrectionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   cablerun.CorrectionsTable,
+			Columns: []string{cablerun.CorrectionsColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablerun.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _u.mutation.CorrectsCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
 			Table:   cablerun.CorrectsTable,
 			Columns: []string{cablerun.CorrectsColumn},
-			Bidi:    true,
+			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(cablerun.FieldID, field.TypeUUID),
 			},
@@ -799,11 +961,11 @@ func (_u *CableRunUpdateOne) sqlSave(ctx context.Context) (_node *CableRun, err 
 	}
 	if nodes := _u.mutation.CorrectsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
 			Table:   cablerun.CorrectsTable,
 			Columns: []string{cablerun.CorrectsColumn},
-			Bidi:    true,
+			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(cablerun.FieldID, field.TypeUUID),
 			},

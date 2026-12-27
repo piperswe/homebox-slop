@@ -10,6 +10,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelmeasurement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -120,4 +121,53 @@ func checkWheelCorrectionSnapshot(t *testing.T, raw string, want repo.WheelMeasu
 	require.Equal(t, want.Position, snapshot.Position)
 	require.Equal(t, want.TireID, snapshot.TireID)
 	require.Equal(t, want.LineID, snapshot.LineID)
+}
+
+func TestHistoricalWheelLinkRestore(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			for _, dates := range []garage.HistoricalDate{{Precision: "year", DateFrom: "2023-01-01", DateTo: "2023-12-31"}, {Precision: "unknown"}} {
+				sc, item := usageFixture(t, f)
+				g := f.svc.Garage
+				registerWheelVehicle(t, f, sc, item.ID, wheelTestAutomobile)
+				command := func(rev int) repo.ServiceCommand {
+					return repo.ServiceCommand{RequestKey: uuid.NewString(), ExpectedRevision: rev}
+				}
+				in := repo.HistoricalServiceInput{ServiceCommand: command(0), Title: "Tire history", HistoricalDate: dates, Confidence: "reported", Provenance: testInvoiceSource, ServiceCost: garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: testServiceUnknown}, Lines: []repo.ServiceLineInput{serviceLine("tire.measure", nil)}}
+				h, err := g.SaveHistoricalService(sc, item.ID, uuid.Nil, in, usageTestNow)
+				require.NoError(t, err)
+				const day = "2023-08-03"
+				v, err := g.ReconcileHistoricalService(sc, item.ID, h.ID, repo.ReconcileServiceInput{ServiceCommand: command(h.Revision), Date: day}, usageTestNow)
+				require.NoError(t, err)
+				reading := repo.WheelMeasurementInput{ServiceCommand: command(0), WheelObservation: garage.WheelObservation{At: garage.UsagePoint{Date: day, Order: 2}, Kind: garage.WheelTread, Value: "3.25", Unit: "mm", Location: "inner"}, Position: "front_left", LineID: &v.Lines[0].ID}
+				_, err = g.SaveWheelMeasurement(sc, item.ID, uuid.Nil, reading, usageTestNow)
+				require.NoError(t, err)
+				h, err = g.UndoServiceReconciliation(sc, item.ID, h.ID, command(h.Revision+1), usageTestNow)
+				require.NoError(t, err)
+				other, err := f.repos.Entities.Create(sc, sc.GID, repo.EntityCreate{Name: "Other car", Quantity: 1})
+				require.NoError(t, err)
+				registerWheelVehicle(t, f, sc, other.ID, wheelTestAutomobile)
+				reading.ServiceCommand = command(0)
+				_, err = g.SaveWheelMeasurement(sc, other.ID, uuid.Nil, reading, usageTestNow)
+				require.Error(t, err)
+				_, err = g.ReconcileHistoricalService(sc, item.ID, h.ID, repo.ReconcileServiceInput{ServiceCommand: command(h.Revision), Date: "2023-08-04"}, usageTestNow)
+				require.ErrorIs(t, err, garage.ErrInstallationConflict)
+				in.ServiceCommand = command(h.Revision)
+				in.Lines[0].LineID = reading.LineID
+				in.HistoricalDate = garage.HistoricalDate{Precision: "year", DateFrom: "2022-01-01", DateTo: "2022-12-31"}
+				_, err = g.SaveHistoricalService(sc, item.ID, h.ID, in, usageTestNow)
+				require.ErrorIs(t, err, garage.ErrInstallationConflict)
+				dst, err := f.repos.Groups.GroupCreate(sc, "History restore", sc.UID)
+				require.NoError(t, err)
+				dest := sc
+				dest.GID = dst.ID
+				result := importReminderFixture(t, f, dest, exportReminderFixture(t, f, sc))
+				require.Equal(t, "completed", result.Status, result.Error)
+				restored, err := f.client.GarageWheelMeasurement.Query().Where(garagewheelmeasurement.GroupID(dst.ID)).WithLine().Only(sc)
+				require.NoError(t, err)
+				require.NotNil(t, restored.Edges.Line.HistoricalEventID)
+			}
+		})
+	}
 }

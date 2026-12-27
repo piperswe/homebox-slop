@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/rs/zerolog"
 )
@@ -53,12 +54,16 @@ func Logger(l zerolog.Logger) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			reqID, _ := r.Context().Value(middleware.RequestIDKey).(string)
 
-			l.Info().Ctx(r.Context()).Str("method", r.Method).Str("path", r.URL.Path).Str("rid", reqID).Msg("request received")
+			l.Info().Ctx(r.Context()).Str("method", r.Method).Str("rid", reqID).Msg("request received")
 
 			s := &spy{ResponseWriter: w}
 			h.ServeHTTP(s, r)
 
-			l.Info().Ctx(r.Context()).Str("method", r.Method).Str("path", r.URL.Path).Int("status", s.status).Str("rid", reqID).Msg("request finished")
+			pattern := "[unmatched]"
+			if routeCtx := chi.RouteContext(r.Context()); routeCtx != nil && routeCtx.RoutePattern() != "" {
+				pattern = routeCtx.RoutePattern()
+			}
+			l.Info().Ctx(r.Context()).Str("method", r.Method).Str("path", pattern).Int("status", s.status).Str("rid", reqID).Msg("request finished")
 		})
 	}
 }

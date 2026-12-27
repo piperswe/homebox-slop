@@ -212,7 +212,8 @@ func (ctrl *V1Controller) HandleBase(ready ReadyFunc, build Build) errchain.Hand
 				Initialized: ctrl.svc != nil && ctrl.svc.Passkeys != nil && ctrl.svc.Passkeys.Initialized(),
 			},
 			Telemetry: TelemetryStatus{
-				Enabled: ctrl.config.Otel.Enabled,
+				// The browser only supports the authenticated backend proxy.
+				Enabled: ctrl.config.Otel.Enabled && ctrl.config.Otel.ProxyEnabled,
 			},
 		})
 	}

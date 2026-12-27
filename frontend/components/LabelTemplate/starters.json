@@ -21,7 +21,8 @@
           "data": {
             "type": "barcode",
             "format": "qr",
-            "contentSource": "item_url"
+            "contentSource": "item_url",
+            "errorCorrection": "L"
           },
           "objects": [
             {
@@ -248,6 +249,197 @@
             "maxFontSize": 45.37,
             "fixedWidth": 197.37,
             "fixedHeight": null
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "cable_capability",
+    "preset": "brother_tze_12mm",
+    "width": 90,
+    "height": 10.8,
+    "dpi": 180,
+    "canvasData": {
+      "autoLength": false,
+      "version": "7.4.0",
+      "objects": [
+        {
+          "type": "Group",
+          "version": "7.4.0",
+          "originX": "left",
+          "originY": "top",
+          "left": 2,
+          "top": 0.04,
+          "width": 40.57,
+          "height": 40.57,
+          "data": {
+            "type": "barcode",
+            "format": "qr",
+            "contentSource": "item_url"
+          },
+          "objects": [
+            {
+              "type": "Rect",
+              "originX": "left",
+              "originY": "top",
+              "left": -20.285,
+              "top": -20.285,
+              "width": 40.57,
+              "height": 40.57,
+              "fill": "#f0f0f0",
+              "strokeWidth": 0
+            },
+            {
+              "type": "IText",
+              "originX": "center",
+              "originY": "center",
+              "left": 0,
+              "top": 0,
+              "text": "[QR]",
+              "fontSize": 12,
+              "fontFamily": "Arial",
+              "fill": "#666666",
+              "selectable": false,
+              "evented": false
+            }
+          ]
+        },
+        {
+          "type": "Textbox",
+          "version": "7.4.0",
+          "originX": "left",
+          "originY": "top",
+          "left": 46,
+          "top": 4,
+          "width": 84,
+          "height": 16,
+          "text": "{{name}}",
+          "fontSize": 12,
+          "fontFamily": "Arial",
+          "fontWeight": "bold",
+          "fill": "#000000",
+          "textAlign": "left",
+          "data": {
+            "autofit": false,
+            "wrap": false,
+            "maxFontSize": 12,
+            "fixedWidth": 84,
+            "fixedHeight": 16,
+            "truncate": true
+          }
+        },
+        {
+          "type": "Textbox",
+          "version": "7.4.0",
+          "originX": "left",
+          "originY": "top",
+          "left": 46,
+          "top": 21,
+          "width": 84,
+          "height": 16,
+          "text": "{{cable_capability_summary}}",
+          "fontSize": 12,
+          "fontFamily": "Arial",
+          "fontWeight": "normal",
+          "fill": "#000000",
+          "textAlign": "left",
+          "data": {
+            "autofit": false,
+            "wrap": false,
+            "maxFontSize": 12,
+            "fixedWidth": 84,
+            "fixedHeight": 16,
+            "truncate": true
+          }
+        },
+        {
+          "type": "Group",
+          "version": "7.4.0",
+          "originX": "left",
+          "originY": "top",
+          "left": 297,
+          "top": 0.04,
+          "width": 40.57,
+          "height": 40.57,
+          "data": {
+            "type": "barcode",
+            "format": "qr",
+            "contentSource": "item_url"
+          },
+          "objects": [
+            {
+              "type": "Rect",
+              "originX": "left",
+              "originY": "top",
+              "left": -20.285,
+              "top": -20.285,
+              "width": 40.57,
+              "height": 40.57,
+              "fill": "#f0f0f0",
+              "strokeWidth": 0
+            },
+            {
+              "type": "IText",
+              "originX": "center",
+              "originY": "center",
+              "left": 0,
+              "top": 0,
+              "text": "[QR]",
+              "fontSize": 12,
+              "fontFamily": "Arial",
+              "fill": "#666666",
+              "selectable": false,
+              "evented": false
+            }
+          ]
+        },
+        {
+          "type": "Textbox",
+          "version": "7.4.0",
+          "originX": "left",
+          "originY": "top",
+          "left": 210,
+          "top": 4,
+          "width": 84,
+          "height": 16,
+          "text": "{{name}}",
+          "fontSize": 12,
+          "fontFamily": "Arial",
+          "fontWeight": "bold",
+          "fill": "#000000",
+          "textAlign": "left",
+          "data": {
+            "autofit": false,
+            "wrap": false,
+            "maxFontSize": 12,
+            "fixedWidth": 84,
+            "fixedHeight": 16,
+            "truncate": true
+          }
+        },
+        {
+          "type": "Textbox",
+          "version": "7.4.0",
+          "originX": "left",
+          "originY": "top",
+          "left": 210,
+          "top": 21,
+          "width": 84,
+          "height": 16,
+          "text": "{{cable_capability_summary}}",
+          "fontSize": 12,
+          "fontFamily": "Arial",
+          "fontWeight": "normal",
+          "fill": "#000000",
+          "textAlign": "left",
+          "data": {
+            "autofit": false,
+            "wrap": false,
+            "maxFontSize": 12,
+            "fixedWidth": 84,
+            "fixedHeight": 16,
+            "truncate": true
           }
         }
       ]

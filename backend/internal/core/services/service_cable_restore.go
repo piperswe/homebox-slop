@@ -48,11 +48,13 @@ func validateRestoredCables(ctx context.Context, tx *sql.Tx, driver string, gid 
  row_number() OVER (PARTITION BY spool_id ORDER BY sequence_no) AS expected
  FROM cable_stock_movements WHERE group_id=? AND spool_id IS NOT NULL) m WHERE
  sequence_no<>expected OR (operation='correction' AND (prior_id IS NULL OR corrects_id IS NULL OR corrects_id<>prior_id))
- OR (operation IN ('cut','waste','restock','reversal') AND (prior_mm IS NULL OR delta_mm IS NULL OR remaining_mm IS NULL))
+ OR (operation IN ('waste','restock') AND (prior_mm IS NULL OR delta_mm IS NULL OR remaining_mm IS NULL))
+ OR (operation IN ('cut','reversal') AND (delta_mm IS NULL OR (prior_mm IS NULL AND remaining_mm IS NOT NULL) OR (prior_mm IS NOT NULL AND remaining_mm IS NULL)))
+ OR (operation='reversal' AND delta_mm<=0)
  OR (operation='cut' AND delta_mm>=-waste_mm) OR (operation='waste' AND (waste_mm=0 OR delta_mm<>-waste_mm))
  OR (operation='restock' AND delta_mm<=0)
  OR (prior_mm IS NOT NULL AND remaining_mm IS NOT NULL AND (delta_mm IS NULL OR prior_mm+delta_mm<>remaining_mm))
- OR ((prior_mm IS NULL OR remaining_mm IS NULL) AND delta_mm IS NOT NULL)`},
+ OR (operation NOT IN ('cut','reversal') AND (prior_mm IS NULL OR remaining_mm IS NULL) AND delta_mm IS NOT NULL)`},
 	}
 	for _, check := range checks {
 		var invalid bool
@@ -106,6 +108,41 @@ func checkCableCorrections(ctx context.Context, tx *sql.Tx, q string, gid uuid.U
 			seen[id] = true
 			delete(parent, id)
 			id = prev
+		}
+	}
+	return nil
+}
+
+// Older Ent self-edges wrote a reciprocal pointer on correction. An archive
+// made before migration 23 never ran through its repair. Only remove a reverse
+// edge when the same spool sequence or superseded observation proves direction.
+// All other cycles still fail validation before the import commits.
+func repairLegacyCableCorrections(ctx context.Context, tx *sql.Tx, driver string, gid uuid.UUID) error {
+	for _, query := range []string{
+		`UPDATE cable_stock_movements AS prior SET corrects_id=NULL
+ WHERE prior.group_id=? AND EXISTS (
+ SELECT 1 FROM cable_stock_movements replacement
+ WHERE replacement.id=prior.corrects_id AND replacement.corrects_id=prior.id
+ AND replacement.spool_id=prior.spool_id AND replacement.sequence_no=prior.sequence_no+1
+ AND replacement.operation IN ('correction','reversal'))`,
+		`UPDATE cable_runs AS prior SET corrects_id=NULL
+ WHERE prior.group_id=? AND EXISTS (
+ SELECT 1 FROM cable_runs replacement
+ JOIN cable_evidences ev ON ev.run_id=replacement.id
+ JOIN cable_assertions a ON a.evidence_id=ev.id
+ JOIN cable_assertions old ON old.id=a.supersedes_id
+ JOIN cable_evidences old_ev ON old_ev.id=old.evidence_id
+ WHERE replacement.id=prior.corrects_id AND replacement.corrects_id=prior.id
+ AND replacement.profile_id=prior.profile_id AND old_ev.run_id=prior.id
+ AND a.is_current AND NOT old.is_current)`,
+		`UPDATE cable_assertions AS prior SET supersedes_id=NULL
+ WHERE prior.group_id=? AND NOT prior.is_current AND EXISTS (
+ SELECT 1 FROM cable_assertions replacement
+ WHERE replacement.id=prior.supersedes_id AND replacement.supersedes_id=prior.id
+ AND replacement.profile_id=prior.profile_id AND replacement.is_current)`,
+	} {
+		if _, err := tx.ExecContext(ctx, rebindPlaceholders(query, driver), gid); err != nil {
+			return fmt.Errorf("repair legacy cable history: %w", err)
 		}
 	}
 	return nil

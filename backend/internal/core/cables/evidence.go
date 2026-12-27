@@ -10,18 +10,19 @@ import (
 )
 
 const Marker = "marker"
+const ExplicitlyUnsupported = "explicitly_unsupported"
 
 // MethodProperties limits observations to what a method can establish.
 // Non-performance sources may describe catalog properties but never verify them.
 var MethodProperties = map[string][]string{
 	"continuity":  {"electrical.continuity", "electrical.wiremap"},
 	"resistance":  {"electrical.resistance"},
-	"negotiation": {"data.negotiated", "ethernet.link", "usb.pd", "power.voltage", "power.current"},
+	"negotiation": {"data.negotiated", "ethernet.link", "usb.pd", voltageProperty, currentProperty},
 	"throughput":  {"data.payload"},
 	"video":       {"display.mode", "display.alt_mode"},
-	"load":        {"power.sustained", "power.voltage", "power.current", "power.cutoff", "power.polarity"},
+	"load":        {"power.sustained", voltageProperty, currentProperty, "power.cutoff", "power.polarity"},
 	"functional":  {"audio.channels", "host.acceptance", "protocol.support"},
-	Marker:        {"marker.state", "usb.rate", "usb.version", "usb.pd", "power.rating", "power.voltage", "power.current", "thunderbolt.version", "display.alt_mode"},
+	Marker:        {"marker.state", "usb.rate", "usb.version", "usb.pd", "power.rating", voltageProperty, currentProperty, "thunderbolt.version", "display.alt_mode"},
 }
 
 // TestPresets restrict the available evidence sources, never the outcome.
@@ -89,7 +90,7 @@ func (o Observation) Valid(p Property) bool {
 	if p.Key != o.Property || p.Unit != o.Unit || !ValidSource(o.Source, o.Property) || !bounded(o.Notes) {
 		return false
 	}
-	if !slices.Contains([]string{"supported", "explicitly_unsupported", Unknown, "not_applicable"}, o.Status) ||
+	if !slices.Contains([]string{Supported, ExplicitlyUnsupported, Unknown, "not_applicable"}, o.Status) ||
 		!slices.Contains([]string{"pass", "fail", "inconclusive", "not_attempted", "error"}, o.Outcome) {
 		return false
 	}
@@ -117,10 +118,10 @@ func (o Observation) Valid(p Property) bool {
 		kinds = append(kinds, "mode")
 	}
 	if o.Range != nil {
-		kinds = append(kinds, "range")
+		kinds = append(kinds, RangeKind)
 	}
 	if len(kinds) == 0 {
-		return o.Status == Unknown || o.Status == "not_applicable" || o.Status == "explicitly_unsupported" && !slices.Contains([]string{"set", "mode", "range"}, p.Kind)
+		return o.Status == Unknown || o.Status == "not_applicable" || o.Status == ExplicitlyUnsupported && !slices.Contains([]string{"set", "mode", RangeKind}, p.Kind)
 	}
 	return o.Status != Unknown && o.Status != "not_applicable" && len(kinds) == 1 && kinds[0] == p.Kind && o.validValue(p)
 }
@@ -143,7 +144,7 @@ func (o Observation) validValue(p Property) bool {
 	case "mode":
 		m := o.Mode
 		return m.Width > 0 && m.Height > 0 && m.RefreshMHZ > 0 && (m.DepthBits == nil || *m.DepthBits > 0) && bounded(m.HDR, m.Chroma)
-	case "range":
+	case RangeKind:
 		r := o.Range
 		return r.Lower < r.Upper || r.Lower == r.Upper && r.LowerInclusive && r.UpperInclusive
 	}
@@ -193,7 +194,7 @@ func (g *outcomes) record(r Reading, verified bool) {
 	}
 	g.passed = g.passed || verified
 	g.failed = g.failed || r.physical() && r.Outcome == "fail"
-	g.negative = g.negative || r.Status == "explicitly_unsupported"
+	g.negative = g.negative || r.Status == ExplicitlyUnsupported
 }
 
 // Assess retains input order. Corrections are explicit, and only a strictly
@@ -219,7 +220,7 @@ func Assess(rows []Reading) []Assessment {
 			continue
 		}
 		if (r.Outcome == "pass" || r.Outcome == "fail") && r.ObservedAt.Before(latest[k]) {
-			if r.Outcome == "pass" && r.Status == "supported" {
+			if r.Outcome == "pass" && r.Status == Supported {
 				g := groups[k.value]
 				g.priorPass = true
 				groups[k.value] = g
@@ -228,7 +229,7 @@ func Assess(rows []Reading) []Assessment {
 		}
 		a := &result[i]
 		a.Current = true
-		a.Verified = r.physical() && r.Setup != "" && r.Status == "supported" && r.Outcome == "pass"
+		a.Verified = r.physical() && r.Setup != "" && r.Status == Supported && r.Outcome == "pass"
 		g := groups[k.value]
 		g.record(r, a.Verified)
 		groups[k.value] = g

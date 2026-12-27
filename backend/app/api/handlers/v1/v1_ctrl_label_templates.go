@@ -218,12 +218,35 @@ func (ctrl *V1Controller) HandleLabelTemplatesPreview() errchain.HandlerFunc {
 
 // LabelTemplateRenderRequest represents a request to render labels
 type LabelTemplateRenderRequest struct {
-	ItemIDs       []uuid.UUID `json:"itemIds"              validate:"required,min=1"`
-	Format        string      `json:"format"`               // "png" or "pdf", defaults to "png"
-	PageSize      string      `json:"pageSize"`             // "Letter", "A4", or "Custom" for PDF
-	ShowCutGuides bool        `json:"showCutGuides"`        // Draw light borders around labels for cutting
-	SkipLabels    int         `json:"skipLabels"`           // Leave this many positions empty on the first sheet
-	CanvasData    string      `json:"canvasData,omitempty"` // Optional: canvas data for live preview (overrides saved template)
+	ItemIDs           []uuid.UUID             `json:"itemIds"                     validate:"required,min=1"`
+	Format            string                  `json:"format"`                                              // "png" or "pdf", defaults to "png"
+	PageSize          string                  `json:"pageSize"`                                            // "Letter", "A4", or "Custom" for PDF
+	ShowCutGuides     bool                    `json:"showCutGuides"`                                       // Draw light borders around labels for cutting
+	SkipLabels        int                     `json:"skipLabels"`                                          // Leave this many positions empty on the first sheet
+	CanvasData        string                  `json:"canvasData,omitempty"`                                // Optional: canvas data for live preview (overrides saved template)
+	PreviewDimensions *LabelPreviewDimensions `json:"previewDimensions,omitempty" extensions:"x-nullable"` // Unsaved dimensions and resolution for a single live PNG preview.
+}
+
+// LabelPreviewDimensions are preview-only overrides and are never persisted.
+type LabelPreviewDimensions struct {
+	Width  float64 `json:"width"  validate:"required,gt=0,lte=1000"` // mm
+	Height float64 `json:"height" validate:"required,gt=0,lte=1000"` // mm
+	DPI    int     `json:"dpi"    validate:"gte=72,lte=1200"`
+}
+
+func applyPreviewDimensions(req LabelTemplateRenderRequest, data *labelmaker.TemplateData) (bool, error) {
+	if req.PreviewDimensions == nil {
+		return false, nil
+	}
+	if len(req.ItemIDs) != 1 || (req.Format != "" && req.Format != "png") || req.SkipLabels != 0 || req.CanvasData == "" {
+		return false, validate.NewRequestError(errors.New("previewDimensions requires a single PNG preview with canvasData and no skipped slots"), http.StatusBadRequest)
+	}
+	dims := req.PreviewDimensions
+	if !(dims.Width > 0) || dims.Width > 1000 || !(dims.Height > 0) || dims.Height > 1000 || dims.DPI < 72 || dims.DPI > 1200 {
+		return false, validate.NewRequestError(errors.New("invalid label preview dimensions or DPI"), http.StatusBadRequest)
+	}
+	data.Width, data.Height, data.DPI = dims.Width, dims.Height, dims.DPI
+	return true, nil
 }
 
 // HandleLabelTemplatesRender godoc
@@ -292,8 +315,16 @@ func (ctrl *V1Controller) HandleLabelTemplatesRender() errchain.HandlerFunc {
 			CanvasData: canvasData,
 		}
 
+		preview, err := applyPreviewDimensions(req, templateData)
+		if err != nil {
+			return err
+		}
 		baseURL := ctrl.appURL(r)
-		sheetLayout := sheetLayoutFor(template, templateData)
+		var sheetLayout *labelmaker.SheetLayout
+		// A saved sheet preset cannot override unsaved live-preview dimensions.
+		if !preview {
+			sheetLayout = sheetLayoutFor(template, templateData)
+		}
 
 		// Handle PDF format
 		format := req.Format
@@ -358,8 +389,6 @@ func (ctrl *V1Controller) buildEntityData(ctx context.Context, gid, id uuid.UUID
 		locationID, locationName = e.ID, e.Name
 	case e.Location != nil:
 		locationID, locationName = e.Location.ID, e.Location.Name
-	case e.Parent != nil:
-		locationID, locationName = e.Parent.ID, e.Parent.Name
 	}
 
 	locationPath := []string{}
@@ -388,7 +417,16 @@ func (ctrl *V1Controller) buildEntityData(ctx context.Context, gid, id uuid.UUID
 		customFields[f.Name] = f.TextValue
 	}
 
+	var cableFields map[string]string
+	if !isLocation {
+		cableFields, err = ctrl.repo.Entities.CableLabelFields(services.NewContext(ctx), gid, id)
+		if err != nil {
+			return nil, err
+		}
+	}
+	itemURL, locationURL := labelEntityURLs(baseURL, e.ID, isLocation, locationID)
 	return &labelmaker.EntityData{
+		CableFields:  cableFields,
 		ID:           e.ID,
 		Name:         e.Name,
 		Description:  e.Description,
@@ -404,10 +442,25 @@ func (ctrl *V1Controller) buildEntityData(ctx context.Context, gid, id uuid.UUID
 		ItemCount:    itemCount,
 		Quantity:     e.Quantity,
 		Notes:        e.Notes,
-		ItemURL:      fmt.Sprintf("%s/item/%s", baseURL, e.ID.String()),
-		LocationURL:  fmt.Sprintf("%s/location/%s", baseURL, e.ID.String()),
+		ItemURL:      itemURL,
+		LocationURL:  locationURL,
 		AssetURL:     assetURL(baseURL, e.AssetID),
 	}, nil
+}
+
+// item_url historically served as the entity page link for either kind.
+// Keep old templates usable, but point location entities at their canonical
+// page. location_url for an item links to its resolved physical location.
+func labelEntityURLs(baseURL string, id uuid.UUID, isLocation bool, locationID uuid.UUID) (itemURL, locationURL string) {
+	if isLocation {
+		locationURL = fmt.Sprintf("%s/location/%s", baseURL, id)
+		return locationURL, locationURL
+	}
+	itemURL = fmt.Sprintf("%s/item/%s", baseURL, id)
+	if locationID != uuid.Nil {
+		locationURL = fmt.Sprintf("%s/location/%s", baseURL, locationID)
+	}
+	return itemURL, locationURL
 }
 
 // assetURL returns the stable /a/<asset id> link, which keeps resolving after
@@ -737,6 +790,22 @@ func (ctrl *V1Controller) HandleLabelTemplatesPrint() errchain.HandlerFunc {
 // maxAssetLabelRange caps the number of labels one asset range request renders
 const maxAssetLabelRange = 1000
 
+// Both endpoints must be positive; subtract before adding one so even the
+// highest representable asset ID is safe. Iterate by this count, not by an ID
+// that could wrap when incremented past the upper endpoint.
+func assetLabelRangeCount(start, end int) (int, error) {
+	if start <= 0 || end <= 0 {
+		return 0, errors.New("asset IDs must be positive")
+	}
+	if end < start {
+		return 0, errors.New("end asset ID must not be before the start")
+	}
+	if end-start >= maxAssetLabelRange {
+		return 0, fmt.Errorf("at most %d asset labels can be rendered at once", maxAssetLabelRange)
+	}
+	return end - start + 1, nil
+}
+
 // LabelTemplateRenderAssetsRequest represents a request to render labels for a range of asset IDs
 type LabelTemplateRenderAssetsRequest struct {
 	StartAssetID  int    `json:"startAssetId"  validate:"min=1"`
@@ -778,11 +847,9 @@ func (ctrl *V1Controller) HandleLabelTemplatesRenderAssets() errchain.HandlerFun
 			return validate.NewRequestError(errors.New("format must be png or pdf"), http.StatusBadRequest)
 		}
 
-		if req.EndAssetID < req.StartAssetID {
-			return validate.NewRequestError(errors.New("end asset ID must not be before the start"), http.StatusBadRequest)
-		}
-		if req.EndAssetID-req.StartAssetID+1 > maxAssetLabelRange {
-			return validate.NewRequestError(fmt.Errorf("at most %d asset labels can be rendered at once", maxAssetLabelRange), http.StatusBadRequest)
+		count, err := assetLabelRangeCount(req.StartAssetID, req.EndAssetID)
+		if err != nil {
+			return validate.NewRequestError(err, http.StatusBadRequest)
 		}
 
 		template, err := ctrl.repo.LabelTemplates.GetOne(r.Context(), auth.GID, auth.UID, id)
@@ -812,8 +879,9 @@ func (ctrl *V1Controller) HandleLabelTemplatesRenderAssets() errchain.HandlerFun
 			return err
 		}
 
-		labels := make([]*labelmaker.EntityData, 0, int(end-start)+1)
-		for aid := start; aid <= end; aid++ {
+		labels := make([]*labelmaker.EntityData, 0, count)
+		for offset := 0; offset < count; offset++ {
+			aid := start + repo.AssetID(offset)
 			if entityID, ok := existing[aid]; ok {
 				entity, err := ctrl.buildEntityData(r.Context(), auth.GID, entityID, baseURL)
 				if err == nil {
