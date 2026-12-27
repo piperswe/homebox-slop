@@ -1899,6 +1899,11 @@ export interface BarcodeProduct {
   search_engine_name: string;
 }
 
+export interface CableDeletion {
+  confirmation: string;
+  connections: string[];
+}
+
 export interface CaptureDraftSummary {
   attachmentId: string;
   documentId?: string | null;
@@ -2333,6 +2338,7 @@ export interface EntityCreate {
 
 export interface EntityDeletionPreview {
   attachments: number;
+  cables: CableDeletion;
   energyEvents: number;
   equipmentRoles: number;
   garageCorrections: number;

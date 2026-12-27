@@ -108,3 +108,58 @@ func TestCableArchive(t *testing.T) {
 		})
 	}
 }
+
+func TestDisabledCableLifecycle(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			ctx := context.Background()
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			g, err := f.repos.Groups.GroupCreate(ctx, "Archive", uuid.Nil)
+			require.NoError(t, err)
+			create := func(name string, asset repo.AssetID) repo.EntityOut {
+				item, err := f.repos.Entities.Create(ctx, g.ID, repo.EntityCreate{Name: name, Quantity: 1, AssetID: asset})
+				require.NoError(t, err)
+				return item
+			}
+			cable := create("Cable", 1)
+			device := create("Device", 2)
+			create("Legacy duplicate", 2)
+			p, err := f.client.CableProfile.Create().SetGroupID(g.ID).SetEntityID(cable.ID).SetDefinitionVersion(1).SetRevision(1).SetKind("cable").SetLengthEvidence("unknown").SetColors("").SetConstruction("unknown").SetShielding("unknown").SetJacket("").SetEnvironmentRating("").SetReserved(false).Save(ctx)
+			require.NoError(t, err)
+			require.ErrorIs(t, f.repos.Entities.Patch(ctx, g.ID, cable.ID, repo.EntityPatch{Quantity: new(2.0)}), repo.ErrCableIdentity)
+			_, err = f.repos.Entities.Create(ctx, g.ID, repo.EntityCreate{Name: "Collision", Quantity: 1, AssetID: 1})
+			require.ErrorIs(t, err, repo.ErrCableAsset)
+			end, err := f.client.CableEndpoint.Create().SetGroupID(g.ID).SetProfileID(p.ID).SetOrdinal(0).SetLabel("A").SetConnectorKey("usb.c").SetTermination("plug").SetSubtype("").SetRole("unknown").SetDetails("").Save(ctx)
+			require.NoError(t, err)
+			port, err := f.client.CablePort.Create().SetGroupID(g.ID).SetEntityID(device.ID).SetLabel("Power").SetConnectorKey("usb.c").SetTermination("receptacle").SetRole("unknown").SetDetails("").SetRevision(1).Save(ctx)
+			require.NoError(t, err)
+			connect := func() *ent.CableLinkCreate {
+				return f.client.CableLink.Create().SetGroupID(g.ID).SetEndpointID(end.ID).SetPortID(port.ID).SetConnectedAt(time.Now()).SetSnapshot("A to Power").SetRevision(1)
+			}
+			link, err := connect().Save(ctx)
+			require.NoError(t, err)
+			require.Error(t, connect().Exec(ctx))
+			preview, err := f.repos.Entities.DeletionPreview(ctx, g.ID, device.ID)
+			require.NoError(t, err)
+			require.NotNil(t, preview.Cables)
+			require.ErrorIs(t, f.repos.Entities.DeleteWithGarageConfirmation(ctx, g.ID, device.ID, true), repo.ErrCableLinks)
+			require.NoError(t, f.repos.Entities.Patch(ctx, g.ID, cable.ID, repo.EntityPatch{Archived: new(true)}))
+			require.NotNil(t, f.client.CableLink.GetX(ctx, link.ID).DisconnectedAt)
+			require.NoError(t, f.repos.Entities.Patch(ctx, g.ID, cable.ID, repo.EntityPatch{Archived: new(false)}))
+			second, err := connect().Save(ctx)
+			require.NoError(t, err)
+			require.ErrorIs(t, f.repos.Entities.DeleteWithConfirmation(ctx, g.ID, device.ID, false, preview.Cables.Confirmation), repo.ErrCableLinks)
+			current, err := f.repos.Entities.DeletionPreview(ctx, g.ID, device.ID)
+			require.NoError(t, err)
+			require.NoError(t, f.repos.Entities.DeleteWithConfirmation(ctx, g.ID, device.ID, false, current.Cables.Confirmation))
+			history := f.client.CableLink.GetX(ctx, second.ID)
+			require.Nil(t, history.PortID)
+			require.NotNil(t, history.DisconnectedAt)
+			require.Equal(t, "A to Power", history.Snapshot)
+			_, err = f.repos.Entities.WipeInventory(ctx, g.ID, true, true, true)
+			require.NoError(t, err)
+			require.Zero(t, f.client.CableLink.Query().CountX(ctx))
+			require.Zero(t, f.client.CableProfile.Query().CountX(ctx))
+		})
+	}
+}

@@ -672,6 +672,12 @@ const docTemplate = `{
                         "required": true
                     },
                     {
+                        "type": "string",
+                        "description": "Current cable deletion preview confirmation",
+                        "name": "confirmCableLinks",
+                        "in": "query"
+                    },
+                    {
                         "type": "boolean",
                         "description": "Confirm permanent deletion of Garage history",
                         "name": "confirmGarageHistory",
@@ -17220,6 +17226,20 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.CableDeletion": {
+            "type": "object",
+            "properties": {
+                "confirmation": {
+                    "type": "string"
+                },
+                "connections": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "repo.CaptureDraftSummary": {
             "type": "object",
             "properties": {
@@ -18546,6 +18566,9 @@ const docTemplate = `{
             "properties": {
                 "attachments": {
                     "type": "integer"
+                },
+                "cables": {
+                    "$ref": "#/definitions/repo.CableDeletion"
                 },
                 "energyEvents": {
                     "type": "integer"

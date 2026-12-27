@@ -3151,6 +3151,15 @@ definitions:
       search_engine_name:
         type: string
     type: object
+  repo.CableDeletion:
+    properties:
+      confirmation:
+        type: string
+      connections:
+        items:
+          type: string
+        type: array
+    type: object
   repo.CaptureDraftSummary:
     properties:
       attachmentId:
@@ -4056,6 +4065,8 @@ definitions:
     properties:
       attachments:
         type: integer
+      cables:
+        $ref: '#/definitions/repo.CableDeletion'
       energyEvents:
         type: integer
       equipmentRoles:
@@ -10976,6 +10987,10 @@ paths:
         in: path
         name: id
         required: true
+        type: string
+      - description: Current cable deletion preview confirmation
+        in: query
+        name: confirmCableLinks
         type: string
       - description: Confirm permanent deletion of Garage history
         in: query

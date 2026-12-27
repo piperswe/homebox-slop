@@ -738,6 +738,14 @@
                         }
                     },
                     {
+                        "description": "Current cable deletion preview confirmation",
+                        "name": "confirmCableLinks",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
                         "description": "Confirm permanent deletion of Garage history",
                         "name": "confirmGarageHistory",
                         "in": "query",
@@ -18384,6 +18392,20 @@
                     }
                 }
             },
+            "repo.CableDeletion": {
+                "type": "object",
+                "properties": {
+                    "confirmation": {
+                        "type": "string"
+                    },
+                    "connections": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
             "repo.CaptureDraftSummary": {
                 "type": "object",
                 "properties": {
@@ -19710,6 +19732,9 @@
                 "properties": {
                     "attachments": {
                         "type": "integer"
+                    },
+                    "cables": {
+                        "$ref": "#/components/schemas/repo.CableDeletion"
                     },
                     "energyEvents": {
                         "type": "integer"

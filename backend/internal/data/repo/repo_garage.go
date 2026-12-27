@@ -235,6 +235,9 @@ func validateGarageShape(ctx context.Context, db *ent.Client, gid, id uuid.UUID,
 	if !becomingLocation && (quantity == nil || *quantity == 1) {
 		return nil
 	}
+	if err := rejectCableProfiles(ctx, db, gid, entity.ID(id)); err != nil {
+		return err
+	}
 	count, err := garageHistoryCount(ctx, db, gid, id)
 	if count > 0 {
 		return ErrGarageIdentity
@@ -253,6 +256,16 @@ func (r *EntityRepository) HasGarageHistory(ctx context.Context, gid, id uuid.UU
 }
 
 func checkGarageMerge(ctx context.Context, db *ent.Client, gid, source, target uuid.UUID, deletingSource bool) error {
+	if err := rejectCableProfiles(ctx, db, gid, entity.IDIn(source, target)); err != nil {
+		return err
+	}
+	links, err := activeCableLinks(ctx, db, gid, source)
+	if err != nil {
+		return err
+	}
+	if len(links) > 0 {
+		return ErrCableLinks
+	}
 	count, err := garageHistoryCount(ctx, db, gid, source, target)
 	if err != nil {
 		return err

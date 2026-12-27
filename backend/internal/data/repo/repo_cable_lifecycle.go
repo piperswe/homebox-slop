@@ -1,0 +1,158 @@
+package repo
+
+import (
+	"context"
+	"crypto/sha256"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cabledefinition"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablematingrule"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablereceipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablestockmovement"
+
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableendpoint"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablelink"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableport"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
+)
+
+var (
+	ErrCableIdentity = errors.New("a cable profile requires a separate single-quantity item")
+	ErrCableAsset    = errors.New("a cable asset ID must be unique within its collection")
+	ErrCableLinks    = errors.New("review the current cable connections and confirm disconnection before deleting this item")
+)
+
+func (r *EntityRepository) CheckCableIdentity(ctx context.Context, gid, id uuid.UUID) error {
+	return rejectCableProfiles(ctx, r.db, gid, entity.ID(id))
+}
+
+func rejectCableProfiles(ctx context.Context, db *ent.Client, gid uuid.UUID, items ...predicate.Entity) error {
+	exists, err := db.Entity.Query().Where(items...).Where(entity.HasGroupWith(group.ID(gid)), entity.HasCableProfile()).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if exists {
+		return ErrCableIdentity
+	}
+	return nil
+}
+
+func checkCableAsset(ctx context.Context, db *ent.Client, gid, id uuid.UUID, asset int64, profiling bool) error {
+	if asset == 0 {
+		return nil
+	}
+	conflicts := db.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)), entity.IDNEQ(id), entity.AssetID(asset))
+	if !profiling {
+		own, err := db.CableProfile.Query().Where(cableprofile.GroupID(gid), cableprofile.EntityID(id)).Exist(ctx)
+		if err != nil {
+			return err
+		}
+		if !own {
+			conflicts.Where(entity.HasCableProfile())
+		}
+	}
+	used, err := conflicts.Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if used {
+		return ErrCableAsset
+	}
+	return nil
+}
+
+type CableDeletion struct {
+	Connections  []string `json:"connections,omitempty"`
+	Confirmation string   `json:"confirmation,omitempty"`
+}
+
+func activeCableLinks(ctx context.Context, db *ent.Client, gid, id uuid.UUID) ([]*ent.CableLink, error) {
+	ports, err := db.CablePort.Query().Where(cableport.GroupID(gid), cableport.EntityID(id)).IDs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	profiles, err := db.CableProfile.Query().Where(cableprofile.GroupID(gid), cableprofile.EntityID(id)).IDs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var ends []uuid.UUID
+	if len(profiles) > 0 {
+		ends, err = db.CableEndpoint.Query().Where(cableendpoint.GroupID(gid), cableendpoint.ProfileIDIn(profiles...)).IDs(ctx)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if len(ports)+len(ends) == 0 {
+		return nil, nil
+	}
+	return db.CableLink.Query().Where(cablelink.GroupID(gid), cablelink.DisconnectedAtIsNil(), cablelink.Or(cablelink.PortIDIn(ports...), cablelink.EndpointIDIn(ends...))).Order(ent.Asc(cablelink.FieldID)).All(ctx)
+}
+
+func cableDeletion(id uuid.UUID, links []*ent.CableLink) *CableDeletion {
+	if len(links) == 0 {
+		return nil
+	}
+	preview := new(CableDeletion)
+	h := sha256.New()
+	_, _ = fmt.Fprintln(h, id)
+	for _, link := range links {
+		preview.Connections = append(preview.Connections, link.Snapshot)
+		_, _ = fmt.Fprintln(h, link.ID, link.Revision)
+	}
+	preview.Confirmation = fmt.Sprintf("%x", h.Sum(nil))
+	return preview
+}
+
+// A nil confirmation means the item is leaving service but is not being deleted.
+func disconnectCables(ctx context.Context, db *ent.Client, gid, id uuid.UUID, confirmation *string) error {
+	links, err := activeCableLinks(ctx, db, gid, id)
+	if err != nil {
+		return err
+	}
+	if len(links) == 0 {
+		if confirmation != nil && *confirmation != "" {
+			return ErrCableLinks
+		}
+		return nil
+	}
+	if confirmation != nil && *confirmation != cableDeletion(id, links).Confirmation {
+		return ErrCableLinks
+	}
+	ids := make([]uuid.UUID, 0, len(links))
+	for _, link := range links {
+		ids = append(ids, link.ID)
+	}
+	return db.CableLink.Update().Where(cablelink.GroupID(gid), cablelink.IDIn(ids...)).SetDisconnectedAt(time.Now().UTC()).AddRevision(1).Exec(ctx)
+}
+
+func wipeCables(ctx context.Context, tx *ent.Tx, gid uuid.UUID) error {
+	if _, err := tx.CableLink.Delete().Where(cablelink.GroupID(gid)).Exec(ctx); err != nil {
+		return err
+	}
+	if _, err := tx.CableStockMovement.Delete().Where(cablestockmovement.GroupID(gid)).Exec(ctx); err != nil {
+		return err
+	}
+	if _, err := tx.CablePort.Delete().Where(cableport.GroupID(gid)).Exec(ctx); err != nil {
+		return err
+	}
+	if _, err := tx.CableProfile.Delete().Where(cableprofile.GroupID(gid)).Exec(ctx); err != nil {
+		return err
+	}
+	if _, err := tx.CableDefinition.Delete().Where(cabledefinition.GroupID(gid)).Exec(ctx); err != nil {
+		return err
+	}
+	if _, err := tx.CableMatingRule.Delete().Where(cablematingrule.GroupID(gid)).Exec(ctx); err != nil {
+		return err
+	}
+	if _, err := tx.CableReceipt.Delete().Where(cablereceipt.GroupID(gid)).Exec(ctx); err != nil {
+		return err
+	}
+	return nil
+}

@@ -475,6 +475,11 @@ func (svc *EntityService) preflightGarageCSV(ctx context.Context, gid uuid.UUID,
 		if err != nil {
 			return err
 		}
+		if row.Quantity != 1 {
+			if err := svc.repo.Entities.CheckCableIdentity(ctx, gid, item.ID); err != nil {
+				return fmt.Errorf("CSV row %d: %w", i+2, err)
+			}
+		}
 		hasHistory, err := svc.repo.Entities.HasGarageHistory(ctx, gid, item.ID)
 		if err != nil {
 			return err
