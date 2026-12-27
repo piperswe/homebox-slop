@@ -1,0 +1,29 @@
+backend/internal/core/cables/finder.go
+  s_83e9f51e5dda2c::t_b8473c70890860 62-64,222-224,236,288-295,354,376-423
+backend/internal/core/cables/finder_test.go
+  s_83e9f51e5dda2c::t_b46fa61cd86959 73-91
+backend/internal/core/services/service_cable_test.go
+  s_83e9f51e5dda2c::t_a8daca9c69d2c7 26,271,365,458,735,829
+frontend/components/Item/CableFinder.vue
+  s_83e9f51e5dda2c::t_e5de1c3c27ca15 1-209
+frontend/pages/cables.vue
+  s_83e9f51e5dda2c::t_38e937a98db617 15,198
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_83e9f51e5dda2c::t_5ca60ce0cc97b4 536-607
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cf14a35578c3963d5dd2ca83891fb5193a5cf8a2",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
