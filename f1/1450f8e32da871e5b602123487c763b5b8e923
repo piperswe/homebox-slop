@@ -1,0 +1,24 @@
+backend/internal/data/repo/repo_ownership_ledger.go
+  s_aa0bdf5b6e63b5::t_66db04b7c2ea26 296-299
+backend/internal/core/services/service_ownership_costs_test.go
+  s_aa0bdf5b6e63b5::t_02eb0776812d8d 47
+  s_aa0bdf5b6e63b5::t_fc70727075caee 29-46,48-103
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_aa0bdf5b6e63b5::t_66db04b7c2ea26 82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f11450f8e32da871e5b602123487c763b5b8e923",
+  "prompts": {},
+  "sessions": {
+    "s_aa0bdf5b6e63b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b55c-8260-7fd1-b875-878ff974d6c2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
