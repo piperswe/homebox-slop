@@ -323,6 +323,16 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
       await panel.getByText("Confirm reversal").click();
       await expect(purchase).toContainText("100");
       await expect(panel.getByText("Remaining · 10000 mm")).toBeVisible();
+      async function stockSearch(available: boolean) {
+        await page.goto("/cables");
+        await page.getByLabel("Describe a cable").fill("16 AWG spool with enough wire for 10 ft");
+        await page.getByRole("button", { name: "Interpret filters" }).click();
+        await page.getByRole("button", { name: "Search cables" }).click();
+        if (available) await expect(page.getByRole("link", { name: /Wire reel/ })).toBeVisible();
+        else await expect(page.getByText(/No cable matched/)).toBeVisible();
+        await page.goto(`/item/${id}`);
+      }
+      await stockSearch(true);
       await panel.getByText("Measure wire stock").click();
       await panel.getByLabel("Remaining millimetres").fill("");
       await panel.getByLabel("Measurement source", { exact: true }).fill("Unrecorded earlier cuts");
@@ -339,6 +349,7 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
       await expect(panel.getByText("Confirm cut")).toHaveCount(0);
       await panel.getByText("Measure wire stock").click();
       await expect(panel.getByText(/explicit share 1250/)).toBeVisible();
+      await stockSearch(false);
     }
     await panel.getByText("Edit cable profile").click();
     await expect(panel.getByLabel(/Connector ·/)).toHaveCount(name === "Wire reel" ? 0 : 3);
