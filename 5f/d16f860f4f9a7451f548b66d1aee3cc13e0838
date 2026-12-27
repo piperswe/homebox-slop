@@ -1,0 +1,19 @@
+backend/internal/core/services/service_exports_capture_provenance_test.go
+  s_18afd5270142e6::t_d9af9ed8c13b6d 31,46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5fd16f860f4f9a7451f548b66d1aee3cc13e0838",
+  "prompts": {},
+  "sessions": {
+    "s_18afd5270142e6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b896-7d0d-77d1-b7d7-e26ca49c05e3",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
