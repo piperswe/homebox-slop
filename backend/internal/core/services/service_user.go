@@ -214,6 +214,16 @@ func (svc *UserService) GetSelf(ctx context.Context, requestToken string) (repo.
 	return out, nil
 }
 
+// GetFullSessionUser requires a live user-role session, not a script-readable
+// attachment credential, API key, or workload identity token. Account/session
+// operations that consume a cookie directly must use this instead of GetSelf.
+func (svc *UserService) GetFullSessionUser(ctx context.Context, rawToken string) (repo.UserOut, error) {
+	if rawToken == "" || strings.HasPrefix(rawToken, hasher.AttachmentTokenPrefix) {
+		return repo.UserOut{}, &ent.NotFoundError{}
+	}
+	return svc.repos.AuthTokens.GetUserFromSessionToken(ctx, hasher.HashToken(rawToken))
+}
+
 func (svc *UserService) UpdateSelf(ctx context.Context, id uuid.UUID, data repo.UserUpdate) (repo.UserOut, error) {
 	ctx, span := entityServiceTracer().Start(ctx, "service.UserService.UpdateSelf",
 		trace.WithAttributes(attribute.String("user.id", id.String())))
