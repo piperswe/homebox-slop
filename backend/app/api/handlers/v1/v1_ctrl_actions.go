@@ -1,9 +1,13 @@
 package v1
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/hay-kot/httpkit/errchain"
@@ -104,6 +108,72 @@ type WipeInventoryOptions struct {
 	WipeMaintenance bool `json:"wipeMaintenance"`
 }
 
+// decodeWipeInventoryOptions accepts a missing body for compatibility, or one
+// complete JSON object of boolean options. In a destructive action, ambiguous
+// or malformed input must never be treated as an instruction to wipe defaults.
+func decodeWipeInventoryOptions(w http.ResponseWriter, r *http.Request) (WipeInventoryOptions, error) {
+	var options WipeInventoryOptions
+	if r.Body == nil {
+		return options, nil
+	}
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 64*1024))
+	if err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			return options, validate.NewRequestError(errors.New("wipe options body is too large"), http.StatusRequestEntityTooLarge)
+		}
+		return options, validate.NewRequestError(errors.New("failed to read wipe options"), http.StatusBadRequest)
+	}
+	if len(data) == 0 {
+		return options, nil
+	}
+
+	invalid := func() (WipeInventoryOptions, error) {
+		return WipeInventoryOptions{}, validate.NewRequestError(errors.New("wipe options must be one JSON object containing only unique boolean options"), http.StatusBadRequest)
+	}
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	if token, err := decoder.Token(); err != nil || token != json.Delim('{') {
+		return invalid()
+	}
+	seen := make(map[string]bool, 3)
+	for decoder.More() {
+		key, err := decoder.Token()
+		name, ok := key.(string)
+		if err != nil || !ok {
+			return invalid()
+		}
+		// Retain the standard JSON decoder's case-insensitive field matching,
+		// while rejecting duplicate options even if the spelling differs.
+		name = strings.ToLower(name)
+		if seen[name] {
+			return invalid()
+		}
+		seen[name] = true
+		token, err := decoder.Token()
+		value, ok := token.(bool)
+		if err != nil || !ok {
+			return invalid()
+		}
+		switch name {
+		case "wipetags":
+			options.WipeTags = value
+		case "wipelocations":
+			options.WipeLocations = value
+		case "wipemaintenance":
+			options.WipeMaintenance = value
+		default:
+			return invalid()
+		}
+	}
+	if token, err := decoder.Token(); err != nil || token != json.Delim('}') {
+		return invalid()
+	}
+	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
+		return invalid()
+	}
+	return options, nil
+}
+
 // HandleWipeInventory godoc
 //
 //	@Summary		Wipe Inventory
@@ -131,15 +201,9 @@ func (ctrl *V1Controller) HandleWipeInventory() errchain.HandlerFunc {
 			return validate.NewRequestError(errors.New("only group owners can wipe inventory"), http.StatusForbidden)
 		}
 
-		// Parse options from request body
-		var options WipeInventoryOptions
-		if err := server.Decode(r, &options); err != nil {
-			// If no body provided, use default (false for all)
-			options = WipeInventoryOptions{
-				WipeTags:        false,
-				WipeLocations:   false,
-				WipeMaintenance: false,
-			}
+		options, err := decodeWipeInventoryOptions(w, r)
+		if err != nil {
+			return err
 		}
 
 		totalCompleted, err := ctrl.repo.Entities.WipeInventory(ctx, ctx.GID, options.WipeTags, options.WipeLocations, options.WipeMaintenance)

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -410,6 +411,42 @@ func (ft FieldTime) MarshalJSON() ([]byte, error) {
 		return []byte("null"), nil
 	}
 	return []byte(`"` + ft.UTC().Format(time.RFC3339) + `"`), nil
+}
+
+// PrintableValue returns the stored value of the field in a stable form used by
+// labels and filter suggestions; inactive storage columns are ignored.
+func (f EntityFieldData) PrintableValue() string {
+	switch entityfield.Type(f.Type) {
+	case entityfield.TypeNumber:
+		return strconv.Itoa(f.NumberValue)
+	case entityfield.TypeBoolean:
+		return strconv.FormatBool(f.BooleanValue)
+	case entityfield.TypeTime:
+		if f.TimeValue != nil && !f.TimeValue.IsZero() {
+			return f.TimeValue.UTC().Format(time.RFC3339Nano)
+		}
+		return ""
+	case entityfield.TypeText:
+		return f.TextValue
+	default:
+		return ""
+	}
+}
+
+func matchingFieldValue(f FieldQuery) predicate.EntityField {
+	matches := []predicate.EntityField{
+		entityfield.And(entityfield.TypeEQ(entityfield.TypeText), entityfield.TextValue(f.Value)),
+	}
+	if n, err := strconv.Atoi(f.Value); err == nil && strconv.Itoa(n) == f.Value {
+		matches = append(matches, entityfield.And(entityfield.TypeEQ(entityfield.TypeNumber), entityfield.NumberValue(n)))
+	}
+	if f.Value == "true" || f.Value == "false" {
+		matches = append(matches, entityfield.And(entityfield.TypeEQ(entityfield.TypeBoolean), entityfield.BooleanValue(f.Value == "true")))
+	}
+	if timestamp, err := time.Parse(time.RFC3339Nano, f.Value); err == nil {
+		matches = append(matches, entityfield.And(entityfield.TypeEQ(entityfield.TypeTime), entityfield.TimeValue(timestamp.UTC())))
+	}
+	return entityfield.And(entityfield.Name(f.Name), entityfield.Or(matches...))
 }
 
 func mapEntityFields(fields []*ent.EntityField) []EntityFieldData {
@@ -1147,12 +1184,7 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 
 		if len(q.Fields) > 0 {
 			fieldPredicates := lo.Map(q.Fields, func(f FieldQuery, _ int) predicate.Entity {
-				return entity.HasFieldsWith(
-					entityfield.And(
-						entityfield.Name(f.Name),
-						entityfield.TextValue(f.Value),
-					),
-				)
+				return entity.HasFieldsWith(matchingFieldValue(f))
 			})
 			andPredicates = append(andPredicates, entity.Or(fieldPredicates...))
 		}
@@ -2875,32 +2907,21 @@ func (r *EntityRepository) GetAllCustomFieldValues(ctx context.Context, gid uuid
 		))
 	defer span.End()
 
-	type st struct {
-		Value string `json:"text_value"`
-	}
-
-	var values []st
-
-	err := r.db.Entity.Query().
-		Where(
-			entity.HasGroupWith(group.ID(gid)),
-		).
+	fields, err := r.db.Entity.Query().
+		Where(entity.HasGroupWith(group.ID(gid))).
 		QueryFields().
-		Where(
-			entityfield.Name(name),
-		).
-		Unique(true).
-		Select(entityfield.FieldTextValue).
-		Scan(ctx, &values)
+		Where(entityfield.Name(name)).
+		Select(entityfield.FieldType, entityfield.FieldTextValue, entityfield.FieldNumberValue, entityfield.FieldBooleanValue, entityfield.FieldTimeValue).
+		All(ctx)
 	if err != nil {
 		wrapped := fmt.Errorf("failed to get field values: %w", err)
 		recordSpanError(span, wrapped)
 		return nil, wrapped
 	}
-
-	valueStrings := lo.Map(values, func(f st, _ int) string {
-		return f.Value
-	})
+	valueStrings := lo.Uniq(lo.Map(mapEntityFields(fields), func(f EntityFieldData, _ int) string {
+		return f.PrintableValue()
+	}))
+	sort.Strings(valueStrings)
 
 	span.SetAttributes(attribute.Int("values.count", len(valueStrings)))
 	return valueStrings, nil

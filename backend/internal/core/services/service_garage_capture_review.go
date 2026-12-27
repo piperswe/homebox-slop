@@ -180,7 +180,7 @@ func (s *GarageService) previewCaptureCSVReadings(ctx Context, itemID uuid.UUID,
 	changes := make([]repo.UsageReadingChange, len(candidates))
 	for i, rowIndex := range candidates {
 		row := rows[rowIndex]
-		changes[i] = repo.UsageReadingChange{ItemID: itemID, Odometer: true, Source: "capture", ReviewedCSV: true,
+		changes[i] = repo.UsageReadingChange{ItemID: itemID, Odometer: true, Source: "capture", ReviewedCapture: true,
 			Update: repo.ReadingUpdate{SourceKey: keys[rowIndex], UsageObservation: garage.UsageObservation{
 				At: point(rowIndex), RawValue: row.Value, Unit: row.Unit,
 			}}}

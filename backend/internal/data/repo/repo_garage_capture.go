@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"time"
@@ -106,12 +107,51 @@ func CheckCaptureAttachment(ctx context.Context, db *ent.Client, gid, itemID uui
 }
 
 type CaptureDraftCreate struct {
-	Attachment CaptureAttachment
-	Digest     string
-	Task       string
-	Provider   string
-	Model      string
-	Payload    string
+	Attachment     CaptureAttachment
+	Digest         string
+	Task           string
+	Provider       string
+	Model          string
+	Payload        string
+	PreparationKey string
+}
+
+// FindCapturePreparation looks up only unexpired drafts scoped to the same
+// collection, target, original, content and preparation parameters. Older
+// drafts without a preparation key remain readable but are not reused.
+func (r *GarageRepository) FindCapturePreparation(ctx context.Context, gid, itemID uuid.UUID, in CaptureDraftCreate, now time.Time) (*ent.CaptureDraft, error) {
+	return findCapturePreparation(ctx, r.db, gid, itemID, in, now)
+}
+
+func findCapturePreparation(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, in CaptureDraftCreate, now time.Time) (*ent.CaptureDraft, error) {
+	if in.PreparationKey == "" {
+		return nil, nil
+	}
+	q := db.CaptureDraft.Query().Where(capturedraft.GroupID(gid), capturedraft.EntityID(itemID),
+		capturedraft.AttachmentID(in.Attachment.ID), capturedraft.Digest(in.Digest), capturedraft.Task(in.Task),
+		capturedraft.Provider(in.Provider), capturedraft.Model(in.Model), capturedraft.ExpiresAtGT(now),
+		capturedraft.HasEntityWith(entity.HasGroupWith(group.ID(gid))))
+	if in.Attachment.DocumentID == nil {
+		q.Where(capturedraft.DocumentIDIsNil())
+	} else {
+		q.Where(capturedraft.DocumentID(*in.Attachment.DocumentID))
+	}
+	rows, err := q.Order(ent.Asc(capturedraft.FieldCreatedAt, capturedraft.FieldID)).Limit(captureDraftLimit).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		var key struct {
+			PreparationKey string `json:"preparationKey"`
+		}
+		if err := json.Unmarshal([]byte(row.Payload), &key); err != nil {
+			return nil, err
+		}
+		if key.PreparationKey == in.PreparationKey {
+			return row, nil
+		}
+	}
+	return nil, nil
 }
 
 func (r *GarageRepository) CheckCaptureDraftRoom(ctx context.Context, gid uuid.UUID, now time.Time) error {
@@ -147,6 +187,20 @@ func (r *GarageRepository) CreateCaptureDraft(ctx context.Context, gid, itemID u
 	}
 	if err := CheckCaptureAttachment(ctx, tx.Client(), gid, itemID, in.Attachment); err != nil {
 		return nil, err
+	}
+	existing, err := findCapturePreparation(ctx, tx.Client(), gid, itemID, in, now)
+	if err != nil {
+		return nil, err
+	}
+	if existing != nil {
+		if in.Task != "csv" || existing.Payload == in.Payload {
+			return existing, nil
+		}
+		// A changed CSV review must invalidate the old draft ID rather than
+		// silently changing what an already-open review would confirm.
+		if err := tx.CaptureDraft.DeleteOneID(existing.ID).Exec(ctx); err != nil {
+			return nil, err
+		}
 	}
 	if err := checkCaptureDraftRoom(ctx, tx.Client(), gid, now); err != nil {
 		return nil, err

@@ -73,7 +73,7 @@ On **Profile → Workload identity federation**, choose **Add federated credenti
 | **Issuer**           | `iss`           | One of the allowed issuers.                                                                                   |
 | **Subject**          | `sub`           | Exact, or a pattern with `*`; see [Subject patterns](#subject-patterns).                                     |
 | **Audience**         | `aud`           | The token's audience must include this value. Prefer one that belongs to this HomeBox server, so a token minted for another service can't be used here. |
-| **Claim conditions** | any claim       | Optional. Each listed claim must be present with exactly this value. String, number, and boolean claims can be matched; arrays and objects can't. |
+| **Claim conditions** | any claim       | Optional. Each listed claim must be present with exactly this value. Strings and booleans match literally; numbers match their exact plain decimal representation (without exponent notation or trailing fractional zeros). Arrays and objects can't match. Claim names are trimmed and may not collide. |
 
 After saving, copy the **Credential ID**. The workload sends it as `client_id`.
 
@@ -89,7 +89,7 @@ literal `*`.
 | `repo:my-org/my-repo:run:*:ref:refs/heads/main` | `repo:my-org/my-repo:run:4821:ref:refs/heads/main` | `repo:my-org/my-repo:run:4821:ref:refs/heads/dev` |
 | `system:serviceaccount:ci:*`                    | any service account in the `ci` namespace          | `system:serviceaccount:ci-staging:runner`         |
 
-Patterns aren't restricted, so a broad one is your responsibility. On a shared issuer such as GitHub, `*` or
+Tokens must carry a non-empty subject even when the pattern is a wildcard. Patterns aren't restricted, so a broad one is your responsibility. On a shared issuer such as GitHub, `*` or
 `repo:*` matches every workload on that platform, and `repo:my-org/my-repo*` also matches `my-org/my-repo-fork`.
 Keep patterns as narrow as you can, and pin whatever the wildcard leaves open with claim conditions.
 

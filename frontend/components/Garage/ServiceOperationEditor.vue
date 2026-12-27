@@ -4,6 +4,7 @@
   import ServicePartsFields from "~/components/Garage/ServicePartsFields.vue";
   import {
     decimalAmount,
+    changeServiceLineOperation,
     newServiceLineDraft,
     searchServiceOperations,
     serviceLinePriceFields,
@@ -175,15 +176,10 @@
   }
 
   function selectOperation(line: ServiceLineDraft, key: string) {
-    line.savedId = undefined;
-    line.physicalTarget = undefined;
-    const definition = operations.value.find(op => op.key === key);
-    line.definition = definition;
-    line.displayLabel = definition?.displayLabel;
-    line.labelVariant = definition?.labelVariant;
-    line.roleId = "";
-    line.answers = {};
-    line.suggested = undefined;
+    changeServiceLineOperation(
+      line,
+      operations.value.find(op => op.key === key)
+    );
   }
 
   async function suggestAnswers(line: ServiceLineDraft) {
