@@ -379,7 +379,7 @@ func loadSearchPaths(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []u
 	for _, e := range ends {
 		c := candidates[e.ProfileID]
 		byEnd[e.ID] = c
-		c.profile.Endpoints = append(c.profile.Endpoints, cables.Endpoint{ID: e.ID, Connector: e.ConnectorKey, Termination: e.Termination, Label: e.Label, Role: e.Role, Subtype: e.Subtype})
+		c.profile.Endpoints = append(c.profile.Endpoints, cables.Endpoint{ID: e.ID, Connector: e.ConnectorKey, Termination: e.Termination, Label: e.Label, Role: e.Role, Subtype: e.Subtype, HostID: e.HostID})
 	}
 	links, err := db.CableLink.Query().Where(cablelink.GroupID(gid), cablelink.DisconnectedAtIsNil(), cablelink.HasEndpointWith(cableendpoint.ProfileIDIn(ids...))).All(ctx)
 	if err != nil {
@@ -404,7 +404,7 @@ func loadSearchPaths(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []u
 	}
 	for _, p := range paths {
 		c := candidates[p.ProfileID]
-		path := cables.Path{ID: p.ID, From: p.FromID, To: p.ToID, ConfigurationID: p.ConfigurationID, Direction: p.Direction, Kind: p.Kind, Channels: byPath[p.ID]}
+		path := cables.Path{ID: p.ID, From: p.FromID, To: p.ToID, LengthMM: p.LengthMm, Mapping: p.Mapping, ConfigurationID: p.ConfigurationID, Direction: p.Direction, Kind: p.Kind, Channels: byPath[p.ID]}
 		if err := json.Unmarshal([]byte(p.Protocols), &path.Protocols); err != nil {
 			return err
 		}
@@ -414,6 +414,15 @@ func loadSearchPaths(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []u
 }
 
 func loadSearchConfigurations(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID, candidates map[uuid.UUID]*cableCandidate) error {
+	occupied, err := installedTips(ctx, db, gid)
+	if err != nil {
+		return err
+	}
+	for _, candidate := range candidates {
+		if _, ok := occupied[candidate.row.Item.ID]; ok {
+			candidate.row.Installed = true
+		}
+	}
 	configs, err := db.CableConfiguration.Query().Where(cableconfiguration.GroupID(gid), cableconfiguration.ProfileIDIn(ids...)).Order(ent.Asc(cableconfiguration.FieldID)).All(ctx)
 	if err != nil || len(configs) == 0 {
 		return err
@@ -433,8 +442,15 @@ func loadSearchConfigurations(ctx context.Context, db *ent.Client, gid uuid.UUID
 		}
 	}
 	blocked := map[uuid.UUID]bool{}
+	components := map[uuid.UUID][]cables.Tip{}
 	for _, t := range tips {
 		e := t.Edges.Tip
+		if e != nil {
+			components[t.ConfigurationID] = append(components[t.ConfigurationID], cables.Tip{ItemID: t.TipID, InterfaceID: t.InterfaceID, Snapshot: e.Name})
+			if owner, ok := occupied[e.ID]; ok && owner != t.ConfigurationID {
+				blocked[t.ConfigurationID] = true
+			}
+		}
 		if e == nil || e.Archived || !e.SoldDate.IsZero() || e.GarageDispositionKind != "" || e.Quantity != 1 || e.Edges.CableProfile != nil && (e.Edges.CableProfile.Reserved || installed[e.Edges.CableProfile.ID]) {
 			blocked[t.ConfigurationID] = true
 		}
@@ -442,7 +458,7 @@ func loadSearchConfigurations(ctx context.Context, db *ent.Client, gid uuid.UUID
 	for _, config := range configs {
 		c := candidates[config.ProfileID]
 		c.configs++
-		cfg := cables.Configuration{ID: config.ID, Label: config.Label}
+		cfg := cables.Configuration{ID: config.ID, Label: config.Label, Tips: components[config.ID]}
 		if blocked[config.ID] {
 			c.blocked = append(c.blocked, cfg)
 		} else {
@@ -502,4 +518,31 @@ func (q CableQuery) valid(c cables.Catalog) bool {
 		}
 	}
 	return true
+}
+
+func installedTips(ctx context.Context, db *ent.Client, gid uuid.UUID) (map[uuid.UUID]uuid.UUID, error) {
+	links, err := db.CableLink.Query().Where(cablelink.GroupID(gid), cablelink.DisconnectedAtIsNil(), cablelink.ConfigurationIDNotNil()).Select(cablelink.FieldConfigurationID).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(links) == 0 {
+		return nil, nil
+	}
+	ids := make([]uuid.UUID, 0, len(links))
+	for _, l := range links {
+		if l.ConfigurationID != nil {
+			ids = append(ids, *l.ConfigurationID)
+		}
+	}
+	tips, err := db.CableTip.Query().Where(cabletip.GroupID(gid), cabletip.ConfigurationIDIn(ids...)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := map[uuid.UUID]uuid.UUID{}
+	for _, tip := range tips {
+		if tip.TipID != nil {
+			out[*tip.TipID] = tip.ConfigurationID
+		}
+	}
+	return out, nil
 }

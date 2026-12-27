@@ -75,6 +75,18 @@ describe("write guard", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
+  test("allows cable compatibility queries without allowing connection changes", async () => {
+    const fetcher = server(() => json());
+    const { requests, notify } = setup({ status: "unreachable" });
+    await requests.post({ url: "/api/v1/cables/find" });
+    expect(fetcher).toHaveBeenCalledOnce();
+    expect(notify).not.toHaveBeenCalled();
+    await expect(requests.post({ url: "/api/v1/entities/1/cable-connections" })).resolves.toMatchObject({
+      refused: true,
+    });
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+
   test("lets signing in and label previews through", async () => {
     const fetcher = server(() => json());
     const { requests, notify } = setup({ status: "unreachable" });

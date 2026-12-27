@@ -17,12 +17,12 @@ const ExplicitlyUnsupported = "explicitly_unsupported"
 var MethodProperties = map[string][]string{
 	"continuity":  {"electrical.continuity", "electrical.wiremap"},
 	"resistance":  {"electrical.resistance"},
-	"negotiation": {"data.negotiated", "ethernet.link", "usb.pd", "power.voltage", "power.current"},
+	"negotiation": {"data.negotiated", "ethernet.link", "usb.pd", voltageProperty, currentProperty},
 	"throughput":  {"data.payload"},
 	"video":       {"display.mode", "display.alt_mode"},
-	"load":        {"power.sustained", "power.voltage", "power.current", "power.cutoff", "power.polarity"},
+	"load":        {"power.sustained", voltageProperty, currentProperty, "power.cutoff", "power.polarity"},
 	"functional":  {"audio.channels", "host.acceptance", "protocol.support"},
-	Marker:        {"marker.state", "usb.rate", "usb.version", "usb.pd", "power.rating", "power.voltage", "power.current", "thunderbolt.version", "display.alt_mode"},
+	Marker:        {"marker.state", "usb.rate", "usb.version", "usb.pd", "power.rating", voltageProperty, currentProperty, "thunderbolt.version", "display.alt_mode"},
 }
 
 // TestPresets restrict the available evidence sources, never the outcome.

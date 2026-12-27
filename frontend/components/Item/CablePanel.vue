@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import CableBatchForm from "./CableBatchForm.vue";
   import CableComponentPicker from "./CableComponentPicker.vue";
+  import CablePorts from "./CablePorts.vue";
   import CableScan from "./CableScan.vue";
   import CableTests from "./CableTests.vue";
   import WireStock from "./WireStock.vue";
@@ -138,6 +139,7 @@
     <p role="status">{{ message }}</p>
     <button v-if="!ready" type="button" @click="load">Reload</button>
     <template v-else-if="catalog && !draft">
+      <CablePorts v-if="item.quantity === 1" :item-id="item.id" :catalog="catalog" />
       <div v-if="saved">
         <p>
           {{ saved.profile.kind }} ·
