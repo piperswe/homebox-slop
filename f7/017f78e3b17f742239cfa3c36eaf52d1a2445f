@@ -1,0 +1,19 @@
+backend/app/api/recurring_publication_test.go
+  s_045e18dfbc756f::t_a881e28a19f308 48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f7017f78e3b17f742239cfa3c36eaf52d1a2445f",
+  "prompts": {},
+  "sessions": {
+    "s_045e18dfbc756f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b625-68aa-7e60-a352-64c872f56a54",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

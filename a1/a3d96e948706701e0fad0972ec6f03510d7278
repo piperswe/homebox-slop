@@ -1,0 +1,25 @@
+backend/internal/data/search/meilisearch.go
+  s_83e9f51e5dda2c::t_a0f24caee5d0c3 101-103,384-408,412,422-423,464,470,484-487,492,495-512,514,550-551,555-566,570-577
+backend/internal/data/search/meilisearch_reindex_test.go
+  s_83e9f51e5dda2c::t_baf50e8e685112 1-116
+backend/internal/sys/config/conf.go
+  s_83e9f51e5dda2c::t_14f4d1f10a2eab 336,478-483
+backend/internal/sys/config/conf_search_test.go
+  s_83e9f51e5dda2c::t_9a3145efd15b43 5,41-44,146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a1a3d96e948706701e0fad0972ec6f03510d7278",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
