@@ -55,16 +55,18 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
   const meter = await meterResponse.json();
 
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${item.id}`);
+  await page.goto(`/garage/${item.id}?tab=service`);
   const servicePanel = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Service history", exact: true }) });
   await servicePanel.getByRole("button", { name: "Log service visit" }).click();
   const serviceTitle = servicePanel.getByLabel("Title", { exact: true });
   await serviceTitle.fill("Unsaved inspection notes");
+  await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
   await page.getByRole("button", { name: "Record reading", exact: true }).click();
   const meterValue = page.getByLabel("Value shown on the counter", { exact: true });
   await meterValue.fill("8300");
+  await page.getByRole("tab", { name: "Imports", exact: true }).click();
   await page.getByRole("button", { name: "Capture documents and mileage" }).click();
   const panel = page
     .locator("section")
@@ -130,7 +132,9 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
   const service = await (await request.get(`${root}/service-history`, { headers })).json();
   expect(service.historical.map((event: { title: string }) => event.title)).toEqual(["Previous owner changed the oil"]);
   await expect(panel.getByRole("status").filter({ hasText: "Saved 4 reviewed record(s)." })).toBeVisible();
+  await page.getByRole("tab", { name: "Service", exact: true }).click();
   await expect(serviceTitle).toHaveValue("Unsaved inspection notes");
+  await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
   await expect(meterValue).toHaveValue("8300");
 });
 
@@ -237,7 +241,7 @@ test("shows the destination and requires consent before requesting an odometer d
   });
 
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${item.id}`);
+  await page.goto(`/garage/${item.id}?tab=imports`);
   await page.getByRole("button", { name: "Capture documents and mileage" }).click();
   await page.getByRole("combobox", { name: "Original attachment", exact: true }).selectOption(original.id);
   await page.getByRole("button", { name: "Preview destination" }).click();
@@ -387,7 +391,7 @@ test("finds and completes an older pending booking from invoice review", async (
   );
 
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${item.id}`);
+  await page.goto(`/garage/${item.id}?tab=imports`);
   const toggle = page.getByRole("button", { name: "Capture documents and mileage" });
   const panel = page.locator("section").filter({ has: toggle });
   await toggle.click();
@@ -476,7 +480,7 @@ test("reviews an indexed CSV with an original stored on another item", async ({ 
   expect(saved.ok(), await saved.text()).toBeTruthy();
 
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${vehicle.id}`);
+  await page.goto(`/garage/${vehicle.id}?tab=imports`);
   const toggle = page.getByRole("button", { name: "Capture documents and mileage" });
   const panel = page.locator("section").filter({ has: toggle });
   await toggle.click();
@@ -491,6 +495,7 @@ test("reviews an indexed CSV with an original stored on another item", async ({ 
   await panel.getByRole("checkbox", { name: "I checked the original, selected item and corrected entries." }).check();
   await panel.getByRole("button", { name: "Confirm selected records" }).click();
   await expect(panel.getByRole("status").filter({ hasText: "Saved 1 reviewed record(s)." })).toBeVisible();
+  await page.getByRole("tab", { name: "Service", exact: true }).click();
   const service = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Service history", exact: true }) });

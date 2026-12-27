@@ -60,7 +60,7 @@ for (const width of [390, 1280]) {
     expect(upload.ok(), await upload.text()).toBeTruthy();
     const attached = (await upload.json()).attachments[0].id;
     await setSessionCookies(page, session);
-    await page.goto(`/garage/${item.id}`);
+    await page.goto(`/garage/${item.id}?tab=ownership`);
     const panel = page.locator("#garage-ownership");
     await expect(panel.getByRole("heading", { name: "Ownership records" })).toBeVisible();
     await panel.getByRole("button", { name: "Index an attachment" }).click();
@@ -534,7 +534,7 @@ test("refreshes document rows for external mutations and pull to refresh while p
   const socketConnected = page.waitForEvent("console", {
     predicate: message => message.text() === "connected to server",
   });
-  await page.goto(`/garage/${item.id}`);
+  await page.goto(`/garage/${item.id}?tab=ownership`);
   await socketConnected;
   const panel = page.locator("#garage-ownership");
   const article = panel.getByRole("article");

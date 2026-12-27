@@ -1973,6 +1973,18 @@
         "session_check_requested": "The open session requires a check"
       }
     },
+        "tabs": {
+            "label": "Vehicle sections",
+            "overview": "Overview",
+            "service": "Service",
+            "issues": "Issues",
+            "equipment": "Wheels & Parts",
+            "usage": "Usage & Energy",
+            "ownership": "Ownership",
+            "imports": "Imports",
+            "activity": "Activity",
+            "imports_unavailable": "Document and mileage imports are unavailable for this vehicle."
+        },
         "activity": "Recent activity",
         "add": "Add vehicle",
         "all_kinds": "All types",

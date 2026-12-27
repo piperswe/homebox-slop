@@ -293,7 +293,7 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   const occurrence = outstanding!.occurrence;
   for (const [path, name] of [
     [`/item/${car.id}/maintenance`, "Remote maintenance booking"],
-    [`/garage/${car.id}`, "Remote Garage booking"],
+    [`/garage/${car.id}?tab=service`, "Remote Garage booking"],
   ] as const) {
     await page.goto(path);
     await expect(appointments.getByText("Workshop booking", { exact: true })).toBeVisible();

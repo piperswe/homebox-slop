@@ -395,6 +395,7 @@ test("Garage private reads bypass cached responses after an account change", asy
     await expect(page.getByRole("heading", { name: "Private offline vehicle" })).toBeVisible();
     await page.getByRole("button", { name: "Show identifiers" }).click();
     await expect(page.getByText(vin, { exact: true })).toBeVisible();
+    await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
     await expect(page.getByText("123,456.75 h", { exact: true }).first()).toBeVisible();
     for (const path of [appointmentsPath, connectorsPath, capturePath, costsPath, energyPath, energySourcesPath]) {
       expect(await page.evaluate(async url => (await fetch(url)).ok, path)).toBe(true);

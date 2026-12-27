@@ -32,7 +32,7 @@ test("aborts a pending schedule delete when the collection changes", async ({ pa
     }
   );
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${itemId}`);
+  await page.goto(`/garage/${itemId}?tab=service`);
   const panel = page.getByTestId("service-schedules");
   await panel.getByRole("button", { name: "Delete", exact: true }).click();
   const canceled = page.waitForEvent("requestfailed", {
@@ -149,7 +149,13 @@ test("previews a service rule and shows a corrected interval in item and global 
   await panel.getByLabel("Confirm this rule and its thresholds").check();
   await panel.getByRole("button", { name: "Preview rule" }).click();
   await expect(panel.getByText("518 mi", { exact: true })).toBeVisible();
+  const storedRule = page.waitForResponse(response => {
+    const path = new URL(response.url()).pathname;
+    return path.startsWith(`${root}/schedules/`) && path.endsWith("/rules") && response.request().method() === "POST";
+  });
   await panel.getByRole("button", { name: "Save", exact: true }).click();
+  const savedRule = await storedRule;
+  expect(savedRule.ok(), await savedRule.text()).toBeTruthy();
   await expect(panel.getByText("Oil service interval", { exact: true }).first()).toBeVisible();
   await expect(panel.getByText("518 mi", { exact: true })).toBeVisible();
 
@@ -167,7 +173,7 @@ test("previews a service rule and shows a corrected interval in item and global 
   expect(correction.ok(), await correction.text()).toBeTruthy();
   await page.reload();
   await expect(panel.getByText("500 mi", { exact: true })).toBeVisible();
-  await page.goto(`/garage/${item.id}`);
+  await page.goto(`/garage/${item.id}?tab=service`);
   await expect(panel.getByText("500 mi", { exact: true })).toBeVisible();
   await page.goto("/maintenance");
   await expect(page.getByRole("heading", { name: "Upcoming service" })).toBeVisible();
@@ -206,7 +212,7 @@ test("pages visit choices independently of historical work and links an older se
   }
 
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${itemId}`);
+  await page.goto(`/garage/${itemId}?tab=service`);
   const panel = page.getByTestId("service-schedules");
   await panel.getByRole("button", { name: "Manage occurrence" }).click();
   await panel.getByLabel("Occurrence action").selectOption("complete");
@@ -248,7 +254,7 @@ test("refreshes checklist status and choices when service work changes, keeping 
   });
 
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${itemId}`);
+  await page.goto(`/garage/${itemId}?tab=service`);
   const panel = page.getByTestId("service-schedules");
   await expect(panel.getByRole("button", { name: "Correct linked work" })).toBeVisible();
   await panel.getByRole("button", { name: "Add plan" }).click();
@@ -340,7 +346,7 @@ for (const view of ["Garage detail", "item Maintenance"] as const) {
     });
 
     await setSessionCookies(page, session);
-    await page.goto(view === "Garage detail" ? `/garage/${itemId}` : `/item/${itemId}/maintenance`);
+    await page.goto(view === "Garage detail" ? `/garage/${itemId}?tab=service` : `/item/${itemId}/maintenance`);
     const panel = page.getByTestId("service-schedules");
     const usage = page.getByRole("region", { name: "Usage", exact: true });
     await expect(panel.getByText("Upcoming", { exact: true })).toBeVisible();
@@ -350,14 +356,17 @@ for (const view of ["Garage detail", "item Maintenance"] as const) {
     const choices = panel.getByRole("group", { name: "Recurring interval" }).getByLabel("Usage meter");
     await choices.selectOption(meter.id);
 
+    if (view === "Garage detail") await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
     await usage.getByRole("button", { name: "Record reading" }).click();
     await usage.getByLabel("Observation date").fill("2025-12-20");
     await usage.getByLabel("Value shown on the counter").fill("13500");
     await usage.getByRole("button", { name: "Save", exact: true }).click();
+    if (view === "Garage detail") await page.getByRole("tab", { name: "Service", exact: true }).click();
     await expect(panel.getByText("Overdue", { exact: true })).toBeVisible();
     await expect(panel.getByText("-500 mi", { exact: true })).toBeVisible();
     await expect(panel.getByText("Projected threshold date", { exact: true })).toHaveCount(0);
 
+    if (view === "Garage detail") await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
     await usage
       .getByRole("listitem")
       .filter({ hasText: "13,500 mi" })
@@ -366,23 +375,30 @@ for (const view of ["Garage detail", "item Maintenance"] as const) {
     await usage.getByLabel("Value shown on the counter").fill("12500");
     await usage.getByLabel("Reason for correction").fill("Checked the original reading");
     await usage.getByRole("button", { name: "Review change" }).click();
+    if (view === "Garage detail") await page.getByRole("tab", { name: "Service", exact: true }).click();
     await expect(panel.getByText("Overdue", { exact: true })).toBeVisible();
+    if (view === "Garage detail") await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
     await usage.getByRole("button", { name: "Save", exact: true }).click();
+    if (view === "Garage detail") await page.getByRole("tab", { name: "Service", exact: true }).click();
     await expect(panel.getByText("Upcoming", { exact: true })).toBeVisible();
     await expect(panel.getByText("500 mi", { exact: true })).toBeVisible();
     await expect(panel.getByText("2026-02-08", { exact: true })).toBeVisible();
 
+    if (view === "Garage detail") await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
     await usage.getByRole("button", { name: "Edit meter", exact: true }).click();
     await usage.getByLabel("Meter name").fill("Renamed schedule odometer");
     await usage.getByLabel("Expected annual use", { exact: false }).fill("7300");
     await usage.getByRole("button", { name: "Save", exact: true }).click();
+    if (view === "Garage detail") await page.getByRole("tab", { name: "Service", exact: true }).click();
     await expect(choices.locator("option").filter({ hasText: "Renamed schedule odometer" })).toHaveCount(1);
     await expect(choices).toHaveValue(meter.id);
     await expect(panel.getByText("2026-01-14", { exact: true })).toBeVisible();
 
+    if (view === "Garage detail") await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
     await usage.getByRole("button", { name: "Add meter" }).click();
     await usage.getByLabel("Meter name").fill("Additional service meter");
     await usage.getByRole("button", { name: "Save", exact: true }).click();
+    if (view === "Garage detail") await page.getByRole("tab", { name: "Service", exact: true }).click();
     await expect(choices.locator("option").filter({ hasText: "Additional service meter" })).toHaveCount(1);
     await expect(choices).toHaveValue(meter.id);
     await expect(draft).toHaveValue("Unsaved interval draft");

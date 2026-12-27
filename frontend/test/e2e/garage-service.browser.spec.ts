@@ -127,7 +127,7 @@ for (const recordKind of ["visit", "history"] as const) {
     const before: HistoricalService | ServiceVisit = await creation.json();
     const recordPath = `${path}/${before.id}`;
     await setSessionCookies(page, session);
-    await page.goto(`/garage/${item.id}`);
+    await page.goto(`/garage/${item.id}?tab=service`);
     await page.getByRole("button", { name: "Service details" }).click();
     const cost = page.getByRole("combobox", { name: "Cost status", exact: true });
     const dialog = page.getByRole("alertdialog");
@@ -216,7 +216,7 @@ test("fits an inventory part and undoes the fit from the Garage component panel"
   expect(response.ok(), await response.text()).toBeTruthy();
   const part = await response.json();
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${host.id}`);
+  await page.goto(`/garage/${host.id}?tab=equipment`);
   const panel = page.getByRole("region", { name: "Components", exact: true });
   await panel.getByRole("button", { name: "Fit existing part" }).click();
   await panel.getByLabel("Search inventory", { exact: true }).fill("Replacement amplifier");
@@ -244,7 +244,7 @@ test("pull to refresh reloads Garage components and preserves an open fitment dr
   expect(created.ok(), await created.text()).toBeTruthy();
   const part = await created.json();
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${host.id}`);
+  await page.goto(`/garage/${host.id}?tab=equipment`);
   const panel = page.getByRole("region", { name: "Components", exact: true });
   const fitButton = panel.getByRole("button", { name: "Fit existing part" });
   await expect(fitButton).toBeVisible();
@@ -280,6 +280,7 @@ test("pull to refresh reloads Garage components and preserves an open fitment dr
 
   await pullToRefresh();
   await expect(fittedPart).toBeVisible({ timeout: 5000 });
+  await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
 
   await fitButton.click();
   const draftSearch = panel.getByLabel("Search inventory", { exact: true });
@@ -314,8 +315,9 @@ test.describe("installation pagination", () => {
     expect(fit.ok(), await fit.text()).toBeTruthy();
     const installation = (await fit.json()).changes[0];
     await setSessionCookies(page, session);
-    await page.goto(`/garage/${host.id}`);
+    await page.goto(`/garage/${host.id}?tab=equipment`);
     await expect(page.getByRole("link", { name: "Later-page fitted component" })).toBeVisible();
+    await page.getByRole("tab", { name: "Service", exact: true }).click();
     await page.getByRole("button", { name: "Log service visit" }).click();
     await page.getByRole("button", { name: "Detailed mode" }).click();
     await page.getByRole("button", { name: "Add operation" }).click();
@@ -386,7 +388,7 @@ test("corrects a fit and shows confirmed mounted distance through today", async 
   const reading = (await readingResult.json()).id as string;
 
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${host.id}`);
+  await page.goto(`/garage/${host.id}?tab=equipment`);
   const panel = page.getByRole("region", { name: "Components", exact: true });
   await panel.getByRole("button", { name: "Fit existing part", exact: true }).click();
   await panel.getByRole("combobox", { name: "Part", exact: true }).selectOption(part);
@@ -470,7 +472,7 @@ test("attributes backdated work to a transferred part on the original host", asy
   await change({ undoOfId: mistake.id, reason: "Part never mounted" });
 
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${host.id}`);
+  await page.goto(`/garage/${host.id}?tab=service`);
   await page.getByRole("button", { name: "Log service visit" }).click();
   await page.getByLabel("Title", { exact: true }).fill("Amplifier inspection before transfer");
   await page.getByRole("button", { name: "Detailed mode" }).click();
@@ -511,7 +513,7 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
   const item = await serviceFixtureItem(request, headers, "Service fixture vehicle");
 
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${item.id}`);
+  await page.goto(`/garage/${item.id}?tab=service`);
   await page.getByRole("button", { name: "Log service visit" }).click();
   await page.getByLabel("Title", { exact: true }).fill("Oil service fixture");
   await page.getByRole("button", { name: "Detailed mode" }).press("Enter");
@@ -598,7 +600,7 @@ test("keeps visit and line prices when editing a record saved at the previous cu
   const path = `${visits}/${visit.id}`;
   await showCurrencyPrecision(page, item.id, 1);
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${item.id}`);
+  await page.goto(`/garage/${item.id}?tab=service`);
   await page.getByRole("button", { name: "Service details" }).click();
   await expect(page.getByLabel(/Total \(/)).toHaveValue("82.51");
   await expect(page.getByLabel("Amount", { exact: true })).toHaveValue("35.04");
@@ -642,7 +644,7 @@ test("edits allocated operations and retains visit links when correcting the inv
   const date = "2025-12-01";
 
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${first.id}`);
+  await page.goto(`/garage/${first.id}?tab=service`);
   await page.getByRole("button", { name: "Shared invoice", exact: true }).click();
   await page.getByLabel(/Total \(/).fill("295");
   const one = page.getByRole("group", { name: "Allocation 1", exact: true });
@@ -747,7 +749,7 @@ test("edits allocated operations and retains visit links when correcting the inv
   expect(seeded.ok(), await seeded.text()).toBeTruthy();
 
   await showCurrencyPrecision(page, first.id, 1);
-  await page.goto(`/garage/${first.id}`);
+  await page.goto(`/garage/${first.id}?tab=service`);
   await page.getByRole("button", { name: "Service details" }).click();
   const index = created.visits.findIndex(v => v.id === visit.id);
   const target = page.getByRole("group", { name: `Allocation ${index + 1}`, exact: true });
@@ -830,7 +832,7 @@ test("finds Garage operations by alias and confirms package work alongside a rec
   const { session, headers } = await serviceSession(request);
   const item = await serviceFixtureItem(request, headers, "Garage catalog fixture");
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${item.id}`);
+  await page.goto(`/garage/${item.id}?tab=service`);
   await page.getByRole("button", { name: "Log service visit" }).click();
   await page.getByLabel("Title", { exact: true }).fill("Alias, package and receipt");
   await page.getByRole("button", { name: "Detailed mode" }).click();
@@ -910,7 +912,7 @@ test("keeps allocated receipt reference amounts in the shared invoice currency",
   expect(invoiceResponse.ok(), await invoiceResponse.text()).toBeTruthy();
   const invoice: ServiceInvoiceView = await invoiceResponse.json();
   await setSessionCookies(page, session);
-  await page.goto(`/garage/${first.id}`);
+  await page.goto(`/garage/${first.id}?tab=service`);
   await page.getByRole("button", { name: "Service details" }).click();
   const reference = page.getByLabel("Amount as printed", { exact: true });
   await expect(reference).toHaveValue("500");
