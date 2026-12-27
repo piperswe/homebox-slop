@@ -17,6 +17,7 @@
     type MeterList,
     type ScheduleConditionView,
     type ScheduleContextView,
+    type ScheduleDecisionUpdate,
     type SchedulePlanUpdate,
     type SchedulePlanView,
     type ScheduleRuleUpdate,
@@ -318,6 +319,37 @@
     });
   }
 
+  // Retain only unacknowledged one-shot commands for the current request
+  // scope. An identical retry must replay a possibly committed mutation;
+  // a newly acknowledged command or a different payload gets its own key.
+  const oneShotRequests = new WeakMap<AbortController, Map<string, string>>();
+  function saveOneShot<P extends object, T>(
+    operation: string,
+    payload: P,
+    action: (
+      groupId: string,
+      itemId: string,
+      body: P & { requestKey: string },
+      signal: AbortSignal
+    ) => Promise<{ error: boolean; data: T }>
+  ) {
+    const scope = requests;
+    if (!scope || scope.signal.aborted) return;
+    const fingerprint = JSON.stringify([operation, payload]);
+    return saved(async (groupId, itemId, signal) => {
+      let pending = oneShotRequests.get(scope);
+      if (!pending) {
+        pending = new Map();
+        oneShotRequests.set(scope, pending);
+      }
+      const requestKey = pending.get(fingerprint) ?? crypto.randomUUID();
+      pending.set(fingerprint, requestKey);
+      const response = await action(groupId, itemId, { ...payload, requestKey }, signal);
+      if (!response.error) pending.delete(fingerprint);
+      return response;
+    });
+  }
+
   function editPlan(plan?: SchedulePlanView) {
     closeEditors();
     planEditId.value = plan?.id;
@@ -344,18 +376,10 @@
   function saveClone() {
     const plan = clone.value;
     if (!plan) return;
-    return saved((id, item, signal) =>
-      api.garage.cloneSchedulePlan(
-        id,
-        item,
-        plan.id,
-        {
-          name: cloneName.value,
-          expectedRevision: plan.revision,
-          requestKey: crypto.randomUUID(),
-        },
-        signal
-      )
+    return saveOneShot(
+      `clone:${plan.id}`,
+      { name: cloneName.value, expectedRevision: plan.revision },
+      (id, item, body, signal) => api.garage.cloneSchedulePlan(id, item, plan.id, body, signal)
     );
   }
 
@@ -483,18 +507,8 @@
     const scope = requests;
     const { isCanceled } = await confirm.open({ message: t("garage.schedules.confirm_delete", { name }) });
     if (isCanceled || !scope || scope.signal.aborted) return;
-    return saved((groupId, itemId, signal) =>
-      api.garage.deleteScheduleRecord(
-        groupId,
-        itemId,
-        resource,
-        id,
-        {
-          expectedRevision: revision,
-          requestKey: crypto.randomUUID(),
-        },
-        signal
-      )
+    return saveOneShot(`delete:${resource}:${id}`, { expectedRevision: revision }, (groupId, itemId, body, signal) =>
+      api.garage.deleteScheduleRecord(groupId, itemId, resource, id, body, signal)
     );
   }
 
@@ -517,60 +531,46 @@
     const kind = occurrenceDecision.value;
     if (kind === "complete") {
       if (!candidateLines.value.some(line => line.id === lineId.value)) return;
-      return saved((groupId, itemId, signal) =>
-        api.garage.linkScheduleCompletion(
-          groupId,
-          itemId,
-          {
-            occurrence: key,
-            serviceLineId: lineId.value,
-            expectedLink:
-              status.checklistLinkId && status.checklistLinkId !== wholeItemRole ? status.checklistLinkId : undefined,
-            requestKey: crypto.randomUUID(),
-          },
-          signal
-        )
-      );
-    }
-    return saved((groupId, itemId, signal) =>
-      api.garage.applyScheduleDecision(
-        groupId,
-        itemId,
+      return saveOneShot(
+        "completion",
         {
           occurrence: key,
-          kind,
-          reason: reason.value,
-          untilDate: kind === "snooze" && snoozeBy.value === "date" ? untilDate.value : "",
-          untilReading:
-            kind === "snooze" && snoozeBy.value === "reading" && snoozeMeter.value
-              ? {
-                  meterId: snoozeMeter.value.id,
-                  quantity: inputUsageDecimal(untilQuantity.value, locale.value),
-                  unit: snoozeMeter.value.displayUnit,
-                }
-              : undefined,
-          requestKey: crypto.randomUUID(),
+          serviceLineId: lineId.value,
+          expectedLink:
+            status.checklistLinkId && status.checklistLinkId !== wholeItemRole ? status.checklistLinkId : undefined,
         },
-        signal
-      )
+        (groupId, itemId, body, signal) => api.garage.linkScheduleCompletion(groupId, itemId, body, signal)
+      );
+    }
+    return saveDecision({
+      occurrence: key,
+      kind,
+      reason: kind === "skip" ? reason.value : "",
+      untilDate: kind === "snooze" && snoozeBy.value === "date" ? untilDate.value : "",
+      untilReading:
+        kind === "snooze" && snoozeBy.value === "reading" && snoozeMeter.value
+          ? {
+              meterId: snoozeMeter.value.id,
+              quantity: inputUsageDecimal(untilQuantity.value, locale.value),
+              unit: snoozeMeter.value.displayUnit,
+            }
+          : undefined,
+    });
+  }
+
+  function saveDecision(payload: Omit<ScheduleDecisionUpdate, "requestKey">) {
+    return saveOneShot("decision", payload, (groupId, itemId, body, signal) =>
+      api.garage.applyScheduleDecision(groupId, itemId, body, signal)
     );
   }
 
   function undoSkip(key: GarageServiceOccurrenceKey) {
-    return saved((groupId, itemId, signal) =>
-      api.garage.applyScheduleDecision(
-        groupId,
-        itemId,
-        {
-          occurrence: key,
-          kind: GarageServiceDecisionKind.ServiceClear,
-          reason: "",
-          untilDate: "",
-          requestKey: crypto.randomUUID(),
-        },
-        signal
-      )
-    );
+    return saveDecision({
+      occurrence: key,
+      kind: GarageServiceDecisionKind.ServiceClear,
+      reason: "",
+      untilDate: "",
+    });
   }
 </script>
 

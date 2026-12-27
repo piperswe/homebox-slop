@@ -260,10 +260,28 @@ test("pages visit choices independently of historical work and links an older se
   await expect(choices.locator(`option[value="${historical.lines[0].id}"]`)).toHaveCount(1);
   await expect(more).toHaveCount(0);
   await choices.selectOption(qualifying.lines[0].id);
-  const completion = page.waitForResponse(response => response.url().endsWith("/schedules/completions"));
-  await panel.getByRole("button", { name: "Save", exact: true }).click();
-  expect((await completion).ok()).toBeTruthy();
+  const commands: unknown[] = [];
+  const linked: string[] = [];
+  await page.route(
+    url => url.pathname.endsWith("/schedules/completions"),
+    async route => {
+      commands.push(route.request().postDataJSON());
+      const result = await route.fetch();
+      expect(result.ok(), await result.text()).toBeTruthy();
+      linked.push((await result.json()).id);
+      if (commands.length === 1)
+        await route.fulfill({ status: 502, json: { error: "Synthetic lost completion response" } });
+      else await route.fulfill({ response: result });
+    }
+  );
+  const save = panel.getByRole("button", { name: "Save", exact: true });
+  await save.click();
+  await expect(panel.getByRole("alert").filter({ hasText: "Synthetic lost completion response" })).toBeVisible();
+  await save.click();
   await expect(panel.getByRole("button", { name: "Correct linked work" })).toHaveCount(1);
+  expect(commands).toHaveLength(2);
+  expect(commands[1]).toEqual(commands[0]);
+  expect(linked[1]).toBe(linked[0]);
 });
 
 test("refreshes checklist status and choices when service work changes, keeping open plan drafts", async ({
@@ -500,3 +518,100 @@ async function addPreparationChecklist(request: APIRequestContext, root: string,
     timeZone: "UTC",
   });
 }
+
+test("replays an actually committed clone after a lost response without creating a duplicate", async ({
+  page,
+  request,
+}) => {
+  const { session, headers, root, itemId } = await scheduleVehicle(request);
+  const plan = await postServiceFixture(request, root + "/schedules", headers, {
+    name: "Original plan",
+    basis: "preventive",
+    enabled: true,
+  });
+  const path = root + `/schedules/${plan.id}/clone`;
+  const commands: unknown[] = [];
+  const committedIds: string[] = [];
+  await page.route(
+    url => url.pathname === path,
+    async route => {
+      commands.push(route.request().postDataJSON());
+      const result = await route.fetch();
+      expect(result.ok(), await result.text()).toBeTruthy();
+      committedIds.push((await result.json()).id);
+      if (commands.length === 1) {
+        await route.fulfill({ status: 502, json: { error: "Synthetic lost response" } });
+      } else {
+        await route.fulfill({ response: result });
+      }
+    }
+  );
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${itemId}?tab=service`);
+  const panel = page.getByTestId("service-schedules");
+  await panel.getByRole("button", { name: "Clone", exact: true }).click();
+  await panel.getByLabel("New plan name").fill("Copied plan");
+  const clone = panel.locator("form").getByRole("button", { name: "Clone", exact: true });
+  await clone.click();
+  await expect(panel.getByRole("alert").filter({ hasText: "Synthetic lost response" })).toBeVisible();
+  await clone.click();
+  await expect(panel.getByText("Copied plan", { exact: true })).toHaveCount(1);
+  expect(commands).toHaveLength(2);
+  expect(commands[1]).toEqual(commands[0]);
+  expect(committedIds[1]).toBe(committedIds[0]);
+  const snapshot = await (await request.get(root + "/schedules", { headers })).json();
+  expect(snapshot.plans.filter((p: { name: string }) => p.name === "Copied plan")).toHaveLength(1);
+
+  // Once the first command is acknowledged, a deliberately new identical
+  // clone is a new action, not another retry of the old command.
+  await panel
+    .locator("article")
+    .filter({ hasText: "Original plan" })
+    .getByRole("button", { name: "Clone", exact: true })
+    .click();
+  await panel.getByLabel("New plan name").fill("Copied plan");
+  await clone.click();
+  await expect(panel.getByText("Copied plan", { exact: true })).toHaveCount(2);
+  expect(commands).toHaveLength(3);
+  expect(commands[2]).not.toEqual(commands[1]);
+  expect(committedIds[2]).not.toBe(committedIds[1]);
+});
+
+test("drops the hidden skip reason and replays an unchanged snooze decision after a lost response", async ({
+  page,
+  request,
+}) => {
+  const { session, headers, root, itemId } = await scheduleVehicle(request);
+  await addPreparationChecklist(request, root, headers);
+  const initial = await (await request.get(root + "/schedules", { headers })).json();
+  const tomorrow = new Date(Date.parse(initial.today + "T00:00:00Z") + 86_400_000).toISOString().slice(0, 10);
+  const commands: Record<string, unknown>[] = [];
+  await page.route(
+    url => url.pathname.endsWith("/schedules/decisions"),
+    async route => {
+      commands.push(route.request().postDataJSON());
+      const result = await route.fetch();
+      expect(result.ok(), await result.text()).toBeTruthy();
+      if (commands.length === 1)
+        await route.fulfill({ status: 502, json: { error: "Synthetic lost decision response" } });
+      else await route.fulfill({ response: result });
+    }
+  );
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${itemId}?tab=service`);
+  const panel = page.getByTestId("service-schedules");
+  await panel.getByRole("button", { name: "Manage occurrence" }).click();
+  const action = panel.getByLabel("Occurrence action");
+  await action.selectOption("skip");
+  await panel.getByLabel("Reason", { exact: true }).fill("Ignore this hidden fixture reason");
+  await action.selectOption("snooze");
+  await panel.getByLabel("Snooze until", { exact: true }).fill(tomorrow);
+  const save = panel.getByRole("button", { name: "Save", exact: true });
+  await save.click();
+  await expect(panel.getByRole("alert").filter({ hasText: "Synthetic lost decision response" })).toBeVisible();
+  await save.click();
+  await expect(action).toHaveCount(0);
+  expect(commands).toHaveLength(2);
+  expect(commands[0].reason).toBe("");
+  expect(commands[1]).toEqual(commands[0]);
+});
