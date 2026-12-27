@@ -7,6 +7,7 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"io"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -24,6 +25,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
 func tagInGroup(gid uuid.UUID) predicate.Tag {
@@ -126,8 +128,8 @@ func TestExportRoundTrip(t *testing.T) {
 
 	dstContainerET, err := tRepos.EntityTypes.GetDefault(ctx, dst.ID, true)
 	require.NoError(t, err)
-	for _, name := range []string{"Living Room", defaultLocationGarage, "Kitchen"} {
-		_, err := tRepos.Entities.Create(ctx, dst.ID, repo.EntityCreate{
+	for _, name := range []string{"Living Room", defaultLocationGarage, testDefaultLocationKitchen} {
+		_, err := tRepos.Entities.CreateContainer(ctx, dst.ID, repo.EntityCreate{
 			Name:         name,
 			EntityTypeID: dstContainerET.ID,
 		})
@@ -724,8 +726,8 @@ func TestIsGroupReadyForImport_BlocksUserCreatedRows(t *testing.T) {
 		require.NoError(t, err)
 		locET, err := tRepos.EntityTypes.GetDefault(ctx, g.ID, true)
 		require.NoError(t, err)
-		for _, name := range []string{"Living Room", defaultLocationGarage, "Kitchen", "Bedroom", "Bathroom", "Office", "Attic", "Basement"} {
-			_, err := tRepos.Entities.Create(ctx, g.ID, repo.EntityCreate{Name: name, EntityTypeID: locET.ID})
+		for _, name := range []string{"Living Room", defaultLocationGarage, testDefaultLocationKitchen, "Bedroom", "Bathroom", "Office", "Attic", "Basement"} {
+			_, err := tRepos.Entities.CreateContainer(ctx, g.ID, repo.EntityCreate{Name: name, EntityTypeID: locET.ID})
 			require.NoError(t, err)
 		}
 		for _, name := range []string{"Appliances", "IOT", "Electronics", "Servers", "General", "Important"} {
@@ -785,6 +787,21 @@ func TestIsGroupReadyForImport_BlocksUserCreatedRows(t *testing.T) {
 		ready, err := tSvc.Exports.IsGroupReadyForImport(ctx, g.ID)
 		require.NoError(t, err)
 		assert.False(t, ready, "any entity template must block")
+	})
+
+	t.Run("colored default entity_type blocks", func(t *testing.T) {
+		g, err := tRepos.Groups.GroupCreate(ctx, "ready-color-"+fk.Str(4), uuid.Nil)
+		require.NoError(t, err)
+		locationType, err := tRepos.EntityTypes.GetDefault(ctx, g.ID, true)
+		require.NoError(t, err)
+		color := "#123456"
+		_, err = tRepos.EntityTypes.Update(ctx, g.ID, repo.EntityTypeUpdate{
+			ID: locationType.ID, Name: locationType.Name, IsLocation: true, Color: &color,
+		})
+		require.NoError(t, err)
+		ready, err := tSvc.Exports.IsGroupReadyForImport(ctx, g.ID)
+		require.NoError(t, err)
+		assert.False(t, ready, "customized default type color must not be wiped")
 	})
 
 	t.Run("custom entity_type blocks", func(t *testing.T) {
@@ -1079,4 +1096,38 @@ func TestRecoverAbandonedImportUpload(t *testing.T) {
 	exists, err = bucket.Exists(ctx, fullPath)
 	require.NoError(t, err)
 	assert.False(t, exists, "abandoned import upload must be removed")
+}
+
+func TestRestoreSeedContents(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			sc, _ := usageFixture(t, f)
+			dst, err := f.repos.Groups.GroupCreate(sc, "Seed check", sc.UID)
+			require.NoError(t, err)
+			loc, err := f.repos.Entities.CreateContainer(sc, dst.ID, repo.EntityCreate{Name: testDefaultLocationKitchen})
+			require.NoError(t, err)
+			check := func(want bool) {
+				ready, err := f.svc.Exports.IsGroupReadyForImport(sc, dst.ID)
+				require.NoError(t, err)
+				require.Equal(t, want, ready)
+			}
+			check(true)
+			require.NoError(t, f.client.Entity.UpdateOneID(loc.ID).SetDescription("My kitchen").Exec(sc))
+			check(false)
+			require.NoError(t, f.client.Entity.UpdateOneID(loc.ID).SetDescription("").SetName("Workshop").Exec(sc))
+			check(false)
+			require.NoError(t, f.client.Entity.UpdateOneID(loc.ID).SetName(testDefaultLocationKitchen).Exec(sc))
+			_, err = f.repos.Tags.Create(sc, dst.ID, repo.TagCreate{Name: "Custom"})
+			require.NoError(t, err)
+			check(false)
+			dest := sc
+			dest.GID = dst.ID
+			result := importReminderFixture(t, f, dest, exportReminderFixture(t, f, sc))
+			require.Equal(t, "failed", result.Status)
+			got, err := f.repos.Entities.GetOneByGroup(sc, dst.ID, loc.ID)
+			require.NoError(t, err)
+			require.Equal(t, testDefaultLocationKitchen, got.Name)
+		})
+	}
 }

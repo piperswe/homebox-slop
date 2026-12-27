@@ -153,7 +153,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		accountMW := slices.Clip(append(slices.Clone(userMW), a.mwDenyWorkloadIdentity))
 		accountOwnerMW := slices.Clip(append(slices.Clone(ownerMW), a.mwDenyWorkloadIdentity))
 		// sessionOnlyMW additionally rejects static API keys so only a genuine
-		// interactive session can list, register, or delete passkeys.
+		// interactive session can administer the account or sensitive credentials.
 		sessionOnlyMW := slices.Clip(append(slices.Clone(accountMW), a.mwRequireInteractiveSession))
 
 		r.Get("/ws/events", chain.ToHandlerFunc(v1Ctrl.HandleCacheWS(), append([]errchain.Middleware{a.mwAllowQuerySessionToken}, userMW...)...))
@@ -161,13 +161,13 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		// User management endpoints
 		r.Get("/users/self", chain.ToHandlerFunc(v1Ctrl.HandleUserSelf(), accountMW...))
 		r.Put("/users/self", chain.ToHandlerFunc(v1Ctrl.HandleUserSelfUpdate(), sessionOnlyMW...))
-		r.Delete("/users/self", chain.ToHandlerFunc(v1Ctrl.HandleUserSelfDelete(), accountMW...))
+		r.Delete("/users/self", chain.ToHandlerFunc(v1Ctrl.HandleUserSelfDelete(), sessionOnlyMW...))
 		r.Get("/users/self/settings", chain.ToHandlerFunc(v1Ctrl.HandleUserSelfSettingsGet(), accountMW...))
 		r.Put("/users/self/settings", chain.ToHandlerFunc(v1Ctrl.HandleUserSelfSettingsUpdate(), accountMW...))
 		r.Post("/users/logout", chain.ToHandlerFunc(v1Ctrl.HandleAuthLogout(), accountMW...))
-		r.Post("/users/logout/all", chain.ToHandlerFunc(v1Ctrl.HandleAuthLogoutAll(), accountMW...))
+		r.Post("/users/logout/all", chain.ToHandlerFunc(v1Ctrl.HandleAuthLogoutAll(), sessionOnlyMW...))
 		r.Get("/users/refresh", chain.ToHandlerFunc(v1Ctrl.HandleAuthRefresh(), accountMW...))
-		r.Put("/users/self/change-password", chain.ToHandlerFunc(v1Ctrl.HandleUserSelfChangePassword(), accountMW...))
+		r.Put("/users/self/change-password", chain.ToHandlerFunc(v1Ctrl.HandleUserSelfChangePassword(), sessionOnlyMW...))
 		// Linking and unlinking an SSO identity both check the current password, so
 		// they share the auth rate limit to slow guessing with a stolen session.
 		r.Post("/users/self/oidc/link", chain.ToHandlerFunc(v1Ctrl.HandleOIDCLinkStart(), append(accountMW, a.mwAuthRateLimit)...))
@@ -460,10 +460,17 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Put("/entities/{id}", chain.ToHandlerFunc(v1Ctrl.HandleEntityUpdate(), userMW...))
 		r.Patch("/entities/{id}", chain.ToHandlerFunc(v1Ctrl.HandleEntityPatch(), userMW...))
 		r.Get("/cable-definitions", chain.ToHandlerFunc(v1Ctrl.HandleCableCatalog(), userMW...))
+		r.Post("/cables/search", chain.ToHandlerFunc(v1Ctrl.HandleCableSearch(), userMW...))
+		r.Post("/cables/find", chain.ToHandlerFunc(v1Ctrl.HandleCableFinder(), userMW...))
+		r.Get("/cables/counts", chain.ToHandlerFunc(v1Ctrl.HandleCableCounts(), userMW...))
 		r.Put("/cable-definitions", chain.ToHandlerFunc(v1Ctrl.HandleCableDefinitionSave(), userMW...))
 		r.Get("/entities/{id}/wire-stock", chain.ToHandlerFunc(v1Ctrl.HandleCableStock(), userMW...))
+		r.Get("/entities/{id}/cable-connections", chain.ToHandlerFunc(v1Ctrl.HandleCableConnections(), userMW...))
 		r.Get("/entities/{id}/cable-tests", chain.ToHandlerFunc(v1Ctrl.HandleCableHistory(), userMW...))
 		r.Post("/entities/{id}/wire-stock", chain.ToHandlerFunc(v1Ctrl.HandleCableMeasure(), userMW...))
+		r.Post("/entities/{id}/cable-connections", chain.ToHandlerFunc(v1Ctrl.HandleCableConnectionChange(), userMW...))
+		r.Post("/entities/{id}/wire-cuts", chain.ToHandlerFunc(v1Ctrl.HandleCableCut(), userMW...))
+		r.Post("/entities/{id}/cable-batches", chain.ToHandlerFunc(v1Ctrl.HandleCableBatch(), userMW...))
 		r.Post("/entities/{id}/cable-tests", chain.ToHandlerFunc(v1Ctrl.HandleCableTest(), userMW...))
 		r.Get("/entities/{id}/cable-profile", chain.ToHandlerFunc(v1Ctrl.HandleCableGet(), userMW...))
 		r.Put("/entities/{id}/cable-profile", chain.ToHandlerFunc(v1Ctrl.HandleCableSave(), userMW...))

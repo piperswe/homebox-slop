@@ -281,11 +281,6 @@ func (r *AttachmentRepo) claimCleanup(ctx context.Context, id uuid.UUID, now, ex
 	return job, claim, tx.Commit()
 }
 
-func (r *AttachmentRepo) deleteOrReplaceTarget(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID) (*ent.Attachment, error) {
-	return tx.Attachment.Query().Where(attachment.ID(id),
-		attachment.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).WithThumbnail().Only(ctx)
-}
-
 // ScheduleFileCleanup records keys staged by a mutation whose database
 // transaction did not commit. The worker always checks for live references.
 func (r *AttachmentRepo) ScheduleFileCleanup(ctx context.Context, paths []string) error {

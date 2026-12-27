@@ -151,10 +151,8 @@ type tableSpec struct {
 // entity_templates.entity_template_location) live in deferCols so the first
 // INSERT pass can succeed; the second pass patches them with remapped IDs.
 //
-// Known gap: entity_templates.default_tag_ids is a JSON list of tag UUIDs.
-// We do not currently rewrite UUIDs nested inside JSON columns, so that
-// reference is lost on import. Templates and tags both still come across
-// individually; only the template→tag default association is dropped.
+// Tags precede entity templates so UUIDs in the templates' default_tag_ids
+// JSON list can be remapped before the template row is inserted.
 var exportTables = slices.Concat([]tableSpec{
 	{
 		name:      "entity_types",
@@ -162,6 +160,13 @@ var exportTables = slices.Concat([]tableSpec{
 		pkCol:     "id",
 		groupCols: []string{"group_entity_types"},
 		deferCols: map[string]string{"entity_type_default_template": "entity_templates"},
+	},
+	{
+		name:      "tags",
+		scope:     "group_tags = ?",
+		pkCol:     "id",
+		groupCols: []string{"group_tags"},
+		deferCols: map[string]string{"tag_children": "tags"},
 	},
 	{
 		name:      "entity_templates",
@@ -176,13 +181,7 @@ var exportTables = slices.Concat([]tableSpec{
 		pkCol:  "id",
 		fkCols: map[string]string{"entity_template_fields": "entity_templates"},
 	},
-	{
-		name:      "tags",
-		scope:     "group_tags = ?",
-		pkCol:     "id",
-		groupCols: []string{"group_tags"},
-		deferCols: map[string]string{"tag_children": "tags"},
-	},
+
 	{
 		name:      entitiesTable,
 		scope:     "group_entities = ?",
@@ -372,10 +371,6 @@ func (s *ExportService) EnqueueImport(ctx context.Context, gid uuid.UUID, userID
 // (entity_templates, notifiers), blocks the import so a one-click restore
 // can't silently destroy work.
 //
-// The seed-baseline counts are coarse: a user who deletes some default tags
-// and then adds the same number of custom tags would pass with a false
-// negative. Acceptable trade-off versus adding a per-row "is_seed" flag.
-//
 // Template fields are covered by their parent templates. Inventory fields,
 // attachments and maintenance are checked explicitly because starter locations
 // can contain user data even in an item-free collection.
@@ -391,6 +386,7 @@ func (s *ExportService) isGroupReadyForImport(ctx context.Context, db sqlQuerier
 	checks := []readinessCheck{
 		{"SELECT count(*) FROM entities JOIN entity_types ON entity_type_entities = entity_types.id WHERE group_entities = ? AND NOT is_location", 0},
 		{"SELECT count(*) FROM entities JOIN entity_types ON entity_type_entities = entity_types.id WHERE group_entities = ? AND is_location", len(defaultLocations())},
+		{"SELECT count(*) FROM tag_entities WHERE tag_id IN (SELECT id FROM tags WHERE group_tags = ?)", 0},
 		{"SELECT count(*) FROM tags WHERE group_tags = ?", len(defaultTags())},
 		{"SELECT count(*) FROM entity_types WHERE group_entity_types = ?", 2},
 		{"SELECT count(*) FROM entity_templates WHERE group_entity_templates = ?", 0},
@@ -415,7 +411,71 @@ func (s *ExportService) isGroupReadyForImport(ctx context.Context, db sqlQuerier
 			return false, nil
 		}
 	}
+	return s.checkRestoreSeeds(ctx, db, gid)
+}
+
+// Compare the contents as well as counts. Registration may have created only
+// some defaults, and migrated collections use translation keys for type names.
+func (s *ExportService) checkRestoreSeeds(ctx context.Context, db sqlQuerier, gid uuid.UUID) (bool, error) {
+	locations, tags := map[string]bool{}, map[string]bool{}
+	for _, v := range defaultLocations() {
+		locations[v.Name] = true
+	}
+	for _, v := range defaultTags() {
+		tags[v.Name] = true
+	}
+	checks := []struct {
+		query string
+		names map[string]bool
+	}{
+		{`SELECT CASE WHEN is_location THEN 'location' ELSE 'item' END,
+            ((is_location AND name IN ('Location','global.location')) OR (NOT is_location AND name IN ('Item','global.item')))
+            AND COALESCE(description,'')='' AND COALESCE(icon,'')='' AND COALESCE(color,'')='' AND entity_type_default_template IS NULL
+            FROM entity_types WHERE group_entity_types=?`, map[string]bool{"location": true, "item": true}},
+		{`SELECT name, COALESCE(description,'')='' AND COALESCE(icon,'')='' AND COALESCE(color,'')=''
+            AND NOT is_vehicle AND tag_children IS NULL FROM tags WHERE group_tags=?`, tags},
+		{`SELECT name, COALESCE(description,'')='' AND COALESCE(notes,'')='' AND COALESCE(import_ref,'')=''
+            AND quantity=1 AND asset_id=0 AND NOT insured AND NOT archived AND NOT sync_child_entity_locations
+            AND entity_children IS NULL AND entity_location_entities IS NULL AND entity_type_entities IS NOT NULL
+            AND COALESCE(serial_number,'')='' AND COALESCE(model_number,'')='' AND COALESCE(manufacturer,'')=''
+            AND NOT lifetime_warranty AND NOT notify_warranty_expiration AND warranty_expires IS NULL AND COALESCE(warranty_details,'')=''
+            AND purchase_date IS NULL AND purchase_price=0 AND COALESCE(purchase_from,'')='' AND NOT garage_purchase_price_known
+            AND estimated_market_value IS NULL AND estimated_market_value_date IS NULL AND COALESCE(estimated_market_value_justification,'')=''
+            AND sold_date IS NULL AND sold_price=0 AND COALESCE(sold_to,'')='' AND COALESCE(sold_notes,'')='' AND NOT garage_sale_price_known
+            AND garage_disposition_kind='' AND garage_disposition_precision='' AND garage_disposition_date='' AND garage_disposition_notes=''
+            FROM entities WHERE group_entities=?`, locations},
+	}
+	for _, check := range checks {
+		query := check.query
+		if _, ok := db.(*sql.Tx); ok && s.dialect == "postgres" {
+			query += " FOR UPDATE"
+		}
+		ok, err := checkSeedRows(ctx, db, rebindPlaceholders(query, s.dialect), gid, check.names)
+		if err != nil || !ok {
+			return false, err
+		}
+	}
 	return true, nil
+}
+
+func checkSeedRows(ctx context.Context, db sqlQuerier, query string, gid uuid.UUID, names map[string]bool) (bool, error) {
+	rows, err := db.QueryContext(ctx, query, gid.String())
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var name string
+		var pristine bool
+		if err := rows.Scan(&name, &pristine); err != nil {
+			return false, err
+		}
+		if !pristine || !names[name] {
+			return false, nil
+		}
+		delete(names, name)
+	}
+	return true, rows.Err()
 }
 
 func importReadinessCount(ctx context.Context, db sqlQuerier, dialect, query string, gid uuid.UUID) (int, error) {
@@ -1080,7 +1140,7 @@ func (s *ExportService) runImport(ctx context.Context, gid, userID, importID uui
 		return fmt.Errorf("import precondition: %w", err)
 	}
 	if !ready {
-		return errors.New("import requires a collection with no items")
+		return errors.New("import requires an empty collection or untouched defaults")
 	}
 
 	// Stream the upload to a temp file so we can use archive/zip's seek API.
@@ -1592,7 +1652,9 @@ func decodeImportRow(raw json.RawMessage) (map[string]any, error) {
 			return nil, fmt.Errorf("column %q contains nested JSON", column)
 		}
 		var value any
-		if err := json.Unmarshal(valueJSON, &value); err != nil {
+		decoder := json.NewDecoder(bytes.NewReader(valueJSON))
+		decoder.UseNumber()
+		if err := decoder.Decode(&value); err != nil {
 			return nil, fmt.Errorf("decode column %q: %w", column, err)
 		}
 		row[column] = value
@@ -2218,6 +2280,32 @@ func (ids archiveRowIDs) remember(table, oldID, newID string) error {
 	return nil
 }
 
+// remapForeignKey substitutes an old FK value with its remapped new value. A
+// value that is not in the id map is a hard error: every row an export
+// can legitimately reference lives in the same zip, so an unknown id can
+// only come from a hand-crafted archive. Passing the original value
+// through would let it satisfy the DB FK constraint against a row owned
+// by a different group (the FKs are id-only, with no group component),
+// which is a cross-tenant write.
+func (idMap archiveRowIDs) remapForeignKey(target string, v any) (any, error) {
+	if v == nil {
+		return nil, nil
+	}
+	if fmt.Sprint(v) == "" {
+		return nil, nil
+	}
+	s, err := normalizeImportUUID(v)
+	if err != nil {
+		return nil, fmt.Errorf("foreign key is not a UUID: %w", err)
+	}
+	if mapping, ok := idMap[target]; ok {
+		if newID, found := mapping[s]; found {
+			return newID, nil
+		}
+	}
+	return nil, fmt.Errorf("foreign key %q references a %s row that is not part of this export", s, target)
+}
+
 // replayImportRows reads each table file from the zip, regenerates every PK,
 // remaps group/user/FK columns and inserts the row into tx. Attachment paths
 // were already prepared when their bytes were staged. Self-referential
@@ -2227,31 +2315,7 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 	idMap := make(archiveRowIDs)
 	deletedStockSources := make(map[string]string)
 
-	// remapFK substitutes an old FK value with its remapped new value. A
-	// value that is not in the id map is a hard error: every row an export
-	// can legitimately reference lives in the same zip, so an unknown id can
-	// only come from a hand-crafted archive. Passing the original value
-	// through would let it satisfy the DB FK constraint against a row owned
-	// by a different group (the FKs are id-only, with no group component),
-	// which is a cross-tenant write.
-	remapFK := func(target string, v any) (any, error) {
-		if v == nil {
-			return nil, nil
-		}
-		if fmt.Sprint(v) == "" {
-			return nil, nil
-		}
-		s, err := normalizeImportUUID(v)
-		if err != nil {
-			return nil, fmt.Errorf("foreign key is not a UUID: %w", err)
-		}
-		if mapping, ok := idMap[target]; ok {
-			if newID, found := mapping[s]; found {
-				return newID, nil
-			}
-		}
-		return nil, fmt.Errorf("foreign key %q references a %s row that is not part of this export", s, target)
-	}
+	remapFK := idMap.remapForeignKey
 
 	type deferredUpdate struct {
 		table, col, newID, oldFKValue, targetTable string
@@ -2263,6 +2327,7 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 			continue
 		}
 		var boolCols, dbFKCols, knownFKCols map[string]struct{}
+		var scalarTypes map[string]string
 		initialized := false
 		err := forEachRestoreRow(spool, spec.name, attachmentRows, func(row map[string]any) error {
 			if err := prepareArchiveRow(spec, version, row); err != nil {
@@ -2284,6 +2349,10 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 					return err
 				}
 				knownFKCols = specFKCols(spec)
+				scalarTypes, err = archiveScalarTypes(ctx, tx, s.dialect, spec.name)
+				if err != nil {
+					return err
+				}
 				initialized = true
 			}
 			if err := rejectUnmappedFKColumns(row, spec.name, dbFKCols, knownFKCols); err != nil {
@@ -2291,6 +2360,14 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 			}
 			if err := coerceBoolColumns(row, boolCols); err != nil {
 				return fmt.Errorf("insert %s: %w", spec.name, err)
+			}
+			if err := bindArchiveScalars(row, scalarTypes); err != nil {
+				return fmt.Errorf("insert %s: %w", spec.name, err)
+			}
+			if spec.name == "entity_templates" {
+				if err := remapTemplateTagDefaults(row, remapFK); err != nil {
+					return err
+				}
 			}
 			if err := remapPartsArchiveRow(spec.name, row, idMap, deletedStockSources); err != nil {
 				return err
@@ -2365,9 +2442,13 @@ func prepareArchiveRow(spec tableSpec, version int, row map[string]any) error {
 	case "garage_corrections":
 		row["historical"] = true
 	case "maintenance_entries":
-		normalizeArchiveDates(row, "date", "scheduled_date")
+		return normalizeArchiveDates(row, version, "date", "scheduled_date")
+	case "entity_fields":
+		normalizeLegacyCustomFieldTime(row, version)
 	case entitiesTable:
-		normalizeArchiveDates(row, "purchase_date", "sold_date", "warranty_expires", "estimated_market_value_date")
+		if err := normalizeArchiveDates(row, version, "purchase_date", "sold_date", "warranty_expires", "estimated_market_value_date"); err != nil {
+			return err
+		}
 		return checkArchiveDispositionRow(row)
 	case garageenergyevent.Table:
 		column := garageenergyevent.FieldOccurredAt
@@ -2380,33 +2461,6 @@ func prepareArchiveRow(spec tableSpec, version int, row map[string]any) error {
 		row[column] = at.UTC()
 	}
 	return nil
-}
-
-// Legacy archives may contain database timestamps written in the server's
-// local time. Convert date-only timestamps back to UTC before inserting them.
-// RFC3339 offsets have minute precision, but historical time zones can have
-// second-level offsets. Near midnight this can put a date on the wrong day.
-func normalizeArchiveDates(row map[string]any, columns ...string) {
-	for _, col := range columns {
-		raw, ok := row[col].(string)
-		if !ok {
-			continue
-		}
-		got, err := time.Parse(time.RFC3339Nano, raw)
-		if err != nil {
-			continue
-		}
-		_, offset := got.Zone()
-		utc := got.UTC()
-		midnight := utc.Truncate(24 * time.Hour)
-		if offset != 0 && utc.Sub(midnight) > 24*time.Hour-time.Minute {
-			utc = midnight.Add(24 * time.Hour)
-		}
-		if utc.Year() < 1 {
-			utc = time.Time{}
-		}
-		row[col] = utc.Format(time.RFC3339Nano)
-	}
 }
 
 // remapImportRow rewrites a single row in place: regenerates its PK, swaps
@@ -2541,6 +2595,11 @@ func (s *ExportService) validateRestoredInventory(ctx context.Context, tx *sql.T
 		return err
 	}
 	if mf.SchemaVersion >= cableArchiveVersion {
+		if mf.SchemaVersion <= 19 {
+			if err := repairLegacyCableCorrections(ctx, tx, s.dialect, gid); err != nil {
+				return err
+			}
+		}
 		if err := validateRestoredCables(ctx, tx, s.dialect, gid); err != nil {
 			return err
 		}
