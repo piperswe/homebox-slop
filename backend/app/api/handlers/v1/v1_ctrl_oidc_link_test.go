@@ -152,6 +152,19 @@ func TestOIDCCallback_RefusesLinkForAnotherSession(t *testing.T) {
 	assert.Nil(t, h.subjectOf(t, bob.Email))
 }
 
+func TestOIDCCallback_RefusesAttachmentTokenSession(t *testing.T) {
+	h := newOIDCLinkHarness(t)
+	alice, _ := h.newUser(t, "attachment-link@example.com")
+	tokens, err := h.ctrl.svc.User.Login(context.Background(), alice.Email, "pw-"+alice.Email, false)
+	require.NoError(t, err)
+	require.NotEmpty(t, tokens.AttachmentToken)
+	_, err = h.ctrl.svc.User.GetSelf(context.Background(), tokens.AttachmentToken)
+	require.NoError(t, err)
+	h.idp.Set(func(i *oidcfake.IdP) { i.Subject = "attachment-link-idp" })
+	assert.Equal(t, "/profile?oidc_error=oidc_link_failed", h.callback(t, alice.ID, tokens.AttachmentToken))
+	assert.Nil(t, h.subjectOf(t, alice.Email))
+}
+
 func TestOIDCCallback_RefusesLinkWithoutSession(t *testing.T) {
 	h := newOIDCLinkHarness(t)
 	alice, _ := h.newUser(t, "alice3@example.com")

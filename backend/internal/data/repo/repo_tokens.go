@@ -67,6 +67,17 @@ func (r *TokenRepository) GetUserFromToken(ctx context.Context, token []byte) (U
 	return out, nil
 }
 
+// GetUserFromSessionToken resolves a live full-session credential. The role
+// and expiry are checked in the same lookup as the owner, rather than treating
+// a successful attachment-token lookup as evidence of an account session.
+func (r *TokenRepository) GetUserFromSessionToken(ctx context.Context, token []byte) (UserOut, error) {
+	return mapUserOutErr(r.db.AuthTokens.Query().Where(
+		authtokens.Token(token),
+		authtokens.ExpiresAtGTE(time.Now()),
+		authtokens.HasRolesWith(authroles.RoleEQ(authroles.RoleUser)),
+	).QueryUser().WithGroups().Only(ctx))
+}
+
 // GetUserFromAttachmentToken requires a live user-role session for the same
 // user as the attachment credential. This remains true even if a session
 // is removed directly rather than through the paired logout path.
