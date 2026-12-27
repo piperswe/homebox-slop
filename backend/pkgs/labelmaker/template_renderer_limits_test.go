@@ -265,14 +265,14 @@ func mergeMaps(maps ...map[string]interface{}) map[string]interface{} {
 func TestRenderLineClipsFarEndpoints(t *testing.T) {
 	r := newLimitsRenderer(t)
 	img := whiteLabel(100, 100)
-	elem := CanvasElement{Type: "line", X1: -1e9, X2: 1e9, Y1: 50, Y2: 50, StrokeWidth: 1, Stroke: black}
+	elem := CanvasElement{Type: "line", Left: -1e9, Top: 50, X1: -1e9, X2: 1e9, Y1: 50, Y2: 50, ScaleX: 1, ScaleY: 1, StrokeWidth: 1, Stroke: black}
 	withinBudget(t, "line crossing label", func() {
 		require.NoError(t, r.renderLine(img, elem, 96))
 	})
 	require.Equal(t, color.RGBA{0, 0, 0, 255}, img.RGBAAt(50, 50))
 	require.Equal(t, color.RGBA{255, 255, 255, 255}, img.RGBAAt(50, 10))
 
-	elem.Y1, elem.Y2 = -1e9, -1e9
+	elem.Top = -1e9
 	elem.StrokeWidth = 1e8
 	img = whiteLabel(100, 100)
 	withinBudget(t, "wide off-page line", func() {

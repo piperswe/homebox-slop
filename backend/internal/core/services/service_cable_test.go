@@ -762,7 +762,7 @@ func cableMutationFixture(t *testing.T, client *ent.Client, gid uuid.UUID) (*rep
 	go func() { _ = bus.Run(t.Context()) }()
 	return entities, func(count int) {
 		t.Helper()
-		bus.Publish(eventbus.EventTagMutation, nil)
+		bus.Publish(eventbus.EventTagMutation, eventbus.GroupMutationEvent{GID: gid})
 		select {
 		case got := <-drained:
 			require.Len(t, got, count)
