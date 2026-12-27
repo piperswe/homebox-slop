@@ -22,6 +22,8 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
+const csvLocationKind = "location"
+
 func entityServiceTracer() trace.Tracer {
 	return otel.Tracer("service")
 }
@@ -221,7 +223,7 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 	// ========================================
 	// Locations
 
-	locationMap := make(map[string]uuid.UUID)
+	locationMap := newCSVLocationIndex()
 	{
 		locsCtx, locsSpan := entityServiceTracer().Start(ctx, "service.EntityService.CsvImport.loadLocations")
 		locations, err := work.LocationTree(locsCtx, gid)
@@ -231,27 +233,18 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 			recordServiceSpanError(span, err)
 			return 0, err
 		}
-
-		// Traverse the tree and build a map of location full paths to IDs
-		// where the full path is the location name joined by slashes.
-		var traverse func(location *repo.TreeItem, path []string)
-		traverse = func(location *repo.TreeItem, path []string) {
-			path = append(path, location.Name)
-
-			locationMap[serializeLocation(path)] = location.ID
-
+		var traverse func(*repo.TreeItem, uuid.UUID)
+		traverse = func(location *repo.TreeItem, parentID uuid.UUID) {
+			locationMap.put(location.ID, parentID, location.Name)
 			for _, child := range location.Children {
-				traverse(child, path)
+				traverse(child, location.ID)
 			}
 		}
-
 		for _, location := range locations {
-			traverse(&location, []string{})
+			traverse(&location, uuid.Nil)
 		}
-		locsSpan.SetAttributes(
-			attribute.Int("locations.tree.count", len(locations)),
-			attribute.Int("locations.flat.count", len(locationMap)),
-		)
+		locsSpan.SetAttributes(attribute.Int("locations.tree.count", len(locations)))
+		locsSpan.SetAttributes(attribute.Int("locations.flat.count", len(locationMap.byID)))
 		locsSpan.End()
 	}
 
@@ -280,7 +273,14 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 	finished := 0
 	rowLocationIDs := make(map[string]uuid.UUID, len(sheet.Rows))
 
-	for i := range sheet.Rows {
+	// Restore explicit location rows before items and parents before descendants.
+	order, err := csvImportOrder(sheet.Rows)
+	if err != nil {
+		return 0, err
+	}
+	claimedLocationRows := map[uuid.UUID]bool{}
+
+	for _, i := range order {
 		row := sheet.Rows[i]
 
 		rowCtx, rowSpan := entityServiceTracer().Start(importCtx, "service.EntityService.CsvImport.row",
@@ -294,6 +294,7 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 		ctx := rowCtx
 
 		createRequired := true
+		var matchedLocation uuid.UUID
 
 		if row.ImportRef != "" {
 			exists, err := work.CheckRef(ctx, gid, row.ImportRef)
@@ -310,7 +311,6 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 				createRequired = false
 			}
 		}
-		rowSpan.SetAttributes(attribute.Bool("row.create_required", createRequired))
 
 		// ========================================
 		// Pre-Create tags as necessary
@@ -349,7 +349,7 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 		// ========================================
 		// Pre-Create Locations as necessary
 		var locationID uuid.UUID
-		if createRequired || sheet.Has("HB.location") {
+		if createRequired || csvHasLocation(sheet) {
 			locationID, err = svc.csvImportRowLocation(rowCtx, gid, row, locationMap, work)
 		}
 		if err != nil {
@@ -360,7 +360,17 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 			return 0, err
 		}
 
-		if row.ImportRef != "" && sheet.Has("HB.location") {
+		if createRequired && row.EntityKind == csvLocationKind {
+			matchedLocation, err = matchCSVLocationRow(ctx, gid, row, locationID, locationMap, work)
+			if err != nil {
+				rowSpan.End()
+				return 0, err
+			}
+			createRequired = matchedLocation == uuid.Nil
+		}
+		rowSpan.SetAttributes(attribute.Bool("row.create_required", createRequired))
+
+		if row.ImportRef != "" && csvHasLocation(sheet) {
 			rowLocationIDs[row.ImportRef] = locationID
 		}
 
@@ -399,12 +409,29 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 				TagIDs:      tagIds,
 			}
 
-			entity, err = work.Create(ctx, gid, newEntity)
+			if row.EntityKind == csvLocationKind {
+				entity, err = work.CreateContainer(ctx, gid, newEntity)
+			} else {
+				entity, err = work.Create(ctx, gid, newEntity)
+			}
 			if err != nil {
 				recordServiceSpanError(rowSpan, err)
 				rowSpan.End()
 				recordServiceSpanError(importSpan, err)
 				recordServiceSpanError(span, err)
+				return 0, err
+			}
+		case matchedLocation != uuid.Nil:
+			entity, err = work.GetOneByGroup(ctx, gid, matchedLocation)
+			if err == nil && row.ImportRef != "" && entity.ImportRef != row.ImportRef {
+				if entity.ImportRef != "" {
+					err = fmt.Errorf("location %q already has a different import reference", row.Name)
+				} else {
+					err = work.Patch(ctx, gid, entity.ID, repo.EntityPatch{ImportRef: &row.ImportRef})
+				}
+			}
+			if err != nil {
+				rowSpan.End()
 				return 0, err
 			}
 		default:
@@ -418,6 +445,11 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 			}
 		}
 
+		isLocation := entity.EntityType != nil && entity.EntityType.IsLocation
+		if row.EntityKind != "" && isLocation != (row.EntityKind == csvLocationKind) {
+			rowSpan.End()
+			return 0, fmt.Errorf("CSV row %d: entity kind conflicts with existing import reference", i+2)
+		}
 		if entity.ID == uuid.Nil {
 			wrapped := fmt.Errorf("entity ID is nil for entity with import ref %q", row.ImportRef)
 			recordServiceSpanError(rowSpan, wrapped)
@@ -437,6 +469,23 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 			return 0, err
 		}
 
+		if isLocation {
+			if claimedLocationRows[entity.ID] {
+				rowSpan.End()
+				return 0, fmt.Errorf("CSV row %d: duplicate location row for %q", i+2, row.Name)
+			}
+			claimedLocationRows[entity.ID] = true
+			updated, err := work.GetOneByGroup(ctx, gid, entity.ID)
+			if err != nil {
+				rowSpan.End()
+				return 0, err
+			}
+			var parentID uuid.UUID
+			if updated.Parent != nil {
+				parentID = updated.Parent.ID
+			}
+			locationMap.put(updated.ID, parentID, updated.Name)
+		}
 		finished++
 		rowSpan.End()
 	}
@@ -501,63 +550,63 @@ func (svc *EntityService) preflightGarageCSV(ctx context.Context, gid uuid.UUID,
 	return nil
 }
 
-// csvImportRowLocation resolves the leaf location for a CSV import row, creating
-// any missing locations in the row's location path as it goes. locationMap acts
-// as a cache of already-known location paths and is updated in place with any
-// locations that are created. It returns the ID of the row's leaf location.
-func (svc *EntityService) csvImportRowLocation(ctx context.Context, gid uuid.UUID, row reporting.ExportCSVRow, locationMap map[string]uuid.UUID, work *repo.InventoryCSVTransaction) (uuid.UUID, error) {
-	if len(row.Location) == 0 {
-		return uuid.Nil, nil
-	}
-
-	path := serializeLocation(row.Location)
-
-	locationID, ok := locationMap[path]
-	if ok {
-		return locationID, nil
-	}
-
-	locsCtx, locsSpan := entityServiceTracer().Start(ctx, "service.EntityService.CsvImport.row.locations",
-		trace.WithAttributes(attribute.Int("location.depth", len(row.Location))))
-	defer locsSpan.End()
-
-	locsCreated := 0
-	paths := []string{}
-	for i, pathElement := range row.Location {
-		paths = append(paths, pathElement)
-		subPath := serializeLocation(paths)
-
-		locationID, ok = locationMap[subPath]
-		if !ok {
-			parentID := uuid.Nil
-
-			if i > 0 {
-				parentPath := serializeLocation(row.Location[:i])
-				parentID = locationMap[parentPath]
+// csvImportRowLocation resolves an exact reference when the CSV carries one.
+// The legacy human-readable path may only identify an unambiguous child at
+// each level. Distinct same-name locations are never silently collapsed.
+func (svc *EntityService) csvImportRowLocation(ctx context.Context, gid uuid.UUID, row reporting.ExportCSVRow, locationMap *csvLocationIndex, work *repo.InventoryCSVTransaction) (uuid.UUID, error) {
+	if row.LocationImportRef != "" {
+		location, err := work.GetByRef(ctx, gid, row.LocationImportRef)
+		if err == nil {
+			if location.EntityType == nil || !location.EntityType.IsLocation {
+				return uuid.Nil, fmt.Errorf("CSV location reference %q is not a location", row.LocationImportRef)
 			}
-
-			newLocation, err := work.CreateContainer(locsCtx, gid, repo.EntityCreate{
-				ParentID: parentID,
-				Name:     pathElement,
-			})
+			return location.ID, nil
+		}
+		if !ent.IsNotFound(err) || len(row.Location) == 0 {
+			return uuid.Nil, fmt.Errorf("resolve CSV location reference %q: %w", row.LocationImportRef, err)
+		}
+		// Filtered exports may omit the location row. Its complete path
+		// can still create/adopt the referenced leaf, but only via
+		// unambiguous ancestor segments and without stealing another ref.
+	}
+	var parentID uuid.UUID
+	for i, name := range row.Location {
+		if i == len(row.Location)-1 && row.LocationImportRef != "" {
+			leaf := reporting.ExportCSVRow{Name: name, ImportRef: row.LocationImportRef}
+			id, err := matchCSVLocationRow(ctx, gid, leaf, parentID, locationMap, work)
 			if err != nil {
-				recordServiceSpanError(locsSpan, err)
 				return uuid.Nil, err
 			}
-			locationID = newLocation.ID
-			locsCreated++
+			if id == uuid.Nil {
+				location, err := work.CreateContainer(ctx, gid, repo.EntityCreate{
+					ParentID: parentID, Name: name, ImportRef: leaf.ImportRef,
+				})
+				if err != nil {
+					return uuid.Nil, err
+				}
+				id = location.ID
+				locationMap.put(id, parentID, name)
+			} else if err := work.Patch(ctx, gid, id, repo.EntityPatch{ImportRef: &leaf.ImportRef}); err != nil {
+				return uuid.Nil, err
+			}
+			return id, nil
 		}
-
-		locationMap[subPath] = locationID
+		matches := locationMap.children(parentID, name)
+		switch len(matches) {
+		case 0:
+			location, err := work.CreateContainer(ctx, gid, repo.EntityCreate{ParentID: parentID, Name: name})
+			if err != nil {
+				return uuid.Nil, err
+			}
+			locationMap.put(location.ID, parentID, name)
+			parentID = location.ID
+		case 1:
+			parentID = matches[0]
+		default:
+			return uuid.Nil, fmt.Errorf("ambiguous CSV location path %q; supply HB.location_import_ref", serializeLocation(row.Location))
+		}
 	}
-	locsSpan.SetAttributes(attribute.Int("locations.created.count", locsCreated))
-
-	locationID, ok = locationMap[path]
-	if !ok {
-		return uuid.Nil, errors.New("failed to create location")
-	}
-
-	return locationID, nil
+	return parentID, nil
 }
 
 type inheritedLocResult struct {
@@ -622,6 +671,9 @@ func (svc *EntityService) patchCSVParentRefs(
 			return err
 		}
 		row := rows[i]
+		if row.EntityKind == csvLocationKind && row.ParentImportRef != "" {
+			return fmt.Errorf("location %q cannot have an item parent reference", row.Name)
+		}
 		if row.ImportRef == "" || row.ParentImportRef == "" {
 			continue
 		}
@@ -915,7 +967,7 @@ func (svc *EntityService) applyCSVRow(ctx context.Context, gid uuid.UUID, sheet 
 	}
 	// With no parent column, keep an item parent. The final pass compares
 	// the supplied physical location with the inherited one.
-	if sheet.Has("HB.location") && (sheet.Has("HB.parent_import_ref") || item.Parent == nil || (item.Parent.EntityType != nil && item.Parent.EntityType.IsLocation)) {
+	if csvHasLocation(sheet) && (sheet.Has("HB.parent_import_ref") || item.Parent == nil || (item.Parent.EntityType != nil && item.Parent.EntityType.IsLocation)) {
 		update.ParentID = location
 		update.LocationID = uuid.Nil
 	}
