@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { setSessionCookies } from "./session";
+import type { EntityListResult } from "../../lib/api/types/data-contracts";
 
 test.use({ serviceWorkers: "block" });
 const count = 50;
@@ -28,7 +29,7 @@ async function fixture(page: Page) {
   await page.goto(`/item/${child}/edit`);
   const parent = page.getByRole("combobox", { name: "Parent Item", exact: true });
   await expect(parent).toContainText(itemName(25));
-  return { parent, child };
+  return { parent, child, parents };
 }
 
 test("virtualized parent picker navigates and selects across the entire list with keyboard", async ({ page }) => {
@@ -112,4 +113,232 @@ test("manual scroll keeps a visible active option, and only a bounded window is 
   await expect(selected).toHaveAttribute("aria-selected", "true");
   await selected.click();
   await expect(parent).not.toContainText(activeName);
+});
+
+// Hold the actual debounced request, rather than hoping CI happens to start
+// it between pointerdown and pointerup. All records belong to a throwaway DB.
+async function holdQuery(
+  page: Page,
+  query: string,
+  mode: "normal" | "empty" | "failed" | ((data: EntityListResult) => EntityListResult) = "normal"
+) {
+  const begun = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  await page.route(
+    url => url.pathname.endsWith("/entities") && url.searchParams.get("q") === query,
+    async route => {
+      begun.resolve();
+      await release.promise;
+      if (mode === "failed") {
+        await route.fulfill({ status: 500, json: { message: "Synthetic held search failure" } });
+      } else if (mode === "empty") {
+        await route.fulfill({ json: { items: [], total: 0, totalPrice: 0, page: 1, pageSize: 0 } });
+      } else if (typeof mode === "function") {
+        const response = await route.fetch();
+        const data = (await response.json()) as EntityListResult;
+        await route.fulfill({ response, json: mode(data) });
+      } else {
+        await route.continue();
+      }
+    }
+  );
+  return { begun: begun.promise, release: release.resolve };
+}
+
+async function pressOption(page: Page, name: string, allowPending = false) {
+  const option = page.getByRole("option", { name, exact: true });
+  await expect(option).toBeVisible();
+  if (!allowPending) expect(await option.getAttribute("aria-disabled")).not.toBe("true");
+  const before = await option.boundingBox();
+  expect(before).not.toBeNull();
+  await page.mouse.move(before!.x + before!.width / 2, before!.y + before!.height / 2);
+  await page.mouse.down();
+  return { option, before: before! };
+}
+
+test("a legitimate pointer press spanning a debounced response keeps geometry and resolves the pressed key", async ({
+  page,
+}) => {
+  const { parent } = await fixture(page);
+  await parent.click();
+  const search = page.getByPlaceholder("Type to search…");
+  const list = page.getByRole("listbox", { name: "Parent Item" });
+  await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
+  // Ignore the popover's normal opening animation and measure the actual
+  // pending-search transition instead.
+  await list.evaluate(async el => {
+    const popover = el.closest('[data-state="open"]');
+    await Promise.all((popover?.getAnimations() ?? []).map(animation => animation.finished.catch(() => {})));
+  });
+  const held = await holdQuery(page, itemName(3));
+  try {
+    await search.fill(itemName(3));
+    await page.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+    const { option, before } = await pressOption(page, itemName(3));
+    const listBefore = (await list.boundingBox())!;
+    await held.begun;
+    await expect(list).toHaveAttribute("aria-busy", "true");
+    await page.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+    const during = (await option.boundingBox())!;
+    const listDuring = (await list.boundingBox())!;
+    expect(Math.abs(during.y - listDuring.y - (before.y - listBefore.y))).toBeLessThanOrEqual(1);
+    expect(Math.abs(during.y - before.y)).toBeLessThanOrEqual(4);
+    expect(Math.abs(during.x - before.x)).toBeLessThanOrEqual(4);
+    expect(during.height).toBe(before.height);
+    await page.mouse.up();
+    // A valid press is retained, but cannot commit against pending data.
+    await expect(parent).toContainText(itemName(25));
+    held.release();
+    await expect(parent).toContainText(itemName(3));
+    await expect(search).toBeHidden();
+  } finally {
+    held.release();
+  }
+});
+
+test("pointer choice is retained by stable key when a response reorders the virtual rows", async ({ page }) => {
+  const { parent, parents } = await fixture(page);
+  await parent.click();
+  const list = page.getByRole("listbox", { name: "Parent Item" });
+  const search = page.getByPlaceholder("Type to search…");
+  await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
+  let pressedId = "";
+  const movedName = "Parent fixture moved target";
+  // The same logical ID still exists, but is renamed and ranked after 49
+  // exact matches, so its old visual row is necessarily replaced.
+  const held = await holdQuery(page, "Parent fixture", data => ({
+    ...data,
+    items: data.items.map(item => ({
+      ...item,
+      name: item.id === pressedId ? movedName : "Parent fixture",
+    })),
+  }));
+  try {
+    await search.fill("Parent fixture");
+    await search.press("Home");
+    const highlighted = list.locator('[role="option"][data-highlighted]');
+    await expect(highlighted).toBeVisible();
+    const pressedName = (await highlighted.innerText()).trim();
+    pressedId = parents[Number(pressedName.slice(-2))]!;
+    expect(pressedId).toBeTruthy();
+    await pressOption(page, pressedName);
+    await held.begun;
+    await expect(list).toHaveAttribute("aria-busy", "true");
+    held.release();
+    await expect(list).toHaveAttribute("aria-busy", "false");
+    await expect(page.getByRole("option", { name: "Parent fixture", exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("option", { name: movedName, exact: true })).toHaveCount(0);
+    const detail = page.waitForRequest(request => new URL(request.url()).pathname === `/api/v1/entities/${pressedId}`);
+    await page.mouse.up();
+    await detail;
+    await expect(parent).toContainText(movedName);
+  } finally {
+    held.release();
+  }
+});
+
+for (const mode of ["empty", "excluded", "failed"] as const) {
+  test(`a ${mode} response cannot commit a previously released pointer`, async ({ page }) => {
+    const { parent, child } = await fixture(page);
+    await parent.click();
+    const list = page.getByRole("listbox", { name: "Parent Item" });
+    await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
+    // Same display text but the editor's explicitly excluded own item ID is
+    // not the originally pressed eligible ID.
+    const held = await holdQuery(
+      page,
+      itemName(3),
+      mode === "excluded"
+        ? data => ({
+            ...data,
+            items: data.items.map(item => ({ ...item, id: child })),
+          })
+        : mode
+    );
+    try {
+      await page.getByPlaceholder("Type to search…").fill(itemName(3));
+      await pressOption(page, itemName(3));
+      await held.begun;
+      await expect(list).toHaveAttribute("aria-busy", "true");
+      await page.mouse.up();
+      held.release();
+      await expect(list).toHaveAttribute("aria-busy", "false");
+      await expect(list.getByRole("option")).toHaveCount(mode === "failed" ? 1 : 0);
+      await expect(parent).toContainText(itemName(25));
+    } finally {
+      held.release();
+    }
+  });
+}
+
+test("pending keyboard and newly initiated pointer choices remain fail closed", async ({ page }) => {
+  const { parent } = await fixture(page);
+  await parent.click();
+  const search = page.getByPlaceholder("Type to search…");
+  const list = page.getByRole("listbox", { name: "Parent Item" });
+  await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
+  const held = await holdQuery(page, itemName(3));
+  try {
+    await search.fill(itemName(3));
+    await held.begun;
+    await expect(list).toHaveAttribute("aria-busy", "true");
+    await search.press("Enter");
+    await pressOption(page, itemName(3), true);
+    await page.mouse.up();
+    held.release();
+    await expect(list).toHaveAttribute("aria-busy", "false");
+    await expect(parent).toContainText(itemName(25));
+  } finally {
+    held.release();
+  }
+});
+
+for (const boundary of ["query", "popover"] as const) {
+  test(`a released pointer cannot leak across a changed ${boundary}`, async ({ page }) => {
+    const { parent } = await fixture(page);
+    await parent.click();
+    const search = page.getByPlaceholder("Type to search…");
+    const list = page.getByRole("listbox", { name: "Parent Item" });
+    await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
+    const held = await holdQuery(page, itemName(3));
+    try {
+      await search.fill(itemName(3));
+      await pressOption(page, itemName(3));
+      await held.begun;
+      await expect(list).toHaveAttribute("aria-busy", "true");
+      await page.mouse.up();
+      if (boundary === "query") {
+        await search.fill(itemName(4));
+        held.release();
+        await expect(page.getByRole("option", { name: itemName(4), exact: true })).toBeVisible();
+        await expect(list).toHaveAttribute("aria-busy", "false");
+      } else {
+        await page.keyboard.press("Escape");
+        await expect(search).toBeHidden();
+        held.release();
+        await parent.click();
+        await expect(page.getByRole("option", { name: itemName(25), exact: true })).toHaveAttribute(
+          "aria-selected",
+          "true"
+        );
+      }
+      await expect(parent).toContainText(itemName(25));
+    } finally {
+      held.release();
+    }
+  });
+}
+
+test("dragging from one visible option to another does not activate either", async ({ page }) => {
+  const { parent } = await fixture(page);
+  await parent.click();
+  const list = page.getByRole("listbox", { name: "Parent Item" });
+  await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
+  await page.getByPlaceholder("Type to search…").press("Home");
+  await pressOption(page, itemName(0));
+  const other = (await page.getByRole("option", { name: itemName(2), exact: true }).boundingBox())!;
+  await page.mouse.move(other.x + other.width / 2, other.y + other.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(list).toBeVisible();
+  await expect(parent).toContainText(itemName(25));
 });

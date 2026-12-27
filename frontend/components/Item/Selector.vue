@@ -39,7 +39,15 @@
       <PopoverContent class="w-[--reka-popper-anchor-width] p-0">
         <div class="flex size-full flex-col overflow-hidden rounded-md bg-popover text-popover-foreground">
           <div class="flex items-center px-3">
-            <Search class="mr-2 size-4 shrink-0 opacity-50" aria-hidden="true" />
+            <!-- Keep the input and existing options stationary as a debounced
+                 search starts; progress replaces the same-size search icon. -->
+            <div
+              v-if="isLoading"
+              class="mr-2 size-4 shrink-0 animate-spin rounded-full border-2 border-primary border-t-transparent"
+              aria-hidden="true"
+            />
+            <Search v-else class="mr-2 size-4 shrink-0 opacity-50" aria-hidden="true" />
+            <span v-if="isLoading" role="status" class="sr-only">{{ t("components.item.selector.searching") }}</span>
             <input
               ref="searchInput"
               v-model="search"
@@ -56,12 +64,8 @@
               @keydown="onSearchKeydown"
             />
           </div>
-          <div v-if="isLoading" role="status" class="flex items-center justify-center p-4 text-sm">
-            <div class="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-            <span class="ml-2">{{ t("components.item.selector.searching") }}</span>
-          </div>
-          <p v-else-if="filtered.length === 0" role="status" class="p-4 text-center text-sm">
-            {{ localizedNoResultsText }}
+          <p v-if="filtered.length === 0" role="status" class="p-4 text-center text-sm">
+            {{ isLoading ? t("components.item.selector.searching") : localizedNoResultsText }}
           </p>
           <div
             :id="listboxId"
@@ -87,8 +91,9 @@
               :style="{ height: itemHeightPx + 'px' }"
               class="relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
               @pointermove="activeKey = entry.key"
+              @pointerdown="beginPointer($event, entry.key)"
               @mousedown.prevent
-              @click="select(entry.key, $event.detail > 0)"
+              @click="onOptionClick($event, entry.key)"
             >
               <Check :class="cn('mr-2 h-4 w-4 shrink-0', selected === entry.key ? 'opacity-100' : 'opacity-0')" />
               <slot name="display" v-bind="{ item: entry.item }">
@@ -106,7 +111,7 @@
 <script setup lang="ts">
   import { computed, nextTick, ref, watch } from "vue";
   import { Check, ChevronsUpDown, Search, X } from "lucide-vue-next";
-  import { useVModel } from "@vueuse/core";
+  import { useEventListener, useVModel } from "@vueuse/core";
   import {
     itemDisplay,
     itemKey as selectorKey,
@@ -123,6 +128,9 @@
   import { cn } from "~/lib/utils";
 
   const { t } = useI18n();
+  const route = useRoute();
+  const auth = useAuthContext();
+  const { selectedId: collectionId } = useCollections();
 
   type ItemsObject = SelectorObject;
 
@@ -327,6 +335,169 @@
         break;
       }
     }
+  }
+
+  // Pointer activation is intentionally distinct from keyboard activation. A
+  // real press that began on a visible, eligible row before loading may span
+  // the debounce boundary, but never selects a stale/ineligible replacement.
+  type PointerChoice = {
+    pointerId: number;
+    key: string;
+    x: number;
+    y: number;
+    query: string;
+    selection: string;
+    context: string;
+    item: SelectorItem;
+    source: readonly SelectorItem[];
+    waitedForSearch: boolean;
+  };
+  let pressed: PointerChoice | null = null;
+  let released: PointerChoice | null = null;
+  const context = computed(() => JSON.stringify([auth.sessionVersion, collectionId.value, route.fullPath]));
+  const MOVE_TOLERANCE = 8;
+
+  function cancelPointer() {
+    pressed = null;
+    released = null;
+  }
+
+  function stillEligible(choice: PointerChoice) {
+    return (
+      open.value &&
+      choice.context === context.value &&
+      choice.query === search.value &&
+      choice.selection === selected.value &&
+      itemsByKey.value.has(choice.key)
+    );
+  }
+
+  function beginPointer(event: PointerEvent, key: string) {
+    cancelPointer();
+    const row = event.currentTarget as HTMLElement;
+    const list = viewport.value;
+    if (
+      event.button !== 0 ||
+      !event.isPrimary ||
+      props.isLoading ||
+      !open.value ||
+      !list?.contains(row) ||
+      !itemsByKey.value.has(key)
+    )
+      return;
+    const rowRect = row.getBoundingClientRect();
+    const listRect = list.getBoundingClientRect();
+    // A virtual overscan row outside the viewport is not a valid hit target.
+    if (
+      event.clientX < Math.max(rowRect.left, listRect.left) ||
+      event.clientX > Math.min(rowRect.right, listRect.right) ||
+      event.clientY < Math.max(rowRect.top, listRect.top) ||
+      event.clientY > Math.min(rowRect.bottom, listRect.bottom)
+    )
+      return;
+    pressed = {
+      pointerId: event.pointerId,
+      key,
+      x: event.clientX,
+      y: event.clientY,
+      query: search.value,
+      selection: selected.value,
+      context: context.value,
+      item: itemsByKey.value.get(key)!,
+      source: props.items,
+      waitedForSearch: false,
+    };
+  }
+
+  function movedTooFar(choice: PointerChoice, event: PointerEvent) {
+    return Math.hypot(event.clientX - choice.x, event.clientY - choice.y) > MOVE_TOLERANCE;
+  }
+
+  function commitReleased() {
+    if (props.isLoading || !released) return;
+    const choice = released;
+    released = null;
+    if (!stillEligible(choice)) return;
+    // A failed search keeps the previous result objects. Do not turn that
+    // stale snapshot into a successful deferred activation. Actual entity
+    // search responses supply fresh objects, even when IDs are unchanged.
+    if (choice.waitedForSearch) {
+      const current = itemsByKey.value.get(choice.key);
+      if (typeof choice.item === "string" ? props.items === choice.source : current === choice.item) return;
+    }
+    select(choice.key, true);
+  }
+
+  useEventListener(
+    "pointermove",
+    event => {
+      if (pressed?.pointerId === event.pointerId && movedTooFar(pressed, event)) cancelPointer();
+    },
+    { capture: true }
+  );
+  useEventListener(
+    "pointerup",
+    event => {
+      if (pressed?.pointerId !== event.pointerId) return;
+      const choice = pressed;
+      pressed = null;
+      if (movedTooFar(choice, event) || !stillEligible(choice)) return;
+      choice.waitedForSearch ||= props.isLoading;
+      released = choice;
+      // A request that started mid-press must settle before we decide that the
+      // originally pressed logical key is still eligible. No timer or fallback
+      // to whichever row now happens to be under the pointer.
+      commitReleased();
+    },
+    { capture: true }
+  );
+  useEventListener(
+    "pointercancel",
+    event => {
+      if (pressed?.pointerId === event.pointerId) cancelPointer();
+    },
+    { capture: true }
+  );
+  useEventListener("blur", cancelPointer);
+  watch([open, selected, search], cancelPointer, { flush: "sync" });
+  watch(
+    context,
+    () => {
+      cancelPointer();
+      open.value = false;
+    },
+    { flush: "sync" }
+  );
+  watch(
+    filteredKeys,
+    keys => {
+      if ((pressed && !keys.includes(pressed.key)) || (released && !keys.includes(released.key))) cancelPointer();
+    },
+    { flush: "sync" }
+  );
+  watch(
+    () => props.isLoading,
+    loading => {
+      if (!loading) return;
+      if (pressed) pressed.waitedForSearch = true;
+      if (released) released.waitedForSearch = true;
+    },
+    { flush: "sync" }
+  );
+  watch(() => props.isLoading, commitReleased, { flush: "post" });
+
+  function onOptionClick(event: MouseEvent, key: string) {
+    // Pointer clicks resolve through the captured gesture above, not the row
+    // index at click time. A non-pointer accessibility activation is allowed
+    // only against the current nonpending visible option.
+    if (event.detail !== 0 || props.isLoading) return;
+    const row = event.currentTarget as HTMLElement;
+    const list = viewport.value;
+    if (!list?.contains(row)) return;
+    const rowRect = row.getBoundingClientRect();
+    const listRect = list.getBoundingClientRect();
+    if (rowRect.bottom <= listRect.top || rowRect.top >= listRect.bottom) return;
+    select(key, false);
   }
 
   function select(key: string, pointer: boolean) {
