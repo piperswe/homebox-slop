@@ -21,7 +21,8 @@
           "data": {
             "type": "barcode",
             "format": "qr",
-            "contentSource": "item_url"
+            "contentSource": "item_url",
+            "errorCorrection": "L"
           },
           "objects": [
             {

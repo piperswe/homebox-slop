@@ -144,3 +144,12 @@ func Test_Config_FullMarshalRedactsAllSecrets(t *testing.T) {
 		assert.NotContainsf(t, string(out), secret, "expected %q to be redacted in output", secret)
 	}
 }
+
+func TestNotifierProxyCredentialsRedacted(t *testing.T) {
+	raw := "http://fixture-user:fixture-password@proxy.example.test"
+	encoded, err := json.Marshal(NotifierConf{ProxyURL: raw})
+	require.NoError(t, err)
+	require.NotContains(t, string(encoded), raw)
+	require.NotContains(t, string(encoded), "fixture-password")
+	require.Contains(t, string(encoded), redactedValue)
+}

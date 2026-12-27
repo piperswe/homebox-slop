@@ -74,3 +74,16 @@ func TestCustomPDFPaperRequiresLayout(t *testing.T) {
 	require.NoError(t, validatePDFPageSize("Custom", &labelmaker.SheetLayout{PageWidth: 101.6, PageHeight: 152.4}))
 	require.Error(t, validatePDFPageSize("unknown", nil))
 }
+
+func TestEntityLabelLinksUseCanonicalEntityAndResolvedLocation(t *testing.T) {
+	item, loc := uuid.New(), uuid.New()
+	base := "https://hb.example"
+	i, l := labelEntityURLs(base, item, false, loc)
+	require.Equal(t, base+"/item/"+item.String(), i)
+	require.Equal(t, base+"/location/"+loc.String(), l)
+	i, l = labelEntityURLs(base, loc, true, loc)
+	require.Equal(t, base+"/location/"+loc.String(), i)
+	require.Equal(t, i, l)
+	_, l = labelEntityURLs(base, item, false, uuid.Nil)
+	require.Empty(t, l)
+}

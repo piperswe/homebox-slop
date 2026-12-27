@@ -308,6 +308,10 @@ func TestCSVExportImportPreservesItemParent(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, importedChild.Parent)
 	assert.Equal(t, "Toolbox", importedChild.Parent.Name)
+	importedLocation, err := tRepos.Entities.GetByRef(ctx, dst.ID, "loc-ref")
+	require.NoError(t, err)
+	require.NotNil(t, importedChild.Location)
+	require.Equal(t, importedLocation.ID, importedChild.Location.ID)
 }
 
 func TestCSVExportImportPreservesExplicitPhysicalLocation(t *testing.T) {
