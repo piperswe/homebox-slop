@@ -101,14 +101,11 @@ func runMigrations(c *ent.Client, driver string) error {
 
 // setupStorageDir handles the creation and validation of the storage directory.
 func setupStorageDir(cfg *config.Config) error {
-	if strings.HasPrefix(cfg.Storage.ConnString, "file:///./") {
-		raw := strings.TrimPrefix(cfg.Storage.ConnString, "file:///./")
-		clean := filepath.Clean(raw)
-		absBase, err := filepath.Abs(clean)
-		if err != nil {
-			log.Error().Err(err).Msg("failed to get absolute path for storage connection string")
-			return fmt.Errorf("failed to get absolute path for storage connection string: %w", err)
-		}
+	_, absBase, relative, err := config.ResolveFileStorage(cfg.Storage.ConnString)
+	if err != nil {
+		return fmt.Errorf("failed to resolve storage directory: %w", err)
+	}
+	if relative {
 		absBase = strings.ReplaceAll(absBase, "\\", "/")
 		storageDir := filepath.Join(absBase, cfg.Storage.PrefixPath)
 		storageDir = strings.ReplaceAll(storageDir, "\\", "/")

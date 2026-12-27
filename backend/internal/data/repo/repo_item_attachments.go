@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"time"
 
@@ -145,24 +144,8 @@ const legacyFlatPathToken = "__0x5c__"
 // bucketLocalDir returns the absolute on-disk directory backing the fileblob
 // bucket, or "" if the storage backend is not a file:// URL.
 func (r *AttachmentRepo) bucketLocalDir() (string, error) {
-	cs := r.storage.ConnString
-	if !strings.HasPrefix(cs, "file://") {
-		return "", nil
-	}
-	// Homebox-specific shortcut for "relative to cwd".
-	if strings.HasPrefix(cs, "file:///./") {
-		return filepath.Abs(strings.TrimPrefix(cs, "file:///./"))
-	}
-	raw := strings.TrimPrefix(cs, "file://")
-	if i := strings.IndexAny(raw, "?#"); i >= 0 {
-		raw = raw[:i]
-	}
-	// On Windows a file URL looks like file:///C:/foo, so strip the empty-host
-	// leading slash before treating the rest as a native path.
-	if runtime.GOOS == "windows" && len(raw) >= 3 && raw[0] == '/' && raw[2] == ':' {
-		raw = raw[1:]
-	}
-	return filepath.Abs(raw)
+	_, directory, _, err := config.ResolveFileStorage(r.storage.ConnString)
+	return directory, err
 }
 
 // MigrateLegacyFlatPaths renames attachment files written by older homebox
@@ -357,32 +340,12 @@ func (r *AttachmentRepo) UpdateMetadata(ctx context.Context, gid, entityID, id u
 }
 
 func (r *AttachmentRepo) GetConnString() string {
-	// Handle the default case for file storage
-	// which is file:///./ meaning relative to the current working directory
-	if strings.HasPrefix(r.storage.ConnString, "file:///./") {
-		dir, err := filepath.Abs(strings.TrimPrefix(r.storage.ConnString, "file:///./"))
-		if runtime.GOOS == "windows" {
-			dir = fmt.Sprintf("/%s", dir)
-		}
-		if err != nil {
-			log.Err(err).Msg("failed to get absolute path for attachment directory")
-			return r.storage.ConnString
-		}
-		return strings.ReplaceAll(fmt.Sprintf("file://%s?no_tmp_dir=true", dir), "\\", "/")
-	} else if strings.HasPrefix(r.storage.ConnString, "file://") {
-		// Handle the case for file storage with an absolute path
-		// Convert Windows paths to a format compatible with fileblob
-		// e.g. file:///C:/path/to/file becomes file:///C/path
-		dir := strings.TrimPrefix(strings.ReplaceAll(r.storage.ConnString, "\\", "/"), "file://")
-		if runtime.GOOS == "windows" {
-			// Remove the colon from the drive letter (in case the user adds it)
-			dir = strings.ReplaceAll(dir, ":", "")
-			// Ensure the path starts with a slash for Windows compatibility
-			dir = fmt.Sprintf("/%s", dir)
-		}
-		return fmt.Sprintf("file://%s", dir)
+	conn, _, _, err := config.ResolveFileStorage(r.storage.ConnString)
+	if err != nil {
+		log.Err(err).Msg("failed to resolve attachment storage URL")
+		return r.storage.ConnString
 	}
-	return r.storage.ConnString
+	return conn
 }
 
 func (r *AttachmentRepo) Create(ctx context.Context, itemID uuid.UUID, doc ItemCreateAttachment, typ attachment.Type, primary bool) (*ent.Attachment, error) {
