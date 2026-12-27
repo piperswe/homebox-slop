@@ -2135,13 +2135,34 @@ func (existing EntityOut) AsUpdate() (EntityUpdate, error) {
 }
 
 func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, data EntityUpdate) (EntityOut, error) {
+	return r.updateByGroup(ctx, gid, data, nil)
+}
+
+// UpdateByGroupVersioned commits a read-modify-write only if the exact version
+// read by the caller is still current. The precondition and mutation share a
+// transaction, so validation failures never consume the version.
+func (r *EntityRepository) UpdateByGroupVersioned(ctx context.Context, gid uuid.UUID, data EntityUpdate, expected time.Time) (EntityOut, error) {
+	return r.updateByGroup(ctx, gid, data, &expected)
+}
+
+func (r *EntityRepository) updateByGroup(ctx context.Context, gid uuid.UUID, data EntityUpdate, expected *time.Time) (EntityOut, error) {
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return EntityOut{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
+	if expected != nil {
+		if err := r.lockEntityVersion(ctx, tx, gid, data.ID, *expected); err != nil {
+			return EntityOut{}, err
+		}
+	}
 	if err := updateEntityByGroup(ctx, tx, gid, data); err != nil {
 		return EntityOut{}, err
+	}
+	if expected != nil {
+		if err := advanceEntityVersion(ctx, tx, gid, data.ID, *expected); err != nil {
+			return EntityOut{}, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return EntityOut{}, err
@@ -2481,27 +2502,45 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 // ErrOptimisticConflict is returned when an atomic updated_at precondition fails.
 var ErrOptimisticConflict = errors.New("optimistic concurrency conflict: entity was modified concurrently")
 
-// ClaimEntityUpdate atomically checks that the entity's updated_at matches
-// expected (at millisecond precision) and bumps updated_at so concurrent
-// callers holding the same precondition cannot both pass.
-func (r *EntityRepository) ClaimEntityUpdate(ctx context.Context, gid, id uuid.UUID, expected time.Time) error {
-	base := expected.UTC().Truncate(time.Millisecond)
-	affected, err := r.db.Entity.Update().
-		Where(
-			entity.ID(id),
-			entity.HasGroupWith(group.ID(gid)),
-			entity.UpdatedAtGTE(base),
-			entity.UpdatedAtLT(base.Add(time.Millisecond)),
-		).
-		SetUpdatedAt(time.Now().UTC()).
-		Save(ctx)
+// lockEntityVersion checks the exact database version within a write transaction.
+// SQLite's storage lock already reserves the writer, so comparing decoded
+// instants avoids false conflicts caused by legacy timezone offsets in SQL text.
+// PostgreSQL additionally acquires a row lock with an exact timestamp predicate.
+func (r *EntityRepository) lockEntityVersion(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, expected time.Time) error {
+	current, err := tx.Entity.Query().
+		Where(entity.ID(id), entity.HasGroupWith(group.ID(gid))).
+		Select(entity.FieldUpdatedAt).Only(ctx)
 	if err != nil {
 		return err
 	}
-	if affected == 0 {
+	if !current.UpdatedAt.Equal(expected) {
 		return ErrOptimisticConflict
 	}
+	if r.db.Dialect() == "postgres" {
+		affected, err := tx.Entity.Update().
+			Where(entity.ID(id), entity.HasGroupWith(group.ID(gid)), entity.UpdatedAtEQ(current.UpdatedAt)).
+			SetUpdatedAt(current.UpdatedAt).Save(ctx)
+		if err != nil {
+			return err
+		}
+		if affected != 1 {
+			return ErrOptimisticConflict
+		}
+	}
 	return nil
+}
+
+// Versions are exposed to some MCP clients at millisecond precision. Make
+// successful guarded writes distinguishable even when the clock has not ticked.
+func advanceEntityVersion(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, expected time.Time) error {
+	now := time.Now().UTC()
+	next := expected.UTC().Truncate(time.Millisecond).Add(time.Millisecond)
+	if now.Before(next) {
+		now = next
+	}
+	return tx.Entity.Update().
+		Where(entity.ID(id), entity.HasGroupWith(group.ID(gid))).
+		SetUpdatedAt(now).Exec(ctx)
 }
 
 // TouchUpdatedAt bumps an entity's updated_at timestamp within the given group
@@ -3021,7 +3060,7 @@ func (r *EntityRepository) SetPrimaryPhotos(ctx context.Context, gid uuid.UUID) 
 }
 
 // Duplicate creates a copy of an entity with configurable options for what data to copy.
-func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, options DuplicateOptions) (EntityOut, error) { //nolint:gocyclo // copies entity, fields, attachments, and maintenance
+func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, options DuplicateOptions) (EntityOut, error) {
 	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.Duplicate",
 		trace.WithAttributes(
 			attribute.String("group.id", gid.String()),
@@ -3046,6 +3085,79 @@ func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, opt
 			}
 		}
 	}()
+
+	out, err := r.duplicateInTx(ctx, tx, gid, id, options)
+	if err != nil {
+		return EntityOut{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return EntityOut{}, err
+	}
+	committed = true
+	r.publishMutationEvent(gid)
+	return r.GetOneByGroup(ctx, gid, out.ID)
+}
+
+// SplitByGroup makes the duplicate, its allocation, and the source update
+// visible atomically. The caller provides the source snapshot version and a
+// configure callback to apply the split allocation to the duplicate.
+func (r *EntityRepository) SplitByGroup(ctx context.Context, gid uuid.UUID, source EntityUpdate, expected time.Time, options DuplicateOptions, configure func(EntityOut, *EntityUpdate) error) (EntityOut, EntityOut, error) {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := r.lockEntityVersion(ctx, tx, gid, source.ID, expected); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if err := rejectCableProfiles(ctx, tx.Client(), gid, entity.ID(source.ID)); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	history, err := garageHistoryCount(ctx, tx.Client(), gid, source.ID)
+	if err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if history > 0 {
+		return EntityOut{}, EntityOut{}, ErrGarageIdentity
+	}
+	created, err := r.duplicateInTx(ctx, tx, gid, source.ID, options)
+	if err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	newUpdate, err := created.AsUpdate()
+	if err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if err := configure(created, &newUpdate); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if err := updateEntityByGroup(ctx, tx, gid, newUpdate); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if err := updateEntityByGroup(ctx, tx, gid, source); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if err := advanceEntityVersion(ctx, tx, gid, source.ID, expected); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	updatedSource, err := r.getOneTx(ctx, tx, entity.ID(source.ID), entity.HasGroupWith(group.ID(gid)))
+	if err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	updatedSplit, err := r.getOneTx(ctx, tx, entity.ID(created.ID), entity.HasGroupWith(group.ID(gid)))
+	if err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	r.publishMutationEvent(gid)
+	return updatedSource, updatedSplit, nil
+}
+
+func (r *EntityRepository) duplicateInTx(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, options DuplicateOptions) (EntityOut, error) { //nolint:gocyclo // copies entity, fields, attachments, and maintenance
+	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.duplicateInTx")
+	defer span.End()
 
 	// Get the original entity with all its data
 	originalEntity, err := r.getOneTx(ctx, tx, entity.ID(id), entity.HasGroupWith(group.ID(gid)))
@@ -3261,20 +3373,7 @@ func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, opt
 		maintSpan.End()
 	}
 
-	_, commitSpan := entityTracer().Start(ctx, "repo.EntityRepository.Duplicate.commit")
-	if err := tx.Commit(); err != nil {
-		recordSpanError(commitSpan, err)
-		commitSpan.End()
-		recordSpanError(span, err)
-		return EntityOut{}, err
-	}
-	commitSpan.End()
-	committed = true
-
-	r.publishMutationEvent(gid)
-	out, err := r.GetOne(ctx, newEntityID)
-	recordSpanError(span, err)
-	return out, err
+	return r.getOneTx(ctx, tx, entity.ID(newEntityID), entity.HasGroupWith(group.ID(gid)))
 }
 
 // ============================================================================
