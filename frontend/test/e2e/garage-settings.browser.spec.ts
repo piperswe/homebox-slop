@@ -596,12 +596,17 @@ test("Cable Library finds a directional lead from a device port and records hist
   await panel.getByText("Device ports and connections").click();
   await panel.getByText("Add port").click();
   await panel.getByLabel("Port label").fill("Desk output");
+  await panel.getByLabel("Maximum voltage (mV)").fill("5000");
   await panel.getByLabel("Port connector").selectOption("usb.c");
   await panel.getByLabel("Port role").selectOption("source");
   await panel.getByText("Save port").click();
   await panel.getByText("Find a cable", { exact: true }).click();
   const find = page.getByRole("button", { name: "Find compatible cables" });
   await expect(page.getByRole("combobox", { name: "source port", exact: true })).not.toHaveValue("");
+  await page.getByLabel("Input (mV)").fill("9000");
+  await find.click();
+  await expect(page.getByText(/No available route meets/)).toBeVisible();
+  await page.getByLabel("Input (mV)").fill("5000");
   await find.click();
   await expect(page.getByText("Documented connector and path match")).toBeVisible();
   await page.goto(`/item/${device}`);

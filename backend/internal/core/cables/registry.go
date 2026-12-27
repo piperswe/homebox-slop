@@ -9,6 +9,9 @@ const Supported = "supported"
 const RangeKind = "range"
 const Number = "number"
 
+const voltageProperty = "power.voltage"
+const currentProperty = "power.current"
+
 type Connector struct {
 	Revision     int64    `json:"revision,omitempty"`
 	Requirements string   `json:"requirements,omitempty"`
@@ -130,8 +133,8 @@ func Registry() Catalog {
 			{Key: "data.payload", Label: "Measured payload rate", Kind: Number, Unit: BitsPerSecond},
 			{Key: "power.rating", Label: "Rated power", Kind: Number, Unit: "mW"},
 			{Key: "power.sustained", Label: "Sustained power", Kind: Number, Unit: "mW"},
-			{Key: "power.voltage", Label: "Voltage", Kind: Number, Unit: "mV"},
-			{Key: "power.current", Label: "Current", Kind: Number, Unit: "mA"},
+			{Key: voltageProperty, Label: "Voltage", Kind: Number, Unit: "mV"},
+			{Key: currentProperty, Label: "Current", Kind: Number, Unit: "mA"},
 			{Key: "power.polarity", Label: "Polarity", Kind: "key"},
 			{Key: "power.cutoff", Label: "Cutoff voltage", Kind: Number, Unit: "mV"},
 			{Key: "power.fuse", Label: "Fuse rating", Kind: Number, Unit: "mA"},

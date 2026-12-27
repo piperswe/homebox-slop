@@ -12,13 +12,15 @@ const BitsPerSecond = "bit/s"
 
 // Socket describes the device side of a proposed connection.
 type Socket struct {
-	PortID      *uuid.UUID `json:"portId"      extensions:"x-nullable"`
-	Connector   string     `json:"connector"`
-	Termination string     `json:"termination"`
-	Subtype     string     `json:"subtype"`
-	Role        string     `json:"role"`
-	Polarity    string     `json:"polarity"`
-	DeviceID    *uuid.UUID `json:"deviceId"    extensions:"x-nullable"`
+	// Only populated from the saved device port by the repository.
+	Claims      []Observation `json:"-"           swaggerignore:"true"`
+	PortID      *uuid.UUID    `json:"portId"      extensions:"x-nullable"`
+	Connector   string        `json:"connector"`
+	Termination string        `json:"termination"`
+	Subtype     string        `json:"subtype"`
+	Role        string        `json:"role"`
+	Polarity    string        `json:"polarity"`
+	DeviceID    *uuid.UUID    `json:"deviceId"    extensions:"x-nullable"`
 }
 type Finder struct {
 	Source         Socket        `json:"source"`
@@ -66,6 +68,9 @@ type leg struct {
 }
 
 func (q Finder) Valid(c Catalog) bool {
+	if q.InputMV != nil && *q.InputMV <= 0 || q.OutputMV != nil && *q.OutputMV <= 0 {
+		return false
+	}
 	if q.Intermediates < 0 || q.Intermediates > 2 || q.MinimumMM < 0 || len(q.Requirements) > 32 || len(q.Signals) > 64 || len(q.Protocol) > 255 {
 		return false
 	}
@@ -321,7 +326,7 @@ func (q Finder) finish(chain []leg, gaps []string, matched bool) (Proposal, bool
 // A chain never borrows a requirement from another leg or reuses an item.
 func (q Finder) Find(c Catalog, items []Candidate) Suggestions {
 	out := Suggestions{Routes: []Proposal{}}
-	if !q.Valid(c) || !roleFits(q.Source.Role, true) || !roleFits(q.Destination.Role, false) {
+	if !q.Valid(c) || !q.acceptsPorts() || !roleFits(q.Source.Role, true) || !roleFits(q.Destination.Role, false) {
 		return out
 	}
 	mates := map[string]string{}
@@ -424,6 +429,9 @@ func (q Finder) checkConversion(chain []leg) (bool, string) {
 		}
 		voltage = v.OutputMV
 	}
+	if !q.Destination.acceptsVoltage(voltage) {
+		return false, ""
+	}
 	if q.OutputMV != nil {
 		if voltage == nil {
 			return true, "Output voltage unknown"
@@ -464,4 +472,85 @@ func (q Finder) available(chain []leg, next leg) bool {
 		}
 	}
 	return reserve(next)
+}
+
+// A documented upper bound can rule out a route. It never provides positive
+// evidence for a cable, which still has to satisfy each requirement itself.
+func (q Finder) acceptsPorts() bool {
+	if !q.Source.acceptsVoltage(q.InputMV) || !q.Destination.acceptsVoltage(q.OutputMV) {
+		return false
+	}
+	for _, socket := range []Socket{q.Source, q.Destination} {
+		for _, req := range q.Requirements {
+			if req.Comparator == Unknown || req.Comparator == "unsupported" {
+				continue
+			}
+			for _, claim := range socket.Claims {
+				if portRulesOut(claim, req, q.Protocol) {
+					return false
+				}
+			}
+		}
+	}
+	return true
+}
+
+func (s Socket) acceptsVoltage(mv *int64) bool {
+	if mv == nil {
+		return true
+	}
+	for _, o := range s.Claims {
+		if o.Status != Supported {
+			continue
+		}
+		if o.Property == "power.input" && o.Range != nil && !o.Range.contains(*mv) {
+			return false
+		}
+		if o.Property == voltageProperty && o.NumberValue != nil && *o.NumberValue < *mv {
+			return false
+		}
+	}
+	return true
+}
+
+func portRulesOut(o Observation, r Requirement, protocol string) bool {
+	if o.Status == ExplicitlyUnsupported && o.Property == r.Property {
+		if o.Mode != nil {
+			return r.matchesValue(o)
+		}
+		return o.NumberValue == nil && o.KeyValue == nil && o.BoolValue == nil && len(o.Members) == 0 && o.Range == nil
+	}
+	if o.Status != Supported {
+		return false
+	}
+	if r.BoolValue != nil && o.BoolValue != nil && o.Property == r.Property {
+		return !r.matchesValue(o)
+	}
+	if r.NumberValue == nil || o.NumberValue == nil || o.Unit != r.Unit {
+		return false
+	}
+	switch o.Property {
+	case "power.rating":
+		if r.Property != "power.rating" && r.Property != "power.sustained" {
+			return false
+		}
+	case "usb.rate":
+		usbTransfer := strings.HasPrefix(strings.ToLower(protocol), "usb") && (r.Property == "data.negotiated" || r.Property == "data.payload")
+		if r.Property != "usb.rate" && !usbTransfer {
+			return false
+		}
+	case currentProperty, voltageProperty, "ethernet.link":
+		if r.Property != o.Property {
+			return false
+		}
+	default:
+		return false
+	}
+	switch r.Comparator {
+	case "gt":
+		return *o.NumberValue <= *r.NumberValue
+	case "gte", "eq":
+		return *o.NumberValue < *r.NumberValue
+	}
+	return false
 }

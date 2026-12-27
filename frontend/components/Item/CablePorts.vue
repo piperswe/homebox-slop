@@ -101,6 +101,30 @@
       busy.value = false;
     }
   }
+  const limits = [
+    { property: "power.voltage", label: "Maximum voltage", unit: "mV" },
+    { property: "power.current", label: "Maximum current", unit: "mA" },
+    { property: "power.rating", label: "Rated power", unit: "mW" },
+    { property: "usb.rate", label: "Maximum USB data rate", unit: "bit/s" },
+    { property: "ethernet.link", label: "Maximum Ethernet link rate", unit: "bit/s" },
+  ];
+  function setLimit(property: string, unit: string, value: string) {
+    if (!draft.value) return;
+    const claims = draft.value.claims ?? [];
+    const others = claims.filter(o => o.property !== property);
+    if (value)
+      others.push({
+        property,
+        unit,
+        source: "user",
+        status: "supported",
+        outcome: "not_attempted",
+        notes: "",
+        members: [],
+        numberValue: Number(value),
+      });
+    draft.value.claims = others;
+  }
   function setPolarity(value: string) {
     if (!draft.value) return;
     draft.value.claims = (draft.value.claims ?? []).filter(c => c.property !== "power.polarity");
@@ -167,6 +191,21 @@
               <option value="negative">Negative</option>
             </select></label
           >
+          <fieldset>
+            <legend>Documented limits</legend>
+            <p>Leave unknown limits blank. Port ratings can exclude routes but cannot verify a cable.</p>
+            <label v-for="limit in limits" :key="limit.property">
+              {{ limit.label }} ({{ limit.unit }})
+              <input
+                type="number"
+                min="1"
+                step="1"
+                max="9007199254740991"
+                :value="draft.claims?.find(o => o.property === limit.property)?.numberValue ?? ''"
+                @input="setLimit(limit.property, limit.unit, ($event.target as HTMLInputElement).value)"
+              />
+            </label>
+          </fieldset>
           <button type="submit">Save port</button>
           <button v-if="draft.revision" type="button" @click="send({ action: 'delete_port', port: draft })">
             Remove unused port

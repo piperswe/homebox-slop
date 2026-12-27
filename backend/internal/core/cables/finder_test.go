@@ -142,3 +142,26 @@ func TestFinderRejectsKnownMismatchEvenWhenOtherFactsMissing(t *testing.T) {
 	require.True(t, ok)
 	require.NotEmpty(t, reason)
 }
+
+func TestFinderPortLimits(t *testing.T) {
+	c := Registry()
+	lead := finderItem(finderUSBC, finderUSBC)
+	q := Finder{Source: Socket{Connector: finderUSBC, Termination: fixtureReceptacle}, Destination: Socket{Connector: finderUSBC, Termination: fixtureReceptacle}, Protocol: "USB", IncludeUnknown: true}
+	q.Source.Claims = []Observation{{Property: "usb.rate", Status: Supported, Unit: BitsPerSecond, NumberValue: new(int64(480000000))}}
+	q.Requirements = []Requirement{{Property: fixturePayload, Comparator: "gte", Evidence: Verified, NumberValue: new(int64(1000000000)), Unit: BitsPerSecond}}
+	find := func() []Proposal { return q.Find(c, []Candidate{lead}).Routes }
+	require.Empty(t, find())
+	q.Requirements[0].NumberValue = new(int64(480000000))
+	require.Len(t, find(), 1)
+	require.Equal(t, Unknown, find()[0].Confidence)
+	q.IncludeUnknown = false
+	require.Empty(t, find())
+	q.Requirements = nil
+	q.Destination.Claims = []Observation{{Property: voltageProperty, Unit: "mV", Status: Supported, NumberValue: new(int64(5000))}}
+	q.InputMV = new(int64(9000))
+	require.Empty(t, find())
+	q.InputMV = new(int64(5000))
+	require.Len(t, find(), 1)
+	q.InputMV = new(int64(-1))
+	require.False(t, q.Valid(c))
+}

@@ -32,7 +32,7 @@ func resolveSocket(ctx context.Context, db *ent.Client, gid uuid.UUID, s *cables
 			return ErrCableConflict
 		}
 		d := portDetails(p)
-		*s = cables.Socket{PortID: &p.ID, DeviceID: &p.EntityID, Connector: d.Connector, Subtype: d.Subtype, Termination: d.Termination, Role: d.Role}
+		*s = cables.Socket{Claims: d.Claims, PortID: &p.ID, DeviceID: &p.EntityID, Connector: d.Connector, Subtype: d.Subtype, Termination: d.Termination, Role: d.Role}
 		for _, o := range d.Claims {
 			if o.Property == "power.polarity" && o.Status == cables.Supported && o.KeyValue != nil {
 				if s.Polarity != "" && s.Polarity != *o.KeyValue {
