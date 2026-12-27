@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/anthonynsimon/bild/transform"
+	"github.com/boombuler/barcode/qr"
 	"github.com/golang/freetype"
 	"github.com/golang/freetype/truetype"
 	"github.com/google/uuid"
@@ -680,9 +681,9 @@ func (r *TemplateRenderer) prepareTextRender(elem CanvasElement, text string, dp
 		scaledWidth := scaleCoord(ctx.autofit.fixedWidth, dpi)
 		ctx.lines = wrapTextSimple(ctx.face, text, scaledWidth)
 	case elem.unbounded:
-		ctx.lines = strings.Split(text, "\n")
+		ctx.lines = splitLabelLines(text)
 	default:
-		ctx.lines = []string{text}
+		ctx.lines = splitLabelLines(text)
 	}
 
 	ctx.clipTextFrame(dpi)
@@ -900,37 +901,44 @@ func measureTextWidth(face font.Face, text string) int {
 	return width
 }
 
-// wrapTextSimple wraps text to fit within a given width, returning lines
+// splitLabelLines keeps explicit empty lines, including a trailing newline.
+func splitLabelLines(text string) []string {
+	return strings.Split(strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n"), "\n")
+}
+
+// wrapTextSimple wraps each paragraph to fit, preserving manual line breaks.
 func wrapTextSimple(face font.Face, text string, maxWidth int) []string {
+	if text == "" {
+		return nil
+	}
 	if maxWidth <= 0 {
-		return []string{text}
+		return splitLabelLines(text)
 	}
-
-	words := strings.Fields(text)
-	if len(words) == 0 {
-		return []string{}
-	}
-
 	var lines []string
-	var line []string
-	width, spaceWidth := 0, measureTextWidth(face, " ")
-	for _, word := range words {
-		wordWidth := measureTextWidth(face, word)
-		if len(line) > 0 && width+spaceWidth+wordWidth > maxWidth {
-			lines = append(lines, strings.Join(line, " "))
-			line = nil
-			width = 0
+	spaceWidth := measureTextWidth(face, " ")
+	for _, paragraph := range splitLabelLines(text) {
+		words := strings.Fields(paragraph)
+		if len(words) == 0 {
+			lines = append(lines, "")
+			continue
 		}
-		if len(line) > 0 {
-			width += spaceWidth
+		var line []string
+		width := 0
+		for _, word := range words {
+			wordWidth := measureTextWidth(face, word)
+			if len(line) > 0 && width+spaceWidth+wordWidth > maxWidth {
+				lines = append(lines, strings.Join(line, " "))
+				line = nil
+				width = 0
+			}
+			if len(line) > 0 {
+				width += spaceWidth
+			}
+			line = append(line, word)
+			width += wordWidth
 		}
-		line = append(line, word)
-		width += wordWidth
-	}
-	if len(line) > 0 {
 		lines = append(lines, strings.Join(line, " "))
 	}
-
 	return lines
 }
 
@@ -1058,9 +1066,17 @@ func (r *TemplateRenderer) renderBarcode(img *image.RGBA, elem CanvasElement, en
 	}
 
 	// Generate barcode
-	opts := BarcodeOptions{
-		Width:  width,
-		Height: height,
+	opts := DefaultBarcodeOptions()
+	opts.Width, opts.Height = width, height
+	// The default is M, while templates deliberately designed for very
+	// compact physical media may specify another level.
+	switch elem.Data["errorCorrection"] {
+	case "L":
+		opts.ErrorCorrection = qr.L
+	case "Q":
+		opts.ErrorCorrection = qr.Q
+	case "H":
+		opts.ErrorCorrection = qr.H
 	}
 
 	barcodeImg, err := GenerateBarcode(BarcodeFormat(format), content, opts)
@@ -1451,20 +1467,23 @@ func (r *TemplateRenderer) getFieldValue(field string, entity *EntityData) strin
 
 // getBarcodeContent returns the content for a barcode based on source type
 func (r *TemplateRenderer) getBarcodeContent(source string, entity *EntityData) string {
-	if entity == nil {
+	// Empty is a genuinely empty fixed value, not an implicit page URL.
+	if source == "" {
 		return ""
 	}
-
-	if value, ok := fieldValues(entity)[source]; ok {
-		return value
+	if entity != nil {
+		if value, ok := fieldValues(entity)[source]; ok {
+			return value
+		}
+	} else {
+		// Named entity sources remain empty without an entity; typed constants
+		// do not need an entity to render.
+		if _, ok := fieldValues(&EntityData{})[source]; ok {
+			return ""
+		}
 	}
-
-	// Any other source is a fixed value typed in the editor and encoded verbatim
-	if source != "" && !strings.HasPrefix(source, "{{") {
-		return source
-	}
-
-	return entity.URL()
+	// Any other source is a fixed literal, including braces if typed by the user.
+	return source
 }
 
 // parseColor parses a color string (hex or named) into a color.Color

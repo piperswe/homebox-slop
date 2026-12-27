@@ -183,7 +183,7 @@ func GenerateLabelSheetPDF(entries []LabelEntry, cols int, brandingText string) 
 				return nil, fmt.Errorf("generate QR code for %q: %w", entry.URL, err)
 			}
 			q.DisableBorder = true
-			pngBytes, err := encodeQRWithQuietZone(q, 2, 400)
+			pngBytes, err := encodeQRWithQuietZone(q, 4, 400)
 			if err != nil {
 				return nil, fmt.Errorf("encode QR code PNG for %q: %w", entry.URL, err)
 			}
@@ -196,9 +196,9 @@ func GenerateLabelSheetPDF(entries []LabelEntry, cols int, brandingText string) 
 
 		footer := ""
 		textWidth := 0.0
-		pdf.SetFont("Helvetica", "", footerFontSize)
+		pdf.SetFont(captionFont, "", footerFontSize)
 		if branding != "" {
-			footer = truncateToWidthMM(pdf, branding, maxTextWidth)
+			footer = truncateToWidthMM(pdf, printableText(captionGlyphs, branding), maxTextWidth)
 			textWidth = pdf.GetStringWidth(footer)
 		}
 		groupWidth := emojiSideMM
