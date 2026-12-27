@@ -218,14 +218,21 @@ test.describe("paste image from clipboard", () => {
     await page.keyboard.press("Escape");
   });
 
-  test("Quick menu actions open the correct create forms and require Shift for shortcuts", async ({ page, request }) => {
+  test("Quick menu actions open the correct create forms and require Shift for shortcuts", async ({
+    page,
+    request,
+  }) => {
     const fixture = await seed(request);
     await login(page, fixture);
     const openQuickMenu = async () => {
       await page.keyboard.press("Control+Backquote");
       await expect(page.getByRole("combobox", { name: "Quick menu" })).toBeVisible();
     };
-    for (const [text, label] of [["Item / Asset", /^Item Name/], ["Location", /^Location Name/], ["Tag", /^Tag Name/]] as const) {
+    for (const [text, label] of [
+      ["Item / Asset", /^Item Name/],
+      ["Location", /^Location Name/],
+      ["Tag", /^Tag Name/],
+    ] as const) {
       await openQuickMenu();
       await page.getByRole("dialog").getByText(text, { exact: true }).first().click();
       await expect(page.getByLabel(label)).toBeVisible();
