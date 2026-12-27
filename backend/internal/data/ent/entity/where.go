@@ -166,6 +166,11 @@ func GaragePurchasePriceKnown(v bool) predicate.Entity {
 	return predicate.Entity(sql.FieldEQ(FieldGaragePurchasePriceKnown, v))
 }
 
+// MergeValuesTransferred applies equality check predicate on the "merge_values_transferred" field. It's identical to MergeValuesTransferredEQ.
+func MergeValuesTransferred(v bool) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldMergeValuesTransferred, v))
+}
+
 // EstimatedMarketValue applies equality check predicate on the "estimated_market_value" field. It's identical to EstimatedMarketValueEQ.
 func EstimatedMarketValue(v float64) predicate.Entity {
 	return predicate.Entity(sql.FieldEQ(FieldEstimatedMarketValue, v))
@@ -1249,6 +1254,16 @@ func GaragePurchasePriceKnownEQ(v bool) predicate.Entity {
 // GaragePurchasePriceKnownNEQ applies the NEQ predicate on the "garage_purchase_price_known" field.
 func GaragePurchasePriceKnownNEQ(v bool) predicate.Entity {
 	return predicate.Entity(sql.FieldNEQ(FieldGaragePurchasePriceKnown, v))
+}
+
+// MergeValuesTransferredEQ applies the EQ predicate on the "merge_values_transferred" field.
+func MergeValuesTransferredEQ(v bool) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldMergeValuesTransferred, v))
+}
+
+// MergeValuesTransferredNEQ applies the NEQ predicate on the "merge_values_transferred" field.
+func MergeValuesTransferredNEQ(v bool) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldMergeValuesTransferred, v))
 }
 
 // EstimatedMarketValueEQ applies the EQ predicate on the "estimated_market_value" field.
