@@ -43,3 +43,10 @@ func TestSheetLayoutFor(t *testing.T) {
 		assert.Nil(t, sheetLayoutFor(repo.LabelTemplateOut{OffsetX: 2}, &labelmaker.TemplateData{}))
 	})
 }
+
+func TestCustomPDFPaperRequiresLayout(t *testing.T) {
+	require.NoError(t, validatePDFPageSize("Letter", nil))
+	require.Error(t, validatePDFPageSize("Custom", nil))
+	require.NoError(t, validatePDFPageSize("Custom", &labelmaker.SheetLayout{PageWidth: 101.6, PageHeight: 152.4}))
+	require.Error(t, validatePDFPageSize("unknown", nil))
+}
