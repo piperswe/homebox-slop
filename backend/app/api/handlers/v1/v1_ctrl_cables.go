@@ -249,3 +249,39 @@ func (ctrl *V1Controller) HandleCableBatch() errchain.HandlerFunc {
 		return fn(w, r)
 	}
 }
+
+// HandleCableConnections godoc
+//
+//	@Summary	Read device ports and connection history
+//	@Tags		Cables
+//	@Produce	json
+//	@Param		id	path		string	true	"Item ID"
+//	@Success	200	{object}	repo.CableConnections
+//	@Router		/v1/entities/{id}/cable-connections [get]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleCableConnections() errchain.HandlerFunc {
+	return adapters.CommandID("id", func(r *http.Request, id uuid.UUID) (repo.CableConnections, error) {
+		ctx := services.NewContext(r.Context())
+		out, err := ctrl.repo.Entities.CableConnections(ctx, ctx.GID, id)
+		return out, cableError(err)
+	}, http.StatusOK)
+}
+
+// HandleCableConnectionChange godoc
+//
+//	@Summary	Manage a device port or record a connection change
+//	@Tags		Cables
+//	@Accept		json
+//	@Produce	json
+//	@Param		id		path		string					true	"Item ID"
+//	@Param		payload	body		repo.ConnectionCommand	true	"Port or connection command"
+//	@Success	200		{object}	repo.CableConnections
+//	@Router		/v1/entities/{id}/cable-connections [post]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleCableConnectionChange() errchain.HandlerFunc {
+	return adapters.ActionID("id", func(r *http.Request, id uuid.UUID, in repo.ConnectionCommand) (repo.CableConnections, error) {
+		ctx := services.NewContext(r.Context())
+		out, err := ctrl.repo.Entities.ChangeConnection(ctx, ctx.GID, id, in)
+		return out, cableError(err)
+	}, http.StatusOK)
+}

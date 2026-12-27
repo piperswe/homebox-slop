@@ -23,6 +23,7 @@ import (
 
 const cableOwnerName = "Cable owner"
 const fixtureUSBC = "usb.c"
+const fixtureInput = "input"
 const cableOwnerEmail = "owner@example.test"
 
 func TestCableFoundation(t *testing.T) {
@@ -267,7 +268,7 @@ func TestCableCommands(t *testing.T) {
 			a, b, config := uuid.New(), uuid.New(), uuid.New()
 			input := repo.CableSave{RequestKey: uuid.NewString(), Profile: cables.Profile{
 				Kind: "modular_cable", LengthEvidence: "marked", LengthMM: new(int64(1000)),
-				Endpoints:      []cables.Endpoint{{ID: a, Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: "input"}, {ID: b, Label: "B", Connector: "modular.tip", Termination: "tip_interface", Role: "output"}},
+				Endpoints:      []cables.Endpoint{{ID: a, Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: fixtureInput}, {ID: b, Label: "B", Connector: "modular.tip", Termination: "tip_interface", Role: "output"}},
 				Configurations: []cables.Configuration{{ID: config, Label: "USB-C", Tips: []cables.Tip{{ItemID: &tip.ID, InterfaceID: b}}}},
 				Paths:          []cables.Path{{ID: uuid.New(), From: a, To: b, Direction: "forward", Kind: "conversion", ConfigurationID: &config, Converter: &cables.Converter{OutputMV: new(int64(5000))}, Channels: []cables.Channel{{Signal: "power"}}}},
 			}}
@@ -360,7 +361,7 @@ func TestCableCustomDefinitionsAndStock(t *testing.T) {
 			require.Equal(t, first.Movements[0].ID, *corrected.Movements[0].CorrectsID)
 			edit := repo.CableSave{RequestKey: uuid.NewString(), ExpectedRevision: corrected.Revision, Profile: cables.Profile{
 				Kind: "cable", LengthEvidence: cables.Unknown, Endpoints: []cables.Endpoint{
-					{ID: uuid.New(), Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: "input"},
+					{ID: uuid.New(), Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: fixtureInput},
 					{ID: uuid.New(), Label: "B", Connector: fixtureUSBC, Termination: "plug", Role: "output"},
 				},
 			}}
@@ -454,7 +455,7 @@ func TestCableTestHistory(t *testing.T) {
 			a, b, config := uuid.New(), uuid.New(), uuid.New()
 			input := repo.CableSave{RequestKey: uuid.NewString(), Profile: cables.Profile{
 				Kind: "modular_cable", LengthEvidence: "marked", LengthMM: new(int64(1000)),
-				Endpoints:      []cables.Endpoint{{ID: a, Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: "input"}, {ID: b, Label: "B", Connector: "modular.tip", Termination: "tip_interface", Role: "output"}},
+				Endpoints:      []cables.Endpoint{{ID: a, Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: fixtureInput}, {ID: b, Label: "B", Connector: "modular.tip", Termination: "tip_interface", Role: "output"}},
 				Configurations: []cables.Configuration{{ID: config, Label: "USB-C", Tips: []cables.Tip{{ItemID: &tip.ID, InterfaceID: b}}}},
 				Paths:          []cables.Path{{ID: uuid.New(), From: a, To: b, Direction: "forward", Kind: "conversion", ConfigurationID: &config, Converter: &cables.Converter{OutputMV: new(int64(5000))}, Channels: []cables.Channel{{Signal: "power"}}}},
 			}}
@@ -761,7 +762,7 @@ func TestCableBatch(t *testing.T) {
 			e := f.repos.Entities
 
 			profile := cables.Profile{Kind: "cable", LengthEvidence: cables.Unknown, Endpoints: []cables.Endpoint{
-				{ID: uuid.New(), Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: "input"},
+				{ID: uuid.New(), Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: fixtureInput},
 				{ID: uuid.New(), Label: "B", Connector: fixtureUSBC, Termination: "plug", Role: "output"},
 			}}
 			product, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Product", Quantity: 1})
@@ -853,6 +854,82 @@ func TestCableBatch(t *testing.T) {
 				require.InDelta(t, 8.11, market, 0.0001)
 				require.InDelta(t, 7.99, sold, 0.0001)
 			}
+		})
+	}
+}
+
+func TestCableConnections(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			ctx := context.Background()
+			g, err := f.repos.Groups.GroupCreate(ctx, "Stock", uuid.Nil)
+			require.NoError(t, err)
+			owner, err := f.repos.Users.Create(ctx, repo.UserCreate{Name: cableOwnerName, Email: cableOwnerEmail, DefaultGroupID: g.ID, IsOwner: true})
+			require.NoError(t, err)
+			ctx = SetUserCtx(ctx, &owner, "")
+			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCablesEnabled(true).Exec(ctx))
+			e := f.repos.Entities
+
+			profile := cables.Profile{Kind: "cable", LengthEvidence: cables.Unknown, Endpoints: []cables.Endpoint{
+				{ID: uuid.New(), Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: fixtureInput},
+				{ID: uuid.New(), Label: "B", Connector: fixtureUSBC, Termination: "plug", Role: "output"},
+			}}
+
+			device, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Camera", Quantity: 1})
+			require.NoError(t, err)
+			lead, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "USB cable", Quantity: 1})
+			require.NoError(t, err)
+			_, err = e.SaveCable(ctx, g.ID, lead.ID, repo.CableSave{Profile: profile, RequestKey: uuid.NewString()}, true)
+			require.NoError(t, err)
+			port := repo.DevicePort{ID: uuid.New(), Label: "USB", Connector: fixtureUSBC, Termination: "receptacle", Role: "device"}
+			save := repo.ConnectionCommand{Action: "save_port", RequestKey: uuid.NewString(), Port: &port}
+			ports, err := e.ChangeConnection(ctx, g.ID, device.ID, save)
+			require.NoError(t, err)
+			require.Len(t, ports.Ports, 1)
+			again, err := e.ChangeConnection(ctx, g.ID, device.ID, save)
+			require.NoError(t, err)
+			require.Equal(t, ports, again)
+			foreign, err := f.repos.Groups.GroupCreate(ctx, "Other", uuid.Nil)
+			require.NoError(t, err)
+			other, err := e.Create(ctx, foreign.ID, repo.EntityCreate{Name: "Foreign device", Quantity: 1})
+			require.NoError(t, err)
+			_, err = e.ChangeConnection(ctx, g.ID, other.ID, repo.ConnectionCommand{Action: "save_port", RequestKey: uuid.NewString(), Port: &port})
+			require.Error(t, err)
+			connect := func(i int) error {
+				_, err := e.ChangeConnection(ctx, g.ID, device.ID, repo.ConnectionCommand{Action: "connect", RequestKey: uuid.NewString(), ExpectedRevision: 1, EndpointID: &profile.Endpoints[i].ID, PortID: &port.ID})
+				return err
+			}
+			done := make(chan error, 1)
+			go func() { done <- connect(0) }()
+			aErr, bErr := connect(1), <-done
+			if aErr != nil {
+				require.ErrorIs(t, aErr, repo.ErrCableConflict)
+				require.NoError(t, bErr)
+			} else {
+				require.ErrorIs(t, bErr, repo.ErrCableConflict)
+			}
+			history, err := e.CableConnections(ctx, g.ID, lead.ID)
+			require.NoError(t, err)
+			require.Len(t, history.Links, 1)
+			require.Contains(t, history.Links[0].Snapshot, "Camera")
+			port.Revision = 1
+			save.RequestKey = uuid.NewString()
+			_, err = e.ChangeConnection(ctx, g.ID, device.ID, save)
+			require.ErrorIs(t, err, repo.ErrCableConflict)
+			end := repo.ConnectionCommand{Action: "disconnect", LinkID: &history.Links[0].ID, ExpectedRevision: 1, RequestKey: uuid.NewString()}
+			_, err = e.ChangeConnection(ctx, g.ID, other.ID, end)
+			require.Error(t, err)
+			off, err := e.ChangeConnection(ctx, g.ID, lead.ID, end)
+			require.NoError(t, err)
+			require.NotNil(t, off.Links[0].DisconnectedAt)
+			require.NoError(t, connect(0))
+			require.NoError(t, e.Patch(ctx, g.ID, device.ID, repo.EntityPatch{Archived: new(true)}))
+			history, err = e.CableConnections(ctx, g.ID, lead.ID)
+			require.NoError(t, err)
+			require.Len(t, history.Links, 2)
+			require.NotNil(t, history.Links[0].DisconnectedAt)
+			require.Error(t, connect(1))
 		})
 	}
 }
