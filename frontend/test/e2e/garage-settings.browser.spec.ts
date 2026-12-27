@@ -35,6 +35,38 @@ async function switchPreferredCollection(page: Page, id: string) {
   }, id);
 }
 
+test("Cable Library clears a cancelled search when switching to a disabled collection", async ({ page }) => {
+  await registerOwner(page);
+  await page.goto("/collection/settings");
+  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
+  const save = page.getByRole("button", { name: "Update Group" });
+  await save.click();
+  expect((await updated).ok()).toBeTruthy();
+  await expect(save).toBeEnabled();
+  const destination = await addCollection(page, "Disabled library");
+  const errors: string[] = [];
+  page.on("pageerror", err => errors.push(err.message));
+  let release!: () => void;
+  const held = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  await page.route("**/cables/search", async route => {
+    await held;
+    await route.abort().catch(() => {});
+  });
+  try {
+    await page.goto("/cables");
+    await expect(page.getByText("Searching…", { exact: true })).toBeVisible();
+    await switchPreferredCollection(page, destination.id);
+    await expect(page.getByText("Cable Library is unavailable in this collection.")).toBeVisible();
+    await expect(page.getByText("Searching…", { exact: true })).toHaveCount(0);
+    expect(errors).toEqual([]);
+  } finally {
+    release();
+  }
+});
+
 test("Cable Library is opt-in and independent of Garage", async ({ page }) => {
   await registerOwner(page);
   await page.goto("/collection/settings");

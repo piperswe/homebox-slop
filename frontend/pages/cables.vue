@@ -12,8 +12,11 @@
   import LocationSelector from "~/components/Location/Selector.vue";
   import CableScan from "~/components/Item/CableScan.vue";
   definePageMeta({ middleware: ["auth"] });
-  const { tenant, session } = useGarageContext();
-  const api = useUserApi();
+  const { session } = useGarageContext();
+  // Track the same collection used by the API headers, including same-tab switches.
+  const preferences = useViewPreferences();
+  const tenant = computed(() => preferences.value.collectionId);
+  let api = useUserApi();
   const route = useRoute();
   const router = useRouter();
   const catalog = ref<CablesCatalog>();
@@ -95,9 +98,19 @@
     busy.value = true;
     message.value = "";
     const body = restore ?? { ...query.value, offset, locationId: location.value?.id ?? query.value.locationId };
-    const response = await api.items.searchCables(body, request.signal);
+    let response;
+    try {
+      response = await api.items.searchCables(body, request.signal);
+    } catch (error) {
+      if (request.signal.aborted) return;
+      throw error;
+    } finally {
+      if (controller === request) {
+        controller = undefined;
+        busy.value = false;
+      }
+    }
     if (request.signal.aborted) return;
-    busy.value = false;
     if (response.error) {
       message.value = "Could not search. Check your filters and collection access.";
       page.value = undefined;
@@ -126,11 +139,14 @@
     async ([group, user]) => {
       const ticket = ++generation;
       controller?.abort();
+      controller = undefined;
+      busy.value = false;
       reset();
       page.value = undefined;
       counts.value = undefined;
       catalog.value = undefined;
       if (!group || !user) return;
+      api = useUserApi(group);
       const [defs, stats] = await Promise.all([api.items.cableCatalog(), api.items.cableCounts()]);
       if (ticket !== generation) return;
       if (defs.error) {
