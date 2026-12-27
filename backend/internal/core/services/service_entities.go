@@ -105,33 +105,12 @@ func (svc *EntityService) EnsureImportRef(ctx context.Context, gid uuid.UUID) (i
 		trace.WithAttributes(attribute.String("group.id", gid.String())))
 	defer span.End()
 
-	ids, err := svc.repo.Entities.GetAllZeroImportRef(ctx, gid)
+	count, err := svc.repo.Entities.EnsureImportRefs(ctx, gid)
 	if err != nil {
 		recordServiceSpanError(span, err)
-		return 0, err
 	}
-	span.SetAttributes(attribute.Int("entities.zero_import_ref.count", len(ids)))
-
-	_, patchSpan := entityServiceTracer().Start(ctx, "service.EntityService.EnsureImportRef.patch",
-		trace.WithAttributes(attribute.Int("entities.count", len(ids))))
-	defer patchSpan.End()
-
-	finished := 0
-	for _, entityID := range ids {
-		ref := uuid.New().String()[0:8]
-		err = svc.repo.Entities.Patch(ctx, gid, entityID, repo.EntityPatch{ImportRef: &ref})
-		if err != nil {
-			recordServiceSpanError(patchSpan, err)
-			recordServiceSpanError(span, err)
-			return 0, err
-		}
-
-		finished++
-	}
-
-	patchSpan.SetAttributes(attribute.Int("entities.patched.count", finished))
-	span.SetAttributes(attribute.Int("entities.patched.count", finished))
-	return finished, nil
+	span.SetAttributes(attribute.Int("entities.patched.count", count))
+	return count, err
 }
 
 func serializeLocation[T ~[]string](location T) string {
