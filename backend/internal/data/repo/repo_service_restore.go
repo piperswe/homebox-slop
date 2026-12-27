@@ -86,7 +86,7 @@ var serviceRestoreChecks = []serviceRestoreCheck{
 			OR EXISTS (SELECT 1 FROM garage_service_components c WHERE c.line_id = l.id)
 		)`},
 	{"invoice allocation", `SELECT COUNT(*) FROM service_invoices i LEFT JOIN garage_providers p ON p.id = i.provider_id
-		WHERE i.group_id = ? AND ((p.id IS NOT NULL AND p.group_id <> i.group_id)
+		WHERE i.group_id = ? AND (i.total_minor IS NULL OR i.price_currency IS NULL OR (p.id IS NOT NULL AND p.group_id <> i.group_id)
 		OR (SELECT COUNT(*) FROM invoice_allocations a WHERE a.invoice_id = i.id) < 2
 		OR (SELECT COUNT(*) FROM invoice_allocations a WHERE a.invoice_id = i.id) <>
 			(SELECT COUNT(DISTINCT v.entity_id) FROM invoice_allocations a JOIN service_visits v ON v.id = a.visit_id WHERE a.invoice_id = i.id)
@@ -203,7 +203,11 @@ func validateRestoredHistorical(ctx context.Context, db *ent.Client, g *ent.Grou
 }
 
 func validateRestoredLines(ctx context.Context, db *ent.Client, p serviceParent, total *int64) error {
-	lines, err := readServiceLines(ctx, db, p)
+	rows, err := db.ServiceLine.Query().Where(p.lines()).Order(ent.Asc(serviceline.FieldLineOrder)).All(ctx)
+	if err != nil {
+		return err
+	}
+	lines, err := mapServiceLines(rows)
 	if err != nil {
 		return err
 	}
@@ -211,7 +215,11 @@ func validateRestoredLines(ctx context.Context, db *ent.Client, p serviceParent,
 		return garage.ErrServiceInput
 	}
 	var totals garage.ServiceLineTotals
-	for _, line := range lines {
+	for index, line := range lines {
+		row := rows[index]
+		if row.Action != line.Definition.Action || row.Effect != line.Definition.Effect || row.Category != line.Definition.Category {
+			return fmt.Errorf("%w: service line semantics differ from its definition", garage.ErrServiceInput)
+		}
 		if line.Definition.Key != line.OperationKey || line.Definition.Revision != line.OperationRevision ||
 			!garage.ServiceText(line.Notes, 1500, false) {
 			return garage.ErrServiceInput
@@ -228,8 +236,21 @@ func validateRestoredLines(ctx context.Context, db *ent.Client, p serviceParent,
 			if !ok || !reflect.DeepEqual(detail.OperationDefinition, line.Definition) {
 				return garage.ErrServiceInput
 			}
+			if row.CustomRevisionID != nil {
+				return garage.ErrServiceInput
+			}
 			if err := validateReceiptLine(detail, line.ServiceLineInput); err != nil {
 				return err
+			}
+		} else if row.CustomRevisionID == nil {
+			// Built-in revisions are immutable snapshots. Trust the canonical
+			// operation identity; display labels and answer schemas may be
+			// retained from a valid earlier catalog, but never change the work
+			// category or effect used by reports and schedule completion.
+			def, ok := garage.BuiltinOperation(line.OperationKey)
+			if !ok || def.Revision != line.OperationRevision || def.Action != row.Action ||
+				def.Effect != row.Effect || def.Category != row.Category || def.Component != line.Definition.Component {
+				return fmt.Errorf("%w: service line differs from the built-in catalog", garage.ErrServiceInput)
 			}
 		}
 		totals.Add(line.OperationKey, amount)
@@ -237,33 +258,19 @@ func validateRestoredLines(ctx context.Context, db *ent.Client, p serviceParent,
 	if err := totals.Validate(total); err != nil {
 		return err
 	}
-	rows, err := db.ServiceLine.Query().Where(p.lines(), serviceline.Or(
-		serviceline.RelatedLineIDNotNil(), serviceline.OperationKeyHasPrefix(garage.ReceiptPrefix)),
-	).All(ctx)
-	if err != nil || len(rows) == 0 {
-		return err
-	}
-	for _, row := range rows {
-		if detail, receipt := garage.ReceiptDetailByKey(row.OperationKey); receipt {
-			if row.CustomRevisionID != nil || row.Action != detail.Action || row.Effect != detail.Effect || row.Category != detail.Category {
-				return garage.ErrServiceInput
-			}
-		}
-	}
-	rows, err = db.ServiceLine.Query().Where(p.lines()).All(ctx)
-	if err != nil {
-		return err
-	}
 	return validateReceiptRelations(rows)
 }
 
 func validateRestoredInvoiceDetails(ctx context.Context, db *ent.Client, gid uuid.UUID) error {
-	ids, err := db.ServiceInvoice.Query().Where(serviceinvoice.GroupID(gid)).IDs(ctx)
+	rows, err := db.ServiceInvoice.Query().Where(serviceinvoice.GroupID(gid)).All(ctx)
 	if err != nil {
 		return err
 	}
-	for _, id := range ids {
-		if _, err := readInvoiceDetails(ctx, db, id); err != nil {
+	for _, row := range rows {
+		if err := validateStoredInvoice(row); err != nil {
+			return err
+		}
+		if _, err := readInvoiceDetails(ctx, db, row.ID); err != nil {
 			return err
 		}
 	}

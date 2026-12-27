@@ -149,6 +149,18 @@ func checkArchiveAttachmentReferences(t *testing.T, f garageFixture) {
 		}
 		return data
 	})
+	missingLegacyFile := rewriteGarageArchive(t, legacy, func(name string, data []byte) []byte {
+		if name == attachmentsDir+original.ID.String() {
+			return nil
+		}
+		return data
+	})
+	refused := restore(legacyDst.ID, missingLegacyFile, "USD")
+	require.Equal(t, "failed", refused.Status)
+	require.Contains(t, refused.Error, "missing evidence for attachment")
+	ready, err := f.svc.Exports.IsGroupReadyForImport(ctx, legacyDst.ID)
+	require.NoError(t, err)
+	require.True(t, ready)
 	v1 := restore(legacyDst.ID, legacy, "USD")
 	require.Equal(t, "completed", v1.Status, v1.Error)
 
