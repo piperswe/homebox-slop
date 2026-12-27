@@ -1,0 +1,21 @@
+frontend/lib/diagnostics/redact.ts
+  s_02f0c4366a4c1b::t_772b5efb22f312 9-17
+frontend/components/App/ErrorBoundary.vue
+  s_02f0c4366a4c1b::t_7c50db7015a5be 11-17,20-23,27-37,39-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "66cb6acc73f22f9639a768a563007bc463222c96",
+  "prompts": {},
+  "sessions": {
+    "s_02f0c4366a4c1b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4b894e86-dc7c-4171-b8e6-a0c65bc48c47",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

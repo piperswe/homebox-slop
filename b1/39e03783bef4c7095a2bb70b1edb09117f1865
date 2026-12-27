@@ -1,0 +1,14 @@
+backend/internal/mcp/codemode_test.go
+  h_cb7f8177e9a94f 1-364
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b139e03783bef4c7095a2bb70b1edb09117f1865",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

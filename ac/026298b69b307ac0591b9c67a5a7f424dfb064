@@ -1,0 +1,41 @@
+Dockerfile
+  s_faacd2933127d5::t_2f278a05710605 101-111,119-121,145
+.github/workflows/e2e-partial.yaml
+  s_faacd2933127d5::t_2f278a05710605 33-42,58
+backend/app/tools/healthcheck/main_test.go
+  s_faacd2933127d5::t_61c456a09d8664 1-24
+Dockerfile.rootless
+  s_faacd2933127d5::t_2f278a05710605 114
+.github/workflows/partial-docker.yaml
+  s_faacd2933127d5::t_2f278a05710605 58
+.github/scripts/check-ci-image.sh
+  s_faacd2933127d5::t_61c456a09d8664 11,17,29-30,39
+backend/app/tools/healthcheck/main.go
+  s_faacd2933127d5::t_61c456a09d8664 1-34
+.github/scripts/install-playwright-deps.sh
+  s_faacd2933127d5::t_61c456a09d8664 1-10
+Dockerfile.hardened
+  s_faacd2933127d5::t_24a819b23dbd14 120-121,124
+.github/workflows/pull-requests.yaml
+  s_faacd2933127d5::t_2f278a05710605 35,93-102
+  s_faacd2933127d5::t_a4a87ce3c8ed07 103-105
+  s_faacd2933127d5::t_958dc49dcfcdd0 106
+.github/workflows/partial-api-build.yaml
+  s_faacd2933127d5::t_2f278a05710605 59,62-63,69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ac026298b69b307ac0591b9c67a5a7f424dfb064",
+  "prompts": {},
+  "sessions": {
+    "s_faacd2933127d5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b43d-019e-71a2-9653-68486fbfbad5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

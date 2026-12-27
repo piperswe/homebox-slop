@@ -1,0 +1,23 @@
+backend/internal/garageadapter/obd.go
+  s_d7c0dc5520e3d1::t_f1831b09cd0e61 1-21,23-70,78-85,94,101-102,108,113-114,123-124,129-130,133-134,136,138-140,146-160
+  s_d7c0dc5520e3d1::t_07cdabd60b771e 22,71-77,86-93,95-100,103-105,107,109-112,115-122,125-128,131,135,137
+  s_d7c0dc5520e3d1::t_8cba7299d09cfe 106,132,141-145
+backend/internal/garageadapter/obd_test.go
+  s_d7c0dc5520e3d1::t_eebc4f0f4d747b 1-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "448601a8f733034506fe9893b6d26546bbcf2855",
+  "prompts": {},
+  "sessions": {
+    "s_d7c0dc5520e3d1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c6-df2f-7bf2-a107-d5455c158d18",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

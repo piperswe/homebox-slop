@@ -1,0 +1,32 @@
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_83e9f51e5dda2c::t_f22e496d5a9287 443-454
+  s_83e9f51e5dda2c::t_8ce7b310edba20 418-442,455
+frontend/components/Item/CableBatchForm.vue
+  s_83e9f51e5dda2c::t_a8e5eabfc36da2 1-179
+frontend/components/Item/CablePanel.vue
+  s_83e9f51e5dda2c::t_6b0917e3b8f2ff 2,18-22,169-178
+frontend/components/Item/CableSelection.vue
+  s_83e9f51e5dda2c::t_10584259b2baa9 1-167
+frontend/lib/api/classes/items.ts
+  s_83e9f51e5dda2c::t_b9a0b18621b0c9 15-16,251-253
+frontend/pages/cables.vue
+  s_83e9f51e5dda2c::t_998f4b85d42eed 13,23-26,391-403,407
+frontend/pages/item/[id]/index.vue
+  s_83e9f51e5dda2c::t_788543c03421f2 1118-1123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "261c52b6a1529785dbe902bbc8456c4433f3fc1f",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

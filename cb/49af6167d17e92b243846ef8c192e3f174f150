@@ -1,0 +1,44 @@
+frontend/test/e2e/garage-ownership.browser.spec.ts
+  s_36c9f84e955676::t_80882422d3b347 95
+  s_36c9f84e955676::t_fe73d571cf65af 89-94,96,105,107-108,112-120,123-124
+backend/internal/core/services/service_garage_ownership_test.go
+  s_36c9f84e955676::t_ff498adef3d59b 245-268
+  s_36c9f84e955676::t_ccc2527daecd52 198-199,436-438
+  s_36c9f84e955676::t_228384abaaf091 101,194,202-229,331-335,338,340-344,346-348,350-352,355-356,358-360,362,364-376,378,380-400,402-403,406-407,409-435,439
+  s_36c9f84e955676::t_b7bdce1c71a9f6 336-337,339,345,349,353-354,357,361,363,377,379,401,404-405,408
+  s_36c9f84e955676::t_02d5d9a15e746a 440-441
+frontend/components/Garage/OwnershipRenewals.vue
+  s_36c9f84e955676::t_894f8c7ccd2f16 64-67
+frontend/components/Garage/OwnershipWarranties.vue
+  s_36c9f84e955676::t_292f92ff7416f8 195-196
+docs/superpowers/plans/garage-m8-handoff.md
+  s_36c9f84e955676::t_b36d4a7212aed0 17
+backend/internal/data/ent/garagecoverageterm/garagecoverageterm.go
+  s_36c9f84e955676::t_d127a2a6464dc1 76-77,97-100,402-408,440-447
+backend/internal/data/ent/garagecoverageterm/where.go
+  s_36c9f84e955676::t_bb6de78c206c8a 1447,1458-1480
+backend/internal/data/ent/garagerenewalterm/garagerenewalterm.go
+  s_36c9f84e955676::t_bf646760b05425 46-47,61-64,210-216,228-235
+backend/internal/data/ent/garagerenewalterm/where.go
+  s_36c9f84e955676::t_7e2a16c9ecec44 717,735-757
+backend/internal/data/ent/migrate/schema.go
+  s_36c9f84e955676::t_cd9a915223227d 881,1627
+backend/internal/data/ent/schema/garage_ownership.go
+  s_36c9f84e955676::t_80579d8f39454d 106-108,179-181
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cb49af6167d17e92b243846ef8c192e3f174f150",
+  "prompts": {},
+  "sessions": {
+    "s_36c9f84e955676": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c3-d86f-7313-a197-09a3a0fc54f3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

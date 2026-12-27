@@ -1,0 +1,98 @@
+frontend/test/e2e/garage-catalog.browser.spec.ts
+  s_1ac9f4b0d9ec2c::t_1b8ccfcd9930a8 156,163
+  s_1ac9f4b0d9ec2c::t_526e93b3f5cd8d 1,7-18,25,27,32,52-155,157-162,164-210,212-240
+docs/public/api/openapi-3.0.yaml
+  s_1ac9f4b0d9ec2c::t_3c5f84568ba46e 7548-7553,7575-7578,7597-7600
+docs/public/api/swagger-2.0.json
+  s_1ac9f4b0d9ec2c::t_3c5f84568ba46e 11320-11327,11359-11364,11391-11396
+backend/app/api/static/docs/openapi-3.json
+  s_1ac9f4b0d9ec2c::t_3c5f84568ba46e 11917-11924,11956-11961,11988-11993
+docs/public/api/openapi-3.0.json
+  s_1ac9f4b0d9ec2c::t_3c5f84568ba46e 11917-11924,11956-11961,11988-11993
+backend/app/api/static/docs/openapi-3.yaml
+  s_1ac9f4b0d9ec2c::t_3c5f84568ba46e 7548-7553,7575-7578,7597-7600
+docs/public/api/swagger-2.0.yaml
+  s_1ac9f4b0d9ec2c::t_3c5f84568ba46e 2566-2571,2593-2596,2615-2618
+backend/app/api/static/docs/docs.go
+  s_1ac9f4b0d9ec2c::t_b50ce1586f7350 11323-11330,11362-11367,11394-11399
+backend/app/api/static/docs/swagger.json
+  s_1ac9f4b0d9ec2c::t_860f93c962f5ef 11320-11327,11359-11364,11391-11396
+backend/app/api/static/docs/swagger.yaml
+  s_1ac9f4b0d9ec2c::t_996f22274cda77 2566-2571,2593-2596,2615-2618
+backend/internal/core/services/service_catalog_test.go
+  s_1ac9f4b0d9ec2c::t_f42cd5da6b995e 5,14,127-146,167-168,172,176-183,205,221-223,226,229,248,250-255,258-320,324-330,335,360-367,369-371,380,396-400
+backend/internal/core/services/service_exports_catalog.go
+  s_1ac9f4b0d9ec2c::t_87a53e8b898ef8 13-17
+backend/internal/data/ent/catalogcomponentobservation/catalogcomponentobservation.go
+  s_1ac9f4b0d9ec2c::t_ce0b38b1eaff15 42-43,60-66,190-203,218-224
+backend/internal/data/ent/catalogcomponentobservation/where.go
+  s_1ac9f4b0d9ec2c::t_84da8ab16d8682 650-672
+backend/internal/data/ent/catalogobservationline/catalogobservationline.go
+  s_5375d2b6915b62::t_e3458173fa2382 1-132
+backend/internal/data/ent/catalogobservationline/where.go
+  s_1ac9f4b0d9ec2c::t_d4982d717090db 1-258
+backend/internal/data/ent/hook/hook.go
+  s_1ac9f4b0d9ec2c::t_2c1679b914b365 96-107
+backend/internal/data/ent/migrate/schema.go
+  s_5375d2b6915b62::t_01a7b0dec935c2 226-265,2296,2354-2355
+backend/internal/data/ent/predicate/predicate.go
+  s_5375d2b6915b62::t_9cacfeebff4447 30-32
+backend/internal/data/ent/schema/schedule_catalog.go
+  s_1ac9f4b0d9ec2c::t_5500e5cf3b6ddf 36,69-92
+backend/internal/data/migrations/postgres/20261231000009_schedule_catalog.sql
+  s_1ac9f4b0d9ec2c::t_65de6ee5dba7ea 29-38,40
+backend/internal/data/migrations/sqlite3/20261231000009_schedule_catalog.sql
+  s_1ac9f4b0d9ec2c::t_618f1eb7a4f55a 29-38,40
+backend/internal/data/repo/repo_catalog_adoption.go
+  s_1ac9f4b0d9ec2c::t_35eaa3997c6fdf 146,194-217
+backend/internal/data/repo/repo_catalog_decisions.go
+  s_1ac9f4b0d9ec2c::t_1d7d9ad0160d7b 32-34
+backend/internal/data/repo/repo_catalog_observations.go
+  s_1ac9f4b0d9ec2c::t_e84497da6ec9a9 16,18,25-33,37-49,90,111,120-122,131,135-139,143-148,150,153-160,164-173,177-198,232-241,248-255,262-265,268,274-293,298,302
+backend/internal/data/repo/repo_catalog_restore.go
+  s_1ac9f4b0d9ec2c::t_5538c48b3e9ea9 29,39,41,44-47
+backend/internal/data/repo/repo_schedule_projection.go
+  s_1ac9f4b0d9ec2c::t_1cf5c31c113c78 13-16,53
+backend/internal/mcp/tools/service_catalog.go
+  s_1ac9f4b0d9ec2c::t_5901bb0a3e819e 44
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_1ac9f4b0d9ec2c::t_4e56e7ad0a5f8b 92
+docs/superpowers/plans/garage-m16-handoff.md
+  s_1ac9f4b0d9ec2c::t_a80664960c1700 3,9
+frontend/components/Garage/CatalogPanel.vue
+  s_1ac9f4b0d9ec2c::t_9f1111a9488cd1 6-7,15,18,25-32,65,150-157,192-193,195-253,255-257,264,266,297,334-336,425-426,446,449,452,454-455,461-465,524,526,530
+frontend/components/Garage/CatalogRuleEditor.vue
+  s_1ac9f4b0d9ec2c::t_2cb95a9c0504ad 3,21-22,24,37-38,56,75-82,115-117
+frontend/lib/garage-catalog.ts
+  s_1ac9f4b0d9ec2c::t_c861ff67b66cf5 11-14
+frontend/lib/offline/garage.ts
+  s_1ac9f4b0d9ec2c::t_f93b9460b7df17 3
+frontend/locales/en.json
+  s_1ac9f4b0d9ec2c::t_e58829f5dd5a33 1205,1228
+frontend/public/garage-cache-upgrade.js
+  s_1ac9f4b0d9ec2c::t_98ba227b153910 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a534b86ef31570d0a9aad841fb859b96004beefa",
+  "prompts": {},
+  "sessions": {
+    "s_1ac9f4b0d9ec2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b198-6a64-7271-9924-4cf03811293f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_5375d2b6915b62": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4ec17a6cffe9S6PuBG66EmZSI",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

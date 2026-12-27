@@ -1,0 +1,59 @@
+backend/app/api/cables_test.go
+  s_83e9f51e5dda2c::t_73d69e9d0775e1 10,56-67
+backend/app/api/static/docs/docs.go
+  s_76de3f5c1e7a58::t_3a7c74c2f78731 13089-13097
+backend/app/api/static/docs/openapi-3.json
+  s_76de3f5c1e7a58::t_6b3ae98f1dc7da 14273-14281
+backend/app/api/static/docs/openapi-3.yaml
+  s_76de3f5c1e7a58::t_c6417ba04518d8 8642-8647
+backend/app/api/static/docs/swagger.json
+  s_76de3f5c1e7a58::t_e23b4ee3e0d2f4 13086-13094
+backend/app/api/static/docs/swagger.yaml
+  s_76de3f5c1e7a58::t_81b4bb55409e83 63-68
+backend/internal/core/cables/evidence.go
+  s_83e9f51e5dda2c::t_2b4377a26ea0ff 12-13,24-36,99,169,185,206-214,231
+backend/internal/core/cables/evidence_test.go
+  s_83e9f51e5dda2c::t_d9832a4408dd4b 38
+backend/internal/core/cables/registry.go
+  s_83e9f51e5dda2c::t_c3d58f519d5a81 28,40
+backend/internal/core/services/service_cable_test.go
+  s_83e9f51e5dda2c::t_54aeedc7817db2 82-84,130-136,471-474
+backend/internal/data/repo/repo_cable_tests.go
+  s_83e9f51e5dda2c::t_ae1d5b87b6001d 67-69,73,95-102,163-165
+docs/public/api/openapi-3.0.json
+  s_76de3f5c1e7a58::t_aa757d81b6fadd 14273-14281
+docs/public/api/openapi-3.0.yaml
+  s_76de3f5c1e7a58::t_9e7121460065c2 8642-8647
+docs/public/api/swagger-2.0.json
+  s_76de3f5c1e7a58::t_a733d3f25cebcc 13086-13094
+docs/public/api/swagger-2.0.yaml
+  s_76de3f5c1e7a58::t_523ee32dc6bae2 63-68
+docs/src/content/docs/en/advanced/cable-library.mdx
+  s_83e9f51e5dda2c::t_e3c0e1fe06a1c7 70-96,111-114
+frontend/components/Item/CableTests.vue
+  s_76de3f5c1e7a58::t_4b67a726c8813f 11,61,63,65,73-86,193-195,205-208,222-226
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7d6ca6f277e2ff479ad2027428285d6ce4fdec98",
+  "prompts": {},
+  "sessions": {
+    "s_76de3f5c1e7a58": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4a1e5199ffefEeGJRFKKTmgG2",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

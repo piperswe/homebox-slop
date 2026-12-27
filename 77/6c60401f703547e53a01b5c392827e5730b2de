@@ -1,0 +1,66 @@
+backend/internal/core/services/service_archive_attachments_test.go
+  s_83e9f51e5dda2c::t_10dbdf6603aeee 70
+backend/internal/core/services/service_appointments_test.go
+  s_83e9f51e5dda2c::t_10dbdf6603aeee 35,86,592,602,938-992
+  s_83e9f51e5dda2c::t_0a37f599a97c2f 993
+frontend/components/WipeInventoryDialog.vue
+  s_83e9f51e5dda2c::t_10dbdf6603aeee 5,73-85
+backend/internal/core/services/service_exports_test.go
+  s_83e9f51e5dda2c::t_10dbdf6603aeee 10,27,131,729,1056-1088
+  s_83e9f51e5dda2c::t_8bb1de791eea2e 1089
+backend/internal/data/repo/repo_service_history.go
+  s_83e9f51e5dda2c::t_10dbdf6603aeee 85-87,236-238
+backend/internal/core/services/service_entities.go
+  s_83e9f51e5dda2c::t_10dbdf6603aeee 156-157,314-317,385,398,408,415,420-424,435-443,455,458-461,791-882
+  s_83e9f51e5dda2c::t_be3fbe0047f86f 883-884
+docs/src/content/docs/en/advanced/import-csv.mdx
+  s_83e9f51e5dda2c::t_10dbdf6603aeee 44-45,50,82-93
+backend/internal/core/services/reporting/io_sheet.go
+  s_83e9f51e5dda2c::t_10dbdf6603aeee 28,131,212,341,345
+backend/internal/data/repo/repo_wheel_measurements.go
+  s_83e9f51e5dda2c::t_10dbdf6603aeee 212,215-224
+backend/internal/core/services/reporting/io_update.go
+  s_83e9f51e5dda2c::t_8207f2b40b8450 1-123
+backend/internal/data/repo/repo_service_appointment_restore.go
+  s_83e9f51e5dda2c::t_10dbdf6603aeee 40-44
+frontend/components/ui/dialog-provider/utils.ts
+  s_83e9f51e5dda2c::t_10dbdf6603aeee 71
+frontend/composables/use-preferences.ts
+  s_83e9f51e5dda2c::t_10dbdf6603aeee 1-2,117-135
+.github/AGENTS.md
+  s_83e9f51e5dda2c::t_10dbdf6603aeee 11-14
+backend/app/api/handlers/v1/v1_ctrl_exports.go
+  s_83e9f51e5dda2c::t_10dbdf6603aeee 274
+frontend/locales/en.json
+  s_83e9f51e5dda2c::t_10dbdf6603aeee 3313,3358
+frontend/pages/collection/index/tools.vue
+  s_83e9f51e5dda2c::t_10dbdf6603aeee 265,530-532,534,536,540
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_83e9f51e5dda2c::t_10dbdf6603aeee 29-34,176-212
+  s_83e9f51e5dda2c::t_36012b2befe50e 213-214
+backend/internal/core/services/service_csv_update_test.go
+  s_83e9f51e5dda2c::t_8207f2b40b8450 1-88
+backend/internal/core/services/service_exports.go
+  s_83e9f51e5dda2c::t_10dbdf6603aeee 378,403-446,450-469,1120
+backend/internal/data/repo/repo_service_appointments.go
+  s_83e9f51e5dda2c::t_10dbdf6603aeee 198
+backend/internal/core/services/service_wheel_correction_test.go
+  s_83e9f51e5dda2c::t_10dbdf6603aeee 13,125-172
+  s_83e9f51e5dda2c::t_ae8dea92563698 173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "776c60401f703547e53a01b5c392827e5730b2de",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

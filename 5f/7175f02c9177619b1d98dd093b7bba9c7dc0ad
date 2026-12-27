@@ -1,0 +1,30 @@
+backend/internal/core/services/reporting/io_row.go
+  h_cb7f8177e9a94f 20-26,29-39,42-45
+backend/internal/core/services/reporting/io_sheet.go
+  h_cb7f8177e9a94f 7,166-167,170-173
+backend/internal/core/services/reporting/io_sheet_test.go
+  h_cb7f8177e9a94f 355-395
+backend/internal/data/repo/repo_entities.go
+  h_cb7f8177e9a94f 139-146,299-306,868-872
+backend/internal/data/repo/repo_entities_test.go
+  h_cb7f8177e9a94f 465-503
+backend/internal/mcp/tools/items.go
+  h_cb7f8177e9a94f 170-186
+frontend/components/Item/View/table/columns.ts
+  h_cb7f8177e9a94f 146-147,158
+frontend/components/Item/View/table/data-table.vue
+  h_cb7f8177e9a94f 48-64
+frontend/pages/item/[id]/index.vue
+  h_cb7f8177e9a94f 428-437
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5f7175f02c9177619b1d98dd093b7bba9c7dc0ad",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

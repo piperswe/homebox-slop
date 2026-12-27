@@ -1,0 +1,20 @@
+backend/app/api/mcp_test.go
+  h_cb7f8177e9a94f 70-75,84,96,100,109-110,119-122,220-221,238,243,286,308-309,325-326,344,365-366,419-422,446,454,457-538,543-546
+backend/internal/mcp/server.go
+  h_cb7f8177e9a94f 9,139-140,150,154,183-187
+backend/internal/mcp/tools/reporting.go
+  h_cb7f8177e9a94f 13-134,175,184,258-259,282,300-400
+mcp-apps/src/apps/spend-dashboard/SpendDashboard.vue
+  h_cb7f8177e9a94f 18,33-41,44,129,171-173,175-178,180,183,193,476
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "794db2b5ec02c6ce40ea26b3059dfb43d59962c7",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

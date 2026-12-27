@@ -1,0 +1,45 @@
+frontend/lib/offline/cache.ts
+  s_a63af3494e9a0b::t_5fe8d011e383b0 1-153
+frontend/nuxt.config.ts
+  s_a63af3494e9a0b::t_e312a92d60724d 4-15,91-101,103-105,108-118,122-133,139-142
+frontend/lib/offline/connectivity.ts
+  s_a63af3494e9a0b::t_5fe8d011e383b0 1-65
+frontend/lib/offline/guard.ts
+  s_a63af3494e9a0b::t_5fe8d011e383b0 1-77
+frontend/lib/offline/stale.ts
+  s_a63af3494e9a0b::t_5fe8d011e383b0 1-56
+frontend/lib/offline/sw-plugins.ts
+  s_a63af3494e9a0b::t_5fe8d011e383b0 1-103
+frontend/lib/requests/requests.ts
+  s_a63af3494e9a0b::t_5fe8d011e383b0 16-59,144-170,189-196,202-203
+frontend/lib/offline/monitor.ts
+  s_a63af3494e9a0b::t_5fe8d011e383b0 1-122
+frontend/composables/use-connectivity.ts
+  s_a63af3494e9a0b::t_dac08aeaf9609f 1-66
+frontend/composables/use-server-events.ts
+  s_a63af3494e9a0b::t_9835089e6600c3 126-130
+frontend/composables/use-unavailable-offline.ts
+  s_a63af3494e9a0b::t_41ca5b723b1603 1-26
+frontend/plugins/connectivity.client.ts
+  s_a63af3494e9a0b::t_8b87e66f690cb6 1-123
+frontend/plugins/otel.client.ts
+  s_a63af3494e9a0b::t_6a1bc4d2bbffe4 19-23
+frontend/plugins/write-guard.ts
+  s_a63af3494e9a0b::t_a0f319a1c4e3cc 1-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "18ba7997f29f3f99004e0649622aa1de1417d529",
+  "prompts": {},
+  "sessions": {
+    "s_a63af3494e9a0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a66cfe1-6b26-425d-b546-3dd69759496b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

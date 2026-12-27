@@ -1,0 +1,20 @@
+docs/superpowers/plans/2026-12-24-overviews-urgency.md
+  s_f547c4ac68ad7f::t_75854cbff57ae5 1-28,33,35-60,62,64-78,80-87,89,91-94,96,98-104,106-110,112,114-121
+  s_f547c4ac68ad7f::t_dc5886f0c75851 29-32,34,61,63,79,88,90,95,97,105,111,113,122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f5999187bee6d1b50be771ac8a5143e70c48e109",
+  "prompts": {},
+  "sessions": {
+    "s_f547c4ac68ad7f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2f39a310-f57f-4781-9391-65b9b86aa3c6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

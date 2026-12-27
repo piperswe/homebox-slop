@@ -1,0 +1,21 @@
+backend/internal/core/cables/profile.go
+  s_83e9f51e5dda2c::t_b65238c0c04000 73-77
+backend/internal/data/repo/repo_cables.go
+  s_83e9f51e5dda2c::t_79dc633fadf863 155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "09ff664570234efdf1b423716f78991dba5d98dd",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,51 @@
+backend/internal/core/garage/stock.go
+  s_f3f04e0c3929f7::t_12d5d130bf92df 1-76,81-84,91-117,120-123,127-145,150-164,167-168,171-172,174-196
+  s_f3f04e0c3929f7::t_54dfaa20b34004 77-80
+  s_f3f04e0c3929f7::t_0bf1c635757619 85-90,118-119,124-126,146-149,165-166,169-170,173
+backend/internal/core/garage/component_provenance.go
+  s_5375d2b6915b62::t_4e21a42067635e 1-100
+backend/internal/core/garage/component_provenance_test.go
+  s_f3f04e0c3929f7::t_d27434525610ba 1-32
+backend/internal/core/garage/installation_usage.go
+  s_183634da4a569c::t_1e72f251bbf5f9 1-265
+backend/internal/core/garage/installation_usage_test.go
+  s_5375d2b6915b62::t_5369d01749a701 1-98
+backend/internal/core/garage/installations.go
+  s_5375d2b6915b62::t_ecc9981cb70796 1-302
+backend/internal/core/garage/installations_test.go
+  s_f3f04e0c3929f7::t_8b278b505c8698 1-88
+backend/internal/core/garage/stock_test.go
+  s_5375d2b6915b62::t_462f6f6fc1d0e9 1-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aa5e59f0b66261c34dfd1cca7d3aedb62a0f230e",
+  "prompts": {},
+  "sessions": {
+    "s_183634da4a569c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b127-a632-7533-8be6-a0198840e6e4",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_5375d2b6915b62": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4ec17a6cffe9S6PuBG66EmZSI",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_f3f04e0c3929f7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b150-6d81-7b30-b2ac-31e25fd88866",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

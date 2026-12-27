@@ -1,0 +1,28 @@
+frontend/components/LabelTemplate/PrintDialog.vue
+  s_8928495714cc7e::t_8a45f2ecbe413d 221,493,496-499
+frontend/test/e2e/label-queue.browser.spec.ts
+  s_8928495714cc7e::t_8a45f2ecbe413d 432-435
+  s_8928495714cc7e::t_417a23a3c46d42 376-431,436-441
+frontend/composables/use-label-queue.test.ts
+  s_8928495714cc7e::t_8a45f2ecbe413d 64-72
+frontend/composables/use-label-queue.ts
+  s_8928495714cc7e::t_8a45f2ecbe413d 57-68,75,79,85
+frontend/composables/use-queue-labels.ts
+  s_8928495714cc7e::t_8a45f2ecbe413d 10-11,13-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3c5377bb2070724b5efa4788cddb2127a94a4255",
+  "prompts": {},
+  "sessions": {
+    "s_8928495714cc7e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c0b538f4-a197-49bb-86c8-b6fefd158d0e",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

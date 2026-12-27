@@ -1,0 +1,158 @@
+backend/app/api/static/docs/docs.go
+  s_4803cc331e68ee::t_3faa8f97fd0aab 1160-1630,7246-7403,7947-7952,9499-9606,9740-9882,10127-10172
+frontend/public/garage-cache-upgrade.js
+  s_4803cc331e68ee::t_3faa8f97fd0aab 13
+frontend/components/Garage/MeterForm.vue
+  s_4803cc331e68ee::t_f1dac23285c1d3 11,67
+  s_4803cc331e68ee::t_c4937e0d4f7c15 1-10,12-66,68-162
+backend/internal/mcp/tools/usage.go
+  s_4803cc331e68ee::t_c4937e0d4f7c15 1-32,34-52,54-115,117-126,128-239
+  s_4803cc331e68ee::t_a185f525fc55f7 33,53,116,127
+backend/internal/data/repo/repo_garage.go
+  s_4803cc331e68ee::t_3faa8f97fd0aab 19,172-176
+backend/internal/core/services/service_usage_test.go
+  s_4803cc331e68ee::t_49c15b0b906bdc 14-274
+  s_4803cc331e68ee::t_d0ca351b9a3c49 1-13,275-329
+backend/internal/core/services/service_exports_value_test.go
+  s_4803cc331e68ee::t_3faa8f97fd0aab 242,252-254
+backend/internal/core/services/service_exports.go
+  s_4803cc331e68ee::t_3faa8f97fd0aab 34-35,148,255,1080-1084
+backend/app/api/static/docs/openapi-3.yaml
+  s_4803cc331e68ee::t_3faa8f97fd0aab 796-1114,4853-4888,4899-4966,5355-5358,6461-6533,6623-6714,6886-6914
+backend/app/api/static/docs/openapi-3.json
+  s_4803cc331e68ee::t_3faa8f97fd0aab 1308-1831,7686-7843,8387-8392,9939-10046,10180-10322,10565-10610
+docs/public/api/openapi-3.0.yaml
+  s_4803cc331e68ee::t_3faa8f97fd0aab 796-1114,4853-4888,4899-4966,5355-5358,6461-6533,6623-6714,6886-6914
+frontend/locales/en.json
+  s_4803cc331e68ee::t_3278dea7e4cdfd 1202-1293
+docs/public/api/openapi-3.0.json
+  s_4803cc331e68ee::t_3faa8f97fd0aab 1308-1831,7686-7843,8387-8392,9939-10046,10180-10322,10565-10610
+backend/app/api/routes.go
+  s_4803cc331e68ee::t_2dbef75f6ccd2b 233-241
+backend/internal/data/repo/repo_entities.go
+  s_4803cc331e68ee::t_3faa8f97fd0aab 1867-1868,1889-1896
+frontend/lib/offline/garage.ts
+  s_4803cc331e68ee::t_3faa8f97fd0aab 3
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_4803cc331e68ee::t_f1dac23285c1d3 22-37,42
+backend/app/api/static/docs/swagger.yaml
+  s_4803cc331e68ee::t_3faa8f97fd0aab 1459-1492,1503-1570,1958-1961,3058-3130,3220-3311,3483-3511,5011-5311
+docs/public/api/swagger-2.0.yaml
+  s_4803cc331e68ee::t_3faa8f97fd0aab 1459-1492,1503-1570,1958-1961,3058-3130,3220-3311,3483-3511,5011-5311
+frontend/components/Garage/ReadingForm.vue
+  s_4803cc331e68ee::t_3278dea7e4cdfd 7,24-25
+  s_4803cc331e68ee::t_f1dac23285c1d3 13,78
+  s_4803cc331e68ee::t_c4937e0d4f7c15 1-6,8-12,14-23,26-77,79-248,250-260
+  s_4803cc331e68ee::t_14e6345052fdb4 249
+frontend/lib/api/classes/garage.ts
+  s_4803cc331e68ee::t_3faa8f97fd0aab 5-11,56-58,60-66,68-117,119-122
+  s_4803cc331e68ee::t_59aa2a92b3ce8a 59,67,118
+frontend/components/Garage/MeterPanel.vue
+  s_4803cc331e68ee::t_3601567fc06c99 1-10,12-38,40-44,46-205,207-218,223-414
+  s_4803cc331e68ee::t_10ea669fd9fd39 11,39,45,206,219-222
+frontend/lib/garage-usage.ts
+  s_4803cc331e68ee::t_f1dac23285c1d3 45-48
+  s_4803cc331e68ee::t_c4937e0d4f7c15 1-44
+backend/internal/mcp/tools/index.go
+  s_4803cc331e68ee::t_3faa8f97fd0aab 11
+backend/app/api/static/docs/swagger.json
+  s_4803cc331e68ee::t_3faa8f97fd0aab 1157-1627,7243-7400,7944-7949,9496-9603,9737-9879,10124-10169
+docs/public/api/swagger-2.0.json
+  s_4803cc331e68ee::t_3faa8f97fd0aab 1157-1627,7243-7400,7944-7949,9496-9603,9737-9879,10124-10169
+frontend/pages/garage/[id].vue
+  s_4803cc331e68ee::t_3601567fc06c99 5,264-269
+frontend/pages/item/[id]/index.vue
+  s_4803cc331e68ee::t_3601567fc06c99 2,689,1085-1090
+backend/internal/core/services/service_garage_test.go
+  s_4803cc331e68ee::t_3faa8f97fd0aab 476,502,509-511,528
+  s_4803cc331e68ee::t_56c5bc0792c3be 47-55,92-93,103-108,114,470-475,477-497
+frontend/test/e2e/offline.browser.spec.ts
+  s_4803cc331e68ee::t_118c7a44deb2d9 203-205,207,236-243,245-255,263-270,277,279,281,285-286,288,300-308
+  s_4803cc331e68ee::t_50315169ae462d 206,244
+backend/app/api/handlers/v1/v1_ctrl_usage.go
+  s_24f81fc27a610d::t_9f1d18a356e184 1-276
+backend/app/api/usage_test.go
+  s_4803cc331e68ee::t_6285d66d2d0b0b 1-103
+backend/internal/core/garage/quantities.go
+  s_4803cc331e68ee::t_666ebfbc088707 1-88
+backend/internal/core/garage/usage.go
+  s_4803cc331e68ee::t_30598682a8973f 1-255
+backend/internal/core/garage/usage_forecast.go
+  s_4803cc331e68ee::t_9eb238982416ef 1-77
+backend/internal/core/garage/usage_test.go
+  s_4803cc331e68ee::t_fd1751b316e0a1 1-175
+backend/internal/core/services/service_exports_usage.go
+  s_4803cc331e68ee::t_b8973ff8f06749 1-38
+backend/internal/core/services/service_usage.go
+  s_4803cc331e68ee::t_2a0d460a39ee11 1-149
+backend/internal/data/ent/hook/hook.go
+  s_4803cc331e68ee::t_795d40126001b0 240-251,324-359
+backend/internal/data/ent/metersegment/metersegment.go
+  s_4803cc331e68ee::t_964c6b79c4e846 1-182
+backend/internal/data/ent/metersegment/where.go
+  s_4803cc331e68ee::t_cf7980f41ca624 1-510
+backend/internal/data/ent/migrate/schema.go
+  s_4803cc331e68ee::t_705a8103c0adea 711-751,987-1131,1315,1322-1324,1358,1367-1371
+backend/internal/data/ent/predicate/predicate.go
+  s_4803cc331e68ee::t_cd6e8787247634 66-68,87-95
+backend/internal/data/ent/schema/meter_segment.go
+  s_4803cc331e68ee::t_54586a1eab0f71 1-40
+backend/internal/data/ent/schema/usage_correction_link.go
+  s_4803cc331e68ee::t_c7f5dd3a49df31 1-35
+backend/internal/data/ent/schema/usage_meter.go
+  s_4803cc331e68ee::t_2bf075cb46dfd0 1-45
+backend/internal/data/ent/schema/usage_reading.go
+  s_4803cc331e68ee::t_d460b99e1dc1d2 1-54
+backend/internal/data/ent/usagecorrectionlink/usagecorrectionlink.go
+  s_4803cc331e68ee::t_4c22618b550aff 1-132
+backend/internal/data/ent/usagecorrectionlink/where.go
+  s_4803cc331e68ee::t_b88a0c739fa7d4 1-258
+backend/internal/data/ent/usagemeter/usagemeter.go
+  s_4803cc331e68ee::t_b9ee51a7c0426b 1-288
+backend/internal/data/ent/usagemeter/where.go
+  s_4803cc331e68ee::t_ecdcd909a29c28 1-591
+backend/internal/data/ent/usagereading/usagereading.go
+  s_4803cc331e68ee::t_ff51b8b355fc44 1-302
+backend/internal/data/ent/usagereading/where.go
+  s_4803cc331e68ee::t_9a93c0ad1fce82 1-1071
+backend/internal/data/migrations/postgres/20261231000006_usage_meters.sql
+  s_4803cc331e68ee::t_281c43acb4dcce 1-71
+backend/internal/data/migrations/sqlite3/20261231000006_usage_meters.sql
+  s_4803cc331e68ee::t_49bfee086de424 1-71
+backend/internal/data/repo/repo_usage_meters.go
+  s_24f81fc27a610d::t_11f4bcff298670 1-307
+backend/internal/data/repo/repo_usage_readings.go
+  s_4803cc331e68ee::t_1764d8c269cb26 1-532
+backend/internal/data/repo/repo_usage_restore.go
+  s_4803cc331e68ee::t_2063e5a7560262 1-147
+frontend/test/e2e/session.ts
+  s_4803cc331e68ee::t_b3825360d0566e 3-7,10
+frontend/lib/garage-usage.test.ts
+  s_4803cc331e68ee::t_00485c11420e91 1-32
+frontend/test/e2e/garage.browser.spec.ts
+  s_4803cc331e68ee::t_397b2125539cd5 137-189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "22bf6d0e90bf0b668c9cb9770707c1ed827319a7",
+  "prompts": {},
+  "sessions": {
+    "s_24f81fc27a610d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b0e7-5ce5-7a70-991a-451389b8df94",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_4803cc331e68ee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b107-25dc-7013-a62c-3f0cfc7bb45f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

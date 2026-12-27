@@ -1,0 +1,19 @@
+.github/workflows/e2e-partial.yaml
+  s_faacd2933127d5::t_c666369ab15443 49,55,59-60,96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e0429666ee0ab5acccc6d6d84792517f06079cc6",
+  "prompts": {},
+  "sessions": {
+    "s_faacd2933127d5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b43d-019e-71a2-9653-68486fbfbad5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+backend/internal/core/services/service_garage_coverage_wheels_test.go
+  s_36c9f84e955676::t_32349e84905f81 31-108
+backend/internal/data/repo/repo_entities.go
+  s_36c9f84e955676::t_aa1d274689571e 1952,1962,1967-1972,2014
+backend/internal/data/repo/repo_entity_merge.go
+  s_36c9f84e955676::t_c4ce1d13db5b37 242
+backend/internal/data/repo/repo_group.go
+  s_36c9f84e955676::t_ce57da07b90aa2 446
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "afec56a2d5c352ec05baa79c7ad5f828ad6b2c88",
+  "prompts": {},
+  "sessions": {
+    "s_36c9f84e955676": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c3-d86f-7313-a197-09a3a0fc54f3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

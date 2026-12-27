@@ -1,0 +1,53 @@
+frontend/components/BoxFinder/TargetPicker.vue
+  s_e9ee11ad38c6d3::t_b3663a6916d333 1-53
+frontend/locales/en.json
+  s_e9ee11ad38c6d3::t_b3663a6916d333 1296-1297
+  s_e9ee11ad38c6d3::t_d7b4e2a6d2c7a3 2-49
+frontend/pages/location/[id]/index/index.vue
+  s_e9ee11ad38c6d3::t_217f469446975c 11,295-303
+frontend/components/BoxFinder/FlashOverlay.vue
+  s_e9ee11ad38c6d3::t_b3663a6916d333 1-46
+frontend/pages/item/[id]/index.vue
+  s_e9ee11ad38c6d3::t_217f469446975c 15,808-813
+frontend/components/BoxFinder/SettingsPanel.vue
+  s_e9ee11ad38c6d3::t_b3663a6916d333 1-75
+frontend/components/BoxFinder/MatchPanel.vue
+  s_e9ee11ad38c6d3::t_b3663a6916d333 1-45
+frontend/components/Scanner/ARControls.vue
+  s_e9ee11ad38c6d3::t_217f469446975c 28-31,41
+frontend/composables/use-box-camera.ts
+  s_e9ee11ad38c6d3::t_6b1a33bc095520 1-229
+frontend/lib/box-finder/fallback-decoder.ts
+  s_e9ee11ad38c6d3::t_6b1a33bc095520 1-81
+frontend/components/App/ScannerModal.vue
+  s_e9ee11ad38c6d3::t_217f469446975c 54-57,75,107-109
+  s_e9ee11ad38c6d3::t_8b068eb899ba2b 110-111
+frontend/pages/box-finder.vue
+  s_e9ee11ad38c6d3::t_b3663a6916d333 1-283
+frontend/layouts/default.vue
+  s_e9ee11ad38c6d3::t_217f469446975c 280,434-439
+  s_e9ee11ad38c6d3::t_bb6cf9fdfa8ffd 440
+frontend/composables/use-box-feedback.ts
+  s_e9ee11ad38c6d3::t_6b1a33bc095520 1-144
+frontend/lib/box-finder/resolve.ts
+  s_e9ee11ad38c6d3::t_217f469446975c 7
+frontend/workers/barcode-detector.ts
+  s_e9ee11ad38c6d3::t_6b1a33bc095520 1,9-18,39-40,56-66
+  s_e9ee11ad38c6d3::t_e14b59704871c1 67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8859c74298dae5ecde8b169d08f0f412712226d5",
+  "prompts": {},
+  "sessions": {
+    "s_e9ee11ad38c6d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "502389f1-63ca-40a6-b15c-f1b7058b38e1",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

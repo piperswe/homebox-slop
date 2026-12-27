@@ -1,0 +1,19 @@
+backend/app/api/handlers/v1/v1_ctrl_service_packages.go
+  s_fb5b8f5928745c::t_d01ecf7a5a6410 17,19-20,31,33-34,45-46,48-50,61-62,64-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4dae8aedbbfa508d1cdc580e613775c29f6e8087",
+  "prompts": {},
+  "sessions": {
+    "s_fb5b8f5928745c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b4da-9d1a-7821-bd6c-e57af57715c8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

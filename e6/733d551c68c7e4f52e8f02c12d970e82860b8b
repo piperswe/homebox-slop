@@ -1,0 +1,29 @@
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_83e9f51e5dda2c::t_cc3ab5a43a0504 1,413-417
+docs/src/content/docs/en/advanced/cable-library.mdx
+  s_83e9f51e5dda2c::t_13b9abb4513477 115-175
+frontend/components/Item/CablePanel.vue
+  s_83e9f51e5dda2c::t_0587878bfcf39b 2,37-38,159-181
+frontend/lib/cable-transfer.test.ts
+  s_83e9f51e5dda2c::t_4f71c14b8fe069 1-16
+frontend/lib/cable-transfer.ts
+  s_83e9f51e5dda2c::t_08a3a7016a7ede 1-84
+frontend/pages/cables.vue
+  s_83e9f51e5dda2c::t_e46aeb1257299a 10,402-404
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e6733d551c68c7e4f52e8f02c12d970e82860b8b",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

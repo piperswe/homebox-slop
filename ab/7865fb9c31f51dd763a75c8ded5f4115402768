@@ -1,0 +1,101 @@
+frontend/components/Garage/WheelMeasurements.vue
+  s_99f8ac37aa17c2::t_4924d921326b81 111,184-186
+  s_0fcf0a7e29690d::t_d708e298175941 187
+backend/internal/data/repo/repo_wheel_commands.go
+  s_99f8ac37aa17c2::t_3c01889cb1f8b1 14,68,76-84,88-120
+  s_99f8ac37aa17c2::t_c0641055af8678 180-183
+  s_1ac9f4b0d9ec2c::t_191cab6b511ccb 121-122
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_99f8ac37aa17c2::t_afdef6544b16e8 2,27-45,47-52,56,63,65-67,69-74,103-104,106-115,117-120,122-132
+  s_d7c0dc5520e3d1::t_408f308a258958 46,68,116,121
+frontend/locales/en.json
+  s_99f8ac37aa17c2::t_4924d921326b81 2644
+  s_99f8ac37aa17c2::t_3c01889cb1f8b1 2721-2723
+backend/internal/mcp/tools/wheels.go
+  s_99f8ac37aa17c2::t_4924d921326b81 145
+  s_99f8ac37aa17c2::t_edcabd0547e3c5 146
+frontend/components/Garage/WheelsPanel.vue
+  s_99f8ac37aa17c2::t_ab17ccb98c618e 57-58,268,277-279,288-298
+  s_99f8ac37aa17c2::t_d0085598aead8a 48-55,143,168,378,380,422
+  s_99f8ac37aa17c2::t_e5ccfd308ff95b 269-276,280-287
+backend/internal/data/repo/repo_wheel_measurements.go
+  s_99f8ac37aa17c2::t_4924d921326b81 23-27,132-134,169-175
+backend/internal/core/services/service_wheels_test.go
+  s_99f8ac37aa17c2::t_52dbe0d4fc4e73 282,300-324,349-350,372,382-400
+  s_99f8ac37aa17c2::t_c0641055af8678 34,325-348
+  s_1ac9f4b0d9ec2c::t_1e0f95c8ed9a76 401
+backend/internal/data/repo/repo_wheel_installations.go
+  s_99f8ac37aa17c2::t_463fdb073d2dbf 61-64
+backend/internal/data/repo/repo_wheel_views.go
+  s_99f8ac37aa17c2::t_463fdb073d2dbf 42-43,47,75-80,88,92,98-99,108-114,134,139-141,161-187
+  s_99f8ac37aa17c2::t_1cd2c7203349b4 36-41,188-189
+frontend/components/Garage/WheelDistance.vue
+  s_99f8ac37aa17c2::t_ab17ccb98c618e 58
+  s_99f8ac37aa17c2::t_4e0e28d3cf267f 45
+backend/app/api/static/docs/docs.go
+  s_d7c0dc5520e3d1::t_5bd69ca43c4c69 14111-14116,15138-15140
+backend/app/api/static/docs/openapi-3.json
+  s_d7c0dc5520e3d1::t_b01b82c5c4305d 14738-14743,15765-15767
+backend/app/api/static/docs/openapi-3.yaml
+  s_a9cb544c8c1594::t_1162a9e9c52708 9579-9582,10268-10269
+backend/app/api/static/docs/swagger.json
+  s_d7c0dc5520e3d1::t_337e09ba4ccdc9 14108-14113,15135-15137
+backend/app/api/static/docs/swagger.yaml
+  s_d7c0dc5520e3d1::t_f01ead09dfa577 4834-4837,5523-5524
+docs/public/api/openapi-3.0.json
+  s_a9cb544c8c1594::t_1ba7d0edad8583 14738-14743,15765-15767
+docs/public/api/openapi-3.0.yaml
+  s_a9cb544c8c1594::t_0fb05ca5500232 9579-9582,10268-10269
+docs/public/api/swagger-2.0.json
+  s_a9cb544c8c1594::t_0f9d48c47588c0 14108-14113,15135-15137
+docs/public/api/swagger-2.0.yaml
+  s_a9cb544c8c1594::t_43f2fd451784b0 4834-4837,5523-5524
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ab7865fb9c31f51dd763a75c8ded5f4115402768",
+  "prompts": {},
+  "sessions": {
+    "s_0fcf0a7e29690d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c4-5726-7d81-ad52-5559a9b6fa30",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_1ac9f4b0d9ec2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b198-6a64-7271-9924-4cf03811293f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_99f8ac37aa17c2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1ad-f64d-78d1-a725-062332c31a09",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_a9cb544c8c1594": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c6-90f0-7483-84d8-3f8229b2404c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_d7c0dc5520e3d1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c6-df2f-7bf2-a107-d5455c158d18",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

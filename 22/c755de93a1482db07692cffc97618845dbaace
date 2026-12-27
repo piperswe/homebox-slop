@@ -1,0 +1,148 @@
+.github/workflows/docker-publish-hardened.yaml
+  h_cb7f8177e9a94f 12-13,88-94,151,164-173
+.github/workflows/docker-publish-rootless.yaml
+  h_cb7f8177e9a94f 12-13,88-94,151,164-173
+.github/workflows/docker-publish.yaml
+  h_cb7f8177e9a94f 12-13,86-92,147,160-169
+frontend/app.vue
+  h_cb7f8177e9a94f 5,7,17,34,38-47
+frontend/assets/css/main.css
+  h_cb7f8177e9a94f 1050-1095
+frontend/components/App/BottomTabBar.vue
+  h_cb7f8177e9a94f 1-124
+frontend/components/App/ErrorBoundary.vue
+  h_cb7f8177e9a94f 8-9,52-60
+frontend/components/App/LanguageSelector.vue
+  h_cb7f8177e9a94f 7,12,103-113
+frontend/components/App/OfflineBanner.vue
+  h_cb7f8177e9a94f 6
+frontend/components/App/PullToRefresh.vue
+  h_cb7f8177e9a94f 1-150
+frontend/components/App/ScannerModal.vue
+  h_cb7f8177e9a94f 4-6
+frontend/components/App/ThemePicker.vue
+  h_cb7f8177e9a94f 4-6,9-10,16-18,20-21,27-69
+frontend/components/Collection/InviteCreateModal.vue
+  h_cb7f8177e9a94f 9,55-58
+frontend/components/Form/DatePicker.vue
+  h_cb7f8177e9a94f 4-11,15-22,53-56
+frontend/components/Home/ServerStatus.vue
+  h_cb7f8177e9a94f 36-37
+frontend/components/Item/View/table/bulk-action-bar.vue
+  h_cb7f8177e9a94f 61-62,64
+frontend/components/Location/Tree/live-tree.ts
+  h_cb7f8177e9a94f 17-19,38,56
+frontend/components/Maintenance/ListView.vue
+  h_cb7f8177e9a94f 43-49,63-74,91-118
+frontend/components/Scanner/ARView.vue
+  h_cb7f8177e9a94f 2
+frontend/components/Value/History.vue
+  h_cb7f8177e9a94f 27
+frontend/components/Value/ItemTable.vue
+  h_cb7f8177e9a94f 59
+frontend/composables/use-coverage.ts
+  h_cb7f8177e9a94f 15-16,28,31,34-36,41-43
+frontend/composables/use-formatters.ts
+  h_cb7f8177e9a94f 6,97-98,101-104
+frontend/composables/use-page-refresh.ts
+  h_cb7f8177e9a94f 1-36
+frontend/composables/use-preferences.ts
+  h_cb7f8177e9a94f 15-17,35-42,80-84
+frontend/composables/use-theme.ts
+  h_cb7f8177e9a94f 3,6,8,13-21,40
+frontend/error.vue
+  h_cb7f8177e9a94f 26-28
+frontend/layouts/default.vue
+  h_cb7f8177e9a94f 29,34,42,81,200,207-208,263,336-337,419-430
+frontend/layouts/empty.vue
+  h_cb7f8177e9a94f 4
+frontend/lib/datelib/dateFormat.ts
+  h_cb7f8177e9a94f 1-27
+frontend/lib/datelib/formatDate.test.ts
+  h_cb7f8177e9a94f 1-37
+frontend/lib/datelib/formatDate.ts
+  h_cb7f8177e9a94f 1-22
+frontend/lib/latest.ts
+  h_cb7f8177e9a94f 1-21
+frontend/lib/mobile/pull.test.ts
+  h_cb7f8177e9a94f 1-49
+frontend/lib/mobile/pull.ts
+  h_cb7f8177e9a94f 1-33
+frontend/lib/mobile/refresh.test.ts
+  h_cb7f8177e9a94f 1-110
+frontend/lib/mobile/refresh.ts
+  h_cb7f8177e9a94f 1-56
+frontend/lib/mobile/tabs.test.ts
+  h_cb7f8177e9a94f 1-16
+frontend/lib/mobile/tabs.ts
+  h_cb7f8177e9a94f 1-17
+frontend/lib/theme.test.ts
+  h_cb7f8177e9a94f 1-70
+frontend/lib/theme.ts
+  h_cb7f8177e9a94f 1-50
+frontend/locales/en.json
+  h_cb7f8177e9a94f 198-203,237-240,2060-2069
+frontend/nuxt.config.ts
+  h_cb7f8177e9a94f 85-92
+frontend/pages/box-finder.vue
+  h_cb7f8177e9a94f 3
+frontend/pages/box/index.vue
+  h_cb7f8177e9a94f 46-57,66,82-101
+frontend/pages/collection/index/invites.vue
+  h_cb7f8177e9a94f 185
+frontend/pages/collection/index/tools.vue
+  h_cb7f8177e9a94f 384
+frontend/pages/forgot-password.vue
+  h_cb7f8177e9a94f 46
+frontend/pages/home/statistics.ts
+  h_cb7f8177e9a94f 13,24-25
+frontend/pages/home/table.ts
+  h_cb7f8177e9a94f 9-13,28-39
+frontend/pages/index.vue
+  h_cb7f8177e9a94f 604
+frontend/pages/item/[id]/index.vue
+  h_cb7f8177e9a94f 127-137,595-596,681-685,708-713
+frontend/pages/location/[id]/index/index.vue
+  h_cb7f8177e9a94f 57-61,74-80,142-143,228-232,254-259
+frontend/pages/locations.vue
+  h_cb7f8177e9a94f 36,46-51
+frontend/pages/profile.vue
+  h_cb7f8177e9a94f 7,14-15,676-712
+frontend/pages/reset-password.vue
+  h_cb7f8177e9a94f 62
+frontend/pages/search.vue
+  h_cb7f8177e9a94f 482-483,485,488-492,500-501,542-545,547,562,564-570,586,591,606,609-625
+frontend/pages/tag/[id].vue
+  h_cb7f8177e9a94f 48-52,64-70,210-214,242-247
+frontend/pages/tags.vue
+  h_cb7f8177e9a94f 32-36,46-47
+frontend/pages/value.vue
+  h_cb7f8177e9a94f 43-47,56-57,60,63,65,70-72
+frontend/public/mask-icon.svg
+  h_cb7f8177e9a94f 1-4
+frontend/public/set-theme.js
+  h_cb7f8177e9a94f 1-51,54-55,57
+frontend/stores/entityTypes.ts
+  h_cb7f8177e9a94f 3-6,30-32,38-39,41-44
+frontend/stores/locations.ts
+  h_cb7f8177e9a94f 4-9,27,34-36,57,63-65,69,75-77,81,87-89
+frontend/stores/stale.test.ts
+  h_cb7f8177e9a94f 1-101
+frontend/stores/tags.ts
+  h_cb7f8177e9a94f 3-6,36,42-44
+frontend/test/e2e/mobile-shell.browser.spec.ts
+  h_cb7f8177e9a94f 1-272
+frontend/test/e2e/search-filters.browser.spec.ts
+  h_cb7f8177e9a94f 228
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "22c755de93a1482db07692cffc97618845dbaace",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

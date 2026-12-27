@@ -1,0 +1,23 @@
+frontend/components/Item/CableComponentPicker.vue
+  s_83e9f51e5dda2c::t_643db6029a6549 1-33
+frontend/components/Item/CablePanel.vue
+  s_83e9f51e5dda2c::t_96d7db0a64b81f 2,4,24,198,221-228,249-256
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_83e9f51e5dda2c::t_e097427ca0a870 221-266
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fd3c35eb027a5b0d918ec5c89ea8a58a810ef4ef",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

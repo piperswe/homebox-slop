@@ -1,0 +1,14 @@
+backend/app/api/duplicate_policy_test.go
+  h_cb7f8177e9a94f 23-27,41,54,100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "db889116ada19b8792627021baed4b19c285347b",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

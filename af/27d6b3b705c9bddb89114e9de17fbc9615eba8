@@ -1,0 +1,25 @@
+frontend/lib/box-finder/target.test.ts
+  s_e9ee11ad38c6d3::t_03423a26d2a173 1-95
+frontend/lib/box-finder/target.ts
+  s_e9ee11ad38c6d3::t_03423a26d2a173 1-108
+docs/superpowers/plans/2026-12-24-box-finder.md
+  s_e9ee11ad38c6d3::t_03423a26d2a173 134-142
+  s_e9ee11ad38c6d3::t_b360d261e83355 22,35,38-39,44-50,64,68,70,82-89,101,103,106-107,110,112-115,127,130-131,133
+  s_e9ee11ad38c6d3::t_b6e62c1a56307b 1-21,23-34,36-37,40-43,51-63,65-67,69,71-81,90-100,102,104-105,108-109,111,116-126,128-129,132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "af27d6b3b705c9bddb89114e9de17fbc9615eba8",
+  "prompts": {},
+  "sessions": {
+    "s_e9ee11ad38c6d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "502389f1-63ca-40a6-b15c-f1b7058b38e1",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

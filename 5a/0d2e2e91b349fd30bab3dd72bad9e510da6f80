@@ -1,0 +1,35 @@
+frontend/composables/use-auth-context.ts
+  s_a63af3494e9a0b::t_2b33e8eacdf0c6 6,118,135
+frontend/lib/offline/monitor.ts
+  s_a63af3494e9a0b::t_2b33e8eacdf0c6 101-109
+frontend/lib/offline/guard.ts
+  s_a63af3494e9a0b::t_2b33e8eacdf0c6 77,79-80
+frontend/lib/requests/requests.ts
+  s_a63af3494e9a0b::t_2b33e8eacdf0c6 207-210,232
+frontend/composables/use-connectivity.ts
+  s_a63af3494e9a0b::t_2b33e8eacdf0c6 37-43
+frontend/lib/offline/monitor.test.ts
+  s_a63af3494e9a0b::t_58ef89f1295729 65
+  s_a63af3494e9a0b::t_2b33e8eacdf0c6 70,75-76,78-79,84
+frontend/lib/offline/guard.test.ts
+  s_a63af3494e9a0b::t_2b33e8eacdf0c6 16,109-126,200-210
+  s_a63af3494e9a0b::t_826c64b66d3c89 211
+frontend/plugins/connectivity.client.ts
+  s_a63af3494e9a0b::t_2b33e8eacdf0c6 59-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5a0d2e2e91b349fd30bab3dd72bad9e510da6f80",
+  "prompts": {},
+  "sessions": {
+    "s_a63af3494e9a0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a66cfe1-6b26-425d-b546-3dd69759496b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

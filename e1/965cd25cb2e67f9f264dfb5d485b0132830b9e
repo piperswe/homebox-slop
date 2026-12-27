@@ -1,0 +1,32 @@
+frontend/pages/box-finder.vue
+  s_0574a7dae92bda::t_e79cc4277b139d 9,48,149
+frontend/lib/scan/result.ts
+  s_0574a7dae92bda::t_e79cc4277b139d 45-47
+frontend/lib/scan/feedback.ts
+  s_0574a7dae92bda::t_e79cc4277b139d 10-11
+frontend/lib/scan/feedback.test.ts
+  s_0574a7dae92bda::t_52221f686b9839 61-62,75-78,93-96
+  s_0574a7dae92bda::t_8308170a7ce2fc 63-74
+frontend/components/Scanner/ScanFeedback.vue
+  s_0574a7dae92bda::t_8308170a7ce2fc 21-31
+  s_0574a7dae92bda::t_e79cc4277b139d 20,32,41-46,131-134
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  s_0574a7dae92bda::t_8308170a7ce2fc 634-640
+  s_0574a7dae92bda::t_272e7b65731520 631-633,641
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e1965cd25cb2e67f9f264dfb5d485b0132830b9e",
+  "prompts": {},
+  "sessions": {
+    "s_0574a7dae92bda": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b472-597a-7d33-abef-d9d35dc2ae0a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

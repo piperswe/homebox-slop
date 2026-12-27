@@ -1,0 +1,27 @@
+backend/internal/core/services/service_exports.go
+  s_83e9f51e5dda2c::t_e86708e7299205 38,265,274,615-616,1172-1173,1176-1177,2480,2484-2485,2488,2492-2493,2497-2498,2503-2504
+  s_83e9f51e5dda2c::t_66a53a7d7c53d4 1180,1183,2473-2479,2481-2483,2486-2487,2489-2491,2494-2496,2499-2502,2505-2507
+backend/internal/core/services/service_exports_cables.go
+  s_83e9f51e5dda2c::t_e86708e7299205 1-14,16-20,35
+  s_83e9f51e5dda2c::t_df3cc60c20c7d5 15,21-34
+backend/internal/core/services/service_cable_restore.go
+  s_83e9f51e5dda2c::t_188877aa942f0b 1-92
+backend/internal/core/services/service_cable_test.go
+  s_83e9f51e5dda2c::t_73c17991ab0d2f 9,14,57-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "98deed5fee8f7d52d1037b7506042b8890529bdd",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

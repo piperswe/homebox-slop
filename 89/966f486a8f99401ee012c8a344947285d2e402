@@ -1,0 +1,123 @@
+backend/internal/data/repo/repo_catalog_adoption.go
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 167-169,394-395
+  s_54b4dea6db94d1::t_1d44e5eafe6cec 396
+frontend/test/e2e/garage-catalog.browser.spec.ts
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 108
+backend/app/api/static/docs/swagger.yaml
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 5241-5242,5262-5263,5842-5843,8062-8063,9472-9473
+backend/internal/data/repo/repo_schedule_status.go
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 26-38,42-45,57,79-81,122,158-161,184-185,193-229,233,245,254,259
+docs/superpowers/plans/garage-m5-handoff.md
+  s_54b4dea6db94d1::t_e73c619de10575 24-25
+backend/internal/data/repo/repo_service_appointment_completion.go
+  s_54b4dea6db94d1::t_10cb6afc665f0c 68-70,83-85
+frontend/components/Garage/UpcomingServicePanel.vue
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 89-91,94-95
+docs/public/api/swagger-2.0.json
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 2621,4734,15505-15507,15537-15539,16385-16387
+backend/app/api/static/docs/openapi-3.json
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 2887,5048,16162-16164,16194-16196,17042-17044
+backend/internal/core/services/service_catalog_test.go
+  s_54b4dea6db94d1::t_953f465d3d5193 109,122
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 58-76,78-108,110-121,123-148
+  s_54b4dea6db94d1::t_279f0daea9f68d 77
+backend/internal/data/repo/repo_schedule_actions.go
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 165-167,170-171,177-186,247,276
+backend/internal/core/services/service_garage_release_test.go
+  s_54b4dea6db94d1::t_279f0daea9f68d 511
+backend/internal/data/repo/repo_garage_reminder_run.go
+  s_54b4dea6db94d1::t_10cb6afc665f0c 181-182
+docs/public/api/swagger-2.0.yaml
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 5241-5242,5262-5263,5842-5843,8062-8063,9472-9473
+docs/superpowers/plans/garage-m16-handoff.md
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 7
+backend/internal/data/repo/repo_schedule_budget.go
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 1-206
+backend/app/api/service_schedules_test.go
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 86-112
+backend/app/api/static/docs/openapi-3.yaml
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 1757-1758,3047-3048,10462-10463,10483-10484,11063-11064
+backend/internal/data/repo/repo_vehicles.go
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 95-110
+backend/internal/core/services/service_schedules_test.go
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 22-31,70,75,131-132,136,312,317,322,462-494
+  s_54b4dea6db94d1::t_d3dbc04a7d4369 495-496
+backend/app/api/static/docs/docs.go
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 2624,4737,15508-15510,15540-15542,16388-16390
+frontend/locales/en.json
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 1308-1309,1697
+backend/internal/core/garage/reminders/notices.go
+  s_54b4dea6db94d1::t_10cb6afc665f0c 75-79,102
+  s_54b4dea6db94d1::t_279f0daea9f68d 96-97
+frontend/components/Garage/AppointmentsPanel.vue
+  s_54b4dea6db94d1::t_c2879133767ab1 19
+  s_54b4dea6db94d1::t_7d20d031f23660 119-127,204-210,220-224,299,309-316
+backend/internal/core/services/service_garage_calendar_test.go
+  s_54b4dea6db94d1::t_7cadac5c9aec32 58-60,65-95,97-105,107-119
+  s_54b4dea6db94d1::t_279f0daea9f68d 96,106
+  s_54b4dea6db94d1::t_e9ddc6bcac9748 120-121
+backend/internal/data/repo/repo_schedule_plans.go
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 106-108,124-126,202,206-208,223
+backend/internal/data/repo/repo_schedule_restore.go
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 84-95
+backend/internal/core/services/service_vehicles.go
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 72-74
+docs/public/api/openapi-3.0.json
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 2887,5048,16162-16164,16194-16196,17042-17044
+backend/internal/core/services/service_schedule_budget_test.go
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 1-210
+backend/internal/core/services/service_schedule_zone_test.go
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 1-133
+frontend/composables/use-garage-context.ts
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 61-63
+backend/app/api/handlers/v1/v1_ctrl_service_schedules.go
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 18-25,38
+backend/internal/core/services/service_schedule_review_test.go
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 29
+backend/app/api/static/docs/swagger.json
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 2621,4734,15505-15507,15537-15539,16385-16387
+docs/superpowers/plans/garage-m4-handoff.md
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 16,18
+backend/app/api/handlers/v1/v1_ctrl_service_visits.go
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 24
+backend/internal/data/repo/repo_garage_reminder_store.go
+  s_54b4dea6db94d1::t_10cb6afc665f0c 19,108-114,116
+docs/public/api/openapi-3.0.yaml
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 1757-1758,3047-3048,10462-10463,10483-10484,11063-11064
+backend/internal/data/repo/repo_service_appointments.go
+  s_54b4dea6db94d1::t_10cb6afc665f0c 242-244
+backend/internal/core/services/service_appointments_test.go
+  s_54b4dea6db94d1::t_fadbdd57fdda34 82
+  s_54b4dea6db94d1::t_c2879133767ab1 87-185
+  s_54b4dea6db94d1::t_279f0daea9f68d 554,610
+  s_54b4dea6db94d1::t_c94f64ffedea43 186-187
+frontend/test/e2e/garage-appointments.browser.spec.ts
+  s_54b4dea6db94d1::t_7cadac5c9aec32 128-144
+frontend/components/Garage/SchedulePanel.vue
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 57-59,178-179,516,532-534,536,556,571-575,660-664,688-690,798,820-822,832
+  s_54b4dea6db94d1::t_c2879133767ab1 552
+backend/internal/data/repo/repo_schedule_context.go
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 115-117,144-146
+backend/internal/mcp/tools/service_schedules.go
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 33-34,46
+backend/internal/data/repo/repo_schedule_projection.go
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 26-33,160-161,165,195,203,217,220-222,224-226,231-232
+backend/internal/data/repo/repo_schedule_rules.go
+  s_54b4dea6db94d1::t_a370e5fdbd95ea 184-186,216-222
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "89966f486a8f99401ee012c8a344947285d2e402",
+  "prompts": {},
+  "sessions": {
+    "s_54b4dea6db94d1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b19a-0527-7212-bce9-00c523ed7409",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

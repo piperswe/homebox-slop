@@ -1,0 +1,28 @@
+frontend/lib/box-code/match.test.ts
+  h_cb7f8177e9a94f 6,94-113,186-205,209-210,212-213,215-217
+frontend/lib/box-code/match.ts
+  h_cb7f8177e9a94f 4,36,38,82-83
+frontend/lib/box-code/scan.ts
+  h_cb7f8177e9a94f 58-59,62-66,69-70,72-81,83-97,100-101
+frontend/lib/box-finder/target.ts
+  h_cb7f8177e9a94f 5
+frontend/lib/product-barcode.test.ts
+  h_cb7f8177e9a94f 6,8,10,56,62-71,73-84
+frontend/lib/product-barcode.ts
+  h_cb7f8177e9a94f 26,37-92,94-96,103-112
+frontend/lib/scan/classify.test.ts
+  h_cb7f8177e9a94f 2-10,16-33,39-41,44-50,58-93
+frontend/lib/scan/classify.ts
+  h_cb7f8177e9a94f 13-14,16-76,82-89,91-94,99-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "98289d5e0893b7599c6e2af0176a7bba5e2ecd41",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

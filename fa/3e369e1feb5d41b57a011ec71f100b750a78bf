@@ -1,0 +1,23 @@
+frontend/composables/use-today.ts
+  s_f547c4ac68ad7f::t_d065d84e0df777 3,19,21-24,26
+frontend/lib/overview/midnight.test.ts
+  s_f547c4ac68ad7f::t_d982d5f8a20eab 1-30
+frontend/lib/overview/midnight.ts
+  s_f547c4ac68ad7f::t_4175ee17af2a5c 1-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fa3e369e1feb5d41b57a011ec71f100b750a78bf",
+  "prompts": {},
+  "sessions": {
+    "s_f547c4ac68ad7f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2f39a310-f57f-4781-9391-65b9b86aa3c6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

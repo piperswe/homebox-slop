@@ -1,0 +1,26 @@
+backend/internal/core/cables/finder.go
+  s_83e9f51e5dda2c::t_b02d16e0e4c401 1-14,16-20,22-31,34-122,124-131,133-166,169-170,172-240,242-376
+  s_83e9f51e5dda2c::t_b5563e576fa0f1 15,21,32-33,123,132,167-168,171,241
+backend/internal/core/cables/finder_test.go
+  s_83e9f51e5dda2c::t_711f58c8516907 1-72
+backend/internal/core/cables/profile.go
+  s_83e9f51e5dda2c::t_2f3175b0b31640 130,171
+backend/internal/core/cables/registry.go
+  s_83e9f51e5dda2c::t_6d0e42a9c5e803 46,125,129-130,142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "764afbecc3ccbe280697d6988a9cc4f2ea5bafea",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

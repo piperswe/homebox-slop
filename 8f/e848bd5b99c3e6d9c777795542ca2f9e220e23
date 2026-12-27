@@ -1,0 +1,116 @@
+backend/internal/data/migrations/sqlite3/20261231000010_garage_reminders.sql
+  s_99f8ac37aa17c2::t_35716eceabe279 88
+frontend/test/e2e/garage-appointments.browser.spec.ts
+  s_99f8ac37aa17c2::t_35716eceabe279 6,131-135,144,158-170,179-222
+frontend/lib/mobile/pull.test.ts
+  s_99f8ac37aa17c2::t_35716eceabe279 30
+docs/public/api/swagger-2.0.yaml
+  s_99f8ac37aa17c2::t_35716eceabe279 2661-2664,2690-2695
+  s_1ac9f4b0d9ec2c::t_1861a0feb8a0a8 2696
+docs/superpowers/plans/garage-m5-handoff.md
+  s_99f8ac37aa17c2::t_35716eceabe279 20
+docs/public/api/openapi-3.0.json
+  s_99f8ac37aa17c2::t_35716eceabe279 13268-13273,13311-13318
+  s_1ac9f4b0d9ec2c::t_8320b659894336 13319-13321
+backend/app/api/static/docs/swagger.yaml
+  s_99f8ac37aa17c2::t_35716eceabe279 2661-2664,2690-2695
+  s_1ac9f4b0d9ec2c::t_0ddda83c6a3dd4 2696
+backend/internal/core/services/service_garage_release_test.go
+  s_99f8ac37aa17c2::t_35716eceabe279 287
+backend/internal/core/garage/reminders/notices_test.go
+  s_99f8ac37aa17c2::t_35716eceabe279 12-27
+backend/internal/core/garage/reminders/calendar.go
+  s_99f8ac37aa17c2::t_35716eceabe279 1-22
+docs/public/api/swagger-2.0.json
+  s_99f8ac37aa17c2::t_35716eceabe279 12500-12505,12543-12550
+  s_1ac9f4b0d9ec2c::t_76170cd095f04f 12551-12553
+frontend/components/Garage/AppointmentsPanel.vue
+  s_99f8ac37aa17c2::t_35716eceabe279 37,74-75,81,84-86,90,177-180,185-187,199-200
+backend/internal/core/services/service_wheel_upgrade_test.go
+  s_99f8ac37aa17c2::t_589c21cf7b1cc2 41,70-77,86
+docs/superpowers/plans/garage-m16-handoff.md
+  s_99f8ac37aa17c2::t_35716eceabe279 3
+backend/app/api/static/docs/swagger.json
+  s_99f8ac37aa17c2::t_35716eceabe279 12500-12505,12543-12550
+  s_1ac9f4b0d9ec2c::t_2883da4cedc473 12551-12553
+backend/app/api/static/docs/docs.go
+  s_99f8ac37aa17c2::t_35716eceabe279 12503-12508,12546-12553
+  s_1ac9f4b0d9ec2c::t_71ec8edffa1d1d 12554-12556
+backend/internal/data/repo/repo_garage_reminder_run.go
+  s_99f8ac37aa17c2::t_35716eceabe279 8,22-24,86,98-99,107-109,141,145,168-172,177-193,233,302
+frontend/lib/mobile/pull.ts
+  s_99f8ac37aa17c2::t_35716eceabe279 27
+frontend/test/e2e/garage-catalog.browser.spec.ts
+  s_99f8ac37aa17c2::t_35716eceabe279 285-406
+backend/internal/mcp/tools/service_catalog.go
+  s_99f8ac37aa17c2::t_35716eceabe279 41
+backend/internal/core/services/service_appointments_test.go
+  s_99f8ac37aa17c2::t_35716eceabe279 161-162
+backend/app/api/wheels_test.go
+  s_99f8ac37aa17c2::t_97cf4652361494 49-52
+backend/app/api/static/docs/openapi-3.json
+  s_99f8ac37aa17c2::t_35716eceabe279 13268-13273,13311-13318
+  s_1ac9f4b0d9ec2c::t_8b05a3e4c7f3f2 13319-13321
+backend/app/api/static/docs/openapi-3.yaml
+  s_99f8ac37aa17c2::t_35716eceabe279 8373-8376,8401-8407
+backend/internal/core/services/service_catalog_test.go
+  s_99f8ac37aa17c2::t_35716eceabe279 265-276,283-285,288-289,298-299,336,348-349
+backend/internal/core/services/service_garage_calendar_test.go
+  s_99f8ac37aa17c2::t_35716eceabe279 1-148
+backend/internal/data/migrations/postgres/20261231000010_garage_reminders.sql
+  s_99f8ac37aa17c2::t_35716eceabe279 88
+frontend/pages/garage/[id].vue
+  s_99f8ac37aa17c2::t_35716eceabe279 288-294
+frontend/components/Garage/PartsPanel.vue
+  s_99f8ac37aa17c2::t_35716eceabe279 19,204
+docs/public/api/openapi-3.0.yaml
+  s_99f8ac37aa17c2::t_35716eceabe279 8373-8376,8401-8407
+frontend/components/Garage/CatalogPanel.vue
+  s_99f8ac37aa17c2::t_35716eceabe279 288-306,308,325,443-444
+backend/internal/core/services/service_garage_reminders.go
+  s_99f8ac37aa17c2::t_35716eceabe279 59,74,85-87,99-108,113,120-129,131
+backend/internal/data/repo/repo_catalog_observations.go
+  s_99f8ac37aa17c2::t_35716eceabe279 39-57,194,199-201,204-207,213-215,227
+docs/superpowers/plans/garage-m7-handoff.md
+  s_99f8ac37aa17c2::t_3537c1506ca973 22,24
+backend/internal/data/ent/garagereminderrun/garagereminderrun.go
+  s_99f8ac37aa17c2::t_b5f9bd66b009cb 26-27,56,122-126
+backend/internal/data/ent/garagereminderrun/where.go
+  s_1ac9f4b0d9ec2c::t_5925577460b722 79-83,254-303
+backend/internal/data/ent/migrate/schema.go
+  s_d7c0dc5520e3d1::t_59471f3137bd9e 1243,1258,1267
+backend/internal/data/ent/schema/garage_reminders.go
+  s_99f8ac37aa17c2::t_3b31259f59a97d 110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8fe848bd5b99c3e6d9c777795542ca2f9e220e23",
+  "prompts": {},
+  "sessions": {
+    "s_1ac9f4b0d9ec2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b198-6a64-7271-9924-4cf03811293f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_99f8ac37aa17c2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1ad-f64d-78d1-a725-062332c31a09",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_d7c0dc5520e3d1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c6-df2f-7bf2-a107-d5455c158d18",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

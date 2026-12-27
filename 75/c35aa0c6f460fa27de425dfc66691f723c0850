@@ -1,0 +1,23 @@
+backend/app/api/handlers/v1/v1_ctrl_label_templates_test.go
+  s_83e9f51e5dda2c::t_d7167193cc9e38 46-52
+backend/pkgs/labelmaker/presets.go
+  s_83e9f51e5dda2c::t_dfd7bc809313ce 277-278,415,423-425
+frontend/test/e2e/label-sheet-render.browser.spec.ts
+  s_83e9f51e5dda2c::t_82d23486110ffd 1-122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "75c35aa0c6f460fa27de425dfc66691f723c0850",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_83e9f51e5dda2c::t_98c2a36f117623 210-217
+frontend/components/Item/WireStock.vue
+  s_83e9f51e5dda2c::t_98c2a36f117623 4,25
+frontend/components/Item/CablePanel.vue
+  s_83e9f51e5dda2c::t_98c2a36f117623 150-155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5a37b9fd38bf765622d51f1718db27d334de7f3d",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

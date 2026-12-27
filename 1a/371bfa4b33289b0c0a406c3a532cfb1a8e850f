@@ -1,0 +1,19 @@
+backend/app/api/mcp_exact_location_test.go
+  s_5d5079d2eb8b22::t_039dc0788db0e4 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1a371bfa4b33289b0c0a406c3a532cfb1a8e850f",
+  "prompts": {},
+  "sessions": {
+    "s_5d5079d2eb8b22": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d48b2e188ffea5Lg1XeieWIvYL",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+frontend/lib/box-code/match.test.ts
+  h_cb7f8177e9a94f 119-128
+frontend/lib/box-code/match.ts
+  h_cb7f8177e9a94f 93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "548f6bc75d120b023fc866e737fd49e3dab71558",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

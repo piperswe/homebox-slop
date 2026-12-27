@@ -1,0 +1,56 @@
+frontend/lib/diagnostics/errors.ts
+  s_02f0c4366a4c1b::t_4b0491e5813967 1-67
+frontend/lib/diagnostics/probe.ts
+  s_02f0c4366a4c1b::t_4b0491e5813967 1-169
+frontend/composables/use-auth-context.ts
+  s_02f0c4366a4c1b::t_19e7433b684eef 2,107-109
+frontend/lib/requests/requests.ts
+  s_02f0c4366a4c1b::t_0ef7e99fd29914 11-22,43,49-63,128-137
+frontend/lib/diagnostics/redact.ts
+  s_02f0c4366a4c1b::t_66330556f986c4 1-78
+frontend/lib/diagnostics/categorize.ts
+  s_02f0c4366a4c1b::t_66330556f986c4 1-45
+frontend/lib/diagnostics/api-log.ts
+  s_02f0c4366a4c1b::t_0ef7e99fd29914 1-101
+frontend/composables/use-error-boundary.ts
+  s_02f0c4366a4c1b::t_4b0491e5813967 1-47
+frontend/lib/diagnostics/probe.test.ts
+  s_02f0c4366a4c1b::t_4b0491e5813967 1-74
+  s_02f0c4366a4c1b::t_cb10cdbde3bdd2 75-82
+frontend/lib/diagnostics/api-log.test.ts
+  s_02f0c4366a4c1b::t_0ef7e99fd29914 1-88
+frontend/lib/diagnostics/detail.ts
+  s_02f0c4366a4c1b::t_0ef7e99fd29914 1-35
+frontend/lib/diagnostics/redact.test.ts
+  s_02f0c4366a4c1b::t_66330556f986c4 1-81
+frontend/lib/diagnostics/categorize.test.ts
+  s_02f0c4366a4c1b::t_66330556f986c4 1-31
+frontend/composables/use-api.ts
+  s_02f0c4366a4c1b::t_0ef7e99fd29914 3,29,43-45
+frontend/lib/diagnostics/errors.test.ts
+  s_02f0c4366a4c1b::t_4b0491e5813967 1-49
+frontend/pages/profile.vue
+  s_02f0c4366a4c1b::t_19e7433b684eef 29,133,575-587
+  s_02f0c4366a4c1b::t_4bc254d9bb4230 588
+frontend/lib/requests/requests.test.ts
+  s_02f0c4366a4c1b::t_0ef7e99fd29914 1-58
+frontend/composables/use-error-boundary.test.ts
+  s_02f0c4366a4c1b::t_4b0491e5813967 1-41,48-139,141-142
+  s_02f0c4366a4c1b::t_19e7433b684eef 42-47,140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7e36778f55ced11f1a441215fb2990325418f9dc",
+  "prompts": {},
+  "sessions": {
+    "s_02f0c4366a4c1b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4b894e86-dc7c-4171-b8e6-a0c65bc48c47",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

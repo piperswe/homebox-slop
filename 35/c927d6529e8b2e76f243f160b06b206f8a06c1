@@ -1,0 +1,16 @@
+docs/astro.config.mjs
+  h_cb7f8177e9a94f 181
+docs/src/content/docs/en/api/mcp.mdx
+  h_cb7f8177e9a94f 1-131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "35c927d6529e8b2e76f243f160b06b206f8a06c1",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
