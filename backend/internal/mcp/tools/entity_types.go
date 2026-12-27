@@ -31,6 +31,7 @@ func entityTypeTools(env *Env) []ToolDef {
 				"name":              propStr(""),
 				keyIsLocation:       propBool(""),
 				"icon":              propStr(""),
+				"color":             propStr("Hex color (#RRGGBB); empty removes the color"),
 				"defaultTemplateId": propSafeID(""),
 			}, "name"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
@@ -54,6 +55,7 @@ func entityTypeTools(env *Env) []ToolDef {
 				"name":              propStr(""),
 				keyIsLocation:       propBool(""),
 				"icon":              propStr(""),
+				"color":             propStr("Hex color (#RRGGBB); empty removes the color"),
 				"defaultTemplateId": propNullableID("Template UUID; null removes the default template"),
 			}, "id"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
@@ -77,6 +79,7 @@ func entityTypeTools(env *Env) []ToolDef {
 					Name:              types[i].Name,
 					IsLocation:        types[i].IsLocation,
 					Icon:              types[i].Icon,
+					Color:             types[i].Color,
 					DefaultTemplateID: types[i].DefaultTemplateID,
 				}
 				if err := decodeValid(args, &upd); err != nil {

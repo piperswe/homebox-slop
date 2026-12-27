@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { overrideParts, route } from ".";
+import { baseRoute, overrideParts, route } from ".";
 
 describe("UrlBuilder", () => {
   beforeEach(() => {
@@ -24,6 +24,20 @@ describe("UrlBuilder", () => {
   it("list-like query parameters", () => {
     const result = route("/test", { a: ["b", "c"] });
     expect(result).toBe("/api/v1/test?a=b&a=c");
+  });
+
+  it("omits absent optional query values but retains false and zero", () => {
+    const params = { missing: undefined, absent: null, enabled: false, count: 0, text: "" };
+    expect(route("/entities", params)).toBe("/api/v1/entities?enabled=false&count=0&text=");
+    expect(baseRoute("/mcp/oauth/authorize", params)).toBe("/mcp/oauth/authorize?enabled=false&count=0&text=");
+  });
+
+  it("rejects missing interpolated path parameters", () => {
+    for (const path of ["/entities/undefined", "/entities/null/attachments", "/entities//attachments"]) {
+      expect(() => route(path)).toThrow(/missing path parameter/);
+      expect(() => baseRoute(path)).toThrow(/missing path parameter/);
+    }
+    expect(route("/entities/valid-id", { q: "undefined" })).toBe("/api/v1/entities/valid-id?q=undefined");
   });
 
   it("respects custom base path", () => {

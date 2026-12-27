@@ -127,7 +127,7 @@ func (p Profile) validateTopology(c Catalog) error {
 		if !c.HasConnector(e.Connector) || !slices.Contains(c.Terminations, e.Termination) || !slices.Contains(c.Roles, e.Role) {
 			return ErrInvalid
 		}
-		if (e.Connector == "apple.watch" || e.Connector == "wireless.qi") && e.Termination != "contactless" {
+		if (e.Connector == "apple.watch" || e.Connector == "wireless.qi") && e.Termination != Contactless {
 			return ErrInvalid
 		}
 		ends[e.ID] = e
@@ -155,11 +155,13 @@ func (c Configuration) valid(ends map[uuid.UUID]Endpoint) bool {
 		return false
 	}
 	used := map[uuid.UUID]bool{}
+	items := map[uuid.UUID]bool{}
 	for _, tip := range c.Tips {
-		if ends[tip.InterfaceID].Termination != "tip_interface" || used[tip.InterfaceID] || tip.ItemID == nil || *tip.ItemID == uuid.Nil {
+		if ends[tip.InterfaceID].Termination != "tip_interface" || used[tip.InterfaceID] || tip.ItemID == nil || *tip.ItemID == uuid.Nil || items[*tip.ItemID] {
 			return false
 		}
 		used[tip.InterfaceID] = true
+		items[*tip.ItemID] = true
 	}
 	return true
 }
@@ -168,7 +170,7 @@ func (p Path) valid(ends map[uuid.UUID]Endpoint, configs map[uuid.UUID]bool) boo
 	if p.From == p.To || ends[p.From].ID == uuid.Nil || ends[p.To].ID == uuid.Nil || p.ConfigurationID != nil && !configs[*p.ConfigurationID] {
 		return false
 	}
-	if !slices.Contains([]string{"forward", "reverse", "both", Unknown}, p.Direction) || !slices.Contains([]string{"direct", "conversion", "contactless", Unknown}, p.Kind) {
+	if !slices.Contains([]string{"forward", "reverse", "both", Unknown}, p.Direction) || !slices.Contains([]string{"direct", "conversion", Contactless, Unknown}, p.Kind) {
 		return false
 	}
 	if !ValidLength(p.LengthMM) || len(p.Protocols) > 64 || !bounded(p.Protocols...) || !bounded(p.Mapping) || len(p.Channels) > 128 {

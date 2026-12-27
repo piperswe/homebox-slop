@@ -2,6 +2,7 @@ package labelmaker
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image/png"
 	"math"
@@ -28,7 +29,7 @@ func IsAutoLength(canvasData map[string]interface{}) bool {
 // autoLengthWidth returns the width in pixels for an auto-length label: the
 // rightmost content edge plus a margin equal to the leftmost element's offset,
 // and never less than minWidth.
-func (r *TemplateRenderer) autoLengthWidth(canvasData map[string]interface{}, entity *EntityData, dpi, minWidth int) (int, error) {
+func (r *TemplateRenderer) autoLengthWidth(canvasData map[string]interface{}, entity *EntityData, dpi, minWidth int, work *renderWorkBudget) (int, error) {
 	objects, _ := canvasData["objects"].([]interface{})
 
 	left, right := math.Inf(1), 0.0
@@ -39,8 +40,12 @@ func (r *TemplateRenderer) autoLengthWidth(canvasData map[string]interface{}, en
 		}
 		elem := parseCanvasElement(objMap)
 		elem.unbounded = true
+		elem.work = work
 
-		w, h, ok := r.elementExtent(elem, entity, dpi)
+		w, h, ok, err := r.elementExtent(elem, entity, dpi)
+		if err != nil {
+			return 0, err
+		}
 		if !ok {
 			continue
 		}
@@ -61,30 +66,34 @@ func (r *TemplateRenderer) autoLengthWidth(canvasData map[string]interface{}, en
 
 // elementExtent is the unrotated size, in render pixels, of what an element
 // draws. ok is false when it draws nothing.
-func (r *TemplateRenderer) elementExtent(elem CanvasElement, entity *EntityData, dpi int) (w, h float64, ok bool) {
+func (r *TemplateRenderer) elementExtent(elem CanvasElement, entity *EntityData, dpi int) (w, h float64, ok bool, err error) {
 	dataType, _ := elem.Data["type"].(string)
 	elemType := strings.ToLower(elem.Type)
-	box := func() (float64, float64, bool) {
+	box := func() (float64, float64, bool, error) {
 		return float64(scaleCoord(elem.Width*elem.ScaleX, dpi)),
-			float64(scaleCoord(elem.Height*elem.ScaleY, dpi)), true
+			float64(scaleCoord(elem.Height*elem.ScaleY, dpi)), true, nil
 	}
-	text := func(s string) (float64, float64, bool) {
+	text := func(s string) (float64, float64, bool, error) {
 		if s == "" {
-			return 0, 0, false
+			return 0, 0, false, nil
 		}
-		ctx := r.prepareTextRender(elem, s, dpi)
+		ctx, err := r.prepareTextRender(elem, s, dpi)
+		if err != nil {
+			return 0, 0, false, err
+		}
+		defer func() { _ = ctx.face.Close() }()
 		width := ctx.textWidth
 		if ctx.textAlign != "left" {
 			width = max(width, ctx.scaledContainerWidth)
 		}
-		return float64(width), float64(ctx.textHeight), true
+		return float64(width), float64(ctx.textHeight), true, nil
 	}
 
 	switch dataType {
 	case "barcode":
 		source, _ := elem.Data["contentSource"].(string)
 		if r.getBarcodeContent(source, entity) == "" {
-			return 0, 0, false
+			return 0, 0, false, nil
 		}
 		return box()
 	case "data_field":
@@ -94,13 +103,17 @@ func (r *TemplateRenderer) elementExtent(elem CanvasElement, entity *EntityData,
 
 	switch elemType {
 	case "itext", "i-text", "text", "textbox":
-		return text(r.resolveTextContent(elem.Text, entity))
+		content, err := r.resolveTextContent(elem.Text, entity)
+		if err != nil {
+			return 0, 0, false, err
+		}
+		return text(content)
 	case "rect", "image":
 		return box()
 	case "line":
-		return float64(scaleCoord(max(elem.X1, elem.X2), dpi)), 0, true
+		return float64(scaleCoord(max(elem.X1, elem.X2), dpi)), 0, true, nil
 	}
-	return 0, 0, false
+	return 0, 0, false, nil
 }
 
 // horizontalSpan is the range of x covered by a w x h box whose top-left corner
@@ -127,13 +140,20 @@ func (r *TemplateRenderer) renderTapePDF(template *TemplateData, items []*Entity
 	pdf.SetMargins(0, 0, 0)
 	pdf.SetAutoPageBreak(false, 0)
 
+	work, err := batchRenderBudget(items)
+	if err != nil {
+		return nil, err
+	}
 	pages := 0
 	for i, item := range items {
 		if item == nil {
 			continue
 		}
-		data, err := r.RenderTemplate(RenderContext{Entity: item, Template: template})
+		data, err := r.renderTemplateWithBudget(RenderContext{Entity: item, Template: template}, work)
 		if err != nil {
+			if errors.Is(err, errRenderLimit) {
+				return nil, err
+			}
 			log.Warn().Err(err).Int("index", i).Msg("failed to render label template, skipping")
 			continue
 		}

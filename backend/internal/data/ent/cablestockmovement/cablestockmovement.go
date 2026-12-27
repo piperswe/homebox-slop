@@ -51,6 +51,8 @@ const (
 	EdgeSpool = "spool"
 	// EdgeLead holds the string denoting the lead edge name in mutations.
 	EdgeLead = "lead"
+	// EdgeCorrections holds the string denoting the corrections edge name in mutations.
+	EdgeCorrections = "corrections"
 	// EdgeCorrects holds the string denoting the corrects edge name in mutations.
 	EdgeCorrects = "corrects"
 	// Table holds the table name of the cablestockmovement in the database.
@@ -76,6 +78,10 @@ const (
 	LeadInverseTable = "entities"
 	// LeadColumn is the table column denoting the lead relation/edge.
 	LeadColumn = "lead_id"
+	// CorrectionsTable is the table that holds the corrections relation/edge.
+	CorrectionsTable = "cable_stock_movements"
+	// CorrectionsColumn is the table column denoting the corrections relation/edge.
+	CorrectionsColumn = "corrects_id"
 	// CorrectsTable is the table that holds the corrects relation/edge.
 	CorrectsTable = "cable_stock_movements"
 	// CorrectsColumn is the table column denoting the corrects relation/edge.
@@ -229,6 +235,20 @@ func ByLeadField(field string, opts ...sql.OrderTermOption) OrderOption {
 	}
 }
 
+// ByCorrectionsCount orders the results by corrections count.
+func ByCorrectionsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newCorrectionsStep(), opts...)
+	}
+}
+
+// ByCorrections orders the results by corrections terms.
+func ByCorrections(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCorrectionsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByCorrectsField orders the results by corrects field.
 func ByCorrectsField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -256,10 +276,17 @@ func newLeadStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.M2O, false, LeadTable, LeadColumn),
 	)
 }
+func newCorrectionsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(Table, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, CorrectionsTable, CorrectionsColumn),
+	)
+}
 func newCorrectsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(Table, FieldID),
-		sqlgraph.Edge(sqlgraph.O2O, false, CorrectsTable, CorrectsColumn),
+		sqlgraph.Edge(sqlgraph.M2O, true, CorrectsTable, CorrectsColumn),
 	)
 }

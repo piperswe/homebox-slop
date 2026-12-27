@@ -118,13 +118,13 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/users/login", chain.ToHandlerFunc(v1Ctrl.HandleAuthLogin(providers...), a.mwCSRFOriginCheck(false), a.mwAuthRateLimit))
 		r.Post("/users/login/passkey/begin", chain.ToHandlerFunc(v1Ctrl.HandlePasskeyLoginBegin(), a.mwCSRFOriginCheck(false), a.mwPasskeyLoginBeginLimit))
 		r.Post("/users/login/passkey/finish", chain.ToHandlerFunc(v1Ctrl.HandlePasskeyLoginFinish(), a.mwCSRFOriginCheck(true), a.mwAuthRateLimit))
-		r.Post("/users/forgot-password", chain.ToHandlerFunc(v1Ctrl.HandleForgotPassword(), a.mwAuthRateLimit))
-		r.Post("/users/reset-password", chain.ToHandlerFunc(v1Ctrl.HandleResetPassword(), a.mwAuthRateLimit))
+		r.Post("/users/forgot-password", chain.ToHandlerFunc(v1Ctrl.HandleForgotPassword(), a.mwAuthAttemptRateLimit))
+		r.Post("/users/reset-password", chain.ToHandlerFunc(v1Ctrl.HandleResetPassword(), a.mwAuthAttemptRateLimit))
 		r.Post("/users/token-exchange", chain.ToHandlerFunc(v1Ctrl.HandleTokenExchange(), a.mwAuthRateLimit))
 
 		if a.conf.OIDC.Enabled {
-			r.Get("/users/login/oidc", chain.ToHandlerFunc(v1Ctrl.HandleOIDCLogin(), a.mwAuthRateLimit))
-			r.Get("/users/login/oidc/callback", chain.ToHandlerFunc(v1Ctrl.HandleOIDCCallback(), a.mwAuthRateLimit))
+			r.Get("/users/login/oidc", chain.ToHandlerFunc(v1Ctrl.HandleOIDCLogin(), a.mwAuthAttemptRateLimit))
+			r.Get("/users/login/oidc/callback", chain.ToHandlerFunc(v1Ctrl.HandleOIDCCallback(), a.mwAuthAttemptRateLimit))
 		}
 
 		userMW := []errchain.Middleware{
@@ -167,7 +167,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/users/logout", chain.ToHandlerFunc(v1Ctrl.HandleAuthLogout(), accountMW...))
 		r.Post("/users/logout/all", chain.ToHandlerFunc(v1Ctrl.HandleAuthLogoutAll(), sessionOnlyMW...))
 		r.Get("/users/refresh", chain.ToHandlerFunc(v1Ctrl.HandleAuthRefresh(), accountMW...))
-		r.Put("/users/self/change-password", chain.ToHandlerFunc(v1Ctrl.HandleUserSelfChangePassword(), sessionOnlyMW...))
+		r.Put("/users/self/change-password", chain.ToHandlerFunc(v1Ctrl.HandleUserSelfChangePassword(), append(slices.Clone(sessionOnlyMW), a.mwAuthRateLimit)...))
 		// Linking and unlinking an SSO identity both check the current password, so
 		// they share the auth rate limit to slow guessing with a stolen session.
 		r.Post("/users/self/oidc/link", chain.ToHandlerFunc(v1Ctrl.HandleOIDCLinkStart(), append(accountMW, a.mwAuthRateLimit)...))
@@ -200,7 +200,8 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 
 		r.Put("/groups/members/{id}/cables", chain.ToHandlerFunc(v1Ctrl.HandleCableMemberAccess(), append(slices.Clone(accountOwnerMW), a.mwRequireInteractiveSession)...))
 		r.Get("/groups/members", chain.ToHandlerFunc(v1Ctrl.HandleGroupMembersGetAll(), accountMW...))
-		r.Delete("/groups/members/{user_id}", chain.ToHandlerFunc(v1Ctrl.HandleGroupMemberRemove(), accountOwnerMW...))
+		// The service allows an ordinary member to leave only their own membership.
+		r.Delete("/groups/members/{user_id}", chain.ToHandlerFunc(v1Ctrl.HandleGroupMemberRemove(), accountMW...))
 
 		r.Get("/groups/invitations", chain.ToHandlerFunc(v1Ctrl.HandleGroupInvitationsGetAll(), accountMW...))
 		r.Post("/groups/invitations", chain.ToHandlerFunc(v1Ctrl.HandleGroupInvitationsCreate(), accountOwnerMW...))
@@ -460,10 +461,17 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Put("/entities/{id}", chain.ToHandlerFunc(v1Ctrl.HandleEntityUpdate(), userMW...))
 		r.Patch("/entities/{id}", chain.ToHandlerFunc(v1Ctrl.HandleEntityPatch(), userMW...))
 		r.Get("/cable-definitions", chain.ToHandlerFunc(v1Ctrl.HandleCableCatalog(), userMW...))
+		r.Post("/cables/search", chain.ToHandlerFunc(v1Ctrl.HandleCableSearch(), userMW...))
+		r.Post("/cables/find", chain.ToHandlerFunc(v1Ctrl.HandleCableFinder(), userMW...))
+		r.Get("/cables/counts", chain.ToHandlerFunc(v1Ctrl.HandleCableCounts(), userMW...))
 		r.Put("/cable-definitions", chain.ToHandlerFunc(v1Ctrl.HandleCableDefinitionSave(), userMW...))
 		r.Get("/entities/{id}/wire-stock", chain.ToHandlerFunc(v1Ctrl.HandleCableStock(), userMW...))
+		r.Get("/entities/{id}/cable-connections", chain.ToHandlerFunc(v1Ctrl.HandleCableConnections(), userMW...))
 		r.Get("/entities/{id}/cable-tests", chain.ToHandlerFunc(v1Ctrl.HandleCableHistory(), userMW...))
 		r.Post("/entities/{id}/wire-stock", chain.ToHandlerFunc(v1Ctrl.HandleCableMeasure(), userMW...))
+		r.Post("/entities/{id}/cable-connections", chain.ToHandlerFunc(v1Ctrl.HandleCableConnectionChange(), userMW...))
+		r.Post("/entities/{id}/wire-cuts", chain.ToHandlerFunc(v1Ctrl.HandleCableCut(), userMW...))
+		r.Post("/entities/{id}/cable-batches", chain.ToHandlerFunc(v1Ctrl.HandleCableBatch(), userMW...))
 		r.Post("/entities/{id}/cable-tests", chain.ToHandlerFunc(v1Ctrl.HandleCableTest(), userMW...))
 		r.Get("/entities/{id}/cable-profile", chain.ToHandlerFunc(v1Ctrl.HandleCableGet(), userMW...))
 		r.Put("/entities/{id}/cable-profile", chain.ToHandlerFunc(v1Ctrl.HandleCableSave(), userMW...))

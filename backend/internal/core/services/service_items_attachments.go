@@ -45,7 +45,7 @@ func (svc *EntityService) AttachmentUpdate(ctx Context, gid uuid.UUID, entityID 
 	ctx.Context = spanCtx
 
 	updateCtx, updateSpan := entityServiceTracer().Start(spanCtx, "service.EntityService.AttachmentUpdate.update")
-	attachment, err := svc.repo.Attachments.Update(updateCtx, gid, data.ID, data)
+	_, err := svc.repo.Attachments.UpdateMetadata(updateCtx, gid, entityID, data.ID, &data.Title, &data.Type, &data.Primary)
 	if err != nil {
 		recordServiceSpanError(updateSpan, err)
 		updateSpan.End()
@@ -53,16 +53,6 @@ func (svc *EntityService) AttachmentUpdate(ctx Context, gid uuid.UUID, entityID 
 		return repo.EntityOut{}, err
 	}
 	updateSpan.End()
-
-	renameCtx, renameSpan := entityServiceTracer().Start(spanCtx, "service.EntityService.AttachmentUpdate.rename")
-	_, err = svc.repo.Attachments.Rename(renameCtx, gid, attachment.ID, data.Title)
-	if err != nil {
-		recordServiceSpanError(renameSpan, err)
-		renameSpan.End()
-		recordServiceSpanError(span, err)
-		return repo.EntityOut{}, err
-	}
-	renameSpan.End()
 
 	out, err := svc.repo.Entities.GetOneByGroup(ctx, ctx.GID, entityID)
 	if err != nil {
@@ -161,6 +151,10 @@ func (svc *EntityService) AttachmentAddExternalLink(ctx Context, entityID uuid.U
 }
 
 func (svc *EntityService) AttachmentDelete(ctx context.Context, gid uuid.UUID, attachmentID uuid.UUID) error {
+	return svc.AttachmentDeleteForEntity(ctx, gid, uuid.Nil, attachmentID)
+}
+
+func (svc *EntityService) AttachmentDeleteForEntity(ctx context.Context, gid, entityID, attachmentID uuid.UUID) error {
 	ctx, span := entityServiceTracer().Start(ctx, "service.EntityService.AttachmentDelete",
 		trace.WithAttributes(
 			attribute.String("group.id", gid.String()),
@@ -168,7 +162,7 @@ func (svc *EntityService) AttachmentDelete(ctx context.Context, gid uuid.UUID, a
 		))
 	defer span.End()
 
-	err := svc.repo.Attachments.Delete(ctx, gid, attachmentID)
+	err := svc.repo.Attachments.DeleteForEntity(ctx, gid, entityID, attachmentID)
 	if err != nil {
 		recordServiceSpanError(span, err)
 		return err

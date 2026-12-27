@@ -112,3 +112,86 @@ Collection archive version 19 preserves the setting and remaps item, attachment,
 profile and evidence references. Local retry receipts are excluded. Version 18 archives keep their cable records
 with per-observation outcomes marked as not attempted. Older archives restore
 with Cable Library disabled.
+
+Some early backups contain correction links pointing in both directions.
+Restore uses the stock sequence or the current observation to identify the
+replacement. If the direction is ambiguous, the import rolls back. Keep the
+original archive and check the correction history in the source collection
+before attempting another export.
+
+## Review existing inventory
+
+Open an item and check the suggested template. The panel shows the words
+it matched in the name, description and tags. A single USB-C mention leaves the
+template set to **custom**. Check both ends before choosing a template. Conflicting matches leave the choice open. Saving a
+profile leaves existing custom fields in place.
+
+For a lot, expand **Batch creation and lot conversion**. Choose which unit
+keeps the original identity, check the serial numbers and photo assignments,
+and review the price allocation before confirming. For new units created from
+a template, test each physical unit separately. Print and scan one label to
+check its identity before printing the rest.
+
+Use **Cut wire** after recording a balance to preview one lead and any waste.
+Leave the value share blank for proportional allocation including waste.
+For an unknown balance, record the source with an empty measurement, then
+enter the percentage assigned to the lead. The balance remains unknown.
+Check the remaining balance before confirming. A reversal corrects a recording
+mistake. Record a new measurement if the physical balance differs.
+
+## Search, install and export
+
+Open **Cable Library**, enter a phrase and choose **Interpret filters**.
+Check the resulting length, connector and evidence requirements before
+searching. A marker declaration can disagree with a physical test.
+Use verified evidence when you require a successful test.
+
+End a phrase with `in Workshop` for a direct location or `under location Workshop`
+to include nested containers. If names repeat, use the full path shown in the
+location picker, such as `USB-C in "Workshop > Drawer"`. Review any unresolved
+locations before searching. A phrase such as `2m USB-C cable with appropriate
+detachable tip` requires an available configuration and links its components.
+
+Use **Compatibility finder** with two sockets or saved device ports.
+On a device, open **Device ports and connections** and choose **Find a cable**.
+Device, sink, input and power input ports fill the destination. Other roles
+fill the source. Select the opposite socket and check the direction before searching.
+
+If you include unknowns, a route can appear with missing evidence on an
+intermediate cable or adapter. Review the missing facts and required tips. The search is
+bounded, so an incomplete search cannot rule out a longer route. A match
+does not certify electrical safety. Record the connection separately on the
+item. Installing a cable leaves its inventory location unchanged. Disconnect
+it to release the occupied ports. You can edit a disconnected port or use
+it again. Only ports that have never been connected can be removed, so the
+device keeps its connection history.
+
+**Download this page as summary CSV** exports the displayed results with
+lengths in millimetres, availability and evidence summaries. Blank lengths
+mean unknown. Zero is a known measurement. For complete history, linked
+items and attachments, use a collection archive and restore it into an empty
+collection. Treat both downloads as private inventory data.
+
+## MCP and Codemode
+
+Read the connector catalog with `cable_definitions_list`. Use `cables_query`
+with an `input` object and page through results using `offset` and `limit`.
+Set `input.stock` to `true` to search uncut spools.
+Supply an inventory UUID as `id` to `cables_export` for a versioned view of
+one profile, its observations, connections and applicable stock history.
+Concurrent changes can affect this view. Use the collection archive for a
+consistent backup.
+
+For a single profile, use the exported `detail.profile` as `input.profile`,
+check all referenced IDs in the destination collection and provide a fresh
+`input.requestKey` and the destination `input.expectedRevision`. Call
+`cables_import_preview` with the destination item ID and `dryRun: true`.
+This validates the profile only and always rolls back. After review, submit
+the same input to `cables_profile_save` with `dryRun: false`. History stays
+with the original unit. Use collection restore to move history.
+
+Write tools require an explicit `dryRun` flag. For `cables_batch_create`
+and `wire_stock_cut`, omit `input.confirm` to preview the allocation, then
+send the reviewed plan as `input.confirm` to commit. On a revision conflict,
+reload and review the changes before retrying. Read-only Codemode excludes
+write tools, including transactional previews.

@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { setSessionCookies } from "./session";
 
@@ -26,13 +27,46 @@ async function addCollection(page: Page, name: string) {
 
 async function switchPreferredCollection(page: Page, id: string) {
   await page.evaluate(collectionId => {
-    const key = "homebox/preferences/location";
-    const oldValue = localStorage.getItem(key);
-    const next = JSON.stringify({ ...JSON.parse(oldValue ?? "{}"), collectionId });
-    localStorage.setItem(key, next);
-    window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: next, storageArea: localStorage }));
+    const key = "homebox/active-collection";
+    const oldValue = sessionStorage.getItem(key);
+    sessionStorage.setItem(key, collectionId);
+    window.dispatchEvent(
+      new StorageEvent("storage", { key, oldValue, newValue: collectionId, storageArea: sessionStorage })
+    );
   }, id);
 }
+
+test("Cable Library clears a cancelled search when switching to a disabled collection", async ({ page }) => {
+  await registerOwner(page);
+  await page.goto("/collection/settings");
+  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
+  const save = page.getByRole("button", { name: "Update Group" });
+  await save.click();
+  expect((await updated).ok()).toBeTruthy();
+  await expect(save).toBeEnabled();
+  const destination = await addCollection(page, "Disabled library");
+  const errors: string[] = [];
+  page.on("pageerror", err => errors.push(err.message));
+  let release!: () => void;
+  const held = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  await page.route("**/cables/search", async route => {
+    await held;
+    await route.abort().catch(() => {});
+  });
+  try {
+    await page.goto("/cables");
+    await expect(page.getByText("Searching…", { exact: true })).toBeVisible();
+    await switchPreferredCollection(page, destination.id);
+    await expect(page.getByText("Cable Library is unavailable in this collection.")).toBeVisible();
+    await expect(page.getByText("Searching…", { exact: true })).toHaveCount(0);
+    expect(errors).toEqual([]);
+  } finally {
+    release();
+  }
+});
 
 test("Cable Library is opt-in and independent of Garage", async ({ page }) => {
   await registerOwner(page);
@@ -44,6 +78,7 @@ test("Cable Library is opt-in and independent of Garage", async ({ page }) => {
     const saved = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
     await page.getByRole("button", { name: "Update Group" }).click();
     expect((await saved).ok()).toBeTruthy();
+    await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
     await page.reload();
     await expect(enabled).toBeChecked({ checked: value });
     await expect(page.getByRole("checkbox", { name: "Enable Garage for this collection" })).not.toBeChecked();
@@ -172,18 +207,67 @@ test("changing collections discards the old settings save response", async ({ pa
   await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Second settings collection");
 });
 
+test("wipe stays bound to the named collection in its tab", async ({ page, context }) => {
+  const requests: string[] = [];
+  await context.route("**/api/v1/actions/wipe-inventory**", async route => {
+    requests.push((await route.request().headerValue("X-Tenant")) ?? "");
+    await route.fulfill({ json: { completed: 0 } });
+  });
+  await context.route("**/api/v1/status", async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), demo: false } });
+  });
+  await registerOwner(page);
+  const other = await addCollection(page, "Other collection");
+  await page.goto("/collection/members");
+  const header = page.getByText(/Manage Collection - /).first();
+  await expect(header).toBeVisible();
+  const name = (await header.innerText()).split("Manage Collection - ")[1]!;
+  const active = await page.evaluate(() => sessionStorage.getItem("homebox/active-collection"));
+  expect(active).toBeTruthy();
+  expect(active).not.toBe(other.id);
+  const second = await context.newPage();
+  await second.goto("/collection/members");
+  await second.evaluate(id => {
+    const key = "homebox/preferences/location";
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? "{}"), collectionId: id }));
+  }, other.id);
+  await page.getByText("Tools", { exact: true }).first().click();
+  const wipe = page.getByRole("button", { name: "Wipe Inventory" });
+  await wipe.click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText(name);
+  await dialog.getByRole("button", { name: "Confirm" }).click();
+  await expect.poll(() => requests).toEqual([active]);
+  await wipe.click();
+  await expect(dialog).toBeVisible();
+  await switchPreferredCollection(page, other.id);
+  await expect(dialog).toBeHidden();
+  expect(requests).toEqual([active]);
+});
+
 test("Cable Library saves a branching converter and an endpoint-free spool", async ({ page }) => {
+  test.setTimeout(90_000);
   await registerOwner(page);
   await page.goto("/collection/settings");
   await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
   const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
   await page.getByRole("button", { name: "Update Group" }).click();
   expect((await updated).ok()).toBeTruthy();
+  await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
   await page.addInitScript(() => Object.defineProperty(crypto, "randomUUID", { value: undefined }));
   for (const name of ["USB-C harness", "Wire reel"]) {
     const created = await page.request.post("/api/v1/entities", { data: { name, quantity: 1 } });
     expect(created.ok()).toBeTruthy();
     const { id } = await created.json();
+    if (name === "Wire reel") {
+      const url = "/api/v1/entities/" + id;
+      const item = await (await page.request.get(url)).json();
+      const priced = await page.request.put(url, {
+        data: { ...item, purchasePrice: 100, entityTypeId: item.entityType.id, tagIds: [] },
+      });
+      expect(priced.ok()).toBeTruthy();
+    }
     await page.goto(`/item/${id}`);
     const panel = page.getByRole("region", { name: "Cable profile" });
     if (name === "Wire reel") await panel.getByLabel("Template").selectOption("bulk_wire_spool");
@@ -206,7 +290,7 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
     if (name === "Wire reel") {
       await panel.getByText("Measure wire stock").click();
       await panel.getByLabel("Remaining millimetres").fill("0");
-      await panel.getByLabel("Measurement source").fill("Reel empty");
+      await panel.getByLabel("Measurement source", { exact: true }).fill("Reel empty");
       await panel.getByText("Record cable test").click();
       await panel.getByRole("combobox", { name: "Test preset" }).selectOption("Documented claim");
       await panel.getByRole("combobox", { name: "Property", exact: true }).selectOption("wire.gauge");
@@ -217,6 +301,58 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
       await expect(panel.getByText("Cable test saved.")).toBeVisible();
       await panel.getByText("Record measurement").click();
       await expect(panel.getByText("Remaining · 0 mm")).toBeVisible();
+      await panel.getByText("Measure wire stock").click();
+      await panel.getByLabel("Remaining millimetres").fill("10000");
+      await panel.getByLabel("Measurement source", { exact: true }).fill("Restocked");
+      await panel.getByLabel("Record increased balance as restock").check();
+      await panel.getByText("Record measurement").click();
+      await panel.getByText("Cut wire", { exact: true }).click();
+      await panel.getByLabel("Lead name").fill("Bench lead");
+      await panel.getByLabel("Cut length (mm)").fill("2000");
+      await panel.getByLabel("Trimming waste (mm)").fill("50");
+      await panel.getByLabel("Cut measurement source").fill("Tape");
+      await panel.getByText("Preview cut").click();
+      await expect(panel.getByText("After cut · 7950 mm remaining")).toBeVisible();
+      const purchase = page.locator("#purchase-details");
+      await expect(purchase).toContainText("100");
+      await panel.getByText("Confirm cut").click();
+      await expect(purchase).toContainText(/79[.,]5/);
+      await expect(panel.getByText("Remaining · 7950 mm")).toBeVisible();
+      await panel.getByText("Cut wire", { exact: true }).click();
+      await panel.getByLabel("Reverse the latest cut").check();
+      await panel.getByLabel("Reason for reversal").fill("Wrong spool selected");
+      await panel.getByText("Preview reversal").click();
+      await expect(panel.getByText("After reversal · 10000 mm remaining")).toBeVisible();
+      await panel.getByText("Confirm reversal").click();
+      await expect(purchase).toContainText("100");
+      await expect(panel.getByText("Remaining · 10000 mm")).toBeVisible();
+      async function stockSearch(available: boolean) {
+        await page.goto("/cables");
+        await page.getByLabel("Describe a cable").fill("16 AWG spool with enough wire for 10 ft");
+        await page.getByRole("button", { name: "Interpret filters" }).click();
+        await page.getByRole("button", { name: "Search cables" }).click();
+        if (available) await expect(page.getByRole("link", { name: /Wire reel/ })).toBeVisible();
+        else await expect(page.getByText(/No cable matched/)).toBeVisible();
+        await page.goto(`/item/${id}`);
+      }
+      await stockSearch(true);
+      await panel.getByText("Measure wire stock").click();
+      await panel.getByLabel("Remaining millimetres").fill("");
+      await panel.getByLabel("Measurement source", { exact: true }).fill("Unrecorded earlier cuts");
+      await panel.getByText("Record measurement").click();
+      await expect(panel.getByText("Remaining · Unknown")).toBeVisible();
+      await panel.getByText("Cut wire", { exact: true }).click();
+      await panel.getByLabel("Lead name").fill("Test lead");
+      await panel.getByLabel("Cut length (mm)").fill("500");
+      await panel.getByLabel("Cut measurement source").fill("Ruler");
+      await panel.getByLabel("Share of spool value").fill("12.5");
+      await panel.getByText("Preview cut").click();
+      await expect(panel.getByText("After cut · Remaining length unknown")).toBeVisible();
+      await panel.getByText("Confirm cut").click();
+      await expect(panel.getByText("Confirm cut")).toHaveCount(0);
+      await panel.getByText("Measure wire stock").click();
+      await expect(panel.getByText(/explicit share 1250/)).toBeVisible();
+      await stockSearch(false);
     }
     await panel.getByText("Edit cable profile").click();
     await expect(panel.getByLabel(/Connector ·/)).toHaveCount(name === "Wire reel" ? 0 : 3);
@@ -235,6 +371,7 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
   const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
   await page.getByRole("button", { name: "Update Group" }).click();
   expect((await updated).ok()).toBeTruthy();
+  await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
   const create = async (name: string) => {
     const response = await page.request.post("/api/v1/entities", { data: { name, quantity: 1 } });
     expect(response.ok()).toBeTruthy();
@@ -272,22 +409,30 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
   await panel.getByText("Edit cable profile").click();
   await expect(picker).toHaveValue(tip);
   await expect(panel.getByLabel(/Connector ·/).first()).toHaveValue(custom!);
+  await page.goto("/cables");
+  await page.getByLabel("Require an available detachable tip").check();
+  await page.getByRole("button", { name: "Search cables", exact: true }).click();
+  await expect(page.getByText("Configuration · Camera")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Camera tip", exact: true })).toHaveAttribute("href", "/item/" + tip);
 });
 
-test("Cable Library previews a mixed test and preserves correction history", async ({ page }) => {
+test("Cable Library previews a mixed test and preserves correction history", async ({ page, browserName }) => {
   await registerOwner(page);
   await page.goto("/collection/settings");
   await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
   const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
   await page.getByRole("button", { name: "Update Group" }).click();
   expect((await updated).ok()).toBeTruthy();
+  await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
   const created = await page.request.post("/api/v1/entities", { data: { name: "USB-C test lead", quantity: 1 } });
   const { id } = await created.json();
   await page.goto(`/item/${id}`);
   await page.getByText("Add cable profile").click();
   await page.getByText("Save cable profile").click();
   const panel = page.getByRole("region", { name: "Cable evidence" });
-  await panel.getByText("Record cable test").click();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await panel.getByRole("button", { name: "Record cable test" }).press("Enter");
+  await expect(panel.getByLabel("Test preset")).toBeFocused();
   await panel.getByLabel("Setup, target and orientation").fill("Port A to B");
   await panel
     .getByLabel("Upload evidence to item")
@@ -306,10 +451,17 @@ test("Cable Library previews a mixed test and preserves correction history", asy
   await wire.getByRole("combobox", { name: "Value", exact: true }).selectOption({ label: "Yes" });
   await wire.getByRole("combobox", { name: "Outcome" }).selectOption("pass");
   await panel.getByText("Preview test").click();
-  await expect(panel.getByText("Preview after submission")).toBeVisible();
+  await expect(panel.getByText("Preview after submission")).toBeFocused();
+  // WebKit uses Option-Tab to include buttons in keyboard navigation.
+  const nextControl = browserName === "webkit" ? "Alt+Tab" : "Tab";
+  await page.keyboard.press(nextControl);
+  await expect(panel.getByRole("button", { name: "Revise" })).toBeFocused();
+  await page.keyboard.press(nextControl);
+  await expect(panel.getByRole("button", { name: "Confirm test" })).toBeFocused();
   expect((await (await page.request.get(`/api/v1/entities/${id}/cable-tests`)).json()).results).toHaveLength(0);
-  await panel.getByText("Confirm test").click();
+  await page.keyboard.press("Enter");
   await expect(panel.getByText("Cable test saved.")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Record cable test" })).toBeFocused();
   await page.reload();
   await expect(panel.getByText(/electrical.continuity.*Verified/).first()).toBeVisible();
   await expect(
@@ -327,11 +479,222 @@ test("Cable Library previews a mixed test and preserves correction history", asy
   await code.fill("https://foreign.invalid/item/" + next.id);
   await code.press("Enter");
   await expect(page.getByText("No unique single item found in this collection.")).toBeVisible();
+  await expect(code).toBeFocused();
+  await expect(code).toHaveAttribute("aria-invalid", "true");
   await code.fill("/item/" + next.id);
   await code.press("Enter");
   await expect(page.getByText("Add cable profile")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(next.id + "#cable-profile$"));
+  await expect(page.getByRole("heading", { name: /Cable profile for Unprofiled item/ })).toBeFocused();
   await code.fill("/item/" + id);
   await code.press("Enter");
   await expect(panel.getByText(/Test history \(4 observations\)/)).toBeVisible();
+});
+
+test("Cable Library restores exact filters and keeps declarations separate from verification", async ({ page }) => {
+  await registerOwner(page);
+  await page.goto("/collection/settings");
+  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
+  await page.getByRole("button", { name: "Update Group" }).click();
+  expect((await updated).ok()).toBeTruthy();
+  await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
+  const created = await page.request.post("/api/v1/entities", { data: { name: "Marker fixture", quantity: 1 } });
+  const { id } = await created.json();
+  const profile = await page.request.put(`/api/v1/entities/${id}/cable-profile`, {
+    data: {
+      expectedRevision: 0,
+      requestKey: crypto.randomUUID(),
+      profile: {
+        kind: "cable",
+        lengthMm: 1000,
+        lengthEvidence: "marked",
+        endpoints: ["A", "B"].map(label => ({
+          label,
+          id: crypto.randomUUID(),
+          connector: "usb.c",
+          role: "unknown",
+          termination: "plug",
+        })),
+      },
+    },
+  });
+  expect(profile.ok()).toBeTruthy();
+  const testRun = await page.request.post(`/api/v1/entities/${id}/cable-tests`, {
+    data: {
+      method: "E-marker reader",
+      conditions: "bench",
+      observedAt: new Date().toISOString(),
+      expectedRevision: 1,
+      requestKey: crypto.randomUUID(),
+      measurements: [
+        {
+          source: "marker",
+          property: "power.rating",
+          unit: "mW",
+          numberValue: 240000,
+          status: "supported",
+          outcome: "pass",
+        },
+      ],
+    },
+  });
+  expect(testRun.ok()).toBeTruthy();
+  await page.goto("/cables");
+  await expect(page.getByText(/1 profiles/)).toBeVisible();
+  const item = page.getByRole("link", { name: /Marker fixture/ });
+  await expect(item).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download this page as summary CSV" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("cable-summary.csv");
+  expect(await readFile(await file.path(), "utf8")).toContain("Marker fixture");
+  await page.getByLabel("Describe a cable").fill("USB-C to USB-C marker 240 W under 2m");
+  await page.getByRole("button", { name: "Interpret filters" }).click();
+  await expect(page.getByLabel("Maximum length")).toHaveValue("1999");
+  await page.getByRole("button", { name: "Search cables" }).click();
+  await expect(item).toBeVisible();
+  await expect(page).toHaveURL(/power.rating/);
+  await page.reload();
+  await expect(page.getByLabel("Maximum length")).toHaveValue("1999");
+  await expect(item).toBeVisible();
+  await page.getByRole("combobox", { name: "Evidence", exact: true }).selectOption("verified");
+  await page.getByRole("button", { name: "Search cables" }).click();
+  await expect(page.getByText(/No cable matched/)).toBeVisible();
+  await expect(item).toHaveCount(0);
+});
+
+test("Cable Library converts a pair and retains the chosen identity", async ({ page }) => {
+  await registerOwner(page);
+  await page.goto("/collection/settings");
+  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
+  await page.getByRole("button", { name: "Update Group" }).click();
+  expect((await updated).ok()).toBeTruthy();
+  await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
+
+  const created = await page.request.post("/api/v1/entities", { data: { name: "USB-C pair", quantity: 1 } });
+  const { id } = await created.json();
+  await page.goto(`/item/${id}`);
+  const panel = page.getByRole("region", { name: "Cable profile" });
+  await panel.getByText("Batch creation and lot conversion").click();
+  await panel.getByLabel("Split this pair", { exact: false }).check();
+  await panel.getByText("Prepare units").click();
+  await panel.getByLabel("Unit name").first().fill("Red cable");
+  await panel.getByLabel("Unit name").last().fill("Black cable");
+  await panel.getByLabel("Keep original asset on unit 2").check();
+  await panel.getByText("Preview batch").click();
+  await expect(panel.getByText(/Unit 2 · Original asset/)).toBeVisible();
+  await panel.getByText("Confirm batch").click();
+  await expect(panel.getByText("Edit cable profile")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Black cable", { exact: true }).first()).toBeVisible();
+
+  await page.goto("/cables");
+  await page.getByLabel("Select this page").check();
+  const selected = page.getByRole("region", { name: "Selected cables" });
+  await expect(selected.getByText("2 selected on this page")).toBeVisible();
+  await selected.getByLabel("New colors").fill("Black and red");
+  await selected.getByText("Preview edits").click();
+  await expect(selected.getByText(/Black and red · Ready/)).toHaveCount(2);
+  await selected.getByText("Confirm edits").click();
+  await expect(selected.getByText(/Black and red · Saved/)).toHaveCount(2);
+  const detail = await page.request.get(`/api/v1/entities/${id}/cable-profile`);
+  expect((await detail.json()).profile.colors).toBe("Black and red");
+});
+
+test("Cable Library finds a directional lead from a device port and records history", async ({ page }) => {
+  await registerOwner(page);
+  await page.goto("/collection/settings");
+  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
+  await page.getByRole("button", { name: "Update Group" }).click();
+  expect((await updated).ok()).toBeTruthy();
+  await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
+
+  const create = async (name: string) => {
+    const res = await page.request.post("/api/v1/entities", { data: { name, quantity: 1 } });
+    expect(res.ok()).toBeTruthy();
+    return (await res.json()).id;
+  };
+  const device = await create("Desk charger");
+  const id = await create("Desk lead");
+  const endpoints = ["A", "B"].map(label => ({
+    id: crypto.randomUUID(),
+    label,
+    connector: "usb.c",
+    termination: "plug",
+    role: "unknown",
+  }));
+  const profile = await page.request.put(`/api/v1/entities/${id}/cable-profile`, {
+    data: {
+      requestKey: crypto.randomUUID(),
+      expectedRevision: 0,
+      profile: {
+        kind: "cable",
+        lengthEvidence: "marked",
+        lengthMm: 1200,
+        endpoints,
+        paths: [
+          {
+            id: crypto.randomUUID(),
+            from: endpoints[0]!.id,
+            to: endpoints[1]!.id,
+            kind: "direct",
+            direction: "forward",
+            protocols: ["USB"],
+          },
+        ],
+      },
+    },
+  });
+  expect(profile.ok()).toBeTruthy();
+  await page.goto(`/item/${device}`);
+  const panel = page.getByRole("region", { name: "Cable profile" });
+  await panel.getByText("Device ports and connections").click();
+  await panel.getByText("Add port").click();
+  await panel.getByLabel("Port label").fill("Desk output");
+  await panel.getByLabel("Maximum voltage (mV)").fill("5000");
+  await panel.getByLabel("Port connector").selectOption("usb.c");
+  await panel.getByLabel("Port role").selectOption("source");
+  await panel.getByText("Save port").click();
+  await panel.getByText("Find a cable", { exact: true }).click();
+  const find = page.getByRole("button", { name: "Find compatible cables" });
+  await expect(page.getByRole("combobox", { name: "source port", exact: true }).locator("option:checked")).toHaveText(
+    /Desk output/
+  );
+  await page.getByLabel("Input (mV)").fill("9000");
+  await find.click();
+  await expect(page.getByText(/No available route meets/)).toBeVisible();
+  await page.getByLabel("Input (mV)").fill("5000");
+  await find.click();
+  await expect(page.getByText("Documented connector and path match")).toBeVisible();
+  await page.goto(`/item/${device}`);
+  await panel.getByText("Device ports and connections").click();
+  await panel.getByText("Connect cable", { exact: true }).click();
+  await panel.getByLabel("Search Cable item").fill("Desk lead");
+  await panel.getByRole("combobox", { name: "Cable item", exact: true }).selectOption(id);
+  await panel.getByLabel("Connected endpoint").selectOption(endpoints[0]!.id);
+  await panel.getByText("Record connection", { exact: true }).click();
+  await expect(panel.getByText("In use", { exact: true })).toBeVisible();
+  await page.goto(`/item/${id}`);
+  await panel.getByText("Device ports and connections").click();
+  await panel.getByText("Disconnect", { exact: true }).click();
+  await expect(panel.getByText(/^Disconnected /)).toBeVisible();
+  await page.goto(`/item/${device}`);
+  await panel.getByText("Device ports and connections").click();
+  await expect(panel.getByText(/^Disconnected /)).toBeVisible();
+  await panel.getByText("Edit port", { exact: true }).click();
+  await expect(panel.getByText(/This port is kept for connection history/)).toBeVisible();
+  await expect(panel.getByText("Remove unused port")).toHaveCount(0);
+  await panel.getByLabel("Port role").selectOption("sink");
+  await panel.getByLabel("Port label").fill("Desk input");
+  await panel.getByText("Save port").click();
+  await expect(panel.getByText("Desk input", { exact: true })).toBeVisible();
+  await panel.getByText("Find a cable", { exact: true }).click();
+  await expect(
+    page.getByRole("combobox", { name: "destination port", exact: true }).locator("option:checked")
+  ).toHaveText(/Desk input/);
+  await find.click();
+  await expect(page.getByText("Documented connector and path match")).toBeVisible();
 });

@@ -1,4 +1,5 @@
-import type { Ref } from "vue";
+import { computed, type Ref } from "vue";
+import { useSessionStorage } from "@vueuse/core";
 import { onReconnect, useConnectivity } from "./use-connectivity";
 import {
   addUnsynced,
@@ -113,7 +114,25 @@ let syncInitialized = false;
 
 const preferenceKeys = Object.keys(DEFAULT_PREFERENCES) as (keyof LocationViewPreferences)[];
 
-const results = useLocalStorage("homebox/preferences/location", DEFAULT_PREFERENCES, { mergeDefaults: true });
+const shared = useLocalStorage("homebox/preferences/location", DEFAULT_PREFERENCES, { mergeDefaults: true });
+// New tabs start from the last selection. Storage events can update other
+// preferences without changing the active tenant of an already open tab.
+const tabCollection = useSessionStorage("homebox/active-collection", shared.value.collectionId ?? "");
+const results = computed({
+  get: () =>
+    new Proxy(shared.value, {
+      get(target, key) {
+        return key === "collectionId" ? tabCollection.value || null : Reflect.get(target, key);
+      },
+      set(target, key, value) {
+        if (key === "collectionId") tabCollection.value = value ?? "";
+        return Reflect.set(target, key, value);
+      },
+    }),
+  set(value) {
+    shared.value = { ...value, collectionId: shared.value.collectionId };
+  },
+});
 if ((results.value.itemCardSubtitle as string) === "boxCode") results.value.itemCardSubtitle = "assetId";
 
 function forEachSyncedPreference(callback: (key: keyof LocationViewPreferences) => void) {

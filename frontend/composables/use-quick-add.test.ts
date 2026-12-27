@@ -16,6 +16,7 @@ let run = 0;
 
 function fakeApi() {
   let created = 0;
+  let attached = 0;
   return {
     entityTypes: {
       getAll: vi.fn(async () => ok([{ id: "location", isLocation: true }, { id: "item" }])),
@@ -30,7 +31,9 @@ function fakeApi() {
       ),
       getLocation: vi.fn(async () => ok({ id: "loc" })),
       attachments: {
-        add: vi.fn<(...args: unknown[]) => Promise<ReturnType<typeof ok>>>(async () => ok({}, 201)),
+        add: vi.fn<(...args: unknown[]) => Promise<ReturnType<typeof ok>>>(async (itemId, _file, title) =>
+          ok({ id: itemId, attachments: [{ id: `photo-${++attached}`, title, type: "photo" }] }, 201)
+        ),
       },
     },
   };
@@ -70,7 +73,7 @@ const file = (name: string) => new File(["x"], name, { type: "image/jpeg" });
 const stored = (collection = "home") => JSON.parse(data.get(`homebox/quick-add/v1/u${run}/${collection}`)!);
 
 async function session(patch = {}) {
-  const quickAdd = useQuickAdd();
+  const quickAdd = useQuickAdd()!;
   await quickAdd.configure({
     baseName: "Holiday Box",
     locationId: "loc",
@@ -83,6 +86,14 @@ async function session(patch = {}) {
 const sentName = (call: number) => (api.items.create.mock.calls[call]![0] as { name: string }).name;
 
 describe("useQuickAdd", () => {
+  it("does not load or create a draft for an unidentified offline user", () => {
+    auth.user = undefined;
+    preferences.value = { collectionId: "cached-collection" };
+    expect(useQuickAdd()).toBeNull();
+    expect(data.size).toBe(0);
+    expect(api.items.create).not.toHaveBeenCalled();
+  });
+
   it("counts up after each save, clears the photos and keeps the defaults", async () => {
     const quickAdd = await session({ tagIds: ["shared", "deleted"] });
     expect((await quickAdd.save()).kind).toBe("saved");
@@ -109,7 +120,7 @@ describe("useQuickAdd", () => {
   });
 
   it("needs a photo", async () => {
-    const quickAdd = useQuickAdd();
+    const quickAdd = useQuickAdd()!;
     quickAdd.configure({ baseName: "Box", locationId: "loc" });
     expect((await quickAdd.save()).kind).toBe("ignored");
     expect(api.items.create).not.toHaveBeenCalled();
@@ -195,9 +206,17 @@ describe("useQuickAdd", () => {
         },
       })
     );
-    const quickAdd = useQuickAdd();
+    const quickAdd = useQuickAdd()!;
     expect(quickAdd.unresolved.value).toMatchObject([{ name: "Box 4" }]);
     expect(quickAdd.interrupted.value).toMatchObject([{ itemId: "three" }]);
+  });
+
+  it("keeps an ambiguous 200 HTML upload in the manual follow-up report", async () => {
+    api.items.attachments.add.mockResolvedValueOnce(ok("<html>not Homebox</html>", 200) as never);
+    const quickAdd = await session();
+    expect(await quickAdd.save()).toMatchObject({ kind: "saved", itemId: "item-1", failed: 1 });
+    expect(quickAdd.reports.value[0]).toMatchObject({ itemId: "item-1", failedNames: ["a"] });
+    expect(quickAdd.state.failedPhotos[quickAdd.reports.value[0]!.saveId]).toHaveLength(1);
   });
 
   it("keeps each failure report, and its photos, until dismissed", async () => {
@@ -274,7 +293,7 @@ describe("useQuickAdd", () => {
   });
 
   it("holds at most five photos with one primary, however they arrive", async () => {
-    const quickAdd = useQuickAdd();
+    const quickAdd = useQuickAdd()!;
     const [first, second] = await Promise.all([
       quickAdd.addFiles([file("a"), file("b"), file("c")]),
       quickAdd.addFiles([file("d"), file("e"), file("f")]),
@@ -321,11 +340,11 @@ describe("useQuickAdd", () => {
         removeItem: (key: string) => void data.delete(key),
       });
       vi.resetModules();
-      const first = (await import("./use-quick-add")).useQuickAdd();
+      const first = (await import("./use-quick-add")).useQuickAdd()!;
       await first.configure({ baseName: "Holiday Box", locationId: "loc" });
       await first.addFiles([file("a")]);
       vi.resetModules();
-      const other = (await import("./use-quick-add")).useQuickAdd();
+      const other = (await import("./use-quick-add")).useQuickAdd()!;
       await other.addFiles([file("b")]);
       return [first, other] as const;
     }
@@ -453,9 +472,9 @@ describe("useQuickAdd", () => {
     it("keeps another tab's creating marker when an upload finishes meanwhile", async () => {
       let finishUpload!: () => void;
       const uploaded = new Promise<void>(resolve => (finishUpload = resolve));
-      api.items.attachments.add.mockImplementationOnce(async () => {
+      api.items.attachments.add.mockImplementationOnce(async (itemId, _file, title) => {
         await uploaded;
-        return ok({}, 201) as never;
+        return ok({ id: itemId, attachments: [{ id: "slow-photo", title, type: "photo" }] }, 201) as never;
       });
       const [first] = await tabs();
       const saving = first.save();
