@@ -1,0 +1,29 @@
+backend/internal/data/repo/repo_schedule_status.go
+  s_380697d12ccde9::t_e1854236cbf478 27
+frontend/test/e2e/garage-schedules.browser.spec.ts
+  s_5511ece6d5828b::t_37bd4e509e109c 217-500
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dadbc6c5eb77a1091dceed9ced72d5c61a8cede3",
+  "prompts": {},
+  "sessions": {
+    "s_380697d12ccde9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b999-accc-7890-8bd2-3d83c3f4f1e1",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_5511ece6d5828b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b99a-26b0-7081-910c-8abb573721d2",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
