@@ -1,0 +1,55 @@
+backend/internal/data/migrations/legacy_location_evidence_test.go
+  s_87a25f8e20f939::t_0baccb69d3af2a 1-185
+backend/internal/data/migrations/legacy_merge_test.go
+  s_87a25f8e20f939::t_d3aadbb2dd82cb 64
+backend/internal/data/migrations/postgres/20260416120000_merge_entities.go
+  s_25b910dda83d7f::t_1c5b0d82acbf8e 46-49,53-67,70
+backend/internal/data/migrations/postgres/20261231000030_legacy_child_location_evidence.sql
+  s_87a25f8e20f939::t_ee03fe6c967323 1-48
+backend/internal/data/migrations/sqlite3/20260416120001_merge_entities.go
+  s_cf2f92b352fbdb::t_118fe381bc6735 302-323
+backend/internal/data/migrations/sqlite3/20261231000030_legacy_child_location_evidence.sql
+  s_87a25f8e20f939::t_b2dc3cedded589 1-54
+docs/src/content/docs/en/advanced/entity-merge-upgrade.mdx
+  s_df5b63c1c5b784::t_c182cefff9ecc1 14-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d0dc131b348062a0a72737bc054f0adff2366968",
+  "prompts": {},
+  "sessions": {
+    "s_25b910dda83d7f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b8c3-efab-71f3-ab9a-c2990520b470",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_87a25f8e20f939": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b8c1-c1d1-7a00-ba4a-a79ad572d01f",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_cf2f92b352fbdb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b8be-6c74-7260-bf2e-32be611a8a7b",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_df5b63c1c5b784": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b8c0-66d5-7e40-98b8-67ab0a4afeeb",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
