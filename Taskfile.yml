@@ -252,10 +252,11 @@ tasks:
       - pnpm run build
 
   mcp-apps:check:
-    desc: Runs type checking for MCP Apps
+    desc: Runs type checking and tests for MCP Apps
     dir: mcp-apps
     cmds:
       - pnpm run typecheck
+      - pnpm run test
 
   test:ci:
     env:
