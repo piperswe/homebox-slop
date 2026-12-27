@@ -30,6 +30,23 @@ The hardened tag is a distroless image and contains no shells or utilities.
 > If you want to use MQTT, you must use the regular or rootless image. The hardened image does not contain the MQTT
 > client.
 
+### Create a unique credential pepper
+
+Once per installation, create a protected random pepper. Keep the same file
+across restarts and upgrades, and export the value in the shell before running
+Docker or Compose below. Do not use the former shared development pepper.
+
+```bash
+umask 077
+test -s homebox_pepper.txt || openssl rand -base64 48 > homebox_pepper.txt
+export HBOX_AUTH_API_KEY_PEPPER="$(cat homebox_pepper.txt)"
+```
+
+Existing installations using the old shared value must replace it before
+upgrading. Rotating the pepper invalidates all existing API keys and MCP OAuth
+authorizations; recreate the keys and reconnect OAuth clients after rotation.
+If a strong deployment-specific pepper is already configured, keep it unchanged.
+
 ### Docker Run
 Great for testing the application, but not recommended for production deployments. Check out the docker compose example below for a production deployment.
 
@@ -39,7 +56,7 @@ Great for testing the application, but not recommended for production deployment
         # Run the container
         docker run -d --name homebox --restart unless-stopped \
         --publish 3100:7745 --env HBOX_OPTIONS_ALLOW_ANALYTICS=false \
-        --env HBOX_AUTH_API_KEY_PEPPER=some_random_string \
+        --env HBOX_AUTH_API_KEY_PEPPER \
         --volume /path/to/data/folder:/data \
         ghcr.io/sysadminsmedia/homebox:latest
         ```
@@ -53,7 +70,7 @@ Great for testing the application, but not recommended for production deployment
         # Run the container
         docker run -d --name homebox --restart unless-stopped \
         --publish 3100:7745 --env HBOX_OPTIONS_ALLOW_ANALYTICS=false \
-        --env HBOX_AUTH_API_KEY_PEPPER=some_random_string \
+        --env HBOX_AUTH_API_KEY_PEPPER \
         --volume /path/to/data/folder:/data \
         ghcr.io/sysadminsmedia/homebox:latest-rootless
         ```
@@ -67,7 +84,7 @@ Great for testing the application, but not recommended for production deployment
         # Run the container
         docker run -d --name homebox --restart unless-stopped \
         --publish 3100:7745 --env HBOX_OPTIONS_ALLOW_ANALYTICS=false \
-        --env HBOX_AUTH_API_KEY_PEPPER=some_random_string \
+        --env HBOX_AUTH_API_KEY_PEPPER \
         --volume /path/to/data/folder:/data \
         ghcr.io/sysadminsmedia/homebox:latest-hardened
         ```
@@ -91,7 +108,7 @@ Great for testing the application, but not recommended for production deployment
                     # Please consider allowing analytics to help us improve Homebox (basic computer information, no personal data)
                     - HBOX_OPTIONS_ALLOW_ANALYTICS=false
                     # Use a strong random string for the pepper in production, it will be used to hash API keys and make them more secure
-                    - HBOX_AUTH_API_KEY_PEPPER=some_random_string
+                    - HBOX_AUTH_API_KEY_PEPPER=${HBOX_AUTH_API_KEY_PEPPER:?Set a unique deployment pepper generated with openssl}
                 volumes:
                     - homebox-data:/data/
                 ports:
@@ -115,7 +132,7 @@ Great for testing the application, but not recommended for production deployment
                     # Please consider allowing analytics to help us improve Homebox (basic computer information, no personal data)
                     - HBOX_OPTIONS_ALLOW_ANALYTICS=false
                     # Use a strong random string for the pepper in production, it will be used to hash API keys and make them more secure
-                    - HBOX_AUTH_API_KEY_PEPPER=some_random_string
+                    - HBOX_AUTH_API_KEY_PEPPER=${HBOX_AUTH_API_KEY_PEPPER:?Set a unique deployment pepper generated with openssl}
                 volumes:
                     - homebox-data:/data/
                 ports:
@@ -143,7 +160,7 @@ Great for testing the application, but not recommended for production deployment
                     # Please consider allowing analytics to help us improve Homebox (basic computer information, no personal data)
                     - HBOX_OPTIONS_ALLOW_ANALYTICS=false
                     # Use a strong random string for the pepper in production, it will be used to hash API keys and make them more secure
-                    - HBOX_AUTH_API_KEY_PEPPER=some_random_string
+                    - HBOX_AUTH_API_KEY_PEPPER=${HBOX_AUTH_API_KEY_PEPPER:?Set a unique deployment pepper generated with openssl}
                 volumes:
                     - homebox-data:/data/
                 ports:

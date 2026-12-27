@@ -98,17 +98,36 @@ describe("createItem", () => {
   });
 });
 
+const uploaded = (sent: DraftPhoto, itemId = "item") =>
+  reply(201, { id: itemId, attachments: [{ id: sent.id, title: sent.photoName, type: "photo" }] });
+
 describe("uploadPhotos", () => {
+  it.each([
+    reply(200, "<html> captive portal </html>"),
+    reply(201, {}),
+    reply(201, { id: "wrong", attachments: [{ id: "a", title: "a.jpg", type: "photo" }] }),
+    reply(201, { id: "item", attachments: [{ id: "a", title: "different.jpg", type: "photo" }] }),
+  ])("retains a photo if the response cannot confirm its upload: %j", async response => {
+    expect(await uploadPhotos("item", async () => response, [photo("a")])).toEqual([photo("a")]);
+  });
+
+  it("keeps a second photo if only the previously confirmed attachment is present", async () => {
+    const first = photo("a");
+    const second = { ...photo("b"), photoName: first.photoName };
+    expect(await uploadPhotos("item", async () => uploaded(first), [first, second])).toEqual([second]);
+  });
+
   it("sends the chosen primary first, one at a time", async () => {
     const calls: string[] = [];
     let running = 0;
     const failed = await uploadPhotos(
+      "item",
       async (sent, primary) => {
         expect(++running).toBe(1);
         await new Promise(resolve => setTimeout(resolve, 1));
         running--;
         calls.push(`${sent.id}:${primary}`);
-        return { error: false };
+        return uploaded(sent);
       },
       [photo("a"), photo("b", true), photo("c")]
     );
@@ -119,10 +138,11 @@ describe("uploadPhotos", () => {
   it("makes the first photo that gets through the primary and carries on after failures", async () => {
     const calls: string[] = [];
     const failed = await uploadPhotos(
+      "item",
       async (sent, primary) => {
         calls.push(`${sent.id}:${primary}`);
         if (sent.id === "a") throw new TypeError("offline");
-        return { error: sent.id === "b" };
+        return sent.id === "b" ? reply(500) : uploaded(sent);
       },
       [photo("a", true), photo("b"), photo("c"), photo("d")]
     );
@@ -133,9 +153,10 @@ describe("uploadPhotos", () => {
   it("aborts an upload that takes too long before starting the next", async () => {
     const events: string[] = [];
     const failed = await uploadPhotos(
+      "item",
       (sent, _, signal) => {
         events.push(`start ${sent.id}`);
-        if (sent.id === "b") return Promise.resolve({ error: false });
+        if (sent.id === "b") return Promise.resolve(uploaded(sent));
         return new Promise((_, reject) =>
           signal.addEventListener("abort", () => {
             events.push(`abort ${sent.id}`);

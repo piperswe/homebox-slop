@@ -105,6 +105,7 @@ type AuthProvider interface {
 }
 
 func (ctrl *V1Controller) issueSessionResponse(w http.ResponseWriter, r *http.Request, newToken services.UserAuthTokenDetail, stayLoggedIn bool) error {
+	w.Header().Set("Cache-Control", "no-store")
 	ctrl.setCookies(w, r, noPort(r.Host), newToken.Raw, newToken.ExpiresAt, stayLoggedIn, newToken.AttachmentToken)
 	return server.JSON(w, http.StatusOK, TokenResponse{
 		Token:           "Bearer " + newToken.Raw,
@@ -430,6 +431,7 @@ func (ctrl *V1Controller) HandleAuthRefresh() errchain.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		spanCtx, span := startEntityCtrlSpan(r.Context(), "controller.V1.HandleAuthRefresh")
 		defer span.End()
+		w.Header().Set("Cache-Control", "no-store")
 
 		requestToken := services.UseTokenCtx(spanCtx)
 		if requestToken == "" {

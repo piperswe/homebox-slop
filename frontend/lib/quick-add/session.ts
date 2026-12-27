@@ -153,20 +153,51 @@ export async function createItem(
  * gets through. Returns the photos whose upload could not be confirmed.
  */
 export async function uploadPhotos(
-  upload: (photo: DraftPhoto, primary: boolean, signal: AbortSignal) => Promise<{ error: boolean }>,
+  itemId: string,
+  upload: (photo: DraftPhoto, primary: boolean, signal: AbortSignal) => Promise<Reply>,
   photos: DraftPhoto[],
   timeoutMs = UPLOAD_TIMEOUT_MS
 ): Promise<DraftPhoto[]> {
   const failed: DraftPhoto[] = [];
   let needsPrimary = true;
+  const known = new Set<string>();
+  const unconfirmedTitles = new Set<string>();
 
   for (const photo of [...photos].sort((a, b) => Number(b.primary) - Number(a.primary))) {
+    // Match the server's sanitized title rather than the browser's path.
+    const title = photo.photoName.split("/").filter(Boolean).at(-1)?.replaceAll("..", "").replaceAll("\\", "") ?? "";
+    let confirmed = false;
     try {
       const reply = await abortAfter(timeoutMs, signal => upload(photo, needsPrimary, signal));
-      if (reply.error) failed.push(photo);
-      else needsPrimary = false;
+      // Attachment creation returns the updated target entity as HTTP 201. A
+      // 2xx proxy HTML page, an empty response, a different entity or an old
+      // attachment ID is not evidence that this photo was stored.
+      if (
+        !reply.error &&
+        reply.status === 201 &&
+        isRecord(reply.data) &&
+        reply.data.id === itemId &&
+        Array.isArray(reply.data.attachments)
+      ) {
+        const matches = reply.data.attachments.filter(
+          (attachment): attachment is Record<string, unknown> =>
+            isRecord(attachment) && typeof attachment.id === "string" && !!attachment.id
+        );
+        confirmed =
+          !unconfirmedTitles.has(title) &&
+          matches.some(
+            attachment =>
+              attachment.title === title && attachment.type === "photo" && !known.has(attachment.id as string)
+          );
+        for (const attachment of matches) known.add(attachment.id as string);
+      }
     } catch {
+      // Keep the original even when it is unclear whether the server stored it.
+    }
+    if (confirmed) needsPrimary = false;
+    else {
       failed.push(photo);
+      unconfirmedTitles.add(title);
     }
   }
 

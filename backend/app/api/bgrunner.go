@@ -17,6 +17,7 @@ func (tsk *BackgroundTask) Name() string {
 
 func NewTask(name string, interval time.Duration, fn func(context.Context)) *BackgroundTask {
 	return &BackgroundTask{
+		name:     name,
 		Interval: interval,
 		Fn:       fn,
 	}
@@ -26,6 +27,7 @@ func (tsk *BackgroundTask) Start(ctx context.Context) error {
 	tsk.Fn(ctx)
 
 	timer := time.NewTimer(tsk.Interval)
+	defer timer.Stop()
 	for {
 		select {
 		case <-ctx.Done():

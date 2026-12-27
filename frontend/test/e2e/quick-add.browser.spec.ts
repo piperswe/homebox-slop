@@ -102,6 +102,19 @@ async function startSession(page: Page, options: { camera?: "allow" | "deny"; fo
   return { run, base, locationId };
 }
 
+test("shows an unavailable state and safely restores Quick Add after reconnect", async ({ page }) => {
+  await login(page);
+  await page.route("**/api/v1/users/self", route => route.abort("internetdisconnected"));
+  await page.goto("/quick-add");
+  await expect(page.getByTestId("quick-add-unavailable")).toBeVisible();
+  await expect(page.getByLabel("Base name")).toBeHidden();
+
+  await page.unroute("**/api/v1/users/self");
+  await page.getByTestId("quick-add-unavailable").getByRole("button").click();
+  await expect(page.getByTestId("quick-add-unavailable")).toBeHidden();
+  await expect(page.getByLabel("Base name")).toBeVisible();
+});
+
 const shutter = (page: Page) => page.getByRole("button", { name: /^Take photo/ });
 const saveButton = (page: Page) => page.getByRole("button", { name: "Save item" });
 const nextName = (page: Page) => page.getByTestId("quick-add-next-name");
@@ -346,4 +359,19 @@ test("is reached from the create menu on a phone", async ({ page }) => {
   await expect(page).toHaveURL("/quick-add");
   await expect(page.getByRole("heading", { name: "Quick Add" })).toBeVisible();
   await expect(menu).toBeHidden();
+});
+
+test("retains the original photo when an upload receives an HTML success response", async ({ page }) => {
+  const { base } = await startSession(page);
+  await page.route("**/api/v1/entities/*/attachments", route =>
+    route.fulfill({ status: 200, contentType: "text/html", body: "<html>Captive portal</html>" })
+  );
+
+  await shoot(page, 1);
+  await saveButton(page).click();
+  const report = page.getByTestId("quick-add-report");
+  await expect(report).toContainText(`${base} 1 was created`);
+  await expect(report.getByRole("link", { name: "Download" })).toHaveCount(1);
+  await expect(nextName(page)).toHaveText(`Next: ${base} 2`);
+  expect((await savedItem(page)).attachments.filter(a => a.type === "photo")).toEqual([]);
 });

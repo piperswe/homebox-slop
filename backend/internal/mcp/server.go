@@ -358,6 +358,24 @@ func structuredToolError(se *tools.StructuredError) *sdkmcp.CallToolResult {
 	}
 }
 
+// checkToolAttempt accounts for both direct MCP calls and tools invoked from
+// Code Mode. The Code Mode wrapper itself also consumes a slot to limit the
+// number of sandbox executions.
+func checkToolAttempt(ctx context.Context, attempt func(context.Context, string, bool) (time.Duration, error), tool tools.ToolDef) *tools.StructuredError {
+	if attempt == nil {
+		return nil
+	}
+	retryAfter, err := attempt(ctx, tool.Name, tool.Write)
+	if err == nil {
+		return nil
+	}
+	retrySec := 0
+	if retryAfter > 0 {
+		retrySec = int(math.Ceil(retryAfter.Seconds()))
+	}
+	return &tools.StructuredError{Code: "rate_limited", Message: err.Error(), RetryAfterSeconds: retrySec}
+}
+
 // toolHandler adapts a ToolDef to the SDK. Server.AddTool leaves argument
 // validation to the caller, and the SDK runs handlers in its own goroutines, out
 // of reach of the router's recoverer, so both are handled here.
@@ -382,17 +400,9 @@ func toolHandler(env *tools.Env, tool tools.ToolDef) sdkmcp.ToolHandler {
 			}
 		}
 
-		if env != nil && env.Config.ToolAttempt != nil {
-			if retryAfter, rlErr := env.Config.ToolAttempt(ctx, tool.Name, tool.Write); rlErr != nil {
-				retrySec := 0
-				if retryAfter > 0 {
-					retrySec = int(math.Ceil(retryAfter.Seconds()))
-				}
-				return structuredToolError(&tools.StructuredError{
-					Code:              "rate_limited",
-					Message:           rlErr.Error(),
-					RetryAfterSeconds: retrySec,
-				}), nil
+		if env != nil {
+			if err := checkToolAttempt(ctx, env.Config.ToolAttempt, tool); err != nil {
+				return structuredToolError(err), nil
 			}
 		}
 

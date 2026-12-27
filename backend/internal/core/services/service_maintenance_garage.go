@@ -122,10 +122,16 @@ func (s *GarageService) DeleteServiceVisit(ctx Context, itemID, id uuid.UUID, in
 }
 
 func (s *GarageService) HistoricalService(ctx Context, itemID, id uuid.UUID) (repo.HistoricalService, error) {
+	if err := RequireGaragePrivateAccess(ctx); err != nil {
+		return repo.HistoricalService{}, err
+	}
 	return s.repos.Garage.HistoricalService(ctx, ctx.GID, itemID, id)
 }
 
 func (s *GarageService) SaveHistoricalService(ctx Context, itemID, id uuid.UUID, in repo.HistoricalServiceInput, now time.Time) (repo.HistoricalService, error) {
+	if err := RequireGaragePrivateAccess(ctx); err != nil {
+		return repo.HistoricalService{}, err
+	}
 	in.Currency = strings.ToLower(in.Currency)
 	exponent, err := s.decimalExponent(in.Currency)
 	if err != nil {
@@ -144,6 +150,9 @@ func (s *GarageService) SaveHistoricalService(ctx Context, itemID, id uuid.UUID,
 }
 
 func (s *GarageService) ReconcileHistoricalService(ctx Context, itemID, id uuid.UUID, in repo.ReconcileServiceInput, now time.Time) (repo.ServiceVisit, error) {
+	if err := RequireGaragePrivateAccess(ctx); err != nil {
+		return repo.ServiceVisit{}, err
+	}
 	visit, err := s.usageCommand(ctx, now, "service_history_reconcile", in.RequestKey, struct {
 		ItemID, ID uuid.UUID
 		Update     repo.ReconcileServiceInput
@@ -157,6 +166,9 @@ func (s *GarageService) ReconcileHistoricalService(ctx Context, itemID, id uuid.
 }
 
 func (s *GarageService) UndoServiceReconciliation(ctx Context, itemID, id uuid.UUID, in repo.ServiceCommand, now time.Time) (repo.HistoricalService, error) {
+	if err := RequireGaragePrivateAccess(ctx); err != nil {
+		return repo.HistoricalService{}, err
+	}
 	_, err := s.usageCommand(ctx, now, "service_history_reconcile_undo", in.RequestKey, struct {
 		ItemID, ID uuid.UUID
 		Revision   int
@@ -170,6 +182,9 @@ func (s *GarageService) UndoServiceReconciliation(ctx Context, itemID, id uuid.U
 }
 
 func (s *GarageService) DeleteHistoricalService(ctx Context, itemID, id uuid.UUID, in repo.ServiceCommand, now time.Time) error {
+	if err := RequireGaragePrivateAccess(ctx); err != nil {
+		return err
+	}
 	_, err := s.usageCommand(ctx, now, "service_history_delete", in.RequestKey, struct {
 		ItemID, ID uuid.UUID
 		Revision   int

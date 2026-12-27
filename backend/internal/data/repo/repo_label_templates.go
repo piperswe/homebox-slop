@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -46,10 +47,11 @@ type (
 		CanvasData   map[string]interface{} `json:"canvasData"`
 		OutputFormat string                 `json:"outputFormat"     validate:"oneof=png pdf"`
 		DPI          int                    `json:"dpi"              validate:"gte=72,lte=1200"`
-		// SheetLayout overrides the preset's page layout; null follows the preset
-		SheetLayout *labelmaker.SheetLayout `json:"sheetLayout,omitempty" extensions:"x-nullable"`
-		OffsetX     float64                 `json:"offsetX"               validate:"gte=-50,lte=50"`
-		OffsetY     float64                 `json:"offsetY"               validate:"gte=-50,lte=50"`
+		// SheetLayout overrides the preset's page layout. Omitted preserves the stored layout; null follows the preset.
+		SheetLayout    *labelmaker.SheetLayout `json:"sheetLayout,omitempty" extensions:"x-nullable"`
+		SheetLayoutSet bool                    `json:"-"`
+		OffsetX        float64                 `json:"offsetX"               validate:"gte=-50,lte=50"`
+		OffsetY        float64                 `json:"offsetY"               validate:"gte=-50,lte=50"`
 	}
 
 	LabelTemplateSummary struct {
@@ -87,6 +89,24 @@ type (
 		UpdatedAt    time.Time               `json:"updatedAt"`
 	}
 )
+
+// UnmarshalJSON distinguishes an omitted optional layout from an explicit
+// null. Decode the rest of the update normally through the alias.
+func (data *LabelTemplateUpdate) UnmarshalJSON(raw []byte) error {
+	type alias LabelTemplateUpdate
+	wire := struct {
+		*alias
+		SheetLayout json.RawMessage `json:"sheetLayout"`
+	}{alias: (*alias)(data)}
+	if err := json.Unmarshal(raw, &wire); err != nil {
+		return err
+	}
+	data.SheetLayoutSet = wire.SheetLayout != nil
+	if data.SheetLayoutSet {
+		return json.Unmarshal(wire.SheetLayout, &data.SheetLayout)
+	}
+	return nil
+}
 
 func mapLabelTemplateSummary(template *ent.LabelTemplate, currentUserID uuid.UUID) LabelTemplateSummary {
 	var preset *string
@@ -280,7 +300,7 @@ func (r *LabelTemplatesRepository) Update(ctx context.Context, gid, uid uuid.UUI
 
 	if data.SheetLayout != nil {
 		updateQ.SetSheetLayout(data.SheetLayout)
-	} else {
+	} else if data.SheetLayoutSet {
 		updateQ.ClearSheetLayout()
 	}
 

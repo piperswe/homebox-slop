@@ -165,6 +165,7 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 			autoIncrementAssetID: options.autoIncrementAssetID,
 			capture:              newGarageCapture(options.garage.Capture, options.captureAuth, options.captureLimits)},
 		Entities: &EntityService{
+			currencies:           currencyRegistry,
 			repo:                 repos,
 			autoIncrementAssetID: options.autoIncrementAssetID,
 		},

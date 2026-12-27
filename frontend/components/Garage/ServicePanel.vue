@@ -86,12 +86,15 @@
   );
   let controller: AbortController | undefined;
   let disposed = false;
+  let editorRequest = 0;
 
   function panelIsCurrent() {
     return !disposed && router.currentRoute.value.path === route.path;
   }
 
   function close() {
+    editorRequest++;
+    busy.value = false;
     mode.value = undefined;
     editVisit.value = undefined;
     editHistory.value = undefined;
@@ -192,13 +195,18 @@
     if (!mode.value && !reconcile.value && !readDetails.value) return load();
   });
 
-  async function prepare() {
+  async function prepare(request: number) {
     const groupId = tenant.value;
     const itemId = props.itemId;
     const user = session.value;
     if (!groupId || !itemId || !user || !canWrite.value) return false;
     const contextMatches = () =>
-      groupId === tenant.value && itemId === props.itemId && user === session.value && !readOnly.value;
+      request === editorRequest &&
+      panelIsCurrent() &&
+      groupId === tenant.value &&
+      itemId === props.itemId &&
+      user === session.value &&
+      !readOnly.value;
     busy.value = true;
     error.value = "";
     try {
@@ -229,18 +237,20 @@
       editorKey.value++;
       return true;
     } finally {
-      busy.value = false;
+      if (request === editorRequest) busy.value = false;
     }
   }
 
   async function newRecord(kind: "visit" | "history" | "directory" | "invoice" = "visit") {
     close();
-    if (await prepare()) mode.value = kind;
+    const request = editorRequest;
+    if ((await prepare(request)) && request === editorRequest) mode.value = kind;
   }
 
   async function enrich(entry: MaintenanceEntryWithDetails) {
     close();
-    if (entry.itemID === props.itemId && (await prepare())) {
+    const request = editorRequest;
+    if (entry.itemID === props.itemId && (await prepare(request)) && request === editorRequest) {
       legacyEntry.value = entry;
       mode.value = "visit";
     }
@@ -248,13 +258,21 @@
 
   async function openReadOnly(id: string, visit: boolean, recordItem = props.itemId) {
     close();
+    const request = editorRequest;
     const groupId = tenant.value;
     const user = session.value;
     if (!groupId || !user || !recordItem || readOnly.value) return;
     const result = await (visit
       ? api.garage.serviceVisit(groupId, recordItem, id)
       : api.garage.historicalService(groupId, recordItem, id));
-    if (tenant.value !== groupId || session.value !== user || readOnly.value) return;
+    if (
+      request !== editorRequest ||
+      !panelIsCurrent() ||
+      tenant.value !== groupId ||
+      session.value !== user ||
+      readOnly.value
+    )
+      return;
     if (result.error) error.value = t("service_log.load_error");
     else readDetails.value = result.data;
   }
@@ -266,17 +284,34 @@
   async function openVisit(id: string) {
     if (!canWrite.value) return openReadOnly(id, true);
     close();
-    if (!(await prepare()) || !tenant.value || !props.itemId) return;
+    const request = editorRequest;
+    if (!(await prepare(request)) || request !== editorRequest || !tenant.value || !props.itemId) return;
     const groupId = tenant.value;
     const user = session.value;
     const itemId = props.itemId;
     const result = await api.garage.serviceVisit(groupId, itemId, id);
-    if (tenant.value !== groupId || session.value !== user || props.itemId !== itemId || readOnly.value) return;
+    if (
+      request !== editorRequest ||
+      !panelIsCurrent() ||
+      tenant.value !== groupId ||
+      session.value !== user ||
+      props.itemId !== itemId ||
+      readOnly.value
+    )
+      return;
     if (result.error) {
       error.value = t("service_log.load_error");
     } else if (result.data.invoiceId) {
       const invoice = await api.garage.serviceInvoice(groupId, result.data.invoiceId);
-      if (tenant.value !== groupId || session.value !== user || props.itemId !== itemId || readOnly.value) return;
+      if (
+        request !== editorRequest ||
+        !panelIsCurrent() ||
+        tenant.value !== groupId ||
+        session.value !== user ||
+        props.itemId !== itemId ||
+        readOnly.value
+      )
+        return;
       if (invoice.error) error.value = t("service_log.load_error");
       else {
         editInvoice.value = invoice.data;
@@ -290,12 +325,18 @@
 
   async function openAppointment(id: string) {
     close();
+    const request = editorRequest;
     const groupId = tenant.value;
     const user = session.value;
     const itemId = props.itemId;
     if (!groupId || !user || !itemId || readOnly.value) return;
     const sameContext = () =>
-      tenant.value === groupId && session.value === user && props.itemId === itemId && !readOnly.value;
+      request === editorRequest &&
+      panelIsCurrent() &&
+      tenant.value === groupId &&
+      session.value === user &&
+      props.itemId === itemId &&
+      !readOnly.value;
     const result = await api.garage.serviceAppointment(groupId, itemId, id);
     if (!sameContext()) return;
     if (result.error) {
@@ -308,7 +349,7 @@
       history.value?.lifecycle !== GarageLifecycle.Active
     ) {
       error.value = t("garage.appointments.unavailable");
-    } else if ((await prepare()) && sameContext()) {
+    } else if ((await prepare(request)) && sameContext()) {
       editAppointment.value = result.data;
       mode.value = "visit";
     }
@@ -317,12 +358,21 @@
   async function openHistory(id: string, redate = false) {
     if (!canWrite.value) return openReadOnly(id, false);
     close();
-    if (!(await prepare()) || !tenant.value || !props.itemId) return;
+    const request = editorRequest;
+    if (!(await prepare(request)) || request !== editorRequest || !tenant.value || !props.itemId) return;
     const groupId = tenant.value;
     const user = session.value;
     const itemId = props.itemId;
     const result = await api.garage.historicalService(groupId, itemId, id);
-    if (tenant.value !== groupId || session.value !== user || props.itemId !== itemId || readOnly.value) return;
+    if (
+      request !== editorRequest ||
+      !panelIsCurrent() ||
+      tenant.value !== groupId ||
+      session.value !== user ||
+      props.itemId !== itemId ||
+      readOnly.value
+    )
+      return;
     if (result.error) {
       error.value = t("service_log.load_error");
     } else if (redate) {
@@ -478,7 +528,7 @@
       />
       <ServiceInvoiceForm
         v-else-if="mode === 'invoice'"
-        :key="editorKey"
+        :key="`${editorKey}:${editInvoice?.id ?? 'new'}`"
         :group-id="history.groupId"
         :item-id="itemId"
         :currency="history.currency"
@@ -505,7 +555,7 @@
       </div>
       <template v-else>
         <ServiceEditor
-          :key="editorKey"
+          :key="`${editorKey}:${editVisit?.id ?? editHistory?.id ?? editAppointment?.id ?? legacyEntry?.id ?? 'new'}`"
           :item-id="itemId"
           :group-id="history.groupId"
           :today="history.today"

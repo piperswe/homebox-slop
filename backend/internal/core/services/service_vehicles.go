@@ -121,6 +121,9 @@ func normalizeVehicle(update *repo.VehicleUpdate, definitions garage.VehicleDefi
 }
 
 func (s *GarageService) PreviewVehicle(ctx Context, id uuid.UUID, update repo.VehicleUpdate) (repo.VehicleReview, error) {
+	if err := RequireGaragePrivateAccess(ctx); err != nil {
+		return repo.VehicleReview{}, err
+	}
 	if s.emergencyStop {
 		return repo.VehicleReview{}, repo.ErrGarageEmergencyStop
 	}
@@ -139,6 +142,9 @@ func (s *GarageService) PreviewVehicle(ctx Context, id uuid.UUID, update repo.Ve
 }
 
 func (s *GarageService) SaveVehicle(ctx Context, id uuid.UUID, update repo.VehicleUpdate, now time.Time) (repo.VehicleDetail, error) {
+	if err := RequireGaragePrivateAccess(ctx); err != nil {
+		return repo.VehicleDetail{}, err
+	}
 	definitions := s.VehicleDefinitions()
 	if err := normalizeVehicle(&update, definitions); err != nil {
 		return repo.VehicleDetail{}, err
