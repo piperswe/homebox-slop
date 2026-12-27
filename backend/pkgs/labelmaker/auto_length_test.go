@@ -109,7 +109,7 @@ func TestAutoLengthCenteredTextStaysInside(t *testing.T) {
 func TestAutoLengthCountsBarcodesAndRotatedBoxes(t *testing.T) {
 	code := map[string]interface{}{
 		"type": "Group", "left": 8.0, "top": 0.0, "width": 300.0, "height": 30.0,
-		"data": map[string]interface{}{"type": "barcode", "format": "code128", "contentSource": "name"},
+		"data": map[string]interface{}{"type": "barcode", testBarcodeFormatKey: "code128", testBarcodeContentSourceKey: "name"},
 	}
 	img := renderImageOf(t, autoLengthTemplate(true, code))
 	assert.Equal(t, scaleCoord(308, 180)+scaleCoord(8, 180), img.Bounds().Dx())
