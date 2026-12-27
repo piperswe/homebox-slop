@@ -1,0 +1,19 @@
+frontend/test/e2e/garage-schedules.browser.spec.ts
+  s_d1ef266bfdfe47::t_3db8af000c6f4b 615
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9376a253b125eaf8edd24ab7ad7acea422b8076b",
+  "prompts": {},
+  "sessions": {
+    "s_d1ef266bfdfe47": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b9a7-ca91-79b0-921d-dd759117e6de",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
