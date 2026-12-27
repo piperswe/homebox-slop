@@ -1,0 +1,19 @@
+backend/internal/mcp/tools/usage.go
+  s_83e9f51e5dda2c::t_6a7cf5bd0cdac9 177-181,188,190,196
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "daff0f70a826c3e873e3c007794ebb81d503d55d",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

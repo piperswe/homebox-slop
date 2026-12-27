@@ -1,0 +1,21 @@
+frontend/lib/api/base/index.test.ts
+  s_83e9f51e5dda2c::t_74f880b5c21862 2,29-42
+frontend/lib/api/base/urls.ts
+  s_83e9f51e5dda2c::t_3d211bf785762d 16-17,19-23,25,30,32,40-47,53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "29b0a938118b760e784b1d8e5e5d983ebacdee6d",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
