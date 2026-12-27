@@ -80,7 +80,7 @@ func identityTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool re
 				}
 
 				if len(candidates) == 0 && (kind == "assetId" || kind == "auto") {
-					if aid, ok := repo.ParseAssetID(raw); ok && aid > 0 {
+					if aid, ok := parsePositiveAssetID(raw); ok && aid > 0 {
 						for _, e := range entities {
 							if e.AssetID == aid {
 								addUnique(e)

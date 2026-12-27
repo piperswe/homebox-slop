@@ -547,8 +547,13 @@ func TestMCPTagSubtree(t *testing.T) {
 	assert.True(t, truncated)
 	assert.Equal(t, 3, total)
 
-	second, _, _ := run()
+	second, truncated, total := run()
 	assert.Equal(t, []string{"C in room"}, second)
+	assert.False(t, truncated)
+	assert.Equal(t, 3, total)
+	third, truncated, _ := run()
+	assert.Empty(t, third)
+	assert.False(t, truncated)
 }
 
 func TestMCPItemsListDescription(t *testing.T) {

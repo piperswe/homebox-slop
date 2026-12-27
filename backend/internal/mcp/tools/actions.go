@@ -143,6 +143,12 @@ func actionTools(env *Env) []ToolDef {
 					return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.ID.String(), b.ID.String()))
 				})
 				totalMatched := len(matched)
+				pending := 0
+				for _, item := range matched {
+					if !tagged(item) {
+						pending++
+					}
+				}
 				if len(matched) > maxItems {
 					matched = matched[:maxItems]
 				}
@@ -181,7 +187,7 @@ func actionTools(env *Env) []ToolDef {
 					keyDryRun:      dryRun,
 					keyTotal:       len(results),
 					"totalMatched": totalMatched,
-					"truncated":    totalMatched > len(results),
+					"truncated":    pending > maxItems,
 					"results":      results,
 				}, nil
 			},

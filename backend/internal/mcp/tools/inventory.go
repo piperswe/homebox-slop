@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"time"
@@ -449,8 +450,10 @@ func inventoryTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 				relevance := searchMode == "relevance" || (searchMode == "" && env.Repos.Entities.RobustSearchEnabled())
 				assetID, assetLookup := repo.AssetID(0), false
 				if strings.HasPrefix(searchLower, "#") {
-					assetID, assetLookup = repo.ParseAssetID(strings.TrimPrefix(searchLower, "#"))
-					assetLookup = assetLookup && !assetID.Nil()
+					assetID, assetLookup = parsePositiveAssetID(strings.TrimPrefix(searchLower, "#"))
+					if !assetLookup {
+						return nil, NewStructuredError(errCodeValidation, "invalid asset ID")
+					}
 				}
 				if assetLookup || searchLower == "" {
 					relevance = false
@@ -483,21 +486,19 @@ func inventoryTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 				}
 				desc := orderDir == "desc"
 
-				pageSize := 50
-				if ps, ok := getInt(args, "pageSize"); ok && ps > 0 {
-					pageSize = min(ps, 500)
+				page, pageSize, offset, err := inventoryPage(args, 500)
+				if err != nil {
+					return nil, err
 				}
-				page := 1
-				if p, ok := getInt(args, "page"); ok && p > 0 {
-					page = p
-				}
-				offset := (page - 1) * pageSize
 				if cur, ok := getString(args, "cursor"); ok && strings.TrimSpace(cur) != "" {
 					parsed, err := decodeCursor(cur)
 					if err != nil {
 						return nil, err
 					}
-					offset = max(0, parsed.Offset)
+					if parsed.Offset < 0 || parsed.Offset/pageSize == math.MaxInt {
+						return nil, NewStructuredError(errCodeValidation, "cursor offset is out of range")
+					}
+					offset = parsed.Offset
 					page = (offset / pageSize) + 1
 				}
 
@@ -556,19 +557,25 @@ func inventoryTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 									break
 								}
 							}
-						case relevance:
-							if loc := effectiveLocation(byID, e); loc != nil && parentSet[loc.ID] {
-								hit = true
+						default:
+							// Identical placement matching for lexical and ranked
+							// searches: explicit storage override wins over parent.
+							if loc, ok := overrideLocation(byID, e); ok {
+								hit = parentSet[loc.ID]
+							} else if e.Parent != nil {
+								hit = parentSet[e.Parent.ID]
 							}
-						case e.Parent != nil && parentSet[e.Parent.ID]:
-							hit = true
 						}
 						if !hit {
 							continue
 						}
 					}
 					if len(tagIDs) > 0 {
-						if matchAllTags {
+						if negateTags {
+							if slices.ContainsFunc(e.Tags, func(t repo.TagSummary) bool { return expandedTagSet[t.ID] }) {
+								continue
+							}
+						} else if matchAllTags {
 							allHit := true
 							for _, reqSet := range perTagSets {
 								if !slices.ContainsFunc(e.Tags, func(t repo.TagSummary) bool { return reqSet[t.ID] }) {
@@ -576,18 +583,12 @@ func inventoryTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 									break
 								}
 							}
-							if !negateTags && !allHit {
-								continue
-							}
-							if negateTags && allHit {
+							if !allHit {
 								continue
 							}
 						} else {
 							anyHit := slices.ContainsFunc(e.Tags, func(t repo.TagSummary) bool { return expandedTagSet[t.ID] })
-							if !negateTags && !anyHit {
-								continue
-							}
-							if negateTags && anyHit {
+							if !anyHit {
 								continue
 							}
 						}
@@ -711,7 +712,7 @@ func inventoryTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 
 				total := len(matched)
 				start := min(offset, total)
-				end := min(start+pageSize, total)
+				end := start + min(pageSize, total-start)
 				slice := matched[start:end]
 
 				items := make([]map[string]any, 0, len(slice))
