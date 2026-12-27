@@ -117,3 +117,49 @@ test("a backup network failure produces an error toast", async ({ page }) => {
   await page.getByRole("button", { name: "Start Backup" }).click();
   await expect(page.getByText("Failed to start backup.")).toBeVisible();
 });
+
+test("slow backup polling still renders terminal completion without overlapping requests", async ({ page }) => {
+  await registerOwner(page);
+  await page.routeWebSocket(
+    url => url.pathname === "/api/v1/ws/events",
+    () => {}
+  );
+  let requests = 0;
+  const pollStarted = Promise.withResolvers<void>();
+  const releasePoll = Promise.withResolvers<void>();
+  await page.route("**/api/v1/group/exports", async route => {
+    const request = ++requests;
+    if (request > 1) {
+      pollStarted.resolve();
+      await releasePoll.promise;
+    }
+    await route.fulfill({
+      json: {
+        items: [
+          {
+            id: "slow-backup",
+            kind: "export",
+            status: request === 1 ? "running" : "completed",
+            progress: request === 1 ? 10 : 100,
+            createdAt: "2026-12-26T00:00:00Z",
+            sizeBytes: 1234,
+            artifactPath: "exports/slow-backup.zip",
+          },
+        ],
+      },
+    });
+  });
+  await page.clock.install();
+  await page.goto("/collection/tools");
+  const row = page.getByRole("row").filter({ hasText: "running" });
+  await expect(row).toBeVisible();
+  await page.clock.fastForward(3_000);
+  await pollStarted.promise;
+  // Let two more polling intervals elapse before the request returns.
+  await page.clock.runFor(6_000);
+  releasePoll.resolve();
+  await expect(page.getByRole("row").filter({ hasText: "completed" })).toBeVisible();
+  await expect(row).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Download" })).toHaveCount(1);
+  expect(requests).toBe(2);
+});

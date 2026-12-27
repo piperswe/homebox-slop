@@ -253,6 +253,7 @@
   import MdiPackageVariant from "~icons/mdi/package-variant";
   import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
   import type { CollectionExport } from "@/lib/api/classes/backups";
+  import { createRefreshGate } from "@/lib/refresh-gate";
   import { useDialog } from "~/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
   import AppImportDialog from "@/components/App/ImportDialog.vue";
@@ -385,46 +386,47 @@
   const restoreInput = ref<HTMLInputElement | null>(null);
 
   let backupScope = new AbortController();
-  let backupRefreshVersion = 0;
+  const backupRefreshGate = createRefreshGate();
   const entityTypeStore = useEntityTypeStore();
   let restorePickerSignal: AbortSignal | undefined;
   onScopeDispose(() => backupScope.abort());
 
-  async function refreshBackups() {
+  async function refreshBackups(polling = false) {
     const collectionId = prefs.value.collectionId;
     const { signal } = backupScope;
     if (!collectionId) return;
-    const version = ++backupRefreshVersion;
 
-    try {
-      const { data, error } = await api.backups.list(collectionId, signal);
-      if (signal.aborted || version !== backupRefreshVersion) return;
-      if (error || !data) {
-        toast.error(t("tools.toast.backup_load_failed"), { id: "backup-load-failed" });
-        return;
-      }
+    await backupRefreshGate.run(async isCurrent => {
+      try {
+        const { data, error } = await api.backups.list(collectionId, signal);
+        if (signal.aborted || !isCurrent()) return;
+        if (error || !data) {
+          toast.error(t("tools.toast.backup_load_failed"), { id: "backup-load-failed" });
+          return;
+        }
 
-      const isRestored = (job: CollectionExport) => job.kind === "import" && job.status === "completed";
-      const completed = new Set(backups.value.filter(isRestored).map(job => job.id));
-      backups.value = data.items ?? [];
-      if (backups.value.some(job => isRestored(job) && !completed.has(job.id))) {
-        // Also refresh types when completion was discovered by polling rather
-        // than the WebSocket event; the restored archive remaps IDs.
-        void entityTypeStore.reloadAfterImport().catch(error => console.error("Entity types refresh failed", error));
-        const group = await api.group.get(collectionId, true, signal);
-        if (group.data && !signal.aborted) setCurrency(group.data.currency);
+        const isRestored = (job: CollectionExport) => job.kind === "import" && job.status === "completed";
+        const completed = new Set(backups.value.filter(isRestored).map(job => job.id));
+        backups.value = data.items ?? [];
+        if (backups.value.some(job => isRestored(job) && !completed.has(job.id))) {
+          // Also refresh types when completion was discovered by polling rather
+          // than the WebSocket event; the restored archive remaps IDs.
+          void entityTypeStore.reloadAfterImport().catch(error => console.error("Entity types refresh failed", error));
+          const group = await api.group.get(collectionId, true, signal);
+          if (group.data && !signal.aborted) setCurrency(group.data.currency);
+        }
+      } catch {
+        if (!signal.aborted && isCurrent())
+          toast.error(t("tools.toast.backup_load_failed"), { id: "backup-load-failed" });
       }
-    } catch {
-      if (!signal.aborted && version === backupRefreshVersion)
-        toast.error(t("tools.toast.backup_load_failed"), { id: "backup-load-failed" });
-    }
+    }, polling);
   }
 
   // A missed event (or a reconnect) must not leave an active job stuck.
   let backupPoll: ReturnType<typeof setInterval> | undefined;
   onMounted(() => {
     backupPoll = setInterval(() => {
-      if (backups.value.some(job => job.status === "running" || job.status === "pending")) void refreshBackups();
+      if (backups.value.some(job => job.status === "running" || job.status === "pending")) void refreshBackups(true);
     }, 3000);
   });
   onScopeDispose(() => clearInterval(backupPoll));
@@ -433,6 +435,7 @@
     () => prefs.value.collectionId,
     () => {
       backupScope.abort();
+      backupRefreshGate.invalidate();
       backupScope = new AbortController();
       backups.value = [];
       restoreCurrency.value = "";
