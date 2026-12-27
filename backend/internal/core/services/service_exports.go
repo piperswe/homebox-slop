@@ -2338,9 +2338,9 @@ func prepareArchiveRow(spec tableSpec, version int, row map[string]any) error {
 	case "garage_corrections":
 		row["historical"] = true
 	case "maintenance_entries":
-		return normalizeArchiveDates(row, "date", "scheduled_date")
+		return normalizeArchiveDates(row, version, "date", "scheduled_date")
 	case entitiesTable:
-		if err := normalizeArchiveDates(row, "purchase_date", "sold_date", "warranty_expires", "estimated_market_value_date"); err != nil {
+		if err := normalizeArchiveDates(row, version, "purchase_date", "sold_date", "warranty_expires", "estimated_market_value_date"); err != nil {
 			return err
 		}
 		return checkArchiveDispositionRow(row)

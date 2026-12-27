@@ -33,7 +33,11 @@ func TestArchivePreservesScalarsAndTemplateTags(t *testing.T) {
 			require.Len(t, before, 1)
 			tag, err := f.repos.Tags.Create(sc, sc.GID, repo.TagCreate{Name: "Template tag"})
 			require.NoError(t, err)
-			_, err = f.repos.EntityTemplates.Create(sc, sc.GID, repo.EntityTemplateCreate{Name: "Template with tag", DefaultTagIDs: new([]uuid.UUID{tag.ID})})
+			deletedTag, err := f.repos.Tags.Create(sc, sc.GID, repo.TagCreate{Name: "Deleted default tag"})
+			require.NoError(t, err)
+			_, err = f.repos.EntityTemplates.Create(sc, sc.GID, repo.EntityTemplateCreate{Name: "Template with tag", DefaultTagIDs: new([]uuid.UUID{tag.ID, deletedTag.ID})})
+			require.NoError(t, err)
+			require.NoError(t, f.repos.Tags.DeleteByGroup(sc, sc.GID, deletedTag.ID))
 			require.NoError(t, err)
 
 			archive := exportReminderFixture(t, f, sc)
@@ -133,4 +137,11 @@ func TestArchiveTimestampRepresentationUpgrade(t *testing.T) {
 			require.Equal(t, 1, matched)
 		})
 	}
+}
+
+func TestLegacyArchiveZeroDates(t *testing.T) {
+	row := map[string]any{"date": "0000-12-31T18:09:24-05:50", "scheduled_date": "2026-12-24T18:00:00-06:00"}
+	require.NoError(t, normalizeArchiveDates(row, 1, "date", "scheduled_date"))
+	require.Equal(t, "0001-01-01T00:00:00Z", row["date"])
+	require.Equal(t, "2026-12-25T00:00:00Z", row["scheduled_date"])
 }

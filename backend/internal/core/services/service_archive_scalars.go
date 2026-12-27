@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
@@ -91,7 +92,7 @@ func parseArchiveTime(raw string) (time.Time, error) {
 // Keep that civil date for legacy offset-bearing archives, then normalize the
 // stored value to UTC midnight. The disposition validator still reads strings
 // before bindArchiveScalars converts these to driver-native timestamps.
-func normalizeArchiveDates(row map[string]any, columns ...string) error {
+func normalizeArchiveDates(row map[string]any, version int, columns ...string) error {
 	for _, col := range columns {
 		raw, ok := row[col].(string)
 		if !ok {
@@ -99,6 +100,28 @@ func normalizeArchiveDates(row map[string]any, columns ...string) error {
 		}
 		if strings.TrimSpace(raw) == "" {
 			row[col] = nil
+			continue
+		}
+		// Version 1 exports wrote UTC calendar midnights using a server-local
+		// offset, including historical second-based offsets rounded to minutes.
+		// Retain that archive contract and restore its zero-date sentinel.
+		if version == 1 {
+			if parsed, err := time.Parse(time.RFC3339Nano, raw); err == nil {
+				_, offset := parsed.Zone()
+				utc := parsed.UTC()
+				midnight := utc.Truncate(24 * time.Hour)
+				if offset != 0 && utc.Sub(midnight) > 24*time.Hour-time.Minute {
+					utc = midnight.Add(24 * time.Hour)
+				}
+				if utc.Year() < 1 {
+					utc = time.Time{}
+				}
+				row[col] = utc.Format(time.RFC3339Nano)
+				continue
+			}
+		}
+		if parsed, err := time.Parse(time.RFC3339Nano, raw); err == nil && parsed.Year() < 1 {
+			row[col] = time.Time{}.Format(time.RFC3339Nano)
 			continue
 		}
 		at, err := parseArchiveTime(raw)
@@ -122,15 +145,22 @@ func remapTemplateTagDefaults(row map[string]any, remapFK func(string, any) (any
 	if err := json.Unmarshal([]byte(raw), &ids); err != nil {
 		return fmt.Errorf("invalid template default tag list: %w", err)
 	}
-	for i, id := range ids {
+	mapped := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if _, err := uuid.Parse(id); err != nil {
+			return fmt.Errorf("invalid template default tag %q: %w", id, err)
+		}
 		remapped, err := remapFK("tags", id)
 		newID, ok := remapped.(string)
 		if err != nil || !ok || newID == "" {
-			return fmt.Errorf("template default tag %q is not part of the archive", id)
+			// Tag deletion historically left dangling UUIDs in this JSON
+			// list. As in the live template reader, ignore missing tags.
+			// Never retain an original ID outside the archive's mapping.
+			continue
 		}
-		ids[i] = newID
+		mapped = append(mapped, newID)
 	}
-	encoded, err := json.Marshal(ids)
+	encoded, err := json.Marshal(mapped)
 	if err != nil {
 		return err
 	}
