@@ -3,9 +3,11 @@ package services
 import (
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/hasher"
@@ -41,12 +43,12 @@ func (svc *GroupService) UpdateGroup(ctx Context, data repo.GroupUpdate) (repo.G
 		return repo.Group{}, err
 	}
 
-	if data.Name == "" {
-		return repo.Group{}, errors.New("group name cannot be empty")
+	if strings.TrimSpace(data.Name) == "" {
+		return repo.Group{}, validate.NewRequestError(errors.New("group name cannot be empty"), http.StatusBadRequest)
 	}
 
 	if data.Currency == "" {
-		return repo.Group{}, errors.New("currency cannot be empty")
+		return repo.Group{}, validate.NewRequestError(errors.New("currency cannot be empty"), http.StatusBadRequest)
 	}
 
 	if data.CablesEnabled != nil {
@@ -67,12 +69,12 @@ func (svc *GroupService) UpdateGroup(ctx Context, data repo.GroupUpdate) (repo.G
 }
 
 func (svc *GroupService) CreateGroup(ctx Context, name string) (repo.Group, error) {
-	if name == "" {
-		return repo.Group{}, errors.New("group name cannot be empty")
+	if strings.TrimSpace(name) == "" {
+		return repo.Group{}, validate.NewRequestError(errors.New("group name cannot be empty"), http.StatusBadRequest)
 	}
 
 	if ctx.UID == uuid.Nil {
-		return repo.Group{}, errors.New("user ID cannot be empty when creating a group")
+		return repo.Group{}, validate.NewRequestError(errors.New("user ID cannot be empty when creating a group"), http.StatusBadRequest)
 	}
 
 	group, err := svc.repos.Groups.GroupCreate(ctx.Context, name, ctx.UID)
@@ -159,7 +161,7 @@ func (svc *GroupService) RemoveMember(ctx Context, userID uuid.UUID) error {
 	}
 
 	if userID == uuid.Nil {
-		return errors.New("user ID cannot be empty")
+		return validate.NewRequestError(errors.New("user ID cannot be empty"), http.StatusBadRequest)
 	}
 
 	// Safeguard: prevent user from removing themselves
@@ -196,5 +198,12 @@ func (svc *GroupService) DeleteInvitation(ctx Context, id uuid.UUID) error {
 
 func (svc *GroupService) AcceptInvitation(ctx Context, token string) (repo.Group, error) {
 	hashedToken := hasher.HashToken(token)
-	return svc.repos.Groups.InvitationAccept(ctx.Context, hashedToken, ctx.UID)
+	g, err := svc.repos.Groups.InvitationAccept(ctx.Context, hashedToken, ctx.UID)
+	if ent.IsNotFound(err) {
+		return repo.Group{}, validate.NewRequestError(errors.New("invalid invitation"), http.StatusBadRequest)
+	}
+	if errors.Is(err, repo.ErrInvitationExpired) || errors.Is(err, repo.ErrInvitationUsed) || errors.Is(err, repo.ErrInvitationAlreadyMember) {
+		return repo.Group{}, validate.NewRequestError(err, http.StatusBadRequest)
+	}
+	return g, err
 }
