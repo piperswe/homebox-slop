@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { proposeProfile } from "~/lib/cable-transfer";
   import CableBatchForm from "./CableBatchForm.vue";
   import CableComponentPicker from "./CableComponentPicker.vue";
   import CablePorts from "./CablePorts.vue";
@@ -33,16 +34,8 @@
   const length = ref<number | "">("");
 
   const fields = ["inputMinMv", "inputMaxMv", "outputMv", "cutoffMv", "fuseMa"] as const;
-  const suggested = computed(() =>
-    /usb.?c/i.test(props.item.name)
-      ? "USB-C ↔ USB-C"
-      : /hdmi/i.test(props.item.name)
-        ? "HDMI"
-        : /rj.?45|ethernet/i.test(props.item.name)
-          ? "RJ45"
-          : "custom"
-  );
-  const template = ref<keyof typeof templates>(suggested.value);
+  const suggestion = computed(() => proposeProfile(props.item));
+  const template = ref<keyof typeof templates>(suggestion.value.starter);
   const connectors = computed(() => catalog.value?.connectors ?? []);
   const describe = (key: string) => connectors.value.find(c => c.key === key)?.label ?? key;
   async function load() {
@@ -59,7 +52,13 @@
     ready.value = true;
     message.value = "";
   }
-  onMounted(load);
+  const route = useRoute();
+  const title = ref<HTMLElement>();
+  onMounted(async () => {
+    await load();
+    await nextTick();
+    if (route.hash === "#cable-profile") title.value?.focus();
+  });
   function edit() {
     draft.value = saved.value ? structuredClone(toRaw(saved.value.profile)) : newProfile(template.value);
     length.value = draft.value.lengthMm ?? "";
@@ -134,7 +133,9 @@
 </script>
 <template>
   <section v-if="ready || message" data-cable class="mt-6 rounded-lg border p-4" aria-label="Cable profile">
-    <h2 id="cable-profile" class="text-lg font-semibold">Cable profile</h2>
+    <h2 id="cable-profile" ref="title" tabindex="-1" class="scroll-mt-24 text-lg font-semibold">
+      Cable profile<span class="sr-only"> for {{ item.name }}</span>
+    </h2>
     <CableScan v-if="ready && !draft" />
     <p role="status">{{ message }}</p>
     <button v-if="!ready" type="button" @click="load">Reload</button>
@@ -163,11 +164,31 @@
         />
         <CableTests :item="item" :detail="saved" :catalog="catalog" @changed="saved.revision = $event" />
       </div>
-      <label v-else
-        >Template<select v-model="template">
-          <option v-for="(_, name) in templates" :key="name">{{ name }}</option>
-        </select></label
-      >
+      <div v-else class="space-y-2">
+        <p>{{ item.name }} · Quantity {{ item.quantity }} · Purchase price {{ item.purchasePrice }}</p>
+        <p v-if="suggestion.evidence.length">
+          {{
+            suggestion.ambiguous
+              ? "Several connector types found. Choose a template."
+              : suggestion.starter === "custom"
+                ? "Only a connector hint was found. Check the other end."
+                : "Possible template · " + suggestion.starter
+          }}
+          {{ suggestion.evidence.join(" / ") }}. Check both ends before saving. These terms establish no capabilities.
+        </p>
+        <p>
+          {{
+            item.quantity === 1
+              ? "Adding a profile preserves the item, prices and custom fields."
+              : "Preview the allocation before converting this lot."
+          }}
+        </p>
+        <label
+          >Template<select v-model="template">
+            <option v-for="(_, name) in templates" :key="name">{{ name }}</option>
+          </select></label
+        >
+      </div>
       <CableBatchForm
         v-if="(saved?.profile.kind ?? template) !== 'bulk_wire_spool' && !saved?.profile.configurations?.length"
         :item="item"
@@ -405,6 +426,13 @@
   </section>
 </template>
 <style scoped>
+  [data-cable] {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  [data-cable] :deep(fieldset) {
+    min-width: 0;
+  }
   [data-cable] :is(input:not([type="checkbox"]), select, button) {
     border: 1px solid var(--border, currentColor);
     border-radius: 0.375rem;

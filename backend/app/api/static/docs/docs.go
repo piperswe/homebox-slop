@@ -18934,6 +18934,9 @@ const docTemplate = `{
                     "type": "integer",
                     "x-nullable": true
                 },
+                "requireTip": {
+                    "type": "boolean"
+                },
                 "requirements": {
                     "type": "array",
                     "items": {
@@ -19105,6 +19108,14 @@ const docTemplate = `{
         "repo.CableRow": {
             "type": "object",
             "properties": {
+                "configuration": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/cables.Configuration"
+                        }
+                    ],
+                    "x-nullable": true
+                },
                 "endpoints": {
                     "type": "array",
                     "items": {
@@ -19145,6 +19156,9 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "sold": {
+                    "type": "boolean"
+                },
+                "tipUnavailable": {
                     "type": "boolean"
                 }
             }

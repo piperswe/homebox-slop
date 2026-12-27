@@ -87,7 +87,7 @@ func (r *EntityRepository) MeasureCable(ctx context.Context, gid, id uuid.UUID, 
 	if err != nil {
 		return CableStock{}, err
 	}
-	return out, tx.Commit()
+	return out, finishCableWrite(ctx, tx)
 }
 
 func appendMeasurement(ctx context.Context, db *ent.Client, gid, id uuid.UUID, in CableMeasurement) error {

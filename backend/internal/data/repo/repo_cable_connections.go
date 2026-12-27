@@ -128,7 +128,7 @@ func (r *EntityRepository) ChangeConnection(ctx context.Context, gid, id uuid.UU
 	if err != nil {
 		return out, err
 	}
-	return out, tx.Commit()
+	return out, finishCableWrite(ctx, tx)
 }
 func activeDevice(db *ent.Client, gid, id uuid.UUID) *ent.EntityQuery {
 	return db.Entity.Query().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid)), entity.HasEntityTypeWith(entitytype.IsLocation(false)), entity.Quantity(1), entity.Archived(false), entity.SoldDateIsNil(), entity.GarageDispositionKind(""))

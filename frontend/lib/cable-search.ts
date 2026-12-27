@@ -10,6 +10,7 @@ export function emptyQuery(): CableQuery {
     asset: 0,
     kind: "",
     stock: false,
+    requireTip: false,
     construction: "",
     availability: "",
     sort: "name",
@@ -38,10 +39,26 @@ export function requirement(
 
 // Parse locally. Remaining words stay visible for review and never trigger a
 // remote provider. Only deliberate ranking requests use the ranking field.
-export function parseCableQuery(input: string, connectors: CablesConnector[]) {
+export function parseCableQuery(
+  input: string,
+  connectors: CablesConnector[],
+  locations: readonly { id: string; name: string; treeString: string }[] = []
+) {
   const query = emptyQuery();
   const warnings: string[] = [];
   let text = input.trim().toLowerCase();
+  // Reserve the location suffix before parsing names like "HDMI" or "2m".
+  text = text.replace(/(?:^|\s)(in|under location)\s+(.+)$/, (_, scope: string, suffix: string) => {
+    const name = suffix.trim().replace(/^"(.+)"$/, "$1");
+    const candidates = locations.filter(l => l.name.toLowerCase() === name || l.treeString.toLowerCase() === name);
+    if (candidates.length === 1) {
+      query.locationId = candidates[0]!.id;
+      query.subtree = scope === "under location";
+    } else {
+      warnings.push((candidates.length ? "Ambiguous location · " : "Unknown location · ") + name);
+    }
+    return " ";
+  });
   // Connector names can include dimensions such as 3.5 mm. Consume them before numeric filters.
   const names = new Map<string, string>();
   for (const c of connectors)
@@ -75,6 +92,11 @@ export function parseCableQuery(input: string, connectors: CablesConnector[]) {
   });
   query.stock = /\b(spools?|reels?|wire stock|uncut wire)\b/.test(text);
   if (query.stock) text = text.replace(/\b(spools?|reels?|wire stock|uncut wire)\b/g, " ");
+  text = text.replace(/\b(?:appropriate |compatible )?(?:detachable|interchangeable|removable) tips?\b/g, () => {
+    query.requireTip = true;
+    query.availability = "available";
+    return " ";
+  });
   if (/\bnot installed\b|\bavailable\b/.test(text)) query.availability = "available";
   else if (/\binstalled\b/.test(text)) query.availability = "installed";
   text = text.replace(

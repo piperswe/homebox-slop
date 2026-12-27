@@ -2257,6 +2257,7 @@ export interface CableQuery {
   protocol: string;
   rankText: string;
   remainingMm?: number | null;
+  requireTip: boolean;
   requirements: CablesRequirement[];
   signals: string[];
   sort: string;
@@ -2306,6 +2307,7 @@ export interface CableResult {
 }
 
 export interface CableRow {
+  configuration?: CablesConfiguration | null;
   endpoints: CablesEndpoint[];
   evidence: CableResult[];
   installed: boolean;
@@ -2317,6 +2319,7 @@ export interface CableRow {
   remainingMm?: number | null;
   reserved: boolean;
   sold: boolean;
+  tipUnavailable: boolean;
 }
 
 export interface CableSave {
