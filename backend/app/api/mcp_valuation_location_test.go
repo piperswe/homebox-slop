@@ -8,6 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+const testMCPValuationLocationIDs = "locationIds"
+
 func TestMCPValuationFollowsResolvedLocation(t *testing.T) {
 	o := newMCPOwner(t)
 	garage := o.location("Valuation Garage", uuid.Nil)
@@ -25,8 +27,8 @@ func TestMCPValuationFollowsResolvedLocation(t *testing.T) {
 	}{
 		{map[string]any{"excludeLocationIds": []uuid.UUID{garage}}, 0},
 		{map[string]any{"excludeLocationIds": []uuid.UUID{attic}}, 25},
-		{map[string]any{"locationIds": []uuid.UUID{garage}}, 25},
-		{map[string]any{"locationIds": []uuid.UUID{attic}}, 0},
+		{map[string]any{testMCPValuationLocationIDs: []uuid.UUID{garage}}, 25},
+		{map[string]any{testMCPValuationLocationIDs: []uuid.UUID{attic}}, 0},
 	} {
 		var out struct {
 			Totals struct {

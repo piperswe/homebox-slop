@@ -44,7 +44,7 @@ func TestEffectiveLocationInventoryReports(t *testing.T) {
 	tags, err := tRepos.Groups.StatsTagsByPurchasePrice(ctx, f.gid)
 	require.NoError(t, err)
 	require.Len(t, tags, 1)
-	require.Equal(t, 50.0, tags[0].Total)
+	require.InDelta(t, 50.0, tags[0].Total, 0.000001)
 	overTime, err := tRepos.Groups.StatsPurchasePrice(ctx, f.gid, time.Now().Add(-time.Hour), time.Now().Add(time.Hour))
 	require.NoError(t, err)
 	require.Len(t, overTime.Entries, 3)
@@ -61,7 +61,7 @@ func TestEffectiveLocationInventoryReports(t *testing.T) {
 	for _, loc := range []uuid.UUID{f.attic.ID, f.basement.ID} {
 		count, err := tRepos.Entities.GetItemCountByGroup(ctx, f.gid, loc)
 		require.NoError(t, err)
-		require.Equal(t, counts[loc], count)
+		require.InDelta(t, counts[loc], count, 0.000001)
 	}
 	filtered, err := tRepos.Entities.QueryByGroup(ctx, f.gid, EntityQuery{ParentIDs: []uuid.UUID{f.attic.ID}, Page: -1, PageSize: -1})
 	require.NoError(t, err)
