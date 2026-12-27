@@ -1,0 +1,31 @@
+backend/internal/data/migrations/postgres/20250112202302_sync_children.go
+  s_ac74d49b75b748::t_fba879cbec8773 17-22,24
+backend/internal/data/migrations/postgres/20260416120000_merge_entities.go
+  s_ac74d49b75b748::t_3f47eb4beba213 95-96,101-104,108-111
+backend/internal/data/migrations/sync_children_guard_test.go
+  s_dc8e6df710fdca::t_93afcc8141b7ed 1-153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8db733cdcf0af3abba57d20974b863166b8b282e",
+  "prompts": {},
+  "sessions": {
+    "s_ac74d49b75b748": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b953-561d-7e61-94d4-2e2d1c798af8",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_dc8e6df710fdca": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b953-690e-77d3-a80a-17276499673f",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
