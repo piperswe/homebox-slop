@@ -518,8 +518,11 @@ test.describe("scanner camera", () => {
     await page.keyboard.down("Control");
     await page.keyboard.press("Backquote");
     await page.keyboard.up("Control");
-    await expect(page.getByPlaceholder("Use the number keys to quickly select an action.")).toBeVisible();
-    await page.getByRole("option", { name: "Scanner", exact: true }).click();
+    const quickMenu = page.getByRole("dialog", { name: "Quick menu", exact: true });
+    const search = quickMenu.getByRole("combobox", { name: "Quick menu", exact: true });
+    await expect(search).toBeVisible();
+    await expect(search).toHaveAttribute("placeholder", "Hold Shift and press a number to quickly select an action.");
+    await quickMenu.getByRole("option", { name: "Scanner", exact: true }).click();
     await expect(scannerDialog(page)).toBeVisible();
     await expectSingleLivePreview(page);
   });

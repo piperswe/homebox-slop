@@ -228,13 +228,16 @@ test.describe("paste image from clipboard", () => {
       await page.keyboard.press("Control+Backquote");
       await expect(page.getByRole("combobox", { name: "Quick menu" })).toBeVisible();
     };
-    for (const [text, label] of [
-      ["Item / Asset", /^Item Name/],
-      ["Location", /^Location Name/],
-      ["Tag", /^Tag Name/],
+    for (const [text, label, shortcut] of [
+      ["Item / Asset", /^Item Name/, "Shift+1"],
+      ["Location", /^Location Name/, "Shift+2"],
+      ["Tag", /^Tag Name/, "Shift+3"],
     ] as const) {
       await openQuickMenu();
-      await page.getByRole("dialog").getByText(text, { exact: true }).first().click();
+      const quickMenu = page.getByRole("dialog", { name: "Quick menu", exact: true });
+      const action = quickMenu.getByRole("option", { name: text, exact: true });
+      await expect(action).toHaveAttribute("aria-keyshortcuts", shortcut);
+      await action.click();
       await expect(page.getByLabel(label)).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(page.getByLabel(label)).not.toBeVisible();

@@ -78,6 +78,8 @@
           v-for="(create, i) in props.actions.filter(item => item.type === 'create')"
           :key="`$global.create_${i + 1}`"
           :value="create.text"
+          :aria-label="create.text"
+          :aria-keyshortcuts="create.shortcut"
           @select="
             e => {
               e.preventDefault();
