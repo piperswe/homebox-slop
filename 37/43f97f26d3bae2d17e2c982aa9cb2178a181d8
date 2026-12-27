@@ -1,0 +1,116 @@
+.github/scripts/upgrade-test/create-test-data.sh
+  h_cb7f8177e9a94f 1-3
+.github/scripts/upgrade-test/fixture.py
+  h_cb7f8177e9a94f 1-170
+.github/scripts/upgrade-test/test_fixture.py
+  h_cb7f8177e9a94f 1-37
+.github/workflows/clear-stale-docker-images.yml
+  h_cb7f8177e9a94f 7-11,22-24,31-36,47
+.github/workflows/upgrade-test.yaml
+  h_cb7f8177e9a94f 1,4-13,20,22-25,27-35,37-41,43-46,48-49,52,54-56,58-61,63-66,70-71,75-76
+backend/app/api/handlers/v1/v1_ctrl_entity_templates.go
+  h_cb7f8177e9a94f 168
+backend/app/api/handlers/v1/v1_ctrl_label_templates.go
+  h_cb7f8177e9a94f 340-342,348-351,353-354,356,502-504,512,526-539,568-576,584,927-932,946-948,1035-1037,1042-1055
+backend/app/api/handlers/v1/v1_ctrl_label_templates_test.go
+  h_cb7f8177e9a94f 71-77
+backend/app/api/mcp_exact_location_test.go
+  h_cb7f8177e9a94f 1-40
+backend/internal/core/services/service_archive_attachments_test.go
+  h_cb7f8177e9a94f 152-163
+backend/internal/core/services/service_archive_validation_test.go
+  h_cb7f8177e9a94f 1-92
+backend/internal/data/repo/repo_archive_validation_test.go
+  h_cb7f8177e9a94f 1-35
+backend/internal/data/repo/repo_entities.go
+  h_cb7f8177e9a94f 1856-1861
+backend/internal/data/repo/repo_entity_templates.go
+  h_cb7f8177e9a94f 5,16,158,177,252-300,305-309,312-320,322,351,353,357-359,367-375,378-382,385,433,444-445,448,452-454,456-457,461-463,473-474,478-480
+backend/internal/data/repo/repo_entity_templates_test.go
+  h_cb7f8177e9a94f 5,7,13,127-254
+backend/internal/data/repo/repo_ownership_ledger.go
+  h_cb7f8177e9a94f 74-76,89-97
+backend/internal/data/repo/repo_ownership_restore.go
+  h_cb7f8177e9a94f 36-38
+backend/internal/data/repo/repo_service_invoice.go
+  h_cb7f8177e9a94f 210-212,239-251
+backend/internal/data/repo/repo_service_restore.go
+  h_cb7f8177e9a94f 89,206-210,218-222,239-241,245-254,265,269-273
+backend/internal/mcp/tools/inventory.go
+  h_cb7f8177e9a94f 554-562
+backend/internal/sys/config/conf_otel.go
+  h_cb7f8177e9a94f 18-20
+backend/internal/sys/otel/endpoint.go
+  h_cb7f8177e9a94f 1-103
+backend/internal/sys/otel/endpoint_test.go
+  h_cb7f8177e9a94f 1-154
+backend/internal/sys/otel/otel.go
+  h_cb7f8177e9a94f 293-303,305-308,310-311,314-316,318-324,332,336-338,347,350,374-377,379-380,383-385,387-393,405-407,420,444-447,449-450,453-455,457-463,475-477,490
+backend/internal/sys/otel/proxy.go
+  h_cb7f8177e9a94f 16,143-144,176-178,181-182,185-186,188,190-191,193
+backend/pkgs/labelmaker/auto_length_test.go
+  h_cb7f8177e9a94f 112
+backend/pkgs/labelmaker/element_transform_test.go
+  h_cb7f8177e9a94f 77
+backend/pkgs/labelmaker/pdf_renderer.go
+  h_cb7f8177e9a94f 10,90-92,117,217-236,272-278,390,392-396,401,404,418-429,456-462,472,475,489,492-495,545
+backend/pkgs/labelmaker/pdf_renderer_test.go
+  h_cb7f8177e9a94f 5-6,12-13,42-123
+backend/pkgs/labelmaker/presets.go
+  h_cb7f8177e9a94f 277-278,415,423-425
+backend/pkgs/labelmaker/template_renderer_limits_test.go
+  h_cb7f8177e9a94f 26-30,131,156
+docs/src/content/docs/en/advanced/opentelemetry.mdx
+  h_cb7f8177e9a94f 24
+docs/src/content/docs/en/quick-start/configure/index.mdx
+  h_cb7f8177e9a94f 116-118
+frontend/components/Entity/CreateModal.vue
+  h_cb7f8177e9a94f 309,616-627,630,645-649,665-671,713,787-789
+frontend/components/Item/View/table/data-table-expanded-row.vue
+  h_cb7f8177e9a94f 3,38
+frontend/components/Template/CreateModal.vue
+  h_cb7f8177e9a94f 18-20,68-70,87,101-103,156-161
+frontend/layouts/default.vue
+  h_cb7f8177e9a94f 22,336
+frontend/lib/hierarchy-ui.test.ts
+  h_cb7f8177e9a94f 1-27
+frontend/lib/hierarchy-ui.ts
+  h_cb7f8177e9a94f 1-17
+frontend/lib/inherited-location.test.ts
+  h_cb7f8177e9a94f 1-35
+frontend/lib/inherited-location.ts
+  h_cb7f8177e9a94f 1-21
+frontend/pages/item/[id]/index/edit.vue
+  h_cb7f8177e9a94f 14,749,751,757,766-779
+frontend/pages/tag/[id].vue
+  h_cb7f8177e9a94f 3,98,174-176,180-184,198,276,279
+frontend/pages/template/[id].vue
+  h_cb7f8177e9a94f 23,67-72,92,118,120-122,134-138,179-181,231-233,238-248,263-282,285,292-296,344-346,349-351,355-360,367-369,373-375,379-381,390-392,395-400,405-407,411-420
+frontend/test/e2e/box-finder.browser.spec.ts
+  h_cb7f8177e9a94f 4,14,17,20,23,40,43-63,65,69-70,74-81,84,89,95,113-115,117,175-179,182-189,275
+frontend/test/e2e/camera-preview.ts
+  h_cb7f8177e9a94f 2,25-93,95-97
+frontend/test/e2e/garage-service.browser.spec.ts
+  h_cb7f8177e9a94f 1093-1133
+frontend/test/e2e/garage.browser.spec.ts
+  h_cb7f8177e9a94f 570-582
+frontend/test/e2e/hierarchy-ui.browser.spec.ts
+  h_cb7f8177e9a94f 1-128
+frontend/test/e2e/inherited-location.browser.spec.ts
+  h_cb7f8177e9a94f 1-85
+frontend/test/e2e/label-sheet-render.browser.spec.ts
+  h_cb7f8177e9a94f 1-122
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  h_cb7f8177e9a94f 37-38,50,98-109,111,137,145,328-343,398,488-489,493-494,500-501,520
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3743f97f26d3bae2d17e2c982aa9cb2178a181d8",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

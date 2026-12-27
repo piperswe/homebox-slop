@@ -1,0 +1,21 @@
+frontend/components/Item/Selector.vue
+  s_99702b839d767f::t_e5ef0122dfe27d 42-50,67-68,94,96,114,131-133,340-502
+frontend/test/e2e/item-selector-safety.browser.spec.ts
+  s_99702b839d767f::t_883961fcd8a9d4 4,32,117-344
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3491ed9d6d7bfc39b79bb5b09371417b8e826417",
+  "prompts": {},
+  "sessions": {
+    "s_99702b839d767f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b9a1-7b95-7e13-9b8a-b253f36bb9ed",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

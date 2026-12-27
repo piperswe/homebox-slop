@@ -1,0 +1,29 @@
+backend/internal/data/search/rerank.go
+  s_f9e0deafa6ebee::t_735c6068da4a4a 13,66-87
+backend/internal/data/search/rerank_privacy_endpoint_test.go
+  s_01694c30568d85::t_4cde7b6c6ac9ae 1-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a90e3dd7647e1e6ed1f64d2ce32fe0aa35fa2715",
+  "prompts": {},
+  "sessions": {
+    "s_01694c30568d85": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b88e-aa3e-7120-928f-8c68467b0fd1",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_f9e0deafa6ebee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b891-280f-7c60-bece-0d2f0b6f716a",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

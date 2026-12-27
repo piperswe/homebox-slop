@@ -1,0 +1,120 @@
+.github/scripts/test_update_currencies.py
+  h_cb7f8177e9a94f 43-67
+.github/scripts/update_currencies.py
+  h_cb7f8177e9a94f 18,40
+backend/app/api/app.go
+  h_cb7f8177e9a94f 40-45
+backend/app/api/handlers/v1/v1_ctrl_label_templates.go
+  h_cb7f8177e9a94f 428,446-447,452-466
+backend/app/api/handlers/v1/v1_ctrl_label_templates_test.go
+  h_cb7f8177e9a94f 77-89
+backend/app/api/main.go
+  h_cb7f8177e9a94f 117-118,282,288,298,323,326
+backend/app/api/recurring.go
+  h_cb7f8177e9a94f 117,184-185,187,189,196,242,315-317,326
+backend/app/api/shutdown.go
+  h_cb7f8177e9a94f 1-62
+backend/app/api/shutdown_test.go
+  h_cb7f8177e9a94f 1-131
+backend/internal/core/services/reporting/io_row.go
+  h_cb7f8177e9a94f 14,19,26
+backend/internal/core/services/reporting/io_sheet.go
+  h_cb7f8177e9a94f 21-28,48,189-197,199-210,375,386-388,411-414,416-419,422-425,427-428,433-442,493,580-582,588
+backend/internal/core/services/reporting/io_update.go
+  h_cb7f8177e9a94f 30,52-63,65-72,76-83,86-94,99,152
+backend/internal/core/services/service_csv_location_identity_test.go
+  h_cb7f8177e9a94f 1-115
+backend/internal/core/services/service_csv_locations.go
+  h_cb7f8177e9a94f 1-139
+backend/internal/core/services/service_csv_update_test.go
+  h_cb7f8177e9a94f 4-5,9,12,18-19,43,95-163
+backend/internal/core/services/service_entities.go
+  h_cb7f8177e9a94f 25-26,226,236-238,240,244,246-247,276-283,297,352,363-373,412-416,424-436,448-452,472-488,553-570,572-578,580-597,601-606,609,674-676,970
+backend/internal/core/services/service_exports_test.go
+  h_cb7f8177e9a94f 311-314
+backend/internal/core/services/service_stats_timezone_test.go
+  h_cb7f8177e9a94f 1-104
+backend/internal/data/repo/query_helpers.go
+  h_cb7f8177e9a94f 4-5,8,12-71
+backend/internal/data/repo/repo_entities.go
+  h_cb7f8177e9a94f 2939-2945,2956-2971,2985-2989,3002-3005
+backend/internal/data/repo/repo_group.go
+  h_cb7f8177e9a94f 213-216,218-219,223,232,248-255,259-275,293,306,308,310
+backend/internal/data/repo/repo_time_stats_regression_test.go
+  h_cb7f8177e9a94f 1-136
+backend/internal/mcp/helpers/label_sheet.go
+  h_cb7f8177e9a94f 186,199,201
+backend/internal/mcp/helpers/label_sheet_test.go
+  h_cb7f8177e9a94f 6,11,44,47,55-76
+backend/internal/sys/config/conf_mailer.go
+  h_cb7f8177e9a94f 6-11,26-27
+backend/internal/sys/config/conf_mailer_test.go
+  h_cb7f8177e9a94f 40-49
+backend/internal/sys/config/conf_notifier.go
+  h_cb7f8177e9a94f 3-4,6-9,38-46
+backend/internal/sys/config/conf_redact_test.go
+  h_cb7f8177e9a94f 147-155
+backend/internal/sys/validate/notifier_http.go
+  h_cb7f8177e9a94f 82-90,92-98,157
+backend/internal/sys/validate/notifier_proxy.go
+  h_cb7f8177e9a94f 1-129
+backend/internal/sys/validate/notifier_proxy_test.go
+  h_cb7f8177e9a94f 1-81
+backend/pkgs/labelmaker/barcode_generator.go
+  h_cb7f8177e9a94f 210-212
+backend/pkgs/labelmaker/barcode_generator_test.go
+  h_cb7f8177e9a94f 58-68
+backend/pkgs/labelmaker/starters_test.go
+  h_cb7f8177e9a94f 102-103,115-117
+backend/pkgs/labelmaker/template_renderer.go
+  h_cb7f8177e9a94f 23,684,686,904-909,911-912,914-915,918-923,925-938,1069-1079,1470-1471,1474-1483,1485-1486
+backend/pkgs/labelmaker/template_renderer_placeholders_test.go
+  h_cb7f8177e9a94f 98-120
+backend/pkgs/mailer/mailer.go
+  h_cb7f8177e9a94f 5-6,10,13,17-26,30-31,35,39-41,57-120
+backend/pkgs/mailer/transport_test.go
+  h_cb7f8177e9a94f 1-132
+docs/src/content/docs/en/advanced/import-csv.mdx
+  h_cb7f8177e9a94f 40,42-46,89,91
+docs/src/content/docs/en/quick-start/configure/index.mdx
+  h_cb7f8177e9a94f 27,29,104
+docs/src/content/docs/en/user-guide/notifiers.mdx
+  h_cb7f8177e9a94f 355-369
+docs/src/content/docs/en/user-guide/tips-tricks.mdx
+  h_cb7f8177e9a94f 110-113,122-124
+frontend/components/App/ScannerModal.vue
+  h_cb7f8177e9a94f 239,350-351,363,365,375,399,404
+frontend/components/LabelTemplate/starters.json
+  h_cb7f8177e9a94f 24-25
+frontend/composables/use-barcode-detector.test.ts
+  h_cb7f8177e9a94f 1-81
+frontend/composables/use-barcode-detector.ts
+  h_cb7f8177e9a94f 216,438-440,491-501,525,534-541,552-560,562-564,568-570
+frontend/composables/utils.test.ts
+  h_cb7f8177e9a94f 2,141-173
+frontend/composables/utils.ts
+  h_cb7f8177e9a94f 38-39,55,60
+frontend/lib/camera/scan-session.ts
+  h_cb7f8177e9a94f 118-119,123
+frontend/lib/offline/guard.test.ts
+  h_cb7f8177e9a94f 112-121
+frontend/lib/offline/guard.ts
+  h_cb7f8177e9a94f 59
+frontend/plugins/connectivity.client.ts
+  h_cb7f8177e9a94f 51-55,58-59,63-68
+frontend/test/e2e/offline.browser.spec.ts
+  h_cb7f8177e9a94f 92-121
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  h_cb7f8177e9a94f 481-501
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "822e5c97c11fd27df8bed9d8eb6f2a3caf83a84e",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

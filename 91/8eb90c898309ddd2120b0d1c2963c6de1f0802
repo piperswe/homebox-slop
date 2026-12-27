@@ -1,0 +1,33 @@
+frontend/components/Location/Selector.vue
+  s_dae253de88e60c::t_f68f4fa46fc6d9 4,8-20,22-33,35,48,50,76,80-81,90-91,93-94,96-103,114,117-123
+frontend/composables/use-location-helpers.test.ts
+  s_087a5d49ce9dcd::t_f63d299b1aad48 1-4,32-80
+frontend/composables/use-location-helpers.ts
+  s_dae253de88e60c::t_7630416a58ef47 2,54-57,63-71,92-94,107-108
+frontend/test/e2e/location-selector-safety.browser.spec.ts
+  s_087a5d49ce9dcd::t_0fef71f1997a8f 1-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "918eb90c898309ddd2120b0d1c2963c6de1f0802",
+  "prompts": {},
+  "sessions": {
+    "s_087a5d49ce9dcd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b961-0ad6-7a51-9b87-d9e1b8fc7313",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_dae253de88e60c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b95f-d04c-77a0-be7e-9f188c63be83",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

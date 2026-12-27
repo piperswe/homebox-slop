@@ -1,0 +1,29 @@
+backend/internal/data/search/experimental.go
+  s_19d1932e04b520::t_b1fe1c6612483e 57-60,62-64,66-93,95-98
+backend/internal/data/search/privacy_redaction_test.go
+  s_2bf7f4a0ed416b::t_190481b846fba7 1-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "73d9224e8963d5c4628d36a4c2465745b7a6dfd0",
+  "prompts": {},
+  "sessions": {
+    "s_19d1932e04b520": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b88c-aa58-7a33-9f89-47198bab07b5",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_2bf7f4a0ed416b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b891-4c33-7ca3-863c-4643c9774488",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+frontend/test/e2e/inherited-location.browser.spec.ts
+  h_cb7f8177e9a94f 1-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "70ddba811eb0cb69714a0f467d6878707e753ed0",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

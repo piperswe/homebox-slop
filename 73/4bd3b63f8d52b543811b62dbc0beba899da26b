@@ -1,0 +1,36 @@
+frontend/components/App/QuickMenuModal.vue
+  h_cb7f8177e9a94f 33-58,71,81-82,86,91
+frontend/components/Entity/CreateModal.vue
+  h_cb7f8177e9a94f 490,717-718
+frontend/components/Form/PhotoUploader.vue
+  h_cb7f8177e9a94f 41-42,71-72
+frontend/components/QuickAdd/Capture.vue
+  h_cb7f8177e9a94f 219-223
+frontend/composables/use-paste-image.test.ts
+  h_cb7f8177e9a94f 1-2,84-120
+frontend/composables/use-paste-image.ts
+  h_cb7f8177e9a94f 87,89-91
+frontend/layouts/default.vue
+  h_cb7f8177e9a94f 648
+frontend/locales/en.json
+  h_cb7f8177e9a94f 564
+frontend/pages/item/[id]/index/edit.vue
+  h_cb7f8177e9a94f 63,494
+frontend/pages/location/[id]/index/edit.vue
+  h_cb7f8177e9a94f 42,230
+frontend/test/e2e/paste-image.browser.spec.ts
+  h_cb7f8177e9a94f 188-260
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  h_cb7f8177e9a94f 584-588
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "734bd3b63f8d52b543811b62dbc0beba899da26b",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
