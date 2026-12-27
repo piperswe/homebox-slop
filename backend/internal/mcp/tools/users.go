@@ -6,6 +6,7 @@ import (
 
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/mcp/oauth"
 )
 
 func userTools(env *Env) []ToolDef {
@@ -25,7 +26,7 @@ func userTools(env *Env) []ToolDef {
 		},
 		{
 			Name:        "users_self_update",
-			Description: "Update the currently authenticated user's name or email.",
+			Description: "Update the current user’s name or email from an interactive session.",
 			Write:       true,
 			InputSchema: schemaObj(map[string]any{
 				"name":  propStr(""),
@@ -35,6 +36,10 @@ func userTools(env *Env) []ToolDef {
 				sc, err := denyWorkloadIdentity(ctx)
 				if err != nil {
 					return nil, err
+				}
+				// UpdateSelf always writes both fields, even on name-only requests.
+				if _, delegated := oauth.GrantScopesFromContext(ctx); delegated || services.IsAPIKeyAuth(ctx) {
+					return nil, errors.New("an interactive session is required to update account details")
 				}
 				upd := repo.UserUpdate{
 					Name:  sc.User.Name,
