@@ -1,0 +1,19 @@
+backend/internal/data/repo/repo_item_attachments_dimensions_test.go
+  s_f5bde112948705::t_3256f9551190f7 36-51,61-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9a83f885fad83356b26815bf1f1170dfe3bb7cb1",
+  "prompts": {},
+  "sessions": {
+    "s_f5bde112948705": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b91a-4156-7632-a30e-f4dff2fe5e30",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

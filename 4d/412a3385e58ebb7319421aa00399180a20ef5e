@@ -1,0 +1,21 @@
+backend/internal/data/search/experimental.go
+  s_db4952b40ff214::t_36c1f9d8acfecb 450,455,461
+backend/internal/data/search/experimental_max_hits_test.go
+  s_db4952b40ff214::t_e18cdc0a098d74 1-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4d412a3385e58ebb7319421aa00399180a20ef5e",
+  "prompts": {},
+  "sessions": {
+    "s_db4952b40ff214": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b91a-88ab-7c03-807e-9f7f830f02b6",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
