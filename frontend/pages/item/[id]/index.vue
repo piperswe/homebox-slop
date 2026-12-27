@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { hasGarageDeletionHistory } from "~/lib/garage";
   import { itemMeterRevision } from "~/lib/garage-usage";
+  import CablePanel from "~/components/Item/CablePanel.vue";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import PartsPanel from "~/components/Garage/PartsPanel.vue";
   import WheelsPanel from "~/components/Garage/WheelsPanel.vue";
@@ -1114,6 +1115,7 @@
       </div>
     </section>
 
+    <CablePanel v-if="item?.quantity === 1 && !item.entityType?.isLocation" :key="`cable-${itemId}`" :item="item" />
     <MeterPanel
       v-if="item?.quantity === 1 && !item.entityType?.isLocation"
       :key="`${itemId}:${item.archived}:${item.soldDate}`"

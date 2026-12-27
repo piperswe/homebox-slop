@@ -1,5 +1,11 @@
 import { BaseAPI, route } from "../base";
 import type {
+  CableDefinitionInput,
+  CableDetail,
+  CableSave,
+  CablesCatalog,
+  CableStock,
+  CableMeasurement,
   EntityCreate,
   EntityDeletionPreview,
   EntityListResult,
@@ -195,6 +201,30 @@ export class ItemsApi extends BaseAPI {
       signal,
       headers: tenant ? { "X-Tenant": tenant } : undefined,
     });
+  }
+
+  defineConnector(body: CableDefinitionInput) {
+    return this.http.put<CableDefinitionInput, CablesCatalog>({ url: route("/cable-definitions"), body });
+  }
+
+  cableCatalog() {
+    return this.http.get<CablesCatalog>({ url: route("/cable-definitions", { live: 1 }) });
+  }
+
+  cableProfile(id: string) {
+    return this.http.get<CableDetail>({ url: route(`/entities/${id}/cable-profile`, { live: 1 }) });
+  }
+
+  saveCable(id: string, body: CableSave) {
+    return this.http.put<CableSave, CableDetail>({ url: route(`/entities/${id}/cable-profile`), body });
+  }
+
+  wireStock(id: string) {
+    return this.http.get<CableStock>({ url: route(`/entities/${id}/wire-stock`, { live: 1 }) });
+  }
+
+  measureWire(id: string, body: CableMeasurement) {
+    return this.http.post<CableMeasurement, CableStock>({ url: route(`/entities/${id}/wire-stock`), body });
   }
 
   deletionPreview(id: string) {
