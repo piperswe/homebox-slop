@@ -3,7 +3,6 @@ package v1
 import (
 	"errors"
 	"net/http"
-	"net/url"
 
 	"github.com/google/uuid"
 	"github.com/hay-kot/httpkit/errchain"
@@ -123,8 +122,8 @@ func (ctrl *V1Controller) HandlerNotifierTest() errchain.HandlerFunc {
 		// address are re-checked against the same policy.
 		if err := validate.SendNotifierMessage(q.URL, "Test message from Homebox", &ctrl.config.Notifier); err != nil {
 			// The delivery error can quote the URL, which carries the notifier's
-			// credentials; keep it to the log and hand the caller a bare failure.
-			log.Err(err).Str("notifier_url", redactNotifierURL(q.URL)).Msg("notifier test failed")
+			// credentials; do not log the raw error or URL.
+			log.Warn().Msg("notifier test failed")
 			return nil, validate.NewRequestError(errTestNotifierFailed, http.StatusBadRequest)
 		}
 
@@ -136,15 +135,6 @@ func (ctrl *V1Controller) HandlerNotifierTest() errchain.HandlerFunc {
 
 var errTestNotifierFailed = errors.New("failed to send test notification")
 
-func redactNotifierURL(raw string) string {
-	u, err := url.Parse(raw)
-	if err != nil {
-		return "<unparsable url>"
-	}
-	return u.Redacted()
-}
-
-// validateNotifierURL validates a notifier URL against the configured block/allow lists
 func (ctrl *V1Controller) validateNotifierURL(url string) error {
 	return validate.ValidateNotifierURL(url, &ctrl.config.Notifier)
 }
