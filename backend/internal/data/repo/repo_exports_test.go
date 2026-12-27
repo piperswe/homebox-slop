@@ -2,8 +2,10 @@ package repo
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -87,7 +89,10 @@ func TestFailStaleCollectionExports(t *testing.T) {
 		{"recent pending", export.KindExport, export.StatusPending, now, false},
 		{"recent running", export.KindExport, export.StatusRunning, now, false},
 		{"completed", export.KindExport, export.StatusCompleted, stale, false},
-		{"import", export.KindImport, export.StatusRunning, stale, false},
+		{"abandoned running import", export.KindImport, export.StatusRunning, stale, true},
+		{"abandoned pending import", export.KindImport, export.StatusPending, stale, true},
+		{"recent pending import", export.KindImport, export.StatusPending, now, false},
+		{"completed import", export.KindImport, export.StatusCompleted, stale, false},
 	}
 	rows := make([]*ent.Export, 0, len(tests))
 	for _, tc := range tests {
@@ -98,9 +103,13 @@ func TestFailStaleCollectionExports(t *testing.T) {
 		rows = append(rows, row)
 	}
 
-	groups, err := tRepos.Exports.FailStaleCollectionExports(ctx, now.Add(-30*time.Minute), now.Add(-65*time.Minute))
+	jobs, err := tRepos.Exports.FailStaleCollectionExports(ctx, now.Add(-30*time.Minute), now.Add(-65*time.Minute))
 	require.NoError(t, err)
-	assert.Equal(t, []uuid.UUID{g.ID, g.ID}, groups)
+	assert.Len(t, jobs, 4)
+	for _, job := range jobs {
+		assert.Equal(t, g.ID, job.GroupID)
+		assert.Equal(t, "failed", job.Status)
+	}
 	for i, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			row, err := tRepos.Exports.Get(ctx, g.ID, rows[i].ID)
@@ -131,4 +140,27 @@ func TestClaimCollectionExportOnce(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, artifactPath, got.ArtifactPath)
 	assert.Equal(t, string(export.StatusRunning), got.Status)
+}
+
+func TestCollectionArtifactScope(t *testing.T) {
+	gid := uuid.New()
+	other := uuid.New()
+	for _, kind := range []string{"import", "export"} {
+		prefix := gid.String() + "/" + kind + "s/"
+		got, ok := CollectionArtifactPath(gid, kind, prefix+"archive.zip")
+		assert.True(t, ok)
+		assert.Equal(t, prefix+"archive.zip", got)
+		for _, key := range []string{prefix, prefix + "../other", prefix + "a/../archive.zip", other.String() + "/" + kind + "s/archive.zip", prefix + "a\\b"} {
+			_, ok := CollectionArtifactPath(gid, kind, key)
+			assert.False(t, ok, key)
+		}
+	}
+}
+
+func TestExportErrorMessageValidUTF8(t *testing.T) {
+	for _, input := range []string{strings.Repeat("あ", 500), "invalid" + string([]byte{0xff}), strings.Repeat("a", 999) + "💜"} {
+		got := exportErrorMessage(input)
+		assert.True(t, utf8.ValidString(got))
+		assert.LessOrEqual(t, len(got), 1000)
+	}
 }

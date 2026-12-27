@@ -455,7 +455,7 @@ func codemodeTools(env *tools.Env, activeTools []tools.ToolDef) []tools.ToolDef 
 			InputSchema: codemodeInputSchema(),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				code, _ := args["code"].(string)
-				return runCodemode(ctx, readReg, limits, code, false)
+				return runCodemode(ctx, readReg, limits, code, false, env.Config.ToolAttempt)
 			},
 		},
 	}
@@ -476,7 +476,7 @@ func codemodeTools(env *tools.Env, activeTools []tools.ToolDef) []tools.ToolDef 
 			InputSchema: codemodeInputSchema(),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				code, _ := args["code"].(string)
-				return runCodemode(ctx, writeReg, limits, code, true)
+				return runCodemode(ctx, writeReg, limits, code, true, env.Config.ToolAttempt)
 			},
 		})
 	}
@@ -816,7 +816,7 @@ func exportCodemodeResult(ctx context.Context, val goja.Value, limits codemodeLi
 	return result, nil
 }
 
-func runCodemode(ctx context.Context, reg codemodeRegistry, limits codemodeLimits, code string, allowWrite bool) (any, error) {
+func runCodemode(ctx context.Context, reg codemodeRegistry, limits codemodeLimits, code string, allowWrite bool, attempt func(context.Context, string, bool) (time.Duration, error)) (any, error) {
 	if strings.TrimSpace(code) == "" {
 		return nil, errors.New("code is required")
 	}
@@ -856,6 +856,13 @@ func runCodemode(ctx context.Context, reg codemodeRegistry, limits codemodeLimit
 		callCount++
 		if callCount > limits.maxCalls {
 			panic(vm.NewGoError(fmt.Errorf("exceeded maximum nested tool calls (%d)", limits.maxCalls)))
+		}
+
+		if err := checkToolAttempt(execCtx, attempt, target); err != nil {
+			exception := vm.NewGoError(err)
+			_ = exception.Set("code", err.Code)
+			_ = exception.Set("retryAfterSeconds", err.RetryAfterSeconds)
+			panic(exception)
 		}
 
 		rawJSON := json.RawMessage(`{}`)

@@ -4,6 +4,7 @@ package ent
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -37,6 +38,7 @@ type CableAssertionQuery struct {
 	withConfiguration *CableConfigurationQuery
 	withChannel       *CableChannelQuery
 	withEvidence      *CableEvidenceQuery
+	withCorrections   *CableAssertionQuery
 	withSupersedes    *CableAssertionQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -228,6 +230,28 @@ func (_q *CableAssertionQuery) QueryEvidence() *CableEvidenceQuery {
 	return query
 }
 
+// QueryCorrections chains the current query on the "corrections" edge.
+func (_q *CableAssertionQuery) QueryCorrections() *CableAssertionQuery {
+	query := (&CableAssertionClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, selector),
+			sqlgraph.To(cableassertion.Table, cableassertion.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, cableassertion.CorrectionsTable, cableassertion.CorrectionsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // QuerySupersedes chains the current query on the "supersedes" edge.
 func (_q *CableAssertionQuery) QuerySupersedes() *CableAssertionQuery {
 	query := (&CableAssertionClient{config: _q.config}).Query()
@@ -242,7 +266,7 @@ func (_q *CableAssertionQuery) QuerySupersedes() *CableAssertionQuery {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, selector),
 			sqlgraph.To(cableassertion.Table, cableassertion.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, cableassertion.SupersedesTable, cableassertion.SupersedesColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, cableassertion.SupersedesTable, cableassertion.SupersedesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -449,6 +473,7 @@ func (_q *CableAssertionQuery) Clone() *CableAssertionQuery {
 		withConfiguration: _q.withConfiguration.Clone(),
 		withChannel:       _q.withChannel.Clone(),
 		withEvidence:      _q.withEvidence.Clone(),
+		withCorrections:   _q.withCorrections.Clone(),
 		withSupersedes:    _q.withSupersedes.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
@@ -530,6 +555,17 @@ func (_q *CableAssertionQuery) WithEvidence(opts ...func(*CableEvidenceQuery)) *
 		opt(query)
 	}
 	_q.withEvidence = query
+	return _q
+}
+
+// WithCorrections tells the query-builder to eager-load the nodes that are connected to
+// the "corrections" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CableAssertionQuery) WithCorrections(opts ...func(*CableAssertionQuery)) *CableAssertionQuery {
+	query := (&CableAssertionClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCorrections = query
 	return _q
 }
 
@@ -622,7 +658,7 @@ func (_q *CableAssertionQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	var (
 		nodes       = []*CableAssertion{}
 		_spec       = _q.querySpec()
-		loadedTypes = [8]bool{
+		loadedTypes = [9]bool{
 			_q.withGroup != nil,
 			_q.withProfile != nil,
 			_q.withPath != nil,
@@ -630,6 +666,7 @@ func (_q *CableAssertionQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 			_q.withConfiguration != nil,
 			_q.withChannel != nil,
 			_q.withEvidence != nil,
+			_q.withCorrections != nil,
 			_q.withSupersedes != nil,
 		}
 	)
@@ -690,6 +727,13 @@ func (_q *CableAssertionQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	if query := _q.withEvidence; query != nil {
 		if err := _q.loadEvidence(ctx, query, nodes, nil,
 			func(n *CableAssertion, e *CableEvidence) { n.Edges.Evidence = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCorrections; query != nil {
+		if err := _q.loadCorrections(ctx, query, nodes,
+			func(n *CableAssertion) { n.Edges.Corrections = []*CableAssertion{} },
+			func(n *CableAssertion, e *CableAssertion) { n.Edges.Corrections = append(n.Edges.Corrections, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -914,6 +958,39 @@ func (_q *CableAssertionQuery) loadEvidence(ctx context.Context, query *CableEvi
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
+	}
+	return nil
+}
+func (_q *CableAssertionQuery) loadCorrections(ctx context.Context, query *CableAssertionQuery, nodes []*CableAssertion, init func(*CableAssertion), assign func(*CableAssertion, *CableAssertion)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*CableAssertion)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(cableassertion.FieldSupersedesID)
+	}
+	query.Where(predicate.CableAssertion(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(cableassertion.CorrectionsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.SupersedesID
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "supersedes_id" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "supersedes_id" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
 	}
 	return nil
 }

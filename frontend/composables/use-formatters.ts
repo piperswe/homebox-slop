@@ -10,7 +10,10 @@ const cache = reactive({
   currency: "",
 });
 
+let currencyGeneration = 0;
+
 export function resetCurrency() {
+  currencyGeneration++;
   cache.currency = "";
 }
 
@@ -20,12 +23,13 @@ export function setCurrency(currency: string) {
 
 export async function useFormatCurrency() {
   if (cache.currency === "") {
+    const generation = currencyGeneration;
     const client = useUserApi();
 
     const { data: group, error } = await client.group.get();
 
     // Leave it unset on failure, so it is asked for again.
-    if (!error && group && cache.currency === "") {
+    if (generation === currencyGeneration && !error && group && cache.currency === "") {
       cache.currency = group.currency;
     }
   }

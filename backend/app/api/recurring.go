@@ -21,6 +21,12 @@ import (
 // registerPurgeTasks schedules the cleanup of expired tokens, invitations,
 // and exports.
 func registerPurgeTasks(app *app, runner *graceful.Runner) {
+	if provider := app.mcpOAuthProvider; provider != nil {
+		runner.AddPlugin(NewTask("purge-mcp-oauth-pending", time.Minute, func(context.Context) {
+			provider.SweepExpiredPending()
+		}))
+	}
+
 	runner.AddPlugin(NewTask("purge-tokens", 24*time.Hour, func(ctx context.Context) {
 		_, err := app.repos.AuthTokens.PurgeExpiredTokens(ctx)
 		if err != nil {
@@ -108,7 +114,7 @@ func registerRecurringTasks(app *app, cfg *config.Config, runner *graceful.Runne
 		now := time.Now()
 		if now.Hour() == 8 {
 			fmt.Println("run notifiers")
-			err := app.services.BackgroundService.SendNotifiersToday(context.Background())
+			err := app.services.BackgroundService.SendNotifiersToday(ctx)
 			if err != nil {
 				log.Error().Err(err).Msg("failed to send notifiers")
 			}
@@ -129,12 +135,12 @@ func registerRecurringTasks(app *app, cfg *config.Config, runner *graceful.Runne
 
 	runner.AddFunc("collection-export-subscription", func(ctx context.Context) error {
 		return runJobSubscription(ctx, cfg, "collection_export", func(ctx context.Context, msg *pubsub.Message) {
-			gid, err := uuid.Parse(msg.Metadata["group_id"])
+			gid, err := requiredPublicationID(msg, "group_id")
 			if err != nil {
 				log.Err(err).Str("group_id", msg.Metadata["group_id"]).Msg("export job: bad group_id")
 				return
 			}
-			exportID, err := uuid.Parse(msg.Metadata["export_id"])
+			exportID, err := requiredPublicationID(msg, "export_id")
 			if err != nil {
 				log.Err(err).Str("export_id", msg.Metadata["export_id"]).Msg("export job: bad export_id")
 				return
@@ -145,17 +151,17 @@ func registerRecurringTasks(app *app, cfg *config.Config, runner *graceful.Runne
 
 	runner.AddFunc("collection-import-subscription", func(ctx context.Context) error {
 		return runJobSubscription(ctx, cfg, "collection_import", func(ctx context.Context, msg *pubsub.Message) {
-			gid, err := uuid.Parse(msg.Metadata["group_id"])
+			gid, err := requiredPublicationID(msg, "group_id")
 			if err != nil {
 				log.Err(err).Str("group_id", msg.Metadata["group_id"]).Msg("import job: bad group_id")
 				return
 			}
-			userID, err := uuid.Parse(msg.Metadata["user_id"])
+			userID, err := requiredPublicationID(msg, "user_id")
 			if err != nil {
 				log.Err(err).Str("user_id", msg.Metadata["user_id"]).Msg("import job: bad user_id")
 				return
 			}
-			importID, err := uuid.Parse(msg.Metadata["import_id"])
+			importID, err := requiredPublicationID(msg, "import_id")
 			if err != nil {
 				log.Err(err).Str("import_id", msg.Metadata["import_id"]).Msg("import job: bad import_id")
 				return
@@ -175,29 +181,19 @@ func registerRecurringTasks(app *app, cfg *config.Config, runner *graceful.Runne
 			if err != nil {
 				return err
 			}
-			defer func(topic *pubsub.Topic, ctx context.Context) {
-				err := topic.Shutdown(ctx)
-				if err != nil {
-					log.Err(err).Msg("fail to shutdown pubsub topic")
-				}
-			}(topic, ctx)
+			var subscription *pubsub.Subscription
+			defer func() { shutdownPubSub(ctx, topic, subscription, "thumbnails") }()
 
-			subscription, err := pubsub.OpenSubscription(ctx, pubsubString)
+			subscription, err = pubsub.OpenSubscription(ctx, pubsubString)
 			if err != nil {
-				log.Err(err).Msg("failed to open pubsub topic")
+				log.Err(err).Msg("failed to open pubsub subscription")
 				return err
 			}
-			defer func(topic *pubsub.Subscription, ctx context.Context) {
-				err := topic.Shutdown(ctx)
-				if err != nil {
-					log.Err(err).Msg("fail to shutdown pubsub topic")
-				}
-			}(subscription, ctx)
 
 			for {
 				select {
 				case <-ctx.Done():
-					return ctx.Err()
+					return nil
 				default:
 					msg, err := subscription.Receive(ctx)
 					log.Debug().Msg("received thumbnail generation request from pubsub topic")
@@ -209,22 +205,7 @@ func registerRecurringTasks(app *app, cfg *config.Config, runner *graceful.Runne
 						log.Warn().Msg("received nil message from pubsub topic")
 						continue
 					}
-					groupId, err := uuid.Parse(msg.Metadata["group_id"])
-					if err != nil {
-						log.Error().Err(err).Str("group_id", msg.Metadata["group_id"]).Msg("failed to parse group ID from message metadata")
-					}
-					attachmentId, err := uuid.Parse(msg.Metadata["attachment_id"])
-					if err != nil {
-						log.Error().Err(err).Str("attachment_id", msg.Metadata["attachment_id"]).Msg("failed to parse attachment ID from message metadata")
-					}
-					err = app.repos.Attachments.CreateThumbnail(ctx, groupId, attachmentId, msg.Metadata["title"], msg.Metadata["path"])
-					switch {
-					case errors.Is(err, repo.ErrThumbnailNotSupported):
-						// A PDF or another document: there is no thumbnail to make, and nothing failed.
-						log.Debug().Err(err).Msg("no thumbnail created")
-					case err != nil:
-						log.Err(err).Msg("failed to create thumbnail")
-					}
+					handleThumbnailPublication(ctx, msg, app.repos.Attachments.CreateThumbnail)
 					msg.Ack()
 				}
 			}
@@ -234,7 +215,7 @@ func registerRecurringTasks(app *app, cfg *config.Config, runner *graceful.Runne
 	if cfg.Options.GithubReleaseCheck {
 		runner.AddPlugin(NewTask("get-latest-github-release", time.Hour, func(ctx context.Context) {
 			log.Debug().Msg("running get latest github release")
-			err := app.services.BackgroundService.GetLatestGithubRelease(context.Background())
+			err := app.services.BackgroundService.GetLatestGithubRelease(ctx)
 			if err != nil {
 				log.Error().Err(err).Msg("failed to get latest github release")
 			}
@@ -257,13 +238,8 @@ func registerRecurringTasks(app *app, cfg *config.Config, runner *graceful.Runne
 				IdleTimeout:  cfg.Web.IdleTimeout,
 			}
 
-			go func() {
-				<-ctx.Done()
-				_ = debugserver.Shutdown(context.Background())
-			}()
-
 			log.Info().Msgf("Debug server is running on %s (loopback only)", addr)
-			return debugserver.ListenAndServe()
+			return serveUntilCanceled(ctx, &debugserver, debugserver.ListenAndServe, shutdownComponentBudget)
 		})
 		// Print the configuration to the console
 		cfg.Print()
@@ -285,6 +261,43 @@ func recordValueSnapshots(ctx context.Context, app *app, now time.Time) {
 	}
 }
 
+// All job metadata IDs must be present, parseable and nonzero. Invalid
+// messages are discarded and acknowledged by the receiving loop.
+func requiredPublicationID(msg *pubsub.Message, key string) (uuid.UUID, error) {
+	if msg == nil {
+		return uuid.Nil, fmt.Errorf("missing publication: %s", key)
+	}
+	id, err := uuid.Parse(msg.Metadata[key])
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("invalid %s: %w", key, err)
+	}
+	if id == uuid.Nil {
+		return uuid.Nil, fmt.Errorf("invalid %s: zero UUID", key)
+	}
+	return id, nil
+}
+
+func handleThumbnailPublication(ctx context.Context, msg *pubsub.Message, create func(context.Context, uuid.UUID, uuid.UUID, string, string) error) {
+	groupID, err := requiredPublicationID(msg, "group_id")
+	if err != nil {
+		log.Warn().Err(err).Msg("invalid thumbnail publication")
+		return
+	}
+	attachmentID, err := requiredPublicationID(msg, "attachment_id")
+	if err != nil {
+		log.Warn().Err(err).Msg("invalid thumbnail publication")
+		return
+	}
+	err = create(ctx, groupID, attachmentID, msg.Metadata["title"], msg.Metadata["path"])
+	switch {
+	case errors.Is(err, repo.ErrThumbnailNotSupported):
+		// A PDF or another document: there is no thumbnail to make, and nothing failed.
+		log.Debug().Err(err).Msg("no thumbnail created")
+	case err != nil:
+		log.Err(err).Msg("failed to create thumbnail")
+	}
+}
+
 // runJobSubscription opens a pubsub topic+subscription pair for the given
 // topic name and runs handler for each received message. Mirrors the
 // thumbnail subscriber's lifecycle: shut down topic and subscription when
@@ -299,27 +312,18 @@ func runJobSubscription(ctx context.Context, cfg *config.Config, topicName strin
 	if err != nil {
 		return err
 	}
-	defer func() {
-		if err := topic.Shutdown(ctx); err != nil {
-			log.Err(err).Str("topic", topicName).Msg("failed to shutdown pubsub topic")
-		}
-	}()
-
-	sub, err := pubsub.OpenSubscription(ctx, conn)
+	var sub *pubsub.Subscription
+	defer func() { shutdownPubSub(ctx, topic, sub, topicName) }()
+	sub, err = pubsub.OpenSubscription(ctx, conn)
 	if err != nil {
 		log.Err(err).Str("topic", topicName).Msg("failed to open pubsub subscription")
 		return err
 	}
-	defer func() {
-		if err := sub.Shutdown(ctx); err != nil {
-			log.Err(err).Str("topic", topicName).Msg("failed to shutdown pubsub subscription")
-		}
-	}()
 
 	for {
 		select {
 		case <-ctx.Done():
-			return ctx.Err()
+			return nil
 		default:
 			msg, err := sub.Receive(ctx)
 			if err != nil {
@@ -358,8 +362,8 @@ func purgeStaleExports(ctx context.Context, app *app) {
 	defer func() { _ = bucket.Close() }()
 	purged := 0
 	for _, e := range candidates {
-		if e.ArtifactPath != "" {
-			err := bucket.Delete(ctx, app.repos.Attachments.GetFullPath(e.ArtifactPath))
+		if key, owned := repo.CollectionArtifactPath(e.GroupID, e.Kind, e.ArtifactPath); owned {
+			err := bucket.Delete(ctx, app.repos.Attachments.GetFullPath(key))
 			if err != nil && gcerrors.Code(err) != gcerrors.NotFound {
 				log.Warn().Err(err).
 					Str("export_id", e.ID.String()).

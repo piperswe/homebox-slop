@@ -11,7 +11,19 @@ env:
   HBOX_DATABASE_DRIVER: sqlite3
   HBOX_DATABASE_SQLITE_PATH: .data/homebox.db?_pragma=busy_timeout=1000&_pragma=journal_mode=WAL&_fk=1&_time_format=sqlite
   HBOX_OPTIONS_ALLOW_REGISTRATION: true
-  HBOX_AUTH_API_KEY_PEPPER: "dev-only-pepper-not-for-production-use-32b+"
+  HBOX_AUTH_API_KEY_PEPPER:
+    sh: |
+      if [ -n "${HBOX_AUTH_API_KEY_PEPPER:-}" ]; then
+        printf '%s' "$HBOX_AUTH_API_KEY_PEPPER"
+      else
+        umask 077
+        pepper_file="{{.ROOT_DIR}}/.data/dev-pepper"
+        mkdir -p "$(dirname "$pepper_file")"
+        if [ ! -s "$pepper_file" ]; then
+          openssl rand -base64 48 > "$pepper_file"
+        fi
+        cat "$pepper_file"
+      fi
 tasks:
   setup:
     desc: Install development dependencies

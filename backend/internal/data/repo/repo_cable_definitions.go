@@ -60,7 +60,7 @@ func (r *EntityRepository) SaveCableDefinition(ctx context.Context, gid uuid.UUI
 	if err != nil {
 		return cables.Catalog{}, err
 	}
-	return result, tx.Commit()
+	return result, finishCableWrite(ctx, tx)
 }
 
 func saveDefinition(ctx context.Context, db *ent.Client, gid uuid.UUID, in CableDefinitionInput) error {

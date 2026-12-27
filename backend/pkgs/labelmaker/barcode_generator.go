@@ -53,6 +53,9 @@ func GenerateBarcode(format BarcodeFormat, content string, opts BarcodeOptions) 
 	if content == "" {
 		return nil, fmt.Errorf("barcode content cannot be empty")
 	}
+	if len(content) > maxRenderTextBytes || (opts.Width > 0 && opts.Height > maxRenderPixels/opts.Width) {
+		return nil, fmt.Errorf("%w: barcode dimensions or content", errRenderLimit)
+	}
 
 	var bc barcode.Barcode
 	var err error
@@ -102,14 +105,9 @@ func scaleToFit(bc barcode.Barcode, format BarcodeFormat, width, height int) (im
 	var src image.Image = bc
 	target := image.Rect(0, 0, width, height)
 
-	if bounds.Dy() == 1 {
-		// 1D codes are one pixel tall; give them full height before shrinking the width
-		tall, err := barcode.Scale(bc, bounds.Dx(), height)
-		if err != nil {
-			return nil, fmt.Errorf("failed to scale barcode: %w", err)
-		}
-		src = tall
-	} else {
+	// A one-pixel-tall code can be sampled directly at destination height.
+	// Replicating every source module first could create a huge intermediate.
+	if bounds.Dy() != 1 {
 		// 2D codes must stay square; centre them in the box
 		side := min(width, height)
 		offset := image.Pt((width-side)/2, (height-side)/2)
@@ -209,12 +207,9 @@ func generateUPCA(content string) (barcode.Barcode, error) {
 		return nil, fmt.Errorf("UPC-A requires 11 or 12 digits, got %d", len(content))
 	}
 	// UPC-A is EAN-13 with a leading zero
-	if len(content) == 11 {
-		content = "0" + content
-	} else if len(content) == 12 {
-		content = "0" + content[:11] // Will recalculate check digit
-	}
-	return ean.Encode(content)
+	// EAN's encoder calculates a missing checksum for 12 digits and
+	// validates a supplied checksum for 13. Never discard the user's digit.
+	return ean.Encode("0" + content)
 }
 
 // GetSupportedFormats returns a list of all supported barcode formats
