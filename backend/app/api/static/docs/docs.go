@@ -770,6 +770,7 @@ const docTemplate = `{
                         "Bearer": []
                     }
                 ],
+                "description": "Send a complete update payload. A name-only PUT can cause data loss.\nOmitting fields or tagIds removes all custom fields or tags, respectively.\nKeep each existing custom field's id. Omitting assetId resets the asset ID.\nOmitting parentId can unparent the entity. Omitting entityTypeId keeps its current type.",
                 "produces": [
                     "application/json"
                 ],
@@ -862,6 +863,7 @@ const docTemplate = `{
                         "Bearer": []
                     }
                 ],
+                "description": "Update quantity, parentId, locationId, entityTypeId or tagIds.\nPATCH leaves custom fields untouched. To rename an entity, change its\npurchase price or edit custom fields, use GET followed by a complete PUT.",
                 "produces": [
                     "application/json"
                 ],
@@ -15119,6 +15121,10 @@ const docTemplate = `{
         "ent.EntityType": {
             "type": "object",
             "properties": {
+                "color": {
+                    "description": "Color holds the value of the \"color\" field.",
+                    "type": "string"
+                },
                 "created_at": {
                     "description": "CreatedAt holds the value of the \"created_at\" field.",
                     "type": "string"
@@ -21486,11 +21492,18 @@ const docTemplate = `{
         "repo.EntityTypeCreate": {
             "type": "object",
             "properties": {
+                "color": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "defaultTemplateId": {
                     "type": "string"
                 },
                 "icon": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "isLocation": {
                     "type": "boolean"
@@ -21503,6 +21516,11 @@ const docTemplate = `{
         "repo.EntityTypeSummary": {
             "type": "object",
             "properties": {
+                "color": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "createdAt": {
                     "type": "string"
                 },
@@ -21516,7 +21534,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "icon": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "id": {
                     "type": "string"
@@ -21535,11 +21555,18 @@ const docTemplate = `{
         "repo.EntityTypeUpdate": {
             "type": "object",
             "properties": {
+                "color": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "defaultTemplateId": {
                     "type": "string"
                 },
                 "icon": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "id": {
                     "type": "string"
@@ -27971,6 +27998,16 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/repo.TreeItem"
                     }
+                },
+                "color": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "icon": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "id": {
                     "type": "string"
