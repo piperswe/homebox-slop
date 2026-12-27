@@ -1,0 +1,23 @@
+backend/app/api/recurring.go
+  s_83e9f51e5dda2c::t_5df217fbe2ac05 237
+backend/internal/core/services/service_background.go
+  s_83e9f51e5dda2c::t_94c16cda298b34 10,31,152-153,155-157,159-160,193,198,204-205
+backend/internal/core/services/service_background_release_test.go
+  s_83e9f51e5dda2c::t_2cee5b5bcbd94d 1-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "809f138f968f0db069e17a5fc718e902d2c50fed",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

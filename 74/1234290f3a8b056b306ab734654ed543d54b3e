@@ -1,0 +1,32 @@
+backend/internal/core/services/service_garage_archive_budget_test.go
+  s_8a22bf3a7d1e58::t_92438351f54737 4-5,32-49
+  s_8a22bf3a7d1e58::t_aff38e24fc8607 50
+backend/internal/core/garage/metrics_test.go
+  s_8a22bf3a7d1e58::t_00b1dcda25fef1 17-22
+  s_8a22bf3a7d1e58::t_6e860f1ec67b72 4
+  s_8a22bf3a7d1e58::t_8f0fb5aa9a1e22 1-3,5-16,23-62
+backend/internal/core/services/service_garage_recovery_test.go
+  s_8a22bf3a7d1e58::t_2944a15374162a 112-118,121,125-135
+backend/internal/core/services/service_exports.go
+  s_8a22bf3a7d1e58::t_636a5ba0db5167 638,656,679,690,722-727,922
+backend/internal/core/garage/metrics.go
+  s_8a22bf3a7d1e58::t_20edfa2a7b0dac 11-24,26,28,30,32-33,37,39,41-43,46
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_8a22bf3a7d1e58::t_e7f2b5596b2efd 108,111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "741234290f3a8b056b306ab734654ed543d54b3e",
+  "prompts": {},
+  "sessions": {
+    "s_8a22bf3a7d1e58": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1eb-e095-72c0-b392-db1fd83121f4",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

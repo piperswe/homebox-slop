@@ -1,0 +1,53 @@
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_a1069f594a2324::t_5173bbc6100470 130,219,247,317,319,390,474,515,602,646,751,834,914
+docs/src/content/docs/en/advanced/garage-adapters.mdx
+  s_a1069f594a2324::t_5173bbc6100470 6
+frontend/test/e2e/garage.browser.spec.ts
+  s_a1069f594a2324::t_5173bbc6100470 116-120,137-138,179-255,275,318,344,390,402,409,426,428,431,433,447,449,463,501,509-545,695
+frontend/test/e2e/garage-appointments.browser.spec.ts
+  s_a1069f594a2324::t_5173bbc6100470 296
+frontend/test/e2e/garage-schedules.browser.spec.ts
+  s_a1069f594a2324::t_5173bbc6100470 35,152-155,157-158,176,215,257,349,359,364,369,378,380,382,387,392,397,401
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_a1069f594a2324::t_579663f960b5b5 26,169,189,220
+  s_a1069f594a2324::t_5173bbc6100470 18,44,66,72,82,100
+frontend/components/Garage/WheelMeasurements.vue
+  s_a1069f594a2324::t_5173bbc6100470 317
+frontend/locales/en.json
+  s_a1069f594a2324::t_5173bbc6100470 1976-1987
+frontend/test/e2e/garage-capture.browser.spec.ts
+  s_a1069f594a2324::t_5173bbc6100470 58,65,69,135,137,244,394,483,498
+frontend/test/e2e/garage-catalog.browser.spec.ts
+  s_a1069f594a2324::t_5173bbc6100470 158,185,190-194,196-197,293,421,556,614
+frontend/test/e2e/garage-energy.browser.spec.ts
+  s_a1069f594a2324::t_5173bbc6100470 59,160,227
+frontend/pages/garage/[id].vue
+  s_a1069f594a2324::t_5173bbc6100470 2,28,61-92,247-250,254-270,272-448
+frontend/test/e2e/garage-issues.browser.spec.ts
+  s_a1069f594a2324::t_5173bbc6100470 74,148,185,384
+frontend/test/e2e/garage-ownership.browser.spec.ts
+  s_a1069f594a2324::t_5173bbc6100470 63,537
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_a1069f594a2324::t_5173bbc6100470 159,175,178,215,228-231,246-283
+  s_a1069f594a2324::t_5b235a1cb1e65e 284
+frontend/test/e2e/garage-ownership-costs.browser.spec.ts
+  s_a1069f594a2324::t_5173bbc6100470 66,149,164,166,204,286,391,428,439,441,452,454,468,473,486
+frontend/test/e2e/offline.browser.spec.ts
+  s_a1069f594a2324::t_5173bbc6100470 398
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "801757a252352a7feaa809066cf58fa485490e40",
+  "prompts": {},
+  "sessions": {
+    "s_a1069f594a2324": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b522-408e-74e0-b14a-2e86a94527a0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

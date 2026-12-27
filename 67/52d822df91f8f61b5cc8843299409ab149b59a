@@ -1,0 +1,21 @@
+.github/workflows/partial-docker.yaml
+  s_a6b118e3f36b12::t_c604b7d9decd2a 1-48
+.github/workflows/pull-requests.yaml
+  s_a6b118e3f36b12::t_c604b7d9decd2a 20-22,39-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6752d822df91f8f61b5cc8843299409ab149b59a",
+  "prompts": {},
+  "sessions": {
+    "s_a6b118e3f36b12": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "448ef63c-f556-47b3-9620-4c8a01880ca0",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

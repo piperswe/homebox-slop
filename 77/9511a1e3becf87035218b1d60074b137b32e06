@@ -1,0 +1,29 @@
+frontend/components/App/ScannerModal.vue
+  s_83e9f51e5dda2c::t_b4ba9ce9eedb13 126,132,139,190,248,289-294
+frontend/components/Item/CablePanel.vue
+  s_83e9f51e5dda2c::t_894958c0ef5a0d 3,130-131
+frontend/components/Item/CableScan.vue
+  s_83e9f51e5dda2c::t_ee2b6d0f79763f 1-64
+frontend/components/Item/CableTests.vue
+  s_83e9f51e5dda2c::t_11f239cb289429 13-14,19,21-54,183,192,235,238-241
+frontend/components/ui/dialog-provider/utils.ts
+  s_83e9f51e5dda2c::t_9701cd304efe14 112
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_83e9f51e5dda2c::t_349ae9a6cbea40 284-287,316-328
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "779511a1e3becf87035218b1d60074b137b32e06",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

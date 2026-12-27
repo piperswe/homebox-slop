@@ -1,0 +1,19 @@
+backend/internal/core/services/service_cable_test.go
+  s_83e9f51e5dda2c::t_de706882e64816 16-17,19,74,101-130,156-194,202,204,207,325-334,350,441
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "249f2be5505058f25a281670032dbb77ebc40f5f",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

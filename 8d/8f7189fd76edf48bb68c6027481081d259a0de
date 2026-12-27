@@ -1,0 +1,21 @@
+backend/internal/data/repo/repo_cable_ranking_test.go
+  s_83e9f51e5dda2c::t_b8e4d0d090b8fd 9,27-43
+backend/internal/data/repo/repo_cable_search.go
+  s_83e9f51e5dda2c::t_4e4a634e5127fb 280,360-365,442-446
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8d8f7189fd76edf48bb68c6027481081d259a0de",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

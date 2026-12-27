@@ -1,0 +1,127 @@
+backend/app/tools/typegen/main.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 62
+backend/internal/mcp/tools/items.go
+  s_2a7dd03878b603::t_5aabd085f90e69 185-190
+  s_2a7dd03878b603::t_23af4b1c99291d 172-184,191-198,461
+  s_2a7dd03878b603::t_27a9d0e418fa29 14,24,88,145,147,152,230,233,274,362,410
+backend/internal/core/services/reporting/io_row.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 17-45
+backend/internal/core/services/reporting/io_sheet.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 7,165-175,194-195,200-204,298-301,405-410
+backend/app/api/static/docs/openapi-3.json
+  s_2a7dd03878b603::t_27a9d0e418fa29 328,3941-4107,4193-4246,4255-4267,4579-4590,5089-5210,5881-5887,6461-6472,6682-6686,7115-7127,7263-7336,8138-8140,8248-8265,8697-8712,8727-8729,8769-8785
+backend/internal/data/repo/repo_entities.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 121-123,139-146,182-183,234-237,299-309,392-395,867-872,1966,1987-1996,2710,2724-2729
+backend/internal/data/repo/repo_group.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 127,130,137,173-179,193-194,217-220,238,247-250,253,267
+backend/app/api/static/docs/docs.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 314,3662-3844,3928-3980,4286-4297,4796-4917,5588-5594,6168-6179,6389-6393,6822-6834,6970-7043,7845-7847,7955-7972,8404-8419,8434-8436,8476-8492
+backend/internal/mcp/tools/notifiers.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 114
+backend/internal/data/repo/repo_entities_test.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 364-367,369-388,407-410,419-502
+  s_2a7dd03878b603::t_a125ed8ec9b088 503
+backend/internal/mcp/oauth/provider.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 173,182,190,198
+  s_2a7dd03878b603::t_5aabd085f90e69 346,350,354,358,374,380,383
+docs/public/api/openapi-3.0.json
+  s_2a7dd03878b603::t_27a9d0e418fa29 328,3941-4107,4193-4246,4255-4267,4579-4590,5089-5210,5881-5887,6461-6472,6682-6686,7115-7127,7263-7336,8138-8140,8248-8265,8697-8712,8727-8729,8769-8785
+frontend/components/Item/View/table/data-table.vue
+  s_2a7dd03878b603::t_27a9d0e418fa29 48-64
+backend/internal/mcp/tools/entity_types.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 108
+backend/internal/mcp/tools/users.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 69,96
+backend/internal/mcp/oauth/router.go
+  s_2a7dd03878b603::t_5aabd085f90e69 487
+  s_2a7dd03878b603::t_27a9d0e418fa29 85,103-108,111,201,250,254,264,439
+backend/internal/mcp/tools/locations.go
+  s_2a7dd03878b603::t_23af4b1c99291d 91-94,117
+  s_2a7dd03878b603::t_27a9d0e418fa29 70-72,149
+backend/internal/mcp/tools/reporting.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 10,37,61
+backend/internal/data/migrations/sqlite3/20261224000000_add_estimated_market_value.sql
+  s_2a7dd03878b603::t_27a9d0e418fa29 1-4
+backend/internal/sys/config/conf.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 76-77,79,81
+frontend/locales/en.json
+  s_2a7dd03878b603::t_27a9d0e418fa29 1017-1020
+frontend/pages/item/[id]/index.vue
+  s_2a7dd03878b603::t_27a9d0e418fa29 415-457,967-969
+  s_2a7dd03878b603::t_fde631ec4fcc60 970-971
+frontend/pages/item/[id]/index/edit.vue
+  s_2a7dd03878b603::t_27a9d0e418fa29 126-128,144,284-305,1026-1078,1081-1085
+  s_2a7dd03878b603::t_12ef4231b5eff9 1079-1080
+backend/internal/core/services/reporting/io_sheet_test.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 15,294-395
+docs/public/api/openapi-3.0.yaml
+  s_2a7dd03878b603::t_27a9d0e418fa29 204-205,2365-2463,2511-2557,2561-2568,2787-2798,3147-3232,3706-3711,4125-4133,4286-4289,4594-4603,4706-4761,5307-5308,5377-5388,5693-5702,5714-5715,5740-5750
+backend/internal/mcp/tools/types.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 71-78,111,123,144,152,166,177
+frontend/components/Scanner/AROverlayCard.vue
+  s_2a7dd03878b603::t_27a9d0e418fa29 33-35,128,242,244,254-255
+backend/app/api/mcp_tools_test.go
+  s_2a7dd03878b603::t_fd633a6bd08452 328
+  s_2a7dd03878b603::t_23af4b1c99291d 319-327,329-341
+docs/public/api/swagger-2.0.yaml
+  s_2a7dd03878b603::t_27a9d0e418fa29 208-219,566-649,1113-1118,1531-1539,1689-1692,1992-2001,2105-2159,2704-2705,2775-2787,3090-3099,3110-3111,3137-3147,3375-3376,5448-5559,5607-5647
+frontend/pages/location/[id]/index/edit.vue
+  s_2a7dd03878b603::t_27a9d0e418fa29 102
+backend/internal/data/migrations/postgres/20261224000000_add_estimated_market_value.sql
+  s_2a7dd03878b603::t_27a9d0e418fa29 1-4
+backend/app/api/static/docs/openapi-3.yaml
+  s_2a7dd03878b603::t_27a9d0e418fa29 204-205,2365-2463,2511-2557,2561-2568,2787-2798,3147-3232,3706-3711,4125-4133,4286-4289,4594-4603,4706-4761,5307-5308,5377-5388,5693-5702,5714-5715,5740-5750
+backend/internal/core/services/reporting/bill_of_materials.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 13-22,29-32,34-43
+frontend/components/Item/View/table/columns.ts
+  s_2a7dd03878b603::t_27a9d0e418fa29 145-161
+  s_2a7dd03878b603::t_2a40fcd70b1197 144
+backend/internal/mcp/tools/actions.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 29,46,63,80,170
+backend/internal/core/services/service_entities.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 441-444
+backend/internal/data/repo/repo_group_test.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 6,99-202
+  s_2a7dd03878b603::t_da7c7781579373 203
+backend/internal/mcp/tools/tags.go
+  s_2a7dd03878b603::t_23af4b1c99291d 72-77,104
+  s_2a7dd03878b603::t_27a9d0e418fa29 49-53,129
+backend/app/api/static/docs/swagger.yaml
+  s_2a7dd03878b603::t_27a9d0e418fa29 208-219,566-649,1113-1118,1531-1539,1689-1692,1992-2001,2105-2159,2704-2705,2775-2787,3090-3099,3110-3111,3137-3147,3375-3376,5448-5559,5607-5647
+frontend/pages/search.vue
+  s_2a7dd03878b603::t_27a9d0e418fa29 543
+backend/internal/mcp/tools/labels.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 21,68
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 59,165-169
+backend/app/api/static/docs/swagger.json
+  s_2a7dd03878b603::t_27a9d0e418fa29 311,3659-3841,3925-3977,4283-4294,4793-4914,5585-5591,6165-6176,6386-6390,6819-6831,6967-7040,7842-7844,7952-7969,8401-8416,8431-8433,8473-8489
+backend/internal/mcp/tools/group.go
+  s_2a7dd03878b603::t_27a9d0e418fa29 11,104,122,135,148,256
+docs/public/api/swagger-2.0.json
+  s_2a7dd03878b603::t_27a9d0e418fa29 311,3659-3841,3925-3977,4283-4294,4793-4914,5585-5591,6165-6176,6386-6390,6819-6831,6967-7040,7842-7844,7952-7969,8401-8416,8431-8433,8473-8489
+backend/internal/data/ent/entity/entity.go
+  s_2a7dd03878b603::t_2ea657904741c1 60-65,178-180,256-257,379-393
+backend/internal/data/ent/entity/where.go
+  s_2a7dd03878b603::t_8a28bb6d1084e0 164-178,1214-1388
+backend/internal/data/ent/migrate/schema.go
+  s_2a7dd03878b603::t_2e84209636d726 156-158,176,182,188,194
+backend/internal/data/ent/schema/entity.go
+  s_2a7dd03878b603::t_bdc43620e3f89d 89-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6e4dd2df69b802ae026f8c78d9da3e0271c2ddff",
+  "prompts": {},
+  "sessions": {
+    "s_2a7dd03878b603": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5dad9370-624b-49b6-84e9-5c55abd66bb2",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

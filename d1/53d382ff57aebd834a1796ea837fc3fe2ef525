@@ -1,0 +1,37 @@
+ptouch-wasm/src/bindings.rs
+  s_a6b118e3f36b12::t_d14e2526e87f07 46,49-53
+ptouch-wasm/tests/session.rs
+  s_a6b118e3f36b12::t_875ab5772f9f2b 321,334
+  s_a6b118e3f36b12::t_b740ebed124772 75,78-83,89-90,99-111,127-154,215,227-228,230,232-236,238-284,290,301,315,323,339,341,343,346
+  s_a6b118e3f36b12::t_d14e2526e87f07 112-126
+docs/superpowers/specs/2026-12-23-ptouch-web-printing-design.md
+  s_a6b118e3f36b12::t_875ab5772f9f2b 106-109,113-131
+ptouch-wasm/src/job.rs
+  s_a6b118e3f36b12::t_d14e2526e87f07 1-70
+frontend/lib/ptouch/driver.test.ts
+  s_a6b118e3f36b12::t_7a1c4dcf09d110 43,162-192
+frontend/lib/ptouch/driver.ts
+  s_a6b118e3f36b12::t_7a1c4dcf09d110 16-19,126-133,141-142,144-146,153
+ptouch-wasm/README.md
+  s_a6b118e3f36b12::t_47a0d280ae1577 8
+ptouch-wasm/src/lib.rs
+  s_a6b118e3f36b12::t_d14e2526e87f07 7
+ptouch-wasm/src/session.rs
+  s_a6b118e3f36b12::t_d14e2526e87f07 11-16,23,26,59,63-75,89,91,94-95,97,104,106-107,123,136,145-146,153-154,168-198,211-215,236-240,242,259,266,365,369,376,379-393,395-401,404-410,416-420,425,430-435,445-447,450-458,463-467
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d153d382ff57aebd834a1796ea837fc3fe2ef525",
+  "prompts": {},
+  "sessions": {
+    "s_a6b118e3f36b12": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "448ef63c-f556-47b3-9620-4c8a01880ca0",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

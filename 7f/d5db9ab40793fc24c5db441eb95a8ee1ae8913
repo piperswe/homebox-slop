@@ -1,0 +1,40 @@
+.github/workflows/update-currencies.yml
+  s_565e3b2f935067::t_a521162d18c933 15
+Dockerfile.hardened
+  s_565e3b2f935067::t_100e666b18d291 2-14,16,21-24,32-35,45,57,66,68-69,73-77,86,94-96
+  s_565e3b2f935067::t_c40af0f26e4ab6 18,37,59,71
+  s_565e3b2f935067::t_1434c1dd8abbbc 19
+  s_565e3b2f935067::t_f55e60acc658ce 38,72
+Dockerfile.rootless
+  s_565e3b2f935067::t_08c029db304c28 15,60
+  s_565e3b2f935067::t_355edaa6037b4e 1-12,17-18,26-29,37,47,55-57,61-63,70,78-80
+  s_565e3b2f935067::t_f9b784a93afa33 14,31-32,49,59
+.mise/locks/wrangler/4.177.0~d1f80b8e/package.json
+  s_565e3b2f935067::t_b3cdac31e7750d 1-14
+.mise/locks/wrangler/4.177.0~d1f80b8e/aube-lock.yaml
+  s_565e3b2f935067::t_b3cdac31e7750d 1-975
+Dockerfile
+  s_565e3b2f935067::t_5bb36efdee0669 32,60
+  s_565e3b2f935067::t_0fe6fd26d03adf 1-12,17-18,26-29,37,47,55-57,61-63,70,78-80
+  s_565e3b2f935067::t_88c2e989c3fe52 14-15,31,49,59
+.github/workflows/pull-requests.yaml
+  s_565e3b2f935067::t_3fe94d774bbb38 21
+mise.lock
+  s_565e3b2f935067::t_ed0d961f182cdc 1-314
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7fd5db9ab40793fc24c5db441eb95a8ee1ae8913",
+  "prompts": {},
+  "sessions": {
+    "s_565e3b2f935067": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4eeea760ffepKA7nyUKzMDDeK",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

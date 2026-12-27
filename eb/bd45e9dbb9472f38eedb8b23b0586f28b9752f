@@ -1,0 +1,31 @@
+frontend/components/App/CopyReportButton.vue
+  s_02f0c4366a4c1b::t_fba09ccfcc0035 13-15,20-21,26,46
+frontend/lib/diagnostics/redact.ts
+  s_02f0c4366a4c1b::t_fba09ccfcc0035 24-27,69-71
+frontend/lib/diagnostics/probe.test.ts
+  s_02f0c4366a4c1b::t_fba09ccfcc0035 25,32,37-53
+  s_02f0c4366a4c1b::t_ec38d5c5ea7010 54
+frontend/lib/diagnostics/redact.test.ts
+  s_02f0c4366a4c1b::t_fba09ccfcc0035 55-72
+frontend/lib/diagnostics/probe.ts
+  s_02f0c4366a4c1b::t_fba09ccfcc0035 51-67,115-121
+frontend/lib/diagnostics/api-log.test.ts
+  s_02f0c4366a4c1b::t_fba09ccfcc0035 3,75-86
+  s_02f0c4366a4c1b::t_b4907e1e781fd9 87-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ebbd45e9dbb9472f38eedb8b23b0586f28b9752f",
+  "prompts": {},
+  "sessions": {
+    "s_02f0c4366a4c1b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4b894e86-dc7c-4171-b8e6-a0c65bc48c47",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

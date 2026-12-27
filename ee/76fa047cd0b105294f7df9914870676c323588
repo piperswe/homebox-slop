@@ -1,0 +1,25 @@
+Taskfile.yml
+  s_e9ee11ad38c6d3::t_783c152ddf4ed3 296
+backend/app/api/handlers/v1/v1_ctrl_passkeys.go
+  s_e9ee11ad38c6d3::t_14b40e27492a26 47,53,292-297
+backend/internal/data/repo/repo_passkeys.go
+  s_e9ee11ad38c6d3::t_6947b1b13cf016 512
+frontend/pages/index.vue
+  s_e9ee11ad38c6d3::t_e2f17d9996d1a9 537,550,559
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ee76fa047cd0b105294f7df9914870676c323588",
+  "prompts": {},
+  "sessions": {
+    "s_e9ee11ad38c6d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "502389f1-63ca-40a6-b15c-f1b7058b38e1",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+.github/scripts/ci-profile.sh
+  s_7f5710640a099e::t_7b30711d1c21c7 15
+.github/workflows/binaries-publish.yaml
+  s_7f5710640a099e::t_8c08daef0c1f18 92-93,95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "62130561d59e7d5cfdc955dc1049a200aabbeb83",
+  "prompts": {},
+  "sessions": {
+    "s_7f5710640a099e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b553-2cf1-70c2-89e2-6228f3ac8fd9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

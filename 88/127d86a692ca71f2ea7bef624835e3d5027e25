@@ -1,0 +1,25 @@
+frontend/test/e2e/garage-capture.browser.spec.ts
+  s_0fcf0a7e29690d::t_57a44216dd93f3 323-326,329,366
+  s_0fcf0a7e29690d::t_b29d5b33ee6b48 3-8,234-261,263-300,302-322,327-328,330-365
+  s_0fcf0a7e29690d::t_5ff6efe502d40b 301
+  s_0fcf0a7e29690d::t_5aac3f8db8318a 262
+  s_0fcf0a7e29690d::t_7a65f802bf19c8 367
+frontend/components/Garage/CapturePanel.vue
+  s_0fcf0a7e29690d::t_8895ae156a0df1 120-132,147,150,159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "88127d86a692ca71f2ea7bef624835e3d5027e25",
+  "prompts": {},
+  "sessions": {
+    "s_0fcf0a7e29690d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c4-5726-7d81-ad52-5559a9b6fa30",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

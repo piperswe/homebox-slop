@@ -1,0 +1,25 @@
+frontend/lib/box-code/fields.ts
+  s_44ef9108fea0c3::t_0b50931760fc15 54-55,88-91,102-106,124,126-127,129
+backend/app/api/handlers/v1/v1_ctrl_entity_templates.go
+  s_44ef9108fea0c3::t_0b50931760fc15 122-123,126-131,134,139
+frontend/lib/box-code/fields.test.ts
+  s_44ef9108fea0c3::t_0b50931760fc15 56,62-65,67-68
+backend/app/api/handlers/v1/v1_ctrl_entity_templates_test.go
+  s_44ef9108fea0c3::t_0b50931760fc15 53-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3a3a5f947baf34721ee27d1700ba541b95e0e84d",
+  "prompts": {},
+  "sessions": {
+    "s_44ef9108fea0c3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a64bee9-35d2-41ad-9513-662484de6dc2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

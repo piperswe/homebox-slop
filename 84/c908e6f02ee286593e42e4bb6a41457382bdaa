@@ -1,0 +1,20 @@
+docs/superpowers/plans/2026-12-24-mobile-item-actions-bulk.md
+  s_1cfa5281cdd114::t_7dbb4160757979 1-26,28-35,37-47,51-58,60-83,85
+  s_1cfa5281cdd114::t_79b3cbf35b899d 27,36,48-50,59,84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "84c908e6f02ee286593e42e4bb6a41457382bdaa",
+  "prompts": {},
+  "sessions": {
+    "s_1cfa5281cdd114": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "14bc7dff-3ac7-456a-b1bc-d3b166ae4183",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

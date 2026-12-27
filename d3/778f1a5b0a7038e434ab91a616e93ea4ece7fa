@@ -1,0 +1,22 @@
+frontend/test/e2e/box-code.browser.spec.ts
+  s_44ef9108fea0c3::t_956359305f4a6d 156-157,175,214
+  s_44ef9108fea0c3::t_d07e858c00d579 1,11-49,51-52,54,71,83-133,135-143,145-151,154-155,158-170,174,176-213,216-224,226-236
+  s_44ef9108fea0c3::t_667b8278c62a5b 171-173,215
+  s_44ef9108fea0c3::t_a850adffbca77b 2-10,50,53,55-70,72-82,134,144,152-153,225
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d3778f1a5b0a7038e434ab91a616e93ea4ece7fa",
+  "prompts": {},
+  "sessions": {
+    "s_44ef9108fea0c3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a64bee9-35d2-41ad-9513-662484de6dc2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

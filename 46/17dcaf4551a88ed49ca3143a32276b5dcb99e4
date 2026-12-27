@@ -1,0 +1,44 @@
+frontend/components/App/ScannerModal.vue
+  h_cb7f8177e9a94f 47-49,128,197,203,283,317,378-391,393,397-399,402
+frontend/components/Box/CameraScan.vue
+  h_cb7f8177e9a94f 9-18,25,32-34,42-67,75-78
+frontend/components/Scanner/AROverlayCard.vue
+  h_cb7f8177e9a94f 130,138,164,172-177,192,196,218
+frontend/components/Scanner/ARView.vue
+  h_cb7f8177e9a94f 24
+frontend/composables/use-barcode-detector.ts
+  h_cb7f8177e9a94f 5-10,42,212,242,263,281,421,424,426-428,454-458,495,497-498,502,572,597-614,616-617,642
+frontend/composables/use-box-camera.ts
+  h_cb7f8177e9a94f 4,6-7,25,34,57,59,62-68,72,86-90,118-119
+frontend/lib/box-code/match.test.ts
+  h_cb7f8177e9a94f 110-113
+frontend/lib/camera/scan-session.test.ts
+  h_cb7f8177e9a94f 1-2,5-15,22-51,53,57-98,101-105,108-120,122-136,140-141,143,148,152-153,156-157,159-160,166-167,170-178,180,182-229,232,234-236
+frontend/lib/camera/scan-session.ts
+  h_cb7f8177e9a94f 2-5,7-12,15-19,22-24,26,28-31,35-44,47-94,98-99,104-112,114-135,137-142
+frontend/lib/scan/classify.test.ts
+  h_cb7f8177e9a94f 58-73,90-92
+frontend/lib/scan/decoder.test.ts
+  h_cb7f8177e9a94f 1-2,4-8,10-12,14-44,47-55,58-65,68-254,257-286,288-294,297-304
+frontend/lib/scan/decoder.ts
+  h_cb7f8177e9a94f 2-78,81-93,95-102,104-109,111-168,170-185,191-194,196,198-203,208-351
+frontend/lib/scan/result.ts
+  h_cb7f8177e9a94f 1-67
+frontend/package.json
+  h_cb7f8177e9a94f 93-94
+frontend/pnpm-lock.yaml
+  h_cb7f8177e9a94f 174-176
+frontend/workers/barcode-detector.ts
+  h_cb7f8177e9a94f 1-3,5,7,9-12,14,19-24,34,44-45,47-48,50-52,54-69,71-72,77-84,86,94-95,100,102-114,118,123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4617dcaf4551a88ed49ca3143a32276b5dcb99e4",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

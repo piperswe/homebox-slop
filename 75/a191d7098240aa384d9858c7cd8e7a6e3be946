@@ -1,0 +1,61 @@
+frontend/pages/quick-add.vue
+  s_6b09cfa1c208f9::t_db891b88bb222f 1-34
+frontend/lib/api/classes/items.ts
+  s_6b09cfa1c208f9::t_db891b88bb222f 47-54,68,161-162
+frontend/lib/quick-add/lock.test.ts
+  s_6b09cfa1c208f9::t_db891b88bb222f 1-57
+frontend/composables/use-quick-add-fields.ts
+  s_6b09cfa1c208f9::t_db891b88bb222f 1-52
+frontend/layouts/default.vue
+  s_6b09cfa1c208f9::t_db891b88bb222f 98,279-280,436-441
+  s_6b09cfa1c208f9::t_902d5452467952 442
+backend/internal/data/repo/repo_item_attachments_test.go
+  s_6b09cfa1c208f9::t_db891b88bb222f 5,116-172
+  s_6b09cfa1c208f9::t_57e5deb636ab4f 173
+frontend/composables/use-camera-capture.ts
+  s_6b09cfa1c208f9::t_db891b88bb222f 1-119
+frontend/composables/use-quick-add-fields.test.ts
+  s_6b09cfa1c208f9::t_db891b88bb222f 1-103
+frontend/lib/quick-add/lock.ts
+  s_6b09cfa1c208f9::t_db891b88bb222f 1-88
+frontend/components/QuickAdd/MenuItem.vue
+  s_6b09cfa1c208f9::t_db891b88bb222f 1-18
+frontend/components/QuickAdd/Setup.vue
+  s_6b09cfa1c208f9::t_db891b88bb222f 1-86
+frontend/composables/use-quick-add.test.ts
+  s_6b09cfa1c208f9::t_db891b88bb222f 1-490
+frontend/lib/quick-add/session.test.ts
+  s_6b09cfa1c208f9::t_db891b88bb222f 1-155
+frontend/test/e2e/quick-add.browser.spec.ts
+  s_6b09cfa1c208f9::t_db891b88bb222f 1-330
+backend/internal/data/repo/repo_item_attachments.go
+  s_6b09cfa1c208f9::t_db891b88bb222f 414-422,444,457,469,475,484
+frontend/composables/use-quick-add.ts
+  s_6b09cfa1c208f9::t_db891b88bb222f 1-529
+frontend/components/QuickAdd/Capture.vue
+  s_6b09cfa1c208f9::t_db891b88bb222f 1-233
+frontend/composables/use-camera-capture.test.ts
+  s_6b09cfa1c208f9::t_db891b88bb222f 1-85
+frontend/components/QuickAdd/Notices.vue
+  s_6b09cfa1c208f9::t_db891b88bb222f 1-103
+frontend/lib/quick-add/session.ts
+  s_6b09cfa1c208f9::t_db891b88bb222f 1-244
+frontend/locales/en.json
+  s_6b09cfa1c208f9::t_db891b88bb222f 1348,1356-1424
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "75a191d7098240aa384d9858c7cd8e7a6e3be946",
+  "prompts": {},
+  "sessions": {
+    "s_6b09cfa1c208f9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6627beda-848c-4174-8101-27c5c13dadae",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

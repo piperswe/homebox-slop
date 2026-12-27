@@ -1,0 +1,21 @@
+backend/app/api/recurring.go
+  s_1d30c43131ceed::t_d8ca7cdc420ad4 85-88,232-246
+backend/app/api/value_test.go
+  s_1d30c43131ceed::t_752e6f10109c13 10,94-115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b0c7d04fa2d22c1456941929ac105f4f85247175",
+  "prompts": {},
+  "sessions": {
+    "s_1d30c43131ceed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae4babe7-1f46-49d4-82db-8cd300d80ff6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

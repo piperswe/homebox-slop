@@ -1,0 +1,23 @@
+frontend/components/LabelTemplate/PrintDialog.vue
+  s_8928495714cc7e::t_84ca866f6f2ff2 494
+frontend/composables/use-queue-labels.ts
+  s_8928495714cc7e::t_84ca866f6f2ff2 10-11,14-15
+frontend/test/e2e/label-queue.browser.spec.ts
+  s_8928495714cc7e::t_84ca866f6f2ff2 452-466
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "611baa053ef34c612c02f995efe61c0b2c3f7371",
+  "prompts": {},
+  "sessions": {
+    "s_8928495714cc7e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c0b538f4-a197-49bb-86c8-b6fefd158d0e",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

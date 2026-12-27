@@ -1,0 +1,21 @@
+frontend/lib/box-finder/resolve.test.ts
+  s_e9ee11ad38c6d3::t_427c02325c18ef 1,17,36,54,182-201
+frontend/lib/box-finder/resolve.ts
+  s_e9ee11ad38c6d3::t_cfb4f108128a76 38,90-94,155,170-171,208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c22ac5543607ee77e27d1e18e2f4f90e3d72eecd",
+  "prompts": {},
+  "sessions": {
+    "s_e9ee11ad38c6d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "502389f1-63ca-40a6-b15c-f1b7058b38e1",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

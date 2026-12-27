@@ -1,0 +1,65 @@
+backend/internal/data/repo/repo_schedule_budget.go
+  s_74a3efa75254fd::t_c773cfc49f5fef 5,35
+  s_74a3efa75254fd::t_48388286e9f07e 14-15,17,24-29,43-46,68-69,143-145,149-193
+  s_74a3efa75254fd::t_bedecf3c5a0681 38-42,194
+backend/internal/data/repo/repo_schedule_actions.go
+  s_74a3efa75254fd::t_48388286e9f07e 91-94,212-214
+backend/internal/data/repo/repo_schedule_status.go
+  s_74a3efa75254fd::t_b08db59d983986 186,299-300
+  s_74a3efa75254fd::t_c773cfc49f5fef 5,14,220-226,259-272,285,294,301-302,321,325-326,328-331,337,347-382
+backend/internal/data/repo/repo_schedule_evidence.go
+  s_74a3efa75254fd::t_0418d94cede7e8 25-27,29-31,33-35,37-39,41-43
+  s_74a3efa75254fd::t_b08db59d983986 28,32,36,40
+backend/internal/core/services/service_schedule_evidence_budget_test.go
+  s_74a3efa75254fd::t_ae13b2cd96cbe6 1-12,14-57,59-175,212
+  s_74a3efa75254fd::t_088f8523c7951d 13,58,176-211
+frontend/locales/en.json
+  s_74a3efa75254fd::t_0418d94cede7e8 1210
+backend/internal/core/services/service_schedules_test.go
+  s_74a3efa75254fd::t_ae13b2cd96cbe6 494-496
+docs/superpowers/plans/garage-m4-handoff.md
+  s_74a3efa75254fd::t_ae13b2cd96cbe6 16
+backend/app/api/handlers/v1/v1_ctrl_service_schedules.go
+  s_74a3efa75254fd::t_758225e3fab104 19
+backend/internal/data/repo/repo_schedule_projection.go
+  s_74a3efa75254fd::t_0418d94cede7e8 28-30,33,43-44,61-62,77-79
+  s_74a3efa75254fd::t_b0b7ad351fef1d 80-81
+backend/internal/data/repo/repo_schedule_condition.go
+  s_74a3efa75254fd::t_48388286e9f07e 90-92
+frontend/components/Garage/SchedulePanel.vue
+  s_74a3efa75254fd::t_0418d94cede7e8 772-776,786-788,797
+backend/app/api/static/docs/docs.go
+  s_74a3efa75254fd::t_716fa1532e5c8c 2139
+backend/app/api/static/docs/openapi-3.json
+  s_74a3efa75254fd::t_5cb59004230230 2358
+backend/app/api/static/docs/openapi-3.yaml
+  s_74a3efa75254fd::t_f8f0027c2ff35c 1440
+backend/app/api/static/docs/swagger.json
+  s_74a3efa75254fd::t_0bf3537eb0629b 2136
+backend/app/api/static/docs/swagger.yaml
+  s_74a3efa75254fd::t_aced163a8becb7 7155
+docs/public/api/openapi-3.0.json
+  s_74a3efa75254fd::t_7af33b14c3aa9d 2358
+docs/public/api/openapi-3.0.yaml
+  s_74a3efa75254fd::t_fb94ed94cd8fc0 1440
+docs/public/api/swagger-2.0.json
+  s_74a3efa75254fd::t_dec296c6e20ce5 2136
+docs/public/api/swagger-2.0.yaml
+  s_74a3efa75254fd::t_28ae2e58baade8 7155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "269f854e548798d8c3faa2fafc11f570376f39d7",
+  "prompts": {},
+  "sessions": {
+    "s_74a3efa75254fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b150-2b1c-7cb2-9784-117bee2e95e0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

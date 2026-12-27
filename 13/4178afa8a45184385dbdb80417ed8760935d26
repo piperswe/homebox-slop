@@ -1,0 +1,135 @@
+backend/internal/core/services/service_cable_test.go
+  s_83e9f51e5dda2c::t_8fecab78273599 1-54
+backend/internal/data/ent/apikey/apikey.go
+  s_83e9f51e5dda2c::t_df9487148235e1 24-25,53,77-78,108-112
+backend/internal/data/ent/apikey/where.go
+  s_83e9f51e5dda2c::t_36b9fd2857cda4 74-78,199-263
+backend/internal/data/ent/cableassertion/cableassertion.go
+  s_83e9f51e5dda2c::t_b72d3dea7afb4f 1-221
+backend/internal/data/ent/cableassertion/where.go
+  s_83e9f51e5dda2c::t_5f0023ad3509bf 1-1186
+backend/internal/data/ent/cablechannel/cablechannel.go
+  s_83e9f51e5dda2c::t_fcb22ce3526cc2 1-117
+backend/internal/data/ent/cablechannel/where.go
+  s_83e9f51e5dda2c::t_921be8792d2a00 1-531
+backend/internal/data/ent/cableconfiguration/cableconfiguration.go
+  s_83e9f51e5dda2c::t_e5883731b30b26 1-101
+backend/internal/data/ent/cableconfiguration/where.go
+  s_83e9f51e5dda2c::t_4a728fe603667e 1-361
+backend/internal/data/ent/cableconverter/cableconverter.go
+  s_83e9f51e5dda2c::t_4f46070dd6608b 1-133
+backend/internal/data/ent/cableconverter/where.go
+  s_83e9f51e5dda2c::t_bd23c3dfa066ee 1-596
+backend/internal/data/ent/cabledefinition/cabledefinition.go
+  s_83e9f51e5dda2c::t_a4cc3668239aaf 1-141
+backend/internal/data/ent/cabledefinition/where.go
+  s_83e9f51e5dda2c::t_9f0da302da3c7e 1-681
+backend/internal/data/ent/cableendpoint/cableendpoint.go
+  s_83e9f51e5dda2c::t_72849d856ed4ac 1-157
+backend/internal/data/ent/cableendpoint/where.go
+  s_83e9f51e5dda2c::t_43ae32f617fe17 1-821
+backend/internal/data/ent/cableevidence/cableevidence.go
+  s_83e9f51e5dda2c::t_28f0f00274c7bc 1-133
+backend/internal/data/ent/cableevidence/where.go
+  s_83e9f51e5dda2c::t_baa4e7dfe6c587 1-616
+backend/internal/data/ent/cablelink/cablelink.go
+  s_83e9f51e5dda2c::t_365e95fbcc6e82 1-133
+backend/internal/data/ent/cablelink/where.go
+  s_83e9f51e5dda2c::t_558f78e294f026 1-586
+backend/internal/data/ent/cablematingrule/cablematingrule.go
+  s_83e9f51e5dda2c::t_5bebc9946bc4be 1-109
+backend/internal/data/ent/cablematingrule/where.go
+  s_83e9f51e5dda2c::t_5afffcbf1a1ac8 1-461
+backend/internal/data/ent/cablepath/cablepath.go
+  s_83e9f51e5dda2c::t_bd9e4feebe224c 1-149
+backend/internal/data/ent/cablepath/where.go
+  s_83e9f51e5dda2c::t_347c0276c6ae19 1-731
+backend/internal/data/ent/cableport/cableport.go
+  s_83e9f51e5dda2c::t_f6dee10061ffe9 1-133
+backend/internal/data/ent/cableport/where.go
+  s_83e9f51e5dda2c::t_e4cdcbff0515a9 1-641
+backend/internal/data/ent/cableprofile/cableprofile.go
+  s_83e9f51e5dda2c::t_6bd08a96d43727 1-197
+backend/internal/data/ent/cableprofile/where.go
+  s_83e9f51e5dda2c::t_1a8299a53f3cc7 1-905
+backend/internal/data/ent/cablereceipt/cablereceipt.go
+  s_83e9f51e5dda2c::t_4c638496148da3 1-125
+backend/internal/data/ent/cablereceipt/where.go
+  s_83e9f51e5dda2c::t_d10d6a41a2dfc2 1-601
+backend/internal/data/ent/cablerun/cablerun.go
+  s_83e9f51e5dda2c::t_2027df8451d387 1-157
+backend/internal/data/ent/cablerun/where.go
+  s_83e9f51e5dda2c::t_bd6acd72a5d5ff 1-826
+backend/internal/data/ent/cablestockmovement/cablestockmovement.go
+  s_83e9f51e5dda2c::t_1249d6aca96e52 1-165
+backend/internal/data/ent/cablestockmovement/where.go
+  s_83e9f51e5dda2c::t_8f3309ed3e4c20 1-826
+backend/internal/data/ent/cabletip/cabletip.go
+  s_83e9f51e5dda2c::t_efe765fdade4bd 1-109
+backend/internal/data/ent/cabletip/where.go
+  s_83e9f51e5dda2c::t_afc86c6027c6f9 1-421
+backend/internal/data/ent/cablevalue/cablevalue.go
+  s_83e9f51e5dda2c::t_bbc8d165a46408 1-173
+backend/internal/data/ent/cablevalue/where.go
+  s_83e9f51e5dda2c::t_54ce4aa9e46c9e 1-871
+backend/internal/data/ent/entity/entity.go
+  s_83e9f51e5dda2c::t_70b43c03f77f3d 100-101,151-157,588-594,720-726
+backend/internal/data/ent/entity/where.go
+  s_83e9f51e5dda2c::t_72518c77e6817b 2100-2122
+backend/internal/data/ent/export/export.go
+  s_83e9f51e5dda2c::t_4e97cb0aaf2ea4 25-28,64-65,93-96,188-197
+backend/internal/data/ent/export/where.go
+  s_83e9f51e5dda2c::t_ece8d05d32d784 74-83,214-233
+backend/internal/data/ent/federatedcredential/federatedcredential.go
+  s_83e9f51e5dda2c::t_d020b2b00c937f 24-25,66,92-93,129-133
+backend/internal/data/ent/federatedcredential/where.go
+  s_83e9f51e5dda2c::t_2c54ac5ca85b53 74-78,204-268
+backend/internal/data/ent/group/group.go
+  s_83e9f51e5dda2c::t_46e1e40cc75490 22-23,153,186-187,222-226
+backend/internal/data/ent/group/where.go
+  s_83e9f51e5dda2c::t_a629b6c8cc8206 69-73,189-198
+backend/internal/data/ent/hook/hook.go
+  s_83e9f51e5dda2c::t_5f5bbb8d560cc4 84-287
+backend/internal/data/ent/migrate/schema.go
+  s_83e9f51e5dda2c::t_aa23fd557459c1 17,32,41,46,181-549,1062-1063,1082,1091,1096,1105,1122,1131,3352,3370,4992,5001,5005,5011,5132-5148,5248
+backend/internal/data/ent/predicate/predicate.go
+  s_83e9f51e5dda2c::t_c2af3b1f68a49b 27-77
+backend/internal/data/ent/schema/api_key.go
+  s_83e9f51e5dda2c::t_89deb68f7dbac9 28
+backend/internal/data/ent/schema/cable.go
+  s_83e9f51e5dda2c::t_22233e4a994cf3 1-306
+backend/internal/data/ent/schema/entity.go
+  s_83e9f51e5dda2c::t_9500c7f1211cfc 145
+backend/internal/data/ent/schema/export.go
+  s_83e9f51e5dda2c::t_d0f1cf41523dd1 31-32
+backend/internal/data/ent/schema/federated_credential.go
+  s_83e9f51e5dda2c::t_7621e175d3b691 35
+backend/internal/data/ent/schema/group.go
+  s_83e9f51e5dda2c::t_0f73d699c6bc8e 28
+backend/internal/data/ent/schema/user_group.go
+  s_83e9f51e5dda2c::t_157aa823c95f71 28
+backend/internal/data/ent/usergroup/usergroup.go
+  s_83e9f51e5dda2c::t_153de662b5f964 15-16,51,67-71,101-105
+backend/internal/data/ent/usergroup/where.go
+  s_83e9f51e5dda2c::t_55afd7d73fa23e 12-16,27-36
+backend/internal/data/migrations/postgres/20261231000021_cable_foundation.sql
+  s_83e9f51e5dda2c::t_847259769f26e8 1-359
+backend/internal/data/migrations/sqlite3/20261231000021_cable_foundation.sql
+  s_83e9f51e5dda2c::t_a933ced1b5e90c 1-359
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "134178afa8a45184385dbdb80417ed8760935d26",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
