@@ -1,0 +1,19 @@
+backend/internal/core/services/service_cable_test.go
+  s_26bfa29f0cef9c::t_22bd22365c7794 75-80,86-91,156,175-183,198,200-204
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2a8bc97197746725d914805d7e407c91208f923a",
+  "prompts": {},
+  "sessions": {
+    "s_26bfa29f0cef9c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b893-d4a1-7092-9c36-2c5fc005ce3c",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
