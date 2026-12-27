@@ -1070,7 +1070,7 @@ for (const firstResponse of ["A", "B"] as const) {
       await started[name].promise;
     }
     const secondResponse = firstResponse === "A" ? "B" : "A";
-    for (const name of [firstResponse, secondResponse]) {
+    for (const name of [firstResponse, secondResponse] as const) {
       const response = page.waitForResponse(r => r.url().endsWith(`${path}/${records[name].id}`));
       gates[name].resolve();
       expect((await response).ok()).toBeTruthy();
