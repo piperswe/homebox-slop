@@ -11885,6 +11885,10 @@ components:
           type: string
         completionId:
           type: string
+        completionToday:
+          type: string
+          x-omitempty: true
+          nullable: true
         condition:
           $ref: "#/components/schemas/garage.ServiceConditionObservation"
         conditionAgeDays:

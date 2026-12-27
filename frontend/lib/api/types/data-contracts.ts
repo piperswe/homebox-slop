@@ -1840,6 +1840,7 @@ export interface GarageServicePlanProgress {
   calendar: GarageServiceCalendarProgress;
   checklistLinkId: string;
   completionId: string;
+  completionToday?: string | null;
   condition: GarageServiceConditionObservation;
   conditionAgeDays: GarageServiceDayRange;
   conditionThreshold: string;

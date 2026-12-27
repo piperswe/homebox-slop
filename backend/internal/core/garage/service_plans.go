@@ -75,6 +75,7 @@ type ServicePlanProgress struct {
 	ServiceIntervalProgress
 	BaselineSource     *ServiceBaselineSource       `json:"baselineSource,omitempty"     extensions:"x-nullable,x-omitempty"`
 	Window             *ServiceDateRange            `json:"window,omitempty"`
+	CompletionToday    *string                      `json:"completionToday,omitempty"    extensions:"x-nullable,x-omitempty"`
 	CompletionID       uuid.UUID                    `json:"completionId,omitempty"`
 	ChecklistLinkID    uuid.UUID                    `json:"checklistLinkId,omitempty"`
 	Condition          *ServiceConditionObservation `json:"condition,omitempty"`

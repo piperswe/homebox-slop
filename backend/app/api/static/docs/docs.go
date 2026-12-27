@@ -17775,6 +17775,11 @@ const docTemplate = `{
                 "completionId": {
                     "type": "string"
                 },
+                "completionToday": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "condition": {
                     "$ref": "#/definitions/garage.ServiceConditionObservation"
                 },

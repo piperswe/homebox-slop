@@ -108,7 +108,7 @@
     if (!status) return [];
     const context = data.value?.contexts.find(row => row.id === status.occurrence.contextId);
     const earliest = status.window?.earliest || context?.date || "";
-    const today = data.value?.today;
+    const today = status.completionToday ?? data.value?.today;
     if (!today) return [];
     const latest =
       status.occurrence.phase === "preparation" && status.window?.latest && status.window.latest < today
