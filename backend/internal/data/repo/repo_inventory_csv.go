@@ -108,7 +108,7 @@ func (r *InventoryCSVTransaction) LocationTree(ctx context.Context, gid uuid.UUI
 	}
 	nodes := make(map[uuid.UUID]*TreeItem, len(rows))
 	for _, row := range rows {
-		nodes[row.ID] = &TreeItem{ID: row.ID, Name: row.Name, Type: "location", Children: []*TreeItem{}}
+		nodes[row.ID] = &TreeItem{ID: row.ID, Name: row.Name, Type: string(EntityPathTypeLocation), Children: []*TreeItem{}}
 	}
 	var roots []*TreeItem
 	for _, row := range rows {

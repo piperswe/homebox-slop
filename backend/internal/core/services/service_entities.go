@@ -11,6 +11,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/samber/lo"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/cables"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
@@ -19,6 +21,8 @@ import (
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 )
+
+const csvLocationKind = "location"
 
 func entityServiceTracer() trace.Tracer {
 	return otel.Tracer("service")
@@ -38,7 +42,8 @@ var (
 )
 
 type EntityService struct {
-	repo *repo.AllRepos
+	currencies *currencies.CurrencyRegistry
+	repo       *repo.AllRepos
 
 	filepath string
 
@@ -171,6 +176,7 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 	})
 }
 
+//nolint:gocyclo // The import orchestrator keeps all row writes, validation and rollback in one transaction.
 func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, sheet *reporting.IOSheet, work *repo.InventoryCSVTransaction) (int, error) {
 	span := trace.SpanFromContext(ctx)
 	saved := map[uuid.UUID]uuid.UUID{}
@@ -273,7 +279,7 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 	}
 	sort.SliceStable(order, func(i, j int) bool {
 		a, b := sheet.Rows[order[i]], sheet.Rows[order[j]]
-		al, bl := a.EntityKind == "location", b.EntityKind == "location"
+		al, bl := a.EntityKind == csvLocationKind, b.EntityKind == csvLocationKind
 		if al != bl {
 			return al
 		}
@@ -314,7 +320,7 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 		// can be matched by their complete location path rather than
 		// duplicated. Never replace a different explicit reference.
 		var ownPath string
-		if row.EntityKind == "location" {
+		if row.EntityKind == csvLocationKind {
 			ownPath = serializeLocation(append(append([]string(nil), row.Location...), row.Name))
 			if createRequired {
 				matchedLocation = locationMap[ownPath]
@@ -410,7 +416,7 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 				TagIDs:      tagIds,
 			}
 
-			if row.EntityKind == "location" {
+			if row.EntityKind == csvLocationKind {
 				entity, err = work.CreateContainer(ctx, gid, newEntity)
 			} else {
 				entity, err = work.Create(ctx, gid, newEntity)
@@ -447,7 +453,7 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 		}
 
 		isLocation := entity.EntityType != nil && entity.EntityType.IsLocation
-		if row.EntityKind != "" && isLocation != (row.EntityKind == "location") {
+		if row.EntityKind != "" && isLocation != (row.EntityKind == csvLocationKind) {
 			rowSpan.End()
 			return 0, fmt.Errorf("CSV row %d: entity kind conflicts with existing import reference", i+2)
 		}
@@ -470,7 +476,7 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 			return 0, err
 		}
 
-		if row.EntityKind == "location" {
+		if row.EntityKind == csvLocationKind {
 			locationMap[ownPath] = entity.ID
 		}
 		finished++
@@ -545,6 +551,7 @@ func (svc *EntityService) csvImportRowLocation(ctx context.Context, gid uuid.UUI
 	if len(row.Location) == 0 {
 		return uuid.Nil, nil
 	}
+
 	path := serializeLocation(row.Location)
 
 	locationID, ok := locationMap[path]
@@ -657,7 +664,7 @@ func (svc *EntityService) patchCSVParentRefs(
 			return err
 		}
 		row := rows[i]
-		if row.EntityKind == "location" && row.ParentImportRef != "" {
+		if row.EntityKind == csvLocationKind && row.ParentImportRef != "" {
 			return fmt.Errorf("location %q cannot have an item parent reference", row.Name)
 		}
 		if row.ImportRef == "" || row.ParentImportRef == "" {
@@ -963,6 +970,14 @@ func (svc *EntityService) applyCSVRow(ctx context.Context, gid uuid.UUID, sheet 
 
 func (svc *EntityService) SaveCable(ctx Context, id uuid.UUID, in repo.CableSave) (repo.CableDetail, error) {
 	return svc.repo.Entities.SaveCable(ctx, ctx.GID, id, in, svc.autoIncrementAssetID)
+}
+
+func (svc *EntityService) CutCable(ctx Context, id uuid.UUID, in repo.CableCut) (cables.CutPlan, error) {
+	return svc.repo.Entities.CutCable(ctx, ctx.GID, id, in, svc.autoIncrementAssetID, svc.currencies)
+}
+
+func (svc *EntityService) BatchCables(ctx Context, id uuid.UUID, in repo.CableBatch) (repo.CableBatchPlan, error) {
+	return svc.repo.Entities.BatchCables(ctx, ctx.GID, id, in, svc.autoIncrementAssetID, svc.currencies)
 }
 
 func (svc *EntityService) preflightCableCSV(ctx context.Context, gid uuid.UUID, sheet *reporting.IOSheet, work *repo.InventoryCSVTransaction) error {

@@ -163,73 +163,9 @@ func (s *IOSheet) Read(data io.Reader) error {
 			}
 
 			val := row[col]
-			trimmed := strings.TrimSpace(val)
-
-			var v interface{}
-			var parseErr error
-
-			switch field.Type {
-			case reflect.TypeOf(""):
-				v = restoreCSVCell(val)
-			case reflect.TypeOf(int(0)):
-				v = int(0)
-				if trimmed != "" {
-					v, parseErr = strconv.Atoi(trimmed)
-				}
-			case reflect.TypeOf(bool(false)):
-				v = false
-				if trimmed != "" {
-					v, parseErr = strconv.ParseBool(trimmed)
-				}
-			case reflect.TypeOf(float64(0)):
-				parsed := float64(0)
-				if trimmed != "" {
-					parsed, parseErr = strconv.ParseFloat(trimmed, 64)
-				}
-				if math.IsNaN(parsed) || math.IsInf(parsed, 0) || (field.Name == "Quantity" && parsed < 0) {
-					parseErr = fmt.Errorf("invalid numeric value")
-				}
-				v = parsed
-			case reflect.TypeOf((*float64)(nil)):
-				if trimmed == "" {
-					v = (*float64)(nil)
-				} else {
-					parsed, err := strconv.ParseFloat(trimmed, 64)
-					if err != nil || math.IsNaN(parsed) || math.IsInf(parsed, 0) {
-						return fmt.Errorf("invalid number %q for %s", val, primaryCSVTag(tag))
-					}
-					v = &parsed
-				}
-
-			// Custom Types
-			case reflect.TypeOf(types.Date{}):
-				parsed := types.DateFromString(trimmed)
-				if trimmed != "" && parsed.Time().IsZero() {
-					parseErr = fmt.Errorf("invalid date")
-				}
-				v = parsed
-			case reflect.TypeOf(repo.AssetID(0)):
-				parsed := repo.AssetID(0)
-				if trimmed != "" {
-					// Keep legacy bare and hyphenated numeric asset IDs, but do
-					// not silently strip a minus sign or arbitrary punctuation.
-					parts := strings.Split(trimmed, "-")
-					if len(parts) > 2 || parts[0] == "" || parts[len(parts)-1] == "" || strings.ContainsAny(trimmed, "+\"") {
-						parseErr = fmt.Errorf("invalid asset ID")
-					} else {
-						numeric, err := strconv.ParseInt(strings.Join(parts, ""), 10, 64)
-						parsed, parseErr = repo.AssetID(numeric), err
-					}
-				}
-				v = parsed
-			case reflect.TypeOf(LocationString{}):
-				v = parseLocationString(restoreCSVCell(val))
-			case reflect.TypeOf(TagString{}):
-				v = parseTagString(restoreCSVCell(val))
-			}
-
-			if parseErr != nil {
-				return fmt.Errorf("invalid value for %s: %w", primaryCSVTag(tag), parseErr)
+			v, err := parseCSVField(field, val)
+			if err != nil {
+				return err
 			}
 			log.Debug().
 				Str("tag", tag).
@@ -279,6 +215,80 @@ func (s *IOSheet) Read(data io.Reader) error {
 	}
 
 	return nil
+}
+
+// parseCSVField binds strict scalar validation to the declared CSV field
+// type, separately from row/header and relationship handling.
+func parseCSVField(field reflect.StructField, val string) (interface{}, error) {
+	trimmed := strings.TrimSpace(val)
+
+	var v interface{}
+	var parseErr error
+
+	switch field.Type {
+	case reflect.TypeOf(""):
+		v = restoreCSVCell(val)
+	case reflect.TypeOf(int(0)):
+		v = int(0)
+		if trimmed != "" {
+			v, parseErr = strconv.Atoi(trimmed)
+		}
+	case reflect.TypeOf(bool(false)):
+		v = false
+		if trimmed != "" {
+			v, parseErr = strconv.ParseBool(trimmed)
+		}
+	case reflect.TypeOf(float64(0)):
+		parsed := float64(0)
+		if trimmed != "" {
+			parsed, parseErr = strconv.ParseFloat(trimmed, 64)
+		}
+		if math.IsNaN(parsed) || math.IsInf(parsed, 0) || (field.Name == "Quantity" && parsed < 0) {
+			parseErr = fmt.Errorf("invalid numeric value")
+		}
+		v = parsed
+	case reflect.TypeOf((*float64)(nil)):
+		if trimmed == "" {
+			v = (*float64)(nil)
+		} else {
+			parsed, err := strconv.ParseFloat(trimmed, 64)
+			if err != nil || math.IsNaN(parsed) || math.IsInf(parsed, 0) {
+				return nil, fmt.Errorf("invalid number %q for %s", val, primaryCSVTag(field.Tag.Get("csv")))
+			}
+			v = &parsed
+		}
+
+	// Custom Types
+	case reflect.TypeOf(types.Date{}):
+		parsed := types.DateFromString(trimmed)
+		if trimmed != "" && parsed.Time().IsZero() {
+			parseErr = fmt.Errorf("invalid date")
+		}
+		v = parsed
+	case reflect.TypeOf(repo.AssetID(0)):
+		parsed := repo.AssetID(0)
+		if trimmed != "" {
+			// Keep legacy bare and hyphenated numeric asset IDs, but do
+			// not silently strip a minus sign or arbitrary punctuation.
+			parts := strings.Split(trimmed, "-")
+			if len(parts) > 2 || parts[0] == "" || parts[len(parts)-1] == "" || strings.ContainsAny(trimmed, "+\"") {
+				parseErr = fmt.Errorf("invalid asset ID")
+			} else {
+				numeric, err := strconv.ParseInt(strings.Join(parts, ""), 10, 64)
+				parsed, parseErr = repo.AssetID(numeric), err
+			}
+		}
+		v = parsed
+	case reflect.TypeOf(LocationString{}):
+		v = parseLocationString(restoreCSVCell(val))
+	case reflect.TypeOf(TagString{}):
+		v = parseTagString(restoreCSVCell(val))
+	}
+
+	if parseErr != nil {
+		return nil, fmt.Errorf("invalid value for %s: %w", primaryCSVTag(field.Tag.Get("csv")), parseErr)
+	}
+	return v, nil
 }
 
 // resolvePhysicalLocationID returns the entity ID whose parent chain forms the
@@ -411,7 +421,7 @@ func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid 
 			kind = "location"
 		}
 		s.Rows[i] = ExportCSVRow{
-			ID: item.ID.String(),
+			ID:         item.ID.String(),
 			EntityKind: kind,
 			// fill struct
 			Location: locString,

@@ -3,7 +3,6 @@ package tools
 import (
 	"context"
 	"fmt"
-	"math"
 	"slices"
 	"sort"
 	"strconv"
@@ -89,11 +88,8 @@ func applyFieldValueMap(dst *repo.EntityFieldData, raw map[string]any) error {
 	if rawNum, hasNum := raw["numberValue"]; hasNum {
 		if rawNum == nil {
 			dst.NumberValue = 0
-		} else if f, ok := getFloat(raw, "numberValue"); ok {
-			if math.IsNaN(f) || math.IsInf(f, 0) || math.Trunc(f) != f || f < float64(math.MinInt) || f > float64(math.MaxInt) {
-				return NewStructuredError(errCodeValidation, fmt.Sprintf("field %q numberValue must be an exact integer", dst.Name))
-			}
-			dst.NumberValue = int(f)
+		} else if n, ok := getInt(raw, "numberValue"); ok {
+			dst.NumberValue = n
 		} else {
 			return NewStructuredError(errCodeValidation, fmt.Sprintf("field %q numberValue must be an integer or null", dst.Name))
 		}
@@ -610,7 +606,7 @@ func customFieldTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool
 				if err := validate.Check(upd); err != nil {
 					return nil, NewStructuredError(errCodeValidation, err.Error())
 				}
-				saved, err := env.Repos.Entities.UpdateByGroup(ctx, sc.GID, upd)
+				saved, err := updateVersionedItem(ctx, env, sc.GID, existing, upd)
 				if err != nil {
 					return nil, err
 				}
@@ -708,7 +704,7 @@ func customFieldTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool
 					return nil, err
 				}
 				upd.Fields = kept
-				saved, err := env.Repos.Entities.UpdateByGroup(ctx, sc.GID, upd)
+				saved, err := updateVersionedItem(ctx, env, sc.GID, existing, upd)
 				if err != nil {
 					return nil, err
 				}

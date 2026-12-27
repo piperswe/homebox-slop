@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -128,48 +129,96 @@ func setupStorageDir(cfg *config.Config) error {
 func setupDatabaseURL(cfg *config.Config) (string, error) {
 	databaseURL := ""
 	switch strings.ToLower(cfg.Database.Driver) {
-	case config.DriverSqlite3:
+	case config.DriverSqlite3, "sqlite":
 		databaseURL = cfg.Database.SqlitePath
-		dbFilePath := strings.Split(cfg.Database.SqlitePath, "?")[0]
+		dbFilePath, err := sqliteFilesystemPath(databaseURL)
+		if err != nil {
+			return "", err
+		}
+		if dbFilePath == "" {
+			return databaseURL, nil
+		}
 		dbDir := filepath.Dir(dbFilePath)
 		if err := os.MkdirAll(dbDir, 0o755); err != nil {
 			log.Error().Err(err).Str("path", dbDir).Msg("failed to create SQLite database directory")
 			return "", fmt.Errorf("failed to create SQLite database directory: %w", err)
 		}
 	case config.DriverPostgres:
-		databaseURL = fmt.Sprintf("host=%s port=%s dbname=%s sslmode=%s", cfg.Database.Host, cfg.Database.Port, cfg.Database.Database, cfg.Database.SslMode)
+		port := cfg.Database.Port
+		if port == "" {
+			port = "5432"
+		}
+		databaseURL = postgresParameter("host", cfg.Database.Host) + " " + postgresParameter("port", port) +
+			" " + postgresParameter("dbname", cfg.Database.Database) + " " + postgresParameter("sslmode", cfg.Database.SslMode)
 		if cfg.Database.Username != "" {
-			databaseURL += fmt.Sprintf(" user=%s", cfg.Database.Username)
+			databaseURL += " " + postgresParameter("user", cfg.Database.Username)
 		}
 		if cfg.Database.Password != "" {
-			databaseURL += fmt.Sprintf(" password=%s", cfg.Database.Password)
+			databaseURL += " " + postgresParameter("password", cfg.Database.Password)
 		}
 		if cfg.Database.SslRootCert != "" {
 			if _, err := os.Stat(cfg.Database.SslRootCert); err != nil {
 				log.Error().Err(err).Str("path", cfg.Database.SslRootCert).Msg("SSL root certificate file is not accessible")
 				return "", fmt.Errorf("SSL root certificate file is not accessible: %w", err)
 			}
-			databaseURL += fmt.Sprintf(" sslrootcert=%s", cfg.Database.SslRootCert)
+			databaseURL += " " + postgresParameter("sslrootcert", cfg.Database.SslRootCert)
 		}
 		if cfg.Database.SslCert != "" {
 			if _, err := os.Stat(cfg.Database.SslCert); err != nil {
 				log.Error().Err(err).Str("path", cfg.Database.SslCert).Msg("SSL certificate file is not accessible")
 				return "", fmt.Errorf("SSL certificate file is not accessible: %w", err)
 			}
-			databaseURL += fmt.Sprintf(" sslcert=%s", cfg.Database.SslCert)
+			databaseURL += " " + postgresParameter("sslcert", cfg.Database.SslCert)
 		}
 		if cfg.Database.SslKey != "" {
 			if _, err := os.Stat(cfg.Database.SslKey); err != nil {
 				log.Error().Err(err).Str("path", cfg.Database.SslKey).Msg("SSL key file is not accessible")
 				return "", fmt.Errorf("SSL key file is not accessible: %w", err)
 			}
-			databaseURL += fmt.Sprintf(" sslkey=%s", cfg.Database.SslKey)
+			databaseURL += " " + postgresParameter("sslkey", cfg.Database.SslKey)
 		}
 	default:
 		log.Error().Str("driver", cfg.Database.Driver).Msg("unsupported database driver")
 		return "", fmt.Errorf("unsupported database driver: %s", cfg.Database.Driver)
 	}
 	return databaseURL, nil
+}
+
+// postgresParameter encodes libpq keyword/value strings without allowing
+// spaces, quotes, or backslashes in a configured value to become new keys.
+func postgresParameter(key, value string) string {
+	escaped := strings.NewReplacer("\\", "\\\\", "'", "\\'").Replace(value)
+	return key + "='" + escaped + "'"
+}
+
+// sqliteFilesystemPath returns the disk path represented by a SQLite DSN.
+// Keep URI parameters intact for the driver, and do not create directories
+// for temporary or in-memory connections.
+func sqliteFilesystemPath(dsn string) (string, error) {
+	path, _, _ := strings.Cut(dsn, "?")
+	if strings.HasPrefix(path, "file:") {
+		uri, err := url.Parse(dsn)
+		if err != nil {
+			return "", fmt.Errorf("invalid SQLite file URI: %w", err)
+		}
+		if uri.Host != "" && uri.Host != "localhost" {
+			return "", fmt.Errorf("unsupported SQLite file URI authority")
+		}
+		if uri.Query().Get("mode") == "memory" {
+			return "", nil
+		}
+		path = uri.Path
+		if uri.Opaque != "" {
+			path, err = url.PathUnescape(uri.Opaque)
+			if err != nil {
+				return "", fmt.Errorf("invalid SQLite file URI path: %w", err)
+			}
+		}
+	}
+	if path == ":memory:" {
+		return "", nil
+	}
+	return path, nil
 }
 
 // loadCurrencies loads currency data from config if provided.

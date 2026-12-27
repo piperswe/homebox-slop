@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"regexp"
 	"time"
 
@@ -349,6 +350,17 @@ func getBoolPtr(args map[string]any, key string) *bool {
 	return &b
 }
 
+// exactInt rejects fractional, nonfinite and out-of-range values before
+// conversion. The upper bound is exclusive: on 64-bit systems MaxInt
+// rounds up to 2^63 as a float64, so comparing with float64(MaxInt) is unsafe.
+func exactInt(n float64) (int, bool) {
+	if math.IsNaN(n) || math.IsInf(n, 0) || math.Trunc(n) != n ||
+		n < float64(math.MinInt) || n >= -float64(math.MinInt) {
+		return 0, false
+	}
+	return int(n), true
+}
+
 func getInt(args map[string]any, key string) (int, bool) {
 	v, ok := args[key]
 	if !ok || v == nil {
@@ -356,16 +368,48 @@ func getInt(args map[string]any, key string) (int, bool) {
 	}
 	switch n := v.(type) {
 	case float64:
-		return int(n), true
+		return exactInt(n)
 	case int:
 		return n, true
 	case json.Number:
 		i, err := n.Int64()
-		if err == nil {
+		if err == nil && i >= int64(math.MinInt) && i <= int64(math.MaxInt) {
 			return int(i), true
 		}
 	}
 	return 0, false
+}
+
+// inventoryPage validates the inputs before multiplying them to calculate
+// offsets. Both items_list and inventory_query use this contract.
+func inventoryPage(args map[string]any, maxSize int) (page, size, offset int, err error) {
+	page, size = 1, 50
+	if _, supplied := args["page"]; supplied {
+		if page, supplied = getInt(args, "page"); !supplied || page < 1 {
+			return 0, 0, 0, NewStructuredError(errCodeValidation, "page must be a positive integer")
+		}
+	}
+	if _, supplied := args[keyPageSize]; supplied {
+		if size, supplied = getInt(args, keyPageSize); !supplied || size < 1 || size > maxSize {
+			return 0, 0, 0, NewStructuredError(errCodeValidation, fmt.Sprintf("pageSize must be between 1 and %d", maxSize))
+		}
+	}
+	if page-1 > math.MaxInt/size {
+		return 0, 0, 0, NewStructuredError(errCodeValidation, "page offset is out of range")
+	}
+	return page, size, (page - 1) * size, nil
+}
+
+var positiveAssetID = regexp.MustCompile(`^(?:[0-9]+|[0-9]{3}-[0-9]+)$`)
+
+// parsePositiveAssetID accepts only unsigned digits or a formatted asset ID.
+// In particular a negative integer must never resolve the positive asset.
+func parsePositiveAssetID(raw string) (repo.AssetID, bool) {
+	if !positiveAssetID.MatchString(raw) {
+		return 0, false
+	}
+	id, ok := repo.ParseAssetID(raw)
+	return id, ok && !id.Nil()
 }
 
 func getFloat(args map[string]any, key string) (float64, bool) {

@@ -15,6 +15,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
+const testCSVNumberFieldKind = "number"
+
 func TestCSVPartialUpdate(t *testing.T) {
 	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(driver, func(t *testing.T) {
@@ -38,7 +40,7 @@ func TestCSVPartialUpdate(t *testing.T) {
 			u.NotifyWarrantyExpiration = true
 			u.SyncChildEntityLocations = true
 			u.AssetID = 345
-			u.Fields = append(u.Fields, repo.EntityFieldData{Name: "Label", Type: "number", NumberValue: 5})
+			u.Fields = append(u.Fields, repo.EntityFieldData{Name: "Label", Type: testCSVNumberFieldKind, NumberValue: 5})
 			_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, u)
 			require.NoError(t, err)
 			apply("HB.import_ref,HB.name,HB.quantity,HB.location,HB.asset_id\np,Crate,2,A,\n")
@@ -112,8 +114,8 @@ func TestStandardCSVFullRoundTrip(t *testing.T) {
 			require.NoError(t, err)
 			fields := []repo.EntityFieldData{
 				{Name: "Same", Type: "text", TextValue: "literal"},
-				{Name: "Same", Type: "number", NumberValue: -12},
-				{Name: "Same", Type: "number", NumberValue: 0},
+				{Name: "Same", Type: testCSVNumberFieldKind, NumberValue: -12},
+				{Name: "Same", Type: testCSVNumberFieldKind, NumberValue: 0},
 				{Name: "Ready", Type: "boolean", BooleanValue: false},
 				{Name: "Date", Type: "time", TimeValue: &repo.FieldTime{Time: time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)}},
 			}

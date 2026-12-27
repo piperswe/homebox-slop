@@ -403,7 +403,7 @@ func TestSheetRejectsInvalidScalars(t *testing.T) {
 	} {
 		t.Run(tc[0]+"/"+tc[1], func(t *testing.T) {
 			var sheet IOSheet
-			err := sheet.Read(bytes.NewBufferString("HB.name,"+tc[0]+"\nWidget,"+tc[1]+"\n"))
+			err := sheet.Read(bytes.NewBufferString("HB.name," + tc[0] + "\nWidget," + tc[1] + "\n"))
 			require.ErrorContains(t, err, tc[0])
 		})
 	}

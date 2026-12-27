@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { createLabelPreview } from "~/lib/label-printing";
   import { watchDebounced } from "@vueuse/core";
   import { useI18n } from "vue-i18n";
   import MdiRefresh from "~icons/mdi/refresh";
@@ -26,56 +27,50 @@
   const { query, results, isLoading, triggerSearch } = useItemSearch(api);
 
   const selectedItem = ref<EntitySummary | null>(null);
-  const previewUrl = ref<string | null>(null);
-  const isRenderingPreview = ref(false);
-  const previewError = ref<string | null>(null);
+  const preview = createLabelPreview();
+  const { url: previewUrl, loading: isRenderingPreview } = preview;
+  const previewError = computed(() =>
+    preview.error.value ? t("components.label_template.editor.preview.render_failed") : null
+  );
 
   const aspectRatio = computed(() => `${props.width} / ${props.height}`);
 
   async function renderPreview() {
-    if (previewUrl.value) {
-      URL.revokeObjectURL(previewUrl.value);
-      previewUrl.value = null;
+    const id = selectedItem.value?.id;
+    if (!id || !props.templateId) {
+      preview.clear();
+      return;
     }
-    previewError.value = null;
-
-    if (!selectedItem.value || !props.templateId) return;
-
-    isRenderingPreview.value = true;
-    try {
-      const blob = await render(
-        props.templateId,
-        [selectedItem.value.id],
-        "png",
-        "Letter",
-        false,
-        props.canvasDataJson
-      );
-      previewUrl.value = URL.createObjectURL(blob);
-    } catch (err) {
-      previewError.value = t("components.label_template.editor.preview.render_failed");
-      console.error("Preview render error:", err);
-    } finally {
-      isRenderingPreview.value = false;
-    }
+    await preview.update(() =>
+      render(props.templateId, [id], "png", "Letter", false, props.canvasDataJson || JSON.stringify(props.canvasData), {
+        width: props.width,
+        height: props.height,
+        dpi: props.dpi,
+      })
+    );
   }
 
-  watchDebounced(
+  const previewInputs = [
     () => props.canvasData,
-    () => {
-      if (selectedItem.value) renderPreview();
+    () => props.canvasDataJson,
+    () => props.templateId,
+    () => props.width,
+    () => props.height,
+    () => props.dpi,
+  ] as const;
+  watch(previewInputs, preview.clear, { deep: true, flush: "sync" });
+  watchDebounced(previewInputs, renderPreview, { debounce: 500, deep: true });
+
+  watch(
+    selectedItem,
+    item => {
+      emit("update:item", item);
+      void renderPreview();
     },
-    { debounce: 500, deep: true }
+    { flush: "sync" }
   );
 
-  watch(selectedItem, item => {
-    emit("update:item", item);
-    renderPreview();
-  });
-
-  onBeforeUnmount(() => {
-    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
-  });
+  onBeforeUnmount(preview.clear);
 
   defineExpose({ selectedItem, renderPreview });
 </script>
