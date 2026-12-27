@@ -47,22 +47,29 @@ func visitReading(ctx context.Context, r *GarageRepository, tx *ent.Tx, gid, ite
 		return nil, err
 	}
 	var match *uuid.UUID
+	matching := 0
 	for _, row := range rows {
 		if row.NormalizedValue == normalized {
 			if row.DayOrder == in.Observation.At.Order {
 				return &row.ID, nil
 			}
-			if match != nil {
-				return nil, ErrServiceReading
-			}
+			matching++
 			match = &row.ID
 		}
 	}
-	if match != nil {
-		return match, nil
-	}
-	if len(rows) > 0 && !in.ConfirmSameDay {
-		return nil, ErrServiceReading
+	// An exact ordered match is reusable. A confirmed separate observation
+	// must keep the caller's order rather than silently sharing another
+	// reading with the same value.
+	if !in.ConfirmSameDay {
+		if matching > 1 {
+			return nil, ErrServiceReading
+		}
+		if match != nil {
+			return match, nil
+		}
+		if len(rows) > 0 {
+			return nil, ErrServiceReading
+		}
 	}
 	change := UsageReadingChange{ItemID: itemID, MeterID: meter.ID, Source: "manual",
 		Update: ReadingUpdate{UsageObservation: *in.Observation}}
