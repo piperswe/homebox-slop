@@ -27,7 +27,7 @@ it("separates declarations, negatives, unknowns and unrecognized words", () => {
 it.each(["2.5", "3.5", "6.35"])("protects the %s mm jack label from length parsing", size => {
   const label = size + " mm jack";
   const key = "audio." + size.replace(".", "_");
-  const catalog = [...connectors, { key, label }];
+  const catalog = [...connectors, { key, label, aliases: [], mate: "", requirements: "", revision: 1 }];
   const { query, warnings } = parseCableQuery("USB-C to " + label, catalog);
   expect(warnings).toEqual([]);
   expect([query.from.connector, query.to.connector]).toEqual(["usb.c", key]);
