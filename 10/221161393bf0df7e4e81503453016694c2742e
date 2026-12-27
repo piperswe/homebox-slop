@@ -1,0 +1,42 @@
+frontend/test/e2e/label-queue.browser.spec.ts
+  s_8928495714cc7e::t_a4d29504212f55 215-229
+  s_8928495714cc7e::t_a3a793db19c785 7-14,77-82,181-214
+frontend/composables/use-label-queue.test.ts
+  s_8928495714cc7e::t_6d3c47abba3af8 1-70,72-95
+  s_8928495714cc7e::t_18bda59251a452 71
+frontend/lib/label-queue.ts
+  s_8928495714cc7e::t_18bda59251a452 30-31,40-41
+frontend/composables/use-label-queue.ts
+  s_8928495714cc7e::t_6bb3f5435255b2 1
+  s_8928495714cc7e::t_18bda59251a452 6-29,33,35,37-39,41-45,48-58,60,63-71
+frontend/lib/ptouch/queue.ts
+  s_8928495714cc7e::t_18bda59251a452 18-19,30,32,49
+frontend/components/LabelTemplate/PrintDialog.vue
+  s_8928495714cc7e::t_18bda59251a452 267-268
+frontend/pages/label-templates/queue.vue
+  s_8928495714cc7e::t_18bda59251a452 11,87,91-118,123,125,139,178-179
+frontend/lib/ptouch/queue.test.ts
+  s_8928495714cc7e::t_6d3c47abba3af8 120-148
+frontend/locales/en.json
+  s_8928495714cc7e::t_18bda59251a452 1332-1333
+frontend/lib/label-queue.test.ts
+  s_8928495714cc7e::t_6d3c47abba3af8 62-66
+docs/superpowers/plans/2026-12-24-label-print-queue.md
+  s_8928495714cc7e::t_6ccc8ea889d17e 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "10221161393bf0df7e4e81503453016694c2742e",
+  "prompts": {},
+  "sessions": {
+    "s_8928495714cc7e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c0b538f4-a197-49bb-86c8-b6fefd158d0e",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+frontend/test/e2e/paste-image.browser.spec.ts
+  s_6674a19935cb83::t_b95d6636f50894 412-413
+  s_6674a19935cb83::t_960c56e3dede4e 374-411,415-429
+  s_6674a19935cb83::t_cb0c6e115334ad 414
+frontend/lib/product-lookup.ts
+  s_6674a19935cb83::t_960c56e3dede4e 46-51
+frontend/lib/product-barcode.ts
+  s_6674a19935cb83::t_960c56e3dede4e 101,108-109,113-132,143
+frontend/lib/product-barcode.test.ts
+  s_6674a19935cb83::t_960c56e3dede4e 6,102-117
+  s_6674a19935cb83::t_15546cb8835484 118
+frontend/components/Entity/CreateModal.vue
+  s_6674a19935cb83::t_960c56e3dede4e 265,304,306-307,449-455,473-482,531,575,596,737,785,800-808,839,842,844,848,865,911-914,954-957,1057
+frontend/lib/product-merge.ts
+  s_6674a19935cb83::t_960c56e3dede4e 6,15-29,39,44-46,105-106,135-136,138-142,144-147,152-161,173
+frontend/lib/product-merge.test.ts
+  s_6674a19935cb83::t_960c56e3dede4e 105-129
+frontend/lib/product-lookup.test.ts
+  s_6674a19935cb83::t_960c56e3dede4e 24-27
+frontend/locales/en.json
+  s_6674a19935cb83::t_960c56e3dede4e 461
+frontend/pages/item/[id]/index/edit.vue
+  s_6674a19935cb83::t_960c56e3dede4e 43,129-136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "61000a23490e348669dc76d4e1a4c51833c5ef8f",
+  "prompts": {},
+  "sessions": {
+    "s_6674a19935cb83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24374ab4-e65b-40b9-bca3-309ab1e85861",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

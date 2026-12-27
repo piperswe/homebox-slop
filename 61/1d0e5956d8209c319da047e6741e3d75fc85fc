@@ -1,0 +1,21 @@
+frontend/lib/cable-search.test.ts
+  s_83e9f51e5dda2c::t_d05dfa210cf287 44-61
+frontend/lib/cable-search.ts
+  s_83e9f51e5dda2c::t_817cae1ff7eb4a 71-77,94,107-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "611d0e5956d8209c319da047e6741e3d75fc85fc",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

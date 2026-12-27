@@ -1,0 +1,45 @@
+frontend/lib/ptouch/queue.ts
+  s_8928495714cc7e::t_41010b8fa7ada6 8-11,15-16,18-19,30,35-36,41,43-50,53,55-57,59,66,75
+frontend/lib/ptouch/queue.test.ts
+  s_8928495714cc7e::t_df60448150510e 33,40,53-54,151-179,181
+  s_8928495714cc7e::t_f25b591975df1c 180
+frontend/test/e2e/label-queue.browser.spec.ts
+  s_8928495714cc7e::t_fee551d7c729e7 333
+  s_8928495714cc7e::t_df60448150510e 61,231-332,334-346
+frontend/lib/label-queue.ts
+  s_8928495714cc7e::t_41010b8fa7ada6 22,49-50,56
+  s_8928495714cc7e::t_fee551d7c729e7 86-88
+frontend/lib/label-queue.test.ts
+  s_8928495714cc7e::t_41010b8fa7ada6 3,56-58
+  s_8928495714cc7e::t_a9829231d1e339 59-61
+frontend/composables/use-queue-labels.ts
+  s_8928495714cc7e::t_41010b8fa7ada6 12-18
+frontend/locales/en.json
+  s_8928495714cc7e::t_fee551d7c729e7 842
+  s_8928495714cc7e::t_41010b8fa7ada6 840-841,1331,1335-1338
+frontend/pages/label-templates/queue.vue
+  s_8928495714cc7e::t_41010b8fa7ada6 11,30-31,38-43,50-52,63-65,69-70,72,82-84,87-114,116,124,132,139,147,155,160-165,169-172,185-186,232-235,249,259,265-268,300-301,312
+  s_8928495714cc7e::t_3c3b63457332c1 44-49
+frontend/composables/use-label-queue.test.ts
+  s_8928495714cc7e::t_df60448150510e 88-94
+frontend/composables/use-label-queue.ts
+  s_8928495714cc7e::t_41010b8fa7ada6 63-73
+frontend/composables/use-label-templates.ts
+  s_8928495714cc7e::t_41010b8fa7ada6 51,62,182,214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "63e1b1079a6a2976d03d84c44aee841555a07c68",
+  "prompts": {},
+  "sessions": {
+    "s_8928495714cc7e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c0b538f4-a197-49bb-86c8-b6fefd158d0e",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

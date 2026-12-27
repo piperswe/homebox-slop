@@ -1,0 +1,19 @@
+docs/superpowers/plans/2026-12-23-ptouch-web-printing.md
+  s_a6b118e3f36b12::t_353a7077e18e50 1-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "05f728c670c1bf13c083d40346db69dfc3c8ed09",
+  "prompts": {},
+  "sessions": {
+    "s_a6b118e3f36b12": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "448ef63c-f556-47b3-9620-4c8a01880ca0",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

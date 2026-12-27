@@ -1,0 +1,30 @@
+backend/internal/mcp/tools/attachments.go
+  h_cb7f8177e9a94f 1-707
+backend/internal/mcp/tools/bulk.go
+  h_cb7f8177e9a94f 1-710
+backend/internal/mcp/tools/custom_fields.go
+  h_cb7f8177e9a94f 1-721
+backend/internal/mcp/tools/identity.go
+  h_cb7f8177e9a94f 1-317
+backend/internal/mcp/tools/index.go
+  h_cb7f8177e9a94f 7-11
+backend/internal/mcp/tools/inventory.go
+  h_cb7f8177e9a94f 1-809
+backend/internal/mcp/tools/items.go
+  h_cb7f8177e9a94f 4,9,12-13,146,149-180,187,192,195-210,216-221,240-242,247-249,291,446-835,837
+backend/internal/mcp/tools/locations.go
+  h_cb7f8177e9a94f 32,34,36-38,46-113
+backend/internal/mcp/tools/reporting.go
+  h_cb7f8177e9a94f 7,356-683
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e14489e8b3de53e477e75d67b693da46710cc36e",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

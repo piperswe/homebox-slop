@@ -1,0 +1,65 @@
+backend/internal/data/repo/repo_catalog_draft.go
+  s_6f44b3991550dd::t_4a361fe08a29d0 22-26,28-30
+backend/app/api/service_operation_display_test.go
+  s_6f44b3991550dd::t_09abda3b176f08 1-127
+backend/internal/data/repo/repo_service_views.go
+  s_6f44b3991550dd::t_4a361fe08a29d0 19,38-40,101-103,217-218,220-221,228-229,235-242,260,263
+  s_6f44b3991550dd::t_0f343f5a4b49fb 12-13
+backend/internal/data/repo/repo_service_types.go
+  s_6f44b3991550dd::t_4a361fe08a29d0 67-71,74,107
+backend/internal/mcp/tools/service_visits.go
+  s_6f44b3991550dd::t_4a361fe08a29d0 65-69
+backend/internal/data/repo/repo_service_labels.go
+  s_6f44b3991550dd::t_347bf7b03f425d 8-9,13-18,21,24,27,30,46
+  s_6f44b3991550dd::t_4a361fe08a29d0 1-7,10-12,19-20,22-23,25-26,28-29,31-45,47-65
+backend/internal/data/repo/repo_buyer_history.go
+  s_6f44b3991550dd::t_4a361fe08a29d0 128-132,143,149,174,200-202
+backend/internal/data/repo/repo_service_directory.go
+  s_6f44b3991550dd::t_4a361fe08a29d0 226-227
+backend/internal/core/garage/operation_search.json
+  s_6f44b3991550dd::t_33da1b8d04cc62 274
+backend/internal/core/garage/operations.json
+  s_6f44b3991550dd::t_267ceba5cfcee7 812
+frontend/components/Garage/CatalogPanel.vue
+  s_6f44b3991550dd::t_864aeb981a9e82 43,477-479
+frontend/components/Garage/ScheduleRuleForm.vue
+  s_6f44b3991550dd::t_6773771eb26af5 25,31-32,126,129
+frontend/components/Garage/ServiceEditor.vue
+  s_6f44b3991550dd::t_288591f3fa8964 51,598
+frontend/components/Garage/WheelFitmentForm.vue
+  s_6f44b3991550dd::t_e652ca5f4693e3 36,156
+frontend/locales/en.json
+  s_6f44b3991550dd::t_75eeb8fce70245 3869-3886,3898,4284-4286,4655-4656,4843-4845,4847-4849
+frontend/test/e2e/garage-ownership-costs.browser.spec.ts
+  s_6f44b3991550dd::t_53a332d30144d2 93
+frontend/components/Garage/CaptureReview.vue
+  s_6f44b3991550dd::t_dc816bff390949 40,93-94,97,557-564
+frontend/components/Garage/ServiceOperationEditor.vue
+  s_6f44b3991550dd::t_a63bd90af70b36 30-31,66,180-183,250,307,310,340,369-371,386-392,433-438,474
+frontend/components/Garage/ServicePackageDirectory.vue
+  s_6f44b3991550dd::t_7a7a06bc5e198f 9,28-34,38-39,150,199
+frontend/components/Garage/ServicePanel.vue
+  s_6f44b3991550dd::t_81435ff65cb2c4 34-35,620
+frontend/composables/use-service-operation-labels.ts
+  s_6f44b3991550dd::t_f97fd8990f6d6d 1-27
+frontend/lib/garage-service.ts
+  s_6f44b3991550dd::t_dbb8a3983fce8b 104-105,121-124,128-129,147-148
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_6f44b3991550dd::t_d2acdae6f8194d 930-1020
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a9ef70a3e2c3b4d658ee4e0699083acf0717f294",
+  "prompts": {},
+  "sessions": {
+    "s_6f44b3991550dd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b546-7bd6-7601-8e60-5dbdaa29c218",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

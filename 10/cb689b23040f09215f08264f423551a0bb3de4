@@ -1,0 +1,44 @@
+backend/internal/core/services/service_maintenance_garage_test.go
+  s_183634da4a569c::t_a602f623020c94 4-5,7,47,57-100
+  s_183634da4a569c::t_f96feee6fa31fb 101-102
+frontend/lib/garage-service.test.ts
+  s_183634da4a569c::t_a602f623020c94 2,22-25
+  s_183634da4a569c::t_223c24d2f1a5e8 26
+frontend/components/Garage/ServiceEditor.vue
+  s_183634da4a569c::t_438cd29fc6f1f5 11,46,95-108,110,327-331
+frontend/lib/garage-service.ts
+  s_183634da4a569c::t_438cd29fc6f1f5 24-29,60
+  s_183634da4a569c::t_d3da1bf925c8df 61
+frontend/locales/en.json
+  s_183634da4a569c::t_438cd29fc6f1f5 3007
+frontend/components/Garage/ServicePanel.vue
+  s_183634da4a569c::t_edfd8df673589b 22-24,65
+  s_183634da4a569c::t_438cd29fc6f1f5 26,219
+frontend/components/Garage/ServiceOperationEditor.vue
+  s_183634da4a569c::t_438cd29fc6f1f5 4,226
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_183634da4a569c::t_76907ede7a647c 2-7,10,24,32-42,44-91,93-96,98-99,101-120,122-144,146-150
+  s_183634da4a569c::t_5b0f43c873d8b4 121,145
+  s_183634da4a569c::t_7c3d2e035cc70e 97
+  s_183634da4a569c::t_b1f53ffe9b950c 43,92,100,151-152
+frontend/components/Maintenance/ListView.vue
+  s_183634da4a569c::t_438cd29fc6f1f5 35,325,339
+backend/internal/data/repo/repo_service_directory.go
+  s_183634da4a569c::t_438cd29fc6f1f5 18-19,181-183,191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "10cb689b23040f09215f08264f423551a0bb3de4",
+  "prompts": {},
+  "sessions": {
+    "s_183634da4a569c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b127-a632-7533-8be6-a0198840e6e4",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

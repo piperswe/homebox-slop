@@ -1,0 +1,129 @@
+backend/internal/data/repo/repo_wheel_measurements.go
+  s_530c812e1b27ea::t_5e48196ea0f42d 49-59,268-269,284-290,294-296
+backend/internal/data/repo/repo_ownership_portfolio.go
+  s_530c812e1b27ea::t_5e48196ea0f42d 116-126,128
+docs/superpowers/plans/garage-m14-handoff.md
+  s_530c812e1b27ea::t_1fecb6c30929b6 11-12,19-21
+frontend/components/Garage/OwnershipDocuments.vue
+  s_530c812e1b27ea::t_5e48196ea0f42d 13,21,52-56,59,141,143,177,204-220,224-263,265-286,288-297,299-304,309-310,325-333,340,437,477-480,484-488,493-507,510
+frontend/components/Garage/WheelsPanel.vue
+  s_530c812e1b27ea::t_5e48196ea0f42d 45,76-79,314-319,369-374,407
+frontend/components/Garage/WheelDistance.vue
+  s_530c812e1b27ea::t_5e48196ea0f42d 5,14
+backend/internal/core/services/service_exports.go
+  s_530c812e1b27ea::t_ea685a161799db 29,2230-2238
+backend/internal/core/services/service_garage_coverage_wheels_test.go
+  s_530c812e1b27ea::t_5e48196ea0f42d 169-172,185-192
+backend/internal/data/repo/repo_energy_trends.go
+  s_530c812e1b27ea::t_1c919fc76bc6df 113,120,131,158,164-165,169,173-179
+  s_530c812e1b27ea::t_b20983dc8fa507 1-33,37-55,57-96,98-110,112,114-115,118-119,121-130,132-157,159-163,166-168,170-172,180-186
+  s_530c812e1b27ea::t_c0c4be8f428f61 34-36,97
+  s_530c812e1b27ea::t_f1cc917620cb35 56,111,116-117
+backend/internal/data/repo/repo_ownership_parts.go
+  s_530c812e1b27ea::t_5e48196ea0f42d 14,48-57,60,67-69
+frontend/locales/en.json
+  s_530c812e1b27ea::t_5e48196ea0f42d 1310-1311
+  s_530c812e1b27ea::t_90f36ad0571386 1522-1523
+backend/internal/data/migrations/postgres/20261231000017_garage_energy.sql
+  s_530c812e1b27ea::t_c0c4be8f428f61 34-37
+docs/superpowers/plans/garage-m7-handoff.md
+  s_530c812e1b27ea::t_5e48196ea0f42d 28-29
+backend/internal/data/repo/repo_energy_history.go
+  s_530c812e1b27ea::t_c0c4be8f428f61 162-164
+  s_530c812e1b27ea::t_fdda3e973dd8cc 10,48,67,130,138-141,143-144,146,148-155,157-161,167-170,174-177,218,221,225-226,232,236-238,242-247
+  s_530c812e1b27ea::t_ac92e90fde5507 39-47,49
+  s_530c812e1b27ea::t_be64a1e447149d 172-173
+  s_530c812e1b27ea::t_e1e32fbed599ae 171
+backend/internal/core/services/service_energy_test.go
+  s_530c812e1b27ea::t_0c4c6c75e08b80 23-24,142,252
+  s_530c812e1b27ea::t_25f601d52ed2d2 282,309-331
+  s_530c812e1b27ea::t_55b3ae86dc0409 332
+backend/internal/data/repo/repo_ownership_transactions.go
+  s_530c812e1b27ea::t_5e48196ea0f42d 196,203-206
+  s_530c812e1b27ea::t_fd701fac2c3cc4 207
+frontend/test/e2e/garage-ownership.browser.spec.ts
+  s_530c812e1b27ea::t_5e48196ea0f42d 129-274
+backend/internal/core/services/service_ownership_costs_test.go
+  s_530c812e1b27ea::t_5e48196ea0f42d 11,43-185,405,430-436
+backend/internal/core/services/service_wheel_correction_test.go
+  s_530c812e1b27ea::t_5e48196ea0f42d 1-123
+backend/internal/core/services/service_energy_history_test.go
+  s_530c812e1b27ea::t_743007a94c6cb2 1-64,66-74,76-80,82-84,131-205,212
+  s_530c812e1b27ea::t_1fecb6c30929b6 81,85-104,106-117
+  s_530c812e1b27ea::t_f1cc917620cb35 206,208-211
+  s_530c812e1b27ea::t_0c4c6c75e08b80 65,75,105,207
+  s_530c812e1b27ea::t_483fe326781c14 118-130
+frontend/test/e2e/garage-energy.browser.spec.ts
+  s_530c812e1b27ea::t_69df15587bd99e 104,119-130,156,158,161-177,192-222
+  s_530c812e1b27ea::t_30d98a099f3854 187-191
+frontend/components/Garage/EnergyForm.vue
+  s_530c812e1b27ea::t_90f36ad0571386 300
+  s_530c812e1b27ea::t_a48f3204ac0918 18,104-107
+frontend/pages/garage/[id].vue
+  s_530c812e1b27ea::t_5e48196ea0f42d 63,68-71,95,160,163
+backend/internal/data/migrations/sqlite3/20261231000017_garage_energy.sql
+  s_530c812e1b27ea::t_c0c4be8f428f61 34-37
+frontend/components/Garage/EnergyPanel.vue
+  s_530c812e1b27ea::t_a48f3204ac0918 30-31,39,43,53,73-83,90,99,151-154,171,230,235-237
+  s_530c812e1b27ea::t_90f36ad0571386 168
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_530c812e1b27ea::t_5e48196ea0f42d 2,36,48,64-88,93-101,165-186,190,196
+frontend/lib/api/classes/garage.ts
+  s_530c812e1b27ea::t_5e48196ea0f42d 646
+backend/internal/data/repo/repo_buyer_history.go
+  s_530c812e1b27ea::t_5e48196ea0f42d 20-21,81,126
+backend/app/api/static/docs/docs.go
+  s_0fcf0a7e29690d::t_d46527196b6d17 17229-17231,17296-17298
+backend/app/api/static/docs/openapi-3.json
+  s_0fcf0a7e29690d::t_92ba5e3ac2bbe2 18343-18345,18410-18412
+backend/app/api/static/docs/openapi-3.yaml
+  s_0fcf0a7e29690d::t_8971c78a9aae6f 11565-11566,11610-11611
+backend/app/api/static/docs/swagger.json
+  s_0fcf0a7e29690d::t_2ea8997304c194 17226-17228,17293-17295
+backend/app/api/static/docs/swagger.yaml
+  s_0fcf0a7e29690d::t_d8cc37cc75a862 3569-3570,3614-3615
+backend/internal/data/ent/migrate/schema.go
+  s_5375d2b6915b62::t_671029628d17f2 1464-1484
+backend/internal/data/ent/schema/garage_energy_event.go
+  s_5375d2b6915b62::t_87be32dfdd6d77 59-63
+docs/public/api/openapi-3.0.json
+  s_0fcf0a7e29690d::t_5a91589f91fa4e 18343-18345,18410-18412
+docs/public/api/openapi-3.0.yaml
+  s_0fcf0a7e29690d::t_fe1fc45f4a342e 11565-11566,11610-11611
+docs/public/api/swagger-2.0.json
+  s_0fcf0a7e29690d::t_3480bff9e86056 17226-17228,17293-17295
+docs/public/api/swagger-2.0.yaml
+  s_0fcf0a7e29690d::t_86a68c628de66c 3569-3570,3614-3615
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7b36612675c07bdf59ef1f501017deced2061290",
+  "prompts": {},
+  "sessions": {
+    "s_0fcf0a7e29690d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c4-5726-7d81-ad52-5559a9b6fa30",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_530c812e1b27ea": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c8-a87c-7320-bf22-dcc8e28fb5d9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_5375d2b6915b62": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4ec17a6cffe9S6PuBG66EmZSI",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

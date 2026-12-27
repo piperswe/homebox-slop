@@ -1,0 +1,35 @@
+frontend/components/Garage/ServiceEditor.vue
+  s_a9cb544c8c1594::t_5360a8d411ee5a 6,114-116,232,234
+frontend/composables/use-garage-price-currency.ts
+  s_a9cb544c8c1594::t_5360a8d411ee5a 4,13-14
+frontend/components/Garage/ServiceInvoiceForm.vue
+  s_a9cb544c8c1594::t_5360a8d411ee5a 6,155-195
+frontend/components/Garage/OwnershipExpenseForm.vue
+  s_a9cb544c8c1594::t_5360a8d411ee5a 6,65,131-136
+frontend/lib/garage-service.ts
+  s_a9cb544c8c1594::t_5360a8d411ee5a 3,31-43
+  s_a9cb544c8c1594::t_1b2081aa78d078 44-45
+frontend/lib/garage-service.test.ts
+  s_a9cb544c8c1594::t_0bea1466769dc6 2-6,8,23-33
+  s_a9cb544c8c1594::t_1b28d088aba076 7,34-35
+frontend/test/e2e/garage-ownership-costs.browser.spec.ts
+  s_a9cb544c8c1594::t_bc86d92c40fb6b 253,257,270,272,278-279,285,290
+  s_a9cb544c8c1594::t_0bea1466769dc6 224-252,254-256,258-269,271,273-276,280-284,286-289,291-296
+  s_a9cb544c8c1594::t_b672617c009ff5 277
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2797ebb420c0e75f5194596c91e2122af86aaa41",
+  "prompts": {},
+  "sessions": {
+    "s_a9cb544c8c1594": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c6-90f0-7483-84d8-3f8229b2404c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

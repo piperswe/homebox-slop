@@ -1,0 +1,37 @@
+backend/internal/data/repo/repo_group_contact_test.go
+  s_bd7437cea06038::t_1da17cf1429720 10,101-130
+  s_bd7437cea06038::t_e64713d5eeb7ea 1-9,11-30,32-100,131
+  s_bd7437cea06038::t_0d977c5e7cc66b 31
+backend/internal/data/migrations/sqlite3/20261226000000_add_group_contact.sql
+  s_bd7437cea06038::t_0d977c5e7cc66b 1-3
+backend/internal/data/repo/repo_group.go
+  s_bd7437cea06038::t_0d977c5e7cc66b 39-41,69-71,77-81,339,341-350
+backend/internal/data/migrations/postgres/20261226000000_add_group_contact.sql
+  s_bd7437cea06038::t_0d977c5e7cc66b 1-3
+backend/internal/data/repo/repo_group_contact.go
+  s_bd7437cea06038::t_0d977c5e7cc66b 1-48
+backend/internal/data/ent/group/group.go
+  s_bd7437cea06038::t_154a1044d2edfc 26-29,129-130,192-201
+backend/internal/data/ent/group/where.go
+  s_bd7437cea06038::t_36020f9d11308f 79-88,299-448
+backend/internal/data/ent/migrate/schema.go
+  s_bd7437cea06038::t_f3c3b14fc71502 457-458
+backend/internal/data/ent/schema/group.go
+  s_bd7437cea06038::t_7498b847ad4ae0 32-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6e9b87739f5fbd9562c0c8d8539d49520d57e216",
+  "prompts": {},
+  "sessions": {
+    "s_bd7437cea06038": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6db5c05d-e076-4ceb-b473-07b7f42cc594",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

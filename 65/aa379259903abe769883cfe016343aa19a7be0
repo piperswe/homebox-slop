@@ -1,0 +1,19 @@
+Taskfile.yml
+  s_6b09cfa1c208f9::t_452f124f69e0ef 105-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "65aa379259903abe769883cfe016343aa19a7be0",
+  "prompts": {},
+  "sessions": {
+    "s_6b09cfa1c208f9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6627beda-848c-4174-8101-27c5c13dadae",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

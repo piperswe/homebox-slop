@@ -1,0 +1,21 @@
+frontend/test/e2e/garage-schedules.browser.spec.ts
+  s_74a3efa75254fd::t_e82cdfb53d8063 202-206,208-211,213
+frontend/components/Garage/SchedulePanel.vue
+  s_74a3efa75254fd::t_e82cdfb53d8063 49,147,159,164,490,507-510
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dbf7282d6839b375c73b4bb9ce016807691b7f28",
+  "prompts": {},
+  "sessions": {
+    "s_74a3efa75254fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b150-2b1c-7cb2-9784-117bee2e95e0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

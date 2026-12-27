@@ -1,0 +1,19 @@
+.github/workflows/pull-requests.yaml
+  s_97b78eb6e5e924::t_0f821e336c3437 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "608e3618af19b5c5b426977c1e3b4aec504c3186",
+  "prompts": {},
+  "sessions": {
+    "s_97b78eb6e5e924": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4f00da9fffeGlHcI1dXqXFwIR",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

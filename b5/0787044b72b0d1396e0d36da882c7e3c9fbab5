@@ -1,0 +1,91 @@
+backend/internal/data/migrations/sqlite3/20261231000001_attachment_export_pins.sql
+  s_0f7aae3c98971b::t_4177f9eb53aed5 1-13
+backend/internal/data/repo/repo_grounded_search.go
+  s_0f7aae3c98971b::t_4177f9eb53aed5 70,86,150,155-156
+docs/public/api/openapi-3.0.json
+  s_0f7aae3c98971b::t_4177f9eb53aed5 1000-1019
+backend/app/api/static/docs/openapi-3.json
+  s_0f7aae3c98971b::t_4177f9eb53aed5 1000-1019
+backend/internal/core/services/service_exports.go
+  s_0f7aae3c98971b::t_4177f9eb53aed5 14,41-44,206,213,477-478,547-548,550-551,553,557-596,604,608,614,623-624,626-630,633-639,641-642,645-648,650-651,655-660,668-687,690-692,694,696,698,705,929-931,1014-1015,1017-1018,1021-1023,1025-1026,1029-1031,1034-1038,1040-1043,1046-1049,1051,1063,1072,1097-1127,1130,2013-2014,2016-2017,2052,2057-2058,2082,2110,2118,2123,2127,2176,2182,2230-2232,2234-2236,2238-2255,2257-2258,2260-2261
+backend/app/api/static/docs/swagger.yaml
+  s_0f7aae3c98971b::t_4177f9eb53aed5 4532-4539
+backend/internal/core/services/service_archive_staging.go
+  s_0f7aae3c98971b::t_4177f9eb53aed5 1-214
+backend/internal/data/repo/repo_attachment_storage.go
+  s_0f7aae3c98971b::t_4177f9eb53aed5 8,22,59-65,67-68,70-73,75-76,78-79,156-158,188-189,194-210,282-315
+backend/app/api/static/docs/docs.go
+  s_0f7aae3c98971b::t_4177f9eb53aed5 896-907
+backend/internal/core/services/service_exports_test.go
+  s_0f7aae3c98971b::t_4177f9eb53aed5 945
+backend/internal/data/repo/repo_items_search_test.go
+  s_0f7aae3c98971b::t_4177f9eb53aed5 217-218,220-221,223,226,232,234
+docs/public/api/openapi-3.0.yaml
+  s_0f7aae3c98971b::t_4177f9eb53aed5 612-623
+backend/app/api/handlers/v1/v1_ctrl_entities_attachments_external.go
+  s_0f7aae3c98971b::t_4177f9eb53aed5 27,38,89
+backend/app/api/static/docs/swagger.json
+  s_0f7aae3c98971b::t_4177f9eb53aed5 893-904
+backend/internal/data/repo/repo_item_attachments.go
+  s_0f7aae3c98971b::t_4177f9eb53aed5 104-105,495-499,512-513,623-627,677-678,683,697
+docs/public/api/swagger-2.0.json
+  s_0f7aae3c98971b::t_4177f9eb53aed5 893-904
+docs/public/api/swagger-2.0.yaml
+  s_0f7aae3c98971b::t_4177f9eb53aed5 4532-4539
+backend/internal/data/repo/repo_image_search.go
+  s_0f7aae3c98971b::t_4177f9eb53aed5 149,215,236,238-239,246-253
+  s_0f7aae3c98971b::t_d38e07927243a2 254-255
+backend/internal/core/services/service_garage_test.go
+  s_0f7aae3c98971b::t_4177f9eb53aed5 582-584,589-592
+backend/app/api/garage_foundation_test.go
+  s_0f7aae3c98971b::t_4177f9eb53aed5 253-307
+backend/app/api/handlers/v1/v1_ctrl_entities_attachments.go
+  s_0f7aae3c98971b::t_4177f9eb53aed5 15,159-163,233,237-239,249-250,262-266,280
+backend/internal/data/repo/repo_attachment_access.go
+  s_0f7aae3c98971b::t_4177f9eb53aed5 1-103
+backend/app/api/static/docs/openapi-3.yaml
+  s_0f7aae3c98971b::t_4177f9eb53aed5 612-623
+backend/internal/core/services/service_archive_storage_test.go
+  s_0f7aae3c98971b::t_4177f9eb53aed5 1-289
+backend/internal/data/migrations/postgres/20261231000001_attachment_export_pins.sql
+  s_0f7aae3c98971b::t_4177f9eb53aed5 1-13
+backend/internal/mcp/tools/attachments.go
+  s_0f7aae3c98971b::t_4177f9eb53aed5 82-87,90,98-99,112-114,116,124-125,138-142,279,315,319,337,350-353,368,469,490,515-516,596,678
+backend/internal/core/services/service_archive_attachments_test.go
+  s_0f7aae3c98971b::t_a782e80618411f 127-128,132-136,141-145
+  s_0f7aae3c98971b::t_4177f9eb53aed5 1-126,129-131,137-140,146-172
+backend/internal/data/repo/repo_entity_merge.go
+  s_0f7aae3c98971b::t_4177f9eb53aed5 87,267-271,307-309,311,324-328
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_0f7aae3c98971b::t_4177f9eb53aed5 42-48
+backend/internal/mcp/tools/app_helpers.go
+  s_0f7aae3c98971b::t_4177f9eb53aed5 90,101-105,112
+backend/internal/data/ent/attachmentexportpin/attachmentexportpin.go
+  s_0f7aae3c98971b::t_410140c1a9c38a 1-85
+backend/internal/data/ent/attachmentexportpin/where.go
+  s_0f7aae3c98971b::t_8dad8c968acd3e 1-251
+backend/internal/data/ent/hook/hook.go
+  s_0f7aae3c98971b::t_fbba239555d7e8 48-59
+backend/internal/data/ent/migrate/schema.go
+  s_0f7aae3c98971b::t_7e1d3cb11c21cc 103-128,1113
+backend/internal/data/ent/predicate/predicate.go
+  s_0f7aae3c98971b::t_e31828858b2a8e 18-20
+backend/internal/data/ent/schema/attachment_export_pin.go
+  s_0f7aae3c98971b::t_134725016b25c5 1-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b50787044b72b0d1396e0d36da882c7e3c9fbab5",
+  "prompts": {},
+  "sessions": {
+    "s_0f7aae3c98971b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b0e7-3064-74b2-8325-9c52ed6831b6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

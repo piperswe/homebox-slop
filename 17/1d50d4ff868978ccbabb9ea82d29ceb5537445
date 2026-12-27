@@ -1,0 +1,53 @@
+backend/app/api/mcp_test.go
+  s_2a7dd03878b603::t_54e463a98d1136 68-72,79,84,91,95,102-105,112-114,124,169,171-173,213-216
+backend/internal/mcp/oauth/provider.go
+  s_4da3a6af45af7e::t_0372e7b9065786 160,169,177,185,328,332,336,340,353,359,362
+backend/internal/mcp/tools/actions.go
+  s_4da3a6af45af7e::t_a7b5e8f261ea9b 27,44,61,78,155
+backend/internal/mcp/tools/authz.go
+  s_4da3a6af45af7e::t_376dcd07ebbae1 11-12
+backend/internal/mcp/tools/entity_types.go
+  s_4da3a6af45af7e::t_055c25fd16955d 93
+backend/internal/mcp/tools/group.go
+  s_4da3a6af45af7e::t_48b2423605a3de 10,97,253
+backend/internal/mcp/tools/items.go
+  s_2a7dd03878b603::t_a243a3a74c382d 12,22,86,143,145,150,172,183-184,192,195,246,249,290,378,418
+backend/internal/mcp/tools/labels.go
+  s_2a7dd03878b603::t_b779e1641e7eba 20,70
+backend/internal/mcp/tools/locations.go
+  s_2a7dd03878b603::t_717cb4d51b9ed8 67-69,88-91,129
+backend/internal/mcp/tools/notifiers.go
+  s_4da3a6af45af7e::t_688df8ade5f23f 93
+backend/internal/mcp/tools/reporting.go
+  s_2a7dd03878b603::t_f9bbed7ae2b770 12,39,66
+backend/internal/mcp/tools/tags.go
+  s_2a7dd03878b603::t_421f9ecac77471 49-53,72-77,104,129
+backend/internal/mcp/tools/types.go
+  s_4da3a6af45af7e::t_bd68978cf57ed0 51-58,91,103,111,119,133,144
+backend/internal/mcp/tools/users.go
+  s_4da3a6af45af7e::t_390e075aa2e4de 66,90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "171d50d4ff868978ccbabb9ea82d29ceb5537445",
+  "prompts": {},
+  "sessions": {
+    "s_2a7dd03878b603": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5dad9370-624b-49b6-84e9-5c55abd66bb2",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_4da3a6af45af7e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-ae7bc3280f35ad500",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

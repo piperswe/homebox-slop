@@ -1,0 +1,23 @@
+.dockerignore
+  s_7cf58597b4a32e::t_9f7bcdf7c0aafd 28-38
+Dockerfile
+  s_7cf58597b4a32e::t_4f1033a41f1a5d 91,164
+docker-compose.yml
+  s_7cf58597b4a32e::t_1b2871ef616f35 21-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "377e6ad491e3923ff879a5110229b017b8db857d",
+  "prompts": {},
+  "sessions": {
+    "s_7cf58597b4a32e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b61a-2dd8-7a01-9ca3-b7016b0d6529",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

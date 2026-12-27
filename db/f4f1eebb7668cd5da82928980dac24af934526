@@ -1,0 +1,20 @@
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_6b09cfa1c208f9::t_facf676b3afea3 1-195
+  s_6b09cfa1c208f9::t_15135579f04635 196
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dbf4f1eebb7668cd5da82928980dac24af934526",
+  "prompts": {},
+  "sessions": {
+    "s_6b09cfa1c208f9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6627beda-848c-4174-8101-27c5c13dadae",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

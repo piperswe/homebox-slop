@@ -1,0 +1,61 @@
+backend/internal/mcp/skills/inventory-audit/SKILL.md
+  s_fade30a384e13f::t_c7cc5b41f72967 1-19
+backend/internal/mcp/skills/inventory-search/SKILL.md
+  s_fade30a384e13f::t_c7cc5b41f72967 1-19
+backend/internal/mcp/skills/inventory-valuation/SKILL.md
+  s_fade30a384e13f::t_c7cc5b41f72967 1-11,13-19
+  s_fade30a384e13f::t_9ff84c8a4354b6 12
+backend/internal/mcp/skills/catalog_test.go
+  s_fade30a384e13f::t_49b4646cdc17f6 20,22-25,29-30,33-36,45-46,55,61,63,67-72,75-76,79,81-82,84,86-88,95,97
+  s_fade30a384e13f::t_2957b2bcfe7ddf 1-19,21,26-28,31-32,37-44,47-54,56-60,62,64-66,73-74,77-78,80,83,85,89-94,96,98-103
+backend/internal/mcp/skills/catalog.go
+  s_fade30a384e13f::t_d787522a1625bb 1-16,18,20-25,27-30,32,36-38,40,42-72,74-75,77,79-83,85-97,99,101-104,107-108
+  s_fade30a384e13f::t_8700f905670fd6 26
+  s_fade30a384e13f::t_626643704e63a4 17,19,31,33-35,39,41,73,76,78,84,98,100,105-106
+backend/app/tools/skillsexport/main.go
+  s_fade30a384e13f::t_8700f905670fd6 14-15,27
+  s_fade30a384e13f::t_38304aece57175 1-13,16-26,28-42,44
+  s_fade30a384e13f::t_626643704e63a4 43
+backend/internal/mcp/skills/inventory-enrichment/SKILL.md
+  s_fade30a384e13f::t_9c6d2d6995d40a 1-12,14-19
+  s_fade30a384e13f::t_9ff84c8a4354b6 13
+backend/internal/mcp/skills/conventions.md
+  s_fade30a384e13f::t_3bf54e09df9010 1-18,20-24
+  s_fade30a384e13f::t_9ff84c8a4354b6 19
+backend/internal/mcp/skills/inventory-intake/SKILL.md
+  s_fade30a384e13f::t_9ff84c8a4354b6 13
+  s_fade30a384e13f::t_3921a0c9122748 1-12,14-19
+backend/go.mod
+  s_fade30a384e13f::t_626643704e63a4 68
+backend/internal/mcp/skills/inventory-organization/SKILL.md
+  s_fade30a384e13f::t_6d88c7460eddb8 1-19
+backend/internal/mcp/skills/inventory-maintenance/SKILL.md
+  s_fade30a384e13f::t_866fad6b64901a 1-20
+backend/app/tools/skillsexport/main_test.go
+  s_fade30a384e13f::t_d76ba93b8b78ee 1-27
+backend/internal/mcp/skills/inventory-import/SKILL.md
+  s_fade30a384e13f::t_9ff84c8a4354b6 1-20
+Taskfile.yml
+  s_fade30a384e13f::t_626643704e63a4 236-241
+backend/internal/mcp/skills/inventory-reconciliation/SKILL.md
+  s_fade30a384e13f::t_51f75952215df4 1-10,13-19
+  s_fade30a384e13f::t_9ff84c8a4354b6 11-12
+backend/internal/mcp/skills/inventory-insurance/SKILL.md
+  s_fade30a384e13f::t_e6c657c8a68b80 1-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f2a9316aaa79cbcada74eaae2d90175d78ae1647",
+  "prompts": {},
+  "sessions": {
+    "s_fade30a384e13f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b0d8-8c8f-7c12-89c7-0d81430ef100",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

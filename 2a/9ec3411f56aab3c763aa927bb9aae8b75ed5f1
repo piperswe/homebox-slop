@@ -1,0 +1,26 @@
+backend/internal/data/migrations/postgres/20261225000000_add_entity_embeddings.sql
+  h_cb7f8177e9a94f 1-15
+backend/internal/data/migrations/sqlite3/20261225000000_add_entity_embeddings.sql
+  h_cb7f8177e9a94f 1-15
+backend/internal/data/search/meilisearch.go
+  h_cb7f8177e9a94f 23,117
+backend/internal/data/search/meilisearch_test.go
+  h_cb7f8177e9a94f 20,296
+backend/internal/sys/config/conf.go
+  h_cb7f8177e9a94f 115-117,121-220,535-538,542-545
+backend/internal/sys/config/conf_search_test.go
+  h_cb7f8177e9a94f 71-144
+backend/pkgs/httputil/localnet.go
+  h_cb7f8177e9a94f 1-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2a9ec3411f56aab3c763aa927bb9aae8b75ed5f1",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

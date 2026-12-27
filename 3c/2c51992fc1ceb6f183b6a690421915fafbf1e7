@@ -1,0 +1,41 @@
+backend/app/api/handlers/v1/helpers.go
+  s_a9cb544c8c1594::t_ce75f2b0283d5e 212
+backend/internal/data/repo/repo_issue_inventory.go
+  s_a9cb544c8c1594::t_ce75f2b0283d5e 5,14,19-20,52-63
+  s_a9cb544c8c1594::t_5b68fe78af5ee9 64-65
+backend/internal/core/services/service_garage_capture_confirm.go
+  s_a9cb544c8c1594::t_ce75f2b0283d5e 68
+backend/internal/data/repo/repo_entity_types.go
+  s_a9cb544c8c1594::t_ce75f2b0283d5e 145-148
+backend/internal/data/search/embedding_test.go
+  s_a9cb544c8c1594::t_ce75f2b0283d5e 124,153-155,177
+backend/internal/core/services/service_ownership_costs_test.go
+  s_a9cb544c8c1594::t_67cb2b0a244f08 436,439,461
+backend/internal/core/services/service_garage_capture.go
+  s_a9cb544c8c1594::t_ce75f2b0283d5e 30-32,50,68-86,88-102,282,299,349
+backend/internal/core/services/service_garage_capture_test.go
+  s_a9cb544c8c1594::t_ce75f2b0283d5e 6,60-116,362-364
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_a9cb544c8c1594::t_ce75f2b0283d5e 191-193
+backend/internal/core/services/service_issue_reference_types_test.go
+  s_a9cb544c8c1594::t_ce75f2b0283d5e 1-119
+backend/internal/data/repo/repo_garage.go
+  s_a9cb544c8c1594::t_ce75f2b0283d5e 228-229
+  s_a9cb544c8c1594::t_e90fc267c59c61 227
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3c2c51992fc1ceb6f183b6a690421915fafbf1e7",
+  "prompts": {},
+  "sessions": {
+    "s_a9cb544c8c1594": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c6-90f0-7483-84d8-3f8229b2404c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

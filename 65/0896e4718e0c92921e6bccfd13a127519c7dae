@@ -1,0 +1,55 @@
+frontend/components/Garage/OwnershipDocuments.vue
+  s_a9cb544c8c1594::t_aacc14eb5548de 13,21,52-56,59,141,143,177,204-220,224-263,265-286,288-297,299-304,309-310,325-333,340,437,477-480,484-488,493-507,510
+docs/superpowers/plans/garage-m7-handoff.md
+  s_a9cb544c8c1594::t_aacc14eb5548de 28-29
+backend/internal/data/repo/repo_ownership_parts.go
+  s_a9cb544c8c1594::t_f444c69af925c7 14,48-57,60,67-69
+backend/internal/core/services/service_garage_coverage_wheels_test.go
+  s_a9cb544c8c1594::t_aacc14eb5548de 169-172,185-192
+backend/internal/data/repo/repo_buyer_history.go
+  s_a9cb544c8c1594::t_f444c69af925c7 20-21,81,126
+frontend/pages/garage/[id].vue
+  s_a9cb544c8c1594::t_aacc14eb5548de 60,65-68,92,153,156
+frontend/components/Garage/WheelsPanel.vue
+  s_a9cb544c8c1594::t_aacc14eb5548de 45,76-79,314-319,369-374,407
+backend/internal/data/repo/repo_ownership_transactions.go
+  s_a9cb544c8c1594::t_f444c69af925c7 196,203-206
+  s_a9cb544c8c1594::t_8782f5cdf4745f 207
+backend/internal/core/services/service_ownership_costs_test.go
+  s_a9cb544c8c1594::t_7eef1a44e0f5f5 11,43-54,56-78,84,86-89,91-112,114-143,146,148-150,153-157,160-161,170,174-185,405,430-436
+  s_a9cb544c8c1594::t_1db7ddeacf92fa 79-83,85,90,113
+  s_a9cb544c8c1594::t_b0fa6f47b49f3a 162-169,171-173
+  s_a9cb544c8c1594::t_eff3da954cf1ff 55,144-145,147,151-152,158-159
+backend/internal/core/services/service_wheel_correction_test.go
+  s_a9cb544c8c1594::t_aacc14eb5548de 1-123
+frontend/test/e2e/garage-ownership.browser.spec.ts
+  s_a9cb544c8c1594::t_aacc14eb5548de 129-274
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_a9cb544c8c1594::t_aacc14eb5548de 2,36,48,64-88,93-101,165-186,190,196
+backend/internal/data/repo/repo_ownership_portfolio.go
+  s_a9cb544c8c1594::t_f444c69af925c7 116-126,128
+frontend/components/Garage/WheelDistance.vue
+  s_a9cb544c8c1594::t_aacc14eb5548de 5,14
+frontend/lib/api/classes/garage.ts
+  s_a9cb544c8c1594::t_aacc14eb5548de 642
+backend/internal/data/repo/repo_wheel_measurements.go
+  s_a9cb544c8c1594::t_aacc14eb5548de 49-59,268-269,284-290,294-296
+frontend/locales/en.json
+  s_a9cb544c8c1594::t_aacc14eb5548de 1310-1311
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "650896e4718e0c92921e6bccfd13a127519c7dae",
+  "prompts": {},
+  "sessions": {
+    "s_a9cb544c8c1594": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c6-90f0-7483-84d8-3f8229b2404c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+docs/superpowers/specs/2026-12-24-login-screen-contact-design.md
+  s_bd7437cea06038::t_07e23d66810840 1-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b2648b1e8bcb64b06e8b730b3846e40405919c86",
+  "prompts": {},
+  "sessions": {
+    "s_bd7437cea06038": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6db5c05d-e076-4ceb-b473-07b7f42cc594",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

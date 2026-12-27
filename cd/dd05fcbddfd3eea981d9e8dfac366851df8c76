@@ -1,0 +1,44 @@
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_7f5710640a099e::t_9aa718ff8c1052 278
+  s_7f5710640a099e::t_3361ed5298a354 280
+  s_7f5710640a099e::t_fe76764f54f097 279
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  s_7f5710640a099e::t_05f82205692cbf 22
+  s_7f5710640a099e::t_4287776af130d2 4,32,61,85-86,290-292,585-586,588,696-698,760
+  s_7f5710640a099e::t_9aa718ff8c1052 587
+  s_7f5710640a099e::t_3e41cfbab1a5d8 699-700,756
+frontend/test/e2e/box-finder.browser.spec.ts
+  s_7f5710640a099e::t_05f82205692cbf 48
+  s_7f5710640a099e::t_4287776af130d2 4,47,49-54,57-60,78,80,137
+frontend/test/e2e/login.browser.spec.ts
+  s_7f5710640a099e::t_3361ed5298a354 1,24,28-31,33,35-38,40-41,43,45
+  s_7f5710640a099e::t_9aa718ff8c1052 32,34
+frontend/test/e2e/camera-preview.ts
+  s_7f5710640a099e::t_4287776af130d2 1-14,16,18-27,29-36,38-40
+  s_7f5710640a099e::t_9aa718ff8c1052 15,17,28,37
+frontend/test/e2e/offline.browser.spec.ts
+  s_7f5710640a099e::t_3361ed5298a354 286-291
+  s_7f5710640a099e::t_9aa718ff8c1052 281-285,292
+  s_7f5710640a099e::t_4c61d32942048a 293-294
+frontend/test/e2e/paste-image.browser.spec.ts
+  s_7f5710640a099e::t_3361ed5298a354 1,61,63,146-147,149,151,518,571,580-583
+  s_7f5710640a099e::t_3e41cfbab1a5d8 131
+  s_7f5710640a099e::t_05f82205692cbf 11,79,154
+  s_7f5710640a099e::t_9aa718ff8c1052 150,569-570
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cddd05fcbddfd3eea981d9e8dfac366851df8c76",
+  "prompts": {},
+  "sessions": {
+    "s_7f5710640a099e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b553-2cf1-70c2-89e2-6228f3ac8fd9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+backend/app/api/routes.go
+  s_bd7437cea06038::t_53c07116dd02ee 111-112
+backend/app/api/middleware.go
+  s_bd7437cea06038::t_53c07116dd02ee 628-636
+backend/app/api/handlers/v1/v1_ctrl_public.go
+  s_bd7437cea06038::t_53c07116dd02ee 1-47
+backend/app/api/public_contact_test.go
+  s_bd7437cea06038::t_2c65c3c91b319b 1-9,14-15,17-18,20-29,41-47,49,51,53-60,62-66,68-70,72,74,76-81,83-84,91
+  s_bd7437cea06038::t_53c07116dd02ee 10,12-13,19,30-34,36-40,48,61,71,82,85-90
+  s_bd7437cea06038::t_961028c39d91d6 16,35
+  s_bd7437cea06038::t_056fce0dedb82f 11,50,52,67,73,75
+backend/app/api/app.go
+  s_bd7437cea06038::t_53c07116dd02ee 26-27,49-51
+  s_bd7437cea06038::t_67ecea7c262572 52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a6bfe250d61b1f9e4b1e6bf3766ee5315b88f3d3",
+  "prompts": {},
+  "sessions": {
+    "s_bd7437cea06038": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6db5c05d-e076-4ceb-b473-07b7f42cc594",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

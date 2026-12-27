@@ -1,0 +1,35 @@
+Taskfile.yml
+  s_83e9f51e5dda2c::t_2b132c2cb4ae21 255,259
+mcp-apps/package.json
+  s_83e9f51e5dda2c::t_7f08210f32fd32 8-9
+mcp-apps/src/apps/inventory-explorer/InventoryExplorer.vue
+  s_83e9f51e5dda2c::t_e0eb2c9b4c9f92 18,22,34,40,48-52,54-58,66-72,90,92,114,123-125,127,154-163,265,271,276,309,320,343,398,409
+mcp-apps/src/apps/spend-dashboard/SpendDashboard.vue
+  s_83e9f51e5dda2c::t_a69a5b6b03b335 17,23,49-60,66-71,73-75,83,85-86,88,157,159,161-162,177-178,180-182,184,190,217,221,224,295,297,300,354,498
+mcp-apps/src/shared/cn.ts
+  s_83e9f51e5dda2c::t_6d605bb7299e9c 9-10,12-16,18,20
+mcp-apps/src/shared/requestState.ts
+  s_83e9f51e5dda2c::t_39fba88256b971 1-36
+mcp-apps/src/shared/result.ts
+  s_83e9f51e5dda2c::t_38f6e3144b5836 1-32
+mcp-apps/src/shared/useMcpApp.ts
+  s_83e9f51e5dda2c::t_6a318f2a1772e3 11,18,47,71-74,78-85,94,120
+mcp-apps/tests/requests.test.ts
+  s_83e9f51e5dda2c::t_b1e7ca4fc80cf6 1-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "325437b01722bbdd38735f11ff5287a75e2e6560",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

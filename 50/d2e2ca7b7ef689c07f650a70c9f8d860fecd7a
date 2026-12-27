@@ -1,0 +1,23 @@
+frontend/lib/camera/scan-session.ts
+  s_be3df4a0ebfd5d::t_37fc3631437bdf 1-56
+frontend/components/App/ScannerModal.vue
+  s_be3df4a0ebfd5d::t_37fc3631437bdf 83-89,103,114-115,184-186,215,233,243-244,270
+frontend/lib/camera/scan-session.test.ts
+  s_be3df4a0ebfd5d::t_37fc3631437bdf 1-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "50d2e2ca7b7ef689c07f650a70c9f8d860fecd7a",
+  "prompts": {},
+  "sessions": {
+    "s_be3df4a0ebfd5d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f2a131d2-4a77-4ed8-af0e-056ff4e33cd9",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,123 @@
+frontend/lib/list-controls.ts
+  s_a63af3494e9a0b::t_63c078cf2a11df 1-117
+backend/internal/data/repo/repo_box_code.go
+  s_a63af3494e9a0b::t_63c078cf2a11df 1-58
+backend/app/api/mcp_inventory_test.go
+  s_a63af3494e9a0b::t_63c078cf2a11df 8,565-650
+  s_a63af3494e9a0b::t_f0aaa58b70ab5c 651
+backend/app/api/static/docs/swagger.json
+  s_a63af3494e9a0b::t_63c078cf2a11df 334,336-345,6799-6804,7038-7043,8404-8409,8451-8455
+  s_a63af3494e9a0b::t_a71ce4c3a7a8cc 335,8456
+frontend/pages/profile.vue
+  s_a63af3494e9a0b::t_63c078cf2a11df 31,589
+  s_a63af3494e9a0b::t_ee2275a8689f46 590
+backend/internal/mcp/tools/inventory.go
+  s_a63af3494e9a0b::t_63c078cf2a11df 209-220,226,256
+frontend/test/e2e/search-filters.browser.spec.ts
+  s_a63af3494e9a0b::t_63c078cf2a11df 1-236
+frontend/lib/alphabet.ts
+  s_a63af3494e9a0b::t_63c078cf2a11df 1-66
+frontend/components/Location/Tree/Root.vue
+  s_a63af3494e9a0b::t_63c078cf2a11df 12-14,25,30-45,49-50
+frontend/lib/list-logic.test.ts
+  s_a63af3494e9a0b::t_63c078cf2a11df 1-238
+frontend/lib/search-filters.ts
+  s_a63af3494e9a0b::t_63c078cf2a11df 1-91
+frontend/pages/locations.vue
+  s_a63af3494e9a0b::t_63c078cf2a11df 17-20,53-81,148,207-213,215,217-218,221-222,226
+frontend/test/e2e/tree-rail.browser.spec.ts
+  s_a63af3494e9a0b::t_63c078cf2a11df 1-76
+frontend/composables/use-tree-rail.ts
+  s_a63af3494e9a0b::t_63c078cf2a11df 1-25
+frontend/pages/tags.vue
+  s_a63af3494e9a0b::t_63c078cf2a11df 14-18,32,42-45,88-112,162,205-212,214-215,218
+frontend/components/Tag/Tree/Node.vue
+  s_a63af3494e9a0b::t_63c078cf2a11df 7,12,21,29,32-35,43,78,82
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  s_a63af3494e9a0b::t_63c078cf2a11df 62-63,102,114
+docs/public/api/swagger-2.0.json
+  s_a63af3494e9a0b::t_63c078cf2a11df 334,336-345,6799-6804,7038-7043,8404-8409,8451-8455
+  s_a63af3494e9a0b::t_cebd23a4e09104 335,8456
+frontend/components/Location/Tree/Node.vue
+  s_a63af3494e9a0b::t_63c078cf2a11df 4,12,14,18,41,44-47,60,85-87,91,96
+frontend/lib/list-settings.ts
+  s_a63af3494e9a0b::t_63c078cf2a11df 1-13
+frontend/components/global/ListControls.vue
+  s_a63af3494e9a0b::t_63c078cf2a11df 1-32
+frontend/lib/card-subtitle.ts
+  s_a63af3494e9a0b::t_63c078cf2a11df 1-21
+backend/internal/core/services/reporting/io_sheet.go
+  s_a63af3494e9a0b::t_63c078cf2a11df 227-291,301-302,313-322,328
+frontend/locales/en.json
+  s_a63af3494e9a0b::t_63c078cf2a11df 419-427,1555-1567,1629-1632,2050-2061,2140-2143
+frontend/pages/search.vue
+  s_a63af3494e9a0b::t_63c078cf2a11df 24-28,180,195-204,209-218,233-234,241-258,388-404,419-420,422,431-462,477-480,486-489,491,494-496,505,513,537-539,548-549,551,553,562,565-567,585-590,593-606,608-651,654-679,687-730,732-736,738-786,794,840,944-956,1086,1127-1129,1140-1141
+backend/internal/data/repo/repo_tags.go
+  s_a63af3494e9a0b::t_63c078cf2a11df 63-65,159-160,162,169-231
+backend/internal/data/repo/repo_entities.go
+  s_a63af3494e9a0b::t_63c078cf2a11df 64-65,207-209,334,936-959,994-997,1042-1045,1149-1155,1190,1340
+backend/internal/mcp/tools/items.go
+  s_a63af3494e9a0b::t_63c078cf2a11df 128,131-132,143-170
+docs/public/api/openapi-3.0.json
+  s_a63af3494e9a0b::t_63c078cf2a11df 353-368,7120-7125,7359-7364,8725-8730,8772-8777
+docs/public/api/openapi-3.0.yaml
+  s_a63af3494e9a0b::t_63c078cf2a11df 219-228,4553-4557,4729-4733,5696-5702,5729-5735
+docs/src/content/docs/en/api/mcp.mdx
+  s_a63af3494e9a0b::t_63c078cf2a11df 85
+docs/public/api/swagger-2.0.yaml
+  s_a63af3494e9a0b::t_63c078cf2a11df 1726-1731,1900-1905,2862-2868,2895-2901,3827-3835
+frontend/components/global/AlphabetJumpRail.vue
+  s_a63af3494e9a0b::t_63c078cf2a11df 1-76
+frontend/components/Item/View/table/data-table.vue
+  s_a63af3494e9a0b::t_63c078cf2a11df 32,301
+backend/app/api/static/docs/openapi-3.json
+  s_a63af3494e9a0b::t_63c078cf2a11df 353-368,7120-7125,7359-7364,8725-8730,8772-8777
+backend/app/api/static/docs/docs.go
+  s_a63af3494e9a0b::t_63c078cf2a11df 337,339-348,6802-6807,7041-7046,8407-8412,8454-8458
+  s_a63af3494e9a0b::t_084d08d40c67c4 338,8459
+backend/internal/core/services/service_exports_test.go
+  s_a63af3494e9a0b::t_63c078cf2a11df 11,312-589
+  s_a63af3494e9a0b::t_e274a1b9fa7002 590
+frontend/components/Profile/ListSettings.vue
+  s_a63af3494e9a0b::t_63c078cf2a11df 1-80
+frontend/components/Search/ActiveFilters.vue
+  s_a63af3494e9a0b::t_63c078cf2a11df 1-68
+frontend/components/Tag/Tree/Root.vue
+  s_a63af3494e9a0b::t_63c078cf2a11df 11-12,17,23,28-43,47
+frontend/composables/use-preferences.ts
+  s_a63af3494e9a0b::t_63c078cf2a11df 15-16,57-61,88-90
+frontend/components/Item/View/table/table-view.vue
+  s_a63af3494e9a0b::t_63c078cf2a11df 66
+frontend/lib/api/classes/items.ts
+  s_a63af3494e9a0b::t_63c078cf2a11df 40-42
+frontend/components/Item/Card.vue
+  s_a63af3494e9a0b::t_63c078cf2a11df 2,31-33,111-112,116,150-155
+  s_a63af3494e9a0b::t_1a799aae651aa5 156
+backend/app/api/handlers/v1/query_params.go
+  s_a63af3494e9a0b::t_63c078cf2a11df 33-41
+backend/app/api/static/docs/openapi-3.yaml
+  s_a63af3494e9a0b::t_63c078cf2a11df 219-228,4553-4557,4729-4733,5696-5702,5729-5735
+backend/app/api/static/docs/swagger.yaml
+  s_a63af3494e9a0b::t_63c078cf2a11df 1726-1731,1900-1905,2862-2868,2895-2901,3827-3835
+backend/internal/data/repo/repo_list_filters_test.go
+  s_a63af3494e9a0b::t_63c078cf2a11df 1-130
+backend/internal/core/services/service_entities.go
+  s_a63af3494e9a0b::t_63c078cf2a11df 293,372-375,496,562-617,619-621,627,632,641-653,661-758
+  s_a63af3494e9a0b::t_af690bf9c84b2c 759-760
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "474c3ff3ea4ec649b6a2a488e544e0d2d1d23db9",
+  "prompts": {},
+  "sessions": {
+    "s_a63af3494e9a0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a66cfe1-6b26-425d-b546-3dd69759496b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

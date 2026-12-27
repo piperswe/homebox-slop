@@ -1,0 +1,21 @@
+docs/superpowers/plans/2026-12-24-mobile-scanning-sharing.md
+  s_be3df4a0ebfd5d::t_41bf2903b01655 18,21,31-32,36,39-40,42-46,48,57,64-65,72-73,88,96,104-105,111
+  s_be3df4a0ebfd5d::t_6f4c847fb02675 1-17,19-20,22-30,33-35,37-38,41,47,49-56,58-63,66-71,74-87,89-95,97-103,106-110
+  s_be3df4a0ebfd5d::t_979a6e681e3d29 112-118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3ec6cbfb0eb8f9ddbbb46c176c77143676360664",
+  "prompts": {},
+  "sessions": {
+    "s_be3df4a0ebfd5d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f2a131d2-4a77-4ed8-af0e-056ff4e33cd9",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

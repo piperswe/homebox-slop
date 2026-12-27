@@ -1,0 +1,24 @@
+backend/app/api/mcp.go
+  h_cb7f8177e9a94f 208-213
+backend/app/api/mcp_test.go
+  h_cb7f8177e9a94f 40-46
+backend/go.mod
+  h_cb7f8177e9a94f 132-133,159,162
+backend/go.sum
+  h_cb7f8177e9a94f 156-159,243-244
+backend/internal/mcp/tools/types.go
+  h_cb7f8177e9a94f 63-68
+backend/internal/sys/config/conf.go
+  h_cb7f8177e9a94f 76-86,99-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "187836136918e8e654a50c2b6fe8020ac78ab671",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

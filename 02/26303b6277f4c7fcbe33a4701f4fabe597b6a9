@@ -1,0 +1,21 @@
+backend/internal/data/repo/repo_catalog_decisions.go
+  s_54b4dea6db94d1::t_e941483222bbc8 5,57-60
+backend/internal/core/services/service_catalog_test.go
+  s_54b4dea6db94d1::t_e941483222bbc8 19,622-625,629,631,691-717
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0226303b6277f4c7fcbe33a4701f4fabe597b6a9",
+  "prompts": {},
+  "sessions": {
+    "s_54b4dea6db94d1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b19a-0527-7212-bce9-00c523ed7409",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

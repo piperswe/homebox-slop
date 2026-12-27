@@ -1,0 +1,45 @@
+backend/internal/core/garage/service_events_test.go
+  s_74a3efa75254fd::t_a9d49048883205 20,28,48,76-77,105,107
+  s_74a3efa75254fd::t_f701f6ae43c5c3 1-19,21-27,29-47,49-75,78-104,106,108-138
+backend/internal/core/garage/service_condition.go
+  s_74a3efa75254fd::t_c460d02bb42c37 1-28,30-44,46-81,83-196
+  s_74a3efa75254fd::t_42390489381aae 29,45,82
+backend/internal/core/garage/service_interval_calendar.go
+  s_74a3efa75254fd::t_980ba6ddafee7f 1-60,64-145
+  s_74a3efa75254fd::t_2b77ded48331dd 61-63
+backend/internal/core/garage/service_interval_history.go
+  s_74a3efa75254fd::t_3d65f05d34870c 1-174
+backend/internal/core/garage/service_intervals.go
+  s_74a3efa75254fd::t_2b77ded48331dd 192-200,217-219,226,229,325,329-359
+  s_74a3efa75254fd::t_42390489381aae 108-110,131-144,326-328
+  s_74a3efa75254fd::t_4b2b8a282ba77d 1-107,111-130,145-191,201-216,220-225,227-228,230-324,360
+backend/internal/core/garage/service_plans.go
+  s_74a3efa75254fd::t_a9d49048883205 127-130
+  s_74a3efa75254fd::t_ffb2d661962b09 1-126,131-154
+backend/internal/core/garage/service_interval_fixed.go
+  s_74a3efa75254fd::t_ae7ed4efc3e20b 1-276
+backend/internal/core/garage/service_events.go
+  s_74a3efa75254fd::t_b261077f96bc38 1-274
+backend/internal/core/garage/service_interval_usage.go
+  s_74a3efa75254fd::t_8780d4321cb68f 1-266
+backend/internal/core/garage/service_intervals_test.go
+  s_74a3efa75254fd::t_41982fb6325c05 1-10,13-51,53-54,56-88,90-160,162-261,263-305
+  s_74a3efa75254fd::t_f58b862cd49a38 306-345
+  s_74a3efa75254fd::t_a9d49048883205 11-12,52,55,89,161,262
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e0899dfc62ef914640d9406a751745aff417d349",
+  "prompts": {},
+  "sessions": {
+    "s_74a3efa75254fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b150-2b1c-7cb2-9784-117bee2e95e0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
