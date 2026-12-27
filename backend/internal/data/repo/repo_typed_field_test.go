@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 )
 
 func TestTypedCustomFieldSuggestionsAndFilters(t *testing.T) {
@@ -16,12 +18,12 @@ func TestTypedCustomFieldSuggestionsAndFilters(t *testing.T) {
 		field EntityFieldData
 		want  string
 	}{
-		{EntityFieldData{Type: "text", Name: name, TextValue: "001"}, "001"},
-		{EntityFieldData{Type: "number", Name: name, NumberValue: 0, TextValue: "stale"}, "0"},
-		{EntityFieldData{Type: "number", Name: name, NumberValue: 1}, "1"},
-		{EntityFieldData{Type: "boolean", Name: name, BooleanValue: true}, "true"},
-		{EntityFieldData{Type: "boolean", Name: name, BooleanValue: false}, "false"},
-		{EntityFieldData{Type: "time", Name: name, TimeValue: stamp}, "2024-02-03T12:14:15Z"},
+		{EntityFieldData{Type: string(entityfield.TypeText), Name: name, TextValue: "001"}, "001"},
+		{EntityFieldData{Type: string(entityfield.TypeNumber), Name: name, NumberValue: 0, TextValue: "stale"}, "0"},
+		{EntityFieldData{Type: string(entityfield.TypeNumber), Name: name, NumberValue: 1}, "1"},
+		{EntityFieldData{Type: string(entityfield.TypeBoolean), Name: name, BooleanValue: true}, "true"},
+		{EntityFieldData{Type: string(entityfield.TypeBoolean), Name: name, BooleanValue: false}, "false"},
+		{EntityFieldData{Type: string(entityfield.TypeTime), Name: name, TimeValue: stamp}, "2024-02-03T12:14:15Z"},
 	}
 	items := useEntities(t, len(cases))
 	want := make([]string, 0, len(cases))
