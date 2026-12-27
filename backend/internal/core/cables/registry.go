@@ -25,16 +25,20 @@ type Property struct {
 }
 
 type Catalog struct {
-	Version      int         `json:"version"`
-	Connectors   []Connector `json:"connectors"`
-	Properties   []Property  `json:"properties"`
-	Kinds        []string    `json:"kinds"`
-	Terminations []string    `json:"terminations"`
-	Roles        []string    `json:"roles"`
+	Presets      map[string][]string `json:"presets"`
+	Methods      map[string][]string `json:"methods"`
+	Version      int                 `json:"version"`
+	Connectors   []Connector         `json:"connectors"`
+	Properties   []Property          `json:"properties"`
+	Kinds        []string            `json:"kinds"`
+	Terminations []string            `json:"terminations"`
+	Roles        []string            `json:"roles"`
 }
 
 func Registry() Catalog {
 	return Catalog{
+		Presets:      TestPresets,
+		Methods:      MethodProperties,
 		Version:      Version,
 		Kinds:        []string{"cable", "extension", "adapter", "dongle", "splitter", "breakout", "harness", "patch_lead", "test_lead", "modular_cable", "contactless_charging_lead", "integrated_power_harness", "bulk_wire_spool", "other"},
 		Terminations: []string{"plug", "receptacle", "wire", "lug", "probe", "captive", "tip_interface", "contactless", "other", "unknown"},
@@ -129,7 +133,7 @@ func Registry() Catalog {
 			{Key: "power.polarity", Label: "Polarity", Kind: "key"},
 			{Key: "power.cutoff", Label: "Cutoff voltage", Kind: Number, Unit: "mV"},
 			{Key: "power.fuse", Label: "Fuse rating", Kind: Number, Unit: "mA"},
-			{Key: "power.input", Label: "Input voltage range", Kind: "range"},
+			{Key: "power.input", Label: "Input voltage range", Kind: "range", Unit: "mV"},
 			{Key: "display.mode", Label: "Video mode", Kind: "mode"},
 			{Key: "display.alt_mode", Label: "DisplayPort Alt Mode", Kind: "boolean"},
 			{Key: "ethernet.category", Label: "Cable category", Kind: "key"},

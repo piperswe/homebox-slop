@@ -86,6 +86,11 @@ func SourceClass(v string) predicate.CableEvidence {
 	return predicate.CableEvidence(sql.FieldEQ(FieldSourceClass, v))
 }
 
+// Outcome applies equality check predicate on the "outcome" field. It's identical to OutcomeEQ.
+func Outcome(v string) predicate.CableEvidence {
+	return predicate.CableEvidence(sql.FieldEQ(FieldOutcome, v))
+}
+
 // ObservedAt applies equality check predicate on the "observed_at" field. It's identical to ObservedAtEQ.
 func ObservedAt(v time.Time) predicate.CableEvidence {
 	return predicate.CableEvidence(sql.FieldEQ(FieldObservedAt, v))
@@ -319,6 +324,71 @@ func SourceClassEqualFold(v string) predicate.CableEvidence {
 // SourceClassContainsFold applies the ContainsFold predicate on the "source_class" field.
 func SourceClassContainsFold(v string) predicate.CableEvidence {
 	return predicate.CableEvidence(sql.FieldContainsFold(FieldSourceClass, v))
+}
+
+// OutcomeEQ applies the EQ predicate on the "outcome" field.
+func OutcomeEQ(v string) predicate.CableEvidence {
+	return predicate.CableEvidence(sql.FieldEQ(FieldOutcome, v))
+}
+
+// OutcomeNEQ applies the NEQ predicate on the "outcome" field.
+func OutcomeNEQ(v string) predicate.CableEvidence {
+	return predicate.CableEvidence(sql.FieldNEQ(FieldOutcome, v))
+}
+
+// OutcomeIn applies the In predicate on the "outcome" field.
+func OutcomeIn(vs ...string) predicate.CableEvidence {
+	return predicate.CableEvidence(sql.FieldIn(FieldOutcome, vs...))
+}
+
+// OutcomeNotIn applies the NotIn predicate on the "outcome" field.
+func OutcomeNotIn(vs ...string) predicate.CableEvidence {
+	return predicate.CableEvidence(sql.FieldNotIn(FieldOutcome, vs...))
+}
+
+// OutcomeGT applies the GT predicate on the "outcome" field.
+func OutcomeGT(v string) predicate.CableEvidence {
+	return predicate.CableEvidence(sql.FieldGT(FieldOutcome, v))
+}
+
+// OutcomeGTE applies the GTE predicate on the "outcome" field.
+func OutcomeGTE(v string) predicate.CableEvidence {
+	return predicate.CableEvidence(sql.FieldGTE(FieldOutcome, v))
+}
+
+// OutcomeLT applies the LT predicate on the "outcome" field.
+func OutcomeLT(v string) predicate.CableEvidence {
+	return predicate.CableEvidence(sql.FieldLT(FieldOutcome, v))
+}
+
+// OutcomeLTE applies the LTE predicate on the "outcome" field.
+func OutcomeLTE(v string) predicate.CableEvidence {
+	return predicate.CableEvidence(sql.FieldLTE(FieldOutcome, v))
+}
+
+// OutcomeContains applies the Contains predicate on the "outcome" field.
+func OutcomeContains(v string) predicate.CableEvidence {
+	return predicate.CableEvidence(sql.FieldContains(FieldOutcome, v))
+}
+
+// OutcomeHasPrefix applies the HasPrefix predicate on the "outcome" field.
+func OutcomeHasPrefix(v string) predicate.CableEvidence {
+	return predicate.CableEvidence(sql.FieldHasPrefix(FieldOutcome, v))
+}
+
+// OutcomeHasSuffix applies the HasSuffix predicate on the "outcome" field.
+func OutcomeHasSuffix(v string) predicate.CableEvidence {
+	return predicate.CableEvidence(sql.FieldHasSuffix(FieldOutcome, v))
+}
+
+// OutcomeEqualFold applies the EqualFold predicate on the "outcome" field.
+func OutcomeEqualFold(v string) predicate.CableEvidence {
+	return predicate.CableEvidence(sql.FieldEqualFold(FieldOutcome, v))
+}
+
+// OutcomeContainsFold applies the ContainsFold predicate on the "outcome" field.
+func OutcomeContainsFold(v string) predicate.CableEvidence {
+	return predicate.CableEvidence(sql.FieldContainsFold(FieldOutcome, v))
 }
 
 // ObservedAtEQ applies the EQ predicate on the "observed_at" field.

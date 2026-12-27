@@ -566,6 +566,7 @@ var (
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "source_class", Type: field.TypeString},
+		{Name: "outcome", Type: field.TypeString, Default: "not_attempted"},
 		{Name: "observed_at", Type: field.TypeTime},
 		{Name: "citation", Type: field.TypeString},
 		{Name: "notes", Type: field.TypeString},
@@ -582,25 +583,25 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "cable_evidences_groups_group",
-				Columns:    []*schema.Column{CableEvidencesColumns[7]},
+				Columns:    []*schema.Column{CableEvidencesColumns[8]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "cable_evidences_cable_profiles_profile",
-				Columns:    []*schema.Column{CableEvidencesColumns[8]},
+				Columns:    []*schema.Column{CableEvidencesColumns[9]},
 				RefColumns: []*schema.Column{CableProfilesColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "cable_evidences_cable_runs_run",
-				Columns:    []*schema.Column{CableEvidencesColumns[9]},
+				Columns:    []*schema.Column{CableEvidencesColumns[10]},
 				RefColumns: []*schema.Column{CableRunsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "cable_evidences_attachments_attachment",
-				Columns:    []*schema.Column{CableEvidencesColumns[10]},
+				Columns:    []*schema.Column{CableEvidencesColumns[11]},
 				RefColumns: []*schema.Column{AttachmentsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -609,22 +610,22 @@ var (
 			{
 				Name:    "cableevidence_group_id",
 				Unique:  false,
-				Columns: []*schema.Column{CableEvidencesColumns[7]},
+				Columns: []*schema.Column{CableEvidencesColumns[8]},
 			},
 			{
 				Name:    "cableevidence_profile_id_source_class",
 				Unique:  false,
-				Columns: []*schema.Column{CableEvidencesColumns[8], CableEvidencesColumns[3]},
+				Columns: []*schema.Column{CableEvidencesColumns[9], CableEvidencesColumns[3]},
 			},
 			{
 				Name:    "cableevidence_attachment_id",
 				Unique:  false,
-				Columns: []*schema.Column{CableEvidencesColumns[10]},
+				Columns: []*schema.Column{CableEvidencesColumns[11]},
 			},
 			{
 				Name:    "cableevidence_run_id",
 				Unique:  false,
-				Columns: []*schema.Column{CableEvidencesColumns[9]},
+				Columns: []*schema.Column{CableEvidencesColumns[10]},
 			},
 		},
 	}

@@ -123,20 +123,20 @@
               </SelectItem>
             </SelectContent>
           </Select>
-          <Button v-if="!bulkActive" variant="outline" class="h-auto shrink-0" @click="openArMode">
+          <Button v-if="!bulkActive && !assetScan" variant="outline" class="h-auto shrink-0" @click="openArMode">
             <MdiCameraOutline class="mr-2" />
             {{ t("scanner_ar.ar_mode") }}
           </Button>
         </div>
         <Button
-          v-if="!bulkActive && !purpose && !draft && bulkAvailable"
+          v-if="!bulkActive && !purpose && !draft && !assetScan && bulkAvailable"
           :disabled="bulkBusy"
           class="mt-3 w-full"
           @click="openBulkMove"
         >
           {{ t("scanner.bulk_move.title") }}
         </Button>
-        <Button v-if="!bulkActive" variant="outline" class="mt-3 w-full" @click="openBoxFinder">
+        <Button v-if="!bulkActive && !assetScan" variant="outline" class="mt-3 w-full" @click="openBoxFinder">
           <MdiCrosshairsGps class="mr-2" />
           {{ t("box_finder.title") }}
         </Button>
@@ -187,6 +187,7 @@
   // Who opened the scanner; reset by every open.
   const purpose = ref<"inventory" | "select">();
   const draft = ref(false);
+  const assetScan = shallowRef<(rawValue: string, format: string) => void>();
   let onSelect: ((barcode: ProductBarcode) => void) | undefined;
   const torchAvailable = ref(false);
   const torchOn = ref(false);
@@ -244,6 +245,7 @@
 
   onMounted(() => {
     const cleanup = registerOpenDialogCallback(DialogID.Scanner, params => {
+      assetScan.value = params?.onAssetScan;
       purpose.value = params?.purpose;
       draft.value = !!params?.draft;
       onSelect = params?.onSelect;
@@ -284,6 +286,12 @@
   }
 
   async function handleScan(raw: string, format: string) {
+    if (assetScan.value) {
+      const callback = assetScan.value;
+      closeDialog(DialogID.Scanner);
+      callback(raw, format);
+      return;
+    }
     const isProduct = isProductFormat(format);
     // Someone picking a product barcode, or with a form half filled, stays put:
     // no navigating away, whatever the camera sees.

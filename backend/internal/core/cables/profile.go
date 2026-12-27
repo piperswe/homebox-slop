@@ -70,10 +70,11 @@ type Path struct {
 }
 
 type Channel struct {
-	Signal     string `json:"signal"`
-	InputRole  string `json:"inputRole"`
-	OutputRole string `json:"outputRole"`
-	Mapping    string `json:"mapping"`
+	ID         *uuid.UUID `json:"id,omitempty" extensions:"x-nullable"`
+	Signal     string     `json:"signal"`
+	InputRole  string     `json:"inputRole"`
+	OutputRole string     `json:"outputRole"`
+	Mapping    string     `json:"mapping"`
 }
 
 type Converter struct {

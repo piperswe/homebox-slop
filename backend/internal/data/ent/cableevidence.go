@@ -34,6 +34,8 @@ type CableEvidence struct {
 	RunID *uuid.UUID `json:"run_id,omitempty"`
 	// SourceClass holds the value of the "source_class" field.
 	SourceClass string `json:"source_class,omitempty"`
+	// Outcome holds the value of the "outcome" field.
+	Outcome string `json:"outcome,omitempty"`
 	// ObservedAt holds the value of the "observed_at" field.
 	ObservedAt time.Time `json:"observed_at,omitempty"`
 	// Citation holds the value of the "citation" field.
@@ -114,7 +116,7 @@ func (*CableEvidence) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case cableevidence.FieldRunID, cableevidence.FieldAttachmentID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case cableevidence.FieldSourceClass, cableevidence.FieldCitation, cableevidence.FieldNotes:
+		case cableevidence.FieldSourceClass, cableevidence.FieldOutcome, cableevidence.FieldCitation, cableevidence.FieldNotes:
 			values[i] = new(sql.NullString)
 		case cableevidence.FieldCreatedAt, cableevidence.FieldUpdatedAt, cableevidence.FieldObservedAt:
 			values[i] = new(sql.NullTime)
@@ -177,6 +179,12 @@ func (_m *CableEvidence) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field source_class", values[i])
 			} else if value.Valid {
 				_m.SourceClass = value.String
+			}
+		case cableevidence.FieldOutcome:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field outcome", values[i])
+			} else if value.Valid {
+				_m.Outcome = value.String
 			}
 		case cableevidence.FieldObservedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -278,6 +286,9 @@ func (_m *CableEvidence) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("source_class=")
 	builder.WriteString(_m.SourceClass)
+	builder.WriteString(", ")
+	builder.WriteString("outcome=")
+	builder.WriteString(_m.Outcome)
 	builder.WriteString(", ")
 	builder.WriteString("observed_at=")
 	builder.WriteString(_m.ObservedAt.Format(time.ANSIC))

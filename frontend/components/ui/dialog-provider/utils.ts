@@ -110,6 +110,7 @@ export type DialogParamsMap = {
   };
   [DialogID.ProductFind]?: { barcode?: ProductBarcode };
   [DialogID.Scanner]?: {
+    onAssetScan?: (rawValue: string, format: string) => void;
     /** "inventory" searches for the scanned product; "select" only hands it back. */
     purpose?: "inventory" | "select";
     draft?: boolean;

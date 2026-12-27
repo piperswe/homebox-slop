@@ -396,6 +396,10 @@ func init() {
 	cableevidence.DefaultUpdatedAt = cableevidenceDescUpdatedAt.Default.(func() time.Time)
 	// cableevidence.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	cableevidence.UpdateDefaultUpdatedAt = cableevidenceDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cableevidenceDescOutcome is the schema descriptor for outcome field.
+	cableevidenceDescOutcome := cableevidenceFields[4].Descriptor()
+	// cableevidence.DefaultOutcome holds the default value on creation for the outcome field.
+	cableevidence.DefaultOutcome = cableevidenceDescOutcome.Default.(string)
 	// cableevidenceDescID is the schema descriptor for id field.
 	cableevidenceDescID := cableevidenceMixinFields0[0].Descriptor()
 	// cableevidence.DefaultID holds the default value on creation for the id field.
