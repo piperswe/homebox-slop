@@ -19,6 +19,7 @@
     <OutdatedModal v-if="status" :status="status" />
     <OfflineBanner />
     <EntityCreateModal />
+    <MaintenanceEditModal />
     <WipeInventoryDialog />
     <TagCreateModal />
     <LabelTemplatePrintDialog />
@@ -332,6 +333,7 @@
   import OfflineBanner from "~/components/App/OfflineBanner.vue";
   import { onReconnect, useConnectivity } from "~~/composables/use-connectivity";
   import EntityCreateModal from "~/components/Entity/CreateModal.vue";
+  import MaintenanceEditModal from "~/components/Maintenance/EditModal.vue";
   import WipeInventoryDialog from "~/components/WipeInventoryDialog.vue";
   import TagCreateModal from "~/components/Tag/CreateModal.vue";
   import LabelTemplatePrintDialog from "~/components/LabelTemplate/PrintDialog.vue";
