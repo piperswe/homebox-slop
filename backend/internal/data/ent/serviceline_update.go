@@ -119,6 +119,26 @@ func (_u *ServiceLineUpdate) ClearCustomRevisionID() *ServiceLineUpdate {
 	return _u
 }
 
+// SetRelatedLineID sets the "related_line_id" field.
+func (_u *ServiceLineUpdate) SetRelatedLineID(v uuid.UUID) *ServiceLineUpdate {
+	_u.mutation.SetRelatedLineID(v)
+	return _u
+}
+
+// SetNillableRelatedLineID sets the "related_line_id" field if the given value is not nil.
+func (_u *ServiceLineUpdate) SetNillableRelatedLineID(v *uuid.UUID) *ServiceLineUpdate {
+	if v != nil {
+		_u.SetRelatedLineID(*v)
+	}
+	return _u
+}
+
+// ClearRelatedLineID clears the value of the "related_line_id" field.
+func (_u *ServiceLineUpdate) ClearRelatedLineID() *ServiceLineUpdate {
+	_u.mutation.ClearRelatedLineID()
+	return _u
+}
+
 // SetLineOrder sets the "line_order" field.
 func (_u *ServiceLineUpdate) SetLineOrder(v int) *ServiceLineUpdate {
 	_u.mutation.ResetLineOrder()
@@ -401,6 +421,26 @@ func (_u *ServiceLineUpdate) SetCustomRevision(v *ServiceOperationRevision) *Ser
 	return _u.SetCustomRevisionID(v.ID)
 }
 
+// SetRelatedLine sets the "related_line" edge to the ServiceLine entity.
+func (_u *ServiceLineUpdate) SetRelatedLine(v *ServiceLine) *ServiceLineUpdate {
+	return _u.SetRelatedLineID(v.ID)
+}
+
+// AddReferringLineIDs adds the "referring_lines" edge to the ServiceLine entity by IDs.
+func (_u *ServiceLineUpdate) AddReferringLineIDs(ids ...uuid.UUID) *ServiceLineUpdate {
+	_u.mutation.AddReferringLineIDs(ids...)
+	return _u
+}
+
+// AddReferringLines adds the "referring_lines" edges to the ServiceLine entity.
+func (_u *ServiceLineUpdate) AddReferringLines(v ...*ServiceLine) *ServiceLineUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReferringLineIDs(ids...)
+}
+
 // Mutation returns the ServiceLineMutation object of the builder.
 func (_u *ServiceLineUpdate) Mutation() *ServiceLineMutation {
 	return _u.mutation
@@ -428,6 +468,33 @@ func (_u *ServiceLineUpdate) ClearRole() *ServiceLineUpdate {
 func (_u *ServiceLineUpdate) ClearCustomRevision() *ServiceLineUpdate {
 	_u.mutation.ClearCustomRevision()
 	return _u
+}
+
+// ClearRelatedLine clears the "related_line" edge to the ServiceLine entity.
+func (_u *ServiceLineUpdate) ClearRelatedLine() *ServiceLineUpdate {
+	_u.mutation.ClearRelatedLine()
+	return _u
+}
+
+// ClearReferringLines clears all "referring_lines" edges to the ServiceLine entity.
+func (_u *ServiceLineUpdate) ClearReferringLines() *ServiceLineUpdate {
+	_u.mutation.ClearReferringLines()
+	return _u
+}
+
+// RemoveReferringLineIDs removes the "referring_lines" edge to ServiceLine entities by IDs.
+func (_u *ServiceLineUpdate) RemoveReferringLineIDs(ids ...uuid.UUID) *ServiceLineUpdate {
+	_u.mutation.RemoveReferringLineIDs(ids...)
+	return _u
+}
+
+// RemoveReferringLines removes "referring_lines" edges to ServiceLine entities.
+func (_u *ServiceLineUpdate) RemoveReferringLines(v ...*ServiceLine) *ServiceLineUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReferringLineIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -699,6 +766,80 @@ func (_u *ServiceLineUpdate) sqlSave(ctx context.Context) (_node int, err error)
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.RelatedLineCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   serviceline.RelatedLineTable,
+			Columns: []string{serviceline.RelatedLineColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(serviceline.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RelatedLineIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   serviceline.RelatedLineTable,
+			Columns: []string{serviceline.RelatedLineColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(serviceline.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReferringLinesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   serviceline.ReferringLinesTable,
+			Columns: []string{serviceline.ReferringLinesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(serviceline.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReferringLinesIDs(); len(nodes) > 0 && !_u.mutation.ReferringLinesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   serviceline.ReferringLinesTable,
+			Columns: []string{serviceline.ReferringLinesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(serviceline.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReferringLinesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   serviceline.ReferringLinesTable,
+			Columns: []string{serviceline.ReferringLinesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(serviceline.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{serviceline.Label}
@@ -802,6 +943,26 @@ func (_u *ServiceLineUpdateOne) SetNillableCustomRevisionID(v *uuid.UUID) *Servi
 // ClearCustomRevisionID clears the value of the "custom_revision_id" field.
 func (_u *ServiceLineUpdateOne) ClearCustomRevisionID() *ServiceLineUpdateOne {
 	_u.mutation.ClearCustomRevisionID()
+	return _u
+}
+
+// SetRelatedLineID sets the "related_line_id" field.
+func (_u *ServiceLineUpdateOne) SetRelatedLineID(v uuid.UUID) *ServiceLineUpdateOne {
+	_u.mutation.SetRelatedLineID(v)
+	return _u
+}
+
+// SetNillableRelatedLineID sets the "related_line_id" field if the given value is not nil.
+func (_u *ServiceLineUpdateOne) SetNillableRelatedLineID(v *uuid.UUID) *ServiceLineUpdateOne {
+	if v != nil {
+		_u.SetRelatedLineID(*v)
+	}
+	return _u
+}
+
+// ClearRelatedLineID clears the value of the "related_line_id" field.
+func (_u *ServiceLineUpdateOne) ClearRelatedLineID() *ServiceLineUpdateOne {
+	_u.mutation.ClearRelatedLineID()
 	return _u
 }
 
@@ -1087,6 +1248,26 @@ func (_u *ServiceLineUpdateOne) SetCustomRevision(v *ServiceOperationRevision) *
 	return _u.SetCustomRevisionID(v.ID)
 }
 
+// SetRelatedLine sets the "related_line" edge to the ServiceLine entity.
+func (_u *ServiceLineUpdateOne) SetRelatedLine(v *ServiceLine) *ServiceLineUpdateOne {
+	return _u.SetRelatedLineID(v.ID)
+}
+
+// AddReferringLineIDs adds the "referring_lines" edge to the ServiceLine entity by IDs.
+func (_u *ServiceLineUpdateOne) AddReferringLineIDs(ids ...uuid.UUID) *ServiceLineUpdateOne {
+	_u.mutation.AddReferringLineIDs(ids...)
+	return _u
+}
+
+// AddReferringLines adds the "referring_lines" edges to the ServiceLine entity.
+func (_u *ServiceLineUpdateOne) AddReferringLines(v ...*ServiceLine) *ServiceLineUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReferringLineIDs(ids...)
+}
+
 // Mutation returns the ServiceLineMutation object of the builder.
 func (_u *ServiceLineUpdateOne) Mutation() *ServiceLineMutation {
 	return _u.mutation
@@ -1114,6 +1295,33 @@ func (_u *ServiceLineUpdateOne) ClearRole() *ServiceLineUpdateOne {
 func (_u *ServiceLineUpdateOne) ClearCustomRevision() *ServiceLineUpdateOne {
 	_u.mutation.ClearCustomRevision()
 	return _u
+}
+
+// ClearRelatedLine clears the "related_line" edge to the ServiceLine entity.
+func (_u *ServiceLineUpdateOne) ClearRelatedLine() *ServiceLineUpdateOne {
+	_u.mutation.ClearRelatedLine()
+	return _u
+}
+
+// ClearReferringLines clears all "referring_lines" edges to the ServiceLine entity.
+func (_u *ServiceLineUpdateOne) ClearReferringLines() *ServiceLineUpdateOne {
+	_u.mutation.ClearReferringLines()
+	return _u
+}
+
+// RemoveReferringLineIDs removes the "referring_lines" edge to ServiceLine entities by IDs.
+func (_u *ServiceLineUpdateOne) RemoveReferringLineIDs(ids ...uuid.UUID) *ServiceLineUpdateOne {
+	_u.mutation.RemoveReferringLineIDs(ids...)
+	return _u
+}
+
+// RemoveReferringLines removes "referring_lines" edges to ServiceLine entities.
+func (_u *ServiceLineUpdateOne) RemoveReferringLines(v ...*ServiceLine) *ServiceLineUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReferringLineIDs(ids...)
 }
 
 // Where appends a list predicates to the ServiceLineUpdate builder.
@@ -1408,6 +1616,80 @@ func (_u *ServiceLineUpdateOne) sqlSave(ctx context.Context) (_node *ServiceLine
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(serviceoperationrevision.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.RelatedLineCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   serviceline.RelatedLineTable,
+			Columns: []string{serviceline.RelatedLineColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(serviceline.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RelatedLineIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   serviceline.RelatedLineTable,
+			Columns: []string{serviceline.RelatedLineColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(serviceline.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReferringLinesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   serviceline.ReferringLinesTable,
+			Columns: []string{serviceline.ReferringLinesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(serviceline.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReferringLinesIDs(); len(nodes) > 0 && !_u.mutation.ReferringLinesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   serviceline.ReferringLinesTable,
+			Columns: []string{serviceline.ReferringLinesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(serviceline.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReferringLinesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   serviceline.ReferringLinesTable,
+			Columns: []string{serviceline.ReferringLinesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(serviceline.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

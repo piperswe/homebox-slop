@@ -45,10 +45,25 @@ var serviceArchiveTables = []tableSpec{
 	serviceArchiveTable("invoice_allocations", "invoice_id IN ("+invoicesScope+")", false, false, map[string]string{
 		"invoice_id": serviceInvoiceTable, "visit_id": serviceVisitTable,
 	}),
-	serviceArchiveTable("service_lines", "visit_id IN ("+visitsScope+") OR historical_event_id IN ("+historyScope+")", false, false,
+	serviceLineArchiveTable(partsServiceLinesTable, "visit_id IN ("+visitsScope+") OR historical_event_id IN ("+historyScope+")", false, false,
 		map[string]string{"visit_id": serviceVisitTable, "historical_event_id": historicalEventTable,
 			"role_id": serviceRoleTable, "custom_revision_id": serviceOperationTable}),
 	serviceArchiveTable("service_evidences", "visit_id IN ("+visitsScope+") OR historical_event_id IN ("+historyScope+") OR invoice_id IN ("+invoicesScope+")",
 		false, false, map[string]string{"visit_id": serviceVisitTable, "historical_event_id": historicalEventTable,
 			"invoice_id": serviceInvoiceTable, "attachment_id": attachmentsTable}),
+}
+
+const serviceDetailsArchiveVersion = 17
+
+func serviceLineArchiveTable(name, scope string, groupOwned, priced bool, relations map[string]string) tableSpec {
+	table := serviceArchiveTable(name, scope, groupOwned, priced, relations)
+	table.deferCols = map[string]string{"related_line_id": partsServiceLinesTable}
+	return table
+}
+
+var serviceDetailsArchiveTables = []tableSpec{
+	{name: "service_invoice_details", firstVersion: serviceDetailsArchiveVersion, pkCol: "id",
+		scope: "invoice_id IN (" + invoicesScope + ")", fkCols: map[string]string{"invoice_id": serviceInvoiceTable}},
+	{name: "service_packages", firstVersion: serviceDetailsArchiveVersion, pkCol: "id",
+		scope: "group_id = ?", groupCols: []string{garageprovider.FieldGroupID}},
 }

@@ -1,8 +1,6 @@
 package repo
 
 import (
-	"strings"
-
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
@@ -19,9 +17,19 @@ func wheelServiceApplies(kind, operation string) bool {
 	case garage.WheelSetKind:
 		return operation == changeoverOperation
 	case garage.WheelKind:
-		return strings.HasPrefix(operation, "wheel.") || operation == rotateTiresOperation
+		switch operation {
+		case "wheel.adjust", "wheel.align", "wheel.balance", "wheel.inspect", "wheel.true", rotateTiresOperation:
+			return true
+		default:
+			return false
+		}
 	case garage.TireKind:
-		return strings.HasPrefix(operation, "tire.")
+		switch operation {
+		case "tire.inspect", "tire.measure", "tire.repair", replaceTireOperation, rotateTiresOperation:
+			return true
+		default:
+			return false
+		}
 	case garage.InnerTubeKind:
 		return operation == "inner_tube.replace"
 	default:

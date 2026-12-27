@@ -3855,6 +3855,598 @@
     },
     "service_log": {
         "catalog": {
+            "wiper_mechanism": {
+                "repair": "Repair wiper mechanism"
+            },
+            "wiper_blade": {
+                "replace": "Replace wiper blade"
+            },
+            "window_regulator": {
+                "replace": "Replace window regulator"
+            },
+            "window_film": {
+                "install": "Apply window film"
+            },
+            "wheel_speed_sensor": {
+                "replace": "Replace wheel speed sensor"
+            },
+            "wheel_fastener": {
+                "verify": "Verify wheel fastener torque"
+            },
+            "wheel_dish": {
+                "measure": "Measure wheel dish"
+            },
+            "weather_seal": {
+                "replace": "Replace weather seal"
+            },
+            "water_pump": {
+                "replace": "Replace coolant pump"
+            },
+            "washer_system": {
+                "repair": "Repair washer system"
+            },
+            "washer_fluid": {
+                "top_up": "Refill washer fluid"
+            },
+            "variator": {
+                "service": "Service variator and rollers"
+            },
+            "variable_valve_timing": {
+                "repair": "Repair variable valve timing system"
+            },
+            "valve_cover_gasket": {
+                "replace": "Replace valve cover gasket"
+            },
+            "valve_cover": {
+                "replace": "Replace valve cover"
+            },
+            "upholstery": {
+                "repair": "Repair seat or interior upholstery"
+            },
+            "two_stroke_oil": {
+                "top_up": "Refill two-stroke oil reservoir"
+            },
+            "turbocharger": {
+                "replace": "Replace turbocharger"
+            },
+            "tubeless_system": {
+                "install": "Convert wheel to tubeless"
+            },
+            "transmission_pan": {
+                "reseal": "Reseal transmission pan"
+            },
+            "transmission_mount": {
+                "replace": "Replace transmission mount"
+            },
+            "tire_valve": {
+                "replace": "Replace tire valve or core"
+            },
+            "tire_temperature": {
+                "measure": "Record tire temperatures"
+            },
+            "tire_pressure_system": {
+                "relearn": "Relearn tire pressure monitoring system"
+            },
+            "tire_pressure_sensor": {
+                "replace": "Replace tire pressure sensor"
+            },
+            "tire_pressure": {
+                "adjust": "Set tire pressure"
+            },
+            "timing_chain_tensioner": {
+                "replace": "Replace timing chain tensioner"
+            },
+            "timing_chain_guide": {
+                "replace": "Replace timing chain guide"
+            },
+            "timing_chain": {
+                "replace": "Replace timing chain",
+                "inspect": "Inspect timing chain and guides"
+            },
+            "timing_belt": {
+                "replace": "Replace timing belt",
+                "inspect": "Inspect timing belt"
+            },
+            "throttle_cable": {
+                "replace": "Replace throttle cable",
+                "adjust": "Adjust throttle cable"
+            },
+            "throttle_body": {
+                "synchronize": "Synchronize throttle bodies",
+                "clean": "Clean throttle body"
+            },
+            "thermostat": {
+                "replace": "Replace cooling thermostat"
+            },
+            "swingarm_bearing": {
+                "service": "Service swingarm bearings",
+                "replace": "Replace swingarm bearings"
+            },
+            "suspension_spring": {
+                "replace": "Replace suspension spring"
+            },
+            "suspension_kit": {
+                "install": "Install suspension upgrade kit"
+            },
+            "suspension_compressor": {
+                "replace": "Replace suspension compressor"
+            },
+            "suspension_bushing": {
+                "replace": "Replace suspension bushing"
+            },
+            "strut_mount": {
+                "replace": "Replace upper suspension mount"
+            },
+            "storage_prep": {
+                "service": "Prepare vehicle for storage"
+            },
+            "steering_rack": {
+                "replace": "Replace steering rack"
+            },
+            "steering_pump": {
+                "replace": "Replace power steering pump"
+            },
+            "steering_head": {
+                "replace": "Replace steering head bearings",
+                "inspect": "Inspect steering head bearings",
+                "adjust": "Adjust steering head bearings"
+            },
+            "steering_angle_sensor": {
+                "calibrate": "Calibrate steering angle sensor"
+            },
+            "stator": {
+                "replace": "Replace alternator stator"
+            },
+            "starter_motor": {
+                "replace": "Replace starter motor"
+            },
+            "stabilizer_link": {
+                "replace": "Replace stabilizer link"
+            },
+            "sprocket": {
+                "replace": "Replace drive sprocket",
+                "inspect": "Inspect drive sprocket"
+            },
+            "shock_air_can": {
+                "service": "Service rear shock air sleeve"
+            },
+            "shifter": {
+                "replace": "Replace shift control"
+            },
+            "shift_linkage": {
+                "repair": "Repair shift linkage",
+                "adjust": "Adjust shift linkage"
+            },
+            "shift_housing": {
+                "replace": "Replace shift cable housing"
+            },
+            "shaft_spline": {
+                "lubricate": "Lubricate shaft drive splines"
+            },
+            "service_indicator": {
+                "reset": "Reset service indicator"
+            },
+            "safety_interlock": {
+                "test": "Test starter or stand interlock"
+            },
+            "safety_equipment": {
+                "install": "Fit track safety equipment",
+                "inspect": "Inspect event safety equipment"
+            },
+            "rim_tape": {
+                "replace": "Replace rim tape or strip"
+            },
+            "ride_height": {
+                "measure": "Measure ride height or suspension sag",
+                "calibrate": "Calibrate ride height"
+            },
+            "relay": {
+                "replace": "Replace relay"
+            },
+            "regulator_rectifier": {
+                "replace": "Replace regulator or rectifier"
+            },
+            "radiator": {
+                "replace": "Replace radiator"
+            },
+            "protective_film": {
+                "install": "Apply paint protection film"
+            },
+            "protective_coating": {
+                "apply": "Apply protective finish"
+            },
+            "power_valve": {
+                "clean": "Clean two-stroke exhaust power valve"
+            },
+            "power_meter": {
+                "calibrate": "Calibrate cycling power meter"
+            },
+            "performance": {
+                "test": "Record dynamometer test"
+            },
+            "pedal": {
+                "service": "Service pedals"
+            },
+            "particulate_filter": {
+                "service": "Service exhaust particulate filter"
+            },
+            "parking_brake": {
+                "repair": "Repair parking brake",
+                "adjust": "Adjust parking brake"
+            },
+            "panel": {
+                "repair": "Repair body panel or fairing",
+                "refinish": "Repaint panel or frame"
+            },
+            "oxygen_sensor": {
+                "replace": "Replace exhaust oxygen sensor"
+            },
+            "oil_pump": {
+                "replace": "Replace engine oil pump"
+            },
+            "oil_pan": {
+                "reseal": "Reseal engine oil pan"
+            },
+            "oil_filter_housing": {
+                "reseal": "Reseal oil filter housing"
+            },
+            "oil_cooler": {
+                "replace": "Replace oil cooler"
+            },
+            "noise_vibration": {
+                "test": "Trace noise or vibration"
+            },
+            "motorcycle_accessory": {
+                "install": "Fit motorcycle accessory"
+            },
+            "module": {
+                "configure": "Code or configure a control module"
+            },
+            "modification": {
+                "remove": "Remove modification or return to stock"
+            },
+            "mechanical_meter": {
+                "repair": "Repair mechanical instrument"
+            },
+            "key_battery": {
+                "replace": "Replace remote key battery"
+            },
+            "key": {
+                "program": "Pair key or remote"
+            },
+            "inverter": {
+                "replace": "Replace traction inverter or motor controller"
+            },
+            "intake_valve": {
+                "clean": "Remove intake valve deposits"
+            },
+            "intake_system": {
+                "test": "Test intake system for leaks"
+            },
+            "intake_sensor": {
+                "replace": "Replace intake air sensor"
+            },
+            "intake_hose": {
+                "replace": "Replace intake hose"
+            },
+            "injector": {
+                "test": "Test fuel injector",
+                "replace": "Replace fuel injector",
+                "clean": "Clean fuel injectors"
+            },
+            "ignition_timing": {
+                "adjust": "Set ignition timing"
+            },
+            "ignition_dwell": {
+                "adjust": "Set ignition dwell"
+            },
+            "ignition_coil": {
+                "replace": "Replace ignition coil"
+            },
+            "idler_pulley": {
+                "replace": "Replace idler pulley"
+            },
+            "hvac_evaporator": {
+                "clean": "Clean HVAC evaporator"
+            },
+            "heater_core": {
+                "replace": "Replace heater core"
+            },
+            "headlamp": {
+                "restore": "Restore headlamp lens",
+                "adjust": "Aim headlamp"
+            },
+            "handlebar_tape": {
+                "replace": "Replace handlebar tape"
+            },
+            "hand_grip": {
+                "replace": "Replace handlebar grip"
+            },
+            "glow_plug": {
+                "replace": "Replace glow plug"
+            },
+            "glazing": {
+                "replace": "Replace glass or windscreen",
+                "repair": "Repair glass damage"
+            },
+            "fuse": {
+                "replace": "Replace fuse"
+            },
+            "fuel_tank": {
+                "restore": "Restore fuel tank"
+            },
+            "fuel_pump": {
+                "replace": "Replace fuel pump"
+            },
+            "fuel_pressure": {
+                "test": "Test fuel pressure"
+            },
+            "fuel_line": {
+                "replace": "Replace fuel line"
+            },
+            "freehub": {
+                "service": "Service freehub driver",
+                "replace": "Replace freehub driver"
+            },
+            "fork_seal": {
+                "replace": "Replace fork seals"
+            },
+            "fork_oil": {
+                "replace": "Exchange fork oil"
+            },
+            "fork_damper": {
+                "service": "Service fork damper"
+            },
+            "flywheel": {
+                "replace": "Replace flywheel"
+            },
+            "fluid_leak": {
+                "diagnose": "Trace a fluid leak"
+            },
+            "fault_memory": {
+                "scan": "Read diagnostic trouble codes",
+                "clear": "Clear fault memory"
+            },
+            "expansion_tank": {
+                "replace": "Replace coolant expansion tank"
+            },
+            "evaporative_system": {
+                "test": "Test fuel vapor system"
+            },
+            "engine_shaft_seal": {
+                "replace": "Replace engine shaft seal"
+            },
+            "engine_oil_screen": {
+                "clean": "Clean reusable oil strainer"
+            },
+            "engine_oil_pressure": {
+                "measure": "Measure engine oil pressure"
+            },
+            "engine_mount": {
+                "replace": "Replace engine mount"
+            },
+            "engine_calibration": {
+                "adjust": "Adjust engine calibration"
+            },
+            "engine": {
+                "replace": "Replace engine assembly",
+                "rebuild": "Rebuild engine"
+            },
+            "electronic_shifting_battery": {
+                "replace": "Replace electronic shifting battery"
+            },
+            "electronic_shifting": {
+                "pair": "Pair electronic shift components"
+            },
+            "electrical_draw": {
+                "measure": "Measure parasitic current draw"
+            },
+            "electrical_accessory": {
+                "install": "Fit electrical accessory"
+            },
+            "dropper_post": {
+                "service": "Service dropper seatpost"
+            },
+            "driver_assistance": {
+                "calibrate": "Calibrate a driver assistance system"
+            },
+            "drive_motor": {
+                "service": "Service electric drive motor",
+                "replace": "Replace traction or assist motor"
+            },
+            "door_hardware": {
+                "repair": "Repair door or latch mechanism"
+            },
+            "distributor": {
+                "service": "Service distributor"
+            },
+            "diesel_exhaust_fluid": {
+                "top_up": "Refill diesel exhaust fluid"
+            },
+            "derailleur_pulley": {
+                "replace": "Replace derailleur pulleys"
+            },
+            "derailleur_hanger": {
+                "replace": "Replace derailleur hanger",
+                "align": "Align derailleur hanger"
+            },
+            "dc_converter": {
+                "replace": "Replace DC converter"
+            },
+            "data_logger": {
+                "install": "Fit data logger or timing device"
+            },
+            "cylinder_leakage": {
+                "test": "Perform cylinder leak-down test"
+            },
+            "cylinder_head_gasket": {
+                "replace": "Replace cylinder head gasket"
+            },
+            "cylinder_head": {
+                "service": "Recondition cylinder head"
+            },
+            "cylinder": {
+                "inspect": "Inspect cylinder with a borescope"
+            },
+            "cv_boot": {
+                "replace": "Replace CV boot"
+            },
+            "cv_axle": {
+                "replace": "Replace half shaft"
+            },
+            "cush_drive": {
+                "replace": "Replace cush drive dampers"
+            },
+            "crankset": {
+                "replace": "Replace crankset"
+            },
+            "crankcase_ventilation": {
+                "replace": "Replace crankcase ventilation component"
+            },
+            "corrosion_protection": {
+                "apply": "Apply corrosion protection"
+            },
+            "corrosion": {
+                "repair": "Repair corrosion damage"
+            },
+            "corner_weight": {
+                "measure": "Measure corner weights",
+                "adjust": "Corner-balance vehicle"
+            },
+            "cooling_stack": {
+                "clean": "Clean heat exchanger surfaces"
+            },
+            "cooling_fan": {
+                "replace": "Replace cooling fan"
+            },
+            "coolant_hose": {
+                "replace": "Replace coolant hose or pipe"
+            },
+            "convertible_roof": {
+                "service": "Service convertible roof"
+            },
+            "control_module": {
+                "replace": "Replace control module"
+            },
+            "control_cable": {
+                "lubricate": "Lubricate control cable"
+            },
+            "control_arm": {
+                "replace": "Replace control arm"
+            },
+            "component": {
+                "refinish": "Refinish a removed component",
+                "preserve": "Preserve removed original component",
+                "fabricate": "Fabricate a replacement part"
+            },
+            "clutch_hydraulics": {
+                "bleed": "Bleed clutch hydraulics"
+            },
+            "clutch_fluid": {
+                "replace": "Exchange dedicated clutch fluid"
+            },
+            "clutch_cylinder": {
+                "replace": "Replace clutch hydraulic cylinder"
+            },
+            "clutch_cable": {
+                "replace": "Replace clutch cable"
+            },
+            "clutch": {
+                "replace": "Replace clutch assembly",
+                "inspect": "Inspect clutch wear",
+                "adjust": "Adjust clutch"
+            },
+            "cleat": {
+                "replace": "Replace pedal cleats"
+            },
+            "charging_system": {
+                "test": "Test low-voltage charging system"
+            },
+            "charging_session": {
+                "test": "Test vehicle charging function"
+            },
+            "charger": {
+                "replace": "Replace charging unit"
+            },
+            "chainring": {
+                "replace": "Replace chainring"
+            },
+            "catalytic_converter": {
+                "replace": "Replace catalytic converter"
+            },
+            "campaign": {
+                "verify": "Check recall or service campaign status"
+            },
+            "brake_wear_sensor": {
+                "replace": "Replace brake wear sensor"
+            },
+            "brake_shoe": {
+                "replace": "Replace brake shoes"
+            },
+            "brake_pipe": {
+                "replace": "Replace rigid brake pipe"
+            },
+            "brake_master_cylinder": {
+                "replace": "Replace brake master cylinder"
+            },
+            "brake_kit": {
+                "install": "Install brake upgrade kit"
+            },
+            "brake_housing": {
+                "replace": "Replace brake cable housing"
+            },
+            "brake_hose": {
+                "replace": "Replace flexible brake hose"
+            },
+            "brake_drum": {
+                "replace": "Replace brake drum"
+            },
+            "brake_bedding": {
+                "service": "Bed in braking surfaces"
+            },
+            "body_drain": {
+                "clean": "Clear body drains"
+            },
+            "blower_motor": {
+                "replace": "Replace cabin blower motor"
+            },
+            "bike_fit": {
+                "adjust": "Adjust bicycle fit"
+            },
+            "belt_tensioner": {
+                "replace": "Replace belt tensioner"
+            },
+            "ball_joint": {
+                "replace": "Replace ball joint"
+            },
+            "assist_sensor": {
+                "calibrate": "Calibrate pedal assist sensor"
+            },
+            "alternator": {
+                "replace": "Replace alternator"
+            },
+            "air_suspension": {
+                "test": "Test air suspension"
+            },
+            "air_spring": {
+                "replace": "Replace air spring"
+            },
+            "accessory_belt": {
+                "replace": "Replace accessory belt",
+                "inspect": "Inspect accessory belt"
+            },
+            "ac_condenser": {
+                "replace": "Replace air conditioning condenser"
+            },
+            "ac_compressor": {
+                "replace": "Replace air conditioning compressor"
+            },
+            "ac_circuit": {
+                "test": "Leak-test air conditioning circuit"
+            },
+            "abs_module": {
+                "repair": "Repair ABS hydraulic or control unit"
+            },
             "ac_desiccant": {
                 "replace": "Replace A/C desiccant"
             },
@@ -3865,17 +4457,24 @@
                 "replace": "Exchange all-wheel-drive clutch fluid"
             },
             "battery_12v": {
+                "register": "Register or adapt replacement battery",
+                "charge": "Recharge auxiliary battery",
                 "replace": "Replace 12-volt auxiliary battery",
                 "test": "Test 12-volt auxiliary battery"
             },
             "bottom_bracket": {
+                "service": "Service bottom bracket",
+                "replace": "Replace bottom bracket",
                 "inspect": "Inspect bottom bracket"
             },
             "brake_cable": {
+                "adjust": "Adjust mechanical brake cable",
                 "inspect": "Inspect mechanical brake cable",
                 "replace": "Replace mechanical brake cable"
             },
             "brake_caliper": {
+                "service": "Service caliper sliding or moving parts",
+                "adjust": "Align brake caliper",
                 "repair": "Repair brake caliper"
             },
             "brake_fluid": {
@@ -3890,6 +4489,8 @@
                 "replace": "Replace brake pad"
             },
             "brake_rotor": {
+                "resurface": "Resurface brake rotor",
+                "measure": "Measure brake rotor thickness or runout",
                 "inspect": "Inspect brake rotor",
                 "replace": "Replace brake rotor"
             },
@@ -3901,6 +4502,7 @@
                 "replace": "Replace cabin air filter"
             },
             "carburetor": {
+                "clean": "Clean carburetor",
                 "adjust": "Adjust carburetor",
                 "inspect": "Inspect carburetor",
                 "rebuild": "Rebuild carburetor",
@@ -3914,6 +4516,7 @@
                 "replace": "Replace bicycle cassette"
             },
             "charge_port": {
+                "repair": "Repair charge inlet",
                 "inspect": "Inspect vehicle charge inlet"
             },
             "chassis_fastener": {
@@ -3929,6 +4532,7 @@
                 "top_up": "Top up engine coolant"
             },
             "cooling_system": {
+                "bleed": "Bleed cooling circuit",
                 "repair": "Repair engine cooling system",
                 "test": "Pressure-test engine cooling system"
             },
@@ -3936,15 +4540,19 @@
                 "inspect": "Inspect CV joint"
             },
             "cvt_belt": {
+                "inspect": "Inspect scooter CVT belt",
                 "replace": "Replace scooter CVT belt"
             },
             "derailleur": {
+                "replace": "Replace derailleur",
                 "adjust": "Adjust bicycle derailleur"
             },
             "diagnostic_system": {
                 "diagnose": "Diagnose reported fault"
             },
             "differential": {
+                "reseal": "Reseal differential",
+                "replace": "Replace differential",
                 "inspect": "Inspect differential for leaks"
             },
             "drive_belt": {
@@ -3953,6 +4561,7 @@
                 "replace": "Replace external final-drive belt"
             },
             "drive_chain": {
+                "clean": "Clean drive chain",
                 "adjust": "Adjust chain slack or tension",
                 "inspect": "Inspect final-drive chain",
                 "lubricate": "Lubricate final-drive chain",
@@ -3977,6 +4586,7 @@
                 "test": "Record cylinder compression"
             },
             "engine_oil": {
+                "test": "Analyze used engine oil",
                 "inspect": "Check engine oil level and condition",
                 "replace": "Change engine oil",
                 "top_up": "Top up engine oil"
@@ -3988,6 +4598,8 @@
                 "replace": "Exchange electric-drive coolant in the confirmed circuit"
             },
             "exhaust_system": {
+                "repair": "Repair exhaust system",
+                "inspect": "Inspect exhaust system",
                 "install": "Install exhaust modification"
             },
             "exterior_finish": {
@@ -4007,6 +4619,7 @@
                 "service": "Service bicycle fork lower legs"
             },
             "frame": {
+                "repair": "Repair bicycle frame",
                 "inspect": "Inspect frame or structural body"
             },
             "front_differential_oil": {
@@ -4016,6 +4629,7 @@
                 "replace": "Replace fuel filter"
             },
             "headset": {
+                "replace": "Replace headset or headset bearing",
                 "service": "Service bicycle headset"
             },
             "heater_coolant": {
@@ -4028,12 +4642,14 @@
                 "diagnose": "Diagnose cabin heating and air conditioning"
             },
             "ignition_points": {
+                "replace": "Replace ignition points",
                 "inspect": "Inspect breaker points"
             },
             "ignition_system": {
                 "install": "Install ignition conversion"
             },
             "inner_tube": {
+                "repair": "Patch inner tube",
                 "replace": "Replace inner tube"
             },
             "interior_trim": {
@@ -4063,6 +4679,7 @@
                 "replace": "Change primary chaincase oil"
             },
             "propeller_shaft": {
+                "repair": "Repair propeller shaft",
                 "lubricate": "Lubricate propeller shaft"
             },
             "rear_differential_oil": {
@@ -4112,6 +4729,8 @@
                 "replace": "Replace spark plug wire"
             },
             "spoke": {
+                "replace": "Replace spoke or nipple",
+                "measure": "Measure spoke tension",
                 "adjust": "Adjust wheel spoke"
             },
             "statutory_emissions_inspection": {
@@ -4124,6 +4743,7 @@
                 "inspect": "Inspect steering system"
             },
             "suspension": {
+                "adjust": "Set up suspension",
                 "inspect": "Inspect suspension system"
             },
             "suspension_fork": {
@@ -4131,9 +4751,12 @@
                 "service": "Service suspension fork"
             },
             "tie_rod": {
+                "replace": "Replace tie rod or end",
                 "inspect": "Inspect steering tie rod"
             },
             "tire": {
+                "mount": "Mount an existing tire",
+                "dismount": "Dismount tire from wheel",
                 "inspect": "Inspect tire",
                 "measure": "Measure tire pressure or tread",
                 "repair": "Repair tire puncture",
@@ -4148,6 +4771,9 @@
                 "top_up": "Top up tubeless sealant"
             },
             "traction_battery": {
+                "test": "Test traction battery health",
+                "replace": "Replace traction battery pack",
+                "repair": "Repair traction battery assembly",
                 "inspect": "Inspect traction battery"
             },
             "traction_battery_coolant": {
@@ -4157,6 +4783,9 @@
                 "replace": "Change transfer case fluid"
             },
             "transmission": {
+                "replace": "Replace transmission assembly",
+                "rebuild": "Rebuild transmission",
+                "adapt": "Perform transmission adaptation",
                 "diagnose": "Diagnose transmission assembly",
                 "inspect": "Inspect transmission for leaks",
                 "repair": "Repair transmission assembly"
@@ -4175,10 +4804,13 @@
                 "measure": "Measure valve clearance"
             },
             "vehicle": {
+                "road_test": "Road-test or test-ride",
                 "inspect": "Inspect vehicle or complete bicycle",
                 "service": "Record documented service package"
             },
             "wheel": {
+                "replace": "Replace complete wheel",
+                "build": "Build or relace wheel",
                 "adjust": "True compatible spoked wheel",
                 "align": "Align vehicle wheel geometry",
                 "balance": "Balance wheel",
@@ -4186,6 +4818,7 @@
                 "true": "True wheel"
             },
             "wheel_bearing": {
+                "service": "Service reusable wheel bearing",
                 "inspect": "Inspect wheel bearing",
                 "replace": "Replace wheel bearing"
             },
@@ -4193,6 +4826,9 @@
                 "service": "Service bicycle wheel hub"
             },
             "wheel_rim": {
+                "replace": "Replace wheel rim",
+                "repair": "Repair rim damage",
+                "refinish": "Refinish wheel rim",
                 "inspect": "Inspect wheel rim"
             }
         },
@@ -4236,6 +4872,24 @@
         "line": "Line {number}",
         "line_notes": "Line notes",
         "all_operations": "Show all operations",
+        "service_package": "Service package",
+        "new_package": "New service package",
+        "save_package": "Save service package",
+        "add_package": "Add proposed operations",
+        "package_line_limit": "This package would exceed the 100-line limit. Remove some lines first.",
+        "package_vehicle_kinds": "Limit to vehicle types",
+        "package_kind": {"automobile": "Automobile", "motorcycle": "Motorcycle", "bicycle": "Bicycle"},
+        "package_quantity": "Number of lines",
+        "package_optional": "Optional operation",
+        "package_unavailable": "Unavailable for this vehicle",
+        "confirm_package_step": "Confirm this operation was performed",
+        "package_pending": "Confirm or remove each proposed package operation.",
+        "add_receipt_detail": "Add charge or note",
+        "receipt_detail": "Charge or note",
+        "related_line": "Related line",
+        "invoice_details": "Invoice details",
+        "search_operations": "Search operations",
+        "no_matching_operations": "No matching operations",
         "role": "Component role",
         "whole_item": "Whole item",
         "amount": "Amount",
@@ -4348,7 +5002,8 @@
         "directory_tabs": {
             "providers": "Providers",
             "roles": "Component roles",
-            "catalog": "Custom operations"
+            "catalog": "Custom operations",
+            "packages": "Service packages"
         }
     }
 }

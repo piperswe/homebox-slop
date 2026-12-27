@@ -249,11 +249,17 @@ type ServiceEvidence func(*sql.Selector)
 // ServiceInvoice is the predicate function for serviceinvoice builders.
 type ServiceInvoice func(*sql.Selector)
 
+// ServiceInvoiceDetail is the predicate function for serviceinvoicedetail builders.
+type ServiceInvoiceDetail func(*sql.Selector)
+
 // ServiceLine is the predicate function for serviceline builders.
 type ServiceLine func(*sql.Selector)
 
 // ServiceOperationRevision is the predicate function for serviceoperationrevision builders.
 type ServiceOperationRevision func(*sql.Selector)
+
+// ServicePackage is the predicate function for servicepackage builders.
+type ServicePackage func(*sql.Selector)
 
 // ServiceVisit is the predicate function for servicevisit builders.
 type ServiceVisit func(*sql.Selector)

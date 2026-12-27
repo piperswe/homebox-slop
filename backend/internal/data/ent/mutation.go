@@ -95,8 +95,10 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointmenttarget"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceevidence"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceinvoice"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceinvoicedetail"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceoperationrevision"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicepackage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/templatefield"
@@ -200,8 +202,10 @@ const (
 	TypeServiceAppointmentTarget    = "ServiceAppointmentTarget"
 	TypeServiceEvidence             = "ServiceEvidence"
 	TypeServiceInvoice              = "ServiceInvoice"
+	TypeServiceInvoiceDetail        = "ServiceInvoiceDetail"
 	TypeServiceLine                 = "ServiceLine"
 	TypeServiceOperationRevision    = "ServiceOperationRevision"
+	TypeServicePackage              = "ServicePackage"
 	TypeServiceVisit                = "ServiceVisit"
 	TypeTag                         = "Tag"
 	TypeTemplateField               = "TemplateField"
@@ -91039,6 +91043,752 @@ func (m *ServiceInvoiceMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown ServiceInvoice edge %s", name)
 }
 
+// ServiceInvoiceDetailMutation represents an operation that mutates the ServiceInvoiceDetail nodes in the graph.
+type ServiceInvoiceDetailMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	line_order     *int
+	addline_order  *int
+	definition     *string
+	answers        *string
+	notes          *string
+	clearedFields  map[string]struct{}
+	invoice        *uuid.UUID
+	clearedinvoice bool
+	done           bool
+	oldValue       func(context.Context) (*ServiceInvoiceDetail, error)
+	predicates     []predicate.ServiceInvoiceDetail
+}
+
+var _ ent.Mutation = (*ServiceInvoiceDetailMutation)(nil)
+
+// serviceinvoicedetailOption allows management of the mutation configuration using functional options.
+type serviceinvoicedetailOption func(*ServiceInvoiceDetailMutation)
+
+// newServiceInvoiceDetailMutation creates new mutation for the ServiceInvoiceDetail entity.
+func newServiceInvoiceDetailMutation(c config, op Op, opts ...serviceinvoicedetailOption) *ServiceInvoiceDetailMutation {
+	m := &ServiceInvoiceDetailMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeServiceInvoiceDetail,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withServiceInvoiceDetailID sets the ID field of the mutation.
+func withServiceInvoiceDetailID(id uuid.UUID) serviceinvoicedetailOption {
+	return func(m *ServiceInvoiceDetailMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ServiceInvoiceDetail
+		)
+		m.oldValue = func(ctx context.Context) (*ServiceInvoiceDetail, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ServiceInvoiceDetail.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withServiceInvoiceDetail sets the old ServiceInvoiceDetail of the mutation.
+func withServiceInvoiceDetail(node *ServiceInvoiceDetail) serviceinvoicedetailOption {
+	return func(m *ServiceInvoiceDetailMutation) {
+		m.oldValue = func(context.Context) (*ServiceInvoiceDetail, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ServiceInvoiceDetailMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ServiceInvoiceDetailMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ServiceInvoiceDetail entities.
+func (m *ServiceInvoiceDetailMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ServiceInvoiceDetailMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ServiceInvoiceDetailMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ServiceInvoiceDetail.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ServiceInvoiceDetailMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ServiceInvoiceDetailMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ServiceInvoiceDetail entity.
+// If the ServiceInvoiceDetail object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServiceInvoiceDetailMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ServiceInvoiceDetailMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ServiceInvoiceDetailMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ServiceInvoiceDetailMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the ServiceInvoiceDetail entity.
+// If the ServiceInvoiceDetail object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServiceInvoiceDetailMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ServiceInvoiceDetailMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetInvoiceID sets the "invoice_id" field.
+func (m *ServiceInvoiceDetailMutation) SetInvoiceID(u uuid.UUID) {
+	m.invoice = &u
+}
+
+// InvoiceID returns the value of the "invoice_id" field in the mutation.
+func (m *ServiceInvoiceDetailMutation) InvoiceID() (r uuid.UUID, exists bool) {
+	v := m.invoice
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInvoiceID returns the old "invoice_id" field's value of the ServiceInvoiceDetail entity.
+// If the ServiceInvoiceDetail object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServiceInvoiceDetailMutation) OldInvoiceID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInvoiceID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInvoiceID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInvoiceID: %w", err)
+	}
+	return oldValue.InvoiceID, nil
+}
+
+// ResetInvoiceID resets all changes to the "invoice_id" field.
+func (m *ServiceInvoiceDetailMutation) ResetInvoiceID() {
+	m.invoice = nil
+}
+
+// SetLineOrder sets the "line_order" field.
+func (m *ServiceInvoiceDetailMutation) SetLineOrder(i int) {
+	m.line_order = &i
+	m.addline_order = nil
+}
+
+// LineOrder returns the value of the "line_order" field in the mutation.
+func (m *ServiceInvoiceDetailMutation) LineOrder() (r int, exists bool) {
+	v := m.line_order
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLineOrder returns the old "line_order" field's value of the ServiceInvoiceDetail entity.
+// If the ServiceInvoiceDetail object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServiceInvoiceDetailMutation) OldLineOrder(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLineOrder is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLineOrder requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLineOrder: %w", err)
+	}
+	return oldValue.LineOrder, nil
+}
+
+// AddLineOrder adds i to the "line_order" field.
+func (m *ServiceInvoiceDetailMutation) AddLineOrder(i int) {
+	if m.addline_order != nil {
+		*m.addline_order += i
+	} else {
+		m.addline_order = &i
+	}
+}
+
+// AddedLineOrder returns the value that was added to the "line_order" field in this mutation.
+func (m *ServiceInvoiceDetailMutation) AddedLineOrder() (r int, exists bool) {
+	v := m.addline_order
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetLineOrder resets all changes to the "line_order" field.
+func (m *ServiceInvoiceDetailMutation) ResetLineOrder() {
+	m.line_order = nil
+	m.addline_order = nil
+}
+
+// SetDefinition sets the "definition" field.
+func (m *ServiceInvoiceDetailMutation) SetDefinition(s string) {
+	m.definition = &s
+}
+
+// Definition returns the value of the "definition" field in the mutation.
+func (m *ServiceInvoiceDetailMutation) Definition() (r string, exists bool) {
+	v := m.definition
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDefinition returns the old "definition" field's value of the ServiceInvoiceDetail entity.
+// If the ServiceInvoiceDetail object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServiceInvoiceDetailMutation) OldDefinition(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDefinition is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDefinition requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDefinition: %w", err)
+	}
+	return oldValue.Definition, nil
+}
+
+// ResetDefinition resets all changes to the "definition" field.
+func (m *ServiceInvoiceDetailMutation) ResetDefinition() {
+	m.definition = nil
+}
+
+// SetAnswers sets the "answers" field.
+func (m *ServiceInvoiceDetailMutation) SetAnswers(s string) {
+	m.answers = &s
+}
+
+// Answers returns the value of the "answers" field in the mutation.
+func (m *ServiceInvoiceDetailMutation) Answers() (r string, exists bool) {
+	v := m.answers
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAnswers returns the old "answers" field's value of the ServiceInvoiceDetail entity.
+// If the ServiceInvoiceDetail object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServiceInvoiceDetailMutation) OldAnswers(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAnswers is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAnswers requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAnswers: %w", err)
+	}
+	return oldValue.Answers, nil
+}
+
+// ResetAnswers resets all changes to the "answers" field.
+func (m *ServiceInvoiceDetailMutation) ResetAnswers() {
+	m.answers = nil
+}
+
+// SetNotes sets the "notes" field.
+func (m *ServiceInvoiceDetailMutation) SetNotes(s string) {
+	m.notes = &s
+}
+
+// Notes returns the value of the "notes" field in the mutation.
+func (m *ServiceInvoiceDetailMutation) Notes() (r string, exists bool) {
+	v := m.notes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNotes returns the old "notes" field's value of the ServiceInvoiceDetail entity.
+// If the ServiceInvoiceDetail object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServiceInvoiceDetailMutation) OldNotes(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNotes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNotes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNotes: %w", err)
+	}
+	return oldValue.Notes, nil
+}
+
+// ResetNotes resets all changes to the "notes" field.
+func (m *ServiceInvoiceDetailMutation) ResetNotes() {
+	m.notes = nil
+}
+
+// ClearInvoice clears the "invoice" edge to the ServiceInvoice entity.
+func (m *ServiceInvoiceDetailMutation) ClearInvoice() {
+	m.clearedinvoice = true
+	m.clearedFields[serviceinvoicedetail.FieldInvoiceID] = struct{}{}
+}
+
+// InvoiceCleared reports if the "invoice" edge to the ServiceInvoice entity was cleared.
+func (m *ServiceInvoiceDetailMutation) InvoiceCleared() bool {
+	return m.clearedinvoice
+}
+
+// InvoiceIDs returns the "invoice" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// InvoiceID instead. It exists only for internal usage by the builders.
+func (m *ServiceInvoiceDetailMutation) InvoiceIDs() (ids []uuid.UUID) {
+	if id := m.invoice; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetInvoice resets all changes to the "invoice" edge.
+func (m *ServiceInvoiceDetailMutation) ResetInvoice() {
+	m.invoice = nil
+	m.clearedinvoice = false
+}
+
+// Where appends a list predicates to the ServiceInvoiceDetailMutation builder.
+func (m *ServiceInvoiceDetailMutation) Where(ps ...predicate.ServiceInvoiceDetail) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ServiceInvoiceDetailMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ServiceInvoiceDetailMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ServiceInvoiceDetail, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ServiceInvoiceDetailMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ServiceInvoiceDetailMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ServiceInvoiceDetail).
+func (m *ServiceInvoiceDetailMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ServiceInvoiceDetailMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.created_at != nil {
+		fields = append(fields, serviceinvoicedetail.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, serviceinvoicedetail.FieldUpdatedAt)
+	}
+	if m.invoice != nil {
+		fields = append(fields, serviceinvoicedetail.FieldInvoiceID)
+	}
+	if m.line_order != nil {
+		fields = append(fields, serviceinvoicedetail.FieldLineOrder)
+	}
+	if m.definition != nil {
+		fields = append(fields, serviceinvoicedetail.FieldDefinition)
+	}
+	if m.answers != nil {
+		fields = append(fields, serviceinvoicedetail.FieldAnswers)
+	}
+	if m.notes != nil {
+		fields = append(fields, serviceinvoicedetail.FieldNotes)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ServiceInvoiceDetailMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case serviceinvoicedetail.FieldCreatedAt:
+		return m.CreatedAt()
+	case serviceinvoicedetail.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case serviceinvoicedetail.FieldInvoiceID:
+		return m.InvoiceID()
+	case serviceinvoicedetail.FieldLineOrder:
+		return m.LineOrder()
+	case serviceinvoicedetail.FieldDefinition:
+		return m.Definition()
+	case serviceinvoicedetail.FieldAnswers:
+		return m.Answers()
+	case serviceinvoicedetail.FieldNotes:
+		return m.Notes()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ServiceInvoiceDetailMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case serviceinvoicedetail.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case serviceinvoicedetail.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case serviceinvoicedetail.FieldInvoiceID:
+		return m.OldInvoiceID(ctx)
+	case serviceinvoicedetail.FieldLineOrder:
+		return m.OldLineOrder(ctx)
+	case serviceinvoicedetail.FieldDefinition:
+		return m.OldDefinition(ctx)
+	case serviceinvoicedetail.FieldAnswers:
+		return m.OldAnswers(ctx)
+	case serviceinvoicedetail.FieldNotes:
+		return m.OldNotes(ctx)
+	}
+	return nil, fmt.Errorf("unknown ServiceInvoiceDetail field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ServiceInvoiceDetailMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case serviceinvoicedetail.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case serviceinvoicedetail.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case serviceinvoicedetail.FieldInvoiceID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInvoiceID(v)
+		return nil
+	case serviceinvoicedetail.FieldLineOrder:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLineOrder(v)
+		return nil
+	case serviceinvoicedetail.FieldDefinition:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDefinition(v)
+		return nil
+	case serviceinvoicedetail.FieldAnswers:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAnswers(v)
+		return nil
+	case serviceinvoicedetail.FieldNotes:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNotes(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ServiceInvoiceDetail field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ServiceInvoiceDetailMutation) AddedFields() []string {
+	var fields []string
+	if m.addline_order != nil {
+		fields = append(fields, serviceinvoicedetail.FieldLineOrder)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ServiceInvoiceDetailMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case serviceinvoicedetail.FieldLineOrder:
+		return m.AddedLineOrder()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ServiceInvoiceDetailMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case serviceinvoicedetail.FieldLineOrder:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLineOrder(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ServiceInvoiceDetail numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ServiceInvoiceDetailMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ServiceInvoiceDetailMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ServiceInvoiceDetailMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown ServiceInvoiceDetail nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ServiceInvoiceDetailMutation) ResetField(name string) error {
+	switch name {
+	case serviceinvoicedetail.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case serviceinvoicedetail.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case serviceinvoicedetail.FieldInvoiceID:
+		m.ResetInvoiceID()
+		return nil
+	case serviceinvoicedetail.FieldLineOrder:
+		m.ResetLineOrder()
+		return nil
+	case serviceinvoicedetail.FieldDefinition:
+		m.ResetDefinition()
+		return nil
+	case serviceinvoicedetail.FieldAnswers:
+		m.ResetAnswers()
+		return nil
+	case serviceinvoicedetail.FieldNotes:
+		m.ResetNotes()
+		return nil
+	}
+	return fmt.Errorf("unknown ServiceInvoiceDetail field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ServiceInvoiceDetailMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.invoice != nil {
+		edges = append(edges, serviceinvoicedetail.EdgeInvoice)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ServiceInvoiceDetailMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case serviceinvoicedetail.EdgeInvoice:
+		if id := m.invoice; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ServiceInvoiceDetailMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ServiceInvoiceDetailMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ServiceInvoiceDetailMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedinvoice {
+		edges = append(edges, serviceinvoicedetail.EdgeInvoice)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ServiceInvoiceDetailMutation) EdgeCleared(name string) bool {
+	switch name {
+	case serviceinvoicedetail.EdgeInvoice:
+		return m.clearedinvoice
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ServiceInvoiceDetailMutation) ClearEdge(name string) error {
+	switch name {
+	case serviceinvoicedetail.EdgeInvoice:
+		m.ClearInvoice()
+		return nil
+	}
+	return fmt.Errorf("unknown ServiceInvoiceDetail unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ServiceInvoiceDetailMutation) ResetEdge(name string) error {
+	switch name {
+	case serviceinvoicedetail.EdgeInvoice:
+		m.ResetInvoice()
+		return nil
+	}
+	return fmt.Errorf("unknown ServiceInvoiceDetail edge %s", name)
+}
+
 // ServiceLineMutation represents an operation that mutates the ServiceLine nodes in the graph.
 type ServiceLineMutation struct {
 	config
@@ -91076,6 +91826,11 @@ type ServiceLineMutation struct {
 	clearedrole             bool
 	custom_revision         *uuid.UUID
 	clearedcustom_revision  bool
+	related_line            *uuid.UUID
+	clearedrelated_line     bool
+	referring_lines         map[uuid.UUID]struct{}
+	removedreferring_lines  map[uuid.UUID]struct{}
+	clearedreferring_lines  bool
 	done                    bool
 	oldValue                func(context.Context) (*ServiceLine, error)
 	predicates              []predicate.ServiceLine
@@ -91451,6 +92206,55 @@ func (m *ServiceLineMutation) CustomRevisionIDCleared() bool {
 func (m *ServiceLineMutation) ResetCustomRevisionID() {
 	m.custom_revision = nil
 	delete(m.clearedFields, serviceline.FieldCustomRevisionID)
+}
+
+// SetRelatedLineID sets the "related_line_id" field.
+func (m *ServiceLineMutation) SetRelatedLineID(u uuid.UUID) {
+	m.related_line = &u
+}
+
+// RelatedLineID returns the value of the "related_line_id" field in the mutation.
+func (m *ServiceLineMutation) RelatedLineID() (r uuid.UUID, exists bool) {
+	v := m.related_line
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRelatedLineID returns the old "related_line_id" field's value of the ServiceLine entity.
+// If the ServiceLine object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServiceLineMutation) OldRelatedLineID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRelatedLineID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRelatedLineID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRelatedLineID: %w", err)
+	}
+	return oldValue.RelatedLineID, nil
+}
+
+// ClearRelatedLineID clears the value of the "related_line_id" field.
+func (m *ServiceLineMutation) ClearRelatedLineID() {
+	m.related_line = nil
+	m.clearedFields[serviceline.FieldRelatedLineID] = struct{}{}
+}
+
+// RelatedLineIDCleared returns if the "related_line_id" field was cleared in this mutation.
+func (m *ServiceLineMutation) RelatedLineIDCleared() bool {
+	_, ok := m.clearedFields[serviceline.FieldRelatedLineID]
+	return ok
+}
+
+// ResetRelatedLineID resets all changes to the "related_line_id" field.
+func (m *ServiceLineMutation) ResetRelatedLineID() {
+	m.related_line = nil
+	delete(m.clearedFields, serviceline.FieldRelatedLineID)
 }
 
 // SetLineOrder sets the "line_order" field.
@@ -92241,6 +93045,87 @@ func (m *ServiceLineMutation) ResetCustomRevision() {
 	m.clearedcustom_revision = false
 }
 
+// ClearRelatedLine clears the "related_line" edge to the ServiceLine entity.
+func (m *ServiceLineMutation) ClearRelatedLine() {
+	m.clearedrelated_line = true
+	m.clearedFields[serviceline.FieldRelatedLineID] = struct{}{}
+}
+
+// RelatedLineCleared reports if the "related_line" edge to the ServiceLine entity was cleared.
+func (m *ServiceLineMutation) RelatedLineCleared() bool {
+	return m.RelatedLineIDCleared() || m.clearedrelated_line
+}
+
+// RelatedLineIDs returns the "related_line" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RelatedLineID instead. It exists only for internal usage by the builders.
+func (m *ServiceLineMutation) RelatedLineIDs() (ids []uuid.UUID) {
+	if id := m.related_line; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRelatedLine resets all changes to the "related_line" edge.
+func (m *ServiceLineMutation) ResetRelatedLine() {
+	m.related_line = nil
+	m.clearedrelated_line = false
+}
+
+// AddReferringLineIDs adds the "referring_lines" edge to the ServiceLine entity by ids.
+func (m *ServiceLineMutation) AddReferringLineIDs(ids ...uuid.UUID) {
+	if m.referring_lines == nil {
+		m.referring_lines = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.referring_lines[ids[i]] = struct{}{}
+	}
+}
+
+// ClearReferringLines clears the "referring_lines" edge to the ServiceLine entity.
+func (m *ServiceLineMutation) ClearReferringLines() {
+	m.clearedreferring_lines = true
+}
+
+// ReferringLinesCleared reports if the "referring_lines" edge to the ServiceLine entity was cleared.
+func (m *ServiceLineMutation) ReferringLinesCleared() bool {
+	return m.clearedreferring_lines
+}
+
+// RemoveReferringLineIDs removes the "referring_lines" edge to the ServiceLine entity by IDs.
+func (m *ServiceLineMutation) RemoveReferringLineIDs(ids ...uuid.UUID) {
+	if m.removedreferring_lines == nil {
+		m.removedreferring_lines = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.referring_lines, ids[i])
+		m.removedreferring_lines[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedReferringLines returns the removed IDs of the "referring_lines" edge to the ServiceLine entity.
+func (m *ServiceLineMutation) RemovedReferringLinesIDs() (ids []uuid.UUID) {
+	for id := range m.removedreferring_lines {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ReferringLinesIDs returns the "referring_lines" edge IDs in the mutation.
+func (m *ServiceLineMutation) ReferringLinesIDs() (ids []uuid.UUID) {
+	for id := range m.referring_lines {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetReferringLines resets all changes to the "referring_lines" edge.
+func (m *ServiceLineMutation) ResetReferringLines() {
+	m.referring_lines = nil
+	m.clearedreferring_lines = false
+	m.removedreferring_lines = nil
+}
+
 // Where appends a list predicates to the ServiceLineMutation builder.
 func (m *ServiceLineMutation) Where(ps ...predicate.ServiceLine) {
 	m.predicates = append(m.predicates, ps...)
@@ -92275,7 +93160,7 @@ func (m *ServiceLineMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ServiceLineMutation) Fields() []string {
-	fields := make([]string, 0, 20)
+	fields := make([]string, 0, 21)
 	if m.created_at != nil {
 		fields = append(fields, serviceline.FieldCreatedAt)
 	}
@@ -92293,6 +93178,9 @@ func (m *ServiceLineMutation) Fields() []string {
 	}
 	if m.custom_revision != nil {
 		fields = append(fields, serviceline.FieldCustomRevisionID)
+	}
+	if m.related_line != nil {
+		fields = append(fields, serviceline.FieldRelatedLineID)
 	}
 	if m.line_order != nil {
 		fields = append(fields, serviceline.FieldLineOrder)
@@ -92356,6 +93244,8 @@ func (m *ServiceLineMutation) Field(name string) (ent.Value, bool) {
 		return m.RoleID()
 	case serviceline.FieldCustomRevisionID:
 		return m.CustomRevisionID()
+	case serviceline.FieldRelatedLineID:
+		return m.RelatedLineID()
 	case serviceline.FieldLineOrder:
 		return m.LineOrder()
 	case serviceline.FieldOperationKey:
@@ -92405,6 +93295,8 @@ func (m *ServiceLineMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldRoleID(ctx)
 	case serviceline.FieldCustomRevisionID:
 		return m.OldCustomRevisionID(ctx)
+	case serviceline.FieldRelatedLineID:
+		return m.OldRelatedLineID(ctx)
 	case serviceline.FieldLineOrder:
 		return m.OldLineOrder(ctx)
 	case serviceline.FieldOperationKey:
@@ -92483,6 +93375,13 @@ func (m *ServiceLineMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetCustomRevisionID(v)
+		return nil
+	case serviceline.FieldRelatedLineID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRelatedLineID(v)
 		return nil
 	case serviceline.FieldLineOrder:
 		v, ok := value.(int)
@@ -92699,6 +93598,9 @@ func (m *ServiceLineMutation) ClearedFields() []string {
 	if m.FieldCleared(serviceline.FieldCustomRevisionID) {
 		fields = append(fields, serviceline.FieldCustomRevisionID)
 	}
+	if m.FieldCleared(serviceline.FieldRelatedLineID) {
+		fields = append(fields, serviceline.FieldRelatedLineID)
+	}
 	if m.FieldCleared(serviceline.FieldPartsMinor) {
 		fields = append(fields, serviceline.FieldPartsMinor)
 	}
@@ -92737,6 +93639,9 @@ func (m *ServiceLineMutation) ClearField(name string) error {
 	case serviceline.FieldCustomRevisionID:
 		m.ClearCustomRevisionID()
 		return nil
+	case serviceline.FieldRelatedLineID:
+		m.ClearRelatedLineID()
+		return nil
 	case serviceline.FieldPartsMinor:
 		m.ClearPartsMinor()
 		return nil
@@ -92774,6 +93679,9 @@ func (m *ServiceLineMutation) ResetField(name string) error {
 		return nil
 	case serviceline.FieldCustomRevisionID:
 		m.ResetCustomRevisionID()
+		return nil
+	case serviceline.FieldRelatedLineID:
+		m.ResetRelatedLineID()
 		return nil
 	case serviceline.FieldLineOrder:
 		m.ResetLineOrder()
@@ -92823,7 +93731,7 @@ func (m *ServiceLineMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ServiceLineMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 6)
 	if m.visit != nil {
 		edges = append(edges, serviceline.EdgeVisit)
 	}
@@ -92835,6 +93743,12 @@ func (m *ServiceLineMutation) AddedEdges() []string {
 	}
 	if m.custom_revision != nil {
 		edges = append(edges, serviceline.EdgeCustomRevision)
+	}
+	if m.related_line != nil {
+		edges = append(edges, serviceline.EdgeRelatedLine)
+	}
+	if m.referring_lines != nil {
+		edges = append(edges, serviceline.EdgeReferringLines)
 	}
 	return edges
 }
@@ -92859,25 +93773,46 @@ func (m *ServiceLineMutation) AddedIDs(name string) []ent.Value {
 		if id := m.custom_revision; id != nil {
 			return []ent.Value{*id}
 		}
+	case serviceline.EdgeRelatedLine:
+		if id := m.related_line; id != nil {
+			return []ent.Value{*id}
+		}
+	case serviceline.EdgeReferringLines:
+		ids := make([]ent.Value, 0, len(m.referring_lines))
+		for id := range m.referring_lines {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ServiceLineMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 6)
+	if m.removedreferring_lines != nil {
+		edges = append(edges, serviceline.EdgeReferringLines)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *ServiceLineMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case serviceline.EdgeReferringLines:
+		ids := make([]ent.Value, 0, len(m.removedreferring_lines))
+		for id := range m.removedreferring_lines {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ServiceLineMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 6)
 	if m.clearedvisit {
 		edges = append(edges, serviceline.EdgeVisit)
 	}
@@ -92889,6 +93824,12 @@ func (m *ServiceLineMutation) ClearedEdges() []string {
 	}
 	if m.clearedcustom_revision {
 		edges = append(edges, serviceline.EdgeCustomRevision)
+	}
+	if m.clearedrelated_line {
+		edges = append(edges, serviceline.EdgeRelatedLine)
+	}
+	if m.clearedreferring_lines {
+		edges = append(edges, serviceline.EdgeReferringLines)
 	}
 	return edges
 }
@@ -92905,6 +93846,10 @@ func (m *ServiceLineMutation) EdgeCleared(name string) bool {
 		return m.clearedrole
 	case serviceline.EdgeCustomRevision:
 		return m.clearedcustom_revision
+	case serviceline.EdgeRelatedLine:
+		return m.clearedrelated_line
+	case serviceline.EdgeReferringLines:
+		return m.clearedreferring_lines
 	}
 	return false
 }
@@ -92925,6 +93870,9 @@ func (m *ServiceLineMutation) ClearEdge(name string) error {
 	case serviceline.EdgeCustomRevision:
 		m.ClearCustomRevision()
 		return nil
+	case serviceline.EdgeRelatedLine:
+		m.ClearRelatedLine()
+		return nil
 	}
 	return fmt.Errorf("unknown ServiceLine unique edge %s", name)
 }
@@ -92944,6 +93892,12 @@ func (m *ServiceLineMutation) ResetEdge(name string) error {
 		return nil
 	case serviceline.EdgeCustomRevision:
 		m.ResetCustomRevision()
+		return nil
+	case serviceline.EdgeRelatedLine:
+		m.ResetRelatedLine()
+		return nil
+	case serviceline.EdgeReferringLines:
+		m.ResetReferringLines()
 		return nil
 	}
 	return fmt.Errorf("unknown ServiceLine edge %s", name)
@@ -93693,6 +94647,752 @@ func (m *ServiceOperationRevisionMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown ServiceOperationRevision edge %s", name)
+}
+
+// ServicePackageMutation represents an operation that mutates the ServicePackage nodes in the graph.
+type ServicePackageMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *uuid.UUID
+	created_at    *time.Time
+	updated_at    *time.Time
+	name          *string
+	definition    *string
+	revision      *int
+	addrevision   *int
+	retired       *bool
+	clearedFields map[string]struct{}
+	group         *uuid.UUID
+	clearedgroup  bool
+	done          bool
+	oldValue      func(context.Context) (*ServicePackage, error)
+	predicates    []predicate.ServicePackage
+}
+
+var _ ent.Mutation = (*ServicePackageMutation)(nil)
+
+// servicepackageOption allows management of the mutation configuration using functional options.
+type servicepackageOption func(*ServicePackageMutation)
+
+// newServicePackageMutation creates new mutation for the ServicePackage entity.
+func newServicePackageMutation(c config, op Op, opts ...servicepackageOption) *ServicePackageMutation {
+	m := &ServicePackageMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeServicePackage,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withServicePackageID sets the ID field of the mutation.
+func withServicePackageID(id uuid.UUID) servicepackageOption {
+	return func(m *ServicePackageMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ServicePackage
+		)
+		m.oldValue = func(ctx context.Context) (*ServicePackage, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ServicePackage.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withServicePackage sets the old ServicePackage of the mutation.
+func withServicePackage(node *ServicePackage) servicepackageOption {
+	return func(m *ServicePackageMutation) {
+		m.oldValue = func(context.Context) (*ServicePackage, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ServicePackageMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ServicePackageMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ServicePackage entities.
+func (m *ServicePackageMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ServicePackageMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ServicePackageMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ServicePackage.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ServicePackageMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ServicePackageMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ServicePackage entity.
+// If the ServicePackage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServicePackageMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ServicePackageMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ServicePackageMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ServicePackageMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the ServicePackage entity.
+// If the ServicePackage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServicePackageMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ServicePackageMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *ServicePackageMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *ServicePackageMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the ServicePackage entity.
+// If the ServicePackage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServicePackageMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *ServicePackageMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetName sets the "name" field.
+func (m *ServicePackageMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *ServicePackageMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the ServicePackage entity.
+// If the ServicePackage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServicePackageMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *ServicePackageMutation) ResetName() {
+	m.name = nil
+}
+
+// SetDefinition sets the "definition" field.
+func (m *ServicePackageMutation) SetDefinition(s string) {
+	m.definition = &s
+}
+
+// Definition returns the value of the "definition" field in the mutation.
+func (m *ServicePackageMutation) Definition() (r string, exists bool) {
+	v := m.definition
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDefinition returns the old "definition" field's value of the ServicePackage entity.
+// If the ServicePackage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServicePackageMutation) OldDefinition(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDefinition is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDefinition requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDefinition: %w", err)
+	}
+	return oldValue.Definition, nil
+}
+
+// ResetDefinition resets all changes to the "definition" field.
+func (m *ServicePackageMutation) ResetDefinition() {
+	m.definition = nil
+}
+
+// SetRevision sets the "revision" field.
+func (m *ServicePackageMutation) SetRevision(i int) {
+	m.revision = &i
+	m.addrevision = nil
+}
+
+// Revision returns the value of the "revision" field in the mutation.
+func (m *ServicePackageMutation) Revision() (r int, exists bool) {
+	v := m.revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevision returns the old "revision" field's value of the ServicePackage entity.
+// If the ServicePackage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServicePackageMutation) OldRevision(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevision: %w", err)
+	}
+	return oldValue.Revision, nil
+}
+
+// AddRevision adds i to the "revision" field.
+func (m *ServicePackageMutation) AddRevision(i int) {
+	if m.addrevision != nil {
+		*m.addrevision += i
+	} else {
+		m.addrevision = &i
+	}
+}
+
+// AddedRevision returns the value that was added to the "revision" field in this mutation.
+func (m *ServicePackageMutation) AddedRevision() (r int, exists bool) {
+	v := m.addrevision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRevision resets all changes to the "revision" field.
+func (m *ServicePackageMutation) ResetRevision() {
+	m.revision = nil
+	m.addrevision = nil
+}
+
+// SetRetired sets the "retired" field.
+func (m *ServicePackageMutation) SetRetired(b bool) {
+	m.retired = &b
+}
+
+// Retired returns the value of the "retired" field in the mutation.
+func (m *ServicePackageMutation) Retired() (r bool, exists bool) {
+	v := m.retired
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRetired returns the old "retired" field's value of the ServicePackage entity.
+// If the ServicePackage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServicePackageMutation) OldRetired(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRetired is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRetired requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRetired: %w", err)
+	}
+	return oldValue.Retired, nil
+}
+
+// ResetRetired resets all changes to the "retired" field.
+func (m *ServicePackageMutation) ResetRetired() {
+	m.retired = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *ServicePackageMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[servicepackage.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *ServicePackageMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *ServicePackageMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *ServicePackageMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// Where appends a list predicates to the ServicePackageMutation builder.
+func (m *ServicePackageMutation) Where(ps ...predicate.ServicePackage) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ServicePackageMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ServicePackageMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ServicePackage, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ServicePackageMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ServicePackageMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ServicePackage).
+func (m *ServicePackageMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ServicePackageMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.created_at != nil {
+		fields = append(fields, servicepackage.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, servicepackage.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, servicepackage.FieldGroupID)
+	}
+	if m.name != nil {
+		fields = append(fields, servicepackage.FieldName)
+	}
+	if m.definition != nil {
+		fields = append(fields, servicepackage.FieldDefinition)
+	}
+	if m.revision != nil {
+		fields = append(fields, servicepackage.FieldRevision)
+	}
+	if m.retired != nil {
+		fields = append(fields, servicepackage.FieldRetired)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ServicePackageMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case servicepackage.FieldCreatedAt:
+		return m.CreatedAt()
+	case servicepackage.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case servicepackage.FieldGroupID:
+		return m.GroupID()
+	case servicepackage.FieldName:
+		return m.Name()
+	case servicepackage.FieldDefinition:
+		return m.Definition()
+	case servicepackage.FieldRevision:
+		return m.Revision()
+	case servicepackage.FieldRetired:
+		return m.Retired()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ServicePackageMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case servicepackage.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case servicepackage.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case servicepackage.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case servicepackage.FieldName:
+		return m.OldName(ctx)
+	case servicepackage.FieldDefinition:
+		return m.OldDefinition(ctx)
+	case servicepackage.FieldRevision:
+		return m.OldRevision(ctx)
+	case servicepackage.FieldRetired:
+		return m.OldRetired(ctx)
+	}
+	return nil, fmt.Errorf("unknown ServicePackage field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ServicePackageMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case servicepackage.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case servicepackage.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case servicepackage.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case servicepackage.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case servicepackage.FieldDefinition:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDefinition(v)
+		return nil
+	case servicepackage.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevision(v)
+		return nil
+	case servicepackage.FieldRetired:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRetired(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ServicePackage field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ServicePackageMutation) AddedFields() []string {
+	var fields []string
+	if m.addrevision != nil {
+		fields = append(fields, servicepackage.FieldRevision)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ServicePackageMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case servicepackage.FieldRevision:
+		return m.AddedRevision()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ServicePackageMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case servicepackage.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ServicePackage numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ServicePackageMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ServicePackageMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ServicePackageMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown ServicePackage nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ServicePackageMutation) ResetField(name string) error {
+	switch name {
+	case servicepackage.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case servicepackage.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case servicepackage.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case servicepackage.FieldName:
+		m.ResetName()
+		return nil
+	case servicepackage.FieldDefinition:
+		m.ResetDefinition()
+		return nil
+	case servicepackage.FieldRevision:
+		m.ResetRevision()
+		return nil
+	case servicepackage.FieldRetired:
+		m.ResetRetired()
+		return nil
+	}
+	return fmt.Errorf("unknown ServicePackage field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ServicePackageMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.group != nil {
+		edges = append(edges, servicepackage.EdgeGroup)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ServicePackageMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case servicepackage.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ServicePackageMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ServicePackageMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ServicePackageMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedgroup {
+		edges = append(edges, servicepackage.EdgeGroup)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ServicePackageMutation) EdgeCleared(name string) bool {
+	switch name {
+	case servicepackage.EdgeGroup:
+		return m.clearedgroup
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ServicePackageMutation) ClearEdge(name string) error {
+	switch name {
+	case servicepackage.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	}
+	return fmt.Errorf("unknown ServicePackage unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ServicePackageMutation) ResetEdge(name string) error {
+	switch name {
+	case servicepackage.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	}
+	return fmt.Errorf("unknown ServicePackage edge %s", name)
 }
 
 // ServiceVisitMutation represents an operation that mutates the ServiceVisit nodes in the graph.

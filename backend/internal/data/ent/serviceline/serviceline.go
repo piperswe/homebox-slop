@@ -27,6 +27,8 @@ const (
 	FieldRoleID = "role_id"
 	// FieldCustomRevisionID holds the string denoting the custom_revision_id field in the database.
 	FieldCustomRevisionID = "custom_revision_id"
+	// FieldRelatedLineID holds the string denoting the related_line_id field in the database.
+	FieldRelatedLineID = "related_line_id"
 	// FieldLineOrder holds the string denoting the line_order field in the database.
 	FieldLineOrder = "line_order"
 	// FieldOperationKey holds the string denoting the operation_key field in the database.
@@ -63,6 +65,10 @@ const (
 	EdgeRole = "role"
 	// EdgeCustomRevision holds the string denoting the custom_revision edge name in mutations.
 	EdgeCustomRevision = "custom_revision"
+	// EdgeRelatedLine holds the string denoting the related_line edge name in mutations.
+	EdgeRelatedLine = "related_line"
+	// EdgeReferringLines holds the string denoting the referring_lines edge name in mutations.
+	EdgeReferringLines = "referring_lines"
 	// Table holds the table name of the serviceline in the database.
 	Table = "service_lines"
 	// VisitTable is the table that holds the visit relation/edge.
@@ -93,6 +99,14 @@ const (
 	CustomRevisionInverseTable = "service_operation_revisions"
 	// CustomRevisionColumn is the table column denoting the custom_revision relation/edge.
 	CustomRevisionColumn = "custom_revision_id"
+	// RelatedLineTable is the table that holds the related_line relation/edge.
+	RelatedLineTable = "service_lines"
+	// RelatedLineColumn is the table column denoting the related_line relation/edge.
+	RelatedLineColumn = "related_line_id"
+	// ReferringLinesTable is the table that holds the referring_lines relation/edge.
+	ReferringLinesTable = "service_lines"
+	// ReferringLinesColumn is the table column denoting the referring_lines relation/edge.
+	ReferringLinesColumn = "related_line_id"
 )
 
 // Columns holds all SQL columns for serviceline fields.
@@ -104,6 +118,7 @@ var Columns = []string{
 	FieldHistoricalEventID,
 	FieldRoleID,
 	FieldCustomRevisionID,
+	FieldRelatedLineID,
 	FieldLineOrder,
 	FieldOperationKey,
 	FieldOperationRevision,
@@ -191,6 +206,11 @@ func ByRoleID(opts ...sql.OrderTermOption) OrderOption {
 // ByCustomRevisionID orders the results by the custom_revision_id field.
 func ByCustomRevisionID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCustomRevisionID, opts...).ToFunc()
+}
+
+// ByRelatedLineID orders the results by the related_line_id field.
+func ByRelatedLineID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRelatedLineID, opts...).ToFunc()
 }
 
 // ByLineOrder orders the results by the line_order field.
@@ -290,6 +310,27 @@ func ByCustomRevisionField(field string, opts ...sql.OrderTermOption) OrderOptio
 		sqlgraph.OrderByNeighborTerms(s, newCustomRevisionStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByRelatedLineField orders the results by related_line field.
+func ByRelatedLineField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newRelatedLineStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByReferringLinesCount orders the results by referring_lines count.
+func ByReferringLinesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newReferringLinesStep(), opts...)
+	}
+}
+
+// ByReferringLines orders the results by referring_lines terms.
+func ByReferringLines(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newReferringLinesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newVisitStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -316,5 +357,19 @@ func newCustomRevisionStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(CustomRevisionInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, false, CustomRevisionTable, CustomRevisionColumn),
+	)
+}
+func newRelatedLineStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(Table, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, RelatedLineTable, RelatedLineColumn),
+	)
+}
+func newReferringLinesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(Table, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, true, ReferringLinesTable, ReferringLinesColumn),
 	)
 }

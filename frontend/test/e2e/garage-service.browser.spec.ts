@@ -822,3 +822,106 @@ test.describe("legacy Maintenance east of UTC", () => {
     await expect(page.getByRole("button", { name: "Complete", exact: true })).toHaveCount(0);
   });
 });
+
+test("finds Garage operations by alias and confirms package work alongside a receipt note", async ({
+  page,
+  request,
+}) => {
+  const { session, headers } = await serviceSession(request);
+  const item = await serviceFixtureItem(request, headers, "Garage catalog fixture");
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${item.id}`);
+  await page.getByRole("button", { name: "Log service visit" }).click();
+  await page.getByLabel("Title", { exact: true }).fill("Alias, package and receipt");
+  await page.getByRole("button", { name: "Detailed mode" }).click();
+  await page.getByRole("button", { name: "Add operation" }).click();
+  const search = page.getByRole("searchbox", { name: "Search operations", exact: true });
+  await search.fill("poly v belt");
+  const operation = page.getByRole("combobox", { name: "Operation", exact: true });
+  await expect(operation.locator("option[value='accessory_belt.replace']")).toHaveCount(1);
+  await expect(operation.locator("option[value='wiper_blade.replace']")).toHaveCount(0);
+  await operation.selectOption("accessory_belt.replace");
+  await search.clear();
+  const packages = page.getByRole("combobox", { name: "Service package", exact: true });
+  await expect(packages.locator("option[value='bicycle_tune']")).toHaveCount(0);
+  await packages.selectOption("oil_filter");
+  await page.getByRole("button", { name: "Add proposed operations" }).click();
+  const pending = page.getByRole("checkbox", { name: "Confirm this operation was performed" });
+  await expect(pending).toHaveCount(2);
+  await pending.first().check();
+  await pending.nth(1).check();
+  await page.getByRole("button", { name: "Add charge or note" }).click();
+  await page.getByRole("combobox", { name: "Charge or note", exact: true }).selectOption("receipt.recommendation");
+  await page.getByLabel("Original wording", { exact: true }).fill("Rear pads advised");
+  const saving = page.waitForResponse(
+    response => response.request().method() === "POST" && response.url().endsWith(`/entities/${item.id}/visits`)
+  );
+  await page.getByRole("button", { name: "Save service record", exact: true }).click();
+  const savedResponse = await saving;
+  expect(savedResponse.ok(), await savedResponse.text()).toBeTruthy();
+  const history = await request.get(`/api/v1/entities/${item.id}/service-history`, { headers });
+  expect(history.ok(), await history.text()).toBeTruthy();
+  const saved = (await history.json()).visits.find(
+    (visit: ServiceVisit) => visit.title === "Alias, package and receipt"
+  );
+  expect(saved.lines.map((line: ServiceVisit["lines"][number]) => line.operationKey)).toEqual([
+    "accessory_belt.replace",
+    "engine_oil.replace",
+    "engine_oil_filter.replace",
+    "receipt.recommendation",
+  ]);
+});
+
+test("keeps allocated receipt reference amounts in the shared invoice currency", async ({ page, request }) => {
+  const { session, headers } = await serviceSession(request, true, "jpy");
+  const first = await serviceFixtureItem(request, headers, "JPY first allocation");
+  const second = await serviceFixtureItem(request, headers, "JPY second allocation");
+  const invoicePath = "/api/v1/garage/service-invoices";
+  const invoiceResponse = await request.post(invoicePath, {
+    headers,
+    data: {
+      currency: "jpy",
+      totalMinor: 1000,
+      requestKey: crypto.randomUUID(),
+      items: [first, second].map((item, index) => ({
+        itemId: item.id,
+        visit: {
+          title: index === 0 ? "JPY receipt" : "Other allocation",
+          date: "2025-12-01",
+          currency: "jpy",
+          totalMinor: 500,
+          payer: "current_owner",
+          costKind: "actual",
+          lines:
+            index === 0
+              ? [
+                  {
+                    operationKey: "receipt.subtotal_or_printed_tax",
+                    operationRevision: 1,
+                    answers: { stated_amount: { value: "500" } },
+                    notes: "",
+                  },
+                ]
+              : [],
+        },
+      })),
+    },
+  });
+  expect(invoiceResponse.ok(), await invoiceResponse.text()).toBeTruthy();
+  const invoice: ServiceInvoiceView = await invoiceResponse.json();
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${first.id}`);
+  await page.getByRole("button", { name: "Service details" }).click();
+  const reference = page.getByLabel("Amount as printed", { exact: true });
+  await expect(reference).toHaveValue("500");
+  await reference.fill("550");
+  const saving = page.waitForResponse(
+    response => response.request().method() === "PUT" && response.url().endsWith(`${invoicePath}/${invoice.id}`)
+  );
+  await page.getByRole("button", { name: "Save service record" }).click();
+  const savedResponse = await saving;
+  expect(savedResponse.ok(), await savedResponse.text()).toBeTruthy();
+  const saved: ServiceInvoiceView = await savedResponse.json();
+  expect(saved.totalMinor).toBe(1000);
+  expect(saved.visits.find(visit => visit.itemId === first.id)?.lines[0]?.answers.stated_amount?.value).toBe("550");
+});

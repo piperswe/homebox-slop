@@ -66,9 +66,10 @@ type OperationUpdate struct {
 
 type ServiceOperation struct {
 	garage.OperationDefinition
-	Retired   bool `json:"retired"`
-	Custom    bool `json:"custom"`
-	Suggested bool `json:"suggested"`
+	Aliases   []string `json:"aliases,omitempty" extensions:"x-nullable,x-omitempty"`
+	Retired   bool     `json:"retired"`
+	Custom    bool     `json:"custom"`
+	Suggested bool     `json:"suggested"`
 }
 
 type EvidenceLink struct {
@@ -78,6 +79,7 @@ type EvidenceLink struct {
 }
 
 type ServiceLineInput struct {
+	RelatedLine       *ServiceLineRelation            `json:"relatedLine,omitempty"    extensions:"x-nullable,x-omitempty"`
 	LineID            *uuid.UUID                      `json:"lineId,omitempty"         extensions:"x-nullable,x-omitempty"`
 	OperationKey      string                          `json:"operationKey"`
 	OperationRevision int                             `json:"operationRevision"`
@@ -91,11 +93,17 @@ type ServiceLineInput struct {
 	garage.ServiceBreakdown
 }
 
+type ServiceLineRelation struct {
+	Index *int `json:"index,omitempty" extensions:"x-nullable,x-omitempty"`
+}
+
 type ServiceLineView struct {
 	Order int `json:"order"`
 	ServiceLineInput
-	ID         uuid.UUID                  `json:"id"`
-	Definition garage.OperationDefinition `json:"definition"`
+	LineKind      string                     `json:"lineKind"`
+	RelatedLineID *uuid.UUID                 `json:"relatedLineId,omitempty" extensions:"x-nullable,x-omitempty"`
+	ID            uuid.UUID                  `json:"id"`
+	Definition    garage.OperationDefinition `json:"definition"`
 }
 
 type VisitReading struct {
@@ -106,6 +114,7 @@ type VisitReading struct {
 }
 
 type ServiceVisitInput struct {
+	ReplaceReceiptLines bool `json:"replaceReceiptLines,omitempty" extensions:"x-nullable,x-omitempty"`
 	// EditFields is set by the MCP edit adapter to preserve omitted fields.
 	// REST replacements leave it nil.
 	EditFields map[string]bool `json:"-" swaggerignore:"true"`
@@ -124,6 +133,7 @@ type ServiceVisitInput struct {
 }
 
 type HistoricalServiceInput struct {
+	ReplaceReceiptLines bool `json:"replaceReceiptLines,omitempty" extensions:"x-nullable,x-omitempty"`
 	ServiceCommand
 	Title string `json:"title"`
 	Notes string `json:"notes"`
@@ -200,6 +210,7 @@ type ServiceInvoiceItem struct {
 }
 
 type ServiceInvoiceInput struct {
+	Details *[]InvoiceReceiptInput `json:"details,omitempty" extensions:"x-nullable,x-omitempty"`
 	ServiceCommand
 	Currency   string               `json:"currency"`
 	TotalMinor int64                `json:"totalMinor"`
@@ -210,14 +221,15 @@ type ServiceInvoiceInput struct {
 }
 
 type ServiceInvoiceView struct {
-	ID               uuid.UUID      `json:"id"`
-	Revision         int            `json:"revision"`
-	Currency         string         `json:"currency"`
-	TotalMinor       int64          `json:"totalMinor"`
-	CurrencyExponent int            `json:"currencyExponent"`
-	Number           string         `json:"number"`
-	ProviderID       *uuid.UUID     `json:"providerId,omitempty"   extensions:"x-nullable,x-omitempty"`
-	ProviderName     string         `json:"providerName,omitempty" extensions:"x-nullable,x-omitempty"`
-	Visits           []ServiceVisit `json:"visits"`
-	Evidence         []EvidenceLink `json:"evidence"`
+	Details          []InvoiceReceiptView `json:"details"`
+	ID               uuid.UUID            `json:"id"`
+	Revision         int                  `json:"revision"`
+	Currency         string               `json:"currency"`
+	TotalMinor       int64                `json:"totalMinor"`
+	CurrencyExponent int                  `json:"currencyExponent"`
+	Number           string               `json:"number"`
+	ProviderID       *uuid.UUID           `json:"providerId,omitempty"   extensions:"x-nullable,x-omitempty"`
+	ProviderName     string               `json:"providerName,omitempty" extensions:"x-nullable,x-omitempty"`
+	Visits           []ServiceVisit       `json:"visits"`
+	Evidence         []EvidenceLink       `json:"evidence"`
 }

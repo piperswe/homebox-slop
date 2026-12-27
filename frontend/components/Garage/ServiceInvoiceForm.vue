@@ -13,6 +13,8 @@
   import type {
     EntitySummary,
     EvidenceLink,
+    GarageReceiptDetail,
+    InvoiceReceiptInput,
     ItemAttachment,
     ServiceInvoiceView,
     ServiceProvider,
@@ -49,6 +51,35 @@
   const providerId = ref(props.invoice?.providerId ?? "");
   const evidence = ref<EvidenceLink[]>(props.invoice?.evidence?.map(link => ({ ...link })) ?? []);
   const receipt = ref("");
+  const detailTypes = ref<GarageReceiptDetail[]>([]);
+  const details = ref<(InvoiceReceiptInput & { id: string })[]>(
+    (props.invoice?.details ?? []).map(line => ({
+      id: crypto.randomUUID(),
+      key: line.key,
+      answers: { ...line.answers },
+      notes: line.notes,
+    }))
+  );
+  const detailsReady = ref(false);
+  watch(
+    current,
+    async (allowed, _, onCleanup) => {
+      if (!allowed) return;
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      const result = await api.garage.serviceReceiptDetails(props.groupId, controller.signal);
+      if (!current.value || controller.signal.aborted || result.error) return;
+      detailTypes.value = result.data.filter(detail => detail.invoiceWide);
+      detailsReady.value = true;
+    },
+    { immediate: true }
+  );
+  function addInvoiceDetail() {
+    const first = detailTypes.value[0];
+    if (first && details.value.length < 100) {
+      details.value.push({ id: crypto.randomUUID(), key: first.key, answers: {}, notes: "" });
+    }
+  }
   const search = ref("");
   const items = ref<EntitySummary[]>([]);
   const itemNames = ref<Record<string, string>>({});
@@ -145,6 +176,12 @@
     row.item = item;
   }
 
+  const referenceAmounts = reactive<Record<string, string>>({});
+  function setReferenceAmount(detail: InvoiceReceiptInput & { id: string }, value: string) {
+    referenceAmounts[detail.id] = value;
+    key.value = crypto.randomUUID();
+  }
+
   async function save() {
     if (!current.value || busy.value) return;
     busy.value = true;
@@ -185,7 +222,13 @@
             requestKey: key.value,
             expectedRevision: row.visit?.revision ?? 0,
             notes: row.visit?.notes ?? "",
-            lines: serviceLinePayloads(row.lines, priceExponent.value, t("service_log.operation_required")),
+            lines: serviceLinePayloads(
+              row.lines,
+              priceExponent.value,
+              t("service_log.operation_required"),
+              t("service_log.package_pending")
+            ),
+            replaceReceiptLines: true,
             evidence: row.visit?.evidence ?? [],
             invoiceNumber: number.value,
             confirmLegacyDate: false,
@@ -202,6 +245,20 @@
         providerId: providerId.value || undefined,
         items: rows,
         evidence: evidence.value,
+        details: detailsReady.value
+          ? details.value.map(({ id, key, answers, notes }) => {
+              const stated = referenceAmounts[id];
+              const reference =
+                stated === undefined
+                  ? answers.stated_amount?.value
+                  : minorUnits(stated, priceExponent.value)?.toString();
+              const savedAnswers = Object.fromEntries(
+                Object.entries(answers).filter(([field, value]) => field !== "stated_amount" && value.value !== "")
+              );
+              if (reference !== undefined) savedAnswers.stated_amount = { value: reference };
+              return { key, notes, answers: savedAnswers };
+            })
+          : undefined,
       });
       if (!current.value) return;
       if (result.error) error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
@@ -232,7 +289,7 @@
   }
 
   watch(
-    [total, transactionCurrency, number, providerId, evidence, allocations],
+    [total, transactionCurrency, number, providerId, evidence, allocations, details],
     () => {
       key.value = crypto.randomUUID();
     },
@@ -373,6 +430,7 @@
           :day="row.day"
           :group-id="groupId"
           price-lines
+          :price-exponent="priceExponent"
           class="sm:col-span-2"
         />
         <Button
@@ -428,6 +486,74 @@
         }}</Button>
         <Button type="button" variant="ghost" @click="emit('close')">{{ t("service_log.cancel") }}</Button>
       </div>
+      <section v-if="detailsReady" class="space-y-2">
+        <h4 class="font-medium">{{ t("service_log.invoice_details") }}</h4>
+        <fieldset
+          v-for="(detail, index) in details"
+          :key="detail.id"
+          class="grid gap-2 rounded border p-2 sm:grid-cols-2"
+        >
+          <label class="grid gap-1">
+            {{ t("service_log.receipt_detail") }}
+            <select
+              v-model="detail.key"
+              class="min-w-0 rounded border bg-background p-2"
+              @change="
+                detail.answers = {};
+                delete referenceAmounts[detail.id];
+              "
+            >
+              <option v-for="option in detailTypes" :key="option.key" :value="option.key">{{ option.label }}</option>
+            </select>
+          </label>
+          <label
+            v-for="field in detailTypes.find(option => option.key === detail.key)?.fields"
+            :key="field.id"
+            class="grid gap-1"
+          >
+            {{ field.label }}
+            <input
+              v-if="field.id === 'stated_amount'"
+              :value="
+                referenceAmounts[detail.id] ??
+                decimalAmount(
+                  detail.answers[field.id]?.value ? Number(detail.answers[field.id]?.value) : undefined,
+                  priceExponent
+                )
+              "
+              inputmode="decimal"
+              class="min-w-0 rounded border bg-background p-2"
+              @change="setReferenceAmount(detail, ($event.target as HTMLInputElement).value)"
+            />
+            <select
+              v-else-if="field.type === 'enum'"
+              :value="detail.answers[field.id]?.value ?? ''"
+              class="min-w-0 rounded border bg-background p-2"
+              @change="detail.answers[field.id] = { value: ($event.target as HTMLSelectElement).value }"
+            >
+              <option value="">{{ t("service_log.unknown") }}</option>
+              <option v-for="choice in field.choices ?? []" :key="choice">{{ choice }}</option>
+            </select>
+            <input
+              v-else
+              :value="detail.answers[field.id]?.value ?? ''"
+              maxlength="1500"
+              class="min-w-0 rounded border bg-background p-2"
+              @input="detail.answers[field.id] = { value: ($event.target as HTMLInputElement).value }"
+            />
+          </label>
+          <label class="grid gap-1">
+            {{ t("service_log.line_notes") }}
+            <input v-model="detail.notes" maxlength="1500" class="min-w-0 rounded border bg-background p-2" />
+          </label>
+          <Button type="button" variant="outline" size="sm" @click="details.splice(index, 1)">{{
+            t("service_log.remove_line")
+          }}</Button>
+        </fieldset>
+        <Button type="button" variant="outline" size="sm" :disabled="details.length >= 100" @click="addInvoiceDetail">
+          {{ t("service_log.add_receipt_detail") }}
+        </Button>
+      </section>
     </fieldset>
   </form>
 </template>

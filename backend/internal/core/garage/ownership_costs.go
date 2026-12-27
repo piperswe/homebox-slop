@@ -157,6 +157,10 @@ func ServiceCostPortions(total *CostAmount, lines []CostPortion) []CostPortion {
 			}
 		}
 	}
+	return ServiceCostPortionsWithFallback(total, lines, fallback)
+}
+
+func ServiceCostPortionsWithFallback(total *CostAmount, lines []CostPortion, fallback CostCategory) []CostPortion {
 	if total == nil {
 		return []CostPortion{{Category: fallback}}
 	}

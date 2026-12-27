@@ -12,6 +12,37 @@ import type {
 
 export const FINISHED_SERVICE_HISTORY_CURSOR = "ffffffff-ffff-ffff-ffff-ffffffffffff";
 
+function normalizeOperationSearch(text: string) {
+  return text
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+export function searchServiceOperations<
+  T extends { key: string; label: string; category: string; aliases?: string[] | null },
+>(operations: T[], query: string, label: (operation: T) => string = operation => operation.label): T[] {
+  const needle = normalizeOperationSearch(query);
+  if (!needle) return operations;
+  const terms = needle.split(" ");
+  return operations
+    .flatMap(operation => {
+      const names = [label(operation), operation.label, ...(operation.aliases ?? [])].map(normalizeOperationSearch);
+      const searchable = [
+        ...names,
+        normalizeOperationSearch(operation.key),
+        normalizeOperationSearch(operation.category),
+      ];
+      if (!terms.every(term => searchable.some(name => name.includes(term)))) return [];
+      const rank = names.includes(needle) ? 0 : names.some(name => name.startsWith(needle)) ? 1 : 2;
+      return [{ operation, rank }];
+    })
+    .sort((first, second) => first.rank - second.rank)
+    .map(({ operation }) => operation);
+}
+
 export function minorUnits(value: string, exponent: number): number | null {
   if (value === "") return null;
   if (!Number.isInteger(exponent) || exponent < 0 || exponent > GARAGE_MAX_CURRENCY_EXPONENT) {
@@ -65,6 +96,9 @@ export function historicalBounds(precision: string, date: string, end: string) {
 export type ServiceLineDraft = {
   id: string;
   savedId?: string;
+  relatedId?: string;
+  packagePending?: boolean;
+  statedAmount?: string;
   suggested?: Record<string, GarageServiceAnswer>;
   definition?: GarageOperationDefinition;
   roleId: string;
@@ -101,6 +135,7 @@ export function serviceLineDrafts(lines: ServiceLineView[] | undefined, exponent
   return (lines ?? []).map(line => ({
     id: line.id,
     savedId: line.id,
+    relatedId: line.relatedLineId ?? undefined,
     definition: line.definition,
     roleId: line.roleId ?? "",
     answers: Object.fromEntries(Object.entries(line.answers ?? {}).map(([id, answer]) => [id, { ...answer }])),
@@ -121,16 +156,26 @@ export function serviceLineDrafts(lines: ServiceLineView[] | undefined, exponent
 export function serviceLinePayloads(
   lines: ServiceLineDraft[],
   exponent: number,
-  missingOperation: string
+  missingOperation: string,
+  pendingPackage = "Confirm or remove each proposed package operation."
 ): ServiceLineInput[] {
   return lines.map(line => {
     if (!line.definition) throw new Error(missingOperation);
+    if (line.packagePending) throw new Error(pendingPackage);
+    const relatedIndex = lines.findIndex(candidate => candidate.id === line.relatedId);
+    const answers = Object.fromEntries(Object.entries(line.answers).filter(([, answer]) => answer.value !== ""));
+    if (line.statedAmount !== undefined) {
+      const reference = minorUnits(line.statedAmount, exponent);
+      if (reference == null) delete answers.stated_amount;
+      else answers.stated_amount = { value: String(reference) };
+    }
     return {
       lineId: line.savedId,
+      relatedLine: relatedIndex >= 0 ? { index: relatedIndex } : line.savedId ? {} : undefined,
       operationKey: line.definition.key,
       operationRevision: line.definition.revision,
       roleId: line.roleId || undefined,
-      answers: Object.fromEntries(Object.entries(line.answers).filter(([, answer]) => answer.value !== "")),
+      answers,
       notes: line.notes,
       followUp: line.followUp,
       amountMinor: minorUnits(line.amount, exponent),

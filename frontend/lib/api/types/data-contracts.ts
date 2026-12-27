@@ -1507,6 +1507,22 @@ export interface GarageOwnershipLifecycleCost {
   partial: boolean;
 }
 
+export interface GarageReceiptDetail {
+  action: string;
+  amountPolicy: string;
+  category: string;
+  component: string;
+  effect: string;
+  fields: GarageServiceField[];
+  invoiceWide: boolean;
+  key: string;
+  kinds?: string[] | null;
+  label: string;
+  positions?: string[] | null;
+  revision: number;
+  treatment: string;
+}
+
 export interface GarageServiceAnswer {
   unit?: string | null;
   value: string;
@@ -3155,6 +3171,7 @@ export interface HistoricalServiceInput {
   provenance: string;
   providerId?: string | null;
   readingUnit: string;
+  replaceReceiptLines?: boolean | null;
   reportedReading: string;
   requestKey: string;
   title: string;
@@ -3252,6 +3269,19 @@ export interface InstallationView {
   startReadings: InstallationReadingInput[];
   undoActionId?: string | null;
   voided: boolean;
+}
+
+export interface InvoiceReceiptInput {
+  answers: Record<string, GarageServiceAnswer>;
+  key: string;
+  notes: string;
+}
+
+export interface InvoiceReceiptView {
+  answers: Record<string, GarageServiceAnswer>;
+  definition: GarageOperationDefinition;
+  key: string;
+  notes: string;
 }
 
 export interface IssueChecklistInput {
@@ -4269,6 +4299,7 @@ export interface ServiceHistoryPage {
 
 export interface ServiceInvoiceInput {
   currency: string;
+  details?: InvoiceReceiptInput[] | null;
   evidence: EvidenceLink[];
   expectedRevision: number;
   items: ServiceInvoiceItem[];
@@ -4287,6 +4318,7 @@ export interface ServiceInvoiceItem {
 export interface ServiceInvoiceView {
   currency: string;
   currencyExponent: number;
+  details: InvoiceReceiptView[];
   evidence: EvidenceLink[];
   id: string;
   number: string;
@@ -4310,8 +4342,13 @@ export interface ServiceLineInput {
   partActions?: ServicePartAction[] | null;
   partsMinor?: number | null;
   physicalTarget?: ServiceComponentTarget | null;
+  relatedLine?: ServiceLineRelation | null;
   roleId?: string | null;
   stock?: ServiceStockUse[] | null;
+}
+
+export interface ServiceLineRelation {
+  index?: number | null;
 }
 
 export interface ServiceLineView {
@@ -4323,6 +4360,7 @@ export interface ServiceLineView {
   id: string;
   laborMinor?: number | null;
   lineId?: string | null;
+  lineKind: string;
   notes: string;
   operationKey: string;
   operationRevision: number;
@@ -4330,12 +4368,15 @@ export interface ServiceLineView {
   partActions?: ServicePartAction[] | null;
   partsMinor?: number | null;
   physicalTarget?: ServiceComponentTarget | null;
+  relatedLine?: ServiceLineRelation | null;
+  relatedLineId?: string | null;
   roleId?: string | null;
   stock?: ServiceStockUse[] | null;
 }
 
 export interface ServiceOperation {
   action: string;
+  aliases?: string[] | null;
   category: string;
   component: string;
   custom: boolean;
@@ -4348,6 +4389,33 @@ export interface ServiceOperation {
   retired: boolean;
   revision: number;
   suggested: boolean;
+}
+
+export interface ServicePackageInput {
+  expectedRevision: number;
+  kinds: string[];
+  name: string;
+  requestKey: string;
+  retired: boolean;
+  steps: ServicePackageStep[];
+}
+
+export interface ServicePackageStep {
+  label: string;
+  operation: string;
+  optional: boolean;
+  position: string;
+  quantity: number;
+}
+
+export interface ServicePackageView {
+  custom: boolean;
+  id: string;
+  kinds: string[];
+  name: string;
+  retired: boolean;
+  revision: number;
+  steps: ServicePackageStep[];
 }
 
 export interface ServicePartAction {
@@ -4469,6 +4537,7 @@ export interface ServiceVisitInput {
   payer: string;
   providerId?: string | null;
   reading?: VisitReading | null;
+  replaceReceiptLines?: boolean | null;
   requestKey: string;
   title: string;
   totalMinor?: number | null;

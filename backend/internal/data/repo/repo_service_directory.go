@@ -223,7 +223,7 @@ func (r *GarageRepository) ServiceOperations(ctx context.Context, gid, itemID uu
 	}
 	out := make([]ServiceOperation, 0)
 	for _, def := range garage.Operations() {
-		out = append(out, ServiceOperation{OperationDefinition: def, Suggested: operationSuggested(def, profile, kind)})
+		out = append(out, ServiceOperation{OperationDefinition: def, Aliases: garage.OperationAliases(def.Key), Suggested: operationSuggested(def, profile, kind)})
 	}
 	revs, err := operationRevisions(r.db, gid).Order(ent.Asc(serviceoperationrevision.FieldKey), ent.Desc(serviceoperationrevision.FieldRevision)).All(ctx)
 	if err != nil {
@@ -249,6 +249,9 @@ func operationSuggested(def garage.OperationDefinition, profile *ent.VehicleProf
 	}
 	if profile == nil {
 		return true
+	}
+	if !garage.OperationEquipmentMatches(def.Key, profile.Propulsion, profile.FinalDrive, profile.Suspension) {
+		return false
 	}
 	if def.Key == rotateTiresOperation && (profile.Kind != "automobile" || profile.WheelLayout != "four") {
 		return false

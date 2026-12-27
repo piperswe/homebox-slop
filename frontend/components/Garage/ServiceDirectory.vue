@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import ServicePackageDirectory from "~/components/Garage/ServicePackageDirectory.vue";
   import { Button } from "~/components/ui/button";
   import type {
     GarageServiceField,
@@ -23,7 +24,7 @@
   const current = computed(
     () => !!owner && owner === session.value && tenant.value === props.groupId && !readOnly.value
   );
-  const section = ref<"providers" | "roles" | "catalog">("providers");
+  const section = ref<"providers" | "roles" | "catalog" | "packages">("providers");
   const currentProvider = ref("");
   const currentRole = ref("");
   const currentOperation = ref("");
@@ -87,7 +88,7 @@
   }
 
   async function save() {
-    if (!current.value || busy.value) return;
+    if (!current.value || busy.value || section.value === "packages") return;
     busy.value = true;
     error.value = "";
     const request = { requestKey: requestKey.value, retired: retired.value };
@@ -155,7 +156,7 @@
   <form class="space-y-4 rounded border p-4" @submit.prevent="save">
     <div class="flex flex-wrap gap-2">
       <Button
-        v-for="tab in ['providers', 'roles', 'catalog'] as const"
+        v-for="tab in ['providers', 'roles', 'catalog', 'packages'] as const"
         :key="tab"
         type="button"
         size="sm"
@@ -164,7 +165,8 @@
         >{{ t(`service_log.directory_tabs.${tab}`) }}</Button
       >
     </div>
-    <fieldset class="space-y-3" :disabled="!current || busy">
+    <ServicePackageDirectory v-if="section === 'packages'" :group-id="groupId" :operations="operations" />
+    <fieldset v-else class="space-y-3" :disabled="!current || busy">
       <label v-if="section === 'providers'" class="grid gap-1"
         >{{ t("service_log.provider") }}
         <select

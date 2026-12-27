@@ -238,7 +238,13 @@
           : {}),
         totalMinor: total,
         providerId: providerId.value || undefined,
-        lines: serviceLinePayloads(lines.value, priceExponent.value, t("service_log.operation_required")),
+        lines: serviceLinePayloads(
+          lines.value,
+          priceExponent.value,
+          t("service_log.operation_required"),
+          t("service_log.package_pending")
+        ),
+        replaceReceiptLines: true,
         evidence: evidence.value,
       };
       const visit = {
@@ -609,6 +615,7 @@
           :group-id="groupId"
           :item-id="itemId"
           :day="date"
+          :price-exponent="priceExponent"
           :price-lines="costKind !== 'unknown'"
           :operations="operations"
           :roles="roles"

@@ -183,6 +183,9 @@ func buyerOperationLabels(ctx context.Context, db *ent.Client, visits []*ent.Ser
 	}
 	labels := make(map[uuid.UUID][]string)
 	for _, line := range lines {
+		if garage.IsReceiptDetail(line.OperationKey) {
+			continue
+		}
 		id := line.VisitID
 		if id == nil {
 			id = line.HistoricalEventID

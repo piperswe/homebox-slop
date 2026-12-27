@@ -174,10 +174,14 @@ type Tx struct {
 	ServiceEvidence *ServiceEvidenceClient
 	// ServiceInvoice is the client for interacting with the ServiceInvoice builders.
 	ServiceInvoice *ServiceInvoiceClient
+	// ServiceInvoiceDetail is the client for interacting with the ServiceInvoiceDetail builders.
+	ServiceInvoiceDetail *ServiceInvoiceDetailClient
 	// ServiceLine is the client for interacting with the ServiceLine builders.
 	ServiceLine *ServiceLineClient
 	// ServiceOperationRevision is the client for interacting with the ServiceOperationRevision builders.
 	ServiceOperationRevision *ServiceOperationRevisionClient
+	// ServicePackage is the client for interacting with the ServicePackage builders.
+	ServicePackage *ServicePackageClient
 	// ServiceVisit is the client for interacting with the ServiceVisit builders.
 	ServiceVisit *ServiceVisitClient
 	// Tag is the client for interacting with the Tag builders.
@@ -410,8 +414,10 @@ func (tx *Tx) init() {
 	tx.ServiceAppointmentTarget = NewServiceAppointmentTargetClient(tx.config)
 	tx.ServiceEvidence = NewServiceEvidenceClient(tx.config)
 	tx.ServiceInvoice = NewServiceInvoiceClient(tx.config)
+	tx.ServiceInvoiceDetail = NewServiceInvoiceDetailClient(tx.config)
 	tx.ServiceLine = NewServiceLineClient(tx.config)
 	tx.ServiceOperationRevision = NewServiceOperationRevisionClient(tx.config)
+	tx.ServicePackage = NewServicePackageClient(tx.config)
 	tx.ServiceVisit = NewServiceVisitClient(tx.config)
 	tx.Tag = NewTagClient(tx.config)
 	tx.TemplateField = NewTemplateFieldClient(tx.config)

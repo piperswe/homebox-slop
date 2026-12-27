@@ -3,6 +3,7 @@ import {
   convertedPriceExponent,
   historicalBounds,
   minorUnits,
+  searchServiceOperations,
   decimalAmount,
   formattedServiceAmount,
 } from "./garage-service";
@@ -62,4 +63,28 @@ test.each([
   "/api/v1/entities/item/attachments/receipt?garageEvidence=true",
 ])("keeps %s out of the offline cache", path => {
   expect(isGarageRequest({ url: new URL(path, "https://homebox.example") })).toBe(true);
+});
+
+test("finds accented and punctuated shop aliases and ranks exact names first", () => {
+  const choices = [
+    {
+      key: "accessory_belt.inspect",
+      label: "Inspect accessory belt",
+      category: "powertrain",
+      aliases: ["Poly-V belt"],
+    },
+    {
+      key: "accessory_belt.replace",
+      label: "Replace accessory belt",
+      category: "powertrain",
+      aliases: ["Poly-V belt", "Serpentine belt"],
+    },
+  ];
+  expect(searchServiceOperations(choices, "PÓLY V").map(operation => operation.key)).toEqual([
+    "accessory_belt.inspect",
+    "accessory_belt.replace",
+  ]);
+  expect(searchServiceOperations(choices, "serpentine")[0]?.key).toBe("accessory_belt.replace");
+  expect(searchServiceOperations(choices, "powertrain belt")).toHaveLength(2);
+  expect(searchServiceOperations(choices, "brake")).toEqual([]);
 });

@@ -93,8 +93,10 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointmenttarget"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceevidence"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceinvoice"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceinvoicedetail"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceoperationrevision"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicepackage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/templatefield"
@@ -246,8 +248,10 @@ func checkColumn(t, c string) error {
 			serviceappointmenttarget.Table:    serviceappointmenttarget.ValidColumn,
 			serviceevidence.Table:             serviceevidence.ValidColumn,
 			serviceinvoice.Table:              serviceinvoice.ValidColumn,
+			serviceinvoicedetail.Table:        serviceinvoicedetail.ValidColumn,
 			serviceline.Table:                 serviceline.ValidColumn,
 			serviceoperationrevision.Table:    serviceoperationrevision.ValidColumn,
+			servicepackage.Table:              servicepackage.ValidColumn,
 			servicevisit.Table:                servicevisit.ValidColumn,
 			tag.Table:                         tag.ValidColumn,
 			templatefield.Table:               templatefield.ValidColumn,

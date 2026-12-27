@@ -86,6 +86,11 @@ func CustomRevisionID(v uuid.UUID) predicate.ServiceLine {
 	return predicate.ServiceLine(sql.FieldEQ(FieldCustomRevisionID, v))
 }
 
+// RelatedLineID applies equality check predicate on the "related_line_id" field. It's identical to RelatedLineIDEQ.
+func RelatedLineID(v uuid.UUID) predicate.ServiceLine {
+	return predicate.ServiceLine(sql.FieldEQ(FieldRelatedLineID, v))
+}
+
 // LineOrder applies equality check predicate on the "line_order" field. It's identical to LineOrderEQ.
 func LineOrder(v int) predicate.ServiceLine {
 	return predicate.ServiceLine(sql.FieldEQ(FieldLineOrder, v))
@@ -354,6 +359,36 @@ func CustomRevisionIDIsNil() predicate.ServiceLine {
 // CustomRevisionIDNotNil applies the NotNil predicate on the "custom_revision_id" field.
 func CustomRevisionIDNotNil() predicate.ServiceLine {
 	return predicate.ServiceLine(sql.FieldNotNull(FieldCustomRevisionID))
+}
+
+// RelatedLineIDEQ applies the EQ predicate on the "related_line_id" field.
+func RelatedLineIDEQ(v uuid.UUID) predicate.ServiceLine {
+	return predicate.ServiceLine(sql.FieldEQ(FieldRelatedLineID, v))
+}
+
+// RelatedLineIDNEQ applies the NEQ predicate on the "related_line_id" field.
+func RelatedLineIDNEQ(v uuid.UUID) predicate.ServiceLine {
+	return predicate.ServiceLine(sql.FieldNEQ(FieldRelatedLineID, v))
+}
+
+// RelatedLineIDIn applies the In predicate on the "related_line_id" field.
+func RelatedLineIDIn(vs ...uuid.UUID) predicate.ServiceLine {
+	return predicate.ServiceLine(sql.FieldIn(FieldRelatedLineID, vs...))
+}
+
+// RelatedLineIDNotIn applies the NotIn predicate on the "related_line_id" field.
+func RelatedLineIDNotIn(vs ...uuid.UUID) predicate.ServiceLine {
+	return predicate.ServiceLine(sql.FieldNotIn(FieldRelatedLineID, vs...))
+}
+
+// RelatedLineIDIsNil applies the IsNil predicate on the "related_line_id" field.
+func RelatedLineIDIsNil() predicate.ServiceLine {
+	return predicate.ServiceLine(sql.FieldIsNull(FieldRelatedLineID))
+}
+
+// RelatedLineIDNotNil applies the NotNil predicate on the "related_line_id" field.
+func RelatedLineIDNotNil() predicate.ServiceLine {
+	return predicate.ServiceLine(sql.FieldNotNull(FieldRelatedLineID))
 }
 
 // LineOrderEQ applies the EQ predicate on the "line_order" field.
@@ -1185,6 +1220,52 @@ func HasCustomRevision() predicate.ServiceLine {
 func HasCustomRevisionWith(preds ...predicate.ServiceOperationRevision) predicate.ServiceLine {
 	return predicate.ServiceLine(func(s *sql.Selector) {
 		step := newCustomRevisionStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasRelatedLine applies the HasEdge predicate on the "related_line" edge.
+func HasRelatedLine() predicate.ServiceLine {
+	return predicate.ServiceLine(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, RelatedLineTable, RelatedLineColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasRelatedLineWith applies the HasEdge predicate on the "related_line" edge with a given conditions (other predicates).
+func HasRelatedLineWith(preds ...predicate.ServiceLine) predicate.ServiceLine {
+	return predicate.ServiceLine(func(s *sql.Selector) {
+		step := newRelatedLineStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasReferringLines applies the HasEdge predicate on the "referring_lines" edge.
+func HasReferringLines() predicate.ServiceLine {
+	return predicate.ServiceLine(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, ReferringLinesTable, ReferringLinesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasReferringLinesWith applies the HasEdge predicate on the "referring_lines" edge with a given conditions (other predicates).
+func HasReferringLinesWith(preds ...predicate.ServiceLine) predicate.ServiceLine {
+	return predicate.ServiceLine(func(s *sql.Selector) {
+		step := newReferringLinesStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

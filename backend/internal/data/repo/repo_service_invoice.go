@@ -74,6 +74,9 @@ func (r *GarageRepository) SaveServiceInvoice(ctx context.Context, tx *ent.Tx, g
 	if err := effects.apply(ctx, r, tx, gid, now); err != nil {
 		return uuid.Nil, err
 	}
+	if err := writeInvoiceDetails(ctx, tx, id, in.Details); err != nil {
+		return uuid.Nil, err
+	}
 	return id, writeServiceEvidence(ctx, tx, gid, serviceParent{invoice: &id}, in.Evidence)
 }
 
@@ -217,6 +220,10 @@ func (r *GarageRepository) ServiceInvoice(ctx context.Context, gid, id uuid.UUID
 			return out, err
 		}
 		out.Visits = append(out.Visits, visit)
+	}
+	out.Details, err = readInvoiceDetails(ctx, r.db, id)
+	if err != nil {
+		return out, err
 	}
 	out.Evidence, err = readServiceEvidence(ctx, r.db, serviceParent{invoice: &id})
 	return out, err

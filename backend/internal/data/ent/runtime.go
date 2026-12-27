@@ -87,8 +87,10 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointmenttarget"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceevidence"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceinvoice"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceinvoicedetail"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceoperationrevision"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicepackage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/templatefield"
@@ -4350,6 +4352,31 @@ func init() {
 	serviceinvoiceDescID := serviceinvoiceMixinFields0[0].Descriptor()
 	// serviceinvoice.DefaultID holds the default value on creation for the id field.
 	serviceinvoice.DefaultID = serviceinvoiceDescID.Default.(func() uuid.UUID)
+	serviceinvoicedetailMixin := schema.ServiceInvoiceDetail{}.Mixin()
+	serviceinvoicedetailMixinFields0 := serviceinvoicedetailMixin[0].Fields()
+	_ = serviceinvoicedetailMixinFields0
+	serviceinvoicedetailFields := schema.ServiceInvoiceDetail{}.Fields()
+	_ = serviceinvoicedetailFields
+	// serviceinvoicedetailDescCreatedAt is the schema descriptor for created_at field.
+	serviceinvoicedetailDescCreatedAt := serviceinvoicedetailMixinFields0[1].Descriptor()
+	// serviceinvoicedetail.DefaultCreatedAt holds the default value on creation for the created_at field.
+	serviceinvoicedetail.DefaultCreatedAt = serviceinvoicedetailDescCreatedAt.Default.(func() time.Time)
+	// serviceinvoicedetailDescUpdatedAt is the schema descriptor for updated_at field.
+	serviceinvoicedetailDescUpdatedAt := serviceinvoicedetailMixinFields0[2].Descriptor()
+	// serviceinvoicedetail.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	serviceinvoicedetail.DefaultUpdatedAt = serviceinvoicedetailDescUpdatedAt.Default.(func() time.Time)
+	// serviceinvoicedetail.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	serviceinvoicedetail.UpdateDefaultUpdatedAt = serviceinvoicedetailDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// serviceinvoicedetailDescNotes is the schema descriptor for notes field.
+	serviceinvoicedetailDescNotes := serviceinvoicedetailFields[4].Descriptor()
+	// serviceinvoicedetail.DefaultNotes holds the default value on creation for the notes field.
+	serviceinvoicedetail.DefaultNotes = serviceinvoicedetailDescNotes.Default.(string)
+	// serviceinvoicedetail.NotesValidator is a validator for the "notes" field. It is called by the builders before save.
+	serviceinvoicedetail.NotesValidator = serviceinvoicedetailDescNotes.Validators[0].(func(string) error)
+	// serviceinvoicedetailDescID is the schema descriptor for id field.
+	serviceinvoicedetailDescID := serviceinvoicedetailMixinFields0[0].Descriptor()
+	// serviceinvoicedetail.DefaultID holds the default value on creation for the id field.
+	serviceinvoicedetail.DefaultID = serviceinvoicedetailDescID.Default.(func() uuid.UUID)
 	servicelineMixin := schema.ServiceLine{}.Mixin()
 	servicelineMixinFields0 := servicelineMixin[0].Fields()
 	_ = servicelineMixinFields0
@@ -4366,27 +4393,27 @@ func init() {
 	// serviceline.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	serviceline.UpdateDefaultUpdatedAt = servicelineDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// servicelineDescOperationKey is the schema descriptor for operation_key field.
-	servicelineDescOperationKey := servicelineFields[5].Descriptor()
+	servicelineDescOperationKey := servicelineFields[6].Descriptor()
 	// serviceline.OperationKeyValidator is a validator for the "operation_key" field. It is called by the builders before save.
 	serviceline.OperationKeyValidator = servicelineDescOperationKey.Validators[0].(func(string) error)
 	// servicelineDescAction is the schema descriptor for action field.
-	servicelineDescAction := servicelineFields[9].Descriptor()
+	servicelineDescAction := servicelineFields[10].Descriptor()
 	// serviceline.ActionValidator is a validator for the "action" field. It is called by the builders before save.
 	serviceline.ActionValidator = servicelineDescAction.Validators[0].(func(string) error)
 	// servicelineDescEffect is the schema descriptor for effect field.
-	servicelineDescEffect := servicelineFields[10].Descriptor()
+	servicelineDescEffect := servicelineFields[11].Descriptor()
 	// serviceline.EffectValidator is a validator for the "effect" field. It is called by the builders before save.
 	serviceline.EffectValidator = servicelineDescEffect.Validators[0].(func(string) error)
 	// servicelineDescCategory is the schema descriptor for category field.
-	servicelineDescCategory := servicelineFields[11].Descriptor()
+	servicelineDescCategory := servicelineFields[12].Descriptor()
 	// serviceline.CategoryValidator is a validator for the "category" field. It is called by the builders before save.
 	serviceline.CategoryValidator = servicelineDescCategory.Validators[0].(func(string) error)
 	// servicelineDescFollowUp is the schema descriptor for follow_up field.
-	servicelineDescFollowUp := servicelineFields[12].Descriptor()
+	servicelineDescFollowUp := servicelineFields[13].Descriptor()
 	// serviceline.DefaultFollowUp holds the default value on creation for the follow_up field.
 	serviceline.DefaultFollowUp = servicelineDescFollowUp.Default.(bool)
 	// servicelineDescNotes is the schema descriptor for notes field.
-	servicelineDescNotes := servicelineFields[13].Descriptor()
+	servicelineDescNotes := servicelineFields[14].Descriptor()
 	// serviceline.DefaultNotes holds the default value on creation for the notes field.
 	serviceline.DefaultNotes = servicelineDescNotes.Default.(string)
 	// serviceline.NotesValidator is a validator for the "notes" field. It is called by the builders before save.
@@ -4422,6 +4449,37 @@ func init() {
 	serviceoperationrevisionDescID := serviceoperationrevisionMixinFields0[0].Descriptor()
 	// serviceoperationrevision.DefaultID holds the default value on creation for the id field.
 	serviceoperationrevision.DefaultID = serviceoperationrevisionDescID.Default.(func() uuid.UUID)
+	servicepackageMixin := schema.ServicePackage{}.Mixin()
+	servicepackageMixinFields0 := servicepackageMixin[0].Fields()
+	_ = servicepackageMixinFields0
+	servicepackageFields := schema.ServicePackage{}.Fields()
+	_ = servicepackageFields
+	// servicepackageDescCreatedAt is the schema descriptor for created_at field.
+	servicepackageDescCreatedAt := servicepackageMixinFields0[1].Descriptor()
+	// servicepackage.DefaultCreatedAt holds the default value on creation for the created_at field.
+	servicepackage.DefaultCreatedAt = servicepackageDescCreatedAt.Default.(func() time.Time)
+	// servicepackageDescUpdatedAt is the schema descriptor for updated_at field.
+	servicepackageDescUpdatedAt := servicepackageMixinFields0[2].Descriptor()
+	// servicepackage.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	servicepackage.DefaultUpdatedAt = servicepackageDescUpdatedAt.Default.(func() time.Time)
+	// servicepackage.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	servicepackage.UpdateDefaultUpdatedAt = servicepackageDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// servicepackageDescName is the schema descriptor for name field.
+	servicepackageDescName := servicepackageFields[1].Descriptor()
+	// servicepackage.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	servicepackage.NameValidator = servicepackageDescName.Validators[0].(func(string) error)
+	// servicepackageDescRevision is the schema descriptor for revision field.
+	servicepackageDescRevision := servicepackageFields[3].Descriptor()
+	// servicepackage.DefaultRevision holds the default value on creation for the revision field.
+	servicepackage.DefaultRevision = servicepackageDescRevision.Default.(int)
+	// servicepackageDescRetired is the schema descriptor for retired field.
+	servicepackageDescRetired := servicepackageFields[4].Descriptor()
+	// servicepackage.DefaultRetired holds the default value on creation for the retired field.
+	servicepackage.DefaultRetired = servicepackageDescRetired.Default.(bool)
+	// servicepackageDescID is the schema descriptor for id field.
+	servicepackageDescID := servicepackageMixinFields0[0].Descriptor()
+	// servicepackage.DefaultID holds the default value on creation for the id field.
+	servicepackage.DefaultID = servicepackageDescID.Default.(func() uuid.UUID)
 	servicevisitMixin := schema.ServiceVisit{}.Mixin()
 	servicevisitMixinFields0 := servicevisitMixin[0].Fields()
 	_ = servicevisitMixinFields0

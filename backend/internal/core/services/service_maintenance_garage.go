@@ -227,3 +227,20 @@ func (s *GarageService) DeleteServiceInvoice(ctx Context, id uuid.UUID, in repo.
 func (s *GarageService) ServiceAnswerSuggestion(ctx Context, itemID uuid.UUID, operation string, revision int, roleID uuid.UUID) (repo.ServiceAnswerSuggestion, error) {
 	return s.repos.Garage.ServiceAnswerSuggestion(ctx, ctx.GID, itemID, operation, revision, roleID)
 }
+
+func (s *GarageService) ServicePackages(ctx Context) ([]repo.ServicePackageView, error) {
+	return s.repos.Garage.ServicePackages(ctx, ctx.GID)
+}
+
+func (s *GarageService) SaveServicePackage(ctx Context, id uuid.UUID, in repo.ServicePackageInput, now time.Time) (repo.ServicePackageView, error) {
+	id, err := s.usageCommand(ctx, now, "service_package_save", in.RequestKey, struct {
+		ID     uuid.UUID
+		Update repo.ServicePackageInput
+	}{id, in}, func(tx *ent.Tx) (uuid.UUID, error) {
+		return s.repos.Garage.SaveServicePackage(ctx, tx, ctx.GID, id, in)
+	})
+	if err != nil {
+		return repo.ServicePackageView{}, err
+	}
+	return s.repos.Garage.ServicePackage(ctx, ctx.GID, id)
+}
