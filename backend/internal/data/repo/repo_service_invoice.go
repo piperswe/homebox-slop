@@ -207,6 +207,9 @@ func (r *GarageRepository) ServiceInvoice(ctx context.Context, gid, id uuid.UUID
 	if err != nil {
 		return ServiceInvoiceView{}, err
 	}
+	if err := validateStoredInvoice(row); err != nil {
+		return ServiceInvoiceView{}, err
+	}
 	out := ServiceInvoiceView{ID: id, Revision: row.Revision, Currency: invoiceCurrency(row),
 		CurrencyExponent: row.CurrencyExponent, TotalMinor: *row.TotalMinor, Number: row.Number,
 		ProviderID: row.ProviderID, ProviderName: row.ProviderName, Visits: []ServiceVisit{}}
@@ -233,5 +236,17 @@ func invoiceCurrency(row *ent.ServiceInvoice) string {
 	if row.TransactionCurrency != nil {
 		return *row.TransactionCurrency
 	}
-	return *row.PriceCurrency
+	if row.PriceCurrency != nil {
+		return *row.PriceCurrency
+	}
+	return ""
+}
+
+// Nullable fields are required together for an actual invoice. Legacy rows or
+// malformed backups must return an error instead of panicking when read.
+func validateStoredInvoice(row *ent.ServiceInvoice) error {
+	if row.TotalMinor == nil || row.PriceCurrency == nil || *row.PriceCurrency == "" {
+		return fmt.Errorf("%w: stored invoice has an incomplete total or currency", garage.ErrServiceInput)
+	}
+	return (garage.CostAmount{Currency: invoiceCurrency(row), Minor: *row.TotalMinor, Exponent: row.CurrencyExponent}).Validate()
 }
