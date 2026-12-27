@@ -33,6 +33,9 @@ func ValidateRestoredOwnershipCosts(ctx context.Context, tx *sql.Tx, dialect str
 			Notes: row.Notes, AmountMinor: row.AmountMinor, Currency: row.Currency, ConvertedMinor: row.ConvertedMinor,
 			ConversionSource: row.ConversionSource, CurrencyExponent: row.CurrencyExponent, CollectionExponent: row.ConvertedExponent,
 			AttachmentID: row.AttachmentID, CreditVisitID: row.CreditVisitID, RenewalTermID: row.RenewalTermID, CoverageTermID: row.CoverageTermID, ProjectID: row.ProjectID, PurchaseItemID: row.PurchaseItemID}
+		if err := validateStoredExpenseConversion(row, g.Currency); err != nil {
+			return err
+		}
 		if err := validateGarageExpense(in, g.Currency, serviceRestoredLastDay); err != nil {
 			return err
 		}

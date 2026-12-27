@@ -1853,6 +1853,12 @@ func (r *EntityRepository) CreateFromTemplate(ctx context.Context, gid uuid.UUID
 				fieldBuilder.SetNumberValue(field.NumberValue)
 			case "boolean":
 				fieldBuilder.SetBooleanValue(field.BooleanValue)
+			case "time":
+				if field.TimeValue != nil {
+					fieldBuilder.SetTimeValue(field.TimeValue.Time)
+				} else {
+					fieldBuilder.SetTimeValue(time.Time{})
+				}
 			default:
 				fieldBuilder.SetTextValue(field.TextValue)
 			}

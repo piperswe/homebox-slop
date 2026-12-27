@@ -337,17 +337,23 @@ func (ctrl *V1Controller) HandleLabelTemplatesRender() errchain.HandlerFunc {
 			if len(entities) == 0 {
 				return validate.NewRequestError(fmt.Errorf("no valid items found"), http.StatusBadRequest)
 			}
+			if err := validatePDFPageSize(req.PageSize, sheetLayout); err != nil {
+				return err
+			}
 			pdfOpts := pdfOptionsFor(template, req.PageSize, req.ShowCutGuides, req.SkipLabels)
 			return renderLabelsPDF(w, renderer, templateData, entities, pdfOpts, sheetLayout, fmt.Sprintf("labels-%d.pdf", len(entities)))
 		}
 
 		// Handle PNG sheet format (multiple items with sheet layout)
-		if sheetLayout != nil && len(req.ItemIDs) > 1 {
-			entities := ctrl.fetchEntitiesData(r.Context(), auth.GID, req.ItemIDs, baseURL)
-			if len(entities) == 0 {
-				return validate.NewRequestError(fmt.Errorf("no valid items found"), http.StatusBadRequest)
+		if len(req.ItemIDs) > 1 || req.SkipLabels > 0 {
+			if sheetLayout == nil {
+				return validate.NewRequestError(errors.New("multiple labels or skipped slots require a sheet layout for PNG; use PDF"), http.StatusBadRequest)
 			}
-			return renderLabelsPNGSheet(w, renderer, templateData, entities, sheetLayout)
+			entities := ctrl.fetchEntitiesData(r.Context(), auth.GID, req.ItemIDs, baseURL)
+			if len(entities) != len(req.ItemIDs) {
+				return validate.NewRequestError(errors.New("one or more requested items could not be rendered"), http.StatusBadRequest)
+			}
+			return renderLabelsPNGSheet(w, renderer, templateData, entities, sheetLayout, req.SkipLabels)
 		}
 
 		// Default: render single entity as PNG
@@ -493,7 +499,9 @@ func (ctrl *V1Controller) fetchEntitiesData(ctx context.Context, gid uuid.UUID, 
 // template isn't laid out on sheets. Sheet presets also fix the label size.
 func sheetLayoutFor(template repo.LabelTemplateOut, templateData *labelmaker.TemplateData) *labelmaker.SheetLayout {
 	var base *labelmaker.SheetLayout
-	if template.Preset != nil && *template.Preset != "" {
+	if template.SheetLayout != nil {
+		base = template.SheetLayout
+	} else if template.Preset != nil && *template.Preset != "" {
 		if preset := labelmaker.GetPresetByKey(*template.Preset); preset != nil && preset.SheetLayout != nil {
 			// Use preset's exact dimensions for proper sheet alignment
 			templateData.Width = preset.Width
@@ -501,9 +509,7 @@ func sheetLayoutFor(template repo.LabelTemplateOut, templateData *labelmaker.Tem
 			base = preset.SheetLayout
 		}
 	}
-	if template.SheetLayout != nil {
-		base = template.SheetLayout
-	}
+
 	if base == nil {
 		return nil
 	}
@@ -517,6 +523,20 @@ func sheetLayoutFor(template repo.LabelTemplateOut, templateData *labelmaker.Tem
 
 // pdfOptionsFor returns the PDF options for a render request. Templates
 // without a sheet layout use the plain grid, shifted by the print offset.
+func validatePDFPageSize(pageSize string, sheetLayout *labelmaker.SheetLayout) error {
+	switch pageSize {
+	case "", "Letter", "A4":
+		return nil
+	case "Custom":
+		if sheetLayout != nil {
+			return nil
+		}
+		return validate.NewRequestError(errors.New("custom PDF paper size requires a sheet layout with page dimensions"), http.StatusBadRequest)
+	default:
+		return validate.NewRequestError(errors.New("page size must be Letter, A4, or Custom"), http.StatusBadRequest)
+	}
+}
+
 func pdfOptionsFor(template repo.LabelTemplateOut, pageSize string, showCutGuides bool, skipLabels int) labelmaker.PDFRenderOptions {
 	pdfOpts := labelmaker.DefaultPDFOptions()
 	if pageSize == "A4" {
@@ -545,8 +565,15 @@ func renderLabelsPDF(w http.ResponseWriter, renderer *labelmaker.TemplateRendere
 }
 
 // renderLabelsPNGSheet renders multiple labels to a PNG sheet
-func renderLabelsPNGSheet(w http.ResponseWriter, renderer *labelmaker.TemplateRenderer, templateData *labelmaker.TemplateData, items []*labelmaker.EntityData, sheetLayout *labelmaker.SheetLayout) error {
-	sheet, err := renderer.RenderToSheet(templateData, items, sheetLayout)
+func renderLabelsPNGSheet(w http.ResponseWriter, renderer *labelmaker.TemplateRenderer, templateData *labelmaker.TemplateData, items []*labelmaker.EntityData, sheetLayout *labelmaker.SheetLayout, skip int) error {
+	capacity := sheetLayout.Columns * sheetLayout.Rows
+	if capacity > 0 && len(items) > capacity-max(skip, 0)%capacity {
+		return validate.NewRequestError(errors.New("requested labels exceed one PNG sheet; use PDF for all labels"), http.StatusBadRequest)
+	}
+	if labelmaker.IsAutoLength(templateData.CanvasData) {
+		return validate.NewRequestError(errors.New("auto-length tape cannot be rendered on a fixed sheet"), http.StatusBadRequest)
+	}
+	sheet, err := renderer.RenderToSheetWithSkip(templateData, items, sheetLayout, skip)
 	if err != nil {
 		return err
 	}
@@ -554,11 +581,7 @@ func renderLabelsPNGSheet(w http.ResponseWriter, renderer *labelmaker.TemplateRe
 	// This endpoint returns one PNG, so do not render and retain pages it cannot return.
 	w.Header().Set("Content-Type", mimePNG)
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=labels-sheet-%d.png", len(items)))
-	labelsPerSheet := sheetLayout.Columns * sheetLayout.Rows
-	if labelsPerSheet > 0 && len(items) > labelsPerSheet {
-		numSheets := (len(items)-1)/labelsPerSheet + 1
-		w.Header().Set("X-Labels-Warning", fmt.Sprintf("Only returning first sheet of %d. Use PDF format for all sheets.", numSheets))
-	}
+
 	_, err = w.Write(sheet)
 	return err
 }
@@ -901,6 +924,12 @@ func (ctrl *V1Controller) HandleLabelTemplatesRenderAssets() errchain.HandlerFun
 		}
 
 		if req.Format == "png" {
+			if len(labels) > 1 || req.SkipLabels > 0 {
+				if sheetLayout == nil {
+					return validate.NewRequestError(errors.New("multiple labels or skipped slots require a sheet layout for PNG; use PDF"), http.StatusBadRequest)
+				}
+				return renderLabelsPNGSheet(w, renderer, templateData, labels, sheetLayout, req.SkipLabels)
+			}
 			pngData, err := renderer.RenderTemplate(labelmaker.RenderContext{
 				Entity:   labels[0],
 				Template: templateData,
@@ -914,6 +943,9 @@ func (ctrl *V1Controller) HandleLabelTemplatesRenderAssets() errchain.HandlerFun
 			return err
 		}
 
+		if err := validatePDFPageSize(req.PageSize, sheetLayout); err != nil {
+			return err
+		}
 		pdfOpts := pdfOptionsFor(template, req.PageSize, req.ShowCutGuides, req.SkipLabels)
 		return renderLabelsPDF(w, renderer, templateData, labels, pdfOpts, sheetLayout,
 			fmt.Sprintf("asset-labels-%s-%s.pdf", start.String(), end.String()))
@@ -1000,8 +1032,25 @@ func (ctrl *V1Controller) HandleLabelTemplatesRenderLocations() errchain.Handler
 			}
 
 			sheetLayout := sheetLayoutFor(template, templateData)
+			if err := validatePDFPageSize(req.PageSize, sheetLayout); err != nil {
+				return err
+			}
 			pdfOpts := pdfOptionsFor(template, req.PageSize, req.ShowCutGuides, req.SkipLabels)
 			return renderLabelsPDF(w, renderer, templateData, locations, pdfOpts, sheetLayout, fmt.Sprintf("location-labels-%d.pdf", len(locations)))
+		}
+
+		// PNG format: render all selected locations when one sheet can hold
+		// them, otherwise reject instead of silently dropping the rest.
+		if len(req.LocationIDs) > 1 || req.SkipLabels > 0 {
+			sheetLayout := sheetLayoutFor(template, templateData)
+			if sheetLayout == nil {
+				return validate.NewRequestError(errors.New("multiple labels or skipped slots require a sheet layout for PNG; use PDF"), http.StatusBadRequest)
+			}
+			locations := ctrl.fetchEntitiesData(r.Context(), auth.GID, req.LocationIDs, ctrl.appURL(r))
+			if len(locations) != len(req.LocationIDs) {
+				return validate.NewRequestError(errors.New("one or more requested locations could not be rendered"), http.StatusBadRequest)
+			}
+			return renderLabelsPNGSheet(w, renderer, templateData, locations, sheetLayout, req.SkipLabels)
 		}
 
 		// PNG format: render single location

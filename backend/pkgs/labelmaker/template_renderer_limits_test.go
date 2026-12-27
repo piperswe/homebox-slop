@@ -23,9 +23,11 @@ import (
 // large allocation or long loop, and must do so quickly.
 
 const (
-	limitTestBudget = 3 * time.Second
-	black           = "#000000"
-	topLeft         = "left" // originX value; originY uses "top"
+	testBarcodeFormatKey        = "format"
+	testBarcodeContentSourceKey = "contentSource"
+	limitTestBudget             = 3 * time.Second
+	black                       = "#000000"
+	topLeft                     = "left" // originX value; originY uses "top"
 )
 
 // whiteLabel returns a label-sized image with the white background RenderTemplate uses.
@@ -126,7 +128,7 @@ func TestRenderElementsWithExtremeScaleAreBounded(t *testing.T) {
 	cases := map[string]map[string]interface{}{
 		"rect":    canvasObject("rect", 0, 0, 100, 100, mergeMaps(huge, map[string]interface{}{"fill": black, "stroke": "#ff0000", "strokeWidth": 2.0})),
 		"image":   canvasObject("image", 0, 0, 100, 100, mergeMaps(huge, map[string]interface{}{"src": smallPNGDataURL(t)})),
-		"barcode": canvasObject("group", 0, 0, 100, 100, mergeMaps(huge, map[string]interface{}{"data": map[string]interface{}{"type": "barcode", "format": "qr", "contentSource": "item_url"}})),
+		"barcode": canvasObject("group", 0, 0, 100, 100, mergeMaps(huge, map[string]interface{}{"data": map[string]interface{}{"type": "barcode", testBarcodeFormatKey: "qr", testBarcodeContentSourceKey: "item_url"}})),
 	}
 	for name, obj := range cases {
 		withinBudget(t, name, func() {
@@ -151,7 +153,7 @@ func TestRenderElementsFarOutsideLabelAreSkippedQuickly(t *testing.T) {
 		"rect positive":    canvasObject("rect", 1e9, 1e9, 100, 100, mergeMaps(far, map[string]interface{}{"fill": black})),
 		"image negative":   canvasObject("image", -1e9, -1e9, 100, 100, mergeMaps(far, map[string]interface{}{"src": smallPNGDataURL(t)})),
 		"text negative":    canvasObject("textbox", -1e9, -1e9, 100, 20, mergeMaps(far, map[string]interface{}{"text": "far", frameKeyFont: 12.0, "fill": black})),
-		"barcode negative": canvasObject("group", -1e9, -1e9, 100, 100, mergeMaps(far, map[string]interface{}{"data": map[string]interface{}{"type": "barcode", "format": "qr", "contentSource": "item_url"}})),
+		"barcode negative": canvasObject("group", -1e9, -1e9, 100, 100, mergeMaps(far, map[string]interface{}{"data": map[string]interface{}{"type": "barcode", testBarcodeFormatKey: "qr", testBarcodeContentSourceKey: "item_url"}})),
 	}
 	for name, obj := range cases {
 		withinBudget(t, name, func() {
