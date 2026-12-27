@@ -218,8 +218,9 @@ type (
 		ThumbnailId *uuid.UUID `json:"thumbnailId,omitempty" extensions:"x-nullable,x-omitempty"`
 
 		// Sale details
-		SoldDate            types.Date `json:"soldDate"`
-		DispositionRecorded bool       `json:"dispositionRecorded,omitempty" extensions:"x-nullable,x-omitempty"`
+		SoldDate               types.Date `json:"soldDate"`
+		DispositionRecorded    bool       `json:"dispositionRecorded,omitempty" extensions:"x-nullable,x-omitempty"`
+		MergeValuesTransferred bool       `json:"-"`
 
 		// Container-specific (populated when querying locations)
 		ItemCount float64 `json:"itemCount,omitempty"`
@@ -364,8 +365,9 @@ func mapEntitySummary(e *ent.Entity) EntitySummary {
 		ThumbnailId: thumbnailID,
 
 		// Sale
-		SoldDate:            types.DateFromDBTime(e.SoldDate),
-		DispositionRecorded: e.GarageDispositionKind != "",
+		SoldDate:               types.DateFromDBTime(e.SoldDate),
+		DispositionRecorded:    e.GarageDispositionKind != "",
+		MergeValuesTransferred: e.MergeValuesTransferred,
 	}
 }
 

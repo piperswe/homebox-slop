@@ -59,6 +59,8 @@ const (
 	FieldPurchasePrice = "purchase_price"
 	// FieldGaragePurchasePriceKnown holds the string denoting the garage_purchase_price_known field in the database.
 	FieldGaragePurchasePriceKnown = "garage_purchase_price_known"
+	// FieldMergeValuesTransferred holds the string denoting the merge_values_transferred field in the database.
+	FieldMergeValuesTransferred = "merge_values_transferred"
 	// FieldEstimatedMarketValue holds the string denoting the estimated_market_value field in the database.
 	FieldEstimatedMarketValue = "estimated_market_value"
 	// FieldEstimatedMarketValueDate holds the string denoting the estimated_market_value_date field in the database.
@@ -224,6 +226,7 @@ var Columns = []string{
 	FieldPurchaseFrom,
 	FieldPurchasePrice,
 	FieldGaragePurchasePriceKnown,
+	FieldMergeValuesTransferred,
 	FieldEstimatedMarketValue,
 	FieldEstimatedMarketValueDate,
 	FieldEstimatedMarketValueJustification,
@@ -309,6 +312,8 @@ var (
 	DefaultPurchasePrice float64
 	// DefaultGaragePurchasePriceKnown holds the default value on creation for the "garage_purchase_price_known" field.
 	DefaultGaragePurchasePriceKnown bool
+	// DefaultMergeValuesTransferred holds the default value on creation for the "merge_values_transferred" field.
+	DefaultMergeValuesTransferred bool
 	// EstimatedMarketValueJustificationValidator is a validator for the "estimated_market_value_justification" field. It is called by the builders before save.
 	EstimatedMarketValueJustificationValidator func(string) error
 	// DefaultSoldPrice holds the default value on creation for the "sold_price" field.
@@ -453,6 +458,11 @@ func ByPurchasePrice(opts ...sql.OrderTermOption) OrderOption {
 // ByGaragePurchasePriceKnown orders the results by the garage_purchase_price_known field.
 func ByGaragePurchasePriceKnown(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldGaragePurchasePriceKnown, opts...).ToFunc()
+}
+
+// ByMergeValuesTransferred orders the results by the merge_values_transferred field.
+func ByMergeValuesTransferred(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMergeValuesTransferred, opts...).ToFunc()
 }
 
 // ByEstimatedMarketValue orders the results by the estimated_market_value field.

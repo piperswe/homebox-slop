@@ -1514,6 +1514,7 @@ var (
 		{Name: "purchase_from", Type: field.TypeString, Nullable: true},
 		{Name: "purchase_price", Type: field.TypeFloat64, Default: 0},
 		{Name: "garage_purchase_price_known", Type: field.TypeBool, Default: false},
+		{Name: "merge_values_transferred", Type: field.TypeBool, Default: false},
 		{Name: "estimated_market_value", Type: field.TypeFloat64, Nullable: true},
 		{Name: "estimated_market_value_date", Type: field.TypeTime, Nullable: true},
 		{Name: "estimated_market_value_justification", Type: field.TypeString, Nullable: true, Size: 1000},
@@ -1539,25 +1540,25 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "entities_entities_children",
-				Columns:    []*schema.Column{EntitiesColumns[35]},
-				RefColumns: []*schema.Column{EntitiesColumns[0]},
-				OnDelete:   schema.SetNull,
-			},
-			{
-				Symbol:     "entities_entities_location_entities",
 				Columns:    []*schema.Column{EntitiesColumns[36]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
-				Symbol:     "entities_entity_types_entities",
+				Symbol:     "entities_entities_location_entities",
 				Columns:    []*schema.Column{EntitiesColumns[37]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "entities_entity_types_entities",
+				Columns:    []*schema.Column{EntitiesColumns[38]},
 				RefColumns: []*schema.Column{EntityTypesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "entities_groups_entities",
-				Columns:    []*schema.Column{EntitiesColumns[38]},
+				Columns:    []*schema.Column{EntitiesColumns[39]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},

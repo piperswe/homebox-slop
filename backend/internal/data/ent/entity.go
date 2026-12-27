@@ -66,6 +66,8 @@ type Entity struct {
 	PurchasePrice float64 `json:"purchase_price,omitempty"`
 	// GaragePurchasePriceKnown holds the value of the "garage_purchase_price_known" field.
 	GaragePurchasePriceKnown bool `json:"garage_purchase_price_known,omitempty"`
+	// MergeValuesTransferred holds the value of the "merge_values_transferred" field.
+	MergeValuesTransferred bool `json:"-"`
 	// EstimatedMarketValue holds the value of the "estimated_market_value" field.
 	EstimatedMarketValue *float64 `json:"estimated_market_value,omitempty"`
 	// EstimatedMarketValueDate holds the value of the "estimated_market_value_date" field.
@@ -278,7 +280,7 @@ func (*Entity) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case entity.FieldInsured, entity.FieldArchived, entity.FieldSyncChildEntityLocations, entity.FieldLifetimeWarranty, entity.FieldNotifyWarrantyExpiration, entity.FieldGaragePurchasePriceKnown, entity.FieldGarageSalePriceKnown:
+		case entity.FieldInsured, entity.FieldArchived, entity.FieldSyncChildEntityLocations, entity.FieldLifetimeWarranty, entity.FieldNotifyWarrantyExpiration, entity.FieldGaragePurchasePriceKnown, entity.FieldMergeValuesTransferred, entity.FieldGarageSalePriceKnown:
 			values[i] = new(sql.NullBool)
 		case entity.FieldQuantity, entity.FieldPurchasePrice, entity.FieldEstimatedMarketValue, entity.FieldSoldPrice:
 			values[i] = new(sql.NullFloat64)
@@ -450,6 +452,12 @@ func (_m *Entity) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field garage_purchase_price_known", values[i])
 			} else if value.Valid {
 				_m.GaragePurchasePriceKnown = value.Bool
+			}
+		case entity.FieldMergeValuesTransferred:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field merge_values_transferred", values[i])
+			} else if value.Valid {
+				_m.MergeValuesTransferred = value.Bool
 			}
 		case entity.FieldEstimatedMarketValue:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
@@ -723,6 +731,9 @@ func (_m *Entity) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("garage_purchase_price_known=")
 	builder.WriteString(fmt.Sprintf("%v", _m.GaragePurchasePriceKnown))
+	builder.WriteString(", ")
+	builder.WriteString("merge_values_transferred=")
+	builder.WriteString(fmt.Sprintf("%v", _m.MergeValuesTransferred))
 	builder.WriteString(", ")
 	if v := _m.EstimatedMarketValue; v != nil {
 		builder.WriteString("estimated_market_value=")

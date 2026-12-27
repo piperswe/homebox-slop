@@ -27840,6 +27840,7 @@ type EntityMutation struct {
 	purchase_price                       *float64
 	addpurchase_price                    *float64
 	garage_purchase_price_known          *bool
+	merge_values_transferred             *bool
 	estimated_market_value               *float64
 	addestimated_market_value            *float64
 	estimated_market_value_date          *time.Time
@@ -28980,6 +28981,42 @@ func (m *EntityMutation) OldGaragePurchasePriceKnown(ctx context.Context) (v boo
 // ResetGaragePurchasePriceKnown resets all changes to the "garage_purchase_price_known" field.
 func (m *EntityMutation) ResetGaragePurchasePriceKnown() {
 	m.garage_purchase_price_known = nil
+}
+
+// SetMergeValuesTransferred sets the "merge_values_transferred" field.
+func (m *EntityMutation) SetMergeValuesTransferred(b bool) {
+	m.merge_values_transferred = &b
+}
+
+// MergeValuesTransferred returns the value of the "merge_values_transferred" field in the mutation.
+func (m *EntityMutation) MergeValuesTransferred() (r bool, exists bool) {
+	v := m.merge_values_transferred
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMergeValuesTransferred returns the old "merge_values_transferred" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldMergeValuesTransferred(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMergeValuesTransferred is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMergeValuesTransferred requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMergeValuesTransferred: %w", err)
+	}
+	return oldValue.MergeValuesTransferred, nil
+}
+
+// ResetMergeValuesTransferred resets all changes to the "merge_values_transferred" field.
+func (m *EntityMutation) ResetMergeValuesTransferred() {
+	m.merge_values_transferred = nil
 }
 
 // SetEstimatedMarketValue sets the "estimated_market_value" field.
@@ -30233,7 +30270,7 @@ func (m *EntityMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *EntityMutation) Fields() []string {
-	fields := make([]string, 0, 34)
+	fields := make([]string, 0, 35)
 	if m.created_at != nil {
 		fields = append(fields, entity.FieldCreatedAt)
 	}
@@ -30299,6 +30336,9 @@ func (m *EntityMutation) Fields() []string {
 	}
 	if m.garage_purchase_price_known != nil {
 		fields = append(fields, entity.FieldGaragePurchasePriceKnown)
+	}
+	if m.merge_values_transferred != nil {
+		fields = append(fields, entity.FieldMergeValuesTransferred)
 	}
 	if m.estimated_market_value != nil {
 		fields = append(fields, entity.FieldEstimatedMarketValue)
@@ -30388,6 +30428,8 @@ func (m *EntityMutation) Field(name string) (ent.Value, bool) {
 		return m.PurchasePrice()
 	case entity.FieldGaragePurchasePriceKnown:
 		return m.GaragePurchasePriceKnown()
+	case entity.FieldMergeValuesTransferred:
+		return m.MergeValuesTransferred()
 	case entity.FieldEstimatedMarketValue:
 		return m.EstimatedMarketValue()
 	case entity.FieldEstimatedMarketValueDate:
@@ -30465,6 +30507,8 @@ func (m *EntityMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldPurchasePrice(ctx)
 	case entity.FieldGaragePurchasePriceKnown:
 		return m.OldGaragePurchasePriceKnown(ctx)
+	case entity.FieldMergeValuesTransferred:
+		return m.OldMergeValuesTransferred(ctx)
 	case entity.FieldEstimatedMarketValue:
 		return m.OldEstimatedMarketValue(ctx)
 	case entity.FieldEstimatedMarketValueDate:
@@ -30651,6 +30695,13 @@ func (m *EntityMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetGaragePurchasePriceKnown(v)
+		return nil
+	case entity.FieldMergeValuesTransferred:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMergeValuesTransferred(v)
 		return nil
 	case entity.FieldEstimatedMarketValue:
 		v, ok := value.(float64)
@@ -31012,6 +31063,9 @@ func (m *EntityMutation) ResetField(name string) error {
 		return nil
 	case entity.FieldGaragePurchasePriceKnown:
 		m.ResetGaragePurchasePriceKnown()
+		return nil
+	case entity.FieldMergeValuesTransferred:
+		m.ResetMergeValuesTransferred()
 		return nil
 	case entity.FieldEstimatedMarketValue:
 		m.ResetEstimatedMarketValue()
