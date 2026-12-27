@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
@@ -108,4 +109,39 @@ func TestEntityService_AddAttachment_InvalidStorage(t *testing.T) {
 
 	// This should return an error now (after the fix)
 	assert.Error(t, err, "AttachmentAdd should return an error when storage is invalid")
+}
+
+func TestEntityServiceAttachmentMutationRejectsUnrelatedItem(t *testing.T) {
+	svc := &EntityService{repo: tRepos}
+	ctx := context.Background()
+	loc, err := tRepos.Entities.CreateContainer(ctx, tGroup.ID, repo.EntityCreate{Name: "Attachment owner location"})
+	require.NoError(t, err)
+	item, err := tRepos.Entities.Create(ctx, tGroup.ID, repo.EntityCreate{Name: "Attachment owner", ParentID: loc.ID})
+	require.NoError(t, err)
+	unrelated, err := tRepos.Entities.Create(ctx, tGroup.ID, repo.EntityCreate{Name: "Unrelated item", ParentID: loc.ID})
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		require.NoError(t, tRepos.Entities.Delete(ctx, item.ID))
+		require.NoError(t, tRepos.Entities.Delete(ctx, unrelated.ID))
+		require.NoError(t, tRepos.Entities.Delete(ctx, loc.ID))
+	})
+	out, err := svc.AttachmentAdd(tCtx, item.ID, "manual.txt", "manual", false, strings.NewReader("manual"))
+	require.NoError(t, err)
+	require.Len(t, out.Attachments, 1)
+	att := out.Attachments[0]
+	update := &repo.ItemAttachmentUpdate{ID: att.ID, Type: "receipt", Title: "Edited"}
+	_, err = svc.AttachmentUpdate(tCtx, tGroup.ID, unrelated.ID, update)
+	require.True(t, ent.IsNotFound(err))
+	require.True(t, ent.IsNotFound(svc.AttachmentDeleteForEntity(ctx, tGroup.ID, unrelated.ID, att.ID)))
+
+	unmodified, err := tRepos.Attachments.GetForEntity(ctx, tGroup.ID, item.ID, att.ID)
+	require.NoError(t, err)
+	assert.Equal(t, "manual", unmodified.Type.String())
+	assert.Equal(t, "manual.txt", unmodified.Title)
+	edited, err := svc.AttachmentUpdate(tCtx, tGroup.ID, item.ID, update)
+	require.NoError(t, err)
+	require.Len(t, edited.Attachments, 1)
+	assert.Equal(t, "receipt", edited.Attachments[0].Type)
+	assert.Equal(t, "Edited", edited.Attachments[0].Title)
+	require.NoError(t, svc.AttachmentDeleteForEntity(ctx, tGroup.ID, item.ID, att.ID))
 }
