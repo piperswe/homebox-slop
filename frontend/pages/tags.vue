@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { parseTreeState } from "~/lib/search-route";
   import { useI18n } from "vue-i18n";
   import MdiCollapseAllOutline from "~icons/mdi/collapse-all-outline";
   import MdiExpandAllOutline from "~icons/mdi/expand-all-outline";
@@ -122,11 +123,8 @@
     const query = route.currentRoute.value.query;
 
     if (query && query[tagTreeId]) {
-      const data = JSON.parse(query[tagTreeId] as string);
-
-      for (const key in data) {
-        treeState.value[key] = data[key];
-      }
+      const data = parseTreeState(query[tagTreeId]);
+      if (data) Object.assign(treeState.value, data);
     }
   });
 
