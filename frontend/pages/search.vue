@@ -27,6 +27,13 @@
   import { showAlphabetRail } from "~/lib/list-settings";
   import { filterChips, insuredParam, parseFieldParams, type FilterChip } from "~/lib/search-filters";
   import type { ItemsQuery } from "~~/lib/api/classes/items";
+  import {
+    newSavedSearchId,
+    parseSavedSearchQuery,
+    readSearchRoute,
+    searchRouteDefaults,
+    type SearchRouteState,
+  } from "~/lib/search-route";
 
   const { t } = useI18n();
   const { openDialog } = useDialog();
@@ -40,8 +47,6 @@
   });
 
   const searchLocked = ref(false);
-  const queryParamsInitialized = ref(false);
-  const initialSearch = ref(true);
 
   const api = useUserApi();
   const loading = useMinLoader(500);
@@ -129,141 +134,125 @@
   }
   const total = ref(0);
 
-  // Using useRouteQuery directly has two downsides
-  // 1. It persists the default value in the query string
-  // 2. The ref returned by useRouteQuery updates asynchronously after calling the setter.
-  //    This can cause unintuitive behaviors.
-  // -> We copy query parameters into separate refs on page load and update the query explicitly via `router.push`.
-  type QueryParamValue = string | string[] | number | boolean;
-  type QueryRef = Ref<boolean | string | string[] | number, boolean | string | string[] | number>;
-  const queryParamDefaultValues: Record<string, QueryParamValue> = {};
-  function useOptionalRouteQuery(key: string, defaultValue: string): Ref<string>;
-  function useOptionalRouteQuery(key: string, defaultValue: string[]): Ref<string[]>;
-  function useOptionalRouteQuery(key: string, defaultValue: number): Ref<number>;
-  function useOptionalRouteQuery(key: string, defaultValue: boolean): Ref<boolean>;
-  function useOptionalRouteQuery(key: string, defaultValue: QueryParamValue): QueryRef {
-    queryParamDefaultValues[key] = defaultValue;
-    if (typeof defaultValue === "string") {
-      const val = useRouteQuery(key, defaultValue);
-      return ref(val.value);
-    }
-    if (Array.isArray(defaultValue)) {
-      const val = useRouteQuery(key, defaultValue);
-      return ref(val.value);
-    }
-    if (typeof defaultValue === "number") {
-      const val = useRouteQuery(key, defaultValue);
-      return ref(val.value);
-    }
-    if (typeof defaultValue === "boolean") {
-      const val = useRouteQuery(key, defaultValue);
-      return ref(val.value);
-    }
+  const router = useRouter();
+  const initialRoute = readSearchRoute(router.currentRoute.value.query);
 
-    throw Error(`Invalid query value type ${typeof defaultValue}`);
-  }
-
-  const page1 = useOptionalRouteQuery("page", 1);
-
-  const page = computed({
-    get: () => page1.value,
-    set: value => {
-      page1.value = value;
-    },
-  });
-
-  const query = useOptionalRouteQuery("q", "");
-  const includeArchived = useOptionalRouteQuery("archived", false);
-  const fieldSelector = useOptionalRouteQuery("fieldSelector", false);
-  const negateTags = useOptionalRouteQuery("negateTags", false);
-  const matchAllTags = useOptionalRouteQuery("matchAllTags", false);
-  const insured = useOptionalRouteQuery("insured", "all");
-  const onlyWithoutPhoto = useOptionalRouteQuery("onlyWithoutPhoto", false);
-  const onlyWithPhoto = useOptionalRouteQuery("onlyWithPhoto", false);
-  const orderBy = useOptionalRouteQuery("orderBy", "relevance");
-  const orderDirection = useOptionalRouteQuery("orderDirection", "asc");
-  const qLoc = useOptionalRouteQuery("loc", []);
-  const qTag = useOptionalRouteQuery("tag", []);
-  const qEntityType = useOptionalRouteQuery("entityTypeIds", []);
+  // Keep form refs independent from router scheduling; navigation restores
+  // every filter from a complete URL snapshot before a search is issued.
+  const queryParamDefaultValues: Record<string, string | string[] | number | boolean> = searchRouteDefaults;
+  const page = ref(initialRoute.page);
+  const query = ref(initialRoute.q);
+  const includeArchived = ref(initialRoute.archived);
+  const fieldSelector = ref(initialRoute.fieldSelector);
+  const negateTags = ref(initialRoute.negateTags);
+  const matchAllTags = ref(initialRoute.matchAllTags);
+  const insured = ref(initialRoute.insured);
+  const onlyWithoutPhoto = ref(initialRoute.onlyWithoutPhoto);
+  const onlyWithPhoto = ref(initialRoute.onlyWithPhoto);
+  const orderBy = ref(initialRoute.orderBy);
+  const orderDirection = ref(initialRoute.orderDirection);
 
   const preferences = useViewPreferences();
   const pageSize = computed(() => preferences.value.itemsPerTablePage);
 
-  const route = useRoute();
-  const router = useRouter();
-
-  // Settles once the filters named in the URL are in place. Changes made through
-  // chips or a reset wait for it, so restoring them cannot undo the change.
+  // During restoration the form's own watchers cannot run a partial search.
   let finishRestoring = () => {};
   const restored = new Promise<void>(resolve => (finishRestoring = resolve));
-  // Set when they could not be. A search would then drop them from the URL, so
-  // none runs until the user clears or resets the filters.
+  let restoreTask = Promise.resolve();
   let restoreFailed = false;
+  let restoreSequence = 0;
+  const internalNavigation = new Set<string>();
 
-  async function restoreFilters() {
+  function applyRouteState(state: SearchRouteState) {
+    page.value = state.page;
+    query.value = state.q;
+    includeArchived.value = state.archived;
+    fieldSelector.value = state.fieldSelector;
+    negateTags.value = state.negateTags;
+    matchAllTags.value = state.matchAllTags;
+    insured.value = state.insured;
+    onlyWithoutPhoto.value = state.onlyWithoutPhoto;
+    onlyWithPhoto.value = state.onlyWithPhoto;
+    orderBy.value = state.orderBy;
+    orderDirection.value = state.orderDirection;
+    fieldTuples.value = parseFieldParams(state.fields);
+  }
+
+  async function restoreFilters(state: SearchRouteState, sequence: number) {
     await Promise.allSettled([
       locationsStore.ensureLocationsFetched(),
       tagStore.ensureAllTagsFetched(),
       entityTypeStore.ensureFetched(),
     ]);
-    // A store that failed to load only matters if the URL filters by it. An
-    // absent parameter reads as [undefined].
-    const lost = (ids: string[], loaded: unknown) => loaded === null && ids.some(Boolean);
+    if (sequence !== restoreSequence || left) return;
+
+    // A failed store matters only if the URL filters by it. Do not search
+    // without requested filters when their store could not be loaded.
+    const lost = (ids: string[], loaded: unknown) => loaded === null && ids.length > 0;
     if (
-      lost(qLoc.value, locationsStore.Locations) ||
-      lost(qTag.value, tagStore.allTags) ||
-      lost(qEntityType.value, entityTypeStore.types)
+      lost(state.loc, locationsStore.Locations) ||
+      lost(state.tag, tagStore.allTags) ||
+      lost(state.entityTypeIds, entityTypeStore.types)
     ) {
       throw new Error("filters could not be restored");
     }
-    if (qLoc) {
-      selectedLocations.value = locations.value.filter(l => qLoc.value.includes(l.id));
-    }
-
-    if (qTag) {
-      selectedTags.value = tags.value.filter(l => qTag.value.includes(l.id));
-    }
-
-    if (qEntityType) {
-      selectedEntityTypes.value = entityTypes.value.filter(t => qEntityType.value.includes(t.id));
-    }
-
-    queryParamsInitialized.value = true;
-
-    if (route.query.fields) {
-      fieldTuples.value = parseFieldParams(route.query.fields);
-
-      for (const t of fieldTuples.value) {
-        if (t[0] && t[1]) {
-          await fetchValues(t[0]);
-        }
-      }
-      // Let the field watcher run while searching is still locked.
-      await nextTick();
-    }
+    selectedLocations.value = locations.value.filter(l => state.loc.includes(l.id));
+    selectedTags.value = tags.value.filter(l => state.tag.includes(l.id));
+    selectedEntityTypes.value = entityTypes.value.filter(t => state.entityTypeIds.includes(t.id));
+    await Promise.all(fieldTuples.value.filter(([name, value]) => name && value).map(([name]) => fetchValues(name)));
   }
 
-  onMounted(async () => {
+  async function restoreFromRoute(clearImage: boolean) {
+    const sequence = ++restoreSequence;
+    // Cancel outstanding result and jump requests from the previous route.
+    searchSequence++;
+    cancelJump();
     loading.value = true;
     searchLocked.value = true;
+    items.value = [];
+    total.value = 0;
+    fetchListedQuery = null;
+    if (clearImage) dropImage();
+    const state = readSearchRoute(router.currentRoute.value.query);
+    applyRouteState(state);
+    selectedLocations.value = [];
+    selectedTags.value = [];
+    selectedEntityTypes.value = [];
     try {
-      await restoreFilters();
+      await restoreFilters(state, sequence);
+      if (sequence !== restoreSequence || left) return;
+      restoreFailed = false;
     } catch {
+      if (sequence !== restoreSequence || left) return;
       restoreFailed = true;
       loading.value = false;
       toast.error(t("items.toast.failed_search_items"));
-      return;
     } finally {
-      searchLocked.value = false;
-      finishRestoring();
+      // Let the form's watchers finish while searches remain locked.
+      await nextTick();
+      if (sequence === restoreSequence && !left) {
+        searchLocked.value = false;
+        finishRestoring();
+      }
     }
+  }
 
-    await search();
-    window.scroll({
-      top: 0,
-      left: 0,
-      behavior: "smooth",
+  function startRouteRestore(clearImage = true) {
+    const hydration = restoreFromRoute(clearImage);
+    restoreTask = hydration;
+    return hydration.then(async () => {
+      if (restoreTask !== hydration || left || restoreFailed) return false;
+      // Browser back/forward and link navigation already supplied the URL.
+      // Do not push another history entry while reading its filters.
+      return search({ syncUrl: false });
     });
+  }
+
+  onMounted(async () => {
+    await startRouteRestore(false);
+    if (!left) {
+      window.scroll({ top: 0, left: 0, behavior: "smooth" });
+    }
   });
 
   const locationsStore = useLocationStore();
@@ -338,6 +327,7 @@
   });
 
   watch(fieldSelector, (newV, oldV) => {
+    if (searchLocked.value) return;
     if (newV === false && oldV === true) {
       fieldTuples.value = [];
     }
@@ -356,6 +346,7 @@
   });
 
   watch(onlyWithoutPhoto, (newV, oldV) => {
+    if (searchLocked.value) return;
     if (newV && onlyWithPhoto.value) {
       // this triggers the watch on onlyWithPhoto
       onlyWithPhoto.value = false;
@@ -365,6 +356,7 @@
   });
 
   watch(onlyWithPhoto, (newV, oldV) => {
+    if (searchLocked.value) return;
     if (newV && onlyWithoutPhoto.value) {
       // this triggers the watch on onlyWithoutPhoto
       onlyWithoutPhoto.value = false;
@@ -396,6 +388,7 @@
   );
 
   watch(insured, (newV, oldV) => {
+    if (searchLocked.value) return;
     if (newV !== oldV) {
       page.value = 1;
       search();
@@ -403,13 +396,17 @@
   });
 
   watch(
-    () => useRoute().query.q,
-    (newV, oldV) => {
-      if (newV !== oldV) {
-        query.value = (newV as string) || "";
-      }
+    () => router.currentRoute.value.query,
+    () => {
+      if (left || internalNavigation.has(router.currentRoute.value.fullPath)) return;
+      void startRouteRestore();
     }
   );
+
+  // Typing a different query or choosing different filters starts at page 1.
+  watch([query, selectedTags, selectedLocations, selectedEntityTypes], () => {
+    if (!searchLocked.value) page.value = 1;
+  });
 
   async function fetchValues(field: string): Promise<string[]> {
     if (fieldValuesCache.value[field]) {
@@ -455,8 +452,10 @@
       orderBy: orderBy.value,
       orderDirection: orderDirection.value,
       fields: completeFields(),
-      // Added only when set: the URL builder would send "undefined" otherwise.
-      ...(insuredParam(insured.value) !== undefined && { insured: insuredParam(insured.value) }),
+      // Added only when set to leave the filter unrestricted.
+      ...(insuredParam(insured.value) !== undefined && {
+        insured: insuredParam(insured.value),
+      }),
     };
   }
 
@@ -480,7 +479,8 @@
   let requestedKey = "";
 
   /** `keepOnError` leaves the shown results alone, for pull-to-refresh; returns false on failure. */
-  async function search({ keepOnError = false } = {}) {
+  async function search({ keepOnError = false, syncUrl = true } = {}) {
+    if (left) return false;
     if (searchLocked.value) {
       return true;
     }
@@ -540,8 +540,18 @@
     }
 
     // a pull-to-refresh that only repeats the current search does not navigate
-    if (!keepOnError || changed) {
-      await router.push({ query: push_query as LocationQueryRaw });
+    if (syncUrl && (!keepOnError || changed)) {
+      const location = { query: push_query as LocationQueryRaw };
+      const target = router.resolve(location).fullPath;
+      if (target !== router.currentRoute.value.fullPath) {
+        internalNavigation.add(target);
+        try {
+          await router.push(location);
+          await nextTick();
+        } finally {
+          internalNavigation.delete(target);
+        }
+      }
     }
     if (sequence !== searchSequence) {
       return true;
@@ -555,7 +565,10 @@
     const fetchResults = (options: ItemsQuery) =>
       image ? api.items.searchImage(image, { ...options, q: undefined }, roi) : api.items.getAll(options);
     // A dropped connection rejects rather than returning an error.
-    const { data, error } = await fetchResults(options).catch(() => ({ data: null, error: true }));
+    const { data, error } = await fetchResults(options).catch(() => ({
+      data: null,
+      error: true,
+    }));
 
     const { page: _page, pageSize: _pageSize, ...allOptions } = options;
 
@@ -571,7 +584,6 @@
     }
 
     function resetItems() {
-      page.value = Math.max(1, page.value - 1);
       loading.value = false;
       total.value = 0;
       items.value = [];
@@ -597,7 +609,6 @@
     fetchListedQuery = () => fetchResults(allOptions);
 
     loading.value = false;
-    initialSearch.value = false;
     if (pendingJump?.key === key) {
       const { index } = pendingJump;
       pendingJump = null;
@@ -610,9 +621,15 @@
   let left = false;
   onBeforeRouteLeave(() => {
     left = true;
+    searchSequence++;
+    restoreSequence++;
   });
 
   onPageRefresh(async () => {
+    if (restoreFailed) {
+      if (!(await startRouteRestore(false))) throw new Error("search filters could not be restored");
+      return;
+    }
     // an unfiltered search lists the type ids, so types added elsewhere have to be in first
     await entityTypeStore.refresh();
     if (left) {
@@ -690,7 +707,10 @@
 
     // Always reload, even for the page on screen: its rows may be out of date.
     const target = pagePosition(offset, pageSize.value);
-    pendingJump = { key: JSON.stringify(searchOptions(target.page)), index: target.index };
+    pendingJump = {
+      key: JSON.stringify(searchOptions(target.page)),
+      index: target.index,
+    };
     page.value = target.page;
     await search();
   }
@@ -707,6 +727,10 @@
     { debounce: 250, maxWait: 1000 }
   );
   async function submit() {
+    if (restoreFailed) {
+      await startRouteRestore(false);
+      return;
+    }
     cancelJump();
 
     // Reset Pagination
@@ -719,6 +743,8 @@
   /** Changes several filters at once and searches from the first page. */
   async function applyFilterChange(change: () => void) {
     await restored;
+    await restoreTask;
+    if (left) return;
     cancelJump();
     searchLocked.value = true;
     change();
@@ -784,7 +810,13 @@
     })
   );
 
-  const toggleRefs = { includeArchived, onlyWithPhoto, onlyWithoutPhoto, negateTags, matchAllTags };
+  const toggleRefs = {
+    includeArchived,
+    onlyWithPhoto,
+    onlyWithoutPhoto,
+    negateTags,
+    matchAllTags,
+  };
 
   async function removeFilter(chip: FilterChip) {
     await applyFilterChange(() => {
@@ -842,8 +874,10 @@
 
     preferences.value.savedSearches.push({
       name,
-      query: JSON.stringify(route.query),
-      id: crypto.randomUUID(),
+      query: JSON.stringify(router.currentRoute.value.query),
+      id: newSavedSearchId(
+        typeof globalThis.crypto?.randomUUID === "function" ? () => globalThis.crypto.randomUUID() : undefined
+      ),
     });
 
     savedSearchName.value = "";
@@ -861,10 +895,17 @@
   async function applySavedSearch(id: string) {
     const savedSearch = preferences.value.savedSearches.find(s => s.id === id);
 
-    const queryObj = JSON.parse(savedSearch!.query);
-
-    await router.push({ query: queryObj });
-    window.location.reload();
+    const queryObj = parseSavedSearchQuery(savedSearch?.query);
+    if (!queryObj) {
+      toast.error(t("items.toast.failed_search_items"));
+      return;
+    }
+    // The route watcher performs restoration, including browser back/forward.
+    if (router.resolve({ query: queryObj }).fullPath === router.currentRoute.value.fullPath) {
+      await startRouteRestore();
+    } else {
+      await router.push({ query: queryObj });
+    }
   }
 </script>
 
@@ -909,9 +950,6 @@
               <span>Drag over the object to focus search.</span>
               <Button v-if="queryROI" size="sm" variant="outline" @click="clearCrop">Whole photo</Button>
             </div>
-          </div>
-          <div v-if="byAssetId" class="pl-2 pt-2 text-sm">
-            <p>{{ $t("items.query_id", { id: parsedAssetId }) }}</p>
           </div>
           <div v-if="byAssetId" class="pl-2 pt-2 text-sm">
             <p>{{ $t("items.query_id", { id: parsedAssetId }) }}</p>
@@ -980,9 +1018,15 @@
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all"> {{ $t("items.insured_all") }} </SelectItem>
-                  <SelectItem value="yes"> {{ $t("items.filters.insured_only") }} </SelectItem>
-                  <SelectItem value="no"> {{ $t("items.filters.uninsured_only") }} </SelectItem>
+                  <SelectItem value="all">
+                    {{ $t("items.insured_all") }}
+                  </SelectItem>
+                  <SelectItem value="yes">
+                    {{ $t("items.filters.insured_only") }}
+                  </SelectItem>
+                  <SelectItem value="no">
+                    {{ $t("items.filters.uninsured_only") }}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </Label>
