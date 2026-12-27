@@ -8,6 +8,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"strings"
 	"testing"
 	"time"
 
@@ -259,4 +260,64 @@ func mergeMaps(maps ...map[string]interface{}) map[string]interface{} {
 		}
 	}
 	return out
+}
+
+func TestRenderLineClipsFarEndpoints(t *testing.T) {
+	r := newLimitsRenderer(t)
+	img := whiteLabel(100, 100)
+	elem := CanvasElement{Type: "line", Left: -1e9, Top: 50, X1: -1e9, X2: 1e9, Y1: 50, Y2: 50, ScaleX: 1, ScaleY: 1, StrokeWidth: 1, Stroke: black}
+	withinBudget(t, "line crossing label", func() {
+		require.NoError(t, r.renderLine(img, elem, 96))
+	})
+	require.Equal(t, color.RGBA{0, 0, 0, 255}, img.RGBAAt(50, 50))
+	require.Equal(t, color.RGBA{255, 255, 255, 255}, img.RGBAAt(50, 10))
+
+	elem.Top = -1e9
+	elem.StrokeWidth = 1e8
+	img = whiteLabel(100, 100)
+	withinBudget(t, "wide off-page line", func() {
+		require.NoError(t, r.renderLine(img, elem, 96))
+	})
+	_, inked := inkBounds(img)
+	require.False(t, inked)
+}
+
+func TestRenderRejectsFontAndExpandedTextBeforeRasterizing(t *testing.T) {
+	r := newLimitsRenderer(t)
+	for _, auto := range []bool{false, true} {
+		obj := textObject("X", "left")
+		obj["fontSize"] = 1e6
+		_, err := r.RenderTemplate(RenderContext{Template: autoLengthTemplate(auto, obj)})
+		require.ErrorIs(t, err, errRenderLimit)
+
+		obj = textObject(strings.Repeat("{{name}}", 128), "left")
+		_, err = r.RenderTemplate(RenderContext{
+			Template: autoLengthTemplate(auto, obj),
+			Entity:   &EntityData{Name: strings.Repeat("z", 1000)},
+		})
+		require.ErrorIs(t, err, errRenderLimit)
+	}
+}
+
+func TestRenderBoundsNestedCanvasAndAggregateWork(t *testing.T) {
+	r := newLimitsRenderer(t)
+	var obj map[string]interface{}
+	for i := 0; i <= maxRenderDepth; i++ {
+		obj = map[string]interface{}{"type": "group", "objects": []interface{}{obj}}
+	}
+	_, err := r.RenderTemplate(RenderContext{Template: autoLengthTemplate(false, obj)})
+	require.ErrorIs(t, err, errRenderLimit)
+
+	objects := make([]map[string]interface{}, maxRenderElements+1)
+	_, err = r.RenderTemplate(RenderContext{Template: autoLengthTemplate(false, objects...)})
+	require.ErrorIs(t, err, errRenderLimit)
+
+	// Two individually valid labels exhaust a deliberately small shared
+	// budget. No large image allocation is necessary to test accumulation.
+	ctx := RenderContext{Template: &TemplateData{Width: 25.4, Height: 25.4, DPI: 96}}
+	work := &renderWorkBudget{remaining: 2 * 96 * 96}
+	_, err = r.renderTemplateWithBudget(ctx, work)
+	require.NoError(t, err)
+	_, err = r.renderTemplateWithBudget(ctx, work)
+	require.ErrorIs(t, err, errRenderLimit)
 }

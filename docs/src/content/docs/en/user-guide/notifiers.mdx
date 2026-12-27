@@ -352,3 +352,18 @@ Example error messages:
 
 
 
+
+
+### HTTP notifier proxy
+
+HTTP notification delivery is direct by default and does not inherit
+`HTTP_PROXY`, `HTTPS_PROXY`, or `NO_PROXY`. To use an operator-trusted proxy,
+set `HBOX_NOTIFIER_PROXY_URL` to an HTTP or HTTPS proxy URL. The proxy must
+permit CONNECT tunnels to the destination ports used by the notifiers.
+
+Homebox independently resolves and validates each final destination under the
+notifier allow/block policy and opens the proxy tunnel to a validated IP
+address, not the untrusted DNS name. The destination's original HTTP Host and
+TLS certificate verification are preserved. The explicitly configured proxy
+itself can be on a local network. Non-HTTP notifier transports continue to use
+the direct, policy-checked dialer.

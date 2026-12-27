@@ -355,11 +355,7 @@ func (p *Provider) StorePendingRequest(req PendingRequest) (string, time.Time, e
 
 	now := time.Now()
 	if len(p.pendingRequests) >= maxPendingRequests {
-		for k, e := range p.pendingRequests {
-			if !e.expiresAt.After(now) {
-				delete(p.pendingRequests, k)
-			}
-		}
+		p.sweepExpiredPendingLocked(now)
 		if len(p.pendingRequests) >= maxPendingRequests {
 			return "", time.Time{}, &OAuthError{
 				Code:        "temporarily_unavailable",
@@ -382,7 +378,10 @@ func (p *Provider) StorePendingRequest(req PendingRequest) (string, time.Time, e
 func (p *Provider) SweepExpiredPending() int {
 	p.pendingMu.Lock()
 	defer p.pendingMu.Unlock()
-	now := time.Now()
+	return p.sweepExpiredPendingLocked(time.Now())
+}
+
+func (p *Provider) sweepExpiredPendingLocked(now time.Time) int {
 	removed := 0
 	for k, e := range p.pendingRequests {
 		if !e.expiresAt.After(now) {

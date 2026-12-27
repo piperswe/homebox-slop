@@ -37,3 +37,13 @@ func Test_MailerReady_Failure(t *testing.T) {
 	mc.From = "from"
 	assert.True(t, mc.Ready())
 }
+
+func TestMailerAuthlessRelayReady(t *testing.T) {
+	mc := &MailerConf{Host: "relay", Port: 25, From: "sender@example.test"}
+	assert.True(t, mc.Ready())
+	mc.Username = "partial"
+	assert.False(t, mc.Ready())
+	mc.Username = ""
+	mc.Password = "partial"
+	assert.False(t, mc.Ready())
+}

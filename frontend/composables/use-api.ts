@@ -1,6 +1,7 @@
 import { PublicApi } from "~~/lib/api/public";
 import { UserClient } from "~~/lib/api/user";
 import { apiLog } from "~~/lib/diagnostics/api-log";
+import { sanitizePath } from "~~/lib/diagnostics/redact";
 import { Requests } from "~~/lib/requests";
 
 export type Observer = {
@@ -21,7 +22,7 @@ export function defineObserver(key: string, observer: Observer): RemoveObserver 
 }
 
 function logger(r: Response) {
-  console.log(`${r.status}   ${r.url}   ${r.statusText}`);
+  console.log(`${r.status}   ${sanitizePath(r.url)}`);
 }
 
 export function usePublicApi(): PublicApi {
@@ -30,17 +31,18 @@ export function usePublicApi(): PublicApi {
   return new PublicApi(requests);
 }
 
-export function useUserApi(tenant?: string): UserClient {
+export function useUserApi(tenant?: string | null): UserClient {
   const authCtx = useAuthContext();
   const prefs = useViewPreferences();
 
   const headers: Record<string, string> = {};
-  const collection = tenant ?? prefs?.value?.collectionId;
+  const collection = tenant === undefined ? prefs?.value?.collectionId : tenant;
   if (collection) {
     headers["X-Tenant"] = collection;
   }
 
-  const requests = new Requests("", "", headers);
+  const sessionVersion = authCtx.sessionVersion;
+  const requests = new Requests("", "", headers, () => authCtx.sessionVersion === sessionVersion);
   // Records nothing unless switched on in Diagnostics. A listener rather than an observer:
   // observers miss requests that never get a response.
   requests.addExchangeListener(apiLog.record);

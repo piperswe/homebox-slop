@@ -32,6 +32,7 @@ import (
 )
 
 const (
+	appointmentFluid          = "fluid_exchanged"
 	appointmentDay            = "2026-12-25"
 	appointmentEarlier        = "2026-12-01"
 	appointmentInspect        = "vehicle.inspect"
@@ -82,7 +83,7 @@ func seedAppointmentSchedule(t *testing.T, f garageFixture, sc Context, itemID, 
 	rule, err := f.client.ScheduleRule.Create().SetPlanID(plan.ID).Save(sc)
 	require.NoError(t, err)
 	err = f.client.ScheduleRuleRevision.Create().SetID(revisionID).SetRuleID(rule.ID).SetRevision(1).
-		SetName(scheduleOil).SetOperationKey(scheduleOil).SetOperationRevision(1).SetEffect("fluid_exchanged").
+		SetName(scheduleOil).SetOperationKey(scheduleOil).SetOperationRevision(1).SetEffect(appointmentFluid).
 		SetMode(string(garage.ServiceRolling)).SetConfirmed(true).SetBaselineFrom(appointmentEarlier).SetBaselineThrough(appointmentEarlier).Exec(sc)
 	require.NoError(t, err)
 	err = f.client.ScheduleRuleLimit.Create().SetScheduleRevisionID(revisionID).SetVariant("subsequent").SetDays(24).Exec(sc)
@@ -588,7 +589,7 @@ func appointmentScheduleFixture(t *testing.T, f garageFixture, sc Context, item 
 		RequestKey:           "reminder-plan-" + item.String(),
 	}, usageTestNow)
 	require.NoError(t, err)
-	targets := []garage.ServiceTarget{{Operation: scheduleOil, Effect: "fluid_exchanged"}}
+	targets := []garage.ServiceTarget{{Operation: scheduleOil, Effect: appointmentFluid}}
 	if includeInspection {
 		targets = append(targets, garage.ServiceTarget{Operation: appointmentInspect, Effect: appointmentInspection})
 	}
@@ -598,7 +599,7 @@ func appointmentScheduleFixture(t *testing.T, f garageFixture, sc Context, item 
 			ScheduleRuleDefinition: repo.ScheduleRuleDefinition{
 				Name: target.Operation, Target: target, OperationRevision: 1, Mode: string(garage.ServiceRolling), Confirmed: true,
 				Baseline: garage.ServiceDateRange{Earliest: appointmentEarlier, Latest: appointmentEarlier},
-				Limits:   []repo.ScheduleLimitSettings{{Variant: "subsequent", Days: 24}},
+				Limits:   []repo.ScheduleLimitSettings{{Variant: catalogRepeat, Days: 24}},
 			},
 		}, usageTestNow)
 		require.NoError(t, err)
@@ -933,4 +934,60 @@ func verifyReminderDispatch(t *testing.T, f garageFixture) {
 	count, err := f.client.GarageDelivery.Query().Where(garagedelivery.StateEQ(garagedelivery.StateDelivered)).Count(t.Context())
 	require.NoError(t, err)
 	require.Equal(t, 3, count)
+}
+
+func TestReviewAppointmentRestore(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			sc, item := usageFixture(t, f)
+			g := f.svc.Garage
+			plan, err := g.SaveSchedulePlan(sc, item.ID, uuid.Nil, repo.SchedulePlanUpdate{SchedulePlanSettings: repo.SchedulePlanSettings{Name: "Review", Basis: garage.ServicePlanPreventive, Enabled: true}, RequestKey: uuid.NewString()}, usageTestNow)
+			require.NoError(t, err)
+			for _, rule := range []repo.ScheduleRuleDefinition{
+				{Name: "Inspection", Target: garage.ServiceTarget{Operation: scheduleInspectKey, Effect: scheduleInspectEffect}, OperationRevision: 1, Mode: wheelConditionTestMode, ConditionSignal: "condition_review_indicator", ConditionCompare: garage.ServiceConditionIndicator, Confirmed: true},
+				{Name: scheduleOil, Target: garage.ServiceTarget{Operation: scheduleOil, Effect: appointmentFluid}, OperationRevision: 1, Mode: string(garage.ServiceRolling), Confirmed: true, Limits: []repo.ScheduleLimitSettings{{Variant: "initial", Days: 10}, {Variant: catalogRepeat, Days: 24}}},
+			} {
+				_, err = g.SaveScheduleRule(sc, item.ID, plan.ID, uuid.Nil, repo.ScheduleRuleUpdate{ScheduleRuleDefinition: rule, RequestKey: uuid.NewString()}, usageTestNow)
+				require.NoError(t, err)
+			}
+			snapshot, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+			require.NoError(t, err)
+			require.Len(t, snapshot.Statuses, 2)
+			phases := []string{}
+			for _, s := range snapshot.Statuses {
+				phases = append(phases, s.Occurrence.Phase)
+				in := repo.ServiceAppointmentUpdate{Name: "Review booking", ScheduledDate: appointmentDay, RequestKey: uuid.NewString(), Targets: []garage.ServiceOccurrenceKey{s.Occurrence}}
+				booking, err := g.SaveServiceAppointment(sc, item.ID, uuid.Nil, in, usageTestNow)
+				require.NoError(t, err)
+				require.True(t, booking.Targets[0].Available)
+				in.RequestKey = uuid.NewString()
+				_, err = g.SaveServiceAppointment(sc, item.ID, uuid.Nil, in, usageTestNow)
+				require.Error(t, err)
+			}
+			require.ElementsMatch(t, []string{"", "interval_review"}, phases)
+			// Exercise the restore predicate independently of which interval modes
+			// currently project a review occurrence.
+			for _, mode := range []string{string(garage.ServiceFixed), string(garage.ServiceOnce), wheelConditionTestMode} {
+				tx, err := f.svc.Exports.db.Sql().BeginTx(sc, nil)
+				require.NoError(t, err)
+				query := rebindPlaceholders("UPDATE schedule_rule_revisions SET mode=? WHERE mode='rolling'", driver)
+				_, err = tx.ExecContext(sc, query, mode)
+				require.NoError(t, err)
+				err = repo.ValidateRestoredAppointments(sc, tx, driver, sc.GID)
+				require.NoError(t, tx.Rollback())
+				if mode == wheelConditionTestMode {
+					require.ErrorContains(t, err, "invalid appointment target references")
+				} else {
+					require.NoError(t, err)
+				}
+			}
+			dst, err := f.repos.Groups.GroupCreate(sc, "Review restore", sc.UID)
+			require.NoError(t, err)
+			dest := sc
+			dest.GID = dst.ID
+			result := importReminderFixture(t, f, dest, exportReminderFixture(t, f, sc))
+			require.Equal(t, "completed", result.Status, result.Error)
+		})
+	}
 }

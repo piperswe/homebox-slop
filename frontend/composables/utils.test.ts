@@ -1,5 +1,5 @@
 import { describe, expect, test, afterEach, vi } from "vitest";
-import { maybeUrl, parseScanResult, validDate } from "./utils";
+import { currencyDecimalsCache, fmtCurrency, fmtCurrencyAsync, maybeUrl, parseScanResult, validDate } from "./utils";
 
 describe("maybeURL works as expected", () => {
   test("basic valid URL case", () => {
@@ -148,4 +148,37 @@ describe("validDate", () => {
   test.each([new Date(2024, 1, 29), "2024-02-29", "2026-12-26T19:15:00Z"])("accepts valid date %s", value =>
     expect(validDate(value)).toBe(true)
   );
+});
+
+describe("currency metadata precision", () => {
+  afterEach(() => {
+    for (const code of Object.keys(currencyDecimalsCache)) Reflect.deleteProperty(currencyDecimalsCache, code);
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  test("accepts Bitcoin and configured metadata precision from the server", async () => {
+    vi.stubEnv("USE_REMOTE_DECIMALS", "true");
+    vi.stubGlobal("useUserApi", () => ({
+      group: {
+        currencies: async () => ({
+          data: [
+            { code: "BTC", decimals: 8 },
+            { code: "FIX", decimals: 18 },
+            { code: "BAD", decimals: 19 },
+            { code: "FRAC", decimals: 4.5 },
+            { code: "JPY", decimals: 0 },
+          ],
+          error: false,
+        }),
+      },
+    }));
+    expect(await fmtCurrencyAsync(0.00000001, "BTC", "en-US")).toContain("0.00000001");
+    expect(currencyDecimalsCache.BTC).toBe(8);
+    expect(currencyDecimalsCache.FIX).toBe(18);
+    expect(currencyDecimalsCache.BAD).toBeUndefined();
+    expect(currencyDecimalsCache.FRAC).toBeUndefined();
+    expect(fmtCurrency(1, "FIX", "en-US")).toContain("1.000000000000000000");
+    expect(fmtCurrency(1, "JPY", "en-US")).toBe("¥1");
+  });
 });

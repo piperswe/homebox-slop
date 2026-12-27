@@ -39,9 +39,6 @@ func garageImportSave[T any, R any](env *Env, name, description string, fields m
 			"settings":        settings,
 		}, "id", "settings"),
 		Handler: func(ctx context.Context, args map[string]any) (any, error) {
-			if _, err := denyWorkloadIdentity(ctx); err != nil {
-				return nil, err
-			}
 			sc, item, record, err := serviceArgs(ctx, args)
 			if err != nil {
 				return nil, err
@@ -113,7 +110,7 @@ func garageImportTools(env *Env) []ToolDef {
 			Name: "vehicles_ownership_get", Description: "Read private ownership, warranty, registration, provenance and document-link target metadata for a vehicle in the active collection. User authentication required.",
 			InputSchema: schemaObj(map[string]any{"id": propSafeID("Vehicle item UUID")}, "id"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
-				sc, err := denyWorkloadIdentity(ctx)
+				sc, err := authContext(ctx)
 				if err != nil {
 					return nil, err
 				}
@@ -133,7 +130,7 @@ func garageImportTools(env *Env) []ToolDef {
 				usageLimit: propInt("Page size (1-100)", intPtr(1), intPtr(100)),
 			}, "id"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
-				sc, err := denyWorkloadIdentity(ctx)
+				sc, err := authContext(ctx)
 				if err != nil {
 					return nil, err
 				}
@@ -170,9 +167,6 @@ func garageImportTools(env *Env) []ToolDef {
 				}, serviceRequestKey, "target"),
 			}, "id", scheduleRecordArg, "settings"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
-				if _, err := denyWorkloadIdentity(ctx); err != nil {
-					return nil, err
-				}
 				sc, item, record, err := serviceArgs(ctx, args)
 				if err != nil {
 					return nil, err
@@ -214,9 +208,6 @@ func garageImportTools(env *Env) []ToolDef {
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				sc, item, record, err := serviceArgs(ctx, args)
 				if err != nil {
-					return nil, err
-				}
-				if _, err := denyWorkloadIdentity(ctx); err != nil {
 					return nil, err
 				}
 				out, err := env.Services.Garage.HistoricalService(sc, item, record)
@@ -280,7 +271,7 @@ func vehicleImportProfileTools(env *Env) []ToolDef {
 			Name: "vehicles_profile_preview", Description: "Validate a proposed complete vehicle profile, including identifier warnings, without committing any changes. Read existing identifiers first before editing.",
 			InputSchema: input,
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
-				sc, err := denyWorkloadIdentity(ctx)
+				sc, err := authContext(ctx)
 				if err != nil {
 					return nil, err
 				}
@@ -299,7 +290,7 @@ func vehicleImportProfileTools(env *Env) []ToolDef {
 			Name: "vehicles_profile_save", Description: "Enable Garage for an existing eligible inventory item, or replace a vehicle's full profile with current revision. Preview first, preserve identifiers and all known fields, omit capabilities only for creation. Does not change lifecycle.",
 			Write: true, InputSchema: input,
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
-				sc, err := denyWorkloadIdentity(ctx)
+				sc, err := authContext(ctx)
 				if err != nil {
 					return nil, err
 				}

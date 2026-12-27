@@ -21,6 +21,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcleanupjob"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/export"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
@@ -244,6 +245,20 @@ func (r *AttachmentRepo) claimCleanup(ctx context.Context, id uuid.UUID, now, ex
 		return nil, uuid.Nil, tx.Commit()
 	}
 
+	// A collection import can own a reserved upload key before the worker
+	// claims it. Never collect its bytes while the job is pending/running.
+	activeImport, err := tx.Export.Query().Where(export.KindEQ(export.KindImport), export.ArtifactPath(key),
+		export.StatusIn(export.StatusPending, export.StatusRunning)).Exist(ctx)
+	if err != nil {
+		return nil, uuid.Nil, err
+	}
+	if activeImport {
+		if err := tx.AttachmentCleanupJob.UpdateOneID(id).ClearClaimToken().SetRunAfter(now.Add(time.Minute)).Exec(ctx); err != nil {
+			return nil, uuid.Nil, err
+		}
+		return nil, uuid.Nil, tx.Commit()
+	}
+
 	owner, _, _ := strings.Cut(key, "/")
 	if gid, err := uuid.Parse(owner); err == nil {
 		pinned, err := tx.AttachmentExportPin.Query().Where(
@@ -264,11 +279,6 @@ func (r *AttachmentRepo) claimCleanup(ctx context.Context, id uuid.UUID, now, ex
 		return nil, uuid.Nil, err
 	}
 	return job, claim, tx.Commit()
-}
-
-func (r *AttachmentRepo) deleteOrReplaceTarget(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID) (*ent.Attachment, error) {
-	return tx.Attachment.Query().Where(attachment.ID(id),
-		attachment.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).WithThumbnail().Only(ctx)
 }
 
 // ScheduleFileCleanup records keys staged by a mutation whose database

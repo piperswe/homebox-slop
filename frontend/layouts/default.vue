@@ -287,6 +287,7 @@
   import MdiQrcodeScan from "~icons/mdi/qrcode-scan";
   import MdiAccount from "~icons/mdi/account";
   import MdiCog from "~icons/mdi/cog";
+  import MdiCableData from "~icons/mdi/cable-data";
   import MdiGarage from "~icons/mdi/garage";
   import MdiWrench from "~icons/mdi/wrench";
   import MdiShieldCheck from "~icons/mdi/shield-check";
@@ -508,6 +509,13 @@
       to: "/templates",
     },
     {
+      icon: MdiCableData,
+      id: 14,
+      active: computed(() => route.path === "/cables"),
+      name: computed(() => "Cable Library"),
+      to: "/cables",
+    },
+    {
       icon: MdiGarage,
       id: 13,
       active: computed(() => route.path.startsWith("/garage")),
@@ -606,6 +614,7 @@
 
   const { tenant: garageTenant, session: garageSession } = useGarageContext();
   const garageNavigation = useGarageNavigation();
+  const cableNavigation = useCableNavigation();
   const garageSettingsAPI = useUserApi().group;
   watch(
     [garageTenant, garageSession],
@@ -618,11 +627,17 @@
       const response = await garageSettingsAPI.get(tenant);
       if (current && !response.error && response.data.id === tenant) {
         garageNavigation.setEnabled(tenant, response.data.garage.enabled);
+        cableNavigation.setEnabled(tenant, response.data.cablesEnabled);
       }
     },
     { immediate: true }
   );
-  const visibleNav = computed(() => nav.filter(n => n.to !== "/garage" || garageNavigation.enabled.value));
+  const visibleNav = computed(() =>
+    nav.filter(
+      n =>
+        (n.to !== "/garage" || garageNavigation.enabled.value) && (n.to !== "/cables" || cableNavigation.enabled.value)
+    )
+  );
 
   const quickMenuActions = computed(() => [
     ...dropdown.map(v => ({
@@ -690,6 +705,11 @@
     locationStore.refreshChildren();
     locationStore.refreshParents();
     locationStore.refreshTree();
+  });
+
+  onServerEvent(ServerEvent.ImportMutation, () => {
+    // Restore may remap IDs; stale types cannot remain usable in create forms.
+    void entityTypeStore.reloadAfterImport().catch(error => console.error("Entity types refresh failed", error));
   });
 
   const authCtx = useAuthContext();

@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/base32"
 	"encoding/base64"
+	"strings"
 	"sync/atomic"
 
 	"go.opentelemetry.io/otel/attribute"
@@ -65,6 +66,31 @@ func GenerateTokenCtx(ctx context.Context) Token {
 		Raw:  plainText,
 		Hash: hash,
 	}
+}
+
+// AttachmentTokenPrefix distinguishes paired credentials from ordinary session
+// tokens. The token carries the one-way session hash and an HMAC keyed by the
+// random session secret. Possession of the attachment token does not reveal the
+// session secret, and changing the embedded parent invalidates its stored hash.
+const AttachmentTokenPrefix = "hba_"
+
+func DeriveAttachmentToken(sessionRaw string) Token {
+	mac := hmac.New(sha256.New, []byte(sessionRaw))
+	_, _ = mac.Write([]byte("homebox-attachment-session-v1"))
+	payload := append(HashToken(sessionRaw), mac.Sum(nil)...)
+	raw := AttachmentTokenPrefix + base64.RawURLEncoding.EncodeToString(payload)
+	return Token{Raw: raw, Hash: HashToken(raw)}
+}
+
+func AttachmentSessionHash(raw string) ([]byte, bool) {
+	if !strings.HasPrefix(raw, AttachmentTokenPrefix) {
+		return nil, false
+	}
+	payload, err := base64.RawURLEncoding.DecodeString(strings.TrimPrefix(raw, AttachmentTokenPrefix))
+	if err != nil || len(payload) != 2*sha256.Size {
+		return nil, false
+	}
+	return payload[:sha256.Size], true
 }
 
 // HashToken hashes a token. This is fast (single SHA-256) so we don't trace it by
