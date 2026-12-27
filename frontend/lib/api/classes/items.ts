@@ -2,6 +2,9 @@ import { BaseAPI, route } from "../base";
 import type {
   CableDefinitionInput,
   CableDetail,
+  CableCounts,
+  CableQuery,
+  CablePage,
   CableHistory,
   CableTestInput,
   CableSave,
@@ -207,6 +210,14 @@ export class ItemsApi extends BaseAPI {
 
   defineConnector(body: CableDefinitionInput) {
     return this.http.put<CableDefinitionInput, CablesCatalog>({ url: route("/cable-definitions"), body });
+  }
+
+  cableCounts() {
+    return this.http.get<CableCounts>({ url: route("/cables/counts", { live: 1 }) });
+  }
+
+  searchCables(body: CableQuery, signal?: AbortSignal) {
+    return this.http.post<CableQuery, CablePage>({ url: route("/cables/search"), body, signal });
   }
 
   cableCatalog() {

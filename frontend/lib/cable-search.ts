@@ -1,0 +1,139 @@
+import type { CableQuery, CablesConnector, CablesRequirement } from "./api/types/data-contracts";
+
+export function emptyQuery(): CableQuery {
+  const end = { connector: "", termination: "", role: "", subtype: "" };
+  return {
+    from: { ...end },
+    to: { ...end },
+    text: "",
+    rankText: "",
+    asset: 0,
+    kind: "",
+    stock: false,
+    construction: "",
+    availability: "",
+    sort: "name",
+    offset: 0,
+    limit: 25,
+    includeArchived: false,
+    includeSold: false,
+    includeUnknown: false,
+    directional: false,
+    signals: [],
+    protocol: "",
+    pathKind: "",
+    requirements: [],
+    subtree: false,
+  };
+}
+
+export function requirement(
+  property: string,
+  unit: string,
+  evidence = "verified",
+  comparator = "gte"
+): CablesRequirement {
+  return { property, unit, evidence, comparator, members: [] };
+}
+
+// Parse locally. Remaining words stay visible for review and never trigger a
+// remote provider. Only deliberate ranking requests use the ranking field.
+export function parseCableQuery(input: string, connectors: CablesConnector[]) {
+  const query = emptyQuery();
+  const warnings: string[] = [];
+  let text = input.trim().toLowerCase();
+  const evidence = /\b(marker|declared)\b/.test(text)
+    ? "marker"
+    : /\b(claimed|rated|marked)\b/.test(text)
+      ? "claimed"
+      : /\bcertified\b/.test(text)
+        ? "certified"
+        : "verified";
+  const measured = evidence === "verified";
+  if (/\bnot installed\b|\bavailable\b/.test(text)) query.availability = "available";
+  else if (/\binstalled\b/.test(text)) query.availability = "installed";
+  text = text.replace(
+    /\b(not installed|available|installed|verified|tested|claimed|rated|marked|marker|declared|certified)\b/g,
+    " "
+  );
+  text = text.replace(/\b(?:asset\s*#?)(\d+(?:-\d+)?)\b/g, (_, id: string) => {
+    query.asset = Number(id.replace("-", ""));
+    return " ";
+  });
+  text = text.replace(/\b(unknown|no|without)\s+(video|continuity|charging)\b/g, (_, op: string, kind: string) => {
+    const property = kind === "video" ? "display.alt_mode" : kind === "charging" ? "usb.pd" : "electrical.continuity";
+    query.requirements.push(requirement(property, "", "any", op === "unknown" ? "unknown" : "unsupported"));
+    return " ";
+  });
+  text = text.replace(
+    /\b(at least|at most|under|over|less than|more than|exactly)?\s*(\d+(?:\.\d+)?)\s*(gbps|gbit\/s|mbps|mbit\/s|watts?|w|amps?|a|volts?|v|mm|cm|meters?|m|ft|feet|inches)\b/g,
+    (full: string, op: string, n: string, unit: string) => {
+      const amount = Number(n);
+      const less = op === "under" || op === "less than";
+      const more = op === "over" || op === "more than";
+      const length = (
+        { mm: 1, cm: 10, m: 1000, meter: 1000, meters: 1000, ft: 304.8, feet: 304.8, inches: 25.4 } as Record<
+          string,
+          number
+        >
+      )[unit];
+      if (length) {
+        const mm = amount * length;
+        if (less || op === "at most") query.maximumMm = less ? Math.ceil(mm) - 1 : Math.floor(mm);
+        else if (more || op === "at least") query.minimumMm = more ? Math.floor(mm) + 1 : Math.ceil(mm);
+        else query.minimumMm = query.maximumMm = Math.round(mm);
+        return " ";
+      }
+      const speed = unit.includes("bit") || unit.endsWith("bps");
+      const key = speed
+        ? measured
+          ? "data.negotiated"
+          : "usb.rate"
+        : unit.startsWith("w")
+          ? measured
+            ? "power.sustained"
+            : "power.rating"
+          : unit.startsWith("v")
+            ? "power.voltage"
+            : "power.current";
+      const scale = speed ? (unit.startsWith("g") ? 1e9 : 1e6) : 1000;
+      const value = Math.round(amount * scale);
+      if (!Number.isSafeInteger(value)) {
+        warnings.push(full);
+        return " ";
+      }
+      const req = requirement(
+        key,
+        speed ? "bit/s" : unit.startsWith("w") ? "mW" : unit.startsWith("v") ? "mV" : "mA",
+        evidence,
+        less ? "lt" : more ? "gt" : op === "at most" ? "lte" : op === "exactly" ? "eq" : "gte"
+      );
+      req.numberValue = value;
+      query.requirements.push(req);
+      return " ";
+    }
+  );
+  const names = new Map<string, string>();
+  for (const c of connectors)
+    for (const name of [c.label, c.key, ...(c.aliases ?? [])])
+      if (name.trim() && c.key !== "unknown") names.set(name.toLowerCase(), c.key);
+  const pattern = [...names.keys()]
+    .sort((a, b) => b.length - a.length)
+    .map(name => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("|");
+  const ends: string[] = [];
+  if (pattern)
+    text = text.replace(new RegExp("(?<![a-z0-9])(?:" + pattern + ")(?![a-z0-9])", "g"), match => {
+      ends.push(names.get(match)!);
+      return " ";
+    });
+  query.from.connector = ends[0] ?? "";
+  query.to.connector = ends[1] ?? "";
+  if (ends.length > 2) warnings.push("Choose two connectors");
+  const rest = text
+    .replace(/\b(to|and|with|cables?)\b|[,]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (rest) warnings.push(rest);
+  return { query, warnings };
+}
