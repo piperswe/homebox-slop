@@ -87,6 +87,11 @@ func runEnergyLifecycle(t *testing.T, f garageFixture, sc Context, item repo.Ent
 	first, err := svc.SaveEnergy(sc, item.ID, uuid.Nil, opening, usageTestNow)
 	require.NoError(t, err)
 	require.Equal(t, baseline.ID, first.Expense.ID)
+	correctedOpening := opening
+	correctedOpening.ExpectedRevision, correctedOpening.RequestKey, correctedOpening.Station = first.Revision, "opening-omit-station", nil
+	corrected, err := svc.SaveEnergy(sc, item.ID, first.ID, correctedOpening, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, *opening.Station, corrected.Station)
 
 	partial := testEnergyUpdate(3, "4", false, "partial-record")
 	partial.Price = &repo.EnergyPriceInput{Amount: new("0")}
