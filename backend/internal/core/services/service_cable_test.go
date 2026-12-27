@@ -14,7 +14,10 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableassertion"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableevidence"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablerun"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablestockmovement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -69,7 +72,7 @@ func TestCableFoundation(t *testing.T) {
 }
 
 func TestCableArchive(t *testing.T) {
-	for _, pair := range [][2]string{{config.DriverSqlite3, config.DriverSqlite3}, {config.DriverSqlite3, config.DriverPostgres}, {config.DriverPostgres, config.DriverSqlite3}} {
+	for _, pair := range [][2]string{{config.DriverSqlite3, config.DriverSqlite3}, {config.DriverSqlite3, config.DriverPostgres}, {config.DriverPostgres, config.DriverSqlite3}, {config.DriverPostgres, config.DriverPostgres}} {
 		t.Run(pair[0]+"-"+pair[1], func(t *testing.T) {
 			ctx := context.Background()
 			dsn := os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN")
@@ -96,6 +99,36 @@ func TestCableArchive(t *testing.T) {
 			}
 			require.NoError(t, entry(1).SetOperation("measurement").SetRemainingMm(10000).Exec(ctx))
 			require.NoError(t, entry(2).SetOperation("cut").SetDeltaMm(-2050).SetWasteMm(50).SetRemainingMm(7950).SetLeadID(item.ID).Exec(ctx))
+			sourceOwner, err := from.repos.Users.Create(ctx, repo.UserCreate{Name: cableOwnerName, Email: cableOwnerEmail, DefaultGroupID: src.ID, IsOwner: true})
+			require.NoError(t, err)
+			sourceCtx := SetUserCtx(ctx, &sourceOwner, "")
+			createItem := func(name string) uuid.UUID {
+				unit, createErr := from.repos.Entities.Create(sourceCtx, src.ID, repo.EntityCreate{Name: name, Quantity: 1})
+				require.NoError(t, createErr)
+				return unit.ID
+			}
+			tipID, leadID, deviceID := createItem("Tip"), createItem("Modular"), createItem("Host")
+			command := modularCableFixture(tipID)
+			saved, err := from.repos.Entities.SaveCable(sourceCtx, src.ID, leadID, command, true)
+			require.NoError(t, err)
+			routeBefore := saved.Profile.Paths[0]
+			test := repo.CableTestInput{RequestKey: uuid.NewString(), ExpectedRevision: saved.Revision, ObservedAt: time.Now().UTC(), TestContext: repo.TestContext{Method: "bench", Conditions: "Tip attached"}, Measurements: []cables.Observation{
+				{Scope: cables.Scope{ConfigurationID: routeBefore.ConfigurationID, PathID: &routeBefore.ID, ChannelID: routeBefore.Channels[0].ID}, Source: "load", Status: "supported", Property: "power.sustained", NumberValue: new(int64(55000)), Unit: "mW", Outcome: "pass"},
+			}}
+			original, err := from.repos.Entities.RecordCableTest(sourceCtx, src.ID, leadID, test)
+			require.NoError(t, err)
+			test.CorrectsID = original.Results[0].RunID
+			test.Measurements[0].Replaces = &original.Results[0].ID
+			test.Measurements[0].NumberValue = new(int64(50000))
+			test.RequestKey = uuid.NewString()
+			test.ExpectedRevision = original.Revision
+			_, err = from.repos.Entities.RecordCableTest(sourceCtx, src.ID, leadID, test)
+			require.NoError(t, err)
+			port := repo.DevicePort{ID: uuid.New(), Label: "USB", Connector: fixtureUSBC, Termination: "receptacle", Role: "device"}
+			_, err = from.repos.Entities.ChangeConnection(sourceCtx, src.ID, deviceID, repo.ConnectionCommand{Action: "save_port", RequestKey: uuid.NewString(), Port: &port})
+			require.NoError(t, err)
+			_, err = from.repos.Entities.ChangeConnection(sourceCtx, src.ID, deviceID, repo.ConnectionCommand{Action: "connect", RequestKey: uuid.NewString(), ExpectedRevision: 1, EndpointID: &command.Profile.Endpoints[0].ID, PortID: &port.ID, ConfigurationID: &command.Profile.Configurations[0].ID})
+			require.NoError(t, err)
 			exp, err := from.repos.Exports.Create(ctx, src.ID)
 			require.NoError(t, err)
 			path, _, err := from.svc.Exports.buildArtifact(ctx, exp.ID, src.ID)
@@ -121,6 +154,45 @@ func TestCableArchive(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, "completed", out.Status, out.Error)
 			require.True(t, to.client.Group.GetX(ctx, dst.ID).CablesEnabled)
+			modular := to.client.CableProfile.Query().Where(cableprofile.Kind(command.Profile.Kind)).OnlyX(ctx)
+			require.NotEqual(t, leadID, modular.EntityID)
+			detail, err := to.repos.Entities.CableProfile(SetUserCtx(ctx, &owner, ""), dst.ID, modular.EntityID)
+			require.NoError(t, err)
+			require.Len(t, detail.Profile.Configurations, 1)
+			cfg := detail.Profile.Configurations[0]
+			require.NotEqual(t, command.Profile.Configurations[0].ID, cfg.ID)
+			require.Len(t, cfg.Tips, 1)
+			require.NotEqual(t, tipID, *cfg.Tips[0].ItemID)
+			require.Equal(t, "Tip", to.client.Entity.GetX(ctx, *cfg.Tips[0].ItemID).Name)
+			require.Len(t, detail.Profile.Paths, 1)
+			route := detail.Profile.Paths[0]
+			require.Equal(t, cfg.ID, *route.ConfigurationID)
+			require.Equal(t, cfg.Tips[0].InterfaceID, route.To)
+			require.Equal(t, int64(5000), *route.Converter.OutputMV)
+			require.Equal(t, "power", route.Channels[0].Signal)
+			history, err := to.repos.Entities.CableHistory(SetUserCtx(ctx, &owner, ""), dst.ID, modular.EntityID)
+			require.NoError(t, err)
+			require.Len(t, history.Results, 2)
+			old, corrected := history.Results[0], history.Results[1]
+			if old.SupersedesID != nil {
+				old, corrected = corrected, old
+			}
+			require.Equal(t, old.ID, *corrected.SupersedesID)
+			require.NotEqual(t, original.Results[0].ID, old.ID)
+			require.Equal(t, old.RunID, to.client.CableRun.GetX(ctx, *corrected.RunID).CorrectsID)
+			require.Equal(t, int64(50000), *corrected.NumberValue)
+			require.Equal(t, route.Channels[0].ID, corrected.ChannelID)
+			require.Equal(t, route.ID, *corrected.PathID)
+			require.Equal(t, cfg.ID, *corrected.ConfigurationID)
+			link := to.client.CableLink.Query().OnlyX(ctx)
+			require.Equal(t, dst.ID, link.GroupID)
+			require.Equal(t, cfg.ID, *link.ConfigurationID)
+			require.Equal(t, route.From, *link.EndpointID)
+			restoredPort := to.client.CablePort.Query().OnlyX(ctx)
+			require.Equal(t, restoredPort.ID, *link.PortID)
+			require.NotEqual(t, deviceID, restoredPort.EntityID)
+			require.Equal(t, "Host", to.client.Entity.GetX(ctx, restoredPort.EntityID).Name)
+			require.Zero(t, to.client.CableReceipt.Query().CountX(ctx))
 			restored := to.client.CableProfile.Query().Where(cableprofile.Kind("cable")).OnlyX(ctx)
 			cut := to.client.CableStockMovement.Query().Where(cablestockmovement.SequenceNo(2)).OnlyX(ctx)
 			require.Equal(t, restored.EntityID, *cut.LeadID)
@@ -128,12 +200,12 @@ func TestCableArchive(t *testing.T) {
 			require.Equal(t, int64(7950), *cut.RemainingMm)
 			require.Equal(t, dst.ID, restored.GroupID)
 			require.NotEqual(t, item.ID, restored.EntityID)
-			value := to.client.CableAssertion.Query().OnlyX(ctx)
+			value := to.client.CableAssertion.Query().Where(cableassertion.ProfileID(restored.ID)).OnlyX(ctx)
 			require.Equal(t, restored.ID, value.ProfileID)
-			restoredEvidence := to.client.CableEvidence.Query().OnlyX(ctx)
+			restoredEvidence := to.client.CableEvidence.Query().Where(cableevidence.ProfileID(restored.ID)).OnlyX(ctx)
 			require.Equal(t, restoredEvidence.ID, value.EvidenceID)
 			require.Equal(t, "pass", restoredEvidence.Outcome)
-			restoredRun := to.client.CableRun.Query().OnlyX(ctx)
+			restoredRun := to.client.CableRun.Query().Where(cablerun.ProfileID(restored.ID)).OnlyX(ctx)
 			require.Equal(t, restoredRun.ID, *restoredEvidence.RunID)
 			require.NotEqual(t, run.ID, restoredRun.ID)
 			require.Equal(t, restored.ID, restoredRun.ProfileID)
@@ -251,6 +323,16 @@ func TestCableCredentialPermissions(t *testing.T) {
 	require.ErrorIs(t, f.repos.Groups.CableAccess(delegated, g.ID, true), repo.ErrCableAccess)
 }
 
+func modularCableFixture(tipID uuid.UUID) repo.CableSave {
+	a, b, config := uuid.New(), uuid.New(), uuid.New()
+	return repo.CableSave{RequestKey: uuid.NewString(), Profile: cables.Profile{
+		Kind: "modular_cable", LengthEvidence: "marked", LengthMM: new(int64(1000)),
+		Endpoints:      []cables.Endpoint{{ID: a, Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: fixtureInput}, {ID: b, Label: "B", Connector: "modular.tip", Termination: "tip_interface", Role: fixtureOutput}},
+		Configurations: []cables.Configuration{{ID: config, Label: "USB-C", Tips: []cables.Tip{{ItemID: &tipID, InterfaceID: b}}}},
+		Paths:          []cables.Path{{ID: uuid.New(), From: a, To: b, Direction: "forward", Kind: "conversion", ConfigurationID: &config, Converter: &cables.Converter{OutputMV: new(int64(5000))}, Channels: []cables.Channel{{Signal: "power"}}}},
+	}}
+}
+
 func TestCableCommands(t *testing.T) {
 	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(driver, func(t *testing.T) {
@@ -266,13 +348,7 @@ func TestCableCommands(t *testing.T) {
 			require.NoError(t, err)
 			tip, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Modular tip", Quantity: 1})
 			require.NoError(t, err)
-			a, b, config := uuid.New(), uuid.New(), uuid.New()
-			input := repo.CableSave{RequestKey: uuid.NewString(), Profile: cables.Profile{
-				Kind: "modular_cable", LengthEvidence: "marked", LengthMM: new(int64(1000)),
-				Endpoints:      []cables.Endpoint{{ID: a, Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: fixtureInput}, {ID: b, Label: "B", Connector: "modular.tip", Termination: "tip_interface", Role: fixtureOutput}},
-				Configurations: []cables.Configuration{{ID: config, Label: "USB-C", Tips: []cables.Tip{{ItemID: &tip.ID, InterfaceID: b}}}},
-				Paths:          []cables.Path{{ID: uuid.New(), From: a, To: b, Direction: "forward", Kind: "conversion", ConfigurationID: &config, Converter: &cables.Converter{OutputMV: new(int64(5000))}, Channels: []cables.Channel{{Signal: "power"}}}},
-			}}
+			input := modularCableFixture(tip.ID)
 			save := func() (repo.CableDetail, error) { return e.SaveCable(ctx, g.ID, item.ID, input, true) }
 			_, err = save()
 			require.ErrorIs(t, err, repo.ErrCableDisabled)
@@ -363,6 +439,7 @@ func TestCableCustomDefinitionsAndStock(t *testing.T) {
 			corrected, err := e.MeasureCable(ctx, g.ID, item.ID, m)
 			require.NoError(t, err)
 			require.Len(t, corrected.Movements, 2)
+			require.Nil(t, corrected.Movements[1].CorrectsID)
 			require.Equal(t, int64(-500), *corrected.Movements[0].DeltaMM)
 			require.Equal(t, first.Movements[0].ID, *corrected.Movements[0].CorrectsID)
 			edit := repo.CableSave{RequestKey: uuid.NewString(), ExpectedRevision: corrected.Revision, Profile: cables.Profile{
