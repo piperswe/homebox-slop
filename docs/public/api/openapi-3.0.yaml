@@ -130,6 +130,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.PaginationResult-repo_EntitySummary"
+  /v1/cable-definitions:
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Cables
+      summary: Get the collection's offline cable definitions
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/cables.Catalog"
   /v1/coverage:
     get:
       security:
@@ -948,6 +962,54 @@ paths:
             "*/*":
               schema:
                 $ref: "#/components/schemas/garage.BuyerHistory"
+  "/v1/entities/{id}/cable-profile":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Cables
+      summary: Get an item's cable profile
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.CableDetail"
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Cables
+      summary: Create or revise an item's cable profile
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.CableSave"
+        description: Profile, unique request key and expected revision (zero for create)
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.CableDetail"
   "/v1/entities/{id}/capture":
     get:
       security:
@@ -8444,6 +8506,197 @@ components:
         - RoleAdmin
         - RoleUser
         - RoleAttachments
+    cables.Catalog:
+      type: object
+      properties:
+        connectors:
+          type: array
+          items:
+            $ref: "#/components/schemas/cables.Connector"
+        kinds:
+          type: array
+          items:
+            type: string
+        properties:
+          type: array
+          items:
+            $ref: "#/components/schemas/cables.Property"
+        roles:
+          type: array
+          items:
+            type: string
+        terminations:
+          type: array
+          items:
+            type: string
+        version:
+          type: integer
+    cables.Channel:
+      type: object
+      properties:
+        inputRole:
+          type: string
+        mapping:
+          type: string
+        outputRole:
+          type: string
+        signal:
+          type: string
+    cables.Configuration:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        tips:
+          type: array
+          items:
+            $ref: "#/components/schemas/cables.Tip"
+    cables.Connector:
+      type: object
+      properties:
+        aliases:
+          type: array
+          items:
+            type: string
+        key:
+          type: string
+        label:
+          type: string
+        mate:
+          type: string
+    cables.Converter:
+      type: object
+      properties:
+        cutoffMv:
+          type: integer
+          nullable: true
+        details:
+          type: string
+        fuseMa:
+          type: integer
+          nullable: true
+        inputMaxMv:
+          type: integer
+          nullable: true
+        inputMinMv:
+          type: integer
+          nullable: true
+        outputMv:
+          type: integer
+          nullable: true
+    cables.Endpoint:
+      type: object
+      properties:
+        connector:
+          type: string
+        details:
+          type: string
+        hostId:
+          type: string
+          nullable: true
+        id:
+          type: string
+        label:
+          type: string
+        photoId:
+          type: string
+          nullable: true
+        role:
+          type: string
+        subtype:
+          type: string
+        termination:
+          type: string
+    cables.Path:
+      type: object
+      properties:
+        channels:
+          type: array
+          items:
+            $ref: "#/components/schemas/cables.Channel"
+        configurationId:
+          type: string
+          nullable: true
+        converter:
+          allOf:
+            - $ref: "#/components/schemas/cables.Converter"
+          nullable: true
+        direction:
+          type: string
+        from:
+          type: string
+        id:
+          type: string
+        kind:
+          type: string
+        lengthMm:
+          type: integer
+          nullable: true
+        mapping:
+          type: string
+        protocols:
+          type: array
+          items:
+            type: string
+        to:
+          type: string
+    cables.Profile:
+      type: object
+      properties:
+        colors:
+          type: string
+        configurations:
+          type: array
+          items:
+            $ref: "#/components/schemas/cables.Configuration"
+        construction:
+          type: string
+        endpoints:
+          type: array
+          items:
+            $ref: "#/components/schemas/cables.Endpoint"
+        environmentRating:
+          type: string
+        jacket:
+          type: string
+        kind:
+          type: string
+        lengthEvidence:
+          type: string
+        lengthMm:
+          type: integer
+          nullable: true
+        paths:
+          type: array
+          items:
+            $ref: "#/components/schemas/cables.Path"
+        reserved:
+          type: boolean
+        shielding:
+          type: string
+    cables.Property:
+      type: object
+      properties:
+        key:
+          type: string
+        kind:
+          type: string
+        label:
+          type: string
+        unit:
+          type: string
+    cables.Tip:
+      type: object
+      properties:
+        interfaceId:
+          type: string
+        itemId:
+          type: string
+          nullable: true
+        snapshot:
+          type: string
     capture.CSVRow:
       type: object
       properties:
@@ -11597,6 +11850,31 @@ components:
           type: array
           items:
             type: string
+    repo.CableDetail:
+      type: object
+      properties:
+        definitionVersion:
+          type: integer
+        entityId:
+          type: string
+        id:
+          type: string
+        profile:
+          $ref: "#/components/schemas/cables.Profile"
+        revision:
+          type: integer
+    repo.CableSave:
+      type: object
+      required:
+        - requestKey
+      properties:
+        expectedRevision:
+          type: integer
+        profile:
+          $ref: "#/components/schemas/cables.Profile"
+        requestKey:
+          type: string
+          maxLength: 128
     repo.CaptureDraftSummary:
       type: object
       properties:

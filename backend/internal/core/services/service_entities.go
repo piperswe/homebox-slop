@@ -822,3 +822,7 @@ func (svc *EntityService) ExportBillOfMaterialsCSV(ctx context.Context, gid uuid
 	encodeSpan.SetAttributes(attribute.Int("bytes.size", len(out)))
 	return out, nil
 }
+
+func (svc *EntityService) SaveCable(ctx Context, id uuid.UUID, in repo.CableSave) (repo.CableDetail, error) {
+	return svc.repo.Entities.SaveCable(ctx, ctx.GID, id, in, svc.autoIncrementAssetID)
+}

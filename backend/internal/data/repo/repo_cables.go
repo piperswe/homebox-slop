@@ -1,0 +1,368 @@
+package repo
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/cables"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableassertion"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablechannel"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconfiguration"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconverter"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cabledefinition"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableendpoint"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablelink"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablepath"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablereceipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cabletip"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+)
+
+var (
+	ErrCableDisabled = errors.New("cable library is disabled")
+	ErrCableConflict = errors.New("cable revision or request key conflict")
+	ErrCableHistory  = errors.New("the cable topology is referenced by history")
+)
+
+type CableSave struct {
+	RequestKey       string         `json:"requestKey"       validate:"required,max=128"`
+	ExpectedRevision int64          `json:"expectedRevision"`
+	Profile          cables.Profile `json:"profile"`
+}
+type CableDetail struct {
+	ID                uuid.UUID      `json:"id"`
+	EntityID          uuid.UUID      `json:"entityId"`
+	Revision          int64          `json:"revision"`
+	DefinitionVersion int64          `json:"definitionVersion"`
+	Profile           cables.Profile `json:"profile"`
+}
+
+func cableEnabled(ctx context.Context, db *ent.Client, gid uuid.UUID, write bool) error {
+	if err := cableAccess(ctx, db, gid, write); err != nil {
+		return err
+	}
+	g, err := db.Group.Get(ctx, gid)
+	if err != nil {
+		return err
+	}
+	if !g.CablesEnabled {
+		return ErrCableDisabled
+	}
+	return nil
+}
+
+func (r *EntityRepository) CableCatalog(ctx context.Context, gid uuid.UUID) (cables.Catalog, error) {
+	if err := cableEnabled(ctx, r.db, gid, false); err != nil {
+		return cables.Catalog{}, err
+	}
+	return cableCatalog(ctx, r.db, gid)
+}
+
+func cableCatalog(ctx context.Context, db *ent.Client, gid uuid.UUID) (cables.Catalog, error) {
+	c := cables.Registry()
+	defs, err := db.CableDefinition.Query().Where(cabledefinition.GroupID(gid), cabledefinition.Retired(false)).Order(ent.Asc(cabledefinition.FieldRegistryKey)).All(ctx)
+	for _, d := range defs {
+		switch d.Category {
+		case "connector":
+			c.Connectors = append(c.Connectors, cables.Connector{Key: d.RegistryKey, Label: d.Label})
+		case "property":
+			c.Properties = append(c.Properties, cables.Property{Key: d.RegistryKey, Label: d.Label, Kind: d.ValueKind, Unit: d.Unit})
+		}
+	}
+	return c, err
+}
+
+func (r *EntityRepository) CableProfile(ctx context.Context, gid, id uuid.UUID) (CableDetail, error) {
+	if err := cableEnabled(ctx, r.db, gid, false); err != nil {
+		return CableDetail{}, err
+	}
+	return readCable(ctx, r.db, gid, id)
+}
+
+func readCable(ctx context.Context, db *ent.Client, gid, id uuid.UUID) (CableDetail, error) {
+	p, err := db.CableProfile.Query().Where(cableprofile.GroupID(gid), cableprofile.EntityID(id), cableprofile.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).Only(ctx)
+	if err != nil {
+		return CableDetail{}, err
+	}
+	d := CableDetail{ID: p.ID, EntityID: id, Revision: p.Revision, DefinitionVersion: p.DefinitionVersion, Profile: cables.Profile{
+		Kind: p.Kind, LengthMM: p.LengthMm, LengthEvidence: p.LengthEvidence, Colors: p.Colors, Construction: p.Construction, Shielding: p.Shielding, Jacket: p.Jacket, EnvironmentRating: p.EnvironmentRating, Reserved: p.Reserved,
+		Endpoints: []cables.Endpoint{}, Configurations: []cables.Configuration{}, Paths: []cables.Path{},
+	}}
+	ends, err := db.CableEndpoint.Query().Where(cableendpoint.GroupID(gid), cableendpoint.ProfileID(p.ID)).Order(ent.Asc(cableendpoint.FieldOrdinal)).All(ctx)
+	if err != nil {
+		return CableDetail{}, err
+	}
+	for _, e := range ends {
+		d.Profile.Endpoints = append(d.Profile.Endpoints, cables.Endpoint{ID: e.ID, Label: e.Label, Connector: e.ConnectorKey, Termination: e.Termination, Subtype: e.Subtype, Role: e.Role, Details: e.Details, HostID: e.HostID, PhotoID: e.PhotoID})
+	}
+	configs, err := db.CableConfiguration.Query().Where(cableconfiguration.GroupID(gid), cableconfiguration.ProfileID(p.ID)).Order(ent.Asc(cableconfiguration.FieldID)).All(ctx)
+	if err != nil {
+		return CableDetail{}, err
+	}
+	for _, c := range configs {
+		tips, err := db.CableTip.Query().Where(cabletip.GroupID(gid), cabletip.ConfigurationID(c.ID)).Order(ent.Asc(cabletip.FieldInterfaceID)).All(ctx)
+		if err != nil {
+			return CableDetail{}, err
+		}
+		config := cables.Configuration{ID: c.ID, Label: c.Label, Tips: []cables.Tip{}}
+		for _, tip := range tips {
+			config.Tips = append(config.Tips, cables.Tip{ItemID: tip.TipID, InterfaceID: tip.InterfaceID, Snapshot: tip.Snapshot})
+		}
+		d.Profile.Configurations = append(d.Profile.Configurations, config)
+	}
+	err = readCablePaths(ctx, db, gid, &d)
+	return d, err
+}
+
+func readCablePaths(ctx context.Context, db *ent.Client, gid uuid.UUID, d *CableDetail) error {
+	paths, err := db.CablePath.Query().Where(cablepath.GroupID(gid), cablepath.ProfileID(d.ID)).Order(ent.Asc(cablepath.FieldID)).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, p := range paths {
+		path := cables.Path{ID: p.ID, From: p.FromID, To: p.ToID, Direction: p.Direction, Kind: p.Kind, Mapping: p.Mapping, LengthMM: p.LengthMm, ConfigurationID: p.ConfigurationID, Channels: []cables.Channel{}}
+		if err := json.Unmarshal([]byte(p.Protocols), &path.Protocols); err != nil {
+			return err
+		}
+		channels, err := db.CableChannel.Query().Where(cablechannel.GroupID(gid), cablechannel.PathID(p.ID)).Order(ent.Asc(cablechannel.FieldID)).All(ctx)
+		if err != nil {
+			return err
+		}
+		for _, ch := range channels {
+			path.Channels = append(path.Channels, cables.Channel{Signal: ch.Signal, InputRole: ch.InputRole, OutputRole: ch.OutputRole, Mapping: ch.Mapping})
+		}
+		v, err := db.CableConverter.Query().Where(cableconverter.GroupID(gid), cableconverter.PathID(p.ID)).Only(ctx)
+		if err != nil && !ent.IsNotFound(err) {
+			return err
+		}
+		if v != nil {
+			path.Converter = &cables.Converter{InputMinMV: v.InputMinMv, InputMaxMV: v.InputMaxMv, OutputMV: v.OutputMv, CutoffMV: v.CutoffMv, FuseMA: v.FuseMa, Details: v.Details}
+		}
+		d.Profile.Paths = append(d.Profile.Paths, path)
+	}
+	return nil
+}
+
+func (r *EntityRepository) SaveCable(ctx context.Context, gid, id uuid.UUID, in CableSave, autoAsset bool) (CableDetail, error) {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return CableDetail{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	db := tx.Client()
+	if err := cableEnabled(ctx, db, gid, true); err != nil {
+		return CableDetail{}, err
+	}
+	replay, err := claimCableRequest(ctx, db, gid, id, "save", in.RequestKey, in)
+	if err != nil {
+		return CableDetail{}, err
+	}
+	if !replay {
+		if err := r.writeCable(ctx, tx, gid, id, in, autoAsset); err != nil {
+			if ent.IsConstraintError(err) {
+				return CableDetail{}, ErrCableConflict
+			}
+			return CableDetail{}, err
+		}
+	}
+	d, err := readCable(ctx, db, gid, id)
+	if err != nil {
+		return CableDetail{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return CableDetail{}, err
+	}
+	if !replay {
+		r.publishMutationEvent(gid)
+	}
+	return d, nil
+}
+
+func claimCableRequest(ctx context.Context, db *ent.Client, gid, id uuid.UUID, command, key string, payload any) (bool, error) {
+	raw, err := json.Marshal(payload)
+	if err != nil || len(raw) > 512*1024 || len(key) == 0 || len(key) > 128 {
+		return false, cables.ErrInvalid
+	}
+	actor, ok := ctx.Value(cableActorKey{}).(cableActor)
+	if !ok {
+		return false, ErrCableAccess
+	}
+	digest := fmt.Sprintf("%x", sha256.Sum256(raw))
+	now := time.Now().UTC()
+	if _, err := db.CableReceipt.Delete().Where(cablereceipt.GroupID(gid), cablereceipt.ExpiresAtLTE(now)).Exec(ctx); err != nil {
+		return false, err
+	}
+	row, err := db.CableReceipt.Query().Where(cablereceipt.GroupID(gid), cablereceipt.Caller(actor.user.String()), cablereceipt.Command(command), cablereceipt.RequestKey(key)).Only(ctx)
+	if ent.IsNotFound(err) {
+		return false, db.CableReceipt.Create().SetGroupID(gid).SetCaller(actor.user.String()).SetCommand(command).SetRequestKey(key).SetDigest(digest).SetResultRef(id.String()).SetExpiresAt(now.Add(24 * time.Hour)).Exec(ctx)
+	}
+	if err != nil {
+		return false, err
+	}
+	if row.Digest != digest || row.ResultRef != id.String() {
+		return false, ErrCableConflict
+	}
+	return true, nil
+}
+
+func (r *EntityRepository) writeCable(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, in CableSave, autoAsset bool) error {
+	db := tx.Client()
+	catalog, err := cableCatalog(ctx, db, gid)
+	if err != nil {
+		return err
+	}
+	if err := in.Profile.Validate(catalog); err != nil {
+		return err
+	}
+	item, err := db.Entity.Query().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid)), entity.Quantity(1), entity.HasEntityTypeWith(entitytype.IsLocation(false)), entity.Not(entity.HasVehicleProfile())).Only(ctx)
+	if err != nil {
+		return err
+	}
+	if err := requirePhysicalItem(ctx, db, gid, id); err != nil {
+		return err
+	}
+	if autoAsset && item.AssetID == 0 {
+		highest, err := r.GetHighestAssetIDTx(ctx, tx, gid)
+		if err != nil {
+			return err
+		}
+		if err := db.Entity.UpdateOneID(id).SetAssetID(int64(highest) + 1).Exec(ctx); err != nil {
+			return err
+		}
+	}
+	if err := checkCableAsset(ctx, db, gid, id, item.AssetID, true); err != nil {
+		return err
+	}
+	profileID, err := upsertCable(ctx, db, gid, id, in)
+	if err != nil {
+		return err
+	}
+	return writeTopology(ctx, db, gid, id, profileID, in.Profile)
+}
+
+func upsertCable(ctx context.Context, db *ent.Client, gid, id uuid.UUID, in CableSave) (uuid.UUID, error) {
+	p := in.Profile
+	if in.ExpectedRevision == 0 {
+		row, err := db.CableProfile.Create().SetGroupID(gid).SetEntityID(id).SetDefinitionVersion(cables.Version).SetRevision(1).SetKind(p.Kind).SetNillableLengthMm(p.LengthMM).SetLengthEvidence(p.LengthEvidence).SetColors(p.Colors).SetConstruction(p.Construction).SetShielding(p.Shielding).SetJacket(p.Jacket).SetEnvironmentRating(p.EnvironmentRating).SetReserved(p.Reserved).Save(ctx)
+		if err != nil {
+			return uuid.Nil, err
+		}
+		return row.ID, nil
+	}
+	old, err := db.CableProfile.Query().Where(cableprofile.GroupID(gid), cableprofile.EntityID(id)).Only(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if old.Revision != in.ExpectedRevision || old.DefinitionVersion != cables.Version {
+		return uuid.Nil, ErrCableConflict
+	}
+	if err := clearTopology(ctx, db, gid, old.ID); err != nil {
+		return uuid.Nil, err
+	}
+	q := db.CableProfile.UpdateOne(old).AddRevision(1).SetKind(p.Kind).SetLengthEvidence(p.LengthEvidence).SetColors(p.Colors).SetConstruction(p.Construction).SetShielding(p.Shielding).SetJacket(p.Jacket).SetEnvironmentRating(p.EnvironmentRating).SetReserved(p.Reserved)
+	if p.LengthMM == nil {
+		q.ClearLengthMm()
+	} else {
+		q.SetLengthMm(*p.LengthMM)
+	}
+	return old.ID, q.Exec(ctx)
+}
+
+func clearTopology(ctx context.Context, db *ent.Client, gid, pid uuid.UUID) error {
+	used, err := db.CableAssertion.Query().Where(cableassertion.GroupID(gid), cableassertion.ProfileID(pid)).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if used {
+		return ErrCableHistory
+	}
+	ids, err := db.CableEndpoint.Query().Where(cableendpoint.GroupID(gid), cableendpoint.ProfileID(pid)).IDs(ctx)
+	if err != nil {
+		return err
+	}
+	linked, err := db.CableLink.Query().Where(cablelink.GroupID(gid), cablelink.EndpointIDIn(ids...)).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if linked {
+		return ErrCableHistory
+	}
+	if _, err := db.CablePath.Delete().Where(cablepath.ProfileID(pid)).Exec(ctx); err != nil {
+		return err
+	}
+	if _, err := db.CableConfiguration.Delete().Where(cableconfiguration.ProfileID(pid)).Exec(ctx); err != nil {
+		return err
+	}
+	_, err = db.CableEndpoint.Delete().Where(cableendpoint.ProfileID(pid)).Exec(ctx)
+	return err
+}
+
+func writeTopology(ctx context.Context, db *ent.Client, gid, id, pid uuid.UUID, p cables.Profile) error {
+	for i, e := range p.Endpoints {
+		if e.HostID != nil {
+			if *e.HostID == id || *e.HostID == uuid.Nil {
+				return cables.ErrInvalid
+			}
+			if err := assertEntityInGroup(ctx, db.Entity, gid, *e.HostID); err != nil {
+				return err
+			}
+		}
+		if e.PhotoID != nil {
+			if _, err := db.Attachment.Query().Where(attachment.ID(*e.PhotoID), attachment.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).OnlyID(ctx); err != nil {
+				return err
+			}
+		}
+		if err := db.CableEndpoint.Create().SetID(e.ID).SetGroupID(gid).SetProfileID(pid).SetOrdinal(int64(i)).SetConnectorKey(e.Connector).SetLabel(e.Label).SetTermination(e.Termination).SetRole(e.Role).SetSubtype(e.Subtype).SetDetails(e.Details).SetNillableHostID(e.HostID).SetNillablePhotoID(e.PhotoID).Exec(ctx); err != nil {
+			return err
+		}
+	}
+	for _, c := range p.Configurations {
+		if err := db.CableConfiguration.Create().SetID(c.ID).SetGroupID(gid).SetProfileID(pid).SetRevision(1).SetLabel(c.Label).Exec(ctx); err != nil {
+			return err
+		}
+		for _, t := range c.Tips {
+			tip, err := db.Entity.Query().Where(entity.ID(*t.ItemID), entity.IDNEQ(id), entity.HasGroupWith(group.ID(gid)), entity.HasEntityTypeWith(entitytype.IsLocation(false)), entity.Quantity(1)).Only(ctx)
+			if err != nil {
+				return err
+			}
+			if err := db.CableTip.Create().SetGroupID(gid).SetConfigurationID(c.ID).SetInterfaceID(t.InterfaceID).SetTipID(tip.ID).SetSnapshot(tip.Name).Exec(ctx); err != nil {
+				return err
+			}
+		}
+	}
+	for _, path := range p.Paths {
+		if err := writeCablePath(ctx, db, gid, pid, path); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func writeCablePath(ctx context.Context, db *ent.Client, gid, pid uuid.UUID, p cables.Path) error {
+	protocols, err := json.Marshal(p.Protocols)
+	if err != nil {
+		return err
+	}
+	if err := db.CablePath.Create().SetID(p.ID).SetGroupID(gid).SetProfileID(pid).SetFromID(p.From).SetToID(p.To).SetKind(p.Kind).SetDirection(p.Direction).SetProtocols(string(protocols)).SetMapping(p.Mapping).SetNillableLengthMm(p.LengthMM).SetNillableConfigurationID(p.ConfigurationID).Exec(ctx); err != nil {
+		return err
+	}
+	for _, ch := range p.Channels {
+		if err := db.CableChannel.Create().SetGroupID(gid).SetPathID(p.ID).SetSignal(ch.Signal).SetInputRole(ch.InputRole).SetOutputRole(ch.OutputRole).SetMapping(ch.Mapping).Exec(ctx); err != nil {
+			return err
+		}
+	}
+	if v := p.Converter; v != nil {
+		return db.CableConverter.Create().SetGroupID(gid).SetPathID(p.ID).SetNillableInputMinMv(v.InputMinMV).SetNillableInputMaxMv(v.InputMaxMV).SetNillableOutputMv(v.OutputMV).SetNillableCutoffMv(v.CutoffMV).SetNillableFuseMa(v.FuseMA).SetDetails(v.Details).Exec(ctx)
+	}
+	return nil
+}

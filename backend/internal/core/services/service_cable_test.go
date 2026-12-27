@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/cables"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -204,4 +205,70 @@ func TestCableCredentialPermissions(t *testing.T) {
 	delegated := SetUserCtx(ctx, &workload, "")
 	require.NoError(t, f.repos.Groups.CableAccess(delegated, g.ID, false))
 	require.ErrorIs(t, f.repos.Groups.CableAccess(delegated, g.ID, true), repo.ErrCableAccess)
+}
+
+func TestCableCommands(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			ctx := context.Background()
+			g, err := f.repos.Groups.GroupCreate(ctx, "Cables", uuid.Nil)
+			require.NoError(t, err)
+			owner, err := f.repos.Users.Create(ctx, repo.UserCreate{Name: "Owner", Email: "owner@example.test", DefaultGroupID: g.ID, IsOwner: true})
+			require.NoError(t, err)
+			ctx = SetUserCtx(ctx, &owner, "")
+			e := f.repos.Entities
+			item, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Lead", Quantity: 1})
+			require.NoError(t, err)
+			tip, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Modular tip", Quantity: 1})
+			require.NoError(t, err)
+			a, b, config := uuid.New(), uuid.New(), uuid.New()
+			input := repo.CableSave{RequestKey: uuid.NewString(), Profile: cables.Profile{
+				Kind: "modular_cable", LengthEvidence: "marked", LengthMM: new(int64(1000)),
+				Endpoints:      []cables.Endpoint{{ID: a, Label: "A", Connector: "usb.c", Termination: "plug", Role: "input"}, {ID: b, Label: "B", Connector: "modular.tip", Termination: "tip_interface", Role: "output"}},
+				Configurations: []cables.Configuration{{ID: config, Label: "USB-C", Tips: []cables.Tip{{ItemID: &tip.ID, InterfaceID: b}}}},
+				Paths:          []cables.Path{{ID: uuid.New(), From: a, To: b, Direction: "forward", Kind: "conversion", ConfigurationID: &config, Converter: &cables.Converter{OutputMV: new(int64(5000))}, Channels: []cables.Channel{{Signal: "power"}}}},
+			}}
+			save := func() (repo.CableDetail, error) { return e.SaveCable(ctx, g.ID, item.ID, input, true) }
+			_, err = save()
+			require.ErrorIs(t, err, repo.ErrCableDisabled)
+			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCablesEnabled(true).Exec(ctx))
+			other, err := f.repos.Groups.GroupCreate(ctx, "Foreign", uuid.Nil)
+			require.NoError(t, err)
+			foreign, err := e.Create(ctx, other.ID, repo.EntityCreate{Name: "Foreign tip", Quantity: 1})
+			require.NoError(t, err)
+			input.Profile.Configurations[0].Tips[0].ItemID = &foreign.ID
+			_, err = save()
+			require.Error(t, err)
+			require.Zero(t, f.client.CableProfile.Query().CountX(ctx))
+			require.Zero(t, f.client.CableReceipt.Query().CountX(ctx))
+			input.Profile.Configurations[0].Tips[0].ItemID = &tip.ID
+			saved, err := save()
+			require.NoError(t, err)
+			require.Equal(t, int64(5000), *saved.Profile.Paths[0].Converter.OutputMV)
+			require.Equal(t, tip.Name, saved.Profile.Configurations[0].Tips[0].Snapshot)
+			require.Equal(t, "power", saved.Profile.Paths[0].Channels[0].Signal)
+			replay, err := save()
+			require.NoError(t, err)
+			require.Equal(t, saved, replay)
+			input.Profile.Colors = "blue"
+			_, err = save()
+			require.ErrorIs(t, err, repo.ErrCableConflict)
+			input.RequestKey = uuid.NewString()
+			input.ExpectedRevision = 1
+			updated, err := save()
+			require.NoError(t, err)
+			require.Equal(t, int64(2), updated.Revision)
+			input.RequestKey = uuid.NewString()
+			_, err = save()
+			require.ErrorIs(t, err, repo.ErrCableConflict)
+			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCablesEnabled(false).Exec(ctx))
+			_, err = e.CableProfile(ctx, g.ID, item.ID)
+			require.ErrorIs(t, err, repo.ErrCableDisabled)
+			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCablesEnabled(true).Exec(ctx))
+			got, err := e.CableProfile(ctx, g.ID, item.ID)
+			require.NoError(t, err)
+			require.Equal(t, updated, got)
+		})
+	}
 }

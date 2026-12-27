@@ -239,6 +239,98 @@ export enum AttachmentType {
   TypeVideo = "video",
 }
 
+export interface CablesCatalog {
+  connectors: CablesConnector[];
+  kinds: string[];
+  properties: CablesProperty[];
+  roles: string[];
+  terminations: string[];
+  version: number;
+}
+
+export interface CablesChannel {
+  inputRole: string;
+  mapping: string;
+  outputRole: string;
+  signal: string;
+}
+
+export interface CablesConfiguration {
+  id: string;
+  label: string;
+  tips: CablesTip[];
+}
+
+export interface CablesConnector {
+  aliases: string[];
+  key: string;
+  label: string;
+  mate: string;
+}
+
+export interface CablesConverter {
+  cutoffMv?: number | null;
+  details: string;
+  fuseMa?: number | null;
+  inputMaxMv?: number | null;
+  inputMinMv?: number | null;
+  outputMv?: number | null;
+}
+
+export interface CablesEndpoint {
+  connector: string;
+  details: string;
+  hostId?: string | null;
+  id: string;
+  label: string;
+  photoId?: string | null;
+  role: string;
+  subtype: string;
+  termination: string;
+}
+
+export interface CablesPath {
+  channels: CablesChannel[];
+  configurationId?: string | null;
+  converter?: CablesConverter | null;
+  direction: string;
+  from: string;
+  id: string;
+  kind: string;
+  lengthMm?: number | null;
+  mapping: string;
+  protocols: string[];
+  to: string;
+}
+
+export interface CablesProfile {
+  colors: string;
+  configurations: CablesConfiguration[];
+  construction: string;
+  endpoints: CablesEndpoint[];
+  environmentRating: string;
+  jacket: string;
+  kind: string;
+  lengthEvidence: string;
+  lengthMm?: number | null;
+  paths: CablesPath[];
+  reserved: boolean;
+  shielding: string;
+}
+
+export interface CablesProperty {
+  key: string;
+  kind: string;
+  label: string;
+  unit: string;
+}
+
+export interface CablesTip {
+  interfaceId: string;
+  itemId?: string | null;
+  snapshot: string;
+}
+
 export interface CaptureCSVRow {
   date: Date | string;
   datePrecision: GarageDispositionPrecision;
@@ -1905,6 +1997,21 @@ export interface BarcodeProduct {
 export interface CableDeletion {
   confirmation: string;
   connections: string[];
+}
+
+export interface CableDetail {
+  definitionVersion: number;
+  entityId: string;
+  id: string;
+  profile: CablesProfile;
+  revision: number;
+}
+
+export interface CableSave {
+  expectedRevision: number;
+  profile: CablesProfile;
+  /** @maxLength 128 */
+  requestKey: string;
 }
 
 export interface CaptureDraftSummary {
