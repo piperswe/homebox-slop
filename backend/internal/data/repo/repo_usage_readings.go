@@ -202,15 +202,15 @@ func (r *GarageRepository) UsageHistory(ctx context.Context, gid, itemID, meterI
 }
 
 type UsageReadingChange struct {
-	ReviewedCSV bool `json:",omitempty"`
-	ItemID      uuid.UUID
-	MeterID     uuid.UUID
-	ReadingID   uuid.UUID
-	Odometer    bool
-	Source      string
-	Update      ReadingUpdate
-	ActorID     uuid.UUID
-	Actor       string
+	ReviewedCapture bool `json:",omitempty"`
+	ItemID          uuid.UUID
+	MeterID         uuid.UUID
+	ReadingID       uuid.UUID
+	Odometer        bool
+	Source          string
+	Update          ReadingUpdate
+	ActorID         uuid.UUID
+	Actor           string
 }
 
 type plannedUsageReading struct {
@@ -293,7 +293,7 @@ func (h meterHistory) plan(ctx context.Context, db *ent.Client, gid uuid.UUID, i
 		}
 	}
 	source := change.Source
-	if source == "capture" && change.ReviewedCSV && itemLifecycle(item) == garage.Former {
+	if source == "capture" && change.ReviewedCapture && itemLifecycle(item) != garage.Active {
 		source = "manual"
 	}
 	if err := checkUsageSale(item, p.observation.At.Date, source); err != nil {
