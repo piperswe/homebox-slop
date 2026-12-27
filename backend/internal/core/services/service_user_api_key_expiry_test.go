@@ -56,16 +56,28 @@ func TestCreateAPIKey_HonorsExplicitExpiry(t *testing.T) {
 	})
 }
 
-// TestCreateAPIKey_ExpiredKeyRejected confirms the stored expiry is actually
-// enforced at authentication time, so the default TTL has teeth.
-func TestCreateAPIKey_ExpiredKeyRejected(t *testing.T) {
+// New API keys reject invalid requested lifetimes before persisting any row.
+func TestCreateAPIKey_InvalidExpiryRejected(t *testing.T) {
+	ctx := context.Background()
+	usr := newTestUserWithPassword(t, "api-key-invalid-expiry")
+	for _, expiry := range []time.Time{time.Now().Add(-time.Hour), time.Now().Add(maxAPIKeyTTL + time.Hour)} {
+		out, err := tSvc.User.CreateAPIKey(ctx, usr.ID, repo.APIKeyCreate{Name: "invalid", ExpiresAt: &expiry})
+		require.ErrorIs(t, err, ErrorAPIKeyExpiry)
+		require.Empty(t, out.Token)
+	}
+	keys, err := tRepos.APIKeys.GetByUser(ctx, usr.ID)
+	require.NoError(t, err)
+	require.Empty(t, keys)
+}
+
+// Existing expired credentials must still fail authentication.
+func TestExpiredAPIKeyRejectedAtAuthentication(t *testing.T) {
 	ctx := context.Background()
 	usr := newTestUserWithPassword(t, "api-key-expired")
-
 	past := time.Now().Add(-time.Hour).UTC()
-	out, err := tSvc.User.CreateAPIKey(ctx, usr.ID, repo.APIKeyCreate{Name: "expired", ExpiresAt: &past})
+	token := hasher.GenerateAPIKey()
+	_, err := tRepos.APIKeys.Create(ctx, usr.ID, "expired", token.Hash, &past)
 	require.NoError(t, err)
-
-	_, _, err = tRepos.APIKeys.GetUserFromToken(ctx, hasher.HashAPIKey(out.Token))
+	_, _, err = tRepos.APIKeys.GetUserFromToken(ctx, token.Hash)
 	require.Error(t, err, "an expired key must not authenticate")
 }

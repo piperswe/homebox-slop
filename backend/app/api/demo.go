@@ -3,25 +3,53 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/rs/zerolog/log"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
 const (
 	// demoPasswordEnv is the env var operators set when running demo mode in
 	// production, overriding the hardcoded development default below.
-	// When set, the value is accepted verbatim regardless of length —
-	// PasswordMinLength is bypassed for demo seeding (see SetupDemo).
+	// Development demo seeding may bypass PasswordMinLength; production
+	// requires a distinct password of at least twelve characters.
 	demoPasswordEnv = "HBOX_DEMO_PASSWORD"
 	// demoPasswordDefault is the password used when demoPasswordEnv is unset.
 	// Public knowledge — only safe to leave at the default in development.
 	demoPasswordDefault = "demodemo"
+	demoUserEmail       = "demo@example.com"
+	legacyDevPepper     = "dev-only-pepper-not-for-production-use-32b+"
 )
+
+func validateStartupCredentials(cfg *config.Config) error {
+	// The pepper also derives the MCP OAuth sealing key. A published
+	// development value cannot safely be used for either credential type.
+	if len(cfg.Auth.APIKeyPepper) < 32 || cfg.Auth.APIKeyPepper == legacyDevPepper {
+		return errors.New("auth.api_key_pepper must be a deployment-specific secret of at least 32 bytes; generate with `openssl rand -base64 48` and set HBOX_AUTH_API_KEY_PEPPER. Rotating it invalidates API keys and MCP OAuth clients")
+	}
+	if cfg.Demo && cfg.Mode == config.ModeProduction {
+		password := os.Getenv(demoPasswordEnv)
+		if utf8.RuneCountInString(strings.TrimSpace(password)) < 12 || password == demoPasswordDefault {
+			return fmt.Errorf("%s must be set to a non-default password of at least 12 characters in production demo mode", demoPasswordEnv)
+		}
+	}
+	return nil
+}
+
+func (a *app) ensureProductionDemoPassword(ctx context.Context) error {
+	err := a.services.User.EnsureUserPassword(ctx, demoUserEmail, os.Getenv(demoPasswordEnv))
+	if ent.IsNotFound(err) {
+		return nil // SetupDemo will create it using the validated password.
+	}
+	return err
+}
 
 func (a *app) SetupDemo() error {
 	csvText := `HB.import_ref,HB.location,HB.tags,HB.quantity,HB.name,HB.description,HB.insured,HB.serial_number,HB.model_number,HB.manufacturer,HB.notes,HB.purchase_from,HB.purchase_price,HB.purchase_date,HB.lifetime_warranty,HB.warranty_expires,HB.warranty_details,HB.sold_to,HB.sold_price,HB.sold_date,HB.sold_notes
@@ -42,7 +70,7 @@ func (a *app) SetupDemo() error {
 	}
 
 	registration := services.UserRegistration{
-		Email:    "demo@example.com",
+		Email:    demoUserEmail,
 		Name:     "Demo",
 		Password: demoPassword,
 	}

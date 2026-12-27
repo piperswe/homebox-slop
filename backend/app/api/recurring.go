@@ -21,6 +21,12 @@ import (
 // registerPurgeTasks schedules the cleanup of expired tokens, invitations,
 // and exports.
 func registerPurgeTasks(app *app, runner *graceful.Runner) {
+	if provider := app.mcpOAuthProvider; provider != nil {
+		runner.AddPlugin(NewTask("purge-mcp-oauth-pending", time.Minute, func(context.Context) {
+			provider.SweepExpiredPending()
+		}))
+	}
+
 	runner.AddPlugin(NewTask("purge-tokens", 24*time.Hour, func(ctx context.Context) {
 		_, err := app.repos.AuthTokens.PurgeExpiredTokens(ctx)
 		if err != nil {
@@ -358,8 +364,8 @@ func purgeStaleExports(ctx context.Context, app *app) {
 	defer func() { _ = bucket.Close() }()
 	purged := 0
 	for _, e := range candidates {
-		if e.ArtifactPath != "" {
-			err := bucket.Delete(ctx, app.repos.Attachments.GetFullPath(e.ArtifactPath))
+		if key, owned := repo.CollectionArtifactPath(e.GroupID, e.Kind, e.ArtifactPath); owned {
+			err := bucket.Delete(ctx, app.repos.Attachments.GetFullPath(key))
 			if err != nil && gcerrors.Code(err) != gcerrors.NotFound {
 				log.Warn().Err(err).
 					Str("export_id", e.ID.String()).

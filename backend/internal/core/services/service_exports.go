@@ -23,6 +23,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"go.opentelemetry.io/otel"
 	"gocloud.dev/blob"
+	"gocloud.dev/gcerrors"
 	"gocloud.dev/pubsub"
 
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
@@ -342,10 +343,21 @@ func (s *ExportService) EnqueueImport(ctx context.Context, gid uuid.UUID, userID
 	}
 
 	if err := s.publishImportJob(ctx, gid, userID, row.ID); err != nil {
-		// Mark the row failed so the user sees what happened instead of a
-		// permanently-pending entry. Best-effort: if the SetFailed also
-		// fails we still return the publish error to the caller.
-		_ = s.repos.Exports.SetFailed(ctx, gid, row.ID, "failed to enqueue: "+err.Error())
+		resultCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+		defer cancel()
+		failed := s.repos.Exports.FailPendingCollectionImport(resultCtx, gid, row.ID, "failed to enqueue: "+err.Error())
+		if ent.IsNotFound(failed) {
+			current, getErr := s.repos.Exports.Get(resultCtx, gid, row.ID)
+			if getErr == nil && (current.Status == "running" || current.Status == "completed") {
+				return current, nil // the worker received the message despite the send error
+			}
+		}
+		if failed == nil {
+			s.cleanupImportUpload(resultCtx, gid, uploadKey)
+		} else if !ent.IsNotFound(failed) {
+			log.Err(failed).Msg("import job: could not mark enqueue failure")
+		}
+		s.publishImportFinished(gid)
 		return row, err
 	}
 	return row, nil
@@ -493,11 +505,18 @@ const (
 // and retry. A running job gets its full runtime plus a grace period.
 func (s *ExportService) RecoverStaleExports(ctx context.Context) error {
 	now := time.Now()
-	groups, err := s.repos.Exports.FailStaleCollectionExports(
+	jobs, err := s.repos.Exports.FailStaleCollectionExports(
 		ctx, now.Add(-exportPendingTimeout), now.Add(-exportRunTimeout-5*time.Minute),
 	)
-	for _, gid := range groups {
-		s.publishMutation(gid)
+	for _, job := range jobs {
+		if job.Kind == "import" {
+			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+			s.cleanupImportUpload(cleanupCtx, job.GroupID, job.ArtifactPath)
+			cancel()
+			s.publishImportFinished(job.GroupID)
+		} else {
+			s.publishMutation(job.GroupID)
+		}
 	}
 	return err
 }
@@ -1067,30 +1086,35 @@ func (s *ExportService) RunImport(ctx context.Context, gid, userID, importID uui
 
 	// Hard scope check: refuse anything that doesn't live under the caller's
 	// group prefix. Defence in depth — the handler already enforced this.
-	prefix := gid.String() + "/imports/"
-	if !strings.HasPrefix(uploadKey, prefix) {
+	if _, ok := repo.CollectionArtifactPath(gid, "import", uploadKey); !ok {
 		log.Error().Str("upload_key", uploadKey).Stringer("gid", gid).Msg("import job: upload key outside group prefix, refusing")
 		_ = s.repos.Exports.SetFailed(ctx, gid, importID, "upload outside group prefix")
 		s.publishImportFinished(gid)
 		return
 	}
 
-	if err := s.repos.Exports.SetRunning(ctx, gid, importID); err != nil {
+	// Start the deadline before claiming so recovery cannot expire the live job.
+	jobCtx, cancel := context.WithTimeout(ctx, exportRunTimeout)
+	defer cancel()
+	if err := s.repos.Exports.SetRunning(jobCtx, gid, importID); err != nil {
 		log.Err(err).Stringer("import_id", importID).Msg("import job: failed to mark running")
 		return
 	}
 	s.publishImportFinished(gid)
 
-	if err := s.runImport(ctx, gid, userID, importID, uploadKey); err != nil {
+	err = s.runImport(jobCtx, gid, userID, importID, uploadKey)
+	resultCtx, cancelResult := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancelResult()
+	if err != nil {
 		log.Err(err).Stringer("gid", gid).Msg("import job: failed")
-		_ = s.repos.Exports.SetFailed(ctx, gid, importID, err.Error())
+		if markErr := s.repos.Exports.SetFailed(resultCtx, gid, importID, err.Error()); markErr != nil && !ent.IsNotFound(markErr) {
+			log.Err(markErr).Msg("import job: failed to mark failed")
+		}
 	}
 
-	// Cleanup the staging blob whether the import succeeded or not — keeping
-	// it around just lets a second delivery race against the populated DB.
-	if err := s.deleteUpload(ctx, uploadKey); err != nil {
-		log.Warn().Err(err).Str("upload_key", uploadKey).Msg("import job: failed to clean staging upload")
-	}
+	// Cleanup and status writes must survive cancellation of the worker's
+	// request context. A durable reservation also permits retry after crash.
+	s.cleanupImportUpload(resultCtx, gid, uploadKey)
 
 	s.publishImportFinished(gid)
 }
@@ -1486,13 +1510,30 @@ func (s *ExportService) restoreBlob(ctx context.Context, bucket *blob.Bucket, bu
 }
 
 // deleteUpload removes the staged import zip from blob storage.
+func (s *ExportService) cleanupImportUpload(ctx context.Context, gid uuid.UUID, uploadKey string) {
+	key, ok := repo.CollectionArtifactPath(gid, "import", uploadKey)
+	if !ok {
+		return
+	}
+	if err := s.deleteUpload(ctx, key); err != nil {
+		log.Warn().Err(err).Str("upload_key", key).Msg("import job: failed to clean staging upload")
+	}
+	if err := s.repos.Attachments.FinishStagedFiles(ctx, []string{key}); err != nil {
+		log.Warn().Err(err).Msg("import job: could not expedite cleanup retry")
+	}
+}
+
 func (s *ExportService) deleteUpload(ctx context.Context, uploadKey string) error {
 	bucket, err := blob.OpenBucket(ctx, s.repos.Attachments.GetConnString())
 	if err != nil {
 		return err
 	}
 	defer func() { _ = bucket.Close() }()
-	return bucket.Delete(ctx, s.repos.Attachments.GetFullPath(uploadKey))
+	err = bucket.Delete(ctx, s.repos.Attachments.GetFullPath(uploadKey))
+	if gcerrors.Code(err) == gcerrors.NotFound {
+		return nil
+	}
+	return err
 }
 
 func (s *ExportService) publishImportFinished(gid uuid.UUID) {

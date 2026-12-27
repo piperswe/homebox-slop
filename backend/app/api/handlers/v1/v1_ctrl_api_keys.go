@@ -1,12 +1,14 @@
 package v1
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/google/uuid"
 	"github.com/hay-kot/httpkit/errchain"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 	"github.com/sysadminsmedia/homebox/backend/internal/web/adapters"
 )
 
@@ -38,7 +40,11 @@ func (ctrl *V1Controller) HandleUserAPIKeysList() errchain.HandlerFunc {
 func (ctrl *V1Controller) HandleUserAPIKeyCreate() errchain.HandlerFunc {
 	fn := func(r *http.Request, in repo.APIKeyCreate) (repo.APIKeyCreatedOut, error) {
 		actor := services.UseUserCtx(r.Context())
-		return ctrl.svc.User.CreateAPIKey(r.Context(), actor.ID, in)
+		out, err := ctrl.svc.User.CreateAPIKey(r.Context(), actor.ID, in)
+		if errors.Is(err, services.ErrorAPIKeyExpiry) {
+			return out, validate.NewRequestError(err, http.StatusBadRequest)
+		}
+		return out, err
 	}
 	return adapters.Action(fn, http.StatusCreated)
 }
