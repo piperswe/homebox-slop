@@ -478,7 +478,6 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				if err != nil {
 					return nil, err
 				}
-				_ = env.Repos.Entities.TouchUpdatedAt(ctx, sc.GID, itemID)
 
 				bucket, bErr := blob.OpenBucket(ctx, env.Repos.Attachments.GetConnString())
 				if bErr == nil {
@@ -530,7 +529,6 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				if err != nil {
 					return nil, err
 				}
-				_ = env.Repos.Entities.TouchUpdatedAt(ctx, sc.GID, itemID)
 				return map[string]any{
 					keyItemID:         itemID.String(),
 					"url":             u.String(),
@@ -586,7 +584,6 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				if err != nil {
 					return nil, err
 				}
-				_ = env.Repos.Entities.TouchUpdatedAt(ctx, sc.GID, itemID)
 
 				bucket, bErr := blob.OpenBucket(ctx, env.Repos.Attachments.GetConnString())
 				if bErr == nil {
@@ -665,7 +662,6 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				if err != nil {
 					return nil, err
 				}
-				_ = env.Repos.Entities.TouchUpdatedAt(ctx, sc.GID, itemID)
 
 				sum := sha256.Sum256(data)
 				bucket, bErr := blob.OpenBucket(ctx, env.Repos.Attachments.GetConnString())
@@ -714,11 +710,8 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 						return nil, NewStructuredError(errCodeNotFound, fmt.Sprintf("attachment %s does not belong to item %s", attID, checkItemID))
 					}
 				}
-				if err := env.Services.Entities.AttachmentDelete(ctx, sc.GID, attID); err != nil {
+				if err := env.Services.Entities.AttachmentDeleteForEntity(ctx, sc.GID, entityID, attID); err != nil {
 					return nil, err
-				}
-				if entityID != uuid.Nil {
-					_ = env.Repos.Entities.TouchUpdatedAt(ctx, sc.GID, entityID)
 				}
 				return map[string]any{resDeleted: true, "id": attID.String(), keyItemID: entityID.String()}, nil
 			},

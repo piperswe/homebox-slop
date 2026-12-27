@@ -21,23 +21,35 @@ type Data struct {
 	Props  map[string]interface{} `json:"props"`
 }
 
-func Send(version, buildInfo string) error {
-	hostData, _ := host.Info()
-	analytics := Data{
+// payload builds the optional telemetry report even when platform metadata
+// cannot be collected (e.g. a restricted container).
+func payload(version, buildInfo string, hostData *host.InfoStat) Data {
+	props := map[string]interface{}{
+		"version":    version + "/" + buildInfo,
+		"uptime_min": time.Since(startTime).Minutes(),
+	}
+	if hostData != nil {
+		props["os"] = hostData.OS
+		props["platform"] = hostData.Platform
+		props["platform_family"] = hostData.PlatformFamily
+		props["platform_version"] = hostData.PlatformVersion
+		props["kernel_arch"] = hostData.KernelArch
+		props["virt_type"] = hostData.VirtualizationSystem
+	}
+	return Data{
 		Domain: "homebox.software",
 		URL:    "https://homebox.software/stats",
 		Name:   "stats",
-		Props: map[string]interface{}{
-			"version":          version + "/" + buildInfo,
-			"os":               hostData.OS,
-			"platform":         hostData.Platform,
-			"platform_family":  hostData.PlatformFamily,
-			"platform_version": hostData.PlatformVersion,
-			"kernel_arch":      hostData.KernelArch,
-			"virt_type":        hostData.VirtualizationSystem,
-			"uptime_min":       time.Since(startTime).Minutes(),
-		},
+		Props:  props,
 	}
+}
+
+func Send(version, buildInfo string) error {
+	hostData, err := host.Info()
+	if err != nil {
+		log.Debug().Err(err).Msg("optional analytics host metadata unavailable")
+	}
+	analytics := payload(version, buildInfo, hostData)
 	jsonBody, err := json.Marshal(analytics)
 	if err != nil {
 		log.Error().Err(err).Msg("failed to marshal analytics data")

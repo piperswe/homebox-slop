@@ -156,6 +156,7 @@ func (a *app) mountMCPRoutes(r *chi.Mux, oidcInitialized bool) {
 	}
 
 	provider := oauth.NewProvider(a.conf.Auth.APIKeyPepper)
+	a.mcpOAuthProvider = provider
 
 	oauth.MountRoutes(r, oauth.RouterOptions{
 		AppBase:          base,

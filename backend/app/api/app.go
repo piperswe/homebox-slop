@@ -7,6 +7,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/mcp/oauth"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/otel"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/mailer"
@@ -25,6 +26,7 @@ type app struct {
 	passkeyLoginBeginLimiter *simpleRateLimiter
 	passkeyRegBeginLimiter   *simpleRateLimiter
 	otel                     *otel.Provider
+	mcpOAuthProvider         *oauth.Provider
 
 	publicContactLimiter *simpleRateLimiter
 }
@@ -35,11 +37,12 @@ func new(conf *config.Config) *app {
 	}
 
 	s.mailer = mailer.Mailer{
-		Host:     s.conf.Mailer.Host,
-		Port:     s.conf.Mailer.Port,
-		Username: s.conf.Mailer.Username,
-		Password: s.conf.Mailer.Password,
-		From:     s.conf.Mailer.From,
+		Host:        s.conf.Mailer.Host,
+		Port:        s.conf.Mailer.Port,
+		Username:    s.conf.Mailer.Username,
+		Password:    s.conf.Mailer.Password,
+		From:        s.conf.Mailer.From,
+		ImplicitTLS: s.conf.Mailer.ImplicitTLS,
 	}
 
 	s.authLimiter = newAuthRateLimiter(s.conf.Auth.RateLimit)

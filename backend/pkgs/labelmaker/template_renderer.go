@@ -4,6 +4,7 @@ package labelmaker
 import (
 	"bytes"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -19,6 +20,7 @@ import (
 	"time"
 
 	"github.com/anthonynsimon/bild/transform"
+	"github.com/boombuler/barcode/qr"
 	"github.com/golang/freetype"
 	"github.com/golang/freetype/truetype"
 	"github.com/google/uuid"
@@ -32,6 +34,7 @@ import (
 // Items and locations are both entities and share the same fields; only the
 // URLs differ, since the frontend routes them to different pages.
 type EntityData struct {
+	CableFields     map[string]string `json:"cableFields,omitempty"`
 	ID              uuid.UUID         `json:"id"`
 	Name            string            `json:"name"`
 	Description     string            `json:"description"`
@@ -80,6 +83,7 @@ type RenderContext struct {
 
 // CanvasElement represents an element from Fabric.js canvas JSON
 type CanvasElement struct {
+	Hidden      bool                   `json:"-"`
 	Type        string                 `json:"type"`
 	Left        float64                `json:"left"`
 	Top         float64                `json:"top"`
@@ -109,6 +113,7 @@ type CanvasElement struct {
 	// unbounded is set for auto-length labels: text grows rather than wrapping
 	// or clipping to its box.
 	unbounded bool
+	work      *renderWorkBudget
 }
 
 // Limits on what a template may ask the renderer to allocate. Templates and
@@ -171,6 +176,10 @@ func scaleSize(size float64, renderDPI int) float64 {
 
 // RenderTemplate renders a label template with entity data
 func (r *TemplateRenderer) RenderTemplate(ctx RenderContext) ([]byte, error) {
+	return r.renderTemplateWithBudget(ctx, newRenderWorkBudget())
+}
+
+func (r *TemplateRenderer) renderTemplateWithBudget(ctx RenderContext, work *renderWorkBudget) ([]byte, error) {
 	if ctx.Template == nil {
 		return nil, fmt.Errorf("template is required")
 	}
@@ -180,20 +189,27 @@ func (r *TemplateRenderer) RenderTemplate(ctx RenderContext) ([]byte, error) {
 		dpi = 300
 	}
 
-	width := mmToPixels(ctx.Template.Width, dpi)
-	height := mmToPixels(ctx.Template.Height, dpi)
-	if width <= 0 || height <= 0 {
-		return nil, fmt.Errorf("template size %gx%g mm renders to an empty image", ctx.Template.Width, ctx.Template.Height)
+	if dpi > 1200 {
+		return nil, fmt.Errorf("%w: DPI must not exceed 1200", errRenderLimit)
+	}
+	width, height, err := checkedRasterDimensions("template", ctx.Template.Width, ctx.Template.Height, dpi, maxRenderPixels)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", errRenderLimit, err)
+	}
+	if err := validateCanvasLimits(ctx.Template.CanvasData); err != nil {
+		return nil, err
 	}
 	if IsAutoLength(ctx.Template.CanvasData) {
-		var err error
-		width, err = r.autoLengthWidth(ctx.Template.CanvasData, ctx.Entity, dpi, width)
+		width, err = r.autoLengthWidth(ctx.Template.CanvasData, ctx.Entity, dpi, width, work)
 		if err != nil {
 			return nil, err
 		}
 	}
-	if width*height > maxRenderPixels {
-		return nil, fmt.Errorf("template size %gx%g mm at %d dpi exceeds the renderer limit of %d pixels", ctx.Template.Width, ctx.Template.Height, dpi, maxRenderPixels)
+	if width <= 0 || width > maxRenderPixels/height {
+		return nil, fmt.Errorf("%w: template size", errRenderLimit)
+	}
+	if err := work.spend(2 * float64(width) * float64(height)); err != nil {
+		return nil, err
 	}
 
 	// Create blank white image
@@ -205,7 +221,7 @@ func (r *TemplateRenderer) RenderTemplate(ctx RenderContext) ([]byte, error) {
 		if border, ok := parseLabelBorder(ctx.Template.CanvasData); ok {
 			renderLabelBorder(img, border, dpi)
 		}
-		err := r.renderCanvasElements(img, ctx.Template.CanvasData, ctx.Entity, dpi)
+		err := r.renderCanvasElements(img, ctx.Template.CanvasData, ctx.Entity, dpi, work)
 		if err != nil {
 			return nil, fmt.Errorf("failed to render canvas elements: %w", err)
 		}
@@ -287,7 +303,7 @@ func renderLabelBorder(img *image.RGBA, b labelBorder, dpi int) {
 }
 
 // renderCanvasElements renders all elements from the canvas data
-func (r *TemplateRenderer) renderCanvasElements(img *image.RGBA, canvasData map[string]interface{}, entity *EntityData, dpi int) error {
+func (r *TemplateRenderer) renderCanvasElements(img *image.RGBA, canvasData map[string]interface{}, entity *EntityData, dpi int, work *renderWorkBudget) error {
 	objects, ok := canvasData["objects"].([]interface{})
 	if !ok {
 		return nil // No objects to render
@@ -300,8 +316,19 @@ func (r *TemplateRenderer) renderCanvasElements(img *image.RGBA, canvasData map[
 		}
 
 		elem := parseCanvasElement(objMap)
+		if elem.Hidden {
+			continue
+		}
 		elem.unbounded = IsAutoLength(canvasData)
+		elem.work = work
+		// At most the label's pixels can be touched by a single element.
+		if err := work.spend(float64(img.Bounds().Dx()) * float64(img.Bounds().Dy())); err != nil {
+			return err
+		}
 		if err := r.renderElement(img, elem, entity, dpi); err != nil {
+			if errors.Is(err, errRenderLimit) {
+				return err
+			}
 			// One bad element must not spoil the label, but say why it is missing
 			// (for example a Code 128 whose content needs more modules than the
 			// element has pixels).
@@ -323,6 +350,9 @@ func parseCanvasElement(m map[string]interface{}) CanvasElement {
 		OriginY:     "top",
 	}
 
+	if visible, ok := m["visible"].(bool); ok && !visible {
+		elem.Hidden = true
+	}
 	if v, ok := m["type"].(string); ok {
 		elem.Type = v
 	}
@@ -417,9 +447,9 @@ func parseCanvasElement(m map[string]interface{}) CanvasElement {
 // the object. The offset is rotated by the element angle because Fabric
 // rotates objects about their origin point.
 func normalizeOrigin(elem *CanvasElement) {
-	if elem.Type == "line" {
-		// Lines are positioned by their endpoints, not by origin.
-		return
+	if strings.EqualFold(elem.Type, "line") {
+		elem.Width = math.Abs(elem.X2 - elem.X1)
+		elem.Height = math.Abs(elem.Y2 - elem.Y1)
 	}
 	fx := originFactor(elem.OriginX, "left", "right")
 	fy := originFactor(elem.OriginY, "top", "bottom")
@@ -458,6 +488,9 @@ func originFactor(origin, start, end string) float64 {
 
 // renderElement renders a single element onto the image
 func (r *TemplateRenderer) renderElement(img *image.RGBA, elem CanvasElement, entity *EntityData, dpi int) error {
+	if elem.Hidden {
+		return nil
+	}
 	// First check custom data type - this takes priority for data_field and barcode
 	if elem.Data != nil {
 		if dataType, ok := elem.Data["type"].(string); ok {
@@ -569,15 +602,15 @@ func getAutofitConfig(elem CanvasElement) autofitConfig {
 }
 
 // resolveTextContent replaces placeholders in text with the entity's values
-func (r *TemplateRenderer) resolveTextContent(text string, entity *EntityData) string {
-	if entity == nil {
-		return text
-	}
+func (r *TemplateRenderer) resolveTextContent(text string, entity *EntityData) (string, error) {
 	return r.replaceDataPlaceholders(text, entity)
 }
 
 // prepareTextRender computes all values needed for text rendering
-func (r *TemplateRenderer) prepareTextRender(elem CanvasElement, text string, dpi int) textRenderContext {
+func (r *TemplateRenderer) prepareTextRender(elem CanvasElement, text string, dpi int) (textRenderContext, error) {
+	if err := validateTextWork(elem, text, dpi); err != nil {
+		return textRenderContext{}, err
+	}
 	ctx := textRenderContext{text: text}
 
 	// Font size with default
@@ -620,8 +653,9 @@ func (r *TemplateRenderer) prepareTextRender(elem CanvasElement, text string, dp
 
 	// Create font face
 	ctx.face = truetype.NewFace(ctx.font, &truetype.Options{
-		Size: ctx.scaledFontSize,
-		DPI:  72,
+		Size:              ctx.scaledFontSize,
+		DPI:               72,
+		GlyphCacheEntries: 16,
 	})
 
 	// Parse color
@@ -635,31 +669,24 @@ func (r *TemplateRenderer) prepareTextRender(elem CanvasElement, text string, dp
 	ctx.metrics = ctx.face.Metrics()
 	ctx.lineHeight = (ctx.metrics.Ascent + ctx.metrics.Descent).Round()
 
+	if truncate, _ := elem.Data["truncate"].(bool); truncate && !elem.unbounded && ctx.autofit.fixedWidth > 0 {
+		width := scaleCoord(ctx.autofit.fixedWidth, dpi) - 2
+		text = fitPrefix(ctx.face, text, width)
+		ctx.text = text
+	}
+
 	// Word wrapping
 	switch {
 	case (ctx.autofit.enabled || ctx.autofit.wrap) && ctx.autofit.fixedWidth > 0:
 		scaledWidth := scaleCoord(ctx.autofit.fixedWidth, dpi)
 		ctx.lines = wrapTextSimple(ctx.face, text, scaledWidth)
 	case elem.unbounded:
-		ctx.lines = strings.Split(text, "\n")
+		ctx.lines = splitLabelLines(text)
 	default:
-		ctx.lines = []string{text}
+		ctx.lines = splitLabelLines(text)
 	}
 
-	// A frame shows only what fits: lines that start below its bottom edge are
-	// dropped here and the pixel clip in the renderers cuts the rest.
-	if ctx.autofit.frame && ctx.autofit.fixedHeight > 0 {
-		ctx.frameHeight = clampRenderDim(scaleCoord(ctx.autofit.fixedHeight, dpi))
-		if ctx.frameHeight > 0 && ctx.lineHeight > 0 {
-			visible := ctx.frameHeight / ctx.lineHeight
-			if ctx.frameHeight%ctx.lineHeight != 0 {
-				visible++
-			}
-			if visible < len(ctx.lines) {
-				ctx.lines = ctx.lines[:visible]
-			}
-		}
-	}
+	ctx.clipTextFrame(dpi)
 
 	// Calculate text dimensions
 	ctx.textWidth = 0
@@ -688,7 +715,24 @@ func (r *TemplateRenderer) prepareTextRender(elem CanvasElement, text string, dp
 		ctx.scaledContainerWidth = max(ctx.scaledContainerWidth, ctx.textWidth)
 	}
 
-	return ctx
+	return ctx, nil
+}
+
+// clipTextFrame drops lines starting below the fixed frame; renderer pixel clipping
+// handles any partially visible final line.
+func (ctx *textRenderContext) clipTextFrame(dpi int) {
+	if ctx.autofit.frame && ctx.autofit.fixedHeight > 0 {
+		ctx.frameHeight = clampRenderDim(scaleCoord(ctx.autofit.fixedHeight, dpi))
+		if ctx.frameHeight > 0 && ctx.lineHeight > 0 {
+			visible := ctx.frameHeight / ctx.lineHeight
+			if ctx.frameHeight%ctx.lineHeight != 0 {
+				visible++
+			}
+			if visible < len(ctx.lines) {
+				ctx.lines = ctx.lines[:visible]
+			}
+		}
+	}
 }
 
 // frameClip returns the pixel rectangle a text frame may draw into, given the
@@ -752,13 +796,17 @@ func (r *TemplateRenderer) renderTextDirect(img *image.RGBA, elem CanvasElement,
 func (r *TemplateRenderer) renderTextRotated(img *image.RGBA, elem CanvasElement, ctx textRenderContext, dpi int) error {
 	// Create temporary image - use container width if alignment matters
 	margin := 2
-	tempWidth := ctx.textWidth + margin*2
-	if ctx.scaledContainerWidth > 0 && (ctx.textAlign == "center" || ctx.textAlign == "right") {
-		tempWidth = ctx.scaledContainerWidth + margin*2
+	leftExtent := min(0, calculateAlignedX(ctx.textAlign, ctx.scaledContainerWidth, ctx.textWidth, 0))
+	rightExtent := max(ctx.textWidth+leftExtent, ctx.scaledContainerWidth)
+	if ctx.textAlign == "left" {
+		rightExtent = ctx.textWidth
 	}
+	tempWidth := rightExtent - leftExtent + margin*2
 	tempHeight := ctx.textHeight + margin*2
+	baseX := margin - leftExtent
 	if ctx.autofit.frame {
 		// The frame, not the text, decides the box that gets rotated.
+		baseX = margin
 		tempWidth = ctx.scaledContainerWidth + margin*2
 		if ctx.frameHeight > 0 {
 			tempHeight = ctx.frameHeight + margin*2
@@ -775,7 +823,10 @@ func (r *TemplateRenderer) renderTextRotated(img *image.RGBA, elem CanvasElement
 	rotH := float64(tempWidth)*sinA + float64(tempHeight)*cosA
 	if tempWidth <= 0 || tempHeight <= 0 ||
 		float64(tempWidth)*float64(tempHeight) > maxRenderPixels || rotW*rotH > maxRenderPixels {
-		return fmt.Errorf("rotated text %dx%d px exceeds the renderer limit of %d pixels", tempWidth, tempHeight, maxRenderPixels)
+		return fmt.Errorf("%w: rotated text %dx%d px", errRenderLimit, tempWidth, tempHeight)
+	}
+	if err := elem.work.spend(float64(tempWidth)*float64(tempHeight) + rotW*rotH); err != nil {
+		return err
 	}
 
 	// Create temporary image with transparent background
@@ -786,7 +837,7 @@ func (r *TemplateRenderer) renderTextRotated(img *image.RGBA, elem CanvasElement
 	c.SetDPI(72)
 	c.SetFont(ctx.font)
 	c.SetFontSize(ctx.scaledFontSize)
-	c.SetClip(ctx.frameClip(margin, margin, tempImg.Bounds()))
+	c.SetClip(ctx.frameClip(baseX, margin, tempImg.Bounds()))
 	c.SetDst(tempImg)
 	c.SetSrc(image.NewUniform(ctx.textColor))
 
@@ -795,16 +846,7 @@ func (r *TemplateRenderer) renderTextRotated(img *image.RGBA, elem CanvasElement
 	for i, line := range ctx.lines {
 		lineWidth := measureTextWidth(ctx.face, line)
 
-		// Calculate x position based on alignment (relative to temp image)
-		var textX int
-		switch ctx.textAlign {
-		case "center":
-			textX = margin + (tempWidth-margin*2-lineWidth)/2
-		case "right":
-			textX = tempWidth - margin - lineWidth
-		default: // "left"
-			textX = margin
-		}
+		textX := calculateAlignedX(ctx.textAlign, ctx.scaledContainerWidth, lineWidth, baseX)
 
 		y := baseY + (ctx.lineHeight * i)
 		pt := freetype.Pt(textX, y)
@@ -813,37 +855,32 @@ func (r *TemplateRenderer) renderTextRotated(img *image.RGBA, elem CanvasElement
 		}
 	}
 
-	// Rotate the temporary image about its centre, growing the bounds so a
-	// wide line of text turned on end is not clipped to its unrotated box.
-	// Fabric.js uses clockwise rotation, bild's transform.Rotate uses counter-clockwise
-	rotatedImg := transform.Rotate(tempImg, -elem.Angle, &transform.RotationOptions{ResizeBounds: true})
-	rotatedBounds := rotatedImg.Bounds()
-
-	// Fabric rotates an object about its (top-left) origin, so find where the
-	// source's top-left corner ended up and put that corner on (Left, Top).
-	rad := elem.Angle * math.Pi / 180
-	sin, cos := math.Sin(rad), math.Cos(rad)
-	cx, cy := float64(tempWidth)/2, float64(tempHeight)/2
-	cornerX := float64(rotatedBounds.Dx())/2 - cx*cos + cy*sin
-	cornerY := float64(rotatedBounds.Dy())/2 - cx*sin - cy*cos
-	x := scaleCoord(elem.Left, dpi) - int(math.Round(cornerX))
-	y := scaleCoord(elem.Top, dpi) - int(math.Round(cornerY))
-	destRect := image.Rect(x, y, x+rotatedBounds.Dx(), y+rotatedBounds.Dy())
-	draw.Draw(img, destRect, rotatedImg, rotatedBounds.Min, draw.Over)
-
-	return nil
+	// Source margin belongs outside the object frame. Transform about
+	// the actual top-left point instead of the temporary raster corner.
+	return drawTransformed(img, tempImg, float64(scaleCoord(elem.Left, dpi)), float64(scaleCoord(elem.Top, dpi)), float64(baseX), float64(margin), elem.Angle, elem.work)
 }
 
 // renderText renders a text element
 func (r *TemplateRenderer) renderText(img *image.RGBA, elem CanvasElement, entity *EntityData, dpi int) error {
 	// Resolve text content with placeholder replacement
-	text := r.resolveTextContent(elem.Text, entity)
+	text, err := r.resolveTextContent(elem.Text, entity)
+	if err != nil {
+		return err
+	}
+	return r.renderResolvedText(img, elem, text, dpi)
+}
+
+func (r *TemplateRenderer) renderResolvedText(img *image.RGBA, elem CanvasElement, text string, dpi int) error {
 	if text == "" {
 		return nil
 	}
 
 	// Prepare all rendering context
-	ctx := r.prepareTextRender(elem, text, dpi)
+	ctx, err := r.prepareTextRender(elem, text, dpi)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = ctx.face.Close() }()
 
 	// Dispatch to appropriate renderer based on rotation
 	if elem.Angle == 0 {
@@ -864,44 +901,44 @@ func measureTextWidth(face font.Face, text string) int {
 	return width
 }
 
-// wrapTextSimple wraps text to fit within a given width, returning lines
+// splitLabelLines keeps explicit empty lines, including a trailing newline.
+func splitLabelLines(text string) []string {
+	return strings.Split(strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n"), "\n")
+}
+
+// wrapTextSimple wraps each paragraph to fit, preserving manual line breaks.
 func wrapTextSimple(face font.Face, text string, maxWidth int) []string {
+	if text == "" {
+		return nil
+	}
 	if maxWidth <= 0 {
-		return []string{text}
+		return splitLabelLines(text)
 	}
-
-	words := strings.Fields(text)
-	if len(words) == 0 {
-		return []string{}
-	}
-
 	var lines []string
-	var currentLine string
-
-	for _, word := range words {
-		if currentLine == "" {
-			// First word on the line
-			currentLine = word
-		} else {
-			// Try adding the word to current line
-			testLine := currentLine + " " + word
-			testWidth := measureTextWidth(face, testLine)
-
-			if testWidth <= maxWidth {
-				currentLine = testLine
-			} else {
-				// Word doesn't fit, start a new line
-				lines = append(lines, currentLine)
-				currentLine = word
-			}
+	spaceWidth := measureTextWidth(face, " ")
+	for _, paragraph := range splitLabelLines(text) {
+		words := strings.Fields(paragraph)
+		if len(words) == 0 {
+			lines = append(lines, "")
+			continue
 		}
+		var line []string
+		width := 0
+		for _, word := range words {
+			wordWidth := measureTextWidth(face, word)
+			if len(line) > 0 && width+spaceWidth+wordWidth > maxWidth {
+				lines = append(lines, strings.Join(line, " "))
+				line = nil
+				width = 0
+			}
+			if len(line) > 0 {
+				width += spaceWidth
+			}
+			line = append(line, word)
+			width += wordWidth
+		}
+		lines = append(lines, strings.Join(line, " "))
 	}
-
-	// Don't forget the last line
-	if currentLine != "" {
-		lines = append(lines, currentLine)
-	}
-
 	return lines
 }
 
@@ -935,8 +972,9 @@ func (r *TemplateRenderer) findOptimalFontSize(text string, fontFace *truetype.F
 
 		// Create face at this size (in screen coordinates)
 		face := truetype.NewFace(fontFace, &truetype.Options{
-			Size: mid,
-			DPI:  72,
+			Size:              mid,
+			DPI:               72,
+			GlyphCacheEntries: 16,
 		})
 
 		// Wrap text and calculate dimensions
@@ -953,6 +991,7 @@ func (r *TemplateRenderer) findOptimalFontSize(text string, fontFace *truetype.F
 			}
 		}
 
+		_ = face.Close()
 		if allLinesFit && textHeight <= heightPx {
 			// This size fits, try larger
 			bestSize = mid
@@ -984,11 +1023,9 @@ func (r *TemplateRenderer) renderDataField(img *image.RGBA, elem CanvasElement, 
 		return nil
 	}
 
-	// Create a modified element with the field value as text and render as normal text
-	textElem := elem
-	textElem.Text = value
-
-	return r.renderText(img, textElem, entity, dpi)
+	// Field values are data, not templates. A literal placeholder inside a
+	// value must not be evaluated a second time.
+	return r.renderResolvedText(img, elem, value, dpi)
 }
 
 // renderBarcode renders a barcode element
@@ -1001,6 +1038,9 @@ func (r *TemplateRenderer) renderBarcode(img *image.RGBA, elem CanvasElement, en
 	contentSource, _ := elem.Data["contentSource"].(string)
 
 	content := r.getBarcodeContent(contentSource, entity)
+	if len(content) > maxRenderTextBytes {
+		return fmt.Errorf("%w: barcode content too long", errRenderLimit)
+	}
 
 	if content == "" {
 		// Nothing to encode: usually a missing HBOX_OPTIONS_HOSTNAME for URL sources, or a
@@ -1020,12 +1060,23 @@ func (r *TemplateRenderer) renderBarcode(img *image.RGBA, elem CanvasElement, en
 	}
 	// A huge scale must not drive a huge allocation; anything beyond twice
 	// the label is clipped away regardless.
-	width, height = capToLabel(width, height, img.Bounds())
+	width, height = capToLabel(width, height, rotationCapBounds(img.Bounds(), elem.Angle))
+	if err := elem.work.spend(2 * float64(width) * float64(height)); err != nil {
+		return err
+	}
 
 	// Generate barcode
-	opts := BarcodeOptions{
-		Width:  width,
-		Height: height,
+	opts := DefaultBarcodeOptions()
+	opts.Width, opts.Height = width, height
+	// The default is M, while templates deliberately designed for very
+	// compact physical media may specify another level.
+	switch elem.Data["errorCorrection"] {
+	case "L":
+		opts.ErrorCorrection = qr.L
+	case "Q":
+		opts.ErrorCorrection = qr.Q
+	case "H":
+		opts.ErrorCorrection = qr.H
 	}
 
 	barcodeImg, err := GenerateBarcode(BarcodeFormat(format), content, opts)
@@ -1036,43 +1087,46 @@ func (r *TemplateRenderer) renderBarcode(img *image.RGBA, elem CanvasElement, en
 		barcodeImg = CreatePlaceholderBarcode(width, height, BarcodeFormat(format))
 	}
 
-	// Calculate position
-	x := scaleCoord(elem.Left, dpi)
-	y := scaleCoord(elem.Top, dpi)
-
-	// Draw barcode onto image
-	destRect := image.Rect(x, y, x+width, y+height)
-	draw.Draw(img, destRect, barcodeImg, image.Point{}, draw.Over)
-
-	return nil
+	return drawTransformed(img, barcodeImg, float64(scaleCoord(elem.Left, dpi)), float64(scaleCoord(elem.Top, dpi)), 0, 0, elem.Angle, elem.work)
 }
 
 // renderImage draws an embedded image element (Fabric.js "Image" with a data: URL source).
 // Remote URLs are deliberately not fetched: a template is user-supplied JSON and must not
 // turn the server into an HTTP client. Unsupported sources render as nothing.
 func (r *TemplateRenderer) renderImage(img *image.RGBA, elem CanvasElement, dpi int) error {
-	src, err := decodeImageSource(elem.Src)
-	if err != nil || src == nil {
-		return nil
-	}
-
 	width := scaleCoord(elem.Width*elem.ScaleX, dpi)
 	height := scaleCoord(elem.Height*elem.ScaleY, dpi)
 	if width <= 0 || height <= 0 {
 		return nil
 	}
-	width, height = capToLabel(width, height, img.Bounds())
+	width, height = capToLabel(width, height, rotationCapBounds(img.Bounds(), elem.Angle))
 
 	x := scaleCoord(elem.Left, dpi)
 	y := scaleCoord(elem.Top, dpi)
 	dest := image.Rect(x, y, x+width, y+height).Intersect(img.Bounds())
-	if dest.Empty() {
+	if elem.Angle == 0 && dest.Empty() {
 		return nil
 	}
 
+	src, err := decodeImageSourceWithBudget(elem.Src, elem.work)
+	if errors.Is(err, errRenderLimit) {
+		return err
+	}
+	if err != nil || src == nil {
+		return nil
+	}
+	// Separable resize can produce an intermediate raster wider or taller
+	// than either the source or output, so bound both possible passes.
+	srcW, srcH := src.Bounds().Dx(), src.Bounds().Dy()
+	intermediate := max(float64(srcW)*float64(height), float64(srcH)*float64(width))
+	if intermediate > maxRenderPixels {
+		return fmt.Errorf("%w: image resize intermediate", errRenderLimit)
+	}
+	if err := elem.work.spend(intermediate + float64(width)*float64(height)); err != nil {
+		return err
+	}
 	resized := transform.Resize(src, width, height, transform.Lanczos)
-	draw.Draw(img, dest, resized, dest.Min.Sub(image.Pt(x, y)), draw.Over)
-	return nil
+	return drawTransformed(img, resized, float64(x), float64(y), 0, 0, elem.Angle, elem.work)
 }
 
 // capToLabel limits an element's pixel size to twice the label in each
@@ -1085,11 +1139,21 @@ func capToLabel(width, height int, bounds image.Rectangle) (int, int) {
 	if maxH := 2 * bounds.Dy(); height > maxH {
 		height = maxH
 	}
+	if width > 0 && height > maxRenderPixels/width {
+		// Limit total intermediate pixels as well as each dimension.
+		factor := math.Sqrt(float64(maxRenderPixels) / (float64(width) * float64(height)))
+		width = max(1, int(float64(width)*factor))
+		height = max(1, min(int(float64(height)*factor), maxRenderPixels/width))
+	}
 	return width, height
 }
 
 // decodeImageSource decodes a data: URL (base64 or percent-encoded) into an image.
 func decodeImageSource(src string) (image.Image, error) {
+	return decodeImageSourceWithBudget(src, nil)
+}
+
+func decodeImageSourceWithBudget(src string, work *renderWorkBudget) (image.Image, error) {
 	if !strings.HasPrefix(src, "data:") {
 		return nil, fmt.Errorf("unsupported image source")
 	}
@@ -1099,6 +1163,18 @@ func decodeImageSource(src string) (image.Image, error) {
 	}
 	meta, payload := src[5:comma], src[comma+1:]
 
+	// Refuse oversized encoded input before DecodeString or QueryUnescape
+	// allocates. Percent encoding uses at most three bytes per output byte.
+	maxEncoded := 3 * maxImageSourceBytes
+	if strings.HasSuffix(meta, ";base64") {
+		maxEncoded = base64.StdEncoding.EncodedLen(maxImageSourceBytes)
+	}
+	if len(payload) > maxEncoded {
+		return nil, fmt.Errorf("%w: embedded image exceeds %d bytes", errRenderLimit, maxImageSourceBytes)
+	}
+	if err := work.spend(float64(len(payload))); err != nil {
+		return nil, err
+	}
 	var raw []byte
 	var err error
 	if strings.HasSuffix(meta, ";base64") {
@@ -1125,6 +1201,9 @@ func decodeImageSource(src string) (image.Image, error) {
 		return nil, fmt.Errorf("embedded image is %dx%d, limit is %dx%d", cfg.Width, cfg.Height, maxImageSourceDim, maxImageSourceDim)
 	}
 
+	if err := work.spend(float64(cfg.Width) * float64(cfg.Height)); err != nil {
+		return nil, err
+	}
 	decoded, _, err := image.Decode(bytes.NewReader(raw))
 	return decoded, err
 }
@@ -1136,6 +1215,21 @@ func (r *TemplateRenderer) renderRect(img *image.RGBA, elem CanvasElement, dpi i
 	y := scaleCoord(elem.Top, dpi)
 	width := scaleCoord(elem.Width*elem.ScaleX, dpi)
 	height := scaleCoord(elem.Height*elem.ScaleY, dpi)
+	if elem.Angle != 0 {
+		if width <= 0 || height <= 0 || float64(width)*float64(height) > maxRenderPixels {
+			return fmt.Errorf("%w: rotated rectangle", errRenderLimit)
+		}
+		if err := elem.work.spend(float64(width) * float64(height)); err != nil {
+			return err
+		}
+		tile := image.NewRGBA(image.Rect(0, 0, width, height))
+		local := elem
+		local.Left, local.Top, local.Angle = 0, 0, 0
+		if err := r.renderRect(tile, local, dpi); err != nil {
+			return err
+		}
+		return drawTransformed(img, tile, float64(x), float64(y), 0, 0, elem.Angle, elem.work)
+	}
 	rect := image.Rect(x, y, x+width, y+height)
 	if rect.Intersect(img.Bounds()).Empty() {
 		return nil
@@ -1171,58 +1265,26 @@ func fillRect(img *image.RGBA, rect image.Rectangle, c color.Color) {
 
 // renderLine renders a line element
 func (r *TemplateRenderer) renderLine(img *image.RGBA, elem CanvasElement, dpi int) error {
-	// Get line endpoints relative to element position
-	x1 := scaleCoord(elem.Left+elem.X1, dpi)
-	y1 := scaleCoord(elem.Top+elem.Y1, dpi)
-	x2 := scaleCoord(elem.Left+elem.X2, dpi)
-	y2 := scaleCoord(elem.Top+elem.Y2, dpi)
+	geometry := geometryForLine(elem, dpi)
 
 	strokeColor := parseColor(elem.Stroke)
 	if elem.Stroke == "" {
 		strokeColor = color.Black
 	}
 
-	strokeWidth := scaleCoord(elem.StrokeWidth, dpi)
-	if strokeWidth < 1 {
-		strokeWidth = 1
-	}
-
-	// Bresenham's line algorithm
-	dx := abs(x2 - x1)
-	dy := abs(y2 - y1)
-	sx := 1
-	sy := 1
-	if x1 >= x2 {
-		sx = -1
-	}
-	if y1 >= y2 {
-		sy = -1
-	}
-	err := dx - dy
-
-	for {
-		// Draw a thick point
-		for sw := -strokeWidth / 2; sw <= strokeWidth/2; sw++ {
-			for sh := -strokeWidth / 2; sh <= strokeWidth/2; sh++ {
-				px, py := x1+sw, y1+sh
-				if px >= 0 && px < img.Bounds().Max.X && py >= 0 && py < img.Bounds().Max.Y {
-					img.Set(px, py, strokeColor)
-				}
+	// Clip the affine stroke to the label before visiting pixels, even for
+	// enormous thicknesses or endpoints far outside the label.
+	l, t, rr, b := geometry.bounds(affineFor(0, 0, 0, 1, 1))
+	bounds := img.Bounds()
+	left := int(max(float64(bounds.Min.X), min(float64(bounds.Max.X), math.Floor(l))))
+	right := int(max(float64(bounds.Min.X), min(float64(bounds.Max.X), math.Ceil(rr+1))))
+	top := int(max(float64(bounds.Min.Y), min(float64(bounds.Max.Y), math.Floor(t))))
+	bottom := int(max(float64(bounds.Min.Y), min(float64(bounds.Max.Y), math.Ceil(b+1))))
+	for y := top; y < bottom; y++ {
+		for x := left; x < right; x++ {
+			if geometry.contains(float64(x), float64(y)) {
+				img.Set(x, y, strokeColor)
 			}
-		}
-
-		if x1 == x2 && y1 == y2 {
-			break
-		}
-
-		e2 := 2 * err
-		if e2 > -dy {
-			err -= dy
-			x1 += sx
-		}
-		if e2 < dx {
-			err += dx
-			y1 += sy
 		}
 	}
 
@@ -1238,17 +1300,57 @@ func (r *TemplateRenderer) renderGroup(img *image.RGBA, elem CanvasElement, enti
 		}
 	}
 
-	// For other groups, we'd need to render child objects
-	// This is a basic implementation that doesn't handle nested objects
-	return nil
-}
-
-// abs returns the absolute value of an integer
-func abs(x int) int {
-	if x < 0 {
-		return -x
+	// Fabric group geometry positions children relative to its centre, but
+	// the saved frame is not a clipping path. Allocate the union of child
+	// extents, allowing e.g. longer resolved data fields to draw outside it.
+	if elem.ScaleX <= 0 || elem.ScaleY <= 0 {
+		return nil
 	}
-	return x
+	var bounds contentBox
+	children := make([]CanvasElement, 0, len(elem.Objects))
+	for _, raw := range elem.Objects {
+		m, ok := raw.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		child := parseCanvasElement(m)
+		if child.Hidden {
+			continue
+		}
+		child.Left += elem.Width / 2
+		child.Top += elem.Height / 2
+		child.work = elem.work
+		child.unbounded = elem.unbounded
+		if err := r.accumulateBounds(child, entity, dpi, affineFor(0, 0, 0, 1, 1), &bounds); err != nil {
+			return err
+		}
+		children = append(children, child)
+	}
+	if !bounds.visible {
+		return nil
+	}
+	const margin = 2 // Allow glyph overhang and the edge of a stroked line.
+	box := image.Rect(int(math.Floor(bounds.left))-margin, int(math.Floor(bounds.top))-margin,
+		int(math.Ceil(bounds.right))+margin, int(math.Ceil(bounds.bottom))+margin)
+	pixels := float64(box.Dx()) * float64(box.Dy())
+	scaledPixels := pixels * elem.ScaleX * elem.ScaleY
+	if pixels <= 0 || max(pixels, scaledPixels) > maxRenderPixels {
+		return fmt.Errorf("%w: group raster", errRenderLimit)
+	}
+	if err := elem.work.spend(pixels); err != nil {
+		return err
+	}
+	tile := image.NewRGBA(box)
+	for _, child := range children {
+		if err := elem.work.spend(pixels); err != nil {
+			return err
+		}
+		if err := r.renderElement(tile, child, entity, dpi); err != nil {
+			return err
+		}
+	}
+	return drawScaledTransformed(img, tile, float64(scaleCoord(elem.Left, dpi)), float64(scaleCoord(elem.Top, dpi)),
+		float64(-box.Min.X), float64(-box.Min.Y), elem.Angle, elem.ScaleX, elem.ScaleY, elem.work)
 }
 
 // formatNumber renders a quantity without trailing zeros (1, 1.5, 0.25).
@@ -1260,12 +1362,14 @@ func formatNumber(v float64) string {
 // names used by data fields, {{placeholders}} and barcode sources; several
 // aliases are kept so templates saved before items and locations merged into
 // entities keep rendering.
+var cableFields = [...]string{"cable_connector_a", "cable_connector_b", "cable_connector_pair", "cable_direction", "cable_length", "cable_family", "cable_data_rate", "cable_power", "cable_claimed_data_rate", "cable_verified_data_rate", "cable_claimed_power", "cable_verified_power", "cable_test_status", "cable_last_tested", "cable_capability_summary", "cable_configuration", "cable_target_device", "cable_channels", "wire_gauge", "wire_remaining_length"}
+
 func fieldValues(entity *EntityData) map[string]string {
 	path := strings.Join(entity.LocationPath, " > ")
 	tags := strings.Join(entity.Tags, ", ")
 	now := time.Now()
 
-	return map[string]string{
+	values := map[string]string{
 		"name":          entity.Name,
 		"item_name":     entity.Name,
 		"description":   entity.Description,
@@ -1290,36 +1394,58 @@ func fieldValues(entity *EntityData) map[string]string {
 		"current_date":  now.Format("2006-01-02"),
 		"current_time":  now.Format("15:04"),
 	}
+	for _, key := range cableFields {
+		values[key] = entity.CableFields[key]
+	}
+	return values
 }
 
-// replaceDataPlaceholders replaces {{field}} placeholders with actual values
-func (r *TemplateRenderer) replaceDataPlaceholders(text string, entity *EntityData) string {
+// replaceDataPlaceholders replaces tokens from the original template only;
+// embedded values are never interpreted as additional placeholders. Bound
+// the replacement as it grows, before allocating an oversized result.
+func (r *TemplateRenderer) replaceDataPlaceholders(text string, entity *EntityData) (string, error) {
+	if len(text) > maxRenderTextBytes {
+		return "", fmt.Errorf("%w: label text exceeds %d bytes", errRenderLimit, maxRenderTextBytes)
+	}
 	if entity == nil {
-		return text
+		return text, nil
 	}
-
-	result := text
-	for field, value := range fieldValues(entity) {
-		result = strings.ReplaceAll(result, "{{"+field+"}}", value)
+	fields := fieldValues(entity)
+	var result strings.Builder
+	prev := 0
+	for _, match := range placeholderTokenPattern.FindAllStringIndex(text, -1) {
+		token := text[match[0]:match[1]]
+		field := token[2 : len(token)-2]
+		value, ok := fields[field]
+		if !ok {
+			if key, custom := strings.CutPrefix(field, "custom_"); custom {
+				value, ok = entity.CustomFields[key]
+			}
+		}
+		if !ok && !placeholderPattern.MatchString(token) {
+			// Non-placeholder braces (including spaces) stay literal unless
+			// they were an exact custom field key.
+			value = token
+		}
+		if result.Len()+match[0]-prev > maxRenderTextBytes ||
+			len(value) > maxRenderTextBytes-result.Len()-(match[0]-prev) {
+			return "", fmt.Errorf("%w: expanded label text exceeds %d bytes", errRenderLimit, maxRenderTextBytes)
+		}
+		result.WriteString(text[prev:match[0]])
+		result.WriteString(value)
+		prev = match[1]
 	}
-
-	// Handle custom fields
-	for key, value := range entity.CustomFields {
-		placeholder := fmt.Sprintf("{{custom_%s}}", key)
-		result = strings.ReplaceAll(result, placeholder, value)
+	if len(text)-prev > maxRenderTextBytes-result.Len() {
+		return "", fmt.Errorf("%w: expanded label text exceeds %d bytes", errRenderLimit, maxRenderTextBytes)
 	}
-
-	return stripUnknownPlaceholders(result)
+	result.WriteString(text[prev:])
+	return result.String(), nil
 }
 
-// placeholderPattern matches any {{field}} token left after substitution.
-var placeholderPattern = regexp.MustCompile(`\{\{[A-Za-z0-9_]+\}\}`)
-
-// stripUnknownPlaceholders removes placeholders that have no value, such as an
-// unknown custom field, so the label does not print "{{custom_x}}" literally.
-func stripUnknownPlaceholders(text string) string {
-	return placeholderPattern.ReplaceAllString(text, "")
-}
+var (
+	placeholderPattern      = regexp.MustCompile(`^\{\{[A-Za-z0-9_]+\}\}$`)
+	placeholderTokenPattern = regexp.MustCompile(`\{\{[^{}]+\}\}`)
+)
 
 // getFieldValue returns the value for a specific field name
 func (r *TemplateRenderer) getFieldValue(field string, entity *EntityData) string {
@@ -1341,20 +1467,23 @@ func (r *TemplateRenderer) getFieldValue(field string, entity *EntityData) strin
 
 // getBarcodeContent returns the content for a barcode based on source type
 func (r *TemplateRenderer) getBarcodeContent(source string, entity *EntityData) string {
-	if entity == nil {
+	// Empty is a genuinely empty fixed value, not an implicit page URL.
+	if source == "" {
 		return ""
 	}
-
-	if value, ok := fieldValues(entity)[source]; ok {
-		return value
+	if entity != nil {
+		if value, ok := fieldValues(entity)[source]; ok {
+			return value
+		}
+	} else {
+		// Named entity sources remain empty without an entity; typed constants
+		// do not need an entity to render.
+		if _, ok := fieldValues(&EntityData{})[source]; ok {
+			return ""
+		}
 	}
-
-	// Any other source is a fixed value typed in the editor and encoded verbatim
-	if source != "" && !strings.HasPrefix(source, "{{") {
-		return source
-	}
-
-	return entity.URL()
+	// Any other source is a fixed literal, including braces if typed by the user.
+	return source
 }
 
 // parseColor parses a color string (hex or named) into a color.Color
@@ -1431,4 +1560,25 @@ func (r *TemplateRenderer) RenderPreview(template *TemplateData) ([]byte, error)
 		Entity:   sample,
 		Template: template,
 	})
+}
+
+// fitPrefix keeps the font size and leaves a visible indication of omitted text.
+func fitPrefix(face font.Face, text string, width int) string {
+	text = strings.Join(strings.Fields(text), " ")
+	if font.MeasureString(face, text).Ceil() <= width {
+		return text
+	}
+	suffix := "…"
+	used := font.MeasureString(face, suffix)
+	if used.Ceil() > width {
+		return ""
+	}
+	for i, ch := range text {
+		advance, _ := face.GlyphAdvance(ch)
+		used += advance
+		if used.Ceil() > width {
+			return strings.TrimSpace(text[:i]) + suffix
+		}
+	}
+	return text
 }

@@ -18,6 +18,14 @@ import (
 )
 
 const customFieldHeaderPrefix = "HB.field."
+const typedFieldHeaderPrefix = "HB.typed_field."
+
+func customFieldHeader(f ExportItemFields) string {
+	if f.Type != "" && f.Type != "text" {
+		return typedFieldHeaderPrefix + f.Type + "." + f.Name
+	}
+	return customFieldHeaderPrefix + f.Name
+}
 
 // IOSheet is the representation of a CSV/TSV sheet that is used for importing/exporting
 // items from homebox. It is used to read/write the data from/to a CSV/TSV file given
@@ -37,7 +45,7 @@ func (s *IOSheet) indexHeaders() {
 	s.custom = s.custom[:0]
 
 	for i, h := range s.headers {
-		if strings.HasPrefix(h, "HB.field") {
+		if strings.HasPrefix(h, customFieldHeaderPrefix) || strings.HasPrefix(h, typedFieldHeaderPrefix) {
 			s.custom = append(s.custom, i)
 		}
 
@@ -127,6 +135,9 @@ func (s *IOSheet) Read(data io.Reader) error {
 
 	s.headers = sheet[0]
 	s.indexHeaders()
+	if !s.Has("HB.name") && !s.Has("HB.import_ref") {
+		return fmt.Errorf("CSV requires HB.name or HB.import_ref")
+	}
 	s.Rows = make([]ExportCSVRow, len(sheet)-1)
 	s.cells = make([][]ExportItemFields, len(s.Rows))
 
@@ -152,41 +163,10 @@ func (s *IOSheet) Read(data io.Reader) error {
 			}
 
 			val := row[col]
-
-			var v interface{}
-
-			switch field.Type {
-			case reflect.TypeOf(""):
-				v = restoreCSVCell(val)
-			case reflect.TypeOf(int(0)):
-				v = parseInt(val)
-			case reflect.TypeOf(bool(false)):
-				v = parseBool(val)
-			case reflect.TypeOf(float64(0)):
-				v = parseFloat(val)
-			case reflect.TypeOf((*float64)(nil)):
-				trimmed := strings.TrimSpace(val)
-				if trimmed == "" {
-					v = (*float64)(nil)
-				} else {
-					parsed, err := strconv.ParseFloat(trimmed, 64)
-					if err != nil || math.IsNaN(parsed) || math.IsInf(parsed, 0) {
-						return fmt.Errorf("invalid number %q for %s", val, primaryCSVTag(tag))
-					}
-					v = &parsed
-				}
-
-			// Custom Types
-			case reflect.TypeOf(types.Date{}):
-				v = types.DateFromString(val)
-			case reflect.TypeOf(repo.AssetID(0)):
-				v, _ = repo.ParseAssetID(val)
-			case reflect.TypeOf(LocationString{}):
-				v = parseLocationString(restoreCSVCell(val))
-			case reflect.TypeOf(TagString{}):
-				v = parseTagString(restoreCSVCell(val))
+			v, err := parseCSVField(field, val)
+			if err != nil {
+				return err
 			}
-
 			log.Debug().
 				Str("tag", tag).
 				Interface("val", v).
@@ -206,24 +186,109 @@ func (s *IOSheet) Read(data io.Reader) error {
 			}
 		}
 
-		for _, col := range s.custom {
-			colName := strings.TrimPrefix(s.headers[col], customFieldHeaderPrefix)
-			customVal := restoreCSVCell(row[col])
-			s.cells[i] = append(s.cells[i], ExportItemFields{Name: colName, Value: customVal})
-			if customVal == "" {
-				continue
+		// Older standard exports identify locations by the entity URL.
+		if rowData.EntityKind == "" && rowData.ID != "" && strings.HasSuffix(rowData.URL, "/location/"+rowData.ID) {
+			if _, err := uuid.Parse(rowData.ID); err == nil {
+				rowData.EntityKind = "location"
 			}
-
-			rowData.Fields = append(rowData.Fields, ExportItemFields{
-				Name:  colName,
-				Value: customVal,
-			})
+		}
+		if rowData.EntityKind != "" && rowData.EntityKind != "item" && rowData.EntityKind != "location" {
+			return fmt.Errorf("invalid HB.entity_kind %q", rowData.EntityKind)
+		}
+		for _, col := range s.custom {
+			header := s.headers[col]
+			f := ExportItemFields{Name: strings.TrimPrefix(header, customFieldHeaderPrefix), Value: restoreCSVCell(row[col])}
+			if strings.HasPrefix(header, typedFieldHeaderPrefix) {
+				var ok bool
+				f.Type, f.Name, ok = strings.Cut(strings.TrimPrefix(header, typedFieldHeaderPrefix), ".")
+				if !ok || f.Name == "" || (f.Type != "number" && f.Type != "boolean" && f.Type != "time") {
+					return fmt.Errorf("invalid typed custom field header %q", header)
+				}
+			}
+			s.cells[i] = append(s.cells[i], f)
+			if f.Value != "" {
+				rowData.Fields = append(rowData.Fields, f)
+			}
 		}
 
 		s.Rows[i] = rowData
 	}
 
 	return nil
+}
+
+// parseCSVField binds strict scalar validation to the declared CSV field
+// type, separately from row/header and relationship handling.
+func parseCSVField(field reflect.StructField, val string) (interface{}, error) {
+	trimmed := strings.TrimSpace(val)
+
+	var v interface{}
+	var parseErr error
+
+	switch field.Type {
+	case reflect.TypeOf(""):
+		v = restoreCSVCell(val)
+	case reflect.TypeOf(int(0)):
+		v = int(0)
+		if trimmed != "" {
+			v, parseErr = strconv.Atoi(trimmed)
+		}
+	case reflect.TypeOf(bool(false)):
+		v = false
+		if trimmed != "" {
+			v, parseErr = strconv.ParseBool(trimmed)
+		}
+	case reflect.TypeOf(float64(0)):
+		parsed := float64(0)
+		if trimmed != "" {
+			parsed, parseErr = strconv.ParseFloat(trimmed, 64)
+		}
+		if math.IsNaN(parsed) || math.IsInf(parsed, 0) || (field.Name == "Quantity" && parsed < 0) {
+			parseErr = fmt.Errorf("invalid numeric value")
+		}
+		v = parsed
+	case reflect.TypeOf((*float64)(nil)):
+		if trimmed == "" {
+			v = (*float64)(nil)
+		} else {
+			parsed, err := strconv.ParseFloat(trimmed, 64)
+			if err != nil || math.IsNaN(parsed) || math.IsInf(parsed, 0) {
+				return nil, fmt.Errorf("invalid number %q for %s", val, primaryCSVTag(field.Tag.Get("csv")))
+			}
+			v = &parsed
+		}
+
+	// Custom Types
+	case reflect.TypeOf(types.Date{}):
+		parsed := types.DateFromString(trimmed)
+		if trimmed != "" && parsed.Time().IsZero() {
+			parseErr = fmt.Errorf("invalid date")
+		}
+		v = parsed
+	case reflect.TypeOf(repo.AssetID(0)):
+		parsed := repo.AssetID(0)
+		if trimmed != "" {
+			// Keep legacy bare and hyphenated numeric asset IDs, but do
+			// not silently strip a minus sign or arbitrary punctuation.
+			parts := strings.Split(trimmed, "-")
+			if len(parts) > 2 || parts[0] == "" || parts[len(parts)-1] == "" || strings.ContainsAny(trimmed, "+\"") {
+				parseErr = fmt.Errorf("invalid asset ID")
+			} else {
+				numeric, err := strconv.ParseInt(strings.Join(parts, ""), 10, 64)
+				parsed, parseErr = repo.AssetID(numeric), err
+			}
+		}
+		v = parsed
+	case reflect.TypeOf(LocationString{}):
+		v = parseLocationString(restoreCSVCell(val))
+	case reflect.TypeOf(TagString{}):
+		v = parseTagString(restoreCSVCell(val))
+	}
+
+	if parseErr != nil {
+		return nil, fmt.Errorf("invalid value for %s: %w", primaryCSVTag(field.Tag.Get("csv")), parseErr)
+	}
+	return v, nil
 }
 
 // resolvePhysicalLocationID returns the entity ID whose parent chain forms the
@@ -307,7 +372,7 @@ func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid 
 		item := entities[i]
 
 		var locString LocationString
-		var parentImportRef string
+		var parentImportRef, locationImportRef string
 		if item.Parent != nil {
 			if parent, ok := entitiesByID[item.Parent.ID]; ok && parent.EntityType != nil && !parent.EntityType.IsLocation {
 				parentImportRef = parent.ImportRef
@@ -318,6 +383,9 @@ func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid 
 			return err
 		}
 		if locationID != uuid.Nil {
+			if location, ok := entitiesByID[locationID]; ok {
+				locationImportRef = location.ImportRef
+			}
 			if cached, ok := pathCache[locationID]; ok {
 				locString = cached
 			} else {
@@ -340,30 +408,38 @@ func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid 
 		clear(fieldCounts)
 		orderFields(item.Fields)
 		customFields := lo.Map(item.Fields, func(f repo.EntityFieldData, _ int) ExportItemFields {
-			fieldCounts[f.Name]++
-			maxFieldCounts[f.Name] = max(maxFieldCounts[f.Name], fieldCounts[f.Name])
-			val := fieldValue(f)
-			return ExportItemFields{
-				Name:  f.Name,
-				Value: val,
+			field := ExportItemFields{Name: f.Name, Value: fieldValue(f)}
+			switch f.Type {
+			case "number", "boolean", "time":
+				field.Type = f.Type
 			}
+			header := customFieldHeader(field)
+			fieldCounts[header]++
+			maxFieldCounts[header] = max(maxFieldCounts[header], fieldCounts[header])
+			return field
 		})
 
+		kind := "item"
+		if item.EntityType != nil && item.EntityType.IsLocation {
+			kind = "location"
+		}
 		s.Rows[i] = ExportCSVRow{
-			ID: item.ID.String(),
+			ID:         item.ID.String(),
+			EntityKind: kind,
 			// fill struct
 			Location: locString,
 			TagStr:   tagString,
 
-			ImportRef:       item.ImportRef,
-			ParentImportRef: parentImportRef,
-			AssetID:         item.AssetID,
-			Name:            item.Name,
-			Quantity:        item.Quantity,
-			Description:     item.Description,
-			Insured:         item.Insured,
-			Archived:        item.Archived,
-			URL:             url,
+			ImportRef:         item.ImportRef,
+			ParentImportRef:   parentImportRef,
+			LocationImportRef: locationImportRef,
+			AssetID:           item.AssetID,
+			Name:              item.Name,
+			Quantity:          item.Quantity,
+			Description:       item.Description,
+			Insured:           item.Insured,
+			Archived:          item.Archived,
+			URL:               url,
 
 			PurchasePrice: item.PurchasePrice,
 			PurchaseFrom:  item.PurchaseFrom,
@@ -414,7 +490,7 @@ func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid 
 	// reads custom fields by column position, ignoring unused cells.
 	for _, name := range customHeaders {
 		for range maxFieldCounts[name] {
-			s.headers = append(s.headers, customFieldHeaderPrefix+name)
+			s.headers = append(s.headers, name)
 		}
 	}
 	s.indexHeaders()
@@ -501,14 +577,15 @@ func (s *IOSheet) CSV() ([][]string, error) {
 
 		clear(fieldPositions)
 		for _, f := range row.Fields {
-			columns := s.index[customFieldHeaderPrefix+f.Name]
-			pos := fieldPositions[f.Name]
+			header := customFieldHeader(f)
+			columns := s.index[header]
+			pos := fieldPositions[header]
 			if pos >= len(columns) {
 				continue
 			}
 
 			memcsv[rowIdx][columns[pos]] = neutralizeCSVCell(f.Value)
-			fieldPositions[f.Name] = pos + 1
+			fieldPositions[header] = pos + 1
 		}
 	}
 

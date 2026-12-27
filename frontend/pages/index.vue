@@ -26,6 +26,7 @@
   import { PASSWORD_MIN_LENGTH, PASSWORD_RULES } from "~/lib/passwords";
   import { contactTarget } from "~/lib/contact-target";
   import { endOfflineSession } from "~/composables/use-connectivity";
+  import { PUBLIC_AUTH_STATUS_KEY } from "~/composables/use-auth-context";
   import type { OAuthRequestMeta } from "~/lib/api/public";
   import {
     getPasskeyCredential,
@@ -104,7 +105,7 @@
   const oidcError = ref<string | null>(initialOidcError ? (route.query.oidc_error as string) : null);
   const shownErrorMessage = ref(initialOAuthError || initialOidcError);
 
-  const { data: status } = useAsyncData(async () => {
+  const { data: status } = useAsyncData(PUBLIC_AUTH_STATUS_KEY, async () => {
     const { data, error } = await api.status();
     if (error) return null;
 

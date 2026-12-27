@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -127,7 +128,7 @@ func TestExportRoundTrip(t *testing.T) {
 
 	dstContainerET, err := tRepos.EntityTypes.GetDefault(ctx, dst.ID, true)
 	require.NoError(t, err)
-	for _, name := range []string{"Living Room", defaultLocationGarage, "Kitchen"} {
+	for _, name := range []string{"Living Room", defaultLocationGarage, testDefaultLocationKitchen} {
 		_, err := tRepos.Entities.CreateContainer(ctx, dst.ID, repo.EntityCreate{
 			Name:         name,
 			EntityTypeID: dstContainerET.ID,
@@ -307,6 +308,10 @@ func TestCSVExportImportPreservesItemParent(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, importedChild.Parent)
 	assert.Equal(t, "Toolbox", importedChild.Parent.Name)
+	importedLocation, err := tRepos.Entities.GetByRef(ctx, dst.ID, "loc-ref")
+	require.NoError(t, err)
+	require.NotNil(t, importedChild.Location)
+	require.Equal(t, importedLocation.ID, importedChild.Location.ID)
 }
 
 func TestCSVExportImportPreservesExplicitPhysicalLocation(t *testing.T) {
@@ -725,7 +730,7 @@ func TestIsGroupReadyForImport_BlocksUserCreatedRows(t *testing.T) {
 		require.NoError(t, err)
 		locET, err := tRepos.EntityTypes.GetDefault(ctx, g.ID, true)
 		require.NoError(t, err)
-		for _, name := range []string{"Living Room", defaultLocationGarage, "Kitchen", "Bedroom", "Bathroom", "Office", "Attic", "Basement"} {
+		for _, name := range []string{"Living Room", defaultLocationGarage, testDefaultLocationKitchen, "Bedroom", "Bathroom", "Office", "Attic", "Basement"} {
 			_, err := tRepos.Entities.CreateContainer(ctx, g.ID, repo.EntityCreate{Name: name, EntityTypeID: locET.ID})
 			require.NoError(t, err)
 		}
@@ -786,6 +791,21 @@ func TestIsGroupReadyForImport_BlocksUserCreatedRows(t *testing.T) {
 		ready, err := tSvc.Exports.IsGroupReadyForImport(ctx, g.ID)
 		require.NoError(t, err)
 		assert.False(t, ready, "any entity template must block")
+	})
+
+	t.Run("colored default entity_type blocks", func(t *testing.T) {
+		g, err := tRepos.Groups.GroupCreate(ctx, "ready-color-"+fk.Str(4), uuid.Nil)
+		require.NoError(t, err)
+		locationType, err := tRepos.EntityTypes.GetDefault(ctx, g.ID, true)
+		require.NoError(t, err)
+		color := "#123456"
+		_, err = tRepos.EntityTypes.Update(ctx, g.ID, repo.EntityTypeUpdate{
+			ID: locationType.ID, Name: locationType.Name, IsLocation: true, Color: &color,
+		})
+		require.NoError(t, err)
+		ready, err := tSvc.Exports.IsGroupReadyForImport(ctx, g.ID)
+		require.NoError(t, err)
+		assert.False(t, ready, "customized default type color must not be wiped")
 	})
 
 	t.Run("custom entity_type blocks", func(t *testing.T) {
@@ -1054,6 +1074,34 @@ func TestExportOmitsNotifierURLs(t *testing.T) {
 	assert.True(t, found, "notifiers.json should still be present so the archive layout is unchanged")
 }
 
+func TestRecoverAbandonedImportUpload(t *testing.T) {
+	ctx := context.Background()
+	g, err := tRepos.Groups.GroupCreate(ctx, "abandoned-import-"+fk.Str(4), uuid.Nil)
+	require.NoError(t, err)
+	key := g.ID.String() + "/imports/" + uuid.NewString() + ".zip"
+	bucket, err := blob.OpenBucket(ctx, tRepos.Attachments.GetConnString())
+	require.NoError(t, err)
+	defer func() { _ = bucket.Close() }()
+	fullPath := tRepos.Attachments.GetFullPath(key)
+	require.NoError(t, bucket.WriteAll(ctx, fullPath, []byte("staged archive"), nil))
+	require.NoError(t, tRepos.Attachments.ReserveStagedFiles(ctx, []string{key}, time.Now().Add(-time.Minute)))
+	job, err := tRepos.Exports.CreateImport(ctx, g.ID, key, 14, "")
+	require.NoError(t, err)
+	require.NoError(t, tRepos.Attachments.CleanupFiles(ctx, time.Now()))
+	exists, err := bucket.Exists(ctx, fullPath)
+	require.NoError(t, err)
+	require.True(t, exists, "pending import must keep its staged upload")
+
+	require.NoError(t, tClient.Export.UpdateOneID(job.ID).SetUpdatedAt(time.Now().Add(-2*time.Hour)).Exec(ctx))
+	require.NoError(t, tSvc.Exports.RecoverStaleExports(ctx))
+	got, err := tRepos.Exports.Get(ctx, g.ID, job.ID)
+	require.NoError(t, err)
+	assert.Equal(t, "failed", got.Status)
+	exists, err = bucket.Exists(ctx, fullPath)
+	require.NoError(t, err)
+	assert.False(t, exists, "abandoned import upload must be removed")
+}
+
 func TestRestoreSeedContents(t *testing.T) {
 	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(driver, func(t *testing.T) {
@@ -1061,7 +1109,7 @@ func TestRestoreSeedContents(t *testing.T) {
 			sc, _ := usageFixture(t, f)
 			dst, err := f.repos.Groups.GroupCreate(sc, "Seed check", sc.UID)
 			require.NoError(t, err)
-			loc, err := f.repos.Entities.CreateContainer(sc, dst.ID, repo.EntityCreate{Name: "Kitchen"})
+			loc, err := f.repos.Entities.CreateContainer(sc, dst.ID, repo.EntityCreate{Name: testDefaultLocationKitchen})
 			require.NoError(t, err)
 			check := func(want bool) {
 				ready, err := f.svc.Exports.IsGroupReadyForImport(sc, dst.ID)
@@ -1073,7 +1121,7 @@ func TestRestoreSeedContents(t *testing.T) {
 			check(false)
 			require.NoError(t, f.client.Entity.UpdateOneID(loc.ID).SetDescription("").SetName("Workshop").Exec(sc))
 			check(false)
-			require.NoError(t, f.client.Entity.UpdateOneID(loc.ID).SetName("Kitchen").Exec(sc))
+			require.NoError(t, f.client.Entity.UpdateOneID(loc.ID).SetName(testDefaultLocationKitchen).Exec(sc))
 			_, err = f.repos.Tags.Create(sc, dst.ID, repo.TagCreate{Name: "Custom"})
 			require.NoError(t, err)
 			check(false)
@@ -1083,7 +1131,7 @@ func TestRestoreSeedContents(t *testing.T) {
 			require.Equal(t, "failed", result.Status)
 			got, err := f.repos.Entities.GetOneByGroup(sc, dst.ID, loc.ID)
 			require.NoError(t, err)
-			require.Equal(t, "Kitchen", got.Name)
+			require.Equal(t, testDefaultLocationKitchen, got.Name)
 		})
 	}
 }
