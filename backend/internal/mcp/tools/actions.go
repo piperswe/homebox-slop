@@ -143,11 +143,9 @@ func actionTools(env *Env) []ToolDef {
 					return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.ID.String(), b.ID.String()))
 				})
 				totalMatched := len(matched)
-				pending := 0
-				for _, item := range matched {
-					if !tagged(item) {
-						pending++
-					}
+				pending := slices.IndexFunc(matched, tagged)
+				if pending < 0 {
+					pending = len(matched)
 				}
 				if len(matched) > maxItems {
 					matched = matched[:maxItems]

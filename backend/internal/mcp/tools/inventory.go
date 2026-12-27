@@ -571,11 +571,12 @@ func inventoryTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 						}
 					}
 					if len(tagIDs) > 0 {
-						if negateTags {
+						switch {
+						case negateTags:
 							if slices.ContainsFunc(e.Tags, func(t repo.TagSummary) bool { return expandedTagSet[t.ID] }) {
 								continue
 							}
-						} else if matchAllTags {
+						case matchAllTags:
 							allHit := true
 							for _, reqSet := range perTagSets {
 								if !slices.ContainsFunc(e.Tags, func(t repo.TagSummary) bool { return reqSet[t.ID] }) {
@@ -586,7 +587,7 @@ func inventoryTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 							if !allHit {
 								continue
 							}
-						} else {
+						default:
 							anyHit := slices.ContainsFunc(e.Tags, func(t repo.TagSummary) bool { return expandedTagSet[t.ID] })
 							if !anyHit {
 								continue

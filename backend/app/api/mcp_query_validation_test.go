@@ -9,11 +9,18 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+const (
+	testMCPPageSize    = "pageSize"
+	testMCPNumberValue = "numberValue"
+	testMCPIsLocation  = "isLocation"
+	testMCPTagIDs      = "tagIds"
+)
+
 func TestMCPInventoryPaginationAndAssets(t *testing.T) {
 	o := newMCPOwner(t)
 	item := o.create("items_create", map[string]any{"name": "An item"})
 	for _, tool := range []string{"inventory_query", "items_list"} {
-		o.fails(tool, map[string]any{"page": 1e18, "pageSize": 100}, "out of range")
+		o.fails(tool, map[string]any{"page": 1e18, testMCPPageSize: 100}, "out of range")
 		o.fails(tool, map[string]any{"q": "#000-000"}, "invalid asset ID")
 		o.fails(tool, map[string]any{"q": "#-1"}, "invalid asset ID")
 	}
@@ -36,14 +43,14 @@ func TestMCPInventoryPaginationAndAssets(t *testing.T) {
 
 func TestMCPItemListSortByAlias(t *testing.T) {
 	o := newMCPOwner(t)
-	first := o.create("items_create", map[string]any{"name": "A", "quantity": 3, "purchasePrice": 10})
-	second := o.create("items_create", map[string]any{"name": "Z", "quantity": 1, "purchasePrice": 20})
+	first := o.create("items_create", map[string]any{"name": "A", testEnergyQuantity: 3, testKeyPurchasePrice: 10})
+	second := o.create("items_create", map[string]any{"name": "Z", testEnergyQuantity: 1, testKeyPurchasePrice: 20})
 	for _, tc := range []struct {
 		field string
 		want  string
 	}{
-		{field: "quantity", want: second.String()},
-		{field: "purchasePrice", want: first.String()},
+		{field: testEnergyQuantity, want: second.String()},
+		{field: testKeyPurchasePrice, want: first.String()},
 	} {
 		var result struct {
 			Items []struct {
@@ -61,7 +68,7 @@ func TestMCPRejectOverflowingCustomFieldInteger(t *testing.T) {
 	id := o.create("items_create", map[string]any{"name": "Meter"})
 	_, failed := o.callAs(o.token, "items_custom_fields_set", map[string]any{
 		testKeyItemID: id.String(),
-		testKeyFields: []map[string]any{{"name": "Count", "type": "number", "numberValue": 9223372036854775808.0}},
+		testKeyFields: []map[string]any{{"name": "Count", "type": "number", testMCPNumberValue: 9223372036854775808.0}},
 	})
 	require.True(t, failed)
 	item := o.entity(id)
