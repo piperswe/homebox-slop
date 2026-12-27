@@ -278,8 +278,20 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
     await page.goto(host + "/api/v1/status");
     await seed([...paths, ...ordinary]);
     // Register from a plain API document so account initialization cannot clear the fixture cache.
-    await page.evaluate(() => navigator.serviceWorker.register("/sw.js"));
-    await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
+    await page.evaluate(() => navigator.serviceWorker.register("/sw.js", { scope: "/" }));
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const registration = await navigator.serviceWorker.getRegistration("/");
+          const worker = registration?.active;
+          return (
+            worker?.scriptURL === new URL("/sw.js", location.href).href &&
+            worker.state === "activated" &&
+            navigator.serviceWorker.controller === worker
+          );
+        })
+      )
+      .toBe(true);
     expect(await cached(paths)).toEqual(paths.map(() => false));
     expect(await cached(ordinary)).toEqual([true, true]);
     expect(await fetchStatuses()).toEqual(paths.map(() => 200));
