@@ -2,12 +2,13 @@ package v1
 
 import (
 	"bytes"
+	"fmt"
 	"image/png"
 	"io"
 	"net/http"
-	"net/url"
 
 	"github.com/hay-kot/httpkit/errchain"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 	"github.com/sysadminsmedia/homebox/backend/internal/web/adapters"
 	"github.com/yeqown/go-qrcode/v2"
 	"github.com/yeqown/go-qrcode/writer/standard"
@@ -41,17 +42,12 @@ func (ctrl *V1Controller) HandleGenerateQRCode() errchain.HandlerFunc {
 
 		image, err := png.Decode(bytes.NewReader(qrcodeLogo))
 		if err != nil {
-			panic(err)
+			return fmt.Errorf("decode QR logo: %w", err)
 		}
 
-		decodedStr, err := url.QueryUnescape(q.Data)
+		qrc, err := qrcode.New(q.Data)
 		if err != nil {
-			return err
-		}
-
-		qrc, err := qrcode.New(decodedStr)
-		if err != nil {
-			return err
+			return validate.NewRequestError(err, http.StatusBadRequest)
 		}
 
 		toWriteCloser := struct {

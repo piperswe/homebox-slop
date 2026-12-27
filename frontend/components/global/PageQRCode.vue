@@ -33,7 +33,7 @@
   );
 
   function getQRCodeUrl(data: string): string {
-    return route(`/qrcode`, { data: encodeURIComponent(data) });
+    return route(`/qrcode`, { data });
   }
 
   // The PNG is made before the click: the share sheet only opens for a fresh tap.
