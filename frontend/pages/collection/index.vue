@@ -69,7 +69,7 @@
     },
   ]);
 
-  const { selectedCollection, load: reloadCollections } = useCollections();
+  const { selectedCollection, selectedId, clear: clearCollection, load: reloadCollections } = useCollections();
 
   const members = ref<Array<UserSummary>>([]);
   const membersLoading = ref(false);
@@ -121,6 +121,7 @@
 
   const handleLeaveCollection = async () => {
     if (!selectedCollection.value) return;
+    const leavingId = selectedCollection.value.id;
 
     const result = await confirm.open(t("collection.leave_confirm"));
     if (result.isCanceled) {
@@ -142,7 +143,7 @@
         return;
       }
 
-      const res = await api.group.removeMember(userId);
+      const res = await api.group.removeMember(userId, leavingId);
       if (res.error) {
         const msg = t("errors.api_failure") + String(res.error);
         toast.error(msg);
@@ -150,6 +151,7 @@
       }
 
       toast.success(t("collection.left_collection"));
+      if (selectedId.value === leavingId) clearCollection();
       await reloadCollections();
       window.location.reload();
     } catch (e) {
