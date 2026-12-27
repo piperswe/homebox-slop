@@ -1,4 +1,9 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+} from "@playwright/test";
 import type {
   HistoricalService,
   MaintenanceEntryWithDetails,
@@ -7,35 +12,60 @@ import type {
 } from "../../lib/api/types/data-contracts";
 import { setSessionCookies } from "./session";
 
-async function serviceSession(request: APIRequestContext, enabled = true, currency?: string) {
+async function serviceSession(
+  request: APIRequestContext,
+  enabled = true,
+  currency?: string,
+) {
   const email = `garage-service-${crypto.randomUUID()}@example.com`;
   const password = "Garage service browser fixture";
   const registration = await request.post("/api/v1/users/register", {
     data: { name: "Garage service fixture", email, password },
   });
   expect(registration.status()).toBe(204);
-  const session = await (await request.post("/api/v1/users/login", { data: { username: email, password } })).json();
+  const session = await (
+    await request.post("/api/v1/users/login", {
+      data: { username: email, password },
+    })
+  ).json();
   const headers = { Authorization: session.token };
-  const collection = await (await request.get("/api/v1/groups", { headers })).json();
+  const collection = await (
+    await request.get("/api/v1/groups", { headers })
+  ).json();
   expect(
     (
       await request.put("/api/v1/groups", {
         headers,
-        data: { name: collection.name, currency: currency ?? collection.currency, garage: { enabled } },
+        data: {
+          name: collection.name,
+          currency: currency ?? collection.currency,
+          garage: { enabled },
+        },
       })
-    ).ok()
+    ).ok(),
   ).toBeTruthy();
 
   return { session, headers };
 }
 
-test("displays structured Maintenance prices in a built-in four-letter currency", async ({ page, request }) => {
+test("displays structured Maintenance prices in a built-in four-letter currency", async ({
+  page,
+  request,
+}) => {
   const { session, headers } = await serviceSession(request, true, "slsh");
-  const item = await serviceFixtureItem(request, headers, "Somaliland shilling fixture");
+  const item = await serviceFixtureItem(
+    request,
+    headers,
+    "Somaliland shilling fixture",
+  );
   const itemPath = `/api/v1/entities/${item.id}`;
   const legacy = await request.post(`${itemPath}/maintenance`, {
     headers,
-    data: { name: "Original entry", completedDate: "2025-12-01", cost: "12.50" },
+    data: {
+      name: "Original entry",
+      completedDate: "2025-12-01",
+      cost: "12.50",
+    },
   });
   expect(legacy.ok(), await legacy.text()).toBeTruthy();
   for (const [costKind, totalMinor] of [
@@ -65,12 +95,22 @@ test("displays structured Maintenance prices in a built-in four-letter currency"
 });
 
 for (const recordKind of ["visit", "history"] as const) {
-  test(`confirms clearing incompatible line prices from an existing ${recordKind}`, async ({ page, request }) => {
+  test(`confirms clearing incompatible line prices from an existing ${recordKind}`, async ({
+    page,
+    request,
+  }) => {
     const { session, headers } = await serviceSession(request);
-    const item = await serviceFixtureItem(request, headers, "Clear line price fixture");
+    const item = await serviceFixtureItem(
+      request,
+      headers,
+      "Clear line price fixture",
+    );
     const historical = recordKind === "history";
     const newItem = async (name: string, quantity: number) => {
-      const response = await request.post("/api/v1/entities", { headers, data: { name, quantity } });
+      const response = await request.post("/api/v1/entities", {
+        headers,
+        data: { name, quantity },
+      });
       expect(response.ok(), await response.text()).toBeTruthy();
       return (await response.json()).id as string;
     };
@@ -82,11 +122,21 @@ for (const recordKind of ["visit", "history"] as const) {
         headers,
         data: {
           requestKey: crypto.randomUUID(),
-          changes: [{ kind: "fit", hostId: item.id, partId, at: { date: "2025-11-01", order: 1 } }],
+          changes: [
+            {
+              kind: "fit",
+              hostId: item.id,
+              partId,
+              at: { date: "2025-11-01", order: 1 },
+            },
+          ],
         },
       });
       expect(fit.ok(), await fit.text()).toBeTruthy();
-      physicalTarget = { partId, installationId: (await fit.json()).changes[0].id };
+      physicalTarget = {
+        partId,
+        installationId: (await fit.json()).changes[0].id,
+      };
     }
     const path = `/api/v1/entities/${item.id}/${historical ? "historical-services" : "visits"}`;
     const creation = await request.post(path, {
@@ -95,7 +145,11 @@ for (const recordKind of ["visit", "history"] as const) {
         requestKey: crypto.randomUUID(),
         title: "Keep priced operation details",
         ...(historical
-          ? { precision: "unknown", confidence: "reported", provenance: "invoice" }
+          ? {
+              precision: "unknown",
+              confidence: "reported",
+              provenance: "invoice",
+            }
           : { date: "2025-12-01" }),
         payer: "current_owner",
         costKind: "actual",
@@ -109,7 +163,9 @@ for (const recordKind of ["visit", "history"] as const) {
             notes: "Keep these notes",
             followUp: true,
             answers: { product: { value: "Fixture oil" } },
-            stock: [{ itemId: supply, quantity: "1.125", existingPurchase: false }],
+            stock: [
+              { itemId: supply, quantity: "1.125", existingPurchase: false },
+            ],
           },
           {
             operationKey: "engine_oil_filter.replace",
@@ -129,26 +185,43 @@ for (const recordKind of ["visit", "history"] as const) {
     await setSessionCookies(page, session);
     await page.goto(`/garage/${item.id}?tab=service`);
     await page.getByRole("button", { name: "Service details" }).click();
-    const cost = page.getByRole("combobox", { name: "Cost status", exact: true });
+    const cost = page.getByRole("combobox", {
+      name: "Cost status",
+      exact: true,
+    });
     const dialog = page.getByRole("alertdialog");
     await cost.selectOption("unknown");
     await expect(dialog).toContainText("clear all operation prices");
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(cost).toHaveValue("actual");
     await expect(page.getByLabel(/Total \(/)).toHaveValue("82.51");
-    await expect(page.getByLabel("Amount", { exact: true }).first()).toHaveValue("35.04");
-    await expect(page.getByLabel("Parts", { exact: true }).last()).toHaveValue("10.00");
-    await expect(page.getByLabel("Labor", { exact: true }).last()).toHaveValue("15.00");
-    await expect(page.getByLabel("Discount (negative amount)", { exact: true }).last()).toHaveValue("-2.50");
-    await expect(page.getByRole("textbox", { name: "Quantity used", exact: true })).toHaveValue("1.125");
+    await expect(
+      page.getByLabel("Amount", { exact: true }).first(),
+    ).toHaveValue("35.04");
+    await expect(page.getByLabel("Parts", { exact: true }).last()).toHaveValue(
+      "10.00",
+    );
+    await expect(page.getByLabel("Labor", { exact: true }).last()).toHaveValue(
+      "15.00",
+    );
+    await expect(
+      page.getByLabel("Discount (negative amount)", { exact: true }).last(),
+    ).toHaveValue("-2.50");
+    await expect(
+      page.getByRole("textbox", { name: "Quantity used", exact: true }),
+    ).toHaveValue("1.125");
     await cost.selectOption("unknown");
     await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(cost).toHaveValue("unknown");
     await expect(page.getByLabel("Amount", { exact: true })).toHaveCount(0);
-    await expect(page.getByRole("textbox", { name: "Quantity used", exact: true })).toHaveValue("1.125");
+    await expect(
+      page.getByRole("textbox", { name: "Quantity used", exact: true }),
+    ).toHaveValue("1.125");
 
     if (!historical) {
-      const preview = page.waitForResponse(response => response.url().endsWith(`${recordPath}/preview`));
+      const preview = page.waitForResponse((response) =>
+        response.url().endsWith(`${recordPath}/preview`),
+      );
       await page.getByRole("button", { name: "Preview effects" }).click();
       const response = await preview;
       expect(response.ok(), await response.text()).toBeTruthy();
@@ -156,28 +229,47 @@ for (const recordKind of ["visit", "history"] as const) {
       expect(checked.costKind).toBe("unknown");
       expect(checked.lines[0]?.stock).toEqual(before.lines[0]?.stock);
       expect(checked.lines[1]?.physicalTarget).toEqual(physicalTarget);
-      expect((await (await request.get(recordPath, { headers })).json()).costKind).toBe("actual");
+      expect(
+        (await (await request.get(recordPath, { headers })).json()).costKind,
+      ).toBe("actual");
     }
 
-    const saving = page.waitForResponse(r => r.url().endsWith(recordPath) && r.request().method() === "PUT");
+    const saving = page.waitForResponse(
+      (r) => r.url().endsWith(recordPath) && r.request().method() === "PUT",
+    );
     await page.getByRole("button", { name: "Save service record" }).click();
     const saved = await saving;
     expect(saved.ok(), await saved.text()).toBeTruthy();
     await page.getByRole("button", { name: "Service details" }).click();
     await expect(cost).toHaveValue("unknown");
-    await expect(page.getByLabel("Line notes", { exact: true }).first()).toHaveValue("Keep these notes");
+    await expect(
+      page.getByLabel("Line notes", { exact: true }).first(),
+    ).toHaveValue("Keep these notes");
     const reopened = await request.get(recordPath, { headers });
     const after: HistoricalService | ServiceVisit = await reopened.json();
     expect(after.totalMinor ?? null).toBeNull();
     expect(after.costKind).toBe("unknown");
     expect(after.lines).toEqual(
-      before.lines.map(({ amountMinor, partsMinor, laborMinor, discountMinor, ...line }) => line)
+      before.lines.map(
+        ({ amountMinor, partsMinor, laborMinor, discountMinor, ...line }) =>
+          line,
+      ),
     );
-    expect((await (await request.get(`/api/v1/entities/${supply}`, { headers })).json()).quantity).toBe(2.875);
+    expect(
+      (
+        await (
+          await request.get(`/api/v1/entities/${supply}`, { headers })
+        ).json()
+      ).quantity,
+    ).toBe(2.875);
   });
 }
 
-async function serviceFixtureItem(request: APIRequestContext, headers: Record<string, string>, name: string) {
+async function serviceFixtureItem(
+  request: APIRequestContext,
+  headers: Record<string, string>,
+  name: string,
+) {
   const item = await (
     await request.post("/api/v1/entities", {
       headers,
@@ -190,25 +282,42 @@ async function serviceFixtureItem(request: APIRequestContext, headers: Record<st
         headers,
         data: { kind: "automobile", requestKey: crypto.randomUUID() },
       })
-    ).ok()
+    ).ok(),
   ).toBeTruthy();
 
   return item as { id: string; name: string };
 }
 
-async function showCurrencyPrecision(page: Page, itemId: string, currencyExponent: number) {
+async function showCurrencyPrecision(
+  page: Page,
+  itemId: string,
+  currencyExponent: number,
+) {
   // Simulate a change to the configured currency while retaining stored records.
-  await page.route(`**/api/v1/entities/${itemId}/service-history`, async route => {
-    const response = await route.fetch();
-    await route.fulfill({ response, json: { ...(await response.json()), currencyExponent } });
-  });
+  await page.route(
+    `**/api/v1/entities/${itemId}/service-history`,
+    async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), currencyExponent },
+      });
+    },
+  );
 }
 
-test("fits an inventory part and undoes the fit from the Garage component panel", async ({ page, request }) => {
+test("fits an inventory part and undoes the fit from the Garage component panel", async ({
+  page,
+  request,
+}) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 390, height: 740 });
   const { session, headers } = await serviceSession(request);
-  const host = await serviceFixtureItem(request, headers, "Fitment fixture car");
+  const host = await serviceFixtureItem(
+    request,
+    headers,
+    "Fitment fixture car",
+  );
   const response = await request.post("/api/v1/entities", {
     headers,
     data: { name: "Replacement amplifier", quantity: 1 },
@@ -219,24 +328,43 @@ test("fits an inventory part and undoes the fit from the Garage component panel"
   await page.goto(`/garage/${host.id}?tab=equipment`);
   const panel = page.getByRole("region", { name: "Components", exact: true });
   await panel.getByRole("button", { name: "Fit existing part" }).click();
-  await panel.getByLabel("Search inventory", { exact: true }).fill("Replacement amplifier");
-  await panel.getByRole("combobox", { name: "Part", exact: true }).selectOption(part.id);
+  await panel
+    .getByLabel("Search inventory", { exact: true })
+    .fill("Replacement amplifier");
+  await panel
+    .getByRole("combobox", { name: "Part", exact: true })
+    .selectOption(part.id);
   await panel.getByRole("button", { name: "Preview fitment" }).click();
-  await expect(panel.getByText("Review the fitment changes before recording them.")).toBeVisible();
+  await expect(
+    panel.getByText("Review the fitment changes before recording them."),
+  ).toBeVisible();
   await panel.getByRole("button", { name: "Record fitment" }).click();
-  await expect(panel.getByRole("link", { name: "Replacement amplifier" })).toBeVisible();
+  await expect(
+    panel.getByRole("link", { name: "Replacement amplifier" }),
+  ).toBeVisible();
   await panel.getByRole("button", { name: "Undo fitment change" }).click();
   await panel.getByLabel("Correction reason").fill("Wrong vehicle");
   await panel.getByRole("button", { name: "Preview fitment" }).click();
   await panel.getByRole("button", { name: "Record fitment" }).click();
   await expect(panel.getByText("Undone", { exact: true })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
 });
 
-test("pull to refresh reloads Garage components and preserves an open fitment draft", async ({ page, request }) => {
+test("pull to refresh reloads Garage components and preserves an open fitment draft", async ({
+  page,
+  request,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const { session, headers } = await serviceSession(request);
-  const host = await serviceFixtureItem(request, headers, "Fitment refresh vehicle");
+  const host = await serviceFixtureItem(
+    request,
+    headers,
+    "Fitment refresh vehicle",
+  );
   const created = await request.post("/api/v1/entities", {
     headers,
     data: { name: "Externally fitted amplifier", quantity: 1 },
@@ -254,18 +382,27 @@ test("pull to refresh reloads Garage components and preserves an open fitment dr
     headers,
     data: {
       requestKey: crypto.randomUUID(),
-      changes: [{ kind: "fit", partId: part.id, hostId: host.id, at: { date: "2025-12-01", order: 1 } }],
+      changes: [
+        {
+          kind: "fit",
+          partId: part.id,
+          hostId: host.id,
+          at: { date: "2025-12-01", order: 1 },
+        },
+      ],
     },
   });
   expect(fitted.ok(), await fitted.text()).toBeTruthy();
-  const fittedPart = panel.getByRole("link", { name: "Externally fitted amplifier" });
+  const fittedPart = panel.getByRole("link", {
+    name: "Externally fitted amplifier",
+  });
   await expect(fittedPart).toHaveCount(0);
 
   const pullToRefresh = () =>
     page
       .locator("main")
       .first()
-      .evaluate(main => {
+      .evaluate((main) => {
         window.scrollTo({ top: 0, behavior: "instant" });
         for (const [type, y] of [
           ["touchstart", 300],
@@ -273,7 +410,9 @@ test("pull to refresh reloads Garage components and preserves an open fitment dr
           ["touchend", 500],
         ] as const) {
           const event = new Event(type, { bubbles: true });
-          Object.defineProperty(event, "touches", { value: [{ clientX: 195, clientY: y }] });
+          Object.defineProperty(event, "touches", {
+            value: [{ clientX: 195, clientY: y }],
+          });
           main.dispatchEvent(event);
         }
       });
@@ -286,7 +425,9 @@ test("pull to refresh reloads Garage components and preserves an open fitment dr
   const draftSearch = panel.getByLabel("Search inventory", { exact: true });
   await draftSearch.fill("Spare dashboard unit");
   const refresh = page.waitForResponse(
-    response => new URL(response.url()).pathname === `/api/v1/entities/${host.id}/vehicle`
+    (response) =>
+      new URL(response.url()).pathname ===
+      `/api/v1/entities/${host.id}/vehicle`,
   );
   await pullToRefresh();
   await refresh;
@@ -296,9 +437,16 @@ test("pull to refresh reloads Garage components and preserves an open fitment dr
 test.describe("installation pagination", () => {
   test.use({ serviceWorkers: "block" });
 
-  test("finds an installed service target and removal on the second history page", async ({ page, request }) => {
+  test("finds an installed service target and removal on the second history page", async ({
+    page,
+    request,
+  }) => {
     const { session, headers } = await serviceSession(request);
-    const host = await serviceFixtureItem(request, headers, "Paged service vehicle");
+    const host = await serviceFixtureItem(
+      request,
+      headers,
+      "Paged service vehicle",
+    );
     const created = await request.post("/api/v1/entities", {
       headers,
       data: { name: "Later-page fitted component", quantity: 1 },
@@ -309,19 +457,30 @@ test.describe("installation pagination", () => {
       headers,
       data: {
         requestKey: crypto.randomUUID(),
-        changes: [{ kind: "fit", partId: part.id, hostId: host.id, at: { date: "2025-12-01", order: 1 } }],
+        changes: [
+          {
+            kind: "fit",
+            partId: part.id,
+            hostId: host.id,
+            at: { date: "2025-12-01", order: 1 },
+          },
+        ],
       },
     });
     expect(fit.ok(), await fit.text()).toBeTruthy();
     const installation = (await fit.json()).changes[0];
     await setSessionCookies(page, session);
     await page.goto(`/garage/${host.id}?tab=equipment`);
-    await expect(page.getByRole("link", { name: "Later-page fitted component" })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Later-page fitted component" }),
+    ).toBeVisible();
     await page.getByRole("tab", { name: "Service", exact: true }).click();
     await page.getByRole("button", { name: "Log service visit" }).click();
     await page.getByRole("button", { name: "Detailed mode" }).click();
     await page.getByRole("button", { name: "Add operation" }).click();
-    await page.getByRole("combobox", { name: "Operation", exact: true }).selectOption("vehicle.inspect");
+    await page
+      .getByRole("combobox", { name: "Operation", exact: true })
+      .selectOption("vehicle.inspect");
 
     const cursor = crypto.randomUUID();
     const closed = Array.from({ length: 30 }, () => ({
@@ -331,8 +490,8 @@ test.describe("installation pagination", () => {
     }));
     let requests = 0;
     await page.route(
-      url => url.pathname === `/api/v1/entities/${host.id}/installations`,
-      async route => {
+      (url) => url.pathname === `/api/v1/entities/${host.id}/installations`,
+      async (route) => {
         requests++;
         await route.fulfill({
           json:
@@ -340,27 +499,49 @@ test.describe("installation pagination", () => {
               ? { installations: [installation] }
               : { installations: closed, nextCursor: cursor },
         });
-      }
+      },
     );
     await page.getByText("Parts and supplies", { exact: true }).click();
-    const target = page.getByRole("combobox", { name: "Installed part serviced", exact: true });
+    const target = page.getByRole("combobox", {
+      name: "Installed part serviced",
+      exact: true,
+    });
     await target.selectOption(installation.id);
     await page.getByRole("button", { name: "Add fitment change" }).click();
-    await page.getByRole("combobox", { name: "Action", exact: true }).selectOption("remove");
-    await page.getByRole("combobox", { name: "Part", exact: true }).selectOption(installation.id);
-    const inventory = page.waitForResponse(response => new URL(response.url()).searchParams.get("q") === "No matches");
-    await page.getByLabel("Search inventory", { exact: true }).fill("No matches");
+    await page
+      .getByRole("combobox", { name: "Action", exact: true })
+      .selectOption("remove");
+    await page
+      .getByRole("combobox", { name: "Part", exact: true })
+      .selectOption(installation.id);
+    const inventory = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).searchParams.get("q") === "No matches",
+    );
+    await page
+      .getByLabel("Search inventory", { exact: true })
+      .fill("No matches");
     await inventory;
     await expect(target).toHaveValue(installation.id);
     expect(requests).toBe(2);
   });
 });
 
-test("corrects a fit and shows confirmed mounted distance through today", async ({ page, request }) => {
+test("corrects a fit and shows confirmed mounted distance through today", async ({
+  page,
+  request,
+}) => {
   const { session, headers } = await serviceSession(request);
-  const host = await serviceFixtureItem(request, headers, "Reading fixture vehicle");
+  const host = await serviceFixtureItem(
+    request,
+    headers,
+    "Reading fixture vehicle",
+  );
   const addItem = async (name: string) => {
-    const result = await request.post("/api/v1/entities", { headers, data: { name, quantity: 1 } });
+    const result = await request.post("/api/v1/entities", {
+      headers,
+      data: { name, quantity: 1 },
+    });
     expect(result.ok(), await result.text()).toBeTruthy();
     return (await result.json()).id as string;
   };
@@ -382,7 +563,12 @@ test("corrects a fit and shows confirmed mounted distance through today", async 
   const day = "2025-12-01";
   const readingResult = await request.post(`${meters}/${meter}/readings`, {
     headers,
-    data: { at: { date: day, time: "09:00", order: 1 }, rawValue: "1950", unit: "mi", requestKey: crypto.randomUUID() },
+    data: {
+      at: { date: day, time: "09:00", order: 1 },
+      rawValue: "1950",
+      unit: "mi",
+      requestKey: crypto.randomUUID(),
+    },
   });
   expect(readingResult.ok(), await readingResult.text()).toBeTruthy();
   const reading = (await readingResult.json()).id as string;
@@ -390,25 +576,54 @@ test("corrects a fit and shows confirmed mounted distance through today", async 
   await setSessionCookies(page, session);
   await page.goto(`/garage/${host.id}?tab=equipment`);
   const panel = page.getByRole("region", { name: "Components", exact: true });
-  await panel.getByRole("button", { name: "Fit existing part", exact: true }).click();
-  await panel.getByRole("combobox", { name: "Part", exact: true }).selectOption(part);
-  await panel.getByRole("combobox", { name: "Adapter item", exact: true }).selectOption(adapter);
+  await panel
+    .getByRole("button", { name: "Fit existing part", exact: true })
+    .click();
+  await panel
+    .getByRole("combobox", { name: "Part", exact: true })
+    .selectOption(part);
+  await panel
+    .getByRole("combobox", { name: "Adapter item", exact: true })
+    .selectOption(adapter);
   await panel.getByLabel("Event date", { exact: true }).fill(day);
   await panel.getByLabel("Local time", { exact: true }).fill("09:00");
   await panel.getByText("Fitment readings", { exact: true }).click();
-  await panel.getByRole("combobox", { name: "Host meter", exact: true }).selectOption(meter);
-  await panel.getByRole("combobox", { name: "Confirmed reading", exact: true }).selectOption(reading);
-  await panel.getByRole("button", { name: "Preview fitment", exact: true }).click();
-  await panel.getByRole("button", { name: "Record fitment", exact: true }).click();
-  await panel.getByRole("button", { name: "Correct fitment", exact: true }).click();
-  await expect(panel.getByRole("combobox", { name: "Adapter item", exact: true })).toHaveValue(adapter);
+  await panel
+    .getByRole("combobox", { name: "Host meter", exact: true })
+    .selectOption(meter);
+  await panel
+    .getByRole("combobox", { name: "Confirmed reading", exact: true })
+    .selectOption(reading);
+  await panel
+    .getByRole("button", { name: "Preview fitment", exact: true })
+    .click();
+  await panel
+    .getByRole("button", { name: "Record fitment", exact: true })
+    .click();
+  await panel
+    .getByRole("button", { name: "Correct fitment", exact: true })
+    .click();
+  await expect(
+    panel.getByRole("combobox", { name: "Adapter item", exact: true }),
+  ).toHaveValue(adapter);
   await panel.getByLabel("Same-day event order", { exact: true }).fill("2");
-  await panel.getByLabel("Correction reason", { exact: true }).fill("Corrected work order");
-  await panel.getByRole("button", { name: "Preview fitment", exact: true }).click();
-  await panel.getByRole("button", { name: "Record fitment", exact: true }).click();
-  await expect(panel.getByRole("button", { name: "Correct fitment", exact: true })).toBeVisible();
+  await panel
+    .getByLabel("Correction reason", { exact: true })
+    .fill("Corrected work order");
+  await panel
+    .getByRole("button", { name: "Preview fitment", exact: true })
+    .click();
+  await panel
+    .getByRole("button", { name: "Record fitment", exact: true })
+    .click();
+  await expect(
+    panel.getByRole("button", { name: "Correct fitment", exact: true }),
+  ).toBeVisible();
 
-  const history = await request.get(`/api/v1/entities/${host.id}/installations`, { headers });
+  const history = await request.get(
+    `/api/v1/entities/${host.id}/installations`,
+    { headers },
+  );
   expect(history.ok(), await history.text()).toBeTruthy();
   expect((await history.json()).installations).toMatchObject([
     {
@@ -424,21 +639,42 @@ test("corrects a fit and shows confirmed mounted distance through today", async 
   const today = (await list.json()).today as string;
   const latest = await request.post(`${meters}/${meter}/readings`, {
     headers,
-    data: { at: { date: today, order: 1 }, rawValue: "2250", unit: "mi", requestKey: crypto.randomUUID() },
+    data: {
+      at: { date: today, order: 1 },
+      rawValue: "2250",
+      unit: "mi",
+      requestKey: crypto.randomUUID(),
+    },
   });
   expect(latest.ok(), await latest.text()).toBeTruthy();
-  await panel.getByRole("link", { name: "Fixture amplifier", exact: true }).click();
-  await page.getByRole("button", { name: "Confirmed mounted usage", exact: true }).click();
+  await panel
+    .getByRole("link", { name: "Fixture amplifier", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Confirmed mounted usage", exact: true })
+    .click();
   await expect(page.getByText("300 mi", { exact: false })).toBeVisible();
-  await expect(page.getByText(`Through ${today}`, { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(`Through ${today}`, { exact: true }),
+  ).toBeVisible();
 });
 
-test("attributes backdated work to a transferred part on the original host", async ({ page, request }) => {
+test("attributes backdated work to a transferred part on the original host", async ({
+  page,
+  request,
+}) => {
   const { session, headers } = await serviceSession(request);
   const host = await serviceFixtureItem(request, headers, "Original host");
-  const destination = await serviceFixtureItem(request, headers, "Transfer destination");
+  const destination = await serviceFixtureItem(
+    request,
+    headers,
+    "Transfer destination",
+  );
   const addPart = async (name: string) => {
-    const result = await request.post("/api/v1/entities", { headers, data: { name, quantity: 1 } });
+    const result = await request.post("/api/v1/entities", {
+      headers,
+      data: { name, quantity: 1 },
+    });
     expect(result.ok(), await result.text()).toBeTruthy();
     return (await result.json()).id as string;
   };
@@ -453,7 +689,9 @@ test("attributes backdated work to a transferred part on the original host", asy
     return result.json();
   };
   const fitDay = { date: "2025-12-01", order: 1 };
-  const fit = await change({ changes: [{ kind: "fit", partId: part, hostId: host.id, at: fitDay }] });
+  const fit = await change({
+    changes: [{ kind: "fit", partId: part, hostId: host.id, at: fitDay }],
+  });
   const previous = fit.changes[0];
   await change({
     changes: [
@@ -467,50 +705,86 @@ test("attributes backdated work to a transferred part on the original host", asy
       },
     ],
   });
-  const wrongHost = await change({ changes: [{ kind: "fit", partId: host.id, hostId: destination.id, at: fitDay }] });
-  const mistake = await change({ changes: [{ kind: "fit", partId: voided, hostId: host.id, at: fitDay }] });
+  const wrongHost = await change({
+    changes: [
+      { kind: "fit", partId: host.id, hostId: destination.id, at: fitDay },
+    ],
+  });
+  const mistake = await change({
+    changes: [{ kind: "fit", partId: voided, hostId: host.id, at: fitDay }],
+  });
   await change({ undoOfId: mistake.id, reason: "Part never mounted" });
 
   await setSessionCookies(page, session);
   await page.goto(`/garage/${host.id}?tab=service`);
   await page.getByRole("button", { name: "Log service visit" }).click();
-  await page.getByLabel("Title", { exact: true }).fill("Amplifier inspection before transfer");
+  await page
+    .getByLabel("Title", { exact: true })
+    .fill("Amplifier inspection before transfer");
   await page.getByRole("button", { name: "Detailed mode" }).click();
   await page.getByRole("button", { name: "Add operation" }).click();
-  await page.getByRole("combobox", { name: "Operation", exact: true }).selectOption("vehicle.inspect");
+  await page
+    .getByRole("combobox", { name: "Operation", exact: true })
+    .selectOption("vehicle.inspect");
   const day = page.getByLabel("Completed date", { exact: true });
   await day.fill("2025-12-05");
   await page.getByText("Parts and supplies", { exact: true }).click();
-  const target = page.getByRole("combobox", { name: "Installed part serviced", exact: true });
+  const target = page.getByRole("combobox", {
+    name: "Installed part serviced",
+    exact: true,
+  });
   await target.selectOption(previous.id);
-  await expect(target.locator(`option[value="${wrongHost.changes[0].id}"]`)).toHaveCount(0);
-  await expect(target.locator(`option[value="${mistake.changes[0].id}"]`)).toHaveCount(0);
+  await expect(
+    target.locator(`option[value="${wrongHost.changes[0].id}"]`),
+  ).toHaveCount(0);
+  await expect(
+    target.locator(`option[value="${mistake.changes[0].id}"]`),
+  ).toHaveCount(0);
   await day.fill("2025-12-11");
   await expect(
-    page.getByText("This part was not installed in the selected position on the service date.")
+    page.getByText(
+      "This part was not installed in the selected position on the service date.",
+    ),
   ).toBeVisible();
   await day.fill("2025-12-10");
   await expect(
-    page.getByText("This part was not installed in the selected position on the service date.")
+    page.getByText(
+      "This part was not installed in the selected position on the service date.",
+    ),
   ).toBeHidden();
   await expect(target).toHaveValue(previous.id);
   await page.getByRole("button", { name: "Add fitment change" }).click();
-  await page.getByRole("combobox", { name: "Action", exact: true }).selectOption("remove");
-  await expect(page.getByRole("combobox", { name: "Part", exact: true }).locator("option")).toHaveCount(1);
+  await page
+    .getByRole("combobox", { name: "Action", exact: true })
+    .selectOption("remove");
+  await expect(
+    page.getByRole("combobox", { name: "Part", exact: true }).locator("option"),
+  ).toHaveCount(1);
   await page.getByRole("button", { name: "Remove fitment change" }).click();
-  const preview = page.waitForResponse(response => response.url().endsWith("/visits/preview"));
+  const preview = page.waitForResponse((response) =>
+    response.url().endsWith("/visits/preview"),
+  );
   await page.getByRole("button", { name: "Preview effects" }).click();
   expect((await preview).ok()).toBeTruthy();
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(target).toHaveCount(0);
-  await expect(page.getByText("Amplifier inspection before transfer", { exact: true })).toHaveCount(0);
+  await expect(
+    page.getByText("Amplifier inspection before transfer", { exact: true }),
+  ).toHaveCount(0);
 });
 
-test("logs a detailed visit on a phone and opens the same visit from Maintenance", async ({ page, request }) => {
+test("logs a detailed visit on a phone and opens the same visit from Maintenance", async ({
+  page,
+  request,
+}) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 360, height: 740 });
   const { session, headers } = await serviceSession(request);
-  const item = await serviceFixtureItem(request, headers, "Service fixture vehicle");
+  const item = await serviceFixtureItem(
+    request,
+    headers,
+    "Service fixture vehicle",
+  );
 
   await setSessionCookies(page, session);
   await page.goto(`/garage/${item.id}?tab=service`);
@@ -518,42 +792,67 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
   await page.getByLabel("Title", { exact: true }).fill("Oil service fixture");
   await page.getByRole("button", { name: "Detailed mode" }).press("Enter");
   await page.getByRole("button", { name: "Add operation" }).click();
-  await page.getByRole("combobox", { name: "Operation", exact: true }).selectOption("engine_oil.replace");
-  await expect(page.getByText("fluid exchanged", { exact: true })).toBeVisible();
-  const preview = page.waitForResponse(response => response.url().endsWith("/visits/preview"));
+  await page
+    .getByRole("combobox", { name: "Operation", exact: true })
+    .selectOption("engine_oil.replace");
+  await expect(
+    page.getByText("fluid exchanged", { exact: true }),
+  ).toBeVisible();
+  const preview = page.waitForResponse((response) =>
+    response.url().endsWith("/visits/preview"),
+  );
   await page.getByRole("button", { name: "Preview effects" }).click();
   expect((await preview).ok()).toBeTruthy();
   await page.getByRole("button", { name: "Save service record" }).click();
-  await expect(page.getByText("Oil service fixture", { exact: true }).first()).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+  await expect(
+    page.getByText("Oil service fixture", { exact: true }).first(),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
 
   await page.goto(`/item/${item.id}/maintenance`);
   await page.getByRole("button", { name: "Completed", exact: true }).click();
-  await expect(page.getByText("Oil service fixture", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Oil service fixture", { exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Service details" }).click();
-  await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Oil service fixture");
+  await expect(page.getByLabel("Title", { exact: true })).toHaveValue(
+    "Oil service fixture",
+  );
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/maintenance");
   await page.getByRole("button", { name: "Completed", exact: true }).click();
   await page.getByRole("link", { name: "Service details" }).click();
-  await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Oil service fixture");
+  await expect(page.getByLabel("Title", { exact: true })).toHaveValue(
+    "Oil service fixture",
+  );
 
   const visitPath = new URL(page.url()).pathname;
   const visitId = new URL(page.url()).searchParams.get("visit");
   expect(visitId).toBeTruthy();
   const deletePath = `/api/v1/entities/${item.id}/visits/${visitId}`;
-  await page.evaluate(path => {
+  await page.evaluate((path) => {
     const fetch = window.fetch;
     window.fetch = async (input, init) => {
       const response = await fetch.call(window, input, init);
-      const url = new URL(input instanceof Request ? input.url : input, window.location.href);
+      const url = new URL(
+        input instanceof Request ? input.url : input,
+        window.location.href,
+      );
       if (init?.method === "DELETE" && url.pathname === path) {
         window.fetch = fetch;
-        const release = new Promise<void>(resolve => {
-          window.addEventListener("release-service-deletion", () => resolve(), { once: true });
+        const release = new Promise<void>((resolve) => {
+          window.addEventListener("release-service-deletion", () => resolve(), {
+            once: true,
+          });
         });
-        document.documentElement.dataset.serviceDeleteStatus = String(response.status);
+        document.documentElement.dataset.serviceDeleteStatus = String(
+          response.status,
+        );
         await release;
       }
       return response;
@@ -561,17 +860,38 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
   }, deletePath);
   const deleteStatus = page.locator("html");
   try {
-    await page.getByRole("button", { name: "Delete service record", exact: true }).click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
-    await expect(deleteStatus).toHaveAttribute("data-service-delete-status", "204");
-    await page.getByRole("link", { name: "Locations", exact: true }).first().click();
-    await expect(page).toHaveURL(url => url.pathname === "/locations");
-    await expect(deleteStatus).toHaveAttribute("data-service-delete-status", "204");
-    await page.evaluate(() => window.dispatchEvent(new Event("release-service-deletion")));
-    await expect(page.waitForURL(url => url.pathname === visitPath, { timeout: 1500 })).rejects.toThrow();
-    await expect(page).toHaveURL(url => url.pathname === "/locations");
+    await page
+      .getByRole("button", { name: "Delete service record", exact: true })
+      .click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Confirm" })
+      .click();
+    await expect(deleteStatus).toHaveAttribute(
+      "data-service-delete-status",
+      "204",
+    );
+    await page
+      .getByRole("link", { name: "Locations", exact: true })
+      .first()
+      .click();
+    await expect(page).toHaveURL((url) => url.pathname === "/locations");
+    await expect(deleteStatus).toHaveAttribute(
+      "data-service-delete-status",
+      "204",
+    );
+    await page.evaluate(() =>
+      window.dispatchEvent(new Event("release-service-deletion")),
+    );
+    await expect(
+      page.waitForURL((url) => url.pathname === visitPath, { timeout: 1500 }),
+    ).rejects.toThrow();
+    await expect(page).toHaveURL((url) => url.pathname === "/locations");
   } finally {
-    if (!page.isClosed()) await page.evaluate(() => window.dispatchEvent(new Event("release-service-deletion")));
+    if (!page.isClosed())
+      await page.evaluate(() =>
+        window.dispatchEvent(new Event("release-service-deletion")),
+      );
   }
 });
 
@@ -580,7 +900,11 @@ test("keeps visit and line prices when editing a record saved at the previous cu
   request,
 }) => {
   const { session, headers } = await serviceSession(request);
-  const item = await serviceFixtureItem(request, headers, "Visit price precision");
+  const item = await serviceFixtureItem(
+    request,
+    headers,
+    "Visit price precision",
+  );
   const visits = `/api/v1/entities/${item.id}/visits`;
   const creation = await request.post(visits, {
     headers,
@@ -592,7 +916,13 @@ test("keeps visit and line prices when editing a record saved at the previous cu
       costKind: "actual",
       currency: "usd",
       totalMinor: 8251,
-      lines: [{ operationKey: "engine_oil.replace", operationRevision: 1, amountMinor: 3504 }],
+      lines: [
+        {
+          operationKey: "engine_oil.replace",
+          operationRevision: 1,
+          amountMinor: 3504,
+        },
+      ],
     },
   });
   expect(creation.ok(), await creation.text()).toBeTruthy();
@@ -604,23 +934,35 @@ test("keeps visit and line prices when editing a record saved at the previous cu
   await page.getByRole("button", { name: "Service details" }).click();
   await expect(page.getByLabel(/Total \(/)).toHaveValue("82.51");
   await expect(page.getByLabel("Amount", { exact: true })).toHaveValue("35.04");
-  await page.getByLabel("Title", { exact: true }).fill("Visit after precision change");
-  const saving = page.waitForResponse(r => r.url().endsWith(path) && r.request().method() === "PUT");
+  await page
+    .getByLabel("Title", { exact: true })
+    .fill("Visit after precision change");
+  const saving = page.waitForResponse(
+    (r) => r.url().endsWith(path) && r.request().method() === "PUT",
+  );
   await page.getByRole("button", { name: "Save service record" }).click();
   const save = await saving;
   expect(save.ok(), await save.text()).toBeTruthy();
   const saved: ServiceVisit = await save.json();
   expect(saved.currencyExponent).toBe(2);
   expect(saved.totalMinor).toBe(8251);
-  expect(saved.lines[0]).toMatchObject({ id: visit.lines[0]?.id, amountMinor: 3504 });
+  expect(saved.lines[0]).toMatchObject({
+    id: visit.lines[0]?.id,
+    amountMinor: 3504,
+  });
 
   await page.getByRole("button", { name: "Service details" }).click();
   await expect(page.getByLabel(/Total \(/)).toHaveValue("82.51");
   await expect(page.getByLabel("Amount", { exact: true })).toHaveValue("35.04");
-  const maintenance = await request.get(`/api/v1/entities/${item.id}/maintenance?status=completed`, { headers });
+  const maintenance = await request.get(
+    `/api/v1/entities/${item.id}/maintenance?status=completed`,
+    { headers },
+  );
   expect(maintenance.ok(), await maintenance.text()).toBeTruthy();
   const entries: MaintenanceEntryWithDetails[] = await maintenance.json();
-  expect(Number(entries.find(entry => entry.serviceVisitId === visit.id)?.cost)).toBe(82.51);
+  expect(
+    Number(entries.find((entry) => entry.serviceVisitId === visit.id)?.cost),
+  ).toBe(82.51);
 });
 
 test("edits allocated operations and retains visit links when correcting the invoice split", async ({
@@ -629,31 +971,63 @@ test("edits allocated operations and retains visit links when correcting the inv
 }) => {
   test.setTimeout(60_000);
   const { session, headers } = await serviceSession(request);
-  const first = await serviceFixtureItem(request, headers, "First invoice vehicle");
-  const second = await serviceFixtureItem(request, headers, "Second invoice vehicle");
-  const roleFor = async (item: typeof first, name: string, position: string) => {
-    const result = await request.post(`/api/v1/entities/${item.id}/equipment-roles`, {
-      headers,
-      data: { name, position, component: "brake_pad", requestKey: crypto.randomUUID() },
-    });
+  const first = await serviceFixtureItem(
+    request,
+    headers,
+    "First invoice vehicle",
+  );
+  const second = await serviceFixtureItem(
+    request,
+    headers,
+    "Second invoice vehicle",
+  );
+  const roleFor = async (
+    item: typeof first,
+    name: string,
+    position: string,
+  ) => {
+    const result = await request.post(
+      `/api/v1/entities/${item.id}/equipment-roles`,
+      {
+        headers,
+        data: {
+          name,
+          position,
+          component: "brake_pad",
+          requestKey: crypto.randomUUID(),
+        },
+      },
+    );
     expect(result.ok(), await result.text()).toBeTruthy();
     return (await result.json()).id as string;
   };
-  const frontBrake = await roleFor(first, "First vehicle front brakes", "front");
+  const frontBrake = await roleFor(
+    first,
+    "First vehicle front brakes",
+    "front",
+  );
   const rearBrake = await roleFor(second, "Second vehicle rear brakes", "rear");
   const date = "2025-12-01";
 
   await setSessionCookies(page, session);
   await page.goto(`/garage/${first.id}?tab=service`);
-  await page.getByRole("button", { name: "Shared invoice", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Shared invoice", exact: true })
+    .click();
   await page.getByLabel(/Total \(/).fill("295");
   const one = page.getByRole("group", { name: "Allocation 1", exact: true });
   const two = page.getByRole("group", { name: "Allocation 2", exact: true });
-  await one.getByLabel("Title", { exact: true }).fill("First allocated service");
+  await one
+    .getByLabel("Title", { exact: true })
+    .fill("First allocated service");
   await one.getByLabel("Completed date").fill(date);
   await one.getByLabel("Amount", { exact: true }).fill("180");
-  await two.getByRole("combobox", { name: "Item", exact: true }).selectOption(second.id);
-  await two.getByLabel("Title", { exact: true }).fill("Second allocated service");
+  await two
+    .getByRole("combobox", { name: "Item", exact: true })
+    .selectOption(second.id);
+  await two
+    .getByLabel("Title", { exact: true })
+    .fill("Second allocated service");
   await two.getByLabel("Completed date").fill(date);
   await two.getByLabel("Amount", { exact: true }).fill("115");
 
@@ -662,32 +1036,39 @@ test("edits allocated operations and retains visit links when correcting the inv
     [two, second.id, rearBrake, frontBrake],
   ] as const) {
     await row.getByRole("button", { name: "Add operation" }).click();
-    await row.getByRole("combobox", { name: "Operation", exact: true }).selectOption("brake_pad.replace");
+    await row
+      .getByRole("combobox", { name: "Operation", exact: true })
+      .selectOption("brake_pad.replace");
     const picker = row.getByRole("combobox", { name: "Component role" });
     await expect(picker.locator(`option[value="${foreign}"]`)).toHaveCount(0);
     await picker.selectOption(owned);
     await row.getByLabel("Amount", { exact: true }).last().fill("25.04");
-    const suggestionResponse = page.waitForResponse(response => {
+    const suggestionResponse = page.waitForResponse((response) => {
       const url = new URL(response.url());
       return (
-        url.pathname.endsWith(`/entities/${itemId}/service-operations/answers`) &&
-        url.searchParams.get("roleId") === owned
+        url.pathname.endsWith(
+          `/entities/${itemId}/service-operations/answers`,
+        ) && url.searchParams.get("roleId") === owned
       );
     });
     await row.getByRole("button", { name: "Find previous answers" }).click();
     expect((await suggestionResponse).ok()).toBeTruthy();
   }
   const invoiceResponse = page.waitForResponse(
-    response => response.url().endsWith("/garage/service-invoices") && response.request().method() === "POST"
+    (response) =>
+      response.url().endsWith("/garage/service-invoices") &&
+      response.request().method() === "POST",
   );
   await page.getByRole("button", { name: "Save service record" }).click();
   const createdResponse = await invoiceResponse;
   expect(createdResponse.ok(), await createdResponse.text()).toBeTruthy();
   const created: ServiceInvoiceView = await createdResponse.json();
-  const visit = created.visits.find(v => v.itemId === first.id)!;
+  const visit = created.visits.find((v) => v.itemId === first.id)!;
   expect(visit.lines[0]?.definition.effect).toBe("component_replaced");
   expect(visit.lines[0]?.roleId).toBe(frontBrake);
-  expect(created.visits.find(v => v.itemId === second.id)?.lines[0]?.roleId).toBe(rearBrake);
+  expect(
+    created.visits.find((v) => v.itemId === second.id)?.lines[0]?.roleId,
+  ).toBe(rearBrake);
 
   // Add independent visit references so subsequent form edits verify that both survive.
   const meters = `/api/v1/entities/${first.id}/meters`;
@@ -715,15 +1096,18 @@ test("edits allocated operations and retains visit links when correcting the inv
   });
   expect(readingResult.ok(), await readingResult.text()).toBeTruthy();
   const reading = await readingResult.json();
-  const attachment = await request.post(`/api/v1/entities/${first.id}/attachments/external`, {
-    headers,
-    data: {
-      source_type: "link",
-      external_id: "https://example.test/brake-record",
-      title: "Brake receipt",
-      attachment_type: "manual",
+  const attachment = await request.post(
+    `/api/v1/entities/${first.id}/attachments/external`,
+    {
+      headers,
+      data: {
+        source_type: "link",
+        external_id: "https://example.test/brake-record",
+        title: "Brake receipt",
+        attachment_type: "manual",
+      },
     },
-  });
+  );
   expect(attachment.ok(), await attachment.text()).toBeTruthy();
   const original = (await attachment.json()).attachments[0].id;
   const invoicePath = `/api/v1/garage/service-invoices/${created.id}`;
@@ -733,15 +1117,18 @@ test("edits allocated operations and retains visit links when correcting the inv
       ...created,
       expectedRevision: created.revision,
       requestKey: "invoice-visit-refs",
-      items: created.visits.map(v => ({
+      items: created.visits.map((v) => ({
         itemId: v.itemId,
         visitId: v.id,
         visit: {
           ...v,
           expectedRevision: v.revision,
-          lines: v.lines.map(line => ({ ...line, lineId: line.id })),
+          lines: v.lines.map((line) => ({ ...line, lineId: line.id })),
           reading: v.id === visit.id ? { readingId: reading.id } : undefined,
-          evidence: v.id === visit.id ? [{ attachmentId: original, kind: "receipt" }] : [],
+          evidence:
+            v.id === visit.id
+              ? [{ attachmentId: original, kind: "receipt" }]
+              : [],
         },
       })),
     },
@@ -751,46 +1138,64 @@ test("edits allocated operations and retains visit links when correcting the inv
   await showCurrencyPrecision(page, first.id, 1);
   await page.goto(`/garage/${first.id}?tab=service`);
   await page.getByRole("button", { name: "Service details" }).click();
-  const index = created.visits.findIndex(v => v.id === visit.id);
-  const target = page.getByRole("group", { name: `Allocation ${index + 1}`, exact: true });
+  const index = created.visits.findIndex((v) => v.id === visit.id);
+  const target = page.getByRole("group", {
+    name: `Allocation ${index + 1}`,
+    exact: true,
+  });
   await expect(page.getByLabel(/Total \(/)).toHaveValue("295.00");
-  await expect(target.getByLabel("Amount", { exact: true }).first()).toHaveValue("180.00");
-  await expect(target.getByLabel("Amount", { exact: true }).last()).toHaveValue("25.04");
-  await target.getByLabel("Line notes", { exact: true }).fill("Retained line with revised notes");
+  await expect(
+    target.getByLabel("Amount", { exact: true }).first(),
+  ).toHaveValue("180.00");
+  await expect(target.getByLabel("Amount", { exact: true }).last()).toHaveValue(
+    "25.04",
+  );
+  await target
+    .getByLabel("Line notes", { exact: true })
+    .fill("Retained line with revised notes");
   const editedResponse = page.waitForResponse(
-    response => response.url().endsWith(invoicePath) && response.request().method() === "PUT"
+    (response) =>
+      response.url().endsWith(invoicePath) &&
+      response.request().method() === "PUT",
   );
   await page.getByRole("button", { name: "Save service record" }).click();
   const edit = await editedResponse;
   expect(edit.ok(), await edit.text()).toBeTruthy();
   const edited: ServiceInvoiceView = await edit.json();
-  const editedVisit = edited.visits.find(v => v.id === visit.id)!;
+  const editedVisit = edited.visits.find((v) => v.id === visit.id)!;
   expect(edited).toMatchObject({ currencyExponent: 2, totalMinor: 29500 });
   expect(editedVisit.totalMinor).toBe(18000);
   expect(editedVisit.lines[0]?.id).toBe(visit.lines[0]?.id);
   expect(editedVisit.lines[0]?.amountMinor).toBe(2504);
   expect(editedVisit.lines[0]?.notes).toBe("Retained line with revised notes");
   expect(editedVisit.reading?.id).toBe(reading.id);
-  expect(editedVisit.evidence.map(link => link.attachmentId)).toEqual([original]);
+  expect(editedVisit.evidence.map((link) => link.attachmentId)).toEqual([
+    original,
+  ]);
 
   await page.getByRole("button", { name: "Service details" }).click();
   await expect(page.getByLabel(/Total \(/)).toHaveValue("295.00");
   // The form follows the server order, which is stable across edits.
   for (const [i, v] of edited.visits.entries()) {
-    const allocation = page.getByRole("group", { name: `Allocation ${i + 1}`, exact: true });
+    const allocation = page.getByRole("group", {
+      name: `Allocation ${i + 1}`,
+      exact: true,
+    });
     await allocation
       .getByLabel("Amount", { exact: true })
       .first()
       .fill(v.id === visit.id ? "185" : "110");
   }
   const correctedResponse = page.waitForResponse(
-    response => response.url().endsWith(invoicePath) && response.request().method() === "PUT"
+    (response) =>
+      response.url().endsWith(invoicePath) &&
+      response.request().method() === "PUT",
   );
   await page.getByRole("button", { name: "Save service record" }).click();
   const correction = await correctedResponse;
   expect(correction.ok(), await correction.text()).toBeTruthy();
   const corrected: ServiceInvoiceView = await correction.json();
-  const correctedVisit = corrected.visits.find(v => v.id === visit.id)!;
+  const correctedVisit = corrected.visits.find((v) => v.id === visit.id)!;
   expect(correctedVisit.totalMinor).toBe(18500);
   expect(correctedVisit.lines).toEqual(editedVisit.lines);
   expect(correctedVisit.evidence).toEqual(editedVisit.evidence);
@@ -800,7 +1205,10 @@ test("edits allocated operations and retains visit links when correcting the inv
 test.describe("legacy Maintenance east of UTC", () => {
   test.use({ timezoneId: "Australia/Sydney" });
 
-  test("completes and filters an entry on the browser's local date", async ({ page, request }) => {
+  test("completes and filters an entry on the browser's local date", async ({
+    page,
+    request,
+  }) => {
     const { session, headers } = await serviceSession(request, false);
     const item = await request.post("/api/v1/entities", {
       headers,
@@ -811,7 +1219,11 @@ test.describe("legacy Maintenance east of UTC", () => {
     const utcDay = new Date().toISOString().slice(0, 10);
     const entry = await request.post(`/api/v1/entities/${id}/maintenance`, {
       headers,
-      data: { name: "Local completion fixture", scheduledDate: utcDay, cost: "0" },
+      data: {
+        name: "Local completion fixture",
+        scheduledDate: utcDay,
+        cost: "0",
+      },
     });
     expect(entry.ok(), await entry.text()).toBeTruthy();
     await page.clock.setFixedTime(new Date(`${utcDay}T21:00:00Z`));
@@ -821,7 +1233,9 @@ test.describe("legacy Maintenance east of UTC", () => {
     await expect(page.getByText("Local completion fixture")).toHaveCount(0);
     await page.getByRole("button", { name: "Completed", exact: true }).click();
     await expect(page.getByText("Local completion fixture")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Complete", exact: true })).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Complete", exact: true }),
+    ).toHaveCount(0);
   });
 });
 
@@ -830,43 +1244,77 @@ test("finds Garage operations by alias and confirms package work alongside a rec
   request,
 }) => {
   const { session, headers } = await serviceSession(request);
-  const item = await serviceFixtureItem(request, headers, "Garage catalog fixture");
+  const item = await serviceFixtureItem(
+    request,
+    headers,
+    "Garage catalog fixture",
+  );
   await setSessionCookies(page, session);
   await page.goto(`/garage/${item.id}?tab=service`);
   await page.getByRole("button", { name: "Log service visit" }).click();
-  await page.getByLabel("Title", { exact: true }).fill("Alias, package and receipt");
+  await page
+    .getByLabel("Title", { exact: true })
+    .fill("Alias, package and receipt");
   await page.getByRole("button", { name: "Detailed mode" }).click();
   await page.getByRole("button", { name: "Add operation" }).click();
-  const search = page.getByRole("searchbox", { name: "Search operations", exact: true });
+  const search = page.getByRole("searchbox", {
+    name: "Search operations",
+    exact: true,
+  });
   await search.fill("poly v belt");
-  const operation = page.getByRole("combobox", { name: "Operation", exact: true });
-  await expect(operation.locator("option[value='accessory_belt.replace']")).toHaveCount(1);
-  await expect(operation.locator("option[value='wiper_blade.replace']")).toHaveCount(0);
+  const operation = page.getByRole("combobox", {
+    name: "Operation",
+    exact: true,
+  });
+  await expect(
+    operation.locator("option[value='accessory_belt.replace']"),
+  ).toHaveCount(1);
+  await expect(
+    operation.locator("option[value='wiper_blade.replace']"),
+  ).toHaveCount(0);
   await operation.selectOption("accessory_belt.replace");
   await search.clear();
-  const packages = page.getByRole("combobox", { name: "Service package", exact: true });
+  const packages = page.getByRole("combobox", {
+    name: "Service package",
+    exact: true,
+  });
   await expect(packages.locator("option[value='bicycle_tune']")).toHaveCount(0);
   await packages.selectOption("oil_filter");
   await page.getByRole("button", { name: "Add proposed operations" }).click();
-  const pending = page.getByRole("checkbox", { name: "Confirm this operation was performed" });
+  const pending = page.getByRole("checkbox", {
+    name: "Confirm this operation was performed",
+  });
   await expect(pending).toHaveCount(2);
   await pending.first().check();
   await pending.nth(1).check();
   await page.getByRole("button", { name: "Add charge or note" }).click();
-  await page.getByRole("combobox", { name: "Charge or note", exact: true }).selectOption("receipt.recommendation");
-  await page.getByLabel("Original wording", { exact: true }).fill("Rear pads advised");
+  await page
+    .getByRole("combobox", { name: "Charge or note", exact: true })
+    .selectOption("receipt.recommendation");
+  await page
+    .getByLabel("Original wording", { exact: true })
+    .fill("Rear pads advised");
   const saving = page.waitForResponse(
-    response => response.request().method() === "POST" && response.url().endsWith(`/entities/${item.id}/visits`)
+    (response) =>
+      response.request().method() === "POST" &&
+      response.url().endsWith(`/entities/${item.id}/visits`),
   );
-  await page.getByRole("button", { name: "Save service record", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Save service record", exact: true })
+    .click();
   const savedResponse = await saving;
   expect(savedResponse.ok(), await savedResponse.text()).toBeTruthy();
-  const history = await request.get(`/api/v1/entities/${item.id}/service-history`, { headers });
+  const history = await request.get(
+    `/api/v1/entities/${item.id}/service-history`,
+    { headers },
+  );
   expect(history.ok(), await history.text()).toBeTruthy();
   const saved = (await history.json()).visits.find(
-    (visit: ServiceVisit) => visit.title === "Alias, package and receipt"
+    (visit: ServiceVisit) => visit.title === "Alias, package and receipt",
   );
-  expect(saved.lines.map((line: ServiceVisit["lines"][number]) => line.operationKey)).toEqual([
+  expect(
+    saved.lines.map((line: ServiceVisit["lines"][number]) => line.operationKey),
+  ).toEqual([
     "accessory_belt.replace",
     "engine_oil.replace",
     "engine_oil_filter.replace",
@@ -874,10 +1322,21 @@ test("finds Garage operations by alias and confirms package work alongside a rec
   ]);
 });
 
-test("keeps allocated receipt reference amounts in the shared invoice currency", async ({ page, request }) => {
+test("keeps allocated receipt reference amounts in the shared invoice currency", async ({
+  page,
+  request,
+}) => {
   const { session, headers } = await serviceSession(request, true, "jpy");
-  const first = await serviceFixtureItem(request, headers, "JPY first allocation");
-  const second = await serviceFixtureItem(request, headers, "JPY second allocation");
+  const first = await serviceFixtureItem(
+    request,
+    headers,
+    "JPY first allocation",
+  );
+  const second = await serviceFixtureItem(
+    request,
+    headers,
+    "JPY second allocation",
+  );
   const invoicePath = "/api/v1/garage/service-invoices";
   const invoiceResponse = await request.post(invoicePath, {
     headers,
@@ -918,19 +1377,31 @@ test("keeps allocated receipt reference amounts in the shared invoice currency",
   await expect(reference).toHaveValue("500");
   await reference.fill("550");
   const saving = page.waitForResponse(
-    response => response.request().method() === "PUT" && response.url().endsWith(`${invoicePath}/${invoice.id}`)
+    (response) =>
+      response.request().method() === "PUT" &&
+      response.url().endsWith(`${invoicePath}/${invoice.id}`),
   );
   await page.getByRole("button", { name: "Save service record" }).click();
   const savedResponse = await saving;
   expect(savedResponse.ok(), await savedResponse.text()).toBeTruthy();
   const saved: ServiceInvoiceView = await savedResponse.json();
   expect(saved.totalMinor).toBe(1000);
-  expect(saved.visits.find(visit => visit.itemId === first.id)?.lines[0]?.answers.stated_amount?.value).toBe("550");
+  expect(
+    saved.visits.find((visit) => visit.itemId === first.id)?.lines[0]?.answers
+      .stated_amount?.value,
+  ).toBe("550");
 });
 
-test("replaces a generic service line with window film and preserves the price", async ({ page, request }) => {
+test("replaces a generic service line with window film and preserves the price", async ({
+  page,
+  request,
+}) => {
   const { session, headers } = await serviceSession(request, true, "usd");
-  const item = await serviceFixtureItem(request, headers, "Window film fixture");
+  const item = await serviceFixtureItem(
+    request,
+    headers,
+    "Window film fixture",
+  );
   const path = `/api/v1/entities/${item.id}/visits`;
   const creation = await request.post(path, {
     headers,
@@ -943,7 +1414,12 @@ test("replaces a generic service line with window film and preserves the price",
       currency: "usd",
       totalMinor: 75000,
       lines: [
-        { operationKey: "vehicle.service", operationRevision: 1, amountMinor: 75000, notes: "Keep installer notes" },
+        {
+          operationKey: "vehicle.service",
+          operationRevision: 1,
+          amountMinor: 75000,
+          notes: "Keep installer notes",
+        },
       ],
     },
   });
@@ -953,24 +1429,41 @@ test("replaces a generic service line with window film and preserves the price",
   await setSessionCookies(page, session);
   await page.goto(`/garage/${item.id}?tab=service`);
   await page.getByRole("button", { name: "Service details" }).click();
-  const operation = page.getByRole("combobox", { name: "Operation", exact: true });
+  const operation = page.getByRole("combobox", {
+    name: "Operation",
+    exact: true,
+  });
   await operation.selectOption({ label: "Install window film" });
-  await page.getByLabel("Glazing positions", { exact: true }).fill("Front side windows and panoramic roof");
-  await page.getByLabel("Film brand and product", { exact: true }).fill("Documented brand and series");
-  await page.getByLabel("Tint or visible light transmission (VLT)", { exact: true }).fill("Side windows 35% VLT");
-  await expect(page.getByLabel("Line notes", { exact: true })).toHaveValue("Keep installer notes");
-  await expect(page.getByLabel("Amount", { exact: true })).toHaveValue("750.00");
-  const saving = page.waitForResponse(r => r.url().endsWith(recordPath) && r.request().method() === "PUT");
+  await page
+    .getByLabel("Glazing positions", { exact: true })
+    .fill("Front side windows and panoramic roof");
+  await page
+    .getByLabel("Film brand and product", { exact: true })
+    .fill("Documented brand and series");
+  await page
+    .getByLabel("Tint or visible light transmission (VLT)", { exact: true })
+    .fill("Side windows 35% VLT");
+  await expect(page.getByLabel("Line notes", { exact: true })).toHaveValue(
+    "Keep installer notes",
+  );
+  await expect(page.getByLabel("Amount", { exact: true })).toHaveValue(
+    "750.00",
+  );
+  const saving = page.waitForResponse(
+    (r) => r.url().endsWith(recordPath) && r.request().method() === "PUT",
+  );
   await page.getByRole("button", { name: "Save service record" }).click();
   const saved = await saving;
   expect(saved.ok(), await saved.text()).toBeTruthy();
   await page.reload();
   await page.getByRole("button", { name: "Service details" }).click();
   await expect(operation).toHaveValue("window_film.install");
-  await expect(page.getByLabel("Glazing positions", { exact: true })).toHaveValue(
-    "Front side windows and panoramic roof"
-  );
-  const updated: ServiceVisit = await (await request.get(recordPath, { headers })).json();
+  await expect(
+    page.getByLabel("Glazing positions", { exact: true }),
+  ).toHaveValue("Front side windows and panoramic roof");
+  const updated: ServiceVisit = await (
+    await request.get(recordPath, { headers })
+  ).json();
   expect(updated.totalMinor).toBe(75000);
   expect(updated.lines).toHaveLength(1);
   expect(updated.lines[0]).toMatchObject({
@@ -981,7 +1474,10 @@ test("replaces a generic service line with window film and preserves the price",
   expect(updated.lines[0]?.id).not.toBe(before.lines[0]?.id);
 });
 
-test("uses the bicycle inspection label in service editing and previews", async ({ page, request }) => {
+test("uses the bicycle inspection label in service editing and previews", async ({
+  page,
+  request,
+}) => {
   const { session, headers } = await serviceSession(request);
   const created = await request.post("/api/v1/entities", {
     headers,
@@ -1004,7 +1500,9 @@ test("uses the bicycle inspection label in service editing and previews", async 
   await page
     .getByRole("combobox", { name: "Operation", exact: true })
     .selectOption({ label: "Inspect complete bicycle" });
-  const checking = page.waitForResponse(r => r.url().endsWith(`${path}/visits/preview`));
+  const checking = page.waitForResponse((r) =>
+    r.url().endsWith(`${path}/visits/preview`),
+  );
   await page.getByRole("button", { name: "Preview effects" }).click();
   const preview = await checking;
   expect(preview.ok(), await preview.text()).toBeTruthy();
@@ -1014,7 +1512,98 @@ test("uses the bicycle inspection label in service editing and previews", async 
   });
   await page.getByRole("button", { name: "Save service record" }).click();
   await page.getByRole("button", { name: "Service details" }).click();
-  await expect(page.getByRole("combobox", { name: "Operation", exact: true }).locator("option:checked")).toHaveText(
-    "Inspect complete bicycle"
-  );
+  await expect(
+    page
+      .getByRole("combobox", { name: "Operation", exact: true })
+      .locator("option:checked"),
+  ).toHaveText("Inspect complete bicycle");
 });
+
+for (const firstResponse of ["A", "B"] as const) {
+  test(`superseded service visit responses cannot change the editor target (${firstResponse} resolves first)`, async ({
+    page,
+    request,
+  }) => {
+    const { session, headers } = await serviceSession(request);
+    const item = await serviceFixtureItem(
+      request,
+      headers,
+      "Racing service visit fixture",
+    );
+    const path = `/api/v1/entities/${item.id}/visits`;
+    const visit = async (name: string) => {
+      const response = await request.post(path, {
+        headers,
+        data: {
+          requestKey: crypto.randomUUID(),
+          title: `Visit ${name}`,
+          notes: `Notes ${name}`,
+          date: "2025-12-01",
+          payer: "current_owner",
+          costKind: "unknown",
+        },
+      });
+      expect(response.ok(), await response.text()).toBeTruthy();
+      return (await response.json()) as ServiceVisit;
+    };
+    const records = { A: await visit("A"), B: await visit("B") };
+    await setSessionCookies(page, session);
+    await page.goto(`/garage/${item.id}?tab=service`);
+    const gates = {
+      A: Promise.withResolvers<void>(),
+      B: Promise.withResolvers<void>(),
+    };
+    const started = {
+      A: Promise.withResolvers<void>(),
+      B: Promise.withResolvers<void>(),
+    };
+    for (const name of ["A", "B"] as const) {
+      await page.route(`**${path}/${records[name].id}`, async (route) => {
+        if (route.request().method() !== "GET") return route.continue();
+        started[name].resolve();
+        await gates[name].promise;
+        await route.continue();
+      });
+    }
+    for (const name of ["A", "B"] as const) {
+      await page
+        .getByRole("listitem")
+        .filter({ hasText: `Visit ${name}` })
+        .getByRole("button", { name: "Service details" })
+        .click();
+      await started[name].promise;
+    }
+    const secondResponse = firstResponse === "A" ? "B" : "A";
+    for (const name of [firstResponse, secondResponse]) {
+      const response = page.waitForResponse((r) =>
+        r.url().endsWith(`${path}/${records[name].id}`),
+      );
+      gates[name].resolve();
+      expect((await response).ok()).toBeTruthy();
+      if (name === "B")
+        await expect(page.getByLabel("Title", { exact: true })).toHaveValue(
+          "Visit B",
+        );
+    }
+    await expect(page.getByLabel("Title", { exact: true })).toHaveValue(
+      "Visit B",
+    );
+    await page.getByLabel("Title", { exact: true }).fill("Edited B");
+    const save = page.waitForResponse(
+      (r) =>
+        r.request().method() === "PUT" &&
+        r.url().endsWith(`${path}/${records.B.id}`),
+    );
+    await page.getByRole("button", { name: "Save service record" }).click();
+    expect((await save).ok()).toBeTruthy();
+    const a = await (
+      await request.get(`${path}/${records.A.id}`, { headers })
+    ).json();
+    const b = await (
+      await request.get(`${path}/${records.B.id}`, { headers })
+    ).json();
+    expect(a.title).toBe("Visit A");
+    expect(a.revision).toBe(records.A.revision);
+    expect(b.title).toBe("Edited B");
+  });
+}
