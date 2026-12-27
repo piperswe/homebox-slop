@@ -287,6 +287,11 @@ func TestCableCommands(t *testing.T) {
 			require.Zero(t, f.client.CableProfile.Query().CountX(ctx))
 			require.Zero(t, f.client.CableReceipt.Query().CountX(ctx))
 			input.Profile.Configurations[0].Tips[0].ItemID = &tip.ID
+			preview, err := e.SaveCable(repo.WithCablePreview(ctx), g.ID, item.ID, input, true)
+			require.NoError(t, err)
+			require.Equal(t, int64(1), preview.Revision)
+			require.Zero(t, f.client.CableProfile.Query().CountX(ctx))
+			require.Zero(t, f.client.CableReceipt.Query().CountX(ctx))
 			saved, err := save()
 			require.NoError(t, err)
 			require.Equal(t, int64(5000), *saved.Profile.Paths[0].Converter.OutputMV)
@@ -699,6 +704,9 @@ func TestCableSpoolCut(t *testing.T) {
 			other.Confirm = nil
 			otherPlan, err := e.CutCable(ctx, g.ID, item.ID, other, true, f.svc.Currencies)
 			require.NoError(t, err)
+			_, err = e.CutCable(repo.WithCablePreview(ctx), g.ID, item.ID, in, true, f.svc.Currencies)
+			require.NoError(t, err)
+			events(0)
 			other.Confirm = &otherPlan
 			done := make(chan error, 1)
 			go func() { _, cutErr := e.CutCable(ctx, g.ID, item.ID, other, true, f.svc.Currencies); done <- cutErr }()
@@ -777,6 +785,9 @@ func TestCableBatch(t *testing.T) {
 			require.NoError(t, err)
 			require.Len(t, preview.Rows, 20)
 			in.Confirm = &preview
+			events(0)
+			_, err = e.BatchCables(repo.WithCablePreview(ctx), g.ID, product.ID, in, true, f.svc.Currencies)
+			require.NoError(t, err)
 			events(0)
 			saved, err := e.BatchCables(ctx, g.ID, product.ID, in, true, f.svc.Currencies)
 			require.NoError(t, err)
