@@ -64,6 +64,18 @@ func TestFinderSpecificFit(t *testing.T) {
 	require.Equal(t, Unknown, result.Routes[0].Confidence)
 	lead.Facts = []Fact{{Reading: Reading{Observation: Observation{Property: "power.polarity", KeyValue: new("negative"), Status: Supported, Source: "manufacturer", Outcome: "not_attempted"}}, Assessment: Assessment{Current: true}}}
 	require.Empty(t, q.Find(c, []Candidate{lead}).Routes)
+	for _, outcome := range []string{"error", "inconclusive"} {
+		lead.Facts[0].Outcome = outcome
+		for _, value := range []string{"positive", "negative"} {
+			lead.Facts[0].KeyValue = &value
+			q.IncludeUnknown = false
+			require.Empty(t, q.Find(c, []Candidate{lead}).Routes)
+			q.IncludeUnknown = true
+			routes := q.Find(c, []Candidate{lead}).Routes
+			require.Len(t, routes, 1)
+			require.Equal(t, Unknown, routes[0].Confidence)
+		}
+	}
 	puck := finderItem(finderUSBC, "apple.watch")
 	host := uuid.New()
 	puck.Profile.Endpoints[1].HostID = &host
@@ -174,4 +186,30 @@ func TestFinderPortLimits(t *testing.T) {
 	require.Len(t, find(), 1)
 	q.InputMV = new(int64(-1))
 	require.False(t, q.Valid(c))
+}
+
+func TestFinderIntermediatePolarity(t *testing.T) {
+	for _, connector := range []string{"dc.barrel", "magnetic.2pin"} {
+		t.Run(connector, func(t *testing.T) {
+			a, b := finderItem(fixtureUSBA, connector), finderItem(connector, finderUSBC)
+			left, right := &a.Profile.Endpoints[1], &b.Profile.Endpoints[0]
+			left.Termination = fixtureReceptacle
+			left.Subtype, right.Subtype = "pair", "pair"
+			positive, negative := "positive", "negative"
+			polarity := func(id uuid.UUID, value string) Fact {
+				return Fact{Reading: Reading{Observation: Observation{EndpointID: &id, Property: "power.polarity", KeyValue: &value, Status: Supported, Source: "manufacturer", Outcome: "not_attempted"}}, Assessment: Assessment{Current: true}}
+			}
+			a.Facts = []Fact{polarity(left.ID, positive), polarity(a.Profile.Endpoints[0].ID, negative)}
+			b.Facts = []Fact{polarity(right.ID, positive)}
+			q := Finder{Source: Socket{Connector: fixtureUSBA, Termination: fixtureReceptacle}, Destination: Socket{Connector: finderUSBC, Termination: fixtureReceptacle}, Intermediates: 1}
+			routes := func() []Proposal { return q.Find(Registry(), []Candidate{a, b}).Routes }
+			require.Len(t, routes(), 1)
+			q.IncludeUnknown = true
+			b.Facts[0].KeyValue = &negative
+			require.Empty(t, routes())
+			b.Facts[0].KeyValue = &positive
+			a.Facts = a.Facts[1:]
+			require.Empty(t, routes())
+		})
+	}
 }

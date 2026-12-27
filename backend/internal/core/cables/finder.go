@@ -260,23 +260,40 @@ func (l leg) fits(port Socket, end Endpoint, mates map[string]string) (bool, str
 	if !ok || end.Connector != "dc.barrel" && end.Connector != "magnetic.2pin" {
 		return ok, gap
 	}
-	known := false
+	value, consistent := l.polarity(end)
+	if !consistent || port.Polarity != "" && value != "" && port.Polarity != value {
+		return false, ""
+	}
+	if value == "" {
+		return true, "Cable polarity unknown"
+	}
+	return true, gap
+}
+
+// polarity returns an empty value for missing evidence and false for contradictory values.
+func (l leg) polarity(end Endpoint) (string, bool) {
+	var value string
 	for _, f := range l.facts {
-		if !f.Current || f.Property != "power.polarity" || f.KeyValue == nil || f.Status != Supported || f.Conflict || f.NeedsRetest || f.Outcome == "fail" {
+		if !f.Current || f.Property != "power.polarity" || f.KeyValue == nil || f.Status != Supported || f.Conflict || f.NeedsRetest || f.Outcome == "fail" || f.Outcome == "error" || f.Outcome == "inconclusive" {
 			continue
 		}
 		if f.EndpointID != nil && *f.EndpointID != end.ID || f.PathID != nil && (l.Match.PathID == nil || *l.Match.PathID != *f.PathID) || f.ConfigurationID != nil && (l.Match.ConfigurationID == nil || *l.Match.ConfigurationID != *f.ConfigurationID) {
 			continue
 		}
-		if port.Polarity != "" && port.Polarity != *f.KeyValue {
-			return false, ""
+		if value != "" && value != *f.KeyValue {
+			return "", false
 		}
-		known = true
+		value = *f.KeyValue
 	}
-	if !known {
-		return true, "Cable polarity unknown"
+	return value, true
+}
+
+func (l leg) outputSocket() Socket {
+	s := Socket{Connector: l.To.Connector, Termination: l.To.Termination, Subtype: l.To.Subtype}
+	if s.Connector == "dc.barrel" || s.Connector == "magnetic.2pin" {
+		s.Polarity, _ = l.polarity(l.To)
 	}
-	return true, gap
+	return s
 }
 
 func (q Finder) finish(chain []leg, gaps []string, matched bool) (Proposal, bool) {
@@ -364,7 +381,7 @@ func (q Finder) Find(c Catalog, items []Candidate) Suggestions {
 			next := append(slices.Clone(chain), l)
 			if left > 1 {
 				if (q.IncludeUnknown || len(missing) == 0) && l.To.HostID == nil {
-					visit(Socket{Connector: l.To.Connector, Termination: l.To.Termination, Subtype: l.To.Subtype}, next, missing, verified && l.verified, left-1)
+					visit(l.outputSocket(), next, missing, verified && l.verified, left-1)
 				}
 				continue
 			}
