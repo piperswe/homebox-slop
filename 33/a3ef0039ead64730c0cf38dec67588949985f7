@@ -1,0 +1,39 @@
+backend/internal/core/services/service_cable_test.go
+  s_83e9f51e5dda2c::t_a1ac14155cc83c 289-293
+backend/internal/data/repo/repo_cable_batch.go
+  s_83e9f51e5dda2c::t_5547e48dde3e78 200
+backend/internal/data/repo/repo_cable_connections.go
+  s_83e9f51e5dda2c::t_cc403050e75f03 131
+backend/internal/data/repo/repo_cable_cut.go
+  s_83e9f51e5dda2c::t_c1b2c65aa4a4bb 149
+backend/internal/data/repo/repo_cable_definitions.go
+  s_83e9f51e5dda2c::t_7a0fc9d57c2122 63
+backend/internal/data/repo/repo_cable_stock.go
+  s_83e9f51e5dda2c::t_e8260ac9cd3b6d 90
+backend/internal/data/repo/repo_cable_tests.go
+  s_83e9f51e5dda2c::t_c9332e57b9ccc2 43
+backend/internal/data/repo/repo_cables.go
+  s_83e9f51e5dda2c::t_9f55903ef346fe 196-198,406-420
+backend/internal/mcp/server_test.go
+  s_83e9f51e5dda2c::t_7f90711596de50 154-169
+backend/internal/mcp/tools/cables.go
+  s_83e9f51e5dda2c::t_86869a628774bc 1-229
+backend/internal/mcp/tools/index.go
+  s_83e9f51e5dda2c::t_8ef95da69b8847 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "33a3ef0039ead64730c0cf38dec67588949985f7",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
