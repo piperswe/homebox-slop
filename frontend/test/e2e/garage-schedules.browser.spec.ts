@@ -612,6 +612,6 @@ test("drops the hidden skip reason and replays an unchanged snooze decision afte
   await save.click();
   await expect(action).toHaveCount(0);
   expect(commands).toHaveLength(2);
-  expect(commands[0].reason).toBe("");
+  expect(commands[0]?.reason).toBe("");
   expect(commands[1]).toEqual(commands[0]);
 });
