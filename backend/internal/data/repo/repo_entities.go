@@ -2686,6 +2686,28 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 		}
 	}()
 
+	if err := patchEntityInTx(ctx, tx, gid, id, data); err != nil {
+		return err
+	}
+
+	_, commitSpan := entityTracer().Start(ctx, "repo.EntityRepository.Patch.commit")
+	if err := tx.Commit(); err != nil {
+		recordSpanError(commitSpan, err)
+		commitSpan.End()
+		recordSpanError(span, err)
+		return err
+	}
+	commitSpan.End()
+	committed = true
+
+	r.publishMutationEvent(gid)
+	return nil
+}
+
+// patchEntityInTx applies the same validated patch for ordinary writes and
+// atomic inventory CSV imports. Its caller owns commit and mutation events.
+func patchEntityInTx(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, data EntityPatch) error {
+	span := trace.SpanFromContext(ctx)
 	if err := validateEntityPatch(ctx, tx, gid, id, data); err != nil {
 		recordSpanError(span, err)
 		return err
@@ -2782,7 +2804,7 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 	}
 
 	_, execSpan := entityTracer().Start(ctx, "repo.EntityRepository.Patch.exec")
-	err = q.Exec(ctx)
+	err := q.Exec(ctx)
 	if err != nil {
 		recordSpanError(execSpan, err)
 		execSpan.End()
@@ -2806,17 +2828,6 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 	// A parent change deliberately leaves children alone: they stay attached
 	// to this entity and follow it through the ancestor chain (#1591).
 
-	_, commitSpan := entityTracer().Start(ctx, "repo.EntityRepository.Patch.commit")
-	if err := tx.Commit(); err != nil {
-		recordSpanError(commitSpan, err)
-		commitSpan.End()
-		recordSpanError(span, err)
-		return err
-	}
-	commitSpan.End()
-	committed = true
-
-	r.publishMutationEvent(gid)
 	return nil
 }
 

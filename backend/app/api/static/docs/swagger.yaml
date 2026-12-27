@@ -7676,8 +7676,8 @@ definitions:
       sheetLayout:
         allOf:
         - $ref: '#/definitions/labelmaker.SheetLayout'
-        description: SheetLayout overrides the preset's page layout; null follows
-          the preset
+        description: SheetLayout overrides the preset's page layout. Omitted preserves
+          the stored layout; null follows the preset.
         x-nullable: true
       width:
         maximum: 1000
@@ -11534,6 +11534,24 @@ definitions:
     required:
     - uses
     type: object
+  v1.LabelPreviewDimensions:
+    properties:
+      dpi:
+        maximum: 1200
+        minimum: 72
+        type: integer
+      height:
+        description: mm
+        maximum: 1000
+        type: number
+      width:
+        description: mm
+        maximum: 1000
+        type: number
+    required:
+    - height
+    - width
+    type: object
   v1.LabelPrintItem:
     properties:
       id:
@@ -11656,6 +11674,11 @@ definitions:
       pageSize:
         description: '"Letter", "A4", or "Custom" for PDF'
         type: string
+      previewDimensions:
+        allOf:
+        - $ref: '#/definitions/v1.LabelPreviewDimensions'
+        description: Unsaved dimensions and resolution for a single live PNG preview.
+        x-nullable: true
       showCutGuides:
         description: Draw light borders around labels for cutting
         type: boolean

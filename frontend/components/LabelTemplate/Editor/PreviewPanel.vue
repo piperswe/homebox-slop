@@ -41,10 +41,23 @@
       preview.clear();
       return;
     }
-    await preview.update(() => render(props.templateId, [id], "png", "Letter", false, props.canvasDataJson));
+    await preview.update(() =>
+      render(props.templateId, [id], "png", "Letter", false, props.canvasDataJson || JSON.stringify(props.canvasData), {
+        width: props.width,
+        height: props.height,
+        dpi: props.dpi,
+      })
+    );
   }
 
-  const previewInputs = [() => props.canvasData, () => props.canvasDataJson, () => props.templateId] as const;
+  const previewInputs = [
+    () => props.canvasData,
+    () => props.canvasDataJson,
+    () => props.templateId,
+    () => props.width,
+    () => props.height,
+    () => props.dpi,
+  ] as const;
   watch(previewInputs, preview.clear, { deep: true, flush: "sync" });
   watchDebounced(previewInputs, renderPreview, { debounce: 500, deep: true });
 

@@ -73,7 +73,7 @@ const file = (name: string) => new File(["x"], name, { type: "image/jpeg" });
 const stored = (collection = "home") => JSON.parse(data.get(`homebox/quick-add/v1/u${run}/${collection}`)!);
 
 async function session(patch = {}) {
-  const quickAdd = useQuickAdd();
+  const quickAdd = useQuickAdd()!;
   await quickAdd.configure({
     baseName: "Holiday Box",
     locationId: "loc",
@@ -86,6 +86,14 @@ async function session(patch = {}) {
 const sentName = (call: number) => (api.items.create.mock.calls[call]![0] as { name: string }).name;
 
 describe("useQuickAdd", () => {
+  it("does not load or create a draft for an unidentified offline user", () => {
+    auth.user = undefined;
+    preferences.value = { collectionId: "cached-collection" };
+    expect(useQuickAdd()).toBeNull();
+    expect(data.size).toBe(0);
+    expect(api.items.create).not.toHaveBeenCalled();
+  });
+
   it("counts up after each save, clears the photos and keeps the defaults", async () => {
     const quickAdd = await session({ tagIds: ["shared", "deleted"] });
     expect((await quickAdd.save()).kind).toBe("saved");
@@ -112,7 +120,7 @@ describe("useQuickAdd", () => {
   });
 
   it("needs a photo", async () => {
-    const quickAdd = useQuickAdd();
+    const quickAdd = useQuickAdd()!;
     quickAdd.configure({ baseName: "Box", locationId: "loc" });
     expect((await quickAdd.save()).kind).toBe("ignored");
     expect(api.items.create).not.toHaveBeenCalled();
@@ -198,7 +206,7 @@ describe("useQuickAdd", () => {
         },
       })
     );
-    const quickAdd = useQuickAdd();
+    const quickAdd = useQuickAdd()!;
     expect(quickAdd.unresolved.value).toMatchObject([{ name: "Box 4" }]);
     expect(quickAdd.interrupted.value).toMatchObject([{ itemId: "three" }]);
   });
@@ -285,7 +293,7 @@ describe("useQuickAdd", () => {
   });
 
   it("holds at most five photos with one primary, however they arrive", async () => {
-    const quickAdd = useQuickAdd();
+    const quickAdd = useQuickAdd()!;
     const [first, second] = await Promise.all([
       quickAdd.addFiles([file("a"), file("b"), file("c")]),
       quickAdd.addFiles([file("d"), file("e"), file("f")]),
@@ -332,11 +340,11 @@ describe("useQuickAdd", () => {
         removeItem: (key: string) => void data.delete(key),
       });
       vi.resetModules();
-      const first = (await import("./use-quick-add")).useQuickAdd();
+      const first = (await import("./use-quick-add")).useQuickAdd()!;
       await first.configure({ baseName: "Holiday Box", locationId: "loc" });
       await first.addFiles([file("a")]);
       vi.resetModules();
-      const other = (await import("./use-quick-add")).useQuickAdd();
+      const other = (await import("./use-quick-add")).useQuickAdd()!;
       await other.addFiles([file("b")]);
       return [first, other] as const;
     }
