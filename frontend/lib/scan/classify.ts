@@ -1,7 +1,10 @@
 /** Decides what a scanned code means. Pure, so the scanner dialog and AR mode agree. */
 import { parseScanResult } from "../../composables/utils";
 
-export type ScanTarget = { entityType: "item" | "location" | "asset" | "tag"; id: string };
+export type ScanTarget = {
+  entityType: "item" | "location" | "asset" | "tag";
+  id: string;
+};
 
 const ENTITY_TYPES: Record<string, ScanTarget["entityType"]> = {
   a: "asset",
@@ -74,6 +77,24 @@ const CHECKED_ASSET_FORMATS = new Set([
 ]);
 
 const DASHED_ASSET_FORMATS = new Set(["code39", "code39std", "code39ext"]);
+const CODE39_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%";
+
+/**
+ * Historically our Code 39 writer appended an optional Mod-43 character,
+ * but our readers returned it as data. A numeric check character may make
+ * an old label look like a different asset (000-0070 is not asset 70).
+ * Require the canonical printed form and reject a long payload that could
+ * instead be an older label with its final checksum still attached. Even
+ * when only one interpretation exists in inventory, never guess.
+ */
+function safeCode39Asset(text: string): boolean {
+  if (!/^\d{3}-\d{3,}$/.test(text)) return false;
+  if (text.length === 7) return true;
+  if (text.startsWith("0")) return false; // Longer asset IDs cannot have redundant leading zeroes.
+  const prefix = text.slice(0, -1);
+  const sum = [...prefix].reduce((total, character) => total + CODE39_ALPHABET.indexOf(character), 0);
+  return CODE39_ALPHABET[sum % 43] !== text.at(-1);
+}
 
 export function isProductFormat(format: string): boolean {
   return PRODUCT_FORMATS.has(normalizeFormat(format));
@@ -97,7 +118,8 @@ export function parseAssetId(raw: string, format: string): string | null {
   const text = raw.trim();
   const symbology = normalizeFormat(format);
   const checked = CHECKED_ASSET_FORMATS.has(symbology);
-  const dashed = /^\d{3}-\d{3,}$/.test(text) && (checked || DASHED_ASSET_FORMATS.has(symbology));
+  const dashed =
+    (/^\d{3}-\d{3,}$/.test(text) && checked) || (DASHED_ASSET_FORMATS.has(symbology) && safeCode39Asset(text));
   const bare = /^\d{1,6}$/.test(text) && checked;
   return (dashed || bare) && /[1-9]/.test(text) ? text : null;
 }
@@ -110,11 +132,16 @@ export function stripBase(pathname: string, base: string): string {
   return rest.startsWith("/") ? rest : pathname;
 }
 
-const sanitize = (pathname: string) => pathname.replace(/[^a-zA-Z0-9-_/]/g, "");
+// Only a relative path beginning with a single slash is local. Separate the
+// query/fragment without rewriting any characters in the entity identifier.
+function relativeScanPath(raw: string): string | null {
+  if (!raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return null;
+  return raw.split(/[?#]/, 1)[0] ?? null;
+}
 
 /** Case-insensitive so uppercase-encoded codes resolve to the right entity. */
 function matchEntityPath(pathname: string): ScanTarget | null {
-  const match = pathname.match(/^\/(a|item|location|tag)\/([a-zA-Z0-9-_]+)/i);
+  const match = pathname.match(/^\/(a|item|location|tag)\/([a-zA-Z0-9_-]+)(?=\/|$)/i);
   return match ? { entityType: ENTITY_TYPES[match[1]!.toLowerCase()]!, id: match[2]! } : null;
 }
 
@@ -123,14 +150,16 @@ export function scanDestination(raw: string, format: string, base = "/"): string
   if (isProductFormat(format)) return null;
 
   if (raw.startsWith("/")) {
-    const path = sanitize(stripBase(raw, base));
+    const pathname = relativeScanPath(raw);
+    if (pathname === null) return null;
+    const path = stripBase(pathname, base);
     return matchEntityPath(path) ? path : null;
   }
 
   const url = parseScanResult(raw);
   if (url) {
-    const path = sanitize(stripBase(url.pathname, base));
-    return path.startsWith("/") ? path : null;
+    const path = stripBase(url.pathname, base);
+    return relativeScanPath(path);
   }
 
   const assetId = parseAssetId(raw, format);
@@ -143,8 +172,12 @@ export function parseHomeboxTarget(
   format: string,
   { origin, base = "/" }: { origin?: string; base?: string }
 ): ScanTarget | null {
-  let pathname = raw;
-  if (!raw.startsWith("/")) {
+  let pathname: string;
+  if (raw.startsWith("/")) {
+    const path = relativeScanPath(raw);
+    if (path === null) return null;
+    pathname = path;
+  } else {
     const url = parseScanResult(raw);
     if (!url) {
       const assetId = parseAssetId(raw, format);
@@ -153,5 +186,5 @@ export function parseHomeboxTarget(
     if (url.origin !== origin) return null;
     pathname = url.pathname;
   }
-  return matchEntityPath(sanitize(stripBase(pathname, base)));
+  return matchEntityPath(stripBase(pathname, base));
 }

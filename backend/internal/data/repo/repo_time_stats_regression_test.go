@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
@@ -130,7 +131,45 @@ func TestStatsSQLiteDefaultTimeFormat(t *testing.T) {
 	require.InDelta(t, 30.0, stats.Entries[1].Value, 0.000001)
 	require.True(t, stats.Entries[0].Date.Equal(start))
 	require.True(t, stats.Entries[1].Date.Equal(end.Add(-time.Minute)))
+	// The merged active-inventory projection must exclude a disposed vehicle
+	// even when it is not archived and carries a valid warranty and value.
+	disposed, err := repos.Entities.Create(ctx, g.ID, EntityCreate{Name: "Disposed vehicle", EntityTypeID: typ.ID})
+	require.NoError(t, err)
+	kind, _ := garage.Definitions().Kind("motorcycle")
+	caps := kind.Defaults
+	require.NoError(t, client.VehicleProfile.Create().SetEntityID(disposed.ID).SetKind(kind.Key).
+		SetDefinitionVersion(kind.Version).SetRevision(1).
+		SetIdentifierFormat(caps.IdentifierFormat).SetWheelLayout(caps.WheelLayout).
+		SetPropulsion(caps.Propulsion).SetFinalDrive(caps.FinalDrive).
+		SetSuspension(caps.Suspension).SetBattery(caps.Battery).
+		SetRegistration(caps.Registration).SetDistanceUnit(caps.DistanceUnit).
+		SetRidingHours(caps.RidingHours).Exec(ctx))
+	require.NoError(t, client.Entity.UpdateOneID(disposed.ID).
+		SetGarageDispositionKind(string(garage.DispositionGift)).SetGarageDispositionPrecision(string(garage.DispositionUndated)).
+		SetEstimatedMarketValue(25000).SetWarrantyExpires(now.Add(time.Hour)).Exec(ctx))
+	// Add an active future warranty whose local textual timestamp is much
+	// earlier than UTC; lexical comparisons would misclassify this instant.
+	active, err := repos.Entities.Create(ctx, g.ID, EntityCreate{Name: "Active offset warranty", EntityTypeID: typ.ID})
+	require.NoError(t, err)
+	_, err = client.Sql().ExecContext(ctx, "UPDATE entities SET warranty_expires=$1 WHERE id=$2", now.Add(time.Hour).In(time.FixedZone("west", -12*3600)), active.ID)
+	require.NoError(t, err)
 	groupStats, err := repos.Groups.StatsGroup(ctx, g.ID)
 	require.NoError(t, err)
-	require.Equal(t, 2, groupStats.TotalWithWarranty)
+	require.Equal(t, 5, groupStats.TotalItems)
+	require.InDelta(t, 100.0, groupStats.TotalItemPrice, 0.000001)
+	require.Equal(t, 3, groupStats.TotalWithWarranty)
+
+	// A separate single-item group ensures misclassified future and expired
+	// rows cannot coincidentally cancel each other out in a total.
+	single, err := repos.Groups.GroupCreate(ctx, "Single offset warranty", uuid.Nil)
+	require.NoError(t, err)
+	singleType, err := repos.EntityTypes.GetDefault(ctx, single.ID, false)
+	require.NoError(t, err)
+	future, err := repos.Entities.Create(ctx, single.ID, EntityCreate{Name: "Only future warranty", EntityTypeID: singleType.ID})
+	require.NoError(t, err)
+	_, err = client.Sql().ExecContext(ctx, "UPDATE entities SET warranty_expires=$1 WHERE id=$2", now.Add(time.Hour).In(time.FixedZone("west", -12*3600)), future.ID)
+	require.NoError(t, err)
+	one, err := repos.Groups.StatsGroup(ctx, single.ID)
+	require.NoError(t, err)
+	require.Equal(t, 1, one.TotalWithWarranty)
 }

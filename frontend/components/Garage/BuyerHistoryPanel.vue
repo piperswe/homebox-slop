@@ -3,6 +3,7 @@
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
   import type { GarageBuyerHistory, GarageBuyerHistorySelection } from "~/lib/api/types/data-contracts";
+  import { isExternalURLAttachment } from "~/lib/attachments/media";
   import { downloadBlob } from "~/lib/share";
 
   const props = defineProps<{ itemId: string; groupId: string }>();
@@ -43,6 +44,7 @@
   const showFiles = ref(false);
   const busy = ref(false);
   const error = ref(false);
+  const errorDetail = ref("");
   let request: AbortController | undefined;
   const filesRequest = new AbortController();
 
@@ -53,6 +55,7 @@
       preview.value = undefined;
       busy.value = false;
       error.value = false;
+      errorDetail.value = "";
     },
     { flush: "sync" }
   );
@@ -69,7 +72,7 @@
     const available = new Map<string, (typeof files.value)[number]>();
     if (!result.error) {
       for (const file of result.data.attachments ?? []) {
-        if (file.type !== "thumbnail" && !file.mimeType.includes("uri-list")) {
+        if (file.type !== "thumbnail" && !isExternalURLAttachment(file)) {
           available.set(file.id, { id: file.id, title: file.title, itemId });
         }
       }
@@ -83,7 +86,7 @@
         break;
       }
       for (const doc of response.data.documents) {
-        if (!doc.external && !available.has(doc.attachmentId)) {
+        if (!doc.external && !isExternalURLAttachment(doc) && !available.has(doc.attachmentId)) {
           available.set(doc.attachmentId, { id: doc.attachmentId, title: doc.title, itemId: doc.originalItemId });
         }
       }
@@ -108,10 +111,12 @@
     request = current;
     busy.value = true;
     error.value = false;
+    errorDetail.value = "";
     try {
       const result = await api.garage.buyerPreview(groupId, itemId, snapshot(), current.signal);
       if (!scopeMatches() || current.signal.aborted) return;
       error.value = result.error;
+      if (result.error) errorDetail.value = (result.data as { error?: string })?.error ?? "";
       preview.value = result.error ? undefined : result.data;
     } catch {
       if (!current.signal.aborted) error.value = true;
@@ -127,6 +132,7 @@
     request = current;
     busy.value = true;
     error.value = false;
+    errorDetail.value = "";
     try {
       const body = { ...snapshot(), previewToken: preview.value.previewToken };
       const file = await api.garage.buyerDownload(groupId, itemId, body, current.signal);
@@ -198,7 +204,7 @@
       <Button type="submit" :disabled="busy">{{ t("ownership.buyer.preview") }}</Button>
     </form>
     <p v-if="error" role="alert" class="text-sm text-destructive">
-      {{ t("ownership.buyer.error") }}
+      {{ errorDetail || t("ownership.buyer.error") }}
     </p>
     <article v-if="preview" class="space-y-3 rounded-lg border p-4" aria-live="polite">
       <h3 class="font-semibold">{{ t("ownership.buyer.preview_title") }}</h3>

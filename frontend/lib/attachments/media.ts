@@ -20,6 +20,16 @@ function extensionOf(name: string): string {
   return dot === -1 ? "" : name.slice(dot + 1).toLowerCase();
 }
 
+/** Keep the canonical external MIME classification in sync with repo.IsExternalAttachment.
+ * The URL-path check also excludes malformed older references with missing MIME metadata.
+ */
+export function isExternalURLAttachment(attachment: { mimeType?: string; path?: string }): boolean {
+  return (
+    attachment.mimeType?.split(";", 1)[0]?.trim().toLowerCase() === "link/url" ||
+    /^https?:\/\//i.test(attachment.path?.trim() ?? "")
+  );
+}
+
 /** Whether an attachment is a video stored in Homebox, which the built-in player can open. */
 export function isVideoAttachment(attachment: { mimeType?: string; title?: string; path?: string }): boolean {
   if (/^https?:\/\//.test(attachment.path ?? "")) {
