@@ -52,19 +52,20 @@ type CableQuery struct {
 }
 
 type CableRow struct {
-	ConfigurationLabel string            `json:"configurationLabel"`
-	Item               EntitySummary     `json:"item"`
-	Kind               string            `json:"kind"`
-	Endpoints          []cables.Endpoint `json:"endpoints"`
-	LengthMM           *int64            `json:"lengthMm"           extensions:"x-nullable"`
-	RemainingMM        *int64            `json:"remainingMm"        extensions:"x-nullable"`
-	Installed          bool              `json:"installed"`
-	Reserved           bool              `json:"reserved"`
-	Sold               bool              `json:"sold"`
-	LastTest           *time.Time        `json:"lastTest"           extensions:"x-nullable"`
-	Match              cables.Match      `json:"match"`
-	Evidence           []CableResult     `json:"evidence"`
-	rate               int64
+	Configuration  *cables.Configuration `json:"configuration"  extensions:"x-nullable"`
+	TipUnavailable bool                  `json:"tipUnavailable"`
+	Item           EntitySummary         `json:"item"`
+	Kind           string                `json:"kind"`
+	Endpoints      []cables.Endpoint     `json:"endpoints"`
+	LengthMM       *int64                `json:"lengthMm"       extensions:"x-nullable"`
+	RemainingMM    *int64                `json:"remainingMm"    extensions:"x-nullable"`
+	Installed      bool                  `json:"installed"`
+	Reserved       bool                  `json:"reserved"`
+	Sold           bool                  `json:"sold"`
+	LastTest       *time.Time            `json:"lastTest"       extensions:"x-nullable"`
+	Match          cables.Match          `json:"match"`
+	Evidence       []CableResult         `json:"evidence"`
+	rate           int64
 }
 
 type CablePage struct {
@@ -382,7 +383,8 @@ func (c *cableCandidate) matchConfiguration(q CableQuery, facts []cables.Fact) b
 	if ok && match.ConfigurationID != nil {
 		for _, cfg := range profile.Configurations {
 			if cfg.ID == *match.ConfigurationID {
-				row.ConfigurationLabel = cfg.Label
+				row.Configuration = &cfg
+				row.TipUnavailable = slices.ContainsFunc(c.blocked, func(b cables.Configuration) bool { return b.ID == cfg.ID })
 				break
 			}
 		}

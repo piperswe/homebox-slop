@@ -18,9 +18,14 @@ func TestCableRequireTip(t *testing.T) {
 	cfg.Tips = []cables.Tip{{ItemID: new(uuid.New())}}
 	c.blocked = []cables.Configuration{cfg}
 	require.False(t, c.matches(q, nil))
-	c.profile.Configurations = append(c.profile.Configurations, cfg)
+	c.profile.Configurations = nil
+	c.configs = 1
+	require.True(t, c.matches(CableQuery{}, nil))
+	require.True(t, c.row.TipUnavailable)
+	c.profile.Configurations = []cables.Configuration{cfg}
 	c.blocked = nil
 	require.True(t, c.matches(q, nil))
 	require.Equal(t, cfg.ID, *c.row.Match.ConfigurationID)
-	require.Equal(t, cfg.Label, c.row.ConfigurationLabel)
+	require.False(t, c.row.TipUnavailable)
+	require.Equal(t, &cfg, c.row.Configuration)
 }

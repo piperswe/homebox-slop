@@ -19102,8 +19102,13 @@ const docTemplate = `{
         "repo.CableRow": {
             "type": "object",
             "properties": {
-                "configurationLabel": {
-                    "type": "string"
+                "configuration": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/cables.Configuration"
+                        }
+                    ],
+                    "x-nullable": true
                 },
                 "endpoints": {
                     "type": "array",
@@ -19145,6 +19150,9 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "sold": {
+                    "type": "boolean"
+                },
+                "tipUnavailable": {
                     "type": "boolean"
                 }
             }

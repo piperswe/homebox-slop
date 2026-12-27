@@ -405,6 +405,11 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
   await panel.getByText("Edit cable profile").click();
   await expect(picker).toHaveValue(tip);
   await expect(panel.getByLabel(/Connector ·/).first()).toHaveValue(custom!);
+  await page.goto("/cables");
+  await page.getByLabel("Require an available detachable tip").check();
+  await page.getByRole("button", { name: "Search cables", exact: true }).click();
+  await expect(page.getByText("Configuration · Camera")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Camera tip", exact: true })).toHaveAttribute("href", "/item/" + tip);
 });
 
 test("Cable Library previews a mixed test and preserves correction history", async ({ page, browserName }) => {

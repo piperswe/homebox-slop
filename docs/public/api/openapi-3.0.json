@@ -20292,8 +20292,13 @@
             "repo.CableRow": {
                 "type": "object",
                 "properties": {
-                    "configurationLabel": {
-                        "type": "string"
+                    "configuration": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/cables.Configuration"
+                            }
+                        ],
+                        "nullable": true
                     },
                     "endpoints": {
                         "type": "array",
@@ -20335,6 +20340,9 @@
                         "type": "boolean"
                     },
                     "sold": {
+                        "type": "boolean"
+                    },
+                    "tipUnavailable": {
                         "type": "boolean"
                     }
                 }

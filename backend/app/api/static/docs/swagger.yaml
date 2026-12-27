@@ -4006,8 +4006,10 @@ definitions:
     type: object
   repo.CableRow:
     properties:
-      configurationLabel:
-        type: string
+      configuration:
+        allOf:
+        - $ref: '#/definitions/cables.Configuration'
+        x-nullable: true
       endpoints:
         items:
           $ref: '#/definitions/cables.Endpoint'
@@ -4036,6 +4038,8 @@ definitions:
       reserved:
         type: boolean
       sold:
+        type: boolean
+      tipUnavailable:
         type: boolean
     type: object
   repo.CableSave:

@@ -461,10 +461,23 @@
                     ? "Installed"
                     : row.reserved
                       ? "Reserved"
-                      : "Available"
+                      : row.tipUnavailable
+                        ? "Base only · required tip unavailable"
+                        : "Available"
             }}
           </p>
-          <p v-if="row.configurationLabel">Configuration · {{ row.configurationLabel }}</p>
+          <div v-if="row.configuration">
+            <p>Configuration · {{ row.configuration.label }}</p>
+            <ul>
+              <li v-for="tip in row.configuration.tips" :key="tip.interfaceId">
+                Required tip ·
+                <NuxtLink v-if="tip.itemId" :to="'/item/' + tip.itemId" class="underline">{{
+                  tip.snapshot || "View tip"
+                }}</NuxtLink>
+                <span v-else>Unavailable</span>
+              </li>
+            </ul>
+          </div>
           <p v-if="row.match.missing.length">Unknown · {{ row.match.missing.join(", ") }}</p>
           <p v-if="row.lastTest">Last test · {{ new Date(row.lastTest).toLocaleDateString() }}</p>
           <p v-if="!row.evidence.length">No evidence recorded</p>

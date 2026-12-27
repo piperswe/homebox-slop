@@ -12771,8 +12771,10 @@ components:
     repo.CableRow:
       type: object
       properties:
-        configurationLabel:
-          type: string
+        configuration:
+          allOf:
+            - $ref: "#/components/schemas/cables.Configuration"
+          nullable: true
         endpoints:
           type: array
           items:
@@ -12801,6 +12803,8 @@ components:
         reserved:
           type: boolean
         sold:
+          type: boolean
+        tipUnavailable:
           type: boolean
     repo.CableSave:
       type: object
