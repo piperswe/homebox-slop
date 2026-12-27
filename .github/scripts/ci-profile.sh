@@ -12,7 +12,7 @@ fi
 profile=docs
 while IFS= read -r -d '' path; do
   case "$path" in
-    docs/content/docs/*|README.md|CONTRIBUTING.md|CHANGELOG.md) ;;
+    docs/src/content/docs/*|docs/src/assets/*|README.md|CONTRIBUTING.md|CHANGELOG.md) ;;
     frontend/components/LabelTemplate/starters.json) profile=full; break ;;
     frontend/*) profile=frontend ;;
     *) profile=full; break ;;

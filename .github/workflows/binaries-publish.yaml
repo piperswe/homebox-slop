@@ -89,15 +89,10 @@ jobs:
           install_args: go
           cache_save: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: Cache Go modules and build cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore shared Go modules
+        uses: ./.github/actions/go-cache
         with:
-          path: |
-            ~/go/pkg/mod
-            ~/.cache/go-build
-          key: ${{ runner.os }}-go-${{ hashFiles('backend/go.sum') }}
-          restore-keys: |
-            ${{ runner.os }}-go-
+          mode: modules
 
       - name: Download Frontend Artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
