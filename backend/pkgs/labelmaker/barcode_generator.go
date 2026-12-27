@@ -207,12 +207,9 @@ func generateUPCA(content string) (barcode.Barcode, error) {
 		return nil, fmt.Errorf("UPC-A requires 11 or 12 digits, got %d", len(content))
 	}
 	// UPC-A is EAN-13 with a leading zero
-	if len(content) == 11 {
-		content = "0" + content
-	} else if len(content) == 12 {
-		content = "0" + content[:11] // Will recalculate check digit
-	}
-	return ean.Encode(content)
+	// EAN's encoder calculates a missing checksum for 12 digits and
+	// validates a supplied checksum for 13. Never discard the user's digit.
+	return ean.Encode("0" + content)
 }
 
 // GetSupportedFormats returns a list of all supported barcode formats
