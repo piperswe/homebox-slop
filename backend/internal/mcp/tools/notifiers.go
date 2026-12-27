@@ -46,7 +46,7 @@ func notifierTools(env *Env) []ToolDef {
 				if err := decodeValid(args, &in); err != nil {
 					return nil, err
 				}
-				if err := validate.ValidateNotifierURL(in.URL, env.Config.NotifierConfig); err != nil {
+				if err := validate.ValidateNotifierURLContext(ctx, in.URL, env.Config.NotifierConfig); err != nil {
 					return nil, err
 				}
 				return env.Repos.Notifiers.Create(ctx, sc.GID, sc.UID, in)
@@ -85,7 +85,7 @@ func notifierTools(env *Env) []ToolDef {
 					return nil, err
 				}
 				if upd.URL != nil {
-					if err := validate.ValidateNotifierURL(*upd.URL, env.Config.NotifierConfig); err != nil {
+					if err := validate.ValidateNotifierURLContext(ctx, *upd.URL, env.Config.NotifierConfig); err != nil {
 						return nil, err
 					}
 				}
@@ -134,10 +134,10 @@ func notifierTools(env *Env) []ToolDef {
 						return nil, err
 					}
 				}
-				if err := validate.ValidateNotifierURL(rawURL, env.Config.NotifierConfig); err != nil {
+				if err := validate.ValidateNotifierURLContext(ctx, rawURL, env.Config.NotifierConfig); err != nil {
 					return nil, err
 				}
-				if err := validate.SendNotifierMessage(rawURL, "Homebox MCP test notification", env.Config.NotifierConfig); err != nil {
+				if err := validate.SendNotifierMessageContext(ctx, rawURL, "Homebox MCP test notification", env.Config.NotifierConfig); err != nil {
 					// The delivery error can quote the URL and its credentials.
 					log.Debug().Msg("MCP notifier test failed")
 					return nil, errors.New("failed to send test notification")

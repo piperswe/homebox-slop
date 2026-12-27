@@ -7,6 +7,8 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/nicholas-fedor/shoutrrr/pkg/services/chat/signal"
+	"github.com/nicholas-fedor/shoutrrr/pkg/services/chat/teams"
 	"github.com/rs/zerolog/log"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
@@ -30,6 +32,8 @@ const (
 	// hostFromWrappedURL means the scheme wraps a full HTTP(S) URL whose host
 	// is the destination (generic://).
 	hostFromWrappedURL
+	// Teams carries the complete webhook URL in a query parameter.
+	hostFromQueryURL
 )
 
 // notifierSchemes classifies every service in shoutrrr's registry by where its
@@ -48,26 +52,29 @@ var notifierSchemes = map[string]notifierHostSource{
 	genericScheme: hostFromWrappedURL,
 
 	// The URL host is the server the notifier connects to.
-	"bark":       hostFromURL,
-	"googlechat": hostFromURL,
-	"gotify":     hostFromURL,
-	"hangouts":   hostFromURL,
-	"lark":       hostFromURL,
-	"matrix":     hostFromURL,
-	"mattermost": hostFromURL,
-	"mqtt":       hostFromURL,
-	"mqtts":      hostFromURL,
-	"ntfy":       hostFromURL,
-	"opsgenie":   hostFromURL,
-	"pagerduty":  hostFromURL,
-	"rocketchat": hostFromURL,
-	"signal":     hostFromURL,
-	"smtp":       hostFromURL,
-	"zulip":      hostFromURL,
+	"bark":          hostFromURL,
+	"googlechat":    hostFromURL,
+	"gotify":        hostFromURL,
+	"hangouts":      hostFromURL,
+	"homeassistant": hostFromURL,
+	"lark":          hostFromURL,
+	"matrix":        hostFromURL,
+	"mattermost":    hostFromURL,
+	"mqtt":          hostFromURL,
+	"mqtts":         hostFromURL,
+	"ntfy":          hostFromURL,
+	"opsgenie":      hostFromURL,
+	"pagerduty":     hostFromURL,
+	"rocketchat":    hostFromURL,
+	"signal":        hostFromURL,
+	"smtp":          hostFromURL,
+	"zulip":         hostFromURL,
+	"xmpp":          hostFromURL,
+	"xmpps":         hostFromURL,
+	"teams":         hostFromQueryURL,
 
 	// The URL host is an identifier; the service talks to a fixed vendor
-	// endpoint (teams takes its webhook URL from a query parameter that
-	// shoutrrr itself restricts to Microsoft workflow domains).
+	// endpoint.
 	"discord":    hostIsIdentifier,
 	"ifttt":      hostIsIdentifier,
 	"join":       hostIsIdentifier,
@@ -76,7 +83,7 @@ var notifierSchemes = map[string]notifierHostSource{
 	"pushbullet": hostIsIdentifier,
 	"pushover":   hostIsIdentifier,
 	"slack":      hostIsIdentifier,
-	"teams":      hostIsIdentifier,
+	"signalgrid": hostIsIdentifier,
 	"telegram":   hostIsIdentifier,
 	"twilio":     hostIsIdentifier,
 	"wecom":      hostIsIdentifier,
@@ -86,6 +93,20 @@ var notifierSchemes = map[string]notifierHostSource{
 // lists. Every scheme that carries a user-supplied network destination is checked,
 // not just generic://, and unknown schemes are rejected outright.
 func ValidateNotifierURL(notifierURL string, cfg *config.NotifierConf) error {
+	return ValidateNotifierURLContext(context.Background(), notifierURL, cfg)
+}
+
+// ValidateNotifierURLContext also honors cancellation of the request performing validation.
+func ValidateNotifierURLContext(parent context.Context, notifierURL string, cfg *config.NotifierConf) error {
+	ctx, cancel := context.WithTimeout(parent, notifierHTTPTimeout)
+	defer cancel()
+	return validateNotifierURL(ctx, notifierURL, cfg)
+}
+
+func validateNotifierURL(ctx context.Context, notifierURL string, cfg *config.NotifierConf) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	// Defensively guard against nil cfg
 	if cfg == nil {
 		return fmt.Errorf("notifier configuration is nil, cannot validate URL")
@@ -118,7 +139,7 @@ func ValidateNotifierURL(notifierURL string, cfg *config.NotifierConf) error {
 			return fmt.Errorf("invalid URL in generic notifier")
 		}
 
-		return validateHostAgainstPolicy(parsedURL.Hostname(), cfg)
+		return validateHostAgainstPolicy(ctx, parsedURL.Hostname(), cfg)
 
 	case hostFromURL:
 		parsedURL, err := url.Parse(notifierURL)
@@ -127,18 +148,99 @@ func ValidateNotifierURL(notifierURL string, cfg *config.NotifierConf) error {
 		}
 
 		host := parsedURL.Hostname()
+		// Only explicitly verified vendor defaults can omit the authority.
+		// SMTP/MQTT/Signal and other custom destinations must name a host.
 		if host == "" {
-			// No host means the service falls back to its own vendor default
-			// endpoint, so there is no user-controlled destination to check.
-			return nil
+			switch service {
+			case "pagerduty":
+				host = "events.pagerduty.com"
+			case "lark":
+				host = "open.larksuite.com"
+			default:
+				return fmt.Errorf("no hostname found in notifier URL")
+			}
 		}
+		if err := validateHostAgainstPolicy(ctx, host, cfg); err != nil {
+			return err
+		}
+		if service == "signal" {
+			return validateSignalHost(ctx, parsedURL, host, cfg)
+		}
+		return nil
 
-		return validateHostAgainstPolicy(host, cfg)
+	case hostFromQueryURL:
+		return validateTeamsHost(ctx, notifierURL, cfg)
 
 	case hostIsIdentifier:
 		return nil
 	}
 
+	return nil
+}
+
+// validateSignalHost uses the pinned service parser's effective host, after
+// rejecting ambiguous case-insensitive overrides. The URL authority was already
+// checked, preserving the initial policy even if a query supplies a new host.
+func validateSignalHost(ctx context.Context, parsedURL *url.URL, host string, cfg *config.NotifierConf) error {
+	if err := validateHostQuery(parsedURL); err != nil {
+		return err
+	}
+	var effective signal.Config
+	if err := effective.SetURL(parsedURL); err != nil {
+		return fmt.Errorf("invalid Signal notifier URL")
+	}
+	if effective.Host == host {
+		return nil
+	}
+	// This field is a hostname, not a URL or host:port. Reject malformed
+	// values without echoing credentials in resolver errors.
+	if effective.Host == "" || (net.ParseIP(effective.Host) == nil && strings.ContainsAny(effective.Host, " \t\r\n:/@?#[]\\")) {
+		return fmt.Errorf("invalid Signal notifier host override")
+	}
+	return validateHostAgainstPolicy(ctx, effective.Host, cfg)
+}
+
+func validateTeamsHost(ctx context.Context, rawURL string, cfg *config.NotifierConf) error {
+	parsedURL, err := url.Parse(rawURL)
+	if err != nil {
+		return fmt.Errorf("invalid notifier URL")
+	}
+	if err := validateHostQuery(parsedURL); err != nil {
+		return err
+	}
+	var effective teams.Config
+	if err := effective.SetURL(parsedURL); err != nil {
+		return fmt.Errorf("invalid Teams notifier URL")
+	}
+	webhook, err := url.Parse(effective.Host)
+	if err != nil || webhook.Scheme != "https" || webhook.Hostname() == "" || webhook.User != nil || webhook.Opaque != "" {
+		return fmt.Errorf("invalid Teams webhook destination")
+	}
+	return validateHostAgainstPolicy(ctx, webhook.Hostname(), cfg)
+}
+
+// validateHostQuery fails closed on malformed or ambiguous host overrides. The
+// dependency resolves property keys case-insensitively and iterates a map, so
+// accepting case-variant duplicates would make the chosen host nondeterministic.
+func validateHostQuery(u *url.URL) error {
+	query, err := url.ParseQuery(u.RawQuery)
+	if err != nil {
+		return fmt.Errorf("invalid notifier query")
+	}
+	count := 0
+	for key, values := range query {
+		if strings.EqualFold(key, "host") {
+			count += len(values)
+			for _, value := range values {
+				if strings.TrimSpace(value) == "" {
+					return fmt.Errorf("empty notifier host override")
+				}
+			}
+		}
+	}
+	if count > 1 {
+		return fmt.Errorf("ambiguous notifier host override")
+	}
 	return nil
 }
 
@@ -164,8 +266,8 @@ func splitScheme(notifierURL string) (scheme, rest string, ok bool) {
 // ValidateNotifierURL (the initial notifier URL) and NotifierRedirectGuard (each
 // redirect hop at delivery time) so both enforce identical rules — the redirect
 // path previously escaped these checks entirely, which was the SSRF bypass.
-func validateHostAgainstPolicy(host string, cfg *config.NotifierConf) error {
-	_, err := resolveHostForPolicy(context.Background(), host, cfg)
+func validateHostAgainstPolicy(ctx context.Context, host string, cfg *config.NotifierConf) error {
+	_, err := resolveHostForPolicy(ctx, host, cfg)
 
 	return err
 }

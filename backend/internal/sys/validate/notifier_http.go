@@ -3,6 +3,7 @@ package validate
 import (
 	"context"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"time"
@@ -39,29 +40,117 @@ func InstallNotifierRedirectGuard(cfg *config.NotifierConf) {
 // send through an unguarded client, so a caller that forgot the validation step —
 // or a scheme the initial gate did not cover — would reach the network unchecked.
 func SendNotifierMessage(rawURL, message string, cfg *config.NotifierConf) error {
-	if err := ValidateNotifierURL(rawURL, cfg); err != nil {
+	return SendNotifierMessageContext(context.Background(), rawURL, message, cfg)
+}
+
+// SendNotifierMessageContext bounds validation and delivery by one deadline and
+// owns all temporary service/transport resources for this one-shot operation.
+func SendNotifierMessageContext(parent context.Context, rawURL, message string, cfg *config.NotifierConf) error {
+	ctx, cancel := context.WithTimeout(parent, notifierHTTPTimeout)
+	defer cancel()
+	if err := validateNotifierURL(ctx, rawURL, cfg); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 
+	client := NotifierHTTPClient(cfg)
+	defer client.CloseIdleConnections()
+	// The HTTP transport may detach a pending dial from an individual request.
+	// Tie newly opened sockets to the one-shot delivery budget as well.
+	transport := client.Transport.(*http.Transport)
+	transport.DialContext = boundedNotifierDial(ctx, transport.DialContext)
 	opts := types.SenderOptions{
-		HTTPClient: NotifierHTTPClient(cfg),
-		Timeout:    notifierHTTPTimeout,
+		HTTPClient: client,
+		// Legacy MQTT can create background connections using its own context.
+		// Preserve the policy dialer and bind its sockets to this delivery.
+		DialContext: boundedNotifierDial(ctx, PolicyDialContext(cfg)),
 	}
-	// Non-HTTP transports (smtp, mqtt, mqtts, xmpp, ...) dial through shoutrrr's own
-	// net.Dialer unless given one, and that dialer re-resolves the hostname at
-	// connect time. Validation above checked a different DNS answer, so a rebinding
-	// host could pass it and then connect to a blocked address. Hand those services
-	// the same pinned, policy-checked dialer the HTTP client uses.
-	if cfg != nil {
-		opts.DialContext = PolicyDialContext(cfg)
-	}
-
 	sender, err := router.NewWithOptions(nil, opts)
 	if err != nil {
 		return fmt.Errorf("creating notifier sender: %w", err)
 	}
+	service, err := sender.Locate(rawURL)
+	if err != nil {
+		return err
+	}
+	// Route bypasses the router timeout and does not own the located service.
+	// Own it explicitly. For the pinned legacy MQTT service, Close waits for
+	// an in-flight Send. Keep cleanup in the same worker so it cannot race a
+	// send that starts late; returning on deadline does not abandon cleanup.
+	result := make(chan error, 1)
+	cleaned := make(chan struct{})
+	go func() {
+		defer close(cleaned)
+		var sendErr error
+		if ctx.Err() != nil {
+			sendErr = ctx.Err()
+		} else if contextual, ok := service.(types.ContextSender); ok {
+			sendErr = contextual.SendContext(ctx, message, nil)
+		} else {
+			sendErr = service.Send(message, nil)
+		}
+		client.CloseIdleConnections()
+		if sendErr != nil {
+			sendErr = &types.TargetError{URL: service.GetID(), Index: 0, Err: sendErr}
+		}
+		// Record the actual send outcome before potentially slow cleanup.
+		// If the delivery was accepted, a cleanup timeout must not cause a
+		// caller to retry the same notification.
+		result <- sendErr
+		if closer, ok := service.(io.Closer); ok {
+			_ = closer.Close()
+		}
+	}()
+	return waitNotifierDelivery(ctx, result, cleaned)
+}
 
-	return sender.Route(rawURL, message)
+func waitNotifierDelivery(ctx context.Context, result <-chan error, cleaned <-chan struct{}) error {
+	select {
+	case err := <-result:
+		// Usually cleanup finishes before returning. If it is slow, honor
+		// the deadline while preserving the already-known delivery outcome.
+		select {
+		case <-cleaned:
+		case <-ctx.Done():
+		}
+		return err
+	case <-ctx.Done():
+		// Do not discard a result that was already available when the
+		// delivery budget ended (select may choose either ready channel).
+		select {
+		case err := <-result:
+			return err
+		default:
+			return ctx.Err()
+		}
+	}
+}
+
+// boundedNotifierDial links transport-specific context to the one-shot budget.
+// Closing at cancellation also terminates a connection already established by
+// a legacy sender. A normally completed send cancels ctx after its cleanup.
+func boundedNotifierDial(ctx context.Context, dial types.DialContextFunc) types.DialContextFunc {
+	return func(dialCtx context.Context, network, addr string) (net.Conn, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		bounded, cancelDial := context.WithCancel(dialCtx)
+		defer cancelDial()
+		stop := context.AfterFunc(ctx, cancelDial)
+		defer stop()
+		conn, err := dial(bounded, network, addr)
+		if err != nil {
+			return nil, err
+		}
+		if err := ctx.Err(); err != nil {
+			_ = conn.Close()
+			return nil, err
+		}
+		context.AfterFunc(ctx, func() { _ = conn.Close() })
+		return conn, nil
+	}
 }
 
 // NotifierHTTPClient returns the HTTP client used to deliver notifications. It
@@ -153,7 +242,7 @@ func NotifierRedirectGuard(cfg *config.NotifierConf) func(req *http.Request, via
 			return nil
 		}
 
-		if err := validateHostAgainstPolicy(req.URL.Hostname(), cfg); err != nil {
+		if err := validateHostAgainstPolicy(req.Context(), req.URL.Hostname(), cfg); err != nil {
 			return fmt.Errorf("redirect destination blocked by notifier SSRF policy: %w", err)
 		}
 		return nil

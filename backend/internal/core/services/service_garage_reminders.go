@@ -145,7 +145,7 @@ func (svc *BackgroundService) sendGarageReminder(ctx context.Context, dispatch r
 	if ctx.Err() != nil {
 		return reminders.Rejected
 	}
-	err := validate.SendNotifierMessage(dispatch.URL, garageReminderMessage(dispatch), svc.notifierConfig)
+	err := validate.SendNotifierMessageContext(ctx, dispatch.URL, garageReminderMessage(dispatch), svc.notifierConfig)
 	if err == nil {
 		return reminders.Accepted
 	}
