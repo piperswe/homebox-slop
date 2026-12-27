@@ -12,9 +12,10 @@ import (
 type Event string
 
 const (
-	EventTagMutation    Event = "tags.mutation"
-	EventEntityMutation Event = "entity.mutation"
-	EventUserMutation   Event = "user.mutation"
+	EventTagMutation        Event = "tags.mutation"
+	EventEntityMutation     Event = "entity.mutation"
+	EventAttachmentMutation Event = "attachment.mutation"
+	EventUserMutation       Event = "user.mutation"
 	EventExportMutation Event = "export.mutation"
 	EventImportMutation Event = "import.mutation"
 
@@ -47,9 +48,10 @@ func New() *EventBus {
 		wake:    make(chan struct{}, 1),
 		pending: make(map[eventData]struct{}),
 		subscribers: map[Event][]func(any){
-			EventTagMutation:    {},
-			EventEntityMutation: {},
-			EventUserMutation:   {},
+			EventTagMutation:        {},
+			EventEntityMutation:     {},
+			EventAttachmentMutation: {},
+			EventUserMutation:       {},
 			EventExportMutation: {},
 			EventImportMutation: {},
 
