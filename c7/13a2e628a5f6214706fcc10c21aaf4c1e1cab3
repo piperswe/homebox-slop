@@ -1,0 +1,94 @@
+backend/internal/core/cables/profile.go
+  s_3d47b0b2abbce0::t_91b1f16552375a 73-77
+backend/internal/data/repo/repo_cables.go
+  s_3d47b0b2abbce0::t_91b1f16552375a 9,156,264-277
+docs/public/api/openapi-3.0.json
+  s_3d47b0b2abbce0::t_91b1f16552375a 1705-1785,14264-14281,14308-14311,14431-14524,14662-14685,19259-19272,19301-19439,19501-19554
+frontend/lib/api/classes/items.ts
+  s_3d47b0b2abbce0::t_91b1f16552375a 5-6,224-230
+  s_3d47b0b2abbce0::t_4ff3821108f532 231
+backend/app/api/static/docs/docs.go
+  s_3d47b0b2abbce0::t_91b1f16552375a 1516-1591,13080-13097,13124-13127,13247-13340,13478-13501,18075-18088,18117-18255,18317-18370
+frontend/components/Item/CableScan.vue
+  s_3d47b0b2abbce0::t_91b1f16552375a 1-64
+backend/app/api/handlers/v1/v1_ctrl_cables.go
+  s_3d47b0b2abbce0::t_91b1f16552375a 142-177
+backend/app/api/static/docs/swagger.json
+  s_3d47b0b2abbce0::t_91b1f16552375a 1513-1588,13077-13094,13121-13124,13244-13337,13475-13498,18072-18085,18114-18252,18314-18367
+backend/internal/data/repo/repo_cable_history.go
+  s_3d47b0b2abbce0::t_91b1f16552375a 1-129
+backend/app/api/static/docs/swagger.yaml
+  s_3d47b0b2abbce0::t_91b1f16552375a 57-68,86-88,169-230,321-336,3501-3509,3530-3623,3665-3701,12131-12177
+backend/app/api/static/docs/openapi-3.yaml
+  s_3d47b0b2abbce0::t_91b1f16552375a 1033-1080,8636-8647,8665-8667,8747-8808,8899-8914,12105-12113,12134-12227,12269-12305
+frontend/components/Item/WireStock.vue
+  s_3d47b0b2abbce0::t_91b1f16552375a 4,25
+docs/public/api/openapi-3.0.yaml
+  s_3d47b0b2abbce0::t_91b1f16552375a 1033-1080,8636-8647,8665-8667,8747-8808,8899-8914,12105-12113,12134-12227,12269-12305
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_3d47b0b2abbce0::t_91b1f16552375a 250-257,316-376
+  s_3d47b0b2abbce0::t_dd6fd7d90273d3 377
+frontend/components/ui/dialog-provider/utils.ts
+  s_3d47b0b2abbce0::t_91b1f16552375a 113
+backend/internal/core/cables/evidence_test.go
+  s_3d47b0b2abbce0::t_91b1f16552375a 1-74
+frontend/lib/cable-tests.ts
+  s_3d47b0b2abbce0::t_91b1f16552375a 1-54
+backend/app/api/cables_test.go
+  s_3d47b0b2abbce0::t_91b1f16552375a 10,56-67
+backend/internal/core/services/service_cable_test.go
+  s_3d47b0b2abbce0::t_91b1f16552375a 82-84,130-136,437-532
+  s_3d47b0b2abbce0::t_548610066ae345 533-535
+frontend/components/App/ScannerModal.vue
+  s_3d47b0b2abbce0::t_91b1f16552375a 126,132,139,190,248,289-294
+docs/public/api/swagger-2.0.yaml
+  s_3d47b0b2abbce0::t_91b1f16552375a 57-68,86-88,169-230,321-336,3501-3509,3530-3623,3665-3701,12131-12177
+backend/app/api/routes.go
+  s_3d47b0b2abbce0::t_91b1f16552375a 465,467
+backend/internal/data/migrations/postgres/20261231000022_cable_observation_outcome.sql
+  s_3d47b0b2abbce0::t_91b1f16552375a 1-6
+backend/internal/core/services/service_exports.go
+  s_3d47b0b2abbce0::t_91b1f16552375a 38
+backend/app/api/static/docs/openapi-3.json
+  s_3d47b0b2abbce0::t_91b1f16552375a 1705-1785,14264-14281,14308-14311,14431-14524,14662-14685,19259-19272,19301-19439,19501-19554
+backend/internal/data/migrations/sqlite3/20261231000022_cable_observation_outcome.sql
+  s_3d47b0b2abbce0::t_91b1f16552375a 1-6
+docs/public/api/swagger-2.0.json
+  s_3d47b0b2abbce0::t_91b1f16552375a 1513-1588,13077-13094,13121-13124,13244-13337,13475-13498,18072-18085,18114-18252,18314-18367
+docs/src/content/docs/en/advanced/cable-library.mdx
+  s_3d47b0b2abbce0::t_91b1f16552375a 70-96,111-114
+frontend/components/Item/CablePanel.vue
+  s_3d47b0b2abbce0::t_91b1f16552375a 3-4,130-131,150-156
+backend/internal/core/cables/evidence.go
+  s_3d47b0b2abbce0::t_91b1f16552375a 1-246
+backend/internal/data/repo/repo_cable_tests.go
+  s_3d47b0b2abbce0::t_91b1f16552375a 1-207
+frontend/components/Item/CableTests.vue
+  s_3d47b0b2abbce0::t_91b1f16552375a 1-455
+backend/internal/core/cables/registry.go
+  s_3d47b0b2abbce0::t_91b1f16552375a 28-35,40-41,136
+backend/internal/data/ent/cableevidence/cableevidence.go
+  s_3d47b0b2abbce0::t_ed5d70193528cd 30-31,89,113-114,157-161
+backend/internal/data/ent/cableevidence/where.go
+  s_3d47b0b2abbce0::t_f68bc8b3563ccb 89-93,327-391
+backend/internal/data/ent/migrate/schema.go
+  s_3d47b0b2abbce0::t_9b2ecf4f664acf 569,586,592,598,604,613,618,623,628
+backend/internal/data/ent/schema/cable.go
+  s_3d47b0b2abbce0::t_61a44715b08004 184
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c713a2e628a5f6214706fcc10c21aaf4c1e1cab3",
+  "prompts": {},
+  "sessions": {
+    "s_3d47b0b2abbce0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5ce-993e-72f1-874a-47d5f79b1320",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
