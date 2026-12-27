@@ -145,6 +145,9 @@ func (svc *GroupService) RemoveMember(ctx Context, userID uuid.UUID) error {
 	if errors.Is(err, repo.ErrCollectionMembershipChanged) {
 		return validate.NewRequestError(ErrNotGroupOwner, http.StatusForbidden)
 	}
+	if errors.Is(err, repo.ErrLastCollectionMember) {
+		return validate.NewRequestError(err, http.StatusBadRequest)
+	}
 	if err != nil {
 		return err
 	}

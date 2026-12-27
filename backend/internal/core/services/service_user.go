@@ -728,7 +728,13 @@ func (svc *UserService) DeleteSelf(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
-func (svc *UserService) ChangePassword(ctx Context, current string, new string) (ok bool) {
+func (svc *UserService) ChangePassword(ctx Context, current string, new string) bool {
+	return svc.ChangePasswordChecked(ctx, current, new) == nil
+}
+
+// ChangePasswordChecked preserves validation errors for callers that need to
+// distinguish a rejected password from an internal failure.
+func (svc *UserService) ChangePasswordChecked(ctx Context, current string, new string) error {
 	spanCtx, span := entityServiceTracer().Start(ctx.Context, "service.UserService.ChangePassword",
 		trace.WithAttributes(
 			attribute.String("user.id", ctx.UID.String()),
@@ -738,11 +744,16 @@ func (svc *UserService) ChangePassword(ctx Context, current string, new string) 
 	defer span.End()
 	ctx.Context = spanCtx
 
+	if len(new) < PasswordMinLength {
+		span.SetAttributes(attribute.String("change_password.outcome", "password_too_short"))
+		return ErrorPasswordTooShort
+	}
+
 	usr, err := svc.repos.Users.GetOneID(ctx, ctx.UID)
 	if err != nil {
 		recordServiceSpanError(span, err)
 		span.SetAttributes(attribute.String("change_password.outcome", "user_not_found"))
-		return false
+		return err
 	}
 
 	match, _ := hasher.CheckPasswordHashCtx(spanCtx, current, usr.PasswordHash)
@@ -750,7 +761,7 @@ func (svc *UserService) ChangePassword(ctx Context, current string, new string) 
 	if !match {
 		span.SetAttributes(attribute.String("change_password.outcome", "current_password_incorrect"))
 		log.Err(errors.New("current password is incorrect")).Msg("Failed to change password")
-		return false
+		return ErrorInvalidLogin
 	}
 
 	hashed, err := hasher.HashPasswordCtx(spanCtx, new)
@@ -758,7 +769,7 @@ func (svc *UserService) ChangePassword(ctx Context, current string, new string) 
 		recordServiceSpanError(span, err)
 		span.SetAttributes(attribute.String("change_password.outcome", "hash_failed"))
 		log.Err(err).Msg("Failed to hash password")
-		return false
+		return err
 	}
 
 	err = svc.repos.Users.ChangePassword(ctx.Context, ctx.UID, hashed)
@@ -766,7 +777,7 @@ func (svc *UserService) ChangePassword(ctx Context, current string, new string) 
 		recordServiceSpanError(span, err)
 		span.SetAttributes(attribute.String("change_password.outcome", "persist_failed"))
 		log.Err(err).Msg("Failed to change password")
-		return false
+		return err
 	}
 
 	// Revoke every other session for this user. The current request's token
@@ -793,7 +804,7 @@ func (svc *UserService) ChangePassword(ctx Context, current string, new string) 
 	span.SetAttributes(attribute.Int("change_password.sessions_revoked", revoked))
 
 	span.SetAttributes(attribute.String("change_password.outcome", "success"))
-	return true
+	return nil
 }
 
 func (svc *UserService) GetSettings(ctx context.Context, uid uuid.UUID) (map[string]interface{}, error) {

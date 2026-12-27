@@ -26,11 +26,12 @@ async function addCollection(page: Page, name: string) {
 
 async function switchPreferredCollection(page: Page, id: string) {
   await page.evaluate(collectionId => {
-    const key = "homebox/preferences/location";
-    const oldValue = localStorage.getItem(key);
-    const next = JSON.stringify({ ...JSON.parse(oldValue ?? "{}"), collectionId });
-    localStorage.setItem(key, next);
-    window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: next, storageArea: localStorage }));
+    const key = "homebox/active-collection";
+    const oldValue = sessionStorage.getItem(key);
+    sessionStorage.setItem(key, collectionId);
+    window.dispatchEvent(
+      new StorageEvent("storage", { key, oldValue, newValue: collectionId, storageArea: sessionStorage })
+    );
   }, id);
 }
 
@@ -170,6 +171,45 @@ test("changing collections discards the old settings save response", async ({ pa
   expect((await canceled).failure()?.errorText).toMatch(/aborted|cancelled/i);
   await expect(enabled).not.toBeChecked();
   await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Second settings collection");
+});
+
+test("wipe stays bound to the named collection in its tab", async ({ page, context }) => {
+  const requests: string[] = [];
+  await context.route("**/api/v1/actions/wipe-inventory**", async route => {
+    requests.push((await route.request().headerValue("X-Tenant")) ?? "");
+    await route.fulfill({ json: { completed: 0 } });
+  });
+  await context.route("**/api/v1/status", async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), demo: false } });
+  });
+  await registerOwner(page);
+  const other = await addCollection(page, "Other collection");
+  await page.goto("/collection/members");
+  const header = page.getByText(/Manage Collection - /).first();
+  await expect(header).toBeVisible();
+  const name = (await header.innerText()).split("Manage Collection - ")[1]!;
+  const active = await page.evaluate(() => sessionStorage.getItem("homebox/active-collection"));
+  expect(active).toBeTruthy();
+  expect(active).not.toBe(other.id);
+  const second = await context.newPage();
+  await second.goto("/collection/members");
+  await second.evaluate(id => {
+    const key = "homebox/preferences/location";
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? "{}"), collectionId: id }));
+  }, other.id);
+  await page.getByText("Tools", { exact: true }).first().click();
+  const wipe = page.getByRole("button", { name: "Wipe Inventory" });
+  await wipe.click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText(name);
+  await dialog.getByRole("button", { name: "Confirm" }).click();
+  await expect.poll(() => requests).toEqual([active]);
+  await wipe.click();
+  await expect(dialog).toBeVisible();
+  await switchPreferredCollection(page, other.id);
+  await expect(dialog).toBeHidden();
+  expect(requests).toEqual([active]);
 });
 
 test("Cable Library saves a branching converter and an endpoint-free spool", async ({ page }) => {

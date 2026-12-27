@@ -195,7 +195,7 @@ func appointmentOccurrence(row *ent.ServiceAppointmentTarget) (garage.ServiceOcc
 		}
 	}
 	intact := (row.BaselineKind != serviceappointmenttarget.BaselineKindLine || key.AnchorID != uuid.Nil) &&
-		(row.Phase == "" || key.ContextID != uuid.Nil)
+		(row.Phase == "" || row.Phase == "interval_review" || key.ContextID != uuid.Nil)
 	return key, intact
 }
 

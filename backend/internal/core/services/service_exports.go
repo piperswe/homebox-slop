@@ -360,10 +360,6 @@ func (s *ExportService) EnqueueImport(ctx context.Context, gid uuid.UUID, userID
 // (entity_templates, notifiers), blocks the import so a one-click restore
 // can't silently destroy work.
 //
-// The seed-baseline counts are coarse: a user who deletes some default tags
-// and then adds the same number of custom tags would pass with a false
-// negative. Acceptable trade-off versus adding a per-row "is_seed" flag.
-//
 // Template fields are covered by their parent templates. Inventory fields,
 // attachments and maintenance are checked explicitly because starter locations
 // can contain user data even in an item-free collection.
@@ -379,6 +375,7 @@ func (s *ExportService) isGroupReadyForImport(ctx context.Context, db sqlQuerier
 	checks := []readinessCheck{
 		{"SELECT count(*) FROM entities JOIN entity_types ON entity_type_entities = entity_types.id WHERE group_entities = ? AND NOT is_location", 0},
 		{"SELECT count(*) FROM entities JOIN entity_types ON entity_type_entities = entity_types.id WHERE group_entities = ? AND is_location", len(defaultLocations())},
+		{"SELECT count(*) FROM tag_entities WHERE tag_id IN (SELECT id FROM tags WHERE group_tags = ?)", 0},
 		{"SELECT count(*) FROM tags WHERE group_tags = ?", len(defaultTags())},
 		{"SELECT count(*) FROM entity_types WHERE group_entity_types = ?", 2},
 		{"SELECT count(*) FROM entity_templates WHERE group_entity_templates = ?", 0},
@@ -403,7 +400,71 @@ func (s *ExportService) isGroupReadyForImport(ctx context.Context, db sqlQuerier
 			return false, nil
 		}
 	}
+	return s.checkRestoreSeeds(ctx, db, gid)
+}
+
+// Compare the contents as well as counts. Registration may have created only
+// some defaults, and migrated collections use translation keys for type names.
+func (s *ExportService) checkRestoreSeeds(ctx context.Context, db sqlQuerier, gid uuid.UUID) (bool, error) {
+	locations, tags := map[string]bool{}, map[string]bool{}
+	for _, v := range defaultLocations() {
+		locations[v.Name] = true
+	}
+	for _, v := range defaultTags() {
+		tags[v.Name] = true
+	}
+	checks := []struct {
+		query string
+		names map[string]bool
+	}{
+		{`SELECT CASE WHEN is_location THEN 'location' ELSE 'item' END,
+            ((is_location AND name IN ('Location','global.location')) OR (NOT is_location AND name IN ('Item','global.item')))
+            AND COALESCE(description,'')='' AND COALESCE(icon,'')='' AND entity_type_default_template IS NULL
+            FROM entity_types WHERE group_entity_types=?`, map[string]bool{"location": true, "item": true}},
+		{`SELECT name, COALESCE(description,'')='' AND COALESCE(icon,'')='' AND COALESCE(color,'')=''
+            AND NOT is_vehicle AND tag_children IS NULL FROM tags WHERE group_tags=?`, tags},
+		{`SELECT name, COALESCE(description,'')='' AND COALESCE(notes,'')='' AND COALESCE(import_ref,'')=''
+            AND quantity=1 AND asset_id=0 AND NOT insured AND NOT archived AND NOT sync_child_entity_locations
+            AND entity_children IS NULL AND entity_location_entities IS NULL AND entity_type_entities IS NOT NULL
+            AND COALESCE(serial_number,'')='' AND COALESCE(model_number,'')='' AND COALESCE(manufacturer,'')=''
+            AND NOT lifetime_warranty AND NOT notify_warranty_expiration AND warranty_expires IS NULL AND COALESCE(warranty_details,'')=''
+            AND purchase_date IS NULL AND purchase_price=0 AND COALESCE(purchase_from,'')='' AND NOT garage_purchase_price_known
+            AND estimated_market_value IS NULL AND estimated_market_value_date IS NULL AND COALESCE(estimated_market_value_justification,'')=''
+            AND sold_date IS NULL AND sold_price=0 AND COALESCE(sold_to,'')='' AND COALESCE(sold_notes,'')='' AND NOT garage_sale_price_known
+            AND garage_disposition_kind='' AND garage_disposition_precision='' AND garage_disposition_date='' AND garage_disposition_notes=''
+            FROM entities WHERE group_entities=?`, locations},
+	}
+	for _, check := range checks {
+		query := check.query
+		if _, ok := db.(*sql.Tx); ok && s.dialect == "postgres" {
+			query += " FOR UPDATE"
+		}
+		ok, err := checkSeedRows(ctx, db, rebindPlaceholders(query, s.dialect), gid, check.names)
+		if err != nil || !ok {
+			return false, err
+		}
+	}
 	return true, nil
+}
+
+func checkSeedRows(ctx context.Context, db sqlQuerier, query string, gid uuid.UUID, names map[string]bool) (bool, error) {
+	rows, err := db.QueryContext(ctx, query, gid.String())
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var name string
+		var pristine bool
+		if err := rows.Scan(&name, &pristine); err != nil {
+			return false, err
+		}
+		if !pristine || !names[name] {
+			return false, nil
+		}
+		delete(names, name)
+	}
+	return true, rows.Err()
 }
 
 func importReadinessCount(ctx context.Context, db sqlQuerier, dialect, query string, gid uuid.UUID) (int, error) {
@@ -1056,7 +1117,7 @@ func (s *ExportService) runImport(ctx context.Context, gid, userID, importID uui
 		return fmt.Errorf("import precondition: %w", err)
 	}
 	if !ready {
-		return errors.New("import requires a collection with no items")
+		return errors.New("import requires an empty collection or untouched defaults")
 	}
 
 	// Stream the upload to a temp file so we can use archive/zip's seek API.

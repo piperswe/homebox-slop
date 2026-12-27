@@ -589,6 +589,8 @@ var ErrCollectionNeedsOwner = errors.New("a shared collection must retain an own
 // has the required role inside the membership mutation transaction.
 var ErrCollectionMembershipChanged = errors.New("only the owner of this collection can perform this action")
 
+var ErrLastCollectionMember = errors.New("cannot remove the last member from the group")
+
 func (r *GroupRepository) RemoveMember(ctx context.Context, groupID, userID, actorID uuid.UUID) ([]uuid.UUID, error) {
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
@@ -609,6 +611,13 @@ func (r *GroupRepository) RemoveMember(ctx context.Context, groupID, userID, act
 	}
 	if !isOwner {
 		return nil, ErrCollectionMembershipChanged
+	}
+	members, err := tx.UserGroup.Query().Where(usergroup.GroupID(groupID)).Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if members <= 1 {
+		return nil, ErrLastCollectionMember
 	}
 
 	n, err := tx.UserGroup.Delete().
