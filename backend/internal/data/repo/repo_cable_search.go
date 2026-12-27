@@ -179,7 +179,7 @@ func (r *EntityRepository) filterProfiles(ctx context.Context, gid uuid.UUID, q 
 			}
 			qb.Where(cableprofile.EntityIDIn(ids...))
 		} else {
-			qb.Where(cableprofile.HasEntityWith(entity.Or(entity.HasLocationWith(entity.ID(*q.LocationID)), entity.HasParentWith(entity.ID(*q.LocationID)))))
+			qb.Where(cableprofile.HasEntityWith(entity.Or(entity.HasLocationWith(entity.ID(*q.LocationID)), entity.And(entity.Not(entity.HasLocation()), entity.HasParentWith(entity.ID(*q.LocationID))))))
 		}
 	}
 	for _, req := range q.Requirements {

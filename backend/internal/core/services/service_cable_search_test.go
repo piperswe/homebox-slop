@@ -69,6 +69,24 @@ func TestCableLibrarySearch(t *testing.T) {
 			q.Requirements[0].Evidence = cables.Verified
 			require.Zero(t, search().Total)
 			if !bench {
+				parent, err := f.repos.Entities.CreateContainer(ctx, g.ID, repo.EntityCreate{Name: "Parent", Quantity: 1})
+				require.NoError(t, err)
+				physical, err := f.repos.Entities.CreateContainer(ctx, g.ID, repo.EntityCreate{Name: "Physical", Quantity: 1})
+				require.NoError(t, err)
+				lead := page.Items[0].Item.ID
+				require.NoError(t, f.client.Entity.UpdateOneID(lead).SetParentID(parent.ID).SetLocationID(physical.ID).Exec(ctx))
+				q.Requirements[0].Evidence = cables.Marker
+				for _, nested := range []bool{false, true} {
+					q.Subtree = nested
+					q.LocationID = &parent.ID
+					require.Zero(t, search().Total)
+					q.LocationID = &physical.ID
+					require.Equal(t, 1, search().Total)
+				}
+				require.NoError(t, f.client.Entity.UpdateOneID(lead).ClearLocation().Exec(ctx))
+				q.LocationID = &parent.ID
+				q.Subtree = false
+				require.Equal(t, 1, search().Total)
 				return
 			}
 			q.Requirements[0].Evidence = cables.Marker
