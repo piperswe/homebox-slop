@@ -36,7 +36,7 @@ import (
 
 // ExportSchemaVersion is the on-disk version of the export zip layout.
 // Bump this when older importers would omit records or misinterpret the layout.
-const ExportSchemaVersion = 19
+const ExportSchemaVersion = catalogObservationLinesArchiveVersion
 
 const garageExportGroupScope = "group_id = ?"
 const archivePartColumn = "part_id"
@@ -98,7 +98,11 @@ type tableSpec struct {
 	name string
 	// firstVersion and omitColumns identify additive archive tables and local-only fields.
 	firstVersion int
-	omitColumns  []string
+	// requiredVersion is nonzero only for a table previously emitted under
+	// an existing archive version. Between firstVersion and requiredVersion,
+	// its file and count may both be absent; if present, replay both normally.
+	requiredVersion int
+	omitColumns     []string
 	// scope is a SQL WHERE fragment with one ? placeholder for the group ID.
 	// Use "" to fetch every row in the table.
 	scope string
@@ -1267,7 +1271,7 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 	if _, err := tx.ExecContext(ctx, q, mf.SchemaVersion >= cableArchiveVersion && mf.CablesEnabled, currency, garage.Enabled, garage.TimeZone, true, gid.String()); err != nil {
 		return err
 	}
-	if err := s.replayImportRows(ctx, tx, spool, gid, userID, currency, mf.SchemaVersion, plan.rows); err != nil {
+	if err := s.replayImportRows(ctx, tx, spool, gid, userID, currency, mf, plan.rows); err != nil {
 		return err
 	}
 	if err := s.validateRestoredInventory(ctx, tx, gid, mf); err != nil {
@@ -1430,6 +1434,19 @@ func restoreCollectionSettings(mf Manifest, destination, confirmed string) (stri
 	return strings.ToLower(mf.SourceCurrency), repo.GarageSettings{Enabled: mf.Garage.Enabled, TimeZone: mf.Garage.TimeZone}, nil
 }
 
+// includesArchiveTable is shared by layout validation, spooling and replay so
+// a present legacy table cannot pass validation and then silently be dropped.
+func (spec tableSpec) includesArchiveTable(mf Manifest) bool {
+	if mf.SchemaVersion < spec.firstVersion {
+		return false
+	}
+	if spec.requiredVersion > mf.SchemaVersion {
+		_, present := mf.Counts[spec.name]
+		return present
+	}
+	return true
+}
+
 func validateArchiveLayout(zr *zip.Reader, mf Manifest) error {
 	files := make(map[string]bool, len(zr.File))
 	for _, f := range zr.File {
@@ -1440,9 +1457,12 @@ func validateArchiveLayout(zr *zip.Reader, mf Manifest) error {
 	}
 	expected := 0
 	for _, spec := range exportTables {
-		if spec.firstVersion > mf.SchemaVersion {
+		if !spec.includesArchiveTable(mf) {
 			if files[spec.name+".json"] {
-				return fmt.Errorf("table %s requires archive version %d", spec.name, spec.firstVersion)
+				if spec.firstVersion > mf.SchemaVersion {
+					return fmt.Errorf("table %s requires archive version %d", spec.name, spec.firstVersion)
+				}
+				return fmt.Errorf("archive is missing table %s or its row count", spec.name)
 			}
 			continue
 		}
@@ -2311,7 +2331,8 @@ func (idMap archiveRowIDs) remapForeignKey(target string, v any) (any, error) {
 // were already prepared when their bytes were staged. Self-referential
 // and forward-circular FKs are stashed and patched in a second pass so the
 // first INSERT can succeed before the referenced row exists.
-func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool string, gid, userID uuid.UUID, currency string, version int, attachmentRows []map[string]any) error {
+func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool string, gid, userID uuid.UUID, currency string, manifest Manifest, attachmentRows []map[string]any) error {
+	version := manifest.SchemaVersion
 	idMap := make(archiveRowIDs)
 	deletedStockSources := make(map[string]string)
 
@@ -2323,7 +2344,7 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 	var deferred []deferredUpdate
 
 	for _, spec := range exportTables {
-		if version < spec.firstVersion {
+		if !spec.includesArchiveTable(manifest) {
 			continue
 		}
 		var boolCols, dbFKCols, knownFKCols map[string]struct{}

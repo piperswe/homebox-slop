@@ -561,7 +561,7 @@
         },
         "quick_menu": {
             "no_results": "No results found.",
-            "shortcut_hint": "Use the number keys to quickly select an action.",
+            "shortcut_hint": "Hold Shift and press a number to quickly select an action.",
             "title": "Quick menu"
         },
         "search": {

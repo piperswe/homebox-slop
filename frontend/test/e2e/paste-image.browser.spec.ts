@@ -185,6 +185,79 @@ test.describe("paste image from clipboard", () => {
     await expect.poll(() => attachmentCount(request, fixture, fixture.itemId)).toBe(1);
   });
 
+  test("pasting into a subitem draft never uploads to the underlying item", async ({ page, request }) => {
+    test.skip(!(await supportsSyntheticPaste(page)), "browser cannot carry a file in a synthetic paste");
+    const fixture = await seed(request);
+    await login(page, fixture);
+    await page.goto(`/item/${fixture.itemId}/edit`);
+    await expect(page.getByText("Attachments").first()).toBeVisible();
+    await page.getByRole("button", { name: "Create Subitem" }).click();
+    await expect(page.locator("input#photo-uploader")).toBeAttached();
+    const writes: string[] = [];
+    page.on("request", r => {
+      if (r.method() === "POST" && /\/attachments$/.test(r.url())) writes.push(r.url());
+    });
+    await pasteImage(page);
+    await expect(page.locator("img[src^='data:image/png']").first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("input#photo-uploader")).not.toBeVisible();
+    expect(writes).toEqual([]);
+    expect(await attachmentCount(request, fixture, fixture.itemId)).toBe(0);
+  });
+
+  test("new root locations do not inherit the preceding dialog's parent", async ({ page, request }) => {
+    const fixture = await seed(request);
+    await login(page, fixture);
+    await page.goto(`/location/${fixture.locationId}`);
+    const openLocation = async () => {
+      await page.getByRole("button", { name: "Create", exact: true }).first().click();
+      await page.getByRole("menuitem", { name: "Location", exact: true }).click();
+      await expect(page.getByLabel(/^Location Name/)).toBeVisible();
+    };
+    await openLocation();
+    await expect(page.getByRole("combobox", { name: /Parent Location/ })).toContainText(fixture.locationName);
+    await page.keyboard.press("Escape");
+    await page.getByRole("link", { name: "Home", exact: true }).first().click();
+    await expect(page).toHaveURL(/\/home$/);
+    await openLocation();
+    await expect(page.getByRole("combobox", { name: /Parent Location/ })).toContainText("Select a Location");
+    await page.keyboard.press("Escape");
+  });
+
+  test("Quick menu actions open the correct create forms and require Shift for shortcuts", async ({
+    page,
+    request,
+  }) => {
+    const fixture = await seed(request);
+    await login(page, fixture);
+    const openQuickMenu = async () => {
+      await page.keyboard.press("Control+Backquote");
+      await expect(page.getByRole("combobox", { name: "Quick menu" })).toBeVisible();
+    };
+    for (const [text, label, shortcut] of [
+      ["Item / Asset", /^Item Name/, "Shift+1"],
+      ["Location", /^Location Name/, "Shift+2"],
+      ["Tag", /^Tag Name/, "Shift+3"],
+    ] as const) {
+      await openQuickMenu();
+      const quickMenu = page.getByRole("dialog", { name: "Quick menu", exact: true });
+      const action = quickMenu.getByRole("option", { name: text, exact: true });
+      await expect(action).toHaveAttribute("aria-keyshortcuts", shortcut);
+      await action.click();
+      await expect(page.getByLabel(label)).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByLabel(label)).not.toBeVisible();
+    }
+    await openQuickMenu();
+    const search = page.getByRole("combobox", { name: "Quick menu" });
+    await search.press("1");
+    await expect(search).toHaveValue("1");
+    await search.fill("");
+    await search.press("Shift+Digit2");
+    await expect(page.getByLabel(/^Location Name/)).toBeVisible();
+    await page.keyboard.press("Escape");
+  });
+
   test("pastes an attachment onto the location edit page", async ({ page, request }) => {
     test.skip(!(await supportsSyntheticPaste(page)), "browser cannot carry a file in a synthetic paste");
 
