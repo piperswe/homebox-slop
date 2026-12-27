@@ -8,7 +8,7 @@
     CableTestInput,
     EntityOut,
   } from "~/lib/api/types/data-contracts";
-  import { blankObservation, describeResult, presets, selectValue } from "~/lib/cable-tests";
+  import { blankObservation, describeResult, selectValue } from "~/lib/cable-tests";
   import { cableUUID } from "~/lib/cable-profile";
   import { AttachmentTypes } from "~/lib/api/types/non-generated";
 
@@ -58,10 +58,11 @@
   const busy = ref(false);
   const notice = ref("");
   const profile = computed(() => props.detail.profile);
+  const presets = computed(() => props.catalog.presets);
   const methods = computed(() => [
-    ...new Set(Object.values(presets).flat().concat(Object.keys(props.catalog.methods))),
+    ...new Set(Object.values(presets.value).flat().concat(Object.keys(props.catalog.methods))),
   ]);
-  const sources = computed(() => presets[draft.value?.method ?? ""] ?? methods.value);
+  const sources = computed(() => presets.value[draft.value?.method ?? ""] ?? methods.value);
   const definition = (o: CablesObservation) => props.catalog.properties.find(p => p.key === o.property);
   const choices = (o: CablesObservation) =>
     props.catalog.properties.filter(
@@ -69,6 +70,20 @@
     );
   const path = (o: CablesObservation) => profile.value.paths.find(p => p.id === o.pathId);
   const end = (id: string) => profile.value.endpoints.find(e => e.id === id)?.label;
+  function scopeLabel(r: CableResult) {
+    const branch = path(r);
+    const configuration = profile.value.configurations.find(c => c.id === r.configurationId);
+    const channel = branch?.channels.find(c => c.id === r.channelId);
+    return [
+      r.endpointId ? end(r.endpointId) : "",
+      branch ? end(branch.from) + " → " + end(branch.to) : "",
+      configuration?.label,
+      channel?.signal,
+      channel?.mapping,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
   const summary = computed(() => history.value?.results.filter(r => r.current) ?? []);
   const groups = ["Claimed", "Marker", "Certified", "Tested"];
   function group(r: CableResult) {
@@ -175,7 +190,9 @@
         <div v-for="g in groups" :key="g" class="rounded border p-2">
           <strong>{{ g }}</strong>
           <p v-if="!summary.some(r => group(r) === g)">Unknown</p>
-          <p v-for="r in summary.filter(r => group(r) === g)" :key="r.id">{{ describeResult(r) }}</p>
+          <p v-for="r in summary.filter(r => group(r) === g)" :key="r.id">
+            {{ describeResult(r) }}<span v-if="scopeLabel(r)"> · {{ scopeLabel(r) }}</span>
+          </p>
         </div>
       </div>
       <template v-if="!draft">
@@ -185,7 +202,10 @@
         <details>
           <summary>Test history ({{ history.results.length }} observations)</summary>
           <article v-for="r in history.results" :key="r.id" class="border-b py-2">
-            <p>{{ describeResult(r) }}</p>
+            <p>
+              {{ describeResult(r) }}<span v-if="scopeLabel(r)"> · {{ scopeLabel(r) }}</span>
+            </p>
+            <p v-if="r.supersedesId">Correction of an earlier observation</p>
             <p>{{ r.observedAt }} · {{ r.operator }} · {{ r.method }} · {{ r.tester }} · {{ r.conditions }}</p>
             <p>
               {{ r.citation }} {{ r.notes }} {{ r.rawText }}
@@ -199,7 +219,11 @@
         <fieldset :disabled="busy">
           <template v-if="preview">
             <h4>Preview after submission</h4>
-            <p v-for="r in preview.results.filter(r => r.current)" :key="r.id">{{ describeResult(r) }}</p>
+            <p>{{ draft.method }} · {{ draft.tester }} · {{ draft.conditions }}</p>
+            <p v-if="draft.correctsId">This correction preserves the earlier run in history.</p>
+            <p v-for="r in preview.results.filter(r => r.current)" :key="r.id">
+              {{ describeResult(r) }}<span v-if="scopeLabel(r)"> · {{ scopeLabel(r) }}</span>
+            </p>
             <button type="button" @click="revise">Revise</button>
             <button type="submit">Confirm test</button>
           </template>

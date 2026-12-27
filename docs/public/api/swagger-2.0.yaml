@@ -60,6 +60,12 @@ definitions:
             type: string
           type: array
         type: object
+      presets:
+        additionalProperties:
+          items:
+            type: string
+          type: array
+        type: object
       properties:
         items:
           $ref: '#/definitions/cables.Property'

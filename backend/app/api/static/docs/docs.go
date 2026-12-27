@@ -13086,6 +13086,15 @@ const docTemplate = `{
                         }
                     }
                 },
+                "presets": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
                 "properties": {
                     "type": "array",
                     "items": {

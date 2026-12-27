@@ -9,6 +9,8 @@ import (
 	"github.com/google/uuid"
 )
 
+const Marker = "marker"
+
 // MethodProperties limits observations to what a method can establish.
 // Non-performance sources may describe catalog properties but never verify them.
 var MethodProperties = map[string][]string{
@@ -19,7 +21,19 @@ var MethodProperties = map[string][]string{
 	"video":       {"display.mode", "display.alt_mode"},
 	"load":        {"power.sustained", "power.voltage", "power.current", "power.cutoff", "power.polarity"},
 	"functional":  {"audio.channels", "host.acceptance", "protocol.support"},
-	"marker":      {"marker.state", "usb.rate", "usb.version", "usb.pd", "power.rating", "power.voltage", "power.current", "thunderbolt.version", "display.alt_mode"},
+	Marker:        {"marker.state", "usb.rate", "usb.version", "usb.pd", "power.rating", "power.voltage", "power.current", "thunderbolt.version", "display.alt_mode"},
+}
+
+// TestPresets restrict the available evidence sources, never the outcome.
+var TestPresets = map[string][]string{
+	"FNIRSI USB-CT1":         {Marker, "continuity", "resistance"},
+	"Continuity tester":      {"continuity", "resistance"},
+	"E-marker reader":        {Marker},
+	"USB functional link":    {"negotiation", "throughput"},
+	"HDMI video":             {"video"},
+	"Ethernet qualification": {"continuity", "negotiation", "throughput"},
+	"Power measurement":      {"negotiation", "load"},
+	"Documented claim":       {"manufacturer", "marking", "certification", "inference", "user"},
 }
 
 func ValidSource(source, property string) bool {
@@ -82,7 +96,7 @@ func (o Observation) Valid(p Property) bool {
 	if o.ChannelID != nil && o.PathID == nil || o.EndpointID != nil && o.PathID != nil {
 		return false
 	}
-	if o.Source == "marker" && o.Property == "marker.state" && o.KeyValue != nil &&
+	if o.Source == Marker && o.Property == "marker.state" && o.KeyValue != nil &&
 		!slices.Contains([]string{"present", "absent", "unreadable", "not_applicable", "not_tested"}, *o.KeyValue) {
 		return false
 	}
@@ -152,7 +166,7 @@ type Assessment struct {
 }
 
 func (r Reading) physical() bool {
-	return r.Source != "marker" && slices.Contains(MethodProperties[r.Source], r.Property)
+	return r.Source != Marker && slices.Contains(MethodProperties[r.Source], r.Property)
 }
 
 // comparableKey preserves exact modes and scopes. Neither a lower rate nor
@@ -168,7 +182,7 @@ func (r Reading) comparableKey() string {
 }
 
 type comparison struct{ value, setup string }
-type outcomes struct{ passed, failed, negative bool }
+type outcomes struct{ passed, failed, negative, priorPass bool }
 
 // Assess retains input order. Corrections are explicit, and only a strictly
 // later decisive result for the same setup supersedes an operational result.
@@ -189,7 +203,15 @@ func Assess(rows []Reading) []Assessment {
 	}
 	for i, r := range rows {
 		k := keys[i]
-		if r.Corrected || (r.Outcome == "pass" || r.Outcome == "fail") && r.ObservedAt.Before(latest[k]) {
+		if r.Corrected {
+			continue
+		}
+		if (r.Outcome == "pass" || r.Outcome == "fail") && r.ObservedAt.Before(latest[k]) {
+			if r.Outcome == "pass" && r.Status == "supported" {
+				g := groups[k.value]
+				g.priorPass = true
+				groups[k.value] = g
+			}
 			continue
 		}
 		a := &result[i]
@@ -206,7 +228,7 @@ func Assess(rows []Reading) []Assessment {
 			continue
 		}
 		g := groups[keys[i].value]
-		result[i].Conflict = g.passed && (g.failed || g.negative)
+		result[i].Conflict = (g.passed || g.priorPass) && (g.failed || g.negative)
 		result[i].NeedsRetest = g.failed
 		result[i].Verified = a.Verified && !result[i].Conflict
 	}

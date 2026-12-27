@@ -243,6 +243,7 @@ export interface CablesCatalog {
   connectors: CablesConnector[];
   kinds: string[];
   methods: Record<string, string[]>;
+  presets: Record<string, string[]>;
   properties: CablesProperty[];
   roles: string[];
   terminations: string[];

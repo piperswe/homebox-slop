@@ -8639,6 +8639,12 @@ components:
             type: array
             items:
               type: string
+        presets:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
         properties:
           type: array
           items:

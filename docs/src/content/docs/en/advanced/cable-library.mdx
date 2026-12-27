@@ -67,6 +67,33 @@ with `POST /entities/{id}/wire-stock`. Include `requestKey`, `expectedRevision`,
 `source` and `remainingMm`. A null balance means unknown. Use `correctsId` to
 correct the latest measurement and keep the earlier record.
 
+## Scan and test
+
+Use the Homebox scanner to open an item. From **Cable profile**, use **Scan next
+item** or enter an asset ID or Homebox QR link. Lookup requires a live connection
+and a unique item in this collection. For an unprofiled item, add the profile
+first. Scanning never creates another inventory record.
+
+Select **Record cable test**. Choose a preset, describe the test setup, target
+and orientation, then select the path, installed tip configuration and channel
+you tested. Record each observation separately using the displayed units.
+Use **Documented claim** for specifications. For a USB-CT1, enter the marker
+declaration separately from electrical checks. A declared power rating does
+not establish sustained power under load.
+
+Use **Preview test** to check the results before **Confirm test**. Evidence
+files upload directly to the item and remain there even if you cancel.
+Use **Correct run** for a transcription error. A new physical test belongs
+in a new run. Earlier observations remain visible in **Test history**.
+A later decisive result replaces the current result only for a comparable
+setup, scope and value. Conflicting results require further investigation.
+
+The API exposes history at `GET /entities/{id}/cable-tests`. Use the same
+path with POST and `preview: true` to validate without saving, then submit
+with `preview: false`. Retry an unchanged submission using its original
+request key and revision. A correction supplies the original run ID in
+`correctsId` and one `replaces` assertion ID per measurement.
+
 ## Upgrade and permissions
 
 Existing API keys and workload credentials have no Cable Library access by default.
@@ -81,6 +108,7 @@ an existing cable archive, deleting referenced inventory, disconnecting a cable 
 creating a collection invitation. Use an interactive session to change account
 details or issue credentials. Review existing automation before enabling the feature.
 
-Collection archive version 18 preserves the setting and remaps item, attachment,
-profile and evidence references. Local retry receipts are excluded. Earlier
-archives restore with Cable Library disabled.
+Collection archive version 19 preserves the setting and remaps item, attachment,
+profile and evidence references. Local retry receipts are excluded. Version 18 archives keep their cable records
+with per-observation outcomes marked as not attempted. Older archives restore
+with Cable Library disabled.

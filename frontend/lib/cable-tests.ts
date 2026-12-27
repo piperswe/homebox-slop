@@ -1,16 +1,5 @@
 import type { CablesObservation, CableResult, CablesProperty } from "./api/types/data-contracts";
 
-export const presets: Record<string, string[]> = {
-  "FNIRSI USB-CT1": ["marker", "continuity", "resistance"],
-  "Continuity tester": ["continuity", "resistance"],
-  "E-marker reader": ["marker"],
-  "USB functional link": ["negotiation", "throughput"],
-  "HDMI video": ["video"],
-  "Ethernet qualification": ["continuity", "negotiation", "throughput"],
-  "Power measurement": ["negotiation", "load"],
-  "Documented claim": ["manufacturer", "marking", "certification", "inference", "user"],
-};
-
 export function blankObservation(source: string): CablesObservation {
   return { source, property: "", unit: "", members: [], notes: "", outcome: "not_attempted", status: "unknown" };
 }

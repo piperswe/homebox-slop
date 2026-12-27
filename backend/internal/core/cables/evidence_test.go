@@ -35,6 +35,7 @@ func TestComparableRetest(t *testing.T) {
 	summary := Assess([]Reading{pass, fail, claim})
 	require.False(t, summary[0].Current)
 	require.True(t, summary[1].NeedsRetest)
+	require.True(t, summary[1].Conflict)
 	require.False(t, summary[2].Verified)
 	retest := pass
 	retest.ObservedAt = time.Unix(4, 0)

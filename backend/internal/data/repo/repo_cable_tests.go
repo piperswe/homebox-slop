@@ -64,10 +64,13 @@ func appendCableTest(ctx context.Context, db *ent.Client, gid, id uuid.UUID, in 
 	}
 	for _, o := range in.Measurements {
 		p, ok := props[o.Property]
+		if allowed, known := catalog.Presets[strings.TrimSpace(in.Method)]; known && !slices.Contains(allowed, o.Source) {
+			return cables.ErrInvalid
+		}
 		if !ok || !o.Valid(p) || !validTestScope(detail.Profile, o) || (o.Replaces == nil) != (in.CorrectsID == nil) {
 			return cables.ErrInvalid
 		}
-		if _, physical := cables.MethodProperties[o.Source]; physical && o.Source != "marker" && strings.TrimSpace(in.Conditions) == "" {
+		if _, physical := cables.MethodProperties[o.Source]; physical && o.Source != cables.Marker && strings.TrimSpace(in.Conditions) == "" {
 			return cables.ErrInvalid
 		}
 	}
@@ -89,6 +92,14 @@ func appendCableTest(ctx context.Context, db *ent.Client, gid, id uuid.UUID, in 
 }
 
 func validTestScope(p cables.Profile, o cables.Observation) bool {
+	if _, measured := cables.MethodProperties[o.Source]; measured && o.Source != cables.Marker {
+		if len(p.Configurations) > 0 && o.ConfigurationID == nil {
+			return false
+		}
+		if (len(p.Paths) > 1 || len(p.Endpoints) > 2) && o.PathID == nil && o.EndpointID == nil {
+			return false
+		}
+	}
 	if o.EndpointID != nil && !slices.ContainsFunc(p.Endpoints, func(e cables.Endpoint) bool { return e.ID == *o.EndpointID }) {
 		return false
 	}
@@ -149,7 +160,9 @@ func newCableRun(ctx context.Context, db *ent.Client, gid uuid.UUID, d CableDeta
 		if err != nil {
 			return nil, err
 		}
-		in.Tester = strings.TrimSpace(tester.Name + " " + in.Tester)
+		if in.Tester != tester.Name && !strings.HasPrefix(in.Tester, tester.Name+" ") {
+			in.Tester = strings.TrimSpace(tester.Name + " " + in.Tester)
+		}
 	}
 	actor, _ := ctx.Value(cableActorKey{}).(cableActor)
 	user, err := db.User.Get(ctx, actor.user)

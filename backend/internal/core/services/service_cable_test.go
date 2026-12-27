@@ -79,7 +79,9 @@ func TestCableArchive(t *testing.T) {
 			require.NoError(t, err)
 			p, err := from.client.CableProfile.Create().SetGroupID(src.ID).SetEntityID(item.ID).SetDefinitionVersion(1).SetRevision(1).SetKind("cable").SetLengthEvidence("unknown").SetColors("").SetConstruction("unknown").SetShielding("unknown").SetJacket("").SetEnvironmentRating("").SetReserved(false).Save(ctx)
 			require.NoError(t, err)
-			ev, err := from.client.CableEvidence.Create().SetGroupID(src.ID).SetProfileID(p.ID).SetSourceClass("marker").SetObservedAt(time.Now()).SetCitation("").SetNotes("").Save(ctx)
+			run, err := from.client.CableRun.Create().SetGroupID(src.ID).SetProfileID(p.ID).SetObservedAt(time.Now()).SetMethod("E-marker reader").SetOperatorLabel("Operator").SetConditions("Bench").SetOutcome("pass").SetRawText("40 Gbit/s").SetTesterSnapshot("Reader").Save(ctx)
+			require.NoError(t, err)
+			ev, err := from.client.CableEvidence.Create().SetRunID(run.ID).SetOutcome("pass").SetGroupID(src.ID).SetProfileID(p.ID).SetSourceClass("marker").SetObservedAt(time.Now()).SetCitation("").SetNotes("").Save(ctx)
 			require.NoError(t, err)
 			require.NoError(t, from.client.CableAssertion.Create().SetProfileID(p.ID).SetEvidenceID(ev.ID).SetGroupID(src.ID).SetPropertyKey("future.rate").SetFamily("usb").SetVersion(2).SetStatus("supported").SetValueKind("number").SetNumberValue(40_000_000_000).SetUnit("bit/s").SetObservedAt(time.Now()).SetIsCurrent(true).Exec(ctx))
 			spool, err := from.repos.Entities.Create(ctx, src.ID, repo.EntityCreate{Name: "Coil", Quantity: 1})
@@ -125,7 +127,13 @@ func TestCableArchive(t *testing.T) {
 			require.NotEqual(t, item.ID, restored.EntityID)
 			value := to.client.CableAssertion.Query().OnlyX(ctx)
 			require.Equal(t, restored.ID, value.ProfileID)
-			require.Equal(t, to.client.CableEvidence.Query().OnlyX(ctx).ID, value.EvidenceID)
+			restoredEvidence := to.client.CableEvidence.Query().OnlyX(ctx)
+			require.Equal(t, restoredEvidence.ID, value.EvidenceID)
+			require.Equal(t, "pass", restoredEvidence.Outcome)
+			restoredRun := to.client.CableRun.Query().OnlyX(ctx)
+			require.Equal(t, restoredRun.ID, *restoredEvidence.RunID)
+			require.NotEqual(t, run.ID, restoredRun.ID)
+			require.Equal(t, restored.ID, restoredRun.ProfileID)
 			require.Equal(t, "future.rate", value.PropertyKey)
 			require.Equal(t, int64(40_000_000_000), *value.NumberValue)
 		})
@@ -460,6 +468,10 @@ func TestCableTestHistory(t *testing.T) {
 				{Scope: scope, Source: "load", Status: "supported", Property: "power.sustained", NumberValue: new(int64(55000)), Unit: "mW", Outcome: "pass"},
 			}}
 			record := func() (repo.CableHistory, error) { return e.RecordCableTest(ctx, g.ID, item.ID, in) }
+			in.Method = "FNIRSI USB-CT1"
+			_, err = record()
+			require.ErrorIs(t, err, cables.ErrInvalid)
+			in.Method = "bench"
 			preview, err := record()
 			require.NoError(t, err)
 			require.Len(t, preview.Results, 2)
