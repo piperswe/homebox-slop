@@ -478,6 +478,27 @@ test.describe("scanner camera", () => {
     expect(state.liveStreams).toBe(1);
   });
 
+  test("AR camera switch failure stops every acquired track and allows retry", async ({ page }) => {
+    await page.goto("/scanner-ar");
+    const video = page.locator("video");
+    await expectPlayingCamera(video);
+    await page.evaluate(() => {
+      const original = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        // Fail only the explicit play() on the replacement stream.
+        HTMLMediaElement.prototype.play = original;
+        return Promise.reject(new Error("test camera playback failure"));
+      };
+    });
+    await page.getByRole("button", { name: "Switch Camera", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
+    await expect.poll(async () => (await stubState(page)).liveTracks).toBe(0);
+    await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.srcObject === null)).toBe(true);
+    await page.getByRole("button", { name: "Retry", exact: true }).click();
+    await expectPlayingCamera(video);
+    expect((await stubState(page)).maxLiveStreams).toBe(1);
+  });
+
   test("permission denial stays inside the scanner dialog", async ({ page }) => {
     await page.evaluate(() => window.__hbCameraStub?.setMode("deny"));
     await openScannerButton(page);

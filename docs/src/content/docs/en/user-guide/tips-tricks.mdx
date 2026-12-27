@@ -107,6 +107,10 @@ Homebox allows you to add additional currencies to your instance by specifying a
 
 **Environment Variable:** `HBOX_OPTIONS_CURRENCY_CONFIG`
 
+The `decimals` field is the number of minor-unit digits (0–18). Set it explicitly:
+for example, JPY uses 0, AED uses 2 and BTC uses 8. Garage structured
+major/minor-unit transactions support precision from 0 to 8 digits.
+
 ### Example
 
 ```json
@@ -115,8 +119,9 @@ Homebox allows you to add additional currencies to your instance by specifying a
     "code": "AED",
     "local": "United Arab Emirates",
     "symbol": "د.إ",
-    "name": "United Arab Emirates Dirham"
-  },
+    "name": "United Arab Emirates Dirham",
+    "decimals": 2
+  }
 ]
 ```
 

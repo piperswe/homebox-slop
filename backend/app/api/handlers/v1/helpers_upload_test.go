@@ -2,6 +2,7 @@ package v1
 
 import (
 	"io"
+	"mime"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -65,5 +66,14 @@ func TestVideoContentType(t *testing.T) {
 
 	for _, tt := range tests {
 		assert.Equal(t, tt.want, videoContentType(tt.mimeType, tt.title), "%s %s", tt.mimeType, tt.title)
+	}
+}
+
+func TestAttachmentContentDispositionFilename(t *testing.T) {
+	for _, filename := range []string{"Photo with spaces.jpg", "café + receipt.pdf"} {
+		disposition, params, err := mime.ParseMediaType(attachmentContentDisposition("attachment", filename))
+		require.NoError(t, err)
+		assert.Equal(t, "attachment", disposition)
+		assert.Equal(t, filename, params["filename"])
 	}
 }

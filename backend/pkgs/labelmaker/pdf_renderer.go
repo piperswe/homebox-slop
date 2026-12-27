@@ -2,6 +2,7 @@ package labelmaker
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image"
 	"image/draw"
@@ -98,8 +99,13 @@ func (r *TemplateRenderer) renderPDFWithSheetLayout(template *TemplateData, item
 	if len(items) == 0 {
 		return nil, fmt.Errorf("at least one item is required")
 	}
-	if layout.Columns <= 0 || layout.Rows <= 0 {
-		return nil, fmt.Errorf("sheet layout must have positive columns (%d) and rows (%d)", layout.Columns, layout.Rows)
+	if layout.Columns <= 0 || layout.Rows <= 0 || layout.Columns > maxSheetSlots/layout.Rows {
+		return nil, fmt.Errorf("%w: invalid sheet layout (%d columns, %d rows)", errRenderLimit, layout.Columns, layout.Rows)
+	}
+
+	work, err := batchRenderBudget(items)
+	if err != nil {
+		return nil, err
 	}
 
 	// Create PDF with custom page size matching the sheet
@@ -140,20 +146,15 @@ func (r *TemplateRenderer) renderPDFWithSheetLayout(template *TemplateData, item
 		}
 
 		// Render label to image
-		imgData, err := r.RenderTemplate(RenderContext{
+		imgData, err := r.renderTemplateWithBudget(RenderContext{
 			Entity:   item,
 			Template: template,
-		})
+		}, work)
 		if err != nil {
+			if errors.Is(err, errRenderLimit) {
+				return nil, err
+			}
 			log.Warn().Err(err).Int("index", i).Msg("failed to render label template, skipping")
-			skipped++
-			continue
-		}
-
-		// Decode PNG
-		img, err := png.Decode(bytes.NewReader(imgData))
-		if err != nil {
-			log.Warn().Err(err).Int("index", i).Msg("failed to decode rendered PNG, skipping")
 			skipped++
 			continue
 		}
@@ -170,8 +171,6 @@ func (r *TemplateRenderer) renderPDFWithSheetLayout(template *TemplateData, item
 			pdf.SetDrawColor(200, 200, 200)
 			pdf.Rect(x, y, labelWidth, labelHeight, "D")
 		}
-
-		_ = img
 	}
 
 	if skipped > 0 {
@@ -180,7 +179,7 @@ func (r *TemplateRenderer) renderPDFWithSheetLayout(template *TemplateData, item
 
 	// Output PDF to buffer
 	var buf bytes.Buffer
-	err := pdf.Output(&buf)
+	err = pdf.Output(&buf)
 	if err != nil {
 		return nil, fmt.Errorf("failed to generate PDF: %w", err)
 	}
@@ -204,6 +203,11 @@ func (r *TemplateRenderer) RenderToPDF(template *TemplateData, items []*EntityDa
 
 	if len(items) == 0 {
 		return nil, fmt.Errorf("at least one item is required")
+	}
+
+	work, err := batchRenderBudget(items)
+	if err != nil {
+		return nil, err
 	}
 
 	// Get page dimensions
@@ -235,6 +239,9 @@ func (r *TemplateRenderer) RenderToPDF(template *TemplateData, items []*EntityDa
 		}
 	}
 
+	if labelsPerRow > maxSheetSlots/labelsPerCol {
+		return nil, fmt.Errorf("%w: invalid PDF label grid", errRenderLimit)
+	}
 	labelsPerPage := labelsPerRow * labelsPerCol
 
 	// Create PDF
@@ -265,18 +272,15 @@ func (r *TemplateRenderer) RenderToPDF(template *TemplateData, items []*EntityDa
 		}
 
 		// Render label to image
-		imgData, err := r.RenderTemplate(RenderContext{
+		imgData, err := r.renderTemplateWithBudget(RenderContext{
 			Entity:   item,
 			Template: template,
-		})
+		}, work)
 		if err != nil {
+			if errors.Is(err, errRenderLimit) {
+				return nil, err
+			}
 			// Skip this label on error but continue with others
-			continue
-		}
-
-		// Decode PNG
-		img, err := png.Decode(bytes.NewReader(imgData))
-		if err != nil {
 			continue
 		}
 
@@ -292,13 +296,11 @@ func (r *TemplateRenderer) RenderToPDF(template *TemplateData, items []*EntityDa
 			pdf.SetDrawColor(200, 200, 200)
 			pdf.Rect(x, y, labelWidth, labelHeight, "D")
 		}
-
-		_ = img // use the decoded image bounds if needed
 	}
 
 	// Output PDF to buffer
 	var buf bytes.Buffer
-	err := pdf.Output(&buf)
+	err = pdf.Output(&buf)
 	if err != nil {
 		return nil, fmt.Errorf("failed to generate PDF: %w", err)
 	}
@@ -357,6 +359,14 @@ func sheetImageDimensions(layout *SheetLayout) (int, int, error) {
 // RenderToSheet renders multiple labels arranged on a sheet (for Avery-style labels)
 // Returns PNG data for a single sheet. If more items than fit on a sheet, only renders first sheet.
 func (r *TemplateRenderer) RenderToSheet(template *TemplateData, items []*EntityData, layout *SheetLayout) ([]byte, error) {
+	work, err := batchRenderBudget(items)
+	if err != nil {
+		return nil, err
+	}
+	return r.renderSheetWithBudget(template, items, layout, work)
+}
+
+func (r *TemplateRenderer) renderSheetWithBudget(template *TemplateData, items []*EntityData, layout *SheetLayout, work *renderWorkBudget) ([]byte, error) {
 	if template == nil {
 		return nil, fmt.Errorf("template is required")
 	}
@@ -366,8 +376,8 @@ func (r *TemplateRenderer) RenderToSheet(template *TemplateData, items []*Entity
 	if len(items) == 0 {
 		return nil, fmt.Errorf("at least one item is required")
 	}
-	if layout.Columns <= 0 || layout.Rows <= 0 {
-		return nil, fmt.Errorf("sheet layout must have positive columns (%d) and rows (%d)", layout.Columns, layout.Rows)
+	if layout.Columns <= 0 || layout.Rows <= 0 || layout.Columns > maxSheetSlots/layout.Rows {
+		return nil, fmt.Errorf("%w: invalid sheet layout (%d columns, %d rows)", errRenderLimit, layout.Columns, layout.Rows)
 	}
 
 	// Calculate and bound the full sheet allocation at 300 DPI before allocating.
@@ -383,6 +393,9 @@ func (r *TemplateRenderer) RenderToSheet(template *TemplateData, items []*Entity
 		return nil, fmt.Errorf("sheet label size %gx%g mm does not fit page size %gx%g mm", template.Width, template.Height, layout.PageWidth, layout.PageHeight)
 	}
 
+	if err := work.spend(2 * float64(sheetWidthPx) * float64(sheetHeightPx)); err != nil {
+		return nil, err
+	}
 	// Create a new image for the sheet
 	sheetImg := image.NewRGBA(image.Rect(0, 0, sheetWidthPx, sheetHeightPx))
 
@@ -417,16 +430,27 @@ func (r *TemplateRenderer) RenderToSheet(template *TemplateData, items []*Entity
 		}
 
 		// Render the label
-		labelData, err := r.RenderTemplate(RenderContext{
+		labelData, err := r.renderTemplateWithBudget(RenderContext{
 			Entity:   items[i],
 			Template: template,
-		})
+		}, work)
 		if err != nil {
+			if errors.Is(err, errRenderLimit) {
+				return nil, err
+			}
 			log.Warn().Err(err).Int("index", i).Msg("failed to render label for sheet, skipping")
 			skipped++
 			continue
 		}
 
+		// Bound the additional sheet-compositing buffers before decode/scale.
+		cfg, err := png.DecodeConfig(bytes.NewReader(labelData))
+		if err != nil {
+			return nil, err
+		}
+		if err := work.spend(float64(cfg.Width)*float64(cfg.Height) + float64(labelWidthPx)*float64(labelHeightPx)); err != nil {
+			return nil, err
+		}
 		// Decode the label PNG
 		labelImg, err := png.Decode(bytes.NewReader(labelData))
 		if err != nil {
@@ -480,10 +504,14 @@ func (r *TemplateRenderer) RenderToSheets(template *TemplateData, items []*Entit
 	if len(items) == 0 {
 		return nil, fmt.Errorf("at least one item is required")
 	}
-	if layout.Columns <= 0 || layout.Rows <= 0 {
-		return nil, fmt.Errorf("sheet layout must have positive columns (%d) and rows (%d)", layout.Columns, layout.Rows)
+	if layout.Columns <= 0 || layout.Rows <= 0 || layout.Columns > maxSheetSlots/layout.Rows {
+		return nil, fmt.Errorf("%w: invalid sheet layout (%d columns, %d rows)", errRenderLimit, layout.Columns, layout.Rows)
 	}
 
+	work, err := batchRenderBudget(items)
+	if err != nil {
+		return nil, err
+	}
 	labelsPerPage := layout.Columns * layout.Rows
 	numSheets := (len(items) + labelsPerPage - 1) / labelsPerPage
 
@@ -497,7 +525,7 @@ func (r *TemplateRenderer) RenderToSheets(template *TemplateData, items []*Entit
 		}
 
 		sheetItems := items[startIdx:endIdx]
-		sheetData, err := r.RenderToSheet(template, sheetItems, layout)
+		sheetData, err := r.renderSheetWithBudget(template, sheetItems, layout, work)
 		if err != nil {
 			return nil, fmt.Errorf("failed to render sheet %d: %w", sheet+1, err)
 		}

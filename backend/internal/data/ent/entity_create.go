@@ -331,6 +331,20 @@ func (_c *EntityCreate) SetNillableGaragePurchasePriceKnown(v *bool) *EntityCrea
 	return _c
 }
 
+// SetMergeValuesTransferred sets the "merge_values_transferred" field.
+func (_c *EntityCreate) SetMergeValuesTransferred(v bool) *EntityCreate {
+	_c.mutation.SetMergeValuesTransferred(v)
+	return _c
+}
+
+// SetNillableMergeValuesTransferred sets the "merge_values_transferred" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableMergeValuesTransferred(v *bool) *EntityCreate {
+	if v != nil {
+		_c.SetMergeValuesTransferred(*v)
+	}
+	return _c
+}
+
 // SetEstimatedMarketValue sets the "estimated_market_value" field.
 func (_c *EntityCreate) SetEstimatedMarketValue(v float64) *EntityCreate {
 	_c.mutation.SetEstimatedMarketValue(v)
@@ -810,6 +824,10 @@ func (_c *EntityCreate) defaults() {
 		v := entity.DefaultGaragePurchasePriceKnown
 		_c.mutation.SetGaragePurchasePriceKnown(v)
 	}
+	if _, ok := _c.mutation.MergeValuesTransferred(); !ok {
+		v := entity.DefaultMergeValuesTransferred
+		_c.mutation.SetMergeValuesTransferred(v)
+	}
 	if _, ok := _c.mutation.SoldPrice(); !ok {
 		v := entity.DefaultSoldPrice
 		_c.mutation.SetSoldPrice(v)
@@ -917,6 +935,9 @@ func (_c *EntityCreate) check() error {
 	}
 	if _, ok := _c.mutation.GaragePurchasePriceKnown(); !ok {
 		return &ValidationError{Name: "garage_purchase_price_known", err: errors.New(`ent: missing required field "Entity.garage_purchase_price_known"`)}
+	}
+	if _, ok := _c.mutation.MergeValuesTransferred(); !ok {
+		return &ValidationError{Name: "merge_values_transferred", err: errors.New(`ent: missing required field "Entity.merge_values_transferred"`)}
 	}
 	if v, ok := _c.mutation.EstimatedMarketValueJustification(); ok {
 		if err := entity.EstimatedMarketValueJustificationValidator(v); err != nil {
@@ -1094,6 +1115,10 @@ func (_c *EntityCreate) createSpec() (*Entity, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.GaragePurchasePriceKnown(); ok {
 		_spec.SetField(entity.FieldGaragePurchasePriceKnown, field.TypeBool, value)
 		_node.GaragePurchasePriceKnown = value
+	}
+	if value, ok := _c.mutation.MergeValuesTransferred(); ok {
+		_spec.SetField(entity.FieldMergeValuesTransferred, field.TypeBool, value)
+		_node.MergeValuesTransferred = value
 	}
 	if value, ok := _c.mutation.EstimatedMarketValue(); ok {
 		_spec.SetField(entity.FieldEstimatedMarketValue, field.TypeFloat64, value)

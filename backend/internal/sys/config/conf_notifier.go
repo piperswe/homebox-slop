@@ -1,6 +1,12 @@
 package config
 
+import "encoding/json"
+
 type NotifierConf struct {
+	// ProxyURL opts HTTP notifiers into an operator-trusted CONNECT proxy.
+	// Destinations are still resolved, checked and pinned independently.
+	ProxyURL string `yaml:"proxy_url" conf:"env:NOTIFIER_PROXY_URL,flag:notifier-proxy-url"`
+
 	// The options below apply to every notifier whose URL carries a user-supplied
 	// destination host (generic://, gotify://, ntfy://, smtp://, ...), not just
 	// generic webhooks. See validate.ValidateNotifierURL.
@@ -28,4 +34,13 @@ type NotifierConf struct {
 	// cannot be used to bypass them. Defaults to the RFC 6052 well-known prefix and
 	// the RFC 8215 local-use prefix; override if your network uses a custom prefix.
 	Dns64Nets []string `yaml:"dns64_nets" conf:"default:64:ff9b::/96;64:ff9b:1::/48,env:NOTIFIER_DNS64_NETS,flag:notifier-dns64-nets"`
+}
+
+func (n NotifierConf) MarshalJSON() ([]byte, error) {
+	type alias NotifierConf
+	a := alias(n)
+	if a.ProxyURL != "" {
+		a.ProxyURL = redactedValue
+	}
+	return json.Marshal(a)
 }

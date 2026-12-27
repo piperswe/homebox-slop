@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"gocloud.dev/blob"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -23,6 +24,7 @@ type EntityMerge struct {
 	DryRun, CombineQuantity, CombineValues, MoveChildren bool
 	AttachmentMode, FieldMode, SourceDisposition         string
 	MaxAttachmentBytes                                   int64
+	Currencies                                           *currencies.CurrencyRegistry
 }
 
 type EntityMergePreview struct {
@@ -78,22 +80,17 @@ func (r *EntityRepository) Merge(ctx context.Context, gid uuid.UUID, opts Entity
 	if err != nil {
 		return result, err
 	}
-	if err := checkGarageMerge(ctx, tx.Client(), gid, source.ID, target.ID, opts.SourceDisposition == "delete"); err != nil {
+	if err := validateMergePlacement(ctx, tx, gid, source.ID, target.ID, opts); err != nil {
 		return result, err
 	}
-	if opts.MoveChildren || opts.SourceDisposition == "delete" {
-		inside, err := isPlacedInside(ctx, tx.Entity, gid, target.ID, source.ID)
-		if err != nil {
-			return result, err
-		}
-		if inside {
-			return result, errors.New("cannot merge source into one of its own descendant items")
-		}
+	decimals, err := mergeValuePrecision(ctx, tx, gid, source, target, opts)
+	if err != nil {
+		return result, err
 	}
-	result.Preview = previewEntityMerge(source, target, opts)
+	result.Preview = previewEntityMerge(source, target, opts, decimals)
 
 	documents, err := tx.Entity.Query().Where(entity.ID(source.ID), scope).
-		QueryAttachments().WithThumbnail(WithThumbnailRelationships).Order(ent.Asc(attachment.FieldID)).All(ctx)
+		QueryAttachments().WithThumbnail(WithThumbnailRelationships).Order(ent.Desc(attachment.FieldPrimary), ent.Asc(attachment.FieldID)).All(ctx)
 	if err != nil {
 		return result, err
 	}
@@ -143,7 +140,51 @@ func (r *EntityRepository) Merge(ctx context.Context, gid uuid.UUID, opts Entity
 	return result, nil
 }
 
-func previewEntityMerge(source, target EntityOut, opts EntityMerge) EntityMergePreview {
+func validateMergePlacement(ctx context.Context, tx *ent.Tx, gid, sourceID, targetID uuid.UUID, opts EntityMerge) error {
+	if err := checkGarageMerge(ctx, tx.Client(), gid, sourceID, targetID, opts.SourceDisposition == "delete"); err != nil {
+		return err
+	}
+	if opts.MoveChildren || opts.SourceDisposition == "delete" {
+		inside, err := isPlacedInside(ctx, tx.Entity, gid, targetID, sourceID)
+		if err != nil {
+			return err
+		}
+		if inside {
+			return errors.New("cannot merge source into one of its own descendant items")
+		}
+	}
+	return nil
+}
+
+// mergeValuePrecision validates financial provenance before merging and resolves
+// the collection's currency precision for the combined values.
+func mergeValuePrecision(ctx context.Context, tx *ent.Tx, gid uuid.UUID, source, target EntityOut, opts EntityMerge) (int, error) {
+	if !opts.CombineValues {
+		return 2, nil
+	}
+	if source.MergeValuesTransferred || target.MergeValuesTransferred {
+		return 0, errors.New("cannot combine values already transferred by an earlier merge")
+	}
+	currency, err := tx.Group.Get(ctx, gid)
+	if err != nil {
+		return 0, err
+	}
+	registry := opts.Currencies
+	if registry == nil {
+		defaults, err := currencies.CollectDefaults()()
+		if err != nil {
+			return 0, err
+		}
+		registry = currencies.NewCurrencyService(defaults)
+	}
+	decimals, ok := registry.Decimals(currency.Currency)
+	if !ok {
+		return 0, errors.New("collection currency precision is unavailable")
+	}
+	return decimals, nil
+}
+
+func previewEntityMerge(source, target EntityOut, opts EntityMerge, decimals int) EntityMergePreview {
 	p := EntityMergePreview{
 		DryRun: opts.DryRun, SourceID: source.ID, TargetID: target.ID,
 		NewTargetQuantity: target.Quantity, CombineValues: opts.CombineValues,
@@ -156,7 +197,8 @@ func previewEntityMerge(source, target EntityOut, opts EntityMerge) EntityMergeP
 		p.NewTargetQuantity += source.Quantity
 	}
 	if opts.CombineValues {
-		round := func(v float64) float64 { return math.Round(v*100) / 100 }
+		scale := math.Pow10(decimals)
+		round := func(v float64) float64 { return math.Round(v*scale) / scale }
 		p.NewTargetPurchase = round(target.PurchasePrice + source.PurchasePrice)
 		p.NewTargetSoldPrice = round(target.SoldPrice + source.SoldPrice)
 		if target.EstimatedMarketValue != nil || source.EstimatedMarketValue != nil {
@@ -187,23 +229,50 @@ func mergeEntityUpdate(source, target EntityOut, preview EntityMergePreview) (En
 	if preview.MergeCustomFields == "skip" {
 		return update, nil
 	}
-	fields := make(map[string]int, len(update.Fields))
-	for i, f := range update.Fields {
-		fields[strings.ToLower(f.Name)] = i
+	update.Fields = mergeRepeatedFields(update.Fields, source.Fields, preview.MergeCustomFields == "prefer_source")
+	return update, nil
+}
+
+// mergeRepeatedFields treats the name and type as the conflict key, preserving
+// all repeated values in the chosen group. Source field IDs never cross items.
+func mergeRepeatedFields(target, source []EntityFieldData, preferSource bool) []EntityFieldData {
+	key := func(f EntityFieldData) string { return strings.ToLower(f.Name) + "\x00" + f.Type }
+	targetGroups := map[string][]EntityFieldData{}
+	sourceGroups := map[string][]EntityFieldData{}
+	for _, f := range target {
+		targetGroups[key(f)] = append(targetGroups[key(f)], f)
 	}
-	for _, field := range source.Fields {
-		key := strings.ToLower(field.Name)
-		if i, exists := fields[key]; exists {
-			if preview.MergeCustomFields == "prefer_source" {
-				field.ID = update.Fields[i].ID
-				update.Fields[i] = field
+	for _, f := range source {
+		sourceGroups[key(f)] = append(sourceGroups[key(f)], f)
+	}
+	out := make([]EntityFieldData, 0, len(target)+len(source))
+	written := map[string]bool{}
+	for _, f := range target {
+		k := key(f)
+		if !preferSource || len(sourceGroups[k]) == 0 {
+			out = append(out, f)
+			continue
+		}
+		if written[k] {
+			continue
+		}
+		written[k] = true
+		for i, replacement := range sourceGroups[k] {
+			replacement.ID = uuid.Nil
+			if i < len(targetGroups[k]) {
+				replacement.ID = targetGroups[k][i].ID
 			}
-		} else {
-			field.ID = uuid.Nil
-			update.Fields = append(update.Fields, field)
+			out = append(out, replacement)
 		}
 	}
-	return update, nil
+	for _, f := range source {
+		if len(targetGroups[key(f)]) > 0 {
+			continue
+		}
+		f.ID = uuid.Nil
+		out = append(out, f)
+	}
+	return out
 }
 
 func moveMergedChildren(ctx context.Context, tx *ent.Tx, gid, sourceID, targetID uuid.UUID) (int, error) {
@@ -237,13 +306,23 @@ func moveMergedChildren(ctx context.Context, tx *ent.Tx, gid, sourceID, targetID
 func disposeMergedSource(ctx context.Context, tx *ent.Tx, gid, sourceID uuid.UUID, opts EntityMerge, attachments int) error {
 	switch opts.SourceDisposition {
 	case "archive":
-		return tx.Entity.UpdateOneID(sourceID).SetArchived(true).Exec(ctx)
+		update := tx.Entity.UpdateOneID(sourceID).SetArchived(true)
+		if opts.CombineValues {
+			update.SetMergeValuesTransferred(true)
+		}
+		return update.Exec(ctx)
 	case "delete":
 		_, err := deleteEntities(ctx, tx, gid, false, entity.ID(sourceID))
 		return err
 	}
-	if opts.AttachmentMode == "move" && attachments > 0 {
-		return tx.Entity.UpdateOneID(sourceID).SetUpdatedAt(time.Now()).Exec(ctx)
+	// An explicitly kept source can also transfer its monetary values.
+	// Preserve its record, but mark the contribution so spend is not doubled.
+	if opts.CombineValues || (opts.AttachmentMode == "move" && attachments > 0) {
+		update := tx.Entity.UpdateOneID(sourceID).SetUpdatedAt(time.Now())
+		if opts.CombineValues {
+			update.SetMergeValuesTransferred(true)
+		}
+		return update.Exec(ctx)
 	}
 	return nil
 }
@@ -259,7 +338,7 @@ type mergeEvidence struct {
 // evidence against the current rows before publishing another reference.
 func (r *AttachmentRepo) prepareMergeAttachments(ctx context.Context, gid uuid.UUID, opts EntityMerge, scope predicate.Entity) (map[uuid.UUID]mergeEvidence, error) {
 	files, err := r.db.Entity.Query().Where(entity.ID(opts.SourceID), scope).QueryAttachments().
-		WithThumbnail(WithThumbnailRelationships).Order(ent.Asc(attachment.FieldID)).All(ctx)
+		WithThumbnail(WithThumbnailRelationships).Order(ent.Desc(attachment.FieldPrimary), ent.Asc(attachment.FieldID)).All(ctx)
 	if err != nil {
 		return nil, err
 	}

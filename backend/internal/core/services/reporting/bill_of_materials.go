@@ -27,7 +27,10 @@ type BillOfMaterialsEntry struct {
 // Price, Estimated Market Value and Total Price are whole-record amounts, so
 // none of them is scaled by Quantity.
 func BillOfMaterialsCSV(entities []repo.EntityOut) ([]byte, error) {
-	return gocsv.MarshalBytes(new(lo.Map(entities, func(entity repo.EntityOut, _ int) BillOfMaterialsEntry {
+	items := lo.Filter(entities, func(e repo.EntityOut, _ int) bool {
+		return e.EntityType == nil || !e.EntityType.IsLocation
+	})
+	return gocsv.MarshalBytes(new(lo.Map(items, func(entity repo.EntityOut, _ int) BillOfMaterialsEntry {
 		effectiveValue := entity.PurchasePrice
 		if entity.EstimatedMarketValue != nil {
 			effectiveValue = *entity.EstimatedMarketValue

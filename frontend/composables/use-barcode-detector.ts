@@ -213,6 +213,7 @@ export function useBarcodeDetector(videoRef: Ref<HTMLVideoElement | undefined>) 
 
   let decoder: BarcodeDecoder | null = null;
   let stream: MediaStream | null = null;
+  let attachedVideo: HTMLVideoElement | null = null;
   let scanning = false;
   let currentDeviceIndex = 0;
   let videoDevices: MediaDeviceInfo[] = [];
@@ -434,8 +435,9 @@ export function useBarcodeDetector(videoRef: Ref<HTMLVideoElement | undefined>) 
       stream.getTracks().forEach(t => t.stop());
       stream = null;
     }
-    if (videoRef.value) {
-      videoRef.value.srcObject = null;
+    if (attachedVideo) {
+      attachedVideo.srcObject = null;
+      attachedVideo = null;
     }
     trackedEntities.clear();
     detections.value = [];
@@ -486,14 +488,17 @@ export function useBarcodeDetector(videoRef: Ref<HTMLVideoElement | undefined>) 
         if (currentDeviceIndex === -1) currentDeviceIndex = 0;
       }
 
-      if (videoRef.value) {
-        videoRef.value.srcObject = stream;
-        videoRef.value.setAttribute("playsinline", "true");
-        await videoRef.value.play();
-        if (sessionId !== mySession) return;
-        console.debug("[AR] Video playing:", videoRef.value.videoWidth, "x", videoRef.value.videoHeight);
-        torchAvailable.value = torchSupported(currentTrack());
-      }
+      const video = videoRef.value;
+      if (!video) throw new Error("Camera preview is unavailable");
+      attachedVideo = video;
+      video.muted = true;
+      video.playsInline = true;
+      video.setAttribute("playsinline", "true");
+      video.srcObject = acquired;
+      await video.play();
+      if (sessionId !== mySession) return;
+      console.debug("[AR] Video playing:", video.videoWidth, "x", video.videoHeight);
+      torchAvailable.value = torchSupported(currentTrack());
 
       await decoderReady;
       if (sessionId !== mySession) return;
@@ -517,7 +522,7 @@ export function useBarcodeDetector(videoRef: Ref<HTMLVideoElement | undefined>) 
   }
 
   async function switchCamera() {
-    if (videoDevices.length < 2) return;
+    if (videoDevices.length < 2 || !decoder) return;
 
     const mySession = ++sessionId;
     currentDeviceIndex = (currentDeviceIndex + 1) % videoDevices.length;
@@ -526,8 +531,14 @@ export function useBarcodeDetector(videoRef: Ref<HTMLVideoElement | undefined>) 
 
     stopDetection();
     resetTorch();
-    if (stream) {
-      stream.getTracks().forEach(t => t.stop());
+    error.value = null;
+    trackedEntities.clear();
+    detections.value = [];
+    stream?.getTracks().forEach(t => t.stop());
+    stream = null;
+    if (attachedVideo) {
+      attachedVideo.srcObject = null;
+      attachedVideo = null;
     }
 
     try {
@@ -538,16 +549,25 @@ export function useBarcodeDetector(videoRef: Ref<HTMLVideoElement | undefined>) 
       if (!acquired) return;
       stream = acquired;
 
-      if (videoRef.value) {
-        videoRef.value.srcObject = stream;
-        await videoRef.value.play();
-        if (sessionId !== mySession) return;
-        torchAvailable.value = torchSupported(currentTrack());
-      }
+      const video = videoRef.value;
+      if (!video) throw new Error("Camera preview is unavailable");
+      attachedVideo = video;
+      video.muted = true;
+      video.playsInline = true;
+      video.srcObject = acquired;
+      await video.play();
+      if (sessionId !== mySession) return;
+      torchAvailable.value = torchSupported(currentTrack());
 
+      // A switch during initial WASM startup still needs to await readiness.
+      await decoder?.ready();
+      if (sessionId !== mySession) return;
       startDetection(mySession);
     } catch {
       if (sessionId !== mySession) return;
+      // A failed play() occurs after acquisition; release that camera and
+      // its decoder before offering Retry, just as on initial startup.
+      teardown();
       error.value = "scanner.error";
     }
   }

@@ -3,7 +3,8 @@ import type { ConnectivityMonitor } from "./monitor";
 import type { StaleTracker } from "./stale";
 
 /** POSTs that change nothing, so they need no warning. */
-const READ_POSTS = /\/api\/v1\/(entities\/search\/image|label-templates\/[^/]+\/(preview|render[a-z-]*))(\?|$)/;
+const READ_POSTS =
+  /\/api\/v1\/(cables\/(?:search|find)|entities\/search\/image|label-templates\/[^/]+\/(preview|render[a-z-]*))(\?|$)/;
 /** Signing in and recovering an account report their own errors. */
 const PUBLIC_POSTS =
   /\/api\/v1\/users\/(login|register|forgot-password|reset-password|token-exchange)(\/|\?|$)|\/mcp\/oauth\//;
@@ -55,7 +56,7 @@ export function createRequestHooks(options: GuardOptions): RequestHooks {
     uploadFinished: () => monitor.uploadFinished(),
     networkError(method, url) {
       monitor.reportFailure();
-      if (method !== "GET" && !READ_POSTS.test(url) && !SETTINGS.test(url)) {
+      if (method !== "GET" && !READ_POSTS.test(url) && !PUBLIC_POSTS.test(url) && !SETTINGS.test(url)) {
         options.notify("unreachable");
       }
     },
