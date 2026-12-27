@@ -174,21 +174,26 @@ func usagePointSchema() map[string]any {
 	}, "date", "order")
 }
 
+const (
+	garagePreviewKey        = "preview"
+	garageSchemaRequiredKey = "required"
+)
+
 // garagePreviewWriteSchema keeps preview calls available without a retry key
 // but requires one in the nested payload before any saving call is dispatched.
 func garagePreviewWriteSchema(props map[string]any, payload string, required ...string) map[string]any {
 	schema := schemaObj(props, required...)
 	schema["anyOf"] = []map[string]any{
 		{
-			"required": []string{"preview"},
+			garageSchemaRequiredKey: []string{garagePreviewKey},
 			schemaKeyProperties: map[string]any{
-				"preview": map[string]any{"const": true},
+				garagePreviewKey: map[string]any{"const": true},
 			},
 		},
 		{
 			schemaKeyProperties: map[string]any{
 				payload: map[string]any{
-					"required": []string{serviceRequestKey},
+					garageSchemaRequiredKey: []string{serviceRequestKey},
 					schemaKeyProperties: map[string]any{
 						serviceRequestKey: map[string]any{"type": schemaTypeString, "minLength": 1},
 					},
