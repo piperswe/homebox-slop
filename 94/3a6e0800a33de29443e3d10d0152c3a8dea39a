@@ -1,0 +1,18 @@
+frontend/components/App/QuickMenuModal.vue
+  h_cb7f8177e9a94f 81-82
+frontend/test/e2e/paste-image.browser.spec.ts
+  h_cb7f8177e9a94f 231-234,237-240
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  h_cb7f8177e9a94f 521-525
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "943a6e0800a33de29443e3d10d0152c3a8dea39a",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
