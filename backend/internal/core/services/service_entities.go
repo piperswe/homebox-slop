@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"sort"
 	"strings"
 
 	"github.com/google/uuid"
@@ -264,7 +265,21 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 	finished := 0
 	rowLocationIDs := make(map[string]uuid.UUID, len(sheet.Rows))
 
-	for i := range sheet.Rows {
+	// Restore explicit location rows before items and parents before
+	// descendants. Use original indices for field overlays and diagnostics.
+	order := make([]int, len(sheet.Rows))
+	for i := range order {
+		order[i] = i
+	}
+	sort.SliceStable(order, func(i, j int) bool {
+		a, b := sheet.Rows[order[i]], sheet.Rows[order[j]]
+		al, bl := a.EntityKind == "location", b.EntityKind == "location"
+		if al != bl {
+			return al
+		}
+		return al && len(a.Location) < len(b.Location)
+	})
+	for _, i := range order {
 		row := sheet.Rows[i]
 
 		rowCtx, rowSpan := entityServiceTracer().Start(importCtx, "service.EntityService.CsvImport.row",
@@ -278,6 +293,7 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 		ctx := rowCtx
 
 		createRequired := true
+		var matchedLocation uuid.UUID
 
 		if row.ImportRef != "" {
 			exists, err := work.CheckRef(ctx, gid, row.ImportRef)
@@ -292,6 +308,17 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 
 			if exists {
 				createRequired = false
+			}
+		}
+		// Existing default locations (or an older CSV with no import ref)
+		// can be matched by their complete location path rather than
+		// duplicated. Never replace a different explicit reference.
+		var ownPath string
+		if row.EntityKind == "location" {
+			ownPath = serializeLocation(append(append([]string(nil), row.Location...), row.Name))
+			if createRequired {
+				matchedLocation = locationMap[ownPath]
+				createRequired = matchedLocation == uuid.Nil
 			}
 		}
 		rowSpan.SetAttributes(attribute.Bool("row.create_required", createRequired))
@@ -344,7 +371,7 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 			return 0, err
 		}
 
-		if row.ImportRef != "" && locationID != uuid.Nil {
+		if row.ImportRef != "" && sheet.Has("HB.location") {
 			rowLocationIDs[row.ImportRef] = locationID
 		}
 
@@ -383,12 +410,29 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 				TagIDs:      tagIds,
 			}
 
-			entity, err = work.Create(ctx, gid, newEntity)
+			if row.EntityKind == "location" {
+				entity, err = work.CreateContainer(ctx, gid, newEntity)
+			} else {
+				entity, err = work.Create(ctx, gid, newEntity)
+			}
 			if err != nil {
 				recordServiceSpanError(rowSpan, err)
 				rowSpan.End()
 				recordServiceSpanError(importSpan, err)
 				recordServiceSpanError(span, err)
+				return 0, err
+			}
+		case matchedLocation != uuid.Nil:
+			entity, err = work.GetOneByGroup(ctx, gid, matchedLocation)
+			if err == nil && row.ImportRef != "" && entity.ImportRef != row.ImportRef {
+				if entity.ImportRef != "" {
+					err = fmt.Errorf("location %q already has a different import reference", ownPath)
+				} else {
+					err = work.Patch(ctx, gid, entity.ID, repo.EntityPatch{ImportRef: &row.ImportRef})
+				}
+			}
+			if err != nil {
+				rowSpan.End()
 				return 0, err
 			}
 		default:
@@ -402,6 +446,11 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 			}
 		}
 
+		isLocation := entity.EntityType != nil && entity.EntityType.IsLocation
+		if row.EntityKind != "" && isLocation != (row.EntityKind == "location") {
+			rowSpan.End()
+			return 0, fmt.Errorf("CSV row %d: entity kind conflicts with existing import reference", i+2)
+		}
 		if entity.ID == uuid.Nil {
 			wrapped := fmt.Errorf("entity ID is nil for entity with import ref %q", row.ImportRef)
 			recordServiceSpanError(rowSpan, wrapped)
@@ -421,6 +470,9 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 			return 0, err
 		}
 
+		if row.EntityKind == "location" {
+			locationMap[ownPath] = entity.ID
+		}
 		finished++
 		rowSpan.End()
 	}
@@ -439,8 +491,8 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 // locations or items. Sale and archive edits can then use ordinary item writes.
 func (svc *EntityService) preflightGarageCSV(ctx context.Context, gid uuid.UUID, sheet *reporting.IOSheet, saved map[uuid.UUID]uuid.UUID, work *repo.InventoryCSVTransaction) error {
 	for i, row := range sheet.Rows {
-		if (sheet.Has("HB.name") && strings.TrimSpace(row.Name) == "") || (sheet.Has("HB.location") && len(row.Location) == 0) {
-			return fmt.Errorf("CSV row %d: empty name or location", i+2)
+		if sheet.Has("HB.name") && strings.TrimSpace(row.Name) == "" {
+			return fmt.Errorf("CSV row %d: empty name", i+2)
 		}
 		if row.ImportRef == "" {
 			continue
@@ -490,6 +542,9 @@ func (svc *EntityService) preflightGarageCSV(ctx context.Context, gid uuid.UUID,
 // as a cache of already-known location paths and is updated in place with any
 // locations that are created. It returns the ID of the row's leaf location.
 func (svc *EntityService) csvImportRowLocation(ctx context.Context, gid uuid.UUID, row reporting.ExportCSVRow, locationMap map[string]uuid.UUID, work *repo.InventoryCSVTransaction) (uuid.UUID, error) {
+	if len(row.Location) == 0 {
+		return uuid.Nil, nil
+	}
 	path := serializeLocation(row.Location)
 
 	locationID, ok := locationMap[path]
@@ -602,6 +657,9 @@ func (svc *EntityService) patchCSVParentRefs(
 			return err
 		}
 		row := rows[i]
+		if row.EntityKind == "location" && row.ParentImportRef != "" {
+			return fmt.Errorf("location %q cannot have an item parent reference", row.Name)
+		}
 		if row.ImportRef == "" || row.ParentImportRef == "" {
 			continue
 		}
