@@ -31,6 +31,7 @@ import (
 
 type CableQuery struct {
 	cables.Specification
+	RequireTip      bool       `json:"requireTip"`
 	Text            string     `json:"text"`
 	RankText        string     `json:"rankText"`
 	Asset           int64      `json:"asset"`
@@ -51,18 +52,20 @@ type CableQuery struct {
 }
 
 type CableRow struct {
-	Item        EntitySummary     `json:"item"`
-	Kind        string            `json:"kind"`
-	Endpoints   []cables.Endpoint `json:"endpoints"`
-	LengthMM    *int64            `json:"lengthMm"    extensions:"x-nullable"`
-	RemainingMM *int64            `json:"remainingMm" extensions:"x-nullable"`
-	Installed   bool              `json:"installed"`
-	Reserved    bool              `json:"reserved"`
-	Sold        bool              `json:"sold"`
-	LastTest    *time.Time        `json:"lastTest"    extensions:"x-nullable"`
-	Match       cables.Match      `json:"match"`
-	Evidence    []CableResult     `json:"evidence"`
-	rate        int64
+	Configuration  *cables.Configuration `json:"configuration"  extensions:"x-nullable"`
+	TipUnavailable bool                  `json:"tipUnavailable"`
+	Item           EntitySummary         `json:"item"`
+	Kind           string                `json:"kind"`
+	Endpoints      []cables.Endpoint     `json:"endpoints"`
+	LengthMM       *int64                `json:"lengthMm"       extensions:"x-nullable"`
+	RemainingMM    *int64                `json:"remainingMm"    extensions:"x-nullable"`
+	Installed      bool                  `json:"installed"`
+	Reserved       bool                  `json:"reserved"`
+	Sold           bool                  `json:"sold"`
+	LastTest       *time.Time            `json:"lastTest"       extensions:"x-nullable"`
+	Match          cables.Match          `json:"match"`
+	Evidence       []CableResult         `json:"evidence"`
+	rate           int64
 }
 
 type CablePage struct {
@@ -360,13 +363,32 @@ func (c *cableCandidate) matches(q CableQuery, results []CableResult) bool {
 		row.Evidence = append(row.Evidence, r)
 	}
 	row.Endpoints = c.profile.Endpoints
+	return c.matchConfiguration(q, facts)
+}
+
+func (c *cableCandidate) matchConfiguration(q CableQuery, facts []cables.Fact) bool {
+	row := &c.row
 	profile := c.profile
 	// Inventory searches retain the topology even when a required tip is unavailable.
-	if q.Availability != "available" && len(q.Requirements) == 0 && len(c.blocked) > 0 {
+	if q.RequireTip {
+		profile.Configurations = slices.DeleteFunc(slices.Clone(profile.Configurations), func(cfg cables.Configuration) bool { return len(cfg.Tips) == 0 })
+		if len(profile.Configurations) == 0 {
+			return false
+		}
+	} else if q.Availability != "available" && len(q.Requirements) == 0 && len(c.blocked) > 0 {
 		profile.Configurations = slices.Concat(profile.Configurations, c.blocked)
 	}
 	match, ok := q.MatchProfile(profile, facts)
 	row.Match = match
+	if ok && match.ConfigurationID != nil {
+		for _, cfg := range profile.Configurations {
+			if cfg.ID == *match.ConfigurationID {
+				row.Configuration = &cfg
+				row.TipUnavailable = slices.ContainsFunc(c.blocked, func(b cables.Configuration) bool { return b.ID == cfg.ID })
+				break
+			}
+		}
+	}
 	return ok
 }
 
@@ -509,6 +531,9 @@ func (r *EntityRepository) CableCounts(ctx context.Context, gid uuid.UUID) (Cabl
 	return counts, err
 }
 func (q CableQuery) valid(c cables.Catalog) bool {
+	if q.Stock && q.RequireTip {
+		return false
+	}
 	if q.Limit < 1 || q.Limit > 100 || q.Offset < 0 || len(q.Requirements) > 32 || len(q.Signals) > 128 || len(q.Text) > 512 || len(q.RankText) > 512 || q.RemainingMM != nil && !q.Stock || !slices.Contains([]string{"", "installed", "available"}, q.Availability) || !slices.Contains([]string{"", "name", "length", "location", "recent", "rate"}, q.Sort) {
 		return false
 	}

@@ -20118,6 +20118,9 @@
                         "type": "integer",
                         "nullable": true
                     },
+                    "requireTip": {
+                        "type": "boolean"
+                    },
                     "requirements": {
                         "type": "array",
                         "items": {
@@ -20289,6 +20292,14 @@
             "repo.CableRow": {
                 "type": "object",
                 "properties": {
+                    "configuration": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/cables.Configuration"
+                            }
+                        ],
+                        "nullable": true
+                    },
                     "endpoints": {
                         "type": "array",
                         "items": {
@@ -20329,6 +20340,9 @@
                         "type": "boolean"
                     },
                     "sold": {
+                        "type": "boolean"
+                    },
+                    "tipUnavailable": {
                         "type": "boolean"
                     }
                 }

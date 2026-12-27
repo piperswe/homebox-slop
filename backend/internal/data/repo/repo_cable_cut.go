@@ -168,6 +168,9 @@ func (r *EntityRepository) CutCable(ctx context.Context, gid, id uuid.UUID, in C
 	if in.Confirm == nil {
 		return plan, nil
 	}
+	if cablePreview(ctx) {
+		return plan, nil
+	}
 	if err := tx.Commit(); err != nil {
 		return plan, err
 	}

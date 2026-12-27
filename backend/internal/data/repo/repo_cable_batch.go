@@ -209,6 +209,9 @@ func (r *EntityRepository) BatchCables(ctx context.Context, gid, id uuid.UUID, i
 	if !reflect.DeepEqual(*in.Confirm, plan) {
 		return plan, ErrCableConflict
 	}
+	if cablePreview(ctx) {
+		return plan, nil
+	}
 	if err := tx.Commit(); err != nil {
 		return plan, err
 	}
