@@ -39,13 +39,14 @@ type Candidate struct {
 	Facts          []Fact
 }
 type Segment struct {
-	ID       uuid.UUID `json:"id"`
-	Name     string    `json:"name"`
-	Location string    `json:"location"`
-	From     Endpoint  `json:"from"`
-	To       Endpoint  `json:"to"`
-	Match    Match     `json:"match"`
-	LengthMM *int64    `json:"lengthMm" extensions:"x-nullable"`
+	Configuration *Configuration `json:"configuration" extensions:"x-nullable"`
+	ID            uuid.UUID      `json:"id"`
+	Name          string         `json:"name"`
+	Location      string         `json:"location"`
+	From          Endpoint       `json:"from"`
+	To            Endpoint       `json:"to"`
+	Match         Match          `json:"match"`
+	LengthMM      *int64         `json:"lengthMm"      extensions:"x-nullable"`
 }
 type Proposal struct {
 	Segments   []Segment `json:"segments"`
@@ -94,13 +95,15 @@ func roleFits(role string, source bool) bool {
 // mate returns a hard rejection for known mismatches and an explanation
 // when connector geometry alone cannot establish fit.
 func mate(port Socket, end Endpoint, mates map[string]string) (bool, string) {
-	if end.HostID != nil {
-		if port.DeviceID == nil {
-			return true, "Target device not specified"
-		}
-		if *port.DeviceID != *end.HostID {
-			return false, ""
-		}
+	if end.HostID != nil && port.DeviceID != nil && *port.DeviceID != *end.HostID {
+		return false, ""
+	}
+	if port.Subtype != "" && end.Subtype != "" && port.Subtype != end.Subtype {
+		return false, ""
+	}
+	ok, gap := terminationFits(port, end, mates)
+	if !ok {
+		return false, ""
 	}
 	if port.Connector == Unknown || end.Connector == Unknown {
 		return true, "Unknown connector"
@@ -108,13 +111,13 @@ func mate(port Socket, end Endpoint, mates map[string]string) (bool, string) {
 	if port.Connector != end.Connector && mates[port.Connector] != end.Connector && mates[end.Connector] != port.Connector {
 		return false, ""
 	}
+	if end.HostID != nil && port.DeviceID == nil {
+		return true, "Target device not specified"
+	}
 	if port.Subtype != end.Subtype {
-		if port.Subtype != "" && end.Subtype != "" {
-			return false, ""
-		}
 		return true, "Unconfirmed keyed geometry"
 	}
-	return terminationFits(port, end, mates)
+	return true, gap
 }
 func terminationFits(port Socket, end Endpoint, mates map[string]string) (bool, string) {
 	if port.Termination == Unknown || end.Termination == Unknown {
@@ -218,6 +221,10 @@ func (q Finder) legs(c Candidate, limit int) []leg {
 			if length == nil {
 				length = c.Profile.LengthMM
 			}
+			var selected *Configuration
+			if cfg.ID != uuid.Nil {
+				selected = &cfg
+			}
 			for _, reverse := range []bool{false, true} {
 				if reverse && p.Converter != nil && p.Direction != "reverse" {
 					continue
@@ -233,7 +240,7 @@ func (q Finder) legs(c Candidate, limit int) []leg {
 				if !ok {
 					continue
 				}
-				out = append(out, leg{facts: c.Facts, Segment: Segment{ID: c.ID, Name: c.Name, Location: c.Location, From: a, To: b, Match: m, LengthMM: length}, gaps: append(gaps, m.Missing...), verified: verified, path: p})
+				out = append(out, leg{facts: c.Facts, Segment: Segment{Configuration: selected, ID: c.ID, Name: c.Name, Location: c.Location, From: a, To: b, Match: m, LengthMM: length}, gaps: append(gaps, m.Missing...), verified: verified, path: p})
 				if len(out) >= limit {
 					return out
 				}
@@ -338,7 +345,7 @@ func (q Finder) Find(c Catalog, items []Candidate) Suggestions {
 				return
 			}
 			budget--
-			if slices.ContainsFunc(chain, func(x leg) bool { return x.ID == l.ID }) {
+			if !q.available(chain, l) {
 				continue
 			}
 			ok, reason := l.fits(socket, l.From, mates)
@@ -400,24 +407,61 @@ func sharedProtocol(chain []leg) bool {
 
 func (q Finder) checkConversion(chain []leg) (bool, string) {
 	voltage := q.InputMV
+	gap := ""
 	for _, part := range chain {
 		if part.path.Kind != "conversion" {
 			continue
 		}
 		v := part.path.Converter
-		if v == nil || voltage == nil || v.InputMinMV == nil || v.InputMaxMV == nil || v.OutputMV == nil {
-			return true, "Converter limits or operating conditions unknown"
+		if v == nil {
+			v = &Converter{}
 		}
-		if *voltage < *v.InputMinMV || *voltage > *v.InputMaxMV {
+		if voltage != nil && (v.InputMinMV != nil && *voltage < *v.InputMinMV || v.InputMaxMV != nil && *voltage > *v.InputMaxMV) {
 			return false, ""
+		}
+		if voltage == nil || v.InputMinMV == nil || v.InputMaxMV == nil || v.OutputMV == nil {
+			gap = "Converter limits or operating conditions unknown"
 		}
 		voltage = v.OutputMV
 	}
-	if q.OutputMV != nil && voltage != nil && *q.OutputMV != *voltage {
-		return false, ""
+	if q.OutputMV != nil {
+		if voltage == nil {
+			return true, "Output voltage unknown"
+		}
+		if *q.OutputMV != *voltage {
+			return false, ""
+		}
 	}
-	if q.OutputMV != nil && voltage == nil {
-		return true, "Input voltage unknown"
+	return true, gap
+}
+
+// A physical unit can appear once, including as a tip or a device at either end.
+func (q Finder) available(chain []leg, next leg) bool {
+	used := map[uuid.UUID]bool{}
+	for _, device := range []*uuid.UUID{q.Source.DeviceID, q.Destination.DeviceID} {
+		if device != nil {
+			used[*device] = true
+		}
 	}
-	return true, ""
+	reserve := func(l leg) bool {
+		if used[l.ID] {
+			return false
+		}
+		used[l.ID] = true
+		if l.Configuration != nil {
+			for _, tip := range l.Configuration.Tips {
+				if tip.ItemID == nil || used[*tip.ItemID] {
+					return false
+				}
+				used[*tip.ItemID] = true
+			}
+		}
+		return true
+	}
+	for _, l := range chain {
+		if !reserve(l) {
+			return false
+		}
+	}
+	return reserve(next)
 }

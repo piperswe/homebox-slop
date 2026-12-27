@@ -155,11 +155,13 @@ func (c Configuration) valid(ends map[uuid.UUID]Endpoint) bool {
 		return false
 	}
 	used := map[uuid.UUID]bool{}
+	items := map[uuid.UUID]bool{}
 	for _, tip := range c.Tips {
-		if ends[tip.InterfaceID].Termination != "tip_interface" || used[tip.InterfaceID] || tip.ItemID == nil || *tip.ItemID == uuid.Nil {
+		if ends[tip.InterfaceID].Termination != "tip_interface" || used[tip.InterfaceID] || tip.ItemID == nil || *tip.ItemID == uuid.Nil || items[*tip.ItemID] {
 			return false
 		}
 		used[tip.InterfaceID] = true
+		items[*tip.ItemID] = true
 	}
 	return true
 }

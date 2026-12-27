@@ -419,6 +419,7 @@ export interface CablesRequirement {
 }
 
 export interface CablesSegment {
+  configuration?: CablesConfiguration | null;
   from: CablesEndpoint;
   id: string;
   lengthMm?: number | null;

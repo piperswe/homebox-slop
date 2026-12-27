@@ -198,7 +198,14 @@
               }}) → {{ leg.to.label }} ({{ connector(leg.to.connector) }}) ·
               {{ leg.lengthMm == null ? "Unknown length" : leg.lengthMm + " mm" }} ·
               {{ leg.location || "Location unknown" }}
-              <span v-if="leg.match.configurationId"> · Configuration {{ leg.match.configurationId }}</span>
+              <span v-if="leg.configuration">
+                · Configuration {{ leg.configuration.label }}
+                <template v-for="tip in leg.configuration.tips" :key="tip.interfaceId">
+                  <NuxtLink v-if="tip.itemId" :to="'/item/' + tip.itemId" class="underline">
+                    · Required tip {{ tip.snapshot }}</NuxtLink
+                  >
+                </template></span
+              >
             </li>
           </ol>
           <p>{{ result.reasons.join(" · ") }}</p>

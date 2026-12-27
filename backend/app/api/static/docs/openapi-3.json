@@ -15106,6 +15106,14 @@
             "cables.Segment": {
                 "type": "object",
                 "properties": {
+                    "configuration": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/cables.Configuration"
+                            }
+                        ],
+                        "nullable": true
+                    },
                     "from": {
                         "$ref": "#/components/schemas/cables.Endpoint"
                     },

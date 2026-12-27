@@ -442,9 +442,11 @@ func loadSearchConfigurations(ctx context.Context, db *ent.Client, gid uuid.UUID
 		}
 	}
 	blocked := map[uuid.UUID]bool{}
+	components := map[uuid.UUID][]cables.Tip{}
 	for _, t := range tips {
 		e := t.Edges.Tip
 		if e != nil {
+			components[t.ConfigurationID] = append(components[t.ConfigurationID], cables.Tip{ItemID: t.TipID, InterfaceID: t.InterfaceID, Snapshot: e.Name})
 			if owner, ok := occupied[e.ID]; ok && owner != t.ConfigurationID {
 				blocked[t.ConfigurationID] = true
 			}
@@ -456,7 +458,7 @@ func loadSearchConfigurations(ctx context.Context, db *ent.Client, gid uuid.UUID
 	for _, config := range configs {
 		c := candidates[config.ProfileID]
 		c.configs++
-		cfg := cables.Configuration{ID: config.ID, Label: config.Label}
+		cfg := cables.Configuration{ID: config.ID, Label: config.Label, Tips: components[config.ID]}
 		if blocked[config.ID] {
 			c.blocked = append(c.blocked, cfg)
 		} else {

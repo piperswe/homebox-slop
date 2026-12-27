@@ -13916,6 +13916,14 @@ const docTemplate = `{
         "cables.Segment": {
             "type": "object",
             "properties": {
+                "configuration": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/cables.Configuration"
+                        }
+                    ],
+                    "x-nullable": true
+                },
                 "from": {
                     "$ref": "#/definitions/cables.Endpoint"
                 },
