@@ -1,0 +1,22 @@
+backend/app/api/notifier_url_validation_test.go
+  h_cb7f8177e9a94f 1-48
+backend/internal/sys/validate/notifier_delivery_regression_test.go
+  h_cb7f8177e9a94f 136,139-142,144
+backend/internal/sys/validate/notifier_url.go
+  h_cb7f8177e9a94f 115-117,119,169-213
+backend/internal/sys/validate/validate.go
+  h_cb7f8177e9a94f 5,20-31,36-37,39,42-43
+backend/internal/sys/validate/validate_regression_test.go
+  h_cb7f8177e9a94f 1-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "51cf1a119ba7b1843484d783b213c9c230a99258",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
