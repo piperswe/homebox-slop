@@ -127,6 +127,8 @@ Go to **Collection → Tools → Backup & Restore** in an empty destination coll
 - Restored Garage reminders start paused. Review the collection’s settings before resuming them.
 - Valuation snapshots with dates already in the destination retain the destination’s values. Other archive snapshots are added.
 
+Collection archive version 20 requires the catalog observation confirmation-link table. Versions 7–19 may legitimately omit this table; restores preserve any legacy single confirmation link and all additional confirmation-link rows when present.
+
 Attachment originals and thumbnails are part of version 2 and later archives. If required file bytes are missing, the backup or restore fails. Existing version 1 archives can still be restored if a legacy exporter skipped missing files. Restored profiles keep their configuration and follow the remapped inventory item. A profile from a newer definition stays readable. Restored corrections are marked historical and keep their original source labels and dates. Local command receipts expire after 30 days and are kept outside collection backups.
 
 ## Checklist for schema changes
