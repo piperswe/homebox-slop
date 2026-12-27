@@ -2,11 +2,14 @@ package repo
 
 import (
 	"context"
+	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
 func TestZeroOutTimeFieldsOnlyUpdatesNoncanonicalDates(t *testing.T) {
@@ -72,4 +75,62 @@ func TestStatsPurchasePriceOffsetBoundaries(t *testing.T) {
 	require.Len(t, stats.Entries, 2)
 	require.InDelta(t, 20.0, stats.Entries[0].Value, 0.000001)
 	require.InDelta(t, 30.0, stats.Entries[1].Value, 0.000001)
+}
+
+// Custom SQLite connection strings may omit _time_format=sqlite, causing the
+// driver to store its default Go time.String timestamps. Old and new formats
+// can coexist after changing that option; neither should disappear from stats.
+func TestStatsSQLiteDefaultTimeFormat(t *testing.T) {
+	ctx := t.Context()
+	root := t.TempDir()
+	client, err := ent.Open("sqlite3", "file:"+filepath.Join(root, "stats.db")+"?_fk=1")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = client.Close() })
+	require.NoError(t, client.Schema.Create(ctx))
+	repos := New(client, nil, config.Storage{ConnString: "file://" + root}, "mem://{{ .Topic }}", config.Thumbnail{}, nil)
+	g, err := repos.Groups.GroupCreate(ctx, "Default time format", uuid.Nil)
+	require.NoError(t, err)
+	typ, err := repos.EntityTypes.GetDefault(ctx, g.ID, false)
+	require.NoError(t, err)
+	start := time.Date(2025, 4, 3, 12, 0, 0, 0, time.FixedZone("request", -6*3600))
+	end := start.Add(time.Hour)
+	now := time.Now()
+	for i, row := range []struct {
+		at       time.Time
+		price    float64
+		warranty time.Time
+	}{
+		{start.Add(-time.Minute), 10, now.Add(-time.Hour)},
+		{start, 20, now.Add(time.Hour)},
+		{end.Add(-time.Minute), 30, now.Add(time.Hour)},
+		{end, 40, now.Add(-time.Hour)},
+	} {
+		item, err := repos.Entities.Create(ctx, g.ID, EntityCreate{Name: "Default time format fixture", EntityTypeID: typ.ID})
+		require.NoError(t, err)
+		offset := time.FixedZone("fixture", (2-i*3)*3600)
+		var persistedTime, persistedWarranty any = row.at.In(offset), row.warranty.In(offset)
+		if i == 2 {
+			// A row from the SQLite-compatible formatting configuration.
+			persistedTime, persistedWarranty = row.at.In(offset).Format(time.RFC3339Nano), row.warranty.In(offset).Format(time.RFC3339Nano)
+		}
+		_, err = client.Sql().ExecContext(ctx, "UPDATE entities SET created_at=$1, purchase_price=$2, warranty_expires=$3 WHERE id=$4", persistedTime, row.price, persistedWarranty, item.ID)
+		require.NoError(t, err)
+		if i == 0 {
+			var raw string
+			require.NoError(t, client.Sql().QueryRowContext(ctx, "SELECT CAST(created_at AS TEXT) FROM entities WHERE id=$1", item.ID).Scan(&raw))
+			require.Contains(t, raw, " +0200 fixture", "exercise a real Go-driver timestamp, not a canonical SQLite timestamp")
+		}
+	}
+	stats, err := repos.Groups.StatsPurchasePrice(ctx, g.ID, start, end)
+	require.NoError(t, err)
+	require.InDelta(t, 10.0, stats.PriceAtStart, 0.000001)
+	require.InDelta(t, 60.0, stats.PriceAtEnd, 0.000001)
+	require.Len(t, stats.Entries, 2)
+	require.InDelta(t, 20.0, stats.Entries[0].Value, 0.000001)
+	require.InDelta(t, 30.0, stats.Entries[1].Value, 0.000001)
+	require.True(t, stats.Entries[0].Date.Equal(start))
+	require.True(t, stats.Entries[1].Date.Equal(end.Add(-time.Minute)))
+	groupStats, err := repos.Groups.StatsGroup(ctx, g.ID)
+	require.NoError(t, err)
+	require.Equal(t, 2, groupStats.TotalWithWarranty)
 }

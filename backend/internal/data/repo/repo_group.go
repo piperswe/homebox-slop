@@ -229,7 +229,7 @@ func (r *GroupRepository) StatsPurchasePrice(ctx context.Context, gid uuid.UUID,
 	var maybeStart *float64
 	var maybeEnd *float64
 
-	row := r.db.Sql().QueryRowContext(ctx, q, start.UTC(), end.UTC(), gid)
+	row := r.db.Sql().QueryRowContext(ctx, q, statsTimeArg(r.db.Dialect(), start), statsTimeArg(r.db.Dialect(), end), gid)
 	err := row.Scan(&maybeStart, &maybeEnd)
 	if err != nil {
 		return nil, err
@@ -252,7 +252,7 @@ func (r *GroupRepository) StatsPurchasePrice(ctx context.Context, gid uuid.UUID,
 		AND %s >= %s AND %s < %s
 		ORDER BY %s, e.id
 	`, createdAt, startBound, createdAt, endBound, createdAt)
-	rows, err := r.db.Sql().QueryContext(ctx, q, start.UTC(), end.UTC(), gid)
+	rows, err := r.db.Sql().QueryContext(ctx, q, statsTimeArg(r.db.Dialect(), start), statsTimeArg(r.db.Dialect(), end), gid)
 	if err != nil {
 		return nil, err
 	}
@@ -260,7 +260,12 @@ func (r *GroupRepository) StatsPurchasePrice(ctx context.Context, gid uuid.UUID,
 	var v []itemPriceEntry
 	for rows.Next() {
 		var item itemPriceEntry
-		if err := rows.Scan(&item.Name, &item.CreatedAt, &item.PurchasePrice, &item.EstimatedMarketValue); err != nil {
+		var rawCreatedAt any
+		if err := rows.Scan(&item.Name, &rawCreatedAt, &item.PurchasePrice, &item.EstimatedMarketValue); err != nil {
+			return nil, err
+		}
+		item.CreatedAt, err = statsTimestamp(rawCreatedAt)
+		if err != nil {
 			return nil, err
 		}
 		v = append(v, item)
@@ -302,7 +307,7 @@ func (r *GroupRepository) StatsGroup(ctx context.Context, gid uuid.UUID) (GroupS
                 ) AS total_with_warranty;
 `, statsTimeExpr(r.db.Dialect(), "e.warranty_expires"), statsTimeExpr(r.db.Dialect(), "$1"))
 	var stats GroupStatistics
-	row := r.db.Sql().QueryRowContext(ctx, q, time.Now().UTC(), gid)
+	row := r.db.Sql().QueryRowContext(ctx, q, statsTimeArg(r.db.Dialect(), time.Now()), gid)
 
 	var maybeTotalItemPrice *float64
 	var maybeTotalWithWarranty *int
