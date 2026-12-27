@@ -894,7 +894,7 @@ func TestGarageItemBackedCurrencyAndActiveInventory(t *testing.T) {
 			initial, err := g.OwnershipCosts(sc, item.ID, repo.OwnershipFilter{}, usageTestNow)
 			require.NoError(t, err)
 			purchase, err := g.SaveOwnershipTransaction(sc, item.ID, repo.OwnershipTransactionInput{
-				Date: "2025-01-01", AmountMinor: new(int64(3_000_055)), ExpectedUpdatedAt: *initial.ItemUpdatedAt,
+				Date: m13SeasonalFirstFit, AmountMinor: new(int64(3_000_055)), ExpectedUpdatedAt: *initial.ItemUpdatedAt,
 				RequestKey: "currency-purchase",
 			}, false, usageTestNow)
 			require.NoError(t, err)

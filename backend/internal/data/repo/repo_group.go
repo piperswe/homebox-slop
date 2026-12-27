@@ -294,7 +294,8 @@ func (r *GroupRepository) StatsGroup(ctx context.Context, gid uuid.UUID) (GroupS
 	// The active-item population must exclude both legacy sales and explicit
 	// dispositions even when the item has not been archived.
 	active := tx.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)),
-		entity.HasEntityTypeWith(entitytype.IsLocation(false)), vehicleActivePredicate())
+		entity.HasEntityTypeWith(entitytype.IsLocation(false)), entity.Archived(false),
+		entity.Or(entity.Not(entity.HasVehicleProfile()), entity.Not(vehicleDispositionPredicate())))
 	var totals []struct {
 		Count int      `json:"count"`
 		Value *float64 `json:"value"`
