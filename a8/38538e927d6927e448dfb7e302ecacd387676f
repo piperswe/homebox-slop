@@ -1,0 +1,78 @@
+backend/app/api/duplicate_policy_test.go
+  h_cb7f8177e9a94f 1-101
+backend/app/api/group_leave_test.go
+  h_cb7f8177e9a94f 1-45
+backend/app/api/handlers/v1/v1_ctrl_entity_templates.go
+  h_cb7f8177e9a94f 188
+backend/app/api/mcp_test.go
+  h_cb7f8177e9a94f 568,637
+backend/app/api/mcp_tools_test.go
+  h_cb7f8177e9a94f 483
+backend/app/api/mcp_valuation_location_test.go
+  h_cb7f8177e9a94f 1-41
+backend/app/api/routes.go
+  h_cb7f8177e9a94f 203-204
+backend/internal/core/services/reporting/bill_of_materials.go
+  h_cb7f8177e9a94f 30-33
+backend/internal/core/services/reporting/io_sheet_test.go
+  h_cb7f8177e9a94f 397-406
+backend/internal/core/services/service_entities.go
+  h_cb7f8177e9a94f 10,83-92,105
+backend/internal/core/services/service_group.go
+  h_cb7f8177e9a94f 130,133-134,136-144
+backend/internal/data/repo/repo_entities.go
+  h_cb7f8177e9a94f 93-97,869-872,877,894,896,911,939,1141,1300-1303,1308-1310,1706-1719,1789-1796,3183-3190,3216,3319-3320,3323-3324,3327-3330,3336-3351,3354-3355,3415,3426,3430
+backend/internal/data/repo/repo_entity_location.go
+  h_cb7f8177e9a94f 5-7,197-218,256-279
+backend/internal/data/repo/repo_group.go
+  h_cb7f8177e9a94f 144,147-150,187-193,274,600-601,631,635-636,638-639,641-644,646,648,650-669,672-676
+backend/internal/data/repo/repo_location_stats_test.go
+  h_cb7f8177e9a94f 1-84
+backend/internal/mcp/tools/items.go
+  h_cb7f8177e9a94f 689
+backend/internal/mcp/tools/reporting.go
+  h_cb7f8177e9a94f 551,580
+frontend/components/App/ImportDialog.vue
+  h_cb7f8177e9a94f 29,32,41,54,60-66,68-71,76,80,85,87-95,97-99
+frontend/components/Entity/CreateModal.vue
+  h_cb7f8177e9a94f 705,751,760,835-845,908
+frontend/composables/use-server-events.ts
+  h_cb7f8177e9a94f 92-93,97-108,112,122-125,127-128,130-132,136
+frontend/layouts/default.vue
+  h_cb7f8177e9a94f 710-714
+frontend/lib/refresh-gate.test.ts
+  h_cb7f8177e9a94f 1-88
+frontend/lib/refresh-gate.ts
+  h_cb7f8177e9a94f 1-26
+frontend/locales/en.json
+  h_cb7f8177e9a94f 3354
+frontend/pages/collection/index.vue
+  h_cb7f8177e9a94f 72,124,146,154
+frontend/pages/collection/index/members.vue
+  h_cb7f8177e9a94f 21,57-58,73,79-86
+frontend/pages/collection/index/tools.vue
+  h_cb7f8177e9a94f 136,245,256,390-391,395,400-421,423,426-434,439,484-485,504-505,543-544
+frontend/stores/entityTypes.ts
+  h_cb7f8177e9a94f 13,29,33,38-47,54,57
+frontend/stores/locations.ts
+  h_cb7f8177e9a94f 52-56
+frontend/stores/stale.test.ts
+  h_cb7f8177e9a94f 102-139
+frontend/stores/tags.ts
+  h_cb7f8177e9a94f 31-35
+frontend/test/e2e/import-refresh.browser.spec.ts
+  h_cb7f8177e9a94f 1-165
+frontend/test/e2e/paste-image.browser.spec.ts
+  h_cb7f8177e9a94f 13-19,442,448-475
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a838538e927d6927e448dfb7e302ecacd387676f",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
