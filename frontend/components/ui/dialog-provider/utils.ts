@@ -68,6 +68,7 @@ export type ProductEditRequest = {
  * - Keys not present       => no params allowed
  */
 export type DialogParamsMap = {
+  [DialogID.WipeInventory]: { name: string };
   [DialogID.ItemImage]: (
     | {
         type: "preloaded";
