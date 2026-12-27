@@ -326,9 +326,6 @@ func (s *GarageService) RunCapture(ctx Context, itemID uuid.UUID, in CaptureRun,
 	}
 	defer done()
 	ctx.Context = bounded
-	if err := s.repos.Garage.CheckCaptureDraftRoom(ctx, ctx.GID, now); err != nil {
-		return CaptureDraftView{}, err
-	}
 	prepared, err := s.prepareCapture(ctx, itemID, in.CaptureSelection)
 	if err != nil {
 		return CaptureDraftView{}, err
@@ -337,6 +334,20 @@ func (s *GarageService) RunCapture(ctx Context, itemID uuid.UUID, in CaptureRun,
 		return CaptureDraftView{}, ErrCaptureConsent
 	}
 	if err := s.repos.Attachments.RecheckCaptureAttachment(ctx, ctx.GID, itemID, prepared.source); err != nil {
+		return CaptureDraftView{}, err
+	}
+	draft := repo.CaptureDraftCreate{
+		Attachment: prepared.source, Digest: prepared.digest, Task: in.Task, Provider: in.Provider, Model: in.Model,
+		PreparationKey: prepared.preview.Token,
+	}
+	existing, err := s.repos.Garage.FindCapturePreparation(ctx, ctx.GID, itemID, draft, now)
+	if err != nil {
+		return CaptureDraftView{}, err
+	}
+	if existing != nil {
+		return captureDraftView(existing)
+	}
+	if err := s.repos.Garage.CheckCaptureDraftRoom(ctx, ctx.GID, now); err != nil {
 		return CaptureDraftView{}, err
 	}
 	// Charge after checking consent and the original, immediately before
@@ -358,9 +369,7 @@ func (s *GarageService) RunCapture(ctx Context, itemID uuid.UUID, in CaptureRun,
 	if err != nil {
 		return CaptureDraftView{}, err
 	}
-	return s.saveCaptureDraft(ctx, itemID, repo.CaptureDraftCreate{
-		Attachment: prepared.source, Digest: prepared.digest, Task: in.Task, Provider: in.Provider, Model: in.Model,
-	}, CaptureDraftPayload{Pages: prepared.preview.Pages, Fields: extraction.Fields, Warnings: warnings}, now)
+	return s.saveCaptureDraft(ctx, itemID, draft, CaptureDraftPayload{Pages: prepared.preview.Pages, Fields: extraction.Fields, Warnings: warnings}, now)
 }
 
 type CaptureCSVInput struct {
@@ -379,10 +388,33 @@ func (s *GarageService) PrepareCaptureCSV(ctx Context, itemID uuid.UUID, in Capt
 	if err := s.captureEnabled(ctx); err != nil {
 		return CaptureDraftView{}, err
 	}
+	if _, err := s.repos.Garage.CaptureItem(ctx, ctx.GID, itemID); err != nil {
+		return CaptureDraftView{}, err
+	}
 	src, err := s.repos.Attachments.ReadCaptureAttachment(ctx, ctx.GID, itemID, in.AttachmentID, in.DocumentID, capture.MaxCSVBytes)
 	if err != nil {
 		return CaptureDraftView{}, err
 	}
+	if err := s.repos.Attachments.RecheckCaptureAttachment(ctx, ctx.GID, itemID, src); err != nil {
+		return CaptureDraftView{}, err
+	}
+	digest := captureDigest(src.Data)
+	in.AttachmentID = src.ID
+	if len(in.Mapping) == 0 {
+		in.Mapping = nil
+	}
+	key, err := captureKey(struct {
+		Input  CaptureCSVInput
+		Digest string
+		Owner  uuid.UUID
+	}{in, digest, src.OwnerID})
+	if err != nil {
+		return CaptureDraftView{}, err
+	}
+	draft := repo.CaptureDraftCreate{Attachment: src, Digest: digest, Task: "csv", PreparationKey: key}
+	// CSV row warnings and disposition item revisions depend on current
+	// inventory state. Recompute the review payload on every preparation;
+	// the storage transaction reuses an unchanged payload or replaces a stale one.
 	collection, err := s.repos.Groups.GroupByID(ctx, ctx.GID)
 	if err != nil {
 		return CaptureDraftView{}, err
@@ -395,7 +427,6 @@ func (s *GarageService) PrepareCaptureCSV(ctx Context, itemID uuid.UUID, in Capt
 	if err != nil {
 		return CaptureDraftView{}, err
 	}
-	digest := captureDigest(src.Data)
 	if err := s.checkCaptureCSV(ctx, itemID, digest, preview.Rows, now); err != nil {
 		return CaptureDraftView{}, err
 	}
@@ -405,9 +436,7 @@ func (s *GarageService) PrepareCaptureCSV(ctx Context, itemID uuid.UUID, in Capt
 		return CaptureDraftView{}, err
 	}
 	payload.ItemUpdatedAt = version
-	return s.saveCaptureDraft(ctx, itemID, repo.CaptureDraftCreate{
-		Attachment: src, Digest: digest, Task: "csv",
-	}, payload, now)
+	return s.saveCaptureDraft(ctx, itemID, draft, payload, now)
 }
 
 func (s *GarageService) saveCaptureDraft(ctx Context, itemID uuid.UUID, in repo.CaptureDraftCreate, payload CaptureDraftPayload, now time.Time) (CaptureDraftView, error) {
@@ -417,7 +446,10 @@ func (s *GarageService) saveCaptureDraft(ctx Context, itemID uuid.UUID, in repo.
 	payload.CSVRows = append([]capture.CSVRow{}, payload.CSVRows...)
 	payload.Headers = append([]string{}, payload.Headers...)
 	payload.Warnings = append([]string{}, payload.Warnings...)
-	data, err := json.Marshal(payload)
+	data, err := json.Marshal(struct {
+		CaptureDraftPayload
+		PreparationKey string `json:"preparationKey,omitempty"`
+	}{payload, in.PreparationKey})
 	if err != nil {
 		return CaptureDraftView{}, err
 	}
@@ -429,7 +461,7 @@ func (s *GarageService) saveCaptureDraft(ctx Context, itemID uuid.UUID, in repo.
 	if err != nil {
 		return CaptureDraftView{}, err
 	}
-	return CaptureDraftView{CaptureDraftSummary: repo.SummarizeCaptureDraft(row), CaptureDraftPayload: payload}, nil
+	return captureDraftView(row)
 }
 
 func (s *GarageService) CaptureDrafts(ctx Context, itemID uuid.UUID, now time.Time) ([]repo.CaptureDraftSummary, error) {
@@ -441,6 +473,11 @@ func (s *GarageService) CaptureDraft(ctx Context, itemID, id uuid.UUID, now time
 	if err != nil {
 		return CaptureDraftView{}, err
 	}
+	return captureDraftView(row)
+}
+
+// Decode only the user-visible review payload, not internal preparation keys.
+func captureDraftView(row *ent.CaptureDraft) (CaptureDraftView, error) {
 	var payload CaptureDraftPayload
 	if err := json.Unmarshal([]byte(row.Payload), &payload); err != nil {
 		return CaptureDraftView{}, err

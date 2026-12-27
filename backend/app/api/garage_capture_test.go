@@ -94,7 +94,8 @@ func TestGarageCaptureSlowRESTAndMCPResponses(t *testing.T) {
 	}, http.StatusOK, &mcp)
 	require.False(t, mcp.Result.IsError)
 	require.Equal(t, src.ID, mcp.Result.StructuredContent.AttachmentID)
-	require.Len(t, owner.a.db.CaptureDraft.Query().AllX(t.Context()), 2)
+	require.Equal(t, rest.ID, mcp.Result.StructuredContent.ID)
+	require.Len(t, owner.a.db.CaptureDraft.Query().AllX(t.Context()), 1)
 }
 
 func TestGarageCaptureRESTAndMCPScope(t *testing.T) {
@@ -125,6 +126,8 @@ func TestGarageCaptureRESTAndMCPScope(t *testing.T) {
 	raw, failure = owner.callAs(writer, garageCodeWrite, map[string]any{"code": code})
 	require.False(t, failure, raw)
 	require.NotContains(t, raw, "Private draft title")
+	require.Contains(t, raw, draft.ID.String())
+	require.Len(t, owner.a.db.CaptureDraft.Query().AllX(t.Context()), 1)
 	path := "/entities/" + item.String() + "/capture/" + draft.ID.String()
 	read := garageRequest(owner, owner.token, http.MethodGet, path, "application/json", nil)
 	require.Equal(t, http.StatusOK, read.Code, read.Body.String())
