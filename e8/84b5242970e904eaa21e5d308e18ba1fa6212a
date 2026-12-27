@@ -1,0 +1,52 @@
+backend/app/api/static/docs/openapi-3.json
+  s_83e9f51e5dda2c::t_e8827958813646 20295-20301,20344-20345
+  s_83e9f51e5dda2c::t_b9e0c4787023ab 20346
+backend/app/api/static/docs/swagger.json
+  s_83e9f51e5dda2c::t_85d5df25282b7d 19102-19108,19151-19152
+  s_83e9f51e5dda2c::t_1df37aba055fd5 19153
+backend/app/api/static/docs/openapi-3.yaml
+  s_83e9f51e5dda2c::t_e8827958813646 12774-12777,12807
+  s_83e9f51e5dda2c::t_610ce700a56086 12808
+docs/public/api/openapi-3.0.json
+  s_83e9f51e5dda2c::t_e8827958813646 20295-20301,20344-20345
+  s_83e9f51e5dda2c::t_baf41142726268 20346
+backend/app/api/static/docs/swagger.yaml
+  s_83e9f51e5dda2c::t_85d5df25282b7d 4009-4012,4042
+  s_83e9f51e5dda2c::t_f1993ffebfd8d7 4043
+docs/public/api/swagger-2.0.yaml
+  s_83e9f51e5dda2c::t_e8827958813646 4009-4012,4042
+  s_83e9f51e5dda2c::t_878fc4db46db2e 4043
+backend/internal/data/repo/repo_cable_search.go
+  s_83e9f51e5dda2c::t_2957a1c560c1de 55-65
+  s_83e9f51e5dda2c::t_1e94cbbc63c210 66-68,386-387
+docs/public/api/openapi-3.0.yaml
+  s_83e9f51e5dda2c::t_e8827958813646 12774-12777,12807
+  s_83e9f51e5dda2c::t_fb6c39d93989bd 12808
+docs/public/api/swagger-2.0.json
+  s_83e9f51e5dda2c::t_e8827958813646 19102-19108,19151-19152
+  s_83e9f51e5dda2c::t_c25fb1ab809071 19153
+backend/app/api/static/docs/docs.go
+  s_83e9f51e5dda2c::t_267c4a2551ba89 19105-19111,19154-19156
+backend/internal/data/repo/repo_cable_search_test.go
+  s_83e9f51e5dda2c::t_84b2961b72e39b 21-25,29-30
+frontend/pages/cables.vue
+  s_83e9f51e5dda2c::t_d15e88417f1402 464-466,469-480
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_83e9f51e5dda2c::t_b6cc3306422525 396-400
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e884b5242970e904eaa21e5d308e18ba1fa6212a",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
