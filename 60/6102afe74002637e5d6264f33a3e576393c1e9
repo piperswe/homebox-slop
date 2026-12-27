@@ -1,0 +1,25 @@
+backend/app/api/bgrunner.go
+  s_afeee97b4e46de::t_24da79b293af2f 20,30
+backend/app/api/bgrunner_test.go
+  s_afeee97b4e46de::t_47e79188ac1c82 1-14
+backend/internal/sys/analytics/analytics.go
+  s_afeee97b4e46de::t_9eaa80baf6a54f 24-39,43-50,52
+backend/internal/sys/analytics/analytics_test.go
+  s_afeee97b4e46de::t_6503b917f030cb 1-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "606102afe74002637e5d6264f33a3e576393c1e9",
+  "prompts": {},
+  "sessions": {
+    "s_afeee97b4e46de": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b62f-119b-7fe0-b9c3-2588429b63af",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
