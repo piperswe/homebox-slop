@@ -71,6 +71,11 @@ func UserID(v uuid.UUID) predicate.APIKey {
 	return predicate.APIKey(sql.FieldEQ(FieldUserID, v))
 }
 
+// CableScope applies equality check predicate on the "cable_scope" field. It's identical to CableScopeEQ.
+func CableScope(v string) predicate.APIKey {
+	return predicate.APIKey(sql.FieldEQ(FieldCableScope, v))
+}
+
 // Name applies equality check predicate on the "name" field. It's identical to NameEQ.
 func Name(v string) predicate.APIKey {
 	return predicate.APIKey(sql.FieldEQ(FieldName, v))
@@ -189,6 +194,71 @@ func UserIDIn(vs ...uuid.UUID) predicate.APIKey {
 // UserIDNotIn applies the NotIn predicate on the "user_id" field.
 func UserIDNotIn(vs ...uuid.UUID) predicate.APIKey {
 	return predicate.APIKey(sql.FieldNotIn(FieldUserID, vs...))
+}
+
+// CableScopeEQ applies the EQ predicate on the "cable_scope" field.
+func CableScopeEQ(v string) predicate.APIKey {
+	return predicate.APIKey(sql.FieldEQ(FieldCableScope, v))
+}
+
+// CableScopeNEQ applies the NEQ predicate on the "cable_scope" field.
+func CableScopeNEQ(v string) predicate.APIKey {
+	return predicate.APIKey(sql.FieldNEQ(FieldCableScope, v))
+}
+
+// CableScopeIn applies the In predicate on the "cable_scope" field.
+func CableScopeIn(vs ...string) predicate.APIKey {
+	return predicate.APIKey(sql.FieldIn(FieldCableScope, vs...))
+}
+
+// CableScopeNotIn applies the NotIn predicate on the "cable_scope" field.
+func CableScopeNotIn(vs ...string) predicate.APIKey {
+	return predicate.APIKey(sql.FieldNotIn(FieldCableScope, vs...))
+}
+
+// CableScopeGT applies the GT predicate on the "cable_scope" field.
+func CableScopeGT(v string) predicate.APIKey {
+	return predicate.APIKey(sql.FieldGT(FieldCableScope, v))
+}
+
+// CableScopeGTE applies the GTE predicate on the "cable_scope" field.
+func CableScopeGTE(v string) predicate.APIKey {
+	return predicate.APIKey(sql.FieldGTE(FieldCableScope, v))
+}
+
+// CableScopeLT applies the LT predicate on the "cable_scope" field.
+func CableScopeLT(v string) predicate.APIKey {
+	return predicate.APIKey(sql.FieldLT(FieldCableScope, v))
+}
+
+// CableScopeLTE applies the LTE predicate on the "cable_scope" field.
+func CableScopeLTE(v string) predicate.APIKey {
+	return predicate.APIKey(sql.FieldLTE(FieldCableScope, v))
+}
+
+// CableScopeContains applies the Contains predicate on the "cable_scope" field.
+func CableScopeContains(v string) predicate.APIKey {
+	return predicate.APIKey(sql.FieldContains(FieldCableScope, v))
+}
+
+// CableScopeHasPrefix applies the HasPrefix predicate on the "cable_scope" field.
+func CableScopeHasPrefix(v string) predicate.APIKey {
+	return predicate.APIKey(sql.FieldHasPrefix(FieldCableScope, v))
+}
+
+// CableScopeHasSuffix applies the HasSuffix predicate on the "cable_scope" field.
+func CableScopeHasSuffix(v string) predicate.APIKey {
+	return predicate.APIKey(sql.FieldHasSuffix(FieldCableScope, v))
+}
+
+// CableScopeEqualFold applies the EqualFold predicate on the "cable_scope" field.
+func CableScopeEqualFold(v string) predicate.APIKey {
+	return predicate.APIKey(sql.FieldEqualFold(FieldCableScope, v))
+}
+
+// CableScopeContainsFold applies the ContainsFold predicate on the "cable_scope" field.
+func CableScopeContainsFold(v string) predicate.APIKey {
+	return predicate.APIKey(sql.FieldContainsFold(FieldCableScope, v))
 }
 
 // NameEQ applies the EQ predicate on the "name" field.

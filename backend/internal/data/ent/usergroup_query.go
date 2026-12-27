@@ -262,12 +262,12 @@ func (_q *UserGroupQuery) WithGroup(opts ...func(*GroupQuery)) *UserGroupQuery {
 // Example:
 //
 //	var v []struct {
-//		UserID uuid.UUID `json:"user_id,omitempty"`
+//		CableReadOnly bool `json:"-" swaggerignore:"true"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.UserGroup.Query().
-//		GroupBy(usergroup.FieldUserID).
+//		GroupBy(usergroup.FieldCableReadOnly).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *UserGroupQuery) GroupBy(field string, fields ...string) *UserGroupGroupBy {
@@ -285,11 +285,11 @@ func (_q *UserGroupQuery) GroupBy(field string, fields ...string) *UserGroupGrou
 // Example:
 //
 //	var v []struct {
-//		UserID uuid.UUID `json:"user_id,omitempty"`
+//		CableReadOnly bool `json:"-" swaggerignore:"true"`
 //	}
 //
 //	client.UserGroup.Query().
-//		Select(usergroup.FieldUserID).
+//		Select(usergroup.FieldCableReadOnly).
 //		Scan(ctx, &v)
 func (_q *UserGroupQuery) Select(fields ...string) *UserGroupSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)

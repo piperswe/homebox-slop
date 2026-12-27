@@ -11,6 +11,23 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcleanupjob"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableassertion"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablechannel"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconfiguration"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconverter"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cabledefinition"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableendpoint"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablelink"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablematingrule"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablepath"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableport"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablereceipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablerun"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablestockmovement"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cabletip"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablevalue"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturedraft"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
@@ -98,6 +115,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/user"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usergroup"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/valuesnapshot"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
 )
@@ -121,8 +139,12 @@ func init() {
 	apikey.DefaultUpdatedAt = apikeyDescUpdatedAt.Default.(func() time.Time)
 	// apikey.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	apikey.UpdateDefaultUpdatedAt = apikeyDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// apikeyDescCableScope is the schema descriptor for cable_scope field.
+	apikeyDescCableScope := apikeyFields[0].Descriptor()
+	// apikey.DefaultCableScope holds the default value on creation for the cable_scope field.
+	apikey.DefaultCableScope = apikeyDescCableScope.Default.(string)
 	// apikeyDescName is the schema descriptor for name field.
-	apikeyDescName := apikeyFields[0].Descriptor()
+	apikeyDescName := apikeyFields[1].Descriptor()
 	// apikey.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	apikey.NameValidator = func() func(string) error {
 		validators := apikeyDescName.Validators
@@ -245,6 +267,329 @@ func init() {
 	authtokensDescID := authtokensMixinFields0[0].Descriptor()
 	// authtokens.DefaultID holds the default value on creation for the id field.
 	authtokens.DefaultID = authtokensDescID.Default.(func() uuid.UUID)
+	cableassertionMixin := schema.CableAssertion{}.Mixin()
+	cableassertionMixinFields0 := cableassertionMixin[0].Fields()
+	_ = cableassertionMixinFields0
+	cableassertionFields := schema.CableAssertion{}.Fields()
+	_ = cableassertionFields
+	// cableassertionDescCreatedAt is the schema descriptor for created_at field.
+	cableassertionDescCreatedAt := cableassertionMixinFields0[1].Descriptor()
+	// cableassertion.DefaultCreatedAt holds the default value on creation for the created_at field.
+	cableassertion.DefaultCreatedAt = cableassertionDescCreatedAt.Default.(func() time.Time)
+	// cableassertionDescUpdatedAt is the schema descriptor for updated_at field.
+	cableassertionDescUpdatedAt := cableassertionMixinFields0[2].Descriptor()
+	// cableassertion.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	cableassertion.DefaultUpdatedAt = cableassertionDescUpdatedAt.Default.(func() time.Time)
+	// cableassertion.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	cableassertion.UpdateDefaultUpdatedAt = cableassertionDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cableassertionDescID is the schema descriptor for id field.
+	cableassertionDescID := cableassertionMixinFields0[0].Descriptor()
+	// cableassertion.DefaultID holds the default value on creation for the id field.
+	cableassertion.DefaultID = cableassertionDescID.Default.(func() uuid.UUID)
+	cablechannelMixin := schema.CableChannel{}.Mixin()
+	cablechannelMixinFields0 := cablechannelMixin[0].Fields()
+	_ = cablechannelMixinFields0
+	cablechannelFields := schema.CableChannel{}.Fields()
+	_ = cablechannelFields
+	// cablechannelDescCreatedAt is the schema descriptor for created_at field.
+	cablechannelDescCreatedAt := cablechannelMixinFields0[1].Descriptor()
+	// cablechannel.DefaultCreatedAt holds the default value on creation for the created_at field.
+	cablechannel.DefaultCreatedAt = cablechannelDescCreatedAt.Default.(func() time.Time)
+	// cablechannelDescUpdatedAt is the schema descriptor for updated_at field.
+	cablechannelDescUpdatedAt := cablechannelMixinFields0[2].Descriptor()
+	// cablechannel.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	cablechannel.DefaultUpdatedAt = cablechannelDescUpdatedAt.Default.(func() time.Time)
+	// cablechannel.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	cablechannel.UpdateDefaultUpdatedAt = cablechannelDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cablechannelDescID is the schema descriptor for id field.
+	cablechannelDescID := cablechannelMixinFields0[0].Descriptor()
+	// cablechannel.DefaultID holds the default value on creation for the id field.
+	cablechannel.DefaultID = cablechannelDescID.Default.(func() uuid.UUID)
+	cableconfigurationMixin := schema.CableConfiguration{}.Mixin()
+	cableconfigurationMixinFields0 := cableconfigurationMixin[0].Fields()
+	_ = cableconfigurationMixinFields0
+	cableconfigurationFields := schema.CableConfiguration{}.Fields()
+	_ = cableconfigurationFields
+	// cableconfigurationDescCreatedAt is the schema descriptor for created_at field.
+	cableconfigurationDescCreatedAt := cableconfigurationMixinFields0[1].Descriptor()
+	// cableconfiguration.DefaultCreatedAt holds the default value on creation for the created_at field.
+	cableconfiguration.DefaultCreatedAt = cableconfigurationDescCreatedAt.Default.(func() time.Time)
+	// cableconfigurationDescUpdatedAt is the schema descriptor for updated_at field.
+	cableconfigurationDescUpdatedAt := cableconfigurationMixinFields0[2].Descriptor()
+	// cableconfiguration.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	cableconfiguration.DefaultUpdatedAt = cableconfigurationDescUpdatedAt.Default.(func() time.Time)
+	// cableconfiguration.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	cableconfiguration.UpdateDefaultUpdatedAt = cableconfigurationDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cableconfigurationDescID is the schema descriptor for id field.
+	cableconfigurationDescID := cableconfigurationMixinFields0[0].Descriptor()
+	// cableconfiguration.DefaultID holds the default value on creation for the id field.
+	cableconfiguration.DefaultID = cableconfigurationDescID.Default.(func() uuid.UUID)
+	cableconverterMixin := schema.CableConverter{}.Mixin()
+	cableconverterMixinFields0 := cableconverterMixin[0].Fields()
+	_ = cableconverterMixinFields0
+	cableconverterFields := schema.CableConverter{}.Fields()
+	_ = cableconverterFields
+	// cableconverterDescCreatedAt is the schema descriptor for created_at field.
+	cableconverterDescCreatedAt := cableconverterMixinFields0[1].Descriptor()
+	// cableconverter.DefaultCreatedAt holds the default value on creation for the created_at field.
+	cableconverter.DefaultCreatedAt = cableconverterDescCreatedAt.Default.(func() time.Time)
+	// cableconverterDescUpdatedAt is the schema descriptor for updated_at field.
+	cableconverterDescUpdatedAt := cableconverterMixinFields0[2].Descriptor()
+	// cableconverter.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	cableconverter.DefaultUpdatedAt = cableconverterDescUpdatedAt.Default.(func() time.Time)
+	// cableconverter.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	cableconverter.UpdateDefaultUpdatedAt = cableconverterDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cableconverterDescID is the schema descriptor for id field.
+	cableconverterDescID := cableconverterMixinFields0[0].Descriptor()
+	// cableconverter.DefaultID holds the default value on creation for the id field.
+	cableconverter.DefaultID = cableconverterDescID.Default.(func() uuid.UUID)
+	cabledefinitionMixin := schema.CableDefinition{}.Mixin()
+	cabledefinitionMixinFields0 := cabledefinitionMixin[0].Fields()
+	_ = cabledefinitionMixinFields0
+	cabledefinitionFields := schema.CableDefinition{}.Fields()
+	_ = cabledefinitionFields
+	// cabledefinitionDescCreatedAt is the schema descriptor for created_at field.
+	cabledefinitionDescCreatedAt := cabledefinitionMixinFields0[1].Descriptor()
+	// cabledefinition.DefaultCreatedAt holds the default value on creation for the created_at field.
+	cabledefinition.DefaultCreatedAt = cabledefinitionDescCreatedAt.Default.(func() time.Time)
+	// cabledefinitionDescUpdatedAt is the schema descriptor for updated_at field.
+	cabledefinitionDescUpdatedAt := cabledefinitionMixinFields0[2].Descriptor()
+	// cabledefinition.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	cabledefinition.DefaultUpdatedAt = cabledefinitionDescUpdatedAt.Default.(func() time.Time)
+	// cabledefinition.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	cabledefinition.UpdateDefaultUpdatedAt = cabledefinitionDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cabledefinitionDescID is the schema descriptor for id field.
+	cabledefinitionDescID := cabledefinitionMixinFields0[0].Descriptor()
+	// cabledefinition.DefaultID holds the default value on creation for the id field.
+	cabledefinition.DefaultID = cabledefinitionDescID.Default.(func() uuid.UUID)
+	cableendpointMixin := schema.CableEndpoint{}.Mixin()
+	cableendpointMixinFields0 := cableendpointMixin[0].Fields()
+	_ = cableendpointMixinFields0
+	cableendpointFields := schema.CableEndpoint{}.Fields()
+	_ = cableendpointFields
+	// cableendpointDescCreatedAt is the schema descriptor for created_at field.
+	cableendpointDescCreatedAt := cableendpointMixinFields0[1].Descriptor()
+	// cableendpoint.DefaultCreatedAt holds the default value on creation for the created_at field.
+	cableendpoint.DefaultCreatedAt = cableendpointDescCreatedAt.Default.(func() time.Time)
+	// cableendpointDescUpdatedAt is the schema descriptor for updated_at field.
+	cableendpointDescUpdatedAt := cableendpointMixinFields0[2].Descriptor()
+	// cableendpoint.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	cableendpoint.DefaultUpdatedAt = cableendpointDescUpdatedAt.Default.(func() time.Time)
+	// cableendpoint.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	cableendpoint.UpdateDefaultUpdatedAt = cableendpointDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cableendpointDescID is the schema descriptor for id field.
+	cableendpointDescID := cableendpointMixinFields0[0].Descriptor()
+	// cableendpoint.DefaultID holds the default value on creation for the id field.
+	cableendpoint.DefaultID = cableendpointDescID.Default.(func() uuid.UUID)
+	cableevidenceMixin := schema.CableEvidence{}.Mixin()
+	cableevidenceMixinFields0 := cableevidenceMixin[0].Fields()
+	_ = cableevidenceMixinFields0
+	cableevidenceFields := schema.CableEvidence{}.Fields()
+	_ = cableevidenceFields
+	// cableevidenceDescCreatedAt is the schema descriptor for created_at field.
+	cableevidenceDescCreatedAt := cableevidenceMixinFields0[1].Descriptor()
+	// cableevidence.DefaultCreatedAt holds the default value on creation for the created_at field.
+	cableevidence.DefaultCreatedAt = cableevidenceDescCreatedAt.Default.(func() time.Time)
+	// cableevidenceDescUpdatedAt is the schema descriptor for updated_at field.
+	cableevidenceDescUpdatedAt := cableevidenceMixinFields0[2].Descriptor()
+	// cableevidence.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	cableevidence.DefaultUpdatedAt = cableevidenceDescUpdatedAt.Default.(func() time.Time)
+	// cableevidence.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	cableevidence.UpdateDefaultUpdatedAt = cableevidenceDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cableevidenceDescID is the schema descriptor for id field.
+	cableevidenceDescID := cableevidenceMixinFields0[0].Descriptor()
+	// cableevidence.DefaultID holds the default value on creation for the id field.
+	cableevidence.DefaultID = cableevidenceDescID.Default.(func() uuid.UUID)
+	cablelinkMixin := schema.CableLink{}.Mixin()
+	cablelinkMixinFields0 := cablelinkMixin[0].Fields()
+	_ = cablelinkMixinFields0
+	cablelinkFields := schema.CableLink{}.Fields()
+	_ = cablelinkFields
+	// cablelinkDescCreatedAt is the schema descriptor for created_at field.
+	cablelinkDescCreatedAt := cablelinkMixinFields0[1].Descriptor()
+	// cablelink.DefaultCreatedAt holds the default value on creation for the created_at field.
+	cablelink.DefaultCreatedAt = cablelinkDescCreatedAt.Default.(func() time.Time)
+	// cablelinkDescUpdatedAt is the schema descriptor for updated_at field.
+	cablelinkDescUpdatedAt := cablelinkMixinFields0[2].Descriptor()
+	// cablelink.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	cablelink.DefaultUpdatedAt = cablelinkDescUpdatedAt.Default.(func() time.Time)
+	// cablelink.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	cablelink.UpdateDefaultUpdatedAt = cablelinkDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cablelinkDescID is the schema descriptor for id field.
+	cablelinkDescID := cablelinkMixinFields0[0].Descriptor()
+	// cablelink.DefaultID holds the default value on creation for the id field.
+	cablelink.DefaultID = cablelinkDescID.Default.(func() uuid.UUID)
+	cablematingruleMixin := schema.CableMatingRule{}.Mixin()
+	cablematingruleMixinFields0 := cablematingruleMixin[0].Fields()
+	_ = cablematingruleMixinFields0
+	cablematingruleFields := schema.CableMatingRule{}.Fields()
+	_ = cablematingruleFields
+	// cablematingruleDescCreatedAt is the schema descriptor for created_at field.
+	cablematingruleDescCreatedAt := cablematingruleMixinFields0[1].Descriptor()
+	// cablematingrule.DefaultCreatedAt holds the default value on creation for the created_at field.
+	cablematingrule.DefaultCreatedAt = cablematingruleDescCreatedAt.Default.(func() time.Time)
+	// cablematingruleDescUpdatedAt is the schema descriptor for updated_at field.
+	cablematingruleDescUpdatedAt := cablematingruleMixinFields0[2].Descriptor()
+	// cablematingrule.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	cablematingrule.DefaultUpdatedAt = cablematingruleDescUpdatedAt.Default.(func() time.Time)
+	// cablematingrule.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	cablematingrule.UpdateDefaultUpdatedAt = cablematingruleDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cablematingruleDescID is the schema descriptor for id field.
+	cablematingruleDescID := cablematingruleMixinFields0[0].Descriptor()
+	// cablematingrule.DefaultID holds the default value on creation for the id field.
+	cablematingrule.DefaultID = cablematingruleDescID.Default.(func() uuid.UUID)
+	cablepathMixin := schema.CablePath{}.Mixin()
+	cablepathMixinFields0 := cablepathMixin[0].Fields()
+	_ = cablepathMixinFields0
+	cablepathFields := schema.CablePath{}.Fields()
+	_ = cablepathFields
+	// cablepathDescCreatedAt is the schema descriptor for created_at field.
+	cablepathDescCreatedAt := cablepathMixinFields0[1].Descriptor()
+	// cablepath.DefaultCreatedAt holds the default value on creation for the created_at field.
+	cablepath.DefaultCreatedAt = cablepathDescCreatedAt.Default.(func() time.Time)
+	// cablepathDescUpdatedAt is the schema descriptor for updated_at field.
+	cablepathDescUpdatedAt := cablepathMixinFields0[2].Descriptor()
+	// cablepath.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	cablepath.DefaultUpdatedAt = cablepathDescUpdatedAt.Default.(func() time.Time)
+	// cablepath.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	cablepath.UpdateDefaultUpdatedAt = cablepathDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cablepathDescID is the schema descriptor for id field.
+	cablepathDescID := cablepathMixinFields0[0].Descriptor()
+	// cablepath.DefaultID holds the default value on creation for the id field.
+	cablepath.DefaultID = cablepathDescID.Default.(func() uuid.UUID)
+	cableportMixin := schema.CablePort{}.Mixin()
+	cableportMixinFields0 := cableportMixin[0].Fields()
+	_ = cableportMixinFields0
+	cableportFields := schema.CablePort{}.Fields()
+	_ = cableportFields
+	// cableportDescCreatedAt is the schema descriptor for created_at field.
+	cableportDescCreatedAt := cableportMixinFields0[1].Descriptor()
+	// cableport.DefaultCreatedAt holds the default value on creation for the created_at field.
+	cableport.DefaultCreatedAt = cableportDescCreatedAt.Default.(func() time.Time)
+	// cableportDescUpdatedAt is the schema descriptor for updated_at field.
+	cableportDescUpdatedAt := cableportMixinFields0[2].Descriptor()
+	// cableport.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	cableport.DefaultUpdatedAt = cableportDescUpdatedAt.Default.(func() time.Time)
+	// cableport.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	cableport.UpdateDefaultUpdatedAt = cableportDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cableportDescID is the schema descriptor for id field.
+	cableportDescID := cableportMixinFields0[0].Descriptor()
+	// cableport.DefaultID holds the default value on creation for the id field.
+	cableport.DefaultID = cableportDescID.Default.(func() uuid.UUID)
+	cableprofileMixin := schema.CableProfile{}.Mixin()
+	cableprofileMixinFields0 := cableprofileMixin[0].Fields()
+	_ = cableprofileMixinFields0
+	cableprofileFields := schema.CableProfile{}.Fields()
+	_ = cableprofileFields
+	// cableprofileDescCreatedAt is the schema descriptor for created_at field.
+	cableprofileDescCreatedAt := cableprofileMixinFields0[1].Descriptor()
+	// cableprofile.DefaultCreatedAt holds the default value on creation for the created_at field.
+	cableprofile.DefaultCreatedAt = cableprofileDescCreatedAt.Default.(func() time.Time)
+	// cableprofileDescUpdatedAt is the schema descriptor for updated_at field.
+	cableprofileDescUpdatedAt := cableprofileMixinFields0[2].Descriptor()
+	// cableprofile.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	cableprofile.DefaultUpdatedAt = cableprofileDescUpdatedAt.Default.(func() time.Time)
+	// cableprofile.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	cableprofile.UpdateDefaultUpdatedAt = cableprofileDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cableprofileDescID is the schema descriptor for id field.
+	cableprofileDescID := cableprofileMixinFields0[0].Descriptor()
+	// cableprofile.DefaultID holds the default value on creation for the id field.
+	cableprofile.DefaultID = cableprofileDescID.Default.(func() uuid.UUID)
+	cablereceiptMixin := schema.CableReceipt{}.Mixin()
+	cablereceiptMixinFields0 := cablereceiptMixin[0].Fields()
+	_ = cablereceiptMixinFields0
+	cablereceiptFields := schema.CableReceipt{}.Fields()
+	_ = cablereceiptFields
+	// cablereceiptDescCreatedAt is the schema descriptor for created_at field.
+	cablereceiptDescCreatedAt := cablereceiptMixinFields0[1].Descriptor()
+	// cablereceipt.DefaultCreatedAt holds the default value on creation for the created_at field.
+	cablereceipt.DefaultCreatedAt = cablereceiptDescCreatedAt.Default.(func() time.Time)
+	// cablereceiptDescUpdatedAt is the schema descriptor for updated_at field.
+	cablereceiptDescUpdatedAt := cablereceiptMixinFields0[2].Descriptor()
+	// cablereceipt.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	cablereceipt.DefaultUpdatedAt = cablereceiptDescUpdatedAt.Default.(func() time.Time)
+	// cablereceipt.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	cablereceipt.UpdateDefaultUpdatedAt = cablereceiptDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cablereceiptDescID is the schema descriptor for id field.
+	cablereceiptDescID := cablereceiptMixinFields0[0].Descriptor()
+	// cablereceipt.DefaultID holds the default value on creation for the id field.
+	cablereceipt.DefaultID = cablereceiptDescID.Default.(func() uuid.UUID)
+	cablerunMixin := schema.CableRun{}.Mixin()
+	cablerunMixinFields0 := cablerunMixin[0].Fields()
+	_ = cablerunMixinFields0
+	cablerunFields := schema.CableRun{}.Fields()
+	_ = cablerunFields
+	// cablerunDescCreatedAt is the schema descriptor for created_at field.
+	cablerunDescCreatedAt := cablerunMixinFields0[1].Descriptor()
+	// cablerun.DefaultCreatedAt holds the default value on creation for the created_at field.
+	cablerun.DefaultCreatedAt = cablerunDescCreatedAt.Default.(func() time.Time)
+	// cablerunDescUpdatedAt is the schema descriptor for updated_at field.
+	cablerunDescUpdatedAt := cablerunMixinFields0[2].Descriptor()
+	// cablerun.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	cablerun.DefaultUpdatedAt = cablerunDescUpdatedAt.Default.(func() time.Time)
+	// cablerun.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	cablerun.UpdateDefaultUpdatedAt = cablerunDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cablerunDescID is the schema descriptor for id field.
+	cablerunDescID := cablerunMixinFields0[0].Descriptor()
+	// cablerun.DefaultID holds the default value on creation for the id field.
+	cablerun.DefaultID = cablerunDescID.Default.(func() uuid.UUID)
+	cablestockmovementMixin := schema.CableStockMovement{}.Mixin()
+	cablestockmovementMixinFields0 := cablestockmovementMixin[0].Fields()
+	_ = cablestockmovementMixinFields0
+	cablestockmovementFields := schema.CableStockMovement{}.Fields()
+	_ = cablestockmovementFields
+	// cablestockmovementDescCreatedAt is the schema descriptor for created_at field.
+	cablestockmovementDescCreatedAt := cablestockmovementMixinFields0[1].Descriptor()
+	// cablestockmovement.DefaultCreatedAt holds the default value on creation for the created_at field.
+	cablestockmovement.DefaultCreatedAt = cablestockmovementDescCreatedAt.Default.(func() time.Time)
+	// cablestockmovementDescUpdatedAt is the schema descriptor for updated_at field.
+	cablestockmovementDescUpdatedAt := cablestockmovementMixinFields0[2].Descriptor()
+	// cablestockmovement.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	cablestockmovement.DefaultUpdatedAt = cablestockmovementDescUpdatedAt.Default.(func() time.Time)
+	// cablestockmovement.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	cablestockmovement.UpdateDefaultUpdatedAt = cablestockmovementDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cablestockmovementDescID is the schema descriptor for id field.
+	cablestockmovementDescID := cablestockmovementMixinFields0[0].Descriptor()
+	// cablestockmovement.DefaultID holds the default value on creation for the id field.
+	cablestockmovement.DefaultID = cablestockmovementDescID.Default.(func() uuid.UUID)
+	cabletipMixin := schema.CableTip{}.Mixin()
+	cabletipMixinFields0 := cabletipMixin[0].Fields()
+	_ = cabletipMixinFields0
+	cabletipFields := schema.CableTip{}.Fields()
+	_ = cabletipFields
+	// cabletipDescCreatedAt is the schema descriptor for created_at field.
+	cabletipDescCreatedAt := cabletipMixinFields0[1].Descriptor()
+	// cabletip.DefaultCreatedAt holds the default value on creation for the created_at field.
+	cabletip.DefaultCreatedAt = cabletipDescCreatedAt.Default.(func() time.Time)
+	// cabletipDescUpdatedAt is the schema descriptor for updated_at field.
+	cabletipDescUpdatedAt := cabletipMixinFields0[2].Descriptor()
+	// cabletip.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	cabletip.DefaultUpdatedAt = cabletipDescUpdatedAt.Default.(func() time.Time)
+	// cabletip.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	cabletip.UpdateDefaultUpdatedAt = cabletipDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cabletipDescID is the schema descriptor for id field.
+	cabletipDescID := cabletipMixinFields0[0].Descriptor()
+	// cabletip.DefaultID holds the default value on creation for the id field.
+	cabletip.DefaultID = cabletipDescID.Default.(func() uuid.UUID)
+	cablevalueMixin := schema.CableValue{}.Mixin()
+	cablevalueMixinFields0 := cablevalueMixin[0].Fields()
+	_ = cablevalueMixinFields0
+	cablevalueFields := schema.CableValue{}.Fields()
+	_ = cablevalueFields
+	// cablevalueDescCreatedAt is the schema descriptor for created_at field.
+	cablevalueDescCreatedAt := cablevalueMixinFields0[1].Descriptor()
+	// cablevalue.DefaultCreatedAt holds the default value on creation for the created_at field.
+	cablevalue.DefaultCreatedAt = cablevalueDescCreatedAt.Default.(func() time.Time)
+	// cablevalueDescUpdatedAt is the schema descriptor for updated_at field.
+	cablevalueDescUpdatedAt := cablevalueMixinFields0[2].Descriptor()
+	// cablevalue.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	cablevalue.DefaultUpdatedAt = cablevalueDescUpdatedAt.Default.(func() time.Time)
+	// cablevalue.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	cablevalue.UpdateDefaultUpdatedAt = cablevalueDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cablevalueDescID is the schema descriptor for id field.
+	cablevalueDescID := cablevalueMixinFields0[0].Descriptor()
+	// cablevalue.DefaultID holds the default value on creation for the id field.
+	cablevalue.DefaultID = cablevalueDescID.Default.(func() uuid.UUID)
 	capturedraftMixin := schema.CaptureDraft{}.Mixin()
 	capturedraftMixinFields0 := capturedraftMixin[0].Fields()
 	_ = capturedraftMixinFields0
@@ -795,22 +1140,30 @@ func init() {
 	export.DefaultUpdatedAt = exportDescUpdatedAt.Default.(func() time.Time)
 	// export.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	export.UpdateDefaultUpdatedAt = exportDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// exportDescAllowCableImport is the schema descriptor for allow_cable_import field.
+	exportDescAllowCableImport := exportFields[0].Descriptor()
+	// export.DefaultAllowCableImport holds the default value on creation for the allow_cable_import field.
+	export.DefaultAllowCableImport = exportDescAllowCableImport.Default.(bool)
+	// exportDescContainsCables is the schema descriptor for contains_cables field.
+	exportDescContainsCables := exportFields[1].Descriptor()
+	// export.DefaultContainsCables holds the default value on creation for the contains_cables field.
+	export.DefaultContainsCables = exportDescContainsCables.Default.(bool)
 	// exportDescProgress is the schema descriptor for progress field.
-	exportDescProgress := exportFields[3].Descriptor()
+	exportDescProgress := exportFields[5].Descriptor()
 	// export.DefaultProgress holds the default value on creation for the progress field.
 	export.DefaultProgress = exportDescProgress.Default.(int)
 	// exportDescConfirmedImportCurrency is the schema descriptor for confirmed_import_currency field.
-	exportDescConfirmedImportCurrency := exportFields[5].Descriptor()
+	exportDescConfirmedImportCurrency := exportFields[7].Descriptor()
 	// export.DefaultConfirmedImportCurrency holds the default value on creation for the confirmed_import_currency field.
 	export.DefaultConfirmedImportCurrency = exportDescConfirmedImportCurrency.Default.(string)
 	// export.ConfirmedImportCurrencyValidator is a validator for the "confirmed_import_currency" field. It is called by the builders before save.
 	export.ConfirmedImportCurrencyValidator = exportDescConfirmedImportCurrency.Validators[0].(func(string) error)
 	// exportDescSizeBytes is the schema descriptor for size_bytes field.
-	exportDescSizeBytes := exportFields[6].Descriptor()
+	exportDescSizeBytes := exportFields[8].Descriptor()
 	// export.DefaultSizeBytes holds the default value on creation for the size_bytes field.
 	export.DefaultSizeBytes = exportDescSizeBytes.Default.(int64)
 	// exportDescError is the schema descriptor for error field.
-	exportDescError := exportFields[7].Descriptor()
+	exportDescError := exportFields[9].Descriptor()
 	// export.ErrorValidator is a validator for the "error" field. It is called by the builders before save.
 	export.ErrorValidator = exportDescError.Validators[0].(func(string) error)
 	// exportDescID is the schema descriptor for id field.
@@ -832,8 +1185,12 @@ func init() {
 	federatedcredential.DefaultUpdatedAt = federatedcredentialDescUpdatedAt.Default.(func() time.Time)
 	// federatedcredential.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	federatedcredential.UpdateDefaultUpdatedAt = federatedcredentialDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// federatedcredentialDescCableScope is the schema descriptor for cable_scope field.
+	federatedcredentialDescCableScope := federatedcredentialFields[0].Descriptor()
+	// federatedcredential.DefaultCableScope holds the default value on creation for the cable_scope field.
+	federatedcredential.DefaultCableScope = federatedcredentialDescCableScope.Default.(string)
 	// federatedcredentialDescName is the schema descriptor for name field.
-	federatedcredentialDescName := federatedcredentialFields[0].Descriptor()
+	federatedcredentialDescName := federatedcredentialFields[1].Descriptor()
 	// federatedcredential.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	federatedcredential.NameValidator = func() func(string) error {
 		validators := federatedcredentialDescName.Validators
@@ -851,7 +1208,7 @@ func init() {
 		}
 	}()
 	// federatedcredentialDescIssuer is the schema descriptor for issuer field.
-	federatedcredentialDescIssuer := federatedcredentialFields[1].Descriptor()
+	federatedcredentialDescIssuer := federatedcredentialFields[2].Descriptor()
 	// federatedcredential.IssuerValidator is a validator for the "issuer" field. It is called by the builders before save.
 	federatedcredential.IssuerValidator = func() func(string) error {
 		validators := federatedcredentialDescIssuer.Validators
@@ -869,7 +1226,7 @@ func init() {
 		}
 	}()
 	// federatedcredentialDescSubject is the schema descriptor for subject field.
-	federatedcredentialDescSubject := federatedcredentialFields[2].Descriptor()
+	federatedcredentialDescSubject := federatedcredentialFields[3].Descriptor()
 	// federatedcredential.SubjectValidator is a validator for the "subject" field. It is called by the builders before save.
 	federatedcredential.SubjectValidator = func() func(string) error {
 		validators := federatedcredentialDescSubject.Validators
@@ -887,7 +1244,7 @@ func init() {
 		}
 	}()
 	// federatedcredentialDescAudience is the schema descriptor for audience field.
-	federatedcredentialDescAudience := federatedcredentialFields[3].Descriptor()
+	federatedcredentialDescAudience := federatedcredentialFields[4].Descriptor()
 	// federatedcredential.AudienceValidator is a validator for the "audience" field. It is called by the builders before save.
 	federatedcredential.AudienceValidator = func() func(string) error {
 		validators := federatedcredentialDescAudience.Validators
@@ -3075,8 +3432,12 @@ func init() {
 	group.DefaultUpdatedAt = groupDescUpdatedAt.Default.(func() time.Time)
 	// group.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	group.UpdateDefaultUpdatedAt = groupDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// groupDescCablesEnabled is the schema descriptor for cables_enabled field.
+	groupDescCablesEnabled := groupFields[0].Descriptor()
+	// group.DefaultCablesEnabled holds the default value on creation for the cables_enabled field.
+	group.DefaultCablesEnabled = groupDescCablesEnabled.Default.(bool)
 	// groupDescName is the schema descriptor for name field.
-	groupDescName := groupFields[0].Descriptor()
+	groupDescName := groupFields[1].Descriptor()
 	// group.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	group.NameValidator = func() func(string) error {
 		validators := groupDescName.Validators
@@ -3094,21 +3455,21 @@ func init() {
 		}
 	}()
 	// groupDescCurrency is the schema descriptor for currency field.
-	groupDescCurrency := groupFields[1].Descriptor()
+	groupDescCurrency := groupFields[2].Descriptor()
 	// group.DefaultCurrency holds the default value on creation for the currency field.
 	group.DefaultCurrency = groupDescCurrency.Default.(string)
 	// groupDescGarageEnabled is the schema descriptor for garage_enabled field.
-	groupDescGarageEnabled := groupFields[4].Descriptor()
+	groupDescGarageEnabled := groupFields[5].Descriptor()
 	// group.DefaultGarageEnabled holds the default value on creation for the garage_enabled field.
 	group.DefaultGarageEnabled = groupDescGarageEnabled.Default.(bool)
 	// groupDescGarageTimeZone is the schema descriptor for garage_time_zone field.
-	groupDescGarageTimeZone := groupFields[5].Descriptor()
+	groupDescGarageTimeZone := groupFields[6].Descriptor()
 	// group.DefaultGarageTimeZone holds the default value on creation for the garage_time_zone field.
 	group.DefaultGarageTimeZone = groupDescGarageTimeZone.Default.(string)
 	// group.GarageTimeZoneValidator is a validator for the "garage_time_zone" field. It is called by the builders before save.
 	group.GarageTimeZoneValidator = groupDescGarageTimeZone.Validators[0].(func(string) error)
 	// groupDescGarageEffectsPaused is the schema descriptor for garage_effects_paused field.
-	groupDescGarageEffectsPaused := groupFields[6].Descriptor()
+	groupDescGarageEffectsPaused := groupFields[7].Descriptor()
 	// group.DefaultGarageEffectsPaused holds the default value on creation for the garage_effects_paused field.
 	group.DefaultGarageEffectsPaused = groupDescGarageEffectsPaused.Default.(bool)
 	// groupDescID is the schema descriptor for id field.
@@ -4967,6 +5328,10 @@ func init() {
 	user.DefaultID = userDescID.Default.(func() uuid.UUID)
 	usergroupFields := schema.UserGroup{}.Fields()
 	_ = usergroupFields
+	// usergroupDescCableReadOnly is the schema descriptor for cable_read_only field.
+	usergroupDescCableReadOnly := usergroupFields[0].Descriptor()
+	// usergroup.DefaultCableReadOnly holds the default value on creation for the cable_read_only field.
+	usergroup.DefaultCableReadOnly = usergroupDescCableReadOnly.Default.(bool)
 	valuesnapshotMixin := schema.ValueSnapshot{}.Mixin()
 	valuesnapshotMixinFields0 := valuesnapshotMixin[0].Fields()
 	_ = valuesnapshotMixinFields0

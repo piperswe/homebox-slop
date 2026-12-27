@@ -19,6 +19,8 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldCablesEnabled holds the string denoting the cables_enabled field in the database.
+	FieldCablesEnabled = "cables_enabled"
 	// FieldName holds the string denoting the name field in the database.
 	FieldName = "name"
 	// FieldCurrency holds the string denoting the currency field in the database.
@@ -148,6 +150,7 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
+	FieldCablesEnabled,
 	FieldName,
 	FieldCurrency,
 	FieldContactMessage,
@@ -180,6 +183,8 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultCablesEnabled holds the default value on creation for the "cables_enabled" field.
+	DefaultCablesEnabled bool
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
 	// DefaultCurrency holds the default value on creation for the "currency" field.
@@ -212,6 +217,11 @@ func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByUpdatedAt orders the results by the updated_at field.
 func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
+}
+
+// ByCablesEnabled orders the results by the cables_enabled field.
+func ByCablesEnabled(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCablesEnabled, opts...).ToFunc()
 }
 
 // ByName orders the results by the name field.

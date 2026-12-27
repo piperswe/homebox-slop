@@ -12,6 +12,8 @@ import (
 const (
 	// Label holds the string label denoting the usergroup type in the database.
 	Label = "user_group"
+	// FieldCableReadOnly holds the string denoting the cable_read_only field in the database.
+	FieldCableReadOnly = "cable_read_only"
 	// FieldUserID holds the string denoting the user_id field in the database.
 	FieldUserID = "user_id"
 	// FieldGroupID holds the string denoting the group_id field in the database.
@@ -46,6 +48,7 @@ const (
 
 // Columns holds all SQL columns for usergroup fields.
 var Columns = []string{
+	FieldCableReadOnly,
 	FieldUserID,
 	FieldGroupID,
 	FieldRole,
@@ -60,6 +63,11 @@ func ValidColumn(column string) bool {
 	}
 	return false
 }
+
+var (
+	// DefaultCableReadOnly holds the default value on creation for the "cable_read_only" field.
+	DefaultCableReadOnly bool
+)
 
 // Role defines the type for the "role" enum field.
 type Role string
@@ -89,6 +97,11 @@ func RoleValidator(r Role) error {
 
 // OrderOption defines the ordering options for the UserGroup queries.
 type OrderOption func(*sql.Selector)
+
+// ByCableReadOnly orders the results by the cable_read_only field.
+func ByCableReadOnly(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCableReadOnly, opts...).ToFunc()
+}
 
 // ByUserID orders the results by the user_id field.
 func ByUserID(opts ...sql.OrderTermOption) OrderOption {

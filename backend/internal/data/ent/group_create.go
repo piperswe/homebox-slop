@@ -60,6 +60,20 @@ func (_c *GroupCreate) SetNillableUpdatedAt(v *time.Time) *GroupCreate {
 	return _c
 }
 
+// SetCablesEnabled sets the "cables_enabled" field.
+func (_c *GroupCreate) SetCablesEnabled(v bool) *GroupCreate {
+	_c.mutation.SetCablesEnabled(v)
+	return _c
+}
+
+// SetNillableCablesEnabled sets the "cables_enabled" field if the given value is not nil.
+func (_c *GroupCreate) SetNillableCablesEnabled(v *bool) *GroupCreate {
+	if v != nil {
+		_c.SetCablesEnabled(*v)
+	}
+	return _c
+}
+
 // SetName sets the "name" field.
 func (_c *GroupCreate) SetName(v string) *GroupCreate {
 	_c.mutation.SetName(v)
@@ -372,6 +386,10 @@ func (_c *GroupCreate) defaults() {
 		v := group.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.CablesEnabled(); !ok {
+		v := group.DefaultCablesEnabled
+		_c.mutation.SetCablesEnabled(v)
+	}
 	if _, ok := _c.mutation.Currency(); !ok {
 		v := group.DefaultCurrency
 		_c.mutation.SetCurrency(v)
@@ -401,6 +419,9 @@ func (_c *GroupCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Group.updated_at"`)}
+	}
+	if _, ok := _c.mutation.CablesEnabled(); !ok {
+		return &ValidationError{Name: "cables_enabled", err: errors.New(`ent: missing required field "Group.cables_enabled"`)}
 	}
 	if _, ok := _c.mutation.Name(); !ok {
 		return &ValidationError{Name: "name", err: errors.New(`ent: missing required field "Group.name"`)}
@@ -469,6 +490,10 @@ func (_c *GroupCreate) createSpec() (*Group, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(group.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.CablesEnabled(); ok {
+		_spec.SetField(group.FieldCablesEnabled, field.TypeBool, value)
+		_node.CablesEnabled = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(group.FieldName, field.TypeString, value)

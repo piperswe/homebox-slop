@@ -25,6 +25,7 @@ func (UserGroup) Annotations() []schema.Annotation {
 
 func (UserGroup) Fields() []ent.Field {
 	return []ent.Field{
+		field.Bool("cable_read_only").Default(false).StructTag(`json:"-" swaggerignore:"true"`),
 		field.UUID("user_id", uuid.UUID{}),
 		field.UUID("group_id", uuid.UUID{}),
 		field.Enum("role").

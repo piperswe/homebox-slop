@@ -21,6 +21,8 @@ const (
 	FieldUpdatedAt = "updated_at"
 	// FieldUserID holds the string denoting the user_id field in the database.
 	FieldUserID = "user_id"
+	// FieldCableScope holds the string denoting the cable_scope field in the database.
+	FieldCableScope = "cable_scope"
 	// FieldName holds the string denoting the name field in the database.
 	FieldName = "name"
 	// FieldToken holds the string denoting the token field in the database.
@@ -48,6 +50,7 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldUpdatedAt,
 	FieldUserID,
+	FieldCableScope,
 	FieldName,
 	FieldToken,
 	FieldExpiresAt,
@@ -71,6 +74,8 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultCableScope holds the default value on creation for the "cable_scope" field.
+	DefaultCableScope string
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
@@ -98,6 +103,11 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByUserID orders the results by the user_id field.
 func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUserID, opts...).ToFunc()
+}
+
+// ByCableScope orders the results by the cable_scope field.
+func ByCableScope(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCableScope, opts...).ToFunc()
 }
 
 // ByName orders the results by the name field.

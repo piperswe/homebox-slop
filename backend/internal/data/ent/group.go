@@ -15,13 +15,15 @@ import (
 
 // Group is the model entity for the Group schema.
 type Group struct {
-	config `json:"-"`
+	config `json:"-" swaggerignore:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// CablesEnabled holds the value of the "cables_enabled" field.
+	CablesEnabled bool `json:"-" swaggerignore:"true"`
 	// Name holds the value of the "name" field.
 	Name string `json:"name,omitempty"`
 	// Currency holds the value of the "currency" field.
@@ -186,7 +188,7 @@ func (*Group) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case group.FieldGarageEnabled, group.FieldGarageEffectsPaused:
+		case group.FieldCablesEnabled, group.FieldGarageEnabled, group.FieldGarageEffectsPaused:
 			values[i] = new(sql.NullBool)
 		case group.FieldName, group.FieldCurrency, group.FieldContactMessage, group.FieldContactDetails, group.FieldGarageTimeZone:
 			values[i] = new(sql.NullString)
@@ -226,6 +228,12 @@ func (_m *Group) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
+			}
+		case group.FieldCablesEnabled:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field cables_enabled", values[i])
+			} else if value.Valid {
+				_m.CablesEnabled = value.Bool
 			}
 		case group.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -370,6 +378,9 @@ func (_m *Group) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("cables_enabled=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CablesEnabled))
 	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)

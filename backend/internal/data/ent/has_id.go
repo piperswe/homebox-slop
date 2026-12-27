@@ -28,6 +28,74 @@ func (_m *AuthTokens) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *CableAssertion) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *CableChannel) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *CableConfiguration) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *CableConverter) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *CableDefinition) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *CableEndpoint) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *CableEvidence) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *CableLink) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *CableMatingRule) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *CablePath) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *CablePort) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *CableProfile) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *CableReceipt) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *CableRun) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *CableStockMovement) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *CableTip) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *CableValue) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *CaptureDraft) GetID() uuid.UUID {
 	return _m.ID
 }

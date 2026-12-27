@@ -22,6 +22,10 @@ const (
 	FieldUpdatedAt = "updated_at"
 	// FieldGroupID holds the string denoting the group_id field in the database.
 	FieldGroupID = "group_id"
+	// FieldAllowCableImport holds the string denoting the allow_cable_import field in the database.
+	FieldAllowCableImport = "allow_cable_import"
+	// FieldContainsCables holds the string denoting the contains_cables field in the database.
+	FieldContainsCables = "contains_cables"
 	// FieldCollectionSlot holds the string denoting the collection_slot field in the database.
 	FieldCollectionSlot = "collection_slot"
 	// FieldKind holds the string denoting the kind field in the database.
@@ -57,6 +61,8 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldUpdatedAt,
 	FieldGroupID,
+	FieldAllowCableImport,
+	FieldContainsCables,
 	FieldCollectionSlot,
 	FieldKind,
 	FieldStatus,
@@ -84,6 +90,10 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultAllowCableImport holds the default value on creation for the "allow_cable_import" field.
+	DefaultAllowCableImport bool
+	// DefaultContainsCables holds the default value on creation for the "contains_cables" field.
+	DefaultContainsCables bool
 	// DefaultProgress holds the default value on creation for the "progress" field.
 	DefaultProgress int
 	// DefaultConfirmedImportCurrency holds the default value on creation for the "confirmed_import_currency" field.
@@ -173,6 +183,16 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByGroupID orders the results by the group_id field.
 func ByGroupID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldGroupID, opts...).ToFunc()
+}
+
+// ByAllowCableImport orders the results by the allow_cable_import field.
+func ByAllowCableImport(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAllowCableImport, opts...).ToFunc()
+}
+
+// ByContainsCables orders the results by the contains_cables field.
+func ByContainsCables(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldContainsCables, opts...).ToFunc()
 }
 
 // ByCollectionSlot orders the results by the collection_slot field.

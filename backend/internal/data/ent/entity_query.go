@@ -14,6 +14,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
@@ -40,6 +41,7 @@ type EntityQuery struct {
 	withLocationEntities    *EntityQuery
 	withTag                 *TagQuery
 	withEntityType          *EntityTypeQuery
+	withCableProfile        *CableProfileQuery
 	withVehicleProfile      *VehicleProfileQuery
 	withGarageCoverageTerms *GarageCoverageTermQuery
 	withGarageRenewalTerms  *GarageRenewalTermQuery
@@ -230,6 +232,28 @@ func (_q *EntityQuery) QueryEntityType() *EntityTypeQuery {
 			sqlgraph.From(entity.Table, entity.FieldID, selector),
 			sqlgraph.To(entitytype.Table, entitytype.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, entity.EntityTypeTable, entity.EntityTypeColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryCableProfile chains the current query on the "cable_profile" edge.
+func (_q *EntityQuery) QueryCableProfile() *CableProfileQuery {
+	query := (&CableProfileClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(entity.Table, entity.FieldID, selector),
+			sqlgraph.To(cableprofile.Table, cableprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, entity.CableProfileTable, entity.CableProfileColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -568,6 +592,7 @@ func (_q *EntityQuery) Clone() *EntityQuery {
 		withLocationEntities:    _q.withLocationEntities.Clone(),
 		withTag:                 _q.withTag.Clone(),
 		withEntityType:          _q.withEntityType.Clone(),
+		withCableProfile:        _q.withCableProfile.Clone(),
 		withVehicleProfile:      _q.withVehicleProfile.Clone(),
 		withGarageCoverageTerms: _q.withGarageCoverageTerms.Clone(),
 		withGarageRenewalTerms:  _q.withGarageRenewalTerms.Clone(),
@@ -654,6 +679,17 @@ func (_q *EntityQuery) WithEntityType(opts ...func(*EntityTypeQuery)) *EntityQue
 		opt(query)
 	}
 	_q.withEntityType = query
+	return _q
+}
+
+// WithCableProfile tells the query-builder to eager-load the nodes that are connected to
+// the "cable_profile" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *EntityQuery) WithCableProfile(opts ...func(*CableProfileQuery)) *EntityQuery {
+	query := (&CableProfileClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCableProfile = query
 	return _q
 }
 
@@ -802,7 +838,7 @@ func (_q *EntityQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Entit
 		nodes       = []*Entity{}
 		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
-		loadedTypes = [13]bool{
+		loadedTypes = [14]bool{
 			_q.withGroup != nil,
 			_q.withParent != nil,
 			_q.withChildren != nil,
@@ -810,6 +846,7 @@ func (_q *EntityQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Entit
 			_q.withLocationEntities != nil,
 			_q.withTag != nil,
 			_q.withEntityType != nil,
+			_q.withCableProfile != nil,
 			_q.withVehicleProfile != nil,
 			_q.withGarageCoverageTerms != nil,
 			_q.withGarageRenewalTerms != nil,
@@ -884,6 +921,12 @@ func (_q *EntityQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Entit
 	if query := _q.withEntityType; query != nil {
 		if err := _q.loadEntityType(ctx, query, nodes, nil,
 			func(n *Entity, e *EntityType) { n.Edges.EntityType = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCableProfile; query != nil {
+		if err := _q.loadCableProfile(ctx, query, nodes, nil,
+			func(n *Entity, e *CableProfile) { n.Edges.CableProfile = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -1185,6 +1228,33 @@ func (_q *EntityQuery) loadEntityType(ctx context.Context, query *EntityTypeQuer
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
+	}
+	return nil
+}
+func (_q *EntityQuery) loadCableProfile(ctx context.Context, query *CableProfileQuery, nodes []*Entity, init func(*Entity), assign func(*Entity, *CableProfile)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Entity)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(cableprofile.FieldEntityID)
+	}
+	query.Where(predicate.CableProfile(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(entity.CableProfileColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.EntityID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "entity_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
 	}
 	return nil
 }
