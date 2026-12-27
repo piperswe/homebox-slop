@@ -1,0 +1,226 @@
+name: Publish Docker variant
+
+on:
+  workflow_call:
+    inputs:
+      variant:
+        type: string
+        required: true
+      dockerfile:
+        type: string
+        required: true
+      suffix:
+        type: string
+        default: ""
+      amd64-sha256:
+        type: string
+        required: true
+      arm64-sha256:
+        type: string
+        required: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GHCR_REGISTRY: ghcr.io
+
+jobs:
+  package:
+    name: Package linux/${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+            sha256: ${{ inputs.amd64-sha256 }}
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            sha256: ${{ inputs.arm64-sha256 }}
+    env:
+      API_SHA256: ${{ matrix.sha256 }}
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: api-linux-${{ matrix.arch }}
+          path: ${{ runner.temp }}
+
+      - name: Extract and verify shared API
+        run: |
+          [[ "$API_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          mkdir -p "$RUNNER_TEMP/api-context"
+          tar -xzf "$RUNNER_TEMP/api.tar.gz" -C "$RUNNER_TEMP/api-context"
+          printf '%s  %s\n' "$API_SHA256" "$RUNNER_TEMP/api-context/go/bin/api" | sha256sum -c -
+
+      - name: Prepare image name
+        id: prep
+        run: echo "image=$GHCR_REGISTRY/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@c1e51972afc2121e065aed6d45c65596fe445f3f
+        with:
+          images: ${{ steps.prep.outputs.image }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=ref,event=branch
+            type=sha
+          flavor: suffix=${{ inputs.suffix }},onlatest=true
+
+      - name: Login to GHCR
+        uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1
+        with:
+          registry: ${{ env.GHCR_REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435
+        with:
+          cleanup: false
+
+      - name: Package and push by digest
+        id: build
+        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83
+        with:
+          context: .
+          file: ./${{ inputs.dockerfile }}
+          platforms: linux/${{ matrix.arch }}
+          build-contexts: |
+            builder=${{ runner.temp }}/api-context
+            healthcheck-builder=${{ runner.temp }}/api-context
+          labels: ${{ steps.meta.outputs.labels }}
+          outputs: type=image,"name=${{ steps.prep.outputs.image }}",push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=linux-${{ matrix.arch }}${{ inputs.suffix }}
+          cache-to: type=gha,mode=max,scope=linux-${{ matrix.arch }}${{ inputs.suffix }}
+          provenance: mode=max
+          sbom: true
+          annotations: ${{ steps.meta.outputs.annotations }}
+
+      - name: Check published image checksum, health, and release metadata
+        env:
+          IMAGE: ${{ steps.prep.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+          docker pull "$IMAGE@$DIGEST"
+          metadata=$(bash .github/scripts/check-ci-image.sh "$IMAGE@$DIGEST" "$API_SHA256" | tail -n 1)
+          build_time=$(TZ=UTC git show -s --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd "$GITHUB_SHA")
+          jq -e --arg version "$GITHUB_REF_NAME" --arg revision "$GITHUB_SHA" --arg time "$build_time" \
+            '.health and .build == {version: $version, commit: $revision, buildTime: $time}' <<< "$metadata"
+
+      - name: Attest platform image provenance
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be
+        with:
+          subject-name: ${{ steps.prep.outputs.image }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+
+      - name: Export verified digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: printf '%s\n' "$DIGEST" > "$RUNNER_TEMP/digest"
+
+      - name: Upload verified digest
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: digest-${{ inputs.variant }}-linux-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digest
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  manifest:
+    name: Publish multi-platform tags
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          persist-credentials: false
+
+      - name: Prepare image name
+        id: prep
+        run: echo "image=$GHCR_REGISTRY/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Download verified amd64 digest
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: digest-${{ inputs.variant }}-linux-amd64
+          path: ${{ runner.temp }}/amd64
+
+      - name: Download verified arm64 digest
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: digest-${{ inputs.variant }}-linux-arm64
+          path: ${{ runner.temp }}/arm64
+
+      - name: Login to GHCR
+        uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1
+        with:
+          registry: ${{ env.GHCR_REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435
+        with:
+          cleanup: false
+
+      - name: Docker metadata
+        uses: docker/metadata-action@c1e51972afc2121e065aed6d45c65596fe445f3f
+        with:
+          images: ${{ steps.prep.outputs.image }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=ref,event=branch
+            type=sha
+          flavor: suffix=${{ inputs.suffix }},onlatest=true
+
+      - name: Verify and publish image index
+        id: index
+        env:
+          IMAGE: ${{ steps.prep.outputs.image }}
+        run: |
+          amd64=$(cat "$RUNNER_TEMP/amd64/digest")
+          arm64=$(cat "$RUNNER_TEMP/arm64/digest")
+          [[ "$amd64" =~ ^sha256:[a-f0-9]{64}$ && "$arm64" =~ ^sha256:[a-f0-9]{64}$ ]]
+          sources=("$IMAGE@$amd64" "$IMAGE@$arm64")
+          docker buildx imagetools inspect --raw "${sources[0]}" > "$RUNNER_TEMP/amd64.json"
+          docker buildx imagetools inspect --raw "${sources[1]}" > "$RUNNER_TEMP/arm64.json"
+          docker buildx imagetools create --dry-run "${sources[@]}" > "$RUNNER_TEMP/preview.json"
+          bash .github/scripts/verify-image-index.sh "$RUNNER_TEMP/amd64.json" "$RUNNER_TEMP/arm64.json" "$RUNNER_TEMP/preview.json"
+
+          tags=$(jq -er '.tags[]' <<< "$DOCKER_METADATA_OUTPUT_JSON")
+          tag_args=()
+          while IFS= read -r tag; do
+            tag_args+=(--tag "$tag")
+          done <<< "$tags"
+          docker buildx imagetools create --metadata-file "$RUNNER_TEMP/index-metadata.json" "${tag_args[@]}" "${sources[@]}"
+          digest=$(jq -er '."containerimage.descriptor".digest' "$RUNNER_TEMP/index-metadata.json")
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+
+          while IFS= read -r tag; do
+            published_digest=$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')
+            if [[ "$published_digest" != "$digest" ]]; then
+              echo "$tag resolves to $published_digest, expected $digest" >&2
+              exit 1
+            fi
+          done <<< "$tags"
+          docker buildx imagetools inspect --raw "$IMAGE@$digest" > "$RUNNER_TEMP/published.json"
+          bash .github/scripts/verify-image-index.sh "$RUNNER_TEMP/amd64.json" "$RUNNER_TEMP/arm64.json" "$RUNNER_TEMP/published.json"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Attest multi-platform image provenance
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be
+        with:
+          subject-name: ${{ steps.prep.outputs.image }}
+          subject-digest: ${{ steps.index.outputs.digest }}
+          push-to-registry: true
