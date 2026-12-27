@@ -442,6 +442,8 @@
       <CaptureReview
         v-if="active"
         :key="active.id"
+        :group-id="tenant ?? ''"
+        :item-id="itemId"
         :draft="active"
         :original="original"
         :busy="busy"

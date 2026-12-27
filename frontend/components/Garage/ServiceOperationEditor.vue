@@ -2,14 +2,26 @@
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import ServicePartsFields from "~/components/Garage/ServicePartsFields.vue";
-  import { newServiceLineDraft, serviceLinePriceFields, type ServiceLineDraft } from "~/lib/garage-service";
-  import type { ServiceOperation, ServiceRole } from "~/lib/api/types/data-contracts";
+  import {
+    decimalAmount,
+    newServiceLineDraft,
+    searchServiceOperations,
+    serviceLinePriceFields,
+    type ServiceLineDraft,
+  } from "~/lib/garage-service";
+  import type {
+    GarageReceiptDetail,
+    ServiceOperation,
+    ServicePackageView,
+    ServiceRole,
+  } from "~/lib/api/types/data-contracts";
 
   const props = defineProps<{
     groupId: string;
     itemId: string;
     day: string;
     priceLines: boolean;
+    priceExponent?: number;
     operations?: ServiceOperation[];
     roles?: ServiceRole[];
     historical?: boolean;
@@ -23,12 +35,41 @@
     () => !!owner && owner === session.value && tenant.value === props.groupId && !readOnly.value
   );
   const includeAll = ref(false);
+  const operationQuery = ref("");
   const loadedOperations = ref<ServiceOperation[]>([]);
   const loadedRoles = ref<ServiceRole[]>([]);
+  const receipts = ref<GarageReceiptDetail[]>([]);
+  const packages = ref<ServicePackageView[]>([]);
+  const vehicleKind = ref("");
+  const packageId = ref("");
+  const selectedPackage = computed(() => packages.value.find(item => item.id === packageId.value));
+  const availablePackages = computed(() =>
+    packages.value.filter(
+      item => !item.retired && (!vehicleKind.value || !item.kinds?.length || item.kinds.includes(vehicleKind.value))
+    )
+  );
+  const packageSteps = computed(() =>
+    (selectedPackage.value?.steps ?? []).map(step => ({
+      step,
+      operation: operations.value.find(
+        op => op.key === step.operation && !op.retired && (includeAll.value || op.suggested)
+      ),
+    }))
+  );
   const operations = computed(() => props.operations ?? loadedOperations.value);
   const roles = computed(() => props.roles ?? loadedRoles.value);
-  const catalog = computed(() => operations.value.filter(op => !op.retired && (includeAll.value || op.suggested)));
-  const effects = computed(() => lines.value.flatMap(line => (line.definition ? [line.definition.effect] : [])));
+  const catalog = computed(() =>
+    searchServiceOperations(
+      operations.value.filter(op => !op.retired && (includeAll.value || op.suggested)),
+      operationQuery.value,
+      op => catalogLabel(op.key, op.label)
+    )
+  );
+  const effects = computed(() =>
+    lines.value.flatMap(line =>
+      line.definition && !isReceipt(line) && !line.packagePending ? [line.definition.effect] : []
+    )
+  );
   const loading = ref(false);
   const loadError = ref(false);
 
@@ -39,27 +80,82 @@
       loadedRoles.value = [];
       loadError.value = false;
       loading.value = false;
-      if (!item || !allowed || (props.operations && props.roles)) return;
+      packages.value = [];
+      receipts.value = [];
+      packageId.value = "";
+      vehicleKind.value = "";
+      if (!item || !allowed) return;
       const controller = new AbortController();
       onCleanup(() => controller.abort());
       loading.value = true;
-      const [catalogResult, rolesResult] = await Promise.all([
-        api.garage.serviceOperations(props.groupId, item, controller.signal),
-        api.garage.equipmentRoles(props.groupId, item, controller.signal),
+      const [catalogResult, rolesResult, receiptResult, packageResult, vehicleResult] = await Promise.all([
+        props.operations ? undefined : api.garage.serviceOperations(props.groupId, item, controller.signal),
+        props.roles ? undefined : api.garage.equipmentRoles(props.groupId, item, controller.signal),
+        api.garage.serviceReceiptDetails(props.groupId, controller.signal),
+        api.garage.servicePackages(props.groupId, controller.signal),
+        api.garage.get(props.groupId, item, false, controller.signal),
       ]);
       if (controller.signal.aborted || props.itemId !== item || !current.value) return;
       loading.value = false;
-      loadError.value = catalogResult.error || rolesResult.error;
-      if (!loadError.value) {
-        loadedOperations.value = catalogResult.data;
-        loadedRoles.value = rolesResult.data;
-      }
+      loadError.value = Boolean(
+        catalogResult?.error || rolesResult?.error || receiptResult.error || packageResult.error
+      );
+      if (catalogResult && !catalogResult.error) loadedOperations.value = catalogResult.data;
+      if (rolesResult && !rolesResult.error) loadedRoles.value = rolesResult.data;
+      if (!receiptResult.error) receipts.value = receiptResult.data;
+      if (!packageResult.error) packages.value = packageResult.data;
+      if (!vehicleResult.error) vehicleKind.value = vehicleResult.data.kind ?? "";
     },
     { immediate: true, flush: "sync" }
   );
 
   function addLine() {
-    lines.value.push(newServiceLineDraft());
+    if (lines.value.length < 100) lines.value.push(newServiceLineDraft());
+  }
+
+  function isReceipt(line: ServiceLineDraft) {
+    return line.definition?.key.startsWith("receipt.") ?? false;
+  }
+
+  function addReceipt() {
+    const detail = receipts.value[0];
+    if (detail && lines.value.length < 100) lines.value.push(newServiceLineDraft(detail));
+  }
+
+  function selectReceipt(line: ServiceLineDraft, key: string) {
+    const detail = receipts.value.find(item => item.key === key);
+    if (!detail) return;
+    Object.assign(line, newServiceLineDraft(detail), {
+      id: line.id,
+      savedId: undefined,
+      relatedId: undefined,
+      statedAmount: undefined,
+    });
+  }
+
+  function priceFields(line: ServiceLineDraft) {
+    if (!isReceipt(line)) return serviceLinePriceFields;
+    return receipts.value.find(detail => detail.key === line.definition?.key)?.amountPolicy === "none"
+      ? []
+      : (["amount"] as const);
+  }
+
+  function addPackage() {
+    const additions = packageSteps.value.flatMap(({ step, operation }) => {
+      if (!operation) return [];
+      const matchingRoles = roles.value.filter(
+        role => !role.retired && role.component === operation.component && role.position === step.position
+      );
+      const role = step.position && matchingRoles.length === 1 ? matchingRoles[0]?.id : "";
+      return Array.from({ length: step.quantity }, (_, index) => ({
+        ...newServiceLineDraft(operation, index === 0 ? role : ""),
+        packagePending: true,
+        notes: step.label,
+      }));
+    });
+    if (!additions.length || lines.value.length + additions.length > 100) return;
+    lines.value.push(...additions);
+    packageId.value = "";
   }
 
   function moveLine(index: number, step: number) {
@@ -119,12 +215,71 @@
         ><input v-model="includeAll" type="checkbox" />{{ t("service_log.all_operations") }}</label
       >
     </div>
-    <p v-if="loading" role="status" class="text-sm text-muted-foreground">{{ t("service_log.loading") }}</p>
-    <p v-if="loadError" role="alert" class="text-sm text-destructive">{{ t("service_log.load_error") }}</p>
+    <label class="grid min-w-0 gap-1 text-sm">
+      {{ t("service_log.search_operations") }}
+      <input v-model="operationQuery" type="search" class="min-w-0 rounded-md border bg-background px-3 py-2" />
+    </label>
+    <p
+      v-if="operationQuery && !loading && !loadError && !catalog.length"
+      role="status"
+      class="text-sm text-muted-foreground"
+    >
+      {{ t("service_log.no_matching_operations") }}
+    </p>
+    <div v-if="availablePackages.length" class="space-y-2">
+      <label class="grid gap-1 text-sm">
+        {{ t("service_log.service_package") }}
+        <select v-model="packageId" class="rounded-md border bg-background px-3 py-2">
+          <option value="">{{ t("service_log.choose") }}</option>
+          <option v-for="entry in availablePackages" :key="entry.id" :value="entry.id">
+            {{ entry.name }}
+          </option>
+        </select>
+      </label>
+      <template v-if="selectedPackage">
+        <ul class="list-inside list-disc text-sm">
+          <li v-for="({ step, operation }, index) in packageSteps" :key="index">
+            {{ operation ? catalogLabel(operation.key, operation.label) : step.operation }}
+            <span v-if="step.position">({{ step.position }})</span>
+            <span v-if="step.optional"> · {{ t("service_log.package_optional") }}</span>
+            <span v-if="step.quantity > 1"> × {{ step.quantity }}</span>
+            <span v-if="!operation"> · {{ t("service_log.package_unavailable") }}</span>
+          </li>
+        </ul>
+        <Button
+          type="button"
+          variant="outline"
+          :disabled="!packageSteps.some(step => step.operation)"
+          @click="addPackage"
+        >
+          {{ t("service_log.add_package") }}
+        </Button>
+      </template>
+    </div>
+    <p v-if="loading" role="status" class="text-sm text-muted-foreground">
+      {{ t("service_log.loading") }}
+    </p>
+    <p v-if="loadError" role="alert" class="text-sm text-destructive">
+      {{ t("service_log.load_error") }}
+    </p>
     <fieldset v-for="(line, index) in lines" :key="line.id" class="min-w-0 space-y-3 rounded border p-3">
-      <legend class="px-1 text-sm">{{ t("service_log.line", { number: index + 1 }) }}</legend>
+      <legend class="px-1 text-sm">
+        {{ t("service_log.line", { number: index + 1 }) }}
+      </legend>
       <div class="grid gap-3 sm:grid-cols-2">
-        <label class="grid min-w-0 gap-1"
+        <label v-if="isReceipt(line)" class="grid min-w-0 gap-1">
+          {{ t("service_log.receipt_detail") }}
+          <select
+            :value="line.definition?.key"
+            class="rounded-md border bg-background px-3 py-2"
+            @change="selectReceipt(line, ($event.target as HTMLSelectElement).value)"
+          >
+            <option v-for="detail in receipts" :key="detail.key" :value="detail.key">
+              {{ detail.label }}
+            </option>
+          </select>
+        </label>
+        <label v-else class="grid min-w-0 gap-1"
           >{{ t("service_log.operation") }}
           <select
             :value="line.definition?.key"
@@ -145,7 +300,7 @@
             </option>
           </select>
         </label>
-        <label v-if="line.definition" class="grid min-w-0 gap-1"
+        <label v-if="line.definition && !isReceipt(line)" class="grid min-w-0 gap-1"
           >{{ t("service_log.role") }}
           <select
             v-model="line.roleId"
@@ -180,8 +335,23 @@
               @change="setAnswer(line, field.id, ($event.target as HTMLSelectElement).value)"
             >
               <option value="">{{ t("service_log.unknown") }}</option>
-              <option v-for="choice in field.choices ?? ['true', 'false']" :key="choice">{{ choice }}</option>
+              <option v-for="choice in field.choices ?? ['true', 'false']" :key="choice">
+                {{ choice }}
+              </option>
             </select>
+            <input
+              v-else-if="field.id === 'stated_amount'"
+              inputmode="decimal"
+              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+              :value="
+                line.statedAmount ??
+                decimalAmount(
+                  line.answers.stated_amount?.value ? Number(line.answers.stated_amount.value) : undefined,
+                  priceExponent ?? 2
+                )
+              "
+              @input="line.statedAmount = ($event.target as HTMLInputElement).value"
+            />
             <input
               v-else
               :type="field.type === 'date' ? 'date' : 'text'"
@@ -213,12 +383,14 @@
                 )
               "
             >
-              <option v-for="unit in field.units" :key="unit">{{ unit }}</option>
+              <option v-for="unit in field.units" :key="unit">
+                {{ unit }}
+              </option>
             </select>
           </label>
         </template>
         <template v-if="priceLines">
-          <label v-for="field in serviceLinePriceFields" :key="field" class="grid gap-1"
+          <label v-for="field in priceFields(line)" :key="field" class="grid gap-1"
             >{{ t(`service_log.${field}`)
             }}<input
               v-model="line[field]"
@@ -228,7 +400,7 @@
         </template>
       </div>
 
-      <div v-if="line.definition?.fields.length" class="space-y-2">
+      <div v-if="line.definition?.fields.length && !isReceipt(line)" class="space-y-2">
         <Button type="button" size="sm" variant="outline" @click="suggestAnswers(line)">{{
           t("service_log.suggest_answers")
         }}</Button>
@@ -257,10 +429,39 @@
           class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
           maxlength="1500"
       /></label>
-      <label class="flex items-center gap-2"
+      <label
+        v-if="
+          isReceipt(line) ||
+          line.relatedId ||
+          lines.some(candidate => ['vehicle.service', 'receipt.part_kit'].includes(candidate.definition?.key ?? ''))
+        "
+        class="grid gap-1"
+      >
+        {{ t("service_log.related_line") }}
+        <select v-model="line.relatedId" class="rounded-md border bg-background px-3 py-2">
+          <option :value="undefined">{{ t("service_log.none") }}</option>
+          <option
+            v-for="target in lines.filter(candidate => candidate.id !== line.id && candidate.definition)"
+            :key="target.id"
+            :value="target.id"
+          >
+            {{ lines.indexOf(target) + 1 }}. {{ target.definition?.label }}
+          </option>
+        </select>
+      </label>
+      <label v-if="line.packagePending !== undefined" class="flex items-center gap-2">
+        <input
+          type="checkbox"
+          :checked="!line.packagePending"
+          @change="line.packagePending = !($event.target as HTMLInputElement).checked"
+        />
+        {{ t("service_log.confirm_package_step") }}
+      </label>
+      <label v-if="!isReceipt(line)" class="flex items-center gap-2"
         ><input v-model="line.followUp" type="checkbox" />{{ t("service_log.follow_up") }}</label
       >
       <ServicePartsFields
+        v-if="!isReceipt(line)"
         :model-value="line"
         :tenant="groupId"
         :item-id="itemId"
@@ -290,10 +491,15 @@
       t("service_log.add_line")
     }}</Button>
 
+    <Button v-if="receipts.length" type="button" variant="outline" :disabled="lines.length >= 100" @click="addReceipt">
+      {{ t("service_log.add_receipt_detail") }}
+    </Button>
     <section v-if="effects.length" class="space-y-1 rounded bg-muted p-3" aria-live="polite">
       <h4 class="font-medium">{{ t("service_log.effects") }}</h4>
       <ul class="list-inside list-disc">
-        <li v-for="(effect, i) in effects" :key="i">{{ effect.replaceAll("_", " ") }}</li>
+        <li v-for="(effect, i) in effects" :key="i">
+          {{ effect.replaceAll("_", " ") }}
+        </li>
       </ul>
     </section>
   </fieldset>

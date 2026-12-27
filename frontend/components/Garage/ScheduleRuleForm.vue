@@ -10,6 +10,7 @@
     type ServiceOperation,
     type ServiceRole,
   } from "~/lib/api/types/data-contracts";
+  import { searchServiceOperations } from "~/lib/garage-service";
   import { scheduleLimitDraft, wholeItemRole } from "~/lib/garage-schedules";
 
   const props = defineProps<{
@@ -21,6 +22,15 @@
   const draft = defineModel<ScheduleRuleUpdate>({ required: true });
   const emit = defineEmits<{ save: []; preview: []; cancel: [] }>();
   const { t } = useI18n();
+  const query = ref("");
+  const includeAll = ref(false);
+  const filtered = computed(() =>
+    searchServiceOperations(
+      props.operations.filter(op => !op.retired && (includeAll.value || op.suggested)),
+      query.value
+    )
+  );
+  const selectedOperation = computed(() => props.operations.find(op => op.key === draft.value.target.operation));
   const modes = [
     "rolling",
     "once",
@@ -89,6 +99,15 @@
           <option v-for="mode in modes" :key="mode" :value="mode">{{ t(`garage.schedules.mode.${mode}`) }}</option>
         </select>
       </label>
+      <div class="space-y-2">
+        <label class="grid gap-1">
+          {{ t("service_log.search_operations") }}
+          <Input v-model="query" type="search" />
+        </label>
+        <label class="flex items-center gap-2 text-sm">
+          <input v-model="includeAll" type="checkbox" />{{ t("service_log.all_operations") }}
+        </label>
+      </div>
       <label class="grid gap-1"
         >{{ t("garage.schedules.operation") }}
         <select
@@ -99,16 +118,12 @@
         >
           <option value="" disabled>{{ t("garage.schedules.select_operation") }}</option>
           <option
-            v-if="draft.target.operation && !operations.some(op => op.key === draft.target.operation)"
+            v-if="draft.target.operation && !filtered.some(op => op.key === draft.target.operation)"
             :value="draft.target.operation"
           >
-            {{ draft.target.operation }}
+            {{ selectedOperation?.label ?? draft.target.operation }}
           </option>
-          <option
-            v-for="op in operations.filter(op => !op.retired || op.key === draft.target.operation)"
-            :key="op.key"
-            :value="op.key"
-          >
+          <option v-for="op in filtered" :key="op.key" :value="op.key">
             {{ op.label }}
           </option>
         </select>

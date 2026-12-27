@@ -66,6 +66,9 @@ import type {
   ServiceInvoiceInput,
   ServiceInvoiceView,
   ServiceOperation,
+  GarageReceiptDetail,
+  ServicePackageInput,
+  ServicePackageView,
   ServiceProvider,
   ServiceRole,
   ServiceVisit,
@@ -1170,6 +1173,37 @@ export class GarageAPI extends BaseAPI {
       headers: { "X-Tenant": tenant },
       signal,
     });
+  }
+
+  serviceReceiptDetails(tenant: string, signal?: AbortSignal) {
+    return this.http.get<GarageReceiptDetail[]>({
+      url: route("/garage/receipt-details"),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  servicePackages(tenant: string, signal?: AbortSignal) {
+    return this.http.get<ServicePackageView[]>({
+      url: route("/garage/service-packages"),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveServicePackage(tenant: string, id: string | undefined, body: ServicePackageInput) {
+    const headers = { "X-Tenant": tenant };
+    return id
+      ? this.http.put<ServicePackageInput, ServicePackageView>({
+          url: route(`/garage/service-packages/${id}`),
+          headers,
+          body,
+        })
+      : this.http.post<ServicePackageInput, ServicePackageView>({
+          url: route("/garage/service-packages"),
+          headers,
+          body,
+        });
   }
 
   serviceAnswerSuggestion(tenant: string, itemId: string, operation: string, revision: number, roleId?: string) {

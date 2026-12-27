@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import ServiceOperationEditor from "~/components/Garage/ServiceOperationEditor.vue";
   import { Button } from "~/components/ui/button";
   import type {
     CaptureConfirmation,
@@ -12,10 +13,18 @@
     ServiceVisitInput,
     ServiceProvider,
   } from "~/lib/api/types/data-contracts";
-  import { historicalBounds, minorUnits } from "~/lib/garage-service";
+  import {
+    historicalBounds,
+    minorUnits,
+    searchServiceOperations,
+    serviceLinePayloads,
+    type ServiceLineDraft,
+  } from "~/lib/garage-service";
 
   const props = defineProps<{
     draft: CaptureDraftView;
+    groupId: string;
+    itemId: string;
     currency: string;
     exponent: number;
     original: string;
@@ -50,6 +59,9 @@
     .every(entry => !entry.uncertain && entry.value.trim().toLowerCase() === props.currency.toLowerCase());
   const total = ref(currencyMatches ? field("total") : "");
   const operation = ref("");
+  const operationQuery = ref("");
+  const showAllOperations = ref(false);
+  const extraLines = ref<ServiceLineDraft[]>([]);
   const lineAmount = ref("");
   const error = ref("");
   const rows = ref(
@@ -68,6 +80,12 @@
     props.operations.filter(op => !op.retired && !op.fields?.some(f => f.required))
   );
 
+  const shownServiceChoices = computed(() =>
+    searchServiceOperations(
+      serviceChoices.value.filter(op => showAllOperations.value || op.suggested),
+      operationQuery.value
+    )
+  );
   function operationFor(work: ServiceAppointmentWorkView) {
     return serviceChoices.value.find(op => op.key === work.target.operation && op.effect === work.target.effect);
   }
@@ -102,6 +120,7 @@
       total,
       operation,
       lineAmount,
+      extraLines,
       rows,
     ],
     () => {
@@ -124,6 +143,12 @@
       throw new Error(t("capture.service_required"));
     }
     const selectedOperation = serviceChoices.value.find(op => op.key === operation.value);
+    const extra = serviceLinePayloads(
+      extraLines.value,
+      props.exponent,
+      t("service_log.operation_required"),
+      t("service_log.package_pending")
+    );
     const lines: ServiceLineInput[] = selectedOperation
       ? [
           {
@@ -137,6 +162,12 @@
           },
         ]
       : [];
+    if (lines.length) {
+      for (const line of extra) {
+        if (line.relatedLine?.index != null) line.relatedLine.index += lines.length;
+      }
+    }
+    lines.push(...extra);
     const base = {
       requestKey: requestKey.value,
       expectedRevision: 0,
@@ -456,11 +487,21 @@
               >{{ t("capture.total", { currency: currency.toUpperCase() })
               }}<input v-model="total" inputmode="decimal" :class="inputClass"
             /></label>
+            <label class="grid gap-1">
+              {{ t("service_log.search_operations") }}
+              <input v-model="operationQuery" type="search" :class="inputClass" />
+            </label>
+            <label class="flex items-center gap-2">
+              <input v-model="showAllOperations" type="checkbox" />{{ t("service_log.all_operations") }}
+            </label>
             <label class="grid gap-1"
               >{{ t("capture.fields.operation") }}
               <select v-model="operation" :class="inputClass">
                 <option value="">{{ t("capture.skip_operation") }}</option>
-                <option v-for="op in serviceChoices" :key="op.key" :value="op.key">{{ op.label }}</option>
+                <option v-if="operation && !shownServiceChoices.some(op => op.key === operation)" :value="operation">
+                  {{ serviceChoices.find(op => op.key === operation)?.label ?? operation }}
+                </option>
+                <option v-for="op in shownServiceChoices" :key="op.key" :value="op.key">{{ op.label }}</option>
               </select>
             </label>
             <label v-if="operation && recordCost" class="grid gap-1"
@@ -478,6 +519,19 @@
         <Button type="submit" :disabled="!ready || busy">{{ t("capture.confirm") }}</Button>
         <Button type="button" variant="outline" @click="emit('dismiss')">{{ t("capture.dismiss") }}</Button>
       </div>
+      <details v-if="service && draft.task !== 'csv'" class="space-y-2">
+        <summary>{{ t("service_log.operations") }}</summary>
+        <ServiceOperationEditor
+          v-model="extraLines"
+          :group-id="groupId"
+          :item-id="itemId"
+          :day="date"
+          :price-lines="recordCost"
+          :price-exponent="exponent"
+          :operations="operations"
+          :historical="service === 'history'"
+        />
+      </details>
     </fieldset>
   </form>
 </template>

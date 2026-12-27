@@ -822,3 +822,52 @@ test.describe("legacy Maintenance east of UTC", () => {
     await expect(page.getByRole("button", { name: "Complete", exact: true })).toHaveCount(0);
   });
 });
+
+test("finds Garage operations by alias and confirms package work alongside a receipt note", async ({
+  page,
+  request,
+}) => {
+  const { session, headers } = await serviceSession(request);
+  const item = await serviceFixtureItem(request, headers, "Garage catalog fixture");
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${item.id}`);
+  await page.getByRole("button", { name: "Log service visit" }).click();
+  await page.getByLabel("Title", { exact: true }).fill("Alias, package and receipt");
+  await page.getByRole("button", { name: "Detailed mode" }).click();
+  await page.getByRole("button", { name: "Add operation" }).click();
+  const search = page.getByRole("searchbox", { name: "Search operations", exact: true });
+  await search.fill("poly v belt");
+  const operation = page.getByRole("combobox", { name: "Operation", exact: true });
+  await expect(operation.locator("option[value='accessory_belt.replace']")).toHaveCount(1);
+  await expect(operation.locator("option[value='wiper_blade.replace']")).toHaveCount(0);
+  await operation.selectOption("accessory_belt.replace");
+  await search.clear();
+  const packages = page.getByRole("combobox", { name: "Service package", exact: true });
+  await expect(packages.locator("option[value='bicycle_tune']")).toHaveCount(0);
+  await packages.selectOption("oil_filter");
+  await page.getByRole("button", { name: "Add proposed operations" }).click();
+  const pending = page.getByRole("checkbox", { name: "Confirm this operation was performed" });
+  await expect(pending).toHaveCount(2);
+  await pending.first().check();
+  await pending.nth(1).check();
+  await page.getByRole("button", { name: "Add charge or note" }).click();
+  await page.getByRole("combobox", { name: "Charge or note", exact: true }).selectOption("receipt.recommendation");
+  await page.getByLabel("Original wording", { exact: true }).fill("Rear pads advised");
+  const saving = page.waitForResponse(
+    response => response.request().method() === "POST" && response.url().endsWith(`/entities/${item.id}/visits`)
+  );
+  await page.getByRole("button", { name: "Save service record", exact: true }).click();
+  const savedResponse = await saving;
+  expect(savedResponse.ok(), await savedResponse.text()).toBeTruthy();
+  const history = await request.get(`/api/v1/entities/${item.id}/service-history`, { headers });
+  expect(history.ok(), await history.text()).toBeTruthy();
+  const saved = (await history.json()).visits.find(
+    (visit: ServiceVisit) => visit.title === "Alias, package and receipt"
+  );
+  expect(saved.lines.map((line: ServiceVisit["lines"][number]) => line.operationKey)).toEqual([
+    "accessory_belt.replace",
+    "engine_oil.replace",
+    "engine_oil_filter.replace",
+    "receipt.recommendation",
+  ]);
+});
