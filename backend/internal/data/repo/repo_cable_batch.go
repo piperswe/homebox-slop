@@ -198,6 +198,11 @@ func (r *EntityRepository) BatchCables(ctx context.Context, gid, id uuid.UUID, i
 		}
 		plan.Rows = append(plan.Rows, CableBatchRow{ID: target, Asset: saved.AssetID, Amount: amounts[i]})
 	}
+	if in.Split {
+		if err := normalizeCablePhotos(ctx, db, gid, plan.Rows); err != nil {
+			return plan, err
+		}
+	}
 	if in.Confirm == nil {
 		return plan, nil
 	}
@@ -294,6 +299,41 @@ func writeCableUnit(ctx context.Context, db *ent.Client, gid uuid.UUID, src *ent
 				return err
 			}
 		}
+	}
+	return nil
+}
+
+// Wait until all moves are complete, since the retained unit can appear
+// anywhere in the batch. Keep an existing primary or choose the oldest photo.
+func normalizeCablePhotos(ctx context.Context, db *ent.Client, gid uuid.UUID, rows []CableBatchRow) error {
+	ids := make([]uuid.UUID, len(rows))
+	for i, row := range rows {
+		ids[i] = row.ID
+	}
+	items, err := db.Entity.Query().Where(entity.IDIn(ids...), entity.HasGroupWith(group.ID(gid))).WithAttachments(func(q *ent.AttachmentQuery) {
+		q.Where(attachment.TypeEQ(attachment.TypePhoto)).Order(ent.Desc(attachment.FieldPrimary), ent.Asc(attachment.FieldCreatedAt, attachment.FieldID))
+	}).All(ctx)
+	if err != nil {
+		return err
+	}
+	var promote, demote []uuid.UUID
+	for _, item := range items {
+		for i, photo := range item.Edges.Attachments {
+			if i == 0 && !photo.Primary {
+				promote = append(promote, photo.ID)
+			}
+			if i > 0 && photo.Primary {
+				demote = append(demote, photo.ID)
+			}
+		}
+	}
+	if len(demote) > 0 {
+		if err := db.Attachment.Update().Where(attachment.IDIn(demote...)).SetPrimary(false).Exec(ctx); err != nil {
+			return err
+		}
+	}
+	if len(promote) > 0 {
+		return db.Attachment.Update().Where(attachment.IDIn(promote...)).SetPrimary(true).Exec(ctx)
 	}
 	return nil
 }

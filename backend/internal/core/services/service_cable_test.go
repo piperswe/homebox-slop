@@ -817,19 +817,31 @@ func TestCableBatch(t *testing.T) {
 				require.NoError(t, err)
 				require.NoError(t, f.client.Entity.UpdateOneID(lot.ID).SetPurchasePrice(10).SetEstimatedMarketValue(8.11).SetSoldPrice(7.99).SetAssetID(int64(500+qty)).Exec(ctx))
 				photo := f.client.Attachment.Create().SetEntityID(lot.ID).SetType(attachment.TypePhoto).SetPath(uuid.NewString()).SaveX(ctx)
+				primary := f.client.Attachment.Create().SetEntityID(lot.ID).SetType(attachment.TypePhoto).SetPath(uuid.NewString()).SetPrimary(true).SaveX(ctx)
+				retained := f.client.Attachment.Create().SetEntityID(lot.ID).SetType(attachment.TypePhoto).SetPath(uuid.NewString()).SaveX(ctx)
 				split := repo.CableBatch{RequestKey: uuid.NewString(), Split: true, Keep: 1, PhysicalCount: max(2, qty), Profile: profile, Units: []repo.CableUnit{{Name: "Red", Photos: []uuid.UUID{photo.ID}}, {Name: "Black"}}}
 				if qty == 3 {
-					split.Units = append(split.Units, repo.CableUnit{Name: "White"})
+					split.Units = append(split.Units, repo.CableUnit{Name: "White", Photos: []uuid.UUID{primary.ID}})
 				}
 				plan, err := e.BatchCables(ctx, g.ID, lot.ID, split, true, f.svc.Currencies)
 				require.NoError(t, err)
 				require.InDelta(t, float64(qty), f.client.Entity.GetX(ctx, lot.ID).Quantity, 0.00001)
+				require.True(t, f.client.Attachment.GetX(ctx, primary.ID).Primary)
+				require.False(t, f.client.Attachment.GetX(ctx, photo.ID).Primary)
+				require.False(t, f.client.Attachment.GetX(ctx, retained.ID).Primary)
 				split.Confirm = &plan
 				result, err := e.BatchCables(ctx, g.ID, lot.ID, split, true, f.svc.Currencies)
 				require.NoError(t, err)
 				require.Equal(t, lot.ID, result.Rows[1].ID)
 				require.Equal(t, int64(500+qty), result.Rows[1].Asset)
 				require.Equal(t, result.Rows[0].ID, photo.QueryEntity().OnlyX(ctx).ID)
+				require.True(t, f.client.Attachment.GetX(ctx, photo.ID).Primary)
+				require.True(t, f.client.Attachment.GetX(ctx, primary.ID).Primary)
+				require.Equal(t, qty == 3, f.client.Attachment.GetX(ctx, retained.ID).Primary)
+				page, err := e.SearchCables(ctx, g.ID, repo.CableQuery{Asset: result.Rows[0].Asset, Limit: 1})
+				require.NoError(t, err)
+				require.Len(t, page.Items, 1)
+				require.Equal(t, &photo.ID, page.Items[0].Item.ImageID)
 				var purchase, market, sold float64
 				for _, row := range result.Rows {
 					unit := f.client.Entity.GetX(ctx, row.ID)
