@@ -9,6 +9,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+const sheetBarcodeType = "barcode"
+
 func TestRenderPDFLeavesNilSlotsEmpty(t *testing.T) {
 	renderer, err := NewTemplateRenderer()
 	require.NoError(t, err)
@@ -65,7 +67,7 @@ func TestSheetSkipAndNativeDPIAvoidResampling(t *testing.T) {
 	require.NoError(t, err)
 	template := &TemplateData{Width: 30, Height: 20, DPI: 180, CanvasData: map[string]interface{}{
 		"objects": []interface{}{canvasObject("Group", 20, 10, 46, 46, map[string]interface{}{
-			"data": map[string]interface{}{"type": "barcode", "format": "qr", "contentSource": "asset_id"},
+			"data": map[string]interface{}{"type": sheetBarcodeType, "format": "qr", "contentSource": "asset_id"},
 		})},
 	}}
 	entity := &EntityData{AssetID: "000-123"}
@@ -107,11 +109,11 @@ func TestSheetSkipAndNativeDPIAvoidResampling(t *testing.T) {
 func TestCorrectedPhysicalPresets(t *testing.T) {
 	avery := GetPresetByKey("avery_5168")
 	require.NotNil(t, avery)
-	require.Equal(t, 88.9, avery.Width)
-	require.Equal(t, 127.0, avery.Height)
-	require.Equal(t, 12.7, avery.SheetLayout.MarginLeft)
-	require.Equal(t, 12.7, avery.SheetLayout.MarginTop)
-	require.Equal(t, 12.7, avery.SheetLayout.GutterH)
+	require.InDelta(t, 88.9, avery.Width, 1e-9)
+	require.InDelta(t, 127.0, avery.Height, 1e-9)
+	require.InDelta(t, 12.7, avery.SheetLayout.MarginLeft, 1e-9)
+	require.InDelta(t, 12.7, avery.SheetLayout.MarginTop, 1e-9)
+	require.InDelta(t, 12.7, avery.SheetLayout.GutterH, 1e-9)
 	require.InDelta(t, avery.SheetLayout.PageWidth-avery.SheetLayout.MarginLeft, avery.SheetLayout.MarginLeft+2*avery.Width+avery.SheetLayout.GutterH, 1e-8)
 	require.InDelta(t, avery.SheetLayout.PageHeight-avery.SheetLayout.MarginTop, avery.SheetLayout.MarginTop+2*avery.Height, 1e-8)
 	dymo := GetPresetByKey("dymo_30346")
