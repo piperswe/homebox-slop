@@ -795,7 +795,7 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 					SourceID: sourceID, TargetID: targetID,
 					DryRun: dryRun, CombineQuantity: combineQty, CombineValues: combineValues,
 					AttachmentMode: attMode, FieldMode: fieldMode, MoveChildren: moveChildren,
-					SourceDisposition: disposition, MaxAttachmentBytes: env.maxUploadBytes(),
+					SourceDisposition: disposition, MaxAttachmentBytes: env.maxUploadBytes(), Currencies: env.Services.Currencies,
 				})
 				if err != nil {
 					return nil, err

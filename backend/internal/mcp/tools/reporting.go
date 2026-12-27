@@ -59,6 +59,9 @@ func resolveEffectiveLocation(ent repo.EntityOut, byID map[uuid.UUID]repo.Entity
 }
 
 func matchesSpendFilter(e repo.EntityOut, locID uuid.UUID, f spendFilter) bool {
+	if e.MergeValuesTransferred {
+		return false
+	}
 	if e.EntityType != nil && e.EntityType.IsLocation {
 		return false
 	}

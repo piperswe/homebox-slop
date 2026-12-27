@@ -17,7 +17,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
-func TestAttachmentSchemaUpgradePostgres(t *testing.T) {
+func openMigrationPostgres(t *testing.T) *sql.DB {
+	t.Helper()
 	dsn := os.Getenv("TEST_POSTGRES_URL")
 	if dsn == "" {
 		t.Skip("set TEST_POSTGRES_URL to a disposable PostgreSQL server with a CREATEDB role")
@@ -26,7 +27,7 @@ func TestAttachmentSchemaUpgradePostgres(t *testing.T) {
 	admin, err := sql.Open("pgx", dsn)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = admin.Close() })
-	database := "attachment_mig_" + strings.ReplaceAll(uuid.NewString(), "-", "")
+	database := "inventory_mig_" + strings.ReplaceAll(uuid.NewString(), "-", "")
 	_, err = admin.ExecContext(ctx, "CREATE DATABASE "+database)
 	require.NoError(t, err)
 	t.Cleanup(func() {
@@ -39,7 +40,12 @@ func TestAttachmentSchemaUpgradePostgres(t *testing.T) {
 	db, err := sql.Open("pgx", parsed.String())
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
+	return db
+}
 
+func TestAttachmentSchemaUpgradePostgres(t *testing.T) {
+	ctx := context.Background()
+	db := openMigrationPostgres(t)
 	fsys, err := migrations.Migrations(config.DriverPostgres)
 	require.NoError(t, err)
 	goose.SetBaseFS(fsys)
