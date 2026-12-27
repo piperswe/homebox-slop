@@ -1,8 +1,10 @@
 package labelmaker
 
 import (
+	"bytes"
 	"context"
-	"image"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -268,14 +270,57 @@ func TestWrapText_TrailingEmptyLineAtHeightLimit(t *testing.T) {
 		Size: 12,
 		DPI:  72,
 	})
-	tmpImg := image.NewRGBA(image.Rect(0, 0, 1, 1))
-	ctx := createContext(regularFont, 12, tmpImg, 72)
-
 	// The height limit is crossed on the trailing empty line, where
 	// processedChars has already advanced past len(text).
 	text := "Widget A\n"
-	lines, remaining := wrapText(text, face, 200, 12, 12, ctx)
+	lines, remaining := wrapText(text, face, 200, 12, 12)
 
 	assert.Equal(t, []string{"Widget A"}, lines)
 	assert.Empty(t, remaining)
+}
+
+func TestWrapTextKeepsOriginalUnprintedSuffix(t *testing.T) {
+	font, err := loadFont(nil, FontTypeRegular)
+	require.NoError(t, err)
+	face := truetype.NewFace(font, &truetype.Options{Size: 12, DPI: 144})
+	defer func() { _ = face.Close() }()
+	// Allow exactly the first pair of words; multiple spaces/tab/UTF-8
+	// must not move the next line's source start into the previous text.
+	text := "first    pair\tthird café"
+	width := measureString("first pair", face)
+	lines, remainder := wrapText(text, face, width, 24, 24)
+	require.Equal(t, []string{"first pair"}, lines)
+	require.Equal(t, "third café", remainder)
+}
+
+func TestLegacyLabelRejectsInvalidQRSize(t *testing.T) {
+	for _, size := range []int{-1, 0, 1} {
+		params := NewGenerateParams(400, 200, 10, 5, 32, "Item", "", "https://example.test", false, nil)
+		params.QrSize = size
+		require.Error(t, GenerateLabel(&bytes.Buffer{}, &params, nil))
+	}
+}
+
+func TestExternalLabelLimitsWithUnsetAndOversizeResponses(t *testing.T) {
+	cfg := &config.Config{}
+	params := NewGenerateParams(400, 200, 10, 5, 32, "Item", "", "https://example.test", false, nil)
+
+	small := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write([]byte("image"))
+	}))
+	defer small.Close()
+	var output bytes.Buffer
+	require.NoError(t, fetchLabelFromURL(context.Background(), &output, small.URL, &params, cfg))
+	require.Equal(t, "image", output.String())
+
+	large := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(bytes.Repeat([]byte{1}, (1<<20)+1))
+	}))
+	defer large.Close()
+	cfg.Web.MaxUploadSize = 1
+	output.Reset()
+	require.Error(t, fetchLabelFromURL(context.Background(), &output, large.URL, &params, cfg))
+	require.Empty(t, output.Bytes(), "oversized images must not be streamed partially")
 }

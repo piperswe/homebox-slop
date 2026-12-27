@@ -15,10 +15,11 @@ import {
   Search,
 } from "lucide-vue-next";
 import { useMcpApp } from "@/shared/useMcpApp";
+import { createRequestTracker, inventoryInputDefaults, withPendingItem } from "@/shared/requestState";
 import { buildHomeboxItemUrl, cn, formatMoney } from "@/shared/cn";
 import type { EntityQueryResult, InventoryItem } from "@/shared/types";
 
-const { config, toolInput, toolResult, error, callTool, openLink } =
+const { config, toolInput, toolResult, remotePending, error, callTool, openLink } =
   useMcpApp<EntityQueryResult>("homebox-inventory-explorer");
 
 const items = ref<InventoryItem[]>([]);
@@ -30,12 +31,13 @@ const viewMode = ref<"table" | "grid">("table");
 const includeArchived = ref(false);
 const showThumbnails = ref(true);
 const loading = ref(false);
-const busyId = ref<string | null>(null);
+const busyIds = reactive(new Set<string>());
 const localError = ref<string | null>(null);
 const baseArgs = ref<Record<string, unknown>>({});
 const isAssetLookup = ref(false);
 const thumbnails = reactive<Record<string, string>>({});
 const loadingThumbIds = reactive<Record<string, boolean>>({});
+const fetchRequests = createRequestTracker();
 
 watch(
   toolInput,
@@ -43,11 +45,17 @@ watch(
     if (!inp) return;
     // assets_get_by_id passes only { id: "..." }
     isAssetLookup.value = typeof inp.id === "string" && Object.keys(inp).every(k => k === "id");
+    fetchRequests.invalidate();
+    loading.value = false;
+    localError.value = null;
+    items.value = [];
+    total.value = 0;
     baseArgs.value = { ...inp };
-    if (typeof inp.q === "string") query.value = inp.q;
-    if (typeof inp.page === "number" && inp.page > 0) page.value = inp.page;
-    if (typeof inp.pageSize === "number" && inp.pageSize > 0) pageSize.value = inp.pageSize;
-    if (typeof inp.includeArchived === "boolean") includeArchived.value = inp.includeArchived;
+    const defaults = inventoryInputDefaults(inp);
+    query.value = defaults.query;
+    page.value = defaults.page;
+    pageSize.value = defaults.pageSize;
+    includeArchived.value = defaults.includeArchived;
   },
   { immediate: true },
 );
@@ -55,7 +63,13 @@ watch(
 watch(
   toolResult,
   res => {
-    if (!res) return;
+    if (!res) {
+      items.value = [];
+      total.value = 0;
+      return;
+    }
+    fetchRequests.invalidate();
+    loading.value = false;
     items.value = res.items ?? [];
     total.value = res.total ?? items.value.length;
     if (typeof res.page === "number" && res.page > 0) page.value = res.page;
@@ -73,7 +87,9 @@ const canEdit = computed(() => !config.value.readonly);
 const totalPages = computed(() => (isAssetLookup.value ? 1 : Math.max(1, Math.ceil(total.value / pageSize.value))));
 
 async function fetchItems(nextPage = page.value) {
+  const request = fetchRequests.start();
   loading.value = true;
+  error.value = null;
   localError.value = null;
   isAssetLookup.value = false;
   page.value = nextPage;
@@ -95,6 +111,7 @@ async function fetchItems(nextPage = page.value) {
     }
     baseArgs.value = args;
     const res = await callTool<EntityQueryResult>("items_list", args);
+    if (!fetchRequests.isCurrent(request)) return;
     items.value = res.items ?? [];
     total.value = res.total ?? items.value.length;
     if (typeof res.page === "number" && res.page > 0) page.value = res.page;
@@ -103,9 +120,11 @@ async function fetchItems(nextPage = page.value) {
       void loadVisibleThumbnails();
     }
   } catch (err) {
-    localError.value = err instanceof Error ? err.message : String(err);
+    if (fetchRequests.isCurrent(request)) {
+      localError.value = err instanceof Error ? err.message : String(err);
+    }
   } finally {
-    loading.value = false;
+    if (fetchRequests.isCurrent(request)) loading.value = false;
   }
 }
 
@@ -132,17 +151,16 @@ watch(showThumbnails, enabled => {
 
 async function adjustQuantity(item: InventoryItem, delta: number) {
   if (!canEdit.value) return;
-  const nextQty = Math.max(0, (item.quantity ?? 1) + delta);
-  busyId.value = item.id;
-  localError.value = null;
-  try {
-    await callTool("items_patch", { id: item.id, quantity: nextQty });
-    item.quantity = nextQty;
-  } catch (err) {
-    localError.value = err instanceof Error ? err.message : String(err);
-  } finally {
-    busyId.value = null;
-  }
+  await withPendingItem(busyIds, item.id, async () => {
+    const nextQty = Math.max(0, (item.quantity ?? 1) + delta);
+    localError.value = null;
+    try {
+      await callTool("items_patch", { id: item.id, quantity: nextQty });
+      item.quantity = nextQty;
+    } catch (err) {
+      localError.value = err instanceof Error ? err.message : String(err);
+    }
+  });
 }
 
 function itemUrl(item: InventoryItem) {
@@ -244,18 +262,18 @@ function itemValue(item: InventoryItem) {
     </div>
 
     <!-- Loading -->
-    <div v-if="loading && items.length === 0" class="flex items-center justify-center gap-2 rounded-lg border bg-card p-8 text-muted-foreground">
+    <div v-if="(loading || remotePending) && items.length === 0" class="flex items-center justify-center gap-2 rounded-lg border bg-card p-8 text-muted-foreground">
       <Loader2 class="h-4 w-4 animate-spin" />
       <span>Loading inventory…</span>
     </div>
 
     <!-- Empty -->
-    <div v-else-if="items.length === 0" class="rounded-lg border bg-card p-8 text-center text-xs text-muted-foreground">
+    <div v-else-if="items.length === 0 && !error && !localError" class="rounded-lg border bg-card p-8 text-center text-xs text-muted-foreground">
       No items match the current search.
     </div>
 
     <!-- Grid View -->
-    <div v-else-if="viewMode === 'grid'" class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+    <div v-else-if="items.length > 0 && viewMode === 'grid'" class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
       <article v-for="item in items" :key="item.id" class="flex flex-col overflow-hidden rounded-lg border bg-card">
         <div v-if="showThumbnails" class="flex aspect-[4/3] items-center justify-center bg-muted">
           <img
@@ -288,7 +306,7 @@ function itemValue(item: InventoryItem) {
               <button
                 v-if="canEdit"
                 type="button"
-                :disabled="busyId === item.id || (item.quantity ?? 1) <= 0"
+                :disabled="busyIds.has(item.id) || (item.quantity ?? 1) <= 0"
                 class="rounded border p-0.5 hover:bg-muted disabled:opacity-40"
                 title="Decrease quantity"
                 @click="adjustQuantity(item, -1)"
@@ -299,7 +317,7 @@ function itemValue(item: InventoryItem) {
               <button
                 v-if="canEdit"
                 type="button"
-                :disabled="busyId === item.id"
+                :disabled="busyIds.has(item.id)"
                 class="rounded border p-0.5 hover:bg-muted disabled:opacity-40"
                 title="Increase quantity"
                 @click="adjustQuantity(item, 1)"
@@ -322,7 +340,7 @@ function itemValue(item: InventoryItem) {
     </div>
 
     <!-- Table View -->
-    <div v-else class="overflow-x-auto rounded-lg border bg-card">
+    <div v-else-if="items.length > 0" class="overflow-x-auto rounded-lg border bg-card">
       <table class="w-full text-left text-xs">
         <thead class="border-b bg-muted/50 text-[11px] font-medium text-muted-foreground">
           <tr>
@@ -377,7 +395,7 @@ function itemValue(item: InventoryItem) {
                 <button
                   v-if="canEdit"
                   type="button"
-                  :disabled="busyId === item.id || (item.quantity ?? 1) <= 0"
+                  :disabled="busyIds.has(item.id) || (item.quantity ?? 1) <= 0"
                   class="rounded border p-0.5 hover:bg-muted disabled:opacity-40"
                   title="Decrease quantity"
                   @click="adjustQuantity(item, -1)"
@@ -388,7 +406,7 @@ function itemValue(item: InventoryItem) {
                 <button
                   v-if="canEdit"
                   type="button"
-                  :disabled="busyId === item.id"
+                  :disabled="busyIds.has(item.id)"
                   class="rounded border p-0.5 hover:bg-muted disabled:opacity-40"
                   title="Increase quantity"
                   @click="adjustQuantity(item, 1)"

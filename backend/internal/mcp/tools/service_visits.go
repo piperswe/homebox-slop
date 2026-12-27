@@ -134,8 +134,8 @@ func serviceTools(env *Env) []ToolDef {
 		{
 			Name: "vehicles_log_service", Write: true,
 			Description: "Preview or save a completed service visit. New visits need a title, date, payer and cost kind. To edit, supply the visit ID and revision. A price edit replaces the cost kind, transaction currency, total, and optional conversion as one unit. Resend the confirmed conversion and its source if they still apply. Other omitted fields stay unchanged. Supply lineId to retain a row. A supplied lines array replaces the work list. Set replaceReceiptLines when intentionally replacing the receipt rows too. A supplied evidence array replaces the evidence list.",
-			InputSchema: schemaObj(map[string]any{"id": propSafeID("Item UUID"), "recordId": propSafeID("Visit UUID when editing"),
-				"preview": propBool("Run full validation and return the preview without saving"), "visit": serviceVisitSchema()}, "id", "visit"),
+			InputSchema: garagePreviewWriteSchema(map[string]any{"id": propSafeID("Item UUID"), "recordId": propSafeID("Visit UUID when editing"),
+				"preview": propBool("Run full validation and return the preview without saving"), "visit": serviceVisitSchema()}, "visit", "id", "visit"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				auth, item, record, err := serviceArgs(ctx, args)
 				if err != nil {
@@ -287,7 +287,7 @@ func serviceVisitSchema() map[string]any {
 	converted["type"] = []string{schemaTypeObject, "null"}
 
 	return schemaObj(map[string]any{
-		serviceRequestKey: propStr("Unique retry key"), serviceExpectedRevision: propInt("Current revision for edit", intPtr(0), nil),
+		serviceRequestKey: propStr("Unique retry key; required unless preview is true"), serviceExpectedRevision: propInt("Current revision for edit", intPtr(0), nil),
 		"legacyEntryId":     propSafeID("Plain maintenance entry UUID to enrich"),
 		"confirmLegacyDate": propBool("Confirm the actual completion day on enrichment"),
 		"title":             propStr("Visit title"), "notes": propStr("Visit notes"), "date": propStr("YYYY-MM-DD completion date"),

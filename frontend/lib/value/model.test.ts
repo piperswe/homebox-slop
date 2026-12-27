@@ -197,7 +197,7 @@ test("treeOptions lists each node under its parent, by name", () => {
   expect(treeOptions(cycle)).toHaveLength(2);
 });
 
-test.each(["=", "+", "-", "@", " =", "\n+", "\t-", "\r\n@", "\t", "\r"])(
+test.each(["=", "+", "-", "@", " =", "\n+", "\t-", "\r\n@", "\t", "\r", "'=", "'' \t@"])(
   "toCsv neutralizes %j in item, location and tag names",
   start => {
     const name = `${start}1`;

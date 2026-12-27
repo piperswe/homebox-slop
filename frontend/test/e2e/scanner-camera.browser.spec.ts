@@ -306,6 +306,20 @@ function installCameraStub(config: typeof CAMERAS) {
       sprite = off;
       spriteOffsetX = offsetX;
       redMarker = !redMarker;
+      // Publish a new synthetic camera frame as a native track transition.
+      // Linux WebKit can leave its captured video on the initial canvas frame
+      // despite subsequent source paints. Reset the fixture's existing track
+      // for one animation frame; the app still has to receive and decode the
+      // new real video pixels, and cleanup still stops that very same track.
+      for (const output of outputs) {
+        for (const track of output.stream.getVideoTracks()) {
+          if (track.readyState !== "live") continue;
+          track.enabled = false;
+          requestAnimationFrame(() => {
+            if (track.readyState === "live") track.enabled = true;
+          });
+        }
+      }
       paintLive();
       return redMarker;
     },

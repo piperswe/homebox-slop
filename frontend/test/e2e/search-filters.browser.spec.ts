@@ -1,7 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setSessionCookies } from "./session";
 
-test.use({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, hasTouch: true });
+test.use({
+  serviceWorkers: "block",
+  viewport: { width: 390, height: 844 },
+  hasTouch: true,
+});
 
 // A collection of its own, so other specs' items don't move the letters around.
 async function registerAndLogin(page: Page) {
@@ -26,7 +30,11 @@ async function registerAndLogin(page: Page) {
 async function createItems(page: Page) {
   for (const letter of ["a", "m", "z"]) {
     for (let i = 10; i < 20; i++) {
-      const data = { name: `${letter}-thing ${i}`, description: "", quantity: 1 };
+      const data = {
+        name: `${letter}-thing ${i}`,
+        description: "",
+        quantity: 1,
+      };
       const created = await page.request.post("/api/v1/entities", { data });
       expect(created.ok()).toBe(true);
       if (letter === "m" && i === 10) {
@@ -54,6 +62,12 @@ test.describe("search filters and jump rail", () => {
   test.beforeEach(async ({ page }) => {
     await registerAndLogin(page);
     await createItems(page);
+  });
+
+  test("an out-of-range search page recovers to the final available page", async ({ page }) => {
+    await page.goto("/search?orderBy=name&q=thing&page=9");
+    await expect(page).toHaveURL(/[?&]page=3(&|$)/);
+    await expect(names(page).first()).toHaveText("z-thing 14");
   });
 
   test("a second letter wins over one still loading", async ({ page }) => {
@@ -171,7 +185,9 @@ test.describe("search filters and jump rail", () => {
         await route.continue();
       }
     );
-    const created = await page.request.post("/api/v1/tags", { data: { name: "spare", description: "", color: "" } });
+    const created = await page.request.post("/api/v1/tags", {
+      data: { name: "spare", description: "", color: "" },
+    });
     expect(created.ok()).toBe(true);
     const { id } = await created.json();
 
@@ -210,6 +226,42 @@ test.describe("search filters and jump rail", () => {
     );
     await page.goto("/search?orderBy=name&q=m-thing");
     await expect(names(page).first()).toHaveText("m-thing 10");
+  });
+
+  test("header search and browser history restore the complete filter state", async ({ page }) => {
+    await page.goto("/search?orderBy=name&archived=true&fieldSelector=true&fields=Shelf%3Dtop");
+    await expect(names(page)).toHaveText(["m-thing 10"]);
+    const chip = page.getByRole("button", { name: "Remove filter Shelf: top" });
+    await expect(chip).toBeVisible();
+
+    const header = page.locator("header").getByRole("searchbox", { name: "Search" });
+    await header.fill("a-thing");
+    await header.press("Enter");
+    await expect(page).toHaveURL(/q=a-thing/);
+    await expect(page).not.toHaveURL(/[?&](archived|fields|fieldSelector|page)=/);
+    await expect(chip).toBeHidden();
+    await expect(names(page)).toHaveCount(10);
+
+    await page.goBack();
+    await expect(chip).toBeVisible();
+    await expect(names(page)).toHaveText(["m-thing 10"]);
+    await page.goForward();
+    await expect(chip).toBeHidden();
+    await expect(names(page)).toHaveCount(10);
+  });
+
+  test("header search resets page but browser back restores it", async ({ page }) => {
+    await page.goto("/search?orderBy=name&page=2");
+    await expect(names(page).first()).toBeVisible();
+    const first = await names(page).first().textContent();
+    const header = page.locator("header").getByRole("searchbox", { name: "Search" });
+    await header.fill("z-thing");
+    await header.press("Enter");
+    await expect(page).not.toHaveURL(/[?&]page=/);
+    await expect(names(page)).toHaveCount(10);
+    await page.goBack();
+    await expect(page).toHaveURL(/[?&]page=2(&|$)/);
+    await expect(names(page).first()).toHaveText(first!);
   });
 
   test("field filters and their chips stay in step", async ({ page }) => {

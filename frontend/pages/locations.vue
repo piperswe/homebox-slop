@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { parseTreeState } from "~/lib/search-route";
   import { useI18n } from "vue-i18n";
   import { useShowItems, useTreeState } from "~~/components/Location/Tree/tree-state";
   import MdiCollapseAllOutline from "~icons/mdi/collapse-all-outline";
@@ -93,11 +94,8 @@
 
     if (query && query[locationTreeId]) {
       console.debug("setting tree state from query params");
-      const data = JSON.parse(query[locationTreeId] as string);
-
-      for (const key in data) {
-        treeState.value[key] = data[key];
-      }
+      const data = parseTreeState(query[locationTreeId]);
+      if (data) Object.assign(treeState.value, data);
     }
 
     if (query && query[showItemsKey] !== undefined) {
@@ -153,7 +151,9 @@
 <template>
   <BaseContainer :class="showRail ? 'pr-7 md:pr-4' : ''">
     <div class="mb-2 flex justify-between">
-      <BaseSectionHeader as="h1"> {{ $t("menu.locations") }} </BaseSectionHeader>
+      <BaseSectionHeader as="h1">
+        {{ $t("menu.locations") }}
+      </BaseSectionHeader>
       <div>
         <TooltipProvider :delay-duration="0">
           <ButtonGroup>
@@ -203,7 +203,9 @@
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>{{ showItems ? $t("locations.hide_items") : $t("locations.show_items") }}</p>
+                <p>
+                  {{ showItems ? $t("locations.hide_items") : $t("locations.show_items") }}
+                </p>
               </TooltipContent>
             </Tooltip>
           </ButtonGroup>

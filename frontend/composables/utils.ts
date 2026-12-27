@@ -1,30 +1,12 @@
+import { formatLocale } from "~~/lib/format-locale";
 import type { CurrenciesCurrency } from "~/lib/api/types/data-contracts";
 
+import { isDateOnlyString, parseDateOnly } from "../lib/datelib/dateOnly";
+
 export function validDate(dt: Date | string | null | undefined): boolean {
-  if (!dt) {
-    return false;
-  }
-
-  // If it's a string, try to parse it
-  if (typeof dt === "string") {
-    if (dt.startsWith("0001")) {
-      return false;
-    }
-
-    const parsed = new Date(dt);
-    if (isNaN(parsed.getTime())) {
-      return false;
-    }
-  }
-
-  // If it's a date, check if it's valid
-  if (dt instanceof Date) {
-    if (dt.getFullYear() < 1000) {
-      return false;
-    }
-  }
-
-  return true;
+  if (!dt) return false;
+  const parsed = typeof dt === "string" ? (isDateOnlyString(dt) ? parseDateOnly(dt) : new Date(dt)) : dt;
+  return parsed instanceof Date && Number.isFinite(parsed.getTime()) && parsed.getFullYear() >= 1000;
 }
 
 // Currency cache to store decimal places information
@@ -132,7 +114,7 @@ export function fmtCurrency(value: number | string, currency = "USD", locale = "
   // Derive fraction digits using the same clamp helper
   const fractionDigits = clampDecimals(safeCurrency, currencyDecimalsCache[safeCurrency] ?? 2);
 
-  const formatter = new Intl.NumberFormat(locale, {
+  const formatter = new Intl.NumberFormat(formatLocale(locale), {
     style: "currency",
     currency: safeCurrency,
     minimumFractionDigits: fractionDigits,

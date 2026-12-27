@@ -936,6 +936,37 @@ func verifyReminderDispatch(t *testing.T, f garageFixture) {
 	require.Equal(t, 3, count)
 }
 
+func TestCancelledAppointmentDoesNotCountAsPendingMaintenance(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			sc, item := garageOwnershipFixture(t, f)
+			g := f.svc.Garage
+			keys := appointmentScheduleFixture(t, f, sc, item.ID, false)
+			booking, err := g.SaveServiceAppointment(sc, item.ID, uuid.Nil, repo.ServiceAppointmentUpdate{
+				Name: "Cancellation count fixture", ScheduledDate: appointmentDay, Targets: keys,
+				RequestKey: "pending-count-booking",
+			}, usageTestNow)
+			require.NoError(t, err)
+			check := func(want int) {
+				t.Helper()
+				checklist, err := g.GarageSaleChecklist(sc, item.ID, usageTestNow)
+				require.NoError(t, err)
+				require.Equal(t, want, checklist.PendingMaintenance)
+				vehicle, err := g.Vehicle(sc, item.ID, false, true)
+				require.NoError(t, err)
+				require.Equal(t, want, vehicle.PendingMaintenance)
+			}
+			check(1)
+			_, err = g.CancelServiceAppointment(sc, item.ID, booking.ID, repo.ServiceCommand{
+				RequestKey: "pending-count-cancel", ExpectedRevision: booking.Revision,
+			}, usageTestNow)
+			require.NoError(t, err)
+			check(0)
+		})
+	}
+}
+
 func TestReviewAppointmentRestore(t *testing.T) {
 	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(driver, func(t *testing.T) {

@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
@@ -182,6 +183,121 @@ func isPlacedInside(ctx context.Context, c *ent.EntityClient, gid, id, container
 		}
 	}
 	return false, nil
+}
+
+// Location entities anchor the location tree, unlike ordinary item parents.
+const entityTypeField = "entityTypeId"
+
+func entityEdgeID(e *ent.Entity) uuid.UUID {
+	if e == nil {
+		return uuid.Nil
+	}
+	return e.ID
+}
+
+// Validate the normalized proposed placement and entity type in the same
+// transaction as the mutation. Previously malformed locations can still be
+// edited without making the placement worse, or repaired by moving them.
+func validateLocationPlacement(ctx context.Context, db *ent.Client, gid, subjectID, typeID, parentID, overrideID uuid.UUID) error {
+	wasLocation := false
+	var current *ent.Entity
+	if subjectID != uuid.Nil {
+		var err error
+		current, err = db.Entity.Query().Where(entity.ID(subjectID), entity.HasGroupWith(group.ID(gid))).
+			WithEntityType().WithParent().WithLocation().Only(ctx)
+		if err != nil {
+			return err
+		}
+		wasLocation = current.Edges.EntityType != nil && current.Edges.EntityType.IsLocation
+	}
+
+	isLocation := wasLocation
+	if typeID != uuid.Nil {
+		typ, err := db.EntityType.Query().Where(entitytype.ID(typeID), entitytype.HasGroupWith(group.ID(gid))).Only(ctx)
+		if err != nil {
+			return err
+		}
+		isLocation = typ.IsLocation
+	}
+	if !isLocation {
+		if wasLocation {
+			return validateLocationTypeRemoval(ctx, db, gid, []uuid.UUID{subjectID})
+		}
+		return nil
+	}
+	if wasLocation && entityEdgeID(current.Edges.Parent) == parentID && entityEdgeID(current.Edges.Location) == overrideID {
+		return nil
+	}
+	if overrideID != uuid.Nil {
+		return validate.NewFieldErrors(validate.NewFieldError(locationField, "locations cannot have a separate location override"))
+	}
+	if parentID != uuid.Nil {
+		parentIsLocation, err := db.Entity.Query().Where(entity.ID(parentID), entity.HasGroupWith(group.ID(gid)),
+			entity.HasEntityTypeWith(entitytype.IsLocation(true))).Exist(ctx)
+		if err != nil {
+			return err
+		}
+		if !parentIsLocation {
+			return validate.NewFieldErrors(validate.NewFieldError(parentField, "locations can only have other locations as parents"))
+		}
+	}
+	return nil
+}
+
+func validateLocationTypeRemoval(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	used, err := db.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)),
+		entity.Or(entity.HasParentWith(entity.IDIn(ids...)), entity.HasLocationWith(entity.IDIn(ids...)))).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if !used {
+		used, err = db.EntityTemplate.Query().Where(entitytemplate.HasGroupWith(group.ID(gid)),
+			entitytemplate.HasLocationWith(entity.IDIn(ids...))).Exist(ctx)
+		if err != nil {
+			return err
+		}
+	}
+	if used {
+		return validate.NewFieldErrors(validate.NewFieldError(entityTypeField,
+			"move contained items and locations and remove location references before converting a location to an item"))
+	}
+	return nil
+}
+
+// PATCH omits fields rather than clearing them, so validate the resulting
+// placement, not merely the request values.
+func validateLocationPatch(ctx context.Context, db *ent.Client, gid, id uuid.UUID, patch EntityPatch) error {
+	if patch.ParentID == uuid.Nil && patch.LocationID == uuid.Nil && patch.EntityTypeID == uuid.Nil {
+		return nil
+	}
+	current, err := db.Entity.Query().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid))).
+		WithParent().WithLocation().Only(ctx)
+	if err != nil {
+		return err
+	}
+	parent, override := entityEdgeID(current.Edges.Parent), entityEdgeID(current.Edges.Location)
+	if patch.ParentID != uuid.Nil {
+		parent = patch.ParentID
+	}
+	if patch.LocationID != uuid.Nil {
+		parent, override, err = resolveMove(ctx, db.Entity, gid, id, parent, patch.LocationID)
+		if err != nil {
+			return err
+		}
+	} else if patch.ParentID != uuid.Nil {
+		parentIsLocation, err := db.Entity.Query().Where(entity.ID(parent), entity.HasGroupWith(group.ID(gid)),
+			entity.HasEntityTypeWith(entitytype.IsLocation(true))).Exist(ctx)
+		if err != nil {
+			return err
+		}
+		if parentIsLocation {
+			override = uuid.Nil
+		}
+	}
+	return validateLocationPlacement(ctx, db, gid, id, patch.EntityTypeID, parent, override)
 }
 
 // resolveEntityLocation returns e's override if set, else the nearest location

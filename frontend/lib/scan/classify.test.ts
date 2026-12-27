@@ -41,6 +41,14 @@ describe("parseAssetId", () => {
     expect(parseAssetId("42", format)).toBeNull();
   });
 
+  test.each(["000-0070", "000-0081", "000-042%", "100-0060"])("rejects ambiguous legacy Code 39 payload %s", raw => {
+    expect(parseAssetId(raw, "Code39")).toBeNull();
+  });
+
+  test.each(["000-007", "000-008", "000-042"])("keeps the exact modern Code 39 asset %s", raw => {
+    expect(parseAssetId(raw, "Code39")).toBe(raw);
+  });
+
   test.each(["ITF", "CODE_93", "Code93", "CODABAR", "Codabar", "RSS_14", "DataBarOmni", "EAN_8", "EAN8"])(
     "never reads an asset ID from %s",
     format => {
@@ -146,6 +154,12 @@ describe("scanDestination", () => {
     expect(scanDestination("/homebox/location/abc", "QR_CODE", "/homebox/")).toBe("/location/abc");
   });
 
+  test("strips query and fragment from relative routes without changing the ID", () => {
+    expect(scanDestination("/homebox/a/000-042?print=1#asset", "QR_CODE", "/homebox/")).toBe("/a/000-042");
+    expect(scanDestination("//other.example/a/000-042", "QR_CODE")).toBeNull();
+    expect(scanDestination("/a/000-04%32", "QR_CODE")).toBeNull();
+  });
+
   test("rejects other text", () => {
     expect(scanDestination("hello", "QR_CODE")).toBeNull();
     expect(scanDestination("/etc/passwd", "QR_CODE")).toBeNull();
@@ -165,12 +179,28 @@ describe("parseHomeboxTarget", () => {
     expect(parseHomeboxTarget(`/${segment}/${uuid}`, "data_matrix", opts)).toEqual({ entityType, id: uuid });
   });
 
+  test("relative scan URL query parameters do not become entity IDs", () => {
+    expect(parseHomeboxTarget("/a/000-042?print=1#asset", "QR_CODE", opts)).toEqual({
+      entityType: "asset",
+      id: "000-042",
+    });
+    expect(parseHomeboxTarget("/a/000-04%32", "QR_CODE", opts)).toBeNull();
+  });
+
   test("reads plain asset IDs", () => {
-    expect(parseHomeboxTarget("000-042", "data_matrix", opts)).toEqual({ entityType: "asset", id: "000-042" });
+    expect(parseHomeboxTarget("000-042", "data_matrix", opts)).toEqual({
+      entityType: "asset",
+      id: "000-042",
+    });
   });
 
   test("strips the base and ignores case", () => {
-    expect(parseHomeboxTarget("HTTPS://H.EXAMPLE/HOMEBOX/TAG/ABC", "qr_code", { origin, base: "/homebox/" })).toEqual({
+    expect(
+      parseHomeboxTarget("HTTPS://H.EXAMPLE/HOMEBOX/TAG/ABC", "qr_code", {
+        origin,
+        base: "/homebox/",
+      })
+    ).toEqual({
       entityType: "tag",
       id: "ABC",
     });

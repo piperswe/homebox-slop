@@ -80,7 +80,7 @@ func installationTools(env *Env) []ToolDef {
 		{
 			Name: "vehicles_change_installations", Write: true,
 			Description: "Preview or record fittings, removals, transfers, replacements, and corrections. Undo records an inverse and retains the original history.",
-			InputSchema: schemaObj(map[string]any{"command": installationCommandSchema(), "preview": propBool("Validate without saving")}, "command"),
+			InputSchema: garagePreviewWriteSchema(map[string]any{"command": installationCommandSchema(), "preview": propBool("Validate without saving")}, "command", "command"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				auth, err := authContext(ctx)
 				if err != nil {
@@ -110,6 +110,6 @@ func installationCommandSchema() map[string]any {
 		"removalReadings": readings, "fitReadings": readings,
 		"removalLineId": propSafeID("Removal operation line UUID"), "fitLineId": propSafeID("Fit operation line UUID"),
 	}, "kind", "partId", "at")
-	return schemaObj(map[string]any{"requestKey": propStr("Unique retry key"), "reason": propStr("Correction or undo reason"),
+	return schemaObj(map[string]any{"requestKey": propStr("Unique retry key; required unless preview is true"), "reason": propStr("Correction or undo reason"),
 		"changes": map[string]any{"type": schemaTypeArray, keyItems: change, keyMaxItems: 25}, "undoOfId": propSafeID("Action UUID to undo")})
 }

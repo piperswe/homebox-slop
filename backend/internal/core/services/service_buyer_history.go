@@ -40,9 +40,12 @@ func (s *GarageService) buyerHistory(ctx Context, itemID uuid.UUID, in garage.Bu
 	keys := make(map[uuid.UUID]string, len(attachments))
 	source.Files = make(map[uuid.UUID]garage.BuyerFile, len(attachments))
 	for _, file := range attachments {
+		if repo.IsExternalAttachment(file.MimeType) {
+			return garage.BuyerHistory{}, nil, fmt.Errorf("%w: selected attachment %s is an external link, not a stored original", garage.ErrOwnershipCost, file.ID)
+		}
 		key, err := s.repos.Attachments.AttachmentBlobKey(ctx.GID, file.Path, file.MimeType)
 		if err != nil || key == "" {
-			return garage.BuyerHistory{}, nil, garage.ErrOwnershipCost
+			return garage.BuyerHistory{}, nil, fmt.Errorf("%w: selected attachment %s is not an available stored original", garage.ErrOwnershipCost, file.ID)
 		}
 		keys[file.ID] = key
 		source.Files[file.ID] = garage.BuyerFile{Name: file.Title, PrintPath: buyerFilePath(in.AttachmentIDs, file.ID, file.MimeType)}

@@ -111,6 +111,12 @@ func (s GarageReminderStore) RecordRun(ctx context.Context, gid uuid.UUID, gener
 		}
 		if failed && (run.LastFailureAt == nil || !now.Before(*run.LastFailureAt)) {
 			write.SetLastFailureAt(now)
+			// A failed startup/full pass must remain due even if the prior
+			// successful pass already scheduled tomorrow. Do not invalidate
+			// a newer concurrent successful evaluation.
+			if generation >= run.EvaluatedGeneration && (run.LastEvaluatedAt == nil || !now.Before(*run.LastEvaluatedAt)) {
+				write.ClearNextCalendarAt()
+			}
 		}
 		err = write.Exec(ctx)
 	}

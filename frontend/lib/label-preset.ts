@@ -30,3 +30,14 @@ export function changePreset(key: string, saved: Saved, presets: Preset[]) {
   }
   return { settings: tape ?? {}, autoLength: !!tape, dropSheetLayout: true };
 }
+
+// A newly picked preset starts at its own default size. Continuous paper
+// tape may be resized afterwards; P-touch tape has a fixed printable height
+// and printer resolution.
+export function labelPresetDimensions(preset: { width: number; height: number; tapeMm?: number }) {
+  return {
+    width: preset.width,
+    height: preset.height,
+    ...(preset.tapeMm ? { dpi: 180 } : {}),
+  };
+}

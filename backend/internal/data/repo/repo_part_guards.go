@@ -107,7 +107,8 @@ func includedAssemblyParts(ctx context.Context, db *ent.Client, gid uuid.UUID, d
 	}
 	children := make(map[uuid.UUID][]uuid.UUID)
 	for _, state := range states {
-		if !state.Voided && state.Start.Date <= day && (state.End == nil || state.End.Date > day) {
+		if !state.Voided && (day == "" && state.End == nil || day != "" &&
+			state.Start.Date <= day && (state.End == nil || state.End.Date > day)) {
 			children[state.HostID] = append(children[state.HostID], state.PartID)
 		}
 	}

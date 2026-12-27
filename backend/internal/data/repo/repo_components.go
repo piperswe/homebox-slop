@@ -16,6 +16,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecomponentpriorusage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationrevision"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
@@ -111,6 +112,11 @@ func (r *GarageRepository) SaveComponent(ctx context.Context, tx *ent.Tx, gid, p
 			SetComplete(prior.Complete).SetCreatedAt(now).SetUpdatedAt(now).Exec(ctx); err != nil {
 			return uuid.Nil, err
 		}
+	}
+	// Wheel specifications expose component prior distance. Invalidate an
+	// older wheel draft whenever this shared component record changes.
+	if err := tx.GarageWheelItem.Update().Where(garagewheelitem.ItemID(part)).AddRevision(1).SetUpdatedAt(now).Exec(ctx); err != nil {
+		return uuid.Nil, err
 	}
 	return part, nil
 }
