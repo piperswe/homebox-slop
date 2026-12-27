@@ -686,7 +686,7 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 					return nil, err
 				}
 
-				updatedSrc, created, err := env.Repos.Entities.SplitByGroup(ctx, sc.GID, srcUpd, existing.UpdatedAt, repo.DuplicateOptions{
+				updatedSrc, created, err := env.Services.Entities.SplitByGroup(ctx, sc.GID, srcUpd, existing.UpdatedAt, repo.DuplicateOptions{
 					CopyAttachments:  copyAtt,
 					CopyCustomFields: copyFields,
 					CopyMaintenance:  copyMaint,
