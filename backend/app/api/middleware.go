@@ -201,7 +201,6 @@ func (a *app) mwAuthToken(next errchain.Handler) errchain.Handler {
 		spanCtx, span := mwTracer().Start(r.Context(), "middleware.mwAuthToken",
 			trace.WithAttributes(
 				attribute.String("http.method", r.Method),
-				attribute.String("http.path", r.URL.Path),
 			))
 		defer span.End()
 
