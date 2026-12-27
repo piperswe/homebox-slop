@@ -1,0 +1,61 @@
+backend/app/api/static/docs/docs.go
+  s_7e6b0074259f8d::t_4f9152d282ccbd 17778-17782
+backend/app/api/static/docs/openapi-3.json
+  s_b5f50290872e53::t_43e3268840914b 18968-18972
+backend/app/api/static/docs/openapi-3.yaml
+  s_b5f50290872e53::t_39a8b1c36759a7 11888-11891
+backend/app/api/static/docs/swagger.json
+  s_7e6b0074259f8d::t_b791edf61d3a58 17775-17779
+backend/app/api/static/docs/swagger.yaml
+  s_7e6b0074259f8d::t_5e70a703844d4b 3109-3112
+docs/public/api/openapi-3.0.json
+  s_b5f50290872e53::t_48cd9520e539fb 18968-18972
+docs/public/api/openapi-3.0.yaml
+  s_b5f50290872e53::t_afe72d3c4ead72 11888-11891
+docs/public/api/swagger-2.0.json
+  s_b5f50290872e53::t_e5a17330b35490 17775-17779
+docs/public/api/swagger-2.0.yaml
+  s_b5f50290872e53::t_5df1f823fb0efa 3109-3112
+frontend/test/e2e/garage-schedules.browser.spec.ts
+  s_1963f83721e7fd::t_bb702759367129 501-556
+backend/internal/core/garage/service_plans.go
+  s_7e6b0074259f8d::t_3e6ba29e6c6f4f 78
+backend/internal/core/services/service_schedule_zone_test.go
+  s_7e6b0074259f8d::t_e42433688f590f 80-81
+backend/internal/data/repo/repo_schedule_projection.go
+  s_7e6b0074259f8d::t_e2151b5c0af21b 188-191,193
+frontend/components/Garage/SchedulePanel.vue
+  s_7e6b0074259f8d::t_06dbcb04e84d2b 111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "adfd870afa15ba2cf8c91ba536d172095829ace9",
+  "prompts": {},
+  "sessions": {
+    "s_1963f83721e7fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b9b8-ccb9-7a92-af7c-9aca924b4ea4",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_7e6b0074259f8d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b9b8-7939-7473-9ad5-42469c8ffe85",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_b5f50290872e53": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b9b8-a50a-7292-bf11-ff320e774f4f",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
