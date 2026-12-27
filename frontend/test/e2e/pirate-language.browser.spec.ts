@@ -19,7 +19,7 @@ test("legacy Pirate preference and selecting Pirate render the profile and colle
   await expect(page.getByRole("heading", { name: /Captain the Hoard/ })).toBeVisible();
 
   await page.goto("/profile");
-  const language = page.getByRole("combobox", { name: "Language" });
+  const language = page.getByRole("combobox", { name: "Language", exact: true });
   await expect(language).toContainText("English (Pirate)");
   await language.click();
   await page.getByRole("option", { name: /^English \(English\)$/ }).click();
