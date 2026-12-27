@@ -9,6 +9,7 @@ import (
 	"image/png"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/hay-kot/httpkit/errchain"
@@ -249,9 +250,14 @@ func (ctrl *V1Controller) HandleLabelTemplatesRender() errchain.HandlerFunc {
 		if err != nil {
 			return err
 		}
+		r, cancel := allowLabelOperation(w, r)
+		defer cancel()
+		if req.Format != "" && req.Format != "png" && req.Format != "pdf" {
+			return validate.NewRequestError(errors.New("format must be png or pdf"), http.StatusBadRequest)
+		}
 
 		if len(req.ItemIDs) == 0 {
-			return fmt.Errorf("at least one item ID is required")
+			return validate.NewRequestError(fmt.Errorf("at least one item ID is required"), http.StatusBadRequest)
 		}
 		if len(req.ItemIDs) > maxPrintLabelsPerRequest {
 			return validate.NewRequestError(fmt.Errorf("too many items in one render request (max %d)", maxPrintLabelsPerRequest), http.StatusBadRequest)
@@ -271,9 +277,10 @@ func (ctrl *V1Controller) HandleLabelTemplatesRender() errchain.HandlerFunc {
 		canvasData := template.CanvasData
 		if req.CanvasData != "" {
 			var parsedCanvasData map[string]interface{}
-			if err := json.Unmarshal([]byte(req.CanvasData), &parsedCanvasData); err == nil {
-				canvasData = parsedCanvasData
+			if err := json.Unmarshal([]byte(req.CanvasData), &parsedCanvasData); err != nil || parsedCanvasData == nil {
+				return validate.NewRequestError(errors.New("canvasData must be a JSON object"), http.StatusBadRequest)
 			}
+			canvasData = parsedCanvasData
 		}
 
 		templateData := &labelmaker.TemplateData{
@@ -297,7 +304,7 @@ func (ctrl *V1Controller) HandleLabelTemplatesRender() errchain.HandlerFunc {
 		if format == "pdf" {
 			entities := ctrl.fetchEntitiesData(r.Context(), auth.GID, req.ItemIDs, baseURL)
 			if len(entities) == 0 {
-				return fmt.Errorf("no valid items found")
+				return validate.NewRequestError(fmt.Errorf("no valid items found"), http.StatusBadRequest)
 			}
 			pdfOpts := pdfOptionsFor(template, req.PageSize, req.ShowCutGuides, req.SkipLabels)
 			return renderLabelsPDF(w, renderer, templateData, entities, pdfOpts, sheetLayout, fmt.Sprintf("labels-%d.pdf", len(entities)))
@@ -307,7 +314,7 @@ func (ctrl *V1Controller) HandleLabelTemplatesRender() errchain.HandlerFunc {
 		if sheetLayout != nil && len(req.ItemIDs) > 1 {
 			entities := ctrl.fetchEntitiesData(r.Context(), auth.GID, req.ItemIDs, baseURL)
 			if len(entities) == 0 {
-				return fmt.Errorf("no valid items found")
+				return validate.NewRequestError(fmt.Errorf("no valid items found"), http.StatusBadRequest)
 			}
 			return renderLabelsPNGSheet(w, renderer, templateData, entities, sheetLayout)
 		}
@@ -606,6 +613,8 @@ func (ctrl *V1Controller) HandleLabelTemplatesPrint() errchain.HandlerFunc {
 		if err != nil {
 			return err
 		}
+		r, cancel := allowLabelOperation(w, r)
+		defer cancel()
 
 		// Build items list from either Items (with quantities) or ItemIDs (backward compatible)
 		var itemsToPrint []LabelPrintItem
@@ -618,7 +627,7 @@ func (ctrl *V1Controller) HandleLabelTemplatesPrint() errchain.HandlerFunc {
 				itemsToPrint = append(itemsToPrint, LabelPrintItem{ID: id, Quantity: 0})
 			}
 		default:
-			return fmt.Errorf("at least one item is required (provide itemIds or items)")
+			return validate.NewRequestError(fmt.Errorf("at least one item is required (provide itemIds or items)"), http.StatusBadRequest)
 		}
 		if len(itemsToPrint) > maxPrintLabelsPerRequest {
 			return validate.NewRequestError(fmt.Errorf("too many items in one print request (max %d)", maxPrintLabelsPerRequest), http.StatusBadRequest)
@@ -663,6 +672,12 @@ func (ctrl *V1Controller) HandleLabelTemplatesPrint() errchain.HandlerFunc {
 		labelsSkipped := 0
 
 		for _, printItem := range itemsToPrint {
+			if err := r.Context().Err(); err != nil {
+				return server.JSON(w, http.StatusOK, LabelTemplatePrintResponse{
+					Success: false, Message: fmt.Sprintf("Print stopped after %d labels: %v", labelsPrinted, err), LabelCount: labelsPrinted,
+				})
+			}
+
 			itemData, err := ctrl.buildEntityData(r.Context(), auth.GID, printItem.ID, ctrl.appURL(r))
 			if err != nil {
 				log.Warn().Err(err).Str("itemID", printItem.ID.String()).Msg("failed to fetch item for printing")
@@ -756,6 +771,11 @@ func (ctrl *V1Controller) HandleLabelTemplatesRenderAssets() errchain.HandlerFun
 		req, err := adapters.DecodeBody[LabelTemplateRenderAssetsRequest](r)
 		if err != nil {
 			return err
+		}
+		r, cancel := allowLabelOperation(w, r)
+		defer cancel()
+		if req.Format != "" && req.Format != "png" && req.Format != "pdf" {
+			return validate.NewRequestError(errors.New("format must be png or pdf"), http.StatusBadRequest)
 		}
 
 		if req.EndAssetID < req.StartAssetID {
@@ -866,9 +886,14 @@ func (ctrl *V1Controller) HandleLabelTemplatesRenderLocations() errchain.Handler
 		if err != nil {
 			return err
 		}
+		r, cancel := allowLabelOperation(w, r)
+		defer cancel()
+		if req.Format != "" && req.Format != "png" && req.Format != "pdf" {
+			return validate.NewRequestError(errors.New("format must be png or pdf"), http.StatusBadRequest)
+		}
 
 		if len(req.LocationIDs) == 0 {
-			return fmt.Errorf("at least one location ID is required")
+			return validate.NewRequestError(fmt.Errorf("at least one location ID is required"), http.StatusBadRequest)
 		}
 		if len(req.LocationIDs) > maxPrintLabelsPerRequest {
 			return validate.NewRequestError(fmt.Errorf("too many locations in one render request (max %d)", maxPrintLabelsPerRequest), http.StatusBadRequest)
@@ -903,7 +928,7 @@ func (ctrl *V1Controller) HandleLabelTemplatesRenderLocations() errchain.Handler
 			baseURL := ctrl.appURL(r)
 			locations := ctrl.fetchEntitiesData(r.Context(), auth.GID, req.LocationIDs, baseURL)
 			if len(locations) == 0 {
-				return fmt.Errorf("no valid locations found")
+				return validate.NewRequestError(fmt.Errorf("no valid locations found"), http.StatusBadRequest)
 			}
 
 			sheetLayout := sheetLayoutFor(template, templateData)
@@ -970,6 +995,8 @@ func (ctrl *V1Controller) HandleLabelTemplatesPrintLocations() errchain.HandlerF
 		if err != nil {
 			return err
 		}
+		r, cancel := allowLabelOperation(w, r)
+		defer cancel()
 
 		// Build locations list from either Locations (with quantities) or LocationIDs
 		var locationsToPrint []LabelPrintLocation
@@ -981,7 +1008,7 @@ func (ctrl *V1Controller) HandleLabelTemplatesPrintLocations() errchain.HandlerF
 				locationsToPrint = append(locationsToPrint, LabelPrintLocation{ID: locID, Quantity: 0})
 			}
 		default:
-			return fmt.Errorf("at least one location is required (provide locationIds or locations)")
+			return validate.NewRequestError(fmt.Errorf("at least one location is required (provide locationIds or locations)"), http.StatusBadRequest)
 		}
 		if len(locationsToPrint) > maxPrintLabelsPerRequest {
 			return validate.NewRequestError(fmt.Errorf("too many locations in one print request (max %d)", maxPrintLabelsPerRequest), http.StatusBadRequest)
@@ -1026,6 +1053,12 @@ func (ctrl *V1Controller) HandleLabelTemplatesPrintLocations() errchain.HandlerF
 		labelsSkipped := 0
 
 		for _, printLoc := range locationsToPrint {
+			if err := r.Context().Err(); err != nil {
+				return server.JSON(w, http.StatusOK, LabelTemplatePrintResponse{
+					Success: false, Message: fmt.Sprintf("Print stopped after %d labels: %v", labelsPrinted, err), LabelCount: labelsPrinted,
+				})
+			}
+
 			locationData, err := ctrl.buildEntityData(r.Context(), auth.GID, printLoc.ID, ctrl.appURL(r))
 			if err != nil {
 				log.Warn().Err(err).Str("locationID", printLoc.ID.String()).Msg("failed to fetch location for printing")
@@ -1080,4 +1113,17 @@ func (ctrl *V1Controller) HandleLabelTemplatesPrintLocations() errchain.HandlerF
 			LabelCount: labelsPrinted,
 		})
 	}
+}
+
+// Large batches and slow printers should not inherit the short ordinary HTTP
+// write deadline: give both the operation and its response a bounded window.
+const labelOperationTimeout = 5 * time.Minute
+
+func allowLabelOperation(w http.ResponseWriter, r *http.Request) (*http.Request, context.CancelFunc) {
+	ctx, cancel := context.WithTimeout(r.Context(), labelOperationTimeout)
+	deadline, _ := ctx.Deadline()
+	if err := http.NewResponseController(w).SetWriteDeadline(deadline.Add(5 * time.Second)); err != nil {
+		log.Warn().Err(err).Str("path", r.URL.Path).Msg("could not extend label operation deadline")
+	}
+	return r.WithContext(ctx), cancel
 }
