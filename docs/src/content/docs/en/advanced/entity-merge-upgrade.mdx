@@ -127,7 +127,8 @@ All of the following endpoints have been removed:
 
 :::caution[Data loss from incomplete PUT requests]
 PUT expects a complete update payload. Sending only `name` removes all custom fields and tags,
-resets `assetId`, quantity and prices, and can leave the entity without a parent.
+resets `assetId`, quantity, prices, and the estimated market value and its metadata,
+and can leave the entity without a parent.
 Omitting `entityTypeId` keeps the current type.
 :::
 
@@ -142,10 +143,16 @@ that PUT expects for relationships. Build the payload using these mappings.
 | `tags[].id` | `tagIds` |
 | `assetId` | `assetId` |
 | `fields` with each existing `id` | `fields` |
+| `estimatedMarketValue` | `estimatedMarketValue` |
+| `estimatedMarketValueDate` | `estimatedMarketValueDate` |
+| `estimatedMarketValueJustification` | `estimatedMarketValueJustification` |
 | `locationId` (when present) | `locationId` |
 
 Include every custom field you want to keep, with its original `id`. Send `"fields": []`
-to intentionally remove all custom fields.
+to intentionally remove all custom fields. Preserve the estimated market value exactly: a JSON
+`null` means no estimate, but numeric `0` is a recorded estimate of zero. Copy the date (including
+an empty date) and justification independently, even if the value is null. Do not use a truthiness
+check or replace an absent estimate with zero.
 
 When migrating from items, use `parentId` for the former `locationId` and rename
 `syncChildItemsLocations` to `syncChildEntityLocations`. The new `locationId` is an explicit
@@ -154,7 +161,10 @@ resolved and may be inherited. Copying `location.id` into `locationId` could tur
 location into a fixed one.
 
 This Python example uses an authenticated `requests.Session` and the same entity URL for both requests.
-It stops if `syncChildEntityLocations` is enabled because sending `true` clears child location overrides.
+It is intended for ordinary active entities. It stops if `syncChildEntityLocations` is enabled because
+sending `true` clears child location overrides, or if the entity is archived or has a sale/disposition,
+which may require Garage lifecycle and fitted-parts review. Do not send action-specific confirmation
+flags just to rename an entity.
 
 ```python
 def rename_entity(session, url, new_name):
@@ -163,10 +173,14 @@ def rename_entity(session, url, new_name):
     entity = response.json()
     if entity["syncChildEntityLocations"]:
         raise ValueError("Review child location overrides before syncing locations")
+    if entity["archived"] or entity["soldDate"] or entity.get("dispositionRecorded"):
+        raise ValueError("Review the entity lifecycle before updating it")
     keys = (
         "description", "quantity", "assetId", "fields", "insured", "archived",
         "serialNumber", "modelNumber", "manufacturer", "notes",
         "purchaseDate", "purchaseFrom", "purchasePrice",
+        "estimatedMarketValue", "estimatedMarketValueDate",
+        "estimatedMarketValueJustification",
         "soldDate", "soldTo", "soldPrice", "soldNotes",
         "lifetimeWarranty", "warrantyExpires", "warrantyDetails",
         "notifyWarrantyExpiration", "syncChildEntityLocations",
