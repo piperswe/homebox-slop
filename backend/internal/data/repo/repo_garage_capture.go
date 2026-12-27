@@ -193,7 +193,14 @@ func (r *GarageRepository) CreateCaptureDraft(ctx context.Context, gid, itemID u
 		return nil, err
 	}
 	if existing != nil {
-		return existing, nil
+		if in.Task != "csv" || existing.Payload == in.Payload {
+			return existing, nil
+		}
+		// A changed CSV review must invalidate the old draft ID rather than
+		// silently changing what an already-open review would confirm.
+		if err := tx.CaptureDraft.DeleteOneID(existing.ID).Exec(ctx); err != nil {
+			return nil, err
+		}
 	}
 	if err := checkCaptureDraftRoom(ctx, tx.Client(), gid, now); err != nil {
 		return nil, err

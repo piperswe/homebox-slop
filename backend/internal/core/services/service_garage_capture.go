@@ -412,13 +412,9 @@ func (s *GarageService) PrepareCaptureCSV(ctx Context, itemID uuid.UUID, in Capt
 		return CaptureDraftView{}, err
 	}
 	draft := repo.CaptureDraftCreate{Attachment: src, Digest: digest, Task: "csv", PreparationKey: key}
-	existing, err := s.repos.Garage.FindCapturePreparation(ctx, ctx.GID, itemID, draft, now)
-	if err != nil {
-		return CaptureDraftView{}, err
-	}
-	if existing != nil {
-		return captureDraftView(existing)
-	}
+	// CSV row warnings and disposition item revisions depend on current
+	// inventory state. Recompute the review payload on every preparation;
+	// the storage transaction reuses an unchanged payload or replaces a stale one.
 	collection, err := s.repos.Groups.GroupByID(ctx, ctx.GID)
 	if err != nil {
 		return CaptureDraftView{}, err
