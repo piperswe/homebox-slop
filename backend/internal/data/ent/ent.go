@@ -18,6 +18,23 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableassertion"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablechannel"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconfiguration"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconverter"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cabledefinition"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableendpoint"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablelink"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablematingrule"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablepath"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableport"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablereceipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablerun"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablestockmovement"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cabletip"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablevalue"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturedraft"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
@@ -173,6 +190,23 @@ func checkColumn(t, c string) error {
 			attachmentexportpin.Table:         attachmentexportpin.ValidColumn,
 			authroles.Table:                   authroles.ValidColumn,
 			authtokens.Table:                  authtokens.ValidColumn,
+			cableassertion.Table:              cableassertion.ValidColumn,
+			cablechannel.Table:                cablechannel.ValidColumn,
+			cableconfiguration.Table:          cableconfiguration.ValidColumn,
+			cableconverter.Table:              cableconverter.ValidColumn,
+			cabledefinition.Table:             cabledefinition.ValidColumn,
+			cableendpoint.Table:               cableendpoint.ValidColumn,
+			cableevidence.Table:               cableevidence.ValidColumn,
+			cablelink.Table:                   cablelink.ValidColumn,
+			cablematingrule.Table:             cablematingrule.ValidColumn,
+			cablepath.Table:                   cablepath.ValidColumn,
+			cableport.Table:                   cableport.ValidColumn,
+			cableprofile.Table:                cableprofile.ValidColumn,
+			cablereceipt.Table:                cablereceipt.ValidColumn,
+			cablerun.Table:                    cablerun.ValidColumn,
+			cablestockmovement.Table:          cablestockmovement.ValidColumn,
+			cabletip.Table:                    cabletip.ValidColumn,
+			cablevalue.Table:                  cablevalue.ValidColumn,
 			capturedraft.Table:                capturedraft.ValidColumn,
 			capturesource.Table:               capturesource.ValidColumn,
 			catalogcomponentobservation.Table: catalogcomponentobservation.ValidColumn,

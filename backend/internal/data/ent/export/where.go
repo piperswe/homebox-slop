@@ -71,6 +71,16 @@ func GroupID(v uuid.UUID) predicate.Export {
 	return predicate.Export(sql.FieldEQ(FieldGroupID, v))
 }
 
+// AllowCableImport applies equality check predicate on the "allow_cable_import" field. It's identical to AllowCableImportEQ.
+func AllowCableImport(v bool) predicate.Export {
+	return predicate.Export(sql.FieldEQ(FieldAllowCableImport, v))
+}
+
+// ContainsCables applies equality check predicate on the "contains_cables" field. It's identical to ContainsCablesEQ.
+func ContainsCables(v bool) predicate.Export {
+	return predicate.Export(sql.FieldEQ(FieldContainsCables, v))
+}
+
 // CollectionSlot applies equality check predicate on the "collection_slot" field. It's identical to CollectionSlotEQ.
 func CollectionSlot(v uuid.UUID) predicate.Export {
 	return predicate.Export(sql.FieldEQ(FieldCollectionSlot, v))
@@ -199,6 +209,26 @@ func GroupIDIn(vs ...uuid.UUID) predicate.Export {
 // GroupIDNotIn applies the NotIn predicate on the "group_id" field.
 func GroupIDNotIn(vs ...uuid.UUID) predicate.Export {
 	return predicate.Export(sql.FieldNotIn(FieldGroupID, vs...))
+}
+
+// AllowCableImportEQ applies the EQ predicate on the "allow_cable_import" field.
+func AllowCableImportEQ(v bool) predicate.Export {
+	return predicate.Export(sql.FieldEQ(FieldAllowCableImport, v))
+}
+
+// AllowCableImportNEQ applies the NEQ predicate on the "allow_cable_import" field.
+func AllowCableImportNEQ(v bool) predicate.Export {
+	return predicate.Export(sql.FieldNEQ(FieldAllowCableImport, v))
+}
+
+// ContainsCablesEQ applies the EQ predicate on the "contains_cables" field.
+func ContainsCablesEQ(v bool) predicate.Export {
+	return predicate.Export(sql.FieldEQ(FieldContainsCables, v))
+}
+
+// ContainsCablesNEQ applies the NEQ predicate on the "contains_cables" field.
+func ContainsCablesNEQ(v bool) predicate.Export {
+	return predicate.Export(sql.FieldNEQ(FieldContainsCables, v))
 }
 
 // CollectionSlotEQ applies the EQ predicate on the "collection_slot" field.

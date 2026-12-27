@@ -97,6 +97,8 @@ const (
 	EdgeTag = "tag"
 	// EdgeEntityType holds the string denoting the entity_type edge name in mutations.
 	EdgeEntityType = "entity_type"
+	// EdgeCableProfile holds the string denoting the cable_profile edge name in mutations.
+	EdgeCableProfile = "cable_profile"
 	// EdgeVehicleProfile holds the string denoting the vehicle_profile edge name in mutations.
 	EdgeVehicleProfile = "vehicle_profile"
 	// EdgeGarageCoverageTerms holds the string denoting the garage_coverage_terms edge name in mutations.
@@ -146,6 +148,13 @@ const (
 	EntityTypeInverseTable = "entity_types"
 	// EntityTypeColumn is the table column denoting the entity_type relation/edge.
 	EntityTypeColumn = "entity_type_entities"
+	// CableProfileTable is the table that holds the cable_profile relation/edge.
+	CableProfileTable = "cable_profiles"
+	// CableProfileInverseTable is the table name for the CableProfile entity.
+	// It exists in this package in order to avoid circular dependency with the "cableprofile" package.
+	CableProfileInverseTable = "cable_profiles"
+	// CableProfileColumn is the table column denoting the cable_profile relation/edge.
+	CableProfileColumn = "entity_id"
 	// VehicleProfileTable is the table that holds the vehicle_profile relation/edge.
 	VehicleProfileTable = "vehicle_profiles"
 	// VehicleProfileInverseTable is the table name for the VehicleProfile entity.
@@ -576,6 +585,13 @@ func ByEntityTypeField(field string, opts ...sql.OrderTermOption) OrderOption {
 	}
 }
 
+// ByCableProfileField orders the results by cable_profile field.
+func ByCableProfileField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCableProfileStep(), sql.OrderByField(field, opts...))
+	}
+}
+
 // ByVehicleProfileField orders the results by vehicle_profile field.
 func ByVehicleProfileField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -699,6 +715,13 @@ func newEntityTypeStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(EntityTypeInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, EntityTypeTable, EntityTypeColumn),
+	)
+}
+func newCableProfileStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CableProfileInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2O, false, CableProfileTable, CableProfileColumn),
 	)
 }
 func newVehicleProfileStep() *sqlgraph.Step {

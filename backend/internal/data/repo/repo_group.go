@@ -40,6 +40,7 @@ func NewGroupRepository(db *ent.Client) *GroupRepository {
 
 			ContactMessage: g.ContactMessage,
 			ContactDetails: g.ContactDetails,
+			CablesEnabled:  g.CablesEnabled,
 			Garage:         GarageSettings{Enabled: g.GarageEnabled, TimeZone: g.GarageTimeZone, RemindersPaused: g.GarageEffectsPaused},
 		}
 	}
@@ -70,6 +71,7 @@ type (
 
 		ContactMessage string         `json:"contactMessage"`
 		ContactDetails string         `json:"contactDetails"`
+		CablesEnabled  bool           `json:"cablesEnabled"`
 		Garage         GarageSettings `json:"garage"`
 	}
 
@@ -81,6 +83,7 @@ type (
 		// name and currency do not erase it.
 		ContactMessage *string               `json:"contactMessage,omitempty" validate:"omitempty,max=1000"       extensions:"x-nullable,x-omitempty"`
 		ContactDetails *string               `json:"contactDetails,omitempty" validate:"omitempty,max=500"        extensions:"x-nullable,x-omitempty"`
+		CablesEnabled  *bool                 `json:"cablesEnabled,omitempty"  extensions:"x-nullable,x-omitempty"`
 		Garage         *GarageSettingsUpdate `json:"garage,omitempty"         extensions:"x-nullable,x-omitempty"`
 	}
 
@@ -344,12 +347,17 @@ func (r *GroupRepository) GroupUpdate(ctx context.Context, id uuid.UUID, data Gr
 		return Group{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
+	if data.CablesEnabled != nil {
+		if err := cableAccess(ctx, tx.Client(), id, true); err != nil {
+			return Group{}, err
+		}
+	}
 	current, err := tx.Group.Get(ctx, id)
 	if err != nil {
 		return Group{}, err
 	}
 	currency := strings.ToLower(data.Currency)
-	q := tx.Group.UpdateOneID(id).SetName(data.Name)
+	q := tx.Group.UpdateOneID(id).SetName(data.Name).SetNillableCablesEnabled(data.CablesEnabled)
 	if currency != current.Currency {
 		q.SetCurrency(currency)
 	}

@@ -57,6 +57,20 @@ func (_c *FederatedCredentialCreate) SetUserID(v uuid.UUID) *FederatedCredential
 	return _c
 }
 
+// SetCableScope sets the "cable_scope" field.
+func (_c *FederatedCredentialCreate) SetCableScope(v string) *FederatedCredentialCreate {
+	_c.mutation.SetCableScope(v)
+	return _c
+}
+
+// SetNillableCableScope sets the "cable_scope" field if the given value is not nil.
+func (_c *FederatedCredentialCreate) SetNillableCableScope(v *string) *FederatedCredentialCreate {
+	if v != nil {
+		_c.SetCableScope(*v)
+	}
+	return _c
+}
+
 // SetName sets the "name" field.
 func (_c *FederatedCredentialCreate) SetName(v string) *FederatedCredentialCreate {
 	_c.mutation.SetName(v)
@@ -178,6 +192,10 @@ func (_c *FederatedCredentialCreate) defaults() {
 		v := federatedcredential.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.CableScope(); !ok {
+		v := federatedcredential.DefaultCableScope
+		_c.mutation.SetCableScope(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := federatedcredential.DefaultID()
 		_c.mutation.SetID(v)
@@ -194,6 +212,9 @@ func (_c *FederatedCredentialCreate) check() error {
 	}
 	if _, ok := _c.mutation.UserID(); !ok {
 		return &ValidationError{Name: "user_id", err: errors.New(`ent: missing required field "FederatedCredential.user_id"`)}
+	}
+	if _, ok := _c.mutation.CableScope(); !ok {
+		return &ValidationError{Name: "cable_scope", err: errors.New(`ent: missing required field "FederatedCredential.cable_scope"`)}
 	}
 	if _, ok := _c.mutation.Name(); !ok {
 		return &ValidationError{Name: "name", err: errors.New(`ent: missing required field "FederatedCredential.name"`)}
@@ -272,6 +293,10 @@ func (_c *FederatedCredentialCreate) createSpec() (*FederatedCredential, *sqlgra
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(federatedcredential.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.CableScope(); ok {
+		_spec.SetField(federatedcredential.FieldCableScope, field.TypeString, value)
+		_node.CableScope = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(federatedcredential.FieldName, field.TypeString, value)

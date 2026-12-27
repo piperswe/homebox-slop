@@ -18,6 +18,9 @@ import (
 )
 
 func serviceError(err error) error {
+	if conflict := inventoryConflict(err); conflict != nil {
+		return conflict
+	}
 	switch {
 	case errors.Is(err, services.ErrVehicleIdentifiers):
 		return vehicleError(err)

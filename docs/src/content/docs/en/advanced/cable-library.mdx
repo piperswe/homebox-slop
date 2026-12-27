@@ -1,0 +1,72 @@
+---
+title: Cable Library foundation
+description: Enable structured cable records and protect collection archives.
+---
+
+## Enable a collection
+
+Owners can select **Collection → Settings → Enable Cable Library for this collection**.
+Existing inventory stays unchanged. Turning the setting off retains the records and
+their backup data. Cable commands become unavailable until the owner turns it back
+on. Inventory safeguards continue to apply.
+
+This release provides the collection switch and low-level REST operations.
+The item editor, scan-and-test workflow, search view, printing, stock cuts and
+connection finder belong to later releases.
+
+## Record a cable
+
+Use the authenticated API under `/api/v1` with the same collection as the item.
+
+1. Read `GET /cable-definitions` for connector keys, terminations and endpoint roles.
+2. Choose an ordinary, single-quantity item. A vehicle or location cannot also be a cable.
+3. Send `PUT /entities/{id}/cable-profile` with a unique request key and an expected revision of zero.
+4. Retrieve the result with `GET /entities/{id}/cable-profile`. For an edit, keep the endpoint IDs stable and use the returned revision and a new request key.
+
+For example, this request records the two plugs of a marked one-metre cable.
+It makes no power, video or throughput claim.
+
+```json
+{
+  "requestKey": "example-intake-001",
+  "expectedRevision": 0,
+  "profile": {
+    "kind": "cable",
+    "lengthMm": 1000,
+    "lengthEvidence": "marked",
+    "endpoints": [
+      {"id":"750c4921-4836-4d03-ba24-4e379065d0da","label":"A","connector":"usb.c","termination":"plug","role":"unknown"},
+      {"id":"83ca406d-b614-401b-a05c-ce42cd7a5599","label":"B","connector":"usb.c","termination":"plug","role":"unknown"}
+    ]
+  }
+}
+```
+
+Generate fresh UUIDs for new endpoints, configurations and paths. A path references
+two endpoints on the same profile. A detachable tip references its own item.
+Owners can use `PUT /cable-definitions` to create local keys beginning with
+`custom.`. A familiar display name does not establish mechanical compatibility.
+
+For a spool use `bulk_wire_spool` and omit endpoints. The marked length is independent
+of the remaining balance. Read `GET /entities/{id}/wire-stock` or append a measurement
+with `POST /entities/{id}/wire-stock`. Include `requestKey`, `expectedRevision`,
+`source` and `remainingMm`. A null balance means unknown. Use `correctsId` to
+correct the latest measurement and keep the earlier record.
+
+## Upgrade and permissions
+
+Existing API keys and workload credentials have no Cable Library access by default.
+Create a replacement from an interactive session with the minimum required access.
+Choose **Read only** for backup automation or **Read and write** for cable edits.
+The collection owner's restrictions still apply. Delegated MCP grants also need
+the corresponding inventory scope. Collection owners can restrict a member with
+`PUT /groups/members/{id}/cables` and a body of `{"readOnly":true}`.
+
+A restricted credential can receive HTTP 403 when exporting cable data, accessing
+an existing cable archive, deleting referenced inventory, disconnecting a cable or
+creating a collection invitation. Use an interactive session to change account
+details or issue credentials. Review existing automation before enabling the feature.
+
+Collection archive version 18 preserves the setting and remaps item, attachment,
+profile and evidence references. Local retry receipts are excluded. Earlier
+archives restore with Cable Library disabled.

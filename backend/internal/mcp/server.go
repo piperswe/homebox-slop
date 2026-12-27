@@ -542,6 +542,13 @@ func BuildHTTPHandler(opts ServerOptions) http.Handler {
 		ctx = services.SetTenantCtx(ctx, tenantID)
 		if delegated {
 			ctx = oauth.WithGrantScopes(ctx, grantScopes)
+			scope := repo.CableNone
+			if oauth.ScopeAllows(grantScopes, oauth.ScopeInventoryWrite) {
+				scope = repo.CableWrite
+			} else if oauth.ScopeAllows(grantScopes, oauth.ScopeInventoryRead) {
+				scope = repo.CableRead
+			}
+			ctx = repo.WithCableActor(ctx, authRes.User.ID, scope)
 		}
 		if authRes.IsAPIKey {
 			ctx = services.SetAPIKeyAuth(ctx)

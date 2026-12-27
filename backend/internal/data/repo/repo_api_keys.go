@@ -21,6 +21,7 @@ func NewAPIKeyRepository(db *ent.Client) *APIKeyRepository {
 		db: db,
 		mapper: func(k *ent.APIKey) APIKeyOut {
 			return APIKeyOut{
+				CableScope: k.CableScope,
 				ID:         k.ID,
 				UserID:     k.UserID,
 				Name:       k.Name,
@@ -34,13 +35,15 @@ func NewAPIKeyRepository(db *ent.Client) *APIKeyRepository {
 
 type (
 	APIKeyCreate struct {
-		Name      string     `json:"name"      validate:"required,min=1,max=255"`
-		ExpiresAt *time.Time `json:"expiresAt" extensions:"x-nullable"`
+		CableScope string     `json:"cableScope,omitempty" validate:"omitempty,oneof=none read write" extensions:"x-omitempty"`
+		Name       string     `json:"name"                 validate:"required,min=1,max=255"`
+		ExpiresAt  *time.Time `json:"expiresAt"            extensions:"x-nullable"`
 	}
 
 	// APIKeyOut is the metadata of an API key, returned for list views. The raw
 	// token is never included here — see APIKeyCreatedOut for that.
 	APIKeyOut struct {
+		CableScope string     `json:"cableScope"`
 		ID         uuid.UUID  `json:"id"`
 		UserID     uuid.UUID  `json:"userId"`
 		Name       string     `json:"name"`
@@ -60,6 +63,9 @@ type (
 // Create persists a new API key for the given user. The caller supplies the
 // pre-hashed token bytes; the raw token is never stored.
 func (r *APIKeyRepository) Create(ctx context.Context, userID uuid.UUID, name string, tokenHash []byte, expiresAt *time.Time) (APIKeyOut, error) {
+	return r.CreateScoped(ctx, userID, name, tokenHash, expiresAt, CableNone)
+}
+func (r *APIKeyRepository) CreateScoped(ctx context.Context, userID uuid.UUID, name string, tokenHash []byte, expiresAt *time.Time, scope string) (APIKeyOut, error) {
 	ctx, span := entityTracer().Start(ctx, "repo.APIKeyRepository.Create",
 		trace.WithAttributes(
 			attribute.String("user.id", userID.String()),
@@ -73,6 +79,9 @@ func (r *APIKeyRepository) Create(ctx context.Context, userID uuid.UUID, name st
 		SetName(name).
 		SetToken(tokenHash)
 
+	if scope != "" {
+		q.SetCableScope(scope)
+	}
 	if expiresAt != nil {
 		q.SetExpiresAt(*expiresAt)
 	}
@@ -120,6 +129,7 @@ func (r *APIKeyRepository) GetUserFromToken(ctx context.Context, tokenHash []byt
 	}
 
 	out := mapUserOut(key.Edges.User)
+	out.CredentialCableScope = key.CableScope
 	span.SetAttributes(
 		attribute.Bool("api_key.found", true),
 		attribute.String("api_key.id", key.ID.String()),

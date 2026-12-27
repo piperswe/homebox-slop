@@ -51,6 +51,20 @@ func (_u *FederatedCredentialUpdate) SetNillableUserID(v *uuid.UUID) *FederatedC
 	return _u
 }
 
+// SetCableScope sets the "cable_scope" field.
+func (_u *FederatedCredentialUpdate) SetCableScope(v string) *FederatedCredentialUpdate {
+	_u.mutation.SetCableScope(v)
+	return _u
+}
+
+// SetNillableCableScope sets the "cable_scope" field if the given value is not nil.
+func (_u *FederatedCredentialUpdate) SetNillableCableScope(v *string) *FederatedCredentialUpdate {
+	if v != nil {
+		_u.SetCableScope(*v)
+	}
+	return _u
+}
+
 // SetName sets the "name" field.
 func (_u *FederatedCredentialUpdate) SetName(v string) *FederatedCredentialUpdate {
 	_u.mutation.SetName(v)
@@ -270,6 +284,9 @@ func (_u *FederatedCredentialUpdate) sqlSave(ctx context.Context) (_node int, er
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(federatedcredential.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.CableScope(); ok {
+		_spec.SetField(federatedcredential.FieldCableScope, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(federatedcredential.FieldName, field.TypeString, value)
 	}
@@ -404,6 +421,20 @@ func (_u *FederatedCredentialUpdateOne) SetUserID(v uuid.UUID) *FederatedCredent
 func (_u *FederatedCredentialUpdateOne) SetNillableUserID(v *uuid.UUID) *FederatedCredentialUpdateOne {
 	if v != nil {
 		_u.SetUserID(*v)
+	}
+	return _u
+}
+
+// SetCableScope sets the "cable_scope" field.
+func (_u *FederatedCredentialUpdateOne) SetCableScope(v string) *FederatedCredentialUpdateOne {
+	_u.mutation.SetCableScope(v)
+	return _u
+}
+
+// SetNillableCableScope sets the "cable_scope" field if the given value is not nil.
+func (_u *FederatedCredentialUpdateOne) SetNillableCableScope(v *string) *FederatedCredentialUpdateOne {
+	if v != nil {
+		_u.SetCableScope(*v)
 	}
 	return _u
 }
@@ -656,6 +687,9 @@ func (_u *FederatedCredentialUpdateOne) sqlSave(ctx context.Context) (_node *Fed
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(federatedcredential.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CableScope(); ok {
+		_spec.SetField(federatedcredential.FieldCableScope, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(federatedcredential.FieldName, field.TypeString, value)

@@ -56,6 +56,20 @@ func (_c *APIKeyCreate) SetUserID(v uuid.UUID) *APIKeyCreate {
 	return _c
 }
 
+// SetCableScope sets the "cable_scope" field.
+func (_c *APIKeyCreate) SetCableScope(v string) *APIKeyCreate {
+	_c.mutation.SetCableScope(v)
+	return _c
+}
+
+// SetNillableCableScope sets the "cable_scope" field if the given value is not nil.
+func (_c *APIKeyCreate) SetNillableCableScope(v *string) *APIKeyCreate {
+	if v != nil {
+		_c.SetCableScope(*v)
+	}
+	return _c
+}
+
 // SetName sets the "name" field.
 func (_c *APIKeyCreate) SetName(v string) *APIKeyCreate {
 	_c.mutation.SetName(v)
@@ -158,6 +172,10 @@ func (_c *APIKeyCreate) defaults() {
 		v := apikey.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.CableScope(); !ok {
+		v := apikey.DefaultCableScope
+		_c.mutation.SetCableScope(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := apikey.DefaultID()
 		_c.mutation.SetID(v)
@@ -174,6 +192,9 @@ func (_c *APIKeyCreate) check() error {
 	}
 	if _, ok := _c.mutation.UserID(); !ok {
 		return &ValidationError{Name: "user_id", err: errors.New(`ent: missing required field "APIKey.user_id"`)}
+	}
+	if _, ok := _c.mutation.CableScope(); !ok {
+		return &ValidationError{Name: "cable_scope", err: errors.New(`ent: missing required field "APIKey.cable_scope"`)}
 	}
 	if _, ok := _c.mutation.Name(); !ok {
 		return &ValidationError{Name: "name", err: errors.New(`ent: missing required field "APIKey.name"`)}
@@ -231,6 +252,10 @@ func (_c *APIKeyCreate) createSpec() (*APIKey, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(apikey.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.CableScope(); ok {
+		_spec.SetField(apikey.FieldCableScope, field.TypeString, value)
+		_node.CableScope = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(apikey.FieldName, field.TypeString, value)

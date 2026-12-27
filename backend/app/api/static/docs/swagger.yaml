@@ -44,6 +44,203 @@ definitions:
     - RoleAdmin
     - RoleUser
     - RoleAttachments
+  cables.Catalog:
+    properties:
+      connectors:
+        items:
+          $ref: '#/definitions/cables.Connector'
+        type: array
+      kinds:
+        items:
+          type: string
+        type: array
+      properties:
+        items:
+          $ref: '#/definitions/cables.Property'
+        type: array
+      roles:
+        items:
+          type: string
+        type: array
+      terminations:
+        items:
+          type: string
+        type: array
+      version:
+        type: integer
+    type: object
+  cables.Channel:
+    properties:
+      inputRole:
+        type: string
+      mapping:
+        type: string
+      outputRole:
+        type: string
+      signal:
+        type: string
+    type: object
+  cables.Configuration:
+    properties:
+      id:
+        type: string
+      label:
+        type: string
+      tips:
+        items:
+          $ref: '#/definitions/cables.Tip'
+        type: array
+    type: object
+  cables.Connector:
+    properties:
+      aliases:
+        items:
+          type: string
+        type: array
+      key:
+        type: string
+      label:
+        type: string
+      mate:
+        type: string
+      requirements:
+        type: string
+      revision:
+        type: integer
+    type: object
+  cables.Converter:
+    properties:
+      cutoffMv:
+        type: integer
+        x-nullable: true
+      details:
+        type: string
+      fuseMa:
+        type: integer
+        x-nullable: true
+      inputMaxMv:
+        type: integer
+        x-nullable: true
+      inputMinMv:
+        type: integer
+        x-nullable: true
+      outputMv:
+        type: integer
+        x-nullable: true
+    type: object
+  cables.Endpoint:
+    properties:
+      connector:
+        type: string
+      details:
+        type: string
+      hostId:
+        type: string
+        x-nullable: true
+      id:
+        type: string
+      label:
+        type: string
+      photoId:
+        type: string
+        x-nullable: true
+      role:
+        type: string
+      subtype:
+        type: string
+      termination:
+        type: string
+    type: object
+  cables.Path:
+    properties:
+      channels:
+        items:
+          $ref: '#/definitions/cables.Channel'
+        type: array
+      configurationId:
+        type: string
+        x-nullable: true
+      converter:
+        allOf:
+        - $ref: '#/definitions/cables.Converter'
+        x-nullable: true
+      direction:
+        type: string
+      from:
+        type: string
+      id:
+        type: string
+      kind:
+        type: string
+      lengthMm:
+        type: integer
+        x-nullable: true
+      mapping:
+        type: string
+      protocols:
+        items:
+          type: string
+        type: array
+      to:
+        type: string
+    type: object
+  cables.Profile:
+    properties:
+      colors:
+        type: string
+      configurations:
+        items:
+          $ref: '#/definitions/cables.Configuration'
+        type: array
+      construction:
+        type: string
+      endpoints:
+        items:
+          $ref: '#/definitions/cables.Endpoint'
+        type: array
+      environmentRating:
+        type: string
+      jacket:
+        type: string
+      kind:
+        type: string
+      lengthEvidence:
+        type: string
+      lengthMm:
+        type: integer
+        x-nullable: true
+      paths:
+        items:
+          $ref: '#/definitions/cables.Path'
+        type: array
+      reserved:
+        type: boolean
+      shielding:
+        type: string
+    type: object
+  cables.Property:
+    properties:
+      key:
+        type: string
+      kind:
+        type: string
+      label:
+        type: string
+      revision:
+        type: integer
+      unit:
+        type: string
+    type: object
+  cables.Tip:
+    properties:
+      interfaceId:
+        type: string
+      itemId:
+        type: string
+        x-nullable: true
+      snapshot:
+        type: string
+    type: object
   capture.CSVRow:
     properties:
       date:
@@ -3060,6 +3257,13 @@ definitions:
     - PurposeLogin
   repo.APIKeyCreate:
     properties:
+      cableScope:
+        enum:
+        - none
+        - read
+        - write
+        type: string
+        x-omitempty: true
       expiresAt:
         type: string
         x-nullable: true
@@ -3072,6 +3276,8 @@ definitions:
     type: object
   repo.APIKeyCreatedOut:
     properties:
+      cableScope:
+        type: string
       createdAt:
         type: string
       expiresAt:
@@ -3091,6 +3297,8 @@ definitions:
     type: object
   repo.APIKeyOut:
     properties:
+      cableScope:
+        type: string
       createdAt:
         type: string
       expiresAt:
@@ -3149,6 +3357,113 @@ definitions:
         description: Extras
         type: string
       search_engine_name:
+        type: string
+    type: object
+  repo.CableDefinitionInput:
+    properties:
+      category:
+        type: string
+      expectedRevision:
+        type: integer
+      key:
+        type: string
+      label:
+        type: string
+      mate:
+        type: string
+      requestKey:
+        maxLength: 128
+        type: string
+      requirements:
+        type: string
+      unit:
+        type: string
+      valueKind:
+        type: string
+    required:
+    - requestKey
+    type: object
+  repo.CableDeletion:
+    properties:
+      confirmation:
+        type: string
+      connections:
+        items:
+          type: string
+        type: array
+    type: object
+  repo.CableDetail:
+    properties:
+      definitionVersion:
+        type: integer
+      entityId:
+        type: string
+      id:
+        type: string
+      profile:
+        $ref: '#/definitions/cables.Profile'
+      revision:
+        type: integer
+    type: object
+  repo.CableMeasurement:
+    properties:
+      correctsId:
+        type: string
+        x-nullable: true
+      expectedRevision:
+        type: integer
+      remainingMm:
+        type: integer
+        x-nullable: true
+      requestKey:
+        maxLength: 128
+        type: string
+      source:
+        maxLength: 255
+        type: string
+    required:
+    - requestKey
+    - source
+    type: object
+  repo.CableSave:
+    properties:
+      expectedRevision:
+        type: integer
+      profile:
+        $ref: '#/definitions/cables.Profile'
+      requestKey:
+        maxLength: 128
+        type: string
+    required:
+    - requestKey
+    type: object
+  repo.CableStock:
+    properties:
+      movements:
+        items:
+          $ref: '#/definitions/repo.CableStockEntry'
+        type: array
+      revision:
+        type: integer
+    type: object
+  repo.CableStockEntry:
+    properties:
+      correctsId:
+        type: string
+        x-nullable: true
+      deltaMm:
+        type: integer
+        x-nullable: true
+      id:
+        type: string
+      occurredAt:
+        type: string
+      operation:
+        type: string
+      remainingMm:
+        type: integer
+        x-nullable: true
+      snapshot:
         type: string
     type: object
   repo.CaptureDraftSummary:
@@ -4056,6 +4371,10 @@ definitions:
     properties:
       attachments:
         type: integer
+      cableEvidenceInUse:
+        type: boolean
+      cables:
+        $ref: '#/definitions/repo.CableDeletion'
       energyEvents:
         type: integer
       equipmentRoles:
@@ -4812,6 +5131,13 @@ definitions:
         maxLength: 1024
         minLength: 1
         type: string
+      cableScope:
+        enum:
+        - none
+        - read
+        - write
+        type: string
+        x-omitempty: true
       claimConditions:
         additionalProperties:
           type: string
@@ -4840,6 +5166,8 @@ definitions:
   repo.FederatedCredentialOut:
     properties:
       audience:
+        type: string
+      cableScope:
         type: string
       claimConditions:
         additionalProperties:
@@ -5543,6 +5871,8 @@ definitions:
     type: object
   repo.Group:
     properties:
+      cablesEnabled:
+        type: boolean
       contactDetails:
         type: string
       contactMessage:
@@ -5588,6 +5918,10 @@ definitions:
     type: object
   repo.GroupUpdate:
     properties:
+      cablesEnabled:
+        type: boolean
+        x-nullable: true
+        x-omitempty: true
       contactDetails:
         maxLength: 500
         type: string
@@ -10333,6 +10667,13 @@ definitions:
       version:
         type: string
     type: object
+  v1.CableMemberAccess:
+    properties:
+      readOnly:
+        type: boolean
+    required:
+    - readOnly
+    type: object
   v1.ChangePassword:
     properties:
       current:
@@ -10829,6 +11170,42 @@ paths:
       summary: Get Item by Asset ID
       tags:
       - Items
+  /v1/cable-definitions:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/cables.Catalog'
+      security:
+      - Bearer: []
+      summary: Get the collection's offline cable definitions
+      tags:
+      - Cables
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Collection definition
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.CableDefinitionInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/cables.Catalog'
+      security:
+      - Bearer: []
+      summary: Define a collection-local cable connector, mating rule or property
+      tags:
+      - Cables
   /v1/coverage:
     get:
       description: Items that are neither archived nor sold, with their value, insurance
@@ -10970,6 +11347,10 @@ paths:
         in: path
         name: id
         required: true
+        type: string
+      - description: Current cable deletion preview confirmation
+        in: query
+        name: confirmCableLinks
         type: string
       - description: Confirm permanent deletion of Garage history
         in: query
@@ -11467,6 +11848,53 @@ paths:
       summary: Preview the exact redacted buyer history
       tags:
       - Garage
+  /v1/entities/{id}/cable-profile:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CableDetail'
+      security:
+      - Bearer: []
+      summary: Get an item's cable profile
+      tags:
+      - Cables
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Profile, unique request key and expected revision (zero for create)
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.CableSave'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CableDetail'
+      security:
+      - Bearer: []
+      summary: Create or revise an item's cable profile
+      tags:
+      - Cables
   /v1/entities/{id}/capture:
     get:
       parameters:
@@ -15790,6 +16218,53 @@ paths:
       summary: Correct a pressure or tread observation
       tags:
       - Garage
+  /v1/entities/{id}/wire-stock:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CableStock'
+      security:
+      - Bearer: []
+      summary: Read wire spool measurements and corrections
+      tags:
+      - Cables
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Measured balance and source
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.CableMeasurement'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CableStock'
+      security:
+      - Bearer: []
+      summary: Append a spool measurement or correct the latest balance
+      tags:
+      - Cables
   /v1/entities/export:
     get:
       responses:
@@ -16979,6 +17454,28 @@ paths:
       security:
       - Bearer: []
       summary: Get All Group Members
+      tags:
+      - Group
+  /v1/groups/members/{id}/cables:
+    put:
+      parameters:
+      - description: Member ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Cable access
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/v1.CableMemberAccess'
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Set a collection member's Cable Library viewer restriction
       tags:
       - Group
   /v1/groups/members/{user_id}:

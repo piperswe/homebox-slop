@@ -142,6 +142,11 @@ func (r *EntityTypeRepository) Update(ctx context.Context, gid uuid.UUID, data E
 		return EntityTypeSummary{}, err
 	}
 	if current.IsLocation != data.IsLocation {
+		if data.IsLocation {
+			if err := rejectCableProfiles(ctx, tx.Client(), gid, entity.HasEntityTypeWith(entitytype.ID(data.ID))); err != nil {
+				return EntityTypeSummary{}, err
+			}
+		}
 		if err := validateRestorationReferenceType(ctx, tx.Client(), gid, data.IsLocation,
 			entity.HasEntityTypeWith(entitytype.ID(data.ID))); err != nil {
 			return EntityTypeSummary{}, err

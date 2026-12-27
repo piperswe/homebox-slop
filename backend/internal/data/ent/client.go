@@ -22,6 +22,23 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableassertion"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablechannel"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconfiguration"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconverter"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cabledefinition"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableendpoint"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablelink"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablematingrule"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablepath"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableport"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablereceipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablerun"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablestockmovement"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cabletip"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablevalue"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturedraft"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
@@ -130,6 +147,40 @@ type Client struct {
 	AuthRoles *AuthRolesClient
 	// AuthTokens is the client for interacting with the AuthTokens builders.
 	AuthTokens *AuthTokensClient
+	// CableAssertion is the client for interacting with the CableAssertion builders.
+	CableAssertion *CableAssertionClient
+	// CableChannel is the client for interacting with the CableChannel builders.
+	CableChannel *CableChannelClient
+	// CableConfiguration is the client for interacting with the CableConfiguration builders.
+	CableConfiguration *CableConfigurationClient
+	// CableConverter is the client for interacting with the CableConverter builders.
+	CableConverter *CableConverterClient
+	// CableDefinition is the client for interacting with the CableDefinition builders.
+	CableDefinition *CableDefinitionClient
+	// CableEndpoint is the client for interacting with the CableEndpoint builders.
+	CableEndpoint *CableEndpointClient
+	// CableEvidence is the client for interacting with the CableEvidence builders.
+	CableEvidence *CableEvidenceClient
+	// CableLink is the client for interacting with the CableLink builders.
+	CableLink *CableLinkClient
+	// CableMatingRule is the client for interacting with the CableMatingRule builders.
+	CableMatingRule *CableMatingRuleClient
+	// CablePath is the client for interacting with the CablePath builders.
+	CablePath *CablePathClient
+	// CablePort is the client for interacting with the CablePort builders.
+	CablePort *CablePortClient
+	// CableProfile is the client for interacting with the CableProfile builders.
+	CableProfile *CableProfileClient
+	// CableReceipt is the client for interacting with the CableReceipt builders.
+	CableReceipt *CableReceiptClient
+	// CableRun is the client for interacting with the CableRun builders.
+	CableRun *CableRunClient
+	// CableStockMovement is the client for interacting with the CableStockMovement builders.
+	CableStockMovement *CableStockMovementClient
+	// CableTip is the client for interacting with the CableTip builders.
+	CableTip *CableTipClient
+	// CableValue is the client for interacting with the CableValue builders.
+	CableValue *CableValueClient
 	// CaptureDraft is the client for interacting with the CaptureDraft builders.
 	CaptureDraft *CaptureDraftClient
 	// CaptureSource is the client for interacting with the CaptureSource builders.
@@ -325,6 +376,23 @@ func (c *Client) init() {
 	c.AttachmentExportPin = NewAttachmentExportPinClient(c.config)
 	c.AuthRoles = NewAuthRolesClient(c.config)
 	c.AuthTokens = NewAuthTokensClient(c.config)
+	c.CableAssertion = NewCableAssertionClient(c.config)
+	c.CableChannel = NewCableChannelClient(c.config)
+	c.CableConfiguration = NewCableConfigurationClient(c.config)
+	c.CableConverter = NewCableConverterClient(c.config)
+	c.CableDefinition = NewCableDefinitionClient(c.config)
+	c.CableEndpoint = NewCableEndpointClient(c.config)
+	c.CableEvidence = NewCableEvidenceClient(c.config)
+	c.CableLink = NewCableLinkClient(c.config)
+	c.CableMatingRule = NewCableMatingRuleClient(c.config)
+	c.CablePath = NewCablePathClient(c.config)
+	c.CablePort = NewCablePortClient(c.config)
+	c.CableProfile = NewCableProfileClient(c.config)
+	c.CableReceipt = NewCableReceiptClient(c.config)
+	c.CableRun = NewCableRunClient(c.config)
+	c.CableStockMovement = NewCableStockMovementClient(c.config)
+	c.CableTip = NewCableTipClient(c.config)
+	c.CableValue = NewCableValueClient(c.config)
 	c.CaptureDraft = NewCaptureDraftClient(c.config)
 	c.CaptureSource = NewCaptureSourceClient(c.config)
 	c.CatalogComponentObservation = NewCatalogComponentObservationClient(c.config)
@@ -512,6 +580,23 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		AttachmentExportPin:         NewAttachmentExportPinClient(cfg),
 		AuthRoles:                   NewAuthRolesClient(cfg),
 		AuthTokens:                  NewAuthTokensClient(cfg),
+		CableAssertion:              NewCableAssertionClient(cfg),
+		CableChannel:                NewCableChannelClient(cfg),
+		CableConfiguration:          NewCableConfigurationClient(cfg),
+		CableConverter:              NewCableConverterClient(cfg),
+		CableDefinition:             NewCableDefinitionClient(cfg),
+		CableEndpoint:               NewCableEndpointClient(cfg),
+		CableEvidence:               NewCableEvidenceClient(cfg),
+		CableLink:                   NewCableLinkClient(cfg),
+		CableMatingRule:             NewCableMatingRuleClient(cfg),
+		CablePath:                   NewCablePathClient(cfg),
+		CablePort:                   NewCablePortClient(cfg),
+		CableProfile:                NewCableProfileClient(cfg),
+		CableReceipt:                NewCableReceiptClient(cfg),
+		CableRun:                    NewCableRunClient(cfg),
+		CableStockMovement:          NewCableStockMovementClient(cfg),
+		CableTip:                    NewCableTipClient(cfg),
+		CableValue:                  NewCableValueClient(cfg),
 		CaptureDraft:                NewCaptureDraftClient(cfg),
 		CaptureSource:               NewCaptureSourceClient(cfg),
 		CatalogComponentObservation: NewCatalogComponentObservationClient(cfg),
@@ -626,6 +711,23 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		AttachmentExportPin:         NewAttachmentExportPinClient(cfg),
 		AuthRoles:                   NewAuthRolesClient(cfg),
 		AuthTokens:                  NewAuthTokensClient(cfg),
+		CableAssertion:              NewCableAssertionClient(cfg),
+		CableChannel:                NewCableChannelClient(cfg),
+		CableConfiguration:          NewCableConfigurationClient(cfg),
+		CableConverter:              NewCableConverterClient(cfg),
+		CableDefinition:             NewCableDefinitionClient(cfg),
+		CableEndpoint:               NewCableEndpointClient(cfg),
+		CableEvidence:               NewCableEvidenceClient(cfg),
+		CableLink:                   NewCableLinkClient(cfg),
+		CableMatingRule:             NewCableMatingRuleClient(cfg),
+		CablePath:                   NewCablePathClient(cfg),
+		CablePort:                   NewCablePortClient(cfg),
+		CableProfile:                NewCableProfileClient(cfg),
+		CableReceipt:                NewCableReceiptClient(cfg),
+		CableRun:                    NewCableRunClient(cfg),
+		CableStockMovement:          NewCableStockMovementClient(cfg),
+		CableTip:                    NewCableTipClient(cfg),
+		CableValue:                  NewCableValueClient(cfg),
 		CaptureDraft:                NewCaptureDraftClient(cfg),
 		CaptureSource:               NewCaptureSourceClient(cfg),
 		CatalogComponentObservation: NewCatalogComponentObservationClient(cfg),
@@ -745,25 +847,29 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.APIKey, c.Attachment, c.AttachmentCleanupJob, c.AttachmentExportPin,
-		c.AuthRoles, c.AuthTokens, c.CaptureDraft, c.CaptureSource,
-		c.CatalogComponentObservation, c.CatalogObservationLine, c.Entity,
-		c.EntityField, c.EntityTemplate, c.EntityType, c.EquipmentRole, c.Export,
-		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
-		c.GarageCompatibilityEvidence, c.GarageComponent, c.GarageComponentPriorUsage,
-		c.GarageConnectorDraft, c.GarageConnectorGrant, c.GarageCorrection,
-		c.GarageCoverageTerm, c.GarageDeadline, c.GarageDelivery, c.GarageDocument,
-		c.GarageDocumentEvidence, c.GarageEnergyEvent, c.GarageExpense,
-		c.GarageInspection, c.GarageInspectionChecklist, c.GarageInstallation,
-		c.GarageInstallationAction, c.GarageInstallationReading,
-		c.GarageInstallationRevision, c.GarageIssue, c.GarageIssueEvidence,
-		c.GarageIssueFollowup, c.GarageIssueTransition, c.GarageIssueVisit,
-		c.GarageObservation, c.GaragePlatePeriod, c.GarageProvenance, c.GarageProvider,
-		c.GarageReminderRun, c.GarageRenewalTerm, c.GarageRestorationProject,
-		c.GarageRestorationTask, c.GarageServiceComponent, c.GarageStockMovement,
-		c.GarageValuationPoint, c.GarageWheelItem, c.GarageWheelMeasurement,
-		c.GarageWorkDocument, c.Group, c.GroupInvitationToken, c.HistoricalEvent,
-		c.InvoiceAllocation, c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment,
-		c.Notifier, c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
+		c.AuthRoles, c.AuthTokens, c.CableAssertion, c.CableChannel,
+		c.CableConfiguration, c.CableConverter, c.CableDefinition, c.CableEndpoint,
+		c.CableEvidence, c.CableLink, c.CableMatingRule, c.CablePath, c.CablePort,
+		c.CableProfile, c.CableReceipt, c.CableRun, c.CableStockMovement, c.CableTip,
+		c.CableValue, c.CaptureDraft, c.CaptureSource, c.CatalogComponentObservation,
+		c.CatalogObservationLine, c.Entity, c.EntityField, c.EntityTemplate,
+		c.EntityType, c.EquipmentRole, c.Export, c.FederatedCredential,
+		c.FederatedToken, c.GarageCommandReceipt, c.GarageCompatibilityEvidence,
+		c.GarageComponent, c.GarageComponentPriorUsage, c.GarageConnectorDraft,
+		c.GarageConnectorGrant, c.GarageCorrection, c.GarageCoverageTerm,
+		c.GarageDeadline, c.GarageDelivery, c.GarageDocument, c.GarageDocumentEvidence,
+		c.GarageEnergyEvent, c.GarageExpense, c.GarageInspection,
+		c.GarageInspectionChecklist, c.GarageInstallation, c.GarageInstallationAction,
+		c.GarageInstallationReading, c.GarageInstallationRevision, c.GarageIssue,
+		c.GarageIssueEvidence, c.GarageIssueFollowup, c.GarageIssueTransition,
+		c.GarageIssueVisit, c.GarageObservation, c.GaragePlatePeriod,
+		c.GarageProvenance, c.GarageProvider, c.GarageReminderRun, c.GarageRenewalTerm,
+		c.GarageRestorationProject, c.GarageRestorationTask, c.GarageServiceComponent,
+		c.GarageStockMovement, c.GarageValuationPoint, c.GarageWheelItem,
+		c.GarageWheelMeasurement, c.GarageWorkDocument, c.Group,
+		c.GroupInvitationToken, c.HistoricalEvent, c.InvoiceAllocation,
+		c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment, c.Notifier,
+		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
 		c.ScheduleCatalogSource, c.ScheduleCompletion, c.ScheduleConditionReport,
 		c.ScheduleContext, c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule,
 		c.ScheduleRuleLimit, c.ScheduleRuleRevision, c.ServiceAppointment,
@@ -782,25 +888,29 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.APIKey, c.Attachment, c.AttachmentCleanupJob, c.AttachmentExportPin,
-		c.AuthRoles, c.AuthTokens, c.CaptureDraft, c.CaptureSource,
-		c.CatalogComponentObservation, c.CatalogObservationLine, c.Entity,
-		c.EntityField, c.EntityTemplate, c.EntityType, c.EquipmentRole, c.Export,
-		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
-		c.GarageCompatibilityEvidence, c.GarageComponent, c.GarageComponentPriorUsage,
-		c.GarageConnectorDraft, c.GarageConnectorGrant, c.GarageCorrection,
-		c.GarageCoverageTerm, c.GarageDeadline, c.GarageDelivery, c.GarageDocument,
-		c.GarageDocumentEvidence, c.GarageEnergyEvent, c.GarageExpense,
-		c.GarageInspection, c.GarageInspectionChecklist, c.GarageInstallation,
-		c.GarageInstallationAction, c.GarageInstallationReading,
-		c.GarageInstallationRevision, c.GarageIssue, c.GarageIssueEvidence,
-		c.GarageIssueFollowup, c.GarageIssueTransition, c.GarageIssueVisit,
-		c.GarageObservation, c.GaragePlatePeriod, c.GarageProvenance, c.GarageProvider,
-		c.GarageReminderRun, c.GarageRenewalTerm, c.GarageRestorationProject,
-		c.GarageRestorationTask, c.GarageServiceComponent, c.GarageStockMovement,
-		c.GarageValuationPoint, c.GarageWheelItem, c.GarageWheelMeasurement,
-		c.GarageWorkDocument, c.Group, c.GroupInvitationToken, c.HistoricalEvent,
-		c.InvoiceAllocation, c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment,
-		c.Notifier, c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
+		c.AuthRoles, c.AuthTokens, c.CableAssertion, c.CableChannel,
+		c.CableConfiguration, c.CableConverter, c.CableDefinition, c.CableEndpoint,
+		c.CableEvidence, c.CableLink, c.CableMatingRule, c.CablePath, c.CablePort,
+		c.CableProfile, c.CableReceipt, c.CableRun, c.CableStockMovement, c.CableTip,
+		c.CableValue, c.CaptureDraft, c.CaptureSource, c.CatalogComponentObservation,
+		c.CatalogObservationLine, c.Entity, c.EntityField, c.EntityTemplate,
+		c.EntityType, c.EquipmentRole, c.Export, c.FederatedCredential,
+		c.FederatedToken, c.GarageCommandReceipt, c.GarageCompatibilityEvidence,
+		c.GarageComponent, c.GarageComponentPriorUsage, c.GarageConnectorDraft,
+		c.GarageConnectorGrant, c.GarageCorrection, c.GarageCoverageTerm,
+		c.GarageDeadline, c.GarageDelivery, c.GarageDocument, c.GarageDocumentEvidence,
+		c.GarageEnergyEvent, c.GarageExpense, c.GarageInspection,
+		c.GarageInspectionChecklist, c.GarageInstallation, c.GarageInstallationAction,
+		c.GarageInstallationReading, c.GarageInstallationRevision, c.GarageIssue,
+		c.GarageIssueEvidence, c.GarageIssueFollowup, c.GarageIssueTransition,
+		c.GarageIssueVisit, c.GarageObservation, c.GaragePlatePeriod,
+		c.GarageProvenance, c.GarageProvider, c.GarageReminderRun, c.GarageRenewalTerm,
+		c.GarageRestorationProject, c.GarageRestorationTask, c.GarageServiceComponent,
+		c.GarageStockMovement, c.GarageValuationPoint, c.GarageWheelItem,
+		c.GarageWheelMeasurement, c.GarageWorkDocument, c.Group,
+		c.GroupInvitationToken, c.HistoricalEvent, c.InvoiceAllocation,
+		c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment, c.Notifier,
+		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
 		c.ScheduleCatalogSource, c.ScheduleCompletion, c.ScheduleConditionReport,
 		c.ScheduleContext, c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule,
 		c.ScheduleRuleLimit, c.ScheduleRuleRevision, c.ServiceAppointment,
@@ -829,6 +939,40 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.AuthRoles.mutate(ctx, m)
 	case *AuthTokensMutation:
 		return c.AuthTokens.mutate(ctx, m)
+	case *CableAssertionMutation:
+		return c.CableAssertion.mutate(ctx, m)
+	case *CableChannelMutation:
+		return c.CableChannel.mutate(ctx, m)
+	case *CableConfigurationMutation:
+		return c.CableConfiguration.mutate(ctx, m)
+	case *CableConverterMutation:
+		return c.CableConverter.mutate(ctx, m)
+	case *CableDefinitionMutation:
+		return c.CableDefinition.mutate(ctx, m)
+	case *CableEndpointMutation:
+		return c.CableEndpoint.mutate(ctx, m)
+	case *CableEvidenceMutation:
+		return c.CableEvidence.mutate(ctx, m)
+	case *CableLinkMutation:
+		return c.CableLink.mutate(ctx, m)
+	case *CableMatingRuleMutation:
+		return c.CableMatingRule.mutate(ctx, m)
+	case *CablePathMutation:
+		return c.CablePath.mutate(ctx, m)
+	case *CablePortMutation:
+		return c.CablePort.mutate(ctx, m)
+	case *CableProfileMutation:
+		return c.CableProfile.mutate(ctx, m)
+	case *CableReceiptMutation:
+		return c.CableReceipt.mutate(ctx, m)
+	case *CableRunMutation:
+		return c.CableRun.mutate(ctx, m)
+	case *CableStockMovementMutation:
+		return c.CableStockMovement.mutate(ctx, m)
+	case *CableTipMutation:
+		return c.CableTip.mutate(ctx, m)
+	case *CableValueMutation:
+		return c.CableValue.mutate(ctx, m)
 	case *CaptureDraftMutation:
 		return c.CaptureDraft.mutate(ctx, m)
 	case *CaptureSourceMutation:
@@ -1906,6 +2050,3099 @@ func (c *AuthTokensClient) mutate(ctx context.Context, m *AuthTokensMutation) (V
 	}
 }
 
+// CableAssertionClient is a client for the CableAssertion schema.
+type CableAssertionClient struct {
+	config
+}
+
+// NewCableAssertionClient returns a client for the CableAssertion from the given config.
+func NewCableAssertionClient(c config) *CableAssertionClient {
+	return &CableAssertionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `cableassertion.Hooks(f(g(h())))`.
+func (c *CableAssertionClient) Use(hooks ...Hook) {
+	c.hooks.CableAssertion = append(c.hooks.CableAssertion, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `cableassertion.Intercept(f(g(h())))`.
+func (c *CableAssertionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CableAssertion = append(c.inters.CableAssertion, interceptors...)
+}
+
+// Create returns a builder for creating a CableAssertion entity.
+func (c *CableAssertionClient) Create() *CableAssertionCreate {
+	mutation := newCableAssertionMutation(c.config, OpCreate)
+	return &CableAssertionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CableAssertion entities.
+func (c *CableAssertionClient) CreateBulk(builders ...*CableAssertionCreate) *CableAssertionCreateBulk {
+	return &CableAssertionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CableAssertionClient) MapCreateBulk(slice any, setFunc func(*CableAssertionCreate, int)) *CableAssertionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CableAssertionCreateBulk{err: fmt.Errorf("calling to CableAssertionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CableAssertionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CableAssertionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CableAssertion.
+func (c *CableAssertionClient) Update() *CableAssertionUpdate {
+	mutation := newCableAssertionMutation(c.config, OpUpdate)
+	return &CableAssertionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CableAssertionClient) UpdateOne(_m *CableAssertion) *CableAssertionUpdateOne {
+	mutation := newCableAssertionMutation(c.config, OpUpdateOne, withCableAssertion(_m))
+	return &CableAssertionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CableAssertionClient) UpdateOneID(id uuid.UUID) *CableAssertionUpdateOne {
+	mutation := newCableAssertionMutation(c.config, OpUpdateOne, withCableAssertionID(id))
+	return &CableAssertionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CableAssertion.
+func (c *CableAssertionClient) Delete() *CableAssertionDelete {
+	mutation := newCableAssertionMutation(c.config, OpDelete)
+	return &CableAssertionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CableAssertionClient) DeleteOne(_m *CableAssertion) *CableAssertionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CableAssertionClient) DeleteOneID(id uuid.UUID) *CableAssertionDeleteOne {
+	builder := c.Delete().Where(cableassertion.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CableAssertionDeleteOne{builder}
+}
+
+// Query returns a query builder for CableAssertion.
+func (c *CableAssertionClient) Query() *CableAssertionQuery {
+	return &CableAssertionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCableAssertion},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CableAssertion entity by its id.
+func (c *CableAssertionClient) Get(ctx context.Context, id uuid.UUID) (*CableAssertion, error) {
+	return c.Query().Where(cableassertion.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CableAssertionClient) GetX(ctx context.Context, id uuid.UUID) *CableAssertion {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a CableAssertion.
+func (c *CableAssertionClient) QueryGroup(_m *CableAssertion) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableassertion.GroupTable, cableassertion.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProfile queries the profile edge of a CableAssertion.
+func (c *CableAssertionClient) QueryProfile(_m *CableAssertion) *CableProfileQuery {
+	query := (&CableProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
+			sqlgraph.To(cableprofile.Table, cableprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableassertion.ProfileTable, cableassertion.ProfileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPath queries the path edge of a CableAssertion.
+func (c *CableAssertionClient) QueryPath(_m *CableAssertion) *CablePathQuery {
+	query := (&CablePathClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
+			sqlgraph.To(cablepath.Table, cablepath.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableassertion.PathTable, cableassertion.PathColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEndpoint queries the endpoint edge of a CableAssertion.
+func (c *CableAssertionClient) QueryEndpoint(_m *CableAssertion) *CableEndpointQuery {
+	query := (&CableEndpointClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
+			sqlgraph.To(cableendpoint.Table, cableendpoint.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableassertion.EndpointTable, cableassertion.EndpointColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryConfiguration queries the configuration edge of a CableAssertion.
+func (c *CableAssertionClient) QueryConfiguration(_m *CableAssertion) *CableConfigurationQuery {
+	query := (&CableConfigurationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
+			sqlgraph.To(cableconfiguration.Table, cableconfiguration.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableassertion.ConfigurationTable, cableassertion.ConfigurationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryChannel queries the channel edge of a CableAssertion.
+func (c *CableAssertionClient) QueryChannel(_m *CableAssertion) *CableChannelQuery {
+	query := (&CableChannelClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
+			sqlgraph.To(cablechannel.Table, cablechannel.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableassertion.ChannelTable, cableassertion.ChannelColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEvidence queries the evidence edge of a CableAssertion.
+func (c *CableAssertionClient) QueryEvidence(_m *CableAssertion) *CableEvidenceQuery {
+	query := (&CableEvidenceClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
+			sqlgraph.To(cableevidence.Table, cableevidence.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableassertion.EvidenceTable, cableassertion.EvidenceColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySupersedes queries the supersedes edge of a CableAssertion.
+func (c *CableAssertionClient) QuerySupersedes(_m *CableAssertion) *CableAssertionQuery {
+	query := (&CableAssertionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
+			sqlgraph.To(cableassertion.Table, cableassertion.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, cableassertion.SupersedesTable, cableassertion.SupersedesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CableAssertionClient) Hooks() []Hook {
+	return c.hooks.CableAssertion
+}
+
+// Interceptors returns the client interceptors.
+func (c *CableAssertionClient) Interceptors() []Interceptor {
+	return c.inters.CableAssertion
+}
+
+func (c *CableAssertionClient) mutate(ctx context.Context, m *CableAssertionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CableAssertionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CableAssertionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CableAssertionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CableAssertionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CableAssertion mutation op: %q", m.Op())
+	}
+}
+
+// CableChannelClient is a client for the CableChannel schema.
+type CableChannelClient struct {
+	config
+}
+
+// NewCableChannelClient returns a client for the CableChannel from the given config.
+func NewCableChannelClient(c config) *CableChannelClient {
+	return &CableChannelClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `cablechannel.Hooks(f(g(h())))`.
+func (c *CableChannelClient) Use(hooks ...Hook) {
+	c.hooks.CableChannel = append(c.hooks.CableChannel, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `cablechannel.Intercept(f(g(h())))`.
+func (c *CableChannelClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CableChannel = append(c.inters.CableChannel, interceptors...)
+}
+
+// Create returns a builder for creating a CableChannel entity.
+func (c *CableChannelClient) Create() *CableChannelCreate {
+	mutation := newCableChannelMutation(c.config, OpCreate)
+	return &CableChannelCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CableChannel entities.
+func (c *CableChannelClient) CreateBulk(builders ...*CableChannelCreate) *CableChannelCreateBulk {
+	return &CableChannelCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CableChannelClient) MapCreateBulk(slice any, setFunc func(*CableChannelCreate, int)) *CableChannelCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CableChannelCreateBulk{err: fmt.Errorf("calling to CableChannelClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CableChannelCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CableChannelCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CableChannel.
+func (c *CableChannelClient) Update() *CableChannelUpdate {
+	mutation := newCableChannelMutation(c.config, OpUpdate)
+	return &CableChannelUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CableChannelClient) UpdateOne(_m *CableChannel) *CableChannelUpdateOne {
+	mutation := newCableChannelMutation(c.config, OpUpdateOne, withCableChannel(_m))
+	return &CableChannelUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CableChannelClient) UpdateOneID(id uuid.UUID) *CableChannelUpdateOne {
+	mutation := newCableChannelMutation(c.config, OpUpdateOne, withCableChannelID(id))
+	return &CableChannelUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CableChannel.
+func (c *CableChannelClient) Delete() *CableChannelDelete {
+	mutation := newCableChannelMutation(c.config, OpDelete)
+	return &CableChannelDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CableChannelClient) DeleteOne(_m *CableChannel) *CableChannelDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CableChannelClient) DeleteOneID(id uuid.UUID) *CableChannelDeleteOne {
+	builder := c.Delete().Where(cablechannel.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CableChannelDeleteOne{builder}
+}
+
+// Query returns a query builder for CableChannel.
+func (c *CableChannelClient) Query() *CableChannelQuery {
+	return &CableChannelQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCableChannel},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CableChannel entity by its id.
+func (c *CableChannelClient) Get(ctx context.Context, id uuid.UUID) (*CableChannel, error) {
+	return c.Query().Where(cablechannel.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CableChannelClient) GetX(ctx context.Context, id uuid.UUID) *CableChannel {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a CableChannel.
+func (c *CableChannelClient) QueryGroup(_m *CableChannel) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablechannel.Table, cablechannel.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablechannel.GroupTable, cablechannel.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPath queries the path edge of a CableChannel.
+func (c *CableChannelClient) QueryPath(_m *CableChannel) *CablePathQuery {
+	query := (&CablePathClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablechannel.Table, cablechannel.FieldID, id),
+			sqlgraph.To(cablepath.Table, cablepath.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablechannel.PathTable, cablechannel.PathColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CableChannelClient) Hooks() []Hook {
+	return c.hooks.CableChannel
+}
+
+// Interceptors returns the client interceptors.
+func (c *CableChannelClient) Interceptors() []Interceptor {
+	return c.inters.CableChannel
+}
+
+func (c *CableChannelClient) mutate(ctx context.Context, m *CableChannelMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CableChannelCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CableChannelUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CableChannelUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CableChannelDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CableChannel mutation op: %q", m.Op())
+	}
+}
+
+// CableConfigurationClient is a client for the CableConfiguration schema.
+type CableConfigurationClient struct {
+	config
+}
+
+// NewCableConfigurationClient returns a client for the CableConfiguration from the given config.
+func NewCableConfigurationClient(c config) *CableConfigurationClient {
+	return &CableConfigurationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `cableconfiguration.Hooks(f(g(h())))`.
+func (c *CableConfigurationClient) Use(hooks ...Hook) {
+	c.hooks.CableConfiguration = append(c.hooks.CableConfiguration, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `cableconfiguration.Intercept(f(g(h())))`.
+func (c *CableConfigurationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CableConfiguration = append(c.inters.CableConfiguration, interceptors...)
+}
+
+// Create returns a builder for creating a CableConfiguration entity.
+func (c *CableConfigurationClient) Create() *CableConfigurationCreate {
+	mutation := newCableConfigurationMutation(c.config, OpCreate)
+	return &CableConfigurationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CableConfiguration entities.
+func (c *CableConfigurationClient) CreateBulk(builders ...*CableConfigurationCreate) *CableConfigurationCreateBulk {
+	return &CableConfigurationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CableConfigurationClient) MapCreateBulk(slice any, setFunc func(*CableConfigurationCreate, int)) *CableConfigurationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CableConfigurationCreateBulk{err: fmt.Errorf("calling to CableConfigurationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CableConfigurationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CableConfigurationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CableConfiguration.
+func (c *CableConfigurationClient) Update() *CableConfigurationUpdate {
+	mutation := newCableConfigurationMutation(c.config, OpUpdate)
+	return &CableConfigurationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CableConfigurationClient) UpdateOne(_m *CableConfiguration) *CableConfigurationUpdateOne {
+	mutation := newCableConfigurationMutation(c.config, OpUpdateOne, withCableConfiguration(_m))
+	return &CableConfigurationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CableConfigurationClient) UpdateOneID(id uuid.UUID) *CableConfigurationUpdateOne {
+	mutation := newCableConfigurationMutation(c.config, OpUpdateOne, withCableConfigurationID(id))
+	return &CableConfigurationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CableConfiguration.
+func (c *CableConfigurationClient) Delete() *CableConfigurationDelete {
+	mutation := newCableConfigurationMutation(c.config, OpDelete)
+	return &CableConfigurationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CableConfigurationClient) DeleteOne(_m *CableConfiguration) *CableConfigurationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CableConfigurationClient) DeleteOneID(id uuid.UUID) *CableConfigurationDeleteOne {
+	builder := c.Delete().Where(cableconfiguration.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CableConfigurationDeleteOne{builder}
+}
+
+// Query returns a query builder for CableConfiguration.
+func (c *CableConfigurationClient) Query() *CableConfigurationQuery {
+	return &CableConfigurationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCableConfiguration},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CableConfiguration entity by its id.
+func (c *CableConfigurationClient) Get(ctx context.Context, id uuid.UUID) (*CableConfiguration, error) {
+	return c.Query().Where(cableconfiguration.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CableConfigurationClient) GetX(ctx context.Context, id uuid.UUID) *CableConfiguration {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a CableConfiguration.
+func (c *CableConfigurationClient) QueryGroup(_m *CableConfiguration) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableconfiguration.Table, cableconfiguration.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableconfiguration.GroupTable, cableconfiguration.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProfile queries the profile edge of a CableConfiguration.
+func (c *CableConfigurationClient) QueryProfile(_m *CableConfiguration) *CableProfileQuery {
+	query := (&CableProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableconfiguration.Table, cableconfiguration.FieldID, id),
+			sqlgraph.To(cableprofile.Table, cableprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableconfiguration.ProfileTable, cableconfiguration.ProfileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CableConfigurationClient) Hooks() []Hook {
+	return c.hooks.CableConfiguration
+}
+
+// Interceptors returns the client interceptors.
+func (c *CableConfigurationClient) Interceptors() []Interceptor {
+	return c.inters.CableConfiguration
+}
+
+func (c *CableConfigurationClient) mutate(ctx context.Context, m *CableConfigurationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CableConfigurationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CableConfigurationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CableConfigurationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CableConfigurationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CableConfiguration mutation op: %q", m.Op())
+	}
+}
+
+// CableConverterClient is a client for the CableConverter schema.
+type CableConverterClient struct {
+	config
+}
+
+// NewCableConverterClient returns a client for the CableConverter from the given config.
+func NewCableConverterClient(c config) *CableConverterClient {
+	return &CableConverterClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `cableconverter.Hooks(f(g(h())))`.
+func (c *CableConverterClient) Use(hooks ...Hook) {
+	c.hooks.CableConverter = append(c.hooks.CableConverter, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `cableconverter.Intercept(f(g(h())))`.
+func (c *CableConverterClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CableConverter = append(c.inters.CableConverter, interceptors...)
+}
+
+// Create returns a builder for creating a CableConverter entity.
+func (c *CableConverterClient) Create() *CableConverterCreate {
+	mutation := newCableConverterMutation(c.config, OpCreate)
+	return &CableConverterCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CableConverter entities.
+func (c *CableConverterClient) CreateBulk(builders ...*CableConverterCreate) *CableConverterCreateBulk {
+	return &CableConverterCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CableConverterClient) MapCreateBulk(slice any, setFunc func(*CableConverterCreate, int)) *CableConverterCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CableConverterCreateBulk{err: fmt.Errorf("calling to CableConverterClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CableConverterCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CableConverterCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CableConverter.
+func (c *CableConverterClient) Update() *CableConverterUpdate {
+	mutation := newCableConverterMutation(c.config, OpUpdate)
+	return &CableConverterUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CableConverterClient) UpdateOne(_m *CableConverter) *CableConverterUpdateOne {
+	mutation := newCableConverterMutation(c.config, OpUpdateOne, withCableConverter(_m))
+	return &CableConverterUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CableConverterClient) UpdateOneID(id uuid.UUID) *CableConverterUpdateOne {
+	mutation := newCableConverterMutation(c.config, OpUpdateOne, withCableConverterID(id))
+	return &CableConverterUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CableConverter.
+func (c *CableConverterClient) Delete() *CableConverterDelete {
+	mutation := newCableConverterMutation(c.config, OpDelete)
+	return &CableConverterDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CableConverterClient) DeleteOne(_m *CableConverter) *CableConverterDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CableConverterClient) DeleteOneID(id uuid.UUID) *CableConverterDeleteOne {
+	builder := c.Delete().Where(cableconverter.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CableConverterDeleteOne{builder}
+}
+
+// Query returns a query builder for CableConverter.
+func (c *CableConverterClient) Query() *CableConverterQuery {
+	return &CableConverterQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCableConverter},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CableConverter entity by its id.
+func (c *CableConverterClient) Get(ctx context.Context, id uuid.UUID) (*CableConverter, error) {
+	return c.Query().Where(cableconverter.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CableConverterClient) GetX(ctx context.Context, id uuid.UUID) *CableConverter {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a CableConverter.
+func (c *CableConverterClient) QueryGroup(_m *CableConverter) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableconverter.Table, cableconverter.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableconverter.GroupTable, cableconverter.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPath queries the path edge of a CableConverter.
+func (c *CableConverterClient) QueryPath(_m *CableConverter) *CablePathQuery {
+	query := (&CablePathClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableconverter.Table, cableconverter.FieldID, id),
+			sqlgraph.To(cablepath.Table, cablepath.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableconverter.PathTable, cableconverter.PathColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CableConverterClient) Hooks() []Hook {
+	return c.hooks.CableConverter
+}
+
+// Interceptors returns the client interceptors.
+func (c *CableConverterClient) Interceptors() []Interceptor {
+	return c.inters.CableConverter
+}
+
+func (c *CableConverterClient) mutate(ctx context.Context, m *CableConverterMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CableConverterCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CableConverterUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CableConverterUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CableConverterDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CableConverter mutation op: %q", m.Op())
+	}
+}
+
+// CableDefinitionClient is a client for the CableDefinition schema.
+type CableDefinitionClient struct {
+	config
+}
+
+// NewCableDefinitionClient returns a client for the CableDefinition from the given config.
+func NewCableDefinitionClient(c config) *CableDefinitionClient {
+	return &CableDefinitionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `cabledefinition.Hooks(f(g(h())))`.
+func (c *CableDefinitionClient) Use(hooks ...Hook) {
+	c.hooks.CableDefinition = append(c.hooks.CableDefinition, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `cabledefinition.Intercept(f(g(h())))`.
+func (c *CableDefinitionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CableDefinition = append(c.inters.CableDefinition, interceptors...)
+}
+
+// Create returns a builder for creating a CableDefinition entity.
+func (c *CableDefinitionClient) Create() *CableDefinitionCreate {
+	mutation := newCableDefinitionMutation(c.config, OpCreate)
+	return &CableDefinitionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CableDefinition entities.
+func (c *CableDefinitionClient) CreateBulk(builders ...*CableDefinitionCreate) *CableDefinitionCreateBulk {
+	return &CableDefinitionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CableDefinitionClient) MapCreateBulk(slice any, setFunc func(*CableDefinitionCreate, int)) *CableDefinitionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CableDefinitionCreateBulk{err: fmt.Errorf("calling to CableDefinitionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CableDefinitionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CableDefinitionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CableDefinition.
+func (c *CableDefinitionClient) Update() *CableDefinitionUpdate {
+	mutation := newCableDefinitionMutation(c.config, OpUpdate)
+	return &CableDefinitionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CableDefinitionClient) UpdateOne(_m *CableDefinition) *CableDefinitionUpdateOne {
+	mutation := newCableDefinitionMutation(c.config, OpUpdateOne, withCableDefinition(_m))
+	return &CableDefinitionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CableDefinitionClient) UpdateOneID(id uuid.UUID) *CableDefinitionUpdateOne {
+	mutation := newCableDefinitionMutation(c.config, OpUpdateOne, withCableDefinitionID(id))
+	return &CableDefinitionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CableDefinition.
+func (c *CableDefinitionClient) Delete() *CableDefinitionDelete {
+	mutation := newCableDefinitionMutation(c.config, OpDelete)
+	return &CableDefinitionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CableDefinitionClient) DeleteOne(_m *CableDefinition) *CableDefinitionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CableDefinitionClient) DeleteOneID(id uuid.UUID) *CableDefinitionDeleteOne {
+	builder := c.Delete().Where(cabledefinition.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CableDefinitionDeleteOne{builder}
+}
+
+// Query returns a query builder for CableDefinition.
+func (c *CableDefinitionClient) Query() *CableDefinitionQuery {
+	return &CableDefinitionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCableDefinition},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CableDefinition entity by its id.
+func (c *CableDefinitionClient) Get(ctx context.Context, id uuid.UUID) (*CableDefinition, error) {
+	return c.Query().Where(cabledefinition.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CableDefinitionClient) GetX(ctx context.Context, id uuid.UUID) *CableDefinition {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a CableDefinition.
+func (c *CableDefinitionClient) QueryGroup(_m *CableDefinition) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cabledefinition.Table, cabledefinition.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cabledefinition.GroupTable, cabledefinition.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CableDefinitionClient) Hooks() []Hook {
+	return c.hooks.CableDefinition
+}
+
+// Interceptors returns the client interceptors.
+func (c *CableDefinitionClient) Interceptors() []Interceptor {
+	return c.inters.CableDefinition
+}
+
+func (c *CableDefinitionClient) mutate(ctx context.Context, m *CableDefinitionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CableDefinitionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CableDefinitionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CableDefinitionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CableDefinitionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CableDefinition mutation op: %q", m.Op())
+	}
+}
+
+// CableEndpointClient is a client for the CableEndpoint schema.
+type CableEndpointClient struct {
+	config
+}
+
+// NewCableEndpointClient returns a client for the CableEndpoint from the given config.
+func NewCableEndpointClient(c config) *CableEndpointClient {
+	return &CableEndpointClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `cableendpoint.Hooks(f(g(h())))`.
+func (c *CableEndpointClient) Use(hooks ...Hook) {
+	c.hooks.CableEndpoint = append(c.hooks.CableEndpoint, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `cableendpoint.Intercept(f(g(h())))`.
+func (c *CableEndpointClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CableEndpoint = append(c.inters.CableEndpoint, interceptors...)
+}
+
+// Create returns a builder for creating a CableEndpoint entity.
+func (c *CableEndpointClient) Create() *CableEndpointCreate {
+	mutation := newCableEndpointMutation(c.config, OpCreate)
+	return &CableEndpointCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CableEndpoint entities.
+func (c *CableEndpointClient) CreateBulk(builders ...*CableEndpointCreate) *CableEndpointCreateBulk {
+	return &CableEndpointCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CableEndpointClient) MapCreateBulk(slice any, setFunc func(*CableEndpointCreate, int)) *CableEndpointCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CableEndpointCreateBulk{err: fmt.Errorf("calling to CableEndpointClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CableEndpointCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CableEndpointCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CableEndpoint.
+func (c *CableEndpointClient) Update() *CableEndpointUpdate {
+	mutation := newCableEndpointMutation(c.config, OpUpdate)
+	return &CableEndpointUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CableEndpointClient) UpdateOne(_m *CableEndpoint) *CableEndpointUpdateOne {
+	mutation := newCableEndpointMutation(c.config, OpUpdateOne, withCableEndpoint(_m))
+	return &CableEndpointUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CableEndpointClient) UpdateOneID(id uuid.UUID) *CableEndpointUpdateOne {
+	mutation := newCableEndpointMutation(c.config, OpUpdateOne, withCableEndpointID(id))
+	return &CableEndpointUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CableEndpoint.
+func (c *CableEndpointClient) Delete() *CableEndpointDelete {
+	mutation := newCableEndpointMutation(c.config, OpDelete)
+	return &CableEndpointDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CableEndpointClient) DeleteOne(_m *CableEndpoint) *CableEndpointDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CableEndpointClient) DeleteOneID(id uuid.UUID) *CableEndpointDeleteOne {
+	builder := c.Delete().Where(cableendpoint.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CableEndpointDeleteOne{builder}
+}
+
+// Query returns a query builder for CableEndpoint.
+func (c *CableEndpointClient) Query() *CableEndpointQuery {
+	return &CableEndpointQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCableEndpoint},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CableEndpoint entity by its id.
+func (c *CableEndpointClient) Get(ctx context.Context, id uuid.UUID) (*CableEndpoint, error) {
+	return c.Query().Where(cableendpoint.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CableEndpointClient) GetX(ctx context.Context, id uuid.UUID) *CableEndpoint {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a CableEndpoint.
+func (c *CableEndpointClient) QueryGroup(_m *CableEndpoint) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableendpoint.Table, cableendpoint.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableendpoint.GroupTable, cableendpoint.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProfile queries the profile edge of a CableEndpoint.
+func (c *CableEndpointClient) QueryProfile(_m *CableEndpoint) *CableProfileQuery {
+	query := (&CableProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableendpoint.Table, cableendpoint.FieldID, id),
+			sqlgraph.To(cableprofile.Table, cableprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableendpoint.ProfileTable, cableendpoint.ProfileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryHost queries the host edge of a CableEndpoint.
+func (c *CableEndpointClient) QueryHost(_m *CableEndpoint) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableendpoint.Table, cableendpoint.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableendpoint.HostTable, cableendpoint.HostColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPhoto queries the photo edge of a CableEndpoint.
+func (c *CableEndpointClient) QueryPhoto(_m *CableEndpoint) *AttachmentQuery {
+	query := (&AttachmentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableendpoint.Table, cableendpoint.FieldID, id),
+			sqlgraph.To(attachment.Table, attachment.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableendpoint.PhotoTable, cableendpoint.PhotoColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CableEndpointClient) Hooks() []Hook {
+	return c.hooks.CableEndpoint
+}
+
+// Interceptors returns the client interceptors.
+func (c *CableEndpointClient) Interceptors() []Interceptor {
+	return c.inters.CableEndpoint
+}
+
+func (c *CableEndpointClient) mutate(ctx context.Context, m *CableEndpointMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CableEndpointCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CableEndpointUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CableEndpointUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CableEndpointDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CableEndpoint mutation op: %q", m.Op())
+	}
+}
+
+// CableEvidenceClient is a client for the CableEvidence schema.
+type CableEvidenceClient struct {
+	config
+}
+
+// NewCableEvidenceClient returns a client for the CableEvidence from the given config.
+func NewCableEvidenceClient(c config) *CableEvidenceClient {
+	return &CableEvidenceClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `cableevidence.Hooks(f(g(h())))`.
+func (c *CableEvidenceClient) Use(hooks ...Hook) {
+	c.hooks.CableEvidence = append(c.hooks.CableEvidence, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `cableevidence.Intercept(f(g(h())))`.
+func (c *CableEvidenceClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CableEvidence = append(c.inters.CableEvidence, interceptors...)
+}
+
+// Create returns a builder for creating a CableEvidence entity.
+func (c *CableEvidenceClient) Create() *CableEvidenceCreate {
+	mutation := newCableEvidenceMutation(c.config, OpCreate)
+	return &CableEvidenceCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CableEvidence entities.
+func (c *CableEvidenceClient) CreateBulk(builders ...*CableEvidenceCreate) *CableEvidenceCreateBulk {
+	return &CableEvidenceCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CableEvidenceClient) MapCreateBulk(slice any, setFunc func(*CableEvidenceCreate, int)) *CableEvidenceCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CableEvidenceCreateBulk{err: fmt.Errorf("calling to CableEvidenceClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CableEvidenceCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CableEvidenceCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CableEvidence.
+func (c *CableEvidenceClient) Update() *CableEvidenceUpdate {
+	mutation := newCableEvidenceMutation(c.config, OpUpdate)
+	return &CableEvidenceUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CableEvidenceClient) UpdateOne(_m *CableEvidence) *CableEvidenceUpdateOne {
+	mutation := newCableEvidenceMutation(c.config, OpUpdateOne, withCableEvidence(_m))
+	return &CableEvidenceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CableEvidenceClient) UpdateOneID(id uuid.UUID) *CableEvidenceUpdateOne {
+	mutation := newCableEvidenceMutation(c.config, OpUpdateOne, withCableEvidenceID(id))
+	return &CableEvidenceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CableEvidence.
+func (c *CableEvidenceClient) Delete() *CableEvidenceDelete {
+	mutation := newCableEvidenceMutation(c.config, OpDelete)
+	return &CableEvidenceDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CableEvidenceClient) DeleteOne(_m *CableEvidence) *CableEvidenceDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CableEvidenceClient) DeleteOneID(id uuid.UUID) *CableEvidenceDeleteOne {
+	builder := c.Delete().Where(cableevidence.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CableEvidenceDeleteOne{builder}
+}
+
+// Query returns a query builder for CableEvidence.
+func (c *CableEvidenceClient) Query() *CableEvidenceQuery {
+	return &CableEvidenceQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCableEvidence},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CableEvidence entity by its id.
+func (c *CableEvidenceClient) Get(ctx context.Context, id uuid.UUID) (*CableEvidence, error) {
+	return c.Query().Where(cableevidence.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CableEvidenceClient) GetX(ctx context.Context, id uuid.UUID) *CableEvidence {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a CableEvidence.
+func (c *CableEvidenceClient) QueryGroup(_m *CableEvidence) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableevidence.Table, cableevidence.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableevidence.GroupTable, cableevidence.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProfile queries the profile edge of a CableEvidence.
+func (c *CableEvidenceClient) QueryProfile(_m *CableEvidence) *CableProfileQuery {
+	query := (&CableProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableevidence.Table, cableevidence.FieldID, id),
+			sqlgraph.To(cableprofile.Table, cableprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableevidence.ProfileTable, cableevidence.ProfileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRun queries the run edge of a CableEvidence.
+func (c *CableEvidenceClient) QueryRun(_m *CableEvidence) *CableRunQuery {
+	query := (&CableRunClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableevidence.Table, cableevidence.FieldID, id),
+			sqlgraph.To(cablerun.Table, cablerun.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableevidence.RunTable, cableevidence.RunColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAttachment queries the attachment edge of a CableEvidence.
+func (c *CableEvidenceClient) QueryAttachment(_m *CableEvidence) *AttachmentQuery {
+	query := (&AttachmentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableevidence.Table, cableevidence.FieldID, id),
+			sqlgraph.To(attachment.Table, attachment.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableevidence.AttachmentTable, cableevidence.AttachmentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CableEvidenceClient) Hooks() []Hook {
+	return c.hooks.CableEvidence
+}
+
+// Interceptors returns the client interceptors.
+func (c *CableEvidenceClient) Interceptors() []Interceptor {
+	return c.inters.CableEvidence
+}
+
+func (c *CableEvidenceClient) mutate(ctx context.Context, m *CableEvidenceMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CableEvidenceCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CableEvidenceUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CableEvidenceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CableEvidenceDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CableEvidence mutation op: %q", m.Op())
+	}
+}
+
+// CableLinkClient is a client for the CableLink schema.
+type CableLinkClient struct {
+	config
+}
+
+// NewCableLinkClient returns a client for the CableLink from the given config.
+func NewCableLinkClient(c config) *CableLinkClient {
+	return &CableLinkClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `cablelink.Hooks(f(g(h())))`.
+func (c *CableLinkClient) Use(hooks ...Hook) {
+	c.hooks.CableLink = append(c.hooks.CableLink, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `cablelink.Intercept(f(g(h())))`.
+func (c *CableLinkClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CableLink = append(c.inters.CableLink, interceptors...)
+}
+
+// Create returns a builder for creating a CableLink entity.
+func (c *CableLinkClient) Create() *CableLinkCreate {
+	mutation := newCableLinkMutation(c.config, OpCreate)
+	return &CableLinkCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CableLink entities.
+func (c *CableLinkClient) CreateBulk(builders ...*CableLinkCreate) *CableLinkCreateBulk {
+	return &CableLinkCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CableLinkClient) MapCreateBulk(slice any, setFunc func(*CableLinkCreate, int)) *CableLinkCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CableLinkCreateBulk{err: fmt.Errorf("calling to CableLinkClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CableLinkCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CableLinkCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CableLink.
+func (c *CableLinkClient) Update() *CableLinkUpdate {
+	mutation := newCableLinkMutation(c.config, OpUpdate)
+	return &CableLinkUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CableLinkClient) UpdateOne(_m *CableLink) *CableLinkUpdateOne {
+	mutation := newCableLinkMutation(c.config, OpUpdateOne, withCableLink(_m))
+	return &CableLinkUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CableLinkClient) UpdateOneID(id uuid.UUID) *CableLinkUpdateOne {
+	mutation := newCableLinkMutation(c.config, OpUpdateOne, withCableLinkID(id))
+	return &CableLinkUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CableLink.
+func (c *CableLinkClient) Delete() *CableLinkDelete {
+	mutation := newCableLinkMutation(c.config, OpDelete)
+	return &CableLinkDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CableLinkClient) DeleteOne(_m *CableLink) *CableLinkDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CableLinkClient) DeleteOneID(id uuid.UUID) *CableLinkDeleteOne {
+	builder := c.Delete().Where(cablelink.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CableLinkDeleteOne{builder}
+}
+
+// Query returns a query builder for CableLink.
+func (c *CableLinkClient) Query() *CableLinkQuery {
+	return &CableLinkQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCableLink},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CableLink entity by its id.
+func (c *CableLinkClient) Get(ctx context.Context, id uuid.UUID) (*CableLink, error) {
+	return c.Query().Where(cablelink.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CableLinkClient) GetX(ctx context.Context, id uuid.UUID) *CableLink {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a CableLink.
+func (c *CableLinkClient) QueryGroup(_m *CableLink) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablelink.Table, cablelink.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablelink.GroupTable, cablelink.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEndpoint queries the endpoint edge of a CableLink.
+func (c *CableLinkClient) QueryEndpoint(_m *CableLink) *CableEndpointQuery {
+	query := (&CableEndpointClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablelink.Table, cablelink.FieldID, id),
+			sqlgraph.To(cableendpoint.Table, cableendpoint.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablelink.EndpointTable, cablelink.EndpointColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPort queries the port edge of a CableLink.
+func (c *CableLinkClient) QueryPort(_m *CableLink) *CablePortQuery {
+	query := (&CablePortClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablelink.Table, cablelink.FieldID, id),
+			sqlgraph.To(cableport.Table, cableport.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablelink.PortTable, cablelink.PortColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryConfiguration queries the configuration edge of a CableLink.
+func (c *CableLinkClient) QueryConfiguration(_m *CableLink) *CableConfigurationQuery {
+	query := (&CableConfigurationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablelink.Table, cablelink.FieldID, id),
+			sqlgraph.To(cableconfiguration.Table, cableconfiguration.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablelink.ConfigurationTable, cablelink.ConfigurationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CableLinkClient) Hooks() []Hook {
+	return c.hooks.CableLink
+}
+
+// Interceptors returns the client interceptors.
+func (c *CableLinkClient) Interceptors() []Interceptor {
+	return c.inters.CableLink
+}
+
+func (c *CableLinkClient) mutate(ctx context.Context, m *CableLinkMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CableLinkCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CableLinkUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CableLinkUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CableLinkDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CableLink mutation op: %q", m.Op())
+	}
+}
+
+// CableMatingRuleClient is a client for the CableMatingRule schema.
+type CableMatingRuleClient struct {
+	config
+}
+
+// NewCableMatingRuleClient returns a client for the CableMatingRule from the given config.
+func NewCableMatingRuleClient(c config) *CableMatingRuleClient {
+	return &CableMatingRuleClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `cablematingrule.Hooks(f(g(h())))`.
+func (c *CableMatingRuleClient) Use(hooks ...Hook) {
+	c.hooks.CableMatingRule = append(c.hooks.CableMatingRule, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `cablematingrule.Intercept(f(g(h())))`.
+func (c *CableMatingRuleClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CableMatingRule = append(c.inters.CableMatingRule, interceptors...)
+}
+
+// Create returns a builder for creating a CableMatingRule entity.
+func (c *CableMatingRuleClient) Create() *CableMatingRuleCreate {
+	mutation := newCableMatingRuleMutation(c.config, OpCreate)
+	return &CableMatingRuleCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CableMatingRule entities.
+func (c *CableMatingRuleClient) CreateBulk(builders ...*CableMatingRuleCreate) *CableMatingRuleCreateBulk {
+	return &CableMatingRuleCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CableMatingRuleClient) MapCreateBulk(slice any, setFunc func(*CableMatingRuleCreate, int)) *CableMatingRuleCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CableMatingRuleCreateBulk{err: fmt.Errorf("calling to CableMatingRuleClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CableMatingRuleCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CableMatingRuleCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CableMatingRule.
+func (c *CableMatingRuleClient) Update() *CableMatingRuleUpdate {
+	mutation := newCableMatingRuleMutation(c.config, OpUpdate)
+	return &CableMatingRuleUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CableMatingRuleClient) UpdateOne(_m *CableMatingRule) *CableMatingRuleUpdateOne {
+	mutation := newCableMatingRuleMutation(c.config, OpUpdateOne, withCableMatingRule(_m))
+	return &CableMatingRuleUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CableMatingRuleClient) UpdateOneID(id uuid.UUID) *CableMatingRuleUpdateOne {
+	mutation := newCableMatingRuleMutation(c.config, OpUpdateOne, withCableMatingRuleID(id))
+	return &CableMatingRuleUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CableMatingRule.
+func (c *CableMatingRuleClient) Delete() *CableMatingRuleDelete {
+	mutation := newCableMatingRuleMutation(c.config, OpDelete)
+	return &CableMatingRuleDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CableMatingRuleClient) DeleteOne(_m *CableMatingRule) *CableMatingRuleDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CableMatingRuleClient) DeleteOneID(id uuid.UUID) *CableMatingRuleDeleteOne {
+	builder := c.Delete().Where(cablematingrule.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CableMatingRuleDeleteOne{builder}
+}
+
+// Query returns a query builder for CableMatingRule.
+func (c *CableMatingRuleClient) Query() *CableMatingRuleQuery {
+	return &CableMatingRuleQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCableMatingRule},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CableMatingRule entity by its id.
+func (c *CableMatingRuleClient) Get(ctx context.Context, id uuid.UUID) (*CableMatingRule, error) {
+	return c.Query().Where(cablematingrule.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CableMatingRuleClient) GetX(ctx context.Context, id uuid.UUID) *CableMatingRule {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a CableMatingRule.
+func (c *CableMatingRuleClient) QueryGroup(_m *CableMatingRule) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablematingrule.Table, cablematingrule.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablematingrule.GroupTable, cablematingrule.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CableMatingRuleClient) Hooks() []Hook {
+	return c.hooks.CableMatingRule
+}
+
+// Interceptors returns the client interceptors.
+func (c *CableMatingRuleClient) Interceptors() []Interceptor {
+	return c.inters.CableMatingRule
+}
+
+func (c *CableMatingRuleClient) mutate(ctx context.Context, m *CableMatingRuleMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CableMatingRuleCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CableMatingRuleUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CableMatingRuleUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CableMatingRuleDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CableMatingRule mutation op: %q", m.Op())
+	}
+}
+
+// CablePathClient is a client for the CablePath schema.
+type CablePathClient struct {
+	config
+}
+
+// NewCablePathClient returns a client for the CablePath from the given config.
+func NewCablePathClient(c config) *CablePathClient {
+	return &CablePathClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `cablepath.Hooks(f(g(h())))`.
+func (c *CablePathClient) Use(hooks ...Hook) {
+	c.hooks.CablePath = append(c.hooks.CablePath, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `cablepath.Intercept(f(g(h())))`.
+func (c *CablePathClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CablePath = append(c.inters.CablePath, interceptors...)
+}
+
+// Create returns a builder for creating a CablePath entity.
+func (c *CablePathClient) Create() *CablePathCreate {
+	mutation := newCablePathMutation(c.config, OpCreate)
+	return &CablePathCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CablePath entities.
+func (c *CablePathClient) CreateBulk(builders ...*CablePathCreate) *CablePathCreateBulk {
+	return &CablePathCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CablePathClient) MapCreateBulk(slice any, setFunc func(*CablePathCreate, int)) *CablePathCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CablePathCreateBulk{err: fmt.Errorf("calling to CablePathClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CablePathCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CablePathCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CablePath.
+func (c *CablePathClient) Update() *CablePathUpdate {
+	mutation := newCablePathMutation(c.config, OpUpdate)
+	return &CablePathUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CablePathClient) UpdateOne(_m *CablePath) *CablePathUpdateOne {
+	mutation := newCablePathMutation(c.config, OpUpdateOne, withCablePath(_m))
+	return &CablePathUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CablePathClient) UpdateOneID(id uuid.UUID) *CablePathUpdateOne {
+	mutation := newCablePathMutation(c.config, OpUpdateOne, withCablePathID(id))
+	return &CablePathUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CablePath.
+func (c *CablePathClient) Delete() *CablePathDelete {
+	mutation := newCablePathMutation(c.config, OpDelete)
+	return &CablePathDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CablePathClient) DeleteOne(_m *CablePath) *CablePathDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CablePathClient) DeleteOneID(id uuid.UUID) *CablePathDeleteOne {
+	builder := c.Delete().Where(cablepath.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CablePathDeleteOne{builder}
+}
+
+// Query returns a query builder for CablePath.
+func (c *CablePathClient) Query() *CablePathQuery {
+	return &CablePathQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCablePath},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CablePath entity by its id.
+func (c *CablePathClient) Get(ctx context.Context, id uuid.UUID) (*CablePath, error) {
+	return c.Query().Where(cablepath.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CablePathClient) GetX(ctx context.Context, id uuid.UUID) *CablePath {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a CablePath.
+func (c *CablePathClient) QueryGroup(_m *CablePath) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablepath.Table, cablepath.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablepath.GroupTable, cablepath.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProfile queries the profile edge of a CablePath.
+func (c *CablePathClient) QueryProfile(_m *CablePath) *CableProfileQuery {
+	query := (&CableProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablepath.Table, cablepath.FieldID, id),
+			sqlgraph.To(cableprofile.Table, cableprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablepath.ProfileTable, cablepath.ProfileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryFromEndpoint queries the fromEndpoint edge of a CablePath.
+func (c *CablePathClient) QueryFromEndpoint(_m *CablePath) *CableEndpointQuery {
+	query := (&CableEndpointClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablepath.Table, cablepath.FieldID, id),
+			sqlgraph.To(cableendpoint.Table, cableendpoint.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablepath.FromEndpointTable, cablepath.FromEndpointColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryToEndpoint queries the toEndpoint edge of a CablePath.
+func (c *CablePathClient) QueryToEndpoint(_m *CablePath) *CableEndpointQuery {
+	query := (&CableEndpointClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablepath.Table, cablepath.FieldID, id),
+			sqlgraph.To(cableendpoint.Table, cableendpoint.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablepath.ToEndpointTable, cablepath.ToEndpointColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryConfiguration queries the configuration edge of a CablePath.
+func (c *CablePathClient) QueryConfiguration(_m *CablePath) *CableConfigurationQuery {
+	query := (&CableConfigurationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablepath.Table, cablepath.FieldID, id),
+			sqlgraph.To(cableconfiguration.Table, cableconfiguration.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablepath.ConfigurationTable, cablepath.ConfigurationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CablePathClient) Hooks() []Hook {
+	return c.hooks.CablePath
+}
+
+// Interceptors returns the client interceptors.
+func (c *CablePathClient) Interceptors() []Interceptor {
+	return c.inters.CablePath
+}
+
+func (c *CablePathClient) mutate(ctx context.Context, m *CablePathMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CablePathCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CablePathUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CablePathUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CablePathDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CablePath mutation op: %q", m.Op())
+	}
+}
+
+// CablePortClient is a client for the CablePort schema.
+type CablePortClient struct {
+	config
+}
+
+// NewCablePortClient returns a client for the CablePort from the given config.
+func NewCablePortClient(c config) *CablePortClient {
+	return &CablePortClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `cableport.Hooks(f(g(h())))`.
+func (c *CablePortClient) Use(hooks ...Hook) {
+	c.hooks.CablePort = append(c.hooks.CablePort, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `cableport.Intercept(f(g(h())))`.
+func (c *CablePortClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CablePort = append(c.inters.CablePort, interceptors...)
+}
+
+// Create returns a builder for creating a CablePort entity.
+func (c *CablePortClient) Create() *CablePortCreate {
+	mutation := newCablePortMutation(c.config, OpCreate)
+	return &CablePortCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CablePort entities.
+func (c *CablePortClient) CreateBulk(builders ...*CablePortCreate) *CablePortCreateBulk {
+	return &CablePortCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CablePortClient) MapCreateBulk(slice any, setFunc func(*CablePortCreate, int)) *CablePortCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CablePortCreateBulk{err: fmt.Errorf("calling to CablePortClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CablePortCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CablePortCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CablePort.
+func (c *CablePortClient) Update() *CablePortUpdate {
+	mutation := newCablePortMutation(c.config, OpUpdate)
+	return &CablePortUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CablePortClient) UpdateOne(_m *CablePort) *CablePortUpdateOne {
+	mutation := newCablePortMutation(c.config, OpUpdateOne, withCablePort(_m))
+	return &CablePortUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CablePortClient) UpdateOneID(id uuid.UUID) *CablePortUpdateOne {
+	mutation := newCablePortMutation(c.config, OpUpdateOne, withCablePortID(id))
+	return &CablePortUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CablePort.
+func (c *CablePortClient) Delete() *CablePortDelete {
+	mutation := newCablePortMutation(c.config, OpDelete)
+	return &CablePortDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CablePortClient) DeleteOne(_m *CablePort) *CablePortDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CablePortClient) DeleteOneID(id uuid.UUID) *CablePortDeleteOne {
+	builder := c.Delete().Where(cableport.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CablePortDeleteOne{builder}
+}
+
+// Query returns a query builder for CablePort.
+func (c *CablePortClient) Query() *CablePortQuery {
+	return &CablePortQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCablePort},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CablePort entity by its id.
+func (c *CablePortClient) Get(ctx context.Context, id uuid.UUID) (*CablePort, error) {
+	return c.Query().Where(cableport.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CablePortClient) GetX(ctx context.Context, id uuid.UUID) *CablePort {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a CablePort.
+func (c *CablePortClient) QueryGroup(_m *CablePort) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableport.Table, cableport.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableport.GroupTable, cableport.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEntity queries the entity edge of a CablePort.
+func (c *CablePortClient) QueryEntity(_m *CablePort) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableport.Table, cableport.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableport.EntityTable, cableport.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CablePortClient) Hooks() []Hook {
+	return c.hooks.CablePort
+}
+
+// Interceptors returns the client interceptors.
+func (c *CablePortClient) Interceptors() []Interceptor {
+	return c.inters.CablePort
+}
+
+func (c *CablePortClient) mutate(ctx context.Context, m *CablePortMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CablePortCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CablePortUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CablePortUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CablePortDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CablePort mutation op: %q", m.Op())
+	}
+}
+
+// CableProfileClient is a client for the CableProfile schema.
+type CableProfileClient struct {
+	config
+}
+
+// NewCableProfileClient returns a client for the CableProfile from the given config.
+func NewCableProfileClient(c config) *CableProfileClient {
+	return &CableProfileClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `cableprofile.Hooks(f(g(h())))`.
+func (c *CableProfileClient) Use(hooks ...Hook) {
+	c.hooks.CableProfile = append(c.hooks.CableProfile, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `cableprofile.Intercept(f(g(h())))`.
+func (c *CableProfileClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CableProfile = append(c.inters.CableProfile, interceptors...)
+}
+
+// Create returns a builder for creating a CableProfile entity.
+func (c *CableProfileClient) Create() *CableProfileCreate {
+	mutation := newCableProfileMutation(c.config, OpCreate)
+	return &CableProfileCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CableProfile entities.
+func (c *CableProfileClient) CreateBulk(builders ...*CableProfileCreate) *CableProfileCreateBulk {
+	return &CableProfileCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CableProfileClient) MapCreateBulk(slice any, setFunc func(*CableProfileCreate, int)) *CableProfileCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CableProfileCreateBulk{err: fmt.Errorf("calling to CableProfileClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CableProfileCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CableProfileCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CableProfile.
+func (c *CableProfileClient) Update() *CableProfileUpdate {
+	mutation := newCableProfileMutation(c.config, OpUpdate)
+	return &CableProfileUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CableProfileClient) UpdateOne(_m *CableProfile) *CableProfileUpdateOne {
+	mutation := newCableProfileMutation(c.config, OpUpdateOne, withCableProfile(_m))
+	return &CableProfileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CableProfileClient) UpdateOneID(id uuid.UUID) *CableProfileUpdateOne {
+	mutation := newCableProfileMutation(c.config, OpUpdateOne, withCableProfileID(id))
+	return &CableProfileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CableProfile.
+func (c *CableProfileClient) Delete() *CableProfileDelete {
+	mutation := newCableProfileMutation(c.config, OpDelete)
+	return &CableProfileDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CableProfileClient) DeleteOne(_m *CableProfile) *CableProfileDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CableProfileClient) DeleteOneID(id uuid.UUID) *CableProfileDeleteOne {
+	builder := c.Delete().Where(cableprofile.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CableProfileDeleteOne{builder}
+}
+
+// Query returns a query builder for CableProfile.
+func (c *CableProfileClient) Query() *CableProfileQuery {
+	return &CableProfileQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCableProfile},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CableProfile entity by its id.
+func (c *CableProfileClient) Get(ctx context.Context, id uuid.UUID) (*CableProfile, error) {
+	return c.Query().Where(cableprofile.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CableProfileClient) GetX(ctx context.Context, id uuid.UUID) *CableProfile {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a CableProfile.
+func (c *CableProfileClient) QueryGroup(_m *CableProfile) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableprofile.Table, cableprofile.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableprofile.GroupTable, cableprofile.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEntity queries the entity edge of a CableProfile.
+func (c *CableProfileClient) QueryEntity(_m *CableProfile) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableprofile.Table, cableprofile.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, cableprofile.EntityTable, cableprofile.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CableProfileClient) Hooks() []Hook {
+	return c.hooks.CableProfile
+}
+
+// Interceptors returns the client interceptors.
+func (c *CableProfileClient) Interceptors() []Interceptor {
+	return c.inters.CableProfile
+}
+
+func (c *CableProfileClient) mutate(ctx context.Context, m *CableProfileMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CableProfileCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CableProfileUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CableProfileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CableProfileDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CableProfile mutation op: %q", m.Op())
+	}
+}
+
+// CableReceiptClient is a client for the CableReceipt schema.
+type CableReceiptClient struct {
+	config
+}
+
+// NewCableReceiptClient returns a client for the CableReceipt from the given config.
+func NewCableReceiptClient(c config) *CableReceiptClient {
+	return &CableReceiptClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `cablereceipt.Hooks(f(g(h())))`.
+func (c *CableReceiptClient) Use(hooks ...Hook) {
+	c.hooks.CableReceipt = append(c.hooks.CableReceipt, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `cablereceipt.Intercept(f(g(h())))`.
+func (c *CableReceiptClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CableReceipt = append(c.inters.CableReceipt, interceptors...)
+}
+
+// Create returns a builder for creating a CableReceipt entity.
+func (c *CableReceiptClient) Create() *CableReceiptCreate {
+	mutation := newCableReceiptMutation(c.config, OpCreate)
+	return &CableReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CableReceipt entities.
+func (c *CableReceiptClient) CreateBulk(builders ...*CableReceiptCreate) *CableReceiptCreateBulk {
+	return &CableReceiptCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CableReceiptClient) MapCreateBulk(slice any, setFunc func(*CableReceiptCreate, int)) *CableReceiptCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CableReceiptCreateBulk{err: fmt.Errorf("calling to CableReceiptClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CableReceiptCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CableReceiptCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CableReceipt.
+func (c *CableReceiptClient) Update() *CableReceiptUpdate {
+	mutation := newCableReceiptMutation(c.config, OpUpdate)
+	return &CableReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CableReceiptClient) UpdateOne(_m *CableReceipt) *CableReceiptUpdateOne {
+	mutation := newCableReceiptMutation(c.config, OpUpdateOne, withCableReceipt(_m))
+	return &CableReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CableReceiptClient) UpdateOneID(id uuid.UUID) *CableReceiptUpdateOne {
+	mutation := newCableReceiptMutation(c.config, OpUpdateOne, withCableReceiptID(id))
+	return &CableReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CableReceipt.
+func (c *CableReceiptClient) Delete() *CableReceiptDelete {
+	mutation := newCableReceiptMutation(c.config, OpDelete)
+	return &CableReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CableReceiptClient) DeleteOne(_m *CableReceipt) *CableReceiptDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CableReceiptClient) DeleteOneID(id uuid.UUID) *CableReceiptDeleteOne {
+	builder := c.Delete().Where(cablereceipt.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CableReceiptDeleteOne{builder}
+}
+
+// Query returns a query builder for CableReceipt.
+func (c *CableReceiptClient) Query() *CableReceiptQuery {
+	return &CableReceiptQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCableReceipt},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CableReceipt entity by its id.
+func (c *CableReceiptClient) Get(ctx context.Context, id uuid.UUID) (*CableReceipt, error) {
+	return c.Query().Where(cablereceipt.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CableReceiptClient) GetX(ctx context.Context, id uuid.UUID) *CableReceipt {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a CableReceipt.
+func (c *CableReceiptClient) QueryGroup(_m *CableReceipt) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablereceipt.Table, cablereceipt.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablereceipt.GroupTable, cablereceipt.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CableReceiptClient) Hooks() []Hook {
+	return c.hooks.CableReceipt
+}
+
+// Interceptors returns the client interceptors.
+func (c *CableReceiptClient) Interceptors() []Interceptor {
+	return c.inters.CableReceipt
+}
+
+func (c *CableReceiptClient) mutate(ctx context.Context, m *CableReceiptMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CableReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CableReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CableReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CableReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CableReceipt mutation op: %q", m.Op())
+	}
+}
+
+// CableRunClient is a client for the CableRun schema.
+type CableRunClient struct {
+	config
+}
+
+// NewCableRunClient returns a client for the CableRun from the given config.
+func NewCableRunClient(c config) *CableRunClient {
+	return &CableRunClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `cablerun.Hooks(f(g(h())))`.
+func (c *CableRunClient) Use(hooks ...Hook) {
+	c.hooks.CableRun = append(c.hooks.CableRun, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `cablerun.Intercept(f(g(h())))`.
+func (c *CableRunClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CableRun = append(c.inters.CableRun, interceptors...)
+}
+
+// Create returns a builder for creating a CableRun entity.
+func (c *CableRunClient) Create() *CableRunCreate {
+	mutation := newCableRunMutation(c.config, OpCreate)
+	return &CableRunCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CableRun entities.
+func (c *CableRunClient) CreateBulk(builders ...*CableRunCreate) *CableRunCreateBulk {
+	return &CableRunCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CableRunClient) MapCreateBulk(slice any, setFunc func(*CableRunCreate, int)) *CableRunCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CableRunCreateBulk{err: fmt.Errorf("calling to CableRunClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CableRunCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CableRunCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CableRun.
+func (c *CableRunClient) Update() *CableRunUpdate {
+	mutation := newCableRunMutation(c.config, OpUpdate)
+	return &CableRunUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CableRunClient) UpdateOne(_m *CableRun) *CableRunUpdateOne {
+	mutation := newCableRunMutation(c.config, OpUpdateOne, withCableRun(_m))
+	return &CableRunUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CableRunClient) UpdateOneID(id uuid.UUID) *CableRunUpdateOne {
+	mutation := newCableRunMutation(c.config, OpUpdateOne, withCableRunID(id))
+	return &CableRunUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CableRun.
+func (c *CableRunClient) Delete() *CableRunDelete {
+	mutation := newCableRunMutation(c.config, OpDelete)
+	return &CableRunDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CableRunClient) DeleteOne(_m *CableRun) *CableRunDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CableRunClient) DeleteOneID(id uuid.UUID) *CableRunDeleteOne {
+	builder := c.Delete().Where(cablerun.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CableRunDeleteOne{builder}
+}
+
+// Query returns a query builder for CableRun.
+func (c *CableRunClient) Query() *CableRunQuery {
+	return &CableRunQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCableRun},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CableRun entity by its id.
+func (c *CableRunClient) Get(ctx context.Context, id uuid.UUID) (*CableRun, error) {
+	return c.Query().Where(cablerun.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CableRunClient) GetX(ctx context.Context, id uuid.UUID) *CableRun {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a CableRun.
+func (c *CableRunClient) QueryGroup(_m *CableRun) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablerun.Table, cablerun.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablerun.GroupTable, cablerun.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProfile queries the profile edge of a CableRun.
+func (c *CableRunClient) QueryProfile(_m *CableRun) *CableProfileQuery {
+	query := (&CableProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablerun.Table, cablerun.FieldID, id),
+			sqlgraph.To(cableprofile.Table, cableprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablerun.ProfileTable, cablerun.ProfileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTester queries the tester edge of a CableRun.
+func (c *CableRunClient) QueryTester(_m *CableRun) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablerun.Table, cablerun.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablerun.TesterTable, cablerun.TesterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCorrects queries the corrects edge of a CableRun.
+func (c *CableRunClient) QueryCorrects(_m *CableRun) *CableRunQuery {
+	query := (&CableRunClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablerun.Table, cablerun.FieldID, id),
+			sqlgraph.To(cablerun.Table, cablerun.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, cablerun.CorrectsTable, cablerun.CorrectsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CableRunClient) Hooks() []Hook {
+	return c.hooks.CableRun
+}
+
+// Interceptors returns the client interceptors.
+func (c *CableRunClient) Interceptors() []Interceptor {
+	return c.inters.CableRun
+}
+
+func (c *CableRunClient) mutate(ctx context.Context, m *CableRunMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CableRunCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CableRunUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CableRunUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CableRunDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CableRun mutation op: %q", m.Op())
+	}
+}
+
+// CableStockMovementClient is a client for the CableStockMovement schema.
+type CableStockMovementClient struct {
+	config
+}
+
+// NewCableStockMovementClient returns a client for the CableStockMovement from the given config.
+func NewCableStockMovementClient(c config) *CableStockMovementClient {
+	return &CableStockMovementClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `cablestockmovement.Hooks(f(g(h())))`.
+func (c *CableStockMovementClient) Use(hooks ...Hook) {
+	c.hooks.CableStockMovement = append(c.hooks.CableStockMovement, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `cablestockmovement.Intercept(f(g(h())))`.
+func (c *CableStockMovementClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CableStockMovement = append(c.inters.CableStockMovement, interceptors...)
+}
+
+// Create returns a builder for creating a CableStockMovement entity.
+func (c *CableStockMovementClient) Create() *CableStockMovementCreate {
+	mutation := newCableStockMovementMutation(c.config, OpCreate)
+	return &CableStockMovementCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CableStockMovement entities.
+func (c *CableStockMovementClient) CreateBulk(builders ...*CableStockMovementCreate) *CableStockMovementCreateBulk {
+	return &CableStockMovementCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CableStockMovementClient) MapCreateBulk(slice any, setFunc func(*CableStockMovementCreate, int)) *CableStockMovementCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CableStockMovementCreateBulk{err: fmt.Errorf("calling to CableStockMovementClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CableStockMovementCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CableStockMovementCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CableStockMovement.
+func (c *CableStockMovementClient) Update() *CableStockMovementUpdate {
+	mutation := newCableStockMovementMutation(c.config, OpUpdate)
+	return &CableStockMovementUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CableStockMovementClient) UpdateOne(_m *CableStockMovement) *CableStockMovementUpdateOne {
+	mutation := newCableStockMovementMutation(c.config, OpUpdateOne, withCableStockMovement(_m))
+	return &CableStockMovementUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CableStockMovementClient) UpdateOneID(id uuid.UUID) *CableStockMovementUpdateOne {
+	mutation := newCableStockMovementMutation(c.config, OpUpdateOne, withCableStockMovementID(id))
+	return &CableStockMovementUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CableStockMovement.
+func (c *CableStockMovementClient) Delete() *CableStockMovementDelete {
+	mutation := newCableStockMovementMutation(c.config, OpDelete)
+	return &CableStockMovementDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CableStockMovementClient) DeleteOne(_m *CableStockMovement) *CableStockMovementDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CableStockMovementClient) DeleteOneID(id uuid.UUID) *CableStockMovementDeleteOne {
+	builder := c.Delete().Where(cablestockmovement.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CableStockMovementDeleteOne{builder}
+}
+
+// Query returns a query builder for CableStockMovement.
+func (c *CableStockMovementClient) Query() *CableStockMovementQuery {
+	return &CableStockMovementQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCableStockMovement},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CableStockMovement entity by its id.
+func (c *CableStockMovementClient) Get(ctx context.Context, id uuid.UUID) (*CableStockMovement, error) {
+	return c.Query().Where(cablestockmovement.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CableStockMovementClient) GetX(ctx context.Context, id uuid.UUID) *CableStockMovement {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a CableStockMovement.
+func (c *CableStockMovementClient) QueryGroup(_m *CableStockMovement) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablestockmovement.Table, cablestockmovement.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablestockmovement.GroupTable, cablestockmovement.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySpool queries the spool edge of a CableStockMovement.
+func (c *CableStockMovementClient) QuerySpool(_m *CableStockMovement) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablestockmovement.Table, cablestockmovement.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablestockmovement.SpoolTable, cablestockmovement.SpoolColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryLead queries the lead edge of a CableStockMovement.
+func (c *CableStockMovementClient) QueryLead(_m *CableStockMovement) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablestockmovement.Table, cablestockmovement.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablestockmovement.LeadTable, cablestockmovement.LeadColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCorrects queries the corrects edge of a CableStockMovement.
+func (c *CableStockMovementClient) QueryCorrects(_m *CableStockMovement) *CableStockMovementQuery {
+	query := (&CableStockMovementClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablestockmovement.Table, cablestockmovement.FieldID, id),
+			sqlgraph.To(cablestockmovement.Table, cablestockmovement.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, cablestockmovement.CorrectsTable, cablestockmovement.CorrectsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CableStockMovementClient) Hooks() []Hook {
+	return c.hooks.CableStockMovement
+}
+
+// Interceptors returns the client interceptors.
+func (c *CableStockMovementClient) Interceptors() []Interceptor {
+	return c.inters.CableStockMovement
+}
+
+func (c *CableStockMovementClient) mutate(ctx context.Context, m *CableStockMovementMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CableStockMovementCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CableStockMovementUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CableStockMovementUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CableStockMovementDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CableStockMovement mutation op: %q", m.Op())
+	}
+}
+
+// CableTipClient is a client for the CableTip schema.
+type CableTipClient struct {
+	config
+}
+
+// NewCableTipClient returns a client for the CableTip from the given config.
+func NewCableTipClient(c config) *CableTipClient {
+	return &CableTipClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `cabletip.Hooks(f(g(h())))`.
+func (c *CableTipClient) Use(hooks ...Hook) {
+	c.hooks.CableTip = append(c.hooks.CableTip, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `cabletip.Intercept(f(g(h())))`.
+func (c *CableTipClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CableTip = append(c.inters.CableTip, interceptors...)
+}
+
+// Create returns a builder for creating a CableTip entity.
+func (c *CableTipClient) Create() *CableTipCreate {
+	mutation := newCableTipMutation(c.config, OpCreate)
+	return &CableTipCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CableTip entities.
+func (c *CableTipClient) CreateBulk(builders ...*CableTipCreate) *CableTipCreateBulk {
+	return &CableTipCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CableTipClient) MapCreateBulk(slice any, setFunc func(*CableTipCreate, int)) *CableTipCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CableTipCreateBulk{err: fmt.Errorf("calling to CableTipClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CableTipCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CableTipCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CableTip.
+func (c *CableTipClient) Update() *CableTipUpdate {
+	mutation := newCableTipMutation(c.config, OpUpdate)
+	return &CableTipUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CableTipClient) UpdateOne(_m *CableTip) *CableTipUpdateOne {
+	mutation := newCableTipMutation(c.config, OpUpdateOne, withCableTip(_m))
+	return &CableTipUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CableTipClient) UpdateOneID(id uuid.UUID) *CableTipUpdateOne {
+	mutation := newCableTipMutation(c.config, OpUpdateOne, withCableTipID(id))
+	return &CableTipUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CableTip.
+func (c *CableTipClient) Delete() *CableTipDelete {
+	mutation := newCableTipMutation(c.config, OpDelete)
+	return &CableTipDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CableTipClient) DeleteOne(_m *CableTip) *CableTipDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CableTipClient) DeleteOneID(id uuid.UUID) *CableTipDeleteOne {
+	builder := c.Delete().Where(cabletip.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CableTipDeleteOne{builder}
+}
+
+// Query returns a query builder for CableTip.
+func (c *CableTipClient) Query() *CableTipQuery {
+	return &CableTipQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCableTip},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CableTip entity by its id.
+func (c *CableTipClient) Get(ctx context.Context, id uuid.UUID) (*CableTip, error) {
+	return c.Query().Where(cabletip.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CableTipClient) GetX(ctx context.Context, id uuid.UUID) *CableTip {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a CableTip.
+func (c *CableTipClient) QueryGroup(_m *CableTip) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cabletip.Table, cabletip.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cabletip.GroupTable, cabletip.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryConfiguration queries the configuration edge of a CableTip.
+func (c *CableTipClient) QueryConfiguration(_m *CableTip) *CableConfigurationQuery {
+	query := (&CableConfigurationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cabletip.Table, cabletip.FieldID, id),
+			sqlgraph.To(cableconfiguration.Table, cableconfiguration.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cabletip.ConfigurationTable, cabletip.ConfigurationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryInterface queries the interface edge of a CableTip.
+func (c *CableTipClient) QueryInterface(_m *CableTip) *CableEndpointQuery {
+	query := (&CableEndpointClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cabletip.Table, cabletip.FieldID, id),
+			sqlgraph.To(cableendpoint.Table, cableendpoint.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cabletip.InterfaceTable, cabletip.InterfaceColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTip queries the tip edge of a CableTip.
+func (c *CableTipClient) QueryTip(_m *CableTip) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cabletip.Table, cabletip.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cabletip.TipTable, cabletip.TipColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CableTipClient) Hooks() []Hook {
+	return c.hooks.CableTip
+}
+
+// Interceptors returns the client interceptors.
+func (c *CableTipClient) Interceptors() []Interceptor {
+	return c.inters.CableTip
+}
+
+func (c *CableTipClient) mutate(ctx context.Context, m *CableTipMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CableTipCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CableTipUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CableTipUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CableTipDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CableTip mutation op: %q", m.Op())
+	}
+}
+
+// CableValueClient is a client for the CableValue schema.
+type CableValueClient struct {
+	config
+}
+
+// NewCableValueClient returns a client for the CableValue from the given config.
+func NewCableValueClient(c config) *CableValueClient {
+	return &CableValueClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `cablevalue.Hooks(f(g(h())))`.
+func (c *CableValueClient) Use(hooks ...Hook) {
+	c.hooks.CableValue = append(c.hooks.CableValue, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `cablevalue.Intercept(f(g(h())))`.
+func (c *CableValueClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CableValue = append(c.inters.CableValue, interceptors...)
+}
+
+// Create returns a builder for creating a CableValue entity.
+func (c *CableValueClient) Create() *CableValueCreate {
+	mutation := newCableValueMutation(c.config, OpCreate)
+	return &CableValueCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CableValue entities.
+func (c *CableValueClient) CreateBulk(builders ...*CableValueCreate) *CableValueCreateBulk {
+	return &CableValueCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CableValueClient) MapCreateBulk(slice any, setFunc func(*CableValueCreate, int)) *CableValueCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CableValueCreateBulk{err: fmt.Errorf("calling to CableValueClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CableValueCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CableValueCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CableValue.
+func (c *CableValueClient) Update() *CableValueUpdate {
+	mutation := newCableValueMutation(c.config, OpUpdate)
+	return &CableValueUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CableValueClient) UpdateOne(_m *CableValue) *CableValueUpdateOne {
+	mutation := newCableValueMutation(c.config, OpUpdateOne, withCableValue(_m))
+	return &CableValueUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CableValueClient) UpdateOneID(id uuid.UUID) *CableValueUpdateOne {
+	mutation := newCableValueMutation(c.config, OpUpdateOne, withCableValueID(id))
+	return &CableValueUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CableValue.
+func (c *CableValueClient) Delete() *CableValueDelete {
+	mutation := newCableValueMutation(c.config, OpDelete)
+	return &CableValueDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CableValueClient) DeleteOne(_m *CableValue) *CableValueDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CableValueClient) DeleteOneID(id uuid.UUID) *CableValueDeleteOne {
+	builder := c.Delete().Where(cablevalue.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CableValueDeleteOne{builder}
+}
+
+// Query returns a query builder for CableValue.
+func (c *CableValueClient) Query() *CableValueQuery {
+	return &CableValueQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCableValue},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CableValue entity by its id.
+func (c *CableValueClient) Get(ctx context.Context, id uuid.UUID) (*CableValue, error) {
+	return c.Query().Where(cablevalue.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CableValueClient) GetX(ctx context.Context, id uuid.UUID) *CableValue {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a CableValue.
+func (c *CableValueClient) QueryGroup(_m *CableValue) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablevalue.Table, cablevalue.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablevalue.GroupTable, cablevalue.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAssertion queries the assertion edge of a CableValue.
+func (c *CableValueClient) QueryAssertion(_m *CableValue) *CableAssertionQuery {
+	query := (&CableAssertionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablevalue.Table, cablevalue.FieldID, id),
+			sqlgraph.To(cableassertion.Table, cableassertion.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablevalue.AssertionTable, cablevalue.AssertionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CableValueClient) Hooks() []Hook {
+	return c.hooks.CableValue
+}
+
+// Interceptors returns the client interceptors.
+func (c *CableValueClient) Interceptors() []Interceptor {
+	return c.inters.CableValue
+}
+
+func (c *CableValueClient) mutate(ctx context.Context, m *CableValueMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CableValueCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CableValueUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CableValueUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CableValueDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CableValue mutation op: %q", m.Op())
+	}
+}
+
 // CaptureDraftClient is a client for the CaptureDraft schema.
 type CaptureDraftClient struct {
 	config
@@ -2907,6 +6144,22 @@ func (c *EntityClient) QueryEntityType(_m *Entity) *EntityTypeQuery {
 			sqlgraph.From(entity.Table, entity.FieldID, id),
 			sqlgraph.To(entitytype.Table, entitytype.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, entity.EntityTypeTable, entity.EntityTypeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCableProfile queries the cable_profile edge of a Entity.
+func (c *EntityClient) QueryCableProfile(_m *Entity) *CableProfileQuery {
+	query := (&CableProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(entity.Table, entity.FieldID, id),
+			sqlgraph.To(cableprofile.Table, cableprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, entity.CableProfileTable, entity.CableProfileColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -18146,7 +21399,10 @@ func (c *VehicleProfileClient) mutate(ctx context.Context, m *VehicleProfileMuta
 type (
 	hooks struct {
 		APIKey, Attachment, AttachmentCleanupJob, AttachmentExportPin, AuthRoles,
-		AuthTokens, CaptureDraft, CaptureSource, CatalogComponentObservation,
+		AuthTokens, CableAssertion, CableChannel, CableConfiguration, CableConverter,
+		CableDefinition, CableEndpoint, CableEvidence, CableLink, CableMatingRule,
+		CablePath, CablePort, CableProfile, CableReceipt, CableRun, CableStockMovement,
+		CableTip, CableValue, CaptureDraft, CaptureSource, CatalogComponentObservation,
 		CatalogObservationLine, Entity, EntityField, EntityTemplate, EntityType,
 		EquipmentRole, Export, FederatedCredential, FederatedToken,
 		GarageCommandReceipt, GarageCompatibilityEvidence, GarageComponent,
@@ -18174,7 +21430,10 @@ type (
 	}
 	inters struct {
 		APIKey, Attachment, AttachmentCleanupJob, AttachmentExportPin, AuthRoles,
-		AuthTokens, CaptureDraft, CaptureSource, CatalogComponentObservation,
+		AuthTokens, CableAssertion, CableChannel, CableConfiguration, CableConverter,
+		CableDefinition, CableEndpoint, CableEvidence, CableLink, CableMatingRule,
+		CablePath, CablePort, CableProfile, CableReceipt, CableRun, CableStockMovement,
+		CableTip, CableValue, CaptureDraft, CaptureSource, CatalogComponentObservation,
 		CatalogObservationLine, Entity, EntityField, EntityTemplate, EntityType,
 		EquipmentRole, Export, FederatedCredential, FederatedToken,
 		GarageCommandReceipt, GarageCompatibilityEvidence, GarageComponent,

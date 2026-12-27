@@ -1060,7 +1060,7 @@ func (svc *UserService) CreateAPIKey(ctx context.Context, userID uuid.UUID, in r
 	)
 
 	token := hasher.GenerateAPIKeyCtx(ctx)
-	out, err := svc.repos.APIKeys.Create(ctx, userID, in.Name, token.Hash, expiresAt)
+	out, err := svc.repos.APIKeys.CreateScoped(ctx, userID, in.Name, token.Hash, expiresAt, in.CableScope)
 	if err != nil {
 		recordServiceSpanError(span, err)
 		return repo.APIKeyCreatedOut{}, err

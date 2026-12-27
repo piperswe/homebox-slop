@@ -58,7 +58,7 @@ func newOwnershipFixture(t *testing.T) ownershipFixture {
 
 	return ownershipFixture{
 		group:     group,
-		ownerCtx:  Context{Context: ctx, GID: group.ID, UID: owner.ID},
+		ownerCtx:  Context{Context: repo.WithCableActor(ctx, owner.ID, repo.CableWrite), GID: group.ID, UID: owner.ID},
 		memberCtx: Context{Context: ctx, GID: group.ID, UID: member.ID},
 	}
 }

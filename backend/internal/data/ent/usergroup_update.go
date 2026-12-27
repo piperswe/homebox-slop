@@ -30,6 +30,20 @@ func (_u *UserGroupUpdate) Where(ps ...predicate.UserGroup) *UserGroupUpdate {
 	return _u
 }
 
+// SetCableReadOnly sets the "cable_read_only" field.
+func (_u *UserGroupUpdate) SetCableReadOnly(v bool) *UserGroupUpdate {
+	_u.mutation.SetCableReadOnly(v)
+	return _u
+}
+
+// SetNillableCableReadOnly sets the "cable_read_only" field if the given value is not nil.
+func (_u *UserGroupUpdate) SetNillableCableReadOnly(v *bool) *UserGroupUpdate {
+	if v != nil {
+		_u.SetCableReadOnly(*v)
+	}
+	return _u
+}
+
 // SetUserID sets the "user_id" field.
 func (_u *UserGroupUpdate) SetUserID(v uuid.UUID) *UserGroupUpdate {
 	_u.mutation.SetUserID(v)
@@ -154,6 +168,9 @@ func (_u *UserGroupUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			}
 		}
 	}
+	if value, ok := _u.mutation.CableReadOnly(); ok {
+		_spec.SetField(usergroup.FieldCableReadOnly, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.Role(); ok {
 		_spec.SetField(usergroup.FieldRole, field.TypeEnum, value)
 	}
@@ -233,6 +250,20 @@ type UserGroupUpdateOne struct {
 	fields   []string
 	hooks    []Hook
 	mutation *UserGroupMutation
+}
+
+// SetCableReadOnly sets the "cable_read_only" field.
+func (_u *UserGroupUpdateOne) SetCableReadOnly(v bool) *UserGroupUpdateOne {
+	_u.mutation.SetCableReadOnly(v)
+	return _u
+}
+
+// SetNillableCableReadOnly sets the "cable_read_only" field if the given value is not nil.
+func (_u *UserGroupUpdateOne) SetNillableCableReadOnly(v *bool) *UserGroupUpdateOne {
+	if v != nil {
+		_u.SetCableReadOnly(*v)
+	}
+	return _u
 }
 
 // SetUserID sets the "user_id" field.
@@ -390,6 +421,9 @@ func (_u *UserGroupUpdateOne) sqlSave(ctx context.Context) (_node *UserGroup, er
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.CableReadOnly(); ok {
+		_spec.SetField(usergroup.FieldCableReadOnly, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.Role(); ok {
 		_spec.SetField(usergroup.FieldRole, field.TypeEnum, value)

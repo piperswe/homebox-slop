@@ -24,6 +24,40 @@ type Tx struct {
 	AuthRoles *AuthRolesClient
 	// AuthTokens is the client for interacting with the AuthTokens builders.
 	AuthTokens *AuthTokensClient
+	// CableAssertion is the client for interacting with the CableAssertion builders.
+	CableAssertion *CableAssertionClient
+	// CableChannel is the client for interacting with the CableChannel builders.
+	CableChannel *CableChannelClient
+	// CableConfiguration is the client for interacting with the CableConfiguration builders.
+	CableConfiguration *CableConfigurationClient
+	// CableConverter is the client for interacting with the CableConverter builders.
+	CableConverter *CableConverterClient
+	// CableDefinition is the client for interacting with the CableDefinition builders.
+	CableDefinition *CableDefinitionClient
+	// CableEndpoint is the client for interacting with the CableEndpoint builders.
+	CableEndpoint *CableEndpointClient
+	// CableEvidence is the client for interacting with the CableEvidence builders.
+	CableEvidence *CableEvidenceClient
+	// CableLink is the client for interacting with the CableLink builders.
+	CableLink *CableLinkClient
+	// CableMatingRule is the client for interacting with the CableMatingRule builders.
+	CableMatingRule *CableMatingRuleClient
+	// CablePath is the client for interacting with the CablePath builders.
+	CablePath *CablePathClient
+	// CablePort is the client for interacting with the CablePort builders.
+	CablePort *CablePortClient
+	// CableProfile is the client for interacting with the CableProfile builders.
+	CableProfile *CableProfileClient
+	// CableReceipt is the client for interacting with the CableReceipt builders.
+	CableReceipt *CableReceiptClient
+	// CableRun is the client for interacting with the CableRun builders.
+	CableRun *CableRunClient
+	// CableStockMovement is the client for interacting with the CableStockMovement builders.
+	CableStockMovement *CableStockMovementClient
+	// CableTip is the client for interacting with the CableTip builders.
+	CableTip *CableTipClient
+	// CableValue is the client for interacting with the CableValue builders.
+	CableValue *CableValueClient
 	// CaptureDraft is the client for interacting with the CaptureDraft builders.
 	CaptureDraft *CaptureDraftClient
 	// CaptureSource is the client for interacting with the CaptureSource builders.
@@ -339,6 +373,23 @@ func (tx *Tx) init() {
 	tx.AttachmentExportPin = NewAttachmentExportPinClient(tx.config)
 	tx.AuthRoles = NewAuthRolesClient(tx.config)
 	tx.AuthTokens = NewAuthTokensClient(tx.config)
+	tx.CableAssertion = NewCableAssertionClient(tx.config)
+	tx.CableChannel = NewCableChannelClient(tx.config)
+	tx.CableConfiguration = NewCableConfigurationClient(tx.config)
+	tx.CableConverter = NewCableConverterClient(tx.config)
+	tx.CableDefinition = NewCableDefinitionClient(tx.config)
+	tx.CableEndpoint = NewCableEndpointClient(tx.config)
+	tx.CableEvidence = NewCableEvidenceClient(tx.config)
+	tx.CableLink = NewCableLinkClient(tx.config)
+	tx.CableMatingRule = NewCableMatingRuleClient(tx.config)
+	tx.CablePath = NewCablePathClient(tx.config)
+	tx.CablePort = NewCablePortClient(tx.config)
+	tx.CableProfile = NewCableProfileClient(tx.config)
+	tx.CableReceipt = NewCableReceiptClient(tx.config)
+	tx.CableRun = NewCableRunClient(tx.config)
+	tx.CableStockMovement = NewCableStockMovementClient(tx.config)
+	tx.CableTip = NewCableTipClient(tx.config)
+	tx.CableValue = NewCableValueClient(tx.config)
 	tx.CaptureDraft = NewCaptureDraftClient(tx.config)
 	tx.CaptureSource = NewCaptureSourceClient(tx.config)
 	tx.CatalogComponentObservation = NewCatalogComponentObservationClient(tx.config)

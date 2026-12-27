@@ -56,11 +56,12 @@ func groupTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regis
 		},
 		{
 			Name:        "group_update",
-			Description: "Update collection name, currency or Garage preferences (owner only).",
+			Description: "Update collection name, currency, Cable Library or Garage preferences (owner only).",
 			Write:       true,
 			InputSchema: schemaObj(map[string]any{
 				"name":                  propStr(""),
 				currencyField:           propStr(""),
+				"cablesEnabled":         propBool("Enable or hide Cable Library without deleting history"),
 				"garageEnabled":         propBool("Enable or hide Garage without deleting history"),
 				"garageTimeZone":        propStr("IANA time zone, for example America/Chicago"),
 				"garageRemindersPaused": propBool("Pause or resume Garage reminders"),
@@ -86,6 +87,9 @@ func groupTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regis
 						return nil, fmt.Errorf("currency %q is not supported", c)
 					}
 					upd.Currency = c
+				}
+				if v, ok := getBool(args, "cablesEnabled"); ok {
+					upd.CablesEnabled = &v
 				}
 				garage := &repo.GarageSettingsUpdate{}
 				if v, ok := getBool(args, "garageEnabled"); ok {

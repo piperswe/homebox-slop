@@ -1198,6 +1198,21 @@
             "proceeds_minor": "Proceeds in minor units"
         }
     },
+    "cables": {
+        "disconnect": "Deleting will disconnect these cables and retain their history. Confirm disconnection of {connections}.",
+        "evidence_in_use": "Another cable uses an attachment from this item. Review the evidence before deleting it.",
+        "access": {
+            "label": "Cable Library access",
+            "none": "No access",
+            "read": "Read only",
+            "write": "Read and write"
+        },
+        "settings": {
+            "title": "Cable Library",
+            "enable": "Enable Cable Library for this collection",
+            "visibility": "Turning this off hides cable tools and keeps profiles, test results and connection history in your backups."
+        }
+    },
     "garage": {
     "connectors": {
       "title": "Data connections",

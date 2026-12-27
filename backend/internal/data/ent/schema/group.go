@@ -25,6 +25,7 @@ func (Group) Mixin() []ent.Mixin {
 // Fields of the Home.
 func (Group) Fields() []ent.Field {
 	return []ent.Field{
+		field.Bool("cables_enabled").Default(false).StructTag(`json:"-" swaggerignore:"true"`),
 		field.String("name").
 			MaxLen(255).
 			NotEmpty(),

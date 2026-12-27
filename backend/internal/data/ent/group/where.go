@@ -66,6 +66,11 @@ func UpdatedAt(v time.Time) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// CablesEnabled applies equality check predicate on the "cables_enabled" field. It's identical to CablesEnabledEQ.
+func CablesEnabled(v bool) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldCablesEnabled, v))
+}
+
 // Name applies equality check predicate on the "name" field. It's identical to NameEQ.
 func Name(v string) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldName, v))
@@ -179,6 +184,16 @@ func UpdatedAtLT(v time.Time) predicate.Group {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.Group {
 	return predicate.Group(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// CablesEnabledEQ applies the EQ predicate on the "cables_enabled" field.
+func CablesEnabledEQ(v bool) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldCablesEnabled, v))
+}
+
+// CablesEnabledNEQ applies the NEQ predicate on the "cables_enabled" field.
+func CablesEnabledNEQ(v bool) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldCablesEnabled, v))
 }
 
 // NameEQ applies the EQ predicate on the "name" field.

@@ -1,0 +1,55 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/cables"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+)
+
+func TestCableRESTAccess(t *testing.T) {
+	o := newContactOwner(t)
+	item := o.create("items_create", map[string]any{"name": "Cable fixture", testEnergyQuantity: 1})
+	call := func(token, method, path string, in any) *httptest.ResponseRecorder {
+		t.Helper()
+		raw, err := json.Marshal(in)
+		require.NoError(t, err)
+		r := httptest.NewRequest(method, "/api/v1/"+path, bytes.NewReader(raw))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Authorization", "Bearer "+token)
+		r.Header.Set("X-Tenant", o.gid.String())
+		w := httptest.NewRecorder()
+		o.r.ServeHTTP(w, r)
+		return w
+	}
+	path := "entities/" + item.String() + "/cable-profile"
+	require.Equal(t, http.StatusForbidden, call(o.token, http.MethodGet, "cable-definitions", nil).Code)
+	enabled := true
+	settings := repo.GroupUpdate{Name: "Test collection", Currency: "USD", CablesEnabled: &enabled}
+	result := call(o.token, http.MethodPut, "groups", settings)
+	require.Equal(t, http.StatusOK, result.Code, result.Body.String())
+	body := repo.CableSave{RequestKey: uuid.NewString(), Profile: cables.Profile{Kind: cables.Spool, LengthEvidence: cables.Unknown}}
+	result = call(o.token, http.MethodPut, path, body)
+	require.Equal(t, http.StatusOK, result.Code, result.Body.String())
+	body.RequestKey = uuid.NewString()
+	require.Equal(t, http.StatusConflict, call(o.token, http.MethodPut, path, body).Code)
+	key, err := o.a.services.User.CreateAPIKey(context.Background(), o.uid, repo.APIKeyCreate{Name: "Restricted"})
+	require.NoError(t, err)
+	for _, endpoint := range []string{path, "cable-definitions", "group/exports"} {
+		require.Equal(t, http.StatusForbidden, call(key.Token, http.MethodGet, endpoint, nil).Code, endpoint)
+	}
+	for _, endpoint := range []string{"users/self/api-keys", "users/self/federated-credentials", "group/exports"} {
+		require.Equal(t, http.StatusForbidden, call(key.Token, http.MethodPost, endpoint, nil).Code, endpoint)
+	}
+	reader, err := o.a.services.User.CreateAPIKey(context.Background(), o.uid, repo.APIKeyCreate{Name: "Read cable profiles", CableScope: repo.CableRead})
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, call(reader.Token, http.MethodGet, path, nil).Code)
+	require.Equal(t, http.StatusForbidden, call(reader.Token, http.MethodPut, path, body).Code)
+}

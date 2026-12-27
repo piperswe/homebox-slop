@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
@@ -615,6 +616,25 @@ func (_c *EntityCreate) SetEntityTypeID(id uuid.UUID) *EntityCreate {
 // SetEntityType sets the "entity_type" edge to the EntityType entity.
 func (_c *EntityCreate) SetEntityType(v *EntityType) *EntityCreate {
 	return _c.SetEntityTypeID(v.ID)
+}
+
+// SetCableProfileID sets the "cable_profile" edge to the CableProfile entity by ID.
+func (_c *EntityCreate) SetCableProfileID(id uuid.UUID) *EntityCreate {
+	_c.mutation.SetCableProfileID(id)
+	return _c
+}
+
+// SetNillableCableProfileID sets the "cable_profile" edge to the CableProfile entity by ID if the given value is not nil.
+func (_c *EntityCreate) SetNillableCableProfileID(id *uuid.UUID) *EntityCreate {
+	if id != nil {
+		_c = _c.SetCableProfileID(*id)
+	}
+	return _c
+}
+
+// SetCableProfile sets the "cable_profile" edge to the CableProfile entity.
+func (_c *EntityCreate) SetCableProfile(v *CableProfile) *EntityCreate {
+	return _c.SetCableProfileID(v.ID)
 }
 
 // SetVehicleProfileID sets the "vehicle_profile" edge to the VehicleProfile entity by ID.
@@ -1237,6 +1257,22 @@ func (_c *EntityCreate) createSpec() (*Entity, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.entity_type_entities = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.CableProfileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   entity.CableProfileTable,
+			Columns: []string{entity.CableProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableprofile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.VehicleProfileIDs(); len(nodes) > 0 {

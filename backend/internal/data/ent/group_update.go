@@ -46,6 +46,20 @@ func (_u *GroupUpdate) SetUpdatedAt(v time.Time) *GroupUpdate {
 	return _u
 }
 
+// SetCablesEnabled sets the "cables_enabled" field.
+func (_u *GroupUpdate) SetCablesEnabled(v bool) *GroupUpdate {
+	_u.mutation.SetCablesEnabled(v)
+	return _u
+}
+
+// SetNillableCablesEnabled sets the "cables_enabled" field if the given value is not nil.
+func (_u *GroupUpdate) SetNillableCablesEnabled(v *bool) *GroupUpdate {
+	if v != nil {
+		_u.SetCablesEnabled(*v)
+	}
+	return _u
+}
+
 // SetName sets the "name" field.
 func (_u *GroupUpdate) SetName(v string) *GroupUpdate {
 	_u.mutation.SetName(v)
@@ -623,6 +637,9 @@ func (_u *GroupUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(group.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.CablesEnabled(); ok {
+		_spec.SetField(group.FieldCablesEnabled, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(group.FieldName, field.TypeString, value)
 	}
@@ -1180,6 +1197,20 @@ type GroupUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *GroupUpdateOne) SetUpdatedAt(v time.Time) *GroupUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCablesEnabled sets the "cables_enabled" field.
+func (_u *GroupUpdateOne) SetCablesEnabled(v bool) *GroupUpdateOne {
+	_u.mutation.SetCablesEnabled(v)
+	return _u
+}
+
+// SetNillableCablesEnabled sets the "cables_enabled" field if the given value is not nil.
+func (_u *GroupUpdateOne) SetNillableCablesEnabled(v *bool) *GroupUpdateOne {
+	if v != nil {
+		_u.SetCablesEnabled(*v)
+	}
 	return _u
 }
 
@@ -1789,6 +1820,9 @@ func (_u *GroupUpdateOne) sqlSave(ctx context.Context) (_node *Group, err error)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(group.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CablesEnabled(); ok {
+		_spec.SetField(group.FieldCablesEnabled, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(group.FieldName, field.TypeString, value)

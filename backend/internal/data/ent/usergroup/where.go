@@ -9,6 +9,11 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
+// CableReadOnly applies equality check predicate on the "cable_read_only" field. It's identical to CableReadOnlyEQ.
+func CableReadOnly(v bool) predicate.UserGroup {
+	return predicate.UserGroup(sql.FieldEQ(FieldCableReadOnly, v))
+}
+
 // UserID applies equality check predicate on the "user_id" field. It's identical to UserIDEQ.
 func UserID(v uuid.UUID) predicate.UserGroup {
 	return predicate.UserGroup(sql.FieldEQ(FieldUserID, v))
@@ -17,6 +22,16 @@ func UserID(v uuid.UUID) predicate.UserGroup {
 // GroupID applies equality check predicate on the "group_id" field. It's identical to GroupIDEQ.
 func GroupID(v uuid.UUID) predicate.UserGroup {
 	return predicate.UserGroup(sql.FieldEQ(FieldGroupID, v))
+}
+
+// CableReadOnlyEQ applies the EQ predicate on the "cable_read_only" field.
+func CableReadOnlyEQ(v bool) predicate.UserGroup {
+	return predicate.UserGroup(sql.FieldEQ(FieldCableReadOnly, v))
+}
+
+// CableReadOnlyNEQ applies the NEQ predicate on the "cable_read_only" field.
+func CableReadOnlyNEQ(v bool) predicate.UserGroup {
+	return predicate.UserGroup(sql.FieldNEQ(FieldCableReadOnly, v))
 }
 
 // UserIDEQ applies the EQ predicate on the "user_id" field.

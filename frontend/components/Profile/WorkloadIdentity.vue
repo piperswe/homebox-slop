@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import CableScopeSelect from "~/components/Profile/CableScopeSelect.vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import MdiDelete from "~icons/mdi/delete";
@@ -60,6 +61,7 @@
   type ConditionRow = { key: string; value: string };
 
   const form = reactive({
+    cableScope: "none" as "none" | "read" | "write",
     name: "",
     issuer: "",
     subject: "",
@@ -79,6 +81,7 @@
   );
 
   function openCreate() {
+    form.cableScope = "none";
     form.name = "";
     form.issuer = config.value?.allowedIssuers.length === 1 ? config.value.allowedIssuers[0]! : "";
     form.subject = "";
@@ -98,6 +101,7 @@
     }
 
     const { data, error } = await api.user.createFederatedCredential({
+      cableScope: form.cableScope,
       name: form.name.trim(),
       issuer: form.issuer,
       subject: form.subject.trim(),
@@ -159,6 +163,7 @@
         </DialogHeader>
 
         <form class="flex flex-col gap-3" @submit.prevent="submitCreate">
+          <CableScopeSelect v-model="form.cableScope" />
           <FormTextField
             v-model="form.name"
             :label="$t('profile.workload_identity.name')"

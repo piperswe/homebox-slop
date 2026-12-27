@@ -347,6 +347,9 @@ func (r *GarageRepository) PreviewVehicle(ctx context.Context, gid, id uuid.UUID
 }
 
 func reviewVehicle(ctx context.Context, db *ent.Client, gid uuid.UUID, item *ent.Entity, update VehicleUpdate, definitions garage.VehicleDefinitions) (VehicleReview, error) {
+	if err := rejectCableProfiles(ctx, db, gid, entity.ID(item.ID)); err != nil {
+		return VehicleReview{}, err
+	}
 	existing := item.Edges.VehicleProfile
 	if existing == nil && !eligibleVehicle(item) {
 		return VehicleReview{}, ErrVehicleIneligible

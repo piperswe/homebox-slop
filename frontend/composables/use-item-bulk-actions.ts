@@ -3,7 +3,7 @@ import { toast } from "~/components/ui/sonner";
 import { useDialog } from "~/components/ui/dialog-provider";
 import { DialogID } from "~/components/ui/dialog-provider/utils";
 import { hasGarageDeletionHistory } from "~/lib/garage";
-import { countLocations, needsArchiveChange, runSequentially } from "~/lib/item-selection";
+import { countLocations, deleteWithCurrentLinks, needsArchiveChange, runSequentially } from "~/lib/item-selection";
 import { itemWrites } from "~/lib/serial-queue";
 import type { EntitySummary } from "~/lib/api/types/data-contracts";
 
@@ -107,9 +107,23 @@ export function useItemBulkActions() {
 
 ${t("garage.delete.bulk_preview", { count: garageHistory.size })}`
         : "";
-      if (!(await confirmed(message + historyMessage))) return false;
+      if (previews.some(preview => preview.data?.cableEvidenceInUse)) {
+        toast.error(t("cables.evidence_in_use"));
+        return false;
+      }
+      const cables = new Map(items.map((item, i) => [item.id, previews[i]?.data?.cables]));
+      const connections = previews.flatMap(preview => preview.data?.cables?.connections ?? []).join(", ");
+      const cableMessage = connections ? "\n\n" + t("cables.disconnect", { connections }) : "";
+      if (!(await confirmed(message + historyMessage + cableMessage))) return false;
 
-      const result = await write(items, item => api.items.delete(item.id, garageHistory.has(item.id)));
+      const result = await write(items, item =>
+        deleteWithCurrentLinks(
+          cables.get(item.id),
+          () => api.items.deletionPreview(item.id),
+          links => confirmed(t("cables.disconnect", { connections: links.join(", ") })),
+          token => api.items.delete(item.id, garageHistory.has(item.id), token)
+        )
+      );
       if (result.failed > 0) report(result, "");
       return true;
     });

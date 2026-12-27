@@ -239,6 +239,101 @@ export enum AttachmentType {
   TypeVideo = "video",
 }
 
+export interface CablesCatalog {
+  connectors: CablesConnector[];
+  kinds: string[];
+  properties: CablesProperty[];
+  roles: string[];
+  terminations: string[];
+  version: number;
+}
+
+export interface CablesChannel {
+  inputRole: string;
+  mapping: string;
+  outputRole: string;
+  signal: string;
+}
+
+export interface CablesConfiguration {
+  id: string;
+  label: string;
+  tips: CablesTip[];
+}
+
+export interface CablesConnector {
+  aliases: string[];
+  key: string;
+  label: string;
+  mate: string;
+  requirements: string;
+  revision: number;
+}
+
+export interface CablesConverter {
+  cutoffMv?: number | null;
+  details: string;
+  fuseMa?: number | null;
+  inputMaxMv?: number | null;
+  inputMinMv?: number | null;
+  outputMv?: number | null;
+}
+
+export interface CablesEndpoint {
+  connector: string;
+  details: string;
+  hostId?: string | null;
+  id: string;
+  label: string;
+  photoId?: string | null;
+  role: string;
+  subtype: string;
+  termination: string;
+}
+
+export interface CablesPath {
+  channels: CablesChannel[];
+  configurationId?: string | null;
+  converter?: CablesConverter | null;
+  direction: string;
+  from: string;
+  id: string;
+  kind: string;
+  lengthMm?: number | null;
+  mapping: string;
+  protocols: string[];
+  to: string;
+}
+
+export interface CablesProfile {
+  colors: string;
+  configurations: CablesConfiguration[];
+  construction: string;
+  endpoints: CablesEndpoint[];
+  environmentRating: string;
+  jacket: string;
+  kind: string;
+  lengthEvidence: string;
+  lengthMm?: number | null;
+  paths: CablesPath[];
+  reserved: boolean;
+  shielding: string;
+}
+
+export interface CablesProperty {
+  key: string;
+  kind: string;
+  label: string;
+  revision: number;
+  unit: string;
+}
+
+export interface CablesTip {
+  interfaceId: string;
+  itemId?: string | null;
+  snapshot: string;
+}
+
 export interface CaptureCSVRow {
   date: Date | string;
   datePrecision: GarageDispositionPrecision;
@@ -1847,6 +1942,7 @@ export interface LabelmakerSheetLayout {
 }
 
 export interface APIKeyCreate {
+  cableScope: "none" | "read" | "write";
   expiresAt?: string | null;
   /**
    * @minLength 1
@@ -1856,6 +1952,7 @@ export interface APIKeyCreate {
 }
 
 export interface APIKeyCreatedOut {
+  cableScope: string;
   createdAt: Date | string;
   expiresAt?: string | null;
   id: string;
@@ -1866,6 +1963,7 @@ export interface APIKeyCreatedOut {
 }
 
 export interface APIKeyOut {
+  cableScope: string;
   createdAt: Date | string;
   expiresAt?: string | null;
   id: string;
@@ -1897,6 +1995,64 @@ export interface BarcodeProduct {
   /** Extras */
   notes: string;
   search_engine_name: string;
+}
+
+export interface CableDefinitionInput {
+  category: string;
+  expectedRevision: number;
+  key: string;
+  label: string;
+  mate: string;
+  /** @maxLength 128 */
+  requestKey: string;
+  requirements: string;
+  unit: string;
+  valueKind: string;
+}
+
+export interface CableDeletion {
+  confirmation: string;
+  connections: string[];
+}
+
+export interface CableDetail {
+  definitionVersion: number;
+  entityId: string;
+  id: string;
+  profile: CablesProfile;
+  revision: number;
+}
+
+export interface CableMeasurement {
+  correctsId?: string | null;
+  expectedRevision: number;
+  remainingMm?: number | null;
+  /** @maxLength 128 */
+  requestKey: string;
+  /** @maxLength 255 */
+  source: string;
+}
+
+export interface CableSave {
+  expectedRevision: number;
+  profile: CablesProfile;
+  /** @maxLength 128 */
+  requestKey: string;
+}
+
+export interface CableStock {
+  movements: CableStockEntry[];
+  revision: number;
+}
+
+export interface CableStockEntry {
+  correctsId?: string | null;
+  deltaMm?: number | null;
+  id: string;
+  occurredAt: string;
+  operation: string;
+  remainingMm?: number | null;
+  snapshot: string;
 }
 
 export interface CaptureDraftSummary {
@@ -2333,6 +2489,8 @@ export interface EntityCreate {
 
 export interface EntityDeletionPreview {
   attachments: number;
+  cableEvidenceInUse: boolean;
+  cables: CableDeletion;
   energyEvents: number;
   equipmentRoles: number;
   garageCorrections: number;
@@ -2721,6 +2879,7 @@ export interface FederatedCredentialCreate {
    * @maxLength 1024
    */
   audience: string;
+  cableScope: "none" | "read" | "write";
   /**
    * ClaimConditions are extra claims the token must carry, each compared
    * exactly against its string value, e.g. {"environment": "production"}.
@@ -2745,6 +2904,7 @@ export interface FederatedCredentialCreate {
 
 export interface FederatedCredentialOut {
   audience: string;
+  cableScope: string;
   claimConditions: Record<string, string>;
   createdAt: Date | string;
   id: string;
@@ -3097,6 +3257,7 @@ export interface GarageWheelWarrantySource {
 }
 
 export interface Group {
+  cablesEnabled: boolean;
   contactDetails: string;
   contactMessage: string;
   createdAt: Date | string;
@@ -3124,6 +3285,7 @@ export interface GroupStatistics {
 }
 
 export interface GroupUpdate {
+  cablesEnabled?: boolean | null;
   /** @maxLength 500 */
   contactDetails?: string | null;
   /**
@@ -5300,6 +5462,10 @@ export interface Build {
   buildTime: string;
   commit: string;
   version: string;
+}
+
+export interface CableMemberAccess {
+  readOnly: boolean;
 }
 
 export interface ChangePassword {

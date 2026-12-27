@@ -25,6 +25,10 @@ type Export struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// GroupID holds the value of the "group_id" field.
 	GroupID uuid.UUID `json:"group_id,omitempty"`
+	// AllowCableImport holds the value of the "allow_cable_import" field.
+	AllowCableImport bool `json:"-" swaggerignore:"true"`
+	// ContainsCables holds the value of the "contains_cables" field.
+	ContainsCables bool `json:"-" swaggerignore:"true"`
 	// CollectionSlot holds the value of the "collection_slot" field.
 	CollectionSlot uuid.UUID `json:"-" swaggerignore:"true"`
 	// Kind holds the value of the "kind" field.
@@ -72,6 +76,8 @@ func (*Export) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case export.FieldAllowCableImport, export.FieldContainsCables:
+			values[i] = new(sql.NullBool)
 		case export.FieldProgress, export.FieldSizeBytes:
 			values[i] = new(sql.NullInt64)
 		case export.FieldKind, export.FieldStatus, export.FieldArtifactPath, export.FieldConfirmedImportCurrency, export.FieldError:
@@ -118,6 +124,18 @@ func (_m *Export) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field group_id", values[i])
 			} else if value != nil {
 				_m.GroupID = *value
+			}
+		case export.FieldAllowCableImport:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field allow_cable_import", values[i])
+			} else if value.Valid {
+				_m.AllowCableImport = value.Bool
+			}
+		case export.FieldContainsCables:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field contains_cables", values[i])
+			} else if value.Valid {
+				_m.ContainsCables = value.Bool
 			}
 		case export.FieldCollectionSlot:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -216,6 +234,12 @@ func (_m *Export) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("group_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.GroupID))
+	builder.WriteString(", ")
+	builder.WriteString("allow_cable_import=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AllowCableImport))
+	builder.WriteString(", ")
+	builder.WriteString("contains_cables=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ContainsCables))
 	builder.WriteString(", ")
 	builder.WriteString("collection_slot=")
 	builder.WriteString(fmt.Sprintf("%v", _m.CollectionSlot))
