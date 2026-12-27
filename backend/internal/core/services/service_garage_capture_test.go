@@ -336,6 +336,9 @@ func checkConsentedCapture(t *testing.T, f garageFixture, ctx Context, item repo
 	require.EqualValues(t, 1, fake.calls.Load())
 	retriedDraft, err := s.RunCapture(ctx, item.ID, request, usageTestNow)
 	require.NoError(t, err)
+	// Database drivers may decode an equivalent instant with a different location.
+	require.True(t, draft.ExpiresAt.Equal(retriedDraft.ExpiresAt))
+	retriedDraft.ExpiresAt = draft.ExpiresAt
 	require.Equal(t, draft, retriedDraft)
 	require.EqualValues(t, 1, fake.calls.Load())
 	require.Len(t, draft.Warnings, 3)
@@ -396,6 +399,9 @@ func checkCSVConfirmation(t *testing.T, f garageFixture, ctx Context, item repo.
 	require.NoError(t, err)
 	retriedDraft, err := s.PrepareCaptureCSV(ctx, item.ID, CaptureCSVInput{AttachmentID: src}, usageTestNow)
 	require.NoError(t, err)
+	// Database drivers may decode an equivalent instant with a different location.
+	require.True(t, draft.ExpiresAt.Equal(retriedDraft.ExpiresAt))
+	retriedDraft.ExpiresAt = draft.ExpiresAt
 	require.Equal(t, draft, retriedDraft)
 	require.Len(t, draft.CSVRows, 5)
 	require.NotEmpty(t, draft.CSVRows[1].Problems)
