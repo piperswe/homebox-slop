@@ -74,7 +74,7 @@ func TestRotatedBarcodeInkFollowsAnchor(t *testing.T) {
 	require.NoError(t, err)
 	barcode := canvasObject("Group", 100, 75, 130, 24, map[string]interface{}{
 		transformTestAngle: 90.0, "originX": "center", "originY": "center",
-		"data": map[string]interface{}{"type": transformTestBarcode, "format": "code128", "contentSource": "asset_id"},
+		"data": map[string]interface{}{"type": transformTestBarcode, testBarcodeFormatKey: "code128", testBarcodeContentSourceKey: "asset_id"},
 	})
 	got, ok := inkBounds(renderGeometry(t, r, false, barcode))
 	require.True(t, ok)
