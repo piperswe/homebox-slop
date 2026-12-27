@@ -99,7 +99,7 @@ func (r *TemplateRenderer) renderPDFWithSheetLayout(template *TemplateData, item
 	if len(items) == 0 {
 		return nil, fmt.Errorf("at least one item is required")
 	}
-	if layout.Columns <= 0 || layout.Rows <= 0 || layout.Columns > maxRenderLabels/layout.Rows {
+	if layout.Columns <= 0 || layout.Rows <= 0 || layout.Columns > maxSheetSlots/layout.Rows {
 		return nil, fmt.Errorf("%w: invalid sheet layout (%d columns, %d rows)", errRenderLimit, layout.Columns, layout.Rows)
 	}
 
@@ -239,7 +239,7 @@ func (r *TemplateRenderer) RenderToPDF(template *TemplateData, items []*EntityDa
 		}
 	}
 
-	if labelsPerRow > maxRenderLabels/labelsPerCol {
+	if labelsPerRow > maxSheetSlots/labelsPerCol {
 		return nil, fmt.Errorf("%w: invalid PDF label grid", errRenderLimit)
 	}
 	labelsPerPage := labelsPerRow * labelsPerCol
@@ -376,7 +376,7 @@ func (r *TemplateRenderer) renderSheetWithBudget(template *TemplateData, items [
 	if len(items) == 0 {
 		return nil, fmt.Errorf("at least one item is required")
 	}
-	if layout.Columns <= 0 || layout.Rows <= 0 || layout.Columns > maxRenderLabels/layout.Rows {
+	if layout.Columns <= 0 || layout.Rows <= 0 || layout.Columns > maxSheetSlots/layout.Rows {
 		return nil, fmt.Errorf("%w: invalid sheet layout (%d columns, %d rows)", errRenderLimit, layout.Columns, layout.Rows)
 	}
 
@@ -504,7 +504,7 @@ func (r *TemplateRenderer) RenderToSheets(template *TemplateData, items []*Entit
 	if len(items) == 0 {
 		return nil, fmt.Errorf("at least one item is required")
 	}
-	if layout.Columns <= 0 || layout.Rows <= 0 || layout.Columns > maxRenderLabels/layout.Rows {
+	if layout.Columns <= 0 || layout.Rows <= 0 || layout.Columns > maxSheetSlots/layout.Rows {
 		return nil, fmt.Errorf("%w: invalid sheet layout (%d columns, %d rows)", errRenderLimit, layout.Columns, layout.Rows)
 	}
 

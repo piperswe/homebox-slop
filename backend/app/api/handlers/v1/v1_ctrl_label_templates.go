@@ -738,7 +738,6 @@ func assetLabelRangeCount(start, end int) (int, error) {
 	return end - start + 1, nil
 }
 
-
 // LabelTemplateRenderAssetsRequest represents a request to render labels for a range of asset IDs
 type LabelTemplateRenderAssetsRequest struct {
 	StartAssetID  int    `json:"startAssetId"  validate:"min=1"`

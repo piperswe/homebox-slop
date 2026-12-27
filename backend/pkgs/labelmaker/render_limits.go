@@ -17,6 +17,7 @@ const (
 	maxRenderFontPixels  = 1024
 	maxRenderCoordPixels = 10_000_000
 	maxRenderLabels      = 1000
+	maxSheetSlots        = 5000 // 50 columns x 100 rows, the sheet layout schema limit.
 )
 
 var errRenderLimit = errors.New("label rendering exceeds the renderer limit")

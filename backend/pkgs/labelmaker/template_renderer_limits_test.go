@@ -262,7 +262,6 @@ func mergeMaps(maps ...map[string]interface{}) map[string]interface{} {
 	return out
 }
 
-
 func TestRenderLineClipsFarEndpoints(t *testing.T) {
 	r := newLimitsRenderer(t)
 	img := whiteLabel(100, 100)
@@ -294,7 +293,7 @@ func TestRenderRejectsFontAndExpandedTextBeforeRasterizing(t *testing.T) {
 		obj = textObject(strings.Repeat("{{name}}", 128), "left")
 		_, err = r.RenderTemplate(RenderContext{
 			Template: autoLengthTemplate(auto, obj),
-			Entity: &EntityData{Name: strings.Repeat("z", 1000)},
+			Entity:   &EntityData{Name: strings.Repeat("z", 1000)},
 		})
 		require.ErrorIs(t, err, errRenderLimit)
 	}

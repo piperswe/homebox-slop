@@ -67,7 +67,6 @@ func TestEntityFieldsShared(t *testing.T) {
 	}
 }
 
-
 func TestPlaceholderValuesAreNotTemplates(t *testing.T) {
 	r := &TemplateRenderer{}
 	item := &EntityData{Name: "{{custom_colour}}", CustomFields: map[string]string{"colour": "{{asset_id}}"}, AssetID: "001-234"}

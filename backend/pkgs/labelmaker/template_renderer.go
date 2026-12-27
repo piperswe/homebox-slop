@@ -191,7 +191,7 @@ func (r *TemplateRenderer) renderTemplateWithBudget(ctx RenderContext, work *ren
 	}
 	width, height, err := checkedRasterDimensions("template", ctx.Template.Width, ctx.Template.Height, dpi, maxRenderPixels)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %s", errRenderLimit, err)
+		return nil, fmt.Errorf("%w: %w", errRenderLimit, err)
 	}
 	if err := validateCanvasLimits(ctx.Template.CanvasData); err != nil {
 		return nil, err
@@ -1358,7 +1358,7 @@ func (r *TemplateRenderer) replaceDataPlaceholders(text string, entity *EntityDa
 	prev := 0
 	for _, match := range placeholderTokenPattern.FindAllStringIndex(text, -1) {
 		token := text[match[0]:match[1]]
-		field := token[2:len(token)-2]
+		field := token[2 : len(token)-2]
 		value, ok := fields[field]
 		if !ok {
 			if key, custom := strings.CutPrefix(field, "custom_"); custom {
