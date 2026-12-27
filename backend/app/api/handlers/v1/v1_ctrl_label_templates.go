@@ -381,7 +381,15 @@ func (ctrl *V1Controller) buildEntityData(ctx context.Context, gid, id uuid.UUID
 		customFields[f.Name] = f.TextValue
 	}
 
+	var cableFields map[string]string
+	if !isLocation {
+		cableFields, err = ctrl.repo.Entities.CableLabelFields(services.NewContext(ctx), gid, id)
+		if err != nil {
+			return nil, err
+		}
+	}
 	return &labelmaker.EntityData{
+		CableFields:  cableFields,
 		ID:           e.ID,
 		Name:         e.Name,
 		Description:  e.Description,
