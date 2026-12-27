@@ -1,0 +1,19 @@
+backend/internal/data/search/experimental_max_hits_test.go
+  s_7cf58597b4a32e::t_da38714e934696 14-15,37,42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9af74cfce66fbda1acc30435b9cefb8799371c4f",
+  "prompts": {},
+  "sessions": {
+    "s_7cf58597b4a32e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b61a-2dd8-7a01-9ca3-b7016b0d6529",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
