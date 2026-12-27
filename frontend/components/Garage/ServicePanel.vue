@@ -30,7 +30,7 @@
       showHistory: true,
     }
   );
-  const emit = defineEmits<{ changed: [] }>();
+  const emit = defineEmits<{ changed: []; recordLinkHandled: [kind: "appointment" | "visit", id: string] }>();
   const { t, te } = useI18n();
   const api = useUserApi();
   const confirm = useConfirm();
@@ -167,7 +167,10 @@
       if (appointment) await openAppointment(appointment);
       else await openVisit(visit);
     } finally {
-      if (confirmedQuery.value === requested && !mode.value && !readDetails.value) confirmedQuery.value = "";
+      if (confirmedQuery.value === requested) {
+        if (!mode.value && !readDetails.value) confirmedQuery.value = "";
+        emit("recordLinkHandled", appointment ? "appointment" : "visit", appointment || visit);
+      }
     }
   }
 

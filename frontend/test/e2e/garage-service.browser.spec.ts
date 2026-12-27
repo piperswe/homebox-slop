@@ -280,6 +280,7 @@ test("pull to refresh reloads Garage components and preserves an open fitment dr
 
   await pullToRefresh();
   await expect(fittedPart).toBeVisible({ timeout: 5000 });
+  await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
 
   await fitButton.click();
   const draftSearch = panel.getByLabel("Search inventory", { exact: true });

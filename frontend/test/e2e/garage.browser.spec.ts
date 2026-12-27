@@ -251,8 +251,16 @@ test("navigates vehicle tabs by keyboard and restores them with browser history"
   await page.goto(`/garage/${id}#garage-ownership`);
   await expect(page.getByRole("tabpanel", { name: "Ownership" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Warranties", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Documents", exact: true }).click();
+  await page.getByRole("button", { name: "Index an attachment", exact: true }).click();
+  const documentTitle = page.getByLabel("Document title", { exact: true });
+  await documentTitle.fill("Unsaved ownership document");
   await overview.click();
   await expect(page).toHaveURL(url => !url.hash && !url.search);
+  await page.goBack();
+  await expect(page).toHaveURL(url => url.search === "?tab=ownership" && !url.hash);
+  await expect(documentTitle).toBeVisible();
+  await expect(documentTitle).toHaveValue("Unsaved ownership document");
 });
 
 test("switches collections without exposing a vehicle from the previous collection", async ({ page, request }) => {

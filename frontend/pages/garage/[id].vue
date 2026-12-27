@@ -69,25 +69,36 @@
     return requestedTab.value ?? (hasServiceLink.value ? "service" : ownershipHash.value ? "ownership" : "overview");
   });
 
-  watchEffect(() => {
-    if (
-      detail.value?.profile &&
-      !requestedTab.value &&
-      hasServiceLink.value &&
-      router.currentRoute.value.fullPath === route.fullPath
-    ) {
-      // The service editor removes its record query when dismissed. Keep the Service tab selected.
-      void router.replace({ path: route.path, query: { ...route.query, tab: "service" }, hash: route.hash });
-    }
-  });
+  let switchingTab = false;
 
-  function selectTab(tab: string | number) {
-    if (tab === selectedTab.value || !tabs.some(value => value === tab)) return;
-    void router.push({
-      path: route.path,
-      query: { ...route.query, tab: tab === "overview" && !hasServiceLink.value ? undefined : String(tab) },
-      hash: ownershipHash.value ? "" : route.hash,
-    });
+  function serviceRecordLinkHandled(kind: "appointment" | "visit", recordId: string) {
+    const current = router.currentRoute.value;
+    if (switchingTab || current.fullPath !== route.fullPath || current.query[kind] !== recordId) return;
+    // Handle a service link once so browser history cannot reopen it over a draft.
+    const query = { ...current.query };
+    delete query.appointment;
+    delete query.visit;
+    void router.replace({ path: current.path, hash: current.hash, query: { ...query, tab: selectedTab.value } });
+  }
+
+  async function selectTab(tab: string | number) {
+    if (switchingTab || tab === selectedTab.value || !tabs.some(value => value === tab)) return;
+    const {
+      path,
+      query: { appointment, visit, ...query },
+    } = route;
+    const hash = ownershipHash.value ? "" : route.hash;
+    switchingTab = true;
+    try {
+      if (ownershipHash.value || appointment !== undefined || visit !== undefined) {
+        // Leave a tab location in history without replaying the warranty or editor link.
+        const failure = await router.replace({ path, hash, query: { ...query, tab: selectedTab.value } });
+        if (failure) return;
+      }
+      await router.push({ path, hash, query: { ...query, tab: tab === "overview" ? undefined : String(tab) } });
+    } finally {
+      switchingTab = false;
+    }
   }
 
   let request: AbortController | undefined;
@@ -350,7 +361,12 @@
         </TabsContent>
         <TabsContent v-if="detail.profile" value="service" class="space-y-4">
           <SchedulePanel ref="schedulePanel" :item-id="id" />
-          <ServicePanel :key="`service-${id}`" :item-id="id" @changed="refreshVehicleService" />
+          <ServicePanel
+            :key="`service-${id}`"
+            :item-id="id"
+            @changed="refreshVehicleService"
+            @record-link-handled="serviceRecordLinkHandled"
+          />
         </TabsContent>
         <TabsContent
           v-if="detail.profile || detail.canEnable || detail.hasIssueHistory"

@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 import type { InstallationReadingInput, TireSetsPage, VehicleDetail } from "../../lib/api/types/data-contracts";
 import { setSessionCookies } from "./session";
 
+test.use({ serviceWorkers: "block" });
+
 test("changes a seasonal set and records pressure from the keyboard on a narrow screen", async ({ page, request }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -273,13 +275,52 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   await pullToRefresh();
   await panel.getByRole("link", { name: "Service visit", exact: true }).click();
   const service = page.getByRole("tabpanel", { name: "Service", exact: true });
-  await expect(service.getByLabel("Title", { exact: true })).toHaveValue("Linked tire inspection");
-  await expect(page).toHaveURL(url => url.searchParams.get("tab") === "service");
+  const title = service.getByLabel("Title", { exact: true });
+  await expect(title).toHaveValue("Linked tire inspection");
+  await expect(page).toHaveURL(url => url.search === "?tab=service");
+  await title.fill("Unsaved linked inspection");
+  await page.goBack();
+  await expect(page.getByRole("tabpanel", { name: "Wheels & Parts" })).toBeVisible();
+  await page.goForward();
+  await expect(title).toBeVisible();
+  await expect(title).toHaveValue("Unsaved linked inspection");
+
   await page.goto(`/garage/${car}?visit=${visit.id}`);
-  await expect(service.getByLabel("Title", { exact: true })).toHaveValue("Linked tire inspection");
+  await expect(title).toHaveValue("Linked tire inspection");
+  await expect(page).toHaveURL(url => url.search === "?tab=service");
+  await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
+  await page.getByRole("tab", { name: "Service", exact: true }).click();
+  await service.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(title).toHaveCount(0);
+  await service.getByRole("button", { name: "Log service visit", exact: true }).click();
+  await title.fill("Unsaved new inspection");
+  await page.goBack();
+  await expect(page.getByRole("tabpanel", { name: "Usage & Energy" })).toBeVisible();
+  await page.goBack();
+  await expect(title).toBeVisible();
+  await expect(title).toHaveValue("Unsaved new inspection");
+
+  await page.route(
+    url => url.pathname === `/api/v1/entities/${car}/visits/${visit.id}`,
+    route => route.fulfill({ status: 404 })
+  );
+  await page.getByRole("tab", { name: "Wheels & Parts", exact: true }).click();
+  await panel.getByRole("link", { name: "Service visit", exact: true }).click();
+  await expect(service.getByRole("alert")).toBeVisible();
+  await expect(page).toHaveURL(url => url.search === "?tab=service");
+  await service.getByRole("button", { name: "Log service visit", exact: true }).click();
+  await title.fill("Draft after unavailable visit");
+  await page.goBack();
+  await expect(page.getByRole("tabpanel", { name: "Wheels & Parts" })).toBeVisible();
+  await page.goForward();
+  await expect(title).toBeVisible();
+  await expect(title).toHaveValue("Draft after unavailable visit");
+
+  await page.goto(`/garage/${car}?visit=${visit.id}`);
+  await expect(service.getByRole("alert")).toBeVisible();
+  await service.getByRole("button", { name: "Log service visit", exact: true }).click();
   await service.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page).toHaveURL(url => url.search === "?tab=service");
-  await expect(service.getByLabel("Title", { exact: true })).toHaveCount(0);
   await expect(service.getByRole("heading", { name: "Service history" })).toBeVisible();
 
   const wheel = await create("Browser front wheel");
