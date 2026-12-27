@@ -1,0 +1,35 @@
+frontend/lib/garage-usage.ts
+  s_6f44b3991550dd::t_94bfcfb02d0774 31-43
+frontend/lib/garage-usage.test.ts
+  s_6f44b3991550dd::t_94bfcfb02d0774 2,15-23
+  s_6f44b3991550dd::t_9072e6fb49e51f 24-25
+frontend/components/Garage/MeterPanel.vue
+  s_6f44b3991550dd::t_94bfcfb02d0774 14,330-331,338
+frontend/test/e2e/garage.browser.spec.ts
+  s_6f44b3991550dd::t_94bfcfb02d0774 697,703,740,744-760,764-765,773,775
+  s_6f44b3991550dd::t_7a8e323b021d77 694-696
+  s_6f44b3991550dd::t_44b29f1aa494b0 698-702
+  s_6f44b3991550dd::t_870b035156b625 704-706,737-739
+  s_6f44b3991550dd::t_69437217bde9f6 741-743
+  s_6f44b3991550dd::t_4cd53741942827 761-763
+  s_6f44b3991550dd::t_7217bf6f916773 766-768,770-772
+  s_6f44b3991550dd::t_007a1f4d57afdf 774
+  s_6f44b3991550dd::t_353bb1ecebe408 776
+  s_6f44b3991550dd::t_6bfbb4c0f13456 687-688,690-693,707-736,769
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "561a395b75af574b3432087414b14c0236c95971",
+  "prompts": {},
+  "sessions": {
+    "s_6f44b3991550dd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b546-7bd6-7601-8e60-5dbdaa29c218",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

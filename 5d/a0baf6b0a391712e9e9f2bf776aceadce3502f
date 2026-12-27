@@ -1,0 +1,30 @@
+.github/workflows/partial-frontend.yaml
+  s_565e3b2f935067::t_87a649232749b9 22-23,25,69-70,72,74-75,77-82,116-117,119,121-122,124-129
+.github/workflows/e2e-partial.yaml
+  s_565e3b2f935067::t_598f2fe42b4967 28-29,31,33-34,36-41,73-74,76
+.github/workflows/copilot-setup-steps.yml
+  s_565e3b2f935067::t_d41eae9fe8191a 28-29
+.github/workflows/upgrade-test.yaml
+  s_565e3b2f935067::t_870a598d5feb44 34-35,37
+.github/workflows/partial-backend.yaml
+  s_565e3b2f935067::t_f512ce270a66a8 18-19,21,23-24,26-31,39-40
+.github/workflows/binaries-publish.yaml
+  s_565e3b2f935067::t_1f2fec8e35584d 158-159,161
+  s_565e3b2f935067::t_067e3da5db2667 18-19,21,48-49,51,84-85,87-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5da0baf6b0a391712e9e9f2bf776aceadce3502f",
+  "prompts": {},
+  "sessions": {
+    "s_565e3b2f935067": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4eeea760ffepKA7nyUKzMDDeK",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

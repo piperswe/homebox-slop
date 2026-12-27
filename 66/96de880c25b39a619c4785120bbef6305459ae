@@ -1,0 +1,26 @@
+frontend/lib/cable-search.test.ts
+  s_83e9f51e5dda2c::t_8ee371066dd90f 77-83
+  s_83e9f51e5dda2c::t_43814c2cca9eb9 74-76,84-89
+docs/src/content/docs/en/advanced/cable-library.mdx
+  s_83e9f51e5dda2c::t_8ee371066dd90f 149-154
+frontend/lib/cable-search.ts
+  s_83e9f51e5dda2c::t_96ed35eedf1e05 42-46,50-61
+frontend/pages/cables.vue
+  s_83e9f51e5dda2c::t_cd6e46488b3a1a 13,34,80,212-215,326
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6696de880c25b39a619c4785120bbef6305459ae",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+frontend/test/e2e/offline.browser.spec.ts
+  s_a63af3494e9a0b::t_e6092ce83a3c85 134-192
+frontend/composables/use-preferences.ts
+  s_a63af3494e9a0b::t_deca7953fc2c24 3-12,186,207,220,283-286
+frontend/lib/offline/preference-sync.ts
+  s_a63af3494e9a0b::t_deca7953fc2c24 3-4,10-124,133,135-140,142,146-151,153
+frontend/lib/offline/preference-sync.test.ts
+  s_a63af3494e9a0b::t_e6092ce83a3c85 21-25
+  s_a63af3494e9a0b::t_deca7953fc2c24 2-10,26,30-36,38-65,71-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5ac550c0d56ac1a6887f1858cd5a94b483ea63ce",
+  "prompts": {},
+  "sessions": {
+    "s_a63af3494e9a0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a66cfe1-6b26-425d-b546-3dd69759496b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

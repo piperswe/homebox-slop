@@ -1,0 +1,35 @@
+frontend/components/ui/dialog-provider/utils.ts
+  s_3d47b0b2abbce0::t_42b41d3cd05200 71
+frontend/pages/collection/index/tools.vue
+  s_3d47b0b2abbce0::t_ad41d6052f6360 265,530-532,534,536,540
+frontend/components/WipeInventoryDialog.vue
+  s_83e9f51e5dda2c::t_2e587d1aa4376c 5,73-85
+frontend/composables/use-preferences.ts
+  s_83e9f51e5dda2c::t_548449d3a86ce1 1-2,117-135
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_83e9f51e5dda2c::t_1b53ae6e83ea53 29-34,159-197
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "64b820d6261598e7d55b9f19485fd83456816b54",
+  "prompts": {},
+  "sessions": {
+    "s_3d47b0b2abbce0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5ce-993e-72f1-874a-47d5f79b1320",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

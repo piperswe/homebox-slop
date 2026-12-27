@@ -1,0 +1,44 @@
+frontend/components/Garage/ServiceOperationEditor.vue
+  s_fb5b8f5928745c::t_56e39edc1dee2b 128-130,135-137,148-151,261,266-268
+frontend/locales/en.json
+  s_fb5b8f5928745c::t_56e39edc1dee2b 4832
+backend/internal/core/services/service_receipt_details_test.go
+  s_fb5b8f5928745c::t_77820dcc868477 58-85
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_fb5b8f5928745c::t_df7f8d091a34a1 50-51
+backend/internal/core/garage/operation_search_test.go
+  s_fb5b8f5928745c::t_77820dcc868477 232-236
+backend/internal/mcp/tools/service_visits.go
+  s_fb5b8f5928745c::t_91f58f34fcc73d 70-82,98,203,212-214,244
+  s_fb5b8f5928745c::t_56e39edc1dee2b 243,245-246
+  s_fb5b8f5928745c::t_043993e1fcf861 69
+backend/internal/data/repo/repo_service_receipts.go
+  s_fb5b8f5928745c::t_91f58f34fcc73d 33,37-38,45-47,116
+backend/internal/core/garage/receipt_details.json
+  s_fb5b8f5928745c::t_56e39edc1dee2b 7,9,20
+backend/internal/data/repo/repo_installation_evidence.go
+  s_fb5b8f5928745c::t_56e39edc1dee2b 211-214
+  s_fb5b8f5928745c::t_91f58f34fcc73d 210,215-216
+backend/internal/core/garage/operation_search.json
+  s_fb5b8f5928745c::t_56e39edc1dee2b 10,74,77,88,104,106-107,126,140-142,149,172,177,197-198,244,249
+frontend/components/Garage/CaptureReview.vue
+  s_fb5b8f5928745c::t_56e39edc1dee2b 153-155
+frontend/components/Garage/ServiceInvoiceForm.vue
+  s_fb5b8f5928745c::t_56e39edc1dee2b 528-536
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b07fa746cc05174aa16bbcbd346cd2c8b96c8c26",
+  "prompts": {},
+  "sessions": {
+    "s_fb5b8f5928745c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b4da-9d1a-7821-bd6c-e57af57715c8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+docs/src/content/docs/en/advanced/entity-merge-upgrade.mdx
+  h_cb7f8177e9a94f 130-131,146-148,152-155,164-167,176-177,182-183
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "75480200d7dce0066be027c7bff050b405034869",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

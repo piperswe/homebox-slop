@@ -1,0 +1,19 @@
+docs/superpowers/specs/2026-12-23-ptouch-web-printing-design.md
+  s_a6b118e3f36b12::t_db2b1b58ddd805 1-215
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "86820a6a0c856c0032c19afec4eccc59401ca6a9",
+  "prompts": {},
+  "sessions": {
+    "s_a6b118e3f36b12": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "448ef63c-f556-47b3-9620-4c8a01880ca0",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

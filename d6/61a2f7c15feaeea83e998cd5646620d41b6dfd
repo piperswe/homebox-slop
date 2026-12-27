@@ -1,0 +1,14 @@
+backend/internal/data/repo/repo_typed_field_test.go
+  h_cb7f8177e9a94f 9-10,21-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d661a2f7c15feaeea83e998cd5646620d41b6dfd",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

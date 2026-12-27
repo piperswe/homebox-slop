@@ -1,0 +1,21 @@
+backend/internal/core/cables/evidence.go
+  s_83e9f51e5dda2c::t_9387e87c41cbd1 1-212
+backend/internal/core/cables/evidence_test.go
+  s_83e9f51e5dda2c::t_cb0dab212f9633 1-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9a973d7846043a2fc7963f5fe065155f157948ad",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

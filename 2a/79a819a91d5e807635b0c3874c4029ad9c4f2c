@@ -1,0 +1,28 @@
+frontend/composables/use-quick-add.ts
+  s_910b062f0ebeb4::t_f71c48b01d8a95 92-108
+  s_910b062f0ebeb4::t_9ea0050bd9d26d 21,30-31,33,35-40,72-77,79-90,112-124,128,145,156,203,205-208,219-220,224,244,248,380-381,384,388,410,429,435,454,459-460,472,481
+frontend/composables/use-quick-add.test.ts
+  s_910b062f0ebeb4::t_dc06f51f76069a 70,302,343,401,403,429-466
+frontend/composables/use-quick-add-fields.ts
+  s_910b062f0ebeb4::t_9ea0050bd9d26d 1,10-12
+frontend/lib/quick-add/lock.ts
+  s_910b062f0ebeb4::t_f71c48b01d8a95 59
+  s_910b062f0ebeb4::t_9ea0050bd9d26d 5-7,15-19,35,51-56,65-87
+  s_910b062f0ebeb4::t_d581a8f10d2c22 88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2a79a819a91d5e807635b0c3874c4029ad9c4f2c",
+  "prompts": {},
+  "sessions": {
+    "s_910b062f0ebeb4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e1b2085-da5c-4340-a76e-d7f5b3238ba9",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

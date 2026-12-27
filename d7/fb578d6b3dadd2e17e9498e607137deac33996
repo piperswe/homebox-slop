@@ -1,0 +1,146 @@
+backend/app/api/static/docs/swagger.yaml
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1888-1913,3572-3700,11889-12043,16079-16138,18627-18628
+  s_fb5b8f5928745c::t_5599c0a0e807ba 18629-18631
+backend/internal/core/garage/connector.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-90
+backend/internal/data/repo/repo_garage_connector_confirmation.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-57
+backend/internal/garageadapter/bmw_budget.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-122
+frontend/lib/diagnostics/redact.ts
+  s_fb5b8f5928745c::t_d7ae47b5faada3 23,53,76
+backend/app/api/main.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 96-99
+backend/internal/garageadapter/homebox.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-76
+frontend/locales/en.json
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1202-1248
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_fb5b8f5928745c::t_d7ae47b5faada3 40-41
+backend/app/tools/garage-adapter/main.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-151
+frontend/components/Garage/IssueWorkspace.vue
+  s_fb5b8f5928745c::t_d7ae47b5faada3 12,18-19,39
+frontend/lib/api/classes/garage.ts
+  s_fb5b8f5928745c::t_d7ae47b5faada3 19-23,629-676
+  s_fb5b8f5928745c::t_1ebf14b1256cf5 677
+frontend/test/e2e/garage.browser.spec.ts
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1,38-57,73,194-195,201,205-389,395-414
+  s_fb5b8f5928745c::t_1e38273a8643cb 415
+backend/app/api/static/docs/docs.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 2109-2356,8586-8685,15406-15444,17839-18028,28243-28245
+  s_fb5b8f5928745c::t_789b19777e778b 28246-28248
+backend/app/api/static/docs/swagger.json
+  s_fb5b8f5928745c::t_d7ae47b5faada3 2106-2353,8583-8682,15403-15441,17836-18025,28240-28242
+  s_fb5b8f5928745c::t_b6491147770090 28243-28245
+backend/internal/garageadapter/obd.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-160
+frontend/test/e2e/offline.browser.spec.ts
+  s_fb5b8f5928745c::t_d7ae47b5faada3 245,282,296,352-353,364-365,399,411
+backend/internal/data/migrations/postgres/20261231000019_garage_connectors.sql
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-48
+backend/internal/garageadapter/homebox_test.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-77
+backend/app/api/static/docs/openapi-3.json
+  s_fb5b8f5928745c::t_d7ae47b5faada3 2371-2639,9237-9333,13840-13845,16570-16608,19003-19192
+backend/internal/core/services/service_garage_connector_confirmation.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-24
+docs/public/api/swagger-2.0.yaml
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1888-1913,3572-3700,11889-12043,16079-16138,18627-18628
+  s_fb5b8f5928745c::t_b0fcca14b804b8 18629-18631
+backend/app/api/static/docs/openapi-3.yaml
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1434-1595,5587-5642,8368-8372,10282-10307,11969-12097
+docs/src/content/docs/en/advanced/garage-adapters.mdx
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-85
+backend/internal/data/repo/repo_garage_connector_ingest.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-366
+backend/internal/garageadapter/bmw.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-151
+backend/app/api/middleware.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 377-378,384
+backend/app/api/routes.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 276-286
+backend/internal/garageadapter/bmw_budget_test.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-102
+backend/internal/data/repo/repo_garage_connectors.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-287
+backend/internal/core/services/service_garage_connectors_test.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-406
+backend/app/api/garage_connectors_test.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-254
+backend/internal/garageadapter/obd_test.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-70
+docs/public/api/openapi-3.0.json
+  s_fb5b8f5928745c::t_d7ae47b5faada3 2371-2639,9237-9333,13840-13845,16570-16608,19003-19192
+frontend/lib/diagnostics/redact.test.ts
+  s_fb5b8f5928745c::t_d7ae47b5faada3 28,43,52
+frontend/lib/garage.test.ts
+  s_fb5b8f5928745c::t_d7ae47b5faada3 34-36
+frontend/components/Garage/ConnectorPanel.vue
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-423
+frontend/pages/garage/[id].vue
+  s_fb5b8f5928745c::t_d7ae47b5faada3 8,31,291,334-339
+  s_fb5b8f5928745c::t_5dacbb66905ef2 340
+backend/internal/data/migrations/sqlite3/20261231000019_garage_connectors.sql
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-48
+docs/public/api/openapi-3.0.yaml
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1434-1595,5587-5642,8368-8372,10282-10307,11969-12097
+backend/app/api/handlers/v1/v1_ctrl_garage_connectors.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-271
+backend/internal/core/services/service_garage_connectors.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-77
+backend/app/api/handlers/v1/v1_ctrl_garage_connector_confirmation.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-46
+backend/app/api/recurring.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 68-72
+backend/go.mod
+  s_fb5b8f5928745c::t_d7ae47b5faada3 50
+frontend/components/Garage/IssuePanel.vue
+  s_fb5b8f5928745c::t_d7ae47b5faada3 54,85,100,122-126
+  s_fb5b8f5928745c::t_d87f1fbd710ee2 127
+frontend/public/garage-cache-upgrade.js
+  s_fb5b8f5928745c::t_d7ae47b5faada3 3
+backend/internal/garageadapter/bmw_test.go
+  s_fb5b8f5928745c::t_d7ae47b5faada3 1-86
+docs/public/api/swagger-2.0.json
+  s_fb5b8f5928745c::t_d7ae47b5faada3 2106-2353,8583-8682,15403-15441,17836-18025,28240-28242
+  s_fb5b8f5928745c::t_995e03cc4f2dfd 28243-28245
+backend/go.sum
+  s_fb5b8f5928745c::t_56f345262986a4 509-510
+backend/internal/core/services/service_receipt_details_test.go
+  s_fb5b8f5928745c::t_3268d28ba72006 21
+backend/internal/data/ent/garageconnectordraft/garageconnectordraft.go
+  s_fb5b8f5928745c::t_d0ff346a41ce25 1-223
+backend/internal/data/ent/migrate/schema.go
+  s_fb5b8f5928745c::t_0a47330a60ec5a 975-1082,4773-4774,4897-4900
+backend/internal/data/ent/schema/garage_connector_draft.go
+  s_fb5b8f5928745c::t_c0600787946904 1-43
+backend/internal/data/ent/schema/garage_connector_grant.go
+  s_fb5b8f5928745c::t_c8bd597b7a5eb1 1-54
+backend/internal/data/ent/garageconnectordraft/where.go
+  s_fb5b8f5928745c::t_879e7f01d94318 1-560
+backend/internal/data/ent/garageconnectorgrant/garageconnectorgrant.go
+  s_fb5b8f5928745c::t_18d0e685b11c7e 1-296
+backend/internal/data/ent/garageconnectorgrant/where.go
+  s_fb5b8f5928745c::t_710f4428a4eb71 1-754
+backend/internal/data/ent/hook/hook.go
+  s_fb5b8f5928745c::t_5c1061133610e8 276-299
+backend/internal/data/ent/predicate/predicate.go
+  s_fb5b8f5928745c::t_cda35fa88449ac 75-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d7fb578d6b3dadd2e17e9498e607137deac33996",
+  "prompts": {},
+  "sessions": {
+    "s_fb5b8f5928745c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b4da-9d1a-7821-bd6c-e57af57715c8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

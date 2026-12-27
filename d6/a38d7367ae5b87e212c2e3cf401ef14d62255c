@@ -1,0 +1,37 @@
+backend/pkgs/labelmaker/template_renderer_placeholders_test.go
+  s_83e9f51e5dda2c::t_5bf138dcefad7f 61-69
+backend/pkgs/labelmaker/template_renderer.go
+  s_83e9f51e5dda2c::t_5bf138dcefad7f 35,639-644,1270-1271,1277,1302-1305,1314-1330,1333-1334,1453,1458,1464-1465
+  s_83e9f51e5dda2c::t_ceffa4a7b0102c 1447-1452,1454-1457,1459-1463,1466-1467
+frontend/components/LabelTemplate/Editor/TextToolbar.vue
+  s_83e9f51e5dda2c::t_5bf138dcefad7f 53-72,74,234-236
+  s_83e9f51e5dda2c::t_48e886449110d3 73,237
+backend/app/api/handlers/v1/v1_ctrl_label_templates.go
+  s_83e9f51e5dda2c::t_a221ff2d8421a0 384-390,392
+backend/internal/data/repo/repo_cable_labels.go
+  s_83e9f51e5dda2c::t_6b619271984a04 1-167
+backend/internal/data/repo/repo_cable_labels_test.go
+  s_83e9f51e5dda2c::t_fead90a6187c96 1-29
+backend/pkgs/labelmaker/starters_test.go
+  s_83e9f51e5dda2c::t_bc0007de7bff07 53,69-72,88-96
+frontend/components/LabelTemplate/starters.json
+  s_83e9f51e5dda2c::t_abee9e2098bf98 255-445,447
+frontend/locales/en.json
+  s_83e9f51e5dda2c::t_15e1b5e55938a8 674
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d6a38d7367ae5b87e212c2e3cf401ef14d62255c",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

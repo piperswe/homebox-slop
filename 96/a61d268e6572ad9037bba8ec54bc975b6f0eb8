@@ -1,0 +1,49 @@
+frontend/components/QuickAdd/Capture.vue
+  s_910b062f0ebeb4::t_f2726ce590a70e 1-62,64-209
+  s_910b062f0ebeb4::t_5c64e280225348 63
+frontend/composables/use-quick-add.test.ts
+  s_910b062f0ebeb4::t_5c64e280225348 1-276
+frontend/composables/use-quick-add.ts
+  s_910b062f0ebeb4::t_60f1a9d0085d13 1-379
+frontend/locales/en.json
+  s_910b062f0ebeb4::t_f2726ce590a70e 1244,1252-1318
+frontend/components/QuickAdd/MenuItem.vue
+  s_910b062f0ebeb4::t_f2726ce590a70e 1-18
+frontend/components/QuickAdd/Setup.vue
+  s_910b062f0ebeb4::t_f2726ce590a70e 1-102
+frontend/layouts/default.vue
+  s_910b062f0ebeb4::t_f2726ce590a70e 98,279-280,436-441
+  s_910b062f0ebeb4::t_4568397a51b7e5 442
+frontend/lib/quick-add/session.ts
+  s_910b062f0ebeb4::t_60f1a9d0085d13 1-229
+frontend/lib/quick-add/session.test.ts
+  s_910b062f0ebeb4::t_5c64e280225348 1-84,86-155
+  s_910b062f0ebeb4::t_328fb40ab9e8b9 85
+frontend/components/QuickAdd/Notices.vue
+  s_910b062f0ebeb4::t_f2726ce590a70e 1-86
+frontend/composables/use-camera-capture.ts
+  s_910b062f0ebeb4::t_f2726ce590a70e 4
+  s_910b062f0ebeb4::t_60f1a9d0085d13 1-3,5-119
+frontend/lib/api/classes/items.ts
+  s_910b062f0ebeb4::t_60f1a9d0085d13 47-54,68,156-157
+frontend/composables/use-camera-capture.test.ts
+  s_910b062f0ebeb4::t_5c64e280225348 1-85
+frontend/pages/quick-add.vue
+  s_910b062f0ebeb4::t_f2726ce590a70e 1-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "96a61d268e6572ad9037bba8ec54bc975b6f0eb8",
+  "prompts": {},
+  "sessions": {
+    "s_910b062f0ebeb4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e1b2085-da5c-4340-a76e-d7f5b3238ba9",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

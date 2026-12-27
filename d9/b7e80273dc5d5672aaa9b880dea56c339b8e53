@@ -1,0 +1,26 @@
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  h_cb7f8177e9a94f 59,165-169
+backend/internal/core/services/reporting/bill_of_materials.go
+  h_cb7f8177e9a94f 13-22,29-32,34-43
+backend/internal/core/services/reporting/io_row.go
+  h_cb7f8177e9a94f 17-19,27-28,40-41
+backend/internal/core/services/reporting/io_sheet.go
+  h_cb7f8177e9a94f 164-170,189-190,195-199,293-296,400-405
+backend/internal/core/services/service_entities.go
+  h_cb7f8177e9a94f 441-444
+backend/internal/data/repo/repo_entities.go
+  h_cb7f8177e9a94f 121-123,142-145,182-183,234-237,307-309,392-395,867-868,1961,1982-1991,2705,2719-2724
+backend/internal/data/repo/repo_group.go
+  h_cb7f8177e9a94f 127,130,137,173-179,193-194,217-220,238,247-250,253,267
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d9b7e80273dc5d5672aaa9b880dea56c339b8e53",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

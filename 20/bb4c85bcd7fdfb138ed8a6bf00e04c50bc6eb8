@@ -1,0 +1,89 @@
+backend/app/api/service_schedules_test.go
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 86-112
+backend/app/api/static/docs/openapi-3.yaml
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 1557-1558,2833-2834,10093-10094,10114-10115,10694-10695
+backend/internal/data/repo/repo_schedule_actions.go
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 118-120
+backend/internal/data/repo/repo_schedule_projection.go
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 26-33,227-228
+backend/app/api/static/docs/swagger.json
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 2323,4415,14977-14979,15009-15011,15857-15859
+frontend/locales/en.json
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 1263-1264,1652
+backend/app/api/handlers/v1/v1_ctrl_service_schedules.go
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 18-25,38
+backend/internal/data/repo/repo_schedule_budget.go
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 1-206
+frontend/components/Garage/SchedulePanel.vue
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 56-58,169-170,500,517-518,520,529,544-548,611-615,639-641,749,771-773,783
+  s_1ac9f4b0d9ec2c::t_93509b89cf9a89 516
+backend/internal/data/repo/repo_schedule_context.go
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 115-117,144-146
+backend/app/api/handlers/v1/v1_ctrl_service_visits.go
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 24
+docs/superpowers/plans/garage-m4-handoff.md
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 16
+docs/public/api/swagger-2.0.yaml
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 5100-5101,5121-5122,5701-5702,7734-7735,9132-9133
+frontend/components/Garage/UpcomingServicePanel.vue
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 54-56,59-60
+backend/app/api/static/docs/docs.go
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 2326,4418,14980-14982,15012-15014,15860-15862
+backend/internal/data/repo/repo_schedule_status.go
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 26-38,42-45,57,79-81,122,158-161,182-183,191-227,231,243,252,257
+frontend/composables/use-garage-context.ts
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 61-63
+backend/internal/data/repo/repo_schedule_restore.go
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 84-95
+backend/internal/core/services/service_catalog_test.go
+  s_1ac9f4b0d9ec2c::t_969934df4e393b 87,92
+  s_1ac9f4b0d9ec2c::t_caf74caa9f2205 58-86,88-91,93-148
+backend/internal/mcp/tools/service_schedules.go
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 32-33,45
+docs/public/api/openapi-3.0.yaml
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 1557-1558,2833-2834,10093-10094,10114-10115,10694-10695
+backend/internal/data/repo/repo_schedule_rules.go
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 184-186,217-222
+  s_1ac9f4b0d9ec2c::t_36ac563e29cff2 216
+backend/internal/core/services/service_schedule_budget_test.go
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 1-210
+backend/app/api/static/docs/openapi-3.json
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 2555,4691,15574-15576,15606-15608,16454-16456
+backend/internal/core/services/service_schedule_review_test.go
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 29
+backend/internal/data/repo/repo_schedule_plans.go
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 106-108,124-126,202,206-208,223
+docs/public/api/openapi-3.0.json
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 2555,4691,15574-15576,15606-15608,16454-16456
+backend/internal/core/services/service_schedules_test.go
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 22-30,69,74,130-131,135,311,316,461-493
+  s_1ac9f4b0d9ec2c::t_a5ccccfab461e6 494-495
+docs/public/api/swagger-2.0.json
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 2323,4415,14977-14979,15009-15011,15857-15859
+backend/app/api/static/docs/swagger.yaml
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 5100-5101,5121-5122,5701-5702,7734-7735,9132-9133
+docs/superpowers/plans/garage-m16-handoff.md
+  s_1ac9f4b0d9ec2c::t_969934df4e393b 7
+backend/internal/core/services/service_vehicles.go
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 72-74
+backend/internal/data/repo/repo_vehicles.go
+  s_1ac9f4b0d9ec2c::t_67a72b8249ef01 95-110
+backend/internal/data/repo/repo_catalog_adoption.go
+  s_1ac9f4b0d9ec2c::t_6d35cea0375ab8 167-169,394-396
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "20bb4c85bcd7fdfb138ed8a6bf00e04c50bc6eb8",
+  "prompts": {},
+  "sessions": {
+    "s_1ac9f4b0d9ec2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b198-6a64-7271-9924-4cf03811293f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

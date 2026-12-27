@@ -1,0 +1,14 @@
+backend/pkgs/labelmaker/pdf_renderer_test.go
+  h_cb7f8177e9a94f 12-13,70,112-116
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2149e89a8a0bd18e3c619ad5fa1ca62f2806c477",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+.github/workflows/pull-requests.yaml
+  s_0f7aae3c98971b::t_d02a63c5135f36 14-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fa4ac3c42a56995a2dd73c577c15959cf99fb9f7",
+  "prompts": {},
+  "sessions": {
+    "s_0f7aae3c98971b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b0e7-3064-74b2-8325-9c52ed6831b6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

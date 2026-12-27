@@ -1,0 +1,49 @@
+Taskfile.yml
+  s_faacd2933127d5::t_9fc7676e690d74 267,285,290-295,297-302
+  s_faacd2933127d5::t_2e547f61d6d511 296
+  s_faacd2933127d5::t_dfb54b7bd6adc9 303
+.github/workflows/docker-source-check.yaml
+  s_faacd2933127d5::t_38ba1e4cd115b2 1-65
+.github/instructions/code.instructions.md
+  s_faacd2933127d5::t_71dbaadb365b7a 116-117
+.github/workflows/partial-backend.yaml
+  s_faacd2933127d5::t_9fc7676e690d74 21,33-39,80,93-99
+Dockerfile.rootless
+  s_faacd2933127d5::t_2e547f61d6d511 113
+.github/workflows/partial-docker.yaml
+  s_faacd2933127d5::t_2e547f61d6d511 8-14,17,19-20,35-44,47-48,55-59,62-69
+.github/workflows/partial-frontend.yaml
+  s_faacd2933127d5::t_9fc7676e690d74 25,28,31-34
+.github/scripts/check-ci-image.sh
+  s_faacd2933127d5::t_38ba1e4cd115b2 1-24,26-42
+  s_faacd2933127d5::t_5cb079a29c8bb8 25
+.github/workflows/e2e-partial.yaml
+  s_faacd2933127d5::t_2e547f61d6d511 23-32,46-47
+.github/workflows/partial-api-build.yaml
+  s_faacd2933127d5::t_136ecf640c7d77 1-59,61-76
+  s_faacd2933127d5::t_2e547f61d6d511 60
+Dockerfile.hardened
+  s_faacd2933127d5::t_2e547f61d6d511 115-118,163,165
+  s_faacd2933127d5::t_36793b2b81b7e8 168
+.github/workflows/partial-integration.yaml
+  s_faacd2933127d5::t_9fc7676e690d74 1-10,12,28-35,38-68
+  s_faacd2933127d5::t_71dbaadb365b7a 11,13-27,36-37,69-70
+.github/workflows/pull-requests.yaml
+  s_faacd2933127d5::t_136ecf640c7d77 24,31-34,39-129,132,137,140-144,147,150-160,162-168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b0283c2a37ba6cac718c527b310e074df52e280d",
+  "prompts": {},
+  "sessions": {
+    "s_faacd2933127d5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b43d-019e-71a2-9653-68486fbfbad5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

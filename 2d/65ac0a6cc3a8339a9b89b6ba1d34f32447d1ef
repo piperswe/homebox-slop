@@ -1,0 +1,260 @@
+backend/internal/core/services/service_energy_test.go
+  s_530c812e1b27ea::t_9c535f6fd1eeed 35-37
+backend/internal/core/services/service_energy_history_test.go
+  s_530c812e1b27ea::t_39a1350b0f7c9c 192-193
+  s_530c812e1b27ea::t_a8a8bda801a114 25,48-49,84,135-175,178-185,188-189,191,199-209,260-262
+frontend/components/Garage/EnergyPanel.vue
+  s_530c812e1b27ea::t_1dec31e0ffc194 39,49,61-64,66,75,79-80,86-87,135,303
+frontend/components/Garage/EnergyForm.vue
+  s_530c812e1b27ea::t_1dec31e0ffc194 47,109-114,144,256-262
+backend/internal/mcp/tools/energy.go
+  s_530c812e1b27ea::t_68b4a9576d5478 87
+  s_530c812e1b27ea::t_f13a4cb0f9d478 86
+docs/superpowers/plans/garage-m14-handoff.md
+  s_530c812e1b27ea::t_5dd84837375834 21
+backend/internal/mcp/tools/app_helpers.go
+  s_530c812e1b27ea::t_68b4a9576d5478 50
+  s_530c812e1b27ea::t_f13a4cb0f9d478 46-49
+backend/internal/data/repo/repo_energy_trends.go
+  s_530c812e1b27ea::t_7a94476e65b1d5 21,43-44,49-51,55-57,59-75,79,86,88,91-95,97-114,116-134,137-139,141-164,166-167
+backend/internal/mcp/tools/group.go
+  s_530c812e1b27ea::t_68b4a9576d5478 11-12,63,84
+backend/internal/mcp/tools/service_visits.go
+  s_530c812e1b27ea::t_68b4a9576d5478 199-201,212
+  s_530c812e1b27ea::t_f13a4cb0f9d478 210-211
+  s_530c812e1b27ea::t_e912831a9d3425 8,72,197-198,202,213
+backend/internal/core/garage/energy_trends.go
+  s_530c812e1b27ea::t_546429f760cd39 72-78,83-86,105,175,177-180,182-183,185,195-201,262-266,271-301
+  s_530c812e1b27ea::t_68b4a9576d5478 173,176,181,184,186-194,302
+  s_530c812e1b27ea::t_02a4b84009c7a8 303
+frontend/test/e2e/offline.browser.spec.ts
+  s_530c812e1b27ea::t_7877233c7f73e1 398
+  s_faacd2933127d5::t_6b575af2d99ae3 357,367,370-380,382-383,392,401,411
+frontend/test/e2e/garage-energy.browser.spec.ts
+  s_530c812e1b27ea::t_5dd84837375834 72-73,76-85,99,233-238
+frontend/locales/en.json
+  s_530c812e1b27ea::t_5dd84837375834 1527
+  s_530c812e1b27ea::t_f59276a752119f 1309,1372-1374,1376,1671,1825-1826,2234,3191-3213
+backend/internal/core/garage/energy_test.go
+  s_530c812e1b27ea::t_39a1350b0f7c9c 179-204
+backend/app/api/garage_capture_test.go
+  s_530c812e1b27ea::t_0d96f167cce4c0 8,11,20-99
+backend/app/api/handlers/v1/v1_ctrl_garage_capture.go
+  s_530c812e1b27ea::t_62f6daccb2078a 15,64
+backend/app/api/handlers/v1/v1_ctrl_vehicles.go
+  s_530c812e1b27ea::t_bfce6417a62afc 53,62
+backend/app/api/service_visits_test.go
+  s_530c812e1b27ea::t_5225f4928430cb 89-122
+backend/app/api/static/docs/docs.go
+  s_530c812e1b27ea::t_a66e219332c802 8020-8025,24891-24932,24964
+backend/app/api/static/docs/openapi-3.json
+  s_530c812e1b27ea::t_34a3330717c21a 8620-8627,26007-26048,26080
+backend/app/api/static/docs/openapi-3.yaml
+  s_530c812e1b27ea::t_125687cb10f23c 5221-5225,16819-16846,16870
+backend/app/api/static/docs/swagger.json
+  s_530c812e1b27ea::t_b363f68184ac78 8017-8022,24888-24929,24961
+backend/app/api/static/docs/swagger.yaml
+  s_530c812e1b27ea::t_bd5f21999e37f7 8811-8838,8860,15264-15267
+backend/app/api/vehicles_test.go
+  s_530c812e1b27ea::t_ba4ce237a28d9d 65-74
+backend/internal/core/garage/ownership_exports.go
+  s_530c812e1b27ea::t_cd6f64b51e0322 167
+backend/internal/core/services/service_garage_capture.go
+  s_530c812e1b27ea::t_e5781de3bc6f8f 21-24,28-35,80-99,103,106,113,120,125
+backend/internal/core/services/service_garage_ownership_test.go
+  s_530c812e1b27ea::t_b77179dcb696b5 103,107,196,200-201,204-231,247-270,333-443,598-704
+backend/internal/core/services/service_issue_reference_types_test.go
+  s_530c812e1b27ea::t_ff7dc5c5aa5e2f 46-52
+backend/internal/core/services/service_issue_visit_correction_test.go
+  s_530c812e1b27ea::t_740c3906e842d0 1-172
+backend/internal/core/services/service_ownership_costs_test.go
+  s_530c812e1b27ea::t_a3eb2a2abd2ce6 22,44-117,168-172,175-178,183,185-258,523-527
+backend/internal/core/services/service_vehicles.go
+  s_530c812e1b27ea::t_a08af063816019 41
+backend/internal/core/services/service_vehicles_test.go
+  s_530c812e1b27ea::t_f222c8de782ece 15,167-259
+backend/internal/core/services/service_wheel_conditions_test.go
+  s_530c812e1b27ea::t_3203ef69c5de5e 25,52-175,190,198-200,242-246,269-323
+backend/internal/core/services/service_wheels_test.go
+  s_530c812e1b27ea::t_cee865b3ca0b48 43-96
+backend/internal/data/ent/garagecoverageterm/garagecoverageterm.go
+  s_530c812e1b27ea::t_163ac697e6c783 76-77,97-100,402-408,440-447
+backend/internal/data/ent/garagecoverageterm/where.go
+  s_530c812e1b27ea::t_2a72a007395433 1447,1458-1480
+backend/internal/data/ent/garagerenewalterm/garagerenewalterm.go
+  s_530c812e1b27ea::t_128982de9dca02 46-47,61-64,210-216,228-235
+backend/internal/data/ent/garagerenewalterm/where.go
+  s_530c812e1b27ea::t_2022de61da33a0 717,735-757
+backend/internal/data/ent/migrate/schema.go
+  s_530c812e1b27ea::t_3a109bfb089369 1054,2399
+backend/internal/data/ent/schema/garage_issues.go
+  s_530c812e1b27ea::t_5941b38cda84cb 103,105
+backend/internal/data/ent/schema/garage_ownership.go
+  s_530c812e1b27ea::t_f914ab9a541cf4 106-108,179-181
+backend/internal/data/repo/repo_buyer_history.go
+  s_530c812e1b27ea::t_0203f233a14353 75
+backend/internal/data/repo/repo_catalog_adoption.go
+  s_530c812e1b27ea::t_40dab0d62a4d0b 164-172,256-261,277-284,431-433
+backend/internal/data/repo/repo_entities.go
+  s_530c812e1b27ea::t_80c8ca36123059 18,288-306,1224,2142-2144,2207-2215
+backend/internal/data/repo/repo_entity_merge.go
+  s_530c812e1b27ea::t_c3aad2a4c5b9b2 81
+backend/internal/data/repo/repo_garage.go
+  s_530c812e1b27ea::t_da76084a0787cd 6,256,268-274
+backend/internal/data/repo/repo_garage_ownership_reminders.go
+  s_530c812e1b27ea::t_7c64054f63f8af 17,20-26,30
+backend/internal/data/repo/repo_issue_inventory.go
+  s_530c812e1b27ea::t_4cc26ae288c03c 66-73
+backend/internal/data/repo/repo_issue_views.go
+  s_530c812e1b27ea::t_951aaf202445e4 6,329-330,337-339
+backend/internal/data/repo/repo_ownership_buyer_records.go
+  s_530c812e1b27ea::t_5122b71c2e77f4 21-29
+backend/internal/data/repo/repo_ownership_projects.go
+  s_530c812e1b27ea::t_247bbf42951a1a 13,176-190,192
+backend/internal/data/repo/repo_ownership_transactions.go
+  s_530c812e1b27ea::t_53acd3509cc940 173,189,197-198
+backend/internal/data/repo/repo_schedule_actions.go
+  s_530c812e1b27ea::t_e3e85230f6109b 171-173
+backend/internal/data/repo/repo_schedule_status.go
+  s_530c812e1b27ea::t_2024dc75b71639 185-192,221,245,279,281,284,287,306,316,321-324,342-343
+backend/internal/data/repo/repo_service_visit.go
+  s_530c812e1b27ea::t_769d1586b70bfc 11,137-144
+backend/internal/data/repo/repo_vehicles.go
+  s_530c812e1b27ea::t_d2e771fe47e5ff 47-51,53-57,61-66,200-205,209,211-216,447,461-462
+backend/internal/data/repo/repo_wheel_condition_evidence.go
+  s_530c812e1b27ea::t_e539d607491f12 5,12,29-34,48-50,55-56,71-76,79-80,82-86,88,99-126,137,292-308
+backend/internal/data/repo/repo_wheel_installations.go
+  s_530c812e1b27ea::t_2b34a88df35b37 26
+backend/internal/data/repo/repo_wheel_service.go
+  s_530c812e1b27ea::t_fb0f15a39f1efc 64-73,84-86,103-105
+backend/internal/mcp/server.go
+  s_530c812e1b27ea::t_cfa3f515f9e647 23,539
+backend/internal/web/mid/capture_deadline.go
+  s_530c812e1b27ea::t_9a78e35cede59a 1-21
+docs/public/api/openapi-3.0.json
+  s_530c812e1b27ea::t_b652525777817d 8620-8627,26007-26048,26080
+docs/public/api/openapi-3.0.yaml
+  s_530c812e1b27ea::t_d02ca249edf9f6 5221-5225,16819-16846,16870
+docs/public/api/swagger-2.0.json
+  s_530c812e1b27ea::t_29a997c5323eb7 8017-8022,24888-24929,24961
+docs/public/api/swagger-2.0.yaml
+  s_530c812e1b27ea::t_bbefd8700e900c 8811-8838,8860,15264-15267
+docs/src/content/docs/en/user-guide/items.mdx
+  s_530c812e1b27ea::t_66d39ff352c6ee 47-52
+docs/superpowers/plans/garage-m7-handoff.md
+  s_530c812e1b27ea::t_70d356c3956bf7 28-29,32
+docs/superpowers/plans/garage-m8-handoff.md
+  s_530c812e1b27ea::t_036c361769cdc2 17
+docs/superpowers/plans/garage-m9-handoff.md
+  s_530c812e1b27ea::t_d2bc94378ac553 5-6
+frontend/components/App/ScannerModal.vue
+  s_530c812e1b27ea::t_5b859357fdb84d 8,21-65,67,125,130-138,142,158,184,198-213,420,428-439,459-462
+frontend/components/Garage/AppointmentsPanel.vue
+  s_530c812e1b27ea::t_2eefca69ee9975 47,49-54,311,330
+frontend/components/Garage/IssuePanel.vue
+  s_530c812e1b27ea::t_df8f9f14f6a747 33,84,98-102,449-457
+frontend/components/Garage/MeterPanel.vue
+  s_530c812e1b27ea::t_bb1e976a832c5f 89-93,124,201-205
+frontend/components/Garage/OwnershipCostPanel.vue
+  s_530c812e1b27ea::t_65e1ec1023a085 189
+frontend/components/Garage/OwnershipDocuments.vue
+  s_530c812e1b27ea::t_41099d043bdeab 7,43,51-52,94-97,102,106-107,117-124,126-128,132,134-137,230,236,241-242,246-247,281-284,333-334,336,368,391-393,446-497,547
+frontend/components/Garage/OwnershipExpenseForm.vue
+  s_530c812e1b27ea::t_fdc81007ba03b8 6-11,27-32,63-65,85,103-141,393-418
+frontend/components/Garage/OwnershipPanel.vue
+  s_530c812e1b27ea::t_94dffb0ba2624e 15,22,36,56,65-70,78-81,115,119,126,133,135
+frontend/components/Garage/OwnershipRenewals.vue
+  s_530c812e1b27ea::t_eb266240a2e804 64-67
+frontend/components/Garage/OwnershipWarranties.vue
+  s_530c812e1b27ea::t_b84ab82c742c75 23-24,44,50-53,56-62,65-69,72-73,75-87,89-91,97,108,111-114,124,154,182,195-196,264-269,312-335,350-355,366-371,410
+frontend/components/Garage/PartsPanel.vue
+  s_530c812e1b27ea::t_f221b6818f0586 112-118
+frontend/components/Garage/SchedulePanel.vue
+  s_530c812e1b27ea::t_d7c6b20e885f7e 307-311,670-672
+frontend/components/Garage/ServicePanel.vue
+  s_530c812e1b27ea::t_6dfb0fa106c707 87-91,105,107-110,112-113,153,166-171,182-185,188,351-359,361,371-376,385,392-393,396-401,416,419-424,477,491,505,553,572
+frontend/components/Garage/WheelMeasurements.vue
+  s_530c812e1b27ea::t_65550ea5d6d86b 69-72
+frontend/components/Item/Card.vue
+  s_530c812e1b27ea::t_9bcb725c51d958 11,31,110,118,123,125-127,135-137,161
+frontend/components/Item/View/Selectable.vue
+  s_530c812e1b27ea::t_fd4bdfd31c20c3 12,25-26,39-40,44-49,67-68,73,79,88-93,100,128-129
+frontend/components/Item/View/browse.ts
+  s_530c812e1b27ea::t_ac870120b4fb26 1-8
+frontend/components/Item/View/table/card-view.vue
+  s_530c812e1b27ea::t_526e44666746b3 3,18,29,76-79
+frontend/components/Item/View/table/columns.ts
+  s_530c812e1b27ea::t_2c8b1d9ccd608b 22,27,95-104
+frontend/components/Item/View/table/data-table-controls.vue
+  s_530c812e1b27ea::t_a08e23259671d1 25,56,65
+frontend/components/Item/View/table/data-table.vue
+  s_530c812e1b27ea::t_9324929caec233 31,44,103,296,308,319,327,329,340,350,356,367
+frontend/components/Item/View/table/table-view.vue
+  s_530c812e1b27ea::t_40045cc2e1a6e1 12,73-74
+frontend/composables/use-api.ts
+  s_530c812e1b27ea::t_d737565435c7c7 33,38-40
+frontend/composables/use-bulk-move-scanner.ts
+  s_530c812e1b27ea::t_0b4bef6765b343 1-303
+frontend/lib/api/classes/assets.ts
+  s_530c812e1b27ea::t_4a2e6e3dbe967c 6,8-13
+frontend/lib/api/classes/items.ts
+  s_530c812e1b27ea::t_96591a91ee6155 109-116,152,155,217,219
+frontend/lib/camera/scan-session.test.ts
+  s_530c812e1b27ea::t_2cbade28038f6f 51,96,139-157
+frontend/lib/camera/scan-session.ts
+  s_530c812e1b27ea::t_5f4a177e7899b9 19,73
+frontend/lib/garage-service.ts
+  s_530c812e1b27ea::t_e149a372e5cac7 13-14
+frontend/lib/garage.ts
+  s_530c812e1b27ea::t_9da6d2d2ff37ec 15-20
+frontend/lib/scan/bulk-move.test.ts
+  s_530c812e1b27ea::t_3991bf45c4dd9d 1-102
+frontend/lib/scan/bulk-move.ts
+  s_530c812e1b27ea::t_e86bfb167ad0ba 1-150
+frontend/pages/garage/[id].vue
+  s_530c812e1b27ea::t_22db0a5a03709f 21,65,68-71,73-74,79,86-89,91-92,144,156,304,317,322
+frontend/pages/garage/index.vue
+  s_530c812e1b27ea::t_364dad62c792bf 3-4,15,38-63,78,91-95,160,254,272-278
+frontend/test/e2e/garage-appointments.browser.spec.ts
+  s_530c812e1b27ea::t_c5be9c48b6c0e2 7,197-242,262,280-283,285-289,315-344,348,352-365
+frontend/test/e2e/garage-capture.browser.spec.ts
+  s_530c812e1b27ea::t_195dbbd9a18cfb 59-67,113-118,120-122,132-134,494-497
+frontend/test/e2e/garage-issues.browser.spec.ts
+  s_530c812e1b27ea::t_98cdd67119ca47 119-178
+frontend/test/e2e/garage-ownership-costs.browser.spec.ts
+  s_530c812e1b27ea::t_7d54100e544a53 225-345
+frontend/test/e2e/garage-ownership.browser.spec.ts
+  s_530c812e1b27ea::t_21463a46dd6af2 89-96,105,107-108,112-120,123-124,241-242,244-246,257-258,274,298-576
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_530c812e1b27ea::t_d53f1a14d775ce 236-294,539-573
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_530c812e1b27ea::t_5753fcb32e6604 80-91,182-211,213-226
+frontend/test/e2e/garage.browser.spec.ts
+  s_530c812e1b27ea::t_18601546fb03f0 3,7-37,117,135-150,201,240-318
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  s_530c812e1b27ea::t_0f0818efe53cf0 568-698
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2d65ac0a6cc3a8339a9b89b6ba1d34f32447d1ef",
+  "prompts": {},
+  "sessions": {
+    "s_530c812e1b27ea": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c8-a87c-7320-bf22-dcc8e28fb5d9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_faacd2933127d5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b43d-019e-71a2-9653-68486fbfbad5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

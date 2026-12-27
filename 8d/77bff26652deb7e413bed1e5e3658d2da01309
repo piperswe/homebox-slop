@@ -1,0 +1,61 @@
+backend/internal/core/services/service_cable_test.go
+  s_83e9f51e5dda2c::t_7fd3a5de331a7a 25,270,363,457,634,699-714
+  s_83e9f51e5dda2c::t_c11a618c8501f4 715-774
+backend/app/api/handlers/v1/v1_ctrl_cables.go
+  s_83e9f51e5dda2c::t_7fd3a5de331a7a 252-287
+backend/internal/data/repo/repo_cable_connections.go
+  s_83e9f51e5dda2c::t_7fd3a5de331a7a 69,82,85,89,92,98,101,109,114,118,126,130,146,150,158,165,174,182,186,189,193,196,199-200,203,209,211-257,263,265-266,270,272-273
+  s_83e9f51e5dda2c::t_94de70395ac4dd 66-68
+  s_83e9f51e5dda2c::t_babd26284bcba8 70-72,79-81
+  s_83e9f51e5dda2c::t_5595c622cb4610 83-84
+  s_83e9f51e5dda2c::t_a7b2175602761b 86-88
+  s_83e9f51e5dda2c::t_d2c27ee8f8dd7b 90-91
+  s_83e9f51e5dda2c::t_8b78b94e8236d5 93-97
+  s_83e9f51e5dda2c::t_e3ff6b931e1f11 99-100
+  s_83e9f51e5dda2c::t_e5f1f7685e0051 102-104,106-108
+  s_83e9f51e5dda2c::t_9743c0ac8f5f03 110-113
+  s_83e9f51e5dda2c::t_13b40fa20fb830 115-117
+  s_83e9f51e5dda2c::t_131f8568e14bf0 119-121,123-125
+  s_83e9f51e5dda2c::t_138ccf2e8ede69 127-129
+  s_83e9f51e5dda2c::t_4443db2d1527d4 131-133,143-145
+  s_83e9f51e5dda2c::t_bfbe478dcb3c6f 147-149
+  s_83e9f51e5dda2c::t_8e853d7af3e6cd 151-153,155-157
+  s_83e9f51e5dda2c::t_88fb3a3248bf6d 159-164
+  s_83e9f51e5dda2c::t_50971767ebc367 166-168,171-173
+  s_83e9f51e5dda2c::t_2171b8d1da4a98 175-177,179-181
+  s_83e9f51e5dda2c::t_31b99fdf2efb86 183-185
+  s_83e9f51e5dda2c::t_c363b59f2d553e 187-188
+  s_83e9f51e5dda2c::t_5948f1286f971d 190-192
+  s_83e9f51e5dda2c::t_6b716648e6ff0f 194-195
+  s_83e9f51e5dda2c::t_61e66213d511a8 197-198
+  s_83e9f51e5dda2c::t_e9dbf1997157a9 201-202
+  s_83e9f51e5dda2c::t_1780a6cfbd7715 204-208
+  s_83e9f51e5dda2c::t_25d45e1eccf6c4 210
+  s_83e9f51e5dda2c::t_b74866054877c3 258-262
+  s_83e9f51e5dda2c::t_1e7601b9d5787f 264
+  s_83e9f51e5dda2c::t_23a0864170d0fe 267-269
+  s_83e9f51e5dda2c::t_dd362f35b28267 271
+  s_83e9f51e5dda2c::t_a4a07708abd13b 274-275
+backend/app/api/routes.go
+  s_83e9f51e5dda2c::t_453f078a26aee6 467,470
+backend/internal/data/repo/repo_cable_lifecycle.go
+  s_83e9f51e5dda2c::t_b2ab32e4b411ae 97-105,108
+backend/internal/data/repo/repo_cable_search.go
+  s_83e9f51e5dda2c::t_6783aa09ec45bc 408-416,438-442,508-534
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8d77bff26652deb7e413bed1e5e3658d2da01309",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+frontend/lib/box-finder/resolve.test.ts
+  s_e9ee11ad38c6d3::t_e8075b25a423c0 1-178
+frontend/lib/box-finder/resolve.ts
+  s_e9ee11ad38c6d3::t_e8075b25a423c0 1-221
+frontend/lib/api/classes/items.ts
+  s_e9ee11ad38c6d3::t_e8075b25a423c0 27
+frontend/lib/box-finder/preferences.test.ts
+  s_e9ee11ad38c6d3::t_f3d02df9844bfa 1-24
+frontend/lib/box-finder/sightings.test.ts
+  s_e9ee11ad38c6d3::t_f3d02df9844bfa 1-43
+frontend/lib/box-finder/sightings.ts
+  s_e9ee11ad38c6d3::t_f3d02df9844bfa 1-55
+frontend/lib/box-finder/preferences.ts
+  s_e9ee11ad38c6d3::t_f3d02df9844bfa 1-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "217623b7030a22795bc8557d229fe84b26facf7b",
+  "prompts": {},
+  "sessions": {
+    "s_e9ee11ad38c6d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "502389f1-63ca-40a6-b15c-f1b7058b38e1",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

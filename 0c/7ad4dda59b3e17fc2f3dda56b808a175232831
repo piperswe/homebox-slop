@@ -1,0 +1,27 @@
+backend/internal/mcp/garage_request_schema_test.go
+  s_c4ab6edbcb743e::t_94a9588a880d0b 1-79
+backend/internal/mcp/tools/installations.go
+  s_c4ab6edbcb743e::t_9983568ab62bfd 83,113
+backend/internal/mcp/tools/issues.go
+  s_c4ab6edbcb743e::t_a854d734f392a5 18-29,52,64-67
+backend/internal/mcp/tools/service_visits.go
+  s_c4ab6edbcb743e::t_1cc102fdd93e07 137-138,290
+backend/internal/mcp/tools/usage.go
+  s_c4ab6edbcb743e::t_e9682878a2c32a 177-201,207,232
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0c7ad4dda59b3e17fc2f3dda56b808a175232831",
+  "prompts": {},
+  "sessions": {
+    "s_c4ab6edbcb743e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4a0053f5ffeghi4U29NOWbyei",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

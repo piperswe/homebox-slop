@@ -1,0 +1,16 @@
+frontend/test/e2e/box-finder.browser.spec.ts
+  h_cb7f8177e9a94f 21-31
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  h_cb7f8177e9a94f 309-322
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "abc2e4b28f2187d02b9d551aa61890158fda8fa2",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

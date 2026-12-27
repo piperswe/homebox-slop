@@ -1,0 +1,16 @@
+frontend/components/App/ScannerModal.vue
+  h_cb7f8177e9a94f 257
+frontend/pages/box/index.vue
+  h_cb7f8177e9a94f 23,55-59,80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c0f7e42438aa52ab964218c43649e655c382d723",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

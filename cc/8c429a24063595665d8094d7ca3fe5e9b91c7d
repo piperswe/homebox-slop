@@ -1,0 +1,21 @@
+backend/internal/core/garage/operation_search.json
+  s_fb5b8f5928745c::t_95cc32034549ef 101-103,119,144,186,197-198,253-255
+backend/internal/core/garage/operation_search_test.go
+  s_fb5b8f5928745c::t_95cc32034549ef 237-243
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cc8c429a24063595665d8094d7ca3fe5e9b91c7d",
+  "prompts": {},
+  "sessions": {
+    "s_fb5b8f5928745c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b4da-9d1a-7821-bd6c-e57af57715c8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
