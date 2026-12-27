@@ -333,7 +333,7 @@ func (c EmbeddingConf) Validate() error {
 	if c.Dimensions < 0 {
 		return errors.New("search.embedding.dimensions must not be negative")
 	}
-	if c.MinScore != -1 && (c.MinScore < 0 || c.MinScore > 1) {
+	if c.MinScore != -1 && (math.IsNaN(c.MinScore) || c.MinScore < 0 || c.MinScore > 1) {
 		return fmt.Errorf("search.embedding.min_score must be -1 (auto) or in [0, 1], got %v", c.MinScore)
 	}
 
@@ -475,13 +475,16 @@ func (c MeilisearchConf) Validate() error {
 	if err != nil {
 		return fmt.Errorf("search.meilisearch.host is not a valid URL: %w", err)
 	}
+	if u.Hostname() == "" {
+		return errors.New("search.meilisearch.host must include a hostname")
+	}
+	if u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return errors.New("search.meilisearch.host must not contain credentials, a query, or a fragment")
+	}
 	switch u.Scheme {
 	case httpsScheme:
 		return nil
 	case "http":
-		if u.Hostname() == "" {
-			return errors.New("search.meilisearch.host must include a hostname")
-		}
 		if ip := net.ParseIP(u.Hostname()); ip != nil && !IsLocalNetworkIP(ip) {
 			return fmt.Errorf("search.meilisearch.host uses insecure http for non-local host %q: use https", u.Host)
 		}
