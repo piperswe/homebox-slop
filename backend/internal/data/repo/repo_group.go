@@ -24,6 +24,12 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usergroup"
 )
 
+var (
+	ErrInvitationExpired       = errors.New("invitation expired")
+	ErrInvitationUsed          = errors.New("invitation used up")
+	ErrInvitationAlreadyMember = errors.New("user already a member of this group")
+)
+
 type GroupRepository struct {
 	db               *ent.Client
 	groupMapper      MapFunc[*ent.Group, Group]
@@ -791,7 +797,7 @@ func (r *GroupRepository) InvitationDecrement(ctx context.Context, id uuid.UUID)
 		return err
 	}
 	if n == 0 {
-		return fmt.Errorf("invitation used up")
+		return ErrInvitationUsed
 	}
 	return nil
 }
@@ -825,13 +831,13 @@ func (r *GroupRepository) InvitationAccept(ctx context.Context, token []byte, us
 		if err := tx.Rollback(); err != nil {
 			log.Warn().Err(err).Msg("failed to rollback transaction")
 		}
-		return Group{}, fmt.Errorf("invitation expired")
+		return Group{}, ErrInvitationExpired
 	}
 	if invitation.Uses <= 0 {
 		if err := tx.Rollback(); err != nil {
 			log.Warn().Err(err).Msg("failed to rollback transaction")
 		}
-		return Group{}, fmt.Errorf("invitation used up")
+		return Group{}, ErrInvitationUsed
 	}
 
 	// 3. Check membership
@@ -848,7 +854,7 @@ func (r *GroupRepository) InvitationAccept(ctx context.Context, token []byte, us
 		if err := tx.Rollback(); err != nil {
 			log.Warn().Err(err).Msg("failed to rollback transaction")
 		}
-		return Group{}, fmt.Errorf("user already a member of this group")
+		return Group{}, ErrInvitationAlreadyMember
 	}
 
 	// 4. Add member with role=user; ownership is reserved for whoever created the group.
@@ -881,7 +887,7 @@ func (r *GroupRepository) InvitationAccept(ctx context.Context, token []byte, us
 		if err := tx.Rollback(); err != nil {
 			log.Warn().Err(err).Msg("failed to rollback transaction")
 		}
-		return Group{}, fmt.Errorf("invitation used up")
+		return Group{}, ErrInvitationUsed
 	}
 
 	if err := tx.Commit(); err != nil {
