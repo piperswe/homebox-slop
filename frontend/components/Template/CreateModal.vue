@@ -1,8 +1,5 @@
 <template>
-  <BaseModal
-    :dialog-id="DialogID.CreateTemplate"
-    :title="$t('components.template.create_modal.title')"
-  >
+  <BaseModal :dialog-id="DialogID.CreateTemplate" :title="$t('components.template.create_modal.title')">
     <form class="flex min-w-0 flex-col gap-2" @submit.prevent="create()">
       <FormTextField
         v-model="form.name"
@@ -22,11 +19,7 @@
         {{ $t("components.template.form.default_item_values") }}
       </h3>
       <div class="flex min-w-0 flex-col gap-2">
-        <FormTextField
-          v-model="form.defaultName"
-          :label="$t('components.template.form.item_name')"
-          :max-length="255"
-        />
+        <FormTextField v-model="form.defaultName" :label="$t('components.template.form.item_name')" :max-length="255" />
         <FormTextArea
           v-model="form.defaultDescription"
           :label="$t('components.template.form.item_description')"
@@ -59,15 +52,10 @@
         <div class="flex items-center gap-4">
           <div class="flex items-center gap-2">
             <Switch id="defaultInsured" v-model="form.defaultInsured" />
-            <Label for="defaultInsured" class="text-sm">{{
-              $t("global.insured")
-            }}</Label>
+            <Label for="defaultInsured" class="text-sm">{{ $t("global.insured") }}</Label>
           </div>
           <div class="flex items-center gap-2">
-            <Switch
-              id="defaultLifetimeWarranty"
-              v-model="form.defaultLifetimeWarranty"
-            />
+            <Switch id="defaultLifetimeWarranty" v-model="form.defaultLifetimeWarranty" />
             <Label for="defaultLifetimeWarranty" class="text-sm">{{
               $t("components.template.form.lifetime_warranty")
             }}</Label>
@@ -86,11 +74,7 @@
         </Button>
       </div>
       <div v-if="form.fields.length > 0" class="flex flex-col gap-2">
-        <div
-          v-for="(field, idx) in form.fields"
-          :key="idx"
-          class="flex items-end gap-2"
-        >
+        <div v-for="(field, idx) in form.fields" :key="idx" class="flex items-end gap-2">
           <FormTextField
             v-model="field.name"
             :label="$t('components.template.form.field_name')"
@@ -119,74 +103,39 @@
       </p>
 
       <div class="mt-4 flex justify-end">
-        <Button type="submit" :loading="loading">{{
-          $t("global.create")
-        }}</Button>
+        <Button type="submit" :loading="loading">{{ $t("global.create") }}</Button>
       </div>
     </form>
   </BaseModal>
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "vue-i18n";
-import { toast } from "@/components/ui/sonner";
-import MdiPlus from "~icons/mdi/plus";
-import MdiDelete from "~icons/mdi/delete";
-import { DialogID } from "@/components/ui/dialog-provider/utils";
-import BaseModal from "@/components/App/CreateModal.vue";
-import { useDialog } from "~/components/ui/dialog-provider";
-import FormTextField from "~/components/Form/TextField.vue";
-import FormTextArea from "~/components/Form/TextArea.vue";
-import { Button } from "~/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
-import LocationSelector from "~/components/Location/Selector.vue";
-import TagSelector from "~/components/Tag/Selector.vue";
-import { useTagStore } from "~/stores/tags";
-import type { EntitySummary } from "~~/lib/api/types/data-contracts";
+  import { useI18n } from "vue-i18n";
+  import { toast } from "@/components/ui/sonner";
+  import MdiPlus from "~icons/mdi/plus";
+  import MdiDelete from "~icons/mdi/delete";
+  import { DialogID } from "@/components/ui/dialog-provider/utils";
+  import BaseModal from "@/components/App/CreateModal.vue";
+  import { useDialog } from "~/components/ui/dialog-provider";
+  import FormTextField from "~/components/Form/TextField.vue";
+  import FormTextArea from "~/components/Form/TextArea.vue";
+  import { Button } from "~/components/ui/button";
+  import { Separator } from "@/components/ui/separator";
+  import { Switch } from "@/components/ui/switch";
+  import { Label } from "@/components/ui/label";
+  import LocationSelector from "~/components/Location/Selector.vue";
+  import TagSelector from "~/components/Tag/Selector.vue";
+  import { useTagStore } from "~/stores/tags";
+  import type { EntitySummary } from "~~/lib/api/types/data-contracts";
 
-const emit = defineEmits<{ created: [] }>();
-const { closeDialog } = useDialog();
+  const emit = defineEmits<{ created: [] }>();
+  const { closeDialog } = useDialog();
 
-const tagStore = useTagStore();
-const tags = computed(() => tagStore.tags);
+  const tagStore = useTagStore();
+  const tags = computed(() => tagStore.tags);
 
-const loading = ref(false);
-const form = reactive({
-  name: "",
-  description: "",
-  notes: "",
-  defaultName: "",
-  defaultDescription: "",
-  defaultQuantity: 1,
-  defaultInsured: false,
-  defaultManufacturer: "",
-  defaultModelNumber: "",
-  defaultLifetimeWarranty: false,
-  defaultWarrantyDetails: "",
-  defaultLocationId: null as string | null,
-  defaultLocationObject: null as EntitySummary | null,
-  defaultTagIds: [] as string[],
-  includeWarrantyFields: false,
-  includePurchaseFields: false,
-  includeSoldFields: false,
-  fields: [] as Array<{
-    id: string;
-    name: string;
-    type: "text";
-    textValue: string;
-  }>,
-});
-
-const NIL_UUID = "00000000-0000-0000-0000-000000000000";
-
-function addField() {
-  form.fields.push({ id: NIL_UUID, name: "", type: "text", textValue: "" });
-}
-
-function reset() {
-  Object.assign(form, {
+  const loading = ref(false);
+  const form = reactive({
     name: "",
     description: "",
     notes: "",
@@ -198,56 +147,89 @@ function reset() {
     defaultModelNumber: "",
     defaultLifetimeWarranty: false,
     defaultWarrantyDetails: "",
-    defaultLocationId: null,
-    defaultLocationObject: null,
-    defaultTagIds: [],
+    defaultLocationId: null as string | null,
+    defaultLocationObject: null as EntitySummary | null,
+    defaultTagIds: [] as string[],
     includeWarrantyFields: false,
     includePurchaseFields: false,
     includeSoldFields: false,
-    fields: [],
+    fields: [] as Array<{
+      id: string;
+      name: string;
+      type: "text";
+      textValue: string;
+    }>,
   });
-  loading.value = false;
-}
 
-const api = useUserApi();
+  const NIL_UUID = "00000000-0000-0000-0000-000000000000";
 
-const { t } = useI18n();
-
-async function create() {
-  if (loading.value) return;
-  loading.value = true;
-
-  // Prepare the data with proper format for API
-  const createData = {
-    name: form.name,
-    description: form.description,
-    notes: form.notes,
-    defaultName: form.defaultName || null,
-    defaultDescription: form.defaultDescription || null,
-    defaultQuantity: form.defaultQuantity,
-    defaultInsured: form.defaultInsured,
-    defaultManufacturer: form.defaultManufacturer || null,
-    defaultModelNumber: form.defaultModelNumber || null,
-    defaultLifetimeWarranty: form.defaultLifetimeWarranty,
-    defaultWarrantyDetails: form.defaultWarrantyDetails || null,
-    defaultLocationId: form.defaultLocationObject?.id ?? null,
-    defaultTagIds: form.defaultTagIds,
-    includeWarrantyFields: form.includeWarrantyFields,
-    includePurchaseFields: form.includePurchaseFields,
-    includeSoldFields: form.includeSoldFields,
-    fields: form.fields,
-  };
-
-  const { error } = await api.templates.create(createData);
-  if (error) {
-    toast.error(t("components.template.toast.create_failed"));
-    loading.value = false;
-    return;
+  function addField() {
+    form.fields.push({ id: NIL_UUID, name: "", type: "text", textValue: "" });
   }
 
-  toast.success(t("components.template.toast.created"));
-  reset();
-  closeDialog(DialogID.CreateTemplate);
-  emit("created");
-}
+  function reset() {
+    Object.assign(form, {
+      name: "",
+      description: "",
+      notes: "",
+      defaultName: "",
+      defaultDescription: "",
+      defaultQuantity: 1,
+      defaultInsured: false,
+      defaultManufacturer: "",
+      defaultModelNumber: "",
+      defaultLifetimeWarranty: false,
+      defaultWarrantyDetails: "",
+      defaultLocationId: null,
+      defaultLocationObject: null,
+      defaultTagIds: [],
+      includeWarrantyFields: false,
+      includePurchaseFields: false,
+      includeSoldFields: false,
+      fields: [],
+    });
+    loading.value = false;
+  }
+
+  const api = useUserApi();
+
+  const { t } = useI18n();
+
+  async function create() {
+    if (loading.value) return;
+    loading.value = true;
+
+    // Prepare the data with proper format for API
+    const createData = {
+      name: form.name,
+      description: form.description,
+      notes: form.notes,
+      defaultName: form.defaultName || null,
+      defaultDescription: form.defaultDescription || null,
+      defaultQuantity: form.defaultQuantity,
+      defaultInsured: form.defaultInsured,
+      defaultManufacturer: form.defaultManufacturer || null,
+      defaultModelNumber: form.defaultModelNumber || null,
+      defaultLifetimeWarranty: form.defaultLifetimeWarranty,
+      defaultWarrantyDetails: form.defaultWarrantyDetails || null,
+      defaultLocationId: form.defaultLocationObject?.id ?? null,
+      defaultTagIds: form.defaultTagIds,
+      includeWarrantyFields: form.includeWarrantyFields,
+      includePurchaseFields: form.includePurchaseFields,
+      includeSoldFields: form.includeSoldFields,
+      fields: form.fields,
+    };
+
+    const { error } = await api.templates.create(createData);
+    if (error) {
+      toast.error(t("components.template.toast.create_failed"));
+      loading.value = false;
+      return;
+    }
+
+    toast.success(t("components.template.toast.created"));
+    reset();
+    closeDialog(DialogID.CreateTemplate);
+    emit("created");
+  }
 </script>
