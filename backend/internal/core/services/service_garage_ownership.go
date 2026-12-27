@@ -2,18 +2,34 @@ package services
 
 import (
 	"context"
+	"errors"
+	"net/http"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 )
+
+// RequireGaragePrivateAccess is the shared REST/MCP policy for private Garage
+// ownership records and ownership-import commands. Workload identities may
+// still use redacted lookups and ordinary Garage automation operations.
+func RequireGaragePrivateAccess(ctx context.Context) error {
+	if IsWorkloadIdentityAuth(ctx) {
+		return validate.NewRequestError(errors.New("private Garage records are not available to workload identity tokens"), http.StatusForbidden)
+	}
+	return nil
+}
 
 type GarageOwnershipWrite struct {
 	ID uuid.UUID `json:"id"`
 }
 
 func (s *GarageService) GarageOwnership(ctx Context, itemID uuid.UUID, now time.Time) (repo.GarageOwnershipSnapshot, error) {
+	if err := RequireGaragePrivateAccess(ctx); err != nil {
+		return repo.GarageOwnershipSnapshot{}, err
+	}
 	return s.repos.Garage.GarageOwnership(ctx, ctx.GID, itemID, s.emergencyStop, now)
 }
 
@@ -22,6 +38,9 @@ func (s *GarageService) GarageOwnershipLookup(ctx Context, itemID uuid.UUID, now
 }
 
 func (s *GarageService) GarageDocuments(ctx Context, itemID, cursor uuid.UUID, category, search string, limit int) (repo.GarageDocumentPage, error) {
+	if err := RequireGaragePrivateAccess(ctx); err != nil {
+		return repo.GarageDocumentPage{}, err
+	}
 	size, err := usagePageSize(limit)
 	if err != nil {
 		return repo.GarageDocumentPage{}, err
@@ -32,6 +51,9 @@ func (s *GarageService) GarageDocuments(ctx Context, itemID, cursor uuid.UUID, c
 func ownershipWrite[T any](s *GarageService, ctx Context, itemID, id uuid.UUID, name, key string, input T, now time.Time,
 	apply func(context.Context, *ent.Tx, uuid.UUID, uuid.UUID, uuid.UUID, T, time.Time) (uuid.UUID, error),
 ) (GarageOwnershipWrite, error) {
+	if err := RequireGaragePrivateAccess(ctx); err != nil {
+		return GarageOwnershipWrite{}, err
+	}
 	payload := struct {
 		ItemID uuid.UUID
 		ID     uuid.UUID

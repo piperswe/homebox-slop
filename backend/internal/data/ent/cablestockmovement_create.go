@@ -198,6 +198,21 @@ func (_c *CableStockMovementCreate) SetLead(v *Entity) *CableStockMovementCreate
 	return _c.SetLeadID(v.ID)
 }
 
+// AddCorrectionIDs adds the "corrections" edge to the CableStockMovement entity by IDs.
+func (_c *CableStockMovementCreate) AddCorrectionIDs(ids ...uuid.UUID) *CableStockMovementCreate {
+	_c.mutation.AddCorrectionIDs(ids...)
+	return _c
+}
+
+// AddCorrections adds the "corrections" edges to the CableStockMovement entity.
+func (_c *CableStockMovementCreate) AddCorrections(v ...*CableStockMovement) *CableStockMovementCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddCorrectionIDs(ids...)
+}
+
 // SetCorrects sets the "corrects" edge to the CableStockMovement entity.
 func (_c *CableStockMovementCreate) SetCorrects(v *CableStockMovement) *CableStockMovementCreate {
 	return _c.SetCorrectsID(v.ID)
@@ -422,13 +437,29 @@ func (_c *CableStockMovementCreate) createSpec() (*CableStockMovement, *sqlgraph
 		_node.LeadID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
+	if nodes := _c.mutation.CorrectionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   cablestockmovement.CorrectionsTable,
+			Columns: []string{cablestockmovement.CorrectionsColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablestockmovement.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
 	if nodes := _c.mutation.CorrectsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
 			Table:   cablestockmovement.CorrectsTable,
 			Columns: []string{cablestockmovement.CorrectsColumn},
-			Bidi:    true,
+			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(cablestockmovement.FieldID, field.TypeUUID),
 			},

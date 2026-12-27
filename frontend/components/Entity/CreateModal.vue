@@ -307,6 +307,7 @@
     setProductBarcode,
     type ProductBarcode,
   } from "~~/lib/product-barcode";
+  import { inheritedLocationForChild } from "~~/lib/inherited-location";
   import { mergeBlankOnly, type AutoFilled } from "~~/lib/product-merge";
   import EntitySelector from "~/components/Entity/Selector.vue";
 
@@ -613,22 +614,21 @@
       (!!form.parentId && !selectedEntityType.value?.isLocation && inheritedLocation.value?.parentId !== form.parentId)
   );
 
-  function resolveInheritedLocation(entity: EntityOut | EntitySummary | null | undefined): string | null {
-    if (!entity) return null;
-    const resolved = (entity as EntityOut).location?.id;
-    if (resolved) return resolved;
-    return entity.parent?.entityType?.isLocation ? entity.parent.id : null;
+  async function childInheritedLocation(details: EntityOut): Promise<string | null> {
+    try {
+      const location = await inheritedLocationForChild(details, async id => {
+        const result = await api.items.get(id);
+        if (result.error || !result.data) throw new Error("Failed to load containment ancestor");
+        return result.data;
+      });
+      return location?.id ?? null;
+    } catch (error) {
+      console.error("Parent item fetch error:", error);
+      return null;
+    }
   }
 
-  function resolveChildInheritedLocation(parent: EntitySummary, details?: EntityOut | null): string | null {
-    const entity = details ?? parent;
-    if (entity.entityType?.isLocation) return entity.id;
-    if (entity.parent?.entityType?.isLocation) return entity.parent.id;
-    // Children inherit from a location ancestor, not the parent's own override.
-    return details?.locationId ? null : (details?.location?.id ?? null);
-  }
-
-  const resolvedParent = ref<EntityOut | null>(null);
+  const resolvedParent = shallowRef<EntityOut | null>(null);
   let parentLookup = 0;
 
   async function resolveParent(newParent: typeof parent.value) {
@@ -643,11 +643,11 @@
       return;
     }
 
-    if (resolvedParent.value?.id === parentId) {
-      inheritedLocation.value = {
-        parentId,
-        locationId: resolveChildInheritedLocation(newParent, resolvedParent.value),
-      };
+    const cachedParent = resolvedParent.value;
+    if (cachedParent && cachedParent.id === parentId) {
+      const locationId = await childInheritedLocation(cachedParent);
+      if (lookup !== parentLookup || dialog !== dialogGeneration) return;
+      inheritedLocation.value = { parentId, locationId };
       return;
     }
 
@@ -663,10 +663,13 @@
     }
     // On a failed lookup, use only facts about this parent. With no known
     // inherited location, submission keeps the explicitly selected location.
-    inheritedLocation.value = {
-      parentId,
-      locationId: resolveChildInheritedLocation(newParent, data),
-    };
+    const locationId = data
+      ? await childInheritedLocation(data)
+      : newParent?.parent?.entityType?.isLocation
+        ? newParent.parent.id
+        : null;
+    if (lookup !== parentLookup || dialog !== dialogGeneration) return;
+    inheritedLocation.value = { parentId, locationId };
   }
 
   watch(parent, resolveParent, { immediate: true, flush: "sync" });
@@ -702,13 +705,13 @@
       const dialog = ++dialogGeneration;
       const draft = params.baseType === "item" && !!params.draft;
       const incoming = params.baseType === "item" && !!(params.product || params.barcode);
-      const keptType = draft && !selectedEntityType.value?.isLocation ? selectedEntityType.value : null;
+      const previousTypeId = draft && !selectedEntityType.value?.isLocation ? selectedEntityType.value?.id : null;
       // A lookup started from this form keeps what is in it.
       if (draft) invalidateTemplateRequest();
       else resetTemplateSelection();
       const openingTemplateRequest = templateRequestGeneration;
       initializingParent.value = false;
-      let parentItemLocationId = null;
+      let parentItemLocationId: string | null = null;
       // Coming back from a lookup, the form is still the same subitem, or not one.
       if (!draft) {
         subItemCreate.value = false;
@@ -750,7 +753,16 @@
         if (oldCover !== -1) deletePhotoAt(oldCover);
       }
 
+      // The collection may have just been restored, assigning new type IDs.
+      try {
+        await entityTypeStore.ensureFetched();
+      } catch (error) {
+        console.error("Entity types fetch error:", error);
+      }
+      if (dialog !== dialogGeneration) return;
+
       if (params.baseType === "item") {
+        const keptType = entityTypes.value.find(type => type.id === previousTypeId);
         selectedEntityType.value = keptType || entityTypes.value.find(t => !t.isLocation) || null;
 
         if (!draft) subItemCreate.value = params.subItem;
@@ -775,7 +787,9 @@
             const { data } = result;
             resolvedParent.value = data;
             parent.value = data;
-            parentItemLocationId = resolveInheritedLocation(data);
+            parentItemLocationId = await childInheritedLocation(data);
+            if (dialog !== dialogGeneration) return;
+            if (parent.value?.id !== data.id) parentItemLocationId = null;
           }
         } else if (draft && form.parentId && inheritedLocation.value?.parentId !== form.parentId) {
           // Leaving for the lookup dropped the answer about the chosen parent.
@@ -825,6 +839,17 @@
           const restoreRequest = templateRequestGeneration;
           await restoring;
           if (dialog !== dialogGeneration || restoreRequest !== templateRequestGeneration) return;
+
+          // The first item type is already selected by the time the picker opens.
+          // Selecting that same option doesn't fire a change event, so initialize
+          // its default template here when no explicit saved template was restored.
+          const initialType = selectedEntityType.value;
+          if (!templateUserSelected.value && initialType?.defaultTemplateId) {
+            const applying = onEntityTypeChanged(initialType.id);
+            const applyRequest = templateRequestGeneration;
+            await applying;
+            if (dialog !== dialogGeneration || applyRequest !== templateRequestGeneration) return;
+          }
         }
       } else {
         selectedEntityType.value = entityTypes.value.find(t => t.isLocation) || null;
@@ -887,7 +912,7 @@
 
     // An empty entityTypeId serializes to "" and fails UUID unmarshalling on the
     // backend, so block creation up front rather than firing a doomed request.
-    if (!selectedEntityType.value?.id) {
+    if (!selectedEntityType.value?.id || !entityTypes.value.some(type => type.id === selectedEntityType.value?.id)) {
       toast.error(t("components.entity.create_modal.toast.please_select_entity_type"));
       return;
     }

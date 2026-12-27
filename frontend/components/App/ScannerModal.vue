@@ -236,6 +236,7 @@
     if (state === "visible" && torchOn.value) void applyTorch(false);
   });
 
+  let permissionGeneration = 0;
   const LAST_USED_DEVICE_ID_KEY = "homebox:lastUsedDeviceId";
 
   const handleError = (error: unknown) => {
@@ -346,6 +347,8 @@
   };
 
   const startScanner = async () => {
+    const generation = ++permissionGeneration;
+    const isCurrent = () => open.value && permissionGeneration === generation;
     errorMessage.value = null;
     if (!(navigator && navigator.mediaDevices && "enumerateDevices" in navigator.mediaDevices)) {
       errorMessage.value = t("scanner.unsupported");
@@ -357,7 +360,9 @@
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true });
         stream.getTracks().forEach(track => track.stop());
+        if (!isCurrent()) return;
       } catch (err: unknown) {
+        if (!isCurrent()) return;
         if (err instanceof Error && err.name === "NotAllowedError") {
           errorMessage.value = t("scanner.permission_denied");
           return;
@@ -367,7 +372,7 @@
 
       const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
       // Closed meanwhile: choosing a camera now would keep the next open from starting it.
-      if (!open.value) return;
+      if (!isCurrent()) return;
       sources.value = devices;
 
       if (devices.length > 0) {
@@ -391,11 +396,12 @@
         errorMessage.value = t("scanner.no_sources");
       }
     } catch (err) {
-      handleError(err);
+      if (isCurrent()) handleError(err);
     }
   };
 
   const stopScanner = () => {
+    permissionGeneration++;
     bulk.stop();
     dropLookup();
     scan.stop();

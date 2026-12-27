@@ -55,3 +55,14 @@ func TestNormalizeNumeric(t *testing.T) {
 	_, err = normalizeNumeric("12a", 7)
 	require.Error(t, err)
 }
+
+func TestUPCARetainsSuppliedValidCheckDigit(t *testing.T) {
+	valid, err := generateUPCA("012345678905")
+	require.NoError(t, err)
+	require.Equal(t, "0012345678905", valid.Content())
+	calculated, err := generateUPCA("01234567890")
+	require.NoError(t, err)
+	require.Equal(t, valid.Content(), calculated.Content())
+	_, err = generateUPCA("012345678904")
+	require.Error(t, err, "invalid supplied checksum must not be silently changed")
+}

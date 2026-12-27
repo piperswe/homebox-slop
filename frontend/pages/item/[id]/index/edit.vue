@@ -11,6 +11,7 @@
   import MdiContentSaveOutline from "~icons/mdi/content-save-outline";
   import MdiImageOutline from "~icons/mdi/image-outline";
   import MdiFileEyeOutline from "~icons/mdi/file-eye-outline";
+  import { inheritedLocationForChild } from "~~/lib/inherited-location";
   import { isPdfAttachment } from "~/lib/pdf/is-pdf";
   import { isVideoAttachment } from "~/lib/attachments/media";
   import { withAdded } from "~/lib/attachments/upload";
@@ -745,13 +746,15 @@
     }
   }
 
+  let locationPreviewRequest = 0;
   async function maybeSyncWithParentLocation() {
+    const request = ++locationPreviewRequest;
     if (parent.value && parent.value.id) {
       const parentId = parent.value.id;
       const { data, error } = await api.items.get(parentId);
 
       // The parent was changed again while this one loaded; its own call wins.
-      if (parent.value?.id !== parentId) {
+      if (request !== locationPreviewRequest || parent.value?.id !== parentId) {
         return;
       }
 
@@ -760,7 +763,20 @@
         return;
       }
 
-      const parentLocation = data.location ?? (data.parent?.entityType?.isLocation ? data.parent : null);
+      let parentLocation;
+      try {
+        parentLocation = await inheritedLocationForChild(data, async id => {
+          const ancestor = await api.items.get(id);
+          if (ancestor.error || !ancestor.data) throw new Error("Failed to load containment ancestor");
+          return ancestor.data;
+        });
+      } catch {
+        if (request === locationPreviewRequest && parent.value?.id === parentId) {
+          toast.error(t("items.toast.error_loading_parent_data"));
+        }
+        return;
+      }
+      if (request !== locationPreviewRequest || parent.value?.id !== parentId) return;
 
       // A syncing parent clears its children's own locations whenever it is
       // saved, so an own location picked here wouldn't stick.

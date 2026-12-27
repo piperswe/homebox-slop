@@ -10,7 +10,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/hasher"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/mailer"
@@ -26,6 +25,8 @@ var (
 	// so without a default TTL a leaked key would stay valid for the life of
 	// the account. Callers that need a longer-lived key pass ExpiresAt.
 	defaultAPIKeyTTL          = time.Hour * 24 * 30
+	maxAPIKeyTTL              = time.Hour * 24 * 365
+	ErrorAPIKeyExpiry         = errors.New("API key expiration must be in the future and at most 365 days from now")
 	passwordResetTokenTTL     = time.Hour
 	ErrorInvalidLogin         = errors.New("invalid username or password")
 	ErrorInvalidToken         = errors.New("invalid token")
@@ -133,164 +134,51 @@ func (svc *UserService) RegisterUser(ctx context.Context, data UserRegistration,
 		Bool("hasGroupToken", data.GroupToken != "").
 		Msg("Registering new user")
 
-	var (
-		err   error
-		group repo.Group
-		token repo.GroupInvitation
-
-		// creatingGroup is true if the user is creating a new group.
-		creatingGroup = false
-	)
-
-	switch data.GroupToken {
-	case "":
-		groupCtx, groupSpan := entityServiceTracer().Start(ctx, "service.UserService.RegisterUser.createGroup")
-		log.Debug().Msg("creating new group")
-		creatingGroup = true
-		group, err = svc.repos.Groups.GroupCreate(groupCtx, fmt.Sprintf("%s's Home", data.Name), uuid.Nil)
-		if err != nil {
-			recordServiceSpanError(groupSpan, err)
-			groupSpan.End()
-			recordServiceSpanError(span, err)
-			log.Err(err).Msg("Failed to create group")
-			return repo.UserOut{}, err
-		}
-		groupSpan.SetAttributes(attribute.String("group.id", group.ID.String()))
-		groupSpan.End()
-	default:
-		joinCtx, joinSpan := entityServiceTracer().Start(ctx, "service.UserService.RegisterUser.joinGroup")
-		log.Debug().Msg("joining existing group")
-		token, err = svc.repos.Groups.InvitationGet(joinCtx, hasher.HashToken(data.GroupToken))
-		if err != nil {
-			recordServiceSpanError(joinSpan, err)
-			joinSpan.End()
-			recordServiceSpanError(span, err)
-			log.Err(err).Msg("Failed to get invitation token")
-			return repo.UserOut{}, err
-		}
-
-		if token.ExpiresAt.Before(time.Now()) {
-			err := errors.New("invitation expired")
-			joinSpan.SetAttributes(attribute.String("invitation.error", "expired"))
-			recordServiceSpanError(joinSpan, err)
-			joinSpan.End()
-			recordServiceSpanError(span, err)
-			return repo.UserOut{}, err
-		}
-		if token.Uses <= 0 {
-			err := errors.New("invitation used up")
-			joinSpan.SetAttributes(attribute.String("invitation.error", "used_up"))
-			recordServiceSpanError(joinSpan, err)
-			joinSpan.End()
-			recordServiceSpanError(span, err)
-			return repo.UserOut{}, err
-		}
-
-		group = token.Group
-		joinSpan.SetAttributes(
-			attribute.String("group.id", group.ID.String()),
-			attribute.Int("invitation.uses_remaining", token.Uses),
-		)
-		joinSpan.End()
-	}
-
-	span.SetAttributes(
-		attribute.String("group.id", group.ID.String()),
-		attribute.Bool("registration.creating_group", creatingGroup),
-	)
-
 	hashed, err := hasher.HashPasswordCtx(ctx, data.Password)
 	if err != nil {
 		recordServiceSpanError(span, err)
-		log.Err(err).Msg("Failed to hash password")
 		return repo.UserOut{}, err
 	}
-	usrCreate := repo.UserCreate{
-		Name:           data.Name,
-		Email:          data.Email,
-		Password:       &hashed,
-		IsSuperuser:    false,
-		DefaultGroupID: group.ID,
-		IsOwner:        creatingGroup,
-	}
+	usrCreate := repo.UserCreate{Name: data.Name, Email: data.Email, Password: &hashed}
 
-	// Claim an invitation use before the user and membership are committed. The
-	// guarded decrement is atomic, so concurrent registrations racing on the same
-	// token can't all pass the Uses check above and oversubscribe it; losers fail
-	// here without creating anything. The use is handed back if creation fails.
-	if token.ID != uuid.Nil {
-		decCtx, decSpan := entityServiceTracer().Start(ctx, "service.UserService.RegisterUser.decrementInvitation")
-		log.Debug().Msg("decrementing invitation token")
-		err = svc.repos.Groups.InvitationDecrement(decCtx, token.ID)
+	if data.GroupToken == "" {
+		usr, err := svc.repos.Users.CreatePersonal(ctx, usrCreate, repo.PersonalCollectionSeed{
+			Name: fmt.Sprintf("%s's Home", data.Name), Tags: defaultTags(), Locations: defaultLocations(),
+		})
 		if err != nil {
-			recordServiceSpanError(decSpan, err)
-			decSpan.End()
 			recordServiceSpanError(span, err)
-			log.Err(err).Msg("Failed to update invitation token")
 			return repo.UserOut{}, err
 		}
-		decSpan.End()
+		svc.repos.Entities.PublishVehicleMutation(usr.DefaultGroupID)
+		return usr, nil
 	}
 
+	token, err := svc.repos.Groups.InvitationGet(ctx, hasher.HashToken(data.GroupToken))
+	if err != nil {
+		recordServiceSpanError(span, err)
+		return repo.UserOut{}, err
+	}
+	if token.ExpiresAt.Before(time.Now()) {
+		return repo.UserOut{}, errors.New("invitation expired")
+	}
+	if token.Uses <= 0 {
+		return repo.UserOut{}, errors.New("invitation used up")
+	}
+	usrCreate.DefaultGroupID = token.Group.ID
+	// Claim one invitation use atomically and refund if creation fails.
+	if err := svc.repos.Groups.InvitationDecrement(ctx, token.ID); err != nil {
+		recordServiceSpanError(span, err)
+		return repo.UserOut{}, err
+	}
 	usr, err := svc.repos.Users.Create(ctx, usrCreate)
 	if err != nil {
 		recordServiceSpanError(span, err)
-		if token.ID != uuid.Nil {
-			if refundErr := svc.repos.Groups.InvitationRefund(context.WithoutCancel(ctx), token.ID); refundErr != nil {
-				log.Err(refundErr).Msg("Failed to refund invitation token use")
-			}
+		if refundErr := svc.repos.Groups.InvitationRefund(context.WithoutCancel(ctx), token.ID); refundErr != nil {
+			log.Err(refundErr).Msg("Failed to refund invitation token use")
 		}
 		return repo.UserOut{}, err
 	}
 	span.SetAttributes(attribute.String("user.id", usr.ID.String()))
-	log.Debug().Msg("user created")
-
-	// Create the default tags and locations for the group.
-	if creatingGroup {
-		bootstrapCtx, bootstrapSpan := entityServiceTracer().Start(ctx, "service.UserService.RegisterUser.bootstrap")
-		log.Debug().Msg("creating default tags")
-		tagsCreated := 0
-		for _, tag := range defaultTags() {
-			_, err := svc.repos.Tags.Create(bootstrapCtx, usr.DefaultGroupID, tag)
-			if err != nil {
-				recordServiceSpanError(bootstrapSpan, err)
-				bootstrapSpan.End()
-				recordServiceSpanError(span, err)
-				return repo.UserOut{}, err
-			}
-			tagsCreated++
-		}
-
-		log.Debug().Msg("creating default locations")
-		locsCreated := 0
-		for _, loc := range defaultLocations() {
-			_, err := svc.repos.Entities.CreateContainer(bootstrapCtx, usr.DefaultGroupID, loc)
-			if err != nil {
-				recordServiceSpanError(bootstrapSpan, err)
-				bootstrapSpan.End()
-				recordServiceSpanError(span, err)
-				return repo.UserOut{}, err
-			}
-			locsCreated++
-		}
-
-		// Seeding locations lazily creates the "Location" entity type, but the
-		// "Item" type isn't created until the first item — leaving the new group
-		// unable to create items via the UI. Ensure both exist up front.
-		if err := ensureDefaultEntityTypes(bootstrapCtx, svc.repos, usr.DefaultGroupID); err != nil {
-			recordServiceSpanError(bootstrapSpan, err)
-			bootstrapSpan.End()
-			recordServiceSpanError(span, err)
-			return repo.UserOut{}, err
-		}
-
-		bootstrapSpan.SetAttributes(
-			attribute.Int("tags.created.count", tagsCreated),
-			attribute.Int("locations.created.count", locsCreated),
-		)
-		bootstrapSpan.End()
-	}
-
 	return usr, nil
 }
 
@@ -301,7 +189,17 @@ func (svc *UserService) GetSelf(ctx context.Context, requestToken string) (repo.
 	defer span.End()
 
 	hash := hasher.HashToken(requestToken)
-	out, err := svc.repos.AuthTokens.GetUserFromToken(ctx, hash)
+	var out repo.UserOut
+	var err error
+	if strings.HasPrefix(requestToken, hasher.AttachmentTokenPrefix) {
+		parentHash, ok := hasher.AttachmentSessionHash(requestToken)
+		if !ok {
+			return repo.UserOut{}, &ent.NotFoundError{}
+		}
+		out, err = svc.repos.AuthTokens.GetUserFromAttachmentToken(ctx, hash, parentHash)
+	} else {
+		out, err = svc.repos.AuthTokens.GetUserFromToken(ctx, hash)
+	}
 	if err != nil {
 		span.SetAttributes(attribute.Bool("user.found", false))
 		if !ent.IsNotFound(err) {
@@ -338,6 +236,10 @@ func (svc *UserService) UpdateSelf(ctx context.Context, id uuid.UUID, data repo.
 // User Authentication
 
 func (svc *UserService) createSessionToken(ctx context.Context, userID uuid.UUID, extendedSession bool) (UserAuthTokenDetail, error) {
+	return svc.createSessionPair(ctx, userID, extendedSession, "")
+}
+
+func (svc *UserService) createSessionPair(ctx context.Context, userID uuid.UUID, extendedSession bool, priorRaw string) (UserAuthTokenDetail, error) {
 	ctx, span := entityServiceTracer().Start(ctx, "service.UserService.createSessionToken",
 		trace.WithAttributes(
 			attribute.String("user.id", userID.String()),
@@ -345,52 +247,28 @@ func (svc *UserService) createSessionToken(ctx context.Context, userID uuid.UUID
 		))
 	defer span.End()
 
-	attachmentToken := hasher.GenerateTokenCtx(ctx)
-
+	userToken := hasher.GenerateTokenCtx(ctx)
+	attachmentToken := hasher.DeriveAttachmentToken(userToken.Raw)
 	expiresAt := time.Now().Add(oneWeek)
 	if extendedSession {
 		expiresAt = time.Now().Add(oneWeek * 4)
 	}
-	span.SetAttributes(attribute.String("session.expires_at", expiresAt.Format(time.RFC3339)))
-
-	attachmentData := repo.UserAuthTokenCreate{
-		UserID:    userID,
-		TokenHash: attachmentToken.Hash,
-		ExpiresAt: expiresAt,
+	var priorHash, priorAttachmentHash []byte
+	if priorRaw != "" {
+		priorHash = hasher.HashToken(priorRaw)
+		priorAttachmentHash = hasher.DeriveAttachmentToken(priorRaw).Hash
 	}
-
-	attCtx, attSpan := entityServiceTracer().Start(ctx, "service.UserService.createSessionToken.attachmentToken")
-	_, err := svc.repos.AuthTokens.CreateToken(attCtx, attachmentData, authroles.RoleAttachments)
+	err := svc.repos.AuthTokens.CreateSessionPair(ctx,
+		repo.UserAuthTokenCreate{UserID: userID, TokenHash: userToken.Hash, ExpiresAt: expiresAt},
+		repo.UserAuthTokenCreate{UserID: userID, TokenHash: attachmentToken.Hash, ExpiresAt: expiresAt},
+		priorHash, priorAttachmentHash,
+	)
 	if err != nil {
-		recordServiceSpanError(attSpan, err)
-		attSpan.End()
 		recordServiceSpanError(span, err)
 		return UserAuthTokenDetail{}, err
 	}
-	attSpan.End()
 
-	userToken := hasher.GenerateTokenCtx(ctx)
-	data := repo.UserAuthTokenCreate{
-		UserID:    userID,
-		TokenHash: userToken.Hash,
-		ExpiresAt: expiresAt,
-	}
-
-	userCtx, userSpan := entityServiceTracer().Start(ctx, "service.UserService.createSessionToken.userToken")
-	created, err := svc.repos.AuthTokens.CreateToken(userCtx, data, authroles.RoleUser)
-	if err != nil {
-		recordServiceSpanError(userSpan, err)
-		userSpan.End()
-		recordServiceSpanError(span, err)
-		return UserAuthTokenDetail{}, err
-	}
-	userSpan.End()
-
-	return UserAuthTokenDetail{
-		Raw:             userToken.Raw,
-		ExpiresAt:       created.ExpiresAt,
-		AttachmentToken: attachmentToken.Raw,
-	}, nil
+	return UserAuthTokenDetail{Raw: userToken.Raw, AttachmentToken: attachmentToken.Raw, ExpiresAt: expiresAt}, nil
 }
 
 // Login is the main local-credential login path. The span and its sub-spans capture
@@ -739,70 +617,16 @@ func (svc *UserService) registerOIDCUser(ctx context.Context, issuer, subject, e
 		))
 	defer span.End()
 
-	group, err := svc.repos.Groups.GroupCreate(ctx, "Home", uuid.Nil)
-	if err != nil {
-		recordServiceSpanError(span, err)
-		log.Err(err).Msg("Failed to create group for OIDC user")
-		return repo.UserOut{}, err
-	}
-	span.SetAttributes(attribute.String("group.id", group.ID.String()))
-
-	usrCreate := repo.UserCreate{
-		Name:           name,
-		Email:          email,
-		Password:       nil,
-		IsSuperuser:    false,
-		DefaultGroupID: group.ID,
-		IsOwner:        true,
-	}
-
-	entUser, err := svc.repos.Users.CreateWithOIDC(ctx, usrCreate, issuer, subject)
+	entUser, err := svc.repos.Users.CreatePersonalWithOIDC(ctx, repo.UserCreate{
+		Name: name, Email: email,
+	}, repo.PersonalCollectionSeed{
+		Name: "Home", Tags: defaultTags(), Locations: defaultLocations(),
+	}, issuer, subject)
 	if err != nil {
 		recordServiceSpanError(span, err)
 		return repo.UserOut{}, err
 	}
-	span.SetAttributes(attribute.String("user.id", entUser.ID.String()))
-
-	bootstrapCtx, bootstrapSpan := entityServiceTracer().Start(ctx, "service.UserService.registerOIDCUser.bootstrap")
-	log.Debug().Str("issuer", issuer).Str("subject", subject).Msg("creating default tags for OIDC user")
-	tagsCreated := 0
-	for _, tag := range defaultTags() {
-		_, err := svc.repos.Tags.Create(bootstrapCtx, group.ID, tag)
-		if err != nil {
-			recordServiceSpanError(bootstrapSpan, err)
-			log.Err(err).Msg("Failed to create default tag")
-			continue
-		}
-		tagsCreated++
-	}
-
-	log.Debug().Str("issuer", issuer).Str("subject", subject).Msg("creating default locations for OIDC user")
-	locsCreated := 0
-	for _, loc := range defaultLocations() {
-		_, err := svc.repos.Entities.CreateContainer(bootstrapCtx, group.ID, loc)
-		if err != nil {
-			recordServiceSpanError(bootstrapSpan, err)
-			log.Err(err).Msg("Failed to create default location")
-			continue
-		}
-		locsCreated++
-	}
-
-	// Ensure both default entity types exist (see RegisterUser): seeding
-	// locations only creates the "Location" type, not "Item".
-	if err := ensureDefaultEntityTypes(bootstrapCtx, svc.repos, group.ID); err != nil {
-		recordServiceSpanError(bootstrapSpan, err)
-		bootstrapSpan.End()
-		recordServiceSpanError(span, err)
-		log.Err(err).Msg("Failed to ensure default entity types")
-		return repo.UserOut{}, err
-	}
-
-	bootstrapSpan.SetAttributes(
-		attribute.Int("tags.created.count", tagsCreated),
-		attribute.Int("locations.created.count", locsCreated),
-	)
-	bootstrapSpan.End()
+	svc.repos.Entities.PublishVehicleMutation(entUser.DefaultGroupID)
 
 	return entUser, nil
 }
@@ -813,7 +637,7 @@ func (svc *UserService) Logout(ctx context.Context, token string) error {
 	defer span.End()
 
 	hash := hasher.HashToken(token)
-	err := svc.repos.AuthTokens.DeleteToken(ctx, hash)
+	err := svc.repos.AuthTokens.DeleteSessionPair(ctx, hash, hasher.DeriveAttachmentToken(token).Hash)
 	recordServiceSpanError(span, err)
 	return err
 }
@@ -863,21 +687,10 @@ func (svc *UserService) RenewToken(ctx context.Context, token string) (UserAuthT
 		attribute.String("user.id", dbToken.ID.String()),
 	)
 
-	out, err := svc.createSessionToken(ctx, dbToken.ID, false)
+	out, err := svc.createSessionPair(ctx, dbToken.ID, false, token)
 	if err != nil {
 		recordServiceSpanError(span, err)
 		return out, err
-	}
-
-	// Invalidate the just-rotated token so a leaked refresh request can't
-	// continue to authenticate alongside the freshly issued one. Done after
-	// createSessionToken succeeds — order matters: if the delete ran first and
-	// the new-token issuance failed, the caller would be logged out instead of
-	// just missing a refresh. Delete failures are non-fatal: the new token is
-	// already valid, and the old hash will expire on its own.
-	if delErr := svc.repos.AuthTokens.DeleteToken(ctx, hash); delErr != nil {
-		recordServiceSpanError(span, delErr)
-		log.Warn().Err(delErr).Msg("RenewToken: failed to delete prior session token")
 	}
 	return out, nil
 }
@@ -890,12 +703,18 @@ func (svc *UserService) DeleteSelf(ctx context.Context, id uuid.UUID) error {
 		trace.WithAttributes(attribute.String("user.id", id.String())))
 	defer span.End()
 
-	err := svc.repos.Users.Delete(ctx, id)
+	err := svc.repos.Users.DeleteAccount(ctx, id)
 	recordServiceSpanError(span, err)
 	return err
 }
 
-func (svc *UserService) ChangePassword(ctx Context, current string, new string) (ok bool) {
+func (svc *UserService) ChangePassword(ctx Context, current string, new string) bool {
+	return svc.ChangePasswordChecked(ctx, current, new) == nil
+}
+
+// ChangePasswordChecked preserves validation errors for callers that need to
+// distinguish a rejected password from an internal failure.
+func (svc *UserService) ChangePasswordChecked(ctx Context, current string, new string) error {
 	spanCtx, span := entityServiceTracer().Start(ctx.Context, "service.UserService.ChangePassword",
 		trace.WithAttributes(
 			attribute.String("user.id", ctx.UID.String()),
@@ -905,11 +724,16 @@ func (svc *UserService) ChangePassword(ctx Context, current string, new string) 
 	defer span.End()
 	ctx.Context = spanCtx
 
+	if len(new) < PasswordMinLength {
+		span.SetAttributes(attribute.String("change_password.outcome", "password_too_short"))
+		return ErrorPasswordTooShort
+	}
+
 	usr, err := svc.repos.Users.GetOneID(ctx, ctx.UID)
 	if err != nil {
 		recordServiceSpanError(span, err)
 		span.SetAttributes(attribute.String("change_password.outcome", "user_not_found"))
-		return false
+		return err
 	}
 
 	match, _ := hasher.CheckPasswordHashCtx(spanCtx, current, usr.PasswordHash)
@@ -917,7 +741,7 @@ func (svc *UserService) ChangePassword(ctx Context, current string, new string) 
 	if !match {
 		span.SetAttributes(attribute.String("change_password.outcome", "current_password_incorrect"))
 		log.Err(errors.New("current password is incorrect")).Msg("Failed to change password")
-		return false
+		return ErrorInvalidLogin
 	}
 
 	hashed, err := hasher.HashPasswordCtx(spanCtx, new)
@@ -925,7 +749,7 @@ func (svc *UserService) ChangePassword(ctx Context, current string, new string) 
 		recordServiceSpanError(span, err)
 		span.SetAttributes(attribute.String("change_password.outcome", "hash_failed"))
 		log.Err(err).Msg("Failed to hash password")
-		return false
+		return err
 	}
 
 	err = svc.repos.Users.ChangePassword(ctx.Context, ctx.UID, hashed)
@@ -933,7 +757,7 @@ func (svc *UserService) ChangePassword(ctx Context, current string, new string) 
 		recordServiceSpanError(span, err)
 		span.SetAttributes(attribute.String("change_password.outcome", "persist_failed"))
 		log.Err(err).Msg("Failed to change password")
-		return false
+		return err
 	}
 
 	// Revoke every other session for this user. The current request's token
@@ -945,7 +769,7 @@ func (svc *UserService) ChangePassword(ctx Context, current string, new string) 
 	var revokeErr error
 	var revoked int
 	if currentRaw != "" {
-		revoked, revokeErr = svc.repos.AuthTokens.DeleteAllByUserExceptToken(ctx.Context, ctx.UID, hasher.HashToken(currentRaw))
+		revoked, revokeErr = svc.repos.AuthTokens.DeleteAllByUserExceptTokens(ctx.Context, ctx.UID, hasher.HashToken(currentRaw), hasher.DeriveAttachmentToken(currentRaw).Hash)
 	} else {
 		revoked, revokeErr = svc.repos.AuthTokens.DeleteAllByUser(ctx.Context, ctx.UID)
 	}
@@ -960,7 +784,7 @@ func (svc *UserService) ChangePassword(ctx Context, current string, new string) 
 	span.SetAttributes(attribute.Int("change_password.sessions_revoked", revoked))
 
 	span.SetAttributes(attribute.String("change_password.outcome", "success"))
-	return true
+	return nil
 }
 
 func (svc *UserService) GetSettings(ctx context.Context, uid uuid.UUID) (map[string]interface{}, error) {
@@ -990,7 +814,7 @@ func (svc *UserService) SetSettings(ctx context.Context, uid uuid.UUID, settings
 	return err
 }
 
-// EnsureUserPassword ensures that the user with the given email has the specified password. If the password does not match, it updates the user's password to the new value.
+// EnsureUserPassword ensures that the user with the given email has the specified password. A mismatched password is rotated and existing sessions revoked atomically.
 // WARNING: This method bypasses normal checks, it should only be used for demos and/or superuser level administrative processes.
 func (svc *UserService) EnsureUserPassword(ctx context.Context, email, password string) error {
 	ctx, span := entityServiceTracer().Start(ctx, "service.UserService.EnsureUserPassword",
@@ -1022,7 +846,7 @@ func (svc *UserService) EnsureUserPassword(ctx context.Context, email, password 
 			span.SetAttributes(attribute.String("ensure.outcome", "hash_failed"))
 			return herr
 		}
-		if cerr := svc.repos.Users.ChangePassword(ctx, usr.ID, hash); cerr != nil {
+		if cerr := svc.repos.Users.ChangePasswordAndRevokeSessions(ctx, usr.ID, hash); cerr != nil {
 			recordServiceSpanError(span, cerr)
 			span.SetAttributes(attribute.String("ensure.outcome", "persist_failed"))
 			return cerr
@@ -1050,9 +874,12 @@ func (svc *UserService) CreateAPIKey(ctx context.Context, userID uuid.UUID, in r
 	defer span.End()
 
 	expiresAt := in.ExpiresAt
+	now := time.Now()
 	if expiresAt == nil {
-		defaulted := time.Now().Add(defaultAPIKeyTTL)
+		defaulted := now.Add(defaultAPIKeyTTL)
 		expiresAt = &defaulted
+	} else if !expiresAt.After(now) || expiresAt.After(now.Add(maxAPIKeyTTL)) {
+		return repo.APIKeyCreatedOut{}, ErrorAPIKeyExpiry
 	}
 	span.SetAttributes(
 		attribute.Bool("api_key.expiration.defaulted", in.ExpiresAt == nil),

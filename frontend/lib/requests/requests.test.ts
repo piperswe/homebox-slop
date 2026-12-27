@@ -130,3 +130,21 @@ describe("tenant headers", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 });
+
+test("a client bound to an older account cannot send or return data", async () => {
+  let current = true;
+  const fetcher = vi.fn(async () => {
+    current = false;
+    return new Response(JSON.stringify({ private: "old account" }), {
+      headers: { "Content-Type": "application/json" },
+    });
+  });
+  vi.stubGlobal("fetch", fetcher);
+  const requests = new Requests("", "", {}, () => current);
+  const result = await requests.get({ url: "/api/v1/tags" });
+  expect(result).toMatchObject({ refused: true, error: true, data: {} });
+  await expect(requests.post({ url: "/api/v1/tags", body: { name: "must not send" } })).resolves.toMatchObject({
+    refused: true,
+  });
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});

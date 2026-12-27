@@ -115,7 +115,7 @@ func ValidateNotifierURL(notifierURL string, cfg *config.NotifierConf) error {
 		// Parse the URL to extract the hostname
 		parsedURL, err := url.Parse(actualURL)
 		if err != nil {
-			return fmt.Errorf("invalid URL in generic notifier: %w", err)
+			return fmt.Errorf("invalid URL in generic notifier")
 		}
 
 		return validateHostAgainstPolicy(parsedURL.Hostname(), cfg)
@@ -123,7 +123,7 @@ func ValidateNotifierURL(notifierURL string, cfg *config.NotifierConf) error {
 	case hostFromURL:
 		parsedURL, err := url.Parse(notifierURL)
 		if err != nil {
-			return fmt.Errorf("invalid notifier URL: %w", err)
+			return fmt.Errorf("invalid notifier URL")
 		}
 
 		host := parsedURL.Hostname()

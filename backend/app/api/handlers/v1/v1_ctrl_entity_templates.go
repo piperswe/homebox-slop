@@ -165,13 +165,7 @@ func (ctrl *V1Controller) HandleEntityTemplatesCreateItem() errchain.HandlerFunc
 
 		// Build custom fields from template
 		fields := lo.Map(template.Fields, func(f repo.TemplateField, _ int) repo.EntityFieldData {
-			return repo.EntityFieldData{
-				Type:         f.Type,
-				Name:         f.Name,
-				TextValue:    f.TextValue,
-				NumberValue:  f.NumberValue,
-				BooleanValue: f.BooleanValue,
-			}
+			return f.EntityFieldData()
 		})
 		fields = mergeTemplateAndImportedFields(fields, body.Fields)
 
@@ -185,7 +179,7 @@ func (ctrl *V1Controller) HandleEntityTemplatesCreateItem() errchain.HandlerFunc
 		}
 
 		// Create entity with all template data in a single transaction
-		return ctrl.repo.Entities.CreateFromTemplate(r.Context(), auth.GID, repo.EntityCreateFromTemplate{
+		return ctrl.svc.Entities.CreateFromTemplate(auth, repo.EntityCreateFromTemplate{
 			Name:             body.Name,
 			Description:      body.Description,
 			Quantity:         quantity,
