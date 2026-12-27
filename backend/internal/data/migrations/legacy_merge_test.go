@@ -61,6 +61,7 @@ func assertLegacyIntact(t *testing.T, db *sql.DB, items int) {
 	require.False(t, legacyTableExists(t, db, "entities"))
 	require.False(t, legacyTableExists(t, db, "entity_types"))
 	require.False(t, legacyTableExists(t, db, legacyMarker))
+	require.False(t, legacyTableExists(t, db, legacyLocationEvidenceTable))
 	require.Equal(t, items, legacyCount(t, db, `SELECT COUNT(*) FROM items`))
 	require.Equal(t, 1, legacyCount(t, db, `SELECT COUNT(*) FROM locations`))
 	require.Equal(t, 1, legacyCount(t, db, `SELECT COUNT(*) FROM item_fields WHERE id='f1' AND text_value='preserved'`))

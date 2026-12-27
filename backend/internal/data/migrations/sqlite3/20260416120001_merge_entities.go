@@ -299,6 +299,28 @@ func mergeMigrateData(ctx context.Context, db *sql.Tx) error {
 		return fmt.Errorf("reparent items: %w", err)
 	}
 
+	// The historical target schema has no independent location column yet.
+	// Keep explicit child-location evidence durably in this same transaction;
+	// migration 30 consumes it after the location override column exists.
+	if _, err := db.ExecContext(ctx, `
+		CREATE TABLE _homebox_legacy_location_evidence (
+			entity_id uuid PRIMARY KEY NOT NULL,
+			parent_id uuid NOT NULL,
+			location_id uuid NOT NULL,
+			group_id uuid NOT NULL,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL
+		);
+		INSERT INTO _homebox_legacy_location_evidence (entity_id,parent_id,location_id,group_id,created_at,updated_at)
+		SELECT i.id,i.item_children,i.location_items,i.group_items,i.created_at,i.updated_at
+		FROM items i
+		JOIN items p ON p.id=i.item_children AND p.group_items=i.group_items
+		JOIN locations l ON l.id=i.location_items AND l.group_locations=i.group_items
+		WHERE i.id<>p.id;
+	`); err != nil {
+		return fmt.Errorf("preserve legacy child locations: %w", err)
+	}
+
 	// Drop old tables
 	for _, table := range []string{"_location_mapping", "items", "locations"} {
 		if _, err := db.ExecContext(ctx, fmt.Sprintf(`DROP TABLE %s;`, table)); err != nil {

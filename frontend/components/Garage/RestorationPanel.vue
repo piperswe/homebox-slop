@@ -160,7 +160,10 @@
     if (!props.canWrite || busy.value) return;
     try {
       if (project.value) {
-        const input = { ...project.value, budgetMinor: minorUnits(budget.value, exponent(projectCurrency.value)) };
+        const input = {
+          ...project.value,
+          budgetMinor: minorUnits(budget.value, exponent(projectCurrency.value), locale.value),
+        };
         const result = await run(signal =>
           api.garage.saveRestorationProject(
             group,
@@ -177,8 +180,8 @@
       } else if (task.value) {
         const input = {
           ...task.value,
-          estimateMinor: minorUnits(estimate.value, exponent(taskCurrency.value)),
-          commitmentMinor: minorUnits(commitment.value, exponent(taskCurrency.value)),
+          estimateMinor: minorUnits(estimate.value, exponent(taskCurrency.value), locale.value),
+          commitmentMinor: minorUnits(commitment.value, exponent(taskCurrency.value), locale.value),
         };
         const result = await run(signal =>
           api.garage.saveRestorationTask(group, item, selected.value, taskRecord.value?.id, input, signal)

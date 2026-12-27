@@ -17,7 +17,7 @@
     expense?: GarageExpenseView;
   }>();
   const emit = defineEmits<{ close: []; saved: [] }>();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const api = useUserApi();
   const confirm = useConfirm();
   const { tenant, session, readOnly } = useGarageContext();
@@ -181,7 +181,8 @@
       const convertedMinor = foreign.value
         ? minorUnits(
             converted.value,
-            convertedPriceExponent(currency.value, props.report.currency, props.report.currencyExponent, props.expense)
+            convertedPriceExponent(currency.value, props.report.currency, props.report.currencyExponent, props.expense),
+            locale.value
           )
         : null;
       const result = await api.garage.saveExpense(
@@ -194,7 +195,7 @@
           date: date.value,
           title: title.value,
           notes: notes.value,
-          amountMinor: minorUnits(amount.value, exponent.value),
+          amountMinor: minorUnits(amount.value, exponent.value, locale.value),
           currency: currency.value,
           convertedMinor,
           conversionSource: convertedMinor == null ? "" : conversionSource.value,

@@ -46,17 +46,34 @@
       }
     });
 
-    onUnmounted(cleanup);
+    onBeforeUnmount(() => {
+      cleanup();
+      if (image.attachmentId) closeDialog(DialogID.ItemImage);
+      Object.assign(image, {
+        attachmentId: "",
+        itemId: "",
+        originalSrc: "",
+        originalType: undefined,
+        thumbnailSrc: undefined,
+      });
+    });
   });
 
   async function deleteAttachment() {
+    const { itemId, attachmentId } = image;
     const confirmed = await confirm.open(t("items.delete_attachment_confirm"));
 
-    if (confirmed.isCanceled) {
+    if (
+      confirmed.isCanceled ||
+      !itemId ||
+      !attachmentId ||
+      image.itemId !== itemId ||
+      image.attachmentId !== attachmentId
+    ) {
       return;
     }
 
-    const { error } = await api.items.attachments.delete(image.itemId, image.attachmentId);
+    const { error } = await api.items.attachments.delete(itemId, attachmentId);
 
     if (error) {
       toast.error(t("items.toast.failed_delete_attachment"));
@@ -65,7 +82,7 @@
 
     closeDialog(DialogID.ItemImage, {
       action: "delete",
-      id: image.attachmentId,
+      id: attachmentId,
     });
     toast.success(t("items.toast.attachment_deleted"));
   }

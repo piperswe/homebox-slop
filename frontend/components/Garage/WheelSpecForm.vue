@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import { inputUsageDecimal } from "~/lib/garage-usage";
   import { Button } from "~/components/ui/button";
   import type {
     GarageWheelLayout,
@@ -18,7 +19,7 @@
   const emit = defineEmits<{ saved: [item: WheelItemView]; cancel: [] }>();
   const api = useUserApi();
   const { tenant: activeTenant, session, readOnly } = useGarageContext();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const kindOptions = ["tire_set", "wheel", "tire", "inner_tube"];
   const constructions = ["radial", "bias", "bias_belted", "other"];
   const fieldNames = ["size", "rearSize", "loadRating", "speedRating", "manufactureCode"] as const;
@@ -66,7 +67,7 @@
   async function save() {
     const user = session.value;
     if (!user || activeTenant.value !== props.tenant || readOnly.value || busy.value) return;
-    const payload = { ...draft.value };
+    const payload = { ...draft.value, breakInDistance: inputUsageDecimal(draft.value.breakInDistance, locale.value) };
     if (payload.kind !== "tire_set") {
       payload.layout = "";
       payload.positions = [];
@@ -80,6 +81,8 @@
     if (changedPrior && (prior.value.value || original?.startingDistance)) {
       payload.startingDistance = { ...prior.value, unit: prior.value.value ? prior.value.unit : "" };
     }
+    if (payload.startingDistance)
+      payload.startingDistance.value = inputUsageDecimal(payload.startingDistance.value, locale.value);
     busy.value = true;
     error.value = "";
     const result = await api.garage.saveWheelItem(props.tenant, props.itemId, payload);

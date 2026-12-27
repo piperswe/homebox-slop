@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import { inputUsageDecimal } from "~/lib/garage-usage";
   import ServiceOperationEditor from "~/components/Garage/ServiceOperationEditor.vue";
   import { Button } from "~/components/ui/button";
   import {
@@ -47,7 +48,7 @@
     historical: boolean;
   }>();
   const emit = defineEmits<{ close: []; saved: [] }>();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { operationLabel } = useServiceOperationLabels();
   const api = useUserApi();
   const confirm = useConfirm();
@@ -198,7 +199,7 @@
         confirmSameDay: sameDay.value,
         observation: {
           at: { date: date.value, order: readingOrder.value },
-          rawValue: readingValue.value,
+          rawValue: inputUsageDecimal(readingValue.value, locale.value),
           unit: meter.value.displayUnit,
         },
       };
@@ -218,7 +219,7 @@
           ? undefined
           : costKind.value === "no_charge"
             ? 0
-            : minorUnits(String(amount.value), priceExponent.value);
+            : minorUnits(String(amount.value), priceExponent.value, locale.value);
       const common = {
         requestKey: key.value,
         expectedRevision: existing?.revision ?? 0,
@@ -230,7 +231,7 @@
         ...(total != null && !props.historical && foreign.value && converted.value !== ""
           ? {
               converted: {
-                amountMinor: minorUnits(converted.value, convertedExponent.value) ?? 0,
+                amountMinor: minorUnits(converted.value, convertedExponent.value, locale.value) ?? 0,
                 currency: props.currency,
                 currencyExponent: convertedExponent.value,
               },
@@ -243,7 +244,8 @@
           lines.value,
           priceExponent.value,
           t("service_log.operation_required"),
-          t("service_log.package_pending")
+          t("service_log.package_pending"),
+          locale.value
         ),
         replaceReceiptLines: true,
         evidence: evidence.value,
