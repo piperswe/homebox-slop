@@ -812,7 +812,7 @@ func (svc *UserService) SetSettings(ctx context.Context, uid uuid.UUID, settings
 	return err
 }
 
-// EnsureUserPassword ensures that the user with the given email has the specified password. If the password does not match, it updates the user's password to the new value.
+// EnsureUserPassword ensures that the user with the given email has the specified password. A mismatched password is rotated and existing sessions revoked atomically.
 // WARNING: This method bypasses normal checks, it should only be used for demos and/or superuser level administrative processes.
 func (svc *UserService) EnsureUserPassword(ctx context.Context, email, password string) error {
 	ctx, span := entityServiceTracer().Start(ctx, "service.UserService.EnsureUserPassword",
@@ -844,7 +844,7 @@ func (svc *UserService) EnsureUserPassword(ctx context.Context, email, password 
 			span.SetAttributes(attribute.String("ensure.outcome", "hash_failed"))
 			return herr
 		}
-		if cerr := svc.repos.Users.ChangePassword(ctx, usr.ID, hash); cerr != nil {
+		if cerr := svc.repos.Users.ChangePasswordAndRevokeSessions(ctx, usr.ID, hash); cerr != nil {
 			recordServiceSpanError(span, cerr)
 			span.SetAttributes(attribute.String("ensure.outcome", "persist_failed"))
 			return cerr
