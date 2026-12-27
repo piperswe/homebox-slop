@@ -47,6 +47,8 @@ Use **Search operations** to find work by a shop's wording, such as “poly-V be
 
 Use **Add charge or note** for itemized parts, outside labor, fees, discounts, exchange cores, findings and work that was recommended or declined. Link a charge to the related work for cost reporting, or link a core return to its original charge when both appear on the same invoice. Enter either one price on a package or prices on its related lines. Keep payments, deposits and printed tax as reference amounts. A receipt note or charge has no maintenance or fitment effect. Record refunds received later through **Ownership costs** and link the original visit.
 
+In MCP, use `vehicles_service_receipt_details` for the receipt keys and their allowed fields. When editing through `vehicles_log_service`, send the saved line ID as `lineId` for rows you keep. Set `replaceReceiptLines` when the submitted list should remove any omitted receipt rows.
+
 For a shared invoice, enter one paid total and one allocation per item. The allocations must sum to the exact total before any visit is saved. Maintenance totals count confirmed current-owner amounts in collection currency. An estimate, unknown amount or previous-owner expense can be recorded separately. A no-charge current-owner visit contributes zero to spending. A collection with priced service records retains its currency. An existing file can be linked as evidence without duplicating it. Homebox prevents deletion of a file or its owning item while another record still depends on the file.
 
 Use **Invoice details** for shared receipt notes and printed reference amounts. Include each billed charge or adjustment in the appropriate vehicle allocation. The paid total remains the amount used to reconcile the allocations.

@@ -525,6 +525,15 @@
               class="min-w-0 rounded border bg-background p-2"
               @change="setReferenceAmount(detail, ($event.target as HTMLInputElement).value)"
             />
+            <select
+              v-else-if="field.type === 'enum'"
+              :value="detail.answers[field.id]?.value ?? ''"
+              class="min-w-0 rounded border bg-background p-2"
+              @change="detail.answers[field.id] = { value: ($event.target as HTMLSelectElement).value }"
+            >
+              <option value="">{{ t("service_log.unknown") }}</option>
+              <option v-for="choice in field.choices ?? []" :key="choice">{{ choice }}</option>
+            </select>
             <input
               v-else
               :value="detail.answers[field.id]?.value ?? ''"

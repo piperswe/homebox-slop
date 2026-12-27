@@ -67,6 +67,20 @@ func serviceTools(env *Env) []ToolDef {
 			},
 		},
 		{
+			Name: "vehicles_service_receipt_details", Description: "List receipt detail keys, revisions, fields and amount policies. Receipt details cannot complete service or represent installation evidence.",
+			InputSchema: schemaObj(map[string]any{"id": propSafeID("Item UUID")}, "id"),
+			Handler: func(ctx context.Context, args map[string]any) (any, error) {
+				auth, item, _, err := serviceArgs(ctx, args)
+				if err != nil {
+					return nil, err
+				}
+				if _, err := env.Services.Garage.ServiceOperations(auth, item); err != nil {
+					return nil, err
+				}
+				return garage.ReceiptDetails(), nil
+			},
+		},
+		{
 			Name:        "vehicles_get_service_visit",
 			Description: "Read an authorized service visit including line IDs, recorded answers, price breakdowns, and attachment references.",
 			InputSchema: schemaObj(map[string]any{"id": propSafeID("Item UUID"), "recordId": propSafeID("Visit UUID")}, "id", "recordId"),
@@ -81,7 +95,7 @@ func serviceTools(env *Env) []ToolDef {
 
 		{
 			Name: "vehicles_log_service", Write: true,
-			Description: "Preview or save a completed service visit. New visits need a title, date, payer and cost kind. To edit, supply the visit ID and revision. A price edit replaces the cost kind, transaction currency, total, and optional conversion as one unit. Resend the confirmed conversion and its source if they still apply. Other omitted fields stay unchanged. Supplied line and evidence arrays replace those lists.",
+			Description: "Preview or save a completed service visit. New visits need a title, date, payer and cost kind. To edit, supply the visit ID and revision. A price edit replaces the cost kind, transaction currency, total, and optional conversion as one unit. Resend the confirmed conversion and its source if they still apply. Other omitted fields stay unchanged. Supply lineId to retain a row. A supplied lines array replaces the work list. Set replaceReceiptLines when intentionally replacing the receipt rows too. A supplied evidence array replaces the evidence list.",
 			InputSchema: schemaObj(map[string]any{"id": propSafeID("Item UUID"), "recordId": propSafeID("Visit UUID when editing"),
 				"preview": propBool("Run full validation and return the preview without saving"), "visit": serviceVisitSchema()}, "id", "visit"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
@@ -186,7 +200,7 @@ func serviceVisitSchema() map[string]any {
 		}, "meterId", "readingId"), keyMaxItems: 25},
 	}, "kind", serviceDayOrder)
 	line := schemaObj(map[string]any{
-		"operationKey": propStr("Operation catalog key"), "operationRevision": propInt("Operation revision", intPtr(1), nil),
+		"operationKey": propStr("Service operation or receipt detail key"), "operationRevision": propInt("Catalog revision", intPtr(1), nil),
 		"lineId": propSafeID("Existing line UUID to retain its identity"), serviceRoleID: propSafeID("Equipment role UUID"), "answers": map[string]any{"type": "object", "additionalProperties": answer},
 		"followUp": propBool("Request follow-up"), "notes": propStr("Line notes"),
 		"amountMinor": propInt("Signed amount in integer minor units", intPtr(-maxCost), intPtr(maxCost)), "partsMinor": amount,
@@ -195,6 +209,9 @@ func serviceVisitSchema() map[string]any {
 		"partActions": map[string]any{"type": schemaTypeArray, keyItems: partAction, keyMaxItems: 25},
 		"physicalTarget": schemaObj(map[string]any{"partId": propSafeID("Physical part UUID"),
 			"installationId": propSafeID("Installation during this service")}, "partId"),
+		"relatedLine": schemaObj(map[string]any{
+			"index": propInt("Zero-based index in the submitted lines. An empty object clears the link.", intPtr(0), intPtr(99)),
+		}),
 	}, "operationKey", "operationRevision")
 	evidence := schemaObj(map[string]any{"attachmentId": propSafeID("Existing attachment UUID"),
 		"kind": propEnum("Evidence type", "receipt", "service_history")}, "attachmentId", "kind")
@@ -223,8 +240,9 @@ func serviceVisitSchema() map[string]any {
 		"costKind":    propEnum("Cost kind", "actual", "no_charge", "estimate", "unknown"),
 		currencyField: propStr("Transaction currency when priced"), "totalMinor": amount,
 		"converted": converted, "conversionSource": propStr("Evidence for the confirmed conversion"),
-		"lines":    map[string]any{"type": schemaTypeArray, keyItems: line, keyMaxItems: 100},
-		"evidence": map[string]any{"type": schemaTypeArray, keyItems: evidence, keyMaxItems: 25},
-		"reading":  reading,
+		"lines":               map[string]any{"type": schemaTypeArray, keyItems: line, keyMaxItems: 100},
+		"replaceReceiptLines": propBool("Remove omitted receipt rows when replacing the lines array"),
+		"evidence":            map[string]any{"type": schemaTypeArray, keyItems: evidence, keyMaxItems: 25},
+		"reading":             reading,
 	})
 }

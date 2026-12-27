@@ -30,14 +30,20 @@ func validateReceiptLine(detail garage.ReceiptDetail, line ServiceLineInput) err
 
 func retainReceiptLines(lines []ServiceLineInput, old []*ent.ServiceLine) ([]ServiceLineInput, error) {
 	seen := make(map[uuid.UUID]bool, len(lines))
+	newReceipt := false
 	for _, line := range lines {
 		if line.LineID != nil {
 			seen[*line.LineID] = true
+		} else if garage.IsReceiptDetail(line.OperationKey) {
+			newReceipt = true
 		}
 	}
 	for _, row := range old {
 		if seen[row.ID] || !garage.IsReceiptDetail(row.OperationKey) {
 			continue
+		}
+		if newReceipt {
+			return nil, fmt.Errorf("%w: send the lineId for existing receipt details or set replaceReceiptLines to replace the list", garage.ErrServiceInput)
 		}
 		mapped, err := mapServiceLines([]*ent.ServiceLine{row})
 		if err != nil {
@@ -107,7 +113,7 @@ func validateReceiptRelations(rows []*ent.ServiceLine) error {
 			if child.OperationKey == "receipt.core_return" && parent.OperationKey != "receipt.core_charge" {
 				return fmt.Errorf("%w: link a core return to its charge", garage.ErrServiceInput)
 			}
-			if isPricedServicePackage(parent.OperationKey) && (child.AmountMinor != nil && parent.AmountMinor != nil ||
+			if isPricedServicePackage(parent.OperationKey) && (row.AmountMinor != nil && parent.AmountMinor != nil ||
 				isPricedServicePackage(child.OperationKey)) {
 				return fmt.Errorf("%w: itemize a package or enter one package price", garage.ErrServiceInput)
 			}

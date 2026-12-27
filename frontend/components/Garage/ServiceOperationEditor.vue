@@ -125,11 +125,16 @@
   function selectReceipt(line: ServiceLineDraft, key: string) {
     const detail = receipts.value.find(item => item.key === key);
     if (!detail) return;
+    const matchingAnswers = Object.fromEntries(
+      Object.entries(line.answers).filter(([id]) => id !== "status" && detail.fields.some(field => field.id === id))
+    );
     Object.assign(line, newServiceLineDraft(detail), {
       id: line.id,
       savedId: undefined,
       relatedId: undefined,
-      statedAmount: undefined,
+      notes: line.notes,
+      answers: matchingAnswers,
+      statedAmount: detail.fields.some(field => field.id === "stated_amount") ? line.statedAmount : undefined,
     });
   }
 
@@ -139,6 +144,10 @@
       ? []
       : (["amount"] as const);
   }
+
+  const packageSize = computed(() =>
+    packageSteps.value.reduce((count, entry) => count + (entry.operation ? entry.step.quantity : 0), 0)
+  );
 
   function addPackage() {
     const additions = packageSteps.value.flatMap(({ step, operation }) => {
@@ -249,11 +258,14 @@
         <Button
           type="button"
           variant="outline"
-          :disabled="!packageSteps.some(step => step.operation)"
+          :disabled="packageSize === 0 || lines.length + packageSize > 100"
           @click="addPackage"
         >
           {{ t("service_log.add_package") }}
         </Button>
+        <p v-if="lines.length + packageSize > 100" role="status" class="text-sm text-muted-foreground">
+          {{ t("service_log.package_line_limit") }}
+        </p>
       </template>
     </div>
     <p v-if="loading" role="status" class="text-sm text-muted-foreground">

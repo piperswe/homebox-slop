@@ -55,6 +55,34 @@ func TestGarageReceiptDetailsDatabaseParity(t *testing.T) {
 				return err
 			}())
 
+			part, err := f.repos.Entities.Create(sc, sc.GID, repo.EntityCreate{Name: "Uninstalled part", Quantity: 1})
+			require.NoError(t, err)
+			_, err = svc.ChangeInstallations(sc, repo.InstallationCommandInput{
+				RequestKey: "fit-with-receipt",
+				Changes: []repo.InstallationChangeInput{{
+					Kind: garage.FitPart, PartID: part.ID, HostID: &item.ID, FitLineID: &visit.Lines[2].ID,
+					At: garage.UsagePoint{Date: in.Date, Order: 1},
+				}},
+			}, false, usageTestNow)
+			require.ErrorIs(t, err, garage.ErrInstallationConflict)
+
+			echo := in
+			echo.ServiceCommand = cmd("receipt-echo-without-ids", visit.Revision)
+			_, err = svc.SaveServiceVisit(sc, item.ID, visit.ID, echo, false, usageTestNow)
+			require.ErrorContains(t, err, "replaceReceiptLines")
+
+			nested := in
+			nested.ServiceCommand = cmd("receipt-double-package", 0)
+			nested.Lines = []repo.ServiceLineInput{
+				serviceLine("vehicle.service", new(int64(4000))),
+				serviceLine("receipt.job_heading", nil),
+				serviceLine("receipt.part", new(int64(1200))),
+			}
+			nested.Lines[1].RelatedLine = &repo.ServiceLineRelation{Index: new(int(0))}
+			nested.Lines[2].RelatedLine = &repo.ServiceLineRelation{Index: new(int(1))}
+			_, err = svc.SaveServiceVisit(sc, item.ID, uuid.Nil, nested, true, usageTestNow)
+			require.ErrorContains(t, err, "itemize a package")
+
 			// A legacy replacement omits receipt rows and retains their references.
 			legacy := in
 			legacy.ServiceCommand = cmd("receipt-legacy", visit.Revision)

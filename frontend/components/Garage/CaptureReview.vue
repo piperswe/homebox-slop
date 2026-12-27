@@ -150,7 +150,9 @@
     }
     const selectedOperation = serviceChoices.value.find(op => op.key === operation.value);
     const extra = serviceLinePayloads(
-      extraLines.value,
+      recordCost.value
+        ? extraLines.value
+        : extraLines.value.map(line => ({ ...line, amount: "", parts: "", labor: "", discount: "" })),
       props.exponent,
       t("service_log.operation_required"),
       t("service_log.package_pending")

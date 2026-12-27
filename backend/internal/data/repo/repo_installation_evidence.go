@@ -207,6 +207,13 @@ func checkMountBoundary(state installationState, at garage.UsagePoint, opening b
 	if line == nil {
 		return &ent.NotFoundError{}
 	}
+	if garage.IsReceiptDetail(line.OperationKey) {
+		visit, history := line.Edges.Visit, line.Edges.HistoricalEvent
+		if (visit == nil || visit.GroupID != gid) && (history == nil || history.GroupID != gid) {
+			return &ent.NotFoundError{}
+		}
+		return fmt.Errorf("%w: choose a performed service operation as installation evidence", garage.ErrInstallationConflict)
+	}
 	if visit := line.Edges.Visit; visit != nil && visit.GroupID == gid &&
 		(visit.EntityID == state.HostID && sameRole(line.RoleID, state.RoleID) || timeline.supportsWheelBoundary(visit.EntityID, state.PartID, at, opening, line)) {
 		if types.DateFromDBTime(visit.Edges.Entry.Date).String() == at.Date {

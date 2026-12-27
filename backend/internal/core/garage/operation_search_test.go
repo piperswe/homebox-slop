@@ -229,4 +229,9 @@ func TestGarageSearchAliasesAndEquipment(t *testing.T) {
 	require.True(t, OperationEquipmentMatches(operation.Key, "hybrid", "", ""))
 	require.True(t, OperationEquipmentMatches("fork_seal.replace", "combustion", "chain", "front_rear"))
 	require.False(t, OperationEquipmentMatches("fork_seal.replace", "combustion", "chain", "none"))
+	for _, key := range strings.Fields("distributor.service ignition_timing.adjust ignition_dwell.adjust ignition_points.replace engine_oil_pressure.measure engine_oil_screen.clean cylinder.inspect cylinder_leakage.test fuel_tank.restore intake_system.test starter_motor.replace two_stroke_oil.top_up power_valve.clean variator.service stator.replace") {
+		_, ok := BuiltinOperation(key)
+		require.True(t, ok, key)
+		require.False(t, OperationEquipmentMatches(key, "electric", "", ""), key)
+	}
 }
