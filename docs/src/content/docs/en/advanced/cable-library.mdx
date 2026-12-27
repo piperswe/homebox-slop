@@ -1,5 +1,5 @@
 ---
-title: Cable Library foundation
+title: Cable Library
 description: Enable structured cable records and protect collection archives.
 ---
 
@@ -10,9 +10,23 @@ Existing inventory stays unchanged. Turning the setting off retains the records 
 their backup data. Cable commands become unavailable until the owner turns it back
 on. Inventory safeguards continue to apply.
 
-This release provides the collection switch and low-level REST operations.
-The item editor, scan-and-test workflow, search view, printing, stock cuts and
-connection finder belong to later releases.
+## Add a profile to an item
+
+Open an ordinary item with quantity one. Under **Cable profile**, choose a
+template and select **Add cable profile**. Check each connector and termination
+against the physical item. Leave unknown facts blank or select **unknown**.
+A connector shape alone does not establish a power or data rating.
+
+Use **Add endpoint** for a branch and **Add path** to describe which ends
+connect. For interchangeable components, choose the **tip_interface**
+termination, add a configuration, and select a tip from inventory.
+A conversion path can include voltage and fuse values. Add channels for
+individual signals. Select **Save cable profile** to commit the changes.
+
+For wire on a reel, choose **bulk_wire_spool**. After saving, use
+**Measure wire stock** to record remaining millimetres and the source.
+Leave the quantity blank if unknown. Zero means the reel is empty.
+Correcting the latest measurement preserves the earlier record.
 
 ## Record a cable
 

@@ -171,3 +171,50 @@ test("changing collections discards the old settings save response", async ({ pa
   await expect(enabled).not.toBeChecked();
   await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Second settings collection");
 });
+
+test("Cable Library saves a branching converter and an endpoint-free spool", async ({ page }) => {
+  await registerOwner(page);
+  await page.goto("/collection/settings");
+  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
+  await page.getByRole("button", { name: "Update Group" }).click();
+  expect((await updated).ok()).toBeTruthy();
+  for (const name of ["USB-C harness", "Wire reel"]) {
+    const created = await page.request.post("/api/v1/entities", { data: { name, quantity: 1 } });
+    expect(created.ok()).toBeTruthy();
+    const { id } = await created.json();
+    await page.goto(`/item/${id}`);
+    const panel = page.getByRole("region", { name: "Cable profile" });
+    if (name === "Wire reel") await panel.getByLabel("Template").selectOption("bulk_wire_spool");
+    await panel.getByText("Add cable profile").click();
+    if (name === "USB-C harness") {
+      await panel.getByText("Add endpoint").click();
+      await panel
+        .getByLabel(/Connector ·/)
+        .last()
+        .fill("wireless.qi");
+      await panel.getByText("Add path").click();
+      await panel.getByLabel("Path type").selectOption("conversion");
+      await panel.getByLabel("Converter details").fill("Buck");
+      await panel.getByText("Add channel").click();
+      await panel.getByRole("textbox", { name: "Signal" }).fill("Power");
+    }
+    await panel.getByText("Save cable profile").click();
+    await expect(panel.getByText("Cable profile saved.")).toBeVisible();
+    await page.reload();
+    if (name === "Wire reel") {
+      await panel.getByText("Measure wire stock").click();
+      await panel.getByLabel("Remaining millimetres").fill("0");
+      await panel.getByLabel("Measurement source").fill("Reel empty");
+      await panel.getByText("Record measurement").click();
+      await expect(panel.getByText("Remaining · 0 mm")).toBeVisible();
+    }
+    await panel.getByText("Edit cable profile").click();
+    await expect(panel.getByLabel(/Connector ·/)).toHaveCount(name === "Wire reel" ? 0 : 3);
+    if (name === "USB-C harness") {
+      await expect(panel.getByRole("textbox", { name: "Signal" })).toHaveValue("Power");
+      await expect(panel.getByLabel("Converter details")).toHaveValue("Buck");
+      await expect(panel.getByLabel("Termination").last()).toHaveValue("contactless");
+    }
+  }
+});
