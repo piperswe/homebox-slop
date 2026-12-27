@@ -9,6 +9,7 @@
   const source = ref("");
   const correction = ref(false);
   const restock = ref(false);
+  const share = ref<number | "">("");
   const reverse = ref(false);
   const busy = ref(false);
   const error = ref("");
@@ -22,7 +23,7 @@
   const lead = reactive({ name: "", lengthMm: 1, wasteMm: 0, source: "" });
   const pending = ref<{ input: CableCut; plan: CablesCutPlan }>();
   watch(
-    [lead, reverse, () => props.revision],
+    [lead, share, reverse, () => props.revision],
     () => {
       pending.value = undefined;
     },
@@ -33,6 +34,7 @@
     const preview = pending.value;
     const input = preview?.input ?? {
       ...lead,
+      shareBps: reverse.value || share.value === "" ? null : Math.round(share.value * 100),
       expectedRevision: Math.max(props.revision, stock.value.revision),
       leadId: reverse.value ? stock.value.movements[0]!.leadId! : cableUUID(),
       reverseId: reverse.value ? stock.value.movements[0]!.id : null,
@@ -107,7 +109,13 @@
       </p>
     </details>
   </form>
-  <details v-if="stock && ((stock.movements[0]?.remainingMm ?? 0) > 0 || stock.movements[0]?.operation === 'cut')">
+  <details
+    v-if="
+      stock &&
+      stock.movements.length &&
+      (stock.movements[0]?.remainingMm !== 0 || stock.movements[0]?.operation === 'cut')
+    "
+  >
     <summary>Cut wire</summary>
     <form @submit.prevent="cut">
       <fieldset :disabled="busy" class="flex flex-col gap-2">
@@ -121,6 +129,24 @@
         <template v-else>
           <label>Lead name<input v-model.trim="lead.name" required maxlength="255" /></label>
           <label>Cut length (mm)<input v-model.number="lead.lengthMm" type="number" min="1" required /></label>
+          <label
+            >Share of spool value assigned to lead (%)
+            <input
+              v-model.number="share"
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              :required="stock.movements[0]?.remainingMm == null"
+              aria-describedby="allocation-help"
+          /></label>
+          <p id="allocation-help">
+            {{
+              stock.movements[0]?.remainingMm == null
+                ? "Enter a share. Remaining length will stay unknown."
+                : "Leave blank to allocate by length including waste."
+            }}
+          </p>
           <label>Trimming waste (mm)<input v-model.number="lead.wasteMm" type="number" min="0" required /></label>
         </template>
         <label
@@ -128,7 +154,12 @@
           }}<input v-model.trim="lead.source" required maxlength="255"
         /></label>
         <div v-if="pending" role="status">
-          <p>{{ reverse ? "After reversal" : "After cut" }} · {{ pending.plan.remainingMm }} mm remaining</p>
+          <p>
+            {{ reverse ? "After reversal" : "After cut" }} ·
+            {{
+              pending.plan.remainingMm == null ? "Remaining length unknown" : pending.plan.remainingMm + " mm remaining"
+            }}
+          </p>
           <p v-if="!reverse">
             The new bare lead includes the cost of trimming waste. Amounts in {{ stock.movements[0]?.currency }}.
           </p>

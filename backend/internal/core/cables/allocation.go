@@ -66,7 +66,7 @@ func (a Allocation) Allocate(weights []int64) ([]Allocation, error) {
 }
 
 type CutPlan struct {
-	RemainingMM int64      `json:"remainingMm"`
+	RemainingMM *int64     `json:"remainingMm" extensions:"x-nullable"`
 	Output      Allocation `json:"output"`
 	Spool       Allocation `json:"spool"`
 }
@@ -81,5 +81,25 @@ func (a Allocation) PlanCut(balance *int64, length, waste int64) (CutPlan, error
 	if err != nil {
 		return CutPlan{}, err
 	}
-	return CutPlan{RemainingMM: remaining, Output: rows[0], Spool: rows[1]}, nil
+	return CutPlan{RemainingMM: &remaining, Output: rows[0], Spool: rows[1]}, nil
+}
+
+// PlanAllocatedCut uses an explicit share of each monetary value, in basis
+// points. It never infers stock from a marked length or an unknown balance.
+func (a Allocation) PlanAllocatedCut(balance *int64, length, waste, share int64) (CutPlan, error) {
+	if length <= 0 || waste < 0 || length > 1_000_000_000-waste || share < 0 || share > 10000 {
+		return CutPlan{}, ErrInvalid
+	}
+	var remaining *int64
+	if balance != nil {
+		if length+waste > *balance {
+			return CutPlan{}, ErrInvalid
+		}
+		remaining = new(*balance - length - waste)
+	}
+	values, err := a.Allocate([]int64{share, 10000 - share})
+	if err != nil {
+		return CutPlan{}, err
+	}
+	return CutPlan{RemainingMM: remaining, Output: values[0], Spool: values[1]}, nil
 }

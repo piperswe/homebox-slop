@@ -32,7 +32,7 @@ func TestCableCutAllocation(t *testing.T) {
 	balance := int64(10000)
 	plan, err := a.PlanCut(&balance, 2000, 50)
 	require.NoError(t, err)
-	require.Equal(t, int64(7950), plan.RemainingMM)
+	require.Equal(t, int64(7950), *plan.RemainingMM)
 	require.Equal(t, int64(2050), plan.Output.Purchase)
 	require.Equal(t, a.Purchase, plan.Output.Purchase+plan.Spool.Purchase)
 	require.Nil(t, plan.Output.Market)

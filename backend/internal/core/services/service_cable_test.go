@@ -534,6 +534,93 @@ func TestCableTestHistory(t *testing.T) {
 	}
 }
 
+func TestCableUnknownBalanceCut(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			ctx := context.Background()
+			g, err := f.repos.Groups.GroupCreate(ctx, "Stock", uuid.Nil)
+			require.NoError(t, err)
+			owner, err := f.repos.Users.Create(ctx, repo.UserCreate{Name: cableOwnerName, Email: cableOwnerEmail, DefaultGroupID: g.ID, IsOwner: true})
+			require.NoError(t, err)
+			ctx = SetUserCtx(ctx, &owner, "")
+			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCablesEnabled(true).Exec(ctx))
+			e := f.repos.Entities
+
+			item, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Spool", Quantity: 1})
+			require.NoError(t, err)
+			require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetPurchasePrice(100).SetEstimatedMarketValue(85.17).Exec(ctx))
+			_, err = e.SaveCable(ctx, g.ID, item.ID, repo.CableSave{RequestKey: uuid.NewString(), Profile: cables.Profile{Kind: cables.Spool, LengthEvidence: cables.Unknown}}, true)
+			require.NoError(t, err)
+
+			_, err = e.MeasureCable(ctx, g.ID, item.ID, repo.CableMeasurement{RequestKey: uuid.NewString(), ExpectedRevision: 1, Source: "Original length unavailable"})
+			require.NoError(t, err)
+			in := repo.CableCut{RequestKey: uuid.NewString(), LeadID: uuid.New(), ExpectedRevision: 2, Source: "Ruler", Name: "Lead", LengthMM: 2000, WasteMM: 50}
+			_, err = e.CutCable(ctx, g.ID, item.ID, in, true)
+			require.ErrorIs(t, err, cables.ErrInvalid)
+			in.ShareBPS = new(int64(2500))
+			plan, err := e.CutCable(ctx, g.ID, item.ID, in, true)
+			require.NoError(t, err)
+			require.Nil(t, plan.RemainingMM)
+			require.Equal(t, int64(2500), plan.Output.Purchase)
+			require.Equal(t, int64(7500), plan.Spool.Purchase)
+			require.Equal(t, int64(8517), *plan.Output.Market+*plan.Spool.Market)
+			in.Confirm = &plan
+			_, err = e.CutCable(ctx, g.ID, item.ID, in, true)
+			require.NoError(t, err)
+			stock, err := e.CableStock(ctx, g.ID, item.ID)
+			require.NoError(t, err)
+			require.Nil(t, stock.Movements[0].RemainingMM)
+			require.Equal(t, int64(-2050), *stock.Movements[0].DeltaMM)
+		})
+	}
+}
+
+func TestCableCorrectionUpgrade(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			ctx := context.Background()
+			var before, after, firstRun, lastRun, priorMeasurement, correction uuid.UUID
+			f := newGarageFixtureFrom(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 20261231000022, func(prior garageFixture) {
+				src, err := prior.repos.Groups.GroupCreate(ctx, "Source", uuid.Nil)
+				require.NoError(t, err)
+				require.NoError(t, prior.client.Group.UpdateOneID(src.ID).SetCablesEnabled(true).Exec(ctx))
+				item, err := prior.repos.Entities.Create(ctx, src.ID, repo.EntityCreate{Name: "Cable", Quantity: 1})
+				require.NoError(t, err)
+				p, err := prior.client.CableProfile.Create().SetGroupID(src.ID).SetEntityID(item.ID).SetDefinitionVersion(1).SetRevision(1).SetKind("cable").SetLengthEvidence("unknown").SetColors("").SetConstruction("unknown").SetShielding("unknown").SetJacket("").SetEnvironmentRating("").SetReserved(false).Save(ctx)
+				require.NoError(t, err)
+				run, err := prior.client.CableRun.Create().SetGroupID(src.ID).SetProfileID(p.ID).SetObservedAt(time.Now()).SetMethod("E-marker reader").SetOperatorLabel("Operator").SetConditions("Bench").SetOutcome("pass").SetRawText("40 Gbit/s").SetTesterSnapshot("Reader").Save(ctx)
+				require.NoError(t, err)
+				ev, err := prior.client.CableEvidence.Create().SetRunID(run.ID).SetOutcome("pass").SetGroupID(src.ID).SetProfileID(p.ID).SetSourceClass("marker").SetObservedAt(time.Now()).SetCitation("").SetNotes("").Save(ctx)
+				require.NoError(t, err)
+				first, err := prior.client.CableAssertion.Create().SetProfileID(p.ID).SetEvidenceID(ev.ID).SetGroupID(src.ID).SetPropertyKey("future.rate").SetFamily("usb").SetVersion(2).SetStatus("supported").SetValueKind("number").SetNumberValue(40_000_000_000).SetUnit("bit/s").SetObservedAt(time.Now()).SetIsCurrent(false).Save(ctx)
+				require.NoError(t, err)
+
+				replacement := prior.client.CableRun.Create().SetGroupID(src.ID).SetProfileID(p.ID).SetObservedAt(time.Now()).SetMethod("bench").SetOperatorLabel("Operator").SetConditions("Bench").SetOutcome("pass").SetRawText("").SetTesterSnapshot("").SetCorrectsID(run.ID).SaveX(ctx)
+				next := prior.client.CableEvidence.Create().SetRunID(replacement.ID).SetOutcome("pass").SetGroupID(src.ID).SetProfileID(p.ID).SetSourceClass("marker").SetObservedAt(time.Now()).SetCitation("").SetNotes("").SaveX(ctx)
+				second := prior.client.CableAssertion.Create().SetProfileID(p.ID).SetEvidenceID(next.ID).SetGroupID(src.ID).SetPropertyKey(first.PropertyKey).SetFamily(first.Family).SetVersion(2).SetStatus(first.Status).SetValueKind(first.ValueKind).SetNumberValue(20000000000).SetUnit(first.Unit).SetObservedAt(time.Now()).SetIsCurrent(true).SetSupersedesID(first.ID).SaveX(ctx)
+				before, after, firstRun, lastRun = first.ID, second.ID, run.ID, replacement.ID
+				require.NoError(t, first.Update().SetSupersedesID(after).Exec(ctx))
+				require.NoError(t, run.Update().SetCorrectsID(lastRun).Exec(ctx))
+				spool, err := prior.repos.Entities.Create(ctx, src.ID, repo.EntityCreate{Name: "Wire", Quantity: 1})
+				require.NoError(t, err)
+				movement := func(n int64) *ent.CableStockMovementCreate {
+					return prior.client.CableStockMovement.Create().SetGroupID(src.ID).SetSpoolID(spool.ID).SetSequenceNo(n).SetOccurredAt(time.Now()).SetSnapshot("Wire").SetWasteMm(0).SetAmountMinor(0).SetCurrency("usd")
+				}
+				priorMeasurement = movement(1).SetOperation("measurement").SetRemainingMm(10000).SaveX(ctx).ID
+				correction = movement(2).SetOperation("correction").SetCorrectsID(priorMeasurement).SetRemainingMm(9500).SetDeltaMm(-500).SaveX(ctx).ID
+				require.NoError(t, prior.client.CableStockMovement.UpdateOneID(priorMeasurement).SetCorrectsID(correction).Exec(ctx))
+			})
+			require.Nil(t, f.client.CableStockMovement.GetX(ctx, priorMeasurement).CorrectsID)
+			require.Equal(t, priorMeasurement, *f.client.CableStockMovement.GetX(ctx, correction).CorrectsID)
+			require.Nil(t, f.client.CableAssertion.GetX(ctx, before).SupersedesID)
+			require.Equal(t, before, *f.client.CableAssertion.GetX(ctx, after).SupersedesID)
+			require.Nil(t, f.client.CableRun.GetX(ctx, firstRun).CorrectsID)
+			require.Equal(t, firstRun, *f.client.CableRun.GetX(ctx, lastRun).CorrectsID)
+		})
+	}
+}
+
 func TestCableSpoolCut(t *testing.T) {
 	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(driver, func(t *testing.T) {
@@ -557,7 +644,7 @@ func TestCableSpoolCut(t *testing.T) {
 			in := repo.CableCut{RequestKey: uuid.NewString(), LeadID: uuid.New(), ExpectedRevision: 2, Source: "Ruler", Name: "Lead", LengthMM: 2000, WasteMM: 50}
 			plan, err := e.CutCable(ctx, g.ID, item.ID, in, true)
 			require.NoError(t, err)
-			require.Equal(t, int64(7950), plan.RemainingMM)
+			require.Equal(t, int64(7950), *plan.RemainingMM)
 			_, err = f.client.Entity.Get(ctx, in.LeadID)
 			require.Error(t, err)
 			stock, err := e.CableStock(ctx, g.ID, item.ID)
@@ -588,7 +675,7 @@ func TestCableSpoolCut(t *testing.T) {
 			stock, err = e.CableStock(ctx, g.ID, item.ID)
 			require.NoError(t, err)
 			require.Len(t, stock.Movements, 2)
-			require.Equal(t, plan.RemainingMM, *stock.Movements[0].RemainingMM)
+			require.Equal(t, plan.RemainingMM, stock.Movements[0].RemainingMM)
 			lead := f.client.Entity.GetX(ctx, in.LeadID)
 			spool := f.client.Entity.GetX(ctx, item.ID)
 			require.NotZero(t, lead.AssetID)
@@ -601,7 +688,7 @@ func TestCableSpoolCut(t *testing.T) {
 			undo := repo.CableCut{RequestKey: uuid.NewString(), ExpectedRevision: stock.Revision, LeadID: in.LeadID, ReverseID: &stock.Movements[0].ID, Source: "Recorded in error"}
 			reversal, err := e.CutCable(ctx, g.ID, item.ID, undo, true)
 			require.NoError(t, err)
-			require.Equal(t, int64(10000), reversal.RemainingMM)
+			require.Equal(t, int64(10000), *reversal.RemainingMM)
 			require.False(t, f.client.Entity.GetX(ctx, lead.ID).Archived)
 			undo.Confirm = &reversal
 			_, err = e.CutCable(ctx, g.ID, item.ID, undo, true)

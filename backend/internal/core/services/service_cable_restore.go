@@ -48,11 +48,13 @@ func validateRestoredCables(ctx context.Context, tx *sql.Tx, driver string, gid 
  row_number() OVER (PARTITION BY spool_id ORDER BY sequence_no) AS expected
  FROM cable_stock_movements WHERE group_id=? AND spool_id IS NOT NULL) m WHERE
  sequence_no<>expected OR (operation='correction' AND (prior_id IS NULL OR corrects_id IS NULL OR corrects_id<>prior_id))
- OR (operation IN ('cut','waste','restock','reversal') AND (prior_mm IS NULL OR delta_mm IS NULL OR remaining_mm IS NULL))
+ OR (operation IN ('waste','restock') AND (prior_mm IS NULL OR delta_mm IS NULL OR remaining_mm IS NULL))
+ OR (operation IN ('cut','reversal') AND (delta_mm IS NULL OR (prior_mm IS NULL AND remaining_mm IS NOT NULL) OR (prior_mm IS NOT NULL AND remaining_mm IS NULL)))
+ OR (operation='reversal' AND delta_mm<=0)
  OR (operation='cut' AND delta_mm>=-waste_mm) OR (operation='waste' AND (waste_mm=0 OR delta_mm<>-waste_mm))
  OR (operation='restock' AND delta_mm<=0)
  OR (prior_mm IS NOT NULL AND remaining_mm IS NOT NULL AND (delta_mm IS NULL OR prior_mm+delta_mm<>remaining_mm))
- OR ((prior_mm IS NULL OR remaining_mm IS NULL) AND delta_mm IS NOT NULL)`},
+ OR (operation NOT IN ('cut','reversal') AND (prior_mm IS NULL OR remaining_mm IS NULL) AND delta_mm IS NOT NULL)`},
 	}
 	for _, check := range checks {
 		var invalid bool

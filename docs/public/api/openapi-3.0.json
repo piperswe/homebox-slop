@@ -14571,7 +14571,8 @@
                         "$ref": "#/components/schemas/cables.Allocation"
                     },
                     "remainingMm": {
-                        "type": "integer"
+                        "type": "integer",
+                        "nullable": true
                     },
                     "spool": {
                         "$ref": "#/components/schemas/cables.Allocation"
@@ -19588,6 +19589,10 @@
                     },
                     "reverseId": {
                         "type": "string",
+                        "nullable": true
+                    },
+                    "shareBps": {
+                        "type": "integer",
                         "nullable": true
                     },
                     "source": {

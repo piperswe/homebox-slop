@@ -13384,7 +13384,8 @@ const docTemplate = `{
                     "$ref": "#/definitions/cables.Allocation"
                 },
                 "remainingMm": {
-                    "type": "integer"
+                    "type": "integer",
+                    "x-nullable": true
                 },
                 "spool": {
                     "$ref": "#/definitions/cables.Allocation"
@@ -18401,6 +18402,10 @@ const docTemplate = `{
                 },
                 "reverseId": {
                     "type": "string",
+                    "x-nullable": true
+                },
+                "shareBps": {
+                    "type": "integer",
                     "x-nullable": true
                 },
                 "source": {

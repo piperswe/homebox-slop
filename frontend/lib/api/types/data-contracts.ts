@@ -290,7 +290,7 @@ export interface CablesConverter {
 
 export interface CablesCutPlan {
   output: CablesAllocation;
-  remainingMm: number;
+  remainingMm?: number | null;
   spool: CablesAllocation;
 }
 
@@ -2117,6 +2117,7 @@ export interface CableCut {
   /** @maxLength 128 */
   requestKey: string;
   reverseId?: string | null;
+  shareBps?: number | null;
   source: string;
   wasteMm: number;
 }
