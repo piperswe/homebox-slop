@@ -90,6 +90,37 @@ describe("bulk move labels", () => {
     );
   });
 
+  it.each(["000-0070", "000-0081", "000-042%"])(
+    "does not resolve a legacy checked Code 39 label %s",
+    async rawValue => {
+      const { api, get, getLive } = fixture();
+      // Even if the binding for a wrong numeric asset exists, no lookup (and
+      // thus no move) may happen for an ambiguous old payload.
+      await expect(resolveMoveLabel(api, { rawValue, format: "Code39" }, options)).resolves.toEqual({
+        reason: "invalid",
+      });
+      expect(get).not.toHaveBeenCalled();
+      expect(getLive).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(["000-007", "000-008", "000-042"])("looks up only the Code 39 asset %s", async rawValue => {
+    const { api, get, getLive } = fixture();
+    getLive.mockResolvedValueOnce({
+      data: {
+        id,
+        name: "Cable",
+        archived: false,
+        assetId: rawValue,
+        entityType: { isLocation: false },
+      },
+    });
+    await expect(resolveMoveLabel(api, { rawValue, format: "Code39" }, options)).resolves.toMatchObject({
+      entity: { id },
+    });
+    expect(get).toHaveBeenCalledExactlyOnceWith(rawValue, 1, 2, expect.objectContaining({ live: 1 }));
+  });
+
   it("does not look up an unset asset ID from an asset URL", async () => {
     const { api, get } = fixture();
     await expect(resolveMoveLabel(api, read("/homebox/a/000-000"), options)).resolves.toEqual({ reason: "invalid" });

@@ -164,7 +164,11 @@ func generateCode128(content string) (barcode.Barcode, error) {
 
 // generateCode39 creates a Code 39 barcode
 func generateCode39(content string) (barcode.Barcode, error) {
-	return code39.Encode(content, true, true)
+	// Code 39 has an optional Mod-43 check character. Our scanners return
+	// the encoded payload verbatim (including that character), so emitting
+	// it would change numeric asset IDs. Code 39 scans require confirmation;
+	// use Code 128 or a 2D symbology for mandatory integrity checks.
+	return code39.Encode(content, false, true)
 }
 
 // generateDataMatrix creates a DataMatrix barcode
