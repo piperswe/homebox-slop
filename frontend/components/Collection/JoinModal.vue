@@ -31,103 +31,105 @@
 </template>
 
 <script setup lang="ts">
-  import { useI18n } from "vue-i18n";
-  import { DialogID } from "@/components/ui/dialog-provider/utils";
-  import { toast } from "@/components/ui/sonner";
-  import BaseModal from "@/components/App/CreateModal.vue";
-  import { useDialog } from "~/components/ui/dialog-provider";
-  import FormTextField from "~/components/Form/TextField.vue";
-  import { Button } from "~/components/ui/button";
-  import { Badge } from "~/components/ui/badge";
-  import { useUserApi } from "~/composables/use-api";
-  import { useCollections } from "~/composables/use-collections";
+import { useI18n } from "vue-i18n";
+import { DialogID } from "@/components/ui/dialog-provider/utils";
+import { toast } from "@/components/ui/sonner";
+import BaseModal from "@/components/App/CreateModal.vue";
+import { useDialog } from "~/components/ui/dialog-provider";
+import FormTextField from "~/components/Form/TextField.vue";
+import { Button } from "~/components/ui/button";
+import { Badge } from "~/components/ui/badge";
+import { useUserApi } from "~/composables/use-api";
+import { useCollections } from "~/composables/use-collections";
 
-  const { t } = useI18n();
+const { t } = useI18n();
 
-  const { activeDialog, closeDialog, openDialog, registerOpenDialogCallback } = useDialog();
+const { activeDialog, closeDialog, openDialog, registerOpenDialogCallback } = useDialog();
 
-  const loading = ref(false);
-  const focused = ref(false);
+const loading = ref(false);
+const focused = ref(false);
 
-  const form = reactive({ inviteCode: "" });
+const form = reactive({ inviteCode: "" });
 
-  const api = useUserApi();
-  const collections = useCollections();
+const api = useUserApi();
+const collections = useCollections();
+const router = useRouter();
 
-  const domain = new URL(useAppBase(), `${window.location.protocol}//${window.location.host}`).toString();
+const domain = new URL(useAppBase(), `${window.location.protocol}//${window.location.host}`).toString();
 
-  const redirectTo = ref("");
-  // Holds invite code from dialog params until the watcher applies it on open
-  const pendingInviteCode = ref("");
+const redirectTo = ref("");
+// Holds invite code from dialog params until the watcher applies it on open
+const pendingInviteCode = ref("");
 
-  onMounted(() => {
-    const cleanup = registerOpenDialogCallback(DialogID.JoinCollection, params => {
-      redirectTo.value = params?.redirectTo || "";
-      pendingInviteCode.value = params?.inviteCode || "";
-    });
-
-    onUnmounted(cleanup);
+onMounted(() => {
+  const cleanup = registerOpenDialogCallback(DialogID.JoinCollection, params => {
+    redirectTo.value = params?.redirectTo || "";
+    pendingInviteCode.value = params?.inviteCode || "";
   });
 
-  watch(
-    () => activeDialog.value,
-    active => {
-      if (active && active === DialogID.JoinCollection) {
-        form.inviteCode = pendingInviteCode.value;
-        pendingInviteCode.value = "";
-        focused.value = true;
-      }
-    }
-  );
+  onUnmounted(cleanup);
+});
 
-  async function join() {
-    if (loading.value) {
-      toast.error(t("components.collection.join_modal.toast.already_joining"));
-      return;
-    }
-
-    if (!form.inviteCode || form.inviteCode.trim().length === 0) {
-      toast.error(t("components.collection.join_modal.toast.please_enter_valid_join_code"));
-      return;
-    }
-
-    // remove everything before the first '?' character
-    const code = form.inviteCode.includes("?")
-      ? form.inviteCode.split("?")[1]?.replace("token=", "").trim()
-      : form.inviteCode.trim();
-
-    if (!code || code.length !== 26) {
-      toast.error(t("components.collection.join_modal.toast.please_enter_valid_join_code"));
-      return;
-    }
-
-    loading.value = true;
-
-    const { data, error } = await api.group.acceptInvitation(code);
-
-    if (error) {
-      loading.value = false;
-      toast.error(t("components.collection.join_modal.toast.join_failed"));
-      return;
-    }
-
-    if (data) {
-      toast.success(t("components.collection.join_modal.toast.join_success"));
-    }
-
-    form.inviteCode = "";
-    loading.value = false;
-
-    closeDialog(DialogID.JoinCollection);
-    if (data) {
-      const joinedId = data.id;
-      collections.set(joinedId);
-      if (redirectTo.value === "") {
-        // reload page to reflect joined collection
-        window.location.reload();
-      } else {
-        window.location.href = redirectTo.value;
-      }
+watch(
+  () => activeDialog.value,
+  active => {
+    if (active && active === DialogID.JoinCollection) {
+      form.inviteCode = pendingInviteCode.value;
+      pendingInviteCode.value = "";
+      focused.value = true;
     }
   }
+);
+
+async function join() {
+  if (loading.value) {
+    toast.error(t("components.collection.join_modal.toast.already_joining"));
+    return;
+  }
+
+  if (!form.inviteCode || form.inviteCode.trim().length === 0) {
+    toast.error(t("components.collection.join_modal.toast.please_enter_valid_join_code"));
+    return;
+  }
+
+  // remove everything before the first '?' character
+  const code = form.inviteCode.includes("?")
+    ? form.inviteCode.split("?")[1]?.replace("token=", "").trim()
+    : form.inviteCode.trim();
+
+  if (!code || code.length !== 26) {
+    toast.error(t("components.collection.join_modal.toast.please_enter_valid_join_code"));
+    return;
+  }
+
+  loading.value = true;
+
+  const { data, error } = await api.group.acceptInvitation(code);
+
+  if (error) {
+    loading.value = false;
+    toast.error(t("components.collection.join_modal.toast.join_failed"));
+    return;
+  }
+
+  if (data) {
+    toast.success(t("components.collection.join_modal.toast.join_success"));
+  }
+
+  form.inviteCode = "";
+  loading.value = false;
+
+  closeDialog(DialogID.JoinCollection);
+  if (data) {
+    const joinedId = data.id;
+    collections.set(joinedId);
+    if (redirectTo.value === "") {
+      // reload page to reflect joined collection
+      window.location.reload();
+    } else {
+      // Resolve internal routes through the router to include the configured app base.
+      window.location.href = router.resolve(redirectTo.value).href;
+    }
+  }
+}
 </script>
