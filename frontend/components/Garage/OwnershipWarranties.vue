@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import { inputUsageDecimal } from "~/lib/garage-usage";
   import { Button } from "@/components/ui/button";
   import { Input } from "@/components/ui/input";
   import DateTime from "~/components/global/DateTime.vue";
@@ -13,7 +14,7 @@
 
   const props = defineProps<{ tenant: string; itemId: string; ownership: GarageOwnershipSnapshot }>();
   const emit = defineEmits<{ changed: [] }>();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const api = useUserApi();
   const confirm = useConfirm();
   const draft = ref<GarageCoverageUpdate>();
@@ -191,7 +192,7 @@
 
   function submit() {
     if (!draft.value) return;
-    const body = { ...draft.value };
+    const body = { ...draft.value, usageLimit: inputUsageDecimal(draft.value.usageLimit, locale.value) };
     body.durationMonths = Number(body.durationMonths);
     body.durationDays = Number(body.durationDays);
     if (body.lifetime) {

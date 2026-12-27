@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import { inputUsageDecimal } from "~/lib/garage-usage";
   import ServiceOperationEditor from "~/components/Garage/ServiceOperationEditor.vue";
   import { Button } from "~/components/ui/button";
   import { GarageDispositionKind } from "~/lib/api/types/data-contracts";
@@ -36,7 +37,7 @@
     busy: boolean;
   }>();
   const emit = defineEmits<{ confirm: [input: CaptureConfirmation]; dismiss: [] }>();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { operationLabel } = useServiceOperationLabels();
   const field = (name: string) => props.draft.fields?.find(f => f.kind === name && !f.uncertain)?.value ?? "";
   const reviewed = ref(false);
@@ -144,7 +145,11 @@
       if (!amount.value || !unit.value || !date.value) throw new Error(t("capture.reading_required"));
       decisions.push({
         row: 0,
-        reading: { at: { date: date.value, order: order.value }, rawValue: amount.value, unit: unit.value },
+        reading: {
+          at: { date: date.value, order: order.value },
+          rawValue: inputUsageDecimal(amount.value, locale.value),
+          unit: unit.value,
+        },
       });
     }
     if (!service.value) return decisions;
@@ -158,7 +163,8 @@
         : extraLines.value.map(line => ({ ...line, amount: "", parts: "", labor: "", discount: "" })),
       props.exponent,
       t("service_log.operation_required"),
-      t("service_log.package_pending")
+      t("service_log.package_pending"),
+      locale.value
     );
     const lines: ServiceLineInput[] = selectedOperation
       ? [
@@ -169,7 +175,9 @@
             followUp: false,
             notes: "",
             amountMinor:
-              recordCost.value && lineAmount.value ? minorUnits(lineAmount.value, props.exponent) : undefined,
+              recordCost.value && lineAmount.value
+                ? minorUnits(lineAmount.value, props.exponent, locale.value)
+                : undefined,
           },
         ]
       : [];
@@ -188,7 +196,7 @@
       providerId: provider.value || undefined,
       costKind: recordCost.value ? "actual" : "unknown",
       currency: recordCost.value ? props.currency : undefined,
-      totalMinor: recordCost.value ? minorUnits(total.value, props.exponent) : undefined,
+      totalMinor: recordCost.value ? minorUnits(total.value, props.exponent, locale.value) : undefined,
       evidence: [],
       lines,
     };
@@ -289,7 +297,7 @@
             row: row.number,
             reading: {
               at: { date: row.date, order: row.order },
-              rawValue: row.value,
+              rawValue: inputUsageDecimal(row.value, locale.value),
               unit: row.unit,
             },
           };

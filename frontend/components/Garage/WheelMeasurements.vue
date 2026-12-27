@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import { inputUsageDecimal } from "~/lib/garage-usage";
   import { Button } from "~/components/ui/button";
   import type { WheelMeasurementInput, WheelMeasurementView } from "~/lib/api/types/data-contracts";
 
@@ -135,7 +136,12 @@
     if (!group || !user || !draft.value || !props.canWrite || readOnly.value || busy.value) return;
     busy.value = true;
     error.value = "";
-    const result = await api.garage.saveWheelMeasurement(group, item, { ...draft.value }, recordId.value);
+    const result = await api.garage.saveWheelMeasurement(
+      group,
+      item,
+      { ...draft.value, value: inputUsageDecimal(draft.value.value, locale.value) },
+      recordId.value
+    );
     if (!current(group, user, item)) return;
     busy.value = false;
     if (result.error) error.value = result.status === 409 ? t("garage_wheels.conflict") : t("garage_wheels.save_error");
