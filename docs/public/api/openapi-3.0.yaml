@@ -13950,6 +13950,8 @@ components:
     repo.Group:
       type: object
       properties:
+        cablesEnabled:
+          type: boolean
         contactDetails:
           type: string
         contactMessage:
@@ -13995,6 +13997,10 @@ components:
     repo.GroupUpdate:
       type: object
       properties:
+        cablesEnabled:
+          type: boolean
+          x-omitempty: true
+          nullable: true
         contactDetails:
           type: string
           maxLength: 500

@@ -3097,6 +3097,7 @@ export interface GarageWheelWarrantySource {
 }
 
 export interface Group {
+  cablesEnabled: boolean;
   contactDetails: string;
   contactMessage: string;
   createdAt: Date | string;
@@ -3124,6 +3125,7 @@ export interface GroupStatistics {
 }
 
 export interface GroupUpdate {
+  cablesEnabled?: boolean | null;
   /** @maxLength 500 */
   contactDetails?: string | null;
   /**

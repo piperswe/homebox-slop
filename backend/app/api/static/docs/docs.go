@@ -20685,6 +20685,9 @@ const docTemplate = `{
         "repo.Group": {
             "type": "object",
             "properties": {
+                "cablesEnabled": {
+                    "type": "boolean"
+                },
                 "contactDetails": {
                     "type": "string"
                 },
@@ -20754,6 +20757,11 @@ const docTemplate = `{
         "repo.GroupUpdate": {
             "type": "object",
             "properties": {
+                "cablesEnabled": {
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "contactDetails": {
                     "type": "string",
                     "maxLength": 500,

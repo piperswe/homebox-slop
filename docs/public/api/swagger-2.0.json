@@ -20682,6 +20682,9 @@
         "repo.Group": {
             "type": "object",
             "properties": {
+                "cablesEnabled": {
+                    "type": "boolean"
+                },
                 "contactDetails": {
                     "type": "string"
                 },
@@ -20751,6 +20754,11 @@
         "repo.GroupUpdate": {
             "type": "object",
             "properties": {
+                "cablesEnabled": {
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "contactDetails": {
                     "type": "string",
                     "maxLength": 500,

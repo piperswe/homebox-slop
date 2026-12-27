@@ -1198,6 +1198,13 @@
             "proceeds_minor": "Proceeds in minor units"
         }
     },
+    "cables": {
+        "settings": {
+            "title": "Cable Library",
+            "enable": "Enable Cable Library for this collection",
+            "visibility": "Turning this off hides cable tools and keeps profiles, test results and connection history in your backups."
+        }
+    },
     "garage": {
     "connectors": {
       "title": "Data connections",
