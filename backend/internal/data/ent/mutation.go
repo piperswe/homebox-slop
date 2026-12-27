@@ -10886,6 +10886,7 @@ type CableEvidenceMutation struct {
 	created_at        *time.Time
 	updated_at        *time.Time
 	source_class      *string
+	outcome           *string
 	observed_at       *time.Time
 	citation          *string
 	notes             *string
@@ -11236,6 +11237,42 @@ func (m *CableEvidenceMutation) ResetSourceClass() {
 	m.source_class = nil
 }
 
+// SetOutcome sets the "outcome" field.
+func (m *CableEvidenceMutation) SetOutcome(s string) {
+	m.outcome = &s
+}
+
+// Outcome returns the value of the "outcome" field in the mutation.
+func (m *CableEvidenceMutation) Outcome() (r string, exists bool) {
+	v := m.outcome
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOutcome returns the old "outcome" field's value of the CableEvidence entity.
+// If the CableEvidence object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEvidenceMutation) OldOutcome(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOutcome is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOutcome requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOutcome: %w", err)
+	}
+	return oldValue.Outcome, nil
+}
+
+// ResetOutcome resets all changes to the "outcome" field.
+func (m *CableEvidenceMutation) ResetOutcome() {
+	m.outcome = nil
+}
+
 // SetObservedAt sets the "observed_at" field.
 func (m *CableEvidenceMutation) SetObservedAt(t time.Time) {
 	m.observed_at = &t
@@ -11535,7 +11572,7 @@ func (m *CableEvidenceMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *CableEvidenceMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, cableevidence.FieldCreatedAt)
 	}
@@ -11553,6 +11590,9 @@ func (m *CableEvidenceMutation) Fields() []string {
 	}
 	if m.source_class != nil {
 		fields = append(fields, cableevidence.FieldSourceClass)
+	}
+	if m.outcome != nil {
+		fields = append(fields, cableevidence.FieldOutcome)
 	}
 	if m.observed_at != nil {
 		fields = append(fields, cableevidence.FieldObservedAt)
@@ -11586,6 +11626,8 @@ func (m *CableEvidenceMutation) Field(name string) (ent.Value, bool) {
 		return m.RunID()
 	case cableevidence.FieldSourceClass:
 		return m.SourceClass()
+	case cableevidence.FieldOutcome:
+		return m.Outcome()
 	case cableevidence.FieldObservedAt:
 		return m.ObservedAt()
 	case cableevidence.FieldCitation:
@@ -11615,6 +11657,8 @@ func (m *CableEvidenceMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldRunID(ctx)
 	case cableevidence.FieldSourceClass:
 		return m.OldSourceClass(ctx)
+	case cableevidence.FieldOutcome:
+		return m.OldOutcome(ctx)
 	case cableevidence.FieldObservedAt:
 		return m.OldObservedAt(ctx)
 	case cableevidence.FieldCitation:
@@ -11673,6 +11717,13 @@ func (m *CableEvidenceMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetSourceClass(v)
+		return nil
+	case cableevidence.FieldOutcome:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOutcome(v)
 		return nil
 	case cableevidence.FieldObservedAt:
 		v, ok := value.(time.Time)
@@ -11783,6 +11834,9 @@ func (m *CableEvidenceMutation) ResetField(name string) error {
 		return nil
 	case cableevidence.FieldSourceClass:
 		m.ResetSourceClass()
+		return nil
+	case cableevidence.FieldOutcome:
+		m.ResetOutcome()
 		return nil
 	case cableevidence.FieldObservedAt:
 		m.ResetObservedAt()

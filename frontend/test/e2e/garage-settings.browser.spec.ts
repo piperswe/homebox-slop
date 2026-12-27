@@ -207,6 +207,14 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
       await panel.getByText("Measure wire stock").click();
       await panel.getByLabel("Remaining millimetres").fill("0");
       await panel.getByLabel("Measurement source").fill("Reel empty");
+      await panel.getByText("Record cable test").click();
+      await panel.getByRole("combobox", { name: "Test preset" }).selectOption("Documented claim");
+      await panel.getByRole("combobox", { name: "Property", exact: true }).selectOption("wire.gauge");
+      await panel.getByRole("combobox", { name: "Support", exact: true }).selectOption("supported");
+      await panel.getByLabel("Value (AWG)").fill("16");
+      await panel.getByText("Preview test").click();
+      await panel.getByText("Confirm test").click();
+      await expect(panel.getByText("Cable test saved.")).toBeVisible();
       await panel.getByText("Record measurement").click();
       await expect(panel.getByText("Remaining · 0 mm")).toBeVisible();
     }
@@ -264,4 +272,66 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
   await panel.getByText("Edit cable profile").click();
   await expect(picker).toHaveValue(tip);
   await expect(panel.getByLabel(/Connector ·/).first()).toHaveValue(custom!);
+});
+
+test("Cable Library previews a mixed test and preserves correction history", async ({ page }) => {
+  await registerOwner(page);
+  await page.goto("/collection/settings");
+  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
+  await page.getByRole("button", { name: "Update Group" }).click();
+  expect((await updated).ok()).toBeTruthy();
+  const created = await page.request.post("/api/v1/entities", { data: { name: "USB-C test lead", quantity: 1 } });
+  const { id } = await created.json();
+  await page.goto(`/item/${id}`);
+  await page.getByText("Add cable profile").click();
+  await page.getByText("Save cable profile").click();
+  const panel = page.getByRole("region", { name: "Cable evidence" });
+  await panel.getByText("Record cable test").click();
+  await panel.getByLabel("Setup, target and orientation").fill("Port A to B");
+  await panel
+    .getByLabel("Upload evidence to item")
+    .setInputFiles({ name: "meter.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
+  await expect(panel.getByText("Attachment saved on item.")).toBeVisible();
+  const marker = panel.getByRole("group", { name: "Measurement 1" });
+  await marker.getByRole("combobox", { name: "Property", exact: true }).selectOption("power.rating");
+  await marker.getByRole("combobox", { name: "Support", exact: true }).selectOption("supported");
+  await marker.getByLabel("Value (mW)").fill("240000");
+  await marker.getByRole("combobox", { name: "Outcome" }).selectOption("pass");
+  await panel.getByText("Add measurement").click();
+  const wire = panel.getByRole("group", { name: "Measurement 2" });
+  await wire.getByRole("combobox", { name: "Evidence source" }).selectOption("continuity");
+  await wire.getByRole("combobox", { name: "Property", exact: true }).selectOption("electrical.continuity");
+  await wire.getByRole("combobox", { name: "Support", exact: true }).selectOption("supported");
+  await wire.getByRole("combobox", { name: "Value", exact: true }).selectOption({ label: "Yes" });
+  await wire.getByRole("combobox", { name: "Outcome" }).selectOption("pass");
+  await panel.getByText("Preview test").click();
+  await expect(panel.getByText("Preview after submission")).toBeVisible();
+  expect((await (await page.request.get(`/api/v1/entities/${id}/cable-tests`)).json()).results).toHaveLength(0);
+  await panel.getByText("Confirm test").click();
+  await expect(panel.getByText("Cable test saved.")).toBeVisible();
+  await page.reload();
+  await expect(panel.getByText(/electrical.continuity.*Verified/).first()).toBeVisible();
+  await expect(
+    panel.getByText("power.rating · 240000 · mW · marker · supported · pass", { exact: true }).first()
+  ).toBeVisible();
+  await panel.getByText(/Test history/).click();
+  await panel.getByText("Correct run").first().click();
+  await panel.getByLabel("Raw readout").fill("Corrected operator notes");
+  await panel.getByText("Preview test").click();
+  await panel.getByText("Confirm test").click();
+  await expect(panel.getByText(/Test history \(4 observations\)/)).toBeVisible();
+  const other = await page.request.post("/api/v1/entities", { data: { name: "Unprofiled item", quantity: 1 } });
+  const next = await other.json();
+  const code = page.getByLabel("Asset ID or Homebox QR link");
+  await code.fill("https://foreign.invalid/item/" + next.id);
+  await code.press("Enter");
+  await expect(page.getByText("No unique single item found in this collection.")).toBeVisible();
+  await code.fill("/item/" + next.id);
+  await code.press("Enter");
+  await expect(page.getByText("Add cable profile")).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(next.id + "#cable-profile$"));
+  await code.fill("/item/" + id);
+  await code.press("Enter");
+  await expect(panel.getByText(/Test history \(4 observations\)/)).toBeVisible();
 });

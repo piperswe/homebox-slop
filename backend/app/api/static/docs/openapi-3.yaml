@@ -1030,6 +1030,54 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.CableDetail"
+  "/v1/entities/{id}/cable-tests":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Cables
+      summary: Read cable evidence and test history
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.CableHistory"
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Cables
+      summary: Preview or append a cable test or correction
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.CableTestInput"
+        description: Test context and observations
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.CableHistory"
   "/v1/entities/{id}/capture":
     get:
       security:
@@ -8585,6 +8633,18 @@ components:
           type: array
           items:
             type: string
+        methods:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        presets:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
         properties:
           type: array
           items:
@@ -8602,6 +8662,9 @@ components:
     cables.Channel:
       type: object
       properties:
+        id:
+          type: string
+          nullable: true
         inputRole:
           type: string
         mapping:
@@ -8680,6 +8743,68 @@ components:
         subtype:
           type: string
         termination:
+          type: string
+    cables.Interval:
+      type: object
+      properties:
+        lower:
+          type: integer
+        lowerInclusive:
+          type: boolean
+        upper:
+          type: integer
+        upperInclusive:
+          type: boolean
+    cables.Observation:
+      type: object
+      properties:
+        boolValue:
+          type: boolean
+          nullable: true
+        channelId:
+          type: string
+          nullable: true
+        configurationId:
+          type: string
+          nullable: true
+        endpointId:
+          type: string
+          nullable: true
+        keyValue:
+          type: string
+          nullable: true
+        members:
+          type: array
+          items:
+            type: string
+        mode:
+          allOf:
+            - $ref: "#/components/schemas/cables.VideoMode"
+          nullable: true
+        notes:
+          type: string
+        numberValue:
+          type: integer
+          nullable: true
+        outcome:
+          type: string
+        pathId:
+          type: string
+          nullable: true
+        property:
+          type: string
+        range:
+          allOf:
+            - $ref: "#/components/schemas/cables.Interval"
+          nullable: true
+        replaces:
+          type: string
+          nullable: true
+        source:
+          type: string
+        status:
+          type: string
+        unit:
           type: string
     cables.Path:
       type: object
@@ -8771,6 +8896,22 @@ components:
           nullable: true
         snapshot:
           type: string
+    cables.VideoMode:
+      type: object
+      properties:
+        chroma:
+          type: string
+        depthBits:
+          type: integer
+          nullable: true
+        hdr:
+          type: string
+        height:
+          type: integer
+        refreshMhz:
+          type: integer
+        width:
+          type: integer
     capture.CSVRow:
       type: object
       properties:
@@ -11961,6 +12102,15 @@ components:
           $ref: "#/components/schemas/cables.Profile"
         revision:
           type: integer
+    repo.CableHistory:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.CableResult"
+        revision:
+          type: integer
     repo.CableMeasurement:
       type: object
       required:
@@ -11981,6 +12131,100 @@ components:
         source:
           type: string
           maxLength: 255
+    repo.CableResult:
+      type: object
+      properties:
+        attachmentId:
+          type: string
+          nullable: true
+        boolValue:
+          type: boolean
+          nullable: true
+        channelId:
+          type: string
+          nullable: true
+        citation:
+          type: string
+        conditions:
+          type: string
+        configurationId:
+          type: string
+          nullable: true
+        conflict:
+          type: boolean
+        corrected:
+          type: boolean
+        correctsId:
+          type: string
+          nullable: true
+        current:
+          type: boolean
+        endpointId:
+          type: string
+          nullable: true
+        id:
+          type: string
+        keyValue:
+          type: string
+          nullable: true
+        members:
+          type: array
+          items:
+            type: string
+        method:
+          type: string
+        mode:
+          allOf:
+            - $ref: "#/components/schemas/cables.VideoMode"
+          nullable: true
+        needsRetest:
+          type: boolean
+        notes:
+          type: string
+        numberValue:
+          type: integer
+          nullable: true
+        observedAt:
+          type: string
+        operator:
+          type: string
+        outcome:
+          type: string
+        pathId:
+          type: string
+          nullable: true
+        property:
+          type: string
+        range:
+          allOf:
+            - $ref: "#/components/schemas/cables.Interval"
+          nullable: true
+        rawText:
+          type: string
+        replaces:
+          type: string
+          nullable: true
+        runId:
+          type: string
+          nullable: true
+        setup:
+          type: string
+        source:
+          type: string
+        status:
+          type: string
+        supersedesId:
+          type: string
+          nullable: true
+        tester:
+          type: string
+        testerId:
+          type: string
+          nullable: true
+        unit:
+          type: string
+        verified:
+          type: boolean
     repo.CableSave:
       type: object
       required:
@@ -12022,6 +12266,43 @@ components:
           nullable: true
         snapshot:
           type: string
+    repo.CableTestInput:
+      type: object
+      required:
+        - requestKey
+      properties:
+        attachmentId:
+          type: string
+          nullable: true
+        citation:
+          type: string
+        conditions:
+          type: string
+        correctsId:
+          type: string
+          nullable: true
+        expectedRevision:
+          type: integer
+        measurements:
+          type: array
+          items:
+            $ref: "#/components/schemas/cables.Observation"
+        method:
+          type: string
+        observedAt:
+          type: string
+        preview:
+          type: boolean
+        rawText:
+          type: string
+        requestKey:
+          type: string
+          maxLength: 128
+        tester:
+          type: string
+        testerId:
+          type: string
+          nullable: true
     repo.CaptureDraftSummary:
       type: object
       properties:

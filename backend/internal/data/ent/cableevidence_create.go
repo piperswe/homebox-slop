@@ -85,6 +85,20 @@ func (_c *CableEvidenceCreate) SetSourceClass(v string) *CableEvidenceCreate {
 	return _c
 }
 
+// SetOutcome sets the "outcome" field.
+func (_c *CableEvidenceCreate) SetOutcome(v string) *CableEvidenceCreate {
+	_c.mutation.SetOutcome(v)
+	return _c
+}
+
+// SetNillableOutcome sets the "outcome" field if the given value is not nil.
+func (_c *CableEvidenceCreate) SetNillableOutcome(v *string) *CableEvidenceCreate {
+	if v != nil {
+		_c.SetOutcome(*v)
+	}
+	return _c
+}
+
 // SetObservedAt sets the "observed_at" field.
 func (_c *CableEvidenceCreate) SetObservedAt(v time.Time) *CableEvidenceCreate {
 	_c.mutation.SetObservedAt(v)
@@ -194,6 +208,10 @@ func (_c *CableEvidenceCreate) defaults() {
 		v := cableevidence.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.Outcome(); !ok {
+		v := cableevidence.DefaultOutcome
+		_c.mutation.SetOutcome(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := cableevidence.DefaultID()
 		_c.mutation.SetID(v)
@@ -216,6 +234,9 @@ func (_c *CableEvidenceCreate) check() error {
 	}
 	if _, ok := _c.mutation.SourceClass(); !ok {
 		return &ValidationError{Name: "source_class", err: errors.New(`ent: missing required field "CableEvidence.source_class"`)}
+	}
+	if _, ok := _c.mutation.Outcome(); !ok {
+		return &ValidationError{Name: "outcome", err: errors.New(`ent: missing required field "CableEvidence.outcome"`)}
 	}
 	if _, ok := _c.mutation.ObservedAt(); !ok {
 		return &ValidationError{Name: "observed_at", err: errors.New(`ent: missing required field "CableEvidence.observed_at"`)}
@@ -278,6 +299,10 @@ func (_c *CableEvidenceCreate) createSpec() (*CableEvidence, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.SourceClass(); ok {
 		_spec.SetField(cableevidence.FieldSourceClass, field.TypeString, value)
 		_node.SourceClass = value
+	}
+	if value, ok := _c.mutation.Outcome(); ok {
+		_spec.SetField(cableevidence.FieldOutcome, field.TypeString, value)
+		_node.Outcome = value
 	}
 	if value, ok := _c.mutation.ObservedAt(); ok {
 		_spec.SetField(cableevidence.FieldObservedAt, field.TypeTime, value)

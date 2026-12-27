@@ -27,6 +27,8 @@ const (
 	FieldRunID = "run_id"
 	// FieldSourceClass holds the string denoting the source_class field in the database.
 	FieldSourceClass = "source_class"
+	// FieldOutcome holds the string denoting the outcome field in the database.
+	FieldOutcome = "outcome"
 	// FieldObservedAt holds the string denoting the observed_at field in the database.
 	FieldObservedAt = "observed_at"
 	// FieldCitation holds the string denoting the citation field in the database.
@@ -84,6 +86,7 @@ var Columns = []string{
 	FieldProfileID,
 	FieldRunID,
 	FieldSourceClass,
+	FieldOutcome,
 	FieldObservedAt,
 	FieldCitation,
 	FieldNotes,
@@ -107,6 +110,8 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultOutcome holds the default value on creation for the "outcome" field.
+	DefaultOutcome string
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -147,6 +152,11 @@ func ByRunID(opts ...sql.OrderTermOption) OrderOption {
 // BySourceClass orders the results by the source_class field.
 func BySourceClass(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSourceClass, opts...).ToFunc()
+}
+
+// ByOutcome orders the results by the outcome field.
+func ByOutcome(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOutcome, opts...).ToFunc()
 }
 
 // ByObservedAt orders the results by the observed_at field.

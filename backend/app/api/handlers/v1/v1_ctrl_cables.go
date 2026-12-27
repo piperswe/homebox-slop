@@ -139,3 +139,39 @@ func (ctrl *V1Controller) HandleCableMeasure() errchain.HandlerFunc {
 		return out, cableError(err)
 	}, http.StatusOK)
 }
+
+// HandleCableHistory godoc
+//
+//	@Summary	Read cable evidence and test history
+//	@Tags		Cables
+//	@Produce	json
+//	@Param		id	path		string	true	"Item ID"
+//	@Success	200	{object}	repo.CableHistory
+//	@Router		/v1/entities/{id}/cable-tests [get]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleCableHistory() errchain.HandlerFunc {
+	return adapters.CommandID("id", func(r *http.Request, id uuid.UUID) (repo.CableHistory, error) {
+		ctx := services.NewContext(r.Context())
+		out, err := ctrl.repo.Entities.CableHistory(ctx, ctx.GID, id)
+		return out, cableError(err)
+	}, http.StatusOK)
+}
+
+// HandleCableTest godoc
+//
+//	@Summary	Preview or append a cable test or correction
+//	@Tags		Cables
+//	@Accept		json
+//	@Produce	json
+//	@Param		id		path		string				true	"Item ID"
+//	@Param		payload	body		repo.CableTestInput	true	"Test context and observations"
+//	@Success	200		{object}	repo.CableHistory
+//	@Router		/v1/entities/{id}/cable-tests [post]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleCableTest() errchain.HandlerFunc {
+	return adapters.ActionID("id", func(r *http.Request, id uuid.UUID, in repo.CableTestInput) (repo.CableHistory, error) {
+		ctx := services.NewContext(r.Context())
+		out, err := ctrl.repo.Entities.RecordCableTest(ctx, ctx.GID, id, in)
+		return out, cableError(err)
+	}, http.StatusOK)
+}

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"time"
 
 	"github.com/google/uuid"
@@ -152,7 +153,7 @@ func readCablePaths(ctx context.Context, db *ent.Client, gid uuid.UUID, d *Cable
 			return err
 		}
 		for _, ch := range channels {
-			path.Channels = append(path.Channels, cables.Channel{Signal: ch.Signal, InputRole: ch.InputRole, OutputRole: ch.OutputRole, Mapping: ch.Mapping})
+			path.Channels = append(path.Channels, cables.Channel{ID: &ch.ID, Signal: ch.Signal, InputRole: ch.InputRole, OutputRole: ch.OutputRole, Mapping: ch.Mapping})
 		}
 		v, err := db.CableConverter.Query().Where(cableconverter.GroupID(gid), cableconverter.PathID(p.ID)).Only(ctx)
 		if err != nil && !ent.IsNotFound(err) {
@@ -260,6 +261,20 @@ func (r *EntityRepository) writeCable(ctx context.Context, tx *ent.Tx, gid, id u
 	if err != nil {
 		return err
 	}
+	if in.ExpectedRevision != 0 {
+		// Preserve referenced IDs when only the profile metadata changed.
+		saved, err := readCable(ctx, db, gid, id)
+		if err != nil {
+			return err
+		}
+		p := saved.Profile
+		if reflect.DeepEqual(p.Endpoints, in.Profile.Endpoints) && reflect.DeepEqual(p.Paths, in.Profile.Paths) && reflect.DeepEqual(p.Configurations, in.Profile.Configurations) {
+			return nil
+		}
+		if err := clearTopology(ctx, db, gid, profileID); err != nil {
+			return err
+		}
+	}
 	return writeTopology(ctx, db, gid, id, profileID, in.Profile)
 }
 
@@ -287,9 +302,6 @@ func upsertCable(ctx context.Context, db *ent.Client, gid, id uuid.UUID, in Cabl
 		if used {
 			return uuid.Nil, ErrCableHistory
 		}
-	}
-	if err := clearTopology(ctx, db, gid, old.ID); err != nil {
-		return uuid.Nil, err
 	}
 	q := db.CableProfile.UpdateOne(old).AddRevision(1).SetKind(p.Kind).SetLengthEvidence(p.LengthEvidence).SetColors(p.Colors).SetConstruction(p.Construction).SetShielding(p.Shielding).SetJacket(p.Jacket).SetEnvironmentRating(p.EnvironmentRating).SetReserved(p.Reserved)
 	if p.LengthMM == nil {

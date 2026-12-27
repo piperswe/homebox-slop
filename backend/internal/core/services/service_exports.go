@@ -35,7 +35,7 @@ import (
 
 // ExportSchemaVersion is the on-disk version of the export zip layout.
 // Bump this when older importers would omit records or misinterpret the layout.
-const ExportSchemaVersion = cableArchiveVersion
+const ExportSchemaVersion = 19
 
 const garageExportGroupScope = "group_id = ?"
 const archivePartColumn = "part_id"

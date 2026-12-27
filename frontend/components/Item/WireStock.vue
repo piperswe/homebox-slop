@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { cableUUID } from "~/lib/cable-profile";
   import type { CableStock } from "~/lib/api/types/data-contracts";
-  const props = defineProps<{ itemId: string }>();
+  const props = defineProps<{ itemId: string; revision: number }>();
   const emit = defineEmits<{ changed: [] }>();
   const api = useUserApi();
   const stock = ref<CableStock>();
@@ -22,7 +22,7 @@
     const payload = {
       remainingMm: remaining.value === "" ? null : remaining.value,
       source: source.value.trim(),
-      expectedRevision: stock.value.revision,
+      expectedRevision: Math.max(props.revision, stock.value.revision),
       correctsId: correction.value ? stock.value.movements[0]?.id : null,
     };
     const serialized = JSON.stringify(payload);

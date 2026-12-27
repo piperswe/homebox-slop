@@ -1,5 +1,7 @@
 <script setup lang="ts">
   import CableComponentPicker from "./CableComponentPicker.vue";
+  import CableScan from "./CableScan.vue";
+  import CableTests from "./CableTests.vue";
   import WireStock from "./WireStock.vue";
   import type { CableDetail, CablesCatalog, CablesProfile, EntityOut } from "~/lib/api/types/data-contracts";
   import {
@@ -125,7 +127,8 @@
 </script>
 <template>
   <section v-if="ready || message" data-cable class="mt-6 rounded-lg border p-4" aria-label="Cable profile">
-    <h2 class="text-lg font-semibold">Cable profile</h2>
+    <h2 id="cable-profile" class="text-lg font-semibold">Cable profile</h2>
+    <CableScan v-if="ready && !draft" />
     <p role="status">{{ message }}</p>
     <button v-if="!ready" type="button" @click="load">Reload</button>
     <template v-else-if="catalog && !draft">
@@ -144,8 +147,13 @@
           {{ saved.profile.endpoints.find(e => e.id === path.to)?.label }} · {{ path.kind }}
           {{ path.protocols?.join(", ") }}
         </p>
-        <WireStock v-if="saved.profile.kind === 'bulk_wire_spool'" :item-id="item.id" @changed="load" />
-        <p v-else>Capabilities unverified</p>
+        <WireStock
+          v-if="saved.profile.kind === 'bulk_wire_spool'"
+          :revision="saved.revision"
+          :item-id="item.id"
+          @changed="load"
+        />
+        <CableTests :item="item" :detail="saved" :catalog="catalog" @changed="saved.revision = $event" />
       </div>
       <label v-else
         >Template<select v-model="template">

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -52,4 +53,16 @@ func TestCableRESTAccess(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, http.StatusOK, call(reader.Token, http.MethodGet, path, nil).Code)
 	require.Equal(t, http.StatusForbidden, call(reader.Token, http.MethodPut, path, body).Code)
+	history := "entities/" + item.String() + "/cable-tests"
+	require.Equal(t, http.StatusForbidden, call(key.Token, http.MethodGet, history, nil).Code)
+	require.Equal(t, http.StatusOK, call(reader.Token, http.MethodGet, history, nil).Code)
+	gauge, missing := int64(16), uuid.New()
+	in := repo.CableTestInput{TestContext: repo.TestContext{Method: "Documented claim"}, RequestKey: uuid.NewString(), ExpectedRevision: 1, ObservedAt: time.Now().UTC(), Measurements: []cables.Observation{{Property: "wire.gauge", Source: "marking", Status: "supported", Unit: "AWG", NumberValue: &gauge, Outcome: "not_attempted"}}}
+	require.Equal(t, http.StatusForbidden, call(reader.Token, http.MethodPost, history, in).Code)
+	require.Equal(t, http.StatusForbidden, call(key.Token, http.MethodPost, history, in).Code)
+	in.AttachmentID = &missing
+	require.Equal(t, http.StatusNotFound, call(o.token, http.MethodPost, history, in).Code)
+	in.AttachmentID = nil
+	result = call(o.token, http.MethodPost, history, in)
+	require.Equal(t, http.StatusOK, result.Code, result.Body.String())
 }
