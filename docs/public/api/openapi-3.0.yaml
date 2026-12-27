@@ -1017,6 +1017,34 @@ paths:
             "*/*":
               schema:
                 $ref: "#/components/schemas/garage.BuyerHistory"
+  "/v1/entities/{id}/cable-batches":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Cables
+      summary: Preview or confirm batch creation or lot conversion
+      parameters:
+        - description: Template or lot ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.CableBatch"
+        description: Units and optional confirmation
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.CableBatchPlan"
   "/v1/entities/{id}/cable-profile":
     get:
       security:
@@ -5518,6 +5546,34 @@ paths:
             "*/*":
               schema:
                 $ref: "#/components/schemas/repo.WheelMeasurementView"
+  "/v1/entities/{id}/wire-cuts":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Cables
+      summary: Preview a spool cut or confirm the returned allocation
+      parameters:
+        - description: Spool ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.CableCut"
+        description: Cut and optional confirmation
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/cables.CutPlan"
   "/v1/entities/{id}/wire-stock":
     get:
       security:
@@ -8657,6 +8713,16 @@ components:
         - RoleAdmin
         - RoleUser
         - RoleAttachments
+    cables.Allocation:
+      type: object
+      properties:
+        market:
+          type: integer
+          nullable: true
+        purchase:
+          type: integer
+        sold:
+          type: integer
     cables.Catalog:
       type: object
       properties:
@@ -8756,6 +8822,22 @@ components:
         outputMv:
           type: integer
           nullable: true
+    cables.CutPlan:
+      type: object
+      properties:
+        currency:
+          type: string
+        decimals:
+          type: integer
+        digest:
+          type: string
+        output:
+          $ref: "#/components/schemas/cables.Allocation"
+        remainingMm:
+          type: integer
+          nullable: true
+        spool:
+          $ref: "#/components/schemas/cables.Allocation"
     cables.EndFilter:
       type: object
       properties:
@@ -12147,6 +12229,60 @@ components:
           type: string
         search_engine_name:
           type: string
+    repo.CableBatch:
+      type: object
+      required:
+        - requestKey
+      properties:
+        citation:
+          type: string
+        claims:
+          type: array
+          items:
+            $ref: "#/components/schemas/cables.Observation"
+        confirm:
+          allOf:
+            - $ref: "#/components/schemas/repo.CableBatchPlan"
+          nullable: true
+        keep:
+          type: integer
+        physicalCount:
+          type: integer
+        profile:
+          $ref: "#/components/schemas/cables.Profile"
+        requestKey:
+          type: string
+          maxLength: 128
+        split:
+          type: boolean
+        units:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.CableUnit"
+    repo.CableBatchPlan:
+      type: object
+      properties:
+        currency:
+          type: string
+        decimals:
+          type: integer
+        digest:
+          type: string
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.CableBatchRow"
+        sourceVersion:
+          type: string
+    repo.CableBatchRow:
+      type: object
+      properties:
+        amount:
+          $ref: "#/components/schemas/cables.Allocation"
+        asset:
+          type: integer
+        id:
+          type: string
     repo.CableCounts:
       type: object
       properties:
@@ -12159,6 +12295,36 @@ components:
         recentFailures:
           type: integer
         untested:
+          type: integer
+    repo.CableCut:
+      type: object
+      required:
+        - requestKey
+      properties:
+        confirm:
+          allOf:
+            - $ref: "#/components/schemas/cables.CutPlan"
+          nullable: true
+        expectedRevision:
+          type: integer
+        leadId:
+          type: string
+        lengthMm:
+          type: integer
+        name:
+          type: string
+        requestKey:
+          type: string
+          maxLength: 128
+        reverseId:
+          type: string
+          nullable: true
+        shareBps:
+          type: integer
+          nullable: true
+        source:
+          type: string
+        wasteMm:
           type: integer
     repo.CableDefinitionInput:
       type: object
@@ -12232,6 +12398,8 @@ components:
         requestKey:
           type: string
           maxLength: 128
+        restock:
+          type: boolean
         source:
           type: string
           maxLength: 255
@@ -12459,14 +12627,21 @@ components:
     repo.CableStockEntry:
       type: object
       properties:
+        amountMinor:
+          type: integer
         correctsId:
           type: string
           nullable: true
+        currency:
+          type: string
         deltaMm:
           type: integer
           nullable: true
         id:
           type: string
+        leadId:
+          type: string
+          nullable: true
         occurredAt:
           type: string
         operation:
@@ -12476,6 +12651,8 @@ components:
           nullable: true
         snapshot:
           type: string
+        wasteMm:
+          type: integer
     repo.CableTestInput:
       type: object
       required:
@@ -12513,6 +12690,22 @@ components:
         testerId:
           type: string
           nullable: true
+    repo.CableUnit:
+      type: object
+      properties:
+        colors:
+          type: string
+        lengthMm:
+          type: integer
+          nullable: true
+        name:
+          type: string
+        photos:
+          type: array
+          items:
+            type: string
+        serial:
+          type: string
     repo.CaptureDraftSummary:
       type: object
       properties:

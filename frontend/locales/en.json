@@ -671,6 +671,7 @@
                 "description": "Create a new label template for printing labels",
                 "start_from": "Start from",
                 "starter_blank": "Blank label",
+                "starter_cable_capability": "Labeled Cable Capability Tag (12 mm tape)",
                 "starter_asset_tag": "Asset tag (12 mm tape)",
                 "starter_bin_barcode": "Bin barcode (12 mm tape)",
                 "starter_bin_qr": "Bin QR code (24 mm tape)"

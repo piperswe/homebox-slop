@@ -32,6 +32,7 @@ import (
 // Items and locations are both entities and share the same fields; only the
 // URLs differ, since the frontend routes them to different pages.
 type EntityData struct {
+	CableFields     map[string]string `json:"cableFields,omitempty"`
 	ID              uuid.UUID         `json:"id"`
 	Name            string            `json:"name"`
 	Description     string            `json:"description"`
@@ -634,6 +635,12 @@ func (r *TemplateRenderer) prepareTextRender(elem CanvasElement, text string, dp
 	// Text metrics
 	ctx.metrics = ctx.face.Metrics()
 	ctx.lineHeight = (ctx.metrics.Ascent + ctx.metrics.Descent).Round()
+
+	if truncate, _ := elem.Data["truncate"].(bool); truncate && !elem.unbounded && ctx.autofit.fixedWidth > 0 {
+		width := scaleCoord(ctx.autofit.fixedWidth, dpi) - 2
+		text = fitPrefix(ctx.face, text, width)
+		ctx.text = text
+	}
 
 	// Word wrapping
 	switch {
@@ -1260,12 +1267,14 @@ func formatNumber(v float64) string {
 // names used by data fields, {{placeholders}} and barcode sources; several
 // aliases are kept so templates saved before items and locations merged into
 // entities keep rendering.
+var cableFields = [...]string{"cable_connector_a", "cable_connector_b", "cable_connector_pair", "cable_direction", "cable_length", "cable_family", "cable_data_rate", "cable_power", "cable_claimed_data_rate", "cable_verified_data_rate", "cable_claimed_power", "cable_verified_power", "cable_test_status", "cable_last_tested", "cable_capability_summary", "cable_configuration", "cable_target_device", "cable_channels", "wire_gauge", "wire_remaining_length"}
+
 func fieldValues(entity *EntityData) map[string]string {
 	path := strings.Join(entity.LocationPath, " > ")
 	tags := strings.Join(entity.Tags, ", ")
 	now := time.Now()
 
-	return map[string]string{
+	values := map[string]string{
 		"name":          entity.Name,
 		"item_name":     entity.Name,
 		"description":   entity.Description,
@@ -1290,6 +1299,10 @@ func fieldValues(entity *EntityData) map[string]string {
 		"current_date":  now.Format("2006-01-02"),
 		"current_time":  now.Format("15:04"),
 	}
+	for _, key := range cableFields {
+		values[key] = entity.CableFields[key]
+	}
+	return values
 }
 
 // replaceDataPlaceholders replaces {{field}} placeholders with actual values
@@ -1298,28 +1311,27 @@ func (r *TemplateRenderer) replaceDataPlaceholders(text string, entity *EntityDa
 		return text
 	}
 
-	result := text
-	for field, value := range fieldValues(entity) {
-		result = strings.ReplaceAll(result, "{{"+field+"}}", value)
-	}
-
-	// Handle custom fields
-	for key, value := range entity.CustomFields {
-		placeholder := fmt.Sprintf("{{custom_%s}}", key)
-		result = strings.ReplaceAll(result, placeholder, value)
-	}
-
-	return stripUnknownPlaceholders(result)
+	values := fieldValues(entity)
+	// Resolve the original tokens exactly once, even when a value contains braces.
+	return placeholderPattern.ReplaceAllStringFunc(text, func(token string) string {
+		field := token[2 : len(token)-2]
+		if key, ok := strings.CutPrefix(field, "custom_"); ok {
+			if value, found := entity.CustomFields[key]; found {
+				return value
+			}
+		}
+		if value, ok := values[field]; ok {
+			return value
+		}
+		if simpleField.MatchString(field) {
+			return ""
+		}
+		return token
+	})
 }
 
-// placeholderPattern matches any {{field}} token left after substitution.
-var placeholderPattern = regexp.MustCompile(`\{\{[A-Za-z0-9_]+\}\}`)
-
-// stripUnknownPlaceholders removes placeholders that have no value, such as an
-// unknown custom field, so the label does not print "{{custom_x}}" literally.
-func stripUnknownPlaceholders(text string) string {
-	return placeholderPattern.ReplaceAllString(text, "")
-}
+var placeholderPattern = regexp.MustCompile(`\{\{(?:custom_[^{}]*|[A-Za-z0-9_]+)\}\}`)
+var simpleField = regexp.MustCompile(`^[A-Za-z0-9_]+$`)
 
 // getFieldValue returns the value for a specific field name
 func (r *TemplateRenderer) getFieldValue(field string, entity *EntityData) string {
@@ -1431,4 +1443,25 @@ func (r *TemplateRenderer) RenderPreview(template *TemplateData) ([]byte, error)
 		Entity:   sample,
 		Template: template,
 	})
+}
+
+// fitPrefix keeps the font size and leaves a visible indication of omitted text.
+func fitPrefix(face font.Face, text string, width int) string {
+	text = strings.Join(strings.Fields(text), " ")
+	if font.MeasureString(face, text).Ceil() <= width {
+		return text
+	}
+	suffix := "…"
+	used := font.MeasureString(face, suffix)
+	if used.Ceil() > width {
+		return ""
+	}
+	for i, ch := range text {
+		advance, _ := face.GlyphAdvance(ch)
+		used += advance
+		if used.Ceil() > width {
+			return strings.TrimSpace(text[:i]) + suffix
+		}
+	}
+	return text
 }

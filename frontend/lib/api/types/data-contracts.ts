@@ -239,6 +239,12 @@ export enum AttachmentType {
   TypeVideo = "video",
 }
 
+export interface CablesAllocation {
+  market?: number | null;
+  purchase: number;
+  sold: number;
+}
+
 export interface CablesCatalog {
   connectors: CablesConnector[];
   kinds: string[];
@@ -280,6 +286,15 @@ export interface CablesConverter {
   inputMaxMv?: number | null;
   inputMinMv?: number | null;
   outputMv?: number | null;
+}
+
+export interface CablesCutPlan {
+  currency: string;
+  decimals: number;
+  digest: string;
+  output: CablesAllocation;
+  remainingMm?: number | null;
+  spool: CablesAllocation;
 }
 
 export interface CablesEndFilter {
@@ -2062,12 +2077,53 @@ export interface BarcodeProduct {
   search_engine_name: string;
 }
 
+export interface CableBatch {
+  citation: string;
+  claims: CablesObservation[];
+  confirm?: CableBatchPlan | null;
+  keep: number;
+  physicalCount: number;
+  profile: CablesProfile;
+  /** @maxLength 128 */
+  requestKey: string;
+  split: boolean;
+  units: CableUnit[];
+}
+
+export interface CableBatchPlan {
+  currency: string;
+  decimals: number;
+  digest: string;
+  rows: CableBatchRow[];
+  sourceVersion: string;
+}
+
+export interface CableBatchRow {
+  amount: CablesAllocation;
+  asset: number;
+  id: string;
+}
+
 export interface CableCounts {
   candidates: number;
   installed: number;
   profiles: number;
   recentFailures: number;
   untested: number;
+}
+
+export interface CableCut {
+  confirm?: CablesCutPlan | null;
+  expectedRevision: number;
+  leadId: string;
+  lengthMm: number;
+  name: string;
+  /** @maxLength 128 */
+  requestKey: string;
+  reverseId?: string | null;
+  shareBps?: number | null;
+  source: string;
+  wasteMm: number;
 }
 
 export interface CableDefinitionInput {
@@ -2107,6 +2163,7 @@ export interface CableMeasurement {
   remainingMm?: number | null;
   /** @maxLength 128 */
   requestKey: string;
+  restock: boolean;
   /** @maxLength 255 */
   source: string;
 }
@@ -2212,13 +2269,17 @@ export interface CableStock {
 }
 
 export interface CableStockEntry {
+  amountMinor: number;
   correctsId?: string | null;
+  currency: string;
   deltaMm?: number | null;
   id: string;
+  leadId?: string | null;
   occurredAt: string;
   operation: string;
   remainingMm?: number | null;
   snapshot: string;
+  wasteMm: number;
 }
 
 export interface CableTestInput {
@@ -2236,6 +2297,14 @@ export interface CableTestInput {
   requestKey: string;
   tester: string;
   testerId?: string | null;
+}
+
+export interface CableUnit {
+  colors: string;
+  lengthMm?: number | null;
+  name: string;
+  photos: string[];
+  serial: string;
 }
 
 export interface CaptureDraftSummary {

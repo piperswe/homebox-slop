@@ -14,6 +14,7 @@ import (
 )
 
 type CableMeasurement struct {
+	Restock          bool       `json:"restock"`
 	RequestKey       string     `json:"requestKey"       validate:"required,max=128"`
 	ExpectedRevision int64      `json:"expectedRevision"`
 	RemainingMM      *int64     `json:"remainingMm"      extensions:"x-nullable"`
@@ -22,6 +23,10 @@ type CableMeasurement struct {
 }
 
 type CableStockEntry struct {
+	LeadID      *uuid.UUID `json:"leadId"      extensions:"x-nullable"`
+	WasteMM     int64      `json:"wasteMm"`
+	AmountMinor int64      `json:"amountMinor"`
+	Currency    string     `json:"currency"`
 	ID          uuid.UUID  `json:"id"`
 	Operation   string     `json:"operation"`
 	OccurredAt  time.Time  `json:"occurredAt"`
@@ -47,7 +52,7 @@ func readStock(ctx context.Context, db *ent.Client, gid, id uuid.UUID) (CableSto
 	}
 	out := CableStock{Revision: p.Revision, Movements: []CableStockEntry{}}
 	for _, m := range rows {
-		out.Movements = append(out.Movements, CableStockEntry{ID: m.ID, Operation: m.Operation, OccurredAt: m.OccurredAt, RemainingMM: m.RemainingMm, DeltaMM: m.DeltaMm, CorrectsID: m.CorrectsID, Snapshot: m.Snapshot})
+		out.Movements = append(out.Movements, CableStockEntry{LeadID: m.LeadID, WasteMM: m.WasteMm, AmountMinor: m.AmountMinor, Currency: m.Currency, ID: m.ID, Operation: m.Operation, OccurredAt: m.OccurredAt, RemainingMM: m.RemainingMm, DeltaMM: m.DeltaMm, CorrectsID: m.CorrectsID, Snapshot: m.Snapshot})
 	}
 	return out, nil
 }
@@ -116,8 +121,14 @@ func appendMeasurement(ctx context.Context, db *ent.Client, gid, id uuid.UUID, i
 	if err != nil && !ent.IsNotFound(err) {
 		return err
 	}
+	if in.Restock {
+		if prior == nil || prior.RemainingMm == nil || in.RemainingMM == nil || *in.RemainingMM <= *prior.RemainingMm || in.CorrectsID != nil {
+			return cables.ErrInvalid
+		}
+		q.SetOperation("restock")
+	}
 	if in.CorrectsID != nil {
-		if prior == nil || prior.ID != *in.CorrectsID {
+		if prior == nil || (prior.Operation == "cut" || prior.Operation == "reversal") || prior.ID != *in.CorrectsID {
 			return ErrCableConflict
 		}
 		q.SetCorrectsID(prior.ID).SetOperation("correction")
