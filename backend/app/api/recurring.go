@@ -240,7 +240,7 @@ func registerRecurringTasks(app *app, cfg *config.Config, runner *graceful.Runne
 	if cfg.Options.GithubReleaseCheck {
 		runner.AddPlugin(NewTask("get-latest-github-release", time.Hour, func(ctx context.Context) {
 			log.Debug().Msg("running get latest github release")
-			err := app.services.BackgroundService.GetLatestGithubRelease(context.Background())
+			err := app.services.BackgroundService.GetLatestGithubRelease(ctx)
 			if err != nil {
 				log.Error().Err(err).Msg("failed to get latest github release")
 			}
