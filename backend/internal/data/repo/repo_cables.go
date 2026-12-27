@@ -152,7 +152,7 @@ func readCablePaths(ctx context.Context, db *ent.Client, gid uuid.UUID, d *Cable
 			return err
 		}
 		for _, ch := range channels {
-			path.Channels = append(path.Channels, cables.Channel{Signal: ch.Signal, InputRole: ch.InputRole, OutputRole: ch.OutputRole, Mapping: ch.Mapping})
+			path.Channels = append(path.Channels, cables.Channel{ID: &ch.ID, Signal: ch.Signal, InputRole: ch.InputRole, OutputRole: ch.OutputRole, Mapping: ch.Mapping})
 		}
 		v, err := db.CableConverter.Query().Where(cableconverter.GroupID(gid), cableconverter.PathID(p.ID)).Only(ctx)
 		if err != nil && !ent.IsNotFound(err) {

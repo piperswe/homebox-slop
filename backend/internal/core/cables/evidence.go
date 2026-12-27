@@ -39,6 +39,7 @@ type Scope struct {
 }
 
 type Observation struct {
+	Replaces *uuid.UUID `json:"replaces" extensions:"x-nullable"`
 	Scope
 	Property    string     `json:"property"`
 	Source      string     `json:"source"`
@@ -105,9 +106,9 @@ func (o Observation) Valid(p Property) bool {
 		kinds = append(kinds, "range")
 	}
 	if len(kinds) == 0 {
-		return o.Status != "supported"
+		return o.Status == Unknown || o.Status == "not_applicable" || o.Status == "explicitly_unsupported" && !slices.Contains([]string{"set", "mode", "range"}, p.Kind)
 	}
-	return len(kinds) == 1 && kinds[0] == p.Kind && o.validValue(p)
+	return o.Status != Unknown && o.Status != "not_applicable" && len(kinds) == 1 && kinds[0] == p.Kind && o.validValue(p)
 }
 
 func (o Observation) validValue(p Property) bool {
@@ -158,6 +159,7 @@ func (r Reading) physical() bool {
 // a different installed tip can supersede an observation.
 func (r Reading) comparableKey() string {
 	o := r.Observation
+	o.Replaces = nil
 	o.Notes, o.Status, o.Outcome = "", "", ""
 	o.Members = slices.Clone(o.Members)
 	slices.Sort(o.Members)
