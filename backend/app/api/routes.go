@@ -118,13 +118,13 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/users/login", chain.ToHandlerFunc(v1Ctrl.HandleAuthLogin(providers...), a.mwCSRFOriginCheck(false), a.mwAuthRateLimit))
 		r.Post("/users/login/passkey/begin", chain.ToHandlerFunc(v1Ctrl.HandlePasskeyLoginBegin(), a.mwCSRFOriginCheck(false), a.mwPasskeyLoginBeginLimit))
 		r.Post("/users/login/passkey/finish", chain.ToHandlerFunc(v1Ctrl.HandlePasskeyLoginFinish(), a.mwCSRFOriginCheck(true), a.mwAuthRateLimit))
-		r.Post("/users/forgot-password", chain.ToHandlerFunc(v1Ctrl.HandleForgotPassword(), a.mwAuthRateLimit))
-		r.Post("/users/reset-password", chain.ToHandlerFunc(v1Ctrl.HandleResetPassword(), a.mwAuthRateLimit))
+		r.Post("/users/forgot-password", chain.ToHandlerFunc(v1Ctrl.HandleForgotPassword(), a.mwAuthAttemptRateLimit))
+		r.Post("/users/reset-password", chain.ToHandlerFunc(v1Ctrl.HandleResetPassword(), a.mwAuthAttemptRateLimit))
 		r.Post("/users/token-exchange", chain.ToHandlerFunc(v1Ctrl.HandleTokenExchange(), a.mwAuthRateLimit))
 
 		if a.conf.OIDC.Enabled {
-			r.Get("/users/login/oidc", chain.ToHandlerFunc(v1Ctrl.HandleOIDCLogin(), a.mwAuthRateLimit))
-			r.Get("/users/login/oidc/callback", chain.ToHandlerFunc(v1Ctrl.HandleOIDCCallback(), a.mwAuthRateLimit))
+			r.Get("/users/login/oidc", chain.ToHandlerFunc(v1Ctrl.HandleOIDCLogin(), a.mwAuthAttemptRateLimit))
+			r.Get("/users/login/oidc/callback", chain.ToHandlerFunc(v1Ctrl.HandleOIDCCallback(), a.mwAuthAttemptRateLimit))
 		}
 
 		userMW := []errchain.Middleware{
@@ -167,7 +167,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/users/logout", chain.ToHandlerFunc(v1Ctrl.HandleAuthLogout(), accountMW...))
 		r.Post("/users/logout/all", chain.ToHandlerFunc(v1Ctrl.HandleAuthLogoutAll(), accountMW...))
 		r.Get("/users/refresh", chain.ToHandlerFunc(v1Ctrl.HandleAuthRefresh(), accountMW...))
-		r.Put("/users/self/change-password", chain.ToHandlerFunc(v1Ctrl.HandleUserSelfChangePassword(), accountMW...))
+		r.Put("/users/self/change-password", chain.ToHandlerFunc(v1Ctrl.HandleUserSelfChangePassword(), append(slices.Clone(sessionOnlyMW), a.mwAuthRateLimit)...))
 		// Linking and unlinking an SSO identity both check the current password, so
 		// they share the auth rate limit to slow guessing with a stolen session.
 		r.Post("/users/self/oidc/link", chain.ToHandlerFunc(v1Ctrl.HandleOIDCLinkStart(), append(accountMW, a.mwAuthRateLimit)...))

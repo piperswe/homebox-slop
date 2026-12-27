@@ -26,6 +26,8 @@ var (
 	// so without a default TTL a leaked key would stay valid for the life of
 	// the account. Callers that need a longer-lived key pass ExpiresAt.
 	defaultAPIKeyTTL          = time.Hour * 24 * 30
+	maxAPIKeyTTL              = time.Hour * 24 * 365
+	ErrorAPIKeyExpiry         = errors.New("API key expiration must be in the future and at most 365 days from now")
 	passwordResetTokenTTL     = time.Hour
 	ErrorInvalidLogin         = errors.New("invalid username or password")
 	ErrorInvalidToken         = errors.New("invalid token")
@@ -1050,9 +1052,12 @@ func (svc *UserService) CreateAPIKey(ctx context.Context, userID uuid.UUID, in r
 	defer span.End()
 
 	expiresAt := in.ExpiresAt
+	now := time.Now()
 	if expiresAt == nil {
-		defaulted := time.Now().Add(defaultAPIKeyTTL)
+		defaulted := now.Add(defaultAPIKeyTTL)
 		expiresAt = &defaulted
+	} else if !expiresAt.After(now) || expiresAt.After(now.Add(maxAPIKeyTTL)) {
+		return repo.APIKeyCreatedOut{}, ErrorAPIKeyExpiry
 	}
 	span.SetAttributes(
 		attribute.Bool("api_key.expiration.defaulted", in.ExpiresAt == nil),
