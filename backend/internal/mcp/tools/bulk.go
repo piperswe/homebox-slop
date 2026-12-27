@@ -660,7 +660,14 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 						continue
 					}
 					if _, err := updateVersionedItem(ctx, env, sc.GID, existing, upd); err != nil {
-						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: errCodeError, Code: errCodeValidation, Error: err.Error()})
+						code, conflict := errorCodeFrom(err)
+						status := errCodeError
+						if conflict {
+							status = errCodeConflict
+						} else if code == errCodeError {
+							code = errCodeValidation
+						}
+						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: status, Code: code, Conflict: conflict, Error: err.Error()})
 						continue
 					}
 					results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: "moved"})
