@@ -10,6 +10,7 @@ import (
 )
 
 const Marker = "marker"
+const ExplicitlyUnsupported = "explicitly_unsupported"
 
 // MethodProperties limits observations to what a method can establish.
 // Non-performance sources may describe catalog properties but never verify them.
@@ -89,7 +90,7 @@ func (o Observation) Valid(p Property) bool {
 	if p.Key != o.Property || p.Unit != o.Unit || !ValidSource(o.Source, o.Property) || !bounded(o.Notes) {
 		return false
 	}
-	if !slices.Contains([]string{Supported, "explicitly_unsupported", Unknown, "not_applicable"}, o.Status) ||
+	if !slices.Contains([]string{Supported, ExplicitlyUnsupported, Unknown, "not_applicable"}, o.Status) ||
 		!slices.Contains([]string{"pass", "fail", "inconclusive", "not_attempted", "error"}, o.Outcome) {
 		return false
 	}
@@ -120,7 +121,7 @@ func (o Observation) Valid(p Property) bool {
 		kinds = append(kinds, RangeKind)
 	}
 	if len(kinds) == 0 {
-		return o.Status == Unknown || o.Status == "not_applicable" || o.Status == "explicitly_unsupported" && !slices.Contains([]string{"set", "mode", RangeKind}, p.Kind)
+		return o.Status == Unknown || o.Status == "not_applicable" || o.Status == ExplicitlyUnsupported && !slices.Contains([]string{"set", "mode", RangeKind}, p.Kind)
 	}
 	return o.Status != Unknown && o.Status != "not_applicable" && len(kinds) == 1 && kinds[0] == p.Kind && o.validValue(p)
 }
@@ -193,7 +194,7 @@ func (g *outcomes) record(r Reading, verified bool) {
 	}
 	g.passed = g.passed || verified
 	g.failed = g.failed || r.physical() && r.Outcome == "fail"
-	g.negative = g.negative || r.Status == "explicitly_unsupported"
+	g.negative = g.negative || r.Status == ExplicitlyUnsupported
 }
 
 // Assess retains input order. Corrections are explicit, and only a strictly

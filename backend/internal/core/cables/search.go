@@ -104,9 +104,12 @@ type Fact struct {
 }
 
 func (q Requirement) accepts(f Fact) bool {
+	// Verified describes positive support only. A successful physical
+	// absence check supplies evidence specifically for a negative query.
+	negative := q.Comparator == "unsupported" && f.Status == ExplicitlyUnsupported && f.physical() && f.Setup != "" && f.Outcome == "pass"
 	switch q.Evidence {
 	case Verified:
-		return f.Verified
+		return f.Verified || negative
 	case Claimed:
 		return f.Source == "manufacturer" || f.Source == "marking" || f.Source == "user"
 	case Certified:
@@ -114,7 +117,7 @@ func (q Requirement) accepts(f Fact) bool {
 	case Marker:
 		return f.Source == Marker
 	case AnyEvidence:
-		return f.Verified || !f.physical() && f.Source != "inference"
+		return f.Verified || negative || !f.physical() && f.Source != "inference"
 	}
 	return false
 }
@@ -229,7 +232,7 @@ func (q Specification) matchFacts(p Path, config uuid.UUID, facts []Fact) (Match
 			if f.Conflict || f.NeedsRetest || !req.accepts(f) || f.Outcome == "fail" || f.Outcome == "error" || f.Outcome == "inconclusive" {
 				continue
 			}
-			if req.Comparator == "unsupported" && f.Status == "explicitly_unsupported" || req.Comparator != Unknown && f.Status == Supported && req.matchesValue(f.Observation) {
+			if req.Comparator == "unsupported" && f.Status == ExplicitlyUnsupported || req.Comparator != Unknown && f.Status == Supported && req.matchesValue(f.Observation) {
 				m.Assertions = append(m.Assertions, f.ID)
 				matched = true
 				break

@@ -80,3 +80,24 @@ func TestExactModeAndRange(t *testing.T) {
 	o.Range.UpperInclusive = true
 	require.True(t, q.matchesValue(o))
 }
+
+func TestPhysicalAbsenceSearch(t *testing.T) {
+	reading := Reading{Setup: "Bench continuity tester", Observation: Observation{Source: "continuity", Property: "electrical.continuity", Outcome: "pass", Status: "explicitly_unsupported"}}
+	matches := func(evidence string) bool {
+		fact := Fact{Reading: reading, Assessment: Assess([]Reading{reading})[0]}
+		require.False(t, fact.Verified)
+		spec := Specification{Requirements: []Requirement{{Property: reading.Property, Evidence: evidence, Comparator: "unsupported"}}}
+		_, ok := spec.matchFacts(Path{}, uuid.Nil, []Fact{fact})
+		return ok
+	}
+	require.True(t, matches(AnyEvidence))
+	require.True(t, matches(Verified))
+	require.False(t, matches(Claimed))
+	reading.Setup = ""
+	require.False(t, matches(AnyEvidence))
+	reading.Setup = "Bench continuity tester"
+	reading.Outcome = "fail"
+	require.False(t, matches(AnyEvidence))
+	reading.Status = Supported
+	require.False(t, matches(Verified))
+}
