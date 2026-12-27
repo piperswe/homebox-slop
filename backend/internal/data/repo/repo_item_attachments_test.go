@@ -133,7 +133,7 @@ func TestAttachmentRepo_CreateReportsEveryFailure(t *testing.T) {
 	// Inert for every other test: they only act on a context that asks for it.
 	tClient.Attachment.Use(func(next ent.Mutator) ent.Mutator {
 		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-			if ctx.Value(failKey{}) == "update" && m.Op().Is(ent.OpUpdate) {
+			if ctx.Value(failKey{}) == "update" && m.Op().Is(ent.OpUpdate | ent.OpUpdateOne) {
 				return nil, broken
 			}
 			return next.Mutate(ctx, m)
@@ -590,4 +590,114 @@ func TestAttachmentRepo_CreateThumbnail_UnsupportedTypeIsNotSupportedError(t *te
 	got, err := tRepos.Attachments.Get(ctx, tGroup.ID, pdf.ID)
 	require.NoError(t, err)
 	assert.Nil(t, got.Edges.Thumbnail, "no thumbnail is saved for an unsupported type")
+}
+
+func TestAttachmentMutationScopesAndRejectsThumbnail(t *testing.T) {
+	ctx := context.Background()
+	items := useEntities(t, 2)
+	att, err := tRepos.Attachments.Create(ctx, items[0].ID, ItemCreateAttachment{Title: "Original", Content: strings.NewReader("test")}, attachment.TypeManual, false)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = tRepos.Attachments.Delete(ctx, tGroup.ID, att.ID) })
+
+	newTitle := "Changed"
+	thumbnailType := attachment.TypeThumbnail.String()
+	_, err = tRepos.Attachments.UpdateMetadata(ctx, tGroup.ID, items[1].ID, att.ID, &newTitle, nil, nil)
+	require.True(t, ent.IsNotFound(err))
+	require.True(t, ent.IsNotFound(tRepos.Attachments.DeleteForEntity(ctx, tGroup.ID, items[1].ID, att.ID)))
+	_, err = tRepos.Attachments.UpdateMetadata(ctx, tGroup.ID, items[0].ID, att.ID, &newTitle, &thumbnailType, nil)
+	require.ErrorIs(t, err, ErrInvalidAttachmentType)
+	_, err = tRepos.Attachments.Create(ctx, items[0].ID, ItemCreateAttachment{Title: "Internal", Content: strings.NewReader("thumbnail")}, attachment.TypeThumbnail, false)
+	require.ErrorIs(t, err, ErrInvalidAttachmentType)
+
+	unchanged, err := tRepos.Attachments.GetForEntity(ctx, tGroup.ID, items[0].ID, att.ID)
+	require.NoError(t, err)
+	assert.Equal(t, "Original", unchanged.Title)
+	assert.Equal(t, attachment.TypeManual, unchanged.Type)
+	updated, err := tRepos.Attachments.UpdateMetadata(ctx, tGroup.ID, items[0].ID, att.ID, &newTitle, nil, nil)
+	require.NoError(t, err)
+	assert.Equal(t, newTitle, updated.Title)
+	require.NoError(t, tRepos.Attachments.DeleteForEntity(ctx, tGroup.ID, items[0].ID, att.ID))
+}
+
+func TestPrimaryPhotoBackfillAndReplacement(t *testing.T) {
+	ctx := context.Background()
+	item := useEntities(t, 1)[0]
+	doc := func(title string) ItemCreateAttachment {
+		return ItemCreateAttachment{Title: title, Content: strings.NewReader(title)}
+	}
+	photo1, err := tRepos.Attachments.Create(ctx, item.ID, doc("first"), attachment.TypePhoto, false)
+	require.NoError(t, err)
+	photo2, err := tRepos.Attachments.Create(ctx, item.ID, doc("second"), attachment.TypePhoto, false)
+	require.NoError(t, err)
+	checkPrimary := func(want uuid.UUID) {
+		t.Helper()
+		out, err := tRepos.Entities.GetOne(ctx, item.ID)
+		require.NoError(t, err)
+		var primaries []uuid.UUID
+		for _, a := range out.Attachments {
+			if a.Primary {
+				primaries = append(primaries, a.ID)
+			}
+		}
+		assert.Equal(t, []uuid.UUID{want}, primaries)
+	}
+	checkPrimary(photo1.ID)
+	_, err = tRepos.Entities.SetPrimaryPhotos(ctx, tGroup.ID)
+	require.NoError(t, err)
+	checkPrimary(photo1.ID)
+
+	// Repair previously inconsistent data without changing valid items.
+	require.NoError(t, tClient.Attachment.UpdateOneID(photo1.ID).SetPrimary(false).Exec(ctx))
+	_, err = tRepos.Entities.SetPrimaryPhotos(ctx, tGroup.ID)
+	require.NoError(t, err)
+	out, err := tRepos.Entities.GetOne(ctx, item.ID)
+	require.NoError(t, err)
+	require.NotNil(t, out.ImageID)
+	checkPrimary(*out.ImageID)
+
+	// Explicitly select one primary then replace it with a non-photo.
+	primary := true
+	_, err = tRepos.Attachments.UpdateMetadata(ctx, tGroup.ID, item.ID, photo1.ID, nil, nil, &primary)
+	require.NoError(t, err)
+	checkPrimary(photo1.ID)
+	replacement, err := tRepos.Attachments.Replace(ctx, tGroup.ID, item.ID, photo1.ID, doc("manual"), attachment.TypeManual, false)
+	require.NoError(t, err)
+	assert.False(t, replacement.Primary)
+	checkPrimary(photo2.ID)
+
+	// Replacing the sole photo with another photo retains a primary even
+	// when no primary flag is explicitly supplied.
+	replacementPhoto, err := tRepos.Attachments.Replace(ctx, tGroup.ID, item.ID, photo2.ID, doc("replacement photo"), attachment.TypePhoto, false)
+	require.NoError(t, err)
+	assert.True(t, replacementPhoto.Primary)
+	checkPrimary(replacementPhoto.ID)
+}
+
+func TestMissingThumbnailsQueueError(t *testing.T) {
+	ctx := context.Background()
+	item := useEntities(t, 1)[0]
+	att, err := tRepos.Attachments.Create(ctx, item.ID, ItemCreateAttachment{Title: "test", Content: strings.NewReader("test")}, attachment.TypePhoto, true)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = tRepos.Attachments.Delete(ctx, tGroup.ID, att.ID) })
+	r := *tRepos.Attachments
+	r.thumbnail.Enabled = true
+	r.pubSubConn = "nonexistent://{{ .Topic }}"
+	count, err := r.CreateMissingThumbnails(ctx, tGroup.ID)
+	require.Error(t, err)
+	assert.Zero(t, count)
+
+	r.thumbnail.Enabled = false
+	count, err = r.CreateMissingThumbnails(ctx, tGroup.ID)
+	require.NoError(t, err)
+	assert.Zero(t, count)
+}
+
+func TestItemAttachmentUsesLoadedThumbnail(t *testing.T) {
+	// A mapper should be pure: a detached Ent object has no query client.
+	thumbnail := &ent.Attachment{ID: uuid.New()}
+	original := &ent.Attachment{ID: uuid.New(), Type: attachment.TypePhoto}
+	original.Edges.Thumbnail = thumbnail
+	assert.Same(t, thumbnail, ToItemAttachment(original).Thumbnail)
+	original.Edges.Thumbnail = nil
+	assert.Nil(t, ToItemAttachment(original).Thumbnail)
 }

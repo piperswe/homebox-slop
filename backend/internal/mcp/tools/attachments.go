@@ -714,7 +714,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 						return nil, NewStructuredError(errCodeNotFound, fmt.Sprintf("attachment %s does not belong to item %s", attID, checkItemID))
 					}
 				}
-				if err := env.Services.Entities.AttachmentDelete(ctx, sc.GID, attID); err != nil {
+				if err := env.Services.Entities.AttachmentDeleteForEntity(ctx, sc.GID, entityID, attID); err != nil {
 					return nil, err
 				}
 				if entityID != uuid.Nil {

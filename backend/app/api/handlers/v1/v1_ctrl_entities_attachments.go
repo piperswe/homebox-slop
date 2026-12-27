@@ -83,6 +83,9 @@ func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
 			}
 		}
 
+		if file != nil {
+			defer func() { _ = file.Close() }()
+		}
 		attachmentName := r.FormValue("name")
 		if attachmentName == "" {
 			log.Debug().Msg("failed to get name from form")
@@ -144,6 +147,9 @@ func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
 		if err != nil {
 			recordCtrlSpanError(span, err)
 			log.Err(err).Msg("failed to add attachment")
+			if errors.Is(err, repo.ErrInvalidAttachmentType) {
+				return validate.NewRequestError(err, http.StatusUnprocessableEntity)
+			}
 			return validate.NewRequestError(err, http.StatusInternalServerError)
 		}
 
@@ -329,12 +335,18 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 		return nil
 
 	case http.MethodDelete:
-		err = ctrl.svc.Entities.AttachmentDelete(spanCtx, ctx.GID, attachmentID)
+		err = ctrl.svc.Entities.AttachmentDeleteForEntity(spanCtx, ctx.GID, ID, attachmentID)
 		if conflict := inventoryConflict(err); conflict != nil {
 			return conflict
 		}
 		if err != nil {
 			recordCtrlSpanError(span, err)
+			if ent.IsNotFound(err) || errors.Is(err, repo.ErrInvalidAttachmentReference) {
+				return validate.NewRequestError(errors.New("attachment unavailable"), http.StatusNotFound)
+			}
+			if errors.Is(err, repo.ErrInvalidAttachmentType) {
+				return validate.NewRequestError(err, http.StatusUnprocessableEntity)
+			}
 			log.Err(err).Msg("failed to delete attachment")
 			return validate.NewRequestError(err, http.StatusInternalServerError)
 		}
@@ -360,6 +372,12 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 		val, err := ctrl.svc.Entities.AttachmentUpdate(ctx, ctx.GID, ID, &attachment)
 		if err != nil {
 			recordCtrlSpanError(span, err)
+			if ent.IsNotFound(err) || errors.Is(err, repo.ErrInvalidAttachmentReference) {
+				return validate.NewRequestError(errors.New("attachment unavailable"), http.StatusNotFound)
+			}
+			if errors.Is(err, repo.ErrInvalidAttachmentType) {
+				return validate.NewRequestError(err, http.StatusUnprocessableEntity)
+			}
 			log.Err(err).Msg("failed to update attachment")
 			return validate.NewRequestError(err, http.StatusInternalServerError)
 		}
