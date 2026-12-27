@@ -2270,6 +2270,22 @@ func (c *CableAssertionClient) QueryEvidence(_m *CableAssertion) *CableEvidenceQ
 	return query
 }
 
+// QueryCorrections queries the corrections edge of a CableAssertion.
+func (c *CableAssertionClient) QueryCorrections(_m *CableAssertion) *CableAssertionQuery {
+	query := (&CableAssertionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
+			sqlgraph.To(cableassertion.Table, cableassertion.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, cableassertion.CorrectionsTable, cableassertion.CorrectionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QuerySupersedes queries the supersedes edge of a CableAssertion.
 func (c *CableAssertionClient) QuerySupersedes(_m *CableAssertion) *CableAssertionQuery {
 	query := (&CableAssertionClient{config: c.config}).Query()
@@ -2278,7 +2294,7 @@ func (c *CableAssertionClient) QuerySupersedes(_m *CableAssertion) *CableAsserti
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
 			sqlgraph.To(cableassertion.Table, cableassertion.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, cableassertion.SupersedesTable, cableassertion.SupersedesColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, cableassertion.SupersedesTable, cableassertion.SupersedesColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -4543,6 +4559,22 @@ func (c *CableRunClient) QueryTester(_m *CableRun) *EntityQuery {
 	return query
 }
 
+// QueryCorrections queries the corrections edge of a CableRun.
+func (c *CableRunClient) QueryCorrections(_m *CableRun) *CableRunQuery {
+	query := (&CableRunClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablerun.Table, cablerun.FieldID, id),
+			sqlgraph.To(cablerun.Table, cablerun.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, cablerun.CorrectionsTable, cablerun.CorrectionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryCorrects queries the corrects edge of a CableRun.
 func (c *CableRunClient) QueryCorrects(_m *CableRun) *CableRunQuery {
 	query := (&CableRunClient{config: c.config}).Query()
@@ -4551,7 +4583,7 @@ func (c *CableRunClient) QueryCorrects(_m *CableRun) *CableRunQuery {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablerun.Table, cablerun.FieldID, id),
 			sqlgraph.To(cablerun.Table, cablerun.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, cablerun.CorrectsTable, cablerun.CorrectsColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, cablerun.CorrectsTable, cablerun.CorrectsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -4740,6 +4772,22 @@ func (c *CableStockMovementClient) QueryLead(_m *CableStockMovement) *EntityQuer
 	return query
 }
 
+// QueryCorrections queries the corrections edge of a CableStockMovement.
+func (c *CableStockMovementClient) QueryCorrections(_m *CableStockMovement) *CableStockMovementQuery {
+	query := (&CableStockMovementClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablestockmovement.Table, cablestockmovement.FieldID, id),
+			sqlgraph.To(cablestockmovement.Table, cablestockmovement.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, cablestockmovement.CorrectionsTable, cablestockmovement.CorrectionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryCorrects queries the corrects edge of a CableStockMovement.
 func (c *CableStockMovementClient) QueryCorrects(_m *CableStockMovement) *CableStockMovementQuery {
 	query := (&CableStockMovementClient{config: c.config}).Query()
@@ -4748,7 +4796,7 @@ func (c *CableStockMovementClient) QueryCorrects(_m *CableStockMovement) *CableS
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablestockmovement.Table, cablestockmovement.FieldID, id),
 			sqlgraph.To(cablestockmovement.Table, cablestockmovement.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, cablestockmovement.CorrectsTable, cablestockmovement.CorrectsColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, cablestockmovement.CorrectsTable, cablestockmovement.CorrectsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil

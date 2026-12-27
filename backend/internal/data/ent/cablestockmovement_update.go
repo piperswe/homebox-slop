@@ -279,6 +279,21 @@ func (_u *CableStockMovementUpdate) SetLead(v *Entity) *CableStockMovementUpdate
 	return _u.SetLeadID(v.ID)
 }
 
+// AddCorrectionIDs adds the "corrections" edge to the CableStockMovement entity by IDs.
+func (_u *CableStockMovementUpdate) AddCorrectionIDs(ids ...uuid.UUID) *CableStockMovementUpdate {
+	_u.mutation.AddCorrectionIDs(ids...)
+	return _u
+}
+
+// AddCorrections adds the "corrections" edges to the CableStockMovement entity.
+func (_u *CableStockMovementUpdate) AddCorrections(v ...*CableStockMovement) *CableStockMovementUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCorrectionIDs(ids...)
+}
+
 // SetCorrects sets the "corrects" edge to the CableStockMovement entity.
 func (_u *CableStockMovementUpdate) SetCorrects(v *CableStockMovement) *CableStockMovementUpdate {
 	return _u.SetCorrectsID(v.ID)
@@ -299,6 +314,27 @@ func (_u *CableStockMovementUpdate) ClearSpool() *CableStockMovementUpdate {
 func (_u *CableStockMovementUpdate) ClearLead() *CableStockMovementUpdate {
 	_u.mutation.ClearLead()
 	return _u
+}
+
+// ClearCorrections clears all "corrections" edges to the CableStockMovement entity.
+func (_u *CableStockMovementUpdate) ClearCorrections() *CableStockMovementUpdate {
+	_u.mutation.ClearCorrections()
+	return _u
+}
+
+// RemoveCorrectionIDs removes the "corrections" edge to CableStockMovement entities by IDs.
+func (_u *CableStockMovementUpdate) RemoveCorrectionIDs(ids ...uuid.UUID) *CableStockMovementUpdate {
+	_u.mutation.RemoveCorrectionIDs(ids...)
+	return _u
+}
+
+// RemoveCorrections removes "corrections" edges to CableStockMovement entities.
+func (_u *CableStockMovementUpdate) RemoveCorrections(v ...*CableStockMovement) *CableStockMovementUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCorrectionIDs(ids...)
 }
 
 // ClearCorrects clears the "corrects" edge to the CableStockMovement entity.
@@ -477,13 +513,58 @@ func (_u *CableStockMovementUpdate) sqlSave(ctx context.Context) (_node int, err
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.CorrectionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   cablestockmovement.CorrectionsTable,
+			Columns: []string{cablestockmovement.CorrectionsColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablestockmovement.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCorrectionsIDs(); len(nodes) > 0 && !_u.mutation.CorrectionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   cablestockmovement.CorrectionsTable,
+			Columns: []string{cablestockmovement.CorrectionsColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablestockmovement.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CorrectionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   cablestockmovement.CorrectionsTable,
+			Columns: []string{cablestockmovement.CorrectionsColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablestockmovement.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _u.mutation.CorrectsCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
 			Table:   cablestockmovement.CorrectsTable,
 			Columns: []string{cablestockmovement.CorrectsColumn},
-			Bidi:    true,
+			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(cablestockmovement.FieldID, field.TypeUUID),
 			},
@@ -492,11 +573,11 @@ func (_u *CableStockMovementUpdate) sqlSave(ctx context.Context) (_node int, err
 	}
 	if nodes := _u.mutation.CorrectsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
 			Table:   cablestockmovement.CorrectsTable,
 			Columns: []string{cablestockmovement.CorrectsColumn},
-			Bidi:    true,
+			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(cablestockmovement.FieldID, field.TypeUUID),
 			},
@@ -775,6 +856,21 @@ func (_u *CableStockMovementUpdateOne) SetLead(v *Entity) *CableStockMovementUpd
 	return _u.SetLeadID(v.ID)
 }
 
+// AddCorrectionIDs adds the "corrections" edge to the CableStockMovement entity by IDs.
+func (_u *CableStockMovementUpdateOne) AddCorrectionIDs(ids ...uuid.UUID) *CableStockMovementUpdateOne {
+	_u.mutation.AddCorrectionIDs(ids...)
+	return _u
+}
+
+// AddCorrections adds the "corrections" edges to the CableStockMovement entity.
+func (_u *CableStockMovementUpdateOne) AddCorrections(v ...*CableStockMovement) *CableStockMovementUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCorrectionIDs(ids...)
+}
+
 // SetCorrects sets the "corrects" edge to the CableStockMovement entity.
 func (_u *CableStockMovementUpdateOne) SetCorrects(v *CableStockMovement) *CableStockMovementUpdateOne {
 	return _u.SetCorrectsID(v.ID)
@@ -795,6 +891,27 @@ func (_u *CableStockMovementUpdateOne) ClearSpool() *CableStockMovementUpdateOne
 func (_u *CableStockMovementUpdateOne) ClearLead() *CableStockMovementUpdateOne {
 	_u.mutation.ClearLead()
 	return _u
+}
+
+// ClearCorrections clears all "corrections" edges to the CableStockMovement entity.
+func (_u *CableStockMovementUpdateOne) ClearCorrections() *CableStockMovementUpdateOne {
+	_u.mutation.ClearCorrections()
+	return _u
+}
+
+// RemoveCorrectionIDs removes the "corrections" edge to CableStockMovement entities by IDs.
+func (_u *CableStockMovementUpdateOne) RemoveCorrectionIDs(ids ...uuid.UUID) *CableStockMovementUpdateOne {
+	_u.mutation.RemoveCorrectionIDs(ids...)
+	return _u
+}
+
+// RemoveCorrections removes "corrections" edges to CableStockMovement entities.
+func (_u *CableStockMovementUpdateOne) RemoveCorrections(v ...*CableStockMovement) *CableStockMovementUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCorrectionIDs(ids...)
 }
 
 // ClearCorrects clears the "corrects" edge to the CableStockMovement entity.
@@ -1003,13 +1120,58 @@ func (_u *CableStockMovementUpdateOne) sqlSave(ctx context.Context) (_node *Cabl
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.CorrectionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   cablestockmovement.CorrectionsTable,
+			Columns: []string{cablestockmovement.CorrectionsColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablestockmovement.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCorrectionsIDs(); len(nodes) > 0 && !_u.mutation.CorrectionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   cablestockmovement.CorrectionsTable,
+			Columns: []string{cablestockmovement.CorrectionsColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablestockmovement.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CorrectionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   cablestockmovement.CorrectionsTable,
+			Columns: []string{cablestockmovement.CorrectionsColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablestockmovement.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _u.mutation.CorrectsCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
 			Table:   cablestockmovement.CorrectsTable,
 			Columns: []string{cablestockmovement.CorrectsColumn},
-			Bidi:    true,
+			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(cablestockmovement.FieldID, field.TypeUUID),
 			},
@@ -1018,11 +1180,11 @@ func (_u *CableStockMovementUpdateOne) sqlSave(ctx context.Context) (_node *Cabl
 	}
 	if nodes := _u.mutation.CorrectsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
 			Table:   cablestockmovement.CorrectsTable,
 			Columns: []string{cablestockmovement.CorrectsColumn},
-			Bidi:    true,
+			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(cablestockmovement.FieldID, field.TypeUUID),
 			},

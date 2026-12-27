@@ -201,7 +201,7 @@ var (
 		{Name: "configuration_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "channel_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "evidence_id", Type: field.TypeUUID},
-		{Name: "supersedes_id", Type: field.TypeUUID, Unique: true, Nullable: true},
+		{Name: "supersedes_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// CableAssertionsTable holds the schema information for the "cable_assertions" table.
 	CableAssertionsTable = &schema.Table{
@@ -252,7 +252,7 @@ var (
 				OnDelete:   schema.Cascade,
 			},
 			{
-				Symbol:     "cable_assertions_cable_assertions_supersedes",
+				Symbol:     "cable_assertions_cable_assertions_corrections",
 				Columns:    []*schema.Column{CableAssertionsColumns[21]},
 				RefColumns: []*schema.Column{CableAssertionsColumns[0]},
 				OnDelete:   schema.SetNull,
@@ -981,7 +981,7 @@ var (
 		{Name: "group_id", Type: field.TypeUUID},
 		{Name: "profile_id", Type: field.TypeUUID},
 		{Name: "tester_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "corrects_id", Type: field.TypeUUID, Unique: true, Nullable: true},
+		{Name: "corrects_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// CableRunsTable holds the schema information for the "cable_runs" table.
 	CableRunsTable = &schema.Table{
@@ -1008,7 +1008,7 @@ var (
 				OnDelete:   schema.SetNull,
 			},
 			{
-				Symbol:     "cable_runs_cable_runs_corrects",
+				Symbol:     "cable_runs_cable_runs_corrections",
 				Columns:    []*schema.Column{CableRunsColumns[13]},
 				RefColumns: []*schema.Column{CableRunsColumns[0]},
 				OnDelete:   schema.SetNull,
@@ -1054,7 +1054,7 @@ var (
 		{Name: "group_id", Type: field.TypeUUID},
 		{Name: "spool_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "lead_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "corrects_id", Type: field.TypeUUID, Unique: true, Nullable: true},
+		{Name: "corrects_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// CableStockMovementsTable holds the schema information for the "cable_stock_movements" table.
 	CableStockMovementsTable = &schema.Table{
@@ -1081,7 +1081,7 @@ var (
 				OnDelete:   schema.SetNull,
 			},
 			{
-				Symbol:     "cable_stock_movements_cable_stock_movements_corrects",
+				Symbol:     "cable_stock_movements_cable_stock_movements_corrections",
 				Columns:    []*schema.Column{CableStockMovementsColumns[15]},
 				RefColumns: []*schema.Column{CableStockMovementsColumns[0]},
 				OnDelete:   schema.SetNull,
