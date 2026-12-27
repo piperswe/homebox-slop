@@ -267,7 +267,6 @@
     EntityTemplateOut,
     EntityTemplateSummary,
     EntityOut,
-    EntitySummary,
     EntityTypeSummary,
   } from "~~/lib/api/types/data-contracts";
   import { useTagStore } from "~/stores/tags";
@@ -307,6 +306,7 @@
     setProductBarcode,
     type ProductBarcode,
   } from "~~/lib/product-barcode";
+  import { inheritedLocationForChild } from "~~/lib/inherited-location";
   import { mergeBlankOnly, type AutoFilled } from "~~/lib/product-merge";
   import EntitySelector from "~/components/Entity/Selector.vue";
 
@@ -613,22 +613,21 @@
       (!!form.parentId && !selectedEntityType.value?.isLocation && inheritedLocation.value?.parentId !== form.parentId)
   );
 
-  function resolveInheritedLocation(entity: EntityOut | EntitySummary | null | undefined): string | null {
-    if (!entity) return null;
-    const resolved = (entity as EntityOut).location?.id;
-    if (resolved) return resolved;
-    return entity.parent?.entityType?.isLocation ? entity.parent.id : null;
+  async function childInheritedLocation(details: EntityOut): Promise<string | null> {
+    try {
+      const location = await inheritedLocationForChild(details, async id => {
+        const result = await api.items.get(id);
+        if (result.error || !result.data) throw new Error("Failed to load containment ancestor");
+        return result.data;
+      });
+      return location?.id ?? null;
+    } catch (error) {
+      console.error("Parent item fetch error:", error);
+      return null;
+    }
   }
 
-  function resolveChildInheritedLocation(parent: EntitySummary, details?: EntityOut | null): string | null {
-    const entity = details ?? parent;
-    if (entity.entityType?.isLocation) return entity.id;
-    if (entity.parent?.entityType?.isLocation) return entity.parent.id;
-    // Children inherit from a location ancestor, not the parent's own override.
-    return details?.locationId ? null : (details?.location?.id ?? null);
-  }
-
-  const resolvedParent = ref<EntityOut | null>(null);
+  const resolvedParent = shallowRef<EntityOut | null>(null);
   let parentLookup = 0;
 
   async function resolveParent(newParent: typeof parent.value) {
@@ -643,11 +642,11 @@
       return;
     }
 
-    if (resolvedParent.value?.id === parentId) {
-      inheritedLocation.value = {
-        parentId,
-        locationId: resolveChildInheritedLocation(newParent, resolvedParent.value),
-      };
+    const cachedParent = resolvedParent.value;
+    if (cachedParent && cachedParent.id === parentId) {
+      const locationId = await childInheritedLocation(cachedParent);
+      if (lookup !== parentLookup || dialog !== dialogGeneration) return;
+      inheritedLocation.value = { parentId, locationId };
       return;
     }
 
@@ -663,10 +662,13 @@
     }
     // On a failed lookup, use only facts about this parent. With no known
     // inherited location, submission keeps the explicitly selected location.
-    inheritedLocation.value = {
-      parentId,
-      locationId: resolveChildInheritedLocation(newParent, data),
-    };
+    const locationId = data
+      ? await childInheritedLocation(data)
+      : newParent?.parent?.entityType?.isLocation
+        ? newParent.parent.id
+        : null;
+    if (lookup !== parentLookup || dialog !== dialogGeneration) return;
+    inheritedLocation.value = { parentId, locationId };
   }
 
   watch(parent, resolveParent, { immediate: true, flush: "sync" });
@@ -708,7 +710,7 @@
       else resetTemplateSelection();
       const openingTemplateRequest = templateRequestGeneration;
       initializingParent.value = false;
-      let parentItemLocationId = null;
+      let parentItemLocationId: string | null = null;
       // Coming back from a lookup, the form is still the same subitem, or not one.
       if (!draft) {
         subItemCreate.value = false;
@@ -782,7 +784,9 @@
             const { data } = result;
             resolvedParent.value = data;
             parent.value = data;
-            parentItemLocationId = resolveInheritedLocation(data);
+            parentItemLocationId = await childInheritedLocation(data);
+            if (dialog !== dialogGeneration) return;
+            if (parent.value?.id !== data.id) parentItemLocationId = null;
           }
         } else if (draft && form.parentId && inheritedLocation.value?.parentId !== form.parentId) {
           // Leaving for the lookup dropped the answer about the chosen parent.

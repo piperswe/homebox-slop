@@ -74,10 +74,6 @@ func planAttachmentRestore(zr *zip.Reader, budget *importReadBudget, manifest Ma
 		}
 		f := files[id]
 		if f == nil {
-			if manifest.SchemaVersion == 1 {
-				// Legacy exporters could skip missing bytes.
-				continue
-			}
 			return plan, fmt.Errorf("archive is missing evidence for attachment %s", id)
 		}
 		key, _ := row["path"].(string)

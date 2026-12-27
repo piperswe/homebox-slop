@@ -20,7 +20,7 @@
   import LocationSelector from "~/components/Location/Selector.vue";
   import TagSelector from "~/components/Tag/Selector.vue";
   import { useTagStore } from "~/stores/tags";
-  import type { EntityOut } from "~~/lib/api/types/data-contracts";
+  import type { EntityOut, TemplateField } from "~~/lib/api/types/data-contracts";
 
   definePageMeta({
     middleware: ["auth"],
@@ -64,6 +64,12 @@
     navigateTo("/templates");
   }
 
+  type EditableTemplateField = Omit<TemplateField, "numberValue" | "booleanValue" | "timeValue"> & {
+    numberValue: number;
+    booleanValue: boolean;
+    timeValue: string;
+  };
+
   const updating = ref(false);
   const updateData = reactive({
     id: "",
@@ -83,7 +89,7 @@
     includeWarrantyFields: false,
     includePurchaseFields: false,
     includeSoldFields: false,
-    fields: [] as Array<{ id: string; name: string; type: "text"; textValue: string }>,
+    fields: [] as EditableTemplateField[],
   });
 
   function openUpdate() {
@@ -109,8 +115,11 @@
       fields: template.value.fields.map(f => ({
         id: f.id,
         name: f.name,
-        type: "text" as const,
+        type: f.type,
         textValue: f.textValue,
+        numberValue: f.numberValue ?? 0,
+        booleanValue: f.booleanValue ?? false,
+        timeValue: f.timeValue ?? "",
       })),
     });
     openDialog(DialogID.UpdateTemplate);
@@ -122,6 +131,11 @@
     // Prepare the data with proper format for API
     const payload = {
       ...updateData,
+      fields: updateData.fields.map(field => ({
+        ...field,
+        numberValue: Number(field.numberValue),
+        timeValue: field.timeValue || null,
+      })),
       defaultLocationId: updateData.defaultLocation?.id ?? null,
     };
 
@@ -162,7 +176,9 @@
         />
 
         <Separator class="my-2" />
-        <h3 class="text-sm font-medium">{{ $t("components.template.form.default_item_values") }}</h3>
+        <h3 class="text-sm font-medium">
+          {{ $t("components.template.form.default_item_values") }}
+        </h3>
         <div class="grid gap-2">
           <FormTextField
             v-model="updateData.defaultName"
@@ -212,12 +228,24 @@
 
         <Separator class="my-2" />
         <div class="flex items-center justify-between">
-          <h3 class="text-sm font-medium">{{ $t("components.template.form.custom_fields") }}</h3>
+          <h3 class="text-sm font-medium">
+            {{ $t("components.template.form.custom_fields") }}
+          </h3>
           <Button
             type="button"
             size="sm"
             variant="outline"
-            @click="updateData.fields.push({ id: NIL_UUID, name: '', type: 'text', textValue: '' })"
+            @click="
+              updateData.fields.push({
+                id: NIL_UUID,
+                name: '',
+                type: 'text',
+                textValue: '',
+                numberValue: 0,
+                booleanValue: false,
+                timeValue: '',
+              })
+            "
           >
             <MdiPlus class="mr-1 size-4" />
             {{ $t("global.add") }}
@@ -232,15 +260,40 @@
               class="flex-1"
             />
             <FormTextField
+              v-if="field.type === 'number'"
+              v-model.number="field.numberValue"
+              type="number"
+              step="1"
+              :label="$t('components.template.form.default_value')"
+              class="flex-1"
+            />
+            <div v-else-if="field.type === 'boolean'" class="flex flex-1 flex-col gap-1.5">
+              <Label :for="`template-field-${idx}`">{{ $t("components.template.form.default_value") }}</Label>
+              <Switch :id="`template-field-${idx}`" v-model="field.booleanValue" />
+            </div>
+            <FormTextField
+              v-else-if="field.type === 'time'"
+              v-model="field.timeValue"
+              placeholder="YYYY-MM-DDTHH:MM:SSZ"
+              :label="$t('components.template.form.default_value')"
+              class="flex-1"
+            />
+            <FormTextField
+              v-else
               v-model="field.textValue"
               :label="$t('components.template.form.default_value')"
+              :max-length="500"
               class="flex-1"
             />
             <Button
               type="button"
               size="icon"
               variant="ghost"
-              :aria-label="$t('components.template.form.remove_field', { name: field.name || idx + 1 })"
+              :aria-label="
+                $t('components.template.form.remove_field', {
+                  name: field.name || idx + 1,
+                })
+              "
               @click="updateData.fields.splice(idx, 1)"
             >
               <MdiDelete class="size-4" />
@@ -288,30 +341,44 @@
       <Separator class="my-3" />
       <div class="grid gap-4 text-sm md:grid-cols-2">
         <div>
-          <h2 class="mb-2 font-medium">{{ $t("components.template.detail.default_values") }}</h2>
+          <h2 class="mb-2 font-medium">
+            {{ $t("components.template.detail.default_values") }}
+          </h2>
           <dl class="flex flex-col gap-1">
             <div v-if="template.defaultName" class="flex justify-between">
-              <dt class="text-muted-foreground">{{ $t("components.template.form.item_name") }}</dt>
+              <dt class="text-muted-foreground">
+                {{ $t("components.template.form.item_name") }}
+              </dt>
               <dd>{{ template.defaultName }}</dd>
             </div>
             <div v-if="template.defaultDescription" class="flex justify-between">
-              <dt class="text-muted-foreground">{{ $t("components.template.form.item_description") }}</dt>
-              <dd class="max-w-[200px] truncate">{{ template.defaultDescription }}</dd>
+              <dt class="text-muted-foreground">
+                {{ $t("components.template.form.item_description") }}
+              </dt>
+              <dd class="max-w-[200px] truncate">
+                {{ template.defaultDescription }}
+              </dd>
             </div>
             <div class="flex justify-between">
               <dt class="text-muted-foreground">{{ $t("global.quantity") }}</dt>
               <dd>{{ template.defaultQuantity }}</dd>
             </div>
             <div v-if="template.defaultModelNumber" class="flex justify-between">
-              <dt class="text-muted-foreground">{{ $t("components.template.form.model_number") }}</dt>
+              <dt class="text-muted-foreground">
+                {{ $t("components.template.form.model_number") }}
+              </dt>
               <dd>{{ template.defaultModelNumber }}</dd>
             </div>
             <div v-if="template.defaultManufacturer" class="flex justify-between">
-              <dt class="text-muted-foreground">{{ $t("components.template.form.manufacturer") }}</dt>
+              <dt class="text-muted-foreground">
+                {{ $t("components.template.form.manufacturer") }}
+              </dt>
               <dd>{{ template.defaultManufacturer }}</dd>
             </div>
             <div v-if="template.defaultLocation" class="flex justify-between">
-              <dt class="text-muted-foreground">{{ $t("components.template.form.location") }}</dt>
+              <dt class="text-muted-foreground">
+                {{ $t("components.template.form.location") }}
+              </dt>
               <dd>{{ template.defaultLocation.name }}</dd>
             </div>
             <div v-if="template.defaultTags && template.defaultTags.length > 0" class="flex justify-between">
@@ -320,20 +387,37 @@
             </div>
             <div class="flex justify-between">
               <dt class="text-muted-foreground">{{ $t("global.insured") }}</dt>
-              <dd>{{ template.defaultInsured ? $t("global.yes") : $t("global.no") }}</dd>
+              <dd>
+                {{ template.defaultInsured ? $t("global.yes") : $t("global.no") }}
+              </dd>
             </div>
             <div class="flex justify-between">
-              <dt class="text-muted-foreground">{{ $t("components.template.form.lifetime_warranty") }}</dt>
-              <dd>{{ template.defaultLifetimeWarranty ? $t("global.yes") : $t("global.no") }}</dd>
+              <dt class="text-muted-foreground">
+                {{ $t("components.template.form.lifetime_warranty") }}
+              </dt>
+              <dd>
+                {{ template.defaultLifetimeWarranty ? $t("global.yes") : $t("global.no") }}
+              </dd>
             </div>
           </dl>
         </div>
         <div v-if="template.fields.length > 0">
-          <h2 class="mb-2 font-medium">{{ $t("components.template.form.custom_fields") }}</h2>
+          <h2 class="mb-2 font-medium">
+            {{ $t("components.template.form.custom_fields") }}
+          </h2>
           <dl class="flex flex-col gap-1">
             <div v-for="field in template.fields" :key="field.id" class="flex justify-between">
               <dt class="text-muted-foreground">{{ field.name }}</dt>
-              <dd>{{ field.textValue || "—" }}</dd>
+              <dd v-if="field.type === 'number'">
+                {{ field.numberValue ?? 0 }}
+              </dd>
+              <dd v-else-if="field.type === 'boolean'">
+                {{ field.booleanValue ? $t("global.yes") : $t("global.no") }}
+              </dd>
+              <dd v-else-if="field.type === 'time'">
+                {{ field.timeValue || "—" }}
+              </dd>
+              <dd v-else>{{ field.textValue || "—" }}</dd>
             </div>
           </dl>
         </div>
