@@ -5,8 +5,12 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/hasher"
 )
 
@@ -79,4 +83,39 @@ func TestConcurrentSessionRenewalOnlyOnePairSurvives(t *testing.T) {
 	_, err = tSvc.User.GetSelf(ctx, first.AttachmentToken)
 	require.Error(t, err)
 	require.Equal(t, 1, countUserSessions(t, ctx, usr.ID))
+}
+
+func TestFullSessionUserRequiresLiveUserRole(t *testing.T) {
+	ctx := context.Background()
+	usr := newTestUserWithPassword(t, "full-session-role-password")
+	pair, err := tSvc.User.createSessionToken(ctx, usr.ID, false)
+	require.NoError(t, err)
+	owner, err := tSvc.User.GetFullSessionUser(ctx, pair.Raw)
+	require.NoError(t, err)
+	require.Equal(t, usr.ID, owner.ID)
+	_, err = tSvc.User.GetSelf(ctx, pair.AttachmentToken)
+	require.NoError(t, err, "limited attachment access remains valid")
+	_, err = tSvc.User.GetFullSessionUser(ctx, pair.AttachmentToken)
+	require.True(t, ent.IsNotFound(err))
+
+	for _, tc := range []struct {
+		name    string
+		roles   []authroles.Role
+		expires time.Time
+	}{
+		{"legacy attachment scope", []authroles.Role{authroles.RoleAttachments}, time.Now().Add(time.Hour)},
+		{"no roles", nil, time.Now().Add(time.Hour)},
+		{"expired user role", []authroles.Role{authroles.RoleUser}, time.Now().Add(-time.Hour)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			token := hasher.GenerateToken()
+			_, err := tRepos.AuthTokens.CreateToken(ctx, repo.UserAuthTokenCreate{UserID: usr.ID, TokenHash: token.Hash, ExpiresAt: tc.expires}, tc.roles...)
+			require.NoError(t, err)
+			_, err = tSvc.User.GetFullSessionUser(ctx, token.Raw)
+			require.True(t, ent.IsNotFound(err))
+		})
+	}
+	require.NoError(t, tSvc.User.Logout(ctx, pair.Raw))
+	_, err = tSvc.User.GetFullSessionUser(ctx, pair.Raw)
+	require.True(t, ent.IsNotFound(err))
 }

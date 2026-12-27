@@ -27,7 +27,7 @@ type homeboxOAuthAuthenticator struct {
 }
 
 func (h homeboxOAuthAuthenticator) NewGrantSession(ctx context.Context, cookieToken string) (string, error) {
-	usr, err := h.app.services.User.GetSelf(ctx, cookieToken)
+	usr, err := h.app.services.User.GetFullSessionUser(ctx, cookieToken)
 	if err != nil {
 		return "", err
 	}
@@ -70,19 +70,12 @@ func (h homeboxOAuthAuthenticator) SessionFromRequest(ctx context.Context, cooki
 // expired tokens and for attachment-scoped ones, which travel in URLs and a
 // script-readable cookie and must grant nothing beyond reading attachments.
 func (a *app) userSession(ctx context.Context, rawToken string) (repo.UserOut, bool, error) {
-	usr, err := a.services.User.GetSelf(ctx, rawToken)
+	usr, err := a.services.User.GetFullSessionUser(ctx, rawToken)
 	if err != nil {
 		if ent.IsNotFound(err) {
 			err = nil
 		}
 		return repo.UserOut{}, false, err
-	}
-	roles, err := a.repos.AuthTokens.GetRoles(ctx, rawToken)
-	if err != nil {
-		return repo.UserOut{}, false, err
-	}
-	if !roles.Contains(authroles.RoleUser.String()) {
-		return repo.UserOut{}, false, nil
 	}
 	return usr, true, nil
 }

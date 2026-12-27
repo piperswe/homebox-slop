@@ -726,7 +726,7 @@ func (ctrl *V1Controller) completeOIDCLink(w http.ResponseWriter, r *http.Reques
 		log.Warn().Str("user_id", linkUID.String()).Msg("OIDC link callback without a session; refusing to link")
 		return redirect("oidc_error=oidc_link_failed")
 	}
-	usr, err := ctrl.svc.User.GetSelf(ctx, cookies.Token)
+	usr, err := ctrl.svc.User.GetFullSessionUser(ctx, cookies.Token)
 	if err != nil || usr.ID != linkUID {
 		log.Warn().Str("user_id", linkUID.String()).Msg("OIDC link callback session does not match the user who started the link; refusing to link")
 		return redirect("oidc_error=oidc_link_failed")

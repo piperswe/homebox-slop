@@ -26,6 +26,7 @@
     type ServiceScheduleSnapshot,
   } from "~/lib/api/types/data-contracts";
   import { useI18n } from "vue-i18n";
+  import { inputUsageDecimal } from "~/lib/garage-usage";
 
   interface PositionedMatch extends CatalogMatch {
     key: string;
@@ -44,7 +45,7 @@
     canWrite: boolean;
   }>();
   const emit = defineEmits<{ saved: [] }>();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { operationLabel } = useServiceOperationLabels();
   const api = useUserApi();
   const { tenant, session, readOnly } = useGarageContext();
@@ -117,7 +118,16 @@
     expectedPlanRevision: plan.value?.revision ?? 0,
     planId: plan.value?.id,
     newPlanName: plan.value ? "" : newPlanName.value,
-    selections: selected.value,
+    selections: selected.value.map(selection => ({
+      ...selection,
+      limits: selection.limits.map(limit => ({
+        ...limit,
+        baselineLifetime: inputUsageDecimal(limit.baselineLifetime, locale.value),
+        override: limit.override
+          ? { ...limit.override, amount: inputUsageDecimal(limit.override.amount, locale.value) }
+          : limit.override,
+      })),
+    })),
     previewToken: "",
     requestKey: "",
   }));

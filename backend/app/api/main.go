@@ -231,7 +231,7 @@ func run(cfg *config.Config) error {
 
 	if cfg.Auth.WorkloadIdentity.Enabled() {
 		log.Info().
-			Strs("issuers", cfg.Auth.WorkloadIdentity.AllowedIssuers).
+			Int("issuer_count", len(cfg.Auth.WorkloadIdentity.AllowedIssuers)).
 			Dur("token_ttl", cfg.Auth.WorkloadIdentity.TokenTTL).
 			Msg("workload identity federation enabled")
 	}

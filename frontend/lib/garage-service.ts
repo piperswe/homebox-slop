@@ -1,4 +1,5 @@
 import { formatGarageTotal, GARAGE_MAX_CURRENCY_EXPONENT } from "./garage-ownership";
+import { inputUsageDecimal } from "./garage-usage";
 import type {
   GarageCostAmount,
   GarageOperationDefinition,
@@ -43,7 +44,8 @@ export function searchServiceOperations<
     .map(({ operation }) => operation);
 }
 
-export function minorUnits(value: string, exponent: number): number | null {
+export function minorUnits(value: string, exponent: number, locale?: string): number | null {
+  if (locale) value = inputUsageDecimal(value, locale);
   if (value === "") return null;
   if (!Number.isInteger(exponent) || exponent < 0 || exponent > GARAGE_MAX_CURRENCY_EXPONENT) {
     throw new Error("This currency precision is unsupported for Garage records.");
@@ -182,15 +184,26 @@ export function serviceLinePayloads(
   lines: ServiceLineDraft[],
   exponent: number,
   missingOperation: string,
-  pendingPackage = "Confirm or remove each proposed package operation."
+  pendingPackage = "Confirm or remove each proposed package operation.",
+  locale?: string
 ): ServiceLineInput[] {
   return lines.map(line => {
     if (!line.definition) throw new Error(missingOperation);
     if (line.packagePending) throw new Error(pendingPackage);
     const relatedIndex = lines.findIndex(candidate => candidate.id === line.relatedId);
-    const answers = Object.fromEntries(Object.entries(line.answers).filter(([, answer]) => answer.value !== ""));
+    const numericFields = new Set(
+      line.definition.fields.filter(field => ["number", "integer"].includes(field.type)).map(field => field.id)
+    );
+    const answers = Object.fromEntries(
+      Object.entries(line.answers)
+        .filter(([, answer]) => answer.value !== "")
+        .map(([key, answer]) => [
+          key,
+          locale && numericFields.has(key) ? { ...answer, value: inputUsageDecimal(answer.value, locale) } : answer,
+        ])
+    );
     if (line.statedAmount !== undefined) {
-      const reference = minorUnits(line.statedAmount, exponent);
+      const reference = minorUnits(line.statedAmount, exponent, locale);
       if (reference == null) delete answers.stated_amount;
       else answers.stated_amount = { value: String(reference) };
     }
@@ -203,11 +216,13 @@ export function serviceLinePayloads(
       answers,
       notes: line.notes,
       followUp: line.followUp,
-      amountMinor: minorUnits(line.amount, exponent),
-      partsMinor: minorUnits(line.parts, exponent),
-      laborMinor: minorUnits(line.labor, exponent),
-      discountMinor: minorUnits(line.discount, exponent),
-      stock: line.stock,
+      amountMinor: minorUnits(line.amount, exponent, locale),
+      partsMinor: minorUnits(line.parts, exponent, locale),
+      laborMinor: minorUnits(line.labor, exponent, locale),
+      discountMinor: minorUnits(line.discount, exponent, locale),
+      stock: locale
+        ? line.stock?.map(row => ({ ...row, quantity: inputUsageDecimal(row.quantity, locale) }))
+        : line.stock,
       partActions: line.partActions,
       physicalTarget: line.physicalTarget,
     };

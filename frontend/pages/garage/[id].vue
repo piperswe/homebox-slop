@@ -21,6 +21,7 @@
     type VehicleIdentifiers,
   } from "~/lib/api/types/data-contracts";
   import { formatVehicleDate, garagePhotoURL, vehicleKindName } from "~/lib/garage";
+  import { formatGarageInventoryAmount } from "~/lib/garage-ownership";
 
   definePageMeta({ middleware: ["auth"] });
   const { t, locale } = useI18n();
@@ -180,10 +181,7 @@
   }
 
   function currency(value: number) {
-    return new Intl.NumberFormat(locale.value, {
-      style: "currency",
-      currency: detail.value?.currency.toUpperCase(),
-    }).format(value);
+    return formatGarageInventoryAmount(value, detail.value?.currency ?? "", locale.value);
   }
 
   const photo = computed(() => {

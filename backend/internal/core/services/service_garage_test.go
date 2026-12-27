@@ -642,6 +642,9 @@ func garageArchiveForVersion(t *testing.T, raw []byte, version int) []byte {
 		var mf Manifest
 		require.NoError(t, json.Unmarshal(data, &mf))
 		mf.SchemaVersion = version
+		if version < labelContactArchiveVersion {
+			mf.Contact = nil
+		}
 		if version == 1 {
 			mf.Garage, mf.SourceCurrency = nil, ""
 		}

@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import { inputUsageDecimal } from "~/lib/garage-usage";
   import { Button } from "~/components/ui/button";
   import ComponentCompatibility from "~/components/Garage/ComponentCompatibility.vue";
   import { baseRoute } from "~/lib/api/base";
@@ -21,7 +22,7 @@
     mountedHistory: boolean;
   }>();
   const emit = defineEmits<{ saved: [] }>();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const api = useUserApi();
   const { tenant: selectedTenant, session, readOnly } = useGarageContext();
   const owner = session.value;
@@ -80,6 +81,10 @@
         profile.value.origin === Origin.OriginFactory ? profile.value.originalHostId || undefined : undefined;
       const result = await api.garage.saveComponent(props.tenant, props.itemId, {
         ...profile.value,
+        priorUsage: profile.value.priorUsage.map(row => ({
+          ...row,
+          value: inputUsageDecimal(row.value, locale.value),
+        })),
         originalHostId,
         designatedHostId: profile.value.designatedHostId || undefined,
       });

@@ -43,12 +43,31 @@ func Up20260402120000(ctx context.Context, tx *sql.Tx) error {
 		return fmt.Errorf("step 2a: seed Location entity type: %w", err)
 	}
 
+	// Before renaming items, preserve their old pair of independent parent/
+	// location FKs. Migration 30 consumes the durable evidence after the
+	// independent location override exists. Seed the item type and capture
+	// the evidence in the same transactional step.
 	_, err = tx.ExecContext(ctx, `
 		INSERT INTO entity_types (id, created_at, updated_at, name, description, is_location, group_entity_types)
 		SELECT gen_random_uuid(), now(), now(), 'global.item', '', false, g.id FROM groups g;
+
+		CREATE TABLE _homebox_legacy_location_evidence (
+			entity_id uuid PRIMARY KEY NOT NULL,
+			parent_id uuid NOT NULL,
+			location_id uuid NOT NULL,
+			group_id uuid NOT NULL,
+			created_at timestamptz NOT NULL,
+			updated_at timestamptz NOT NULL
+		);
+		INSERT INTO _homebox_legacy_location_evidence (entity_id,parent_id,location_id,group_id,created_at,updated_at)
+		SELECT i.id,i.item_children,i.location_items,i.group_items,i.created_at,i.updated_at
+		FROM items i
+		JOIN items p ON p.id=i.item_children AND p.group_items=i.group_items
+		JOIN locations l ON l.id=i.location_items AND l.group_locations=i.group_items
+		WHERE i.id<>p.id;
 	`)
 	if err != nil {
-		return fmt.Errorf("step 2b: seed Item entity type: %w", err)
+		return fmt.Errorf("step 2b: seed Item entity type and preserve legacy child locations: %w", err)
 	}
 
 	// 3. Rename items -> entities

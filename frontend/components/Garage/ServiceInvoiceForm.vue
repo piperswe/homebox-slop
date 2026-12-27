@@ -32,7 +32,7 @@
     invoice?: ServiceInvoiceView;
   }>();
   const emit = defineEmits<{ close: []; saved: [] }>();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const api = useUserApi();
   const confirm = useConfirm();
   const { tenant, session, readOnly } = useGarageContext();
@@ -151,10 +151,10 @@
 
   const remainder = computed(() => {
     try {
-      const paid = minorUnits(total.value, priceExponent.value);
+      const paid = minorUnits(total.value, priceExponent.value, locale.value);
       if (paid == null) return "";
       const allocated = allocations.value.reduce(
-        (sum, row) => sum + (minorUnits(row.amount, priceExponent.value) ?? 0),
+        (sum, row) => sum + (minorUnits(row.amount, priceExponent.value, locale.value) ?? 0),
         0
       );
       return decimalAmount(paid - allocated, priceExponent.value);
@@ -187,7 +187,7 @@
     busy.value = true;
     error.value = "";
     try {
-      const amount = minorUnits(total.value, priceExponent.value);
+      const amount = minorUnits(total.value, priceExponent.value, locale.value);
       if (amount == null) throw new Error(t("service_log.invoice_total_required"));
       const rows = allocations.value.map(row => {
         const convertedExponent = convertedPriceExponent(
@@ -204,21 +204,21 @@
             date: row.day,
             payer: row.payer,
             costKind:
-              row.visit?.costKind === "no_charge" && minorUnits(row.amount, priceExponent.value) === 0
+              row.visit?.costKind === "no_charge" && minorUnits(row.amount, priceExponent.value, locale.value) === 0
                 ? "no_charge"
                 : "actual",
             currency: transactionCurrency.value,
             ...(foreign.value && row.converted !== ""
               ? {
                   converted: {
-                    amountMinor: minorUnits(row.converted, convertedExponent) ?? 0,
+                    amountMinor: minorUnits(row.converted, convertedExponent, locale.value) ?? 0,
                     currency: props.currency,
                     currencyExponent: convertedExponent,
                   },
                   conversionSource: row.conversionSource,
                 }
               : {}),
-            totalMinor: minorUnits(row.amount, priceExponent.value),
+            totalMinor: minorUnits(row.amount, priceExponent.value, locale.value),
             requestKey: key.value,
             expectedRevision: row.visit?.revision ?? 0,
             notes: row.visit?.notes ?? "",
@@ -226,7 +226,8 @@
               row.lines,
               priceExponent.value,
               t("service_log.operation_required"),
-              t("service_log.package_pending")
+              t("service_log.package_pending"),
+              locale.value
             ),
             replaceReceiptLines: true,
             evidence: row.visit?.evidence ?? [],
@@ -251,7 +252,7 @@
               const reference =
                 stated === undefined
                   ? answers.stated_amount?.value
-                  : minorUnits(stated, priceExponent.value)?.toString();
+                  : minorUnits(stated, priceExponent.value, locale.value)?.toString();
               const savedAnswers = Object.fromEntries(
                 Object.entries(answers).filter(([field, value]) => field !== "stated_amount" && value.value !== "")
               );
