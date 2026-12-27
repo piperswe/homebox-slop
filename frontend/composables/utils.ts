@@ -1,3 +1,4 @@
+import { formatLocale } from "~~/lib/format-locale";
 import type { CurrenciesCurrency } from "~/lib/api/types/data-contracts";
 
 import { isDateOnlyString, parseDateOnly } from "../lib/datelib/dateOnly";
@@ -113,7 +114,7 @@ export function fmtCurrency(value: number | string, currency = "USD", locale = "
   // Derive fraction digits using the same clamp helper
   const fractionDigits = clampDecimals(safeCurrency, currencyDecimalsCache[safeCurrency] ?? 2);
 
-  const formatter = new Intl.NumberFormat(locale, {
+  const formatter = new Intl.NumberFormat(formatLocale(locale), {
     style: "currency",
     currency: safeCurrency,
     minimumFractionDigits: fractionDigits,
