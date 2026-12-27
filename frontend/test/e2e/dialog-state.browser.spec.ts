@@ -62,23 +62,31 @@ test("failed notifier creation retains the entered form for retry", async ({ pag
 test("cancelled tag creation starts empty", async ({ page }) => {
   await page.goto("/tags");
   await page.getByRole("heading", { name: "Tags", exact: true }).waitFor();
-  await page.keyboard.press("Shift+Digit3");
+  const openTag = async () => {
+    await page.getByRole("button", { name: "Create", exact: true }).first().click();
+    await page.getByRole("menuitem", { name: "Tag" }).click();
+  };
+  await openTag();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Tag Name").fill("Discard tag");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await page.keyboard.press("Shift+Digit3");
+  await openTag();
   await expect(dialog.getByLabel("Tag Name")).toHaveValue("");
 });
 
 test("cancelled entity type creation starts empty", async ({ page }) => {
   await page.goto("/collection/entity-types");
-  const create = page.getByRole("main").getByRole("button", { name: "Create", exact: true }).first();
+  const create = page.getByRole("heading", { name: "Entity Types", exact: true }).locator("..").getByRole("button", {
+    name: "Create",
+    exact: true,
+  });
   await create.click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Name", { exact: true }).fill("Discard type");
+  const dialog = page.getByRole("dialog", { name: "Create Entity Type" });
+  // The label also includes the form field's live character count.
+  await dialog.getByLabel(/^Name\b/).fill("Discard type");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await create.click();
-  await expect(dialog.getByLabel("Name", { exact: true })).toHaveValue("");
+  await expect(dialog.getByLabel(/^Name\b/)).toHaveValue("");
 });
