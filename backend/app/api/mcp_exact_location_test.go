@@ -13,7 +13,7 @@ func TestMCPExactLocationUsesContainmentAncestor(t *testing.T) {
 	garage := o.location("Exact fixture Garage", uuid.Nil)
 	attic := o.location("Exact fixture Attic", uuid.Nil)
 	box := o.item("Exact fixture Box", garage)
-	inner := o.create("items_create", map[string]any{"name": "Exact fixture Inner", keyParentID: box, "locationId": attic})
+	inner := o.create("items_create", map[string]any{"name": "Exact fixture Inner", keyParentID: box, keyLocationID: attic})
 	cable := o.item("Exact fixture Cable", inner)
 	for _, tc := range []struct {
 		loc  uuid.UUID
