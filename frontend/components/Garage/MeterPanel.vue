@@ -11,7 +11,7 @@
     type ReadingView,
     type UsagePage,
   } from "~/lib/api/types/data-contracts";
-  import { usageDate, usageDecimal } from "~/lib/garage-usage";
+  import { usageDate, usageDecimal, usageForecastDecimal } from "~/lib/garage-usage";
 
   const props = defineProps<{ itemId: string; vehicleUnit?: string; showOffline?: boolean }>();
   const emit = defineEmits<{ changed: [itemId: string] }>();
@@ -327,14 +327,15 @@
           <div v-if="history.lifecycle === GarageLifecycle.Active">
             <dt class="font-medium">{{ $t("garage.usage.forecast") }}</dt>
             <dd v-if="history.forecast">
-              {{ usageDecimal(history.forecast.estimatedKnown, locale) }} {{ displayUnit }} ·
+              {{ usageForecastDecimal(history.forecast.estimatedKnown, history.meter.displayUnit, locale) }}
+              {{ displayUnit }} ·
               {{ usageDate(history.forecast.asOf, locale) }}
             </dd>
             <dd v-else>{{ $t("garage.usage.unknown") }}</dd>
             <dd v-if="history.forecast" class="text-sm text-muted-foreground">
               {{
                 $t(`garage.usage.basis.${history.forecast.basis}`, {
-                  value: usageDecimal(history.forecast.annualUse, locale),
+                  value: usageForecastDecimal(history.forecast.annualUse, history.meter.displayUnit, locale),
                   unit: displayUnit,
                   date: usageDate(history.forecast.baselineDate, locale),
                 })
