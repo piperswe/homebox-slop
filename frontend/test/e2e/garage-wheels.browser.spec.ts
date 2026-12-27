@@ -323,8 +323,10 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   await expect(page).toHaveURL(url => url.search === "?tab=service");
   await expect(service.getByRole("heading", { name: "Service history" })).toBeVisible();
 
-  const wheel = await create("Browser front wheel");
-  const tire = await create("Browser individual tire");
+  const wheelName = "Browser forged alloy wheel with a long manufacturer and model description";
+  const tireName = "BrowserIndividualTireWithAnUninterruptedManufacturerModelAndSpecification".repeat(2);
+  const wheel = await create(wheelName);
+  const tire = await create(tireName);
   const tube = await create("Browser individual tube");
   await register(wheel, "wheel");
   await register(tire, "tire");
@@ -335,8 +337,38 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
     [tube, tire, "mounted"],
   ]);
 
+  await page.goto(`/garage/${car}?tab=equipment`);
+  const fitted = panel.getByRole("table", { name: "Current wheel positions" });
+  await expect(fitted.getByRole("link", { name: wheelName })).toBeVisible();
+  await expect(fitted.getByRole("link", { name: tireName })).toBeVisible();
+  for (const width of [1280, 769, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect
+      .poll(() =>
+        fitted.evaluate(table => {
+          const wrapper = table.parentElement!;
+          const positionCells = table.querySelectorAll("thead th:first-child, tbody th");
+          const positionLines = Array.from(positionCells, cell => {
+            const text = document.createRange();
+            text.selectNodeContents(cell);
+            return new Set(Array.from(text.getClientRects(), rect => rect.top)).size;
+          });
+          return {
+            tableFits: wrapper.scrollWidth <= wrapper.clientWidth,
+            pageFits: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+            positionsStayOnOneLine: positionLines.length > 0 && positionLines.every(lines => lines === 1),
+          };
+        })
+      )
+      .toEqual({
+        tableFits: true,
+        pageFits: true,
+        positionsStayOnOneLine: true,
+      });
+  }
+
   for (const [host, component] of [
-    [wheel, "Browser individual tire"],
+    [wheel, tireName],
     [tire, "Browser individual tube"],
   ]) {
     await page.goto(`/item/${host}`);
