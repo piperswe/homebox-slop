@@ -1,0 +1,93 @@
+backend/internal/data/repo/repo_cable_history.go
+  s_83e9f51e5dda2c::t_96efbc2d4679cb 63-71,73,76,78,80,86-92,94,96-103,105
+backend/internal/data/repo/repo_cable_search.go
+  s_83e9f51e5dda2c::t_96efbc2d4679cb 1-262,268,276-277,282,285,288-289,291,293,298-299,302-303,305,307,313-314,316,321-322,324-325,327-328,333-334,337,340,345,350,354,356,362,364,366,370-371,375,377,379,383,389,391-393,399,401,403,409-410,416-419,427,433,437,439,441,443,445,447,450,452,456,460
+  s_83e9f51e5dda2c::t_06f357cd1f0322 263-267
+  s_83e9f51e5dda2c::t_d2303e6ea612b0 269-271,273-275
+  s_83e9f51e5dda2c::t_8c8b39e72b0b5a 278-281
+  s_83e9f51e5dda2c::t_65e2f014c9abd1 283-284
+  s_83e9f51e5dda2c::t_661e5c25430f9e 286-287
+  s_83e9f51e5dda2c::t_855730c4e621e1 290
+  s_83e9f51e5dda2c::t_2f6a8a101ae06c 292
+  s_83e9f51e5dda2c::t_68dcf5fbc3bd8a 294-297
+  s_83e9f51e5dda2c::t_8462fb89184845 300-301
+  s_83e9f51e5dda2c::t_26c18187dd9a6f 304
+  s_83e9f51e5dda2c::t_f2f6ba5d805793 306
+  s_83e9f51e5dda2c::t_7a6184182a7b61 308-312
+  s_83e9f51e5dda2c::t_4659814bc94ebb 315
+  s_83e9f51e5dda2c::t_f4cb378bdc471d 317-320
+  s_83e9f51e5dda2c::t_ba0717bcd5c94c 323
+  s_83e9f51e5dda2c::t_1b8727b7e363d6 326
+  s_83e9f51e5dda2c::t_c9debbec19be04 329-332
+  s_83e9f51e5dda2c::t_7f23ef964d2881 335-336
+  s_83e9f51e5dda2c::t_ac3d06fa372dd4 338-339
+  s_83e9f51e5dda2c::t_d13db893e64d20 341-344
+  s_83e9f51e5dda2c::t_c658c47557dc15 346-349
+  s_83e9f51e5dda2c::t_0e5bee069be2a2 351-353
+  s_83e9f51e5dda2c::t_32d55c812a4f3f 355
+  s_83e9f51e5dda2c::t_b285edf6ec8e68 357-361
+  s_83e9f51e5dda2c::t_c64108a2f7bad4 363
+  s_83e9f51e5dda2c::t_6917929c7def3b 365
+  s_83e9f51e5dda2c::t_cdc3d8e0e0286e 367-369
+  s_83e9f51e5dda2c::t_f629347a46caff 372-374
+  s_83e9f51e5dda2c::t_81052be93f1aa4 376
+  s_83e9f51e5dda2c::t_62e033aa20b1b6 378
+  s_83e9f51e5dda2c::t_b2010c5ae66135 380-382
+  s_83e9f51e5dda2c::t_67340f168543fc 384-388
+  s_83e9f51e5dda2c::t_2118a592a762ca 390
+  s_83e9f51e5dda2c::t_3e82f59e135cc4 394-398
+  s_83e9f51e5dda2c::t_054572cea19b79 400
+  s_83e9f51e5dda2c::t_9e1c32dcb817fa 402
+  s_83e9f51e5dda2c::t_b838b425ef5ad3 404-408
+  s_83e9f51e5dda2c::t_e80dfaa69fbf13 411-415
+  s_83e9f51e5dda2c::t_a24d961d40f27d 420-422,424-426
+  s_83e9f51e5dda2c::t_bc99de2168543b 428-432
+  s_83e9f51e5dda2c::t_03e8c58e541530 434-436
+  s_83e9f51e5dda2c::t_f29eb76bffb93d 438
+  s_83e9f51e5dda2c::t_aae6417885b50b 440
+  s_83e9f51e5dda2c::t_b09bd01f085d66 442
+  s_83e9f51e5dda2c::t_d7552985d15ed1 444
+  s_83e9f51e5dda2c::t_223f50d069eba5 446
+  s_83e9f51e5dda2c::t_ad7bdb35217d23 448-449
+  s_83e9f51e5dda2c::t_6b5034cbb2da66 451
+  s_83e9f51e5dda2c::t_e415c3e6ec9725 453-455
+  s_83e9f51e5dda2c::t_0e5e9f425c9932 457-459
+backend/app/api/handlers/v1/v1_ctrl_cables.go
+  s_83e9f51e5dda2c::t_87261504718c5d 178-211
+backend/app/api/routes.go
+  s_83e9f51e5dda2c::t_ac9ee36f5edb0b 463-464
+backend/app/api/static/docs/docs.go
+  s_83e9f51e5dda2c::t_ea1cf306c2cc38 280-341,13275-13291,13343-13367,13567-13609,18152-18171,18284-18393,18533-18579
+backend/app/api/static/docs/openapi-3.json
+  s_83e9f51e5dda2c::t_acbd0288ff3867 284-344,14458-14474,14526-14550,14750-14792,19335-19354,19467-19576,19716-19762
+backend/app/api/static/docs/openapi-3.yaml
+  s_83e9f51e5dda2c::t_f098ffbd29e10b 167-201,8759-8769,8804-8820,8952-8979,12150-12162,12238-12311,12406-12437
+backend/app/api/static/docs/swagger.json
+  s_83e9f51e5dda2c::t_2c778b15ffc92d 277-338,13272-13288,13340-13364,13564-13606,18149-18168,18281-18390,18530-18576
+backend/app/api/static/docs/swagger.yaml
+  s_83e9f51e5dda2c::t_f036f302bf4271 146-156,191-207,339-366,3511-3523,3599-3672,3767-3798,11617-11653
+docs/public/api/openapi-3.0.json
+  s_83e9f51e5dda2c::t_532d38353f8cdf 284-344,14458-14474,14526-14550,14750-14792,19335-19354,19467-19576,19716-19762
+docs/public/api/openapi-3.0.yaml
+  s_83e9f51e5dda2c::t_4e725421c77302 167-201,8759-8769,8804-8820,8952-8979,12150-12162,12238-12311,12406-12437
+docs/public/api/swagger-2.0.json
+  s_83e9f51e5dda2c::t_3e39090121c1b2 277-338,13272-13288,13340-13364,13564-13606,18149-18168,18281-18390,18530-18576
+docs/public/api/swagger-2.0.yaml
+  s_83e9f51e5dda2c::t_8e1277e5c03517 146-156,191-207,339-366,3511-3523,3599-3672,3767-3798,11617-11653
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e009ca58c02f668e25264a1793aba8e1f4aa287c",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
