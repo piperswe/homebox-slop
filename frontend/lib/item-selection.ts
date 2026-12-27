@@ -2,7 +2,7 @@ import type { Table } from "@tanstack/vue-table";
 import type { CableDeletion, EntitySummary } from "./api/types/data-contracts";
 
 export type ItemTableMeta = {
-  /** Every item matching the current query, while the user has all of them selected, including unlisted pages. */
+  /** Full proven matching snapshot while selection may extend beyond the listed page. */
   allMatching: () => EntitySummary[] | null;
   /** Whether results are still loading, so the selection is not what the user asked for or can see. */
   selectionPending?: () => boolean;
@@ -13,7 +13,10 @@ export function allMatchingItems(table: Table<EntitySummary>): EntitySummary[] |
 }
 
 export function getSelectedItems(table: Table<EntitySummary>): EntitySummary[] {
-  return allMatchingItems(table) ?? table.getSelectedRowModel().rows.map(row => row.original);
+  const snapshot = allMatchingItems(table);
+  return snapshot
+    ? snapshot.filter(item => table.getState().rowSelection[item.id])
+    : table.getSelectedRowModel().rows.map(row => row.original);
 }
 
 export function isSelectionPending(table: Table<EntitySummary>): boolean {
@@ -22,15 +25,14 @@ export function isSelectionPending(table: Table<EntitySummary>): boolean {
 
 /** Whether the selection reaches entries the user can't see on the listed page. */
 export function spansPages(table: Table<EntitySummary>): boolean {
-  if (allMatchingItems(table) !== null) return true;
   const listed = new Set(table.getRowModel().rows.map(row => row.id));
-  return table.getSelectedRowModel().rows.some(row => !listed.has(row.id));
+  return getSelectedItems(table).some(item => !listed.has(item.id));
 }
 
 /** Whether freshly loaded results still agree with the listed page and total. */
 export function matchesListing(results: EntitySummary[], listed: EntitySummary[], total: number): boolean {
   const ids = new Set(results.map(item => item.id));
-  return results.length === total && listed.every(item => ids.has(item.id));
+  return results.length === total && ids.size === total && listed.every(item => ids.has(item.id));
 }
 
 /** Drops selected ids that are no longer listed. Returns the same object if there are none. */

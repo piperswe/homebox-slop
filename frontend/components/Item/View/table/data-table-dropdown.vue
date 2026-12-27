@@ -16,6 +16,8 @@
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
   import { formatValueAsCsvField } from "~/lib/utils";
+  import { tableExportValue } from "~/lib/item-table-values";
+  import { downloadBlob } from "~/lib/share";
   import { getSelectedItems, isSelectionPending, needsArchiveChange, spansPages } from "~/lib/item-selection";
 
   const { t } = useI18n();
@@ -92,18 +94,12 @@
 
     // map each item to a row matching enabled columns order, escaping each field
     const rows = items.map(item =>
-      enabledColumns.map(col => formatValueAsCsvField(item[col as keyof EntitySummary])).join(",")
+      enabledColumns.map(col => formatValueAsCsvField(tableExportValue(item, col))).join(",")
     );
 
     const csv = [header, ...rows].join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "items.csv";
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, "items.csv");
   };
 
   const downloadJson = (items: EntitySummary[], columns: Column<EntitySummary>[]) => {
@@ -114,7 +110,7 @@
     const data = items.map(item => {
       const obj: Record<string, unknown> = {};
       enabledColumns.forEach(col => {
-        obj[col] = item[col as keyof EntitySummary] ?? null;
+        obj[col] = tableExportValue(item, col);
       });
       return obj;
     });
@@ -126,21 +122,26 @@
 
     const json = JSON.stringify(exportObj, null, 2);
     const blob = new Blob([json], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "items.json";
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, "items.json");
   };
 
-  const targets = () => (props.multi ? getSelectedItems(props.table) : [props.item!]);
-  const targetIds = () => targets().map(item => item.id);
+  const targets = () => (props.multi ? getSelectedItems(props.table) : props.item ? [props.item] : []);
+  const blocked = computed(() => targets().length === 0 || (!!props.multi && isSelectionPending(props.table)));
+  const menuOpen = ref(false);
+  watch(
+    blocked,
+    value => {
+      if (value) menuOpen.value = false;
+    },
+    { flush: "sync" }
+  );
+  const act = (action: (items: EntitySummary[]) => unknown) => {
+    if (!blocked.value) action(targets());
+  };
   const isMultiPage = () => !!props.multi && spansPages(props.table);
   // The server renders at most this many labels at once.
   const MAX_PRINT_ENTRIES = 500;
-  const canPrint = () => targets().length <= MAX_PRINT_ENTRIES;
+  const canPrint = () => !blocked.value && targets().length <= MAX_PRINT_ENTRIES;
   const canSetArchived = (archived: boolean) => needsArchiveChange(targets(), archived).length > 0;
 
   const run = async (action: Promise<boolean>) => {
@@ -151,10 +152,10 @@
 </script>
 
 <template>
-  <DropdownMenu>
+  <DropdownMenu v-model:open="menuOpen">
     <DropdownMenuTrigger as-child>
       <Button
-        :disabled="!!multi && isSelectionPending(table)"
+        :disabled="blocked"
         :variant="view === 'table' ? 'ghost' : 'outline'"
         class="size-8 p-0 hover:bg-primary hover:text-primary-foreground"
       >
@@ -162,7 +163,7 @@
         <MoreHorizontal class="size-4" />
       </Button>
     </DropdownMenuTrigger>
-    <DropdownMenuContent align="end">
+    <DropdownMenuContent v-if="!blocked" align="end">
       <DropdownMenuLabel>{{ t("components.item.view.table.dropdown.actions") }}</DropdownMenuLabel>
       <DropdownMenuSeparator />
       <DropdownMenuItem v-if="item" as-child>
@@ -170,19 +171,19 @@
           {{ t("components.item.view.table.dropdown.view_item") }}
         </NuxtLink>
       </DropdownMenuItem>
-      <DropdownMenuItem v-if="multi && !isMultiPage()" @click="openMultiTab(targets())">
+      <DropdownMenuItem v-if="multi && !isMultiPage()" @click="act(openMultiTab)">
         {{ t("components.item.view.table.dropdown.view_items") }}
       </DropdownMenuItem>
-      <DropdownMenuItem v-if="view === 'table'" @click="$emit('expand')">
+      <DropdownMenuItem v-if="view === 'table'" @click="act(() => $emit('expand'))">
         {{ t("components.item.view.table.dropdown.toggle_expand") }}
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <!-- change location -->
-      <DropdownMenuItem v-write-guard @click="changeLocation(targets(), resetSelection)">
+      <DropdownMenuItem v-write-guard @click="act(items => changeLocation(items, resetSelection))">
         {{ t("components.item.view.table.dropdown.change_location") }}
       </DropdownMenuItem>
       <!-- change tags -->
-      <DropdownMenuItem v-write-guard @click="changeTags(targets(), resetSelection)">
+      <DropdownMenuItem v-write-guard @click="act(items => changeTags(items, resetSelection))">
         {{ t("components.item.view.table.dropdown.change_tags") }}
       </DropdownMenuItem>
       <!-- maintenance -->
@@ -191,14 +192,16 @@
         v-if="!isMultiPage()"
         v-write-guard
         @click="
-          openDialog(DialogID.EditMaintenance, {
-            params: { type: 'create', itemId: multi ? targetIds() : item!.id },
-            onClose: result => {
-              if (result) {
-                toast.success(t('components.item.view.table.dropdown.create_maintenance_success'));
-              }
-            },
-          })
+          act(items =>
+            openDialog(DialogID.EditMaintenance, {
+              params: { type: 'create', itemId: multi ? items.map(item => item.id) : items[0]!.id },
+              onClose: result => {
+                if (result) {
+                  toast.success(t('components.item.view.table.dropdown.create_maintenance_success'));
+                }
+              },
+            })
+          )
         "
       >
         {{
@@ -208,7 +211,10 @@
         }}
       </DropdownMenuItem>
       <!-- duplicate -->
-      <DropdownMenuItem v-write-guard @click="run(duplicateItems(targets(), { confirmFirst: isMultiPage() }))">
+      <DropdownMenuItem
+        v-write-guard
+        @click="act(items => run(duplicateItems(items, { confirmFirst: isMultiPage() })))"
+      >
         {{
           multi
             ? t("components.item.view.table.dropdown.duplicate_selected")
@@ -219,7 +225,7 @@
       <DropdownMenuItem
         v-if="isQuickPrintAvailable && canPrint()"
         :disabled="isQuickPrinting"
-        @click="handleQuickPrint(targetIds())"
+        @click="act(items => handleQuickPrint(items.map(item => item.id)))"
       >
         {{
           multi
@@ -231,9 +237,11 @@
       <DropdownMenuItem
         v-if="canPrint()"
         @click="
-          openDialog(DialogID.PrintLabelTemplate, {
-            params: { itemIds: targetIds() },
-          })
+          act(items =>
+            openDialog(DialogID.PrintLabelTemplate, {
+              params: { itemIds: items.map(item => item.id) },
+            })
+          )
         "
       >
         {{
@@ -243,14 +251,18 @@
         }}
       </DropdownMenuItem>
       <!-- archive / restore -->
-      <DropdownMenuItem v-if="canSetArchived(true)" v-write-guard @click="run(setArchived(targets(), true))">
+      <DropdownMenuItem v-if="canSetArchived(true)" v-write-guard @click="act(items => run(setArchived(items, true)))">
         {{
           multi
             ? t("components.item.view.table.dropdown.archive_selected")
             : t("components.item.view.table.dropdown.archive_item")
         }}
       </DropdownMenuItem>
-      <DropdownMenuItem v-if="canSetArchived(false)" v-write-guard @click="run(setArchived(targets(), false))">
+      <DropdownMenuItem
+        v-if="canSetArchived(false)"
+        v-write-guard
+        @click="act(items => run(setArchived(items, false)))"
+      >
         {{
           multi
             ? t("components.item.view.table.dropdown.restore_selected")
@@ -258,7 +270,7 @@
         }}
       </DropdownMenuItem>
       <!-- delete -->
-      <DropdownMenuItem v-write-guard @click="run(deleteItems(targets()))">
+      <DropdownMenuItem v-write-guard @click="act(items => run(deleteItems(items)))">
         {{
           multi
             ? t("components.item.view.table.dropdown.delete_selected")
@@ -267,10 +279,16 @@
       </DropdownMenuItem>
       <!-- download -->
       <DropdownMenuSeparator v-if="multi && view === 'table'" />
-      <DropdownMenuItem v-if="multi && view === 'table'" @click="downloadCsv(targets(), multi.columns)">
+      <DropdownMenuItem
+        v-if="multi && view === 'table'"
+        @click="act(items => downloadCsv(items, table.getAllLeafColumns()))"
+      >
         {{ t("components.item.view.table.dropdown.download_csv") }}
       </DropdownMenuItem>
-      <DropdownMenuItem v-if="multi && view === 'table'" @click="downloadJson(targets(), multi.columns)">
+      <DropdownMenuItem
+        v-if="multi && view === 'table'"
+        @click="act(items => downloadJson(items, table.getAllLeafColumns()))"
+      >
         {{ t("components.item.view.table.dropdown.download_json") }}
       </DropdownMenuItem>
     </DropdownMenuContent>
