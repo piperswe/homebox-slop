@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { proposeProfile } from "~/lib/cable-transfer";
   import CableBatchForm from "./CableBatchForm.vue";
   import CableComponentPicker from "./CableComponentPicker.vue";
   import CablePorts from "./CablePorts.vue";
@@ -33,16 +34,8 @@
   const length = ref<number | "">("");
 
   const fields = ["inputMinMv", "inputMaxMv", "outputMv", "cutoffMv", "fuseMa"] as const;
-  const suggested = computed(() =>
-    /usb.?c/i.test(props.item.name)
-      ? "USB-C ↔ USB-C"
-      : /hdmi/i.test(props.item.name)
-        ? "HDMI"
-        : /rj.?45|ethernet/i.test(props.item.name)
-          ? "RJ45"
-          : "custom"
-  );
-  const template = ref<keyof typeof templates>(suggested.value);
+  const suggestion = computed(() => proposeProfile(props.item));
+  const template = ref<keyof typeof templates>(suggestion.value.starter);
   const connectors = computed(() => catalog.value?.connectors ?? []);
   const describe = (key: string) => connectors.value.find(c => c.key === key)?.label ?? key;
   async function load() {
@@ -163,11 +156,29 @@
         />
         <CableTests :item="item" :detail="saved" :catalog="catalog" @changed="saved.revision = $event" />
       </div>
-      <label v-else
-        >Template<select v-model="template">
-          <option v-for="(_, name) in templates" :key="name">{{ name }}</option>
-        </select></label
-      >
+      <div v-else class="space-y-2">
+        <p>{{ item.name }} · Quantity {{ item.quantity }} · Purchase price {{ item.purchasePrice }}</p>
+        <p v-if="suggestion.evidence.length">
+          {{
+            suggestion.ambiguous
+              ? "Several connector types found. Choose a template."
+              : "Possible template · " + suggestion.starter
+          }}
+          {{ suggestion.evidence.join(" / ") }}. Check both ends before saving. These terms establish no capabilities.
+        </p>
+        <p>
+          {{
+            item.quantity === 1
+              ? "Adding a profile preserves the item, prices and custom fields."
+              : "Preview the allocation before converting this lot."
+          }}
+        </p>
+        <label
+          >Template<select v-model="template">
+            <option v-for="(_, name) in templates" :key="name">{{ name }}</option>
+          </select></label
+        >
+      </div>
       <CableBatchForm
         v-if="(saved?.profile.kind ?? template) !== 'bulk_wire_spool' && !saved?.profile.configurations?.length"
         :item="item"

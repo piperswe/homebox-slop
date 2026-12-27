@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { setSessionCookies } from "./session";
 
@@ -493,6 +494,11 @@ test("Cable Library restores exact filters and keeps declarations separate from 
   await expect(page.getByText(/1 profiles/)).toBeVisible();
   const item = page.getByRole("link", { name: /Marker fixture/ });
   await expect(item).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download this page as summary CSV" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("cable-summary.csv");
+  expect(await readFile(await file.path(), "utf8")).toContain("Marker fixture");
   await page.getByLabel("Describe a cable").fill("USB-C to USB-C marker 240 W under 2m");
   await page.getByRole("button", { name: "Interpret filters" }).click();
   await expect(page.getByLabel("Maximum length")).toHaveValue("1999");

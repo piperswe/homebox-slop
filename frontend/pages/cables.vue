@@ -7,6 +7,7 @@
     CablesRequirement,
     EntitySummary,
   } from "~/lib/api/types/data-contracts";
+  import { downloadCableCSV } from "~/lib/cable-transfer";
   import { emptyQuery, parseCableQuery, requirement } from "~/lib/cable-search";
   import { describeResult } from "~/lib/cable-tests";
   import LocationSelector from "~/components/Location/Selector.vue";
@@ -414,6 +415,9 @@
         />
         Select this page</label
       >
+      <button v-if="page.items.length" type="button" class="underline" @click="downloadCableCSV(page.items)">
+        Download this page as summary CSV
+      </button>
       <CableSelection
         v-if="selected.length"
         :items="page.items.filter(row => selected.includes(row.item.id)).map(row => row.item)"
