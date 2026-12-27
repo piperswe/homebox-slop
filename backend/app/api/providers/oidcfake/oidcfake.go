@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -26,6 +27,8 @@ type IdP struct {
 	Subject       string
 	Email         string
 	EmailVerified bool
+	Groups        any
+	UserInfo      map[string]any
 }
 
 // Set updates the claims the next token response will carry.
@@ -59,6 +62,7 @@ func New(t *testing.T) *IdP {
 			"authorization_endpoint":                idp.URL + "/authz",
 			"token_endpoint":                        idp.URL + "/token",
 			"jwks_uri":                              idp.URL + "/jwks",
+			"userinfo_endpoint":                     idp.URL + "/userinfo",
 			"id_token_signing_alg_values_supported": []string{"RS256"},
 		})
 	})
@@ -67,7 +71,13 @@ func New(t *testing.T) *IdP {
 	})
 	mux.HandleFunc("/token", func(w http.ResponseWriter, _ *http.Request) {
 		idp.mu.Lock()
-		claims := map[string]any{"nonce": idp.Nonce, "email": idp.Email, "email_verified": idp.EmailVerified}
+		claims := map[string]any{"email": idp.Email, "email_verified": idp.EmailVerified}
+		if idp.Nonce != "" {
+			claims["nonce"] = idp.Nonce
+		}
+		if idp.Groups != nil {
+			claims["groups"] = idp.Groups
+		}
 		sub := idp.Subject
 		idp.mu.Unlock()
 
@@ -85,5 +95,17 @@ func New(t *testing.T) *IdP {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "at", "token_type": "Bearer", "id_token": tok})
 	})
+	mux.HandleFunc("/userinfo", func(w http.ResponseWriter, r *http.Request) {
+		idp.mu.Lock()
+		claims := maps.Clone(idp.UserInfo)
+		idp.mu.Unlock()
+		if claims == nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(claims)
+	})
+
 	return idp
 }

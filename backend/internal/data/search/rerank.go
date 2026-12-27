@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -62,7 +63,28 @@ func newRerankClient(c config.EmbeddingConf) *rerankClient {
 		transport.DialContext = dialer.DialContext
 		transport.Proxy = func(*http.Request) (*url.URL, error) { return nil, nil }
 	}
-	return &rerankClient{url: c.RobustRerankEndpoint, model: c.RobustRerankModel, key: c.RobustRerankAPIKey, minScore: c.RobustRerankMinScore, openRouter: c.RobustRerankEndpoint == config.OpenRouterRerankEndpoint, client: client}
+	return &rerankClient{url: c.RobustRerankEndpoint, model: c.RobustRerankModel, key: c.RobustRerankAPIKey, minScore: c.RobustRerankMinScore, openRouter: isOpenRouterRerankEndpoint(c.RobustRerankEndpoint), client: client}
+}
+
+// Recognize equivalent spellings of the official HTTPS endpoint, without
+// treating similarly named hosts or other paths as OpenRouter. This only
+// selects privacy routing options; it does not authorize remote inference,
+// change credentials or relax the hardened transport.
+func isOpenRouterRerankEndpoint(endpoint string) bool {
+	u, err := url.Parse(endpoint)
+	if err != nil || u.Scheme != "https" || u.Opaque != "" || u.User != nil || u.RawQuery != "" ||
+		u.ForceQuery || u.Fragment != "" || strings.Contains(endpoint, "#") {
+		return false
+	}
+	host := u.Hostname()
+	if !strings.EqualFold(strings.TrimSuffix(host, "."), "openrouter.ai") ||
+		(u.Host != host && u.Host != host+":443") {
+		return false
+	}
+	// Escaped unreserved path characters are equivalent, but encoded path
+	// separators may be routed differently and must not be normalized.
+	return strings.TrimSuffix(u.Path, "/") == "/api/v1/rerank" &&
+		strings.Count(u.EscapedPath(), "/") == strings.Count(u.Path, "/")
 }
 
 const rerankWindow = 40

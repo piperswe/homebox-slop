@@ -174,6 +174,34 @@ func TestMCPRejectsAttachmentTokens(t *testing.T) {
 	assert.Equal(t, http.StatusUnauthorized, b.consent(tokens.AttachmentToken).Code)
 }
 
+func TestNewGrantSessionRequiresFullSession(t *testing.T) {
+	ctx := context.Background()
+	a, tokens := newAuthTestApp(t)
+	auth := homeboxOAuthAuthenticator{app: a}
+	// The attachment credential still resolves its own limited user and
+	// remains usable for attachment reads, but cannot mint another session.
+	_, err := a.services.User.GetSelf(ctx, tokens.AttachmentToken)
+	require.NoError(t, err)
+	for _, token := range []string{tokens.AttachmentToken, "unknown", ""} {
+		raw, err := auth.NewGrantSession(ctx, token)
+		require.Error(t, err)
+		require.Empty(t, raw)
+	}
+	raw, err := auth.NewGrantSession(ctx, tokens.Raw)
+	require.NoError(t, err)
+	require.NotEmpty(t, raw)
+	usr, ok, err := a.userSession(ctx, raw)
+	require.NoError(t, err)
+	require.True(t, ok)
+	original, err := a.services.User.GetSelf(ctx, tokens.Raw)
+	require.NoError(t, err)
+	require.Equal(t, original.ID, usr.ID)
+	require.NoError(t, a.services.User.Logout(ctx, tokens.Raw))
+	raw, err = auth.NewGrantSession(ctx, tokens.Raw)
+	require.Error(t, err)
+	require.Empty(t, raw)
+}
+
 func TestMCPGrantHasItsOwnSession(t *testing.T) {
 	ctx := context.Background()
 	a, r, sessionTok, _ := newMCPTestRouter(t)
