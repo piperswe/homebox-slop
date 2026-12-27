@@ -47,6 +47,9 @@ func (s *GarageService) OwnershipCSV(ctx Context, w io.Writer, itemID uuid.UUID,
 }
 
 func (s *GarageService) GarageExpense(ctx Context, itemID, id uuid.UUID) (GarageExpenseView, error) {
+	if err := RequireGaragePrivateAccess(ctx); err != nil {
+		return GarageExpenseView{}, err
+	}
 	row, err := s.repos.Garage.GarageExpense(ctx, ctx.GID, itemID, id)
 	if err != nil {
 		return GarageExpenseView{}, err
@@ -82,6 +85,9 @@ func (s *GarageService) ApplyGarageExpense(ctx context.Context, tx *ent.Tx, gid,
 }
 
 func (s *GarageService) SaveGarageExpense(ctx Context, itemID, id uuid.UUID, in repo.GarageExpenseInput, now time.Time) (GarageExpenseView, error) {
+	if err := RequireGaragePrivateAccess(ctx); err != nil {
+		return GarageExpenseView{}, err
+	}
 	in.Currency = strings.ToLower(in.Currency)
 	id, err := s.usageCommand(ctx, now, "garage_expense_save", in.RequestKey, struct {
 		ItemID, ID uuid.UUID
@@ -96,6 +102,9 @@ func (s *GarageService) SaveGarageExpense(ctx Context, itemID, id uuid.UUID, in 
 }
 
 func (s *GarageService) DeleteGarageExpense(ctx Context, itemID, id uuid.UUID, in repo.ServiceCommand, now time.Time) error {
+	if err := RequireGaragePrivateAccess(ctx); err != nil {
+		return err
+	}
 	_, err := s.usageCommand(ctx, now, "garage_expense_delete", in.RequestKey, struct {
 		ItemID, ID uuid.UUID
 		Revision   int
@@ -106,6 +115,9 @@ func (s *GarageService) DeleteGarageExpense(ctx Context, itemID, id uuid.UUID, i
 }
 
 func (s *GarageService) OwnershipValuationSave(ctx Context, itemID, id uuid.UUID, in repo.OwnershipValuationInput, now time.Time) (repo.OwnershipValuation, error) {
+	if err := RequireGaragePrivateAccess(ctx); err != nil {
+		return repo.OwnershipValuation{}, err
+	}
 	id, err := s.usageCommand(ctx, now, "garage_valuation_save", in.RequestKey, struct {
 		ItemID, ID uuid.UUID
 		Valuation  repo.OwnershipValuationInput
