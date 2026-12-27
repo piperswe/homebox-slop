@@ -69,10 +69,14 @@ func checkFailedReminderRun(t *testing.T, f garageFixture) {
 	store := f.repos.Garage.ReminderStore(false)
 	run, err := store.RunState(sc, sc.GID)
 	require.NoError(t, err)
+	require.Nil(t, run)
+	// A new collection has no run state until the first successful calendar pass.
+	now := usageTestNow
+	require.NoError(t, store.RecordRun(sc, sc.GID, 0, now, now.AddDate(0, 0, 1), false))
+	run, err = store.RunState(sc, sc.GID)
+	require.NoError(t, err)
 	require.NotNil(t, run)
 	generation := run.DesiredGeneration
-	now := usageTestNow
-	require.NoError(t, store.RecordRun(sc, sc.GID, generation, now, now.AddDate(0, 0, 1), false))
 	require.NoError(t, store.RecordRun(sc, sc.GID, generation, now.Add(time.Minute), time.Time{}, true))
 	run, err = store.RunState(sc, sc.GID)
 	require.NoError(t, err)
