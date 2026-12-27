@@ -498,6 +498,62 @@ test("excludes verified historical ranges ending after today even for a future p
   await expect(choices.locator(`option[value="${future.lines[0].id}"]`)).toHaveCount(0);
 });
 
+test("uses the authoritative event-local completion day even when the collection day is earlier", async ({
+  page,
+  request,
+}) => {
+  const { session, headers, root, itemId, group } = await scheduleVehicle(request);
+  const changeZone = async (timeZone: string) => {
+    const result = await request.put("/api/v1/groups", {
+      headers,
+      data: { name: group.name, currency: group.currency, garage: { enabled: true, timeZone } },
+    });
+    expect(result.ok(), await result.text()).toBeTruthy();
+  };
+  // Across these two zones the local calendar dates always differ; create a
+  // legitimate date-only service at the first timezone then move collection.
+  await changeZone("Pacific/Kiritimati");
+  const ahead = await (await request.get(root + "/schedules", { headers })).json();
+  const visit = await postServiceFixture(request, root + "/visits", headers, {
+    title: "Event-local qualifying inspection",
+    date: ahead.today,
+    lines: [{ operationKey: "vehicle.inspect", operationRevision: 1 }],
+  });
+  await changeZone("Etc/GMT+12");
+  const plan = await postServiceFixture(request, root + "/schedules", headers, {
+    name: "Event-local preparation plan",
+    basis: "track",
+    enabled: true,
+  });
+  await postServiceFixture(request, root + `/schedules/${plan.id}/rules`, headers, {
+    name: "Event-local preparation",
+    mode: "preparation",
+    confirmed: true,
+    operationRevision: 1,
+    target: { operation: "vehicle.inspect", effect: "inspection_recorded" },
+    taskDays: 7,
+  });
+  await postServiceFixture(request, root + "/schedules/events", headers, {
+    name: "Event-local track event",
+    kind: "track",
+    date: ahead.today,
+    timeZone: "Pacific/Kiritimati",
+  });
+  const snapshot = await (await request.get(root + "/schedules", { headers })).json();
+  expect(snapshot.today < ahead.today).toBeTruthy();
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${itemId}?tab=service`);
+  const panel = page.getByTestId("service-schedules");
+  await panel.getByRole("button", { name: "Manage occurrence" }).click();
+  await panel.getByLabel("Occurrence action").selectOption("complete");
+  const choices = panel.getByRole("combobox", { name: "Qualifying service line" });
+  await expect(choices.locator(`option[value="${visit.lines[0].id}"]`)).toHaveCount(1);
+  await choices.selectOption(visit.lines[0].id);
+  expect(snapshot.statuses[0].completionToday).toBe(ahead.today);
+  await panel.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(panel.getByRole("button", { name: "Correct linked work" })).toBeVisible();
+});
+
 test("pages visit choices independently of historical work and links an older service once", async ({
   page,
   request,
