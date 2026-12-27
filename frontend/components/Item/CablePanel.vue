@@ -52,7 +52,13 @@
     ready.value = true;
     message.value = "";
   }
-  onMounted(load);
+  const route = useRoute();
+  const title = ref<HTMLElement>();
+  onMounted(async () => {
+    await load();
+    await nextTick();
+    if (route.hash === "#cable-profile") title.value?.focus();
+  });
   function edit() {
     draft.value = saved.value ? structuredClone(toRaw(saved.value.profile)) : newProfile(template.value);
     length.value = draft.value.lengthMm ?? "";
@@ -127,7 +133,9 @@
 </script>
 <template>
   <section v-if="ready || message" data-cable class="mt-6 rounded-lg border p-4" aria-label="Cable profile">
-    <h2 id="cable-profile" class="text-lg font-semibold">Cable profile</h2>
+    <h2 id="cable-profile" ref="title" tabindex="-1" class="scroll-mt-24 text-lg font-semibold">
+      Cable profile<span class="sr-only"> for {{ item.name }}</span>
+    </h2>
     <CableScan v-if="ready && !draft" />
     <p role="status">{{ message }}</p>
     <button v-if="!ready" type="button" @click="load">Reload</button>
@@ -416,6 +424,13 @@
   </section>
 </template>
 <style scoped>
+  [data-cable] {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  [data-cable] :deep(fieldset) {
+    min-width: 0;
+  }
   [data-cable] :is(input:not([type="checkbox"]), select, button) {
     border: 1px solid var(--border, currentColor);
     border-radius: 0.375rem;

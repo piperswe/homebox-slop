@@ -407,7 +407,7 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
   await expect(panel.getByLabel(/Connector ·/).first()).toHaveValue(custom!);
 });
 
-test("Cable Library previews a mixed test and preserves correction history", async ({ page }) => {
+test("Cable Library previews a mixed test and preserves correction history", async ({ page, browserName }) => {
   await registerOwner(page);
   await page.goto("/collection/settings");
   await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
@@ -420,7 +420,9 @@ test("Cable Library previews a mixed test and preserves correction history", asy
   await page.getByText("Add cable profile").click();
   await page.getByText("Save cable profile").click();
   const panel = page.getByRole("region", { name: "Cable evidence" });
-  await panel.getByText("Record cable test").click();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await panel.getByRole("button", { name: "Record cable test" }).press("Enter");
+  await expect(panel.getByLabel("Test preset")).toBeFocused();
   await panel.getByLabel("Setup, target and orientation").fill("Port A to B");
   await panel
     .getByLabel("Upload evidence to item")
@@ -439,10 +441,17 @@ test("Cable Library previews a mixed test and preserves correction history", asy
   await wire.getByRole("combobox", { name: "Value", exact: true }).selectOption({ label: "Yes" });
   await wire.getByRole("combobox", { name: "Outcome" }).selectOption("pass");
   await panel.getByText("Preview test").click();
-  await expect(panel.getByText("Preview after submission")).toBeVisible();
+  await expect(panel.getByText("Preview after submission")).toBeFocused();
+  // WebKit uses Option-Tab to include buttons in keyboard navigation.
+  const nextControl = browserName === "webkit" ? "Alt+Tab" : "Tab";
+  await page.keyboard.press(nextControl);
+  await expect(panel.getByRole("button", { name: "Revise" })).toBeFocused();
+  await page.keyboard.press(nextControl);
+  await expect(panel.getByRole("button", { name: "Confirm test" })).toBeFocused();
   expect((await (await page.request.get(`/api/v1/entities/${id}/cable-tests`)).json()).results).toHaveLength(0);
-  await panel.getByText("Confirm test").click();
+  await page.keyboard.press("Enter");
   await expect(panel.getByText("Cable test saved.")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Record cable test" })).toBeFocused();
   await page.reload();
   await expect(panel.getByText(/electrical.continuity.*Verified/).first()).toBeVisible();
   await expect(
@@ -460,10 +469,13 @@ test("Cable Library previews a mixed test and preserves correction history", asy
   await code.fill("https://foreign.invalid/item/" + next.id);
   await code.press("Enter");
   await expect(page.getByText("No unique single item found in this collection.")).toBeVisible();
+  await expect(code).toBeFocused();
+  await expect(code).toHaveAttribute("aria-invalid", "true");
   await code.fill("/item/" + next.id);
   await code.press("Enter");
   await expect(page.getByText("Add cable profile")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(next.id + "#cable-profile$"));
+  await expect(page.getByRole("heading", { name: /Cable profile for Unprofiled item/ })).toBeFocused();
   await code.fill("/item/" + id);
   await code.press("Enter");
   await expect(panel.getByText(/Test history \(4 observations\)/)).toBeVisible();
