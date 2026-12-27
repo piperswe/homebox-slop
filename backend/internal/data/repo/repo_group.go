@@ -313,7 +313,7 @@ func (r *GroupRepository) GroupCreate(ctx context.Context, name string, userID u
 		return r.groupMapper.MapErr(r.db.Group.Create().SetName(name).Save(ctx))
 	}
 
-	tx, err := r.db.Tx(ctx)
+	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return Group{}, err
 	}
@@ -335,6 +335,10 @@ func (r *GroupRepository) GroupCreate(ctx context.Context, name string, userID u
 		return Group{}, err
 	}
 
+	if _, err := seedGroupTypes(ctx, tx, g.ID); err != nil {
+		_ = tx.Rollback()
+		return Group{}, err
+	}
 	if err := tx.Commit(); err != nil {
 		return Group{}, err
 	}
@@ -451,10 +455,7 @@ func (r *GroupRepository) GroupDelete(ctx context.Context, id uuid.UUID) ([]uuid
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	if _, err := deleteEntities(ctx, tx, id, true); err != nil {
-		return nil, err
-	}
-	if _, err := tx.Notifier.Delete().Where(notifier.HasGroupWith(group.ID(id))).Exec(ctx); err != nil {
+	if err := deleteGroupContents(ctx, tx, id); err != nil {
 		return nil, err
 	}
 
@@ -476,6 +477,17 @@ func (r *GroupRepository) GroupDelete(ctx context.Context, id uuid.UUID) ([]uuid
 		return nil, err
 	}
 	return created, nil
+}
+
+// deleteGroupContents is shared by collection deletion and final-member account deletion.
+func deleteGroupContents(ctx context.Context, tx *ent.Tx, id uuid.UUID) error {
+	if _, err := deleteEntities(ctx, tx, id, true); err != nil {
+		return err
+	}
+	if _, err := tx.Notifier.Delete().Where(notifier.HasGroupWith(group.ID(id))).Exec(ctx); err != nil {
+		return err
+	}
+	return nil
 }
 
 func (r *GroupRepository) InvitationGet(ctx context.Context, token []byte) (GroupInvitation, error) {
@@ -569,27 +581,57 @@ func (r *GroupRepository) IsOwnerOf(ctx context.Context, userID, groupID uuid.UU
 // including logout and self-deletion — rejects them, and only database surgery
 // could restore the account. It returns the IDs of any collections it created
 // so the caller can seed them.
-func (r *GroupRepository) RemoveMember(ctx context.Context, groupID, userID uuid.UUID) ([]uuid.UUID, error) {
-	tx, err := r.db.Tx(ctx)
+// ErrCollectionNeedsOwner means the operation would leave a surviving
+// shared collection without an owner.
+var ErrCollectionNeedsOwner = errors.New("a shared collection must retain an owner; transfer ownership before removing the sole owner")
+
+// ErrCollectionMembershipChanged indicates an administrative actor no longer
+// has the required role inside the membership mutation transaction.
+var ErrCollectionMembershipChanged = errors.New("only the owner of this collection can perform this action")
+
+var ErrLastCollectionMember = errors.New("cannot remove the last member from the group")
+
+func (r *GroupRepository) RemoveMember(ctx context.Context, groupID, userID, actorID uuid.UUID) ([]uuid.UUID, error) {
+	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	// Authorization and the last-owner/member invariant must be checked under
+	// the same serialization lock as account deletion and other removals.
+	if userID == actorID {
+		return nil, ErrCollectionMembershipChanged
+	}
+	isOwner, err := tx.UserGroup.Query().Where(
+		usergroup.UserID(actorID), usergroup.GroupID(groupID), usergroup.RoleEQ(usergroup.RoleOwner),
+	).Exist(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !isOwner {
+		return nil, ErrCollectionMembershipChanged
+	}
+	members, err := tx.UserGroup.Query().Where(usergroup.GroupID(groupID)).Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if members <= 1 {
+		return nil, ErrLastCollectionMember
 	}
 
 	n, err := tx.UserGroup.Delete().
 		Where(usergroup.UserID(userID), usergroup.GroupID(groupID)).
 		Exec(ctx)
 	if err != nil {
-		_ = tx.Rollback()
 		return nil, err
 	}
 	if n == 0 {
-		_ = tx.Rollback()
 		return nil, &ent.NotFoundError{}
 	}
 
 	created, err := reassignDefaultGroups(ctx, tx, groupID, []uuid.UUID{userID})
 	if err != nil {
-		_ = tx.Rollback()
 		return nil, err
 	}
 
@@ -597,6 +639,15 @@ func (r *GroupRepository) RemoveMember(ctx context.Context, groupID, userID uuid
 		return nil, err
 	}
 	return created, nil
+}
+
+// seedGroupTypes is shared by personal account registration, collection
+// creation, and orphaned-member recovery. It runs before transaction commit.
+func seedGroupTypes(ctx context.Context, tx *ent.Tx, gid uuid.UUID) (uuid.UUID, error) {
+	if _, err := resolveDefaultEntityType(ctx, tx.EntityType, gid, false); err != nil {
+		return uuid.Nil, err
+	}
+	return resolveDefaultEntityType(ctx, tx.EntityType, gid, true)
 }
 
 // reassignDefaultGroups is run after userIDs have lost (or are about to lose)
@@ -633,6 +684,9 @@ func reassignDefaultGroups(ctx context.Context, tx *ent.Tx, leavingGroupID uuid.
 				return nil, err
 			}
 			if err := tx.User.UpdateOneID(uid).SetDefaultGroupID(g.ID).Exec(ctx); err != nil {
+				return nil, err
+			}
+			if _, err := seedGroupTypes(ctx, tx, g.ID); err != nil {
 				return nil, err
 			}
 			created = append(created, g.ID)
@@ -673,7 +727,7 @@ func (r *GroupRepository) InvitationRefund(ctx context.Context, id uuid.UUID) er
 }
 
 func (r *GroupRepository) InvitationAccept(ctx context.Context, token []byte, userID uuid.UUID) (Group, error) {
-	tx, err := r.db.Tx(ctx)
+	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return Group{}, err
 	}

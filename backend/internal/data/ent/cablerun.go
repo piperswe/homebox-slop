@@ -61,11 +61,13 @@ type CableRunEdges struct {
 	Profile *CableProfile `json:"profile,omitempty"`
 	// Tester holds the value of the tester edge.
 	Tester *Entity `json:"tester,omitempty"`
+	// Corrections holds the value of the corrections edge.
+	Corrections []*CableRun `json:"corrections,omitempty"`
 	// Corrects holds the value of the corrects edge.
 	Corrects *CableRun `json:"corrects,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [5]bool
 }
 
 // GroupOrErr returns the Group value or an error if the edge
@@ -101,12 +103,21 @@ func (e CableRunEdges) TesterOrErr() (*Entity, error) {
 	return nil, &NotLoadedError{edge: "tester"}
 }
 
+// CorrectionsOrErr returns the Corrections value or an error if the edge
+// was not loaded in eager-loading.
+func (e CableRunEdges) CorrectionsOrErr() ([]*CableRun, error) {
+	if e.loadedTypes[3] {
+		return e.Corrections, nil
+	}
+	return nil, &NotLoadedError{edge: "corrections"}
+}
+
 // CorrectsOrErr returns the Corrects value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e CableRunEdges) CorrectsOrErr() (*CableRun, error) {
 	if e.Corrects != nil {
 		return e.Corrects, nil
-	} else if e.loadedTypes[3] {
+	} else if e.loadedTypes[4] {
 		return nil, &NotFoundError{label: cablerun.Label}
 	}
 	return nil, &NotLoadedError{edge: "corrects"}
@@ -252,6 +263,11 @@ func (_m *CableRun) QueryProfile() *CableProfileQuery {
 // QueryTester queries the "tester" edge of the CableRun entity.
 func (_m *CableRun) QueryTester() *EntityQuery {
 	return NewCableRunClient(_m.config).QueryTester(_m)
+}
+
+// QueryCorrections queries the "corrections" edge of the CableRun entity.
+func (_m *CableRun) QueryCorrections() *CableRunQuery {
+	return NewCableRunClient(_m.config).QueryCorrections(_m)
 }
 
 // QueryCorrects queries the "corrects" edge of the CableRun entity.

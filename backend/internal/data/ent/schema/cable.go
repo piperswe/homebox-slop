@@ -451,7 +451,8 @@ func (CableRun) Edges() []ent.Edge {
 		edge.To("group", Group.Type).Field("group_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 		edge.To("profile", CableProfile.Type).Field("profile_id").Unique().Required().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 		edge.To("tester", Entity.Type).Field("tester_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
-		edge.To("corrects", CableRun.Type).Field("corrects_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.To("corrections", CableRun.Type).Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.From("corrects", CableRun.Type).Ref("corrections").Field("corrects_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
 	}
 }
 
@@ -491,7 +492,8 @@ func (CableAssertion) Edges() []ent.Edge {
 		edge.To("configuration", CableConfiguration.Type).Field("configuration_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
 		edge.To("channel", CableChannel.Type).Field("channel_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
 		edge.To("evidence", CableEvidence.Type).Field("evidence_id").Unique().Required().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
-		edge.To("supersedes", CableAssertion.Type).Field("supersedes_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.To("corrections", CableAssertion.Type).Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.From("supersedes", CableAssertion.Type).Ref("corrections").Field("supersedes_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
 	}
 }
 
@@ -529,7 +531,8 @@ func (CableStockMovement) Edges() []ent.Edge {
 		edge.To("group", Group.Type).Field("group_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 		edge.To("spool", Entity.Type).Field("spool_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
 		edge.To("lead", Entity.Type).Field("lead_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
-		edge.To("corrects", CableStockMovement.Type).Field("corrects_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.To("corrections", CableStockMovement.Type).Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.From("corrects", CableStockMovement.Type).Ref("corrections").Field("corrects_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
 	}
 }
 

@@ -393,3 +393,36 @@ func TestBillOfMaterialsCSV_EstimatedMarketValue(t *testing.T) {
 	assert.Empty(t, records[3][7])
 	assert.Equal(t, "100", records[3][8])
 }
+
+func TestSheetRejectsInvalidScalars(t *testing.T) {
+	for _, tc := range [][]string{
+		{"HB.quantity", "abc"}, {"HB.quantity", "-1"}, {"HB.purchase_price", "NaN"},
+		{"HB.purchase_price", "Inf"}, {"HB.sold_price", "abc"}, {"HB.purchase_date", "2026-02-30"},
+		{"HB.warranty_expires", "not a date"}, {"HB.archived", "maybe"}, {"HB.asset_id", "-1"},
+		{"HB.asset_id", "garbage"},
+	} {
+		t.Run(tc[0]+"/"+tc[1], func(t *testing.T) {
+			var sheet IOSheet
+			err := sheet.Read(bytes.NewBufferString("HB.name," + tc[0] + "\nWidget," + tc[1] + "\n"))
+			require.ErrorContains(t, err, tc[0])
+		})
+	}
+	var sheet IOSheet
+	require.NoError(t, sheet.Read(bytes.NewBufferString("\ufeffHB.name,HB.purchase_price,HB.purchase_date\nWidget,,\n")))
+	require.Equal(t, "Widget", sheet.Rows[0].Name)
+	require.Zero(t, sheet.Rows[0].PurchasePrice)
+	require.Empty(t, sheet.Rows[0].PurchaseDate.String())
+}
+
+func TestSheetQuotedSeparators(t *testing.T) {
+	for _, input := range []string{
+		"HB.name,\"HB.field.a\tb\"\nWidget,value\n",
+		"HB.name\t\"HB.field.a,b\"\nWidget\tvalue\n",
+	} {
+		var sheet IOSheet
+		require.NoError(t, sheet.Read(bytes.NewBufferString(input)))
+		require.Equal(t, "Widget", sheet.Rows[0].Name)
+		require.Len(t, sheet.Rows[0].Fields, 1)
+		require.Equal(t, "value", sheet.Rows[0].Fields[0].Value)
+	}
+}

@@ -64,11 +64,13 @@ type CableStockMovementEdges struct {
 	Spool *Entity `json:"spool,omitempty"`
 	// Lead holds the value of the lead edge.
 	Lead *Entity `json:"lead,omitempty"`
+	// Corrections holds the value of the corrections edge.
+	Corrections []*CableStockMovement `json:"corrections,omitempty"`
 	// Corrects holds the value of the corrects edge.
 	Corrects *CableStockMovement `json:"corrects,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [5]bool
 }
 
 // GroupOrErr returns the Group value or an error if the edge
@@ -104,12 +106,21 @@ func (e CableStockMovementEdges) LeadOrErr() (*Entity, error) {
 	return nil, &NotLoadedError{edge: "lead"}
 }
 
+// CorrectionsOrErr returns the Corrections value or an error if the edge
+// was not loaded in eager-loading.
+func (e CableStockMovementEdges) CorrectionsOrErr() ([]*CableStockMovement, error) {
+	if e.loadedTypes[3] {
+		return e.Corrections, nil
+	}
+	return nil, &NotLoadedError{edge: "corrections"}
+}
+
 // CorrectsOrErr returns the Corrects value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e CableStockMovementEdges) CorrectsOrErr() (*CableStockMovement, error) {
 	if e.Corrects != nil {
 		return e.Corrects, nil
-	} else if e.loadedTypes[3] {
+	} else if e.loadedTypes[4] {
 		return nil, &NotFoundError{label: cablestockmovement.Label}
 	}
 	return nil, &NotLoadedError{edge: "corrects"}
@@ -272,6 +283,11 @@ func (_m *CableStockMovement) QuerySpool() *EntityQuery {
 // QueryLead queries the "lead" edge of the CableStockMovement entity.
 func (_m *CableStockMovement) QueryLead() *EntityQuery {
 	return NewCableStockMovementClient(_m.config).QueryLead(_m)
+}
+
+// QueryCorrections queries the "corrections" edge of the CableStockMovement entity.
+func (_m *CableStockMovement) QueryCorrections() *CableStockMovementQuery {
+	return NewCableStockMovementClient(_m.config).QueryCorrections(_m)
 }
 
 // QueryCorrects queries the "corrects" edge of the CableStockMovement entity.

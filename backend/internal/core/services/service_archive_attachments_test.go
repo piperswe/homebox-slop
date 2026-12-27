@@ -67,7 +67,7 @@ func checkArchiveAttachmentReferences(t *testing.T, f garageFixture) {
 	require.NoError(t, err)
 	locationType, err := f.repos.EntityTypes.GetDefault(ctx, dst.ID, true)
 	require.NoError(t, err)
-	location, err := f.repos.Entities.Create(ctx, dst.ID, repo.EntityCreate{Name: "Garage", EntityTypeID: locationType.ID})
+	location, err := f.repos.Entities.CreateContainer(ctx, dst.ID, repo.EntityCreate{Name: "Garage", EntityTypeID: locationType.ID})
 	require.NoError(t, err)
 	restore := func(gid uuid.UUID, archive []byte, currency string) repo.ExportOut {
 		t.Helper()

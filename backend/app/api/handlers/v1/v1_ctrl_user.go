@@ -158,6 +158,9 @@ func (ctrl *V1Controller) HandleUserSelfDelete() errchain.HandlerFunc {
 		if err := ctrl.svc.User.DeleteSelf(spanCtx, actor.ID); err != nil {
 			recordCtrlSpanError(span, err)
 			span.SetAttributes(attribute.String("delete.outcome", "delete_failed"))
+			if errors.Is(err, repo.ErrCollectionNeedsOwner) {
+				return validate.NewRequestError(err, http.StatusConflict)
+			}
 			return validate.NewRequestError(err, http.StatusInternalServerError)
 		}
 		span.SetAttributes(attribute.String("delete.outcome", "success"))
@@ -271,7 +274,7 @@ func (ctrl *V1Controller) HandleUserSelfChangePassword() errchain.HandlerFunc {
 		if err != nil {
 			recordCtrlSpanError(span, err)
 			span.SetAttributes(attribute.String("change_password.outcome", "decode_failed"))
-			log.Err(err).Msg("user failed to change password")
+			return validate.NewRequestError(err, http.StatusBadRequest)
 		}
 		span.SetAttributes(
 			attribute.Int("password.current.length", len(cp.Current)),
@@ -281,11 +284,14 @@ func (ctrl *V1Controller) HandleUserSelfChangePassword() errchain.HandlerFunc {
 		ctx := services.NewContext(spanCtx)
 		span.SetAttributes(attribute.String("user.id", ctx.UID.String()))
 
-		ok := ctrl.svc.User.ChangePassword(ctx, cp.Current, cp.New)
-		span.SetAttributes(attribute.Bool("change_password.ok", ok))
-		if !ok {
+		err = ctrl.svc.User.ChangePasswordChecked(ctx, cp.Current, cp.New)
+		span.SetAttributes(attribute.Bool("change_password.ok", err == nil))
+		if err != nil {
 			span.SetAttributes(attribute.String("change_password.outcome", "service_rejected"))
-			return validate.NewRequestError(err, http.StatusInternalServerError)
+			if errors.Is(err, services.ErrorInvalidLogin) || errors.Is(err, services.ErrorPasswordTooShort) {
+				return validate.NewRequestError(err, http.StatusBadRequest)
+			}
+			return validate.NewRequestError(errors.New("internal error"), http.StatusInternalServerError)
 		}
 		span.SetAttributes(attribute.String("change_password.outcome", "success"))
 

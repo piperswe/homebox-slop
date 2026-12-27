@@ -37,7 +37,11 @@ var appointmentRestoreChecks = []serviceRestoreCheck{
 		WHERE e.group_entities = ? AND (
 			p.entity_id <> e.id OR (c.id IS NOT NULL AND c.entity_id <> e.id) OR (o.id IS NOT NULL AND o.entity_id <> e.id) OR
 			(` + restoredWheelConditionMismatch + `) OR
-			(w.phase = '') <> (r.mode IN ('fixed','rolling','once')) OR (w.phase <> '' AND w.phase <> r.mode) OR
+			NOT (
+				(w.phase IN ('','interval_review') AND w.context_id IS NULL AND w.condition_report_id IS NULL
+					AND w.wheel_measurement_id IS NULL AND (r.mode IN ('fixed','rolling','once') OR (w.phase = '' AND r.mode = 'condition')))
+				OR (w.phase = r.mode AND r.mode NOT IN ('fixed','rolling','once'))
+			) OR
 			(w.phase = 'pre_session') <> (w.session > 0) OR
 			(b.id IS NOT NULL AND (COALESCE(bv.entity_id,bh.entity_id) <> e.id OR b.operation_key <> r.operation_key OR
 				b.effect <> r.effect OR (b.role_id IS NULL) <> (r.role_id IS NULL) OR b.role_id <> r.role_id)) OR

@@ -7,6 +7,8 @@
   const auth = useAuthContext();
   const api = useUserApi();
   const code = ref("");
+  const scanInput = ref<HTMLInputElement>();
+  const feedbackId = useId();
   const busy = ref(false);
   const error = ref("");
   let generation = 0;
@@ -21,6 +23,7 @@
   });
   onUnmounted(invalidate);
   async function resolve(rawValue: string, format: string) {
+    if (busy.value) return;
     const ticket = ++generation;
     busy.value = true;
     error.value = "";
@@ -40,7 +43,14 @@
     } catch {
       if (ticket === generation) error.value = "Unable to check the item. Try again online.";
     } finally {
-      if (ticket === generation) busy.value = false;
+      if (ticket === generation) {
+        busy.value = false;
+        if (error.value) {
+          await nextTick();
+          scanInput.value?.focus();
+          scanInput.value?.select();
+        }
+      }
     }
   }
   function scan() {
@@ -57,8 +67,31 @@
 <template>
   <form class="flex flex-wrap items-center gap-2" @submit.prevent="resolve(code, 'qr_code')">
     <button type="button" :disabled="busy" @click="scan">Scan next item</button>
-    <label>Asset ID or Homebox QR link<input v-model="code" required /></label>
+    <label class="min-w-0 max-w-full"
+      >Asset ID or Homebox QR link<input
+        ref="scanInput"
+        v-model="code"
+        required
+        :readonly="busy"
+        :aria-invalid="!!error"
+        :aria-describedby="feedbackId"
+        @input="error = ''"
+    /></label>
     <button type="submit" :disabled="busy">Find item</button>
-    <p role="status">{{ error }}</p>
+    <p :id="feedbackId" role="status">{{ busy ? "Looking up item…" : error }}</p>
   </form>
 </template>
+
+<style scoped>
+  input,
+  button {
+    max-width: 100%;
+    min-height: 44px;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.375rem;
+  }
+  input {
+    display: block;
+  }
+</style>

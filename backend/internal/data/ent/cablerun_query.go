@@ -4,6 +4,7 @@ package ent
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -22,14 +23,15 @@ import (
 // CableRunQuery is the builder for querying CableRun entities.
 type CableRunQuery struct {
 	config
-	ctx          *QueryContext
-	order        []cablerun.OrderOption
-	inters       []Interceptor
-	predicates   []predicate.CableRun
-	withGroup    *GroupQuery
-	withProfile  *CableProfileQuery
-	withTester   *EntityQuery
-	withCorrects *CableRunQuery
+	ctx             *QueryContext
+	order           []cablerun.OrderOption
+	inters          []Interceptor
+	predicates      []predicate.CableRun
+	withGroup       *GroupQuery
+	withProfile     *CableProfileQuery
+	withTester      *EntityQuery
+	withCorrections *CableRunQuery
+	withCorrects    *CableRunQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -132,6 +134,28 @@ func (_q *CableRunQuery) QueryTester() *EntityQuery {
 	return query
 }
 
+// QueryCorrections chains the current query on the "corrections" edge.
+func (_q *CableRunQuery) QueryCorrections() *CableRunQuery {
+	query := (&CableRunClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablerun.Table, cablerun.FieldID, selector),
+			sqlgraph.To(cablerun.Table, cablerun.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, cablerun.CorrectionsTable, cablerun.CorrectionsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // QueryCorrects chains the current query on the "corrects" edge.
 func (_q *CableRunQuery) QueryCorrects() *CableRunQuery {
 	query := (&CableRunClient{config: _q.config}).Query()
@@ -146,7 +170,7 @@ func (_q *CableRunQuery) QueryCorrects() *CableRunQuery {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablerun.Table, cablerun.FieldID, selector),
 			sqlgraph.To(cablerun.Table, cablerun.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, cablerun.CorrectsTable, cablerun.CorrectsColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, cablerun.CorrectsTable, cablerun.CorrectsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -341,15 +365,16 @@ func (_q *CableRunQuery) Clone() *CableRunQuery {
 		return nil
 	}
 	return &CableRunQuery{
-		config:       _q.config,
-		ctx:          _q.ctx.Clone(),
-		order:        append([]cablerun.OrderOption{}, _q.order...),
-		inters:       append([]Interceptor{}, _q.inters...),
-		predicates:   append([]predicate.CableRun{}, _q.predicates...),
-		withGroup:    _q.withGroup.Clone(),
-		withProfile:  _q.withProfile.Clone(),
-		withTester:   _q.withTester.Clone(),
-		withCorrects: _q.withCorrects.Clone(),
+		config:          _q.config,
+		ctx:             _q.ctx.Clone(),
+		order:           append([]cablerun.OrderOption{}, _q.order...),
+		inters:          append([]Interceptor{}, _q.inters...),
+		predicates:      append([]predicate.CableRun{}, _q.predicates...),
+		withGroup:       _q.withGroup.Clone(),
+		withProfile:     _q.withProfile.Clone(),
+		withTester:      _q.withTester.Clone(),
+		withCorrections: _q.withCorrections.Clone(),
+		withCorrects:    _q.withCorrects.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -386,6 +411,17 @@ func (_q *CableRunQuery) WithTester(opts ...func(*EntityQuery)) *CableRunQuery {
 		opt(query)
 	}
 	_q.withTester = query
+	return _q
+}
+
+// WithCorrections tells the query-builder to eager-load the nodes that are connected to
+// the "corrections" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CableRunQuery) WithCorrections(opts ...func(*CableRunQuery)) *CableRunQuery {
+	query := (&CableRunClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCorrections = query
 	return _q
 }
 
@@ -478,10 +514,11 @@ func (_q *CableRunQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cab
 	var (
 		nodes       = []*CableRun{}
 		_spec       = _q.querySpec()
-		loadedTypes = [4]bool{
+		loadedTypes = [5]bool{
 			_q.withGroup != nil,
 			_q.withProfile != nil,
 			_q.withTester != nil,
+			_q.withCorrections != nil,
 			_q.withCorrects != nil,
 		}
 	)
@@ -518,6 +555,13 @@ func (_q *CableRunQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cab
 	if query := _q.withTester; query != nil {
 		if err := _q.loadTester(ctx, query, nodes, nil,
 			func(n *CableRun, e *Entity) { n.Edges.Tester = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCorrections; query != nil {
+		if err := _q.loadCorrections(ctx, query, nodes,
+			func(n *CableRun) { n.Edges.Corrections = []*CableRun{} },
+			func(n *CableRun, e *CableRun) { n.Edges.Corrections = append(n.Edges.Corrections, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -617,6 +661,39 @@ func (_q *CableRunQuery) loadTester(ctx context.Context, query *EntityQuery, nod
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
+	}
+	return nil
+}
+func (_q *CableRunQuery) loadCorrections(ctx context.Context, query *CableRunQuery, nodes []*CableRun, init func(*CableRun), assign func(*CableRun, *CableRun)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*CableRun)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(cablerun.FieldCorrectsID)
+	}
+	query.Where(predicate.CableRun(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(cablerun.CorrectionsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.CorrectsID
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "corrects_id" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "corrects_id" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
 	}
 	return nil
 }

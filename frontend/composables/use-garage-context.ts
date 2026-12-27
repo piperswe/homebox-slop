@@ -14,11 +14,16 @@ export function useGarageContext() {
 }
 
 export function useGarageNavigation() {
+  return useCollectionFeature("garage-navigation");
+}
+
+export function useCableNavigation() {
+  return useCollectionFeature("cable-navigation");
+}
+
+function useCollectionFeature(key: string) {
   const { tenant, session } = useGarageContext();
-  const settings = useState<{ tenant: string; session: string; enabled: boolean } | null>(
-    "garage-navigation",
-    () => null
-  );
+  const settings = useState<{ tenant: string; session: string; enabled: boolean } | null>(key, () => null);
   const enabled = computed(
     () =>
       !!settings.value?.enabled && settings.value.tenant === tenant.value && settings.value.session === session.value
