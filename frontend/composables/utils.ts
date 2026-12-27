@@ -35,7 +35,8 @@ let currencyLoadingPromise: Promise<void> | null = null;
 
 // Safe range for server-provided decimals
 const SAFE_MIN_DECIMALS = 0;
-const SAFE_MAX_DECIMALS = 4;
+// Match the server currency registry; Garage's minor-unit command limit is separate.
+const SAFE_MAX_DECIMALS = 18;
 
 // Helper function to clamp decimal places to safe range
 function clampDecimals(currency: string, decimals: number): number {
@@ -51,14 +52,12 @@ function isValidCurrencyItem(item: CurrenciesCurrency): boolean {
     typeof item.code !== "string" ||
     item.code.trim() === "" ||
     typeof item.decimals !== "number" ||
-    !Number.isFinite(item.decimals)
+    !Number.isInteger(item.decimals)
   ) {
     return false;
   }
 
-  // Truncate decimals to integer and check range
-  const truncatedDecimals = Math.trunc(item.decimals);
-  return truncatedDecimals >= SAFE_MIN_DECIMALS && truncatedDecimals <= SAFE_MAX_DECIMALS;
+  return item.decimals >= SAFE_MIN_DECIMALS && item.decimals <= SAFE_MAX_DECIMALS;
 }
 
 // Function to load currency decimals from API
