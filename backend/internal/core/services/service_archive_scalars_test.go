@@ -45,7 +45,7 @@ func TestArchivePreservesScalarsAndTemplateTags(t *testing.T) {
 			// Preserve the written dates on both sides of UTC, and retain exact
 			// asset IDs even when another field in the same row is rewritten.
 			archive = rewriteGarageArchive(t, archive, func(name string, data []byte) []byte {
-				if name != "entities.json" {
+				if name != entitiesArchiveFile {
 					return data
 				}
 				var rows []map[string]any

@@ -2178,6 +2178,32 @@ func (ids archiveRowIDs) remember(table, oldID, newID string) error {
 	return nil
 }
 
+// remapForeignKey substitutes an old FK value with its remapped new value. A
+// value that is not in the id map is a hard error: every row an export
+// can legitimately reference lives in the same zip, so an unknown id can
+// only come from a hand-crafted archive. Passing the original value
+// through would let it satisfy the DB FK constraint against a row owned
+// by a different group (the FKs are id-only, with no group component),
+// which is a cross-tenant write.
+func (idMap archiveRowIDs) remapForeignKey(target string, v any) (any, error) {
+	if v == nil {
+		return nil, nil
+	}
+	if fmt.Sprint(v) == "" {
+		return nil, nil
+	}
+	s, err := normalizeImportUUID(v)
+	if err != nil {
+		return nil, fmt.Errorf("foreign key is not a UUID: %w", err)
+	}
+	if mapping, ok := idMap[target]; ok {
+		if newID, found := mapping[s]; found {
+			return newID, nil
+		}
+	}
+	return nil, fmt.Errorf("foreign key %q references a %s row that is not part of this export", s, target)
+}
+
 // replayImportRows reads each table file from the zip, regenerates every PK,
 // remaps group/user/FK columns and inserts the row into tx. Attachment paths
 // were already prepared when their bytes were staged. Self-referential
@@ -2187,31 +2213,7 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 	idMap := make(archiveRowIDs)
 	deletedStockSources := make(map[string]string)
 
-	// remapFK substitutes an old FK value with its remapped new value. A
-	// value that is not in the id map is a hard error: every row an export
-	// can legitimately reference lives in the same zip, so an unknown id can
-	// only come from a hand-crafted archive. Passing the original value
-	// through would let it satisfy the DB FK constraint against a row owned
-	// by a different group (the FKs are id-only, with no group component),
-	// which is a cross-tenant write.
-	remapFK := func(target string, v any) (any, error) {
-		if v == nil {
-			return nil, nil
-		}
-		if fmt.Sprint(v) == "" {
-			return nil, nil
-		}
-		s, err := normalizeImportUUID(v)
-		if err != nil {
-			return nil, fmt.Errorf("foreign key is not a UUID: %w", err)
-		}
-		if mapping, ok := idMap[target]; ok {
-			if newID, found := mapping[s]; found {
-				return newID, nil
-			}
-		}
-		return nil, fmt.Errorf("foreign key %q references a %s row that is not part of this export", s, target)
-	}
+	remapFK := idMap.remapForeignKey
 
 	type deferredUpdate struct {
 		table, col, newID, oldFKValue, targetTable string
