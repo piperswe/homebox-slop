@@ -1,6 +1,7 @@
 package config
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -51,4 +52,30 @@ func TestWorkloadIdentityConfValidate(t *testing.T) {
 		c := WorkloadIdentityConf{TokenTTL: 0}
 		require.Error(t, c.Validate())
 	})
+}
+
+func TestWorkloadIdentityIssuerValidationAndSerializationDoNotLeakCredentials(t *testing.T) {
+	for _, tc := range []struct{ issuer, secret string }{
+		{"https://fixture-user:fixture-issuer-secret@issuer.example.test", "fixture-issuer-secret"},
+		{"https://fixture-user:fixture-invalid%secret@issuer.example.test", "fixture-invalid%secret"},
+		{"https://fixture-token@issuer.example.test", "fixture-token"},
+		{"https://issuer.example.test/path?token=fixture-query-secret", "fixture-query-secret"},
+		{"https://issuer.example.test/path#fixture-fragment-secret", "fixture-fragment-secret"},
+	} {
+		cfg := WorkloadIdentityConf{AllowedIssuers: []string{tc.issuer}, TokenTTL: time.Hour}
+		err := cfg.Validate()
+		require.Error(t, err)
+		require.NotContains(t, err.Error(), tc.secret)
+		out, err := json.Marshal(Config{Auth: AuthConfig{WorkloadIdentity: cfg}})
+		require.NoError(t, err)
+		require.NotContains(t, string(out), tc.secret)
+		require.Contains(t, string(out), sentinel)
+		require.Equal(t, tc.issuer, cfg.AllowedIssuers[0])
+	}
+	valid := "https://issuer.example.test/realms/fixture"
+	cfg := WorkloadIdentityConf{AllowedIssuers: []string{valid}, TokenTTL: time.Hour}
+	require.NoError(t, cfg.Validate())
+	out, err := json.Marshal(cfg)
+	require.NoError(t, err)
+	require.Contains(t, string(out), valid)
 }

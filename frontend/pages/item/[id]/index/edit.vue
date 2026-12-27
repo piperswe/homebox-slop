@@ -60,7 +60,7 @@
   const confirmGarageResume = useConfirmGarageResume();
   const confirmGarageSale = useConfirmGarageSale();
 
-  const { openDialog, closeDialog } = useDialog();
+  const { openDialog, closeDialog, activeDialog, activeAlerts } = useDialog();
 
   definePageMeta({
     middleware: ["auth"],
@@ -491,7 +491,7 @@
     await uploadAttachment(files, AttachmentTypes.Photo);
   }
 
-  usePasteImage(pastePhotos);
+  usePasteImage(pastePhotos, () => !activeDialog.value && activeAlerts.value.length === 0);
 
   const additionalAttachmentTypes = Object.values(AttachmentTypes).filter(
     type =>
@@ -683,28 +683,31 @@
   }
 
   async function updateAttachment() {
+    if (editState.loading) return;
     editState.loading = true;
-    const { error, data } = await api.items.attachments.update(itemId.value, editState.id, {
-      title: editState.title,
-      type: editState.type,
-      primary: editState.primary,
-    });
+    try {
+      const { error, data } = await api.items.attachments.update(itemId.value, editState.id, {
+        title: editState.title,
+        type: editState.type,
+        primary: editState.primary,
+      });
 
-    if (error) {
-      toast.error(t("items.toast.failed_delete_attachment"));
-      return;
+      if (error) {
+        toast.error(t("items.toast.failed_update_attachment"));
+        return;
+      }
+
+      item.value.attachments = data.attachments;
+      closeDialog(DialogID.AttachmentEdit);
+      editState.id = "";
+      editState.title = "";
+      editState.type = "";
+      toast.success(t("items.toast.attachment_updated"));
+    } catch {
+      toast.error(t("items.toast.failed_update_attachment"));
+    } finally {
+      editState.loading = false;
     }
-
-    item.value.attachments = data.attachments;
-
-    editState.loading = false;
-    closeDialog(DialogID.AttachmentEdit);
-
-    editState.id = "";
-    editState.title = "";
-    editState.type = "";
-
-    toast.success(t("items.toast.attachment_updated"));
   }
 
   function addField() {

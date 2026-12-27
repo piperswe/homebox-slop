@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import { inputUsageDecimal } from "~/lib/garage-usage";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
   import CatalogPanel from "~/components/Garage/CatalogPanel.vue";
@@ -36,7 +37,7 @@
   } from "~/lib/garage-schedules";
 
   const props = defineProps<{ itemId: string }>();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const api = useUserApi();
   const confirm = useConfirm();
   const { tenant, session, readOnly } = useGarageContext();
@@ -377,10 +378,19 @@
       ...draft,
       baseline,
       limits: isInterval
-        ? draft.limits.map(limit => ({ ...limit, baselineReadingId: limit.baselineReadingId || undefined }))
+        ? draft.limits.map(limit => ({
+            ...limit,
+            amount: inputUsageDecimal(limit.amount, locale.value),
+            leadUsage: inputUsageDecimal(limit.leadUsage, locale.value),
+            baselineLifetime: inputUsageDecimal(limit.baselineLifetime, locale.value),
+            sourceAmount: inputUsageDecimal(limit.sourceAmount, locale.value),
+            baselineReadingId: limit.baselineReadingId || undefined,
+          }))
         : [],
       conditionUnit: draft.conditionComparison === "reported_due" ? "" : draft.conditionUnit,
-      conditionThreshold: draft.conditionComparison === "reported_due" ? "" : draft.conditionThreshold,
+      conditionThreshold:
+        draft.conditionComparison === "reported_due" ? "" : inputUsageDecimal(draft.conditionThreshold, locale.value),
+      fixedEarlyUsage: inputUsageDecimal(draft.fixedEarlyUsage, locale.value),
     };
   }
 
@@ -433,7 +443,19 @@
   function saveContext() {
     const draft = contextDraft.value;
     if (draft)
-      return saved((id, item, signal) => api.garage.saveScheduleContext(id, item, contextEditId.value, draft, signal));
+      return saved((id, item, signal) =>
+        api.garage.saveScheduleContext(
+          id,
+          item,
+          contextEditId.value,
+          {
+            ...draft,
+            distance: inputUsageDecimal(draft.distance, locale.value),
+            duration: inputUsageDecimal(draft.duration, locale.value),
+          },
+          signal
+        )
+      );
   }
 
   function editCondition(report?: ScheduleConditionView) {
@@ -447,7 +469,13 @@
     const draft = conditionDraft.value;
     if (draft)
       return saved((id, item, signal) =>
-        api.garage.saveScheduleCondition(id, item, conditionEditId.value, draft, signal)
+        api.garage.saveScheduleCondition(
+          id,
+          item,
+          conditionEditId.value,
+          { ...draft, value: inputUsageDecimal(draft.value, locale.value) },
+          signal
+        )
       );
   }
 
@@ -515,7 +543,11 @@
           untilDate: kind === "snooze" && snoozeBy.value === "date" ? untilDate.value : "",
           untilReading:
             kind === "snooze" && snoozeBy.value === "reading" && snoozeMeter.value
-              ? { meterId: snoozeMeter.value.id, quantity: untilQuantity.value, unit: snoozeMeter.value.displayUnit }
+              ? {
+                  meterId: snoozeMeter.value.id,
+                  quantity: inputUsageDecimal(untilQuantity.value, locale.value),
+                  unit: snoozeMeter.value.displayUnit,
+                }
               : undefined,
           requestKey: crypto.randomUUID(),
         },

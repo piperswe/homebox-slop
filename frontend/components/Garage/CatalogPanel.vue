@@ -3,7 +3,12 @@
   import { Input } from "~/components/ui/input";
   import CatalogRuleEditor from "~/components/Garage/CatalogRuleEditor.vue";
   import ScheduleStatusList from "~/components/Garage/ScheduleStatusList.vue";
-  import { catalogLimitLabel, catalogSelection, normalizedCatalogLabel } from "~/lib/garage-catalog";
+  import {
+    appendCatalogIdentities,
+    catalogLimitLabel,
+    catalogSelection,
+    normalizedCatalogLabel,
+  } from "~/lib/garage-catalog";
   import { wholeItemRole } from "~/lib/garage-schedules";
   import {
     GarageServicePlanBasis,
@@ -21,6 +26,7 @@
     type ServiceScheduleSnapshot,
   } from "~/lib/api/types/data-contracts";
   import { useI18n } from "vue-i18n";
+  import { inputUsageDecimal } from "~/lib/garage-usage";
 
   interface PositionedMatch extends CatalogMatch {
     key: string;
@@ -39,7 +45,7 @@
     canWrite: boolean;
   }>();
   const emit = defineEmits<{ saved: [] }>();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { operationLabel } = useServiceOperationLabels();
   const api = useUserApi();
   const { tenant, session, readOnly } = useGarageContext();
@@ -64,6 +70,7 @@
   const identityPage = shallowRef<CatalogIdentityPage>();
   let scope = new AbortController();
   let evidenceRevision = 0;
+  let identityGeneration = 0;
 
   const plans = computed(() =>
     props.data.plans.filter(
@@ -111,7 +118,16 @@
     expectedPlanRevision: plan.value?.revision ?? 0,
     planId: plan.value?.id,
     newPlanName: plan.value ? "" : newPlanName.value,
-    selections: selected.value,
+    selections: selected.value.map(selection => ({
+      ...selection,
+      limits: selection.limits.map(limit => ({
+        ...limit,
+        baselineLifetime: inputUsageDecimal(limit.baselineLifetime, locale.value),
+        override: limit.override
+          ? { ...limit.override, amount: inputUsageDecimal(limit.override.amount, locale.value) }
+          : limit.override,
+      })),
+    })),
     previewToken: "",
     requestKey: "",
   }));
@@ -153,6 +169,14 @@
     () => {
       evidenceRevision++;
       reviewed.value = undefined;
+    },
+    { flush: "sync" }
+  );
+  watch(
+    identitySearch,
+    () => {
+      identityGeneration++;
+      identityPage.value = undefined;
     },
     { flush: "sync" }
   );
@@ -335,10 +359,16 @@
   }
 
   async function searchIdentities(offset = 0) {
+    const query = identitySearch.value;
+    const generation = identityGeneration;
+    if (offset && identityPage.value?.nextOffset !== offset) return;
     const page = await run((groupId, signal) =>
-      api.garage.catalogIdentities(groupId, { search: identitySearch.value, offset }, signal)
+      api.garage.catalogIdentities(groupId, { search: query, offset }, signal)
     );
-    if (page) identityPage.value = page;
+    // Never mix results from a prior search with a new query.
+    if (page && generation === identityGeneration) {
+      identityPage.value = appendCatalogIdentities(identityPage.value, page, offset);
+    }
   }
 
   function selectorLabel(key: string) {

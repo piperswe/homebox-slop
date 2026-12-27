@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import { inputUsageDecimal } from "~/lib/garage-usage";
   import { Button } from "~/components/ui/button";
   import {
     GarageEnergyBasis,
@@ -144,7 +145,7 @@
       at: at.value,
       stream: props.stream,
       energyType: energyType.value,
-      quantity: quantity.value.trim(),
+      quantity: inputUsageDecimal(quantity.value, locale.value),
       unit: unit.value,
       basis: basis.value,
       full: full.value,
@@ -154,7 +155,7 @@
       ...(priceMode.value === "existing" && { expenseId: expenseId.value }),
       ...(priceMode.value === "manual" &&
         amount.value.trim() && {
-          price: { amount: amount.value.trim(), currency: currency.value.trim() },
+          price: { amount: inputUsageDecimal(amount.value, locale.value), currency: currency.value.trim() },
         }),
       ...(!fuel.value && endCharge.value && { endCharge: Number(endCharge.value) }),
       ...(stationEdited.value && { station: station.value }),

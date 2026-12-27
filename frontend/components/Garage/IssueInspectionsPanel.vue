@@ -13,7 +13,7 @@
     ItemAttachment,
     ServiceVisit,
   } from "~/lib/api/types/data-contracts";
-  import { usageDate } from "~/lib/garage-usage";
+  import { inputUsageDecimal, usageDate } from "~/lib/garage-usage";
 
   const props = defineProps<{ groupId: string; itemId: string; canWrite: boolean }>();
   const emit = defineEmits<{ issue: [id: string] }>();
@@ -130,7 +130,13 @@
       const result = await run(signal => api.garage.saveIssueChecklist(group, item, checklistId.value, input, signal));
       if (!result) return;
     } else if (inspection.value) {
-      const input = inspection.value;
+      const input = {
+        ...inspection.value,
+        answers: inspection.value.answers.map(answer => ({
+          ...answer,
+          value: inputUsageDecimal(answer.value, locale.value),
+        })),
+      };
       const result = await run(signal => api.garage.recordIssueInspection(group, item, input, signal));
       if (!result) return;
     } else if (proposal.value) {

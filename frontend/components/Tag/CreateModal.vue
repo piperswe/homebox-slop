@@ -50,7 +50,7 @@
 
   const { t } = useI18n();
 
-  const { closeDialog } = useDialog();
+  const { closeDialog, registerOpenDialogCallback } = useDialog();
   const tagStore = useTagStore();
 
   useDialogHotkey(DialogID.CreateTag, { code: "Digit3", shift: true });
@@ -82,6 +82,15 @@
     focused.value = false;
     loading.value = false;
   }
+
+  onMounted(() => {
+    const cleanup = registerOpenDialogCallback(DialogID.CreateTag, () => {
+      const pending = loading.value;
+      reset();
+      loading.value = pending;
+    });
+    onUnmounted(cleanup);
+  });
 
   const api = useUserApi();
   const { shift } = useMagicKeys();

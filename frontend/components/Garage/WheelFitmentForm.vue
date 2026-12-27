@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import { inputUsageDecimal } from "~/lib/garage-usage";
   import { Button } from "~/components/ui/button";
   import FitmentReadings from "~/components/Garage/FitmentReadings.vue";
   import InstallationScheduleImpactList from "~/components/Garage/InstallationScheduleImpactList.vue";
@@ -32,7 +33,7 @@
     movingKind?: string;
   }>();
   const emit = defineEmits<{ saved: []; cancel: [] }>();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { operationLabel } = useServiceOperationLabels();
   const api = useUserApi();
   const { tenant: activeTenant, session, readOnly } = useGarageContext();
@@ -230,7 +231,11 @@
               hostId: props.hostId,
               meterId: counter.id,
               confirmSameDay: sameDay.value,
-              observation: { at: { ...at.value }, rawValue: odometer.value, unit: odometerUnit.value },
+              observation: {
+                at: { ...at.value },
+                rawValue: inputUsageDecimal(odometer.value, locale.value),
+                unit: odometerUnit.value,
+              },
             },
           ]
         : [];

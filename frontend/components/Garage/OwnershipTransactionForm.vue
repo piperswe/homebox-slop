@@ -19,7 +19,7 @@
     valuation?: OwnershipValuation;
   }>();
   const emit = defineEmits<{ close: []; saved: [] }>();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const api = useUserApi();
   const confirmGarageSale = useConfirmGarageSale();
   const { tenant, session, readOnly } = useGarageContext();
@@ -80,7 +80,7 @@
     busy.value = true;
     error.value = "";
     try {
-      const amountMinor = minorUnits(amount.value, exponent);
+      const amountMinor = minorUnits(amount.value, exponent, locale.value);
       let result: { error: boolean; status: number };
       if (props.kind === "valuation") {
         if (amountMinor == null) throw new Error(t("ownership.save_error"));
