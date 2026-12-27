@@ -122,7 +122,7 @@
   import type { EntitySummary } from "~~/lib/api/types/data-contracts";
 
   const emit = defineEmits<{ created: [] }>();
-  const { closeDialog } = useDialog();
+  const { closeDialog, registerOpenDialogCallback } = useDialog();
 
   const tagStore = useTagStore();
   const tags = computed(() => tagStore.tags);
@@ -178,6 +178,15 @@
     });
     loading.value = false;
   }
+
+  onMounted(() => {
+    const cleanup = registerOpenDialogCallback(DialogID.CreateTemplate, () => {
+      const pending = loading.value;
+      reset();
+      loading.value = pending;
+    });
+    onUnmounted(cleanup);
+  });
 
   const api = useUserApi();
 

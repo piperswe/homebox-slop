@@ -71,6 +71,7 @@
 
     if (result.error) {
       toast.error(t("profile.toast.failed_create_notifier"));
+      return;
     }
 
     notifier.value = null;
@@ -89,6 +90,7 @@
 
     if (result.error) {
       toast.error(t("profile.toast.failed_update_notifier"));
+      return;
     }
 
     notifier.value = null;

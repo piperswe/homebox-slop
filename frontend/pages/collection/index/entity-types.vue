@@ -30,7 +30,7 @@
 
   const api = useUserApi();
   const confirm = useConfirm();
-  const { openDialog, closeDialog } = useDialog();
+  const { openDialog, closeDialog, registerOpenDialogCallback } = useDialog();
   const entityTypeStore = useEntityTypeStore();
 
   const entityTypes = computed(() => entityTypeStore.allTypes);
@@ -49,6 +49,11 @@
     createForm.isLocation = false;
     createTemplate.value = null;
   }
+
+  onMounted(() => {
+    const cleanup = registerOpenDialogCallback(DialogID.CreateEntityType, resetCreateForm);
+    onUnmounted(cleanup);
+  });
 
   async function create() {
     if (!createForm.name.trim()) {
