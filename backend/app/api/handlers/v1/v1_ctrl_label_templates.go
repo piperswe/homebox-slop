@@ -722,6 +722,23 @@ func (ctrl *V1Controller) HandleLabelTemplatesPrint() errchain.HandlerFunc {
 // maxAssetLabelRange caps the number of labels one asset range request renders
 const maxAssetLabelRange = 1000
 
+// Both endpoints must be positive; subtract before adding one so even the
+// highest representable asset ID is safe. Iterate by this count, not by an ID
+// that could wrap when incremented past the upper endpoint.
+func assetLabelRangeCount(start, end int) (int, error) {
+	if start <= 0 || end <= 0 {
+		return 0, errors.New("asset IDs must be positive")
+	}
+	if end < start {
+		return 0, errors.New("end asset ID must not be before the start")
+	}
+	if end-start >= maxAssetLabelRange {
+		return 0, fmt.Errorf("at most %d asset labels can be rendered at once", maxAssetLabelRange)
+	}
+	return end - start + 1, nil
+}
+
+
 // LabelTemplateRenderAssetsRequest represents a request to render labels for a range of asset IDs
 type LabelTemplateRenderAssetsRequest struct {
 	StartAssetID  int    `json:"startAssetId"  validate:"min=1"`
@@ -758,11 +775,9 @@ func (ctrl *V1Controller) HandleLabelTemplatesRenderAssets() errchain.HandlerFun
 			return err
 		}
 
-		if req.EndAssetID < req.StartAssetID {
-			return validate.NewRequestError(errors.New("end asset ID must not be before the start"), http.StatusBadRequest)
-		}
-		if req.EndAssetID-req.StartAssetID+1 > maxAssetLabelRange {
-			return validate.NewRequestError(fmt.Errorf("at most %d asset labels can be rendered at once", maxAssetLabelRange), http.StatusBadRequest)
+		count, err := assetLabelRangeCount(req.StartAssetID, req.EndAssetID)
+		if err != nil {
+			return validate.NewRequestError(err, http.StatusBadRequest)
 		}
 
 		template, err := ctrl.repo.LabelTemplates.GetOne(r.Context(), auth.GID, auth.UID, id)
@@ -792,8 +807,9 @@ func (ctrl *V1Controller) HandleLabelTemplatesRenderAssets() errchain.HandlerFun
 			return err
 		}
 
-		labels := make([]*labelmaker.EntityData, 0, int(end-start)+1)
-		for aid := start; aid <= end; aid++ {
+		labels := make([]*labelmaker.EntityData, 0, count)
+		for offset := 0; offset < count; offset++ {
+			aid := start + repo.AssetID(offset)
 			if entityID, ok := existing[aid]; ok {
 				entity, err := ctrl.buildEntityData(r.Context(), auth.GID, entityID, baseURL)
 				if err == nil {

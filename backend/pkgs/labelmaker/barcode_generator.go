@@ -53,6 +53,9 @@ func GenerateBarcode(format BarcodeFormat, content string, opts BarcodeOptions) 
 	if content == "" {
 		return nil, fmt.Errorf("barcode content cannot be empty")
 	}
+	if len(content) > maxRenderTextBytes || (opts.Width > 0 && opts.Height > maxRenderPixels/opts.Width) {
+		return nil, fmt.Errorf("%w: barcode dimensions or content", errRenderLimit)
+	}
 
 	var bc barcode.Barcode
 	var err error
@@ -102,14 +105,9 @@ func scaleToFit(bc barcode.Barcode, format BarcodeFormat, width, height int) (im
 	var src image.Image = bc
 	target := image.Rect(0, 0, width, height)
 
-	if bounds.Dy() == 1 {
-		// 1D codes are one pixel tall; give them full height before shrinking the width
-		tall, err := barcode.Scale(bc, bounds.Dx(), height)
-		if err != nil {
-			return nil, fmt.Errorf("failed to scale barcode: %w", err)
-		}
-		src = tall
-	} else {
+	// A one-pixel-tall code can be sampled directly at destination height.
+	// Replicating every source module first could create a huge intermediate.
+	if bounds.Dy() != 1 {
 		// 2D codes must stay square; centre them in the box
 		side := min(width, height)
 		offset := image.Pt((width-side)/2, (height-side)/2)
