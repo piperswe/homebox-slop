@@ -2968,62 +2968,32 @@ func (r *EntityRepository) SetPrimaryPhotos(ctx context.Context, gid uuid.UUID) 
 		trace.WithAttributes(attribute.String("group.id", gid.String())))
 	defer span.End()
 
-	loadCtx, loadSpan := entityTracer().Start(ctx, "repo.EntityRepository.SetPrimaryPhotos.load")
-	entityIDs, err := r.db.Entity.Query().
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	entityIDs, err := tx.Entity.Query().
 		Where(
 			entity.HasGroupWith(group.ID(gid)),
-			entity.HasAttachmentsWith(
-				attachment.TypeEQ(attachment.TypePhoto),
-				attachment.Not(
-					attachment.And(
-						attachment.Primary(true),
-						attachment.TypeEQ(attachment.TypePhoto),
-					),
-				),
-			),
-		).
-		IDs(loadCtx)
+			entity.HasAttachmentsWith(attachment.TypeEQ(attachment.TypePhoto)),
+		).IDs(ctx)
 	if err != nil {
-		recordSpanError(loadSpan, err)
-		loadSpan.End()
-		recordSpanError(span, err)
-		return -1, err
+		return 0, err
 	}
-	loadSpan.SetAttributes(attribute.Int("entities.count", len(entityIDs)))
-	loadSpan.End()
-
-	updateCtx, updateSpan := entityTracer().Start(ctx, "repo.EntityRepository.SetPrimaryPhotos.update",
-		trace.WithAttributes(attribute.Int("entities.count", len(entityIDs))))
-	defer updateSpan.End()
-
 	updated := 0
 	for _, id := range entityIDs {
-		a, err := r.db.Attachment.Query().
-			Where(
-				attachment.HasEntityWith(entity.ID(id)),
-				attachment.TypeEQ(attachment.TypePhoto),
-				attachment.Primary(false),
-			).
-			First(updateCtx)
+		changed, err := ensurePrimaryPhoto(ctx, tx, id, uuid.Nil, uuid.Nil)
 		if err != nil {
-			recordSpanError(updateSpan, err)
-			recordSpanError(span, err)
-			return updated, err
+			return 0, err
 		}
-
-		_, err = r.db.Attachment.UpdateOne(a).
-			SetPrimary(true).
-			Save(updateCtx)
-		if err != nil {
-			recordSpanError(updateSpan, err)
-			recordSpanError(span, err)
-			return updated, err
+		if changed {
+			updated++
 		}
-
-		updated++
 	}
-
-	updateSpan.SetAttributes(attribute.Int("entities.updated.count", updated))
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
 	span.SetAttributes(attribute.Int("entities.updated.count", updated))
 	return updated, nil
 }

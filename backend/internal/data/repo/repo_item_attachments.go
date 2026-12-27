@@ -114,7 +114,7 @@ func ToItemAttachment(attachment *ent.Attachment) ItemAttachment {
 		Path:      attachment.Path,
 		Title:     attachment.Title,
 		MimeType:  attachment.MimeType,
-		Thumbnail: attachment.QueryThumbnail().FirstX(context.Background()),
+		Thumbnail: attachment.Edges.Thumbnail,
 	}
 }
 
@@ -296,10 +296,57 @@ func (r *AttachmentRepo) FindByEntityAndPath(ctx context.Context, gid, entityID 
 	return att, nil
 }
 
+// ErrInvalidAttachmentType rejects user-facing mutations to internal thumbnails.
+var ErrInvalidAttachmentType = errors.New("invalid attachment type")
+
+func validateAttachmentType(typ attachment.Type) error {
+	if typ == attachment.TypeThumbnail {
+		return ErrInvalidAttachmentType
+	}
+	if err := attachment.TypeValidator(typ); err != nil {
+		return fmt.Errorf("%w: %w", ErrInvalidAttachmentType, err)
+	}
+	return nil
+}
+
+// ensurePrimaryPhoto preserves the existing primary unless a preferred photo
+// is explicitly selected. If there is no primary, choose a deterministic
+// fallback, avoiding the explicitly demoted photo when alternatives exist.
+// All callers must hold the attachment storage transaction lock.
+func ensurePrimaryPhoto(ctx context.Context, tx *ent.Tx, itemID, preferred, avoid uuid.UUID) (bool, error) {
+	photos, err := tx.Attachment.Query().
+		Where(attachment.HasEntityWith(entity.ID(itemID)), attachment.TypeEQ(attachment.TypePhoto)).
+		Order(ent.Desc(attachment.FieldPrimary), ent.Asc(attachment.FieldCreatedAt), ent.Asc(attachment.FieldID)).
+		All(ctx)
+	if err != nil || len(photos) == 0 {
+		return false, err
+	}
+	selected := photos[0].ID
+	for _, photo := range photos {
+		if photo.ID == preferred {
+			selected = preferred
+			break
+		}
+		if preferred == uuid.Nil && !photos[0].Primary && selected == avoid && photo.ID != avoid {
+			selected = photo.ID
+		}
+	}
+	changed := false
+	for _, photo := range photos {
+		if photo.Primary != (photo.ID == selected) {
+			if err := tx.Attachment.UpdateOneID(photo.ID).SetPrimary(photo.ID == selected).Exec(ctx); err != nil {
+				return false, err
+			}
+			changed = true
+		}
+	}
+	return changed, nil
+}
+
 // UpdateMetadata partially updates an attachment's title, type, and/or primary
 // status within the given group and entity, leaving nil fields unchanged.
 func (r *AttachmentRepo) UpdateMetadata(ctx context.Context, gid, entityID, id uuid.UUID, title *string, typ *string, primary *bool) (*ent.Attachment, error) {
-	tx, err := r.db.Tx(ctx)
+	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return nil, err
 	}
@@ -308,6 +355,7 @@ func (r *AttachmentRepo) UpdateMetadata(ctx context.Context, gid, entityID, id u
 	existing, err := tx.Attachment.Query().
 		Where(
 			attachment.ID(id),
+			attachment.TypeNEQ(attachment.TypeThumbnail),
 			attachment.HasEntityWith(entity.ID(entityID), entity.HasGroupWith(group.ID(gid))),
 		).
 		Only(ctx)
@@ -318,6 +366,9 @@ func (r *AttachmentRepo) UpdateMetadata(ctx context.Context, gid, entityID, id u
 	nextType := existing.Type
 	if typ != nil {
 		nextType = attachment.Type(*typ)
+	}
+	if err := validateAttachmentType(nextType); err != nil {
+		return nil, err
 	}
 	nextPrimary := existing.Primary
 	if primary != nil {
@@ -337,23 +388,23 @@ func (r *AttachmentRepo) UpdateMetadata(ctx context.Context, gid, entityID, id u
 		return nil, err
 	}
 
-	if nextType == attachment.TypePhoto && nextPrimary {
-		if err := tx.Attachment.Update().
-			Where(
-				attachment.HasEntityWith(entity.ID(entityID), entity.HasGroupWith(group.ID(gid))),
-				attachment.IDNEQ(id),
-				attachment.TypeEQ(attachment.TypePhoto),
-			).
-			SetPrimary(false).
-			Exec(ctx); err != nil {
-			return nil, err
-		}
+	var preferred, avoid uuid.UUID
+	if nextPrimary {
+		preferred = id
+	} else if primary != nil && !*primary {
+		avoid = id
+	}
+	if _, err := ensurePrimaryPhoto(ctx, tx, entityID, preferred, avoid); err != nil {
+		return nil, err
 	}
 
+	if err := touchAttachmentOwner(ctx, tx, entityID); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
-	return r.Get(ctx, gid, id)
+	return r.GetForEntity(ctx, gid, entityID, id)
 }
 
 func (r *AttachmentRepo) GetConnString() string {
@@ -399,6 +450,9 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 	ctx, span := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.writeAttachment")
 	defer span.End()
 
+	if err := validateAttachmentType(typ); err != nil {
+		return nil, err
+	}
 	initialGroup, err := r.db.Entity.Query().Where(entity.ID(itemID)).QueryGroup().Only(ctx)
 	if err != nil {
 		return nil, err
@@ -441,27 +495,26 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 	}
 
 	bldr := tx.Attachment.Create().SetType(typ).SetEntityID(itemID).SetTitle(doc.Title)
-	if typ == attachment.TypePhoto {
-		photos := attachment.HasEntityWith(entity.ID(itemID))
-		if primary {
-			if err := tx.Attachment.Update().Where(photos).SetPrimary(false).Exec(ctx); err != nil {
-				return nil, err
-			}
-		} else if oldID == uuid.Nil {
-			exists, err := tx.Attachment.Query().Where(photos, attachment.TypeEQ(typ)).Exist(ctx)
-			if err != nil {
-				return nil, err
-			}
-			primary = !exists
-		}
-		bldr.SetPrimary(primary)
-	}
-
 	saved, err := bldr.SetMimeType(staged.ContentType).SetPath(staged.Path).Save(ctx)
 	if err != nil {
 		return nil, err
 	}
+	var preferred uuid.UUID
+	if typ == attachment.TypePhoto && primary {
+		preferred = saved.ID
+	}
+	if _, err := ensurePrimaryPhoto(ctx, tx, itemID, preferred, uuid.Nil); err != nil {
+		return nil, err
+	}
+	// Return the primary value chosen in this transaction, including fallback.
+	saved, err = tx.Attachment.Get(ctx, saved.ID)
+	if err != nil {
+		return nil, err
+	}
 	if err := staged.publish(ctx, tx); err != nil {
+		return nil, err
+	}
+	if err := touchAttachmentOwner(ctx, tx, itemID); err != nil {
 		return nil, err
 	}
 	if err := tx.Commit(); err != nil {
@@ -508,6 +561,7 @@ func (r *AttachmentRepo) enqueueThumbnail(ctx context.Context, gid uuid.UUID, sa
 	if err != nil {
 		return err
 	}
+	defer shutdownThumbnailTopic(ctx, conn, topic)
 	return topic.Send(ctx, &pubsub.Message{
 		Body: []byte(fmt.Sprintf("attachment_created:%s", saved.ID)),
 		Metadata: map[string]string{
@@ -515,6 +569,25 @@ func (r *AttachmentRepo) enqueueThumbnail(ctx context.Context, gid uuid.UUID, sa
 			"title": saved.Title, "path": saved.Path,
 		},
 	})
+}
+
+// The mempubsub URL opener caches one shared topic, including the worker's
+// copy. Its lifecycle belongs to that worker, not to individual requests.
+func shutdownThumbnailTopic(ctx context.Context, conn string, topic *pubsub.Topic) {
+	if strings.HasPrefix(conn, "mem://") {
+		return
+	}
+	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if err := topic.Shutdown(shutdownCtx); err != nil {
+		log.Warn().Err(err).Msg("failed to shutdown thumbnail topic")
+	}
+}
+
+// Advance the entity version in the same transaction as attachment metadata,
+// ensuring REST and MCP changes are visible to incremental inventory sync.
+func touchAttachmentOwner(ctx context.Context, tx *ent.Tx, itemID uuid.UUID) error {
+	return tx.Entity.UpdateOneID(itemID).SetUpdatedAt(time.Now().UTC()).Exec(ctx)
 }
 
 func (r *AttachmentRepo) CreateExternalLink(ctx context.Context, entityID uuid.UUID, externalID string, title string, mimeType string, attType attachment.Type) (*ent.Attachment, error) {
@@ -550,6 +623,18 @@ func (r *AttachmentRepo) CreateExternalLink(ctx context.Context, entityID uuid.U
 		return nil, err
 	}
 
+	if attType == attachment.TypePhoto {
+		if _, err := ensurePrimaryPhoto(ctx, tx, entityID, uuid.Nil, uuid.Nil); err != nil {
+			return nil, err
+		}
+		att, err = tx.Attachment.Get(ctx, att.ID)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if err := touchAttachmentOwner(ctx, tx, entityID); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
@@ -557,87 +642,59 @@ func (r *AttachmentRepo) CreateExternalLink(ctx context.Context, entityID uuid.U
 }
 
 func (r *AttachmentRepo) Update(ctx context.Context, gid uuid.UUID, id uuid.UUID, data *ItemAttachmentUpdate) (*ent.Attachment, error) {
-	// Validate that the attachment belongs to the specified group
-	_, err := r.db.Attachment.Query().
-		Where(
-			attachment.ID(id),
-			attachment.HasEntityWith(entity.HasGroupWith(group.ID(gid))),
-		).
-		Only(ctx)
+	existing, err := r.Get(ctx, gid, id)
 	if err != nil {
 		return nil, err
 	}
-
-	// TODO: execute within Tx
-	typ := attachment.Type(data.Type)
-
-	bldr := r.db.Attachment.UpdateOneID(id).
-		SetType(typ)
-
-	// Primary only applies to photos
-	if typ == attachment.TypePhoto {
-		bldr = bldr.SetPrimary(data.Primary)
-	} else {
-		bldr = bldr.SetPrimary(false)
+	if existing.Edges.Entity == nil {
+		return nil, ErrInvalidAttachmentReference
 	}
-
-	updatedAttachment, err := bldr.Save(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	attachmentItem, err := updatedAttachment.QueryEntity().Only(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	// Only remove primary status from other photo attachments when setting a new photo as primary
-	if typ == attachment.TypePhoto && data.Primary {
-		err = r.db.Attachment.Update().
-			Where(
-				attachment.HasEntityWith(entity.ID(attachmentItem.ID)),
-				attachment.IDNEQ(updatedAttachment.ID),
-				attachment.TypeEQ(attachment.TypePhoto),
-			).
-			SetPrimary(false).
-			Exec(ctx)
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	return r.Get(ctx, gid, updatedAttachment.ID)
+	// Preserve historical repository behavior: callers of Update only change
+	// type and primary. REST uses UpdateMetadata to include title atomically.
+	return r.UpdateMetadata(ctx, gid, existing.Edges.Entity.ID, id, nil, &data.Type, &data.Primary)
 }
 
 func (r *AttachmentRepo) Delete(ctx context.Context, gid uuid.UUID, id uuid.UUID) error {
+	return r.DeleteForEntity(ctx, gid, uuid.Nil, id)
+}
+
+// DeleteForEntity scopes the mutation itself, not just a preceding lookup.
+func (r *AttachmentRepo) DeleteForEntity(ctx context.Context, gid, entityID, id uuid.UUID) error {
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	doc, err := r.deleteOrReplaceTarget(ctx, tx, gid, id)
+	q := tx.Attachment.Query().Where(attachment.ID(id), attachment.TypeNEQ(attachment.TypeThumbnail),
+		attachment.HasEntityWith(entity.HasGroupWith(group.ID(gid))))
+	if entityID != uuid.Nil {
+		q.Where(attachment.HasEntityWith(entity.ID(entityID)))
+	}
+	doc, err := q.WithEntity().WithThumbnail().Only(ctx)
 	if err != nil {
 		return err
 	}
 	if err := deleteAttachmentRows(ctx, tx, gid, []*ent.Attachment{doc}); err != nil {
 		return err
 	}
+	if _, err := ensurePrimaryPhoto(ctx, tx, doc.Edges.Entity.ID, uuid.Nil, uuid.Nil); err != nil {
+		return err
+	}
+	if err := touchAttachmentOwner(ctx, tx, doc.Edges.Entity.ID); err != nil {
+		return err
+	}
 	return tx.Commit()
 }
 
 func (r *AttachmentRepo) Rename(ctx context.Context, gid uuid.UUID, id uuid.UUID, title string) (*ent.Attachment, error) {
-	// Validate that the attachment belongs to the specified group
-	_, err := r.db.Attachment.Query().
-		Where(
-			attachment.ID(id),
-			attachment.HasEntityWith(entity.HasGroupWith(group.ID(gid))),
-		).
-		Only(ctx)
+	existing, err := r.Get(ctx, gid, id)
 	if err != nil {
 		return nil, err
 	}
-
-	return r.db.Attachment.UpdateOneID(id).SetTitle(title).Save(ctx)
+	if existing.Edges.Entity == nil {
+		return nil, ErrInvalidAttachmentReference
+	}
+	return r.UpdateMetadata(ctx, gid, existing.Edges.Entity.ID, id, &title, nil, nil)
 }
 
 // ErrThumbnailNotSupported is returned by CreateThumbnail for a file that no
@@ -823,51 +880,53 @@ func (r *AttachmentRepo) CreateMissingThumbnails(ctx context.Context, groupId uu
 	ctx, span := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.CreateMissingThumbnails")
 	defer span.End()
 
+	if !r.thumbnail.Enabled {
+		return 0, nil
+	}
 	attachments, err := r.db.Attachment.Query().
 		Where(
 			attachment.HasEntityWith(entity.HasGroupWith(group.ID(groupId))),
-			attachment.TypeNEQ("thumbnail"),
+			attachment.TypeNEQ(attachment.TypeThumbnail),
+			attachment.Not(attachment.HasThumbnail()),
 		).
 		All(ctx)
-	if err != nil {
+	if err != nil || len(attachments) == 0 {
 		return 0, err
 	}
 
 	pubsubString, err := utils.GenerateSubPubConn(r.pubSubConn, "thumbnails")
 	if err != nil {
-		log.Err(err).Msg("failed to generate pubsub connection string")
+		return 0, fmt.Errorf("generate thumbnail pubsub connection: %w", err)
 	}
 	topic, err := pubsub.OpenTopic(ctx, pubsubString)
 	if err != nil {
-		log.Err(err).Msg("failed to open pubsub topic")
+		return 0, fmt.Errorf("open thumbnail pubsub topic: %w", err)
 	}
+	defer shutdownThumbnailTopic(ctx, pubsubString, topic)
 
 	count := 0
 	for _, attachment := range attachments {
-		if r.thumbnail.Enabled {
-			if !attachment.QueryThumbnail().ExistX(ctx) {
-				if count > 0 && count%100 == 0 {
-					time.Sleep(2 * time.Second)
-				}
-				err = topic.Send(ctx, &pubsub.Message{
-					Body: []byte(fmt.Sprintf("attachment_created:%s", attachment.ID.String())),
-					Metadata: map[string]string{
-						"group_id":      groupId.String(),
-						"attachment_id": attachment.ID.String(),
-						"title":         attachment.Title,
-						"path":          attachment.Path,
-					},
-				})
-				if err != nil {
-					log.Err(err).Msg("failed to send message to topic")
-					continue
-				} else {
-					count++
-				}
+		if count > 0 && count%100 == 0 {
+			select {
+			case <-ctx.Done():
+				return count, ctx.Err()
+			case <-time.After(2 * time.Second):
 			}
 		}
+		err = topic.Send(ctx, &pubsub.Message{
+			Body: []byte(fmt.Sprintf("attachment_created:%s", attachment.ID.String())),
+			Metadata: map[string]string{
+				"group_id":      groupId.String(),
+				"attachment_id": attachment.ID.String(),
+				"title":         attachment.Title,
+				"path":          attachment.Path,
+			},
+		})
+		if err != nil {
+			return count, fmt.Errorf("send thumbnail pubsub message: %w", err)
+		}
+		count++
 	}
-
 	return count, nil
 }
 
