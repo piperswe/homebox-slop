@@ -3,7 +3,7 @@ package v1
 import (
 	"errors"
 	"net/http"
-	"net/url"
+	"mime"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -316,8 +316,7 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 		if isSafeInlineType(doc.MimeType) {
 			disposition = "inline"
 		}
-		disposition += "; filename*=UTF-8''" + url.QueryEscape(doc.Title)
-		w.Header().Set("Content-Disposition", disposition)
+		w.Header().Set("Content-Disposition", attachmentContentDisposition(disposition, doc.Title))
 		// ServeContent otherwise guesses from the title's extension, using a
 		// system MIME table that a minimal container may not have.
 		if videoType := videoContentType(doc.MimeType, doc.Title); videoType != "" {
@@ -386,6 +385,12 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 	}
 
 	return nil
+}
+
+// FormatMediaType encodes filenames according to RFC 2231/5987 (not
+// form/query encoding, which represents spaces as literal plus signs).
+func attachmentContentDisposition(disposition, title string) string {
+	return mime.FormatMediaType(disposition, map[string]string{"filename": title})
 }
 
 // isSafeInlineType returns true if the MIME type is safe to display inline

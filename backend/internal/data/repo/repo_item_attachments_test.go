@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -700,4 +701,43 @@ func TestItemAttachmentUsesLoadedThumbnail(t *testing.T) {
 	assert.Same(t, thumbnail, ToItemAttachment(original).Thumbnail)
 	original.Edges.Thumbnail = nil
 	assert.Nil(t, ToItemAttachment(original).Thumbnail)
+}
+
+func TestThumbnailPublisherKeepsSharedMemoryTopicOpen(t *testing.T) {
+	ctx := context.Background()
+	r := *tRepos.Attachments
+	r.pubSubConn = "mem://test-" + uuid.NewString() + "-{{ .Topic }}"
+	att := &ent.Attachment{ID: uuid.New(), Title: "photo", Path: "photo"}
+	require.NoError(t, r.enqueueThumbnail(ctx, tGroup.ID, att))
+	require.NoError(t, r.enqueueThumbnail(ctx, tGroup.ID, att))
+}
+
+func TestAttachmentMutationsAdvanceEntityVersion(t *testing.T) {
+	ctx := context.Background()
+	item := useEntities(t, 1)[0]
+	watermark := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+	resetVersion := func() {
+		t.Helper()
+		require.NoError(t, tClient.Entity.UpdateOneID(item.ID).SetUpdatedAt(watermark).Exec(ctx))
+	}
+	verifyVersion := func() {
+		t.Helper()
+		current, err := tRepos.Entities.GetOne(ctx, item.ID)
+		require.NoError(t, err)
+		assert.True(t, current.UpdatedAt.After(watermark))
+	}
+	resetVersion()
+	att, err := tRepos.Attachments.CreateExternalLink(ctx, item.ID, "https://example.com", "link", MimeTypeLinkURL, attachment.TypeManual)
+	require.NoError(t, err)
+	verifyVersion()
+
+	resetVersion()
+	title := "renamed"
+	_, err = tRepos.Attachments.UpdateMetadata(ctx, tGroup.ID, item.ID, att.ID, &title, nil, nil)
+	require.NoError(t, err)
+	verifyVersion()
+
+	resetVersion()
+	require.NoError(t, tRepos.Attachments.DeleteForEntity(ctx, tGroup.ID, item.ID, att.ID))
+	verifyVersion()
 }

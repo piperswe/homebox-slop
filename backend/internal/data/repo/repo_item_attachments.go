@@ -398,6 +398,9 @@ func (r *AttachmentRepo) UpdateMetadata(ctx context.Context, gid, entityID, id u
 		return nil, err
 	}
 
+	if err := touchAttachmentOwner(ctx, tx, entityID); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
@@ -511,6 +514,9 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 	if err := staged.publish(ctx, tx); err != nil {
 		return nil, err
 	}
+	if err := touchAttachmentOwner(ctx, tx, itemID); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
@@ -555,7 +561,7 @@ func (r *AttachmentRepo) enqueueThumbnail(ctx context.Context, gid uuid.UUID, sa
 	if err != nil {
 		return err
 	}
-	defer func() { _ = topic.Shutdown(ctx) }()
+	defer shutdownThumbnailTopic(ctx, conn, topic)
 	return topic.Send(ctx, &pubsub.Message{
 		Body: []byte(fmt.Sprintf("attachment_created:%s", saved.ID)),
 		Metadata: map[string]string{
@@ -563,6 +569,25 @@ func (r *AttachmentRepo) enqueueThumbnail(ctx context.Context, gid uuid.UUID, sa
 			"title": saved.Title, "path": saved.Path,
 		},
 	})
+}
+
+// The mempubsub URL opener caches one shared topic, including the worker's
+// copy. Its lifecycle belongs to that worker, not to individual requests.
+func shutdownThumbnailTopic(ctx context.Context, conn string, topic *pubsub.Topic) {
+	if strings.HasPrefix(conn, "mem://") {
+		return
+	}
+	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if err := topic.Shutdown(shutdownCtx); err != nil {
+		log.Warn().Err(err).Msg("failed to shutdown thumbnail topic")
+	}
+}
+
+// Advance the entity version in the same transaction as attachment metadata,
+// ensuring REST and MCP changes are visible to incremental inventory sync.
+func touchAttachmentOwner(ctx context.Context, tx *ent.Tx, itemID uuid.UUID) error {
+	return tx.Entity.UpdateOneID(itemID).SetUpdatedAt(time.Now().UTC()).Exec(ctx)
 }
 
 func (r *AttachmentRepo) CreateExternalLink(ctx context.Context, entityID uuid.UUID, externalID string, title string, mimeType string, attType attachment.Type) (*ent.Attachment, error) {
@@ -598,6 +623,18 @@ func (r *AttachmentRepo) CreateExternalLink(ctx context.Context, entityID uuid.U
 		return nil, err
 	}
 
+	if attType == attachment.TypePhoto {
+		if _, err := ensurePrimaryPhoto(ctx, tx, entityID, uuid.Nil, uuid.Nil); err != nil {
+			return nil, err
+		}
+		att, err = tx.Attachment.Get(ctx, att.ID)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if err := touchAttachmentOwner(ctx, tx, entityID); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
@@ -643,22 +680,21 @@ func (r *AttachmentRepo) DeleteForEntity(ctx context.Context, gid, entityID, id 
 	if _, err := ensurePrimaryPhoto(ctx, tx, doc.Edges.Entity.ID, uuid.Nil, uuid.Nil); err != nil {
 		return err
 	}
+	if err := touchAttachmentOwner(ctx, tx, doc.Edges.Entity.ID); err != nil {
+		return err
+	}
 	return tx.Commit()
 }
 
 func (r *AttachmentRepo) Rename(ctx context.Context, gid uuid.UUID, id uuid.UUID, title string) (*ent.Attachment, error) {
-	// Validate that the attachment belongs to the specified group
-	_, err := r.db.Attachment.Query().
-		Where(
-			attachment.ID(id),
-			attachment.HasEntityWith(entity.HasGroupWith(group.ID(gid))),
-		).
-		Only(ctx)
+	existing, err := r.Get(ctx, gid, id)
 	if err != nil {
 		return nil, err
 	}
-
-	return r.db.Attachment.UpdateOneID(id).SetTitle(title).Save(ctx)
+	if existing.Edges.Entity == nil {
+		return nil, ErrInvalidAttachmentReference
+	}
+	return r.UpdateMetadata(ctx, gid, existing.Edges.Entity.ID, id, &title, nil, nil)
 }
 
 // ErrThumbnailNotSupported is returned by CreateThumbnail for a file that no
@@ -866,7 +902,7 @@ func (r *AttachmentRepo) CreateMissingThumbnails(ctx context.Context, groupId uu
 	if err != nil {
 		return 0, fmt.Errorf("open thumbnail pubsub topic: %w", err)
 	}
-	defer func() { _ = topic.Shutdown(ctx) }()
+	defer shutdownThumbnailTopic(ctx, pubsubString, topic)
 
 	count := 0
 	for _, attachment := range attachments {
