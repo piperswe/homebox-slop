@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import { cableUUID } from "~/lib/cable-profile";
-  import type { CableStock } from "~/lib/api/types/data-contracts";
+  import type { CableStock, CableCut, CablesCutPlan } from "~/lib/api/types/data-contracts";
   const props = defineProps<{ itemId: string; revision: number }>();
   const emit = defineEmits<{ changed: [] }>();
   const api = useUserApi();
@@ -17,6 +17,41 @@
     if (result.error) error.value = "Could not load stock.";
     else stock.value = result.data;
   });
+  const lead = reactive({ name: "", lengthMm: 1, wasteMm: 0, source: "" });
+  const pending = ref<{ input: CableCut; plan: CablesCutPlan }>();
+  watch(
+    [lead, () => props.revision],
+    () => {
+      pending.value = undefined;
+    },
+    { deep: true }
+  );
+  async function cut() {
+    if (!stock.value || busy.value) return;
+    const preview = pending.value;
+    const input = preview?.input ?? {
+      ...lead,
+      expectedRevision: Math.max(props.revision, stock.value.revision),
+      leadId: cableUUID(),
+      requestKey: cableUUID(),
+    };
+    busy.value = true;
+    error.value = "";
+    try {
+      const result = await api.items.cutWire(props.itemId, { ...input, confirm: preview?.plan });
+      if (result.error) {
+        error.value =
+          result.status === 409
+            ? "Stock changed. Reload before cutting."
+            : "Could not cut wire. Check the balance and lengths.";
+        return;
+      }
+      if (preview) emit("changed");
+      else pending.value = { input, plan: result.data };
+    } finally {
+      busy.value = false;
+    }
+  }
   async function measure() {
     if (!stock.value || busy.value) return;
     const payload = {
@@ -55,13 +90,39 @@
         >Remaining millimetres<input v-model.number="remaining" type="number" min="0" placeholder="Unknown"
       /></label>
       <label>Measurement source<input v-model="source" required maxlength="255" /></label>
-      <label v-if="stock.movements.length"
+      <label v-if="stock.movements.length && stock.movements[0]?.operation !== 'cut'"
         ><input v-model="correction" type="checkbox" /> Correct latest measurement</label
       >
       <button type="submit" :disabled="busy">Record measurement</button>
       <p v-for="m in stock.movements" :key="m.id">
         {{ m.occurredAt }} · {{ m.operation }} · {{ m.remainingMm ?? "Unknown" }} · {{ m.snapshot }}
+        <NuxtLink v-if="m.leadId" :to="'/item/' + m.leadId" class="underline">Open cut lead</NuxtLink>
       </p>
     </details>
   </form>
+  <details v-if="stock && (stock.movements[0]?.remainingMm ?? 0) > 0">
+    <summary>Cut wire</summary>
+    <form @submit.prevent="cut">
+      <fieldset :disabled="busy" class="flex flex-col gap-2">
+        <label>Lead name<input v-model.trim="lead.name" required maxlength="255" /></label>
+        <label>Cut length (mm)<input v-model.number="lead.lengthMm" type="number" min="1" required /></label>
+        <label>Trimming waste (mm)<input v-model.number="lead.wasteMm" type="number" min="0" required /></label>
+        <label>Cut measurement source<input v-model.trim="lead.source" required maxlength="255" /></label>
+        <div v-if="pending" role="status">
+          <p>After cut · {{ pending.plan.remainingMm }} mm remaining</p>
+          <p>The new bare lead includes the cost of trimming waste. Amounts in {{ stock.movements[0]?.currency }}.</p>
+          <p>
+            Purchase · lead {{ (pending.plan.output.purchase / 100).toFixed(2) }} · spool
+            {{ (pending.plan.spool.purchase / 100).toFixed(2) }}
+          </p>
+          <p v-if="pending.plan.output.market != null && pending.plan.spool.market != null">
+            Market value · lead {{ (pending.plan.output.market / 100).toFixed(2) }} · spool
+            {{ (pending.plan.spool.market / 100).toFixed(2) }}
+          </p>
+          <button type="button" @click="pending = undefined">Cancel preview</button>
+        </div>
+        <button type="submit">{{ pending ? "Confirm cut" : "Preview cut" }}</button>
+      </fieldset>
+    </form>
+  </details>
 </template>

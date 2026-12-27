@@ -289,6 +289,19 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
       await expect(panel.getByText("Cable test saved.")).toBeVisible();
       await panel.getByText("Record measurement").click();
       await expect(panel.getByText("Remaining · 0 mm")).toBeVisible();
+      await panel.getByText("Measure wire stock").click();
+      await panel.getByLabel("Remaining millimetres").fill("10000");
+      await panel.getByLabel("Measurement source").fill("Restocked");
+      await panel.getByText("Record measurement").click();
+      await panel.getByText("Cut wire", { exact: true }).click();
+      await panel.getByLabel("Lead name").fill("Bench lead");
+      await panel.getByLabel("Cut length (mm)").fill("2000");
+      await panel.getByLabel("Trimming waste (mm)").fill("50");
+      await panel.getByLabel("Cut measurement source").fill("Tape");
+      await panel.getByText("Preview cut").click();
+      await expect(panel.getByText("After cut · 7950 mm remaining")).toBeVisible();
+      await panel.getByText("Confirm cut").click();
+      await expect(panel.getByText("Remaining · 7950 mm")).toBeVisible();
     }
     await panel.getByText("Edit cable profile").click();
     await expect(panel.getByLabel(/Connector ·/)).toHaveCount(name === "Wire reel" ? 0 : 3);

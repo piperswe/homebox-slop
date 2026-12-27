@@ -209,3 +209,21 @@ func (ctrl *V1Controller) HandleCableCounts() errchain.HandlerFunc {
 		return out, cableError(err)
 	}, http.StatusOK)
 }
+
+// HandleCableCut godoc
+//
+// @Summary Preview a spool cut or confirm the returned allocation
+// @Tags Cables
+// @Accept json
+// @Produce json
+// @Param id path string true "Spool ID"
+// @Param payload body repo.CableCut true "Cut and optional confirmation"
+// @Success 200 {object} cables.CutPlan
+// @Router /v1/entities/{id}/wire-cuts [post]
+// @Security Bearer
+func (ctrl *V1Controller) HandleCableCut() errchain.HandlerFunc {
+	return adapters.ActionID("id", func(r *http.Request, id uuid.UUID, in repo.CableCut) (cables.CutPlan, error) {
+		out, err := ctrl.svc.Entities.CutCable(services.NewContext(r.Context()), id, in)
+		return out, cableError(err)
+	}, http.StatusOK)
+}

@@ -239,6 +239,12 @@ export enum AttachmentType {
   TypeVideo = "video",
 }
 
+export interface CablesAllocation {
+  market?: number | null;
+  purchase: number;
+  sold: number;
+}
+
 export interface CablesCatalog {
   connectors: CablesConnector[];
   kinds: string[];
@@ -280,6 +286,12 @@ export interface CablesConverter {
   inputMaxMv?: number | null;
   inputMinMv?: number | null;
   outputMv?: number | null;
+}
+
+export interface CablesCutPlan {
+  output: CablesAllocation;
+  remainingMm: number;
+  spool: CablesAllocation;
 }
 
 export interface CablesEndFilter {
@@ -2070,6 +2082,18 @@ export interface CableCounts {
   untested: number;
 }
 
+export interface CableCut {
+  confirm?: CablesCutPlan | null;
+  expectedRevision: number;
+  leadId: string;
+  lengthMm: number;
+  name: string;
+  /** @maxLength 128 */
+  requestKey: string;
+  source: string;
+  wasteMm: number;
+}
+
 export interface CableDefinitionInput {
   category: string;
   expectedRevision: number;
@@ -2212,13 +2236,17 @@ export interface CableStock {
 }
 
 export interface CableStockEntry {
+  amountMinor: number;
   correctsId?: string | null;
+  currency: string;
   deltaMm?: number | null;
   id: string;
+  leadId?: string | null;
   occurredAt: string;
   operation: string;
   remainingMm?: number | null;
   snapshot: string;
+  wasteMm: number;
 }
 
 export interface CableTestInput {

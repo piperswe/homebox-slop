@@ -533,3 +533,71 @@ func TestCableTestHistory(t *testing.T) {
 		})
 	}
 }
+
+func TestCableSpoolCut(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			ctx := context.Background()
+			g, err := f.repos.Groups.GroupCreate(ctx, "Stock", uuid.Nil)
+			require.NoError(t, err)
+			owner, err := f.repos.Users.Create(ctx, repo.UserCreate{Name: cableOwnerName, Email: cableOwnerEmail, DefaultGroupID: g.ID, IsOwner: true})
+			require.NoError(t, err)
+			ctx = SetUserCtx(ctx, &owner, "")
+			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCablesEnabled(true).Exec(ctx))
+			e := f.repos.Entities
+
+			item, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Spool", Quantity: 1})
+			require.NoError(t, err)
+			require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetPurchasePrice(100).SetEstimatedMarketValue(85.17).Exec(ctx))
+			_, err = e.SaveCable(ctx, g.ID, item.ID, repo.CableSave{RequestKey: uuid.NewString(), Profile: cables.Profile{Kind: cables.Spool, LengthEvidence: cables.Unknown}}, true)
+			require.NoError(t, err)
+			_, err = e.MeasureCable(ctx, g.ID, item.ID, repo.CableMeasurement{RequestKey: uuid.NewString(), ExpectedRevision: 1, RemainingMM: new(int64(10000)), Source: "Tape"})
+			require.NoError(t, err)
+			in := repo.CableCut{RequestKey: uuid.NewString(), LeadID: uuid.New(), ExpectedRevision: 2, Source: "Ruler", Name: "Lead", LengthMM: 2000, WasteMM: 50}
+			plan, err := e.CutCable(ctx, g.ID, item.ID, in, true)
+			require.NoError(t, err)
+			require.Equal(t, int64(7950), plan.RemainingMM)
+			_, err = f.client.Entity.Get(ctx, in.LeadID)
+			require.Error(t, err)
+			stock, err := e.CableStock(ctx, g.ID, item.ID)
+			require.NoError(t, err)
+			require.Len(t, stock.Movements, 1)
+			altered := plan
+			altered.Output.Purchase++
+			in.Confirm = &altered
+			_, err = e.CutCable(ctx, g.ID, item.ID, in, true)
+			require.ErrorIs(t, err, repo.ErrCableConflict)
+			in.Confirm = &plan
+			other := in
+			other.RequestKey = uuid.NewString()
+			other.LeadID = uuid.New()
+			done := make(chan error, 1)
+			go func() { _, cutErr := e.CutCable(ctx, g.ID, item.ID, other, true); done <- cutErr }()
+			_, err = e.CutCable(ctx, g.ID, item.ID, in, true)
+			second := <-done
+			if err != nil {
+				require.NoError(t, second)
+				in = other
+			} else {
+				require.Error(t, second)
+			}
+			again, err := e.CutCable(ctx, g.ID, item.ID, in, true)
+			require.NoError(t, err)
+			require.Equal(t, plan, again)
+			stock, err = e.CableStock(ctx, g.ID, item.ID)
+			require.NoError(t, err)
+			require.Len(t, stock.Movements, 2)
+			require.Equal(t, plan.RemainingMM, *stock.Movements[0].RemainingMM)
+			lead := f.client.Entity.GetX(ctx, in.LeadID)
+			spool := f.client.Entity.GetX(ctx, item.ID)
+			require.NotZero(t, lead.AssetID)
+			require.NotEqual(t, lead.AssetID, spool.AssetID)
+			require.Equal(t, 100.0, lead.PurchasePrice+spool.PurchasePrice)
+			require.InDelta(t, 85.17, *lead.EstimatedMarketValue+*spool.EstimatedMarketValue, 0.00001)
+			profile, err := e.CableProfile(ctx, g.ID, in.LeadID)
+			require.NoError(t, err)
+			require.Equal(t, in.LengthMM, *profile.Profile.LengthMM)
+		})
+	}
+}

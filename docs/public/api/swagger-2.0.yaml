@@ -44,6 +44,16 @@ definitions:
     - RoleAdmin
     - RoleUser
     - RoleAttachments
+  cables.Allocation:
+    properties:
+      market:
+        type: integer
+        x-nullable: true
+      purchase:
+        type: integer
+      sold:
+        type: integer
+    type: object
   cables.Catalog:
     properties:
       connectors:
@@ -142,6 +152,15 @@ definitions:
       outputMv:
         type: integer
         x-nullable: true
+    type: object
+  cables.CutPlan:
+    properties:
+      output:
+        $ref: '#/definitions/cables.Allocation'
+      remainingMm:
+        type: integer
+      spool:
+        $ref: '#/definitions/cables.Allocation'
     type: object
   cables.EndFilter:
     properties:
@@ -3521,6 +3540,30 @@ definitions:
       untested:
         type: integer
     type: object
+  repo.CableCut:
+    properties:
+      confirm:
+        allOf:
+        - $ref: '#/definitions/cables.CutPlan'
+        x-nullable: true
+      expectedRevision:
+        type: integer
+      leadId:
+        type: string
+      lengthMm:
+        type: integer
+      name:
+        type: string
+      requestKey:
+        maxLength: 128
+        type: string
+      source:
+        type: string
+      wasteMm:
+        type: integer
+    required:
+    - requestKey
+    type: object
   repo.CableDefinitionInput:
     properties:
       category:
@@ -3819,14 +3862,21 @@ definitions:
     type: object
   repo.CableStockEntry:
     properties:
+      amountMinor:
+        type: integer
       correctsId:
         type: string
         x-nullable: true
+      currency:
+        type: string
       deltaMm:
         type: integer
         x-nullable: true
       id:
         type: string
+      leadId:
+        type: string
+        x-nullable: true
       occurredAt:
         type: string
       operation:
@@ -3836,6 +3886,8 @@ definitions:
         x-nullable: true
       snapshot:
         type: string
+      wasteMm:
+        type: integer
     type: object
   repo.CableTestInput:
     properties:
@@ -16710,6 +16762,34 @@ paths:
       summary: Correct a pressure or tread observation
       tags:
       - Garage
+  /v1/entities/{id}/wire-cuts:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Spool ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Cut and optional confirmation
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.CableCut'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/cables.CutPlan'
+      security:
+      - Bearer: []
+      summary: Preview a spool cut or confirm the returned allocation
+      tags:
+      - Cables
   /v1/entities/{id}/wire-stock:
     get:
       parameters:

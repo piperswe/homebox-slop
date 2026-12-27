@@ -9122,6 +9122,53 @@
                 }
             }
         },
+        "/v1/entities/{id}/wire-cuts": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Cables"
+                ],
+                "summary": "Preview a spool cut or confirm the returned allocation",
+                "parameters": [
+                    {
+                        "description": "Spool ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/repo.CableCut"
+                            }
+                        }
+                    },
+                    "description": "Cut and optional confirmation",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/cables.CutPlan"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/wire-stock": {
             "get": {
                 "security": [
@@ -14307,6 +14354,21 @@
                     "RoleAttachments"
                 ]
             },
+            "cables.Allocation": {
+                "type": "object",
+                "properties": {
+                    "market": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "purchase": {
+                        "type": "integer"
+                    },
+                    "sold": {
+                        "type": "integer"
+                    }
+                }
+            },
             "cables.Catalog": {
                 "type": "object",
                 "properties": {
@@ -14452,6 +14514,20 @@
                     "outputMv": {
                         "type": "integer",
                         "nullable": true
+                    }
+                }
+            },
+            "cables.CutPlan": {
+                "type": "object",
+                "properties": {
+                    "output": {
+                        "$ref": "#/components/schemas/cables.Allocation"
+                    },
+                    "remainingMm": {
+                        "type": "integer"
+                    },
+                    "spool": {
+                        "$ref": "#/components/schemas/cables.Allocation"
                     }
                 }
             },
@@ -19352,6 +19428,44 @@
                     }
                 }
             },
+            "repo.CableCut": {
+                "type": "object",
+                "required": [
+                    "requestKey"
+                ],
+                "properties": {
+                    "confirm": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/cables.CutPlan"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "expectedRevision": {
+                        "type": "integer"
+                    },
+                    "leadId": {
+                        "type": "string"
+                    },
+                    "lengthMm": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "requestKey": {
+                        "type": "string",
+                        "maxLength": 128
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "wasteMm": {
+                        "type": "integer"
+                    }
+                }
+            },
             "repo.CableDefinitionInput": {
                 "type": "object",
                 "required": [
@@ -19795,9 +19909,15 @@
             "repo.CableStockEntry": {
                 "type": "object",
                 "properties": {
+                    "amountMinor": {
+                        "type": "integer"
+                    },
                     "correctsId": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "currency": {
+                        "type": "string"
                     },
                     "deltaMm": {
                         "type": "integer",
@@ -19805,6 +19925,10 @@
                     },
                     "id": {
                         "type": "string"
+                    },
+                    "leadId": {
+                        "type": "string",
+                        "nullable": true
                     },
                     "occurredAt": {
                         "type": "string"
@@ -19818,6 +19942,9 @@
                     },
                     "snapshot": {
                         "type": "string"
+                    },
+                    "wasteMm": {
+                        "type": "integer"
                     }
                 }
             },
