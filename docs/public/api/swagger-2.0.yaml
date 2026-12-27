@@ -44,6 +44,16 @@ definitions:
     - RoleAdmin
     - RoleUser
     - RoleAttachments
+  cables.Allocation:
+    properties:
+      market:
+        type: integer
+        x-nullable: true
+      purchase:
+        type: integer
+      sold:
+        type: integer
+    type: object
   cables.Catalog:
     properties:
       connectors:
@@ -143,6 +153,33 @@ definitions:
         type: integer
         x-nullable: true
     type: object
+  cables.CutPlan:
+    properties:
+      currency:
+        type: string
+      decimals:
+        type: integer
+      digest:
+        type: string
+      output:
+        $ref: '#/definitions/cables.Allocation'
+      remainingMm:
+        type: integer
+        x-nullable: true
+      spool:
+        $ref: '#/definitions/cables.Allocation'
+    type: object
+  cables.EndFilter:
+    properties:
+      connector:
+        type: string
+      role:
+        type: string
+      subtype:
+        type: string
+      termination:
+        type: string
+    type: object
   cables.Endpoint:
     properties:
       connector:
@@ -166,6 +203,35 @@ definitions:
       termination:
         type: string
     type: object
+  cables.Finder:
+    properties:
+      destination:
+        $ref: '#/definitions/cables.Socket'
+      includeUnknown:
+        type: boolean
+      inputMv:
+        type: integer
+        x-nullable: true
+      intermediates:
+        type: integer
+      minimumMm:
+        type: integer
+      outputMv:
+        type: integer
+        x-nullable: true
+      protocol:
+        type: string
+      requirements:
+        items:
+          $ref: '#/definitions/cables.Requirement'
+        type: array
+      signals:
+        items:
+          type: string
+        type: array
+      source:
+        $ref: '#/definitions/cables.Socket'
+    type: object
   cables.Interval:
     properties:
       lower:
@@ -176,6 +242,23 @@ definitions:
         type: integer
       upperInclusive:
         type: boolean
+    type: object
+  cables.Match:
+    properties:
+      assertions:
+        items:
+          type: string
+        type: array
+      configurationId:
+        type: string
+        x-nullable: true
+      missing:
+        items:
+          type: string
+        type: array
+      pathId:
+        type: string
+        x-nullable: true
     type: object
   cables.Observation:
     properties:
@@ -307,6 +390,97 @@ definitions:
         type: integer
       unit:
         type: string
+    type: object
+  cables.Proposal:
+    properties:
+      confidence:
+        type: string
+      reasons:
+        items:
+          type: string
+        type: array
+      segments:
+        items:
+          $ref: '#/definitions/cables.Segment'
+        type: array
+    type: object
+  cables.Requirement:
+    properties:
+      boolValue:
+        type: boolean
+        x-nullable: true
+      comparator:
+        type: string
+      evidence:
+        type: string
+      keyValue:
+        type: string
+        x-nullable: true
+      members:
+        items:
+          type: string
+        type: array
+      mode:
+        allOf:
+        - $ref: '#/definitions/cables.VideoMode'
+        x-nullable: true
+      numberValue:
+        type: integer
+        x-nullable: true
+      property:
+        type: string
+      unit:
+        type: string
+    type: object
+  cables.Segment:
+    properties:
+      configuration:
+        allOf:
+        - $ref: '#/definitions/cables.Configuration'
+        x-nullable: true
+      from:
+        $ref: '#/definitions/cables.Endpoint'
+      id:
+        type: string
+      lengthMm:
+        type: integer
+        x-nullable: true
+      location:
+        type: string
+      match:
+        $ref: '#/definitions/cables.Match'
+      name:
+        type: string
+      to:
+        $ref: '#/definitions/cables.Endpoint'
+    type: object
+  cables.Socket:
+    properties:
+      connector:
+        type: string
+      deviceId:
+        type: string
+        x-nullable: true
+      polarity:
+        type: string
+      portId:
+        type: string
+        x-nullable: true
+      role:
+        type: string
+      subtype:
+        type: string
+      termination:
+        type: string
+    type: object
+  cables.Suggestions:
+    properties:
+      routes:
+        items:
+          $ref: '#/definitions/cables.Proposal'
+        type: array
+      truncated:
+        type: boolean
     type: object
   cables.Tip:
     properties:
@@ -1081,6 +1255,9 @@ definitions:
     type: object
   ent.EntityType:
     properties:
+      color:
+        description: Color holds the value of the "color" field.
+        type: string
       created_at:
         description: CreatedAt holds the value of the "created_at" field.
         type: string
@@ -3452,6 +3629,137 @@ definitions:
       search_engine_name:
         type: string
     type: object
+  repo.CableBatch:
+    properties:
+      citation:
+        type: string
+      claims:
+        items:
+          $ref: '#/definitions/cables.Observation'
+        type: array
+      confirm:
+        allOf:
+        - $ref: '#/definitions/repo.CableBatchPlan'
+        x-nullable: true
+      keep:
+        type: integer
+      physicalCount:
+        type: integer
+      profile:
+        $ref: '#/definitions/cables.Profile'
+      requestKey:
+        maxLength: 128
+        type: string
+      split:
+        type: boolean
+      units:
+        items:
+          $ref: '#/definitions/repo.CableUnit'
+        type: array
+    required:
+    - requestKey
+    type: object
+  repo.CableBatchPlan:
+    properties:
+      currency:
+        type: string
+      decimals:
+        type: integer
+      digest:
+        type: string
+      rows:
+        items:
+          $ref: '#/definitions/repo.CableBatchRow'
+        type: array
+      sourceVersion:
+        type: string
+    type: object
+  repo.CableBatchRow:
+    properties:
+      amount:
+        $ref: '#/definitions/cables.Allocation'
+      asset:
+        type: integer
+      id:
+        type: string
+    type: object
+  repo.CableConnection:
+    properties:
+      configurationId:
+        type: string
+        x-nullable: true
+      connectedAt:
+        type: string
+      disconnectedAt:
+        type: string
+        x-nullable: true
+      endpointId:
+        type: string
+        x-nullable: true
+      id:
+        type: string
+      portId:
+        type: string
+        x-nullable: true
+      revision:
+        type: integer
+      snapshot:
+        type: string
+    type: object
+  repo.CableConnections:
+    properties:
+      links:
+        items:
+          $ref: '#/definitions/repo.CableConnection'
+        type: array
+      ports:
+        items:
+          $ref: '#/definitions/repo.DevicePort'
+        type: array
+    type: object
+  repo.CableCounts:
+    properties:
+      candidates:
+        type: integer
+      installed:
+        type: integer
+      profiles:
+        type: integer
+      recentFailures:
+        type: integer
+      untested:
+        type: integer
+    type: object
+  repo.CableCut:
+    properties:
+      confirm:
+        allOf:
+        - $ref: '#/definitions/cables.CutPlan'
+        x-nullable: true
+      expectedRevision:
+        type: integer
+      leadId:
+        type: string
+      lengthMm:
+        type: integer
+      name:
+        type: string
+      requestKey:
+        maxLength: 128
+        type: string
+      reverseId:
+        type: string
+        x-nullable: true
+      shareBps:
+        type: integer
+        x-nullable: true
+      source:
+        type: string
+      wasteMm:
+        type: integer
+    required:
+    - requestKey
+    type: object
   repo.CableDefinitionInput:
     properties:
       category:
@@ -3520,12 +3828,90 @@ definitions:
       requestKey:
         maxLength: 128
         type: string
+      restock:
+        type: boolean
       source:
         maxLength: 255
         type: string
     required:
     - requestKey
     - source
+    type: object
+  repo.CablePage:
+    properties:
+      applied:
+        $ref: '#/definitions/repo.CableQuery'
+      items:
+        items:
+          $ref: '#/definitions/repo.CableRow'
+        type: array
+      ranked:
+        type: boolean
+      total:
+        type: integer
+    type: object
+  repo.CableQuery:
+    properties:
+      asset:
+        type: integer
+      availability:
+        type: string
+      construction:
+        type: string
+      directional:
+        type: boolean
+      from:
+        $ref: '#/definitions/cables.EndFilter'
+      includeArchived:
+        type: boolean
+      includeSold:
+        type: boolean
+      includeUnknown:
+        type: boolean
+      kind:
+        type: string
+      limit:
+        type: integer
+      locationId:
+        type: string
+        x-nullable: true
+      maximumMm:
+        type: integer
+        x-nullable: true
+      minimumMm:
+        type: integer
+        x-nullable: true
+      offset:
+        type: integer
+      pathKind:
+        type: string
+      protocol:
+        type: string
+      rankText:
+        type: string
+      remainingMm:
+        type: integer
+        x-nullable: true
+      requireTip:
+        type: boolean
+      requirements:
+        items:
+          $ref: '#/definitions/cables.Requirement'
+        type: array
+      signals:
+        items:
+          type: string
+        type: array
+      sort:
+        type: string
+      stock:
+        type: boolean
+      subtree:
+        type: boolean
+      text:
+        type: string
+      to:
+        $ref: '#/definitions/cables.EndFilter'
     type: object
   repo.CableResult:
     properties:
@@ -3621,6 +4007,44 @@ definitions:
       verified:
         type: boolean
     type: object
+  repo.CableRow:
+    properties:
+      configuration:
+        allOf:
+        - $ref: '#/definitions/cables.Configuration'
+        x-nullable: true
+      endpoints:
+        items:
+          $ref: '#/definitions/cables.Endpoint'
+        type: array
+      evidence:
+        items:
+          $ref: '#/definitions/repo.CableResult'
+        type: array
+      installed:
+        type: boolean
+      item:
+        $ref: '#/definitions/repo.EntitySummary'
+      kind:
+        type: string
+      lastTest:
+        type: string
+        x-nullable: true
+      lengthMm:
+        type: integer
+        x-nullable: true
+      match:
+        $ref: '#/definitions/cables.Match'
+      remainingMm:
+        type: integer
+        x-nullable: true
+      reserved:
+        type: boolean
+      sold:
+        type: boolean
+      tipUnavailable:
+        type: boolean
+    type: object
   repo.CableSave:
     properties:
       expectedRevision:
@@ -3644,14 +4068,21 @@ definitions:
     type: object
   repo.CableStockEntry:
     properties:
+      amountMinor:
+        type: integer
       correctsId:
         type: string
         x-nullable: true
+      currency:
+        type: string
       deltaMm:
         type: integer
         x-nullable: true
       id:
         type: string
+      leadId:
+        type: string
+        x-nullable: true
       occurredAt:
         type: string
       operation:
@@ -3661,6 +4092,8 @@ definitions:
         x-nullable: true
       snapshot:
         type: string
+      wasteMm:
+        type: integer
     type: object
   repo.CableTestInput:
     properties:
@@ -3698,6 +4131,22 @@ definitions:
         x-nullable: true
     required:
     - requestKey
+    type: object
+  repo.CableUnit:
+    properties:
+      colors:
+        type: string
+      lengthMm:
+        type: integer
+        x-nullable: true
+      name:
+        type: string
+      photos:
+        items:
+          type: string
+        type: array
+      serial:
+        type: string
     type: object
   repo.CaptureDraftSummary:
     properties:
@@ -4141,6 +4590,36 @@ definitions:
           $ref: '#/definitions/repo.ComponentWork'
         type: array
     type: object
+  repo.ConnectionCommand:
+    properties:
+      action:
+        type: string
+      configurationId:
+        type: string
+        x-nullable: true
+      endpointId:
+        type: string
+        x-nullable: true
+      expectedRevision:
+        type: integer
+      linkId:
+        type: string
+        x-nullable: true
+      notes:
+        type: string
+      port:
+        allOf:
+        - $ref: '#/definitions/repo.DevicePort'
+        x-nullable: true
+      portId:
+        type: string
+        x-nullable: true
+      requestKey:
+        maxLength: 128
+        type: string
+    required:
+    - requestKey
+    type: object
   repo.ConnectorDiagnosticApproval:
     properties:
       confirmed:
@@ -4321,6 +4800,31 @@ definitions:
         x-omitempty: true
       state:
         $ref: '#/definitions/garage.IssueState'
+    type: object
+  repo.DevicePort:
+    properties:
+      claims:
+        items:
+          $ref: '#/definitions/cables.Observation'
+        type: array
+      connector:
+        type: string
+      details:
+        type: string
+      id:
+        type: string
+      label:
+        type: string
+      position:
+        type: string
+      revision:
+        type: integer
+      role:
+        type: string
+      subtype:
+        type: string
+      termination:
+        type: string
     type: object
   repo.DispositionInput:
     properties:
@@ -5147,10 +5651,16 @@ definitions:
     type: object
   repo.EntityTypeCreate:
     properties:
+      color:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       defaultTemplateId:
         type: string
       icon:
         type: string
+        x-nullable: true
+        x-omitempty: true
       isLocation:
         type: boolean
       name:
@@ -5158,6 +5668,10 @@ definitions:
     type: object
   repo.EntityTypeSummary:
     properties:
+      color:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       createdAt:
         type: string
       defaultTemplate:
@@ -5168,6 +5682,8 @@ definitions:
         type: string
       icon:
         type: string
+        x-nullable: true
+        x-omitempty: true
       id:
         type: string
       isLocation:
@@ -5179,10 +5695,16 @@ definitions:
     type: object
   repo.EntityTypeUpdate:
     properties:
+      color:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       defaultTemplateId:
         type: string
       icon:
         type: string
+        x-nullable: true
+        x-omitempty: true
       id:
         type: string
       isLocation:
@@ -9568,6 +10090,14 @@ definitions:
         items:
           $ref: '#/definitions/repo.TreeItem'
         type: array
+      color:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      icon:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       id:
         type: string
       name:
@@ -11439,6 +11969,66 @@ paths:
       summary: Define a collection-local cable connector, mating rule or property
       tags:
       - Cables
+  /v1/cables/counts:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CableCounts'
+      security:
+      - Bearer: []
+      summary: Cable Library dashboard counts
+      tags:
+      - Cables
+  /v1/cables/find:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Cable requirements
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/cables.Finder'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/cables.Suggestions'
+      security:
+      - Bearer: []
+      summary: Find available directional cable paths between two sockets
+      tags:
+      - Cables
+  /v1/cables/search:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Cable requirements
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.CableQuery'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CablePage'
+      security:
+      - Bearer: []
+      summary: Search cable profiles within this collection
+      tags:
+      - Cables
   /v1/coverage:
     get:
       description: Items that are neither archived nor sold, with their value, insurance
@@ -11623,6 +12213,10 @@ paths:
       tags:
       - Entities
     patch:
+      description: |-
+        Update quantity, parentId, locationId, entityTypeId or tagIds.
+        PATCH leaves custom fields untouched. To rename an entity, change its
+        purchase price or edit custom fields, use GET followed by a complete PUT.
       parameters:
       - description: Entity ID
         in: path
@@ -11652,6 +12246,11 @@ paths:
       tags:
       - Entities
     put:
+      description: |-
+        Send a complete update payload. A name-only PUT can cause data loss.
+        Omitting fields or tagIds removes all custom fields or tags, respectively.
+        Keep each existing custom field's id. Omitting assetId resets the asset ID.
+        Omitting parentId can unparent the entity. Omitting entityTypeId keeps its current type.
       parameters:
       - description: Entity ID
         in: path
@@ -12081,6 +12680,81 @@ paths:
       summary: Preview the exact redacted buyer history
       tags:
       - Garage
+  /v1/entities/{id}/cable-batches:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Template or lot ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Units and optional confirmation
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.CableBatch'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CableBatchPlan'
+      security:
+      - Bearer: []
+      summary: Preview or confirm batch creation or lot conversion
+      tags:
+      - Cables
+  /v1/entities/{id}/cable-connections:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CableConnections'
+      security:
+      - Bearer: []
+      summary: Read device ports and connection history
+      tags:
+      - Cables
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Port or connection command
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ConnectionCommand'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CableConnections'
+      security:
+      - Bearer: []
+      summary: Manage a device port or record a connection change
+      tags:
+      - Cables
   /v1/entities/{id}/cable-profile:
     get:
       parameters:
@@ -16498,6 +17172,34 @@ paths:
       summary: Correct a pressure or tread observation
       tags:
       - Garage
+  /v1/entities/{id}/wire-cuts:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Spool ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Cut and optional confirmation
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.CableCut'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/cables.CutPlan'
+      security:
+      - Bearer: []
+      summary: Preview a spool cut or confirm the returned allocation
+      tags:
+      - Cables
   /v1/entities/{id}/wire-stock:
     get:
       parameters:

@@ -60,34 +60,49 @@ func readHistory(ctx context.Context, db *ent.Client, gid, id uuid.UUID) (CableH
 	if err != nil {
 		return CableHistory{}, err
 	}
-	rows, err := db.CableAssertion.Query().Where(cableassertion.GroupID(gid), cableassertion.ProfileID(p.ID)).
-		WithEvidence(func(q *ent.CableEvidenceQuery) {
-			q.Where(cableevidence.GroupID(gid), cableevidence.ProfileID(p.ID)).WithRun(func(q *ent.CableRunQuery) { q.Where(cablerun.GroupID(gid), cablerun.ProfileID(p.ID)) })
-		}).Order(ent.Desc(cableassertion.FieldObservedAt), ent.Asc(cableassertion.FieldID)).All(ctx)
+	all, err := readCableResults(ctx, db, gid, []uuid.UUID{p.ID})
 	if err != nil {
 		return CableHistory{}, err
 	}
-	values, err := db.CableValue.Query().Where(cablevalue.GroupID(gid), cablevalue.HasAssertionWith(cableassertion.ProfileID(p.ID))).Order(ent.Asc(cablevalue.FieldMemberKey)).All(ctx)
+	return CableHistory{Revision: p.Revision, Results: all[p.ID]}, nil
+}
+
+func readCableResults(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID) (map[uuid.UUID][]CableResult, error) {
+	rows, err := db.CableAssertion.Query().Where(cableassertion.GroupID(gid), cableassertion.ProfileIDIn(ids...)).
+		WithEvidence(func(q *ent.CableEvidenceQuery) {
+			q.Where(cableevidence.GroupID(gid), cableevidence.ProfileIDIn(ids...)).WithRun(func(q *ent.CableRunQuery) { q.Where(cablerun.GroupID(gid), cablerun.ProfileIDIn(ids...)) })
+		}).Order(ent.Desc(cableassertion.FieldObservedAt), ent.Asc(cableassertion.FieldID)).All(ctx)
 	if err != nil {
-		return CableHistory{}, err
+		return nil, err
+	}
+	values, err := db.CableValue.Query().Where(cablevalue.GroupID(gid), cablevalue.HasAssertionWith(cableassertion.ProfileIDIn(ids...))).Order(ent.Asc(cablevalue.FieldMemberKey)).All(ctx)
+	if err != nil {
+		return nil, err
 	}
 	byID := map[uuid.UUID][]*ent.CableValue{}
 	for _, v := range values {
 		byID[v.AssertionID] = append(byID[v.AssertionID], v)
 	}
-	out := CableHistory{Revision: p.Revision, Results: make([]CableResult, len(rows))}
-	readings := make([]cables.Reading, len(rows))
-	for i, a := range rows {
-		if a.Edges.Evidence == nil {
-			return CableHistory{}, cables.ErrInvalid
+	results := map[uuid.UUID][]CableResult{}
+	for _, id := range ids {
+		results[id] = []CableResult{}
+	}
+	for _, a := range rows {
+		if a.Edges.Evidence == nil || a.Edges.Evidence.ProfileID != a.ProfileID {
+			return nil, cables.ErrInvalid
 		}
-		out.Results[i] = resultFor(a, byID[a.ID])
-		readings[i] = out.Results[i].Reading
+		results[a.ProfileID] = append(results[a.ProfileID], resultFor(a, byID[a.ID]))
 	}
-	for i, s := range cables.Assess(readings) {
-		out.Results[i].Assessment = s
+	for _, list := range results {
+		readings := make([]cables.Reading, len(list))
+		for i, r := range list {
+			readings[i] = r.Reading
+		}
+		for i, s := range cables.Assess(readings) {
+			list[i].Assessment = s
+		}
 	}
-	return out, nil
+	return results, nil
 }
 
 func resultFor(a *ent.CableAssertion, values []*ent.CableValue) CableResult {

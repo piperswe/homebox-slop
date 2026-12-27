@@ -264,6 +264,7 @@
 
   const { t } = useI18n();
   const prefs = useViewPreferences();
+  const { selectedCollection } = useCollections();
 
   definePageMeta({
     middleware: ["auth"],
@@ -550,13 +551,17 @@
       return;
     }
 
+    const collection = selectedCollection.value;
+    if (!collection || collection.id !== prefs.value.collectionId) return;
+    const wipeApi = useUserApi(collection.id);
     openDialog(DialogID.WipeInventory, {
+      params: { name: collection.name },
       onClose: async result => {
-        if (!result) {
+        if (!result || selectedCollection.value?.id !== collection.id || prefs.value.collectionId !== collection.id) {
           return;
         }
 
-        const apiResult = await api.actions.wipeInventory({
+        const apiResult = await wipeApi.actions.wipeInventory({
           wipeTags: result.wipeTags,
           wipeLocations: result.wipeLocations,
           wipeMaintenance: result.wipeMaintenance,

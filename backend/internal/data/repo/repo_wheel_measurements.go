@@ -209,10 +209,19 @@ func checkWheelMeasurementLine(ctx context.Context, db *ent.Client, gid, item uu
 		return err
 	}
 	line := lines[*lineID]
-	if line == nil || line.Edges.Visit == nil || line.Edges.Visit.GroupID != gid || line.Edges.Visit.EntityID != item {
+	if line == nil {
 		return &ent.NotFoundError{}
 	}
-	if types.DateFromDBTime(line.Edges.Visit.Edges.Entry.Date).String() != observation.At.Date ||
+	var matches bool
+	if v := line.Edges.Visit; v != nil && v.GroupID == gid && v.EntityID == item {
+		matches = types.DateFromDBTime(v.Edges.Entry.Date).String() == observation.At.Date
+	} else if h := line.Edges.HistoricalEvent; h != nil && h.GroupID == gid && h.EntityID == item {
+		// Undo retains the original line and its less precise historical date.
+		matches = h.DateFrom == "" || (h.DateFrom <= observation.At.Date && observation.At.Date <= h.DateTo)
+	} else {
+		return &ent.NotFoundError{}
+	}
+	if !matches ||
 		(line.OperationKey != "tire.measure" && line.OperationKey != "tire.inspect") {
 		return fmt.Errorf("%w: choose a tire inspection or measurement from the observation day", garage.ErrInstallationConflict)
 	}

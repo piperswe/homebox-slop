@@ -94,3 +94,18 @@ func Test_HashAPIKey_PanicsWithoutPepper(t *testing.T) {
 	apiKeyPepper.Store(nil)
 	assert.Panics(t, func() { HashAPIKey("anything") })
 }
+
+func TestAttachmentTokenDerivation(t *testing.T) {
+	session := GenerateToken()
+	attachment := DeriveAttachmentToken(session.Raw)
+	require.NotEqual(t, session.Raw, attachment.Raw)
+	require.Equal(t, attachment, DeriveAttachmentToken(session.Raw))
+	require.NotEqual(t, attachment, DeriveAttachmentToken(GenerateToken().Raw))
+	parent, ok := AttachmentSessionHash(attachment.Raw)
+	require.True(t, ok)
+	require.Equal(t, session.Hash, parent)
+	_, ok = AttachmentSessionHash(session.Raw)
+	require.False(t, ok)
+	_, ok = AttachmentSessionHash(AttachmentTokenPrefix + "invalid")
+	require.False(t, ok)
+}

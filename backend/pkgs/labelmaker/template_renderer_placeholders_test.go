@@ -58,3 +58,12 @@ func TestEntityFieldsShared(t *testing.T) {
 		t.Fatalf("item url: got %q", got)
 	}
 }
+
+func TestCableLabelLiteralValues(t *testing.T) {
+	r := &TemplateRenderer{}
+	item := &EntityData{Name: "{{asset_id}}", AssetID: "123", CableFields: map[string]string{"name": "override", "cable_power": "Claimed 60 W", "cable_other": "unknown"}, CustomFields: map[string]string{"my field": "{{name}}"}}
+	got := r.replaceDataPlaceholders("{{name}} / {{cable_power}} / {{cable_verified_power}} / {{custom_my field}} / {{cable_other}}", item)
+	if got != "{{asset_id}} / Claimed 60 W /  / {{name}} / " {
+		t.Fatalf("unexpected substitution %q", got)
+	}
+}

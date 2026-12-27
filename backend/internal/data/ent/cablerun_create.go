@@ -163,6 +163,21 @@ func (_c *CableRunCreate) SetTester(v *Entity) *CableRunCreate {
 	return _c.SetTesterID(v.ID)
 }
 
+// AddCorrectionIDs adds the "corrections" edge to the CableRun entity by IDs.
+func (_c *CableRunCreate) AddCorrectionIDs(ids ...uuid.UUID) *CableRunCreate {
+	_c.mutation.AddCorrectionIDs(ids...)
+	return _c
+}
+
+// AddCorrections adds the "corrections" edges to the CableRun entity.
+func (_c *CableRunCreate) AddCorrections(v ...*CableRun) *CableRunCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddCorrectionIDs(ids...)
+}
+
 // SetCorrects sets the "corrects" edge to the CableRun entity.
 func (_c *CableRunCreate) SetCorrects(v *CableRun) *CableRunCreate {
 	return _c.SetCorrectsID(v.ID)
@@ -380,13 +395,29 @@ func (_c *CableRunCreate) createSpec() (*CableRun, *sqlgraph.CreateSpec) {
 		_node.TesterID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
+	if nodes := _c.mutation.CorrectionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   cablerun.CorrectionsTable,
+			Columns: []string{cablerun.CorrectionsColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablerun.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
 	if nodes := _c.mutation.CorrectsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
 			Table:   cablerun.CorrectsTable,
 			Columns: []string{cablerun.CorrectsColumn},
-			Bidi:    true,
+			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(cablerun.FieldID, field.TypeUUID),
 			},

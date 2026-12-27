@@ -749,8 +749,13 @@
       }
 
       // The collection may have just been restored, assigning new type IDs.
-      await entityTypeStore.ensureFetched().catch(error => console.error("Entity types refresh failed", error));
+      try {
+        await entityTypeStore.ensureFetched();
+      } catch (error) {
+        console.error("Entity types fetch error:", error);
+      }
       if (dialog !== dialogGeneration) return;
+
       if (params.baseType === "item") {
         const keptType = entityTypes.value.find(type => type.id === previousTypeId);
         selectedEntityType.value = keptType || entityTypes.value.find(t => !t.isLocation) || null;

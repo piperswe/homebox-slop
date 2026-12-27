@@ -2135,13 +2135,34 @@ func (existing EntityOut) AsUpdate() (EntityUpdate, error) {
 }
 
 func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, data EntityUpdate) (EntityOut, error) {
+	return r.updateByGroup(ctx, gid, data, nil)
+}
+
+// UpdateByGroupVersioned commits a read-modify-write only if the exact version
+// read by the caller is still current. The precondition and mutation share a
+// transaction, so validation failures never consume the version.
+func (r *EntityRepository) UpdateByGroupVersioned(ctx context.Context, gid uuid.UUID, data EntityUpdate, expected time.Time) (EntityOut, error) {
+	return r.updateByGroup(ctx, gid, data, &expected)
+}
+
+func (r *EntityRepository) updateByGroup(ctx context.Context, gid uuid.UUID, data EntityUpdate, expected *time.Time) (EntityOut, error) {
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return EntityOut{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
+	if expected != nil {
+		if err := r.lockEntityVersion(ctx, tx, gid, data.ID, *expected); err != nil {
+			return EntityOut{}, err
+		}
+	}
 	if err := updateEntityByGroup(ctx, tx, gid, data); err != nil {
 		return EntityOut{}, err
+	}
+	if expected != nil {
+		if err := advanceEntityVersion(ctx, tx, gid, data.ID, *expected); err != nil {
+			return EntityOut{}, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return EntityOut{}, err
@@ -2382,6 +2403,9 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 		}
 		syncSpan.SetAttributes(attribute.Int("children.location_overrides.cleared", cleared))
 		syncSpan.End()
+	} else if _, err := reconcileChildLocationOverrides(ctx, db.Entity, db.EntityType, gid, data.ID, data.EntityTypeID); err != nil {
+		recordSpanError(span, err)
+		return err
 	}
 
 	fieldsCtx, fieldsSpan := entityTracer().Start(ctx, "repo.EntityRepository.UpdateByGroup.fields",
@@ -2481,27 +2505,45 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 // ErrOptimisticConflict is returned when an atomic updated_at precondition fails.
 var ErrOptimisticConflict = errors.New("optimistic concurrency conflict: entity was modified concurrently")
 
-// ClaimEntityUpdate atomically checks that the entity's updated_at matches
-// expected (at millisecond precision) and bumps updated_at so concurrent
-// callers holding the same precondition cannot both pass.
-func (r *EntityRepository) ClaimEntityUpdate(ctx context.Context, gid, id uuid.UUID, expected time.Time) error {
-	base := expected.UTC().Truncate(time.Millisecond)
-	affected, err := r.db.Entity.Update().
-		Where(
-			entity.ID(id),
-			entity.HasGroupWith(group.ID(gid)),
-			entity.UpdatedAtGTE(base),
-			entity.UpdatedAtLT(base.Add(time.Millisecond)),
-		).
-		SetUpdatedAt(time.Now().UTC()).
-		Save(ctx)
+// lockEntityVersion checks the exact database version within a write transaction.
+// SQLite's storage lock already reserves the writer, so comparing decoded
+// instants avoids false conflicts caused by legacy timezone offsets in SQL text.
+// PostgreSQL additionally acquires a row lock with an exact timestamp predicate.
+func (r *EntityRepository) lockEntityVersion(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, expected time.Time) error {
+	current, err := tx.Entity.Query().
+		Where(entity.ID(id), entity.HasGroupWith(group.ID(gid))).
+		Select(entity.FieldUpdatedAt).Only(ctx)
 	if err != nil {
 		return err
 	}
-	if affected == 0 {
+	if !current.UpdatedAt.Equal(expected) {
 		return ErrOptimisticConflict
 	}
+	if r.db.Dialect() == "postgres" {
+		affected, err := tx.Entity.Update().
+			Where(entity.ID(id), entity.HasGroupWith(group.ID(gid)), entity.UpdatedAtEQ(current.UpdatedAt)).
+			SetUpdatedAt(current.UpdatedAt).Save(ctx)
+		if err != nil {
+			return err
+		}
+		if affected != 1 {
+			return ErrOptimisticConflict
+		}
+	}
 	return nil
+}
+
+// Versions are exposed to some MCP clients at millisecond precision. Make
+// successful guarded writes distinguishable even when the clock has not ticked.
+func advanceEntityVersion(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, expected time.Time) error {
+	now := time.Now().UTC()
+	next := expected.UTC().Truncate(time.Millisecond).Add(time.Millisecond)
+	if now.Before(next) {
+		now = next
+	}
+	return tx.Entity.Update().
+		Where(entity.ID(id), entity.HasGroupWith(group.ID(gid))).
+		SetUpdatedAt(now).Exec(ctx)
 }
 
 // TouchUpdatedAt bumps an entity's updated_at timestamp within the given group
@@ -2756,6 +2798,11 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 		}
 	}
 
+	if _, err := reconcileChildLocationOverrides(ctx, tx.Entity, tx.EntityType, gid, id, data.EntityTypeID); err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+
 	// A parent change deliberately leaves children alone: they stay attached
 	// to this entity and follow it through the ancestor chain (#1591).
 
@@ -2960,68 +3007,38 @@ func (r *EntityRepository) SetPrimaryPhotos(ctx context.Context, gid uuid.UUID) 
 		trace.WithAttributes(attribute.String("group.id", gid.String())))
 	defer span.End()
 
-	loadCtx, loadSpan := entityTracer().Start(ctx, "repo.EntityRepository.SetPrimaryPhotos.load")
-	entityIDs, err := r.db.Entity.Query().
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	entityIDs, err := tx.Entity.Query().
 		Where(
 			entity.HasGroupWith(group.ID(gid)),
-			entity.HasAttachmentsWith(
-				attachment.TypeEQ(attachment.TypePhoto),
-				attachment.Not(
-					attachment.And(
-						attachment.Primary(true),
-						attachment.TypeEQ(attachment.TypePhoto),
-					),
-				),
-			),
-		).
-		IDs(loadCtx)
+			entity.HasAttachmentsWith(attachment.TypeEQ(attachment.TypePhoto)),
+		).IDs(ctx)
 	if err != nil {
-		recordSpanError(loadSpan, err)
-		loadSpan.End()
-		recordSpanError(span, err)
-		return -1, err
+		return 0, err
 	}
-	loadSpan.SetAttributes(attribute.Int("entities.count", len(entityIDs)))
-	loadSpan.End()
-
-	updateCtx, updateSpan := entityTracer().Start(ctx, "repo.EntityRepository.SetPrimaryPhotos.update",
-		trace.WithAttributes(attribute.Int("entities.count", len(entityIDs))))
-	defer updateSpan.End()
-
 	updated := 0
 	for _, id := range entityIDs {
-		a, err := r.db.Attachment.Query().
-			Where(
-				attachment.HasEntityWith(entity.ID(id)),
-				attachment.TypeEQ(attachment.TypePhoto),
-				attachment.Primary(false),
-			).
-			First(updateCtx)
+		changed, err := ensurePrimaryPhoto(ctx, tx, id, uuid.Nil, uuid.Nil)
 		if err != nil {
-			recordSpanError(updateSpan, err)
-			recordSpanError(span, err)
-			return updated, err
+			return 0, err
 		}
-
-		_, err = r.db.Attachment.UpdateOne(a).
-			SetPrimary(true).
-			Save(updateCtx)
-		if err != nil {
-			recordSpanError(updateSpan, err)
-			recordSpanError(span, err)
-			return updated, err
+		if changed {
+			updated++
 		}
-
-		updated++
 	}
-
-	updateSpan.SetAttributes(attribute.Int("entities.updated.count", updated))
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
 	span.SetAttributes(attribute.Int("entities.updated.count", updated))
 	return updated, nil
 }
 
 // Duplicate creates a copy of an entity with configurable options for what data to copy.
-func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, options DuplicateOptions) (EntityOut, error) { //nolint:gocyclo // copies entity, fields, attachments, and maintenance
+func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, options DuplicateOptions) (EntityOut, error) {
 	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.Duplicate",
 		trace.WithAttributes(
 			attribute.String("group.id", gid.String()),
@@ -3046,6 +3063,79 @@ func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, opt
 			}
 		}
 	}()
+
+	out, err := r.duplicateInTx(ctx, tx, gid, id, options)
+	if err != nil {
+		return EntityOut{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return EntityOut{}, err
+	}
+	committed = true
+	r.publishMutationEvent(gid)
+	return r.GetOneByGroup(ctx, gid, out.ID)
+}
+
+// SplitByGroup makes the duplicate, its allocation, and the source update
+// visible atomically. The caller provides the source snapshot version and a
+// configure callback to apply the split allocation to the duplicate.
+func (r *EntityRepository) SplitByGroup(ctx context.Context, gid uuid.UUID, source EntityUpdate, expected time.Time, options DuplicateOptions, configure func(EntityOut, *EntityUpdate) error) (EntityOut, EntityOut, error) {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := r.lockEntityVersion(ctx, tx, gid, source.ID, expected); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if err := rejectCableProfiles(ctx, tx.Client(), gid, entity.ID(source.ID)); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	history, err := garageHistoryCount(ctx, tx.Client(), gid, source.ID)
+	if err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if history > 0 {
+		return EntityOut{}, EntityOut{}, ErrGarageIdentity
+	}
+	created, err := r.duplicateInTx(ctx, tx, gid, source.ID, options)
+	if err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	newUpdate, err := created.AsUpdate()
+	if err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if err := configure(created, &newUpdate); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if err := updateEntityByGroup(ctx, tx, gid, newUpdate); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if err := updateEntityByGroup(ctx, tx, gid, source); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if err := advanceEntityVersion(ctx, tx, gid, source.ID, expected); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	updatedSource, err := r.getOneTx(ctx, tx, entity.ID(source.ID), entity.HasGroupWith(group.ID(gid)))
+	if err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	updatedSplit, err := r.getOneTx(ctx, tx, entity.ID(created.ID), entity.HasGroupWith(group.ID(gid)))
+	if err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	r.publishMutationEvent(gid)
+	return updatedSource, updatedSplit, nil
+}
+
+func (r *EntityRepository) duplicateInTx(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, options DuplicateOptions) (EntityOut, error) { //nolint:gocyclo // copies entity, fields, attachments, and maintenance
+	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.duplicateInTx")
+	defer span.End()
 
 	// Get the original entity with all its data
 	originalEntity, err := r.getOneTx(ctx, tx, entity.ID(id), entity.HasGroupWith(group.ID(gid)))
@@ -3261,20 +3351,7 @@ func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, opt
 		maintSpan.End()
 	}
 
-	_, commitSpan := entityTracer().Start(ctx, "repo.EntityRepository.Duplicate.commit")
-	if err := tx.Commit(); err != nil {
-		recordSpanError(commitSpan, err)
-		commitSpan.End()
-		recordSpanError(span, err)
-		return EntityOut{}, err
-	}
-	commitSpan.End()
-	committed = true
-
-	r.publishMutationEvent(gid)
-	out, err := r.GetOne(ctx, newEntityID)
-	recordSpanError(span, err)
-	return out, err
+	return r.getOneTx(ctx, tx, entity.ID(newEntityID), entity.HasGroupWith(group.ID(gid)))
 }
 
 // ============================================================================
@@ -3312,7 +3389,12 @@ func (r *EntityRepository) GetAllContainers(ctx context.Context, gid uuid.UUID, 
 					child.entity_children = e.id
 					AND child.archived = false
 					AND ct.is_location = false
-			) as item_count
+			) as item_count,
+			et.id,
+			et.name,
+			et.is_location,
+			et.color,
+			et.icon
 		FROM
 			entities e
 		JOIN
@@ -3343,8 +3425,12 @@ func (r *EntityRepository) GetAllContainers(ctx context.Context, gid uuid.UUID, 
 		var ct EntityOutCount
 
 		var maybeCount *float64
+		var et EntityTypeSummary
 
-		err := rows.Scan(&ct.ID, &ct.Name, &ct.Description, &ct.CreatedAt, &ct.UpdatedAt, &maybeCount)
+		err := rows.Scan(
+			&ct.ID, &ct.Name, &ct.Description, &ct.CreatedAt, &ct.UpdatedAt, &maybeCount,
+			&et.ID, &et.Name, &et.IsLocation, &et.Color, &et.Icon,
+		)
 		if err != nil {
 			recordSpanError(span, err)
 			return nil, err
@@ -3353,6 +3439,7 @@ func (r *EntityRepository) GetAllContainers(ctx context.Context, gid uuid.UUID, 
 		if maybeCount != nil {
 			ct.ItemCount = *maybeCount
 		}
+		ct.EntityType = &et
 
 		list = append(list, ct)
 	}
@@ -3587,6 +3674,8 @@ type TreeItem struct {
 	ID       uuid.UUID   `json:"id"`
 	Name     string      `json:"name"`
 	Type     string      `json:"type"`
+	Color    *string     `json:"color,omitempty" extensions:"x-nullable,x-omitempty"`
+	Icon     *string     `json:"icon,omitempty"  extensions:"x-nullable,x-omitempty"`
 	Children []*TreeItem `json:"children"`
 }
 
@@ -3594,6 +3683,8 @@ type FlatTreeItem struct {
 	ID       uuid.UUID
 	Name     string
 	Type     string
+	Color    *string
+	Icon     *string
 	ParentID uuid.UUID
 	Level    int
 }
@@ -3689,13 +3780,15 @@ func (r *EntityRepository) Tree(ctx context.Context, gid uuid.UUID, tq TreeQuery
 	defer span.End()
 
 	query := `
-		WITH recursive entity_tree(id, NAME, parent_id, level, node_type) AS
+		WITH recursive entity_tree(id, NAME, parent_id, level, node_type, color, icon) AS
 		(
 			SELECT  e.id,
 					e.NAME,
 					e.entity_children AS parent_id,
 					0 AS level,
-					CASE WHEN et.is_location THEN 'location' ELSE 'item' END AS node_type
+					CASE WHEN et.is_location THEN 'location' ELSE 'item' END AS node_type,
+					et.color as color,
+					et.icon as icon
 			FROM    entities e
 			JOIN    entity_types et ON et.id = e.entity_type_entities
 			WHERE   e.entity_children IS NULL
@@ -3707,7 +3800,9 @@ func (r *EntityRepository) Tree(ctx context.Context, gid uuid.UUID, tq TreeQuery
 					c.NAME,
 					c.entity_children AS parent_id,
 					level + 1,
-					CASE WHEN ct.is_location THEN 'location' ELSE 'item' END AS node_type
+					CASE WHEN ct.is_location THEN 'location' ELSE 'item' END AS node_type,
+					ct.color as color,
+					ct.icon as icon
 			FROM   entities c
 			JOIN   entity_types ct ON ct.id = c.entity_type_entities
 			JOIN   entity_tree p
@@ -3721,7 +3816,9 @@ func (r *EntityRepository) Tree(ctx context.Context, gid uuid.UUID, tq TreeQuery
 				 NAME,
 				 level,
 				 parent_id,
-				 node_type
+				 node_type,
+				 color,
+				 icon
 		FROM    (
 					SELECT  *
 					FROM    entity_tree
@@ -3756,13 +3853,15 @@ func (r *EntityRepository) Tree(ctx context.Context, gid uuid.UUID, tq TreeQuery
 		// idx_entities_location to satisfy it, which matches nearly every row
 		// and is even slower.
 		eff := locationOrParentColumn("e")
-		itemQuery := `, item_tree(id, NAME, parent_id, level, node_type) AS
+		itemQuery := `, item_tree(id, NAME, parent_id, level, node_type, color, icon) AS
 		(
 			SELECT  e.id,
 					e.NAME,
 					` + eff + ` as parent_id,
 					0 AS level,
-					'item' AS node_type
+					'item' AS node_type,
+					et.color AS color,
+					et.icon AS icon
 			FROM    entities e
 			JOIN    entity_types et ON et.id = e.entity_type_entities
 			WHERE   et.is_location = false
@@ -3775,7 +3874,9 @@ func (r *EntityRepository) Tree(ctx context.Context, gid uuid.UUID, tq TreeQuery
 					c.NAME,
 					c.entity_children AS parent_id,
 					level + 1,
-					'item' AS node_type
+					'item' AS node_type,
+					ct.color AS color,
+					ct.icon AS icon
 			FROM    entities c
 			JOIN    entity_types ct ON ct.id = c.entity_type_entities
 			JOIN    item_tree p
@@ -3822,7 +3923,7 @@ func (r *EntityRepository) Tree(ctx context.Context, gid uuid.UUID, tq TreeQuery
 	var flatItems []FlatTreeItem
 	for rows.Next() {
 		var item FlatTreeItem
-		if err := rows.Scan(&item.ID, &item.Name, &item.Level, &item.ParentID, &item.Type); err != nil {
+		if err := rows.Scan(&item.ID, &item.Name, &item.Level, &item.ParentID, &item.Type, &item.Color, &item.Icon); err != nil {
 			recordSpanError(querySpan, err)
 			querySpan.End()
 			recordSpanError(span, err)
@@ -3863,6 +3964,8 @@ func ConvertEntitiesToTree(items []FlatTreeItem) []TreeItem {
 			ID:       item.ID,
 			Name:     item.Name,
 			Type:     item.Type,
+			Color:    item.Color,
+			Icon:     item.Icon,
 			Children: []*TreeItem{},
 		}
 
