@@ -1,0 +1,47 @@
+backend/app/api/handlers/v1/v1_ctrl_cables.go
+  s_83e9f51e5dda2c::t_91d02228cc865f 197-214
+backend/app/api/routes.go
+  s_83e9f51e5dda2c::t_1d0cc6b696d11d 464
+backend/app/api/static/docs/docs.go
+  s_83e9f51e5dda2c::t_4d5019f0b898a2 304-341,1585-1660,13559-13601,13843-13862,13906-13974,18598-18647,19925-19969,20243-20280
+backend/app/api/static/docs/openapi-3.json
+  s_83e9f51e5dda2c::t_ba23992c6f49cc 309-344,1768-1848,14749-14791,15033-15052,15096-15164,19788-19837,21115-21159,21433-21470
+backend/app/api/static/docs/openapi-3.yaml
+  s_83e9f51e5dda2c::t_fff25e902f49ba 181-201,1069-1116,8937-8965,9125-9137,9166-9211,12434-12467,13330-13359,13541-13565
+backend/app/api/static/docs/swagger.json
+  s_83e9f51e5dda2c::t_83cc6ba846837a 301-338,1582-1657,13556-13598,13840-13859,13903-13971,18595-18644,19922-19966,20240-20277
+backend/app/api/static/docs/swagger.yaml
+  s_83e9f51e5dda2c::t_a4e40ab09654cd 199-227,387-399,428-473,3670-3703,4566-4595,4777-4801,11933-11955,12649-12695
+backend/internal/core/services/service_cable_test.go
+  s_83e9f51e5dda2c::t_bf286756b8b69f 718,733-737,757-758
+backend/internal/data/repo/repo_cable_search.go
+  s_83e9f51e5dda2c::t_c76072f6385383 379,404
+docs/public/api/openapi-3.0.json
+  s_83e9f51e5dda2c::t_faf8e736975cac 309-344,1768-1848,14749-14791,15033-15052,15096-15164,19788-19837,21115-21159,21433-21470
+docs/public/api/openapi-3.0.yaml
+  s_83e9f51e5dda2c::t_ad0210d91b21ec 181-201,1069-1116,8937-8965,9125-9137,9166-9211,12434-12467,13330-13359,13541-13565
+docs/public/api/swagger-2.0.json
+  s_83e9f51e5dda2c::t_f4862a9bb08649 301-338,1582-1657,13556-13598,13840-13859,13903-13971,18595-18644,19922-19966,20240-20277
+docs/public/api/swagger-2.0.yaml
+  s_83e9f51e5dda2c::t_abe3817c57be24 199-227,387-399,428-473,3670-3703,4566-4595,4777-4801,11933-11955,12649-12695
+frontend/components/Item/CablePanel.vue
+  s_83e9f51e5dda2c::t_6d86439d30c8e9 4,142
+frontend/lib/api/classes/items.ts
+  s_83e9f51e5dda2c::t_8ba5efa9f1e846 15-18,227-238
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "712746784dd7eaa1279fd5799837c1f3f09944db",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
