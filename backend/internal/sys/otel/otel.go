@@ -31,8 +31,6 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	semconv "go.opentelemetry.io/otel/semconv/v1.24.0"
 	"go.opentelemetry.io/otel/trace"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 // Provider wraps the OpenTelemetry providers with additional functionality.
@@ -292,14 +290,38 @@ func createTraceExporter(ctx context.Context, cfg *config.OTelConfig) (sdktrace.
 
 // createOTLPExporter creates an OTLP exporter based on the protocol configuration.
 func createOTLPExporter(ctx context.Context, cfg *config.OTelConfig) (*otlptrace.Exporter, error) {
-	headers := parseHeaders(cfg.Headers)
+	client, err := createOTLPTraceClient(cfg)
+	if err != nil {
+		return nil, err
+	}
+	return otlptrace.New(ctx, client)
+}
 
-	switch strings.ToLower(cfg.Protocol) {
+// The browser proxy and backend exporter use the same SDK client factory,
+// so they agree on resolved endpoint, TLS, headers and standard environment
+// settings for both HTTP and gRPC.
+func createOTLPTraceClient(cfg *config.OTelConfig) (otlptrace.Client, error) {
+	headers := parseHeaders(cfg.Headers)
+	endpoint, err := configuredEndpoint(cfg.Endpoint)
+	if err != nil {
+		return nil, err
+	}
+
+	protocol := effectiveOTLPProtocol(cfg, signalTraces)
+	switch protocol {
 	case "http":
 		opts := []otlptracehttp.Option{}
-		if cfg.Endpoint != "" {
+		if endpoint != nil {
+			opts = append(opts, otlptracehttp.WithEndpointURL(endpoint.String()))
+		} else if cfg.Endpoint != "" {
 			opts = append(opts, otlptracehttp.WithEndpoint(cfg.Endpoint))
-			opts = append(opts, otlptracehttp.WithURLPath(cfg.PathPrefix+"/v1/traces"))
+		}
+		urlPath, err := httpSignalPath(cfg, endpoint, signalTraces)
+		if err != nil {
+			return nil, err
+		}
+		if urlPath != "" {
+			opts = append(opts, otlptracehttp.WithURLPath(urlPath))
 		}
 		if cfg.Insecure {
 			opts = append(opts, otlptracehttp.WithInsecure())
@@ -307,24 +329,25 @@ func createOTLPExporter(ctx context.Context, cfg *config.OTelConfig) (*otlptrace
 		if len(headers) > 0 {
 			opts = append(opts, otlptracehttp.WithHeaders(headers))
 		}
-		return otlptracehttp.New(ctx, opts...)
+		return otlptracehttp.NewClient(opts...), nil
 
 	case "grpc", "":
 		opts := []otlptracegrpc.Option{}
-		if cfg.Endpoint != "" {
+		if endpoint != nil {
+			opts = append(opts, otlptracegrpc.WithEndpointURL(endpoint.String()))
+		} else if cfg.Endpoint != "" {
 			opts = append(opts, otlptracegrpc.WithEndpoint(cfg.Endpoint))
 		}
 		if cfg.Insecure {
 			opts = append(opts, otlptracegrpc.WithInsecure())
-			opts = append(opts, otlptracegrpc.WithDialOption(grpc.WithTransportCredentials(insecure.NewCredentials())))
 		}
 		if len(headers) > 0 {
 			opts = append(opts, otlptracegrpc.WithHeaders(headers))
 		}
-		return otlptracegrpc.New(ctx, opts...)
+		return otlptracegrpc.NewClient(opts...), nil
 
 	default:
-		return nil, fmt.Errorf("unsupported OTLP protocol: %s", cfg.Protocol)
+		return nil, fmt.Errorf("unsupported OTLP protocol: %s", protocol)
 	}
 }
 
@@ -348,13 +371,26 @@ func createMetricExporter(ctx context.Context, cfg *config.OTelConfig) (sdkmetri
 // createOTLPMetricExporter creates an OTLP metric exporter based on the protocol configuration.
 func createOTLPMetricExporter(ctx context.Context, cfg *config.OTelConfig) (sdkmetric.Exporter, error) {
 	headers := parseHeaders(cfg.Headers)
+	endpoint, err := configuredEndpoint(cfg.Endpoint)
+	if err != nil {
+		return nil, err
+	}
 
-	switch strings.ToLower(cfg.Protocol) {
+	protocol := effectiveOTLPProtocol(cfg, signalMetrics)
+	switch protocol {
 	case "http":
 		opts := []otlpmetrichttp.Option{}
-		if cfg.Endpoint != "" {
+		if endpoint != nil {
+			opts = append(opts, otlpmetrichttp.WithEndpointURL(endpoint.String()))
+		} else if cfg.Endpoint != "" {
 			opts = append(opts, otlpmetrichttp.WithEndpoint(cfg.Endpoint))
-			opts = append(opts, otlpmetrichttp.WithURLPath(cfg.PathPrefix+"/v1/metrics"))
+		}
+		urlPath, err := httpSignalPath(cfg, endpoint, signalMetrics)
+		if err != nil {
+			return nil, err
+		}
+		if urlPath != "" {
+			opts = append(opts, otlpmetrichttp.WithURLPath(urlPath))
 		}
 		if cfg.Insecure {
 			opts = append(opts, otlpmetrichttp.WithInsecure())
@@ -366,13 +402,14 @@ func createOTLPMetricExporter(ctx context.Context, cfg *config.OTelConfig) (sdkm
 
 	case "grpc", "":
 		opts := []otlpmetricgrpc.Option{}
-		if cfg.Endpoint != "" {
+		if endpoint != nil {
+			opts = append(opts, otlpmetricgrpc.WithEndpointURL(endpoint.String()))
+		} else if cfg.Endpoint != "" {
 			opts = append(opts, otlpmetricgrpc.WithEndpoint(cfg.Endpoint))
 		}
 		if cfg.Insecure {
 			// Insecure mode disables TLS; use only for dev/testing or trusted networks.
 			opts = append(opts, otlpmetricgrpc.WithInsecure())
-			opts = append(opts, otlpmetricgrpc.WithDialOption(grpc.WithTransportCredentials(insecure.NewCredentials())))
 		}
 		if len(headers) > 0 {
 			opts = append(opts, otlpmetricgrpc.WithHeaders(headers))
@@ -380,7 +417,7 @@ func createOTLPMetricExporter(ctx context.Context, cfg *config.OTelConfig) (sdkm
 		return otlpmetricgrpc.New(ctx, opts...)
 
 	default:
-		return nil, fmt.Errorf("unsupported OTLP metric protocol: %s", cfg.Protocol)
+		return nil, fmt.Errorf("unsupported OTLP metric protocol: %s", protocol)
 	}
 }
 
@@ -404,13 +441,26 @@ func createLogExporter(ctx context.Context, cfg *config.OTelConfig) (sdklog.Expo
 // createOTLPLogExporter creates an OTLP log exporter based on the protocol configuration.
 func createOTLPLogExporter(ctx context.Context, cfg *config.OTelConfig) (sdklog.Exporter, error) {
 	headers := parseHeaders(cfg.Headers)
+	endpoint, err := configuredEndpoint(cfg.Endpoint)
+	if err != nil {
+		return nil, err
+	}
 
-	switch strings.ToLower(cfg.Protocol) {
+	protocol := effectiveOTLPProtocol(cfg, signalLogs)
+	switch protocol {
 	case "http":
 		opts := []otlploghttp.Option{}
-		if cfg.Endpoint != "" {
+		if endpoint != nil {
+			opts = append(opts, otlploghttp.WithEndpointURL(endpoint.String()))
+		} else if cfg.Endpoint != "" {
 			opts = append(opts, otlploghttp.WithEndpoint(cfg.Endpoint))
-			opts = append(opts, otlploghttp.WithURLPath(cfg.PathPrefix+"/v1/logs"))
+		}
+		urlPath, err := httpSignalPath(cfg, endpoint, signalLogs)
+		if err != nil {
+			return nil, err
+		}
+		if urlPath != "" {
+			opts = append(opts, otlploghttp.WithURLPath(urlPath))
 		}
 		if cfg.Insecure {
 			opts = append(opts, otlploghttp.WithInsecure())
@@ -422,13 +472,14 @@ func createOTLPLogExporter(ctx context.Context, cfg *config.OTelConfig) (sdklog.
 
 	case "grpc", "":
 		opts := []otlploggrpc.Option{}
-		if cfg.Endpoint != "" {
+		if endpoint != nil {
+			opts = append(opts, otlploggrpc.WithEndpointURL(endpoint.String()))
+		} else if cfg.Endpoint != "" {
 			opts = append(opts, otlploggrpc.WithEndpoint(cfg.Endpoint))
 		}
 		if cfg.Insecure {
 			// Insecure mode disables TLS; use only for dev/testing or trusted networks.
 			opts = append(opts, otlploggrpc.WithInsecure())
-			opts = append(opts, otlploggrpc.WithDialOption(grpc.WithTransportCredentials(insecure.NewCredentials())))
 		}
 		if len(headers) > 0 {
 			opts = append(opts, otlploggrpc.WithHeaders(headers))
@@ -436,7 +487,7 @@ func createOTLPLogExporter(ctx context.Context, cfg *config.OTelConfig) (sdklog.
 		return otlploggrpc.New(ctx, opts...)
 
 	default:
-		return nil, fmt.Errorf("unsupported OTLP log protocol: %s", cfg.Protocol)
+		return nil, fmt.Errorf("unsupported OTLP log protocol: %s", protocol)
 	}
 }
 

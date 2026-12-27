@@ -1,7 +1,6 @@
 package otel
 
 import (
-	"bytes"
 	"context"
 	"encoding/hex"
 	"encoding/json"
@@ -14,14 +13,10 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
-	collogspb "go.opentelemetry.io/proto/otlp/collector/trace/v1"
+	"go.opentelemetry.io/otel/exporters/otlp/otlptrace"
 	commonpb "go.opentelemetry.io/proto/otlp/common/v1"
 	resourcepb "go.opentelemetry.io/proto/otlp/resource/v1"
 	tracepb "go.opentelemetry.io/proto/otlp/trace/v1"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials"
-	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/protobuf/proto"
 )
 
 // FrontendSpan represents a span sent from the frontend.
@@ -145,6 +140,8 @@ func (p *Provider) ProxyHandler() http.HandlerFunc {
 
 // forwardToOTLP converts frontend spans to OTLP format and forwards them to the configured endpoint.
 func (p *Provider) forwardToOTLP(ctx context.Context, payload TelemetryPayload) error {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
 	// Create an OTLP client based on configuration
 	client, err := p.createProxyClient(ctx)
 	if err != nil {
@@ -176,124 +173,24 @@ type otlpClient interface {
 	Shutdown(ctx context.Context) error
 }
 
-// grpcClient wraps the gRPC OTLP client
-type grpcClient struct {
-	client collogspb.TraceServiceClient
-	conn   *grpc.ClientConn
+// sdkProxyClient adapts the SDK's client lifecycle to the proxy.
+type sdkProxyClient struct {
+	otlptrace.Client
 }
 
-func (c *grpcClient) UploadTraces(ctx context.Context, protoSpans []*tracepb.ResourceSpans) error {
-	req := &collogspb.ExportTraceServiceRequest{
-		ResourceSpans: protoSpans,
-	}
-	_, err := c.client.Export(ctx, req)
-	return err
+func (c *sdkProxyClient) Shutdown(ctx context.Context) error {
+	return c.Stop(ctx)
 }
 
-func (c *grpcClient) Shutdown(_ context.Context) error {
-	if c.conn != nil {
-		return c.conn.Close()
-	}
-	return nil
-}
-
-// httpClient wraps the HTTP OTLP client
-type httpClient struct {
-	client  *http.Client
-	url     string
-	headers map[string]string
-}
-
-func (c *httpClient) UploadTraces(ctx context.Context, protoSpans []*tracepb.ResourceSpans) error {
-	req := &collogspb.ExportTraceServiceRequest{
-		ResourceSpans: protoSpans,
-	}
-
-	// Marshal to protobuf
-	data, err := proto.Marshal(req)
+func (p *Provider) createProxyClient(ctx context.Context) (otlpClient, error) {
+	client, err := createOTLPTraceClient(p.cfg)
 	if err != nil {
-		return fmt.Errorf("failed to marshal protobuf: %w", err)
+		return nil, err
 	}
-
-	// Create HTTP request
-	httpReq, err := http.NewRequestWithContext(ctx, "POST", c.url, bytes.NewReader(data))
-	if err != nil {
-		return fmt.Errorf("failed to create HTTP request: %w", err)
+	if err := client.Start(ctx); err != nil {
+		return nil, err
 	}
-
-	httpReq.Header.Set("Content-Type", "application/x-protobuf")
-	for k, v := range c.headers {
-		httpReq.Header.Set(k, v)
-	}
-
-	// Send request
-	resp, err := c.client.Do(httpReq)
-	if err != nil {
-		return fmt.Errorf("failed to send HTTP request: %w", err)
-	}
-	defer func() {
-		_ = resp.Body.Close()
-	}()
-
-	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("HTTP request failed with status %d: %s", resp.StatusCode, string(body))
-	}
-
-	return nil
-}
-
-func (c *httpClient) Shutdown(_ context.Context) error {
-	// HTTP client doesn't need explicit shutdown
-	return nil
-}
-
-// createProxyClient creates an OTLP client for forwarding frontend spans.
-func (p *Provider) createProxyClient(_ context.Context) (otlpClient, error) {
-	headers := parseHeaders(p.cfg.Headers)
-
-	switch strings.ToLower(p.cfg.Protocol) {
-	case "http":
-		scheme := "https"
-		if p.cfg.Insecure {
-			scheme = "http"
-		}
-
-		urlPath := "/v1/traces"
-		if trimmedPrefix := strings.Trim(p.cfg.PathPrefix, " /"); trimmedPrefix != "" {
-			urlPath = "/" + trimmedPrefix + urlPath
-		}
-
-		url := fmt.Sprintf("%s://%s%s", scheme, p.cfg.Endpoint, urlPath)
-
-		return &httpClient{
-			client:  &http.Client{Timeout: 30 * time.Second},
-			url:     url,
-			headers: headers,
-		}, nil
-
-	case "grpc", "":
-		dialOpts := []grpc.DialOption{}
-		if p.cfg.Insecure {
-			dialOpts = append(dialOpts, grpc.WithTransportCredentials(insecure.NewCredentials()))
-		} else {
-			dialOpts = append(dialOpts, grpc.WithTransportCredentials(credentials.NewClientTLSFromCert(nil, "")))
-		}
-
-		conn, err := grpc.NewClient(p.cfg.Endpoint, dialOpts...)
-		if err != nil {
-			return nil, fmt.Errorf("failed to create gRPC client: %w", err)
-		}
-
-		client := collogspb.NewTraceServiceClient(conn)
-		return &grpcClient{
-			client: client,
-			conn:   conn,
-		}, nil
-
-	default:
-		return nil, fmt.Errorf("unsupported OTLP protocol: %s", p.cfg.Protocol)
-	}
+	return &sdkProxyClient{Client: client}, nil
 }
 
 // convertToOTLPSpans converts frontend spans to OTLP protobuf format
