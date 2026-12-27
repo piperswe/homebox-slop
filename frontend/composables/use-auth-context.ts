@@ -1,4 +1,7 @@
 import type { CookieRef } from "nuxt/app";
+import { ref, shallowRef, type ShallowRef } from "vue";
+import { resetCollectionCaches } from "./use-collection-cache";
+import { resetCollections } from "./use-collections";
 import { apiLog } from "~~/lib/diagnostics/api-log";
 import type { PublicApi } from "~~/lib/api/public";
 import type { UserOut } from "~~/lib/api/types/data-contracts";
@@ -6,9 +9,14 @@ import type { UserClient } from "~~/lib/api/user";
 import { endOfflineSession, startOfflineSession } from "./use-connectivity";
 import type { SerializedAuthenticationCredential } from "~~/lib/webauthn";
 
+// This one named async-data entry contains only the public server status,
+// including which sign-in methods are enabled. All other entries are cleared.
+export const PUBLIC_AUTH_STATUS_KEY = "homebox:public-auth-status";
+
 export interface IAuthContext {
   get token(): boolean | null;
   get attachmentToken(): string | null;
+  get sessionVersion(): number;
 
   /**
    * The current user object for the session. This is undefined if the session is not authorized.
@@ -54,22 +62,37 @@ class AuthContext implements IAuthContext {
   private static readonly cookieTokenKey = "hb.auth.session";
   private static readonly cookieAttachmentTokenKey = "hb.auth.attachment_token";
 
-  user?: UserOut;
-  private _token: CookieRef<string | null>;
-  private _attachmentToken: CookieRef<string | null>;
+  private readonly nuxtApp = useNuxtApp();
+  private _user = shallowRef<UserOut>();
+  private _sessionVersion = ref(0);
+  private _token: ShallowRef<{ cookie: CookieRef<string | boolean | null> }>;
+  private _attachmentToken: ShallowRef<{ cookie: CookieRef<string | null> }>;
+
+  get user() {
+    return this._user.value;
+  }
+
+  set user(value: UserOut | undefined) {
+    this._user.value = value;
+  }
+
+  get sessionVersion() {
+    return this._sessionVersion.value;
+  }
 
   get token() {
-    // @ts-expect-error sometimes it's a boolean I guess?
-    return this._token.value === "true" || this._token.value === true;
+    return this._token.value.cookie.value === "true" || this._token.value.cookie.value === true;
   }
 
   get attachmentToken() {
-    return this._attachmentToken.value;
+    return this._attachmentToken.value.cookie.value;
   }
 
   private constructor(token: string, attachmentToken: string) {
-    this._token = useCookie(token);
-    this._attachmentToken = useCookie(attachmentToken);
+    const path = useAppBase();
+    // A stable outer ref lets existing watchers observe replacement cookie refs.
+    this._token = shallowRef({ cookie: useCookie<string | boolean | null>(token, { path }) });
+    this._attachmentToken = shallowRef({ cookie: useCookie<string | null>(attachmentToken, { path }) });
   }
 
   static get instance() {
@@ -90,16 +113,20 @@ class AuthContext implements IAuthContext {
   }
 
   invalidateSession() {
+    return this.nuxtApp.runWithContext(() => this.clearSession());
+  }
+
+  private clearSession() {
     this.user = undefined;
 
     // Delete the cookies at the app base path.
     const path = useAppBase();
-    this._token = useCookie(AuthContext.cookieTokenKey, { path });
-    this._attachmentToken = useCookie(AuthContext.cookieAttachmentTokenKey, { path });
-    this._token.value = null;
-    this._attachmentToken.value = null;
-    // Nobody else using this device may read what was cached.
     const cleared = endOfflineSession();
+    this._token.value = { cookie: useCookie<string | boolean | null>(AuthContext.cookieTokenKey, { path }) };
+    this._attachmentToken.value = { cookie: useCookie<string | null>(AuthContext.cookieAttachmentTokenKey, { path }) };
+    this._token.value.cookie.value = null;
+    this._attachmentToken.value.cookie.value = null;
+    this.resetAccount();
     console.log("Session invalidated");
     return cleared;
   }
@@ -108,16 +135,33 @@ class AuthContext implements IAuthContext {
     // Re-read cookies written by the backend with the exact AppBase path,
     // Secure, HttpOnly, and SameSite flags instead of rewriting root-path copies.
     const path = useAppBase();
-    this._token = useCookie(AuthContext.cookieTokenKey, { path });
-    this._attachmentToken = useCookie(AuthContext.cookieAttachmentTokenKey, { path });
+    this._attachmentToken.value = { cookie: useCookie<string | null>(AuthContext.cookieAttachmentTokenKey, { path }) };
+    this._token.value = { cookie: useCookie<string | boolean | null>(AuthContext.cookieTokenKey, { path }) };
+  }
+
+  private resetAccount() {
+    this.user = undefined;
+    this._sessionVersion.value++;
+    clearNuxtData(key => key !== PUBLIC_AUTH_STATUS_KEY);
+    resetCollections();
+    resetCollectionCaches();
+  }
+
+  private startSession() {
+    this.nuxtApp.runWithContext(() => {
+      startOfflineSession();
+      this.resetAccount();
+      this.refreshCookiesFromServer();
+      // Cache clients created before the cookie refresh must not retain the old token.
+      resetCollectionCaches();
+    });
   }
 
   async login(api: PublicApi, email: string, password: string, stayLoggedIn: boolean) {
     const r = await api.login(email, password, stayLoggedIn);
 
     if (!r.error) {
-      this.refreshCookiesFromServer();
-      startOfflineSession();
+      this.startSession();
     }
 
     return r;
@@ -133,8 +177,7 @@ class AuthContext implements IAuthContext {
     const r = await api.passkeyLoginFinish(challengeId, credential, stayLoggedIn, signal);
 
     if (!r.error) {
-      this.refreshCookiesFromServer();
-      startOfflineSession();
+      this.startSession();
     }
 
     return r;

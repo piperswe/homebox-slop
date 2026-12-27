@@ -10,6 +10,7 @@ export const useTagStore = defineStore("tags", {
     allTags: null as TagOut[] | null,
     client: useUserApi(),
     refreshAllTagsPromise: null as Promise<void> | null,
+    generation: 0,
   }),
   getters: {
     /**
@@ -22,28 +23,36 @@ export const useTagStore = defineStore("tags", {
     },
   },
   actions: {
+    resetForSession() {
+      this.generation++;
+      this.allTags = null;
+      this.refreshAllTagsPromise = null;
+      this.client = useUserApi();
+    },
     async ensureAllTagsFetched() {
       if (this.allTags !== null) {
         return;
       }
 
+      const generation = this.generation;
       if (this.refreshAllTagsPromise === null) {
         this.refreshAllTagsPromise = this.refresh()
           .then(() => {})
           .finally(() => {
-            this.refreshAllTagsPromise = null;
+            if (generation === this.generation) this.refreshAllTagsPromise = null;
           });
       }
       await this.refreshAllTagsPromise;
     },
     async refresh() {
       const isLatest = tagsRequest();
+      const generation = this.generation;
       const result = await this.client.tags.getAll();
       if (result.error) {
         return result;
       }
 
-      if (isLatest()) {
+      if (generation === this.generation && isLatest()) {
         this.allTags = result.data;
       }
       return result;

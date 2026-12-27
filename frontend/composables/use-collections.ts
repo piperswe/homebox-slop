@@ -11,10 +11,29 @@ export type CollectionSummary = {
 const collections = ref<CollectionSummary[]>([]);
 const selectedId = ref<string | null>(null);
 const refreshing = ref(false);
+let generation = 0;
+let validatedOwner: string | null = null;
+
+/** Has the current user's membership list actually validated this tab's selection? */
+export function hasValidatedCollectionSelection(owner: string, selection: string | null) {
+  return (
+    validatedOwner === owner &&
+    selectedId.value === selection &&
+    (selection === null ? collections.value.length === 0 : collections.value.some(c => c.id === selection))
+  );
+}
+
+export function resetCollections() {
+  generation++;
+  validatedOwner = null;
+  collections.value = [];
+  selectedId.value = null;
+  refreshing.value = false;
+}
 
 export const useCollections = () => {
   const load = async () => {
-    if (window.location.pathname === "/") {
+    if (window.location.pathname.replace(/\/$/, "") === useAppBase().replace(/\/$/, "")) {
       console.debug("[useCollections] On root path '/', skipping load");
       return;
     }
@@ -24,10 +43,12 @@ export const useCollections = () => {
       return;
     }
     refreshing.value = true;
+    const requestGeneration = generation;
     console.debug("[useCollections] Starting load");
 
     try {
-      const api = useUserApi();
+      // Account endpoints must still work if our previous tenant was removed.
+      const api = useUserApi(null);
       const prefs = useViewPreferences();
 
       console.debug("[useCollections] Fetching current user");
@@ -40,7 +61,7 @@ export const useCollections = () => {
 
       // A failed load says nothing about which collections exist. Acting on it
       // would drop the selected one.
-      if (userError || groupsError) {
+      if (requestGeneration !== generation || userError || groupsError || !user?.id) {
         return;
       }
       const available = Array.isArray(allGroups)
@@ -88,10 +109,11 @@ export const useCollections = () => {
         prefs.value.collectionId = null;
         console.warn("[useCollections] No collection selected - empty list");
       }
+      validatedOwner = user.id;
     } catch (e) {
       console.error("[useCollections] Error loading collections:", e);
     } finally {
-      refreshing.value = false;
+      if (requestGeneration === generation) refreshing.value = false;
       console.debug("[useCollections] Load complete", { selectedId: selectedId.value });
     }
   };
