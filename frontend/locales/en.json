@@ -422,6 +422,8 @@
                     "add_tags": "Add Tags",
                     "failed_to_update_item": "Failed to update item",
                     "remove_tags": "Remove Tags",
+                    "tag_catalog_failed": "Could not load the current tag catalog.",
+                    "tag_membership_failed": "Could not load tags for {count} selected entries. Some removal choices may be missing.",
                     "title": "Change Item Details"
                 },
                 "bulk_bar": {
