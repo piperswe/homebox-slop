@@ -4,6 +4,7 @@
       <Checkbox
         class="size-6 bg-accent hover:bg-background-accent"
         :model-value="tableRow.getIsSelected()"
+        :disabled="selectionDisabled"
         :aria-label="$t('components.item.view.selectable.select_card')"
         @update:model-value="tableRow.toggleSelected()"
       />
@@ -151,6 +152,7 @@
       required: false,
       default: () => [],
     },
+    selectionDisabled: { type: Boolean, default: false },
     tableRow: {
       type: Object as () => Row<EntitySummary>,
       required: false,
