@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { ref, watch } from "vue";
 import type { PublicApi } from "~~/lib/api/public";
-import { useAuthContext } from "./use-auth-context";
+import { PUBLIC_AUTH_STATUS_KEY, useAuthContext } from "./use-auth-context";
 
 const doubles = vi.hoisted(() => ({
   resetCollections: vi.fn(),
@@ -26,7 +26,8 @@ test("the original auth watcher sees replacement cookies after logout and login 
     return ref(name === "hb.auth.session" ? token : attachment);
   });
   vi.stubGlobal("useNuxtApp", () => ({ runWithContext: (callback: () => unknown) => callback() }));
-  vi.stubGlobal("clearNuxtData", vi.fn());
+  const clearNuxtData = vi.fn<(predicate: (key: string) => boolean) => void>();
+  vi.stubGlobal("clearNuxtData", clearNuxtData);
   vi.stubGlobal("useAppBase", () => "/homebox/");
   vi.stubGlobal("useCookie", readCookie);
   const auth = useAuthContext();
@@ -53,6 +54,13 @@ test("the original auth watcher sees replacement cookies after logout and login 
   expect(auth.sessionVersion).toBe(3);
   expect(observed).toEqual([false, true, false, true]);
   expect(readCookie.mock.calls.every(call => call[1].path === "/homebox/")).toBe(true);
+  expect(clearNuxtData).toHaveBeenCalledTimes(3);
+  for (const [shouldClear] of clearNuxtData.mock.calls) {
+    expect(shouldClear(PUBLIC_AUTH_STATUS_KEY)).toBe(false);
+    expect(shouldClear("private-item")).toBe(true);
+    expect(shouldClear("private-user-settings")).toBe(true);
+    expect(shouldClear("public-auth-contact")).toBe(true);
+  }
   expect(doubles.resetCollections).toHaveBeenCalledTimes(3);
   expect(doubles.startOfflineSession).toHaveBeenCalledTimes(2);
   expect(doubles.endOfflineSession).toHaveBeenCalledTimes(1);

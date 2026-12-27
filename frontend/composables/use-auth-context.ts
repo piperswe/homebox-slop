@@ -9,6 +9,10 @@ import type { UserClient } from "~~/lib/api/user";
 import { endOfflineSession, startOfflineSession } from "./use-connectivity";
 import type { SerializedAuthenticationCredential } from "~~/lib/webauthn";
 
+// This one named async-data entry contains only the public server status,
+// including which sign-in methods are enabled. All other entries are cleared.
+export const PUBLIC_AUTH_STATUS_KEY = "homebox:public-auth-status";
+
 export interface IAuthContext {
   get token(): boolean | null;
   get attachmentToken(): string | null;
@@ -138,7 +142,7 @@ class AuthContext implements IAuthContext {
   private resetAccount() {
     this.user = undefined;
     this._sessionVersion.value++;
-    clearNuxtData();
+    clearNuxtData(key => key !== PUBLIC_AUTH_STATUS_KEY);
     resetCollections();
     resetCollectionCaches();
   }
