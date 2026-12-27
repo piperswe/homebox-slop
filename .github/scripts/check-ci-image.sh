@@ -15,7 +15,7 @@ cleanup() {
 trap cleanup EXIT
 
 container=$(docker create --publish 127.0.0.1::7745 --health-interval 1s \
-  --env HBOX_AUTH_API_KEY_PEPPER=dev-only-pepper-not-for-production-use-32b+ \
+  --env HBOX_AUTH_API_KEY_PEPPER="$(openssl rand -base64 48)" \
   "$image" --web-port=7745)
 
 if [[ -n "$expected_sha" ]]; then
