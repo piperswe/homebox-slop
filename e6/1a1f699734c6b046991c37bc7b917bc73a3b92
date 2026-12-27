@@ -1,0 +1,21 @@
+backend/app/api/handlers/v1/v1_ctrl_actions.go
+  s_89274e10531871::t_ade5280949815e 4,6,8,10,111-176,204-206
+backend/app/api/wipe_inventory_options_test.go
+  s_89274e10531871::t_1fddb1ddb84da8 1-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e61a1f699734c6b046991c37bc7b917bc73a3b92",
+  "prompts": {},
+  "sessions": {
+    "s_89274e10531871": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b884-b6f5-7ea3-b0df-ea60dfb63940",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
