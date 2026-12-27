@@ -508,6 +508,16 @@ func TestCableTestHistory(t *testing.T) {
 			_, err = record()
 			require.ErrorIs(t, err, repo.ErrCableConflict)
 			require.Equal(t, 2, f.client.CableRun.Query().CountX(ctx))
+			d.Profile.Colors = "Blue"
+			change := repo.CableSave{Profile: d.Profile, ExpectedRevision: corrected.Revision, RequestKey: uuid.NewString()}
+			updated, err := e.SaveCable(ctx, g.ID, item.ID, change, true)
+			require.NoError(t, err)
+			require.Equal(t, scope.ChannelID, updated.Profile.Paths[0].Channels[0].ID)
+			change.ExpectedRevision = updated.Revision
+			change.RequestKey = uuid.NewString()
+			change.Profile.Paths = nil
+			_, err = e.SaveCable(ctx, g.ID, item.ID, change, true)
+			require.ErrorIs(t, err, repo.ErrCableHistory)
 		})
 	}
 }

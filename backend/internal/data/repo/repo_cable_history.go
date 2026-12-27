@@ -17,17 +17,17 @@ import (
 type TestContext struct {
 	Method       string     `json:"method"`
 	Conditions   string     `json:"conditions"`
-	TesterID     *uuid.UUID `json:"testerId" extensions:"x-nullable"`
+	TesterID     *uuid.UUID `json:"testerId"     extensions:"x-nullable"`
 	Tester       string     `json:"tester"`
 	RawText      string     `json:"rawText"`
-	CorrectsID   *uuid.UUID `json:"correctsId" extensions:"x-nullable"`
+	CorrectsID   *uuid.UUID `json:"correctsId"   extensions:"x-nullable"`
 	AttachmentID *uuid.UUID `json:"attachmentId" extensions:"x-nullable"`
 	Citation     string     `json:"citation"`
 }
 
 type CableTestInput struct {
 	TestContext
-	RequestKey       string               `json:"requestKey" validate:"required,max=128"`
+	RequestKey       string               `json:"requestKey"       validate:"required,max=128"`
 	ExpectedRevision int64                `json:"expectedRevision"`
 	ObservedAt       time.Time            `json:"observedAt"`
 	Measurements     []cables.Observation `json:"measurements"`
@@ -38,7 +38,7 @@ type CableResult struct {
 	cables.Reading
 	cables.Assessment
 	TestContext
-	RunID        *uuid.UUID `json:"runId" extensions:"x-nullable"`
+	RunID        *uuid.UUID `json:"runId"        extensions:"x-nullable"`
 	Operator     string     `json:"operator"`
 	SupersedesID *uuid.UUID `json:"supersedesId" extensions:"x-nullable"`
 }

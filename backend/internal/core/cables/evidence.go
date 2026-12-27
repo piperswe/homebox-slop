@@ -32,10 +32,10 @@ func ValidSource(source, property string) bool {
 }
 
 type Scope struct {
-	PathID          *uuid.UUID `json:"pathId" extensions:"x-nullable"`
-	EndpointID      *uuid.UUID `json:"endpointId" extensions:"x-nullable"`
+	PathID          *uuid.UUID `json:"pathId"          extensions:"x-nullable"`
+	EndpointID      *uuid.UUID `json:"endpointId"      extensions:"x-nullable"`
 	ConfigurationID *uuid.UUID `json:"configurationId" extensions:"x-nullable"`
-	ChannelID       *uuid.UUID `json:"channelId" extensions:"x-nullable"`
+	ChannelID       *uuid.UUID `json:"channelId"       extensions:"x-nullable"`
 }
 
 type Observation struct {
@@ -48,18 +48,18 @@ type Observation struct {
 	Unit        string     `json:"unit"`
 	Notes       string     `json:"notes"`
 	NumberValue *int64     `json:"numberValue" extensions:"x-nullable"`
-	BoolValue   *bool      `json:"boolValue" extensions:"x-nullable"`
-	KeyValue    *string    `json:"keyValue" extensions:"x-nullable"`
+	BoolValue   *bool      `json:"boolValue"   extensions:"x-nullable"`
+	KeyValue    *string    `json:"keyValue"    extensions:"x-nullable"`
 	Members     []string   `json:"members"`
-	Mode        *VideoMode `json:"mode" extensions:"x-nullable"`
-	Range       *Interval  `json:"range" extensions:"x-nullable"`
+	Mode        *VideoMode `json:"mode"        extensions:"x-nullable"`
+	Range       *Interval  `json:"range"       extensions:"x-nullable"`
 }
 
 type VideoMode struct {
 	Width      int64  `json:"width"`
 	Height     int64  `json:"height"`
 	RefreshMHZ int64  `json:"refreshMhz"`
-	DepthBits  *int64 `json:"depthBits" extensions:"x-nullable"`
+	DepthBits  *int64 `json:"depthBits"  extensions:"x-nullable"`
 	HDR        string `json:"hdr"`
 	Chroma     string `json:"chroma"`
 }

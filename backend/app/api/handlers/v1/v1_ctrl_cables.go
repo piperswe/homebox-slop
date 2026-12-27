@@ -163,7 +163,7 @@ func (ctrl *V1Controller) HandleCableHistory() errchain.HandlerFunc {
 //	@Tags		Cables
 //	@Accept		json
 //	@Produce	json
-//	@Param		id		path		string					true	"Item ID"
+//	@Param		id		path		string				true	"Item ID"
 //	@Param		payload	body		repo.CableTestInput	true	"Test context and observations"
 //	@Success	200		{object}	repo.CableHistory
 //	@Router		/v1/entities/{id}/cable-tests [post]

@@ -25,16 +25,18 @@ type Property struct {
 }
 
 type Catalog struct {
-	Version      int         `json:"version"`
-	Connectors   []Connector `json:"connectors"`
-	Properties   []Property  `json:"properties"`
-	Kinds        []string    `json:"kinds"`
-	Terminations []string    `json:"terminations"`
-	Roles        []string    `json:"roles"`
+	Methods      map[string][]string `json:"methods"`
+	Version      int                 `json:"version"`
+	Connectors   []Connector         `json:"connectors"`
+	Properties   []Property          `json:"properties"`
+	Kinds        []string            `json:"kinds"`
+	Terminations []string            `json:"terminations"`
+	Roles        []string            `json:"roles"`
 }
 
 func Registry() Catalog {
 	return Catalog{
+		Methods:      MethodProperties,
 		Version:      Version,
 		Kinds:        []string{"cable", "extension", "adapter", "dongle", "splitter", "breakout", "harness", "patch_lead", "test_lead", "modular_cable", "contactless_charging_lead", "integrated_power_harness", "bulk_wire_spool", "other"},
 		Terminations: []string{"plug", "receptacle", "wire", "lug", "probe", "captive", "tip_interface", "contactless", "other", "unknown"},

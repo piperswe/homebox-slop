@@ -242,6 +242,7 @@ export enum AttachmentType {
 export interface CablesCatalog {
   connectors: CablesConnector[];
   kinds: string[];
+  methods: Record<string, string[]>;
   properties: CablesProperty[];
   roles: string[];
   terminations: string[];
