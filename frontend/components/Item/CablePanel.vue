@@ -1,12 +1,7 @@
 <script setup lang="ts">
+  import CableComponentPicker from "./CableComponentPicker.vue";
   import WireStock from "./WireStock.vue";
-  import type {
-    CableDetail,
-    CablesCatalog,
-    CablesProfile,
-    EntityOut,
-    EntitySummary,
-  } from "~/lib/api/types/data-contracts";
+  import type { CableDetail, CablesCatalog, CablesProfile, EntityOut } from "~/lib/api/types/data-contracts";
   import {
     endpoint,
     pathBetween,
@@ -26,7 +21,7 @@
   const ready = ref(false);
   const unit = ref<keyof typeof units>("mm");
   const length = ref<number | "">("");
-  const items = ref<EntitySummary[]>([]);
+
   const fields = ["inputMinMv", "inputMaxMv", "outputMv", "cutoffMv", "fuseMa"] as const;
   const suggested = computed(() =>
     /usb.?c/i.test(props.item.name)
@@ -60,11 +55,6 @@
     length.value = draft.value.lengthMm ?? "";
     unit.value = "mm";
     message.value = "";
-  }
-  async function search(event: Event) {
-    const q = (event.target as HTMLInputElement).value;
-    const result = await api.items.getAll({ q, live: 1, isLocation: false });
-    if (!result.error) items.value = result.data.items.filter(i => i.id !== props.item.id);
   }
   function addEnd(p: CablesProfile) {
     let i = p.endpoints.length;
@@ -205,7 +195,7 @@
               /></label>
               <p>{{ connectors.find(c => c.key === e.connector)?.requirements }}</p>
               <label
-                >Termination<select v-model="e.termination">
+                >Termination<select v-model="e.termination" @change="e.termination !== 'captive' && (e.hostId = null)">
                   <option v-for="v in catalog.terminations" :key="v">{{ v }}</option>
                 </select></label
               >
@@ -228,15 +218,14 @@
                   </option>
                 </select></label
               >
-              <label v-if="e.termination === 'captive'"
-                >Host item<input type="search" placeholder="Search inventory" @input="search" /><select
-                  v-model="e.hostId"
-                >
-                  <option :value="null">Unknown</option>
-                  <option v-if="e.hostId" :value="e.hostId">{{ e.hostId }}</option>
-                  <option v-for="i in items" :key="i.id" :value="i.id">{{ i.name }}</option>
-                </select></label
-              >
+              <CableComponentPicker
+                v-if="e.termination === 'captive'"
+                v-model="e.hostId"
+                :item-id="item.id"
+                label="Host item"
+                snapshot=""
+                :required="false"
+              />
               <button v-if="draft.endpoints.length > 2" type="button" @click="removeEndpoint(draft, e.id)">
                 Remove endpoint and related paths
               </button>
@@ -257,15 +246,14 @@
                   </option>
                 </select></label
               >
-              <label
-                >Component<input type="search" placeholder="Search inventory" @input="search" /><select
-                  v-model="tip.itemId"
-                  required
-                >
-                  <option v-if="tip.itemId" :value="tip.itemId">{{ tip.snapshot || tip.itemId }}</option>
-                  <option v-for="i in items" :key="i.id" :value="i.id">{{ i.name }}</option>
-                </select></label
-              >
+              <CableComponentPicker
+                :key="tip.interfaceId"
+                v-model="tip.itemId"
+                :item-id="item.id"
+                label="Component"
+                :snapshot="tip.snapshot"
+                required
+              />
               <button type="button" @click="c.tips.splice(n, 1)">Remove tip</button>
             </div>
             <button type="button" @click="c.tips.push({ interfaceId: '', snapshot: '' })">Add tip</button>

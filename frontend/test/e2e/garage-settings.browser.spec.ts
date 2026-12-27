@@ -218,3 +218,49 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
     }
   }
 });
+
+test("Cable Library round trips a proprietary connector and a modular tip", async ({ page }) => {
+  await registerOwner(page);
+  await page.goto("/collection/settings");
+  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
+  await page.getByRole("button", { name: "Update Group" }).click();
+  expect((await updated).ok()).toBeTruthy();
+  const create = async (name: string) => {
+    const response = await page.request.post("/api/v1/entities", { data: { name, quantity: 1 } });
+    expect(response.ok()).toBeTruthy();
+    return (await response.json()).id as string;
+  };
+  const tip = await create("Camera tip");
+  const id = await create("Modular lead");
+  await page.goto(`/item/${id}`);
+  const panel = page.getByRole("region", { name: "Cable profile" });
+  await panel.getByText("Add cable profile").click();
+  await panel.getByText("Add a collection connector (owners)").click();
+  await panel.getByLabel("Custom connector name").fill("Camera dock");
+  await panel.getByText("Create collection connector").click();
+  await expect(panel.getByText("Camera dock added to the connector list.")).toBeVisible();
+  const custom = await panel.locator("datalist option").filter({ hasText: "Camera dock" }).getAttribute("value");
+  await panel
+    .getByLabel(/Connector ·/)
+    .first()
+    .fill(custom!);
+  await panel
+    .getByLabel(/Connector ·/)
+    .last()
+    .fill("modular.tip");
+  await panel.getByLabel("Termination").last().selectOption("tip_interface");
+  await panel.getByText("Add configuration").click();
+  await panel.getByRole("textbox", { name: "Configuration" }).fill("Camera");
+  await panel.getByText("Add tip").click();
+  await panel.getByLabel("Tip interface").selectOption({ label: "B" });
+  await panel.getByRole("searchbox", { name: "Search Component" }).fill("Camera tip");
+  const picker = panel.getByRole("combobox", { name: "Component", exact: true });
+  await picker.selectOption(tip);
+  await panel.getByText("Save cable profile").click();
+  await expect(panel.getByText("Cable profile saved.")).toBeVisible();
+  await page.reload();
+  await panel.getByText("Edit cable profile").click();
+  await expect(picker).toHaveValue(tip);
+  await expect(panel.getByLabel(/Connector ·/).first()).toHaveValue(custom!);
+});
