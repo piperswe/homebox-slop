@@ -43,6 +43,11 @@ func TestOnePathAndConfiguration(t *testing.T) {
 	facts[1].Verified = false
 	facts[1].Source = Marker
 	spec.IncludeUnknown = true
+	match, ok = spec.MatchProfile(profile, facts)
+	require.True(t, ok)
+	require.Equal(t, right, *match.ConfigurationID)
+	require.Len(t, match.Missing, 2)
+	profile.Configurations = profile.Configurations[:1]
 	_, ok = spec.MatchProfile(profile, facts)
 	require.False(t, ok)
 	match, ok = spec.MatchProfile(profile, facts[:1])
