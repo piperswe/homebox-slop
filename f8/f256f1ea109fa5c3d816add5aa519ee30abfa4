@@ -1,0 +1,19 @@
+backend/app/api/handlers/v1/v1_ctrl_oidc_link_test.go
+  s_19d1932e04b520::t_3a34f7aa8e456b 54,187-212
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f8f256f1ea109fa5c3d816add5aa519ee30abfa4",
+  "prompts": {},
+  "sessions": {
+    "s_19d1932e04b520": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b88c-aa58-7a33-9f89-47198bab07b5",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
