@@ -10,9 +10,14 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 )
 
+const (
+	testMCPVersionKey = "ifUpdatedAt"
+	testMCPSplitQty   = "splitQuantity"
+)
+
 func TestMCPVersionedUpdateRollbackAndOffset(t *testing.T) {
 	o := newMCPOwner(t)
-	id := o.create("items_create", map[string]any{"name": "Versioned item", "quantity": 5})
+	id := o.create("items_create", map[string]any{"name": "Versioned item", testEnergyQuantity: 5})
 	// Simulate a legacy SQLite row persisted in local time, not UTC.
 	local := time.Date(2026, 1, 2, 3, 4, 5, 123000000, time.FixedZone("CST", -6*60*60))
 	require.NoError(t, o.a.db.Entity.UpdateOneID(id).SetUpdatedAt(local).Exec(t.Context()))
@@ -20,7 +25,7 @@ func TestMCPVersionedUpdateRollbackAndOffset(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(o.ok("items_get", map[string]any{"id": id.String()})), &item))
 	version := item["updatedAt"]
 	_, failed := o.callAs(o.token, "items_update", map[string]any{
-		"id": id.String(), "ifUpdatedAt": version, "quantity": -1,
+		"id": id.String(), testMCPVersionKey: version, testEnergyQuantity: -1,
 	})
 	require.True(t, failed)
 	after, err := o.a.repos.Entities.GetOneByGroup(t.Context(), o.gid, id)
@@ -28,8 +33,8 @@ func TestMCPVersionedUpdateRollbackAndOffset(t *testing.T) {
 	assert.True(t, after.UpdatedAt.Equal(local))
 	assert.InDelta(t, 5.0, after.Quantity, 0)
 
-	o.ok("items_update", map[string]any{"id": id.String(), "ifUpdatedAt": version, "quantity": 3})
-	o.fails("items_update", map[string]any{"id": id.String(), "ifUpdatedAt": version, "quantity": 2}, "conflict")
+	o.ok("items_update", map[string]any{"id": id.String(), testMCPVersionKey: version, testEnergyQuantity: 3})
+	o.fails("items_update", map[string]any{"id": id.String(), testMCPVersionKey: version, testEnergyQuantity: 2}, "conflict")
 }
 
 func TestMCPAtomicSplitRejectsInvalidPlacement(t *testing.T) {
@@ -37,13 +42,13 @@ func TestMCPAtomicSplitRejectsInvalidPlacement(t *testing.T) {
 	a := o.create("locations_create", map[string]any{"name": "Bin A"})
 	b := o.create("locations_create", map[string]any{"name": "Bin B"})
 	id := o.create("items_create", map[string]any{
-		"name": "Cable lot", "quantity": 5, "purchasePrice": 50, "estimatedMarketValue": 50,
-		"parentId": a.String(),
+		"name": "Cable lot", testEnergyQuantity: 5, "purchasePrice": 50, "estimatedMarketValue": 50,
+		keyParentID: a.String(),
 	})
 	before, err := o.a.repos.Entities.GetAll(t.Context(), o.gid)
 	require.NoError(t, err)
 	_, failed := o.callAs(o.token, "items_split", map[string]any{
-		"id": id.String(), "splitQuantity": 2, "parentId": a.String(), "locationId": b.String(),
+		"id": id.String(), testMCPSplitQty: 2, keyParentID: a.String(), "locationId": b.String(),
 	})
 	require.True(t, failed)
 	after, err := o.a.repos.Entities.GetAll(t.Context(), o.gid)
@@ -61,7 +66,7 @@ func TestMCPAtomicSplitRejectsInvalidPlacement(t *testing.T) {
 		Split  repo.EntityOut `json:"splitRecord"`
 	}
 	require.NoError(t, json.Unmarshal([]byte(o.ok("items_split", map[string]any{
-		"id": id.String(), "splitQuantity": 2, "parentId": b.String(),
+		"id": id.String(), testMCPSplitQty: 2, keyParentID: b.String(),
 	})), &result))
 	assert.InDelta(t, 5.0, result.Source.Quantity+result.Split.Quantity, 0)
 	assert.InDelta(t, 50.0, result.Source.PurchasePrice+result.Split.PurchasePrice, 0)
@@ -74,14 +79,14 @@ func TestMCPBatchMoveSameParentPreservesLocation(t *testing.T) {
 	o := newMCPOwner(t)
 	a := o.create("locations_create", map[string]any{"name": "Bin A"})
 	b := o.create("locations_create", map[string]any{"name": "Bin B"})
-	device := o.create("items_create", map[string]any{"name": "Device", "parentId": b.String()})
-	cable := o.create("items_create", map[string]any{"name": "Cable", "parentId": device.String(), "locationId": a.String()})
-	o.ok("items_batch_move", map[string]any{"ids": []string{cable.String()}, "parentId": device.String()})
+	device := o.create("items_create", map[string]any{"name": "Device", keyParentID: b.String()})
+	cable := o.create("items_create", map[string]any{"name": "Cable", keyParentID: device.String(), "locationId": a.String()})
+	o.ok("items_batch_move", map[string]any{"ids": []string{cable.String()}, keyParentID: device.String()})
 	got, err := o.a.repos.Entities.GetOneByGroup(t.Context(), o.gid, cable)
 	require.NoError(t, err)
 	require.NotNil(t, got.LocationID)
 	assert.Equal(t, a, *got.LocationID)
-	o.ok("items_batch_move", map[string]any{"ids": []string{cable.String()}, "parentId": b.String()})
+	o.ok("items_batch_move", map[string]any{"ids": []string{cable.String()}, keyParentID: b.String()})
 	got, err = o.a.repos.Entities.GetOneByGroup(t.Context(), o.gid, cable)
 	require.NoError(t, err)
 	assert.Nil(t, got.LocationID)
@@ -91,7 +96,7 @@ func TestMCPBatchMoveSameParentPreservesLocation(t *testing.T) {
 
 func TestMCPRepositoryVersionedWritesRejectStaleSnapshot(t *testing.T) {
 	o := newMCPOwner(t)
-	id := o.create("items_create", map[string]any{"name": "Versioned item", "quantity": 5})
+	id := o.create("items_create", map[string]any{"name": "Versioned item", testEnergyQuantity: 5})
 	snapshot, err := o.a.repos.Entities.GetOneByGroup(t.Context(), o.gid, id)
 	require.NoError(t, err)
 	stale, err := snapshot.AsUpdate()
