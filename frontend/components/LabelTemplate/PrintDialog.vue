@@ -196,6 +196,7 @@
 </template>
 
 <script setup lang="ts">
+  import { createLabelPreview, labelCopyCount, labelSheetInfo, printLabelInBrowser } from "~/lib/label-printing";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import MdiDownload from "~icons/mdi/download";
@@ -245,9 +246,9 @@
   const currentIds = computed(() => (mode.value === "item" ? itemIds.value : locationIds.value));
 
   const quantities = ref<Record<string, number>>({});
-  const getQuantity = (id: string) => quantities.value[id] ?? 1;
+  const getQuantity = (id: string) => labelCopyCount(quantities.value[id] ?? 1);
   const setQuantity = (id: string, qty: number) => {
-    quantities.value[id] = Math.max(1, Math.min(100, Number.isFinite(qty) ? Math.trunc(qty) : 1));
+    quantities.value[id] = labelCopyCount(qty);
   };
   const totalLabels = computed(() => currentIds.value.reduce((sum, id) => sum + getQuantity(id), 0));
 
@@ -255,9 +256,11 @@
   const expandedIds = computed(() => currentIds.value.flatMap(id => Array(getQuantity(id)).fill(id) as string[]));
 
   const selectedTemplate = computed(() => templates.value?.find(tpl => tpl.id === selectedTemplateId.value) ?? null);
-  const isSheet = computed(() => findPreset(selectedTemplate.value?.preset)?.kind === "sheet");
+  const isSheet = computed(
+    () => labelSheetInfo(selectedTemplate.value, findPreset(selectedTemplate.value?.preset)).isSheet
+  );
   /** cassette width when the selected template is for P-touch tape */
-  const tapeMm = computed(() => findPreset(selectedTemplate.value?.preset)?.tapeMm);
+  const tapeMm = computed(() => (isSheet.value ? undefined : findPreset(selectedTemplate.value?.preset)?.tapeMm));
 
   const subtitle = computed(() => {
     const n = currentIds.value.length;
@@ -350,8 +353,8 @@
   });
 
   // --- preview ----------------------------------------------------------------
-  const previewUrl = ref<string | null>(null);
-  const isLoadingPreview = ref(false);
+  const preview = createLabelPreview();
+  const { url: previewUrl, loading: isLoadingPreview } = preview;
 
   /** What to render from; a running print job keeps the one it started with. */
   const renderSource = () => ({ templateId: selectedTemplateId.value, mode: mode.value });
@@ -364,25 +367,21 @@
   }
 
   async function updatePreview() {
-    if (previewUrl.value) {
-      URL.revokeObjectURL(previewUrl.value);
-      previewUrl.value = null;
-    }
     const firstId = currentIds.value[0];
-    if (!selectedTemplateId.value || !firstId) return;
-
-    isLoadingPreview.value = true;
-    try {
-      const blob = await renderBlob("png", [firstId]);
-      previewUrl.value = URL.createObjectURL(blob);
-    } catch {
-      previewUrl.value = api.labelTemplates.getPreviewUrl(selectedTemplateId.value);
-    } finally {
-      isLoadingPreview.value = false;
+    const templateId = selectedTemplateId.value;
+    if (activeDialog.value !== DialogID.PrintLabelTemplate || !templateId || !firstId) {
+      preview.clear();
+      return;
     }
+    await preview.update(
+      () => renderBlob("png", [firstId]),
+      () => api.labelTemplates.getPreviewUrl(templateId)
+    );
   }
 
-  watch([selectedTemplateId, currentIds], updatePreview);
+  const previewInputs = [selectedTemplateId, currentIds, mode, activeDialog] as const;
+  watch(previewInputs, preview.clear, { flush: "sync" });
+  watch(previewInputs, updatePreview);
 
   // --- actions ----------------------------------------------------------------
   /** A single label as PNG, a sheet or several as PDF. */
@@ -478,11 +477,12 @@
     isRendering.value = true;
     try {
       const pdf = isSheet.value || totalLabels.value > 1;
-      const blob = await renderBlob(pdf ? "pdf" : "png", pdf ? expandedIds.value : currentIds.value);
-      const url = URL.createObjectURL(blob);
-      const printWindow = window.open(url, "_blank");
-      if (printWindow) {
-        printWindow.onload = () => printWindow.print();
+      const opened = await printLabelInBrowser(() =>
+        renderBlob(pdf ? "pdf" : "png", pdf ? expandedIds.value : currentIds.value)
+      );
+      if (!opened) {
+        toast.error(t("components.label_template.toast.print_failed"));
+        return;
       }
       toast.success(t("components.label_template.toast.printed"));
       closeDialog(DialogID.PrintLabelTemplate);
@@ -608,10 +608,7 @@
 
       quantities.value = {};
       discardShare();
-      if (previewUrl.value) {
-        URL.revokeObjectURL(previewUrl.value);
-        previewUrl.value = null;
-      }
+      preview.clear();
 
       // Pre-select the user's default template, else the first one
       const available = templates.value ?? [];
@@ -625,6 +622,6 @@
   });
 
   onBeforeUnmount(() => {
-    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
+    preview.clear();
   });
 </script>
