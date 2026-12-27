@@ -62,6 +62,31 @@ describe("write guard", () => {
     expect(notify).toHaveBeenCalledWith("read-only");
   });
 
+  test("retries cable searches while unreachable and still refuses cable writes", async () => {
+    const fetcher = server(() => json());
+    const { requests, notify, monitor } = setup({ status: "unreachable" });
+    await requests.post({ url: "/api/v1/cables/search?live=1" });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(monitor.reportSuccess).toHaveBeenCalledOnce();
+    expect(notify).not.toHaveBeenCalled();
+    for (const url of ["/api/v1/entities/1/cable-tests", "/api/v1/cables/search/edit"]) {
+      await expect(requests.post({ url })).resolves.toMatchObject({ refused: true });
+    }
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  test("allows cable compatibility queries without allowing connection changes", async () => {
+    const fetcher = server(() => json());
+    const { requests, notify } = setup({ status: "unreachable" });
+    await requests.post({ url: "/api/v1/cables/find" });
+    expect(fetcher).toHaveBeenCalledOnce();
+    expect(notify).not.toHaveBeenCalled();
+    await expect(requests.post({ url: "/api/v1/entities/1/cable-connections" })).resolves.toMatchObject({
+      refused: true,
+    });
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+
   test("lets signing in and label previews through", async () => {
     const fetcher = server(() => json());
     const { requests, notify } = setup({ status: "unreachable" });

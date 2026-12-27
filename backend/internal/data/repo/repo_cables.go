@@ -193,6 +193,9 @@ func (r *EntityRepository) SaveCable(ctx context.Context, gid, id uuid.UUID, in 
 	if err != nil {
 		return CableDetail{}, err
 	}
+	if cablePreview(ctx) {
+		return d, nil
+	}
 	if err := tx.Commit(); err != nil {
 		return CableDetail{}, err
 	}
@@ -399,4 +402,19 @@ func writeCablePath(ctx context.Context, db *ent.Client, gid, pid uuid.UUID, p c
 		return db.CableConverter.Create().SetGroupID(gid).SetPathID(p.ID).SetNillableInputMinMv(v.InputMinMV).SetNillableInputMaxMv(v.InputMaxMV).SetNillableOutputMv(v.OutputMV).SetNillableCutoffMv(v.CutoffMV).SetNillableFuseMa(v.FuseMA).SetDetails(v.Details).Exec(ctx)
 	}
 	return nil
+}
+
+// WithCablePreview runs the same ownership checks and writes as a live command.
+// The transaction's deferred rollback also discards the idempotency receipt.
+type cablePreviewKey struct{}
+
+func WithCablePreview(ctx context.Context) context.Context {
+	return context.WithValue(ctx, cablePreviewKey{}, true)
+}
+func cablePreview(ctx context.Context) bool { return ctx.Value(cablePreviewKey{}) == true }
+func finishCableWrite(ctx context.Context, tx *ent.Tx) error {
+	if cablePreview(ctx) {
+		return nil
+	}
+	return tx.Commit()
 }

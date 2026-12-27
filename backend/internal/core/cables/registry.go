@@ -5,7 +5,12 @@ package cables
 import "slices"
 
 const Version = 1
+const Supported = "supported"
+const RangeKind = "range"
 const Number = "number"
+
+const voltageProperty = "power.voltage"
+const currentProperty = "power.current"
 
 type Connector struct {
 	Revision     int64    `json:"revision,omitempty"`
@@ -41,7 +46,7 @@ func Registry() Catalog {
 		Methods:      MethodProperties,
 		Version:      Version,
 		Kinds:        []string{"cable", "extension", "adapter", "dongle", "splitter", "breakout", "harness", "patch_lead", "test_lead", "modular_cable", "contactless_charging_lead", "integrated_power_harness", "bulk_wire_spool", "other"},
-		Terminations: []string{"plug", "receptacle", "wire", "lug", "probe", "captive", "tip_interface", "contactless", "other", "unknown"},
+		Terminations: []string{"plug", "receptacle", "wire", "lug", "probe", "captive", "tip_interface", Contactless, "other", "unknown"},
 		Roles:        []string{"source", "sink", "host", "device", "input", "output", "power_input", "power_output", "battery", "sense", "ground", "signal", "bidirectional", "neutral", "unknown"},
 		Connectors: []Connector{
 			{Key: "unknown", Label: "Unknown"},
@@ -120,24 +125,24 @@ func Registry() Catalog {
 			{Key: "iec.c19", Label: "IEC C19", Mate: "iec.c20"},
 			{Key: "iec.c20", Label: "IEC C20", Mate: "iec.c19"},
 		}, Properties: []Property{
-			{Key: "usb.rate", Label: "USB data rate", Kind: Number, Unit: "bit/s"},
+			{Key: "usb.rate", Label: "USB data rate", Kind: Number, Unit: BitsPerSecond},
 			{Key: "usb.version", Label: "USB revision", Kind: "key"},
 			{Key: "usb.pd", Label: "USB Power Delivery", Kind: "boolean"},
 			{Key: "thunderbolt.version", Label: "Thunderbolt generation", Kind: "key"},
-			{Key: "data.negotiated", Label: "Negotiated link rate", Kind: Number, Unit: "bit/s"},
-			{Key: "data.payload", Label: "Measured payload rate", Kind: Number, Unit: "bit/s"},
+			{Key: "data.negotiated", Label: "Negotiated link rate", Kind: Number, Unit: BitsPerSecond},
+			{Key: "data.payload", Label: "Measured payload rate", Kind: Number, Unit: BitsPerSecond},
 			{Key: "power.rating", Label: "Rated power", Kind: Number, Unit: "mW"},
 			{Key: "power.sustained", Label: "Sustained power", Kind: Number, Unit: "mW"},
-			{Key: "power.voltage", Label: "Voltage", Kind: Number, Unit: "mV"},
-			{Key: "power.current", Label: "Current", Kind: Number, Unit: "mA"},
+			{Key: voltageProperty, Label: "Voltage", Kind: Number, Unit: "mV"},
+			{Key: currentProperty, Label: "Current", Kind: Number, Unit: "mA"},
 			{Key: "power.polarity", Label: "Polarity", Kind: "key"},
 			{Key: "power.cutoff", Label: "Cutoff voltage", Kind: Number, Unit: "mV"},
 			{Key: "power.fuse", Label: "Fuse rating", Kind: Number, Unit: "mA"},
-			{Key: "power.input", Label: "Input voltage range", Kind: "range", Unit: "mV"},
+			{Key: "power.input", Label: "Input voltage range", Kind: RangeKind, Unit: "mV"},
 			{Key: "display.mode", Label: "Video mode", Kind: "mode"},
 			{Key: "display.alt_mode", Label: "DisplayPort Alt Mode", Kind: "boolean"},
 			{Key: "ethernet.category", Label: "Cable category", Kind: "key"},
-			{Key: "ethernet.link", Label: "Ethernet link rate", Kind: Number, Unit: "bit/s"},
+			{Key: "ethernet.link", Label: "Ethernet link rate", Kind: Number, Unit: BitsPerSecond},
 			{Key: "ethernet.poe", Label: "PoE class", Kind: "key"},
 			{Key: "electrical.continuity", Label: "Continuity", Kind: "boolean"},
 			{Key: "electrical.resistance", Label: "Resistance", Kind: Number, Unit: "mΩ"},

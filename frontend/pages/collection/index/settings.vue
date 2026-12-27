@@ -20,6 +20,7 @@
 
   const api = useUserApi();
   const garageNavigation = useGarageNavigation();
+  const cableNavigation = useCableNavigation();
   const prefs = useViewPreferences();
   const { selectedCollection, load: reloadCollections } = useCollections();
 
@@ -156,6 +157,7 @@
       garageTimeZone.value = res.data.garage.timeZone;
       setCurrency(res.data.currency);
       garageNavigation.setEnabled(collectionId, res.data.garage.enabled);
+      cableNavigation.setEnabled(collectionId, res.data.cablesEnabled);
       toast.success(t("profile.toast.group_updated"));
 
       await reloadCollections();

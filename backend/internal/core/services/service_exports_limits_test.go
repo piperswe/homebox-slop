@@ -10,6 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+const entitiesArchiveFile = entitiesTable + ".json"
+
 func importLimitTestZip(t *testing.T, entries map[string]string) []byte {
 	t.Helper()
 	var out bytes.Buffer
@@ -34,8 +36,8 @@ func importLimitTestReader(t *testing.T, entries map[string]string) (*zip.Reader
 
 func TestImportEntryLimitPrecedesZipReader(t *testing.T) {
 	raw := importLimitTestZip(t, map[string]string{
-		"manifest.json": `{}`,
-		"entities.json": `[]`,
+		manifestFile:        `{}`,
+		entitiesArchiveFile: `[]`,
 	})
 
 	require.NoError(t, enforceZipEntryLimit(bytes.NewReader(raw), int64(len(raw)), 2))
@@ -56,12 +58,12 @@ func TestImportDeclaredExpansionHasAbsoluteLimit(t *testing.T) {
 
 func TestImportTableStreamsScalarRows(t *testing.T) {
 	zr, _ := importLimitTestReader(t, map[string]string{
-		"entities.json": `[{"id":"old-id","name":"Desk","active":true,"metadata":"{\"nested\":\"text\"}"}]`,
+		entitiesArchiveFile: `[{"id":"old-id","name":"Desk","active":true,"metadata":"{\"nested\":\"text\"}"}]`,
 	})
 	budget := newImportReadBudget(maxImportUncompressedBytes)
 	var rows []map[string]any
 
-	count, err := forEachTableJSON(zr, budget, "entities.json", func(row map[string]any) error {
+	count, err := forEachTableJSON(zr, budget, entitiesArchiveFile, func(row map[string]any) error {
 		rows = append(rows, row)
 		return nil
 	})
@@ -77,10 +79,10 @@ func TestImportTableStreamsScalarRows(t *testing.T) {
 
 func TestImportTableRejectsNestedValues(t *testing.T) {
 	zr, _ := importLimitTestReader(t, map[string]string{
-		"entities.json": `[{"name":{"nested":"value"}}]`,
+		entitiesArchiveFile: `[{"name":{"nested":"value"}}]`,
 	})
 
-	_, err := forEachTableJSON(zr, newImportReadBudget(maxImportUncompressedBytes), "entities.json", func(map[string]any) error {
+	_, err := forEachTableJSON(zr, newImportReadBudget(maxImportUncompressedBytes), entitiesArchiveFile, func(map[string]any) error {
 		return nil
 	})
 	require.ErrorContains(t, err, "contains nested JSON")
@@ -88,10 +90,10 @@ func TestImportTableRejectsNestedValues(t *testing.T) {
 
 func TestImportCountsActualDecompressedBytes(t *testing.T) {
 	zr, _ := importLimitTestReader(t, map[string]string{
-		"entities.json": `[{"name":"Desk"}]`,
+		entitiesArchiveFile: `[{"name":"Desk"}]`,
 	})
 
-	_, err := forEachTableJSON(zr, newImportReadBudget(1), "entities.json", func(map[string]any) error {
+	_, err := forEachTableJSON(zr, newImportReadBudget(1), entitiesArchiveFile, func(map[string]any) error {
 		return nil
 	})
 	require.ErrorContains(t, err, "actual cumulative uncompressed size exceeds limit")

@@ -16,7 +16,7 @@ func TestMCPValuationFollowsResolvedLocation(t *testing.T) {
 	attic := o.location("Valuation Attic", uuid.Nil)
 	box := o.item("Valuation Box", garage)
 	inner := o.create("items_create", map[string]any{
-		"name": "Valuation Inner", keyParentID: box, "locationId": attic,
+		"name": "Valuation Inner", keyParentID: box, keyLocationID: attic,
 	})
 	_ = o.create("items_create", map[string]any{
 		"name": "Valuation Cable", keyParentID: inner, "purchasePrice": 25,
