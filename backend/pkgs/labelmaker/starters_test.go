@@ -86,7 +86,8 @@ func TestStarterTemplatesRender(t *testing.T) {
 				// P-touch Editor prints only the middle 70 dots of 12 mm tape.
 				assert.GreaterOrEqual(t, ink.Min.Y, 3)
 				assert.LessOrEqual(t, ink.Max.Y, 73)
-				// The QR code's finder pattern is 7 modules of 2 dots.
+				// The compact 12 mm starter explicitly chooses L so its finder
+				// pattern remains 7 modules of 2 dots in the printable area.
 				assert.Equal(t, 14, shortestRun(img, ink.Min.Y, 0, 30))
 			case "bin_barcode":
 				assert.Equal(t, 76, img.Bounds().Dy())
@@ -98,9 +99,9 @@ func TestStarterTemplatesRender(t *testing.T) {
 				qr := inkRect(img.(interface {
 					SubImage(image.Rectangle) image.Image
 				}).SubImage(image.Rect(0, 0, 135, 128)))
-				// 33 modules of 3 dots.
-				assert.Equal(t, 99, qr.Dx())
-				assert.Equal(t, 99, qr.Dy())
+				// Default M encodes this URL in 37 modules of 3 dots.
+				assert.Equal(t, 111, qr.Dx())
+				assert.Equal(t, 111, qr.Dy())
 			}
 		})
 	}

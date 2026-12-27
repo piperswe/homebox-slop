@@ -1,6 +1,7 @@
 package v1
 
 import (
+	"github.com/google/uuid"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -42,4 +43,17 @@ func TestSheetLayoutFor(t *testing.T) {
 	t.Run("no layout", func(t *testing.T) {
 		assert.Nil(t, sheetLayoutFor(repo.LabelTemplateOut{OffsetX: 2}, &labelmaker.TemplateData{}))
 	})
+}
+
+func TestEntityLabelLinksUseCanonicalEntityAndResolvedLocation(t *testing.T) {
+	item, loc := uuid.New(), uuid.New()
+	base := "https://hb.example"
+	i, l := labelEntityURLs(base, item, false, loc)
+	require.Equal(t, base+"/item/"+item.String(), i)
+	require.Equal(t, base+"/location/"+loc.String(), l)
+	i, l = labelEntityURLs(base, loc, true, loc)
+	require.Equal(t, base+"/location/"+loc.String(), i)
+	require.Equal(t, i, l)
+	_, l = labelEntityURLs(base, item, false, uuid.Nil)
+	require.Empty(t, l)
 }

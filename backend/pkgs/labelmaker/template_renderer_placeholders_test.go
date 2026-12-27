@@ -74,3 +74,26 @@ func TestPlaceholderValuesAreNotTemplates(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "{{custom_colour}} {{asset_id}} 001-234", got)
 }
+
+func TestFixedBarcodeValueNeverFallsBackToURL(t *testing.T) {
+	r := &TemplateRenderer{}
+	entity := &EntityData{ItemURL: "https://hb.test/item/id"}
+	require.Empty(t, r.getBarcodeContent("", entity))
+	require.Equal(t, "{{literal}}", r.getBarcodeContent("{{literal}}", entity))
+	require.Equal(t, "a literal", r.getBarcodeContent("a literal", nil))
+	require.Empty(t, r.getBarcodeContent("asset_id", nil))
+}
+
+func TestExplicitLabelLineBreaks(t *testing.T) {
+	r, err := NewTemplateRenderer()
+	require.NoError(t, err)
+	for _, wrap := range []bool{false, true} {
+		elem := parseCanvasElement(canvasObject("Textbox", 0, 0, 100, 60, map[string]interface{}{
+			"fontSize": 12.0, "data": map[string]interface{}{"wrap": wrap, "fixedWidth": 100.0},
+		}))
+		ctx, err := r.prepareTextRender(elem, "First\r\n\nSecond\n", 96)
+		require.NoError(t, err)
+		require.Equal(t, []string{"First", "", "Second", ""}, ctx.lines)
+		require.NoError(t, ctx.face.Close())
+	}
+}

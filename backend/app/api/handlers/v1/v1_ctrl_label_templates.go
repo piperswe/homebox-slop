@@ -351,8 +351,6 @@ func (ctrl *V1Controller) buildEntityData(ctx context.Context, gid, id uuid.UUID
 		locationID, locationName = e.ID, e.Name
 	case e.Location != nil:
 		locationID, locationName = e.Location.ID, e.Location.Name
-	case e.Parent != nil:
-		locationID, locationName = e.Parent.ID, e.Parent.Name
 	}
 
 	locationPath := []string{}
@@ -381,6 +379,7 @@ func (ctrl *V1Controller) buildEntityData(ctx context.Context, gid, id uuid.UUID
 		customFields[f.Name] = f.TextValue
 	}
 
+	itemURL, locationURL := labelEntityURLs(baseURL, e.ID, isLocation, locationID)
 	return &labelmaker.EntityData{
 		ID:           e.ID,
 		Name:         e.Name,
@@ -397,10 +396,25 @@ func (ctrl *V1Controller) buildEntityData(ctx context.Context, gid, id uuid.UUID
 		ItemCount:    itemCount,
 		Quantity:     e.Quantity,
 		Notes:        e.Notes,
-		ItemURL:      fmt.Sprintf("%s/item/%s", baseURL, e.ID.String()),
-		LocationURL:  fmt.Sprintf("%s/location/%s", baseURL, e.ID.String()),
+		ItemURL:      itemURL,
+		LocationURL:  locationURL,
 		AssetURL:     assetURL(baseURL, e.AssetID),
 	}, nil
+}
+
+// item_url historically served as the entity page link for either kind.
+// Keep old templates usable, but point location entities at their canonical
+// page. location_url for an item links to its resolved physical location.
+func labelEntityURLs(baseURL string, id uuid.UUID, isLocation bool, locationID uuid.UUID) (itemURL, locationURL string) {
+	if isLocation {
+		locationURL = fmt.Sprintf("%s/location/%s", baseURL, id)
+		return locationURL, locationURL
+	}
+	itemURL = fmt.Sprintf("%s/item/%s", baseURL, id)
+	if locationID != uuid.Nil {
+		locationURL = fmt.Sprintf("%s/location/%s", baseURL, locationID)
+	}
+	return itemURL, locationURL
 }
 
 // assetURL returns the stable /a/<asset id> link, which keeps resolving after
