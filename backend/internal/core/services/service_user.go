@@ -132,164 +132,51 @@ func (svc *UserService) RegisterUser(ctx context.Context, data UserRegistration,
 		Bool("hasGroupToken", data.GroupToken != "").
 		Msg("Registering new user")
 
-	var (
-		err   error
-		group repo.Group
-		token repo.GroupInvitation
-
-		// creatingGroup is true if the user is creating a new group.
-		creatingGroup = false
-	)
-
-	switch data.GroupToken {
-	case "":
-		groupCtx, groupSpan := entityServiceTracer().Start(ctx, "service.UserService.RegisterUser.createGroup")
-		log.Debug().Msg("creating new group")
-		creatingGroup = true
-		group, err = svc.repos.Groups.GroupCreate(groupCtx, fmt.Sprintf("%s's Home", data.Name), uuid.Nil)
-		if err != nil {
-			recordServiceSpanError(groupSpan, err)
-			groupSpan.End()
-			recordServiceSpanError(span, err)
-			log.Err(err).Msg("Failed to create group")
-			return repo.UserOut{}, err
-		}
-		groupSpan.SetAttributes(attribute.String("group.id", group.ID.String()))
-		groupSpan.End()
-	default:
-		joinCtx, joinSpan := entityServiceTracer().Start(ctx, "service.UserService.RegisterUser.joinGroup")
-		log.Debug().Msg("joining existing group")
-		token, err = svc.repos.Groups.InvitationGet(joinCtx, hasher.HashToken(data.GroupToken))
-		if err != nil {
-			recordServiceSpanError(joinSpan, err)
-			joinSpan.End()
-			recordServiceSpanError(span, err)
-			log.Err(err).Msg("Failed to get invitation token")
-			return repo.UserOut{}, err
-		}
-
-		if token.ExpiresAt.Before(time.Now()) {
-			err := errors.New("invitation expired")
-			joinSpan.SetAttributes(attribute.String("invitation.error", "expired"))
-			recordServiceSpanError(joinSpan, err)
-			joinSpan.End()
-			recordServiceSpanError(span, err)
-			return repo.UserOut{}, err
-		}
-		if token.Uses <= 0 {
-			err := errors.New("invitation used up")
-			joinSpan.SetAttributes(attribute.String("invitation.error", "used_up"))
-			recordServiceSpanError(joinSpan, err)
-			joinSpan.End()
-			recordServiceSpanError(span, err)
-			return repo.UserOut{}, err
-		}
-
-		group = token.Group
-		joinSpan.SetAttributes(
-			attribute.String("group.id", group.ID.String()),
-			attribute.Int("invitation.uses_remaining", token.Uses),
-		)
-		joinSpan.End()
-	}
-
-	span.SetAttributes(
-		attribute.String("group.id", group.ID.String()),
-		attribute.Bool("registration.creating_group", creatingGroup),
-	)
-
 	hashed, err := hasher.HashPasswordCtx(ctx, data.Password)
 	if err != nil {
 		recordServiceSpanError(span, err)
-		log.Err(err).Msg("Failed to hash password")
 		return repo.UserOut{}, err
 	}
-	usrCreate := repo.UserCreate{
-		Name:           data.Name,
-		Email:          data.Email,
-		Password:       &hashed,
-		IsSuperuser:    false,
-		DefaultGroupID: group.ID,
-		IsOwner:        creatingGroup,
-	}
+	usrCreate := repo.UserCreate{Name: data.Name, Email: data.Email, Password: &hashed}
 
-	// Claim an invitation use before the user and membership are committed. The
-	// guarded decrement is atomic, so concurrent registrations racing on the same
-	// token can't all pass the Uses check above and oversubscribe it; losers fail
-	// here without creating anything. The use is handed back if creation fails.
-	if token.ID != uuid.Nil {
-		decCtx, decSpan := entityServiceTracer().Start(ctx, "service.UserService.RegisterUser.decrementInvitation")
-		log.Debug().Msg("decrementing invitation token")
-		err = svc.repos.Groups.InvitationDecrement(decCtx, token.ID)
+	if data.GroupToken == "" {
+		usr, err := svc.repos.Users.CreatePersonal(ctx, usrCreate, repo.PersonalCollectionSeed{
+			Name: fmt.Sprintf("%s's Home", data.Name), Tags: defaultTags(), Locations: defaultLocations(),
+		})
 		if err != nil {
-			recordServiceSpanError(decSpan, err)
-			decSpan.End()
 			recordServiceSpanError(span, err)
-			log.Err(err).Msg("Failed to update invitation token")
 			return repo.UserOut{}, err
 		}
-		decSpan.End()
+		svc.repos.Entities.PublishVehicleMutation(usr.DefaultGroupID)
+		return usr, nil
 	}
 
+	token, err := svc.repos.Groups.InvitationGet(ctx, hasher.HashToken(data.GroupToken))
+	if err != nil {
+		recordServiceSpanError(span, err)
+		return repo.UserOut{}, err
+	}
+	if token.ExpiresAt.Before(time.Now()) {
+		return repo.UserOut{}, errors.New("invitation expired")
+	}
+	if token.Uses <= 0 {
+		return repo.UserOut{}, errors.New("invitation used up")
+	}
+	usrCreate.DefaultGroupID = token.Group.ID
+	// Claim one invitation use atomically and refund if creation fails.
+	if err := svc.repos.Groups.InvitationDecrement(ctx, token.ID); err != nil {
+		recordServiceSpanError(span, err)
+		return repo.UserOut{}, err
+	}
 	usr, err := svc.repos.Users.Create(ctx, usrCreate)
 	if err != nil {
 		recordServiceSpanError(span, err)
-		if token.ID != uuid.Nil {
-			if refundErr := svc.repos.Groups.InvitationRefund(context.WithoutCancel(ctx), token.ID); refundErr != nil {
-				log.Err(refundErr).Msg("Failed to refund invitation token use")
-			}
+		if refundErr := svc.repos.Groups.InvitationRefund(context.WithoutCancel(ctx), token.ID); refundErr != nil {
+			log.Err(refundErr).Msg("Failed to refund invitation token use")
 		}
 		return repo.UserOut{}, err
 	}
 	span.SetAttributes(attribute.String("user.id", usr.ID.String()))
-	log.Debug().Msg("user created")
-
-	// Create the default tags and locations for the group.
-	if creatingGroup {
-		bootstrapCtx, bootstrapSpan := entityServiceTracer().Start(ctx, "service.UserService.RegisterUser.bootstrap")
-		log.Debug().Msg("creating default tags")
-		tagsCreated := 0
-		for _, tag := range defaultTags() {
-			_, err := svc.repos.Tags.Create(bootstrapCtx, usr.DefaultGroupID, tag)
-			if err != nil {
-				recordServiceSpanError(bootstrapSpan, err)
-				bootstrapSpan.End()
-				recordServiceSpanError(span, err)
-				return repo.UserOut{}, err
-			}
-			tagsCreated++
-		}
-
-		log.Debug().Msg("creating default locations")
-		locsCreated := 0
-		for _, loc := range defaultLocations() {
-			_, err := svc.repos.Entities.CreateContainer(bootstrapCtx, usr.DefaultGroupID, loc)
-			if err != nil {
-				recordServiceSpanError(bootstrapSpan, err)
-				bootstrapSpan.End()
-				recordServiceSpanError(span, err)
-				return repo.UserOut{}, err
-			}
-			locsCreated++
-		}
-
-		// Seeding locations lazily creates the "Location" entity type, but the
-		// "Item" type isn't created until the first item — leaving the new group
-		// unable to create items via the UI. Ensure both exist up front.
-		if err := ensureDefaultEntityTypes(bootstrapCtx, svc.repos, usr.DefaultGroupID); err != nil {
-			recordServiceSpanError(bootstrapSpan, err)
-			bootstrapSpan.End()
-			recordServiceSpanError(span, err)
-			return repo.UserOut{}, err
-		}
-
-		bootstrapSpan.SetAttributes(
-			attribute.Int("tags.created.count", tagsCreated),
-			attribute.Int("locations.created.count", locsCreated),
-		)
-		bootstrapSpan.End()
-	}
-
 	return usr, nil
 }
 
@@ -728,70 +615,16 @@ func (svc *UserService) registerOIDCUser(ctx context.Context, issuer, subject, e
 		))
 	defer span.End()
 
-	group, err := svc.repos.Groups.GroupCreate(ctx, "Home", uuid.Nil)
-	if err != nil {
-		recordServiceSpanError(span, err)
-		log.Err(err).Msg("Failed to create group for OIDC user")
-		return repo.UserOut{}, err
-	}
-	span.SetAttributes(attribute.String("group.id", group.ID.String()))
-
-	usrCreate := repo.UserCreate{
-		Name:           name,
-		Email:          email,
-		Password:       nil,
-		IsSuperuser:    false,
-		DefaultGroupID: group.ID,
-		IsOwner:        true,
-	}
-
-	entUser, err := svc.repos.Users.CreateWithOIDC(ctx, usrCreate, issuer, subject)
+	entUser, err := svc.repos.Users.CreatePersonalWithOIDC(ctx, repo.UserCreate{
+		Name: name, Email: email,
+	}, repo.PersonalCollectionSeed{
+		Name: "Home", Tags: defaultTags(), Locations: defaultLocations(),
+	}, issuer, subject)
 	if err != nil {
 		recordServiceSpanError(span, err)
 		return repo.UserOut{}, err
 	}
-	span.SetAttributes(attribute.String("user.id", entUser.ID.String()))
-
-	bootstrapCtx, bootstrapSpan := entityServiceTracer().Start(ctx, "service.UserService.registerOIDCUser.bootstrap")
-	log.Debug().Str("issuer", issuer).Str("subject", subject).Msg("creating default tags for OIDC user")
-	tagsCreated := 0
-	for _, tag := range defaultTags() {
-		_, err := svc.repos.Tags.Create(bootstrapCtx, group.ID, tag)
-		if err != nil {
-			recordServiceSpanError(bootstrapSpan, err)
-			log.Err(err).Msg("Failed to create default tag")
-			continue
-		}
-		tagsCreated++
-	}
-
-	log.Debug().Str("issuer", issuer).Str("subject", subject).Msg("creating default locations for OIDC user")
-	locsCreated := 0
-	for _, loc := range defaultLocations() {
-		_, err := svc.repos.Entities.CreateContainer(bootstrapCtx, group.ID, loc)
-		if err != nil {
-			recordServiceSpanError(bootstrapSpan, err)
-			log.Err(err).Msg("Failed to create default location")
-			continue
-		}
-		locsCreated++
-	}
-
-	// Ensure both default entity types exist (see RegisterUser): seeding
-	// locations only creates the "Location" type, not "Item".
-	if err := ensureDefaultEntityTypes(bootstrapCtx, svc.repos, group.ID); err != nil {
-		recordServiceSpanError(bootstrapSpan, err)
-		bootstrapSpan.End()
-		recordServiceSpanError(span, err)
-		log.Err(err).Msg("Failed to ensure default entity types")
-		return repo.UserOut{}, err
-	}
-
-	bootstrapSpan.SetAttributes(
-		attribute.Int("tags.created.count", tagsCreated),
-		attribute.Int("locations.created.count", locsCreated),
-	)
-	bootstrapSpan.End()
+	svc.repos.Entities.PublishVehicleMutation(entUser.DefaultGroupID)
 
 	return entUser, nil
 }
@@ -868,7 +701,7 @@ func (svc *UserService) DeleteSelf(ctx context.Context, id uuid.UUID) error {
 		trace.WithAttributes(attribute.String("user.id", id.String())))
 	defer span.End()
 
-	err := svc.repos.Users.Delete(ctx, id)
+	err := svc.repos.Users.DeleteAccount(ctx, id)
 	recordServiceSpanError(span, err)
 	return err
 }
