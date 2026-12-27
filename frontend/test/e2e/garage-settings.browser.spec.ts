@@ -256,6 +256,14 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
     const created = await page.request.post("/api/v1/entities", { data: { name, quantity: 1 } });
     expect(created.ok()).toBeTruthy();
     const { id } = await created.json();
+    if (name === "Wire reel") {
+      const url = "/api/v1/entities/" + id;
+      const item = await (await page.request.get(url)).json();
+      const priced = await page.request.put(url, {
+        data: { ...item, purchasePrice: 100, entityTypeId: item.entityType.id, tagIds: [] },
+      });
+      expect(priced.ok()).toBeTruthy();
+    }
     await page.goto(`/item/${id}`);
     const panel = page.getByRole("region", { name: "Cable profile" });
     if (name === "Wire reel") await panel.getByLabel("Template").selectOption("bulk_wire_spool");
@@ -301,7 +309,10 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
       await panel.getByLabel("Cut measurement source").fill("Tape");
       await panel.getByText("Preview cut").click();
       await expect(panel.getByText("After cut · 7950 mm remaining")).toBeVisible();
+      const purchase = page.locator("#purchase-details");
+      await expect(purchase).toContainText("100");
       await panel.getByText("Confirm cut").click();
+      await expect(purchase).toContainText(/79[.,]5/);
       await expect(panel.getByText("Remaining · 7950 mm")).toBeVisible();
       await panel.getByText("Cut wire", { exact: true }).click();
       await panel.getByLabel("Reverse the latest cut").check();
@@ -309,6 +320,7 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
       await panel.getByText("Preview reversal").click();
       await expect(panel.getByText("After reversal · 10000 mm remaining")).toBeVisible();
       await panel.getByText("Confirm reversal").click();
+      await expect(purchase).toContainText("100");
       await expect(panel.getByText("Remaining · 10000 mm")).toBeVisible();
     }
     await panel.getByText("Edit cable profile").click();

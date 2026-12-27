@@ -16,7 +16,7 @@
     millimetres,
   } from "~/lib/cable-profile";
   const emit = defineEmits<{ refresh: [] }>();
-  function converted() {
+  function refreshItemAndProfile() {
     emit("refresh");
     void load();
   }
@@ -157,7 +157,7 @@
           v-if="saved.profile.kind === 'bulk_wire_spool'"
           :revision="saved.revision"
           :item-id="item.id"
-          @changed="load"
+          @changed="refreshItemAndProfile"
         />
         <CableTests :item="item" :detail="saved" :catalog="catalog" @changed="saved.revision = $event" />
       </div>
@@ -171,7 +171,7 @@
         :item="item"
         :profile="saved?.profile"
         :template="template"
-        @converted="converted"
+        @converted="refreshItemAndProfile"
       />
       <button v-if="item.quantity === 1" type="button" @click="edit">
         {{ saved ? "Edit cable profile" : "Add cable profile" }}
