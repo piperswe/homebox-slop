@@ -127,6 +127,9 @@ func (s *IOSheet) Read(data io.Reader) error {
 
 	s.headers = sheet[0]
 	s.indexHeaders()
+	if !s.Has("HB.name") && !s.Has("HB.import_ref") {
+		return fmt.Errorf("CSV requires HB.name or HB.import_ref")
+	}
 	s.Rows = make([]ExportCSVRow, len(sheet)-1)
 	s.cells = make([][]ExportItemFields, len(s.Rows))
 
@@ -152,20 +155,34 @@ func (s *IOSheet) Read(data io.Reader) error {
 			}
 
 			val := row[col]
+			trimmed := strings.TrimSpace(val)
 
 			var v interface{}
+			var parseErr error
 
 			switch field.Type {
 			case reflect.TypeOf(""):
 				v = restoreCSVCell(val)
 			case reflect.TypeOf(int(0)):
-				v = parseInt(val)
+				v = int(0)
+				if trimmed != "" {
+					v, parseErr = strconv.Atoi(trimmed)
+				}
 			case reflect.TypeOf(bool(false)):
-				v = parseBool(val)
+				v = false
+				if trimmed != "" {
+					v, parseErr = strconv.ParseBool(trimmed)
+				}
 			case reflect.TypeOf(float64(0)):
-				v = parseFloat(val)
+				parsed := float64(0)
+				if trimmed != "" {
+					parsed, parseErr = strconv.ParseFloat(trimmed, 64)
+				}
+				if math.IsNaN(parsed) || math.IsInf(parsed, 0) || (field.Name == "Quantity" && parsed < 0) {
+					parseErr = fmt.Errorf("invalid numeric value")
+				}
+				v = parsed
 			case reflect.TypeOf((*float64)(nil)):
-				trimmed := strings.TrimSpace(val)
 				if trimmed == "" {
 					v = (*float64)(nil)
 				} else {
@@ -178,15 +195,34 @@ func (s *IOSheet) Read(data io.Reader) error {
 
 			// Custom Types
 			case reflect.TypeOf(types.Date{}):
-				v = types.DateFromString(val)
+				parsed := types.DateFromString(trimmed)
+				if trimmed != "" && parsed.Time().IsZero() {
+					parseErr = fmt.Errorf("invalid date")
+				}
+				v = parsed
 			case reflect.TypeOf(repo.AssetID(0)):
-				v, _ = repo.ParseAssetID(val)
+				parsed := repo.AssetID(0)
+				if trimmed != "" {
+					// Keep legacy bare and hyphenated numeric asset IDs, but do
+					// not silently strip a minus sign or arbitrary punctuation.
+					parts := strings.Split(trimmed, "-")
+					if len(parts) > 2 || parts[0] == "" || parts[len(parts)-1] == "" || strings.ContainsAny(trimmed, "+\"") {
+						parseErr = fmt.Errorf("invalid asset ID")
+					} else {
+						numeric, err := strconv.ParseInt(strings.Join(parts, ""), 10, 64)
+						parsed, parseErr = repo.AssetID(numeric), err
+					}
+				}
+				v = parsed
 			case reflect.TypeOf(LocationString{}):
 				v = parseLocationString(restoreCSVCell(val))
 			case reflect.TypeOf(TagString{}):
 				v = parseTagString(restoreCSVCell(val))
 			}
 
+			if parseErr != nil {
+				return fmt.Errorf("invalid value for %s: %w", primaryCSVTag(tag), parseErr)
+			}
 			log.Debug().
 				Str("tag", tag).
 				Interface("val", v).
