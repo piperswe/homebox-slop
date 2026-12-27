@@ -1,48 +1,96 @@
-import type { LabelTemplateCreate, LabelTemplateOut, LabelTemplateUpdate } from "~~/lib/api/types/data-contracts";
+import { computed, toValue, type MaybeRefOrGetter } from "vue";
+import type { LabelTemplatesApi } from "~~/lib/api/classes/label-templates";
+import type {
+  LabelTemplateCreate,
+  LabelTemplateOut,
+  LabelTemplateSummary,
+  LabelTemplateUpdate,
+} from "~~/lib/api/types/data-contracts";
 
-export function useLabelTemplates() {
-  const api = useUserApi();
+interface LabelScope {
+  key: string;
+  tenant: string | null;
+}
 
-  const { data, pending, refresh, error } = useAsyncData("label-templates", async () => {
-    const { data, error } = await api.labelTemplates.getAll();
-    if (error) {
-      throw new Error("Failed to load label templates");
-    }
-    return data;
+// Template results are owner/collection-specific. Use the non-secret session
+// generation rather than a cookie/token, and create the API client at the
+// time of each request, since it captures the tenant and auth generation.
+function useLabelScope() {
+  const auth = useAuthContext();
+  const preferences = useViewPreferences();
+  const app = useNuxtApp();
+  const current = computed<LabelScope | null>(() => {
+    if (!auth.token) return null;
+    const tenant = preferences.value.collectionId ?? auth.user?.defaultGroupId ?? null;
+    return {
+      key: JSON.stringify([auth.sessionVersion, auth.user?.id ?? null, tenant]),
+      tenant,
+    };
   });
+  const client = (scope: LabelScope) =>
+    app.runWithContext(() => useUserApi(scope.tenant).labelTemplates) as LabelTemplatesApi;
+  return { current, client, app };
+}
 
+const listKey = (scope: LabelScope | null) => `label-templates:${scope?.key ?? "signed-out"}`;
+const detailKey = (scope: LabelScope | null, id: string) => `label-template:${scope?.key ?? "signed-out"}:${id}`;
+
+// Nuxt may carry old data into an entry when the reactive key changes. A
+// scoped envelope prevents even that transient previous result from escaping.
+function useScopedLabelData<T>(
+  keyFor: (scope: LabelScope | null) => string,
+  load: (client: LabelTemplatesApi) => Promise<T | null>
+) {
+  const { current, client } = useLabelScope();
+  const key = computed(() => keyFor(current.value));
+  const { data, pending, error, refresh } = useAsyncData(key, async () => {
+    const scope = current.value;
+    const requestKey = key.value;
+    const value = scope ? await load(client(scope)) : null;
+    return { key: requestKey, value };
+  });
+  const value = computed(() => (current.value && data.value?.key === key.value ? data.value.value : null));
   return {
-    templates: data,
-    pending,
-    refresh,
+    value,
+    pending: computed(() => !!current.value && (pending.value || (!error.value && data.value?.key !== key.value))),
     error,
+    refresh,
+    key,
   };
 }
 
-export function useLabelTemplate(id: MaybeRefOrGetter<string>) {
-  const api = useUserApi();
-
-  const { data, pending, refresh, error } = useAsyncData(
-    () => `label-template-${toValue(id)}`,
-    async () => {
-      const templateId = toValue(id);
-      if (!templateId) return null;
-
-      const { data, error } = await api.labelTemplates.get(templateId);
-      if (error) {
-        throw new Error("Failed to load label template");
-      }
-      return data;
-    },
-    { watch: [() => toValue(id)] }
-  );
-
-  return {
-    template: data,
+export function useLabelTemplates() {
+  const {
+    value: templates,
     pending,
     refresh,
     error,
-  };
+  } = useScopedLabelData<LabelTemplateSummary[]>(listKey, async api => {
+    const { data, error } = await api.getAll();
+    if (error) throw new Error("Failed to load label templates");
+    return data;
+  });
+  return { templates, pending, refresh, error };
+}
+
+export function useLabelTemplate(id: MaybeRefOrGetter<string>) {
+  const {
+    value: template,
+    pending,
+    refresh,
+    error,
+    key: scopeKey,
+  } = useScopedLabelData<LabelTemplateOut>(
+    scope => detailKey(scope, toValue(id)),
+    async api => {
+      const templateId = toValue(id);
+      if (!templateId) return null;
+      const { data, error } = await api.get(templateId);
+      if (error) throw new Error("Failed to load label template");
+      return data?.id === templateId ? data : null;
+    }
+  );
+  return { template, pending, refresh, error, scopeKey };
 }
 
 export function useLabelPresets() {
@@ -83,36 +131,62 @@ export function useBarcodeFormats() {
 }
 
 export function useLabelTemplateActions() {
-  const api = useUserApi();
+  const { current, client, app } = useLabelScope();
+
+  function activeScope() {
+    const scope = current.value;
+    if (!scope) throw new Error("Label template session is no longer active");
+    return scope;
+  }
+
+  function requireCurrent(scope: LabelScope) {
+    if (current.value?.key !== scope.key) throw new Error("Label template session changed");
+  }
+
+  async function invalidate(scope: LabelScope, id?: string) {
+    const keys = [listKey(scope), ...(id ? [detailKey(scope, id)] : [])];
+    // Inactive keyed data must be cleared too. Refresh mounted consumers, but
+    // a failed refresh must not turn a committed mutation into a failed write.
+    await app.runWithContext(async () => {
+      clearNuxtData(keys);
+      if (current.value?.key === scope.key) {
+        await Promise.allSettled([refreshNuxtData(keys)]);
+      }
+    });
+  }
 
   async function create(body: LabelTemplateCreate): Promise<LabelTemplateOut | null> {
-    const { data, error } = await api.labelTemplates.create(body);
-    if (error) {
-      throw new Error("Failed to create label template");
-    }
+    const scope = activeScope();
+    const { data, error } = await client(scope).create(body);
+    if (error) throw new Error("Failed to create label template");
+    await invalidate(scope, data?.id);
+    requireCurrent(scope);
     return data;
   }
 
   async function update(id: string, body: LabelTemplateUpdate): Promise<LabelTemplateOut | null> {
-    const { data, error } = await api.labelTemplates.update(id, body);
-    if (error) {
-      throw new Error("Failed to update label template");
-    }
+    const scope = activeScope();
+    const { data, error } = await client(scope).update(id, body);
+    if (error) throw new Error("Failed to update label template");
+    await invalidate(scope, id);
+    requireCurrent(scope);
     return data;
   }
 
   async function remove(id: string): Promise<void> {
-    const { error } = await api.labelTemplates.delete(id);
-    if (error) {
-      throw new Error("Failed to delete label template");
-    }
+    const scope = activeScope();
+    const { error } = await client(scope).delete(id);
+    if (error) throw new Error("Failed to delete label template");
+    await invalidate(scope, id);
+    requireCurrent(scope);
   }
 
   async function duplicate(id: string): Promise<LabelTemplateOut | null> {
-    const { data, error } = await api.labelTemplates.duplicate(id);
-    if (error) {
-      throw new Error("Failed to duplicate label template");
-    }
+    const scope = activeScope();
+    const { data, error } = await client(scope).duplicate(id);
+    if (error) throw new Error("Failed to duplicate label template");
+    await invalidate(scope, data?.id);
+    requireCurrent(scope);
     return data;
   }
 
@@ -125,7 +199,8 @@ export function useLabelTemplateActions() {
     canvasData?: string,
     previewDimensions?: { width: number; height: number; dpi: number }
   ): Promise<Blob> {
-    return api.labelTemplates.render(id, {
+    const scope = activeScope();
+    const blob = await client(scope).render(id, {
       itemIds,
       format,
       pageSize,
@@ -134,6 +209,8 @@ export function useLabelTemplateActions() {
       canvasData: canvasData || "",
       previewDimensions,
     });
+    requireCurrent(scope);
+    return blob;
   }
 
   async function renderLocations(
@@ -143,11 +220,20 @@ export function useLabelTemplateActions() {
     pageSize: string = "Letter",
     showCutGuides: boolean = false
   ): Promise<Blob> {
-    return api.labelTemplates.renderLocations(id, { locationIds, format, pageSize, showCutGuides, skipLabels: 0 });
+    const scope = activeScope();
+    const blob = await client(scope).renderLocations(id, {
+      locationIds,
+      format,
+      pageSize,
+      showCutGuides,
+      skipLabels: 0,
+    });
+    requireCurrent(scope);
+    return blob;
   }
 
   function getPreviewUrl(id: string): string {
-    return api.labelTemplates.getPreviewUrl(id);
+    return current.value ? client(current.value).getPreviewUrl(id) : "";
   }
 
   return {
