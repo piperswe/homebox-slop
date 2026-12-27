@@ -92,22 +92,23 @@ func Up20260402120000(ctx context.Context, tx *sql.Tx) error {
 	// marked applied but the legacy column never actually added. Goose will not
 	// re-run an applied migration, so those databases would fail this rename on
 	// every start forever. Create the column outright in that case, and treat an
-	// already-renamed column as done.
+	// already-renamed column as done. Resolve the same search-path relation
+	// as ALTER TABLE, rather than assuming it lives in current_schema().
 	_, err = tx.ExecContext(ctx, `
 		DO $$
 		BEGIN
 			IF EXISTS (
-				SELECT 1 FROM information_schema.columns
-				WHERE table_schema = current_schema()
-				  AND table_name = 'entities'
-				  AND column_name = 'sync_child_items_locations'
+				SELECT 1 FROM pg_catalog.pg_attribute
+				WHERE attrelid = pg_catalog.to_regclass('entities')
+				  AND attname = 'sync_child_items_locations'
+				  AND attnum > 0 AND NOT attisdropped
 			) THEN
 				ALTER TABLE "entities" RENAME COLUMN "sync_child_items_locations" TO "sync_child_entity_locations";
 			ELSIF NOT EXISTS (
-				SELECT 1 FROM information_schema.columns
-				WHERE table_schema = current_schema()
-				  AND table_name = 'entities'
-				  AND column_name = 'sync_child_entity_locations'
+				SELECT 1 FROM pg_catalog.pg_attribute
+				WHERE attrelid = pg_catalog.to_regclass('entities')
+				  AND attname = 'sync_child_entity_locations'
+				  AND attnum > 0 AND NOT attisdropped
 			) THEN
 				ALTER TABLE "entities" ADD COLUMN "sync_child_entity_locations" boolean NOT NULL DEFAULT false;
 			END IF;

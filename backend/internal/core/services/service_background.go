@@ -135,7 +135,7 @@ func (svc *BackgroundService) sendLegacyNotifiers(ctx context.Context, group rep
 	var sendErrs []error
 	for i := range notifiers {
 		// Validate notifier URL before sending
-		if err := validate.ValidateNotifierURL(notifiers[i].URL, svc.notifierConfig); err != nil {
+		if err := validate.ValidateNotifierURLContext(ctx, notifiers[i].URL, svc.notifierConfig); err != nil {
 			log.Error().
 				Str("notifier_id", notifiers[i].ID.String()).
 				Msg("notifier URL failed validation, skipping")
@@ -143,7 +143,7 @@ func (svc *BackgroundService) sendLegacyNotifiers(ctx context.Context, group rep
 			continue
 		}
 
-		err := validate.SendNotifierMessage(notifiers[i].URL, bldr.String(), svc.notifierConfig)
+		err := validate.SendNotifierMessageContext(ctx, notifiers[i].URL, bldr.String(), svc.notifierConfig)
 
 		if err != nil {
 			sendErrs = append(sendErrs, fmt.Errorf("notifier %s failed delivery", notifiers[i].ID))
