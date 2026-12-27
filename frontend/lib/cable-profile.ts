@@ -4,7 +4,7 @@ export const templates = {
   custom: ["unknown", "unknown"],
   "USB-C ↔ USB-C": ["usb.c", "usb.c"],
   "USB-A ↔ USB-C": ["usb.a", "usb.c"],
-  "RJ45": ["ethernet.8p8c", "ethernet.8p8c"],
+  RJ45: ["ethernet.8p8c", "ethernet.8p8c"],
   HDMI: ["hdmi.a", "hdmi.a"],
   "NEMA 5-15 → IEC C13": ["power.nema_5_15", "iec.c13"],
   adapter: ["unknown", "unknown"],
@@ -12,20 +12,51 @@ export const templates = {
 } as const;
 
 export function endpoint(index: number, connector = "unknown"): CablesEndpoint {
-  return { id: crypto.randomUUID(), label: index < 26 ? String.fromCharCode(65 + index) : String(index + 1),
-    connector, role: "unknown", termination: connector === "unknown" ? "unknown" : "plug", subtype: "", details: "" };
+  return {
+    id: crypto.randomUUID(),
+    label: index < 26 ? String.fromCharCode(65 + index) : String(index + 1),
+    connector,
+    role: "unknown",
+    termination: connector === "unknown" ? "unknown" : "plug",
+    subtype: "",
+    details: "",
+  };
 }
 
 export function pathBetween(from: string, to: string): CablesPath {
-  return { id: crypto.randomUUID(), from, to, kind: "unknown", direction: "unknown", protocols: [], mapping: "", channels: [] };
+  return {
+    id: crypto.randomUUID(),
+    from,
+    to,
+    kind: "unknown",
+    direction: "unknown",
+    protocols: [],
+    mapping: "",
+    channels: [],
+  };
 }
 
 export function newProfile(template: keyof typeof templates): CablesProfile {
   const endpoints = templates[template].map((key, i) => endpoint(i, key));
   if (template === "NEMA 5-15 → IEC C13") endpoints[1]!.termination = "receptacle";
-  return { kind: template === "bulk_wire_spool" || template === "adapter" ? template : template === "RJ45" ? "patch_lead" : "cable",
-    colors: "", construction: "unknown", shielding: "unknown", lengthEvidence: "unknown", environmentRating: "", jacket: "",
-    reserved: false, endpoints, configurations: [], paths: [] };
+  return {
+    kind:
+      template === "bulk_wire_spool" || template === "adapter"
+        ? template
+        : template === "RJ45"
+          ? "patch_lead"
+          : "cable",
+    colors: "",
+    construction: "unknown",
+    shielding: "unknown",
+    lengthEvidence: "unknown",
+    environmentRating: "",
+    jacket: "",
+    reserved: false,
+    endpoints,
+    configurations: [],
+    paths: [],
+  };
 }
 
 export function removeEndpoint(p: CablesProfile, id: string) {

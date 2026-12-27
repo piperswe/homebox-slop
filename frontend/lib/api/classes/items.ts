@@ -1,6 +1,11 @@
 import { BaseAPI, route } from "../base";
 import type {
-  CableDetail, CableSave, CablesCatalog, CableStock, CableMeasurement,
+  CableDefinitionInput,
+  CableDetail,
+  CableSave,
+  CablesCatalog,
+  CableStock,
+  CableMeasurement,
   EntityCreate,
   EntityDeletionPreview,
   EntityListResult,
@@ -196,6 +201,10 @@ export class ItemsApi extends BaseAPI {
       signal,
       headers: tenant ? { "X-Tenant": tenant } : undefined,
     });
+  }
+
+  defineConnector(body: CableDefinitionInput) {
+    return this.http.put<CableDefinitionInput, CablesCatalog>({ url: route("/cable-definitions"), body });
   }
 
   cableCatalog() {
