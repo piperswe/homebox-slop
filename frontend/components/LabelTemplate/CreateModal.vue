@@ -140,6 +140,7 @@
 </template>
 
 <script setup lang="ts">
+  import { labelPresetDimensions } from "~/lib/label-preset";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import { Button } from "@/components/ui/button";
@@ -306,20 +307,8 @@
     // Find the preset and update dimensions
     const preset = labelPresets.value.find(p => p.key === v);
     if (preset) {
-      form.width = preset.width;
-
-      if (preset.tapeMm) {
-        form.height = preset.height;
-        form.dpi = 180;
-        form.canvasData = withAutoLength({}, true);
-      } else if (!preset.continuous) {
-        // Die-cut/sheet labels: set fixed height
-        form.height = preset.height;
-      }
-      // For continuous, keep the current height or set a reasonable default
-      else if (form.height < 10) {
-        form.height = preset.height || 29; // Default minimum height
-      }
+      Object.assign(form, labelPresetDimensions(preset));
+      if (preset.tapeMm) form.canvasData = withAutoLength({}, true);
     }
   }
 

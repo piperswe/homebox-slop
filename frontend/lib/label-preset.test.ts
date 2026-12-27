@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { changePreset } from "./label-preset";
+import { changePreset, labelPresetDimensions } from "./label-preset";
 
 const presets = [
   { key: "brother_tze_12mm", height: 10.8, tapeMm: 12 },
@@ -40,6 +40,19 @@ describe("changePreset", () => {
       settings: {},
       autoLength: false,
       dropSheetLayout: true,
+    });
+  });
+});
+
+describe("new preset dimensions", () => {
+  it("uses the new continuous paper tape height, not the previous label's height", () => {
+    expect(labelPresetDimensions({ width: 62, height: 15.24 })).toEqual({ width: 62, height: 15.24 });
+  });
+  it("sets printable P-touch height and resolution", () => {
+    expect(labelPresetDimensions({ width: 20, height: 10.8, tapeMm: 12 })).toEqual({
+      width: 20,
+      height: 10.8,
+      dpi: 180,
     });
   });
 });
