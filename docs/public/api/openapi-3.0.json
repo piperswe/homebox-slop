@@ -1682,6 +1682,53 @@
                 }
             }
         },
+        "/v1/entities/{id}/cable-batches": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Cables"
+                ],
+                "summary": "Preview or confirm batch creation or lot conversion",
+                "parameters": [
+                    {
+                        "description": "Template or lot ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/repo.CableBatch"
+                            }
+                        }
+                    },
+                    "description": "Units and optional confirmation",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.CableBatchPlan"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/cable-profile": {
             "get": {
                 "security": [
@@ -19408,6 +19455,87 @@
                     }
                 }
             },
+            "repo.CableBatch": {
+                "type": "object",
+                "required": [
+                    "requestKey"
+                ],
+                "properties": {
+                    "citation": {
+                        "type": "string"
+                    },
+                    "claims": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/cables.Observation"
+                        }
+                    },
+                    "confirm": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/repo.CableBatchPlan"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "keep": {
+                        "type": "integer"
+                    },
+                    "physicalCount": {
+                        "type": "integer"
+                    },
+                    "profile": {
+                        "$ref": "#/components/schemas/cables.Profile"
+                    },
+                    "requestKey": {
+                        "type": "string",
+                        "maxLength": 128
+                    },
+                    "split": {
+                        "type": "boolean"
+                    },
+                    "units": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.CableUnit"
+                        }
+                    }
+                }
+            },
+            "repo.CableBatchPlan": {
+                "type": "object",
+                "properties": {
+                    "currency": {
+                        "type": "string"
+                    },
+                    "digest": {
+                        "type": "string"
+                    },
+                    "rows": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.CableBatchRow"
+                        }
+                    },
+                    "sourceVersion": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.CableBatchRow": {
+                "type": "object",
+                "properties": {
+                    "amount": {
+                        "$ref": "#/components/schemas/cables.Allocation"
+                    },
+                    "asset": {
+                        "type": "integer"
+                    },
+                    "id": {
+                        "type": "string"
+                    }
+                }
+            },
             "repo.CableCounts": {
                 "type": "object",
                 "properties": {
@@ -19999,6 +20127,30 @@
                     "testerId": {
                         "type": "string",
                         "nullable": true
+                    }
+                }
+            },
+            "repo.CableUnit": {
+                "type": "object",
+                "properties": {
+                    "colors": {
+                        "type": "string"
+                    },
+                    "lengthMm": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "photos": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "serial": {
+                        "type": "string"
                     }
                 }
             },

@@ -3527,6 +3527,58 @@ definitions:
       search_engine_name:
         type: string
     type: object
+  repo.CableBatch:
+    properties:
+      citation:
+        type: string
+      claims:
+        items:
+          $ref: '#/definitions/cables.Observation'
+        type: array
+      confirm:
+        allOf:
+        - $ref: '#/definitions/repo.CableBatchPlan'
+        x-nullable: true
+      keep:
+        type: integer
+      physicalCount:
+        type: integer
+      profile:
+        $ref: '#/definitions/cables.Profile'
+      requestKey:
+        maxLength: 128
+        type: string
+      split:
+        type: boolean
+      units:
+        items:
+          $ref: '#/definitions/repo.CableUnit'
+        type: array
+    required:
+    - requestKey
+    type: object
+  repo.CableBatchPlan:
+    properties:
+      currency:
+        type: string
+      digest:
+        type: string
+      rows:
+        items:
+          $ref: '#/definitions/repo.CableBatchRow'
+        type: array
+      sourceVersion:
+        type: string
+    type: object
+  repo.CableBatchRow:
+    properties:
+      amount:
+        $ref: '#/definitions/cables.Allocation'
+      asset:
+        type: integer
+      id:
+        type: string
+    type: object
   repo.CableCounts:
     properties:
       candidates:
@@ -3925,6 +3977,22 @@ definitions:
         x-nullable: true
     required:
     - requestKey
+    type: object
+  repo.CableUnit:
+    properties:
+      colors:
+        type: string
+      lengthMm:
+        type: integer
+        x-nullable: true
+      name:
+        type: string
+      photos:
+        items:
+          type: string
+        type: array
+      serial:
+        type: string
     type: object
   repo.CaptureDraftSummary:
     properties:
@@ -12345,6 +12413,34 @@ paths:
       summary: Preview the exact redacted buyer history
       tags:
       - Garage
+  /v1/entities/{id}/cable-batches:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Template or lot ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Units and optional confirmation
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.CableBatch'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CableBatchPlan'
+      security:
+      - Bearer: []
+      summary: Preview or confirm batch creation or lot conversion
+      tags:
+      - Cables
   /v1/entities/{id}/cable-profile:
     get:
       parameters:

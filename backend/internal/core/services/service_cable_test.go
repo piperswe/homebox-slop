@@ -601,3 +601,83 @@ func TestCableSpoolCut(t *testing.T) {
 		})
 	}
 }
+
+func TestCableBatch(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			ctx := context.Background()
+			g, err := f.repos.Groups.GroupCreate(ctx, "Stock", uuid.Nil)
+			require.NoError(t, err)
+			owner, err := f.repos.Users.Create(ctx, repo.UserCreate{Name: cableOwnerName, Email: cableOwnerEmail, DefaultGroupID: g.ID, IsOwner: true})
+			require.NoError(t, err)
+			ctx = SetUserCtx(ctx, &owner, "")
+			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCablesEnabled(true).Exec(ctx))
+			e := f.repos.Entities
+
+			profile := cables.Profile{Kind: "cable", LengthEvidence: cables.Unknown, Endpoints: []cables.Endpoint{
+				{ID: uuid.New(), Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: "input"},
+				{ID: uuid.New(), Label: "B", Connector: fixtureUSBC, Termination: "plug", Role: "output"},
+			}}
+			product, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Product", Quantity: 1})
+			require.NoError(t, err)
+			in := repo.CableBatch{RequestKey: uuid.NewString(), PhysicalCount: 20, Profile: profile, Citation: "Manufacturer datasheet", Claims: []cables.Observation{{Property: "power.rating", Unit: "mW", Source: "manufacturer", Status: cables.Supported, NumberValue: new(int64(60000)), Outcome: "not_attempted"}}}
+			for range 20 {
+				in.Units = append(in.Units, repo.CableUnit{Name: "Unit"})
+			}
+			preview, err := e.BatchCables(ctx, g.ID, product.ID, in, true)
+			require.NoError(t, err)
+			require.Len(t, preview.Rows, 20)
+			in.Confirm = &preview
+			saved, err := e.BatchCables(ctx, g.ID, product.ID, in, true)
+			require.NoError(t, err)
+			again, err := e.BatchCables(ctx, g.ID, product.ID, in, true)
+			require.NoError(t, err)
+			require.Equal(t, saved, again)
+			seen := map[int64]bool{}
+			for _, row := range saved.Rows {
+				require.NotZero(t, row.Asset)
+				require.False(t, seen[row.Asset])
+				seen[row.Asset] = true
+				unit := f.client.Entity.GetX(ctx, row.ID)
+				require.Equal(t, 1.0, unit.Quantity)
+				history, err := e.CableHistory(ctx, g.ID, row.ID)
+				require.NoError(t, err)
+				require.Len(t, history.Results, 1)
+				require.False(t, history.Results[0].Verified)
+			}
+			in.Claims[0].Outcome = "pass"
+			_, err = e.BatchCables(ctx, g.ID, product.ID, in, true)
+			require.ErrorIs(t, err, cables.ErrInvalid)
+			for _, qty := range []int{1, 3} {
+				lot, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Lot", Quantity: float64(qty)})
+				require.NoError(t, err)
+				require.NoError(t, f.client.Entity.UpdateOneID(lot.ID).SetPurchasePrice(10).SetEstimatedMarketValue(8.11).SetSoldPrice(7.99).SetAssetID(int64(500+qty)).Exec(ctx))
+				photo := f.client.Attachment.Create().SetEntityID(lot.ID).SetType(attachment.TypePhoto).SetPath(uuid.NewString()).SaveX(ctx)
+				split := repo.CableBatch{RequestKey: uuid.NewString(), Split: true, Keep: 1, PhysicalCount: max(2, qty), Profile: profile, Units: []repo.CableUnit{{Name: "Red", Photos: []uuid.UUID{photo.ID}}, {Name: "Black"}}}
+				if qty == 3 {
+					split.Units = append(split.Units, repo.CableUnit{Name: "White"})
+				}
+				plan, err := e.BatchCables(ctx, g.ID, lot.ID, split, true)
+				require.NoError(t, err)
+				require.Equal(t, float64(qty), f.client.Entity.GetX(ctx, lot.ID).Quantity)
+				split.Confirm = &plan
+				result, err := e.BatchCables(ctx, g.ID, lot.ID, split, true)
+				require.NoError(t, err)
+				require.Equal(t, lot.ID, result.Rows[1].ID)
+				require.Equal(t, int64(500+qty), result.Rows[1].Asset)
+				require.Equal(t, result.Rows[0].ID, photo.QueryEntity().OnlyX(ctx).ID)
+				var purchase, market, sold float64
+				for _, row := range result.Rows {
+					unit := f.client.Entity.GetX(ctx, row.ID)
+					purchase += unit.PurchasePrice
+					market += *unit.EstimatedMarketValue
+					sold += unit.SoldPrice
+				}
+				require.InDelta(t, 10, purchase, 0.0001)
+				require.InDelta(t, 8.11, market, 0.0001)
+				require.InDelta(t, 7.99, sold, 0.0001)
+			}
+		})
+	}
+}

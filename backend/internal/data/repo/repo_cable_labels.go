@@ -133,7 +133,7 @@ func addLabelEvidence(out map[string]string, results []CableResult) {
 		prefix := "cable_claimed_"
 		if r.Verified {
 			prefix = "cable_verified_"
-		} else if r.RunID != nil && r.Source != cables.Marker {
+		} else if r.RunID != nil && r.Source != cables.Marker && r.Method != "Documented claim" {
 			continue
 		}
 		n := *r.NumberValue

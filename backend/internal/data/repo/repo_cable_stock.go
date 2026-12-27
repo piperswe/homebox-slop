@@ -22,7 +22,7 @@ type CableMeasurement struct {
 }
 
 type CableStockEntry struct {
-	LeadID      *uuid.UUID `json:"leadId" extensions:"x-nullable"`
+	LeadID      *uuid.UUID `json:"leadId"      extensions:"x-nullable"`
 	WasteMM     int64      `json:"wasteMm"`
 	AmountMinor int64      `json:"amountMinor"`
 	Currency    string     `json:"currency"`

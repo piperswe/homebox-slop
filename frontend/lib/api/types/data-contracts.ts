@@ -2074,6 +2074,32 @@ export interface BarcodeProduct {
   search_engine_name: string;
 }
 
+export interface CableBatch {
+  citation: string;
+  claims: CablesObservation[];
+  confirm?: CableBatchPlan | null;
+  keep: number;
+  physicalCount: number;
+  profile: CablesProfile;
+  /** @maxLength 128 */
+  requestKey: string;
+  split: boolean;
+  units: CableUnit[];
+}
+
+export interface CableBatchPlan {
+  currency: string;
+  digest: string;
+  rows: CableBatchRow[];
+  sourceVersion: string;
+}
+
+export interface CableBatchRow {
+  amount: CablesAllocation;
+  asset: number;
+  id: string;
+}
+
 export interface CableCounts {
   candidates: number;
   installed: number;
@@ -2264,6 +2290,14 @@ export interface CableTestInput {
   requestKey: string;
   tester: string;
   testerId?: string | null;
+}
+
+export interface CableUnit {
+  colors: string;
+  lengthMm?: number | null;
+  name: string;
+  photos: string[];
+  serial: string;
 }
 
 export interface CaptureDraftSummary {

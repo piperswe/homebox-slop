@@ -891,6 +891,10 @@ func (svc *EntityService) CutCable(ctx Context, id uuid.UUID, in repo.CableCut) 
 	return svc.repo.Entities.CutCable(ctx, ctx.GID, id, in, svc.autoIncrementAssetID)
 }
 
+func (svc *EntityService) BatchCables(ctx Context, id uuid.UUID, in repo.CableBatch) (repo.CableBatchPlan, error) {
+	return svc.repo.Entities.BatchCables(ctx, ctx.GID, id, in, svc.autoIncrementAssetID)
+}
+
 func (svc *EntityService) preflightCableCSV(ctx context.Context, gid uuid.UUID, rows []reporting.ExportCSVRow) error {
 	type assignment struct {
 		profiled bool

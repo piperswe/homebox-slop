@@ -227,3 +227,25 @@ func (ctrl *V1Controller) HandleCableCut() errchain.HandlerFunc {
 		return out, cableError(err)
 	}, http.StatusOK)
 }
+
+// HandleCableBatch godoc
+//
+// @Summary Preview or confirm batch creation or lot conversion
+// @Tags Cables
+// @Accept json
+// @Produce json
+// @Param id path string true "Template or lot ID"
+// @Param payload body repo.CableBatch true "Units and optional confirmation"
+// @Success 200 {object} repo.CableBatchPlan
+// @Router /v1/entities/{id}/cable-batches [post]
+// @Security Bearer
+func (ctrl *V1Controller) HandleCableBatch() errchain.HandlerFunc {
+	fn := adapters.ActionID("id", func(r *http.Request, id uuid.UUID, in repo.CableBatch) (repo.CableBatchPlan, error) {
+		out, err := ctrl.svc.Entities.BatchCables(services.NewContext(r.Context()), id, in)
+		return out, cableError(err)
+	}, http.StatusOK)
+	return func(w http.ResponseWriter, r *http.Request) error {
+		r.Body = http.MaxBytesReader(w, r.Body, 512*1024)
+		return fn(w, r)
+	}
+}
