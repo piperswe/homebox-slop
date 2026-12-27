@@ -1,0 +1,45 @@
+backend/app/api/handlers/v1/v1_ctrl_cables.go
+  s_83e9f51e5dda2c::t_0e5ca99f7b46d0 230-251
+backend/app/api/routes.go
+  s_83e9f51e5dda2c::t_87976790fde79e 470
+backend/app/api/static/docs/docs.go
+  s_83e9f51e5dda2c::t_60f7d626d6ff09 1502-1546,18271-18351,18946-18969
+backend/app/api/static/docs/openapi-3.json
+  s_83e9f51e5dda2c::t_2fdbb9b783f258 1685-1731,19458-19538,20133-20156
+backend/app/api/static/docs/openapi-3.yaml
+  s_83e9f51e5dda2c::t_0b17c44a7e14ea 1020-1047,12225-12276,12676-12691
+backend/app/api/static/docs/swagger.json
+  s_83e9f51e5dda2c::t_e47826e8314c54 1499-1543,18268-18348,18943-18966
+backend/app/api/static/docs/swagger.yaml
+  s_83e9f51e5dda2c::t_b9c1628143d7a4 3530-3581,3981-3996,12416-12443
+backend/internal/core/services/service_cable_test.go
+  s_83e9f51e5dda2c::t_bd9993318280de 604-683
+backend/internal/core/services/service_entities.go
+  s_83e9f51e5dda2c::t_725433f2392cf6 838-841
+backend/internal/data/repo/repo_cable_stock.go
+  s_83e9f51e5dda2c::t_b07f30336124a5 25
+docs/public/api/openapi-3.0.json
+  s_83e9f51e5dda2c::t_88b465d1844082 1685-1731,19458-19538,20133-20156
+docs/public/api/openapi-3.0.yaml
+  s_83e9f51e5dda2c::t_e0dcd81788c450 1020-1047,12225-12276,12676-12691
+docs/public/api/swagger-2.0.json
+  s_83e9f51e5dda2c::t_644c6b0051dd02 1499-1543,18268-18348,18943-18966
+docs/public/api/swagger-2.0.yaml
+  s_83e9f51e5dda2c::t_8716ee4440137d 3530-3581,3981-3996,12416-12443
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9c9133fd8304d1ec83d3b641e34a83a8bf6caf6a",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

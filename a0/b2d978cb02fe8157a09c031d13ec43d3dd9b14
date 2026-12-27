@@ -1,0 +1,47 @@
+backend/internal/data/repo/repo_cable_search.go
+  s_83e9f51e5dda2c::t_4a0c94c60df470 59-64
+  s_83e9f51e5dda2c::t_e02f9053b19242 365-369
+  s_83e9f51e5dda2c::t_173a8769b89b6c 34,55-58,65-67,372-377,382-389,532-534
+backend/app/api/static/docs/openapi-3.json
+  s_83e9f51e5dda2c::t_29e04087b0e435 20121-20123,20295-20297
+backend/app/api/static/docs/openapi-3.yaml
+  s_83e9f51e5dda2c::t_b0b45294b09381 12657-12658,12774-12775
+backend/internal/data/repo/repo_cable_search_test.go
+  s_83e9f51e5dda2c::t_38fb6c14000606 1-26
+docs/public/api/openapi-3.0.json
+  s_83e9f51e5dda2c::t_5752dc39edc8f7 20121-20123,20295-20297
+docs/public/api/openapi-3.0.yaml
+  s_83e9f51e5dda2c::t_9c9f259708ef90 12657-12658,12774-12775
+docs/public/api/swagger-2.0.json
+  s_83e9f51e5dda2c::t_41c7402684c596 18928-18930,19102-19104
+docs/public/api/swagger-2.0.yaml
+  s_83e9f51e5dda2c::t_a0297e43c0204d 3892-3893,4009-4010
+frontend/lib/cable-search.test.ts
+  s_83e9f51e5dda2c::t_da3aaa8ddcd203 62-73
+frontend/lib/cable-search.ts
+  s_83e9f51e5dda2c::t_f7b2d3facfe5af 13,79-83
+frontend/pages/cables.vue
+  s_83e9f51e5dda2c::t_8029bf9c564127 224,331-333,467
+backend/app/api/static/docs/docs.go
+  s_83e9f51e5dda2c::t_0b0e17e1846f13 18931-18933,19105-19107
+backend/app/api/static/docs/swagger.json
+  s_83e9f51e5dda2c::t_4c891fdabaa37e 18928-18930,19102-19104
+backend/app/api/static/docs/swagger.yaml
+  s_83e9f51e5dda2c::t_eb83c7987cce1b 3892-3893,4009-4010
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a0b2d978cb02fe8157a09c031d13ec43d3dd9b14",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

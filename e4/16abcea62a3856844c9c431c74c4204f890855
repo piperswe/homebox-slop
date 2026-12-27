@@ -1,0 +1,82 @@
+backend/app/api/cables_test.go
+  h_cb7f8177e9a94f 68-88
+backend/app/api/static/docs/docs.go
+  h_cb7f8177e9a94f 18937-18939,19111-19118,19160-19162
+backend/app/api/static/docs/openapi-3.json
+  h_cb7f8177e9a94f 20127-20129,20301-20308,20350-20352
+backend/app/api/static/docs/openapi-3.yaml
+  h_cb7f8177e9a94f 12674-12675,12791-12794,12824-12825
+backend/app/api/static/docs/swagger.json
+  h_cb7f8177e9a94f 18934-18936,19108-19115,19157-19159
+backend/app/api/static/docs/swagger.yaml
+  h_cb7f8177e9a94f 3895-3896,4012-4015,4045-4046
+backend/internal/core/services/service_cable_restore.go
+  h_cb7f8177e9a94f 115-149
+backend/internal/core/services/service_cable_test.go
+  h_cb7f8177e9a94f 17-18,20,75-86,89-90,105,112-158,182-189,191-195,197-237,245,247,250,368-377,393,408-412,484,826-828,908-910
+backend/internal/core/services/service_exports.go
+  h_cb7f8177e9a94f 2557-2561
+backend/internal/data/repo/repo_cable_batch.go
+  h_cb7f8177e9a94f 212-214
+backend/internal/data/repo/repo_cable_connections.go
+  h_cb7f8177e9a94f 131
+backend/internal/data/repo/repo_cable_cut.go
+  h_cb7f8177e9a94f 171-173
+backend/internal/data/repo/repo_cable_definitions.go
+  h_cb7f8177e9a94f 63
+backend/internal/data/repo/repo_cable_search.go
+  h_cb7f8177e9a94f 34,55-68,366-370,373-378,383-391,534-536
+backend/internal/data/repo/repo_cable_search_test.go
+  h_cb7f8177e9a94f 1-31
+backend/internal/data/repo/repo_cable_stock.go
+  h_cb7f8177e9a94f 90
+backend/internal/data/repo/repo_cable_tests.go
+  h_cb7f8177e9a94f 43
+backend/internal/data/repo/repo_cables.go
+  h_cb7f8177e9a94f 196-198,406-420
+backend/internal/mcp/server_test.go
+  h_cb7f8177e9a94f 154-169
+backend/internal/mcp/tools/cables.go
+  h_cb7f8177e9a94f 1-229
+backend/internal/mcp/tools/index.go
+  h_cb7f8177e9a94f 11
+docs/public/api/openapi-3.0.json
+  h_cb7f8177e9a94f 20127-20129,20301-20308,20350-20352
+docs/public/api/openapi-3.0.yaml
+  h_cb7f8177e9a94f 12674-12675,12791-12794,12824-12825
+docs/public/api/swagger-2.0.json
+  h_cb7f8177e9a94f 18934-18936,19108-19115,19157-19159
+docs/public/api/swagger-2.0.yaml
+  h_cb7f8177e9a94f 3895-3896,4012-4015,4045-4046
+docs/src/content/docs/en/advanced/cable-library.mdx
+  h_cb7f8177e9a94f 115-197
+frontend/components/Item/CablePanel.vue
+  h_cb7f8177e9a94f 2,37-38,55-61,136-138,167-191,429-435
+frontend/components/Item/CableScan.vue
+  h_cb7f8177e9a94f 10-11,26,46-53,70-79,81,84-97
+frontend/components/Item/CableTests.vue
+  h_cb7f8177e9a94f 59-71,188-189,192,203,215,234,237
+frontend/lib/cable-search.test.ts
+  h_cb7f8177e9a94f 62-89
+frontend/lib/cable-search.ts
+  h_cb7f8177e9a94f 13,42-46,50-61,95-99
+frontend/lib/cable-transfer.test.ts
+  h_cb7f8177e9a94f 1-25
+frontend/lib/cable-transfer.ts
+  h_cb7f8177e9a94f 1-95
+frontend/pages/cables.vue
+  h_cb7f8177e9a94f 10,13,34,80,212-215,230,326,337-339,428-430,470-472,475-486
+frontend/test/e2e/garage-settings.browser.spec.ts
+  h_cb7f8177e9a94f 1,81,250,257,293,306,329-355,374,412-416,419,426,433-435,454-460,462,464,482-483,488,501,547-551,574,613
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e416abcea62a3856844c9c431c74c4204f890855",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
