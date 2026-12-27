@@ -6,13 +6,17 @@ import "strings"
 // as a formula when it starts with one of these characters. Exported values are
 // user-controlled, so they are neutralized to prevent CSV/formula injection
 // (CWE-1236). See https://owasp.org/www-community/attacks/CSV_Injection
-const csvFormulaTriggers = "=+-@\t\r"
+const csvFormulaTriggers = "=+-@"
 
 // csvNeedsNeutralizing reports whether s would be interpreted as a formula, or
 // already looks like a neutralized value (any number of leading quotes before a
 // trigger character), so that every value survives an export/import round trip.
 func csvNeedsNeutralizing(s string) bool {
 	s = strings.TrimLeft(s, "'")
+	if s != "" && (s[0] == '\t' || s[0] == '\r') {
+		return true
+	}
+	s = strings.TrimLeft(s, " \t\r\n")
 	return s != "" && strings.IndexByte(csvFormulaTriggers, s[0]) >= 0
 }
 

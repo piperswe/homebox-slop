@@ -33,6 +33,10 @@ func TestNeutralizeCSVCell(t *testing.T) {
 		{"'=1+1", "''=1+1"},
 		{"''=1+1", "'''=1+1"},
 		{"'plain", "'plain"},
+		{" =1", "' =1"},
+		{"\n+1", "'\n+1"},
+		{"' \t@x", "'' \t@x"},
+		{" 	plain", " 	plain"},
 		{"'", "'"},
 		{"''", "''"},
 	}
@@ -45,7 +49,7 @@ func TestNeutralizeCSVCell(t *testing.T) {
 func TestRestoreCSVCell_RoundTrip(t *testing.T) {
 	values := []string{
 		"", "Drill", "'", "'plain", "''", "''plain", "=1+1", "'=1+1", "''=1+1", "'''-x",
-		"-5", "+", "@", "\t", "-20°C Freezer", webserviceFormula,
+		" -5", "' =1", "'' \n@x", "-5", "+", "@", "\t", "-20°C Freezer", webserviceFormula,
 	}
 
 	for _, v := range values {

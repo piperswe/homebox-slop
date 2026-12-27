@@ -1,6 +1,7 @@
 import type { Updater } from "@tanstack/vue-table";
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { neutralizeCsvCell } from "./csv";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -81,9 +82,7 @@ export function formatValueAsCsvField(value: unknown): string {
   }
 
   // Mitigate formula injection
-  if (/^[\t\r\n ]*[=+\-@]/.test(str)) {
-    str = "'" + str;
-  }
+  str = neutralizeCsvCell(str);
   // Escape double quotes
   str = str.replace(/"/g, '""');
 
