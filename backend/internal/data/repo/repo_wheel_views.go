@@ -63,7 +63,7 @@ func (r *GarageRepository) TireSets(ctx context.Context, gid, item, cursor uuid.
 	if err != nil {
 		return page, err
 	}
-	page.CanWrite = settings.GarageEnabled && !emergencyStop && garage.ItemLifecycle(host.Archived, host.SoldDate) == garage.Active
+	page.CanWrite = settings.GarageEnabled && !emergencyStop && itemLifecycle(host) == garage.Active
 	states, err := readInstallationTimeline(ctx, db, gid)
 	if err != nil {
 		return page, err

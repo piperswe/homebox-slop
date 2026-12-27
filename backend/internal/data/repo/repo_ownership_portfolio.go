@@ -70,7 +70,9 @@ func (s ownershipScope) portfolio(ctx context.Context, db *ent.Client, report *O
 		}
 		exp := report.CurrencyExponent
 		assetValuation := valuationWithInventory(item, valuations[item.ID], s.today, report.Currency, exp)
-		recordPortfolioLifecycle(&out, &totals, item, itemLedger, assetValuation, report.Currency, exp, asOf)
+		disposition := itemDisposition(item, report.Currency, exp)
+		report.DispositionProceeds.record(disposition, report.Period, category)
+		recordPortfolioLifecycle(&out, &totals, item, itemLedger, assetValuation, disposition, report.Currency, exp, asOf)
 
 		if report.Period.From != "" && report.Period.To != "" && report.Period.From < report.Period.To {
 			itemScope := s
@@ -80,6 +82,7 @@ func (s ownershipScope) portfolio(ctx context.Context, db *ent.Client, report *O
 			}
 		}
 	}
+	report.DispositionProceeds.Amounts = garage.SumCurrencyTotals(report.DispositionProceeds.Amounts)
 	out.MarketValue = garage.SumCurrencyTotals(totals.market)
 	out.Depreciation = garage.SumCurrencyTotals(totals.depreciation)
 	out.Estimated = garage.SumCurrencyTotals(totals.estimated)
@@ -129,12 +132,12 @@ func valuationWithInventory(item *ent.Entity, recent *OwnershipValuation, today,
 }
 
 func recordPortfolioLifecycle(out *OwnershipPortfolio, totals *portfolioMoney, item *ent.Entity, ledger *garage.CostLedger,
-	value *OwnershipValuation, currency string, exponent int, asOf time.Time) {
-	sold := garage.HasInventoryDate(item.SoldDate)
+	value *OwnershipValuation, disposition *garage.Disposition, currency string, exponent int, asOf time.Time) {
+	sold := disposition != nil
 	purchase := garage.InventoryAmount(item.PurchasePrice, currency, exponent, item.GaragePurchasePriceKnown)
 	var recovery *garage.CostAmount
 	if sold {
-		recovery = garage.InventoryAmount(item.SoldPrice, currency, exponent, item.GarageSalePriceKnown)
+		recovery = disposition.Proceeds
 	} else if value != nil {
 		recovery = &value.Price
 		out.Valued++

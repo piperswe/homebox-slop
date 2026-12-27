@@ -19,7 +19,7 @@ export function garagePhotoURL(attachmentURL: string) {
 }
 
 export function formatVehicleDate(event: VehicleActivity, locale: string, timeZone = "UTC") {
-  const dateOnly = ["sold", "purchased", "maintenance"].includes(event.kind);
+  const dateOnly = ["sold", "purchased", "maintenance", "disposition"].includes(event.kind);
   return new Intl.DateTimeFormat(garageFormatLocale(locale), {
     dateStyle: "medium",
     timeZone: dateOnly ? "UTC" : timeZone,

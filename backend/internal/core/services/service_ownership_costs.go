@@ -39,11 +39,11 @@ func (s *GarageService) OwnershipCosts(ctx Context, itemID uuid.UUID, filter rep
 }
 
 func (s *GarageService) OwnershipCSV(ctx Context, w io.Writer, itemID uuid.UUID, filter repo.OwnershipFilter, now time.Time) error {
-	events, period, err := s.repos.Garage.OwnershipCostEvents(ctx, ctx.GID, itemID, filter, s.decimalExponent, now)
+	events, dispositions, period, err := s.repos.Garage.OwnershipCostEvents(ctx, ctx.GID, itemID, filter, s.decimalExponent, now)
 	if err != nil {
 		return err
 	}
-	return garage.WriteOwnershipCSV(w, period, filter.Category, events)
+	return garage.WriteOwnershipCSV(w, period, filter.Category, events, dispositions...)
 }
 
 func (s *GarageService) GarageExpense(ctx Context, itemID, id uuid.UUID) (GarageExpenseView, error) {
@@ -153,4 +153,38 @@ func (s *GarageService) ownershipCollectionExponent(ctx context.Context, tx *ent
 		return 0, err
 	}
 	return s.decimalExponent(collection.Currency)
+}
+
+func (s *GarageService) SaveDisposition(ctx Context, itemID uuid.UUID, in repo.DispositionInput, now time.Time) (repo.OwnershipReport, error) {
+	_, err := s.usageCommand(ctx, now, "garage_disposition_save", in.RequestKey, struct {
+		ItemID uuid.UUID
+		Input  repo.DispositionInput
+	}{itemID, in}, func(tx *ent.Tx) (uuid.UUID, error) {
+		return s.applyDisposition(ctx, tx, itemID, in, now, false)
+	})
+	if err != nil {
+		return repo.OwnershipReport{}, err
+	}
+	return s.OwnershipCosts(ctx, itemID, repo.OwnershipFilter{}, now)
+}
+
+func (s *GarageService) applyDisposition(ctx Context, tx *ent.Tx, itemID uuid.UUID, in repo.DispositionInput, now time.Time, imported bool) (uuid.UUID, error) {
+	exponent, err := s.ownershipCollectionExponent(ctx, tx, ctx.GID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return s.repos.Garage.ApplyDisposition(ctx, tx, ctx.GID, itemID, in, exponent, now, imported)
+}
+
+func (s *GarageService) ClearDisposition(ctx Context, itemID uuid.UUID, in repo.DispositionClear, now time.Time) (repo.OwnershipReport, error) {
+	_, err := s.usageCommand(ctx, now, "garage_disposition_clear", in.RequestKey, struct {
+		ItemID uuid.UUID
+		Input  repo.DispositionClear
+	}{itemID, in}, func(tx *ent.Tx) (uuid.UUID, error) {
+		return s.repos.Garage.ClearDisposition(ctx, tx, ctx.GID, itemID, in)
+	})
+	if err != nil {
+		return repo.OwnershipReport{}, err
+	}
+	return s.OwnershipCosts(ctx, itemID, repo.OwnershipFilter{}, now)
 }

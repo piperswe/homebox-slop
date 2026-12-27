@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
+  import { GarageDispositionKind } from "~/lib/api/types/data-contracts";
   import type {
     CaptureConfirmation,
     CaptureDecision,
@@ -12,7 +13,7 @@
     ServiceVisitInput,
     ServiceProvider,
   } from "~/lib/api/types/data-contracts";
-  import { historicalBounds, minorUnits } from "~/lib/garage-service";
+  import { decimalAmount, historicalBounds, minorUnits } from "~/lib/garage-service";
 
   const props = defineProps<{
     draft: CaptureDraftView;
@@ -57,10 +58,14 @@
       ...row,
       date: String(row.date),
       selected: false,
+      dispositionReviewed: false,
     }))
   );
   const ready = computed(
-    () => reviewed.value && (reading.value || service.value || rows.value.some(row => row.selected))
+    () =>
+      reviewed.value &&
+      (reading.value || service.value || rows.value.some(row => row.selected)) &&
+      !rows.value.some(row => row.selected && row.kind === "disposition" && !row.dispositionReviewed)
   );
   const appointment = computed(() => props.appointments.find(entry => entry.id === appointmentID.value));
   const inputClass = "min-w-0 rounded-md border bg-background px-3 py-2 text-sm";
@@ -218,10 +223,30 @@
     };
   }
 
+  function dispositionLabel(kind?: GarageDispositionKind | null) {
+    if (!kind) return t("ownership.disposition.kinds.unknown");
+    return Object.values(GarageDispositionKind).includes(kind) ? t(`ownership.disposition.kinds.${kind}`) : kind;
+  }
+
   function csvDecisions(): CaptureDecision[] {
     return rows.value
       .filter(row => row.selected)
       .map((row): CaptureDecision => {
+        if (row.kind === "disposition" && row.dispositionKind && row.datePrecision && props.draft.itemUpdatedAt) {
+          return {
+            row: row.number,
+            disposition: {
+              kind: row.dispositionKind,
+              precision: row.datePrecision,
+              date: row.date,
+              notes: row.notes,
+              amountMinor: row.proceedsMinor,
+              expectedUpdatedAt: String(props.draft.itemUpdatedAt),
+              requestKey: requestKey.value,
+              reviewDisposition: row.dispositionReviewed,
+            },
+          };
+        }
         if (row.kind === "reading" && row.value && row.unit && row.date) {
           return {
             row: row.number,
@@ -285,13 +310,37 @@
         <p v-if="!rows.length" role="status">{{ t("capture.no_rows") }}</p>
         <div v-for="row in rows" :key="row.number" class="space-y-2 rounded-md border p-3">
           <label class="flex items-center gap-2">
-            <input v-model="row.selected" type="checkbox" />
+            <input
+              v-model="row.selected"
+              type="checkbox"
+              :disabled="row.kind === 'disposition' && Boolean(row.problems?.length)"
+            />
             {{ t("capture.row", { row: row.number }) }}
           </label>
           <ul v-if="row.problems?.length" class="list-disc pl-5 text-sm">
             <li v-for="problem in row.problems" :key="problem">{{ problem }}</li>
           </ul>
-          <p v-if="!row.selected" class="break-words text-sm">
+          <div v-if="row.kind === 'disposition'" class="space-y-1 text-sm">
+            <p class="font-medium">
+              {{ dispositionLabel(row.dispositionKind) }} ·
+              {{ row.date || t("ownership.disposition.dates.unknown") }}
+            </p>
+            <p>
+              {{ t("ownership.disposition.proceeds_input", { currency: currency.toUpperCase() }) }}:
+              {{
+                row.proceedsMinor == null ? t("ownership.missing_amount") : decimalAmount(row.proceedsMinor, exponent)
+              }}
+            </p>
+            <p v-if="row.notes" class="whitespace-pre-wrap break-words">{{ row.notes }}</p>
+            <template v-if="row.selected">
+              <p>{{ t("ownership.disposition.import_notice") }}</p>
+              <label class="flex items-center gap-2">
+                <input v-model="row.dispositionReviewed" type="checkbox" />
+                {{ t("ownership.disposition.review") }}
+              </label>
+            </template>
+          </div>
+          <p v-else-if="!row.selected" class="break-words text-sm">
             {{ [row.date, row.value, row.unit, row.title].filter(Boolean).join(" · ") }}
           </p>
           <div v-else class="grid gap-2 sm:grid-cols-2">

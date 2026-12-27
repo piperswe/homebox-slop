@@ -150,7 +150,7 @@ func (r *GarageRepository) ListUsageMeters(ctx context.Context, gid, itemID, cur
 		return MeterList{}, err
 	}
 	out := MeterList{GroupID: gid, EntityID: itemID, Eligible: meterEligible(item),
-		Lifecycle: garage.ItemLifecycle(item.Archived, item.SoldDate), Today: now.In(zone).Format(time.DateOnly), TimeZone: zone.String(),
+		Lifecycle: itemLifecycle(item), Today: now.In(zone).Format(time.DateOnly), TimeZone: zone.String(),
 		Meters: []MeterSummary{}, Units: garage.MeterUnits()}
 	stock, err := hasSupplyHistory(ctx, r.db, gid, itemID)
 	if err != nil {
@@ -289,12 +289,12 @@ func usageLocalDay(ctx context.Context, db *ent.Client, gid uuid.UUID, now time.
 }
 
 func checkUsageSale(item *ent.Entity, date, source string) error {
-	lifecycle := garage.ItemLifecycle(item.Archived, item.SoldDate)
+	lifecycle := itemLifecycle(item)
 	if lifecycle != garage.Active && source != "manual" {
 		return fmt.Errorf("%w: only manual history can be recorded for former or archived items", garage.ErrUsageInput)
 	}
-	if lifecycle == garage.Former && date > item.SoldDate.Format(time.DateOnly) {
-		return fmt.Errorf("%w: enter an observation on or before the item's sale date", garage.ErrUsageInput)
+	if lastDay := dispositionLastDay(item); lastDay != "" && date > lastDay {
+		return fmt.Errorf("%w: the observation follows the known disposition period", garage.ErrUsageInput)
 	}
 	return nil
 }

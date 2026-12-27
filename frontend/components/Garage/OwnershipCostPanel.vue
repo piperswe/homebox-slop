@@ -27,7 +27,7 @@
   const { garage } = useUserApi();
   const { tenant, session, readOnly } = useGarageContext();
   const open = ref(false);
-  const active = ref<"expense" | "purchase" | "sale" | "valuation" | "buyer">();
+  const active = ref<"expense" | "purchase" | "sale" | "valuation" | "disposition" | "buyer">();
   const expense = ref<GarageExpenseView>();
   const valuation = ref<OwnershipValuation>();
   const report = ref<OwnershipReport>();
@@ -167,9 +167,14 @@
   }
 
   function saved() {
-    const changedSale = active.value === "sale";
+    const legacySale = active.value === "sale";
+    const changedSale = legacySale || active.value === "disposition";
     const changedExpense = active.value === "expense";
     clearEditor();
+    if (legacySale) {
+      open.value = false;
+      report.value = undefined;
+    }
     if (changedSale) emit("sold");
     else void load();
     if (changedExpense) emit("expenseChanged");
@@ -267,9 +272,39 @@
               </dt>
               <dd>{{ money(report.purchase) }}</dd>
             </div>
+            <div v-if="report.disposition && !report.saleDate">
+              <dt class="text-sm text-muted-foreground">
+                {{ t(`ownership.disposition.kinds.${report.disposition.kind}`) }} ·
+                {{ report.disposition.date || t("ownership.disposition.dates.unknown") }}
+              </dt>
+              <dd>{{ money(report.disposition.proceeds) }}</dd>
+              <dd v-if="report.disposition.notes" class="whitespace-pre-wrap break-words text-sm">
+                {{ report.disposition.notes }}
+              </dd>
+            </div>
+            <div
+              v-if="
+                report.dispositionProceeds &&
+                (report.dispositionProceeds.amounts.length ||
+                  report.dispositionProceeds.missingAmounts ||
+                  report.dispositionProceeds.excludedByDate)
+              "
+            >
+              <dt class="text-sm text-muted-foreground">{{ t("ownership.disposition.period_proceeds") }}</dt>
+              <dd><OwnershipAmounts :amounts="report.dispositionProceeds.amounts" /></dd>
+              <dd v-if="report.dispositionProceeds.missingAmounts" class="text-sm">
+                {{ t("ownership.disposition.missing_count", { count: report.dispositionProceeds.missingAmounts }) }}
+              </dd>
+              <dd v-if="report.dispositionProceeds.excludedByDate" class="text-sm">
+                {{ t("ownership.disposition.date_gap", { count: report.dispositionProceeds.excludedByDate }) }}
+              </dd>
+            </div>
             <div v-if="report.saleDate">
               <dt class="text-sm text-muted-foreground">{{ t("ownership.sale") }} · {{ fmtDate(report.saleDate) }}</dt>
               <dd>{{ money(report.sale) }}</dd>
+              <dd v-if="report.disposition?.notes" class="whitespace-pre-wrap break-words text-sm">
+                {{ report.disposition.notes }}
+              </dd>
             </div>
             <div v-if="itemId">
               <dt class="text-sm text-muted-foreground">
@@ -385,9 +420,12 @@
               <Button v-if="report.canWrite" variant="outline" @click="choose('valuation')">{{
                 t("ownership.record_valuation")
               }}</Button>
-              <Button v-if="report.canWrite" variant="outline" @click="choose('sale')">{{
+              <Button v-if="report.canWrite && !report.disposition" variant="outline" @click="choose('sale')">{{
                 t("ownership.record_sale")
               }}</Button>
+              <Button v-if="report.canWrite" variant="outline" @click="choose('disposition')">
+                {{ t(report.disposition ? "ownership.disposition.edit" : "ownership.record_disposition") }}
+              </Button>
               <Button variant="outline" @click="active === 'buyer' ? clearEditor() : choose('buyer')">{{
                 t("ownership.buyer.title")
               }}</Button>
@@ -404,7 +442,10 @@
             @saved="saved"
           />
           <OwnershipTransactionForm
-            v-if="itemId && (active === 'purchase' || active === 'valuation' || active === 'sale')"
+            v-if="
+              itemId &&
+              (active === 'purchase' || active === 'valuation' || active === 'sale' || active === 'disposition')
+            "
             :key="valuation?.id ?? active"
             :item-id="itemId"
             :report="report"

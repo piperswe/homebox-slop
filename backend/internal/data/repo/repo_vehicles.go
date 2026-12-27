@@ -100,23 +100,24 @@ type VehicleActivity struct {
 
 type VehicleDetail struct {
 	VehicleSummary
-	GroupID                   uuid.UUID           `json:"groupId"`
-	Enabled                   bool                `json:"enabled"`
-	CanWrite                  bool                `json:"canWrite"`
-	CanEnable                 bool                `json:"canEnable"`
-	HasIssueHistory           bool                `json:"hasIssueHistory"`
-	Profile                   *VehicleProfileData `json:"profile,omitempty"                   extensions:"x-nullable,x-omitempty"`
-	ItemSerial                *string             `json:"itemSerial,omitempty"                extensions:"x-nullable,x-omitempty"`
-	PhotoID                   *uuid.UUID          `json:"photoId,omitempty"                   extensions:"x-nullable,x-omitempty"`
-	Location                  *VehicleLocation    `json:"location,omitempty"                  extensions:"x-nullable,x-omitempty"`
-	Currency                  string              `json:"currency"`
-	TimeZone                  string              `json:"timeZone"`
-	PurchasePrice             float64             `json:"purchasePrice"`
-	EstimatedMarketValue      *float64            `json:"estimatedMarketValue,omitempty"      extensions:"x-nullable,x-omitempty"`
-	PendingMaintenance        int                 `json:"pendingMaintenance"`
-	PendingSchedules          int                 `json:"pendingSchedules"`
-	ScheduleProjectionLimited bool                `json:"scheduleProjectionLimited,omitempty"`
-	Activity                  []VehicleActivity   `json:"activity"`
+	GroupID                   uuid.UUID                 `json:"groupId"`
+	Enabled                   bool                      `json:"enabled"`
+	CanWrite                  bool                      `json:"canWrite"`
+	CanEnable                 bool                      `json:"canEnable"`
+	HasIssueHistory           bool                      `json:"hasIssueHistory"`
+	Profile                   *VehicleProfileData       `json:"profile,omitempty"                   extensions:"x-nullable,x-omitempty"`
+	ItemSerial                *string                   `json:"itemSerial,omitempty"                extensions:"x-nullable,x-omitempty"`
+	PhotoID                   *uuid.UUID                `json:"photoId,omitempty"                   extensions:"x-nullable,x-omitempty"`
+	Location                  *VehicleLocation          `json:"location,omitempty"                  extensions:"x-nullable,x-omitempty"`
+	Currency                  string                    `json:"currency"`
+	TimeZone                  string                    `json:"timeZone"`
+	PurchasePrice             float64                   `json:"purchasePrice"`
+	EstimatedMarketValue      *float64                  `json:"estimatedMarketValue,omitempty"      extensions:"x-nullable,x-omitempty"`
+	PendingMaintenance        int                       `json:"pendingMaintenance"`
+	PendingSchedules          int                       `json:"pendingSchedules"`
+	ScheduleProjectionLimited bool                      `json:"scheduleProjectionLimited,omitempty"`
+	Disposition               *garage.DispositionFields `json:"disposition,omitempty"               extensions:"x-nullable,x-omitempty"`
+	Activity                  []VehicleActivity         `json:"activity"`
 }
 
 type VehicleLocation struct {
@@ -139,12 +140,12 @@ type VehicleReview struct {
 	Warnings []string `json:"warnings"`
 }
 
-func vehicleSalePredicate() predicate.Entity {
-	return entity.SoldDateGTE(firstInventoryDate)
+func vehicleDispositionPredicate() predicate.Entity {
+	return entity.Or(entity.GarageDispositionKindNEQ(""), entity.And(entity.SoldDateNotNil(), entity.SoldDateGTE(firstInventoryDate)))
 }
 
 func vehicleActivePredicate() predicate.Entity {
-	return entity.And(entity.Archived(false), entity.Or(entity.SoldDateIsNil(), entity.SoldDateLT(firstInventoryDate)))
+	return entity.And(entity.Archived(false), entity.Not(vehicleDispositionPredicate()))
 }
 
 func vehicleCandidateQuery(db *ent.Client, gid uuid.UUID) *ent.EntityQuery {
@@ -160,9 +161,9 @@ func (r *GarageRepository) ListVehicles(ctx context.Context, gid uuid.UUID, opti
 	case garage.Active:
 		q.Where(vehicleActivePredicate())
 	case garage.Former:
-		q.Where(vehicleSalePredicate())
+		q.Where(vehicleDispositionPredicate())
 	case garage.Archived:
-		q.Where(entity.Archived(true), entity.Or(entity.SoldDateIsNil(), entity.SoldDateLT(firstInventoryDate)))
+		q.Where(entity.Archived(true), entity.Not(vehicleDispositionPredicate()))
 	}
 	if options.Kind != "" {
 		q.Where(entity.HasVehicleProfileWith(vehicleprofile.Kind(options.Kind)))
@@ -200,7 +201,7 @@ func vehiclePage(ctx context.Context, q *ent.EntityQuery, options VehicleQuery) 
 	if options.IncludeItem {
 		q = withEntitySummaryEdges(q)
 	} else {
-		q.Select(entity.FieldName, entity.FieldManufacturer, entity.FieldModelNumber, entity.FieldArchived, entity.FieldSoldDate)
+		q.Select(entity.FieldName, entity.FieldManufacturer, entity.FieldModelNumber, entity.FieldArchived, entity.FieldSoldDate, entity.FieldGarageDispositionKind)
 	}
 	rows, err := q.Order(ent.Asc(entity.FieldID)).Limit(maxRows + 1).All(ctx)
 	if err != nil {
@@ -223,7 +224,7 @@ func vehiclePage(ctx context.Context, q *ent.EntityQuery, options VehicleQuery) 
 
 func summarizeVehicle(item *ent.Entity) VehicleSummary {
 	out := VehicleSummary{EntityID: item.ID, Name: item.Name, Manufacturer: item.Manufacturer,
-		Model: item.ModelNumber, Lifecycle: garage.ItemLifecycle(item.Archived, item.SoldDate)}
+		Model: item.ModelNumber, Lifecycle: itemLifecycle(item)}
 	if p := item.Edges.VehicleProfile; p != nil {
 		out.Kind, out.ModelYear = p.Kind, p.ModelYear
 	}
@@ -237,7 +238,7 @@ func vehicleItem(ctx context.Context, db *ent.Client, gid, id uuid.UUID) (*ent.E
 
 func eligibleVehicle(item *ent.Entity) bool {
 	return item.Quantity == 1 && item.Edges.EntityType != nil && !item.Edges.EntityType.IsLocation &&
-		garage.ItemLifecycle(item.Archived, item.SoldDate) == garage.Active
+		itemLifecycle(item) == garage.Active
 }
 
 func (r *GarageRepository) GetVehicle(ctx context.Context, gid, id uuid.UUID, itemDetails EntityOut, definitions garage.VehicleDefinitions, identifiers bool) (VehicleDetail, error) {
@@ -247,7 +248,7 @@ func (r *GarageRepository) GetVehicle(ctx context.Context, gid, id uuid.UUID, it
 	}
 	out := VehicleDetail{VehicleSummary: summarizeVehicle(item), GroupID: gid, CanEnable: eligibleVehicle(item),
 		PhotoID: itemDetails.ImageID, PurchasePrice: item.PurchasePrice, EstimatedMarketValue: item.EstimatedMarketValue,
-		Activity: []VehicleActivity{}}
+		Activity: []VehicleActivity{}, Disposition: dispositionFields(item)}
 	if out.CanEnable {
 		stock, err := hasSupplyHistory(ctx, r.db, gid, id)
 		if err != nil {
@@ -298,8 +299,12 @@ func (r *GarageRepository) vehicleActivity(ctx context.Context, gid uuid.UUID, i
 	if !profile.UpdatedAt.Equal(profile.CreatedAt) {
 		activity = append(activity, VehicleActivity{At: profile.UpdatedAt, Kind: "profile_updated"})
 	}
-	if garage.HasInventoryDate(item.SoldDate) {
-		activity = append(activity, VehicleActivity{At: item.SoldDate, Kind: "sold"})
+	if disposition := dispositionFields(item); disposition != nil && disposition.Precision == garage.DispositionDay {
+		kind := "disposition"
+		if disposition.Kind == garage.DispositionSale {
+			kind = "sold"
+		}
+		activity = append(activity, VehicleActivity{At: types.DateFromString(disposition.Date).Time(), Kind: kind})
 	}
 	if garage.HasInventoryDate(item.PurchaseDate) {
 		activity = append(activity, VehicleActivity{At: item.PurchaseDate, Kind: "purchased"})
@@ -452,10 +457,10 @@ func prepareGarageResume(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, arc
 	}
 	retired := entity.Archived(true)
 	if soldDate != nil {
-		retired = entity.Or(retired, vehicleSalePredicate())
+		retired = entity.Or(retired, vehicleDispositionPredicate())
 	} else {
 		// A patch that only unarchives a sold vehicle keeps it in Former.
-		retired = entity.And(retired, entity.Or(entity.SoldDateIsNil(), entity.SoldDateLT(firstInventoryDate)))
+		retired = entity.And(retired, entity.Not(vehicleDispositionPredicate()))
 	}
 	item, err := tx.Entity.Query().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid)), retired,
 		entity.Or(entity.HasVehicleProfile(), hasEnabledSchedulePlan, hasOwnershipReminderTerms(), hasOpenIssueFollowup)).

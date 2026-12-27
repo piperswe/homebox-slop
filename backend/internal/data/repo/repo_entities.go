@@ -218,7 +218,8 @@ type (
 		ThumbnailId *uuid.UUID `json:"thumbnailId,omitempty" extensions:"x-nullable,x-omitempty"`
 
 		// Sale details
-		SoldDate types.Date `json:"soldDate"`
+		SoldDate            types.Date `json:"soldDate"`
+		DispositionRecorded bool       `json:"dispositionRecorded,omitempty" extensions:"x-nullable,x-omitempty"`
 
 		// Container-specific (populated when querying locations)
 		ItemCount float64 `json:"itemCount,omitempty"`
@@ -363,7 +364,8 @@ func mapEntitySummary(e *ent.Entity) EntitySummary {
 		ThumbnailId: thumbnailID,
 
 		// Sale
-		SoldDate: types.DateFromDBTime(e.SoldDate),
+		SoldDate:            types.DateFromDBTime(e.SoldDate),
+		DispositionRecorded: e.GarageDispositionKind != "",
 	}
 }
 
@@ -503,6 +505,7 @@ func (r *EntityRepository) GetWarrantyExpiringOn(ctx context.Context, gid uuid.U
 			entity.WarrantyExpiresGTE(start),
 			entity.WarrantyExpiresLT(end),
 			entity.Not(entity.HasGarageCoverageTermsWith(garagecoverageterm.LegacyLinked(true))),
+			entity.Not(vehicleDispositionPredicate()),
 		).
 		All(ctx)
 	if err != nil {
@@ -2134,7 +2137,8 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 		return err
 	}
 	priorPrices, err := db.Entity.Query().Where(entity.ID(data.ID), entity.HasGroupWith(group.ID(gid))).
-		Select(entity.FieldPurchasePrice, entity.FieldSoldPrice).Only(ctx)
+		Select(entity.FieldPurchasePrice, entity.FieldSoldPrice, entity.FieldSoldDate, entity.FieldGarageDispositionKind,
+			entity.FieldGarageDispositionPrecision, entity.FieldGarageDispositionDate).Only(ctx)
 	if err != nil {
 		recordSpanError(span, err)
 		return err
@@ -2160,10 +2164,21 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 		return err
 	}
 	soldDate := data.SoldDate.Time()
+	explicitDisposition := priorPrices.GarageDispositionKind != ""
+	resumeSaleDate := &soldDate
+	if explicitDisposition {
+		if data.SoldDate.String() != types.DateFromDBTime(priorPrices.SoldDate).String() || data.SoldPrice != priorPrices.SoldPrice {
+			return ErrDispositionConflict
+		}
+		if lastDay := dispositionLastDay(priorPrices); lastDay != "" && data.PurchaseDate.String() > lastDay {
+			return ErrDispositionConflict
+		}
+		resumeSaleDate = nil
+	}
 	if err := checkPartsSale(ctx, db, gid, data.ID, soldDate, data.GarageSaleIncludes, data.GarageSaleKeeps); err != nil {
 		return err
 	}
-	if err := prepareGarageResume(ctx, tx, gid, data.ID, &data.Archived, &soldDate, data.ConfirmGarageResume); err != nil {
+	if err := prepareGarageResume(ctx, tx, gid, data.ID, &data.Archived, resumeSaleDate, data.ConfirmGarageResume); err != nil {
 		recordSpanError(span, err)
 		return err
 	}
@@ -2203,7 +2218,7 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 	if data.PurchasePrice != priorPrices.PurchasePrice {
 		q.SetGaragePurchasePriceKnown(false)
 	}
-	if data.SoldPrice != priorPrices.SoldPrice || !garage.HasInventoryDate(soldDate) {
+	if !explicitDisposition && (data.SoldPrice != priorPrices.SoldPrice || !garage.HasInventoryDate(soldDate)) {
 		q.SetGarageSalePriceKnown(false)
 	}
 

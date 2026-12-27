@@ -15,7 +15,7 @@ func (d scheduleData) snapshot(item *ent.Entity, collection *ent.Group, today st
 }
 
 func (d scheduleData) projectSnapshot(item *ent.Entity, collection *ent.Group, today string, now time.Time, paused, checkApplicability bool) (ServiceScheduleSnapshot, error) {
-	lifecycle := garage.ItemLifecycle(item.Archived, item.SoldDate)
+	lifecycle := itemLifecycle(item)
 	out := ServiceScheduleSnapshot{
 		GroupID: collection.ID, ItemID: item.ID, Enabled: collection.GarageEnabled, Lifecycle: lifecycle,
 		Today: today, TimeZone: collection.GarageTimeZone, CanWrite: collection.GarageEnabled && !paused && lifecycle == garage.Active,
