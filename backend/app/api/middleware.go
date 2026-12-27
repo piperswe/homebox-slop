@@ -374,15 +374,14 @@ func (a *app) mwDenyWorkloadIdentity(next errchain.Handler) errchain.Handler {
 }
 
 // mwRequireInteractiveSession refuses API keys (and workload identity tokens,
-// which also set IsAPIKeyAuth). Passkey management requires a genuine
-// unexpired RoleUser session cookie/token so a leaked static API key cannot
-// register a permanent authenticator.
+// which also set IsAPIKeyAuth). Sensitive credential management requires a
+// genuine unexpired RoleUser session cookie or token.
 //
 // WARNING: This middleware _MUST_ be called after mwAuthToken.
 func (a *app) mwRequireInteractiveSession(next errchain.Handler) errchain.Handler {
 	return errchain.HandlerFunc(func(w http.ResponseWriter, r *http.Request) error {
 		if services.IsAPIKeyAuth(r.Context()) || services.IsWorkloadIdentityAuth(r.Context()) {
-			return validate.NewRequestError(errors.New("an interactive session is required for passkey management"), http.StatusForbidden)
+			return validate.NewRequestError(errors.New("an interactive session is required"), http.StatusForbidden)
 		}
 		return next.ServeHTTP(w, r)
 	})

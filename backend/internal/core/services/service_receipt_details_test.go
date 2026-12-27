@@ -18,7 +18,7 @@ import (
 func TestGarageReceiptDetailsDatabaseParity(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(dialect, func(t *testing.T) {
-			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 20261231000018)
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 20261231000019)
 			sc, item := usageFixture(t, f)
 			svc := f.svc.Garage
 			cmd := func(key string, rev int) repo.ServiceCommand {

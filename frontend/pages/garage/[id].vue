@@ -5,6 +5,7 @@
   import IssueWorkspace from "~/components/Garage/IssueWorkspace.vue";
   import ProfileForm from "~/components/Garage/ProfileForm.vue";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
+  import ConnectorPanel from "~/components/Garage/ConnectorPanel.vue";
   import OwnershipPanel from "~/components/Garage/OwnershipPanel.vue";
   import SchedulePanel from "~/components/Garage/SchedulePanel.vue";
   import CapturePanel from "~/components/Garage/CapturePanel.vue";
@@ -27,6 +28,7 @@
   const { tenant, session, readOnly } = useGarageContext();
   const id = computed(() => String(route.params.id));
   const detail = ref<VehicleDetail>();
+  const issueWorkspace = ref<InstanceType<typeof IssueWorkspace>>();
   const schedulePanel = ref<InstanceType<typeof SchedulePanel>>();
   const energyPanel = ref<InstanceType<typeof EnergyPanel>>();
   const ownershipPanel = ref<InstanceType<typeof OwnershipCostPanel>>();
@@ -286,6 +288,7 @@
 
       <IssueWorkspace
         v-if="detail.profile || detail.canEnable || detail.hasIssueHistory"
+        ref="issueWorkspace"
         :key="`${detail.groupId}-${id}`"
         :group-id="detail.groupId"
         :item-id="id"
@@ -327,6 +330,13 @@
         :item-id="id"
         @sold="runPageRefresh"
         @expense-changed="energyPanel?.refresh()"
+      />
+      <ConnectorPanel
+        v-if="detail.profile"
+        :item-id="id"
+        :time-zone="detail.timeZone"
+        :can-connect="detail.canWrite && detail.lifecycle === GarageLifecycle.Active"
+        @observation-confirmed="issueWorkspace?.refreshObservation($event)"
       />
       <WheelsPanel
         v-if="detail.profile && detail.profile.capabilities.wheelLayout !== 'none'"
