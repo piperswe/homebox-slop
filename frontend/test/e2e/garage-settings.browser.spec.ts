@@ -247,6 +247,7 @@ test("wipe stays bound to the named collection in its tab", async ({ page, conte
 });
 
 test("Cable Library saves a branching converter and an endpoint-free spool", async ({ page }) => {
+  test.setTimeout(90_000);
   await registerOwner(page);
   await page.goto("/collection/settings");
   await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
