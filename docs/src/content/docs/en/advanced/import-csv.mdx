@@ -41,13 +41,13 @@ This is the location of the item that will be created. These are deduplicated an
 
 Supports Path Separators for nested locations (e.g. `Home / Office / Desk`)
 
-`HB.label`
-List of labels to apply to the item separated by a comma can be an existing or new label.
+`HB.tags` or `HB.labels`
+Separate existing or new tags with semicolons.
 
 `HB.field.{field_name}` (e.g. `HB.field.Serial Number`)
 This is a special column that allows you to add custom fields to the item. The column name must start with `HB.field.`
 Followed by the name of the field. The value of the column will be the value of the field.
-- If the cell value is empty, it will be ignored.
+- A blank cell removes the corresponding existing field. Omit its column to keep it.
 - Use repeated headers (for example, two `HB.field.Matrix / Runout` columns) for multiple values with the same field name. Each nonempty cell is imported as a separate field.
 
 ### Standard Columns
@@ -80,3 +80,14 @@ Followed by the name of the field. The value of the column will be the value of 
 | Date    | YYYY-MM-DD                                          |
 | Boolean | true or false, yes or no, 1 or 0 - case insensitive |
 | AssetID | 000-000                                             |
+## Updating existing items
+
+When `HB.import_ref` matches an existing item, omit columns to keep their values. A blank notes or tags cell clears that value. Blank prices become zero. Leave the asset ID blank to keep it. Name and location cannot be blank when supplied.
+
+Repeated custom fields match by name and position in the export. Keep their column order. Use integers, true or false, and RFC 3339 timestamps for typed fields.
+
+- With only a location column, nested items keep their parent and inherit its location when it matches.
+- With only a parent reference, a blank keeps the current parent and location. A new item parent retains any separate location. A location parent replaces it.
+- With both columns, a blank parent reference places the item directly in the location. Check exported rows whose parent lacks an import reference before importing them again.
+
+Saving a parent with child location synchronization enabled can reset separate locations for children outside the file.
