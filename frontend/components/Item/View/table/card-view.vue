@@ -7,7 +7,7 @@
   import MdiSelectSearch from "~icons/mdi/select-search";
   import { Checkbox } from "@/components/ui/checkbox";
   import DropdownAction from "./data-table-dropdown.vue";
-  import { getSelectedItems } from "~/lib/item-selection";
+  import { getSelectedItems, isSelectionPending } from "~/lib/item-selection";
 
   const preferences = useViewPreferences();
 
@@ -30,9 +30,10 @@
     <Checkbox
       class="size-6 p-0"
       :model-value="
-        table.getIsAllPageRowsSelected() ? true : table.getSelectedRowModel().rows.length > 0 ? 'indeterminate' : false
+        table.getIsAllPageRowsSelected() ? true : table.getIsSomePageRowsSelected() ? 'indeterminate' : false
       "
       :aria-label="$t('components.item.view.selectable.select_all')"
+      :disabled="isSelectionPending(table) || table.getRowModel().rows.length === 0"
       @update:model-value="table.toggleAllPageRowsSelected(!!$event)"
     />
 
@@ -74,6 +75,7 @@
       :key="item.original.id"
       :item="item.original"
       :table-row="!browse && preferences.quickActions.enabled ? item : undefined"
+      :selection-disabled="isSelectionPending(table)"
       :href="browse?.href(item.original)"
       :details="browse?.details(item.original)"
       :photo-url="browse?.photoUrl"

@@ -31,6 +31,7 @@
   import type { ItemBrowseView } from "../browse";
   import type { Pagination } from "../pagination";
   import { PAGE_SIZES } from "~/lib/list-settings";
+  import { normalizeTableHeaders } from "~/lib/item-table-preferences";
   import Switch from "~/components/ui/switch/Switch.vue";
 
   const props = defineProps<{
@@ -51,27 +52,14 @@
   const { t } = useI18n();
 
   const preferences = useViewPreferences();
-  const defaultPageSize = preferences.value.itemsPerTablePage;
-  const tableHeadersData = preferences.value.tableHeaders;
   const defaultVisible = ["name", "quantity", "insured", "purchasePrice"];
-
-  const tableHeaders = computed(() => {
-    const hideable = props.columns.filter(c => c.enableHiding !== false);
-    if (!tableHeadersData) {
-      return hideable.map(c => ({
-        value: c.id!,
-        enabled: defaultVisible.includes(c.id ?? ""),
-      }));
-    }
-    const existingIds = new Set<string>(tableHeadersData.map(h => h.value));
-    const missing = hideable
-      .filter(c => c.id && !existingIds.has(c.id))
-      .map(c => ({
-        value: c.id as keyof EntitySummary,
-        enabled: defaultVisible.includes(c.id ?? ""),
-      }));
-    return [...tableHeadersData, ...missing];
-  });
+  const tableHeaders = computed(() =>
+    normalizeTableHeaders(
+      props.columns.filter(c => c.enableHiding !== false && c.id).map(c => c.id!),
+      preferences.value.tableHeaders,
+      defaultVisible
+    )
+  );
 
   const sorting = ref<SortingState>([]);
   const columnOrder = ref<string[]>([
@@ -83,19 +71,32 @@
     tableHeaders.value?.reduce((acc, h) => ({ ...acc, [h.value]: h.enabled }), {})
   );
   const rowSelection = ref<Record<string, boolean>>({});
-  // Set while every match is selected, including the ones on unlisted pages.
+  // A complete matching snapshot, retained while the user selects/deselects
+  // individual rows. rowSelection includes IDs from every matching page.
   const allMatching = shallowRef<EntitySummary[] | null>(null);
   const selectingAll = ref(false);
   const expanded = ref<ExpandedState>({});
   const pagination = ref({
     pageIndex: 0,
-    pageSize: defaultPageSize || 12,
+    pageSize: preferences.value.itemsPerTablePage || 12,
   });
 
+  watch(tableHeaders, headers => {
+    columnOrder.value = ["select", ...headers.map(h => h.value), "actions"];
+    columnVisibility.value = Object.fromEntries(headers.map(h => [h.value, h.enabled]));
+  });
+  watch(
+    () => preferences.value.itemsPerTablePage,
+    size => {
+      if (PAGE_SIZES.includes(size) && pagination.value.pageSize !== size) {
+        pagination.value = { pageIndex: 0, pageSize: size };
+      }
+    }
+  );
   watch(
     () => pagination.value.pageSize,
     newSize => {
-      preferences.value.itemsPerTablePage = newSize;
+      if (preferences.value.itemsPerTablePage !== newSize) preferences.value.itemsPerTablePage = newSize;
     }
   );
 
@@ -123,8 +124,13 @@
     onSortingChange: updaterOrValue => valueUpdater(updaterOrValue, sorting),
     onColumnVisibilityChange: updaterOrValue => valueUpdater(updaterOrValue, columnVisibility),
     onRowSelectionChange: updaterOrValue => {
-      allMatching.value = null;
-      valueUpdater(updaterOrValue, rowSelection);
+      const next = typeof updaterOrValue === "function" ? updaterOrValue(rowSelection.value) : updaterOrValue;
+      const empty = !Object.values(next).some(Boolean);
+      // Clearing is allowed even while loading (it cancels a pending select-all).
+      // Never accept a stale/hidden row from a pending result set.
+      if ((selectingAll.value || props.loading) && !empty) return;
+      rowSelection.value = next;
+      if (empty) allMatching.value = null;
     },
     onExpandedChange: updaterOrValue => valueUpdater(updaterOrValue, expanded),
     onColumnOrderChange: updaterOrValue => valueUpdater(updaterOrValue, columnOrder),
@@ -155,7 +161,13 @@
   watch(
     () => props.data,
     data => {
-      allMatching.value = null;
+      if (allMatching.value !== null) {
+        // Off-page membership is no longer proven after any result replacement.
+        // Clear the entire selection rather than silently retaining only page IDs.
+        allMatching.value = null;
+        rowSelection.value = {};
+        return;
+      }
       rowSelection.value = pruneSelection(
         rowSelection.value,
         data.map(item => item.id)
@@ -164,6 +176,7 @@
   );
 
   const selectAll = async () => {
+    if (selectingAll.value || props.loading) return;
     const external = props.externalPagination;
     const fetchAllMatching = external?.fetchAllMatching;
     if (!fetchAllMatching) {
@@ -183,7 +196,7 @@
     }
 
     // The results or the selection changed while loading, so these may not be what the user sees.
-    if (!items || data !== props.data || selection !== rowSelection.value) {
+    if (!items || props.loading || data !== props.data || selection !== rowSelection.value) {
       return;
     }
 
@@ -195,18 +208,15 @@
       return;
     }
 
-    table.toggleAllPageRowsSelected(true);
+    rowSelection.value = Object.fromEntries(items.map(item => [item.id, true]));
     allMatching.value = items;
   };
 
   const persistHeaders = () => {
-    const headers = table
-      .getAllColumns()
-      .filter(column => column.getCanHide())
-      .map(h => ({
-        value: h.id as keyof EntitySummary,
-        enabled: h.getIsVisible(),
-      }));
+    const headers = columnOrder.value.flatMap(id => {
+      const column = table.getColumn(id);
+      return column?.getCanHide() ? [{ value: id as keyof EntitySummary, enabled: column.getIsVisible() }] : [];
+    });
 
     preferences.value.tableHeaders = headers;
   };

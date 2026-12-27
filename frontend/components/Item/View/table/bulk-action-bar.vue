@@ -71,6 +71,7 @@
             size="sm"
             variant="link"
             class="px-1"
+            :disabled="blocked"
             @click="table.toggleAllPageRowsSelected(true)"
           >
             {{ t("components.item.view.bulk_bar.select_page") }}

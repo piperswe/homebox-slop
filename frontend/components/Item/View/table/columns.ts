@@ -3,13 +3,14 @@ import { h } from "vue";
 import DropdownAction from "./data-table-dropdown.vue";
 import { ArrowDown, ArrowUpDown, Check, X } from "lucide-vue-next";
 import Button from "~/components/ui/button/Button.vue";
-import Checkbox from "~/components/Form/Checkbox.vue";
+import { Checkbox } from "~/components/ui/checkbox";
 import type { EntitySummary } from "~/lib/api/types/data-contracts";
 
 import Currency from "~/components/global/Currency.vue";
 import DateTime from "~/components/global/DateTime.vue";
 import { cn } from "~/lib/utils";
-import { getSelectedItems } from "~/lib/item-selection";
+import { getSelectedItems, isSelectionPending } from "~/lib/item-selection";
+import { timestampSortValue } from "~/lib/item-table-values";
 
 /**
  * Create columns with i18n support.
@@ -52,17 +53,19 @@ export function makeColumns({
         h(Checkbox, {
           modelValue: table.getIsAllPageRowsSelected()
             ? true
-            : table.getSelectedRowModel().rows.length > 0
-              ? ("indeterminate" as unknown as boolean) // :)
+            : table.getIsSomePageRowsSelected()
+              ? "indeterminate"
               : false,
-          "onUpdate:modelValue": (value: boolean) => table.toggleAllPageRowsSelected(!!value),
-          ariaLabel: t("components.item.view.selectable.select_all"),
+          disabled: isSelectionPending(table) || table.getRowModel().rows.length === 0,
+          "onUpdate:modelValue": value => table.toggleAllPageRowsSelected(value === true),
+          "aria-label": t("components.item.view.selectable.select_all"),
         }),
-      cell: ({ row }) =>
+      cell: ({ row, table }) =>
         h(Checkbox, {
           modelValue: row.getIsSelected(),
-          "onUpdate:modelValue": (value: boolean) => row.toggleSelected(!!value),
-          ariaLabel: t("components.item.view.selectable.select_row"),
+          disabled: isSelectionPending(table),
+          "onUpdate:modelValue": value => row.toggleSelected(value === true),
+          "aria-label": t("components.item.view.selectable.select_row"),
         }),
       enableHiding: false,
     },
@@ -173,7 +176,9 @@ export function makeColumns({
     },
     {
       id: "location",
-      accessorKey: "location",
+      accessorFn: item => (item.location ?? item.parent)?.name,
+      sortingFn: "text",
+      sortUndefined: "last",
       header: ({ column }) =>
         h(
           Button,
@@ -217,7 +222,9 @@ export function makeColumns({
     },
     {
       id: "createdAt",
-      accessorKey: "createdAt",
+      accessorFn: item => timestampSortValue(item.createdAt),
+      sortingFn: "basic",
+      sortUndefined: "last",
       header: ({ column }) =>
         h(
           Button,
@@ -231,12 +238,14 @@ export function makeColumns({
         h(
           "div",
           { class: "text-center text-sm" },
-          h(DateTime, { date: row.getValue("createdAt") as Date, datetimeType: "date" })
+          h(DateTime, { date: row.original.createdAt as unknown as Date, datetimeType: "date" })
         ),
     },
     {
       id: "updatedAt",
-      accessorKey: "updatedAt",
+      accessorFn: item => timestampSortValue(item.updatedAt),
+      sortingFn: "basic",
+      sortUndefined: "last",
       header: ({ column }) =>
         h(
           Button,
@@ -250,7 +259,7 @@ export function makeColumns({
         h(
           "div",
           { class: "text-center text-sm" },
-          h(DateTime, { date: row.getValue("updatedAt") as Date, datetimeType: "date" })
+          h(DateTime, { date: row.original.updatedAt as unknown as Date, datetimeType: "date" })
         ),
     },
     {
