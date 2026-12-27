@@ -8,7 +8,7 @@ import (
 )
 
 func vehicleTools(env *Env) []ToolDef {
-	return []ToolDef{
+	return append(vehicleImportProfileTools(env), []ToolDef{
 		{
 			Name:        "vehicles_list",
 			Description: "List the current collection's Garage vehicles without identifiers. Includes former and archived vehicles unless filtered.",
@@ -58,5 +58,5 @@ func vehicleTools(env *Env) []ToolDef {
 				return env.Services.Garage.Vehicle(sc, id, identifiers, true)
 			},
 		},
-	}
+	}...)
 }

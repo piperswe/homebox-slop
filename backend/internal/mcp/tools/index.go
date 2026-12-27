@@ -19,6 +19,7 @@ func AllTools(env *Env) []ToolDef {
 	all = append(all, installationTools(env)...)
 	all = append(all, wheelTools(env)...)
 	all = append(all, garageOwnershipTools(env)...)
+	all = append(all, garageImportTools(env)...)
 	all = append(all, captureTools(env)...)
 
 	all = append(all, issueTools(env)...)
