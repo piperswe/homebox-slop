@@ -143,6 +143,17 @@ definitions:
         type: integer
         x-nullable: true
     type: object
+  cables.EndFilter:
+    properties:
+      connector:
+        type: string
+      role:
+        type: string
+      subtype:
+        type: string
+      termination:
+        type: string
+    type: object
   cables.Endpoint:
     properties:
       connector:
@@ -176,6 +187,23 @@ definitions:
         type: integer
       upperInclusive:
         type: boolean
+    type: object
+  cables.Match:
+    properties:
+      assertions:
+        items:
+          type: string
+        type: array
+      configurationId:
+        type: string
+        x-nullable: true
+      missing:
+        items:
+          type: string
+        type: array
+      pathId:
+        type: string
+        x-nullable: true
     type: object
   cables.Observation:
     properties:
@@ -305,6 +333,34 @@ definitions:
         type: string
       revision:
         type: integer
+      unit:
+        type: string
+    type: object
+  cables.Requirement:
+    properties:
+      boolValue:
+        type: boolean
+        x-nullable: true
+      comparator:
+        type: string
+      evidence:
+        type: string
+      keyValue:
+        type: string
+        x-nullable: true
+      members:
+        items:
+          type: string
+        type: array
+      mode:
+        allOf:
+        - $ref: '#/definitions/cables.VideoMode'
+        x-nullable: true
+      numberValue:
+        type: integer
+        x-nullable: true
+      property:
+        type: string
       unit:
         type: string
     type: object
@@ -3452,6 +3508,19 @@ definitions:
       search_engine_name:
         type: string
     type: object
+  repo.CableCounts:
+    properties:
+      candidates:
+        type: integer
+      installed:
+        type: integer
+      profiles:
+        type: integer
+      recentFailures:
+        type: integer
+      untested:
+        type: integer
+    type: object
   repo.CableDefinitionInput:
     properties:
       category:
@@ -3526,6 +3595,80 @@ definitions:
     required:
     - requestKey
     - source
+    type: object
+  repo.CablePage:
+    properties:
+      applied:
+        $ref: '#/definitions/repo.CableQuery'
+      items:
+        items:
+          $ref: '#/definitions/repo.CableRow'
+        type: array
+      ranked:
+        type: boolean
+      total:
+        type: integer
+    type: object
+  repo.CableQuery:
+    properties:
+      asset:
+        type: integer
+      availability:
+        type: string
+      construction:
+        type: string
+      directional:
+        type: boolean
+      from:
+        $ref: '#/definitions/cables.EndFilter'
+      includeArchived:
+        type: boolean
+      includeSold:
+        type: boolean
+      includeUnknown:
+        type: boolean
+      kind:
+        type: string
+      limit:
+        type: integer
+      locationId:
+        type: string
+        x-nullable: true
+      maximumMm:
+        type: integer
+        x-nullable: true
+      minimumMm:
+        type: integer
+        x-nullable: true
+      offset:
+        type: integer
+      pathKind:
+        type: string
+      protocol:
+        type: string
+      rankText:
+        type: string
+      remainingMm:
+        type: integer
+        x-nullable: true
+      requirements:
+        items:
+          $ref: '#/definitions/cables.Requirement'
+        type: array
+      signals:
+        items:
+          type: string
+        type: array
+      sort:
+        type: string
+      stock:
+        type: boolean
+      subtree:
+        type: boolean
+      text:
+        type: string
+      to:
+        $ref: '#/definitions/cables.EndFilter'
     type: object
   repo.CableResult:
     properties:
@@ -3619,6 +3762,38 @@ definitions:
       unit:
         type: string
       verified:
+        type: boolean
+    type: object
+  repo.CableRow:
+    properties:
+      endpoints:
+        items:
+          $ref: '#/definitions/cables.Endpoint'
+        type: array
+      evidence:
+        items:
+          $ref: '#/definitions/repo.CableResult'
+        type: array
+      installed:
+        type: boolean
+      item:
+        $ref: '#/definitions/repo.EntitySummary'
+      kind:
+        type: string
+      lastTest:
+        type: string
+        x-nullable: true
+      lengthMm:
+        type: integer
+        x-nullable: true
+      match:
+        $ref: '#/definitions/cables.Match'
+      remainingMm:
+        type: integer
+        x-nullable: true
+      reserved:
+        type: boolean
+      sold:
         type: boolean
     type: object
   repo.CableSave:
@@ -11437,6 +11612,43 @@ paths:
       security:
       - Bearer: []
       summary: Define a collection-local cable connector, mating rule or property
+      tags:
+      - Cables
+  /v1/cables/counts:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CableCounts'
+      security:
+      - Bearer: []
+      summary: Cable Library dashboard counts
+      tags:
+      - Cables
+  /v1/cables/search:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Cable requirements
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.CableQuery'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CablePage'
+      security:
+      - Bearer: []
+      summary: Search cable profiles within this collection
       tags:
       - Cables
   /v1/coverage:

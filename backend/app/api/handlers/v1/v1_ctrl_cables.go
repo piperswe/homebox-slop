@@ -175,3 +175,37 @@ func (ctrl *V1Controller) HandleCableTest() errchain.HandlerFunc {
 		return out, cableError(err)
 	}, http.StatusOK)
 }
+
+// HandleCableSearch godoc
+//
+//	@Summary	Search cable profiles within this collection
+//	@Tags		Cables
+//	@Accept		json
+//	@Produce	json
+//	@Param		payload	body		repo.CableQuery	true	"Cable requirements"
+//	@Success	200		{object}	repo.CablePage
+//	@Router		/v1/cables/search [post]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleCableSearch() errchain.HandlerFunc {
+	return adapters.Action(func(r *http.Request, in repo.CableQuery) (repo.CablePage, error) {
+		ctx := services.NewContext(r.Context())
+		out, err := ctrl.repo.Entities.SearchCables(ctx, ctx.GID, in)
+		return out, cableError(err)
+	}, http.StatusOK)
+}
+
+// HandleCableCounts godoc
+//
+//	@Summary	Cable Library dashboard counts
+//	@Tags		Cables
+//	@Produce	json
+//	@Success	200	{object}	repo.CableCounts
+//	@Router		/v1/cables/counts [get]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleCableCounts() errchain.HandlerFunc {
+	return adapters.Command(func(r *http.Request) (repo.CableCounts, error) {
+		ctx := services.NewContext(r.Context())
+		out, err := ctrl.repo.Entities.CableCounts(ctx, ctx.GID)
+		return out, cableError(err)
+	}, http.StatusOK)
+}

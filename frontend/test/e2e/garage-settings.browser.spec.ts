@@ -35,6 +35,38 @@ async function switchPreferredCollection(page: Page, id: string) {
   }, id);
 }
 
+test("Cable Library clears a cancelled search when switching to a disabled collection", async ({ page }) => {
+  await registerOwner(page);
+  await page.goto("/collection/settings");
+  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
+  const save = page.getByRole("button", { name: "Update Group" });
+  await save.click();
+  expect((await updated).ok()).toBeTruthy();
+  await expect(save).toBeEnabled();
+  const destination = await addCollection(page, "Disabled library");
+  const errors: string[] = [];
+  page.on("pageerror", err => errors.push(err.message));
+  let release!: () => void;
+  const held = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  await page.route("**/cables/search", async route => {
+    await held;
+    await route.abort().catch(() => {});
+  });
+  try {
+    await page.goto("/cables");
+    await expect(page.getByText("Searching…", { exact: true })).toBeVisible();
+    await switchPreferredCollection(page, destination.id);
+    await expect(page.getByText("Cable Library is unavailable in this collection.")).toBeVisible();
+    await expect(page.getByText("Searching…", { exact: true })).toHaveCount(0);
+    expect(errors).toEqual([]);
+  } finally {
+    release();
+  }
+});
+
 test("Cable Library is opt-in and independent of Garage", async ({ page }) => {
   await registerOwner(page);
   await page.goto("/collection/settings");
@@ -374,4 +406,71 @@ test("Cable Library previews a mixed test and preserves correction history", asy
   await code.fill("/item/" + id);
   await code.press("Enter");
   await expect(panel.getByText(/Test history \(4 observations\)/)).toBeVisible();
+});
+
+test("Cable Library restores exact filters and keeps declarations separate from verification", async ({ page }) => {
+  await registerOwner(page);
+  await page.goto("/collection/settings");
+  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
+  await page.getByRole("button", { name: "Update Group" }).click();
+  expect((await updated).ok()).toBeTruthy();
+  const created = await page.request.post("/api/v1/entities", { data: { name: "Marker fixture", quantity: 1 } });
+  const { id } = await created.json();
+  const profile = await page.request.put(`/api/v1/entities/${id}/cable-profile`, {
+    data: {
+      expectedRevision: 0,
+      requestKey: crypto.randomUUID(),
+      profile: {
+        kind: "cable",
+        lengthMm: 1000,
+        lengthEvidence: "marked",
+        endpoints: ["A", "B"].map(label => ({
+          label,
+          id: crypto.randomUUID(),
+          connector: "usb.c",
+          role: "unknown",
+          termination: "plug",
+        })),
+      },
+    },
+  });
+  expect(profile.ok()).toBeTruthy();
+  const testRun = await page.request.post(`/api/v1/entities/${id}/cable-tests`, {
+    data: {
+      method: "E-marker reader",
+      conditions: "bench",
+      observedAt: new Date().toISOString(),
+      expectedRevision: 1,
+      requestKey: crypto.randomUUID(),
+      measurements: [
+        {
+          source: "marker",
+          property: "power.rating",
+          unit: "mW",
+          numberValue: 240000,
+          status: "supported",
+          outcome: "pass",
+        },
+      ],
+    },
+  });
+  expect(testRun.ok()).toBeTruthy();
+  await page.goto("/cables");
+  await expect(page.getByText(/1 profiles/)).toBeVisible();
+  const item = page.getByRole("link", { name: /Marker fixture/ });
+  await expect(item).toBeVisible();
+  await page.getByLabel("Describe a cable").fill("USB-C to USB-C marker 240 W under 2m");
+  await page.getByRole("button", { name: "Interpret filters" }).click();
+  await expect(page.getByLabel("Maximum length")).toHaveValue("1999");
+  await page.getByRole("button", { name: "Search cables" }).click();
+  await expect(item).toBeVisible();
+  await expect(page).toHaveURL(/power.rating/);
+  await page.reload();
+  await expect(page.getByLabel("Maximum length")).toHaveValue("1999");
+  await expect(item).toBeVisible();
+  await page.getByRole("combobox", { name: "Evidence", exact: true }).selectOption("verified");
+  await page.getByRole("button", { name: "Search cables" }).click();
+  await expect(page.getByText(/No cable matched/)).toBeVisible();
+  await expect(item).toHaveCount(0);
 });
