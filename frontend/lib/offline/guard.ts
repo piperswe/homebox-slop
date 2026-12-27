@@ -55,7 +55,7 @@ export function createRequestHooks(options: GuardOptions): RequestHooks {
     uploadFinished: () => monitor.uploadFinished(),
     networkError(method, url) {
       monitor.reportFailure();
-      if (method !== "GET" && !READ_POSTS.test(url) && !SETTINGS.test(url)) {
+      if (method !== "GET" && !READ_POSTS.test(url) && !PUBLIC_POSTS.test(url) && !SETTINGS.test(url)) {
         options.notify("unreachable");
       }
     },

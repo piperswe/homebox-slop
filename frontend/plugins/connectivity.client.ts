@@ -48,14 +48,24 @@ export default defineNuxtPlugin({
 
     /** Fetches what offline browsing needs, filed under the current account. */
     const download = () => {
-      if (!useAuthContext().isAuthorized()) return;
+      const owner = cacheOwner.get();
+      const tenant = useViewPreferences().value.collectionId;
+      // The worker's inventory cache keys include both identity and tenant.
+      // Adoption can happen before collection selection; wait until both exist.
+      if (!useAuthContext().isAuthorized() || !owner || !tenant) return;
       void refreshCachedData({
         apiBase: `${base}api/v1`,
-        owner: cacheOwner.get(),
-        tenant: useViewPreferences().value.collectionId ?? null,
+        owner,
+        tenant,
         fetcher: window.fetch.bind(window),
       }).catch(() => undefined);
     };
+    watch(
+      () => useViewPreferences().value.collectionId,
+      tenant => {
+        if (tenant) void nuxtApp.runWithContext(download);
+      }
+    );
     useRouter().afterEach((to, from, failure) => {
       // A cancelled navigation leaves the form where it was.
       if (!failure && to.path !== from.path) staleData.leftPage();
