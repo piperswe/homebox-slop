@@ -15,6 +15,8 @@ import (
 const (
 	testMergeAttachmentMode    = "attachmentMode"
 	testMergeSourceDisposition = "sourceDisposition"
+	testMergePurchaseDate      = "purchaseDate"
+	testMergeFixtureDay        = "2025-01-01"
 )
 
 func TestMCPDefaultMergeCountsPurchaseOnce(t *testing.T) {
@@ -23,7 +25,7 @@ func TestMCPDefaultMergeCountsPurchaseOnce(t *testing.T) {
 	create := func(name string, price float64, archived bool) uuid.UUID {
 		t.Helper()
 		id := o.create("items_create", map[string]any{
-			"name": name, testKeyPurchasePrice: price, "purchaseFrom": vendor, "purchaseDate": "2025-01-01",
+			"name": name, testKeyPurchasePrice: price, "purchaseFrom": vendor, testMergePurchaseDate: testMergeFixtureDay,
 		})
 		if archived {
 			update, err := o.entity(id).AsUpdate()
@@ -80,6 +82,65 @@ func TestMCPDefaultMergeCountsPurchaseOnce(t *testing.T) {
 	require.False(t, kept.Archived)
 	require.True(t, kept.MergeValuesTransferred)
 	require.InDelta(t, 11.0, kept.PurchasePrice, 0.000001)
+}
+
+// Splitting a kept merge source allocates historical values, not new spend.
+func TestMCPMergeKeptSourceSplitPreservesSpend(t *testing.T) {
+	o := newMCPOwner(t)
+	const vendor = "Split provenance fixture"
+	source := o.create("items_create", map[string]any{
+		"name": "Source lot", testEnergyQuantity: 4, testKeyPurchasePrice: 100, "purchaseFrom": vendor, testMergePurchaseDate: testMergeFixtureDay,
+	})
+	target := o.create("items_create", map[string]any{
+		"name": "Merge target", testKeyPurchasePrice: 40, "purchaseFrom": vendor, testMergePurchaseDate: testMergeFixtureDay,
+	})
+	spend := func() float64 {
+		t.Helper()
+		var out struct {
+			TotalSpend float64 `json:"totalSpend"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(o.ok("reporting_spend_summary", nil)), &out))
+		return out.TotalSpend
+	}
+	require.InDelta(t, 140.0, spend(), 0.000001)
+	o.ok("items_merge", map[string]any{
+		testMergeSourceID: source, testMergeTargetID: target, testMergeSourceDisposition: "keep", "combineValues": true,
+	})
+	var split struct {
+		Created struct {
+			ID uuid.UUID `json:"id"`
+		} `json:"splitRecord"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(o.ok("items_split", map[string]any{"id": source, testMCPSplitQty: 1})), &split))
+	require.NotEqual(t, uuid.Nil, split.Created.ID)
+	original, allocated := o.entity(source), o.entity(split.Created.ID)
+	require.True(t, original.MergeValuesTransferred)
+	require.True(t, allocated.MergeValuesTransferred)
+	require.False(t, original.Archived)
+	require.False(t, allocated.Archived)
+	require.InDelta(t, 75.0, original.PurchasePrice, 0.000001)
+	require.InDelta(t, 25.0, allocated.PurchasePrice, 0.000001)
+	require.InDelta(t, 140.0, spend(), 0.000001)
+
+	key, err := o.a.services.User.CreateAPIKey(context.Background(), o.uid, repo.APIKeyCreate{Name: "split-spend-test"})
+	require.NoError(t, err)
+	rec := mcpPost(o.r, key.Token, map[string]any{
+		mcpJSONRPCKey: "2.0", "id": 201, mcpMethodKey: mcpToolsCall,
+		mcpParamsKey: map[string]any{
+			"name":          "reporting_spend_items",
+			mcpArgumentsKey: map[string]any{testUsageDimension: "vendor", "key": vendor},
+		},
+	})
+	drill := rec.Body.String()
+	require.Contains(t, drill, target.String())
+	require.NotContains(t, drill, source.String())
+	require.NotContains(t, drill, split.Created.ID.String())
+
+	// Ordinary duplication continues to represent a separate item/purchase,
+	// rather than an allocation of the transferred lot.
+	duplicate := o.create("items_duplicate", map[string]any{"id": split.Created.ID})
+	require.False(t, o.entity(duplicate).MergeValuesTransferred)
+	require.InDelta(t, 165.0, spend(), 0.000001)
 }
 
 func TestMCPMergePreservesPrimaryPhotoAndCurrencyPrecision(t *testing.T) {
