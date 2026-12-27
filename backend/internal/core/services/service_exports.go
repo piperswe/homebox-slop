@@ -2288,9 +2288,6 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 			if err := coerceBoolColumns(row, boolCols); err != nil {
 				return fmt.Errorf("insert %s: %w", spec.name, err)
 			}
-			if spec.name == "label_templates" && row["is_shared"] != true {
-				return errors.New("archive contains a non-shared label template")
-			}
 			if err := remapPartsArchiveRow(spec.name, row, idMap, deletedStockSources); err != nil {
 				return err
 			}
@@ -2361,6 +2358,13 @@ func prepareArchiveRow(spec tableSpec, version int, row map[string]any) error {
 		delete(row, col)
 	}
 	switch spec.name {
+	case "label_templates":
+		// Archive v20 includes shared designs only. Validate the raw
+		// archive value using the same conversion as the SQL binder.
+		shared, err := valueToBool(row["is_shared"])
+		if err != nil || !shared {
+			return errors.New("archive contains a non-shared label template")
+		}
 	case "garage_corrections":
 		row["historical"] = true
 	case "maintenance_entries":

@@ -76,8 +76,8 @@ func TestArchiveSharedLabelsAndContactSettings(t *testing.T) {
 				assert.Equal(t, shared.CanvasData, got.CanvasData)
 				assert.Equal(t, shared.SheetLayout, got.SheetLayout)
 				assert.Equal(t, shared.DPI, got.DPI)
-				assert.Equal(t, shared.OffsetX, got.OffsetX)
-				assert.Equal(t, shared.OffsetY, got.OffsetY)
+				assert.InDelta(t, shared.OffsetX, got.OffsetX, 1e-9)
+				assert.InDelta(t, shared.OffsetY, got.OffsetY, 1e-9)
 				renderer, err := labelmaker.NewTemplateRenderer()
 				require.NoError(t, err)
 				png, err := renderer.RenderPreview(&labelmaker.TemplateData{
