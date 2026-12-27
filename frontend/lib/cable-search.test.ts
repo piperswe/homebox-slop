@@ -41,3 +41,21 @@ it.each(["2.5", "3.5", "6.35"])("protects the %s mm jack label from length parsi
     maximumMm: 2000,
   });
 });
+
+it("uses remaining stock for a cut request and an exact wire gauge", () => {
+  const { query, warnings } = parseCableQuery("16 AWG spool with enough wire for 10 ft", connectors);
+  expect(warnings).toEqual([]);
+  expect(query.stock).toBe(true);
+  expect(query.remainingMm).toBe(3048);
+  expect(query.minimumMm).toBeUndefined();
+  expect(query.maximumMm).toBeUndefined();
+  expect(query.requirements).toMatchObject([
+    { property: "wire.gauge", evidence: "any", numberValue: 16, comparator: "eq" },
+  ]);
+});
+it("keeps a finished lead separate from uncut stock", () => {
+  const { query } = parseCableQuery("marked 16 AWG cable 2m", connectors);
+  expect(query.stock).toBe(false);
+  expect(query.minimumMm).toBe(2000);
+  expect(query.requirements[0]?.evidence).toBe("claimed");
+});

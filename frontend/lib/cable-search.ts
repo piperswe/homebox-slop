@@ -68,6 +68,13 @@ export function parseCableQuery(input: string, connectors: CablesConnector[]) {
         ? "certified"
         : "verified";
   const measured = evidence === "verified";
+  const gaugeEvidence = measured && !/\b(verified|tested)\b/.test(text) ? "any" : evidence;
+  text = text.replace(/\b(\d{1,2})\s*awg\b/g, (_, size: string) => {
+    query.requirements.push({ ...requirement("wire.gauge", "AWG", gaugeEvidence, "eq"), numberValue: Number(size) });
+    return " ";
+  });
+  query.stock = /\b(spools?|reels?|wire stock|uncut wire)\b/.test(text);
+  if (query.stock) text = text.replace(/\b(spools?|reels?|wire stock|uncut wire)\b/g, " ");
   if (/\bnot installed\b|\bavailable\b/.test(text)) query.availability = "available";
   else if (/\binstalled\b/.test(text)) query.availability = "installed";
   text = text.replace(
@@ -84,7 +91,7 @@ export function parseCableQuery(input: string, connectors: CablesConnector[]) {
     return " ";
   });
   text = text.replace(
-    /\b(at least|at most|under|over|less than|more than|exactly)?\s*(\d+(?:\.\d+)?)\s*(gbps|gbit\/s|mbps|mbit\/s|watts?|w|amps?|a|volts?|v|mm|cm|meters?|m|ft|feet|inches)\b/g,
+    /\b(enough wire for|at least|at most|under|over|less than|more than|exactly)?\s*(\d+(?:\.\d+)?)\s*(gbps|gbit\/s|mbps|mbit\/s|watts?|w|amps?|a|volts?|v|mm|cm|meters?|m|ft|feet|inches)\b/g,
     (full: string, op: string, n: string, unit: string) => {
       const amount = Number(n);
       const less = op === "under" || op === "less than";
@@ -97,7 +104,10 @@ export function parseCableQuery(input: string, connectors: CablesConnector[]) {
       )[unit];
       if (length) {
         const mm = amount * length;
-        if (less || op === "at most") query.maximumMm = less ? Math.ceil(mm) - 1 : Math.floor(mm);
+        if (op === "enough wire for") {
+          query.stock = true;
+          query.remainingMm = Math.ceil(mm);
+        } else if (less || op === "at most") query.maximumMm = less ? Math.ceil(mm) - 1 : Math.floor(mm);
         else if (more || op === "at least") query.minimumMm = more ? Math.floor(mm) + 1 : Math.ceil(mm);
         else query.minimumMm = query.maximumMm = Math.round(mm);
         return " ";
