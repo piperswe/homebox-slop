@@ -4990,6 +4990,7 @@ export interface ServiceScheduleSnapshot {
   itemId: string;
   lifecycle: GarageLifecycle;
   plans: SchedulePlanView[];
+  previewRuleId?: string | null;
   projectionLimited: boolean;
   statuses: GarageServicePlanProgress[];
   timeZone: string;

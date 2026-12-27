@@ -27344,6 +27344,11 @@ const docTemplate = `{
                         "$ref": "#/definitions/repo.SchedulePlanView"
                     }
                 },
+                "previewRuleId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "projectionLimited": {
                     "type": "boolean"
                 },

@@ -9643,6 +9643,10 @@ definitions:
         items:
           $ref: '#/definitions/repo.SchedulePlanView'
         type: array
+      previewRuleId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       projectionLimited:
         type: boolean
       statuses:

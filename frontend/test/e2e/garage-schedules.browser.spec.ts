@@ -214,6 +214,290 @@ test("previews a service rule and shows a corrected interval in item and global 
   );
 });
 
+test("previews the exact new or edited rule despite duplicate names and discards cancelled previews", async ({
+  page,
+  request,
+}) => {
+  const { session, headers, root, itemId } = await scheduleVehicle(request);
+  await postServiceFixture(request, root + "/visits", headers, {
+    title: "Preview inspection evidence",
+    date: "2025-12-01",
+    lines: [{ operationKey: "vehicle.inspect", operationRevision: 1 }],
+  });
+  const plan = await postServiceFixture(request, root + "/schedules", headers, {
+    name: "Preview plan",
+    basis: "preventive",
+    enabled: true,
+  });
+  const existing = await postServiceFixture(request, root + `/schedules/${plan.id}/rules`, headers, {
+    name: "Duplicate inspection",
+    target: { operation: "vehicle.inspect", effect: "inspection_recorded" },
+    operationRevision: 1,
+    mode: "rolling",
+    confirmed: true,
+    limits: [{ variant: "subsequent", months: 12 }],
+  });
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${itemId}?tab=service`);
+  const panel = page.getByTestId("service-schedules");
+  const preview = panel.locator('section[aria-live="polite"]');
+  await panel.getByRole("button", { name: "Add rule" }).click();
+  await panel.getByLabel("Name", { exact: true }).fill(" Duplicate inspection ");
+  await panel.getByLabel("Service operation").selectOption("vehicle.inspect");
+  await panel
+    .getByRole("group", { name: "Recurring interval" })
+    .getByRole("spinbutton", { name: "Months", exact: true })
+    .fill("6");
+  await panel.getByLabel("Confirm this rule and its thresholds").check();
+  const response = page.waitForResponse(res => res.url().endsWith("/rules/preview"));
+  await panel.getByRole("button", { name: "Preview rule" }).click();
+  const snapshot = await (await response).json();
+  expect(snapshot.previewRuleId).toBeTruthy();
+  expect(snapshot.previewRuleId).not.toBe(existing.id);
+  expect(
+    snapshot.plans
+      .find((p: { id: string }) => p.id === plan.id)
+      .rules.filter((r: { name: string }) => r.name === "Duplicate inspection")
+  ).toHaveLength(2);
+  await expect(preview.getByText("Duplicate inspection", { exact: true })).toBeVisible();
+  await panel.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(preview).toHaveCount(0);
+  const storedRuleRow = panel
+    .locator("li")
+    .filter({ hasText: "Duplicate inspection" })
+    .filter({ has: page.getByRole("button", { name: "Rule revisions", exact: true }) });
+  await storedRuleRow.getByRole("button", { name: "Edit", exact: true }).click();
+  await panel.getByLabel("Name", { exact: true }).fill("Renamed inspection");
+  await panel.getByRole("button", { name: "Preview rule" }).click();
+  await expect(preview.getByText("Renamed inspection", { exact: true })).toBeVisible();
+  await expect(preview.getByText("Duplicate inspection", { exact: true })).toHaveCount(0);
+
+  const pending = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const finished = Promise.withResolvers<void>();
+  await page.route(
+    url => url.pathname.endsWith("/preview"),
+    async route => {
+      const result = await route.fetch();
+      pending.resolve();
+      await release.promise;
+      try {
+        await route.fulfill({ response: result });
+      } catch {
+        // A cancelled preview can close the interception.
+      } finally {
+        finished.resolve();
+      }
+    },
+    { times: 1 }
+  );
+  await panel.getByLabel("Name", { exact: true }).fill("Cancelled inspection");
+  await panel.getByRole("button", { name: "Preview rule" }).click();
+  await pending.promise;
+  try {
+    await panel.getByRole("button", { name: "Cancel", exact: true }).click();
+  } finally {
+    release.resolve();
+  }
+  await finished.promise;
+  await expect(preview).toHaveCount(0);
+  const unchanged = await (await request.get(root + "/schedules", { headers })).json();
+  expect(unchanged.plans[0].rules).toHaveLength(1);
+  expect(unchanged.plans[0].rules[0].name).toBe("Duplicate inspection");
+  expect(unchanged.previewRuleId).toBeUndefined();
+});
+
+test("does not reopen a closed revision history or mix pending rule responses", async ({ page, request }) => {
+  const { session, headers, root, itemId } = await scheduleVehicle(request);
+  const plan = await postServiceFixture(request, root + "/schedules", headers, {
+    name: "Revision fixture",
+    basis: "preventive",
+    enabled: true,
+  });
+  for (const name of ["First revision rule", "Second revision rule"]) {
+    await postServiceFixture(request, root + `/schedules/${plan.id}/rules`, headers, {
+      name,
+      target: { operation: "vehicle.inspect", effect: "inspection_recorded" },
+      operationRevision: 1,
+      mode: "rolling",
+      confirmed: true,
+      limits: [{ variant: "subsequent", months: 12 }],
+    });
+  }
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${itemId}?tab=service`);
+  const panel = page.getByTestId("service-schedules");
+  const first = panel
+    .locator("li")
+    .filter({ hasText: "First revision rule" })
+    .getByRole("button", { name: "Rule revisions" });
+  const second = panel
+    .locator("li")
+    .filter({ hasText: "Second revision rule" })
+    .getByRole("button", { name: "Rule revisions" });
+  const pending = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const finished = Promise.withResolvers<void>();
+  await page.route(
+    url => url.pathname.endsWith("/revisions"),
+    async route => {
+      const response = await route.fetch();
+      pending.resolve();
+      await release.promise;
+      try {
+        await route.fulfill({ response });
+      } catch {
+        // An aborted read may close the interception.
+      } finally {
+        finished.resolve();
+      }
+    },
+    { times: 1 }
+  );
+  await first.click();
+  await pending.promise;
+  try {
+    await second.click();
+    await expect(panel.getByRole("heading", { name: "Second revision rule · Rule revisions" })).toBeVisible();
+    await panel.getByRole("button", { name: "Close", exact: true }).click();
+  } finally {
+    release.resolve();
+  }
+  await finished.promise;
+  // Allow the released HTTP response and its resulting Vue render to settle.
+  await page.waitForTimeout(200);
+  await expect(panel.getByRole("heading", { name: /Rule revisions/ })).toHaveCount(0);
+});
+
+test("blocks a duplicate revision-page request and preserves the revision sequence", async ({ page, request }) => {
+  const { session, headers, root, itemId } = await scheduleVehicle(request);
+  const plan = await postServiceFixture(request, root + "/schedules", headers, {
+    name: "Paged revisions fixture",
+    basis: "preventive",
+    enabled: true,
+  });
+  const ruleFields = {
+    name: "Paged inspection",
+    target: { operation: "vehicle.inspect", effect: "inspection_recorded" },
+    operationRevision: 1,
+    mode: "rolling",
+    confirmed: true,
+    limits: [{ variant: "subsequent", months: 12 }],
+  };
+  const rule = await postServiceFixture(request, root + `/schedules/${plan.id}/rules`, headers, ruleFields);
+  const edited = await request.put(root + `/schedules/${plan.id}/rules/${rule.id}`, {
+    headers,
+    data: { ...ruleFields, name: "Paged inspection revised", expectedRevision: 1, requestKey: crypto.randomUUID() },
+  });
+  expect(edited.ok(), await edited.text()).toBeTruthy();
+  const pending = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  let pages = 0;
+  await page.route(
+    url => url.pathname.endsWith("/revisions"),
+    async route => {
+      const url = new URL(route.request().url());
+      url.searchParams.set("limit", "1");
+      const response = await route.fetch({ url: url.href });
+      if (url.searchParams.has("before")) {
+        pages++;
+        pending.resolve();
+        await release.promise;
+      }
+      await route.fulfill({ response });
+    }
+  );
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${itemId}?tab=service`);
+  const panel = page.getByTestId("service-schedules");
+  await panel.getByRole("button", { name: "Rule revisions" }).click();
+  const more = panel.getByRole("button", { name: "Load more", exact: true });
+  await more.click();
+  await pending.promise;
+  try {
+    await expect(more).toBeDisabled();
+    // Attempt the same input while the first page request is still pending.
+    await more.dispatchEvent("click");
+  } finally {
+    release.resolve();
+  }
+  await expect(more).toHaveCount(0);
+  const revisionList = panel
+    .getByRole("heading", { name: "Paged inspection revised · Rule revisions" })
+    .locator("..")
+    .locator("ul > li");
+  await expect(revisionList).toHaveCount(2);
+  expect(pages).toBe(1);
+});
+
+test("excludes verified historical ranges ending after today even for a future preparation window", async ({
+  page,
+  request,
+}) => {
+  const { session, headers, root, itemId } = await scheduleVehicle(request);
+  const initial = await (await request.get(root + "/schedules", { headers })).json();
+  const today = initial.today as string;
+  const after = (days: number) =>
+    new Date(Date.parse(today + "T00:00:00Z") + days * 86_400_000).toISOString().slice(0, 10);
+  const plan = await postServiceFixture(request, root + "/schedules", headers, {
+    name: "Future checklist",
+    basis: "track",
+    enabled: true,
+  });
+  await postServiceFixture(request, root + `/schedules/${plan.id}/rules`, headers, {
+    name: "Future preparation",
+    mode: "preparation",
+    confirmed: true,
+    operationRevision: 1,
+    target: { operation: "vehicle.inspect", effect: "inspection_recorded" },
+    taskDays: 7,
+  });
+  await postServiceFixture(request, root + "/schedules/events", headers, {
+    name: "Future track event",
+    kind: "track",
+    date: after(3),
+    timeZone: "UTC",
+  });
+  const qualifying = await postServiceFixture(request, root + "/visits", headers, {
+    title: "Today's qualifying inspection",
+    date: today,
+    lines: [{ operationKey: "vehicle.inspect", operationRevision: 1 }],
+  });
+  const future = await postServiceFixture(request, root + "/historical-services", headers, {
+    title: "Range with a future endpoint",
+    precision: "day",
+    dateFrom: today,
+    dateTo: today,
+    confidence: "verified",
+    provenance: "invoice",
+    lines: [{ operationKey: "vehicle.inspect", operationRevision: 1 }],
+  });
+  // The current backend rejects new future-ended historical ranges. Model a
+  // legacy restored range on the otherwise real service-history response.
+  await page.route(
+    url => url.pathname.endsWith("/service-history"),
+    async route => {
+      const response = await route.fetch();
+      const body = await response.json();
+      for (const row of body.historical) {
+        if (row.id === future.id) {
+          row.precision = "range";
+          row.dateTo = after(2);
+        }
+      }
+      await route.fulfill({ response, json: body });
+    }
+  );
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${itemId}?tab=service`);
+  const panel = page.getByTestId("service-schedules");
+  await panel.getByRole("button", { name: "Manage occurrence" }).click();
+  await panel.getByLabel("Occurrence action").selectOption("complete");
+  const choices = panel.getByRole("combobox", { name: "Qualifying service line" });
+  await expect(choices.locator(`option[value="${qualifying.lines[0].id}"]`)).toHaveCount(1);
+  await expect(choices.locator(`option[value="${future.lines[0].id}"]`)).toHaveCount(0);
+});
+
 test("pages visit choices independently of historical work and links an older service once", async ({
   page,
   request,

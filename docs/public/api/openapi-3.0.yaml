@@ -18432,6 +18432,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/repo.SchedulePlanView"
+        previewRuleId:
+          type: string
+          x-omitempty: true
+          nullable: true
         projectionLimited:
           type: boolean
         statuses:
