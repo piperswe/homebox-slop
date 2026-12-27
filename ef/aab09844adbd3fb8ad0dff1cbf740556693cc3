@@ -1,0 +1,19 @@
+backend/internal/core/services/service_cable_test.go
+  s_8cf8629e1b5a4c::t_69ee31415c3eaa 765
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "efaab09844adbd3fb8ad0dff1cbf740556693cc3",
+  "prompts": {},
+  "sessions": {
+    "s_8cf8629e1b5a4c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d488cbf77ffern4nC9sZVxiAAB",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
