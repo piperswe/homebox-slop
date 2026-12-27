@@ -1,0 +1,31 @@
+backend/internal/data/search/experimental_document_test.go
+  s_7b1d82a9326ac2::t_c1d7aea47afa6e 1-89
+backend/internal/data/search/experimental.go
+  s_f4c8be3fb5ba6e::t_153a165128b280 45,48-81,193-198,200-204,209,211-212,215-216,218,226-227,235,237-242,247-253,351
+backend/internal/data/search/robust.go
+  s_f4c8be3fb5ba6e::t_403dad8055b416 594
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "43b359688abfdebdbbe5f31ea43b1f9b28fb6276",
+  "prompts": {},
+  "sessions": {
+    "s_7b1d82a9326ac2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b942-b295-7e50-855c-f15a8519e5bf",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_f4c8be3fb5ba6e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b940-4cd8-7d92-80e9-3ea0fee6f3da",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
