@@ -28,7 +28,11 @@ export const useTagStore = defineStore("tags", {
       }
 
       if (this.refreshAllTagsPromise === null) {
-        this.refreshAllTagsPromise = this.refresh().then(() => {});
+        this.refreshAllTagsPromise = this.refresh()
+          .then(() => {})
+          .finally(() => {
+            this.refreshAllTagsPromise = null;
+          });
       }
       await this.refreshAllTagsPromise;
     },

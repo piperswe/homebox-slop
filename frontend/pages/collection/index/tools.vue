@@ -133,7 +133,7 @@
                   <td class="py-2">{{ b.status === "completed" ? formatBytes(b.sizeBytes) : "—" }}</td>
                   <td class="space-x-2 py-2 text-right">
                     <a
-                      v-if="b.status === 'completed'"
+                      v-if="b.status === 'completed' && b.kind === 'export' && b.sizeBytes > 0 && b.artifactPath"
                       :href="downloadUrl(b.id)"
                       class="text-primary underline"
                       :download="`homebox-export-${b.id}.zip`"
@@ -242,6 +242,7 @@
 <script setup lang="ts">
   import DOMPurify from "dompurify";
   import { useI18n } from "vue-i18n";
+  import { useEntityTypeStore } from "~~/stores/entityTypes";
   import { toast } from "@/components/ui/sonner";
   import { Button } from "@/components/ui/button";
   import MdiFileChart from "~icons/mdi/file-chart";
@@ -384,6 +385,8 @@
   const restoreInput = ref<HTMLInputElement | null>(null);
 
   let backupScope = new AbortController();
+  let backupRefreshVersion = 0;
+  const entityTypeStore = useEntityTypeStore();
   let restorePickerSignal: AbortSignal | undefined;
   onScopeDispose(() => backupScope.abort());
 
@@ -391,22 +394,40 @@
     const collectionId = prefs.value.collectionId;
     const { signal } = backupScope;
     if (!collectionId) return;
+    const version = ++backupRefreshVersion;
 
     try {
       const { data, error } = await api.backups.list(collectionId, signal);
-      if (error || !data || signal.aborted) return;
+      if (signal.aborted || version !== backupRefreshVersion) return;
+      if (error || !data) {
+        toast.error(t("tools.toast.backup_load_failed"), { id: "backup-load-failed" });
+        return;
+      }
 
       const isRestored = (job: CollectionExport) => job.kind === "import" && job.status === "completed";
       const completed = new Set(backups.value.filter(isRestored).map(job => job.id));
       backups.value = data.items ?? [];
       if (backups.value.some(job => isRestored(job) && !completed.has(job.id))) {
+        // Also refresh types when completion was discovered by polling rather
+        // than the WebSocket event; the restored archive remaps IDs.
+        void entityTypeStore.reloadAfterImport().catch(error => console.error("Entity types refresh failed", error));
         const group = await api.group.get(collectionId, true, signal);
         if (group.data && !signal.aborted) setCurrency(group.data.currency);
       }
-    } catch (e) {
-      if (!signal.aborted) throw e;
+    } catch {
+      if (!signal.aborted && version === backupRefreshVersion)
+        toast.error(t("tools.toast.backup_load_failed"), { id: "backup-load-failed" });
     }
   }
+
+  // A missed event (or a reconnect) must not leave an active job stuck.
+  let backupPoll: ReturnType<typeof setInterval> | undefined;
+  onMounted(() => {
+    backupPoll = setInterval(() => {
+      if (backups.value.some(job => job.status === "running" || job.status === "pending")) void refreshBackups();
+    }, 3000);
+  });
+  onScopeDispose(() => clearInterval(backupPoll));
 
   watch(
     () => prefs.value.collectionId,
@@ -456,8 +477,8 @@
       }
       toast.success(t("tools.toast.backup_started"));
       await refreshBackups();
-    } catch (e) {
-      if (!signal.aborted) throw e;
+    } catch {
+      if (!signal.aborted) toast.error(t("tools.toast.backup_start_failed"));
     }
   }
 
@@ -476,8 +497,8 @@
         return;
       }
       await refreshBackups();
-    } catch (e) {
-      if (!signal.aborted) throw e;
+    } catch {
+      if (!signal.aborted) toast.error(t("tools.toast.backup_delete_failed"));
     }
   }
 
@@ -515,8 +536,8 @@
         return;
       }
       toast.success(t("tools.toast.restore_started"));
-    } catch (e) {
-      if (!signal.aborted) throw e;
+    } catch {
+      if (!signal.aborted) toast.error(t("tools.toast.restore_failed"));
     }
   }
 
