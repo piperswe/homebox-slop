@@ -24,7 +24,7 @@
   const api = useUserApi();
   const { render } = useLabelTemplateActions();
 
-  const { query, results, isLoading, triggerSearch } = useItemSearch(api);
+  const { query, results, isLoading, searchOutcome, triggerSearch } = useItemSearch(api);
 
   const selectedItem = ref<EntitySummary | null>(null);
   const preview = createLabelPreview();
@@ -92,6 +92,7 @@
           item-text="name"
           item-value="id"
           :is-loading="isLoading"
+          :search-outcome="searchOutcome"
           :trigger-search="triggerSearch"
           :search="query"
           @update:search="query = $event"

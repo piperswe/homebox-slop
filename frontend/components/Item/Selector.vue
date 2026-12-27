@@ -126,11 +126,13 @@
   import { Label } from "~/components/ui/label";
   import { Popover, PopoverContent, PopoverTrigger } from "~/components/ui/popover";
   import { cn } from "~/lib/utils";
+  import type { ItemSearchOutcome } from "~/composables/use-item-search";
 
   const { t } = useI18n();
   const route = useRoute();
   const auth = useAuthContext();
   const { selectedId: collectionId } = useCollections();
+  const preferences = useViewPreferences();
 
   type ItemsObject = SelectorObject;
 
@@ -148,6 +150,7 @@
     placeholder?: string;
     excludeItems?: ItemsObject[];
     isLoading?: boolean;
+    searchOutcome?: ItemSearchOutcome;
     triggerSearch?: () => Promise<boolean>;
     itemHeight?: number;
   }
@@ -166,6 +169,7 @@
     placeholder: undefined,
     excludeItems: undefined,
     isLoading: false,
+    searchOutcome: undefined,
     triggerSearch: undefined,
     itemHeight: 32,
   });
@@ -338,8 +342,8 @@
   }
 
   // Pointer activation is intentionally distinct from keyboard activation. A
-  // real press that began on a visible, eligible row before loading may span
-  // the debounce boundary, but never selects a stale/ineligible replacement.
+  // real press on a visible, eligible row may span a pending search, but
+  // never commits until the matching query confirms that key is eligible.
   type PointerChoice = {
     pointerId: number;
     key: string;
@@ -348,13 +352,14 @@
     query: string;
     selection: string;
     context: string;
-    item: SelectorItem;
-    source: readonly SelectorItem[];
+    outcomeRevision: number;
     waitedForSearch: boolean;
   };
   let pressed: PointerChoice | null = null;
   let released: PointerChoice | null = null;
-  const context = computed(() => JSON.stringify([auth.sessionVersion, collectionId.value, route.fullPath]));
+  const context = computed(() =>
+    JSON.stringify([auth.sessionVersion, collectionId.value, preferences.value.collectionId, route.fullPath])
+  );
   const MOVE_TOLERANCE = 8;
 
   function cancelPointer() {
@@ -376,14 +381,7 @@
     cancelPointer();
     const row = event.currentTarget as HTMLElement;
     const list = viewport.value;
-    if (
-      event.button !== 0 ||
-      !event.isPrimary ||
-      props.isLoading ||
-      !open.value ||
-      !list?.contains(row) ||
-      !itemsByKey.value.has(key)
-    )
+    if (event.button !== 0 || !event.isPrimary || !open.value || !list?.contains(row) || !itemsByKey.value.has(key))
       return;
     const rowRect = row.getBoundingClientRect();
     const listRect = list.getBoundingClientRect();
@@ -403,9 +401,8 @@
       query: search.value,
       selection: selected.value,
       context: context.value,
-      item: itemsByKey.value.get(key)!,
-      source: props.items,
-      waitedForSearch: false,
+      outcomeRevision: props.searchOutcome?.revision ?? 0,
+      waitedForSearch: props.isLoading,
     };
   }
 
@@ -416,15 +413,22 @@
   function commitReleased() {
     if (props.isLoading || !released) return;
     const choice = released;
-    released = null;
-    if (!stillEligible(choice)) return;
-    // A failed search keeps the previous result objects. Do not turn that
-    // stale snapshot into a successful deferred activation. Actual entity
-    // search responses supply fresh objects, even when IDs are unchanged.
-    if (choice.waitedForSearch) {
-      const current = itemsByKey.value.get(choice.key);
-      if (typeof choice.item === "string" ? props.items === choice.source : current === choice.item) return;
+    if (!stillEligible(choice)) {
+      released = null;
+      return;
     }
+    // A response for an older queued query (or unchanged stale results on
+    // failure) cannot authorize this gesture. Wait for a new completion of
+    // this exact query; a failed matching request discards the gesture.
+    if (choice.waitedForSearch) {
+      const outcome = props.searchOutcome;
+      if (!outcome || outcome.revision <= choice.outcomeRevision || outcome.query !== choice.query) return;
+      if (!outcome.success) {
+        released = null;
+        return;
+      }
+    }
+    released = null;
     select(choice.key, true);
   }
 
@@ -444,7 +448,7 @@
       if (movedTooFar(choice, event) || !stillEligible(choice)) return;
       choice.waitedForSearch ||= props.isLoading;
       released = choice;
-      // A request that started mid-press must settle before we decide that the
+      // A pending request must settle before we decide that the
       // originally pressed logical key is still eligible. No timer or fallback
       // to whichever row now happens to be under the pointer.
       commitReleased();
@@ -484,7 +488,9 @@
     },
     { flush: "sync" }
   );
-  watch(() => props.isLoading, commitReleased, { flush: "post" });
+  watch([() => props.isLoading, () => props.searchOutcome], commitReleased, {
+    flush: "post",
+  });
 
   function onOptionClick(event: MouseEvent, key: string) {
     // Pointer clicks resolve through the captured gesture above, not the row

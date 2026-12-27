@@ -271,7 +271,9 @@ for (const mode of ["empty", "excluded", "failed"] as const) {
   });
 }
 
-test("pending keyboard and newly initiated pointer choices remain fail closed", async ({ page }) => {
+test("a pending-before-down pointer requires fresh matching success while keyboard stays fail closed", async ({
+  page,
+}) => {
   const { parent } = await fixture(page);
   await parent.click();
   const search = page.getByPlaceholder("Type to search…");
@@ -283,15 +285,84 @@ test("pending keyboard and newly initiated pointer choices remain fail closed", 
     await held.begun;
     await expect(list).toHaveAttribute("aria-busy", "true");
     await search.press("Enter");
+    await expect(parent).toContainText(itemName(25));
     await pressOption(page, itemName(3), true);
     await page.mouse.up();
-    held.release();
-    await expect(list).toHaveAttribute("aria-busy", "false");
     await expect(parent).toContainText(itemName(25));
+    held.release();
+    await expect(parent).toContainText(itemName(3));
+    await expect(search).toBeHidden();
   } finally {
     held.release();
   }
 });
+
+for (const mode of ["empty", "excluded", "failed"] as const) {
+  test(`a pending-before-down ${mode} response never commits a pointer`, async ({ page }) => {
+    const { parent, child } = await fixture(page);
+    await parent.click();
+    const list = page.getByRole("listbox", { name: "Parent Item" });
+    await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
+    const held = await holdQuery(
+      page,
+      itemName(3),
+      mode === "excluded"
+        ? data => ({
+            ...data,
+            items: data.items.map(item => ({ ...item, id: child })),
+          })
+        : mode
+    );
+    try {
+      await page.getByPlaceholder("Type to search…").fill(itemName(3));
+      await held.begun;
+      await expect(list).toHaveAttribute("aria-busy", "true");
+      await pressOption(page, itemName(3), true);
+      await page.mouse.up();
+      held.release();
+      await expect(list).toHaveAttribute("aria-busy", "false");
+      await expect(list.getByRole("option")).toHaveCount(mode === "failed" ? 1 : 0);
+      await expect(parent).toContainText(itemName(25));
+    } finally {
+      held.release();
+    }
+  });
+}
+
+for (const mode of ["normal", "failed"] as const) {
+  test(`an older query cannot commit a pending gesture before the matching ${mode} response`, async ({ page }) => {
+    const { parent } = await fixture(page);
+    await parent.click();
+    const search = page.getByPlaceholder("Type to search…");
+    const list = page.getByRole("listbox", { name: "Parent Item" });
+    await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
+    const old = await holdQuery(page, "Parent fixture");
+    const matching = await holdQuery(page, itemName(3), mode);
+    try {
+      await search.fill("Parent fixture");
+      await old.begun;
+      await search.fill(itemName(3));
+      await page.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+      await pressOption(page, itemName(3), true);
+      await page.mouse.up();
+      await expect(search).toBeVisible();
+      await expect(search).toHaveValue(itemName(3));
+      old.release();
+      await matching.begun;
+      await expect(list).toHaveAttribute("aria-busy", "true");
+      await expect(parent).toContainText(itemName(25));
+      matching.release();
+      if (mode === "normal") await expect(parent).toContainText(itemName(3));
+      else {
+        await expect(list).toHaveAttribute("aria-busy", "false");
+        await expect(parent).toContainText(itemName(25));
+      }
+    } finally {
+      old.release();
+      matching.release();
+    }
+  });
+}
 
 for (const boundary of ["query", "popover"] as const) {
   test(`a released pointer cannot leak across a changed ${boundary}`, async ({ page }) => {
@@ -323,6 +394,60 @@ for (const boundary of ["query", "popover"] as const) {
         );
       }
       await expect(parent).toContainText(itemName(25));
+    } finally {
+      held.release();
+    }
+  });
+}
+
+for (const boundary of ["route", "collection"] as const) {
+  test(`a pending-before-down pointer cannot cross a changed ${boundary}`, async ({ page }) => {
+    const { parent, parents } = await fixture(page);
+    const newCollection = await page.request.post("/api/v1/groups", { data: { name: "Other synthetic collection" } });
+    expect(newCollection.ok()).toBeTruthy();
+    const { id: otherCollection } = await newCollection.json();
+    const detailRequests: string[] = [];
+    page.on("request", request => {
+      if (new URL(request.url()).pathname === `/api/v1/entities/${parents[3]}`) detailRequests.push(request.url());
+    });
+    await parent.click();
+    const search = page.getByPlaceholder("Type to search…");
+    const list = page.getByRole("listbox", { name: "Parent Item" });
+    await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
+    const held = await holdQuery(page, itemName(3));
+    try {
+      await search.fill(itemName(3));
+      await held.begun;
+      await expect(list).toHaveAttribute("aria-busy", "true");
+      await pressOption(page, itemName(3), true);
+      await page.mouse.up();
+      await expect(parent).toContainText(itemName(25));
+      if (boundary === "route") {
+        // Navigate through the actual Nuxt link without an outside pointer
+        // dismissal; cancellation must follow the route context instead.
+        await page
+          .getByRole("link", { name: "Home", exact: true })
+          .first()
+          .evaluate(el => (el as HTMLElement).click());
+        await expect(page).toHaveURL(/\/home$/);
+      } else {
+        // Exercise the tab's actual reactive collection preference, which
+        // is also the tenant captured by useUserApi.
+        await page.evaluate(collectionId => {
+          const key = "homebox/active-collection";
+          const oldValue = sessionStorage.getItem(key);
+          sessionStorage.setItem(key, collectionId);
+          window.dispatchEvent(
+            new StorageEvent("storage", { key, oldValue, newValue: collectionId, storageArea: sessionStorage })
+          );
+        }, otherCollection);
+      }
+      await expect(search).toBeHidden();
+      const response = page.waitForResponse(r => new URL(r.url()).searchParams.get("q") === itemName(3));
+      held.release();
+      await response;
+      await page.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+      expect(detailRequests).toEqual([]);
     } finally {
       held.release();
     }

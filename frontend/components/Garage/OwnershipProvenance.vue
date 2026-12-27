@@ -132,6 +132,7 @@
           "
           item-text="name"
           :is-loading="itemSearch.isLoading.value"
+          :search-outcome="itemSearch.searchOutcome.value"
           :trigger-search="itemSearch.triggerSearch"
         />
         <label class="grid gap-1 text-sm md:col-span-2">
