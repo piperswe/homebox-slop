@@ -316,6 +316,19 @@ export interface CablesEndpoint {
   termination: string;
 }
 
+export interface CablesFinder {
+  destination: CablesSocket;
+  includeUnknown: boolean;
+  inputMv?: number | null;
+  intermediates: number;
+  minimumMm: number;
+  outputMv?: number | null;
+  protocol: string;
+  requirements: CablesRequirement[];
+  signals: string[];
+  source: CablesSocket;
+}
+
 export interface CablesInterval {
   lower: number;
   lowerInclusive: boolean;
@@ -387,6 +400,12 @@ export interface CablesProperty {
   unit: string;
 }
 
+export interface CablesProposal {
+  confidence: string;
+  reasons: string[];
+  segments: CablesSegment[];
+}
+
 export interface CablesRequirement {
   boolValue?: boolean | null;
   comparator: string;
@@ -397,6 +416,32 @@ export interface CablesRequirement {
   numberValue?: number | null;
   property: string;
   unit: string;
+}
+
+export interface CablesSegment {
+  configuration?: CablesConfiguration | null;
+  from: CablesEndpoint;
+  id: string;
+  lengthMm?: number | null;
+  location: string;
+  match: CablesMatch;
+  name: string;
+  to: CablesEndpoint;
+}
+
+export interface CablesSocket {
+  connector: string;
+  deviceId?: string | null;
+  polarity: string;
+  portId?: string | null;
+  role: string;
+  subtype: string;
+  termination: string;
+}
+
+export interface CablesSuggestions {
+  routes: CablesProposal[];
+  truncated: boolean;
 }
 
 export interface CablesTip {
@@ -2104,6 +2149,22 @@ export interface CableBatchRow {
   id: string;
 }
 
+export interface CableConnection {
+  configurationId?: string | null;
+  connectedAt: string;
+  disconnectedAt?: string | null;
+  endpointId?: string | null;
+  id: string;
+  portId?: string | null;
+  revision: number;
+  snapshot: string;
+}
+
+export interface CableConnections {
+  links: CableConnection[];
+  ports: DevicePort[];
+}
+
 export interface CableCounts {
   candidates: number;
   installed: number;
@@ -2513,6 +2574,19 @@ export interface ComponentWorkPage {
   work: ComponentWork[];
 }
 
+export interface ConnectionCommand {
+  action: string;
+  configurationId?: string | null;
+  endpointId?: string | null;
+  expectedRevision: number;
+  linkId?: string | null;
+  notes: string;
+  port?: DevicePort | null;
+  portId?: string | null;
+  /** @maxLength 128 */
+  requestKey: string;
+}
+
 export interface ConnectorDiagnosticApproval {
   confirmed: boolean;
   issueId: string;
@@ -2605,6 +2679,19 @@ export interface CustomerIssueEvidence {
   firstDate: string;
   next?: IssueTimelineCursor | null;
   state: GarageIssueState;
+}
+
+export interface DevicePort {
+  claims: CablesObservation[];
+  connector: string;
+  details: string;
+  id: string;
+  label: string;
+  position: string;
+  revision: number;
+  role: string;
+  subtype: string;
+  termination: string;
 }
 
 export interface DispositionInput {

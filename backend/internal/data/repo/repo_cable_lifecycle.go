@@ -94,10 +94,18 @@ func activeCableLinks(ctx context.Context, db *ent.Client, gid, id uuid.UUID) ([
 			return nil, err
 		}
 	}
-	if len(ports)+len(ends) == 0 {
+	tips, err := db.CableTip.Query().Where(cabletip.GroupID(gid), cabletip.TipID(id)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	configs := make([]uuid.UUID, 0, len(tips))
+	for _, tip := range tips {
+		configs = append(configs, tip.ConfigurationID)
+	}
+	if len(ports)+len(ends)+len(configs) == 0 {
 		return nil, nil
 	}
-	return db.CableLink.Query().Where(cablelink.GroupID(gid), cablelink.DisconnectedAtIsNil(), cablelink.Or(cablelink.PortIDIn(ports...), cablelink.EndpointIDIn(ends...))).Order(ent.Asc(cablelink.FieldID)).All(ctx)
+	return db.CableLink.Query().Where(cablelink.GroupID(gid), cablelink.DisconnectedAtIsNil(), cablelink.Or(cablelink.ConfigurationIDIn(configs...), cablelink.PortIDIn(ports...), cablelink.EndpointIDIn(ends...))).Order(ent.Asc(cablelink.FieldID)).All(ctx)
 }
 
 func cableDeletion(id uuid.UUID, links []*ent.CableLink) *CableDeletion {
