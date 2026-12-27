@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
+  import { GarageDispositionKind } from "~/lib/api/types/data-contracts";
   import type {
     CaptureConfirmation,
     CaptureDecision,
@@ -222,6 +223,11 @@
     };
   }
 
+  function dispositionLabel(kind?: GarageDispositionKind | null) {
+    if (!kind) return t("ownership.disposition.kinds.unknown");
+    return Object.values(GarageDispositionKind).includes(kind) ? t(`ownership.disposition.kinds.${kind}`) : kind;
+  }
+
   function csvDecisions(): CaptureDecision[] {
     return rows.value
       .filter(row => row.selected)
@@ -316,7 +322,7 @@
           </ul>
           <div v-if="row.kind === 'disposition'" class="space-y-1 text-sm">
             <p class="font-medium">
-              {{ t(`ownership.disposition.kinds.${row.dispositionKind || "unknown"}`) }} ·
+              {{ dispositionLabel(row.dispositionKind) }} ·
               {{ row.date || t("ownership.disposition.dates.unknown") }}
             </p>
             <p>

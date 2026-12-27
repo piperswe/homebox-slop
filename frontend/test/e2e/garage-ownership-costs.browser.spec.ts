@@ -455,6 +455,16 @@ test("records, corrects and clears a vehicle disposition without inventing dates
   expect(corrected.disposition.proceeds).toBeUndefined();
 
   await page.getByRole("button", { name: "Edit disposition" }).click();
+  await edit.getByLabel("Date precision").selectOption("day");
+  await edit.getByLabel("Date", { exact: true }).fill("2025-02-03");
+  await edit.getByText("I’ve reviewed pending work and retained parts.").click();
+  await edit.getByRole("button", { name: "Save", exact: true }).click();
+  const activity = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Recent activity", exact: true }) });
+  await expect(activity.getByRole("listitem").getByText("Gifted", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit disposition" }).click();
   await edit.getByText("I’ve reviewed pending work and want to clear this disposition.").click();
   await edit.getByRole("button", { name: "Clear disposition" }).click();
   await expect(page.getByRole("button", { name: "Record disposition" })).toBeVisible();

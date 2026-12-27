@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
 
@@ -154,6 +155,13 @@ func (r *GarageRepository) ClearDisposition(ctx context.Context, tx *ent.Tx, gid
 	err = tx.Entity.UpdateOneID(itemID).SetGarageDispositionKind("").SetGarageDispositionPrecision("").
 		SetGarageDispositionDate("").SetGarageDispositionNotes("").ClearSoldDate().SetSoldPrice(0).
 		SetGarageSalePriceKnown(false).Exec(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	// An explicit clear removes the accepted disposition, so its source can
+	// be reviewed again. The indexed document and other imported facts stay.
+	_, err = tx.CaptureSource.Delete().Where(capturesource.GroupID(gid),
+		capturesource.EntityID(itemID), capturesource.ItemDisposition(true)).Exec(ctx)
 	if err != nil {
 		return uuid.Nil, err
 	}

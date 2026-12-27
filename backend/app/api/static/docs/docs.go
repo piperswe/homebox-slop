@@ -17887,12 +17887,6 @@ const docTemplate = `{
                         "$ref": "#/definitions/repo.ItemAttachment"
                     }
                 },
-                "boxCode": {
-                    "description": "BoxCode is the value of the \"Box Code\" custom field, for list cards.",
-                    "type": "string",
-                    "x-nullable": true,
-                    "x-omitempty": true
-                },
                 "children": {
                     "description": "Container-specific fields (for entities whose entity_type.is_location = true)",
                     "type": "array",
@@ -18135,12 +18129,6 @@ const docTemplate = `{
                 "assetId": {
                     "type": "string",
                     "example": "0"
-                },
-                "boxCode": {
-                    "description": "BoxCode is the value of the \"Box Code\" custom field, for list cards.",
-                    "type": "string",
-                    "x-nullable": true,
-                    "x-omitempty": true
                 },
                 "createdAt": {
                     "type": "string"
@@ -19687,6 +19675,9 @@ const docTemplate = `{
         "repo.GarageSaleChecklist": {
             "type": "object",
             "properties": {
+                "disposed": {
+                    "type": "boolean"
+                },
                 "itemId": {
                     "type": "string"
                 },
@@ -19700,6 +19691,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "sold": {
+                    "description": "Sold retains the legacy exact-date sale indicator.",
                     "type": "boolean"
                 },
                 "updatedAt": {

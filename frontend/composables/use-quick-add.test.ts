@@ -17,7 +17,9 @@ let run = 0;
 function fakeApi() {
   let created = 0;
   return {
-    entityTypes: { getAll: vi.fn(async () => ok([{ id: "location", isLocation: true }, { id: "item" }])) },
+    entityTypes: {
+      getAll: vi.fn(async () => ok([{ id: "location", isLocation: true }, { id: "item" }])),
+    },
     tags: {
       getAll: vi.fn(async () => ok([{ id: "shared", name: "Shared" }])),
       create: vi.fn(async () => ok({ id: "follow" }, 201)),
@@ -27,7 +29,9 @@ function fakeApi() {
         ok({ id: `item-${++created}` }, 201)
       ),
       getLocation: vi.fn(async () => ok({ id: "loc" })),
-      attachments: { add: vi.fn<(...args: unknown[]) => Promise<ReturnType<typeof ok>>>(async () => ok({}, 201)) },
+      attachments: {
+        add: vi.fn<(...args: unknown[]) => Promise<ReturnType<typeof ok>>>(async () => ok({}, 201)),
+      },
     },
   };
 }
@@ -67,7 +71,11 @@ const stored = (collection = "home") => JSON.parse(data.get(`homebox/quick-add/v
 
 async function session(patch = {}) {
   const quickAdd = useQuickAdd();
-  await quickAdd.configure({ baseName: "Holiday Box", locationId: "loc", ...patch });
+  await quickAdd.configure({
+    baseName: "Holiday Box",
+    locationId: "loc",
+    ...patch,
+  });
   await quickAdd.addFiles([file("a")]);
   return quickAdd;
 }
@@ -76,7 +84,7 @@ const sentName = (call: number) => (api.items.create.mock.calls[call]![0] as { n
 
 describe("useQuickAdd", () => {
   it("counts up after each save, clears the photos and keeps the defaults", async () => {
-    const quickAdd = await session({ tagIds: ["shared", "deleted"], boxCode: "A1" });
+    const quickAdd = await session({ tagIds: ["shared", "deleted"] });
     expect((await quickAdd.save()).kind).toBe("saved");
     expect(quickAdd.state.photos).toEqual([]);
     expect(quickAdd.nextName.value).toBe("Holiday Box 2");
@@ -84,15 +92,18 @@ describe("useQuickAdd", () => {
     await quickAdd.addFiles([file("b")]);
     await quickAdd.save();
     expect([sentName(0), sentName(1)]).toEqual(["Holiday Box 1", "Holiday Box 2"]);
-    expect(api.items.create.mock.calls[1]![0]).toMatchObject({ tagIds: ["shared"], parentId: "loc" });
-    expect(stored().config).toMatchObject({ nextNumber: 3, locationId: "loc", boxCode: "A1" });
+    expect(api.items.create.mock.calls[1]![0]).toMatchObject({
+      tagIds: ["shared"],
+      parentId: "loc",
+    });
+    expect(stored().config).toMatchObject({ nextNumber: 3, locationId: "loc" });
     expect(stored().pending).toEqual({});
   });
 
   it("keeps a cleared number invalid through later changes", async () => {
     const quickAdd = await session();
     quickAdd.configure({ nextNumber: Number.NaN });
-    quickAdd.configure({ boxCode: "B2" });
+    quickAdd.configure({ baseName: "Changed" });
     expect(quickAdd.problem.value).toBe("number");
     expect((await quickAdd.save()).kind).toBe("invalid");
   });
@@ -109,10 +120,15 @@ describe("useQuickAdd", () => {
     ["reuses", [{ id: "follow", name: "quick add" }]],
   ])("%s the follow-up tag, once", async (verb, tags) => {
     api.tags.getAll.mockResolvedValue(ok([{ id: "shared", name: "Shared" }, ...tags]));
-    const quickAdd = await session({ tagIds: ["follow"].filter(() => tags.length > 0), followUpTag: true });
+    const quickAdd = await session({
+      tagIds: ["follow"].filter(() => tags.length > 0),
+      followUpTag: true,
+    });
     await quickAdd.save();
     expect(api.tags.create).toHaveBeenCalledTimes(verb === "creates" ? 1 : 0);
-    expect(api.items.create.mock.calls[0]![0]).toMatchObject({ tagIds: ["follow"] });
+    expect(api.items.create.mock.calls[0]![0]).toMatchObject({
+      tagIds: ["follow"],
+    });
   });
 
   it.each(["tags", "entityTypes"] as const)("creates nothing when %s cannot be loaded", async what => {
@@ -187,7 +203,11 @@ describe("useQuickAdd", () => {
   it("keeps each failure report, and its photos, until dismissed", async () => {
     api.items.attachments.add.mockResolvedValueOnce(fail() as never);
     const quickAdd = await session();
-    expect(await quickAdd.save()).toMatchObject({ kind: "saved", itemId: "item-1", failed: 1 });
+    expect(await quickAdd.save()).toMatchObject({
+      kind: "saved",
+      itemId: "item-1",
+      failed: 1,
+    });
     expect(quickAdd.nextName.value).toBe("Holiday Box 2");
 
     await quickAdd.addFiles([file("b")]);
@@ -244,7 +264,10 @@ describe("useQuickAdd", () => {
 
   it("releases the pending count and keeps the good photos when one cannot be read", async () => {
     const quickAdd = await session();
-    expect(await quickAdd.addFiles([file("bad"), file("b")])).toMatchObject({ unreadable: 1, dropped: 0 });
+    expect(await quickAdd.addFiles([file("bad"), file("b")])).toMatchObject({
+      unreadable: 1,
+      dropped: 0,
+    });
     expect(await quickAdd.addFiles(Promise.reject(new Error("no frame")))).toMatchObject({ unreadable: 1 });
     expect(quickAdd.state.pendingSources).toBe(0);
     expect(quickAdd.state.photos.map(p => p.photoName)).toEqual(["a", "b"]);
@@ -459,10 +482,19 @@ describe("useQuickAdd", () => {
 
     it("keeps both changes when two tabs write at once", async () => {
       const [first, other] = await tabs();
-      await Promise.all([first.configure({ boxCode: "A1" }), other.configure({ baseName: "Attic" })]);
-      expect(stored().config).toMatchObject({ boxCode: "A1", baseName: "Attic" });
-      expect(first.config.value).toMatchObject({ boxCode: "A1", baseName: "Attic" });
-      expect(other.config.value).toMatchObject({ boxCode: "A1", baseName: "Attic" });
+      await Promise.all([first.configure({ followUpTag: true }), other.configure({ baseName: "Attic" })]);
+      expect(stored().config).toMatchObject({
+        followUpTag: true,
+        baseName: "Attic",
+      });
+      expect(first.config.value).toMatchObject({
+        followUpTag: true,
+        baseName: "Attic",
+      });
+      expect(other.config.value).toMatchObject({
+        followUpTag: true,
+        baseName: "Attic",
+      });
     });
   });
 

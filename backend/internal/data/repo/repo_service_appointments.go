@@ -234,9 +234,6 @@ func (r *GarageRepository) ApplyServiceAppointment(ctx context.Context, tx *ent.
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if item.GarageDispositionKind != "" {
-		return uuid.Nil, fmt.Errorf("%w: cannot book service for a former vehicle", garage.ErrServiceInput)
-	}
 	collection, err := tx.Group.Get(ctx, gid)
 	if err != nil {
 		return uuid.Nil, err

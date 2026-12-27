@@ -38,7 +38,9 @@ type GarageSaleChecklist struct {
 	PendingMaintenance int       `json:"pendingMaintenance"`
 	OpenIssues         int       `json:"openIssues"`
 	RetainedParts      int       `json:"retainedParts"`
-	Sold               bool      `json:"sold"`
+	// Sold retains the legacy exact-date sale indicator.
+	Sold     bool `json:"sold"`
+	Disposed bool `json:"disposed"`
 }
 
 func (r *GarageRepository) SaleChecklist(ctx context.Context, gid, itemID uuid.UUID, now time.Time) (GarageSaleChecklist, error) {
@@ -72,7 +74,9 @@ func readSaleChecklist(ctx context.Context, db *ent.Client, gid, itemID uuid.UUI
 		return GarageSaleChecklist{}, err
 	}
 	parts, err := retainedOwnershipParts(ctx, db, gid, itemID)
-	return GarageSaleChecklist{ItemID: itemID, UpdatedAt: item.UpdatedAt, PendingMaintenance: pending, OpenIssues: issues, RetainedParts: len(parts), Sold: garage.HasInventoryDate(item.SoldDate)}, err
+	return GarageSaleChecklist{ItemID: itemID, UpdatedAt: item.UpdatedAt, PendingMaintenance: pending,
+		OpenIssues: issues, RetainedParts: len(parts), Sold: garage.HasInventoryDate(item.SoldDate),
+		Disposed: dispositionFields(item) != nil}, err
 }
 
 func (r *GarageRepository) ApplyOwnershipTransaction(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID,

@@ -356,7 +356,11 @@
             :key="index"
             class="flex flex-wrap items-baseline justify-between gap-2 py-2"
           >
-            <span class="min-w-0 break-words">{{ event.name || $t(`garage.events.${event.kind}`) }}</span>
+            <span class="min-w-0 break-words">{{
+              event.kind === "disposition" && detail.disposition
+                ? $t(`ownership.disposition.kinds.${detail.disposition.kind}`)
+                : event.name || $t(`garage.events.${event.kind}`)
+            }}</span>
             <time :datetime="event.at" class="text-sm text-muted-foreground">{{
               formatVehicleDate(event, locale, detail.timeZone)
             }}</time>

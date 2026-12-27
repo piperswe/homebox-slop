@@ -114,6 +114,7 @@ let syncInitialized = false;
 const preferenceKeys = Object.keys(DEFAULT_PREFERENCES) as (keyof LocationViewPreferences)[];
 
 const results = useLocalStorage("homebox/preferences/location", DEFAULT_PREFERENCES, { mergeDefaults: true });
+if ((results.value.itemCardSubtitle as string) === "boxCode") results.value.itemCardSubtitle = "assetId";
 
 function forEachSyncedPreference(callback: (key: keyof LocationViewPreferences) => void) {
   for (const key of preferenceKeys) {
@@ -144,6 +145,7 @@ function mergeSyncedSettings(
     }
   });
 
+  if ((nextPreferences.itemCardSubtitle as string) === "boxCode") nextPreferences.itemCardSubtitle = "assetId";
   return nextPreferences;
 }
 

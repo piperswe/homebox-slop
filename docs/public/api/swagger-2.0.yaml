@@ -3934,12 +3934,6 @@ definitions:
         items:
           $ref: '#/definitions/repo.ItemAttachment'
         type: array
-      boxCode:
-        description: BoxCode is the value of the "Box Code" custom field, for list
-          cards.
-        type: string
-        x-nullable: true
-        x-omitempty: true
       children:
         description: Container-specific fields (for entities whose entity_type.is_location
           = true)
@@ -4116,12 +4110,6 @@ definitions:
       assetId:
         example: "0"
         type: string
-      boxCode:
-        description: BoxCode is the value of the "Box Code" custom field, for list
-          cards.
-        type: string
-        x-nullable: true
-        x-omitempty: true
       createdAt:
         type: string
       description:
@@ -5199,6 +5187,8 @@ definitions:
     type: object
   repo.GarageSaleChecklist:
     properties:
+      disposed:
+        type: boolean
       itemId:
         type: string
       openIssues:
@@ -5208,6 +5198,7 @@ definitions:
       retainedParts:
         type: integer
       sold:
+        description: Sold retains the legacy exact-date sale indicator.
         type: boolean
       updatedAt:
         type: string

@@ -205,7 +205,7 @@ The MCP tools `vehicles_preview_capture`, `vehicles_prepare_capture` and `vehicl
 
 Open **Ownership costs** on the vehicle and choose **Record disposition**. Select sale, gift, other disposal, or unknown type. Use the precision your source provides. A known month or year needs only that period, and an unknown date can stay empty. Leave proceeds empty when they are unknown, or enter zero if no money changed hands. Save any source notes and review pending work and retained parts before confirming.
 
-Garage lists the item in **Former vehicles** and pauses active tracking and reminders. Service history and private exports remain available. Edit the disposition to document a correction. If it was recorded in error, review pending work before clearing it.
+Garage lists the item in **Former vehicles** and pauses active tracking and reminders. Service history and private exports remain available. Edit the disposition to document a correction. If it was recorded in error, review pending work before clearing it. Clearing an imported disposition keeps the original document and lets you review that source again in a new CSV dry run.
 
 For a history import, use **Capture documents and mileage**, select **CSV**, and add a `disposition` row with `disposition_type`, `date_precision`, and the original `date` if known. The precision values are `day`, `month`, `year`, and `unknown`. Optional `proceeds_minor` uses the collection currency with no decimal separator. For example, enter `1250` for 12.50 in a two-decimal currency. Use a stable `source_id` when the source supplies one. Review and confirm the dry run. For an exact date with retained-part choices, complete the disposition in the vehicle editor.
 

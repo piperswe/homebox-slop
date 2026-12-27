@@ -33,16 +33,6 @@
         @update:model-value="(value: string[]) => quickAdd.configure({ tagIds: value })"
       />
 
-      <div class="flex flex-col gap-1">
-        <Label for="quick-add-box-code" class="px-1">{{ $t("pages.quick_add.box_code") }}</Label>
-        <Input
-          id="quick-add-box-code"
-          :model-value="config.boxCode"
-          autocomplete="off"
-          @update:model-value="value => quickAdd.configure({ boxCode: String(value) })"
-        />
-      </div>
-
       <FormCheckbox
         :model-value="config.followUpTag"
         :label="$t('pages.quick_add.follow_up_tag', { tag: FOLLOW_UP_TAG })"
@@ -53,7 +43,9 @@
     <p v-if="problem" id="quick-add-problem" class="text-sm text-muted-foreground">
       {{ $t(`pages.quick_add.problem.${problem}`) }}
     </p>
-    <p v-else class="text-sm">{{ $t("pages.quick_add.next_item", { name: nextName }) }}</p>
+    <p v-else class="text-sm">
+      {{ $t("pages.quick_add.next_item", { name: nextName }) }}
+    </p>
 
     <Button type="submit" size="lg" :disabled="!!problem" :aria-describedby="problem ? 'quick-add-problem' : undefined">
       {{ $t("pages.quick_add.start") }}

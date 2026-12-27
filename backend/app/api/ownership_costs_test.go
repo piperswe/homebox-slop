@@ -250,6 +250,12 @@ func TestGarageDispositionRESTAndMCP(t *testing.T) {
 	out := do(http.MethodPut, ownershipAPICosts+"/disposition", correction)
 	require.Equal(t, http.StatusOK, out.Code, out.Body.String())
 	require.Contains(t, out.Body.String(), `"amountMinor":0`)
+	out = do(http.MethodGet, ownershipAPICosts+"/sale-checklist", nil)
+	require.Equal(t, http.StatusOK, out.Code, out.Body.String())
+	var checklist repo.GarageSaleChecklist
+	require.NoError(t, json.Unmarshal(out.Body.Bytes(), &checklist))
+	require.True(t, checklist.Disposed)
+	require.False(t, checklist.Sold)
 	report = getReport("")
 	out = do(http.MethodPut, ownershipAPICosts+"/sale", repo.OwnershipTransactionInput{
 		Date: "2024-02-29", ExpectedUpdatedAt: *report.ItemUpdatedAt, RequestKey: "legacy-conflict", ReviewSale: true})

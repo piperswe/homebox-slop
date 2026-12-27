@@ -200,7 +200,6 @@ func TestGarageListIncludesInventorySummaryOnRequest(t *testing.T) {
 	car, err := f.repos.Entities.Create(ctx, group.ID, repo.EntityCreate{
 		Name: q.Search, Description: "Weekend car", Manufacturer: "Example Motors", ModelNumber: "Coupe",
 		Quantity: 1, ParentID: parent.ID, LocationID: location.ID, TagIDs: []uuid.UUID{tag.ID},
-		Fields: []repo.EntityFieldData{{Name: "Box Code", Type: "text", TextValue: "BAY-A"}},
 	})
 	require.NoError(t, err)
 	_, err = f.client.Entity.UpdateOneID(car.ID).SetAssetID(42).SetInsured(true).SetPurchasePrice(2500).
@@ -222,7 +221,6 @@ func TestGarageListIncludesInventorySummaryOnRequest(t *testing.T) {
 	assert.Equal(t, repo.AssetID(42), inventoryItem.AssetID)
 	assert.False(t, inventoryItem.CreatedAt.IsZero())
 	assert.False(t, inventoryItem.UpdatedAt.IsZero())
-	assert.Equal(t, "BAY-A", inventoryItem.BoxCode)
 	require.NotNil(t, inventoryItem.Parent)
 	assert.Equal(t, parent.ID, inventoryItem.Parent.ID)
 	require.NotNil(t, inventoryItem.Location)

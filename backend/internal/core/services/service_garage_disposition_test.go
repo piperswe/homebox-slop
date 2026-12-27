@@ -175,6 +175,9 @@ func checkDispositionClear(t *testing.T, f garageFixture, ctx Context, itemID uu
 	g := f.svc.Garage
 	report, err := g.OwnershipCosts(ctx, itemID, repo.OwnershipFilter{}, usageTestNow)
 	require.NoError(t, err)
+	source := f.client.CaptureSource.Query().Where(capturesource.EntityID(itemID), capturesource.ItemDisposition(true)).OnlyX(ctx)
+	require.NotNil(t, source.AttachmentID)
+	require.NotNil(t, source.DocumentID)
 	in := repo.DispositionClear{ExpectedUpdatedAt: *report.ItemUpdatedAt, RequestKey: "clear-synthetic-gift"}
 	_, err = g.ClearDisposition(ctx, itemID, in, usageTestNow)
 	require.ErrorIs(t, err, repo.ErrGarageResume)
@@ -185,4 +188,19 @@ func checkDispositionClear(t *testing.T, f garageFixture, ctx Context, itemID uu
 	actual, err := g.Vehicle(ctx, itemID, false, true)
 	require.NoError(t, err)
 	require.Equal(t, garage.Active, actual.Lifecycle)
+	require.Zero(t, f.client.CaptureSource.Query().Where(capturesource.EntityID(itemID), capturesource.ItemDisposition(true)).CountX(ctx))
+	require.Equal(t, 1, f.client.CaptureSource.Query().Where(capturesource.EntityID(itemID), capturesource.HistoricalEventIDNotNil()).CountX(ctx))
+	_, err = f.client.GarageDocument.Get(ctx, *source.DocumentID)
+	require.NoError(t, err)
+
+	draft, err := g.PrepareCaptureCSV(ctx, itemID, CaptureCSVInput{DocumentID: source.DocumentID}, usageTestNow)
+	require.NoError(t, err)
+	require.Empty(t, draft.CSVRows[0].Problems)
+	confirm := CaptureConfirmation{RequestKey: "reconfirm-cleared-disposition", Reviewed: true, Decisions: []CaptureDecision{
+		{Row: 2, Disposition: &repo.DispositionInput{DispositionFields: report.Disposition.DispositionFields,
+			AmountMinor: &report.Disposition.Proceeds.Minor, ExpectedUpdatedAt: *draft.ItemUpdatedAt, ReviewDisposition: true}},
+	}}
+	_, err = g.ConfirmCapture(ctx, itemID, draft.ID, confirm, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, 1, f.client.CaptureSource.Query().Where(capturesource.EntityID(itemID), capturesource.ItemDisposition(true)).CountX(ctx))
 }

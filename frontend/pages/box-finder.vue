@@ -16,7 +16,9 @@
           <Button variant="ghost" size="icon" :aria-label="t('box_finder.back')" @click="goBack">
             <MdiArrowLeft class="size-5" />
           </Button>
-          <h1 class="grow text-sm font-semibold text-foreground">{{ t("box_finder.title") }}</h1>
+          <h1 class="grow text-sm font-semibold text-foreground">
+            {{ t("box_finder.title") }}
+          </h1>
           <Button variant="ghost" size="icon" :aria-label="t('box_finder.settings.title')" @click="toggle('settings')">
             <MdiCog class="size-5" />
           </Button>
@@ -90,7 +92,9 @@
       @keydown.esc="panel = null"
     >
       <div class="flex items-center gap-2">
-        <h2 class="min-w-0 grow truncate text-base font-semibold">{{ panelTitle }}</h2>
+        <h2 class="min-w-0 grow truncate text-base font-semibold">
+          {{ panelTitle }}
+        </h2>
         <Button variant="ghost" size="icon" :aria-label="t('box_finder.close')" @click="panel = null">
           <MdiClose class="size-5" />
         </Button>
@@ -121,11 +125,10 @@
   import ScannerScanFeedback from "@/components/Scanner/ScanFeedback.vue";
   import { useBoxCamera } from "@/composables/use-box-camera";
   import { useBoxFeedback } from "@/composables/use-box-feedback";
-  import { useBoxSettings } from "@/composables/use-box-settings";
   import { originOptions, resolveTarget, targetFromRef } from "~~/lib/box-finder/resolve";
   import type { ResolvedTarget, TargetRef } from "~~/lib/box-finder/resolve";
   import { SightingTracker } from "~~/lib/box-finder/sightings";
-  import { matchesTarget } from "~~/lib/box-finder/target";
+  import { assetIdFromInput, matchesTarget } from "~~/lib/box-finder/target";
   import MdiArrowLeft from "~icons/mdi/arrow-left";
   import MdiCameraFlip from "~icons/mdi/camera-flip";
   import MdiClose from "~icons/mdi/close";
@@ -141,7 +144,6 @@
   const route = useRoute();
   const router = useRouter();
   const api = useUserApi();
-  const { rules, mode } = useBoxSettings();
 
   useHead({ title: computed(() => `HomeBox | ${t("box_finder.title")}`) });
 
@@ -163,9 +165,8 @@
     const target = resolved.value?.target;
     if (!target) return;
 
-    const context = { rules: rules.value, mode: mode.value };
     const event = tracker.observe(
-      values.map(value => ({ value, isMatch: matchesTarget(value, target, context) })),
+      values.map(value => ({ value, isMatch: matchesTarget(value, target) })),
       Date.now()
     );
     checked.value = tracker.checkedCount;
@@ -198,7 +199,8 @@
     }
     if (param("location")) return [{ type: "entity", id: param("location") }];
     if (param("asset")) return [{ type: "asset", assetId: param("asset") }];
-    if (param("code")) return [{ type: "code", code: param("code") }];
+    // Old links with a numeric code may still resolve as native asset IDs.
+    if (param("code") && assetIdFromInput(param("code"))) return [{ type: "asset", assetId: param("code") }];
     return [];
   }
 
@@ -227,7 +229,7 @@
         return;
       }
       targetRef.value = ref;
-      const result = await resolveTarget(api, ref, { rules: rules.value, mode: mode.value });
+      const result = await resolveTarget(api, ref);
       if (mine === generation) resolved.value = result;
     } catch (e) {
       if (mine !== generation) return;
@@ -235,17 +237,19 @@
       failed.value = true;
       // The labels can still be matched by what is known without the server.
       if (ref) {
-        resolved.value = { target: targetFromRef(ref), containers: [], contents: [], notFound: false };
+        resolved.value = {
+          target: targetFromRef(ref),
+          containers: [],
+          contents: [],
+          notFound: false,
+        };
       }
     }
   }
 
-  // Recorded labels are ruled out using these settings, so a change in another
-  // tab needs the target read again.
-  watch(() => JSON.stringify([route.query, rules.value, mode.value]), apply);
+  watch(() => JSON.stringify(route.query), apply);
 
   function label(ref: TargetRef): string {
-    if (ref.type === "code") return t("box_finder.target.box_code", { code: ref.code });
     if (ref.type === "asset") return t("box_finder.target.asset", { id: ref.assetId });
     const container = resolved.value?.containers.find(c => c.id === ref.id);
     return ref.name ?? container?.name ?? "…";

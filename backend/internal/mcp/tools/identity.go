@@ -13,7 +13,7 @@ import (
 func isBarcodeFieldName(name string) bool {
 	n := strings.ToLower(strings.TrimSpace(name))
 	switch n {
-	case "barcode", "upc", "ean", "gtin", "isbn", "sku", "box code", "box_code", "boxcode", "asset code", "asset_code":
+	case "barcode", "upc", "ean", "gtin", "isbn", "sku", "asset code", "asset_code":
 		return true
 	}
 	return strings.Contains(n, "barcode") || strings.Contains(n, "upc") || strings.Contains(n, "ean")

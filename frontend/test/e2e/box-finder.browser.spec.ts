@@ -10,28 +10,31 @@ test.use({ serviceWorkers: "block" });
 function installCamera() {
   let sprite: HTMLCanvasElement | null = null;
   let angle = 0;
-  (window as unknown as { __showBarcode: (b: (RasterBarcode & { angle?: number }) | null) => void }).__showBarcode =
-    b => {
-      if (!b) {
-        sprite = null;
-        return;
-      }
-      const off = document.createElement("canvas");
-      off.width = b.width;
-      off.height = b.height;
-      const ctx = off.getContext("2d")!;
-      const img = ctx.createImageData(b.width, b.height);
-      for (let i = 0; i < b.pixels.length; i++) {
-        const v = b.pixels[i]!;
-        img.data[i * 4] = v;
-        img.data[i * 4 + 1] = v;
-        img.data[i * 4 + 2] = v;
-        img.data[i * 4 + 3] = 255;
-      }
-      ctx.putImageData(img, 0, 0);
-      sprite = off;
-      angle = b.angle ?? 0;
-    };
+  (
+    window as unknown as {
+      __showBarcode: (b: (RasterBarcode & { angle?: number }) | null) => void;
+    }
+  ).__showBarcode = b => {
+    if (!b) {
+      sprite = null;
+      return;
+    }
+    const off = document.createElement("canvas");
+    off.width = b.width;
+    off.height = b.height;
+    const ctx = off.getContext("2d")!;
+    const img = ctx.createImageData(b.width, b.height);
+    for (let i = 0; i < b.pixels.length; i++) {
+      const v = b.pixels[i]!;
+      img.data[i * 4] = v;
+      img.data[i * 4 + 1] = v;
+      img.data[i * 4 + 2] = v;
+      img.data[i * 4 + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    sprite = off;
+    angle = b.angle ?? 0;
+  };
 
   const getUserMedia = async () => {
     const canvas = document.createElement("canvas");
@@ -73,12 +76,18 @@ function installCamera() {
 
 async function login(page: Page) {
   const response = await page.request.post("/api/v1/users/login", {
-    data: { username: "demo@example.com", password: "demodemo", stayLoggedIn: false },
+    data: {
+      username: "demo@example.com",
+      password: "demodemo",
+      stayLoggedIn: false,
+    },
   });
   expect(response.ok()).toBe(true);
   const session = await response.json();
   await setSessionCookies(page, session);
-  return { Authorization: `Bearer ${String(session.token).replace(/^Bearer /, "")}` };
+  return {
+    Authorization: `Bearer ${String(session.token).replace(/^Bearer /, "")}`,
+  };
 }
 
 async function inventory(page: Page, headers: Record<string, string>) {
@@ -87,7 +96,10 @@ async function inventory(page: Page, headers: Record<string, string>) {
     await page.request.get("/api/v1/entity-types", { headers })
   ).json();
   const create = async (data: Record<string, unknown>): Promise<string> => {
-    const response = await page.request.post("/api/v1/entities", { headers, data });
+    const response = await page.request.post("/api/v1/entities", {
+      headers,
+      data,
+    });
     expect(response.ok()).toBe(true);
     return (await response.json()).id;
   };
@@ -99,7 +111,12 @@ async function inventory(page: Page, headers: Record<string, string>) {
     quantity: 1,
     entityTypeId: types.find(t => t.isLocation)!.id,
   });
-  const itemId = await create({ name: itemName, description: "", quantity: 1, parentId: locationId });
+  const itemId = await create({
+    name: itemName,
+    description: "",
+    quantity: 1,
+    parentId: locationId,
+  });
   return { locationId, locationName, itemId, itemName };
 }
 
@@ -128,7 +145,9 @@ test("finds a location's label and lists what is inside", async ({ page, baseURL
   await expect(page.getByTestId("box-finder-status")).toContainText("Checked 1 other label", { timeout: 15_000 });
 
   await show(page, `${new URL(baseURL!).origin}/location/${locationId}`);
-  await expect(page.getByTestId("box-finder-status")).toContainText("Found", { timeout: 15_000 });
+  await expect(page.getByTestId("box-finder-status")).toContainText("Found", {
+    timeout: 15_000,
+  });
   const item = page.getByRole("link", { name: itemName });
   await expect(item).toBeVisible();
 
@@ -142,21 +161,12 @@ test("finds a box labeled with Code 128 and DataMatrix barcodes", async ({ page 
   const errors: Error[] = [];
   page.on("pageerror", error => errors.push(error));
   const headers = await login(page);
-  const { locationId } = await inventory(page, headers);
-  const code = `C128-${Date.now().toString(36)}`.toUpperCase();
-  const name = `Finder tape ${code}`;
-  const response = await page.request.post("/api/v1/entities", {
+  const { locationId, itemId: id, itemName: name } = await inventory(page, headers);
+  const response = await page.request.get(`/api/v1/entities/${locationId}`, {
     headers,
-    data: {
-      name,
-      description: "",
-      quantity: 1,
-      parentId: locationId,
-      fields: [{ name: "Box Code", type: "text", textValue: code, numberValue: 0, booleanValue: false }],
-    },
   });
   expect(response.ok()).toBe(true);
-  const { id } = await response.json();
+  const { assetId: code } = await response.json();
 
   await page.goto(`/box-finder?item=${id}`);
   await expect(page.getByTestId("box-finder-status")).toContainText("Pan the camera", { timeout: 15_000 });
@@ -167,14 +177,18 @@ test("finds a box labeled with Code 128 and DataMatrix barcodes", async ({ page 
 
   // Target Code 128 label matches.
   await show(page, code, "Code128");
-  await expect(page.getByTestId("box-finder-status")).toContainText("Found", { timeout: 15_000 });
+  await expect(page.getByTestId("box-finder-status")).toContainText("Found", {
+    timeout: 15_000,
+  });
   await expect(page.getByRole("link", { name })).toBeVisible();
 
   // Also works with DataMatrix on a fresh visit.
-  await page.goto(`/box-finder?code=${code}`);
+  await page.goto(`/box-finder?asset=${code}`);
   await expect(page.getByTestId("box-finder-status")).toContainText("Pan the camera", { timeout: 15_000 });
   await show(page, code, "DataMatrix");
-  await expect(page.getByTestId("box-finder-status")).toContainText("Found", { timeout: 15_000 });
+  await expect(page.getByTestId("box-finder-status")).toContainText("Found", {
+    timeout: 15_000,
+  });
   expect(errors).toEqual([]);
 });
 
@@ -215,8 +229,14 @@ test("finds a short Code 128 tape label held at an angle", async ({ page }) => {
 test("works without vibration, torch or external CDN access", async ({ page }) => {
   await page.addInitScript(installCamera);
   await page.addInitScript(() => {
-    Object.defineProperty(Navigator.prototype, "vibrate", { configurable: true, value: undefined });
-    Object.defineProperty(MediaStreamTrack.prototype, "getCapabilities", { configurable: true, value: undefined });
+    Object.defineProperty(Navigator.prototype, "vibrate", {
+      configurable: true,
+      value: undefined,
+    });
+    Object.defineProperty(MediaStreamTrack.prototype, "getCapabilities", {
+      configurable: true,
+      value: undefined,
+    });
   });
   const cdnRequests: string[] = [];
   await page.context().route(/jsdelivr\.net/, route => {
@@ -238,7 +258,9 @@ test("works without vibration, torch or external CDN access", async ({ page }) =
   await page.getByRole("button", { name: "Close" }).click();
 
   await show(page, locationId);
-  await expect(page.getByTestId("box-finder-status")).toContainText("Found", { timeout: 20_000 });
+  await expect(page.getByTestId("box-finder-status")).toContainText("Found", {
+    timeout: 20_000,
+  });
   await expect(page.getByRole("link", { name: itemName })).toBeVisible();
   expect(cdnRequests).toEqual([]);
   expect(errors).toEqual([]);
@@ -247,7 +269,10 @@ test("works without vibration, torch or external CDN access", async ({ page }) =
 test("falls back to ImageData frame capture when createImageBitmap is unavailable", async ({ page }) => {
   await page.addInitScript(installCamera);
   await page.addInitScript(() => {
-    Object.defineProperty(window, "createImageBitmap", { configurable: true, value: undefined });
+    Object.defineProperty(window, "createImageBitmap", {
+      configurable: true,
+      value: undefined,
+    });
   });
   const errors: Error[] = [];
   page.on("pageerror", error => errors.push(error));
@@ -257,7 +282,9 @@ test("falls back to ImageData frame capture when createImageBitmap is unavailabl
   await page.goto(`/box-finder?location=${locationId}`);
   await expect(page.getByTestId("box-finder-status")).toContainText("Pan the camera", { timeout: 15_000 });
   await show(page, locationId, "Code128");
-  await expect(page.getByTestId("box-finder-status")).toContainText("Found", { timeout: 15_000 });
+  await expect(page.getByTestId("box-finder-status")).toContainText("Found", {
+    timeout: 15_000,
+  });
   await expect(page.getByRole("link", { name: itemName })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -272,10 +299,10 @@ test("shows an error instead of hanging when the local WASM binary cannot load",
   await expect(page.getByRole("alert")).toContainText("An error occurred while scanning", { timeout: 15_000 });
 });
 
-test("an item's Box Code is what its detail page looks for", async ({ page }) => {
+test("an item's actual location wins over legacy Box Code fields", async ({ page }) => {
   await page.addInitScript(installCamera);
   const headers = await login(page);
-  const { locationId } = await inventory(page, headers);
+  const { locationId, locationName } = await inventory(page, headers);
   const code = `BOX-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
   const name = `Finder saw ${code}`;
   const response = await page.request.post("/api/v1/entities", {
@@ -285,17 +312,29 @@ test("an item's Box Code is what its detail page looks for", async ({ page }) =>
       description: "",
       quantity: 1,
       parentId: locationId,
-      fields: [{ name: "Box Code", type: "text", textValue: code, numberValue: 0, booleanValue: false }],
+      fields: [
+        {
+          name: "Box Code",
+          type: "text",
+          textValue: code,
+          numberValue: 0,
+          booleanValue: false,
+        },
+      ],
     },
   });
   expect(response.ok()).toBe(true);
   const { id } = await response.json();
 
   await page.goto(`/box-finder?item=${id}`);
-  await expect(page.getByTestId("box-finder-target")).toContainText(`Box Code ${code}`);
+  await expect(page.getByTestId("box-finder-target")).toContainText(locationName);
   await expect(page.getByTestId("box-finder-status")).toContainText("Pan the camera", { timeout: 15_000 });
-  await show(page, code.toLowerCase());
-  await expect(page.getByTestId("box-finder-status")).toContainText("Found", { timeout: 15_000 });
+  await show(page, code);
+  await expect(page.getByTestId("box-finder-status")).toContainText("Checked 1 other label", { timeout: 15_000 });
+  await show(page, `${new URL(page.url()).origin}/location/${locationId}`);
+  await expect(page.getByTestId("box-finder-status")).toContainText("Found", {
+    timeout: 15_000,
+  });
   await expect(page.getByRole("link", { name })).toBeVisible();
 });
 

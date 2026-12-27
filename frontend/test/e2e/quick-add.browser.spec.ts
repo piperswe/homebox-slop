@@ -43,7 +43,10 @@ function installCamera(mode: "allow" | "deny") {
   };
 
   try {
-    Object.defineProperty(navigator, "mediaDevices", { configurable: true, get: () => ({ getUserMedia }) });
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      get: () => ({ getUserMedia }),
+    });
   } catch {
     navigator.mediaDevices.getUserMedia = getUserMedia;
   }
@@ -51,7 +54,11 @@ function installCamera(mode: "allow" | "deny") {
 
 async function login(page: Page) {
   const response = await page.request.post("/api/v1/users/login", {
-    data: { username: "demo@example.com", password: "demodemo", stayLoggedIn: false },
+    data: {
+      username: "demo@example.com",
+      password: "demodemo",
+      stayLoggedIn: false,
+    },
   });
   expect(response.ok()).toBe(true);
   await setSessionCookies(page, await response.json());
@@ -90,7 +97,6 @@ async function startSession(page: Page, options: { camera?: "allow" | "deny"; fo
   await page.getByRole("combobox", { name: "Parent Location" }).click();
   await page.getByPlaceholder("Search Locations").fill(location);
   await page.getByRole("option", { name: location }).click();
-  await page.getByLabel("Box code (optional)").fill(`code ${run}`);
   if (options.followUp) await page.getByRole("checkbox", { name: /follow-up/ }).click();
   await page.getByRole("button", { name: "Start session" }).click();
   return { run, base, locationId };
@@ -106,11 +112,13 @@ async function shoot(page: Page, count: number) {
 }
 
 async function pick(page: Page, count: number) {
-  await page
-    .getByTestId("quick-add-library")
-    .setInputFiles(
-      Array.from({ length: count }, (_, i) => ({ name: `pick-${i}.png`, mimeType: "image/png", buffer: PNG }))
-    );
+  await page.getByTestId("quick-add-library").setInputFiles(
+    Array.from({ length: count }, (_, i) => ({
+      name: `pick-${i}.png`,
+      mimeType: "image/png",
+      buffer: PNG,
+    }))
+  );
 }
 
 async function savedItem(page: Page) {
@@ -151,7 +159,9 @@ async function dropCreates(page: Page, count: number) {
 }
 
 test("catalogs one item after another with the camera left on", async ({ page }) => {
-  const { run, base, locationId } = await startSession(page, { followUp: true });
+  const { base, locationId } = await startSession(page, {
+    followUp: true,
+  });
 
   await expect(nextName(page)).toHaveText(`Next: ${base} 1`);
   await shoot(page, 1);
@@ -163,8 +173,11 @@ test("catalogs one item after another with the camera left on", async ({ page })
   await expect(shutter(page)).toHaveText("Take photo (0/5)");
   await expect(page.getByTestId("quick-add-last-saved")).toContainText(`${base} 1`);
   const first = await savedItem(page);
-  expect(first).toMatchObject({ name: `${base} 1`, parent: { id: locationId } });
-  expect(first.fields).toMatchObject([{ name: "Box Code", textValue: `code ${run}` }]);
+  expect(first).toMatchObject({
+    name: `${base} 1`,
+    parent: { id: locationId },
+  });
+  expect(first.fields).toEqual([]);
   expect(first.tags.map(t => t.name)).toEqual(["Quick Add"]);
   await expectPhotos(page, 2);
 
@@ -291,7 +304,13 @@ test("keeps the item and reports the photos that failed", async ({ page }) => {
   const { base } = await startSession(page);
   let uploads = 0;
   await page.route("**/api/v1/entities/*/attachments", route =>
-    ++uploads === 1 ? route.fulfill({ status: 500, contentType: "application/json", body: "{}" }) : route.fallback()
+    ++uploads === 1
+      ? route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: "{}",
+        })
+      : route.fallback()
   );
 
   await shoot(page, 1);

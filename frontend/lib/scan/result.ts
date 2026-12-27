@@ -90,7 +90,7 @@ export function mapReadResults(results: ReadResult[]): DetectedBarcode[] {
     let format: string = r.format;
     let rawValue = r.text;
     // ZXing-C++ reports 12-digit UPC-A codes as 13-digit leading-zero EAN13.
-    // Normalize back to 12-digit UPCA so saved 12-digit box codes and rules keep matching.
+    // Normalize back to 12-digit UPCA so product barcode lookup uses consistent digits.
     if (format === "EAN13" && rawValue.length === 13 && rawValue.startsWith("0")) {
       format = "UPCA";
       rawValue = rawValue.slice(1);

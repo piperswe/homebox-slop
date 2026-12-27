@@ -21,7 +21,11 @@ const config = (patch: Partial<SessionConfig> = {}): SessionConfig => ({
 
 const photo = (id: string, primary = false) => ({ id, primary, photoName: `${id}.jpg` }) as DraftPhoto;
 
-const reply = (status: number, data: unknown = {}) => ({ status, error: status >= 400, data });
+const reply = (status: number, data: unknown = {}) => ({
+  status,
+  error: status >= 400,
+  data,
+});
 
 describe("naming and validation", () => {
   it("numbers the trimmed base name", () => {
@@ -47,13 +51,18 @@ describe("naming and validation", () => {
 });
 
 describe("buildItemPayload", () => {
-  it("puts the box code in a text custom field and the item in the location", () => {
-    const payload = buildItemPayload(config({ nextNumber: 2, boxCode: " A-7 " }), "type", ["t", "t"]);
-    expect(payload).toMatchObject({ name: "Holiday Box 2", parentId: "loc", entityTypeId: "type", tagIds: ["t"] });
-    expect(payload.fields).toMatchObject([{ type: "text", name: "Box Code", textValue: "A-7" }]);
+  it("puts the item in the selected location", () => {
+    const payload = buildItemPayload(config({ nextNumber: 2 }), "type", ["t", "t"]);
+    expect(payload).toMatchObject({
+      name: "Holiday Box 2",
+      parentId: "loc",
+      entityTypeId: "type",
+      tagIds: ["t"],
+    });
+    expect(payload.fields).toEqual([]);
   });
 
-  it("adds no field without a box code", () => {
+  it("adds no legacy custom field", () => {
     expect(buildItemPayload(config(), "type", []).fields).toEqual([]);
   });
 });

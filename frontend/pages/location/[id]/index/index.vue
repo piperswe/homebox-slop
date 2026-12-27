@@ -30,7 +30,6 @@
   import LabelTemplatePrintButton from "~/components/LabelTemplate/PrintButton.vue";
   import Markdown from "~/components/global/Markdown.vue";
   import DetailsSection from "~/components/global/DetailsSection/DetailsSection.vue";
-  import { splitManaged } from "~~/lib/box-code/fields";
   import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
   import ItemAttachmentsList from "~/components/Item/AttachmentsList.vue";
@@ -172,7 +171,6 @@
   const hasNonPhotoAttachments = computed(() => nonPhotoAttachments.value.length > 0);
 
   // Details
-  const box = computed(() => splitManaged(location.value?.fields));
 
   const locationDetails = computed<Details>(() => {
     if (!location.value) {
@@ -185,9 +183,7 @@
         type: "markdown",
         text: location.value.notes,
       },
-      ...(box.value.pair.code ? [{ name: "box_code.label", slot: "box-code", text: box.value.pair.code }] : []),
-      ...(box.value.pair.raw ? [{ name: "box_code.raw_label", text: box.value.pair.raw, copyable: true }] : []),
-      ...box.value.others.map(field => {
+      ...(location.value.fields ?? []).map(field => {
         return {
           name: field.name,
           text: field.textValue,
@@ -308,7 +304,10 @@
               <PageQRCode :name="location.name" />
               <Button as-child variant="outline" class="w-9 md:w-auto">
                 <NuxtLink
-                  :to="{ path: '/box-finder', query: { location: location.id } }"
+                  :to="{
+                    path: '/box-finder',
+                    query: { location: location.id },
+                  }"
                   :aria-label="$t('box_finder.action')"
                 >
                   <MdiCrosshairsGps />
@@ -354,17 +353,7 @@
       <!-- Details (notes, custom fields) -->
       <BaseCard v-if="locationDetails.length > 0" class="mt-4">
         <template #title> {{ $t("global.details") }} </template>
-        <DetailsSection :details="locationDetails">
-          <template #box-code="{ detail }">
-            <NuxtLink
-              :to="{ path: '/box', query: { code: box.pair.code } }"
-              class="inline-flex min-h-6 flex-wrap items-center gap-x-2 break-all text-primary underline"
-            >
-              {{ detail.text }}
-              <span class="text-xs">{{ $t("box_code.view_box") }}</span>
-            </NuxtLink>
-          </template>
-        </DetailsSection>
+        <DetailsSection :details="locationDetails"> </DetailsSection>
       </BaseCard>
 
       <!-- Attachments (non-photo) -->
@@ -385,7 +374,9 @@
 
       <!-- Child locations -->
       <section v-if="location && location.children && location.children.length > 0" class="mt-6">
-        <BaseSectionHeader class="mb-5"> {{ $t("locations.child_locations") }} </BaseSectionHeader>
+        <BaseSectionHeader class="mb-5">
+          {{ $t("locations.child_locations") }}
+        </BaseSectionHeader>
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <LocationCard v-for="child in location.children" :key="child.id" :location="child" />
         </div>
