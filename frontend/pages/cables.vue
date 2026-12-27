@@ -10,6 +10,7 @@
   import { downloadCableCSV } from "~/lib/cable-transfer";
   import { emptyQuery, parseCableQuery, requirement } from "~/lib/cable-search";
   import { describeResult } from "~/lib/cable-tests";
+  import { useFlatLocations } from "~/composables/use-location-helpers";
   import LocationSelector from "~/components/Location/Selector.vue";
   import CableSelection from "~/components/Item/CableSelection.vue";
   import CableScan from "~/components/Item/CableScan.vue";
@@ -30,6 +31,7 @@
     selected.value = [];
   });
   const query = ref(emptyQuery());
+  const locations = useFlatLocations();
   const location = ref<EntitySummary | null>(null);
   const phrase = ref("");
   const warnings = ref<string[]>([]);
@@ -75,7 +77,7 @@
   }
   function parse() {
     if (!catalog.value) return;
-    const result = parseCableQuery(phrase.value, catalog.value.connectors);
+    const result = parseCableQuery(phrase.value, catalog.value.connectors, locations.value);
     query.value = result.query;
     warnings.value = result.warnings;
     location.value = null;
@@ -207,6 +209,10 @@
         /></label>
         <button type="submit">Interpret filters</button>
       </form>
+      <p v-if="query.locationId">
+        Location · {{ locations.find(l => l.id === query.locationId)?.treeString ?? query.locationId
+        }}{{ query.subtree ? " and nested containers" : "" }}
+      </p>
       <p v-if="warnings.length" role="alert">Review unrecognized terms before searching · {{ warnings.join(", ") }}</p>
       <form class="space-y-4 rounded-lg border p-4" @submit.prevent="search()">
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -317,7 +323,7 @@
             </template>
             <LocationSelector v-model="location" @update:model-value="query.locationId = $event?.id ?? null" />
             <button v-if="query.locationId && !location" type="button" @click="query.locationId = null">
-              Clear location {{ query.locationId }}
+              Clear location {{ locations.find(l => l.id === query.locationId)?.treeString ?? query.locationId }}
             </button>
             <label><input v-model="query.subtree" type="checkbox" /> Include nested containers</label>
             <label

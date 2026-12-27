@@ -71,3 +71,19 @@ it("requires an available tip configuration for a modular cable query", () => {
     availability: "available",
   });
 });
+
+it("resolves location suffixes before connectors and lengths without guessing duplicate names", () => {
+  const locations = [
+    { id: "a", name: "HDMI 2m", treeString: "Desk > HDMI 2m" },
+    { id: "b", name: "HDMI 2m", treeString: "Hall > HDMI 2m" },
+    { id: "c", name: "Workshop", treeString: "Workshop" },
+  ];
+  const parse = (text: string) => parseCableQuery(text, connectors, locations);
+  expect(parse("USB-C in Workshop").query).toMatchObject({ locationId: "c", subtree: false });
+  const scoped = parse('USB-C under location "Desk > HDMI 2m"');
+  expect(scoped.query).toMatchObject({ locationId: "a", subtree: true, from: { connector: "usb.c" } });
+  expect(scoped.query.minimumMm).toBeUndefined();
+  expect(parse("in HDMI 2m").warnings).toEqual(["Ambiguous location · hdmi 2m"]);
+  expect(parse("in USB-C").query.from.connector).toBe("");
+  expect(parse("in USB-C").warnings).toEqual(["Unknown location · usb-c"]);
+});
