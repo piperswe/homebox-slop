@@ -961,7 +961,9 @@ func checkThumbnailSourceDimensions(contentType string, data []byte, maxPixels i
 		return fmt.Errorf("image has invalid dimensions %dx%d", cfg.Width, cfg.Height)
 	}
 
-	if int64(cfg.Width)*int64(cfg.Height) > int64(maxPixels) {
+	// Both dimensions are positive. Divide the limit instead of multiplying
+	// untrusted dimensions, which may overflow even a signed 64-bit product.
+	if cfg.Width > maxPixels/cfg.Height {
 		return fmt.Errorf("image dimensions %dx%d exceed the %d pixel thumbnail limit", cfg.Width, cfg.Height, maxPixels)
 	}
 
