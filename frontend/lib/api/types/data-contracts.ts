@@ -249,6 +249,7 @@ export interface CablesCatalog {
 }
 
 export interface CablesChannel {
+  id?: string | null;
   inputRole: string;
   mapping: string;
   outputRole: string;
@@ -289,6 +290,33 @@ export interface CablesEndpoint {
   role: string;
   subtype: string;
   termination: string;
+}
+
+export interface CablesInterval {
+  lower: number;
+  lowerInclusive: boolean;
+  upper: number;
+  upperInclusive: boolean;
+}
+
+export interface CablesObservation {
+  boolValue?: boolean | null;
+  channelId?: string | null;
+  configurationId?: string | null;
+  endpointId?: string | null;
+  keyValue?: string | null;
+  members: string[];
+  mode?: CablesVideoMode | null;
+  notes: string;
+  numberValue?: number | null;
+  outcome: string;
+  pathId?: string | null;
+  property: string;
+  range?: CablesInterval | null;
+  replaces?: string | null;
+  source: string;
+  status: string;
+  unit: string;
 }
 
 export interface CablesPath {
@@ -332,6 +360,15 @@ export interface CablesTip {
   interfaceId: string;
   itemId?: string | null;
   snapshot: string;
+}
+
+export interface CablesVideoMode {
+  chroma: string;
+  depthBits?: number | null;
+  hdr: string;
+  height: number;
+  refreshMhz: number;
+  width: number;
 }
 
 export interface CaptureCSVRow {
@@ -2023,6 +2060,11 @@ export interface CableDetail {
   revision: number;
 }
 
+export interface CableHistory {
+  results: CableResult[];
+  revision: number;
+}
+
 export interface CableMeasurement {
   correctsId?: string | null;
   expectedRevision: number;
@@ -2031,6 +2073,45 @@ export interface CableMeasurement {
   requestKey: string;
   /** @maxLength 255 */
   source: string;
+}
+
+export interface CableResult {
+  attachmentId?: string | null;
+  boolValue?: boolean | null;
+  channelId?: string | null;
+  citation: string;
+  conditions: string;
+  configurationId?: string | null;
+  conflict: boolean;
+  corrected: boolean;
+  correctsId?: string | null;
+  current: boolean;
+  endpointId?: string | null;
+  id: string;
+  keyValue?: string | null;
+  members: string[];
+  method: string;
+  mode?: CablesVideoMode | null;
+  needsRetest: boolean;
+  notes: string;
+  numberValue?: number | null;
+  observedAt: string;
+  operator: string;
+  outcome: string;
+  pathId?: string | null;
+  property: string;
+  range?: CablesInterval | null;
+  rawText: string;
+  replaces?: string | null;
+  runId?: string | null;
+  setup: string;
+  source: string;
+  status: string;
+  supersedesId?: string | null;
+  tester: string;
+  testerId?: string | null;
+  unit: string;
+  verified: boolean;
 }
 
 export interface CableSave {
@@ -2053,6 +2134,23 @@ export interface CableStockEntry {
   operation: string;
   remainingMm?: number | null;
   snapshot: string;
+}
+
+export interface CableTestInput {
+  attachmentId?: string | null;
+  citation: string;
+  conditions: string;
+  correctsId?: string | null;
+  expectedRevision: number;
+  measurements: CablesObservation[];
+  method: string;
+  observedAt: string;
+  preview: boolean;
+  rawText: string;
+  /** @maxLength 128 */
+  requestKey: string;
+  tester: string;
+  testerId?: string | null;
 }
 
 export interface CaptureDraftSummary {

@@ -1513,6 +1513,82 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/entities/{id}/cable-tests": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Cables"
+                ],
+                "summary": "Read cable evidence and test history",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.CableHistory"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Cables"
+                ],
+                "summary": "Preview or append a cable test or correction",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Test context and observations",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.CableTestInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.CableHistory"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/capture": {
             "get": {
                 "security": [
@@ -13027,6 +13103,10 @@ const docTemplate = `{
         "cables.Channel": {
             "type": "object",
             "properties": {
+                "id": {
+                    "type": "string",
+                    "x-nullable": true
+                },
                 "inputRole": {
                     "type": "string"
                 },
@@ -13142,6 +13222,100 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "termination": {
+                    "type": "string"
+                }
+            }
+        },
+        "cables.Interval": {
+            "type": "object",
+            "properties": {
+                "lower": {
+                    "type": "integer"
+                },
+                "lowerInclusive": {
+                    "type": "boolean"
+                },
+                "upper": {
+                    "type": "integer"
+                },
+                "upperInclusive": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "cables.Observation": {
+            "type": "object",
+            "properties": {
+                "boolValue": {
+                    "type": "boolean",
+                    "x-nullable": true
+                },
+                "channelId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "configurationId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "endpointId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "keyValue": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "members": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "mode": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/cables.VideoMode"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "numberValue": {
+                    "type": "integer",
+                    "x-nullable": true
+                },
+                "outcome": {
+                    "type": "string"
+                },
+                "pathId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "property": {
+                    "type": "string"
+                },
+                "range": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/cables.Interval"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "replaces": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "source": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "unit": {
                     "type": "string"
                 }
             }
@@ -13280,6 +13454,30 @@ const docTemplate = `{
                 },
                 "snapshot": {
                     "type": "string"
+                }
+            }
+        },
+        "cables.VideoMode": {
+            "type": "object",
+            "properties": {
+                "chroma": {
+                    "type": "string"
+                },
+                "depthBits": {
+                    "type": "integer",
+                    "x-nullable": true
+                },
+                "hdr": {
+                    "type": "string"
+                },
+                "height": {
+                    "type": "integer"
+                },
+                "refreshMhz": {
+                    "type": "integer"
+                },
+                "width": {
+                    "type": "integer"
                 }
             }
         },
@@ -17856,6 +18054,20 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.CableHistory": {
+            "type": "object",
+            "properties": {
+                "results": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.CableResult"
+                    }
+                },
+                "revision": {
+                    "type": "integer"
+                }
+            }
+        },
         "repo.CableMeasurement": {
             "type": "object",
             "required": [
@@ -17881,6 +18093,145 @@ const docTemplate = `{
                 "source": {
                     "type": "string",
                     "maxLength": 255
+                }
+            }
+        },
+        "repo.CableResult": {
+            "type": "object",
+            "properties": {
+                "attachmentId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "boolValue": {
+                    "type": "boolean",
+                    "x-nullable": true
+                },
+                "channelId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "citation": {
+                    "type": "string"
+                },
+                "conditions": {
+                    "type": "string"
+                },
+                "configurationId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "conflict": {
+                    "type": "boolean"
+                },
+                "corrected": {
+                    "type": "boolean"
+                },
+                "correctsId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "current": {
+                    "type": "boolean"
+                },
+                "endpointId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "id": {
+                    "type": "string"
+                },
+                "keyValue": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "members": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "method": {
+                    "type": "string"
+                },
+                "mode": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/cables.VideoMode"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "needsRetest": {
+                    "type": "boolean"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "numberValue": {
+                    "type": "integer",
+                    "x-nullable": true
+                },
+                "observedAt": {
+                    "type": "string"
+                },
+                "operator": {
+                    "type": "string"
+                },
+                "outcome": {
+                    "type": "string"
+                },
+                "pathId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "property": {
+                    "type": "string"
+                },
+                "range": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/cables.Interval"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "rawText": {
+                    "type": "string"
+                },
+                "replaces": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "runId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "setup": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "supersedesId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "tester": {
+                    "type": "string"
+                },
+                "testerId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "unit": {
+                    "type": "string"
+                },
+                "verified": {
+                    "type": "boolean"
                 }
             }
         },
@@ -17942,6 +18293,60 @@ const docTemplate = `{
                 },
                 "snapshot": {
                     "type": "string"
+                }
+            }
+        },
+        "repo.CableTestInput": {
+            "type": "object",
+            "required": [
+                "requestKey"
+            ],
+            "properties": {
+                "attachmentId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "citation": {
+                    "type": "string"
+                },
+                "conditions": {
+                    "type": "string"
+                },
+                "correctsId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "measurements": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/cables.Observation"
+                    }
+                },
+                "method": {
+                    "type": "string"
+                },
+                "observedAt": {
+                    "type": "string"
+                },
+                "preview": {
+                    "type": "boolean"
+                },
+                "rawText": {
+                    "type": "string"
+                },
+                "requestKey": {
+                    "type": "string",
+                    "maxLength": 128
+                },
+                "tester": {
+                    "type": "string"
+                },
+                "testerId": {
+                    "type": "string",
+                    "x-nullable": true
                 }
             }
         },

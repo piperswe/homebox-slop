@@ -71,6 +71,9 @@ definitions:
     type: object
   cables.Channel:
     properties:
+      id:
+        type: string
+        x-nullable: true
       inputRole:
         type: string
       mapping:
@@ -149,6 +152,68 @@ definitions:
       subtype:
         type: string
       termination:
+        type: string
+    type: object
+  cables.Interval:
+    properties:
+      lower:
+        type: integer
+      lowerInclusive:
+        type: boolean
+      upper:
+        type: integer
+      upperInclusive:
+        type: boolean
+    type: object
+  cables.Observation:
+    properties:
+      boolValue:
+        type: boolean
+        x-nullable: true
+      channelId:
+        type: string
+        x-nullable: true
+      configurationId:
+        type: string
+        x-nullable: true
+      endpointId:
+        type: string
+        x-nullable: true
+      keyValue:
+        type: string
+        x-nullable: true
+      members:
+        items:
+          type: string
+        type: array
+      mode:
+        allOf:
+        - $ref: '#/definitions/cables.VideoMode'
+        x-nullable: true
+      notes:
+        type: string
+      numberValue:
+        type: integer
+        x-nullable: true
+      outcome:
+        type: string
+      pathId:
+        type: string
+        x-nullable: true
+      property:
+        type: string
+      range:
+        allOf:
+        - $ref: '#/definitions/cables.Interval'
+        x-nullable: true
+      replaces:
+        type: string
+        x-nullable: true
+      source:
+        type: string
+      status:
+        type: string
+      unit:
         type: string
     type: object
   cables.Path:
@@ -240,6 +305,22 @@ definitions:
         x-nullable: true
       snapshot:
         type: string
+    type: object
+  cables.VideoMode:
+    properties:
+      chroma:
+        type: string
+      depthBits:
+        type: integer
+        x-nullable: true
+      hdr:
+        type: string
+      height:
+        type: integer
+      refreshMhz:
+        type: integer
+      width:
+        type: integer
     type: object
   capture.CSVRow:
     properties:
@@ -3405,6 +3486,15 @@ definitions:
       revision:
         type: integer
     type: object
+  repo.CableHistory:
+    properties:
+      results:
+        items:
+          $ref: '#/definitions/repo.CableResult'
+        type: array
+      revision:
+        type: integer
+    type: object
   repo.CableMeasurement:
     properties:
       correctsId:
@@ -3424,6 +3514,100 @@ definitions:
     required:
     - requestKey
     - source
+    type: object
+  repo.CableResult:
+    properties:
+      attachmentId:
+        type: string
+        x-nullable: true
+      boolValue:
+        type: boolean
+        x-nullable: true
+      channelId:
+        type: string
+        x-nullable: true
+      citation:
+        type: string
+      conditions:
+        type: string
+      configurationId:
+        type: string
+        x-nullable: true
+      conflict:
+        type: boolean
+      corrected:
+        type: boolean
+      correctsId:
+        type: string
+        x-nullable: true
+      current:
+        type: boolean
+      endpointId:
+        type: string
+        x-nullable: true
+      id:
+        type: string
+      keyValue:
+        type: string
+        x-nullable: true
+      members:
+        items:
+          type: string
+        type: array
+      method:
+        type: string
+      mode:
+        allOf:
+        - $ref: '#/definitions/cables.VideoMode'
+        x-nullable: true
+      needsRetest:
+        type: boolean
+      notes:
+        type: string
+      numberValue:
+        type: integer
+        x-nullable: true
+      observedAt:
+        type: string
+      operator:
+        type: string
+      outcome:
+        type: string
+      pathId:
+        type: string
+        x-nullable: true
+      property:
+        type: string
+      range:
+        allOf:
+        - $ref: '#/definitions/cables.Interval'
+        x-nullable: true
+      rawText:
+        type: string
+      replaces:
+        type: string
+        x-nullable: true
+      runId:
+        type: string
+        x-nullable: true
+      setup:
+        type: string
+      source:
+        type: string
+      status:
+        type: string
+      supersedesId:
+        type: string
+        x-nullable: true
+      tester:
+        type: string
+      testerId:
+        type: string
+        x-nullable: true
+      unit:
+        type: string
+      verified:
+        type: boolean
     type: object
   repo.CableSave:
     properties:
@@ -3465,6 +3649,43 @@ definitions:
         x-nullable: true
       snapshot:
         type: string
+    type: object
+  repo.CableTestInput:
+    properties:
+      attachmentId:
+        type: string
+        x-nullable: true
+      citation:
+        type: string
+      conditions:
+        type: string
+      correctsId:
+        type: string
+        x-nullable: true
+      expectedRevision:
+        type: integer
+      measurements:
+        items:
+          $ref: '#/definitions/cables.Observation'
+        type: array
+      method:
+        type: string
+      observedAt:
+        type: string
+      preview:
+        type: boolean
+      rawText:
+        type: string
+      requestKey:
+        maxLength: 128
+        type: string
+      tester:
+        type: string
+      testerId:
+        type: string
+        x-nullable: true
+    required:
+    - requestKey
     type: object
   repo.CaptureDraftSummary:
     properties:
@@ -11893,6 +12114,53 @@ paths:
       security:
       - Bearer: []
       summary: Create or revise an item's cable profile
+      tags:
+      - Cables
+  /v1/entities/{id}/cable-tests:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CableHistory'
+      security:
+      - Bearer: []
+      summary: Read cable evidence and test history
+      tags:
+      - Cables
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Test context and observations
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.CableTestInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CableHistory'
+      security:
+      - Bearer: []
+      summary: Preview or append a cable test or correction
       tags:
       - Cables
   /v1/entities/{id}/capture:

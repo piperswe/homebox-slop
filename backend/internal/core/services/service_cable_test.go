@@ -426,3 +426,88 @@ func TestCableConcurrentInventory(t *testing.T) {
 		})
 	}
 }
+
+func TestCableTestHistory(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			ctx := context.Background()
+			g, err := f.repos.Groups.GroupCreate(ctx, "Cables", uuid.Nil)
+			require.NoError(t, err)
+			owner, err := f.repos.Users.Create(ctx, repo.UserCreate{Name: cableOwnerName, Email: cableOwnerEmail, DefaultGroupID: g.ID, IsOwner: true})
+			require.NoError(t, err)
+			ctx = SetUserCtx(ctx, &owner, "")
+			e := f.repos.Entities
+			item, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Lead", Quantity: 1})
+			require.NoError(t, err)
+			tip, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Modular tip", Quantity: 1})
+			require.NoError(t, err)
+			a, b, config := uuid.New(), uuid.New(), uuid.New()
+			input := repo.CableSave{RequestKey: uuid.NewString(), Profile: cables.Profile{
+				Kind: "modular_cable", LengthEvidence: "marked", LengthMM: new(int64(1000)),
+				Endpoints:      []cables.Endpoint{{ID: a, Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: "input"}, {ID: b, Label: "B", Connector: "modular.tip", Termination: "tip_interface", Role: "output"}},
+				Configurations: []cables.Configuration{{ID: config, Label: "USB-C", Tips: []cables.Tip{{ItemID: &tip.ID, InterfaceID: b}}}},
+				Paths:          []cables.Path{{ID: uuid.New(), From: a, To: b, Direction: "forward", Kind: "conversion", ConfigurationID: &config, Converter: &cables.Converter{OutputMV: new(int64(5000))}, Channels: []cables.Channel{{Signal: "power"}}}},
+			}}
+
+			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCablesEnabled(true).Exec(ctx))
+			d, err := e.SaveCable(ctx, g.ID, item.ID, input, true)
+			require.NoError(t, err)
+			path := d.Profile.Paths[0]
+			scope := cables.Scope{ConfigurationID: &config, PathID: &path.ID, ChannelID: path.Channels[0].ID}
+			in := repo.CableTestInput{TestContext: repo.TestContext{Method: "bench", Conditions: "A to B using camera tip"}, ObservedAt: time.Now().UTC(), ExpectedRevision: d.Revision, RequestKey: uuid.NewString(), Preview: true, Measurements: []cables.Observation{
+				{Scope: scope, Source: "marker", Status: "supported", Property: "power.rating", NumberValue: new(int64(240000)), Unit: "mW", Outcome: "pass"},
+				{Scope: scope, Source: "load", Status: "supported", Property: "power.sustained", NumberValue: new(int64(55000)), Unit: "mW", Outcome: "pass"},
+			}}
+			record := func() (repo.CableHistory, error) { return e.RecordCableTest(ctx, g.ID, item.ID, in) }
+			preview, err := record()
+			require.NoError(t, err)
+			require.Len(t, preview.Results, 2)
+			require.Zero(t, f.client.CableRun.Query().CountX(ctx))
+			in.Preview = false
+			in.Measurements[1].ChannelID = new(uuid.New())
+			_, err = record()
+			require.ErrorIs(t, err, cables.ErrInvalid)
+			require.Zero(t, f.client.CableRun.Query().CountX(ctx))
+			in.Measurements[1].ChannelID = scope.ChannelID
+			saved, err := record()
+			require.NoError(t, err)
+			again, err := record()
+			require.NoError(t, err)
+			require.Equal(t, saved, again)
+			require.Equal(t, 1, f.client.CableRun.Query().CountX(ctx))
+			for _, r := range saved.Results {
+				require.Equal(t, r.Source == "load", r.Verified)
+				require.Equal(t, scope.ChannelID, r.ChannelID)
+				for i, o := range in.Measurements {
+					if o.Property == r.Property {
+						in.Measurements[i].Replaces = &r.ID
+					}
+				}
+			}
+			in.CorrectsID = saved.Results[0].RunID
+			in.Measurements[1].Outcome = "fail"
+			_, err = record()
+			require.ErrorIs(t, err, repo.ErrCableConflict)
+			in.RequestKey = uuid.NewString()
+			in.ExpectedRevision = saved.Revision
+			corrected, err := record()
+			require.NoError(t, err)
+			require.Len(t, corrected.Results, 4)
+			for _, r := range corrected.Results {
+				if r.Corrected {
+					require.False(t, r.Current)
+				} else {
+					require.NotNil(t, r.SupersedesID)
+					require.Equal(t, r.Source == "load", r.NeedsRetest)
+				}
+				require.False(t, r.Verified)
+			}
+			in.ExpectedRevision = corrected.Revision
+			in.RequestKey = uuid.NewString()
+			_, err = record()
+			require.ErrorIs(t, err, repo.ErrCableConflict)
+			require.Equal(t, 2, f.client.CableRun.Query().CountX(ctx))
+		})
+	}
+}
