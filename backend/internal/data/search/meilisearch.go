@@ -98,6 +98,9 @@ type MeilisearchEngine struct {
 	db      *ent.Client
 	maxHits int64
 
+	reindexOnce sync.Once
+	reindexGate chan struct{}
+
 	mu      sync.Mutex
 	pending map[uuid.UUID]struct{}
 	timer   *time.Timer
@@ -378,10 +381,35 @@ func (e *MeilisearchEngine) ReindexGroup(ctx context.Context, gid uuid.UUID) err
 	return e.reindex(ctx, &gid)
 }
 
+// acquireReindex serializes overlapping full and collection passes, which
+// must not publish snapshots (and prune documents) in different orders.
+func (e *MeilisearchEngine) acquireReindex(ctx context.Context) (func(), error) {
+	e.reindexOnce.Do(func() { e.reindexGate = make(chan struct{}, 1) })
+	select {
+	case e.reindexGate <- struct{}{}:
+		if err := ctx.Err(); err != nil {
+			<-e.reindexGate
+			return nil, err
+		}
+		return func() { <-e.reindexGate }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func (e *MeilisearchEngine) reindex(ctx context.Context, gid *uuid.UUID) error {
+	release, err := e.acquireReindex(ctx)
+	if err != nil {
+		return err
+	}
+	defer release()
+	return e.reindexLocked(ctx, gid)
+}
+
 // reindex upserts documents for all entities (gid == nil) or one group's
 // entities, then deletes that scope's documents that no longer correspond to
 // a database row.
-func (e *MeilisearchEngine) reindex(ctx context.Context, gid *uuid.UUID) error {
+func (e *MeilisearchEngine) reindexLocked(ctx context.Context, gid *uuid.UUID) error {
 	idQuery := e.db.Entity.Query().Order(ent.Asc(entity.FieldID))
 	if gid != nil {
 		idQuery = idQuery.Where(entity.HasGroupWith(group.ID(*gid)))
@@ -391,16 +419,11 @@ func (e *MeilisearchEngine) reindex(ctx context.Context, gid *uuid.UUID) error {
 	// full-entity query by offset is not a stable snapshot: a concurrent insert
 	// or delete shifts later offsets and can skip a live entity, which would
 	// then be absent from `indexed` and wrongly pruned as stale. Iterating a
-	// fixed ID slice removes that race — `indexed` is derived from the snapshot,
-	// so pruning only targets documents whose entity was absent at snapshot time.
+	// fixed ID slice removes that race. Pruning independently verifies
+	// document IDs against the live database, not this older snapshot.
 	ids, err := idQuery.IDs(ctx)
 	if err != nil {
 		return fmt.Errorf("meilisearch reindex: loading entity ids: %w", err)
-	}
-
-	indexed := make(map[string]struct{}, len(ids))
-	for _, id := range ids {
-		indexed[id.String()] = struct{}{}
 	}
 
 	for start := 0; start < len(ids); start += meiliReindexBatch {
@@ -438,13 +461,13 @@ func (e *MeilisearchEngine) reindex(ctx context.Context, gid *uuid.UUID) error {
 		}
 	}
 
-	return e.pruneStale(ctx, gid, indexed)
+	return e.pruneStale(ctx, gid)
 }
 
 // pruneStale removes documents within the reindexed scope whose entity no
 // longer exists. Stale documents are harmless for correctness (the predicate
 // is intersected with the live database), so pruning is best-effort hygiene.
-func (e *MeilisearchEngine) pruneStale(ctx context.Context, gid *uuid.UUID, indexed map[string]struct{}) error {
+func (e *MeilisearchEngine) pruneStale(ctx context.Context, gid *uuid.UUID) error {
 	queryFields := []string{"id"}
 	dq := &meilisearch.DocumentsQuery{Fields: queryFields, Limit: meiliReindexBatch}
 	if gid != nil {
@@ -458,16 +481,37 @@ func (e *MeilisearchEngine) pruneStale(ctx context.Context, gid *uuid.UUID, inde
 		if err := e.index.GetDocumentsWithContext(ctx, dq, &page); err != nil {
 			return fmt.Errorf("meilisearch reindex: listing documents: %w", err)
 		}
+		// Never prune a live ID merely because it was absent from an older
+		// rebuild snapshot. Another worker or process may have indexed it.
+		var candidates []string
+		var parsed []uuid.UUID
 		for _, hit := range page.Results {
 			var doc struct {
 				ID string `json:"id"`
 			}
-			if err := hit.DecodeInto(&doc); err != nil {
+			if err := hit.DecodeInto(&doc); err != nil || doc.ID == "" {
 				continue
 			}
-			if _, ok := indexed[doc.ID]; !ok {
-				stale = append(stale, doc.ID)
+			candidates = append(candidates, doc.ID)
+			if id, err := uuid.Parse(doc.ID); err == nil {
+				parsed = append(parsed, id)
 			}
+		}
+		liveIDs, err := e.db.Entity.Query().Where(entity.IDIn(parsed...)).IDs(ctx)
+		if err != nil {
+			return fmt.Errorf("meilisearch reindex: checking live ids: %w", err)
+		}
+		live := make(map[string]struct{}, len(liveIDs))
+		for _, id := range liveIDs {
+			live[id.String()] = struct{}{}
+		}
+		for _, id := range candidates {
+			if parsedID, err := uuid.Parse(id); err == nil {
+				if _, ok := live[parsedID.String()]; ok {
+					continue
+				}
+			}
+			stale = append(stale, id)
 		}
 		if int64(len(page.Results)) < meiliReindexBatch {
 			break
@@ -503,16 +547,33 @@ func (e *MeilisearchEngine) flushPending() {
 		gids = append(gids, gid)
 	}
 	e.pending = map[uuid.UUID]struct{}{}
-	e.timer = nil
+	// Keep the timer sentinel until this flush completes so a busy index
+	// accumulates one pending group set rather than waiting goroutines.
 	e.mu.Unlock()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-	defer cancel()
-
 	for _, gid := range gids {
-		if err := e.ReindexGroup(ctx, gid); err != nil {
+		// A startup rebuild may take longer than the group's own deadline.
+		// Start that deadline after waiting for the already bounded rebuild.
+		release, err := e.acquireReindex(context.Background())
+		if err != nil {
+			log.Error().Err(err).Msg("meilisearch: waiting for reindex")
+			continue
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+		err = e.reindexLocked(ctx, &gid)
+		cancel()
+		release()
+		if err != nil {
 			log.Error().Err(err).Str("group_id", gid.String()).Msg("meilisearch: group reindex failed")
 		}
+	}
+
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if len(e.pending) == 0 {
+		e.timer = nil
+	} else {
+		e.timer = time.AfterFunc(meiliReindexDebounce, e.flushPending)
 	}
 }
 
