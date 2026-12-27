@@ -533,7 +533,11 @@ func verifyGarageOwnershipDocuments(t *testing.T, f garageFixture) {
 	}, usageTestNow)
 	require.NoError(t, err)
 	_, err = g.LinkGarageDocument(sc, item.ID, created.ID, repo.GarageDocumentLinkUpdate{
-		RequestKey: "link", Target: repo.GarageDocumentTarget{Kind: "provenance", ID: claim.ID},
+		RequestKey: "stale-link", Target: repo.GarageDocumentTarget{Kind: "provenance", ID: claim.ID},
+	}, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrOwnershipRevision)
+	_, err = g.LinkGarageDocument(sc, item.ID, created.ID, repo.GarageDocumentLinkUpdate{
+		RequestKey: "link", Target: repo.GarageDocumentTarget{Kind: "provenance", ID: claim.ID, ExpectedRevision: 1},
 	}, usageTestNow)
 	require.NoError(t, err)
 	index, err := g.GarageDocuments(sc, item.ID, uuid.Nil, "photo", "received", 30)
