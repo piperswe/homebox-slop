@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/samber/lo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/user"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usergroup"
@@ -502,6 +503,24 @@ func (r *UserRepository) ChangePassword(ctx context.Context, uid uuid.UUID, pw s
 	err := r.db.User.UpdateOneID(uid).SetPassword(pw).Exec(ctx)
 	recordSpanError(span, err)
 	return err
+}
+
+// ChangePasswordAndRevokeSessions atomically rotates an administratively set
+// password and removes existing session/attachment credentials. If either
+// operation fails, the next rotation attempt still sees the old password.
+func (r *UserRepository) ChangePasswordAndRevokeSessions(ctx context.Context, uid uuid.UUID, hashed string) error {
+	tx, err := r.db.Tx(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := tx.User.UpdateOneID(uid).SetPassword(hashed).Exec(ctx); err != nil {
+		return err
+	}
+	if _, err := tx.AuthTokens.Delete().Where(authtokens.HasUserWith(user.ID(uid))).Exec(ctx); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (r *UserRepository) SetSettings(ctx context.Context, uid uuid.UUID, settings map[string]interface{}) error {
