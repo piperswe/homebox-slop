@@ -20,6 +20,11 @@ import (
 	"gocloud.dev/blob"
 )
 
+const (
+	testDuplicateAttachmentEncoding = "base64"
+	testDuplicateEncodingKey        = "encoding"
+)
+
 func TestCreationPathsRespectAssetNumberingPolicy(t *testing.T) {
 	for _, enabled := range []bool{false, true} {
 		name := "disabled"
@@ -33,7 +38,7 @@ func TestCreationPathsRespectAssetNumberingPolicy(t *testing.T) {
 			o.r = chi.NewMux()
 			o.a.mountRoutes(o.r, errchain.New(mid.Errors(zerolog.Nop())), o.a.repos)
 			room := o.location("Numbering fixture room", uuid.Nil)
-			source := o.create("items_create", map[string]any{"name": "Numbering fixture item", keyParentID: room, "quantity": 2})
+			source := o.create("items_create", map[string]any{"name": "Numbering fixture item", keyParentID: room, testEnergyQuantity: 2})
 			tmpl, err := o.a.repos.EntityTemplates.Create(ctx, o.gid, repo.EntityTemplateCreate{Name: "Numbering fixture template"})
 			require.NoError(t, err)
 			payload, err := json.Marshal(map[string]any{"name": "From fixture template", keyParentID: room})
@@ -46,7 +51,7 @@ func TestCreationPathsRespectAssetNumberingPolicy(t *testing.T) {
 			var split struct {
 				Created repo.EntityOut `json:"splitRecord"`
 			}
-			require.NoError(t, json.Unmarshal([]byte(o.ok("items_split", map[string]any{"id": source, "splitQuantity": 1})), &split))
+			require.NoError(t, json.Unmarshal([]byte(o.ok("items_split", map[string]any{"id": source, testMCPSplitQty: 1})), &split))
 			require.NotEqual(t, uuid.Nil, split.Created.ID)
 			ids := []repo.AssetID{o.entity(room).AssetID, o.entity(source).AssetID, o.entity(fromTemplate.ID).AssetID, o.entity(duplicate).AssetID, o.entity(split.Created.ID).AssetID}
 			if enabled {
@@ -92,5 +97,5 @@ func TestDuplicateRetainsIndependentThumbnailAndWarrantyReminder(t *testing.T) {
 	require.Len(t, copied.Attachments, 1)
 	require.NotNil(t, copied.ThumbnailId)
 	require.NotEqual(t, thumb.ID, *copied.ThumbnailId)
-	require.Contains(t, o.ok("attachments_get", map[string]any{"id": copied.Attachments[0].ID, "itemId": copyID, "mode": "thumbnail", "encoding": "base64"}), "c3ludGhldGljIHRodW1ibmFpbA==")
+	require.Contains(t, o.ok("attachments_get", map[string]any{"id": copied.Attachments[0].ID, "itemId": copyID, "mode": "thumbnail", testDuplicateEncodingKey: testDuplicateAttachmentEncoding}), "c3ludGhldGljIHRodW1ibmFpbA==")
 }
