@@ -32,6 +32,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -1646,6 +1647,10 @@ func insertEntity(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data EntityCre
 		}
 	}
 
+	if err := validateLocationPlacement(ctx, tx.Client(), gid, uuid.Nil, entityTypeID, parentID, locationOverride); err != nil {
+		return uuid.Nil, err
+	}
+
 	q := tx.Entity.Create().
 		SetImportRef(data.ImportRef).
 		SetName(data.Name).
@@ -1767,12 +1772,6 @@ func (r *EntityRepository) CreateFromTemplate(ctx context.Context, gid uuid.UUID
 		data.EntityTypeID = etID
 	}
 
-	templateParentID, templateLocationOverride, err := resolveLocationOverride(ctx, r.db.Entity, gid, uuid.Nil, data.ParentID, data.LocationID)
-	if err != nil {
-		recordSpanError(span, err)
-		return EntityOut{}, err
-	}
-
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		recordSpanError(span, err)
@@ -1786,6 +1785,14 @@ func (r *EntityRepository) CreateFromTemplate(ctx context.Context, gid uuid.UUID
 			}
 		}
 	}()
+
+	templateParentID, templateLocationOverride, err := resolveLocationOverride(ctx, tx.Entity, gid, uuid.Nil, data.ParentID, data.LocationID)
+	if err != nil {
+		return EntityOut{}, err
+	}
+	if err := validateLocationPlacement(ctx, tx.Client(), gid, uuid.Nil, data.EntityTypeID, templateParentID, templateLocationOverride); err != nil {
+		return EntityOut{}, err
+	}
 
 	// Get next asset ID within transaction
 	var nextAssetID AssetID
@@ -2285,6 +2292,9 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 		recordSpanError(span, err)
 		return err
 	}
+	if err := validateLocationPlacement(ctx, db, gid, data.ID, data.EntityTypeID, parentID, locationOverride); err != nil {
+		return err
+	}
 	span.SetAttributes(attribute.Bool("entity.location_override.set", locationOverride != uuid.Nil))
 
 	q := db.Entity.Update().Where(entity.ID(data.ID), entity.HasGroupWith(group.ID(gid))).
@@ -2670,6 +2680,9 @@ func validateEntityPatch(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, dat
 		}
 	}
 	if err := validateGarageShape(ctx, db, gid, id, data.Quantity, data.EntityTypeID); err != nil {
+		return err
+	}
+	if err := validateLocationPatch(ctx, db, gid, id, data); err != nil {
 		return err
 	}
 	return prepareGarageResume(ctx, tx, gid, id, data.Archived, nil, data.ConfirmGarageResume)
@@ -3607,6 +3620,14 @@ func (r *EntityRepository) CreateContainerWithAssetID(ctx context.Context, gid u
 	}
 
 	if data.EntityTypeID != uuid.Nil {
+		isLocation, err := tx.EntityType.Query().Where(entitytype.ID(data.EntityTypeID),
+			entitytype.HasGroupWith(group.ID(gid)), entitytype.IsLocation(true)).Exist(ctx)
+		if err != nil {
+			return EntityOut{}, err
+		}
+		if !isLocation {
+			return EntityOut{}, validate.NewFieldErrors(validate.NewFieldError(entityTypeField, "a location requires a location entity type"))
+		}
 		q.SetEntityTypeID(data.EntityTypeID)
 	} else {
 		// Auto-resolve default "Location" entity type for the group
@@ -3644,10 +3665,20 @@ func (r *EntityRepository) UpdateContainer(ctx context.Context, gid, id uuid.UUI
 		))
 	defer span.End()
 
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return EntityOut{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.Entity.Query().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid)),
+		entity.HasEntityTypeWith(entitytype.IsLocation(true))).OnlyID(ctx); err != nil {
+		return EntityOut{}, err
+	}
+
 	if data.ParentID != uuid.Nil {
 		validateCtx, validateSpan := entityTracer().Start(ctx, "repo.EntityRepository.UpdateContainer.validateParent")
 		// Same tenant-scope reasoning as CreateContainer above.
-		parentEntity, err := r.db.Entity.Query().
+		parentEntity, err := tx.Entity.Query().
 			Where(entity.ID(data.ParentID), entity.HasGroupWith(group.ID(gid))).
 			WithEntityType().
 			Only(validateCtx)
@@ -3667,13 +3698,13 @@ func (r *EntityRepository) UpdateContainer(ctx context.Context, gid, id uuid.UUI
 		}
 		validateSpan.End()
 
-		if err := assertNoPlacementLoop(ctx, r.db.Entity, gid, id, data.ParentID, uuid.Nil); err != nil {
+		if err := assertNoPlacementLoop(ctx, tx.Entity, gid, id, data.ParentID, uuid.Nil); err != nil {
 			recordSpanError(span, err)
 			return EntityOut{}, err
 		}
 	}
 
-	q := r.db.Entity.Update().
+	q := tx.Entity.Update().
 		Where(
 			entity.ID(id),
 			entity.HasGroupWith(group.ID(gid)),
@@ -3687,12 +3718,15 @@ func (r *EntityRepository) UpdateContainer(ctx context.Context, gid, id uuid.UUI
 		q.ClearParent()
 	}
 
-	_, err := q.Save(ctx)
+	_, err = q.Save(ctx)
 	if err != nil {
 		recordSpanError(span, err)
 		return EntityOut{}, err
 	}
 
+	if err := tx.Commit(); err != nil {
+		return EntityOut{}, err
+	}
 	r.publishMutationEvent(gid)
 	// Scope the returned record to the caller's group (see UpdateByGroup). The update
 	// is group-scoped, so an unscoped GetOne would return a foreign group's entity

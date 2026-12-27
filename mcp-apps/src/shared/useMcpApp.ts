@@ -8,31 +8,14 @@ import {
 } from "@modelcontextprotocol/ext-apps";
 import type { AppConfig } from "./types";
 
-interface CallToolResponse {
-  content?: Array<{ type: string; text?: string }>;
-  structuredContent?: unknown;
-  isError?: boolean;
-}
-
-export function extractResultData<T>(result: CallToolResponse | undefined | null): T | null {
-  if (!result) return null;
-  if (result.structuredContent !== undefined && result.structuredContent !== null) {
-    return result.structuredContent as T;
-  }
-  const textBlock = result.content?.find(c => c.type === "text" && typeof c.text === "string");
-  if (!textBlock?.text) return null;
-  try {
-    return JSON.parse(textBlock.text) as T;
-  } catch {
-    return null;
-  }
-}
+import { requireResultData, type CallToolResponse } from "./result";
 
 export function useMcpApp<TResult = unknown>(appName: string) {
   const app = shallowRef<App | null>(null);
   const connected = ref(false);
   const toolInput = ref<Record<string, unknown> | null>(null);
   const toolResult = ref<TResult | null>(null);
+  const remotePending = ref(false);
   const error = ref<string | null>(null);
   const config = ref<AppConfig>({
     readonly: true,
@@ -61,15 +44,7 @@ export function useMcpApp<TResult = unknown>(appName: string) {
       throw new Error("MCP App is not connected");
     }
     const res = (await app.value.callServerTool({ name, arguments: args })) as CallToolResponse;
-    if (res.isError) {
-      const msg = res.content?.find(c => c.type === "text")?.text ?? `Tool ${name} failed`;
-      throw new Error(msg);
-    }
-    const data = extractResultData<T>(res);
-    if (data === null) {
-      throw new Error(`Tool ${name} returned no structured data`);
-    }
-    return data;
+    return requireResultData<T>(res, `Tool ${name}`);
   }
 
   async function openLink(url: string) {
@@ -93,13 +68,21 @@ export function useMcpApp<TResult = unknown>(appName: string) {
       const instance = new App({ name: appName, version: "1.0.0" });
 
       instance.ontoolinput = params => {
-        toolInput.value = (params?.arguments ?? null) as Record<string, unknown> | null;
+        remotePending.value = true;
+        error.value = null;
+        toolResult.value = null;
+        toolInput.value = (params?.arguments ?? {}) as Record<string, unknown>;
       };
 
       instance.ontoolresult = params => {
-        const data = extractResultData<TResult>(params as CallToolResponse);
-        if (data !== null) {
-          toolResult.value = data;
+        try {
+          toolResult.value = requireResultData<TResult>(params as CallToolResponse);
+          error.value = null;
+        } catch (err) {
+          toolResult.value = null;
+          error.value = err instanceof Error ? err.message : String(err);
+        } finally {
+          remotePending.value = false;
         }
       };
 
@@ -108,6 +91,7 @@ export function useMcpApp<TResult = unknown>(appName: string) {
       };
 
       instance.onerror = err => {
+        remotePending.value = false;
         error.value = err instanceof Error ? err.message : String(err);
       };
 
@@ -133,6 +117,7 @@ export function useMcpApp<TResult = unknown>(appName: string) {
     config,
     toolInput,
     toolResult,
+    remotePending,
     error,
     callTool,
     openLink,
