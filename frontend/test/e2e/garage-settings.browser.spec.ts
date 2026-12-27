@@ -265,3 +265,48 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
   await expect(picker).toHaveValue(tip);
   await expect(panel.getByLabel(/Connector ·/).first()).toHaveValue(custom!);
 });
+
+test("Cable Library previews a mixed test and preserves correction history", async ({ page }) => {
+  await registerOwner(page);
+  await page.goto("/collection/settings");
+  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
+  await page.getByRole("button", { name: "Update Group" }).click();
+  expect((await updated).ok()).toBeTruthy();
+  const created = await page.request.post("/api/v1/entities", { data: { name: "USB-C test lead", quantity: 1 } });
+  const { id } = await created.json();
+  await page.goto(`/item/${id}`);
+  await page.getByText("Add cable profile").click();
+  await page.getByText("Save cable profile").click();
+  const panel = page.getByRole("region", { name: "Cable evidence" });
+  await panel.getByText("Record cable test").click();
+  await panel.getByLabel("Setup, target and orientation").fill("Port A to B");
+  const marker = panel.getByRole("group", { name: "Measurement 1" });
+  await marker.getByRole("combobox", { name: "Property", exact: true }).selectOption("power.rating");
+  await marker.getByRole("combobox", { name: "Support", exact: true }).selectOption("supported");
+  await marker.getByLabel("Value (mW)").fill("240000");
+  await marker.getByRole("combobox", { name: "Outcome" }).selectOption("pass");
+  await panel.getByText("Add measurement").click();
+  const wire = panel.getByRole("group", { name: "Measurement 2" });
+  await wire.getByRole("combobox", { name: "Evidence source" }).selectOption("continuity");
+  await wire.getByRole("combobox", { name: "Property", exact: true }).selectOption("electrical.continuity");
+  await wire.getByRole("combobox", { name: "Support", exact: true }).selectOption("supported");
+  await wire.getByRole("combobox", { name: "Value", exact: true }).selectOption({ label: "Yes" });
+  await wire.getByRole("combobox", { name: "Outcome" }).selectOption("pass");
+  await panel.getByText("Preview test").click();
+  await expect(panel.getByText("Preview after submission")).toBeVisible();
+  expect((await (await page.request.get(`/api/v1/entities/${id}/cable-tests`)).json()).results).toHaveLength(0);
+  await panel.getByText("Confirm test").click();
+  await expect(panel.getByText("Cable test saved.")).toBeVisible();
+  await page.reload();
+  await expect(panel.getByText(/electrical.continuity.*Verified/).first()).toBeVisible();
+  await expect(
+    panel.getByText("power.rating · 240000 · mW · marker · supported · pass", { exact: true }).first()
+  ).toBeVisible();
+  await panel.getByText(/Test history/).click();
+  await panel.getByText("Correct run").first().click();
+  await panel.getByLabel("Raw readout").fill("Corrected operator notes");
+  await panel.getByText("Preview test").click();
+  await panel.getByText("Confirm test").click();
+  await expect(panel.getByText(/Test history \(4 observations\)/)).toBeVisible();
+});

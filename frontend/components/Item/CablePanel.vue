@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import CableComponentPicker from "./CableComponentPicker.vue";
+  import CableTests from "./CableTests.vue";
   import WireStock from "./WireStock.vue";
   import type { CableDetail, CablesCatalog, CablesProfile, EntityOut } from "~/lib/api/types/data-contracts";
   import {
@@ -145,7 +146,7 @@
           {{ path.protocols?.join(", ") }}
         </p>
         <WireStock v-if="saved.profile.kind === 'bulk_wire_spool'" :item-id="item.id" @changed="load" />
-        <p v-else>Capabilities unverified</p>
+        <CableTests :item="item" :detail="saved" :catalog="catalog" @changed="saved.revision = $event" />
       </div>
       <label v-else
         >Template<select v-model="template">

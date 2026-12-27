@@ -2,6 +2,8 @@ import { BaseAPI, route } from "../base";
 import type {
   CableDefinitionInput,
   CableDetail,
+  CableHistory,
+  CableTestInput,
   CableSave,
   CablesCatalog,
   CableStock,
@@ -217,6 +219,14 @@ export class ItemsApi extends BaseAPI {
 
   saveCable(id: string, body: CableSave) {
     return this.http.put<CableSave, CableDetail>({ url: route(`/entities/${id}/cable-profile`), body });
+  }
+
+  cableHistory(id: string) {
+    return this.http.get<CableHistory>({ url: route(`/entities/${id}/cable-tests`, { live: 1 }) });
+  }
+
+  recordCableTest(id: string, body: CableTestInput) {
+    return this.http.post<CableTestInput, CableHistory>({ url: route(`/entities/${id}/cable-tests`), body });
   }
 
   wireStock(id: string) {
