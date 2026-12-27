@@ -37,9 +37,24 @@
   const confirm = useConfirm();
   const { tenant, session, readOnly } = useGarageContext();
   const owner = session.value;
+  const disposed = ref(false);
   const current = computed(
-    () => !!owner && owner === session.value && tenant.value === props.groupId && !readOnly.value
+    () => !disposed.value && !!owner && owner === session.value && tenant.value === props.groupId && !readOnly.value
   );
+  let scope = new AbortController();
+  watch(
+    current,
+    allowed => {
+      scope.abort();
+      if (allowed) scope = new AbortController();
+    },
+    { immediate: true, flush: "sync" }
+  );
+  onBeforeUnmount(() => {
+    disposed.value = true;
+    scope.abort();
+  });
+  const isCurrent = (signal: AbortSignal) => current.value && !signal.aborted;
   const {
     currency: transactionCurrency,
     foreign,
@@ -61,18 +76,29 @@
     }))
   );
   const detailsReady = ref(false);
+  const detailsLoadFailed = ref(false);
+  const detailsEdited = ref(false);
   watch(
     current,
     async (allowed, _, onCleanup) => {
       if (!allowed) return;
       const controller = new AbortController();
       onCleanup(() => controller.abort());
-      const result = await api.garage.serviceReceiptDetails(props.groupId, controller.signal);
-      if (!current.value || controller.signal.aborted || result.error) return;
-      detailTypes.value = result.data.filter(detail => detail.invoiceWide);
-      detailsReady.value = true;
+      const signal = controller.signal;
+      detailsLoadFailed.value = false;
+      try {
+        const result = await garageRequest(api.garage.serviceReceiptDetails(props.groupId, signal), signal);
+        if (!isCurrent(signal) || !result) return;
+        detailsLoadFailed.value = result.error;
+        if (!result.error) {
+          detailTypes.value = result.data.filter(detail => detail.invoiceWide);
+          detailsReady.value = true;
+        }
+      } catch {
+        if (isCurrent(signal)) detailsLoadFailed.value = true;
+      }
     },
-    { immediate: true }
+    { immediate: true, flush: "sync" }
   );
   function addInvoiceDetail() {
     const first = detailTypes.value[0];
@@ -97,6 +123,7 @@
     lines: ServiceLineDraft[];
     converted: string;
     conversionSource: string;
+    preserveReading: boolean;
     visit?: ServiceVisit;
   };
   const blank = (item = ""): Allocation => ({
@@ -109,6 +136,7 @@
     lines: [],
     converted: "",
     conversionSource: "",
+    preserveReading: false,
   });
   const allocations = ref<Allocation[]>(
     props.invoice?.visits.map(visit => ({
@@ -121,32 +149,51 @@
       amount: decimalAmount(visit.totalMinor, visit.currencyExponent),
       converted: decimalAmount(visit.converted?.amountMinor, visit.converted?.currencyExponent ?? props.exponent),
       conversionSource: visit.conversionSource ?? "",
+      preserveReading: !!visit.reading,
       visit,
     })) ?? [blank(props.itemId), blank()]
   );
 
-  watch(search, () => void searchItems(), { immediate: true });
-  async function searchItems() {
-    const query = search.value;
-    const response = await api.items.getAll(
-      {
-        ...(query ? { q: query } : {}),
-        pageSize: 40,
-        isLocation: false,
-        live: 1,
-      },
-      props.groupId
-    );
-    if (!current.value || search.value !== query || response.error) return;
-    items.value = response.data.items.filter(item => item.quantity === 1 && !item.archived);
-    for (const item of items.value) itemNames.value[item.id] = item.name;
-  }
+  watch(
+    [search, current],
+    async ([query, allowed], _, onCleanup) => {
+      if (!allowed) return;
+      const controller = new AbortController();
+      const signal = controller.signal;
+      onCleanup(() => controller.abort());
+      try {
+        const response = await garageRequest(
+          api.items.getAll(
+            { ...(query ? { q: query } : {}), pageSize: 40, isLocation: false, live: 1 },
+            props.groupId,
+            signal
+          ),
+          signal
+        );
+        if (!isCurrent(signal) || search.value !== query || !response || response.error) return;
+        items.value = response.data.items.filter(item => item.quantity === 1 && !item.archived);
+        for (const item of items.value) itemNames.value[item.id] = item.name;
+      } catch {
+        // Existing choices and item IDs remain available if search fails.
+      }
+    },
+    { immediate: true, flush: "sync" }
+  );
 
   onMounted(async () => {
+    const signal = scope.signal;
+    if (!isCurrent(signal)) return;
     const ids = [...new Set(allocations.value.map(row => row.item).filter(Boolean))];
-    const result = await Promise.all(ids.map(async id => [id, await api.items.getLive(id, props.groupId)] as const));
-    if (!current.value) return;
-    for (const [id, response] of result) if (!response.error) itemNames.value[id] = response.data.name;
+    try {
+      const result = await garageRequest(
+        Promise.all(ids.map(async id => [id, await api.items.getLive(id, props.groupId, signal)] as const)),
+        signal
+      );
+      if (!isCurrent(signal) || !result) return;
+      for (const [id, response] of result) if (!response.error) itemNames.value[id] = response.data.name;
+    } catch {
+      // The original item IDs remain selectable even when names are unavailable.
+    }
   });
 
   const remainder = computed(() => {
@@ -166,11 +213,19 @@
   async function changeItem(row: Allocation, select: HTMLSelectElement) {
     const item = select.value;
     const previous = row.item;
+    const signal = scope.signal;
     select.value = previous;
-    if (!current.value || previous === item) return;
+    if (!isCurrent(signal) || busy.value || previous === item) return;
     if (row.lines.length) {
       const answer = await confirm.open(t("service_log.change_allocation_item"));
-      if (answer.isCanceled || !current.value || row.item !== previous) return;
+      if (
+        answer.isCanceled ||
+        !isCurrent(signal) ||
+        busy.value ||
+        row.item !== previous ||
+        !allocations.value.includes(row)
+      )
+        return;
     }
     row.lines = [];
     row.item = item;
@@ -179,17 +234,20 @@
   const referenceAmounts = reactive<Record<string, string>>({});
   function setReferenceAmount(detail: InvoiceReceiptInput & { id: string }, value: string) {
     referenceAmounts[detail.id] = value;
-    key.value = crypto.randomUUID();
   }
 
   async function save() {
-    if (!current.value || busy.value) return;
+    const signal = scope.signal;
+    if (!isCurrent(signal) || busy.value) return;
     busy.value = true;
     error.value = "";
     try {
       const amount = minorUnits(total.value, priceExponent.value, locale.value);
       if (amount == null) throw new Error(t("service_log.invoice_total_required"));
       const rows = allocations.value.map(row => {
+        if (row.preserveReading && row.visit?.reading && row.day !== String(row.visit.date)) {
+          throw new Error(t("service_log.unlink_reading_for_date"));
+        }
         const convertedExponent = convertedPriceExponent(
           transactionCurrency.value,
           props.currency,
@@ -233,65 +291,109 @@
             evidence: row.visit?.evidence ?? [],
             invoiceNumber: number.value,
             confirmLegacyDate: false,
-            reading: row.visit?.reading ? { readingId: row.visit.reading.id, confirmSameDay: false } : undefined,
+            reading:
+              row.preserveReading && row.visit?.reading
+                ? { readingId: row.visit.reading.id, confirmSameDay: false }
+                : undefined,
           },
         };
       });
-      const result = await api.garage.saveServiceInvoice(props.groupId, props.invoice?.id, {
-        requestKey: key.value,
-        expectedRevision: props.invoice?.revision ?? 0,
-        currency: transactionCurrency.value,
-        totalMinor: amount,
-        number: number.value,
-        providerId: providerId.value || undefined,
-        items: rows,
-        evidence: evidence.value,
-        details: detailsReady.value
-          ? details.value.map(({ id, key, answers, notes }) => {
-              const stated = referenceAmounts[id];
-              const reference =
-                stated === undefined
-                  ? answers.stated_amount?.value
-                  : minorUnits(stated, priceExponent.value, locale.value)?.toString();
-              const savedAnswers = Object.fromEntries(
-                Object.entries(answers).filter(([field, value]) => field !== "stated_amount" && value.value !== "")
-              );
-              if (reference !== undefined) savedAnswers.stated_amount = { value: reference };
-              return { key, notes, answers: savedAnswers };
-            })
-          : undefined,
-      });
-      if (!current.value) return;
+      const result = await garageRequest(
+        api.garage.saveServiceInvoice(
+          props.groupId,
+          props.invoice?.id,
+          {
+            requestKey: key.value,
+            expectedRevision: props.invoice?.revision ?? 0,
+            currency: transactionCurrency.value,
+            totalMinor: amount,
+            number: number.value,
+            providerId: providerId.value || undefined,
+            items: rows,
+            evidence: evidence.value,
+            // Catalog availability alone is not an edit. Omitting unchanged
+            // details preserves them on the server and keeps an ambiguous-save
+            // retry's body and request key identical when the catalog loads.
+            details: detailsEdited.value
+              ? details.value.map(({ id, key, answers, notes }) => {
+                  const stated = referenceAmounts[id];
+                  const reference =
+                    stated === undefined
+                      ? answers.stated_amount?.value
+                      : minorUnits(stated, priceExponent.value, locale.value)?.toString();
+                  const savedAnswers = Object.fromEntries(
+                    Object.entries(answers).filter(([field, value]) => field !== "stated_amount" && value.value !== "")
+                  );
+                  if (reference !== undefined) savedAnswers.stated_amount = { value: reference };
+                  return { key, notes, answers: savedAnswers };
+                })
+              : undefined,
+          },
+          signal
+        ),
+        signal
+      );
+      if (!isCurrent(signal) || !result) return;
       if (result.error) error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
       else emit("saved");
     } catch (err) {
-      error.value = err instanceof Error ? err.message : t("service_log.save_error");
+      if (isCurrent(signal)) error.value = err instanceof Error ? err.message : t("service_log.save_error");
     } finally {
       busy.value = false;
     }
   }
 
   async function unlink(index: number) {
+    const signal = scope.signal;
+    const link = evidence.value[index];
+    if (!link || !isCurrent(signal) || busy.value) return;
     const answer = await confirm.open(t("service_log.unlink_confirm"));
-    if (!answer.isCanceled && current.value) evidence.value.splice(index, 1);
+    if (answer.isCanceled || !isCurrent(signal) || busy.value) return;
+    const found = evidence.value.findIndex(candidate => candidate.attachmentId === link.attachmentId);
+    if (found >= 0) evidence.value.splice(found, 1);
   }
 
   async function remove() {
-    if (!current.value || !props.invoice) return;
+    const signal = scope.signal;
+    const invoice = props.invoice;
+    if (!isCurrent(signal) || busy.value || !invoice) return;
     const answer = await confirm.open(t("service_log.delete_invoice_confirm"));
-    if (answer.isCanceled || !current.value) return;
-    const result = await api.garage.deleteServiceInvoice(props.groupId, props.invoice.id, {
-      requestKey: crypto.randomUUID(),
-      expectedRevision: props.invoice.revision,
-    });
-    if (!current.value) return;
-    if (result.error) error.value = t("service_log.save_error");
-    else emit("saved");
+    if (answer.isCanceled || !isCurrent(signal) || busy.value) return;
+    busy.value = true;
+    try {
+      const result = await garageRequest(
+        api.garage.deleteServiceInvoice(
+          props.groupId,
+          invoice.id,
+          {
+            requestKey: crypto.randomUUID(),
+            expectedRevision: invoice.revision,
+          },
+          signal
+        ),
+        signal
+      );
+      if (!isCurrent(signal) || !result) return;
+      if (result.error) error.value = t("service_log.save_error");
+      else emit("saved");
+    } catch {
+      if (isCurrent(signal)) error.value = t("service_log.save_error");
+    } finally {
+      busy.value = false;
+    }
   }
 
   watch(
-    [total, transactionCurrency, number, providerId, evidence, allocations, details],
+    [total, transactionCurrency, number, providerId, evidence, allocations],
     () => {
+      key.value = crypto.randomUUID();
+    },
+    { deep: true, flush: "sync" }
+  );
+  watch(
+    [details, referenceAmounts],
+    () => {
+      detailsEdited.value = true;
       key.value = crypto.randomUUID();
     },
     { deep: true, flush: "sync" }
@@ -392,6 +494,14 @@
             required
             :max="today"
         /></label>
+        <div v-if="row.visit?.reading" class="space-y-1 sm:col-span-2">
+          <label class="flex items-center gap-2">
+            <input v-model="row.preserveReading" type="checkbox" />{{ t("service_log.keep_reading") }}
+          </label>
+          <p v-if="row.preserveReading && row.day !== String(row.visit.date)" class="text-sm text-destructive">
+            {{ t("service_log.unlink_reading_for_date") }}
+          </p>
+        </div>
         <label class="grid gap-1"
           >{{ t("service_log.amount")
           }}<input
@@ -487,6 +597,9 @@
         }}</Button>
         <Button type="button" variant="ghost" @click="emit('close')">{{ t("service_log.cancel") }}</Button>
       </div>
+      <p v-if="detailsLoadFailed" role="alert" class="text-sm text-destructive">
+        {{ t("service_log.load_error") }}
+      </p>
       <section v-if="detailsReady" class="space-y-2">
         <h4 class="font-medium">{{ t("service_log.invoice_details") }}</h4>
         <fieldset
@@ -524,7 +637,7 @@
               "
               inputmode="decimal"
               class="min-w-0 rounded border bg-background p-2"
-              @change="setReferenceAmount(detail, ($event.target as HTMLInputElement).value)"
+              @input="setReferenceAmount(detail, ($event.target as HTMLInputElement).value)"
             />
             <select
               v-else-if="field.type === 'enum'"
