@@ -11,6 +11,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 )
 
 type EntityTypeRepository struct {
@@ -169,6 +170,22 @@ func (r *EntityTypeRepository) Update(ctx context.Context, gid uuid.UUID, data E
 		}
 		if tracked {
 			return EntityTypeSummary{}, ErrPartsHistory
+		}
+		if data.IsLocation {
+			// Parents of this same type become locations in the same transaction.
+			invalid, err := tx.Entity.Query().Where(entity.IDIn(ids...),
+				entity.Or(entity.HasLocation(), entity.HasParentWith(entity.Not(entity.Or(
+					entity.HasEntityTypeWith(entitytype.IsLocation(true)),
+					entity.HasEntityTypeWith(entitytype.ID(data.ID)),
+				))))).Exist(ctx)
+			if err != nil {
+				return EntityTypeSummary{}, err
+			}
+			if invalid {
+				return EntityTypeSummary{}, validate.NewFieldErrors(validate.NewFieldError(entityTypeField, "move items out of item parents and clear overrides before converting them to locations"))
+			}
+		} else if err := validateLocationTypeRemoval(ctx, tx.Client(), gid, ids); err != nil {
+			return EntityTypeSummary{}, err
 		}
 	}
 
