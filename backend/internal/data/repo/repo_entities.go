@@ -2861,16 +2861,19 @@ func (r *EntityRepository) ZeroOutTimeFields(ctx context.Context, gid uuid.UUID)
 		entity.HasGroupWith(group.ID(gid)),
 		entity.Or(
 			entity.PurchaseDateNotNil(),
-			entity.PurchaseFromLT("0002-01-01"),
 			entity.SoldDateNotNil(),
-			entity.SoldToLT("0002-01-01"),
 			entity.WarrantyExpiresNotNil(),
-			entity.WarrantyDetailsLT("0002-01-01"),
 		),
 	)
 
 	loadCtx, loadSpan := entityTracer().Start(ctx, "repo.EntityRepository.ZeroOutTimeFields.load")
-	entities, err := q.All(loadCtx)
+	var entities []struct {
+		ID              uuid.UUID  `json:"id"`
+		PurchaseDate    *time.Time `json:"purchase_date"`
+		SoldDate        *time.Time `json:"sold_date"`
+		WarrantyExpires *time.Time `json:"warranty_expires"`
+	}
+	err = q.Select(entity.FieldID, entity.FieldPurchaseDate, entity.FieldSoldDate, entity.FieldWarrantyExpires).Scan(loadCtx, &entities)
 	if err != nil {
 		wrapped := fmt.Errorf("ZeroOutTimeFields() -> failed to get entities: %w", err)
 		recordSpanError(loadSpan, wrapped)
@@ -2881,12 +2884,22 @@ func (r *EntityRepository) ZeroOutTimeFields(ctx context.Context, gid uuid.UUID)
 	loadSpan.SetAttributes(attribute.Int("entities.count", len(entities)))
 	loadSpan.End()
 
-	// Normalize in UTC, not in t's own zone. Drivers may return a date-only
-	// column in the server's local zone (pgx does), and re-zeroing that value
-	// in place would write back the previous calendar day — turning a
-	// cosmetic read shift into permanent data loss.
-	toDateOnly := func(t time.Time) time.Time {
-		return types.DateFromDBTime(t).Time()
+	// Only update real date columns that contain a noncanonical value.
+	// A nullable scan distinguishes the zero-year sentinel from SQL NULL.
+	normalize := func(stored *time.Time, clear func(), set func(time.Time)) bool {
+		if stored == nil {
+			return false
+		}
+		if stored.UTC().Year() < 100 {
+			clear()
+			return true
+		}
+		normalized := types.DateFromDBTime(*stored).Time()
+		if stored.Equal(normalized) {
+			return false
+		}
+		set(normalized)
+		return true
 	}
 
 	_, updateSpan := entityTracer().Start(ctx, "repo.EntityRepository.ZeroOutTimeFields.update",
@@ -2900,37 +2913,11 @@ func (r *EntityRepository) ZeroOutTimeFields(ctx context.Context, gid uuid.UUID)
 	for _, e := range entities {
 		updateQ := tx.Entity.Update().Where(entity.ID(e.ID))
 
-		if !e.PurchaseDate.IsZero() {
-			switch {
-			case e.PurchaseDate.Year() < 100:
-				updateQ.ClearPurchaseDate()
-			default:
-				updateQ.SetPurchaseDate(toDateOnly(e.PurchaseDate))
-			}
-		} else {
-			updateQ.ClearPurchaseDate()
-		}
-
-		if !e.SoldDate.IsZero() {
-			switch {
-			case e.SoldDate.Year() < 100:
-				updateQ.ClearSoldDate()
-			default:
-				updateQ.SetSoldDate(toDateOnly(e.SoldDate))
-			}
-		} else {
-			updateQ.ClearSoldDate()
-		}
-
-		if !e.WarrantyExpires.IsZero() {
-			switch {
-			case e.WarrantyExpires.Year() < 100:
-				updateQ.ClearWarrantyExpires()
-			default:
-				updateQ.SetWarrantyExpires(toDateOnly(e.WarrantyExpires))
-			}
-		} else {
-			updateQ.ClearWarrantyExpires()
+		purchaseChanged := normalize(e.PurchaseDate, func() { updateQ.ClearPurchaseDate() }, func(t time.Time) { updateQ.SetPurchaseDate(t) })
+		soldChanged := normalize(e.SoldDate, func() { updateQ.ClearSoldDate() }, func(t time.Time) { updateQ.SetSoldDate(t) })
+		warrantyChanged := normalize(e.WarrantyExpires, func() { updateQ.ClearWarrantyExpires() }, func(t time.Time) { updateQ.SetWarrantyExpires(t) })
+		if !purchaseChanged && !soldChanged && !warrantyChanged {
+			continue
 		}
 
 		_, err = updateQ.Save(ctx)
@@ -2943,8 +2930,10 @@ func (r *EntityRepository) ZeroOutTimeFields(ctx context.Context, gid uuid.UUID)
 
 		updated++
 	}
-	if err := markLinkedWarrantyRemindersDirty(ctx, tx, gid, uuid.Nil); err != nil {
-		return 0, err
+	if updated > 0 {
+		if err := markLinkedWarrantyRemindersDirty(ctx, tx, gid, uuid.Nil); err != nil {
+			return 0, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return 0, err

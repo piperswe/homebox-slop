@@ -14,7 +14,6 @@ import (
 	"github.com/samber/lo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/notifier"
@@ -205,14 +204,17 @@ func (r *GroupRepository) StatsTagsByPurchasePrice(ctx context.Context, gid uuid
 
 func (r *GroupRepository) StatsPurchasePrice(ctx context.Context, gid uuid.UUID, start, end time.Time) (*ValueOverTime, error) {
 	// Get the Totals for the Start and End of the Given Time Period
-	q := `
+	createdAt := statsTimeExpr(r.db.Dialect(), "e.created_at")
+	startBound := statsTimeExpr(r.db.Dialect(), "$1")
+	endBound := statsTimeExpr(r.db.Dialect(), "$2")
+	q := fmt.Sprintf(`
 	SELECT
-		SUM(CASE WHEN e.created_at < $1 THEN COALESCE(e.estimated_market_value, e.purchase_price) ELSE 0 END) AS price_at_start,
-		SUM(CASE WHEN e.created_at < $2 THEN COALESCE(e.estimated_market_value, e.purchase_price) ELSE 0 END) AS price_at_end
+		SUM(CASE WHEN %s < %s THEN COALESCE(e.estimated_market_value, e.purchase_price) ELSE 0 END) AS price_at_start,
+		SUM(CASE WHEN %s < %s THEN COALESCE(e.estimated_market_value, e.purchase_price) ELSE 0 END) AS price_at_end
 	FROM entities e
 	JOIN entity_types et ON et.id = e.entity_type_entities
 	WHERE e.group_entities = $3 AND e.archived = false AND et.is_location = false
-`
+`, createdAt, startBound, createdAt, endBound)
 	stats := ValueOverTime{
 		Start: start,
 		End:   end,
@@ -221,7 +223,7 @@ func (r *GroupRepository) StatsPurchasePrice(ctx context.Context, gid uuid.UUID,
 	var maybeStart *float64
 	var maybeEnd *float64
 
-	row := r.db.Sql().QueryRowContext(ctx, q, sqliteDateFormat(start), sqliteDateFormat(end), gid)
+	row := r.db.Sql().QueryRowContext(ctx, q, start.UTC(), end.UTC(), gid)
 	err := row.Scan(&maybeStart, &maybeEnd)
 	if err != nil {
 		return nil, err
@@ -237,26 +239,27 @@ func (r *GroupRepository) StatsPurchasePrice(ctx context.Context, gid uuid.UUID,
 		EstimatedMarketValue *float64  `json:"estimated_market_value"`
 	}
 
-	var v []itemPriceEntry
-
-	// Get Created Date and Price of all entities between start and end
-	err = r.db.Entity.Query().
-		Where(
-			entity.HasGroupWith(group.ID(gid)),
-			entity.CreatedAtGTE(start),
-			entity.CreatedAtLTE(end),
-			entity.Archived(false),
-			entity.HasEntityTypeWith(entitytype.IsLocation(false)),
-		).
-		Select(
-			entity.FieldName,
-			entity.FieldCreatedAt,
-			entity.FieldPurchasePrice,
-			entity.FieldEstimatedMarketValue,
-		).
-		Scan(ctx, &v)
-
+	q = fmt.Sprintf(`
+		SELECT e.name, e.created_at, e.purchase_price, e.estimated_market_value
+		FROM entities e JOIN entity_types et ON et.id = e.entity_type_entities
+		WHERE e.group_entities = $3 AND e.archived = false AND et.is_location = false
+		AND %s >= %s AND %s < %s
+		ORDER BY e.created_at, e.id
+	`, createdAt, startBound, createdAt, endBound)
+	rows, err := r.db.Sql().QueryContext(ctx, q, start.UTC(), end.UTC(), gid)
 	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var v []itemPriceEntry
+	for rows.Next() {
+		var item itemPriceEntry
+		if err := rows.Scan(&item.Name, &item.CreatedAt, &item.PurchasePrice, &item.EstimatedMarketValue); err != nil {
+			return nil, err
+		}
+		v = append(v, item)
+	}
+	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 
@@ -275,7 +278,7 @@ func (r *GroupRepository) StatsPurchasePrice(ctx context.Context, gid uuid.UUID,
 }
 
 func (r *GroupRepository) StatsGroup(ctx context.Context, gid uuid.UUID) (GroupStatistics, error) {
-	q := `
+	q := fmt.Sprintf(`
 		SELECT
             (SELECT COUNT(*) FROM user_groups WHERE group_id = $2) AS total_users,
             (SELECT COUNT(*) FROM entities e JOIN entity_types et ON et.id = e.entity_type_entities WHERE e.group_entities = $2 AND e.archived = false AND et.is_location = false) AS total_items,
@@ -288,11 +291,11 @@ func (r *GroupRepository) StatsGroup(ctx context.Context, gid uuid.UUID) (GroupS
                     WHERE e.group_entities = $2
                     AND e.archived = false
                     AND et.is_location = false
-                    AND (e.lifetime_warranty = true OR e.warranty_expires > $1)
+                    AND (e.lifetime_warranty = true OR %s > %s)
                 ) AS total_with_warranty;
-`
+`, statsTimeExpr(r.db.Dialect(), "e.warranty_expires"), statsTimeExpr(r.db.Dialect(), "$1"))
 	var stats GroupStatistics
-	row := r.db.Sql().QueryRowContext(ctx, q, sqliteDateFormat(time.Now()), gid)
+	row := r.db.Sql().QueryRowContext(ctx, q, time.Now().UTC(), gid)
 
 	var maybeTotalItemPrice *float64
 	var maybeTotalWithWarranty *int
