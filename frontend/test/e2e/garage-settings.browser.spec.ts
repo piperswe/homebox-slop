@@ -179,6 +179,7 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
   const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
   await page.getByRole("button", { name: "Update Group" }).click();
   expect((await updated).ok()).toBeTruthy();
+  await page.addInitScript(() => Object.defineProperty(crypto, "randomUUID", { value: undefined }));
   for (const name of ["USB-C harness", "Wire reel"]) {
     const created = await page.request.post("/api/v1/entities", { data: { name, quantity: 1 } });
     expect(created.ok()).toBeTruthy();

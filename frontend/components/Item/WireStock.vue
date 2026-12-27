@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { cableUUID } from "~/lib/cable-profile";
   import type { CableStock } from "~/lib/api/types/data-contracts";
   const props = defineProps<{ itemId: string }>();
   const emit = defineEmits<{ changed: [] }>();
@@ -26,7 +27,7 @@
     };
     const serialized = JSON.stringify(payload);
     if (last !== serialized) {
-      key = crypto.randomUUID();
+      key = cableUUID();
       last = serialized;
     }
     busy.value = true;

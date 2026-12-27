@@ -3,6 +3,7 @@
   import WireStock from "./WireStock.vue";
   import type { CableDetail, CablesCatalog, CablesProfile, EntityOut } from "~/lib/api/types/data-contracts";
   import {
+    cableUUID,
     endpoint,
     pathBetween,
     newProfile,
@@ -65,7 +66,7 @@
     p.configurations = p.configurations.filter(c => c.id !== id);
     p.paths = p.paths.filter(path => path.configurationId !== id);
   }
-  const custom = reactive({ name: "", requirements: "", id: crypto.randomUUID() });
+  const custom = reactive({ name: "", requirements: "", id: cableUUID() });
   async function defineConnector() {
     if (!custom.name.trim() || busy.value) return;
     busy.value = true;
@@ -87,12 +88,11 @@
       }
       catalog.value = result.data;
       message.value = custom.name + " added to the connector list.";
-      Object.assign(custom, { name: "", requirements: "", id: crypto.randomUUID() });
+      Object.assign(custom, { name: "", requirements: "", id: cableUUID() });
     } finally {
       busy.value = false;
     }
   }
-  const uuid = () => crypto.randomUUID();
   let lastPayload = "",
     key = "";
   async function save() {
@@ -103,7 +103,7 @@
     const serialized = JSON.stringify({ expectedRevision, profile });
     if (serialized !== lastPayload) {
       lastPayload = serialized;
-      key = uuid();
+      key = cableUUID();
     }
     busy.value = true;
     try {
@@ -259,7 +259,7 @@
             <button type="button" @click="c.tips.push({ interfaceId: '', snapshot: '' })">Add tip</button>
             <button type="button" @click="removeConfig(draft, c.id)">Remove configuration and related paths</button>
           </fieldset>
-          <button type="button" @click="draft.configurations.push({ id: uuid(), label: '', tips: [] })">
+          <button type="button" @click="draft.configurations.push({ id: cableUUID(), label: '', tips: [] })">
             Add configuration
           </button>
           <fieldset v-for="(p, n) in draft.paths" :key="p.id" class="rounded border p-3">
