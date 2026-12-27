@@ -9,11 +9,14 @@
   const sections = ["issues", "inspections", "restoration"] as const;
   const section = ref<(typeof sections)[number]>("issues");
   const selected = ref<string>();
+  const issuePanel = ref<InstanceType<typeof IssuePanel>>();
   const heading = useId();
   function showIssue(id: string) {
     selected.value = id;
     section.value = "issues";
   }
+
+  defineExpose({ refreshObservation: (issueId: string) => issuePanel.value?.refreshObservation(issueId) });
 </script>
 
 <template>
@@ -33,6 +36,7 @@
     </div>
     <IssuePanel
       v-if="section === 'issues'"
+      ref="issuePanel"
       :group-id="groupId"
       :item-id="itemId"
       :can-write="canWrite"

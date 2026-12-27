@@ -242,6 +242,7 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
     `${inventoryPath}/tire-sets`,
     `${inventoryPath}/wheel-item`,
     `${inventoryPath}/wheel-measurements`,
+    `${inventoryPath}/connectors`,
     `${inventoryPath}/garage-ownership`,
     `${inventoryPath}/garage-ownership/documents?category=title`,
     `${inventoryPath}/issues`,
@@ -278,7 +279,7 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
     await seed([...paths, ...ordinary]);
     // Register from a plain API document so account initialization cannot clear the fixture cache.
     await page.evaluate(() => navigator.serviceWorker.register("/sw.js"));
-    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
     expect(await cached(paths)).toEqual(paths.map(() => false));
     expect(await cached(ordinary)).toEqual([true, true]);
     expect(await fetchStatuses()).toEqual(paths.map(() => 200));
@@ -292,11 +293,7 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
   }
 });
 
-test("Garage profiles, readings, appointments and capture drafts bypass caches even after an account change", async ({
-  page,
-  request,
-  baseURL,
-}) => {
+test("Garage private reads bypass cached responses after an account change", async ({ page, request, baseURL }) => {
   test.setTimeout(150_000);
   const first = await signUp(request);
   const headers = { Authorization: first.token };
@@ -352,6 +349,8 @@ test("Garage profiles, readings, appointments and capture drafts bypass caches e
   const detailPath = `/api/v1/entities/${item.id}/vehicle?identifiers=true`;
   const appointmentsPath = `/api/v1/entities/${item.id}/appointments`;
   const oldAppointmentDetail = `${appointmentsPath}/${crypto.randomUUID()}`;
+  const connectorsPath = `/api/v1/entities/${item.id}/connectors`;
+  const oldDraftPath = `/api/v1/entities/${item.id}/connector-drafts/${crypto.randomUUID()}`;
   const capturePath = `/api/v1/entities/${item.id}/capture`;
   const oldCaptureDetail = `${capturePath}/${crypto.randomUUID()}`;
   const costsPath = `/api/v1/entities/${item.id}/ownership-costs`;
@@ -362,6 +361,8 @@ test("Garage profiles, readings, appointments and capture drafts bypass caches e
     historyPath,
     appointmentsPath,
     oldAppointmentDetail,
+    connectorsPath,
+    oldDraftPath,
     capturePath,
     oldCaptureDetail,
     costsPath,
@@ -395,7 +396,7 @@ test("Garage profiles, readings, appointments and capture drafts bypass caches e
     await page.getByRole("button", { name: "Show identifiers" }).click();
     await expect(page.getByText(vin, { exact: true })).toBeVisible();
     await expect(page.getByText("123,456.75 h", { exact: true }).first()).toBeVisible();
-    for (const path of [appointmentsPath, capturePath, costsPath, energyPath, energySourcesPath]) {
+    for (const path of [appointmentsPath, connectorsPath, capturePath, costsPath, energyPath, energySourcesPath]) {
       expect(await page.evaluate(async url => (await fetch(url)).ok, path)).toBe(true);
     }
     expect(await cached()).toEqual(privatePaths.map(() => false));
@@ -407,6 +408,7 @@ test("Garage profiles, readings, appointments and capture drafts bypass caches e
     const otherUsage = await page.request.get(host + historyPath);
     expect(otherUsage.status()).toBe(404);
     expect((await page.request.get(host + appointmentsPath)).status()).toBe(404);
+    expect((await page.request.get(host + connectorsPath)).status()).toBe(404);
     expect((await page.request.get(host + capturePath)).status()).toBe(404);
     expect((await page.request.get(host + costsPath)).status()).toBe(404);
     expect((await page.request.get(host + energyPath)).status()).toBe(404);

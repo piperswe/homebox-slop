@@ -34,6 +34,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecompatibilityevidence"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecomponent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecomponentpriorusage"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageconnectordraft"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageconnectorgrant"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
@@ -185,6 +187,8 @@ func checkColumn(t, c string) error {
 			garagecompatibilityevidence.Table: garagecompatibilityevidence.ValidColumn,
 			garagecomponent.Table:             garagecomponent.ValidColumn,
 			garagecomponentpriorusage.Table:   garagecomponentpriorusage.ValidColumn,
+			garageconnectordraft.Table:        garageconnectordraft.ValidColumn,
+			garageconnectorgrant.Table:        garageconnectorgrant.ValidColumn,
 			garagecorrection.Table:            garagecorrection.ValidColumn,
 			garagecoverageterm.Table:          garagecoverageterm.ValidColumn,
 			garagedeadline.Table:              garagedeadline.ValidColumn,
