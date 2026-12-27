@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/cables"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
@@ -623,6 +624,31 @@ func TestCableCorrectionUpgrade(t *testing.T) {
 	}
 }
 
+// A tag event drains the FIFO queue so we can check for absent events without sleeps.
+func cableMutationFixture(t *testing.T, client *ent.Client, gid uuid.UUID) (*repo.EntityRepository, func(int)) {
+	t.Helper()
+	bus := eventbus.New()
+	entities := repo.New(client, bus, config.Storage{ConnString: "mem://"}, "mem://{{ .Topic }}", config.Thumbnail{}, nil).Entities
+	var groups []uuid.UUID
+	drained := make(chan []uuid.UUID, 1)
+	bus.Subscribe(eventbus.EventEntityMutation, func(data any) { groups = append(groups, data.(eventbus.GroupMutationEvent).GID) })
+	bus.Subscribe(eventbus.EventTagMutation, func(any) { drained <- groups; groups = nil })
+	go func() { _ = bus.Run(t.Context()) }()
+	return entities, func(count int) {
+		t.Helper()
+		bus.Publish(eventbus.EventTagMutation, nil)
+		select {
+		case got := <-drained:
+			require.Len(t, got, count)
+			for _, id := range got {
+				require.Equal(t, gid, id)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("mutation event queue did not drain")
+		}
+	}
+}
+
 func TestCableSpoolCut(t *testing.T) {
 	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(driver, func(t *testing.T) {
@@ -643,6 +669,7 @@ func TestCableSpoolCut(t *testing.T) {
 			require.NoError(t, err)
 			_, err = e.MeasureCable(ctx, g.ID, item.ID, repo.CableMeasurement{RequestKey: uuid.NewString(), ExpectedRevision: 1, RemainingMM: new(int64(10000)), Source: "Tape"})
 			require.NoError(t, err)
+			e, events := cableMutationFixture(t, f.client, g.ID)
 			in := repo.CableCut{RequestKey: uuid.NewString(), LeadID: uuid.New(), ExpectedRevision: 2, Source: "Ruler", Name: "Lead", LengthMM: 2000, WasteMM: 50}
 			plan, err := e.CutCable(ctx, g.ID, item.ID, in, true, f.svc.Currencies)
 			require.NoError(t, err)
@@ -666,6 +693,7 @@ func TestCableSpoolCut(t *testing.T) {
 			other := in
 			other.RequestKey = uuid.NewString()
 			other.LeadID = uuid.New()
+			events(0)
 			other.Confirm = nil
 			otherPlan, err := e.CutCable(ctx, g.ID, item.ID, other, true, f.svc.Currencies)
 			require.NoError(t, err)
@@ -681,9 +709,11 @@ func TestCableSpoolCut(t *testing.T) {
 			} else {
 				require.Error(t, second)
 			}
+			events(1)
 			again, err := e.CutCable(ctx, g.ID, item.ID, in, true, f.svc.Currencies)
 			require.NoError(t, err)
 			require.Equal(t, plan, again)
+			events(0)
 			stock, err = e.CableStock(ctx, g.ID, item.ID)
 			require.NoError(t, err)
 			require.Len(t, stock.Movements, 2)
@@ -702,9 +732,11 @@ func TestCableSpoolCut(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, int64(10000), *reversal.RemainingMM)
 			require.False(t, f.client.Entity.GetX(ctx, lead.ID).Archived)
+			events(0)
 			undo.Confirm = &reversal
 			_, err = e.CutCable(ctx, g.ID, item.ID, undo, true, f.svc.Currencies)
 			require.NoError(t, err)
+			events(1)
 			require.True(t, f.client.Entity.GetX(ctx, lead.ID).Archived)
 			require.InDelta(t, 100.0, f.client.Entity.GetX(ctx, item.ID).PurchasePrice, 0.00001)
 			after, err := e.CableStock(ctx, g.ID, item.ID)
@@ -738,15 +770,19 @@ func TestCableBatch(t *testing.T) {
 			for range 20 {
 				in.Units = append(in.Units, repo.CableUnit{Name: "Unit"})
 			}
+			e, events := cableMutationFixture(t, f.client, g.ID)
 			preview, err := e.BatchCables(ctx, g.ID, product.ID, in, true, f.svc.Currencies)
 			require.NoError(t, err)
 			require.Len(t, preview.Rows, 20)
 			in.Confirm = &preview
+			events(0)
 			saved, err := e.BatchCables(ctx, g.ID, product.ID, in, true, f.svc.Currencies)
 			require.NoError(t, err)
+			events(1)
 			again, err := e.BatchCables(ctx, g.ID, product.ID, in, true, f.svc.Currencies)
 			require.NoError(t, err)
 			require.Equal(t, saved, again)
+			events(0)
 			seen := map[int64]bool{}
 			for _, row := range saved.Rows {
 				require.NotZero(t, row.Asset)

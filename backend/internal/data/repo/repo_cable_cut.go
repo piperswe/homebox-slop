@@ -168,7 +168,11 @@ func (r *EntityRepository) CutCable(ctx context.Context, gid, id uuid.UUID, in C
 	if in.Confirm == nil {
 		return plan, nil
 	}
-	return plan, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return plan, err
+	}
+	r.publishMutationEvent(gid)
+	return plan, nil
 }
 
 func (r *EntityRepository) createLead(ctx context.Context, tx *ent.Tx, gid uuid.UUID, spool *ent.Entity, in CableCut, autoAsset bool) error {

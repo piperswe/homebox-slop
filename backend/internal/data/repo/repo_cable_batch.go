@@ -204,7 +204,11 @@ func (r *EntityRepository) BatchCables(ctx context.Context, gid, id uuid.UUID, i
 	if !reflect.DeepEqual(*in.Confirm, plan) {
 		return plan, ErrCableConflict
 	}
-	return plan, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return plan, err
+	}
+	r.publishMutationEvent(gid)
+	return plan, nil
 }
 
 func prepareCableUnits(ctx context.Context, db *ent.Client, gid uuid.UUID, src *ent.Entity, in CableBatch, decimals int) ([]cables.Allocation, error) {
