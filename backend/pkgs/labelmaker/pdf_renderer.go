@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/draw"
 	"image/png"
+	"math"
 
 	"codeberg.org/go-pdf/fpdf"
 	"github.com/rs/zerolog/log"
@@ -86,6 +87,9 @@ func (r *TemplateRenderer) RenderToPDFWithSheetLayout(template *TemplateData, it
 		return r.renderTapePDF(template, items)
 	}
 	if sheetLayout != nil {
+		if template != nil && IsAutoLength(template.CanvasData) {
+			return nil, fmt.Errorf("auto-length tape labels cannot be placed on a fixed-size sheet")
+		}
 		return r.renderPDFWithSheetLayout(template, items, opts, sheetLayout)
 	}
 	return r.RenderToPDF(template, items, opts)
@@ -110,7 +114,7 @@ func (r *TemplateRenderer) renderPDFWithSheetLayout(template *TemplateData, item
 
 	// Create PDF with custom page size matching the sheet
 	pdf := fpdf.NewCustom(&fpdf.InitType{
-		OrientationStr: opts.Orientation,
+		OrientationStr: "P",
 		UnitStr:        "mm",
 		SizeStr:        "",
 		Size:           fpdf.SizeType{Wd: layout.PageWidth, Ht: layout.PageHeight},
@@ -210,6 +214,26 @@ func (r *TemplateRenderer) RenderToPDF(template *TemplateData, items []*EntityDa
 		return nil, err
 	}
 
+	// Continuous tape labels have their own actual page size, regardless of
+	// whether callers reached this method via the sheet-layout wrapper.
+	if IsAutoLength(template.CanvasData) {
+		return r.renderTapePDF(template, items)
+	}
+	if opts.Orientation == "" {
+		opts.Orientation = "P"
+	}
+	if opts.PageSize == "" {
+		opts.PageSize = PDFPageLetter
+	}
+	switch opts.PageSize {
+	case PDFPageLetter, PDFPageA4:
+	case PDFPageCustom:
+		if !(opts.PageWidth > 0) || !(opts.PageHeight > 0) || math.IsInf(opts.PageWidth, 0) || math.IsInf(opts.PageHeight, 0) {
+			return nil, fmt.Errorf("custom PDF page size requires positive width and height")
+		}
+	default:
+		return nil, fmt.Errorf("unsupported PDF page size %q", opts.PageSize)
+	}
 	// Get page dimensions
 	pageWidth, pageHeight := getPageDimensions(opts)
 
@@ -245,7 +269,13 @@ func (r *TemplateRenderer) RenderToPDF(template *TemplateData, items []*EntityDa
 	labelsPerPage := labelsPerRow * labelsPerCol
 
 	// Create PDF
-	pdf := fpdf.New(opts.Orientation, "mm", string(opts.PageSize), "")
+	var pdf *fpdf.Fpdf
+	if opts.PageSize == PDFPageCustom {
+		pdf = fpdf.NewCustom(&fpdf.InitType{OrientationStr: opts.Orientation, UnitStr: "mm",
+			Size: fpdf.SizeType{Wd: opts.PageWidth, Ht: opts.PageHeight}})
+	} else {
+		pdf = fpdf.New(opts.Orientation, "mm", string(opts.PageSize), "")
+	}
 	pdf.SetMargins(opts.MarginLeft, opts.MarginTop, opts.MarginRight)
 	pdf.SetAutoPageBreak(false, opts.MarginBottom)
 
@@ -357,16 +387,21 @@ func sheetImageDimensions(layout *SheetLayout) (int, int, error) {
 }
 
 // RenderToSheet renders multiple labels arranged on a sheet (for Avery-style labels)
-// Returns PNG data for a single sheet. If more items than fit on a sheet, only renders first sheet.
+// A single PNG cannot represent multiple sheets; use RenderToSheets or PDF.
 func (r *TemplateRenderer) RenderToSheet(template *TemplateData, items []*EntityData, layout *SheetLayout) ([]byte, error) {
+	return r.RenderToSheetWithSkip(template, items, layout, 0)
+}
+
+// RenderToSheetWithSkip leaves the requested first-sheet slots blank.
+func (r *TemplateRenderer) RenderToSheetWithSkip(template *TemplateData, items []*EntityData, layout *SheetLayout, skip int) ([]byte, error) {
 	work, err := batchRenderBudget(items)
 	if err != nil {
 		return nil, err
 	}
-	return r.renderSheetWithBudget(template, items, layout, work)
+	return r.renderSheetWithBudget(template, items, layout, skip, work)
 }
 
-func (r *TemplateRenderer) renderSheetWithBudget(template *TemplateData, items []*EntityData, layout *SheetLayout, work *renderWorkBudget) ([]byte, error) {
+func (r *TemplateRenderer) renderSheetWithBudget(template *TemplateData, items []*EntityData, layout *SheetLayout, skip int, work *renderWorkBudget) ([]byte, error) {
 	if template == nil {
 		return nil, fmt.Errorf("template is required")
 	}
@@ -380,6 +415,18 @@ func (r *TemplateRenderer) renderSheetWithBudget(template *TemplateData, items [
 		return nil, fmt.Errorf("%w: invalid sheet layout (%d columns, %d rows)", errRenderLimit, layout.Columns, layout.Rows)
 	}
 
+	if IsAutoLength(template.CanvasData) {
+		return nil, fmt.Errorf("auto-length tape labels cannot be placed on a fixed-size sheet")
+	}
+	labelsPerPage := layout.Columns * layout.Rows
+	skip = normalizeSkip(skip, labelsPerPage)
+	if len(items) > labelsPerPage-skip {
+		return nil, fmt.Errorf("requested labels exceed one PNG sheet; use PDF for all labels")
+	}
+	// Render directly at the sheet's native DPI instead of resampling a
+	// differently sized raster and making individual barcode modules uneven.
+	sheetTemplate := *template
+	sheetTemplate.DPI = sheetDPI
 	// Calculate and bound the full sheet allocation at 300 DPI before allocating.
 	sheetWidthPx, sheetHeightPx, err := sheetImageDimensions(layout)
 	if err != nil {
@@ -402,27 +449,17 @@ func (r *TemplateRenderer) renderSheetWithBudget(template *TemplateData, items [
 	// Fill with white background
 	draw.Draw(sheetImg, sheetImg.Bounds(), image.White, image.Point{}, draw.Src)
 
-	// Calculate layout positions
-	marginTopPx := int(layout.MarginTop * float64(sheetDPI) / 25.4)
-	marginLeftPx := int(layout.MarginLeft * float64(sheetDPI) / 25.4)
-	gutterHPx := int(layout.GutterH * float64(sheetDPI) / 25.4)
-	gutterVPx := int(layout.GutterV * float64(sheetDPI) / 25.4)
-
-	labelsPerPage := layout.Columns * layout.Rows
 	numLabels := len(items)
-	if numLabels > labelsPerPage {
-		numLabels = labelsPerPage
-	}
 
 	// Render and place each label
-	skipped := 0
 	for i := 0; i < numLabels; i++ {
-		col := i % layout.Columns
-		row := i / layout.Columns
-
-		// Calculate position
-		x := marginLeftPx + col*(labelWidthPx+gutterHPx)
-		y := marginTopPx + row*(labelHeightPx+gutterVPx)
+		pos := i + skip
+		col := pos % layout.Columns
+		row := pos / layout.Columns
+		// Convert full physical positions instead of accumulating rounding
+		// error from separately rounded label pitch and margins.
+		x := int(math.Round((layout.MarginLeft + float64(col)*(template.Width+layout.GutterH)) * sheetDPI / 25.4))
+		y := int(math.Round((layout.MarginTop + float64(row)*(template.Height+layout.GutterV)) * sheetDPI / 25.4))
 
 		// A nil entry leaves its slot empty
 		if items[i] == nil {
@@ -432,15 +469,10 @@ func (r *TemplateRenderer) renderSheetWithBudget(template *TemplateData, items [
 		// Render the label
 		labelData, err := r.renderTemplateWithBudget(RenderContext{
 			Entity:   items[i],
-			Template: template,
+			Template: &sheetTemplate,
 		}, work)
 		if err != nil {
-			if errors.Is(err, errRenderLimit) {
-				return nil, err
-			}
-			log.Warn().Err(err).Int("index", i).Msg("failed to render label for sheet, skipping")
-			skipped++
-			continue
+			return nil, fmt.Errorf("failed to render sheet label %d: %w", i+1, err)
 		}
 
 		// Bound the additional sheet-compositing buffers before decode/scale.
@@ -454,33 +486,18 @@ func (r *TemplateRenderer) renderSheetWithBudget(template *TemplateData, items [
 		// Decode the label PNG
 		labelImg, err := png.Decode(bytes.NewReader(labelData))
 		if err != nil {
-			log.Warn().Err(err).Int("index", i).Msg("failed to decode label PNG for sheet, skipping")
-			skipped++
-			continue
+			return nil, fmt.Errorf("failed to decode sheet label %d: %w", i+1, err)
 		}
 
-		// Scale the label to fit the target size if needed
-		labelBounds := labelImg.Bounds()
-		if labelBounds.Dx() != labelWidthPx || labelBounds.Dy() != labelHeightPx {
-			// Simple nearest-neighbor scaling
-			scaledImg := image.NewRGBA(image.Rect(0, 0, labelWidthPx, labelHeightPx))
-			for py := 0; py < labelHeightPx; py++ {
-				for px := 0; px < labelWidthPx; px++ {
-					srcX := px * labelBounds.Dx() / labelWidthPx
-					srcY := py * labelBounds.Dy() / labelHeightPx
-					scaledImg.Set(px, py, labelImg.At(srcX, srcY))
-				}
-			}
-			labelImg = scaledImg
+		// Rendering at sheetDPI makes the PNG exactly the slot size.
+		// Never distort a mismatch to fit a fixed rectangle.
+		if labelImg.Bounds().Dx() != labelWidthPx || labelImg.Bounds().Dy() != labelHeightPx {
+			return nil, fmt.Errorf("rendered label dimensions do not match the fixed sheet slot")
 		}
 
 		// Draw label onto sheet
 		destRect := image.Rect(x, y, x+labelWidthPx, y+labelHeightPx)
 		draw.Draw(sheetImg, destRect, labelImg, labelImg.Bounds().Min, draw.Over)
-	}
-
-	if skipped > 0 {
-		log.Warn().Int("skipped", skipped).Int("total", numLabels).Msg("some labels were skipped during sheet generation")
 	}
 
 	// Encode to PNG
@@ -525,7 +542,7 @@ func (r *TemplateRenderer) RenderToSheets(template *TemplateData, items []*Entit
 		}
 
 		sheetItems := items[startIdx:endIdx]
-		sheetData, err := r.renderSheetWithBudget(template, sheetItems, layout, work)
+		sheetData, err := r.renderSheetWithBudget(template, sheetItems, layout, 0, work)
 		if err != nil {
 			return nil, fmt.Errorf("failed to render sheet %d: %w", sheet+1, err)
 		}

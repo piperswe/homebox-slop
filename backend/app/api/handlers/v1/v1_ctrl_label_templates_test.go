@@ -67,3 +67,10 @@ func TestLivePreviewDimensionsDoNotAffectRegularRender(t *testing.T) {
 	_, err = applyPreviewDimensions(req, data)
 	require.Error(t, err)
 }
+
+func TestCustomPDFPaperRequiresLayout(t *testing.T) {
+	require.NoError(t, validatePDFPageSize("Letter", nil))
+	require.Error(t, validatePDFPageSize("Custom", nil))
+	require.NoError(t, validatePDFPageSize("Custom", &labelmaker.SheetLayout{PageWidth: 101.6, PageHeight: 152.4}))
+	require.Error(t, validatePDFPageSize("unknown", nil))
+}
