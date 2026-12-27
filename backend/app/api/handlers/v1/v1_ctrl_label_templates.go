@@ -378,7 +378,7 @@ func (ctrl *V1Controller) buildEntityData(ctx context.Context, gid, id uuid.UUID
 
 	customFields := make(map[string]string, len(e.Fields))
 	for _, f := range e.Fields {
-		customFields[f.Name] = f.TextValue
+		customFields[f.Name] = f.PrintableValue()
 	}
 
 	return &labelmaker.EntityData{
