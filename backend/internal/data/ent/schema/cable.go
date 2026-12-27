@@ -181,6 +181,7 @@ func (CableEvidence) Fields() []ent.Field {
 		field.UUID("profile_id", uuid.UUID{}),
 		field.UUID("run_id", uuid.UUID{}).Optional().Nillable(),
 		field.String("source_class"),
+		field.String("outcome").Default("not_attempted"),
 		field.Time("observed_at"),
 		field.String("citation"),
 		field.String("notes"),

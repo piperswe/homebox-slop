@@ -86,6 +86,20 @@ func (_u *CableEvidenceUpdate) SetNillableSourceClass(v *string) *CableEvidenceU
 	return _u
 }
 
+// SetOutcome sets the "outcome" field.
+func (_u *CableEvidenceUpdate) SetOutcome(v string) *CableEvidenceUpdate {
+	_u.mutation.SetOutcome(v)
+	return _u
+}
+
+// SetNillableOutcome sets the "outcome" field if the given value is not nil.
+func (_u *CableEvidenceUpdate) SetNillableOutcome(v *string) *CableEvidenceUpdate {
+	if v != nil {
+		_u.SetOutcome(*v)
+	}
+	return _u
+}
+
 // SetObservedAt sets the "observed_at" field.
 func (_u *CableEvidenceUpdate) SetObservedAt(v time.Time) *CableEvidenceUpdate {
 	_u.mutation.SetObservedAt(v)
@@ -250,6 +264,9 @@ func (_u *CableEvidenceUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if value, ok := _u.mutation.SourceClass(); ok {
 		_spec.SetField(cableevidence.FieldSourceClass, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Outcome(); ok {
+		_spec.SetField(cableevidence.FieldOutcome, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.ObservedAt(); ok {
 		_spec.SetField(cableevidence.FieldObservedAt, field.TypeTime, value)
@@ -417,6 +434,20 @@ func (_u *CableEvidenceUpdateOne) SetSourceClass(v string) *CableEvidenceUpdateO
 func (_u *CableEvidenceUpdateOne) SetNillableSourceClass(v *string) *CableEvidenceUpdateOne {
 	if v != nil {
 		_u.SetSourceClass(*v)
+	}
+	return _u
+}
+
+// SetOutcome sets the "outcome" field.
+func (_u *CableEvidenceUpdateOne) SetOutcome(v string) *CableEvidenceUpdateOne {
+	_u.mutation.SetOutcome(v)
+	return _u
+}
+
+// SetNillableOutcome sets the "outcome" field if the given value is not nil.
+func (_u *CableEvidenceUpdateOne) SetNillableOutcome(v *string) *CableEvidenceUpdateOne {
+	if v != nil {
+		_u.SetOutcome(*v)
 	}
 	return _u
 }
@@ -615,6 +646,9 @@ func (_u *CableEvidenceUpdateOne) sqlSave(ctx context.Context) (_node *CableEvid
 	}
 	if value, ok := _u.mutation.SourceClass(); ok {
 		_spec.SetField(cableevidence.FieldSourceClass, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Outcome(); ok {
+		_spec.SetField(cableevidence.FieldOutcome, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.ObservedAt(); ok {
 		_spec.SetField(cableevidence.FieldObservedAt, field.TypeTime, value)
