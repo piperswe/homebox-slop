@@ -62,6 +62,7 @@ type scheduleData struct {
 	conditions    map[uuid.UUID][]*ent.ScheduleConditionReport
 	finish        map[garage.ServiceOccurrenceKey]*ent.ScheduleCompletion
 	decisions     map[garage.ServiceOccurrenceKey]garage.ServiceOccurrenceDecision
+	baselineLines map[uuid.UUID]*ent.ServiceLine
 	byLine        map[uuid.UUID]garage.ServiceCompletion
 	byItem        map[uuid.UUID][]garage.ServiceCompletion
 	meters        map[uuid.UUID]garage.ServiceMeterHistory
@@ -465,6 +466,9 @@ func (d *scheduleData) loadScheduleServiceLines(ctx context.Context, db *ent.Cli
 	if err != nil {
 		return err
 	}
+	if d.baselineLines == nil {
+		d.baselineLines = make(map[uuid.UUID]*ent.ServiceLine)
+	}
 	for _, line := range lines {
 		owner, completion := scheduleServiceEvidence(line)
 		matched := targets[owner][completion.Target]
@@ -472,6 +476,7 @@ func (d *scheduleData) loadScheduleServiceLines(ctx context.Context, db *ent.Cli
 			d.byLine[line.ID] = completion
 		}
 		if matched {
+			d.baselineLines[line.ID] = line
 			d.byItem[owner] = append(d.byItem[owner], completion)
 		}
 	}

@@ -318,7 +318,7 @@
           :refresh-version="distanceRevision"
         />
       </div>
-      <div v-if="page.positions.length" class="grid items-start gap-3 sm:grid-cols-[minmax(10rem,1fr)_minmax(0,2fr)]">
+      <div v-if="page.positions.length" class="grid items-start gap-3 lg:grid-cols-[minmax(10rem,1fr)_minmax(0,2fr)]">
         <figure class="space-y-2 rounded-lg border bg-muted/40 p-3">
           <figcaption class="text-sm font-medium">{{ t("garage_wheels.diagram") }}</figcaption>
           <div class="grid grid-cols-2 gap-2">
@@ -345,7 +345,7 @@
             </caption>
             <thead>
               <tr class="border-b">
-                <th scope="col" class="p-2">{{ t("garage_wheels.position_label") }}</th>
+                <th scope="col" class="w-px whitespace-nowrap p-2">{{ t("garage_wheels.position_label") }}</th>
                 <th scope="col" class="p-2">{{ t("garage_wheels.fitted") }}</th>
               </tr>
             </thead>
@@ -356,7 +356,9 @@
                 class="border-b last:border-none"
                 :class="{ 'bg-muted/50': selected === row.position }"
               >
-                <th scope="row" class="p-2 align-top font-medium">{{ t(`garage_wheels.position.${row.position}`) }}</th>
+                <th scope="row" class="whitespace-nowrap p-2 align-top font-medium">
+                  {{ t(`garage_wheels.position.${row.position}`) }}
+                </th>
                 <td class="space-y-1 p-2">
                   <p v-if="!row.mounted.length" class="text-muted-foreground">
                     {{ t(row.setId ? "garage_wheels.untracked_in_set" : "garage_wheels.no_fitment") }}

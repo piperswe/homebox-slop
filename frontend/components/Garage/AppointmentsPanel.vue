@@ -9,7 +9,7 @@
     ServiceAppointmentUpdate,
     ServiceAppointmentView,
   } from "~/lib/api/types/data-contracts";
-  import { serviceDateRange } from "~/lib/garage-schedules";
+  import { maintenanceRecordLocation, serviceDateRange } from "~/lib/garage-schedules";
 
   const props = defineProps<{
     itemId: string;
@@ -45,13 +45,7 @@
   }
 
   function recordLocation(kind: "appointment" | "visit", id: string) {
-    const path = `/item/${props.itemId}/maintenance`;
-    if (route.path !== path) return { path, query: { [kind]: id } };
-    const query = { ...route.query };
-    delete query.appointment;
-    delete query.visit;
-    query[kind] = id;
-    return { path, query, hash: route.hash };
+    return maintenanceRecordLocation(props.itemId, kind, id, route);
   }
 
   const candidates = computed(() =>

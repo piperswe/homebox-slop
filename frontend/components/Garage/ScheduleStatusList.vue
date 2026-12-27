@@ -1,10 +1,11 @@
 <script setup lang="ts">
   import type { GarageServiceOccurrenceKey, GarageServicePlanProgress } from "~/lib/api/types/data-contracts";
-  import { serviceDateRange, serviceDayRange, wholeItemRole } from "~/lib/garage-schedules";
+  import { maintenanceRecordLocation, serviceDateRange, serviceDayRange, wholeItemRole } from "~/lib/garage-schedules";
   import { Button } from "~/components/ui/button";
   import { useI18n } from "vue-i18n";
 
   defineProps<{
+    itemId?: string;
     statuses: GarageServicePlanProgress[];
     planNames?: Record<string, string>;
     ruleNames?: Record<string, string>;
@@ -17,6 +18,9 @@
     undo: [occurrence: GarageServiceOccurrenceKey];
   }>();
   const { t, te } = useI18n();
+
+  const route = useRoute();
+  const { operationLabel } = useServiceOperationLabels();
 
   function label(section: string, key: string) {
     const path = `garage.schedules.${section}.${key}`;
@@ -60,6 +64,25 @@
         <template v-if="status.baseline">
           <dt>{{ t("garage.schedules.baseline") }}</dt>
           <dd>{{ serviceDateRange(status.baseline) }}</dd>
+        </template>
+        <template v-if="status.baselineSource">
+          <dt>{{ t("garage.schedules.baseline_record") }}</dt>
+          <dd>
+            {{
+              operationLabel(
+                { key: status.target.operation, label: status.baselineSource.label },
+                status.baselineSource
+              )
+            }}
+            ·
+            <NuxtLink
+              v-if="itemId && status.baselineSource.kind === 'visit'"
+              :to="maintenanceRecordLocation(itemId, 'visit', status.baselineSource.recordId, route)"
+              class="underline"
+              >{{ status.baselineSource.title }}</NuxtLink
+            >
+            <span v-else>{{ status.baselineSource.title }}</span>
+          </dd>
         </template>
         <template v-if="status.calendar?.due || status.window">
           <dt>{{ t("garage.schedules.deadline") }}</dt>

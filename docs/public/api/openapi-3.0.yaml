@@ -10816,6 +10816,25 @@ components:
           nullable: true
         value:
           type: string
+    garage.ServiceBaselineSource:
+      type: object
+      properties:
+        displayLabel:
+          type: string
+          x-omitempty: true
+          nullable: true
+        kind:
+          type: string
+        label:
+          type: string
+        labelVariant:
+          type: string
+          x-omitempty: true
+          nullable: true
+        recordId:
+          type: string
+        title:
+          type: string
     garage.ServiceCalendarProgress:
       type: object
       properties:
@@ -11007,6 +11026,11 @@ components:
           $ref: "#/components/schemas/garage.ServiceDateRange"
         baselineId:
           type: string
+        baselineSource:
+          allOf:
+            - $ref: "#/components/schemas/garage.ServiceBaselineSource"
+          x-omitempty: true
+          nullable: true
         calendar:
           $ref: "#/components/schemas/garage.ServiceCalendarProgress"
         checklistLinkId:

@@ -1,3 +1,4 @@
+import type { RouteLocationNormalizedLoaded } from "vue-router";
 import {
   GarageDimension,
   GarageServiceConditionComparison,
@@ -143,4 +144,19 @@ export function serviceDateRange(range: GarageServiceDateRange | null | undefine
 
 export function serviceDayRange(range: GarageServiceDayRange): string {
   return range.minimum === range.maximum ? `${range.minimum}` : `${range.minimum} – ${range.maximum}`;
+}
+
+export function maintenanceRecordLocation(
+  itemId: string,
+  kind: "appointment" | "visit",
+  id: string,
+  route: Pick<RouteLocationNormalizedLoaded, "path" | "query" | "hash">
+) {
+  const path = `/item/${itemId}/maintenance`;
+  if (route.path !== path) return { path, query: { [kind]: id } };
+  const query = { ...route.query };
+  delete query.appointment;
+  delete query.visit;
+  query[kind] = id;
+  return { path, query, hash: route.hash };
 }

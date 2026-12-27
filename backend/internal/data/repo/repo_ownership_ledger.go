@@ -293,6 +293,10 @@ func serviceCostEvent(cost garage.ServiceCost, exponent int, key garage.CostEven
 }
 
 func ownershipServiceCategory(line *ent.ServiceLine) garage.CostCategory {
+	if (line.OperationKey == "registration.record" && line.Effect == "registration_recorded") ||
+		(line.OperationKey == "registration.service" && line.Effect == "registration_renewed") {
+		return garage.CostRegistration
+	}
 	if line.Category == "detailing" {
 		return garage.CostMaintenance
 	}

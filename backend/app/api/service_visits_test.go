@@ -205,3 +205,48 @@ func TestGarageMCPPartialEditPreservesVisitDetails(t *testing.T) {
 	require.Equal(t, before.Lines, after.Lines)
 	require.Equal(t, before.Evidence, after.Evidence)
 }
+
+func TestGarageServiceDirectoryMCP(t *testing.T) {
+	o := newContactOwner(t)
+	enableTestGarage(t, o)
+	item := o.create("items_create", map[string]any{"name": "Custom equipment"})
+	const costKind = "costKind"
+	const visitArgument = "visit"
+	const key = "custom.seal.inspect"
+	settings := map[string]any{
+		testServiceRequestKey: "custom-op",
+		"definition": map[string]any{"key": key, "label": "Inspect door seal", "component": "door_seal",
+			"category": "body", "action": "inspect", "effect": "inspection_recorded"},
+	}
+	args := map[string]any{testScheduleSettings: settings}
+	response := o.ok("vehicles_service_operation_save", args)
+	require.JSONEq(t, response, o.ok("vehicles_service_operation_save", args))
+	var operation repo.ServiceOperation
+	require.NoError(t, json.Unmarshal([]byte(response), &operation))
+	require.Equal(t, key, operation.Key)
+	require.NotNil(t, operation.Fields)
+	require.Empty(t, operation.Fields)
+	var operations []repo.ServiceOperation
+	require.NoError(t, json.Unmarshal([]byte(o.ok("vehicles_service_operations", map[string]any{
+		"id": item, "customOnly": true,
+	})), &operations))
+	require.Equal(t, []repo.ServiceOperation{operation}, operations)
+
+	roleArgs := map[string]any{"id": item, testScheduleSettings: map[string]any{
+		testServiceRequestKey: "seal-role", "name": "Left door seal", "component": operation.Component, "position": "left",
+	}}
+	response = o.ok("vehicles_equipment_role_save", roleArgs)
+	require.JSONEq(t, response, o.ok("vehicles_equipment_role_save", roleArgs))
+	var role repo.ServiceRole
+	require.NoError(t, json.Unmarshal([]byte(response), &role))
+	require.Equal(t, "left", role.Position)
+	require.Equal(t, operation.Component, role.Component)
+	require.JSONEq(t, "["+response+"]", o.ok("vehicles_equipment_roles", map[string]any{"id": item}))
+	other := o.create("items_create", map[string]any{"name": "Other equipment"})
+	require.JSONEq(t, "[]", o.ok("vehicles_equipment_roles", map[string]any{"id": other}))
+	o.ok(garageLogTool, map[string]any{"id": item, visitArgument: map[string]any{
+		testServiceRequestKey: "seal-visit", serviceTestTitleKey: "Seal inspection", "date": "2025-11-21",
+		testGarageImportPayer: appointmentPayer, costKind: serviceTestUnknownCost,
+		"lines": []map[string]any{{"operationKey": key, "operationRevision": operation.Revision, "roleId": role.ID}},
+	}})
+}

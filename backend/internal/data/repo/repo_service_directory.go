@@ -171,6 +171,9 @@ func (r *GarageRepository) SaveServiceOperation(ctx context.Context, tx *ent.Tx,
 		return uuid.Nil, err
 	}
 	def.Revision = version + 1
+	if def.Fields == nil {
+		def.Fields = []garage.ServiceField{}
+	}
 	if err := def.Validate(); err != nil {
 		return uuid.Nil, err
 	}
@@ -203,16 +206,21 @@ func (r *GarageRepository) CustomServiceOperation(ctx context.Context, gid, id u
 		return ServiceOperation{}, err
 	}
 	def, err := decodeServiceDefinition(row.Definition)
+	if def.Fields == nil {
+		def.Fields = []garage.ServiceField{}
+	}
 	return ServiceOperation{OperationDefinition: def, Custom: true, Retired: row.Retired, Suggested: !row.Retired}, err
 }
 
 func (r *GarageRepository) ServiceOperations(ctx context.Context, gid, itemID uuid.UUID, kind string) ([]ServiceOperation, error) {
 	var profile *ent.VehicleProfile
+	var manufacturer string
 	if itemID != uuid.Nil {
 		item, err := usageItem(ctx, r.db, gid, itemID)
 		if err != nil {
 			return nil, err
 		}
+		manufacturer = strings.TrimSpace(item.Manufacturer)
 		profile, err = item.QueryVehicleProfile().Only(ctx)
 		if err != nil && !ent.IsNotFound(err) {
 			return nil, err
@@ -224,7 +232,7 @@ func (r *GarageRepository) ServiceOperations(ctx context.Context, gid, itemID uu
 	out := make([]ServiceOperation, 0)
 	for _, def := range garage.Operations() {
 		out = append(out, ServiceOperation{OperationDefinition: def, ServiceOperationLabel: serviceOperationLabel(def.Key, def.Revision, kind),
-			Aliases: garage.OperationAliases(def.Key), Suggested: operationSuggested(def, profile, kind)})
+			Aliases: garage.OperationAliases(def.Key), Suggested: operationSuggested(def, profile, kind, manufacturer)})
 	}
 	revs, err := operationRevisions(r.db, gid).Order(ent.Asc(serviceoperationrevision.FieldKey), ent.Desc(serviceoperationrevision.FieldRevision)).All(ctx)
 	if err != nil {
@@ -238,15 +246,30 @@ func (r *GarageRepository) ServiceOperations(ctx context.Context, gid, itemID uu
 		if err != nil {
 			return nil, err
 		}
+		if def.Fields == nil {
+			def.Fields = []garage.ServiceField{}
+		}
 		out = append(out, ServiceOperation{OperationDefinition: def, Custom: true, Retired: rev.Retired,
-			Suggested: !rev.Retired && operationSuggested(def, profile, kind)})
+			Suggested: !rev.Retired && operationSuggested(def, profile, kind, manufacturer)})
 	}
 	return out, nil
 }
 
-func operationSuggested(def garage.OperationDefinition, profile *ent.VehicleProfile, kind string) bool {
+func operationSuggested(def garage.OperationDefinition, profile *ent.VehicleProfile, kind, manufacturer string) bool {
 	if kind != "" && len(def.Kinds) > 0 && !slices.Contains(def.Kinds, kind) {
 		return false
+	}
+	if manufacturer != "" {
+		switch def.Component {
+		case "bmw_inspection_i", "bmw_inspection_ii":
+			if !strings.EqualFold(manufacturer, "BMW") {
+				return false
+			}
+		case "pdk_gearbox_oil", "pdk_clutch_oil":
+			if !strings.EqualFold(manufacturer, "Porsche") {
+				return false
+			}
+		}
 	}
 	if profile == nil {
 		return true

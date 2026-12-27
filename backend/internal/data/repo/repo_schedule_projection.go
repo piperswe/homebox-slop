@@ -74,6 +74,7 @@ func (d scheduleData) projectSnapshot(item *ent.Entity, collection *ent.Group, t
 			}
 			for index := range statuses {
 				statuses[index].PlanName, statuses[index].RuleName = plan.Name, row.Name
+				statuses[index].BaselineSource = scheduleBaselineSource(d.baselineLines[statuses[index].BaselineID])
 			}
 			out.Statuses = append(out.Statuses, statuses...)
 		}

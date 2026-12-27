@@ -16155,6 +16155,33 @@ const docTemplate = `{
                 }
             }
         },
+        "garage.ServiceBaselineSource": {
+            "type": "object",
+            "properties": {
+                "displayLabel": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "label": {
+                    "type": "string"
+                },
+                "labelVariant": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "recordId": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
         "garage.ServiceCalendarProgress": {
             "type": "object",
             "properties": {
@@ -16426,6 +16453,15 @@ const docTemplate = `{
                 },
                 "baselineId": {
                     "type": "string"
+                },
+                "baselineSource": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.ServiceBaselineSource"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "calendar": {
                     "$ref": "#/definitions/garage.ServiceCalendarProgress"

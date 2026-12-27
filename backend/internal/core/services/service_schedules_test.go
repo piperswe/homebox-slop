@@ -579,3 +579,85 @@ func TestScheduleRuleLimitValidationBeforeDatabase(t *testing.T) {
 		}
 	}
 }
+
+const verifiedServiceEvidence = "verified"
+
+func TestOEMServiceTargetsKeepIndependentBaselines(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			ctx, item := garageOwnershipFixture(t, f)
+			g := f.svc.Garage
+			plan, err := g.SaveSchedulePlan(ctx, item.ID, uuid.Nil, repo.SchedulePlanUpdate{
+				SchedulePlanSettings: repo.SchedulePlanSettings{Name: "OEM maintenance", Basis: garage.ServicePlanPreventive, Enabled: true},
+				RequestKey:           "oem-plan",
+			}, usageTestNow)
+			require.NoError(t, err)
+			targets := []string{"pdk_gearbox_oil.replace", "pdk_clutch_oil.replace", "transmission_fluid.replace",
+				"bmw_inspection_i.inspect", "bmw_inspection_ii.inspect", "factory_intermediate_inspection.inspect",
+				"factory_major_inspection.inspect", "accessory_belt.inspect", "accessory_belt.replace", "oxygen_sensor.replace"}
+			const manualDay = "2026-01-01"
+			for _, key := range targets {
+				def, ok := garage.BuiltinOperation(key)
+				require.True(t, ok, key)
+				_, err := g.SaveScheduleRule(ctx, item.ID, plan.ID, uuid.Nil, repo.ScheduleRuleUpdate{
+					ScheduleRuleDefinition: repo.ScheduleRuleDefinition{Name: def.Label, Target: garage.ServiceTarget{Operation: key, Effect: def.Effect},
+						OperationRevision: def.Revision, Mode: "rolling", Confirmed: true,
+						Baseline: garage.ServiceDateRange{Earliest: manualDay, Latest: manualDay},
+						Limits:   []repo.ScheduleLimitSettings{{Variant: catalogRepeat, Months: 12}}},
+					RequestKey: key,
+				}, usageTestNow)
+				require.NoError(t, err)
+			}
+			lines := func(keys ...string) []repo.ServiceLineInput {
+				out := make([]repo.ServiceLineInput, 0, len(keys))
+				for _, key := range keys {
+					out = append(out, repo.ServiceLineInput{OperationKey: key, OperationRevision: 1})
+				}
+				return out
+			}
+			cost := garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: testServiceUnknown}
+			visit := func(day string, keys ...string) repo.ServiceVisit {
+				t.Helper()
+				v, err := g.SaveServiceVisit(ctx, item.ID, uuid.Nil, repo.ServiceVisitInput{
+					ServiceCommand: repo.ServiceCommand{RequestKey: day}, Date: day, Title: "Visit " + day, ServiceCost: cost, Lines: lines(keys...),
+				}, false, usageTestNow)
+				require.NoError(t, err)
+				return v
+			}
+			both := visit("2026-02-01", targets[0], targets[1])
+			clutch := visit("2026-03-01", targets[1])
+			visit("2026-04-01", "vehicle.inspect")
+			history, err := g.SaveHistoricalService(ctx, item.ID, uuid.Nil, repo.HistoricalServiceInput{
+				ServiceCommand: repo.ServiceCommand{RequestKey: "inspection-history"}, Title: "Factory records",
+				HistoricalDate: garage.HistoricalDate{Precision: "day", DateFrom: "2026-05-01", DateTo: "2026-05-01"},
+				ServiceCost:    cost, Confidence: verifiedServiceEvidence, Provenance: "service_book", Lines: lines(targets[3], targets[5], targets[7]),
+			}, usageTestNow)
+			require.NoError(t, err)
+			snapshot, err := g.ServiceSchedules(ctx, item.ID, usageTestNow)
+			require.NoError(t, err)
+			require.Len(t, snapshot.Statuses, len(targets))
+			for _, status := range snapshot.Statuses {
+				key := status.Target.Operation
+				var recordID uuid.UUID
+				var kind, title, day string
+				switch key {
+				case targets[0]:
+					recordID, kind, title, day = both.ID, captureVisitKind, both.Title, both.Date
+				case targets[1]:
+					recordID, kind, title, day = clutch.ID, captureVisitKind, clutch.Title, clutch.Date
+				case targets[3], targets[5], targets[7]:
+					recordID, kind, title, day = history.ID, "historical", history.Title, history.DateFrom
+				default:
+					require.Nil(t, status.BaselineSource, key)
+					require.Equal(t, manualDay, status.Baseline.Earliest, key)
+					continue
+				}
+				require.NotNil(t, status.BaselineSource, key)
+				def, _ := garage.BuiltinOperation(key)
+				require.Equal(t, garage.ServiceBaselineSource{RecordID: recordID, Kind: kind, Title: title, Label: def.Label}, *status.BaselineSource, key)
+				require.Equal(t, day, status.Baseline.Earliest, key)
+			}
+		})
+	}
+}

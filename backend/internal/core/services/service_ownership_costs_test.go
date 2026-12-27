@@ -26,6 +26,81 @@ import (
 
 const ownershipTestDay = "2025-03-16"
 
+func TestHistoricalRegistrationOwnershipCosts(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			ctx, item := garageOwnershipFixture(t, f)
+			g := f.svc.Garage
+			const day = "2026-12-10"
+			issue := repo.ServiceLineInput{OperationKey: "registration.record", OperationRevision: 1}
+			renew := repo.ServiceLineInput{OperationKey: "registration.service", OperationRevision: 1}
+			record := func(title string, total *int64, lines ...repo.ServiceLineInput) uuid.UUID {
+				t.Helper()
+				cost := garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: testServiceUnknown}
+				if total != nil {
+					cost.CostKind, cost.Currency, cost.TotalMinor = "actual", "usd", total
+				}
+				row, err := g.SaveHistoricalService(ctx, item.ID, uuid.Nil, repo.HistoricalServiceInput{
+					ServiceCommand: repo.ServiceCommand{RequestKey: title}, Title: title,
+					HistoricalDate: garage.HistoricalDate{Precision: "day", DateFrom: day, DateTo: day},
+					ServiceCost:    cost, Confidence: verifiedServiceEvidence, Provenance: "invoice", Lines: lines,
+				}, usageTestNow)
+				require.NoError(t, err)
+				return row.ID
+			}
+			issued := record("Registration issuance", new(int64(2500)), issue)
+			renewed := record("Registration renewal", new(int64(4000)), renew)
+			unknown := record("Registration with unknown payment", nil, renew)
+			renew.AmountMinor = new(int64(1200))
+			mixed := record("Mixed registration and maintenance", new(int64(5000)), renew,
+				repo.ServiceLineInput{OperationKey: "vehicle.inspect", OperationRevision: 1})
+
+			report := func(category garage.CostCategory) repo.OwnershipReport {
+				t.Helper()
+				out, err := g.OwnershipCosts(ctx, item.ID, repo.OwnershipFilter{Category: category}, usageTestNow)
+				require.NoError(t, err)
+				return out
+			}
+			all := report("")
+			require.Equal(t, []garage.CurrencyTotal{{Currency: "usd", Amount: "38.00"}}, all.MaintenanceYTD.Amounts)
+			require.Zero(t, all.MaintenanceYTD.MissingAmounts)
+			byID := make(map[uuid.UUID][]garage.CostPortion)
+			for _, event := range all.Events {
+				byID[event.ID] = event.Portions
+			}
+			registration := func(amount int64) garage.CostPortion {
+				return garage.CostPortion{Category: garage.CostRegistration,
+					Amount: &garage.CostAmount{Currency: "usd", Exponent: 2, Minor: amount}}
+			}
+			require.Equal(t, []garage.CostPortion{registration(2500)}, byID[issued])
+			require.Equal(t, []garage.CostPortion{registration(4000)}, byID[renewed])
+			require.Equal(t, []garage.CostPortion{{Category: garage.CostRegistration}}, byID[unknown])
+			require.ElementsMatch(t, []garage.CostPortion{registration(1200), {
+				Category: garage.CostMaintenance, Amount: &garage.CostAmount{Currency: "usd", Exponent: 2, Minor: 3800},
+			}}, byID[mixed])
+
+			filtered := report(garage.CostRegistration)
+			require.Len(t, filtered.Events, 4)
+			require.Equal(t, []garage.CurrencyTotal{{Currency: "usd", Amount: "77.00"}}, filtered.Totals.Amounts)
+			require.Equal(t, 1, filtered.Totals.MissingAmounts)
+			maintenance := report(garage.CostMaintenance)
+			require.Len(t, maintenance.Events, 1)
+			require.Equal(t, mixed, maintenance.Events[0].ID)
+
+			_, err := g.SaveDisposition(ctx, item.ID, repo.DispositionInput{
+				DispositionFields: garage.DispositionFields{Kind: garage.DispositionSale, Precision: garage.DispositionDay, Date: "2026-12-15"},
+				ExpectedUpdatedAt: *all.ItemUpdatedAt, RequestKey: "sell registered vehicle", ReviewDisposition: true,
+			}, usageTestNow)
+			require.NoError(t, err)
+			former := report(garage.CostRegistration)
+			require.NotNil(t, former.Disposition)
+			require.Equal(t, filtered.Events, former.Events)
+			require.Equal(t, filtered.Totals, former.Totals)
+		})
+	}
+}
+
 func TestOwnershipDatabaseParity(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(dialect, func(t *testing.T) {
