@@ -59,6 +59,9 @@ func (ctrl *V1Controller) HandleEnrollGarageLegacy() errchain.HandlerFunc {
 func (ctrl *V1Controller) HandleGarageWarrantyOverview() errchain.HandlerFunc {
 	return privateGarageResponse(adapters.Command(func(r *http.Request) (repo.GarageWarrantyOverview, error) {
 		auth := services.NewContext(r.Context())
+		if err := services.RequireGaragePrivateAccess(auth); err != nil {
+			return repo.GarageWarrantyOverview{}, err
+		}
 		overview, err := ctrl.repo.Garage.GarageWarrantyOverview(auth, auth.GID, time.Now())
 		return overview, serviceError(err)
 	}, http.StatusOK))

@@ -219,8 +219,9 @@ type (
 		ThumbnailId *uuid.UUID `json:"thumbnailId,omitempty" extensions:"x-nullable,x-omitempty"`
 
 		// Sale details
-		SoldDate            types.Date `json:"soldDate"`
-		DispositionRecorded bool       `json:"dispositionRecorded,omitempty" extensions:"x-nullable,x-omitempty"`
+		SoldDate               types.Date `json:"soldDate"`
+		DispositionRecorded    bool       `json:"dispositionRecorded,omitempty" extensions:"x-nullable,x-omitempty"`
+		MergeValuesTransferred bool       `json:"-"`
 
 		// Container-specific (populated when querying locations)
 		ItemCount float64 `json:"itemCount,omitempty"`
@@ -365,8 +366,9 @@ func mapEntitySummary(e *ent.Entity) EntitySummary {
 		ThumbnailId: thumbnailID,
 
 		// Sale
-		SoldDate:            types.DateFromDBTime(e.SoldDate),
-		DispositionRecorded: e.GarageDispositionKind != "",
+		SoldDate:               types.DateFromDBTime(e.SoldDate),
+		DispositionRecorded:    e.GarageDispositionKind != "",
+		MergeValuesTransferred: e.MergeValuesTransferred,
 	}
 }
 
@@ -3084,7 +3086,7 @@ func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, opt
 		}
 	}()
 
-	out, err := r.duplicateInTx(ctx, tx, gid, id, options)
+	out, err := r.duplicateInTx(ctx, tx, gid, id, options, false)
 	if err != nil {
 		return EntityOut{}, err
 	}
@@ -3118,7 +3120,9 @@ func (r *EntityRepository) SplitByGroup(ctx context.Context, gid uuid.UUID, sour
 	if history > 0 {
 		return EntityOut{}, EntityOut{}, ErrGarageIdentity
 	}
-	created, err := r.duplicateInTx(ctx, tx, gid, source.ID, options)
+	// A split allocates values from the same historical purchase, so
+	// both halves must retain any already-transferred financial provenance.
+	created, err := r.duplicateInTx(ctx, tx, gid, source.ID, options, true)
 	if err != nil {
 		return EntityOut{}, EntityOut{}, err
 	}
@@ -3153,7 +3157,7 @@ func (r *EntityRepository) SplitByGroup(ctx context.Context, gid uuid.UUID, sour
 	return updatedSource, updatedSplit, nil
 }
 
-func (r *EntityRepository) duplicateInTx(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, options DuplicateOptions) (EntityOut, error) { //nolint:gocyclo // copies entity, fields, attachments, and maintenance
+func (r *EntityRepository) duplicateInTx(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, options DuplicateOptions, preserveValueProvenance bool) (EntityOut, error) { //nolint:gocyclo // copies entity, fields, attachments, and maintenance
 	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.duplicateInTx")
 	defer span.End()
 
@@ -3216,6 +3220,7 @@ func (r *EntityRepository) duplicateInTx(ctx context.Context, tx *ent.Tx, gid, i
 		SetNotifyWarrantyExpiration(originalEntity.NotifyWarrantyExpiration).
 		SetPurchaseFrom(originalEntity.PurchaseFrom).
 		SetPurchasePrice(originalEntity.PurchasePrice).
+		SetMergeValuesTransferred(preserveValueProvenance && originalEntity.MergeValuesTransferred).
 		SetEstimatedMarketValueJustification(originalEntity.EstimatedMarketValueJustification).
 		SetSoldTo(originalEntity.SoldTo).
 		SetSoldPrice(originalEntity.SoldPrice).

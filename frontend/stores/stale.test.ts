@@ -137,3 +137,26 @@ test("restore invalidation cannot resurrect stale entity type IDs", async () => 
   await Promise.all([restore, createDialog]);
   expect(store.types).toEqual([{ id: "new" }]);
 });
+
+describe.each(resources)("account changes clear %s", (_, useStore, action, field) => {
+  test("an old response cannot restore the former account's cache", async () => {
+    setActivePinia(createPinia());
+    pending.length = 0;
+    const store = useStore() as unknown as Record<string, unknown> &
+      Record<typeof action, () => Promise<unknown>> & { resetForSession(): void };
+    const old = store[action]();
+    pending[0]!({ data: ["first account"], error: false });
+    await old;
+    expect(store[field]).toEqual(["first account"]);
+    const late = store[action]();
+    store.resetForSession();
+    expect(store[field]).toBeNull();
+    pending[1]!({ data: ["late first account"], error: false });
+    await late;
+    expect(store[field]).toBeNull();
+    const newRead = store[action]();
+    pending[2]!({ data: ["second account"], error: false });
+    await newRead;
+    expect(store[field]).toEqual(["second account"]);
+  });
+});

@@ -406,6 +406,20 @@ func (_u *EntityUpdate) SetNillableGaragePurchasePriceKnown(v *bool) *EntityUpda
 	return _u
 }
 
+// SetMergeValuesTransferred sets the "merge_values_transferred" field.
+func (_u *EntityUpdate) SetMergeValuesTransferred(v bool) *EntityUpdate {
+	_u.mutation.SetMergeValuesTransferred(v)
+	return _u
+}
+
+// SetNillableMergeValuesTransferred sets the "merge_values_transferred" field if the given value is not nil.
+func (_u *EntityUpdate) SetNillableMergeValuesTransferred(v *bool) *EntityUpdate {
+	if v != nil {
+		_u.SetMergeValuesTransferred(*v)
+	}
+	return _u
+}
+
 // SetEstimatedMarketValue sets the "estimated_market_value" field.
 func (_u *EntityUpdate) SetEstimatedMarketValue(v float64) *EntityUpdate {
 	_u.mutation.ResetEstimatedMarketValue()
@@ -1281,6 +1295,9 @@ func (_u *EntityUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.GaragePurchasePriceKnown(); ok {
 		_spec.SetField(entity.FieldGaragePurchasePriceKnown, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.MergeValuesTransferred(); ok {
+		_spec.SetField(entity.FieldMergeValuesTransferred, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.EstimatedMarketValue(); ok {
 		_spec.SetField(entity.FieldEstimatedMarketValue, field.TypeFloat64, value)
@@ -2263,6 +2280,20 @@ func (_u *EntityUpdateOne) SetNillableGaragePurchasePriceKnown(v *bool) *EntityU
 	return _u
 }
 
+// SetMergeValuesTransferred sets the "merge_values_transferred" field.
+func (_u *EntityUpdateOne) SetMergeValuesTransferred(v bool) *EntityUpdateOne {
+	_u.mutation.SetMergeValuesTransferred(v)
+	return _u
+}
+
+// SetNillableMergeValuesTransferred sets the "merge_values_transferred" field if the given value is not nil.
+func (_u *EntityUpdateOne) SetNillableMergeValuesTransferred(v *bool) *EntityUpdateOne {
+	if v != nil {
+		_u.SetMergeValuesTransferred(*v)
+	}
+	return _u
+}
+
 // SetEstimatedMarketValue sets the "estimated_market_value" field.
 func (_u *EntityUpdateOne) SetEstimatedMarketValue(v float64) *EntityUpdateOne {
 	_u.mutation.ResetEstimatedMarketValue()
@@ -3168,6 +3199,9 @@ func (_u *EntityUpdateOne) sqlSave(ctx context.Context) (_node *Entity, err erro
 	}
 	if value, ok := _u.mutation.GaragePurchasePriceKnown(); ok {
 		_spec.SetField(entity.FieldGaragePurchasePriceKnown, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.MergeValuesTransferred(); ok {
+		_spec.SetField(entity.FieldMergeValuesTransferred, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.EstimatedMarketValue(); ok {
 		_spec.SetField(entity.FieldEstimatedMarketValue, field.TypeFloat64, value)

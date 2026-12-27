@@ -39,17 +39,19 @@ func (r *TemplateRenderer) autoLengthWidth(canvasData map[string]interface{}, en
 			continue
 		}
 		elem := parseCanvasElement(objMap)
+		if elem.Hidden {
+			continue
+		}
 		elem.unbounded = true
 		elem.work = work
 
-		w, h, ok, err := r.elementExtent(elem, entity, dpi)
+		minX, _, maxX, _, ok, err := r.contentBounds(elem, entity, dpi)
 		if err != nil {
 			return 0, err
 		}
 		if !ok {
 			continue
 		}
-		minX, maxX := horizontalSpan(float64(scaleCoord(elem.Left, dpi)), w, h, elem.Angle)
 		left = min(left, minX)
 		right = max(right, maxX)
 	}
@@ -64,68 +66,129 @@ func (r *TemplateRenderer) autoLengthWidth(canvasData map[string]interface{}, en
 	return int(width), nil
 }
 
-// elementExtent is the unrotated size, in render pixels, of what an element
-// draws. ok is false when it draws nothing.
-func (r *TemplateRenderer) elementExtent(elem CanvasElement, entity *EntityData, dpi int) (w, h float64, ok bool, err error) {
+// contentBounds excludes hidden descendants and measures the complete composed
+// transform of each leaf, rather than rotating an already axis-aligned box.
+type contentBox struct {
+	left, top, right, bottom float64
+	visible                  bool
+}
+
+func (b *contentBox) include(x, y float64) error {
+	if math.IsNaN(x) || math.IsNaN(y) || math.IsInf(x, 0) || math.IsInf(y, 0) || max(math.Abs(x), math.Abs(y)) > maxRenderPixels {
+		return fmt.Errorf("%w: transformed group geometry", errRenderLimit)
+	}
+	if !b.visible {
+		b.left, b.top, b.right, b.bottom, b.visible = x, y, x, y, true
+		return nil
+	}
+	b.left, b.top, b.right, b.bottom = min(b.left, x), min(b.top, y), max(b.right, x), max(b.bottom, y)
+	return nil
+}
+
+func (r *TemplateRenderer) contentBounds(elem CanvasElement, entity *EntityData, dpi int) (minX, minY, maxX, maxY float64, ok bool, err error) {
+	var bounds contentBox
+	err = r.accumulateBounds(elem, entity, dpi, affineFor(0, 0, 0, 1, 1), &bounds)
+	return bounds.left, bounds.top, bounds.right, bounds.bottom, bounds.visible, err
+}
+
+func (r *TemplateRenderer) accumulateBounds(elem CanvasElement, entity *EntityData, dpi int, parent elementAffine, bounds *contentBox) error {
+	if elem.Hidden {
+		return nil
+	}
+	if strings.EqualFold(elem.Type, "line") {
+		l, t, r, b := geometryForLine(elem, dpi).bounds(parent)
+		if err := bounds.include(l, t); err != nil {
+			return err
+		}
+		return bounds.include(r, b)
+	}
+	x, y := float64(scaleCoord(elem.Left, dpi)), float64(scaleCoord(elem.Top, dpi))
+	dataType, _ := elem.Data["type"].(string)
+	if strings.EqualFold(elem.Type, "group") && dataType != "barcode" && dataType != "data_field" {
+		local := parent.then(affineFor(x, y, elem.Angle, elem.ScaleX, elem.ScaleY)).then(
+			affineFor(scaleSize(elem.Width/2, dpi), scaleSize(elem.Height/2, dpi), 0, 1, 1))
+		for _, raw := range elem.Objects {
+			m, valid := raw.(map[string]interface{})
+			if !valid {
+				continue
+			}
+			child := parseCanvasElement(m)
+			child.work = elem.work
+			child.unbounded = elem.unbounded
+			if err := r.accumulateBounds(child, entity, dpi, local, bounds); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	l, t, right, bottom, visible, err := r.elementExtent(elem, entity, dpi)
+	if err != nil || !visible {
+		return err
+	}
+	local := parent.then(affineFor(x, y, elem.Angle, 1, 1))
+	for _, p := range [][2]float64{{l, t}, {right, t}, {l, bottom}, {right, bottom}} {
+		px, py := local.point(p[0], p[1])
+		if err := bounds.include(px, py); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// elementExtent is the unrotated bounding rectangle of what an element
+// draws; unframed text may extend left of its saved alignment frame.
+func (r *TemplateRenderer) elementExtent(elem CanvasElement, entity *EntityData, dpi int) (left, top, right, bottom float64, ok bool, err error) {
 	dataType, _ := elem.Data["type"].(string)
 	elemType := strings.ToLower(elem.Type)
-	box := func() (float64, float64, bool, error) {
-		return float64(scaleCoord(elem.Width*elem.ScaleX, dpi)),
-			float64(scaleCoord(elem.Height*elem.ScaleY, dpi)), true, nil
+	box := func() (float64, float64, float64, float64, bool, error) {
+		return 0, 0, float64(scaleCoord(elem.Width*elem.ScaleX, dpi)), float64(scaleCoord(elem.Height*elem.ScaleY, dpi)), true, nil
 	}
-	text := func(s string) (float64, float64, bool, error) {
+	text := func(s string) (float64, float64, float64, float64, bool, error) {
 		if s == "" {
-			return 0, 0, false, nil
+			return 0, 0, 0, 0, false, nil
 		}
 		ctx, err := r.prepareTextRender(elem, s, dpi)
 		if err != nil {
-			return 0, 0, false, err
+			return 0, 0, 0, 0, false, err
 		}
 		defer func() { _ = ctx.face.Close() }()
-		width := ctx.textWidth
+		start := min(0, calculateAlignedX(ctx.textAlign, ctx.scaledContainerWidth, ctx.textWidth, 0))
+		end := ctx.textWidth + start
 		if ctx.textAlign != "left" {
-			width = max(width, ctx.scaledContainerWidth)
+			end = max(end, ctx.scaledContainerWidth)
 		}
-		return float64(width), float64(ctx.textHeight), true, nil
+		height := ctx.textHeight
+		if ctx.autofit.frame {
+			start = 0
+			end = ctx.scaledContainerWidth
+			if ctx.frameHeight > 0 {
+				height = min(height, ctx.frameHeight)
+			}
+		}
+		return float64(start), 0, float64(end), float64(height), true, nil
 	}
-
 	switch dataType {
 	case "barcode":
 		source, _ := elem.Data["contentSource"].(string)
 		if r.getBarcodeContent(source, entity) == "" {
-			return 0, 0, false, nil
+			return 0, 0, 0, 0, false, nil
 		}
 		return box()
 	case "data_field":
 		field, _ := elem.Data["field"].(string)
 		return text(r.getFieldValue(field, entity))
 	}
-
 	switch elemType {
 	case "itext", "i-text", "text", "textbox":
 		content, err := r.resolveTextContent(elem.Text, entity)
 		if err != nil {
-			return 0, 0, false, err
+			return 0, 0, 0, 0, false, err
 		}
 		return text(content)
-	case "rect", "image":
+	case "rect", "image", "group", "line":
 		return box()
-	case "line":
-		return float64(scaleCoord(max(elem.X1, elem.X2), dpi)), 0, true, nil
 	}
-	return 0, 0, false, nil
-}
-
-// horizontalSpan is the range of x covered by a w x h box whose top-left corner
-// is at left, turned clockwise about that corner.
-func horizontalSpan(left, w, h, angle float64) (minX, maxX float64) {
-	sin, cos := math.Sincos(angle * math.Pi / 180)
-	minX, maxX = left, left
-	for _, corner := range [][2]float64{{w, 0}, {0, h}, {w, h}} {
-		x := left + corner[0]*cos - corner[1]*sin
-		minX, maxX = min(minX, x), max(maxX, x)
-	}
-	return minX, maxX
+	return 0, 0, 0, 0, false, nil
 }
 
 // renderTapePDF puts each auto-length label on a page of its own size, since
