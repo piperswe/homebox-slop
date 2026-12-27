@@ -3310,7 +3310,7 @@
             "list_empty": "No backups yet.",
             "restore": "Restore from Backup",
             "restore_button": "Upload & Restore",
-            "restore_sub": "Upload a backup zip to populate this collection. The collection must contain no items yet — default locations and tags are wiped automatically as part of the restore.",
+            "restore_sub": "Upload a backup zip to populate this collection. Restore replaces unchanged default locations and tags. Use a new collection if you have made any changes.",
             "table": {
                 "actions": "Actions",
                 "created": "Created",
@@ -3355,7 +3355,7 @@
             "failed_wipe_inventory": "Failed to wipe inventory.",
             "failed_zero_datetimes": "Failed to reset date and time values.",
             "restore_failed": "Restore failed.",
-            "restore_requires_empty": "Restore requires a collection with no items. Switch to a freshly registered collection (default locations and tags are fine) and try again.",
+            "restore_requires_empty": "Choose an empty collection or one containing only unchanged default locations, tags and types.",
             "restore_started": "Restore started — refresh shortly to see imported items.",
             "wipe_inventory_success": "Successfully wiped inventory. { results } items deleted."
         },
