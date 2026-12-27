@@ -188,7 +188,7 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 	var tagMap map[string]uuid.UUID
 	{
 		tagsCtx, tagsSpan := entityServiceTracer().Start(ctx, "service.EntityService.CsvImport.loadTags")
-		tags, err := work.Tags.GetAll(tagsCtx, gid)
+		tags, err := work.TagSummaries(tagsCtx, gid)
 		if err != nil {
 			recordServiceSpanError(tagsSpan, err)
 			tagsSpan.End()
@@ -209,7 +209,7 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 	locationMap := make(map[string]uuid.UUID)
 	{
 		locsCtx, locsSpan := entityServiceTracer().Start(ctx, "service.EntityService.CsvImport.loadLocations")
-		locations, err := work.Tree(locsCtx, gid, repo.TreeQuery{WithItems: false})
+		locations, err := work.LocationTree(locsCtx, gid)
 		if err != nil {
 			recordServiceSpanError(locsSpan, err)
 			locsSpan.End()
