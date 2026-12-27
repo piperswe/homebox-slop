@@ -51,7 +51,7 @@ func newOIDCLinkHarness(t *testing.T) *oidcLinkHarness {
 		StateExpiry:    time.Minute,
 		RequestTimeout: 5 * time.Second,
 	}}
-	p, err := providers.NewOIDCProvider(svc.User, &conf.OIDC, &conf.Options, &conf.Web, false)
+	p, err := providers.NewOIDCProvider(svc.User, &conf.OIDC, &conf.Options, &conf.Web, false, "synthetic-oidc-flow-key")
 	require.NoError(t, err)
 
 	return &oidcLinkHarness{
@@ -196,4 +196,30 @@ func TestOIDCCallback_LoginWithExistingEmailIsRefused(t *testing.T) {
 
 	assert.Equal(t, "/?oidc_error=oidc_account_exists", h.callback(t, uuid.Nil, ""))
 	assert.Nil(t, h.subjectOf(t, victim.Email))
+}
+
+func TestOIDCCallback_LoginFlowCannotLinkCurrentAccount(t *testing.T) {
+	h := newOIDCLinkHarness(t)
+	victim, session := h.newUser(t, "normal-login-flow@example.com")
+	h.idp.Set(func(i *oidcfake.IdP) { i.Subject, i.Email = "different-idp", "other-account@example.com" })
+	start := httptest.NewRecorder()
+	_, err := h.ctrl.oidcProvider.InitiateOIDCFlow(start, httptest.NewRequest(http.MethodGet, "http://homebox.test/api/v1/users/login/oidc", nil))
+	require.NoError(t, err)
+	u, err := url.Parse(start.Header().Get("Location"))
+	require.NoError(t, err)
+	h.idp.Set(func(i *oidcfake.IdP) { i.Nonce = u.Query().Get("nonce") })
+	cb := httptest.NewRequest(http.MethodGet, "http://homebox.test/api/v1/users/login/oidc/callback?code=c&state="+url.QueryEscape(u.Query().Get("state")), nil)
+	for _, c := range start.Result().Cookies() {
+		if c.Value != "" {
+			cb.AddCookie(c)
+		}
+	}
+	cb.AddCookie(&http.Cookie{Name: cookieNameToken, Value: session})
+	cb.AddCookie(&http.Cookie{Name: cookieNameRemember, Value: "false"})
+	cb.AddCookie(&http.Cookie{Name: "oidc_link", Value: victim.ID.String()})
+	rec := httptest.NewRecorder()
+	require.NoError(t, h.ctrl.HandleOIDCCallback()(rec, cb))
+	require.Equal(t, http.StatusFound, rec.Code)
+	require.NotContains(t, rec.Header().Get("Location"), "oidc_linked=1")
+	require.Nil(t, h.subjectOf(t, victim.Email), "only a password-confirmed link flow may change this account")
 }
