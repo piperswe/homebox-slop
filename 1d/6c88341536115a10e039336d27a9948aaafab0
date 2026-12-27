@@ -1,0 +1,29 @@
+backend/internal/data/search/privacy_redaction_test.go
+  s_9b8042db0a04f4::t_f6b4b413068111 13-14,51,65-110
+backend/internal/data/search/experimental.go
+  s_78993c713acd21::t_1fd6bd02b9180b 149-157,160,192
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1d6c88341536115a10e039336d27a9948aaafab0",
+  "prompts": {},
+  "sessions": {
+    "s_78993c713acd21": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b91b-a153-79e0-83a5-ad7d9e1a672e",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_9b8042db0a04f4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b91e-2556-7b20-b8a4-20688070e1b1",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
