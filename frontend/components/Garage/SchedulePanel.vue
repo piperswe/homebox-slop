@@ -218,7 +218,7 @@
         closeEditors();
         return true;
       }
-      const results = await Promise.all([loadReferences(groupId, itemId, controller.signal), loadHistory()]);
+      const results = await Promise.all([loadReferences(groupId, itemId, controller.signal), loadHistory(true)]);
       return readRequest !== controller || results.every(Boolean);
     } catch {
       if (readRequest !== controller || controller.signal.aborted) return true;
@@ -268,7 +268,10 @@
     return [...new Map([...previous, ...next].map(record => [record.id, record])).values()];
   }
 
-  async function loadHistory() {
+  async function loadHistory(freshSnapshot = false) {
+    // During a snapshot reload the old page is intentionally retained for
+    // coherent error recovery; do not start pagination from that old cursor.
+    if (loading.value && !freshSnapshot) return true;
     const controller = readRequest;
     const groupId = tenant.value;
     const itemId = props.itemId;
@@ -828,8 +831,8 @@
           type="button"
           variant="outline"
           class="w-fit"
-          :disabled="historyLoading"
-          @click="loadHistory"
+          :disabled="loading || historyLoading"
+          @click="loadHistory()"
         >
           {{ t(historyError ? "garage.retry" : "garage.schedules.load_more_work") }}
         </Button>
@@ -1083,8 +1086,8 @@
           type="button"
           variant="outline"
           class="w-fit"
-          :disabled="historyLoading"
-          @click="loadHistory"
+          :disabled="loading || historyLoading"
+          @click="loadHistory()"
         >
           {{ t(historyError ? "garage.retry" : "garage.schedules.load_more_work") }}
         </Button>

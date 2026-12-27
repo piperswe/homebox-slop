@@ -798,6 +798,66 @@ test("reports a failed schedule pull refresh while keeping selected completion h
   }
 });
 
+test("does not paginate retained stale history while a new schedule snapshot is pending", async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { session, headers, root, itemId } = await scheduleVehicle(request);
+  await addPreparationChecklist(request, root, headers);
+  const stale = await postServiceFixture(request, root + "/visits", headers, {
+    title: "Removed qualifying inspection",
+    date: "2025-11-01",
+    lines: [{ operationKey: "vehicle.inspect", operationRevision: 1 }],
+  });
+  for (let n = 0; n < 31; n++) {
+    await postServiceFixture(request, root + "/visits", headers, { title: `Earlier visit ${n}`, date: "2025-10-01" });
+  }
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${itemId}?tab=service`);
+  const panel = page.getByTestId("service-schedules");
+  await panel.getByRole("button", { name: "Manage occurrence" }).click();
+  await panel.getByLabel("Occurrence action").selectOption("complete");
+  const choices = panel.getByRole("combobox", { name: "Qualifying service line" });
+  await expect(choices.locator(`option[value="${stale.lines[0].id}"]`)).toHaveCount(1);
+  const more = panel.getByRole("button", { name: "Load older service records" });
+  await expect(more).toBeVisible();
+  const pending = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const cursors: string[] = [];
+  await page.route(
+    url => url.pathname === root + "/service-history",
+    async route => {
+      const query = new URL(route.request().url()).searchParams;
+      cursors.push(query.get("cursor") ?? "");
+      const response = await route.fetch();
+      const body = await response.json();
+      // Simulate an external deletion on an otherwise real service history read.
+      body.visits = body.visits.filter((visit: { id: string }) => visit.id !== stale.id);
+      await route.fulfill({ response, json: body });
+    }
+  );
+  await page.route(
+    url => url.pathname === root + "/schedules",
+    async route => {
+      const response = await route.fetch();
+      pending.resolve();
+      await release.promise;
+      await route.fulfill({ response });
+    },
+    { times: 1 }
+  );
+  await pullScheduleRefresh(page);
+  await pending.promise;
+  try {
+    await expect(more).toBeDisabled();
+    await more.dispatchEvent("click");
+    expect(cursors).toHaveLength(0);
+  } finally {
+    release.resolve();
+  }
+  await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
+  await expect(choices.locator(`option[value="${stale.lines[0].id}"]`)).toHaveCount(0);
+  expect(cursors).toEqual([""]);
+});
+
 for (const unavailable of [404, 409]) {
   test(`clears the old schedule state and editor after a ${unavailable} refresh`, async ({ page, request }) => {
     await page.setViewportSize({ width: 390, height: 844 });
