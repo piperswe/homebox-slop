@@ -37,6 +37,8 @@
   let generation = 0;
   const connector = (key: string) => props.catalog.connectors.find(c => c.key === key)?.label ?? key;
   for (const side of keys) {
+    const startDevice = route.query[`${side}Device`];
+    const startPort = route.query[`${side}Port`];
     watch(
       () => deviceMode[side],
       enabled => {
@@ -60,17 +62,15 @@
           return;
         }
         ports[side] = res.data.ports.filter(p => !res.data.links.some(l => l.portId === p.id && !l.disconnectedAt));
-        if (side === "source" && id === startDevice && ports[side].some(p => p.id === startPort))
-          sockets.source.portId = startPort;
+        if (typeof startPort === "string" && id === startDevice && ports[side].some(p => p.id === startPort))
+          sockets[side].portId = startPort;
       }
     );
-  }
-  const startDevice = typeof route.query.sourceDevice === "string" ? route.query.sourceDevice : null;
-  const startPort = typeof route.query.sourcePort === "string" ? route.query.sourcePort : null;
-  if (startDevice && startPort) {
-    open.value = true;
-    deviceMode.source = true;
-    sockets.source.deviceId = startDevice;
+    if (typeof startDevice === "string" && startDevice && typeof startPort === "string" && startPort) {
+      open.value = true;
+      deviceMode[side] = true;
+      sockets[side].deviceId = startDevice;
+    }
   }
   watch(
     [sockets, deviceMode, intermediates, input, output, () => props.query],

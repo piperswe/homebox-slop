@@ -629,4 +629,14 @@ test("Cable Library finds a directional lead from a device port and records hist
   await panel.getByText("Edit port", { exact: true }).click();
   await expect(panel.getByText(/This port is kept for connection history/)).toBeVisible();
   await expect(panel.getByText("Remove unused port")).toHaveCount(0);
+  await panel.getByLabel("Port role").selectOption("sink");
+  await panel.getByLabel("Port label").fill("Desk input");
+  await panel.getByText("Save port").click();
+  await expect(panel.getByText("Desk input", { exact: true })).toBeVisible();
+  await panel.getByText("Find a cable", { exact: true }).click();
+  await expect(
+    page.getByRole("combobox", { name: "destination port", exact: true }).locator("option:checked")
+  ).toHaveText(/Desk input/);
+  await find.click();
+  await expect(page.getByText("Documented connector and path match")).toBeVisible();
 });

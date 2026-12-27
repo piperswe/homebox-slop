@@ -140,6 +140,11 @@
         keyValue: value,
       });
   }
+  function finderQuery(port: DevicePort) {
+    return ["device", "sink", "input", "power_input"].includes(port.role)
+      ? { destinationPort: port.id, destinationDevice: props.itemId }
+      : { sourcePort: port.id, sourceDevice: props.itemId };
+  }
   const hasHistory = (id: string) => data.value?.links.some(l => l.portId === id);
   const occupied = (id: string) => data.value?.links.some(l => l.portId === id && !l.disconnectedAt);
 </script>
@@ -155,9 +160,7 @@
         <template v-else>
           <button type="button" @click="connect(p)">Connect cable</button>
           <button type="button" @click="edit(p)">Edit port</button>
-          <NuxtLink class="underline" :to="{ path: '/cables', query: { sourcePort: p.id, sourceDevice: itemId } }"
-            >Find a cable</NuxtLink
-          >
+          <NuxtLink class="underline" :to="{ path: '/cables', query: finderQuery(p) }">Find a cable</NuxtLink>
         </template>
       </div>
       <button type="button" @click="edit()">Add port</button>
