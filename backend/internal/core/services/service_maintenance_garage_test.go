@@ -408,12 +408,20 @@ func checkServiceInvoice(t *testing.T, f garageFixture, sc Context, item repo.En
 
 func checkServiceArchive(t *testing.T, f garageFixture, sc Context, original repo.EntityOut) {
 	t.Helper()
-	_, err := f.svc.Garage.SaveHistoricalService(sc, original.ID, uuid.Nil, repo.HistoricalServiceInput{
+	const legacyOperation = "custom.legacy_inspect"
+	const legacyDefinition = `{"key":"custom.legacy_inspect","revision":1,"label":"Legacy inspection","component":"legacy_component","category":"general","action":"inspect","effect":"inspection_recorded","fields":null}`
+	err := f.client.ServiceOperationRevision.Create().SetGroupID(sc.GID).SetKey(legacyOperation).
+		SetRevision(1).SetDefinition(legacyDefinition).Exec(sc)
+	require.NoError(t, err)
+	historical, err := f.svc.Garage.SaveHistoricalService(sc, original.ID, uuid.Nil, repo.HistoricalServiceInput{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "archive-historical"},
 		Title:          "Historical with revised sale date", HistoricalDate: garage.HistoricalDate{Precision: "day", DateFrom: "2025-02-02", DateTo: "2025-02-02"},
 		ServiceCost: garage.ServiceCost{Payer: "previous_owner", CostKind: testServiceUnknown}, Confidence: "reported", Provenance: "seller",
+		Lines: []repo.ServiceLineInput{{OperationKey: legacyOperation, OperationRevision: 1}},
 	}, usageTestNow)
 	require.NoError(t, err)
+	require.Len(t, historical.Lines, 1)
+	require.NotNil(t, historical.Lines[0].Definition.Fields)
 	require.NoError(t, f.client.Entity.UpdateOneID(original.ID).SetSoldDate(types.DateFromString("2025-01-15").Time()).Exec(sc))
 
 	destination, err := f.repos.Groups.GroupCreate(sc, "Restore Garage M3", sc.UID)
@@ -445,4 +453,9 @@ func checkServiceArchive(t *testing.T, f garageFixture, sc Context, original rep
 	require.NoError(t, err)
 	require.Len(t, hist.Visits, 3)
 	require.Len(t, hist.Historical, 1)
+	restoredHistory, err := f.svc.Garage.HistoricalService(dest, restored.ID, hist.Historical[0].ID)
+	require.NoError(t, err)
+	require.Len(t, restoredHistory.Lines, 1)
+	require.Equal(t, legacyOperation, restoredHistory.Lines[0].OperationKey)
+	require.NotNil(t, restoredHistory.Lines[0].Definition.Fields)
 }

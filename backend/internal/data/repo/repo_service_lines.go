@@ -83,28 +83,28 @@ func readServiceEvidence(ctx context.Context, db *ent.Client, p serviceParent) (
 	})(db.ServiceEvidence.Query().Where(p.evidence()).WithAttachment(func(q *ent.AttachmentQuery) { q.WithEntity() }).Order(ent.Asc(serviceevidence.FieldID)).All(ctx))
 }
 
-func serviceOperationForLine(ctx context.Context, db *ent.Client, gid uuid.UUID, in ServiceLineInput, old []*ent.ServiceLine) (garage.OperationDefinition, *uuid.UUID, error) {
+func serviceOperationForLine(ctx context.Context, db *ent.Client, gid uuid.UUID, in ServiceLineInput, old []*ent.ServiceLine) (garage.OperationDefinition, *uuid.UUID, string, error) {
 	for _, line := range old {
 		if line.OperationKey == in.OperationKey && line.OperationRevision == in.OperationRevision {
 			def, err := decodeServiceDefinition(line.Definition)
-			return def, line.CustomRevisionID, err
+			return def, line.CustomRevisionID, line.Definition, err
 		}
 	}
 	if def, ok := garage.BuiltinOperation(in.OperationKey); ok {
 		if def.Revision != in.OperationRevision {
-			return garage.OperationDefinition{}, nil, ErrServiceRevision
+			return garage.OperationDefinition{}, nil, "", ErrServiceRevision
 		}
-		return def, nil, nil
+		return def, nil, "", nil
 	}
 	rev, err := latestOperation(ctx, db, gid, in.OperationKey)
 	if err != nil {
-		return garage.OperationDefinition{}, nil, err
+		return garage.OperationDefinition{}, nil, "", err
 	}
 	if rev.Retired || rev.Revision != in.OperationRevision {
-		return garage.OperationDefinition{}, nil, ErrServiceRevision
+		return garage.OperationDefinition{}, nil, "", ErrServiceRevision
 	}
 	def, err := decodeServiceDefinition(rev.Definition)
-	return def, &rev.ID, err
+	return def, &rev.ID, rev.Definition, err
 }
 
 func checkServiceRole(ctx context.Context, db *ent.Client, itemID uuid.UUID, def garage.OperationDefinition, roleID *uuid.UUID, old []*ent.ServiceLine) error {
@@ -215,6 +215,7 @@ func (w *lineWriter) write(order int, line ServiceLineInput) error {
 	detail, receipt := garage.ReceiptDetailByKey(line.OperationKey)
 	var def garage.OperationDefinition
 	var rev *uuid.UUID
+	var rawDef string
 	var err error
 	if receipt {
 		def = detail.OperationDefinition
@@ -222,7 +223,7 @@ func (w *lineWriter) write(order int, line ServiceLineInput) error {
 			return err
 		}
 	} else {
-		def, rev, err = serviceOperationForLine(w.ctx, w.tx.Client(), w.gid, line, w.old)
+		def, rev, rawDef, err = serviceOperationForLine(w.ctx, w.tx.Client(), w.gid, line, w.old)
 	}
 	if err != nil {
 		return err
@@ -254,9 +255,12 @@ func (w *lineWriter) write(order int, line ServiceLineInput) error {
 	if line.LineID != nil {
 		return w.update(order, line, amount)
 	}
-	rawDef, err := json.Marshal(def)
-	if err != nil {
-		return err
+	if rawDef == "" {
+		raw, err := json.Marshal(def)
+		if err != nil {
+			return err
+		}
+		rawDef = string(raw)
 	}
 	rawAnswers, err := json.Marshal(line.Answers)
 	if err != nil {
@@ -264,7 +268,7 @@ func (w *lineWriter) write(order int, line ServiceLineInput) error {
 	}
 	return w.tx.ServiceLine.Create().SetNillableVisitID(w.parent.visit).SetNillableHistoricalEventID(w.parent.history).
 		SetNillableRoleID(line.RoleID).SetNillableCustomRevisionID(rev).SetLineOrder(order).
-		SetOperationKey(def.Key).SetOperationRevision(def.Revision).SetDefinition(string(rawDef)).SetAnswers(string(rawAnswers)).
+		SetOperationKey(def.Key).SetOperationRevision(def.Revision).SetDefinition(rawDef).SetAnswers(string(rawAnswers)).
 		SetAction(def.Action).SetEffect(def.Effect).SetCategory(def.Category).SetFollowUp(line.FollowUp).SetNotes(line.Notes).
 		SetNillableAmountMinor(amount).SetNillablePartsMinor(line.PartsMinor).SetNillableLaborMinor(line.LaborMinor).
 		SetNillableDiscountMinor(line.DiscountMinor).Exec(w.ctx)
@@ -314,6 +318,9 @@ func mapServiceLines(rows []*ent.ServiceLine) ([]ServiceLineView, error) {
 		def, err := decodeServiceDefinition(row.Definition)
 		if err != nil {
 			return nil, err
+		}
+		if def.Fields == nil {
+			def.Fields = []garage.ServiceField{}
 		}
 		answers := make(map[string]garage.ServiceAnswer)
 		if err := json.Unmarshal([]byte(row.Answers), &answers); err != nil {

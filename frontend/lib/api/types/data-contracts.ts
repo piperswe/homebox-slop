@@ -1528,6 +1528,15 @@ export interface GarageServiceAnswer {
   value: string;
 }
 
+export interface GarageServiceBaselineSource {
+  displayLabel?: string | null;
+  kind: string;
+  label: string;
+  labelVariant?: string | null;
+  recordId: string;
+  title: string;
+}
+
 export interface GarageServiceCalendarProgress {
   due: GarageServiceDateRange;
   elapsedDays: GarageServiceDayRange;
@@ -1605,6 +1614,7 @@ export interface GarageServicePlanProgress {
   applicabilityReview: boolean;
   baseline: GarageServiceDateRange;
   baselineId: string;
+  baselineSource?: GarageServiceBaselineSource | null;
   calendar: GarageServiceCalendarProgress;
   checklistLinkId: string;
   completionId: string;

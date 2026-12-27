@@ -3,6 +3,36 @@ import { setSessionCookies } from "./session";
 
 test.use({ serviceWorkers: "block" });
 
+test("opens the prior service record from an item without a vehicle profile", async ({ page, request }) => {
+  const { session, headers, root, itemId } = await scheduleVehicle(request, false);
+  const visit = await postServiceFixture(request, root + "/visits", headers, {
+    title: "Prior inspection evidence",
+    date: "2025-12-01",
+    lines: [{ operationKey: "vehicle.inspect", operationRevision: 1 }],
+  });
+  const plan = await postServiceFixture(request, root + "/schedules", headers, {
+    name: "Unprofiled item service",
+    basis: "preventive",
+    enabled: true,
+  });
+  await postServiceFixture(request, root + `/schedules/${plan.id}/rules`, headers, {
+    name: "Periodic inspection",
+    target: { operation: "vehicle.inspect", effect: "inspection_recorded" },
+    operationRevision: 1,
+    mode: "rolling",
+    confirmed: true,
+    limits: [{ variant: "subsequent", months: 12 }],
+  });
+  await setSessionCookies(page, session);
+  await page.goto(`/item/${itemId}/maintenance`);
+  const status = page.getByTestId("service-schedules");
+  await expect(status.getByText("Prior service record")).toBeVisible();
+  const source = status.getByRole("link", { name: "Prior inspection evidence" });
+  await expect(source).toHaveAttribute("href", `/item/${itemId}/maintenance?visit=${visit.id}`);
+  await source.click();
+  await expect(page.getByRole("button", { name: "Save service record" })).toBeVisible();
+});
+
 test("aborts a pending schedule delete when the collection changes", async ({ page, request }) => {
   const { session, headers, root, itemId, group } = await scheduleVehicle(request);
   const otherName = "Garage write cancellation collection";
@@ -405,7 +435,7 @@ for (const view of ["Garage detail", "item Maintenance"] as const) {
   });
 }
 
-async function scheduleVehicle(request: APIRequestContext) {
+async function scheduleVehicle(request: APIRequestContext, withProfile = true) {
   const email = `checklist-${crypto.randomUUID()}@example.com`;
   const password = "Schedule checklist fixture";
   const register = await request.post("/api/v1/users/register", {
@@ -425,11 +455,13 @@ async function scheduleVehicle(request: APIRequestContext) {
     quantity: 1,
   });
   const root = `/api/v1/entities/${item.id}`;
-  const profile = await request.put(root + "/vehicle", {
-    headers,
-    data: { kind: "automobile", expectedRevision: 0, requestKey: "checklist-profile" },
-  });
-  expect(profile.ok(), await profile.text()).toBeTruthy();
+  if (withProfile) {
+    const profile = await request.put(root + "/vehicle", {
+      headers,
+      data: { kind: "automobile", expectedRevision: 0, requestKey: "checklist-profile" },
+    });
+    expect(profile.ok(), await profile.text()).toBeTruthy();
+  }
   return { session, headers, root, group, itemId: item.id as string };
 }
 

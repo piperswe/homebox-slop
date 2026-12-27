@@ -2420,6 +2420,25 @@ definitions:
       value:
         type: string
     type: object
+  garage.ServiceBaselineSource:
+    properties:
+      displayLabel:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      kind:
+        type: string
+      label:
+        type: string
+      labelVariant:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      recordId:
+        type: string
+      title:
+        type: string
+    type: object
   garage.ServiceCalendarProgress:
     properties:
       due:
@@ -2609,6 +2628,11 @@ definitions:
         $ref: '#/definitions/garage.ServiceDateRange'
       baselineId:
         type: string
+      baselineSource:
+        allOf:
+        - $ref: '#/definitions/garage.ServiceBaselineSource'
+        x-nullable: true
+        x-omitempty: true
       calendar:
         $ref: '#/definitions/garage.ServiceCalendarProgress'
       checklistLinkId:

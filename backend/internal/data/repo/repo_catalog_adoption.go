@@ -291,6 +291,8 @@ func loadCatalogPreviewEvidence(ctx context.Context, db *ent.Client, gid, itemID
 }
 
 func catalogDecisionSnapshot(data scheduleData, item *ent.Entity, collection *ent.Group, today string, now time.Time) (ServiceScheduleSnapshot, error) {
+	// Source titles and labels do not change the evidence that determines adoption.
+	data.baselineLines = nil
 	before, err := data.snapshot(item, collection, today, now, false)
 	if err != nil || !slices.ContainsFunc(before.Statuses, func(status garage.ServicePlanProgress) bool { return status.ApplicabilityReview }) {
 		return before, err

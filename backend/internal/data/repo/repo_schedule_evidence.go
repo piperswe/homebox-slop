@@ -85,7 +85,10 @@ func scheduleServiceLineScope(db *ent.Client, gid uuid.UUID, itemIDs ...uuid.UUI
 }
 
 func scheduleServiceLines(db *ent.Client, gid uuid.UUID, itemIDs ...uuid.UUID) *ent.ServiceLineQuery {
-	return scheduleServiceLineScope(db, gid, itemIDs...).WithVisit(func(query *ent.ServiceVisitQuery) { query.WithEntry().WithReading() }).WithHistoricalEvent()
+	withProfile := func(query *ent.EntityQuery) { query.WithVehicleProfile() }
+	return scheduleServiceLineScope(db, gid, itemIDs...).
+		WithVisit(func(query *ent.ServiceVisitQuery) { query.WithEntry().WithReading().WithEntity(withProfile) }).
+		WithHistoricalEvent(func(query *ent.HistoricalEventQuery) { query.WithEntity(withProfile) })
 }
 
 func scheduleTargetLinePredicates(targets map[garage.ServiceTarget]bool) []predicate.ServiceLine {
@@ -135,4 +138,32 @@ func scheduleServiceEvidence(line *ent.ServiceLine) (uuid.UUID, garage.ServiceCo
 		return history.EntityID, completion
 	}
 	return uuid.Nil, completion
+}
+
+func scheduleBaselineSource(line *ent.ServiceLine) *garage.ServiceBaselineSource {
+	if line == nil {
+		return nil
+	}
+	source := &garage.ServiceBaselineSource{Label: line.OperationKey}
+	var item *ent.Entity
+	switch {
+	case line.Edges.Visit != nil && line.Edges.Visit.Edges.Entry != nil:
+		visit := line.Edges.Visit
+		source.RecordID, source.Kind, source.Title = visit.ID, "visit", visit.Edges.Entry.Name
+		item = visit.Edges.Entity
+	case line.Edges.HistoricalEvent != nil:
+		history := line.Edges.HistoricalEvent
+		source.RecordID, source.Kind, source.Title = history.ID, "historical", history.Title
+		item = history.Edges.Entity
+	default:
+		return nil
+	}
+	if def, err := decodeServiceDefinition(line.Definition); err == nil {
+		source.Label = def.Label
+	}
+	if item != nil && item.Edges.VehicleProfile != nil {
+		label := serviceOperationLabel(line.OperationKey, line.OperationRevision, item.Edges.VehicleProfile.Kind)
+		source.DisplayLabel, source.LabelVariant = label.DisplayLabel, label.LabelVariant
+	}
+	return source
 }

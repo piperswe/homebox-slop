@@ -119,9 +119,29 @@ func testCatalogAdoptionBudget(t *testing.T, dialect string) {
 	matched, err := g.CatalogMatches(sc, item.ID, uuid.Nil, match, usageTestNow)
 	require.NoError(t, err)
 	in := repo.CatalogAdoptionInput{CatalogMatchInput: match, CatalogHash: matched.CatalogHash, NewPlanName: "Catalog recommendations", RequestKey: "adopt-at-budget", Selections: selections}
+	const evidenceKey = "catalog-budget-basis"
+	const evidenceDay = "2026-06-01"
+	historical, err := g.SaveHistoricalService(sc, item.ID, uuid.Nil, repo.HistoricalServiceInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: evidenceKey}, Title: "Original inspection record",
+		HistoricalDate: garage.HistoricalDate{Precision: "day", DateFrom: evidenceDay, DateTo: evidenceDay},
+		ServiceCost:    garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost},
+		Confidence:     verifiedServiceEvidence, Provenance: "service_book",
+		Lines: []repo.ServiceLineInput{{OperationKey: scheduleInspectKey, OperationRevision: 1}},
+	}, usageTestNow)
+	require.NoError(t, err)
 	preview, err := g.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
 	require.NoError(t, err)
 	require.Len(t, preview.Changes, 2)
+	require.NoError(t, f.client.HistoricalEvent.UpdateOneID(historical.ID).SetTitle("Corrected inspection title").Exec(sc))
+	retitled, err := g.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, preview.Token, retitled.Token)
+	const correctedDay = "2026-06-02"
+	require.NoError(t, f.client.HistoricalEvent.UpdateOneID(historical.ID).SetDateFrom(correctedDay).SetDateTo(correctedDay).Exec(sc))
+	redated, err := g.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+	require.NoError(t, err)
+	require.NotEqual(t, preview.Token, redated.Token)
+	preview = redated
 	in.PreviewToken = preview.Token
 
 	// Only one of the two selected rules would fit. Preview rolls back both the

@@ -1797,6 +1797,7 @@
       "effective_from": "Effective from",
       "eligible_from": "Earliest qualifying service",
       "baseline": "Service baseline",
+      "baseline_record": "Prior service record",
       "earliest_date": "Earliest known date",
       "latest_date": "Latest known date",
       "starting_phase": "Starting interval",
@@ -3885,6 +3886,28 @@
             }
         },
         "catalog": {
+            "bmw_inspection_i": {
+                "inspect": "Perform BMW Inspection I"
+            },
+            "bmw_inspection_ii": {
+                "inspect": "Perform BMW Inspection II"
+            },
+            "factory_intermediate_inspection": {
+                "inspect": "Perform full factory intermediate inspection"
+            },
+            "factory_major_inspection": {
+                "inspect": "Perform full factory major inspection"
+            },
+            "pdk_clutch_oil": {
+                "replace": "Exchange PDK clutch oil"
+            },
+            "pdk_gearbox_oil": {
+                "replace": "Exchange PDK gearbox oil"
+            },
+            "tire_repair_kit": {
+                "replace": "Replace tire repair kit or sealant",
+                "inspect": "Check tire repair kit and sealant expiration"
+            },
             "wiper_mechanism": {
                 "repair": "Repair wiper mechanism"
             },

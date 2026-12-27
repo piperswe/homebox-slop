@@ -58,12 +58,22 @@ func (p ServicePlanSchedule) Suppression(today string) string {
 	}
 }
 
+type ServiceBaselineSource struct {
+	RecordID     uuid.UUID `json:"recordId"`
+	Kind         string    `json:"kind"`
+	Title        string    `json:"title"`
+	Label        string    `json:"label"`
+	DisplayLabel string    `json:"displayLabel,omitempty" extensions:"x-nullable,x-omitempty"`
+	LabelVariant string    `json:"labelVariant,omitempty" extensions:"x-nullable,x-omitempty"`
+}
+
 type ServicePlanProgress struct {
 	PlanID              uuid.UUID `json:"planId"`
 	PlanName            string    `json:"planName"`
 	RuleName            string    `json:"ruleName"`
 	ApplicabilityReview bool      `json:"applicabilityReview,omitempty"`
 	ServiceIntervalProgress
+	BaselineSource     *ServiceBaselineSource       `json:"baselineSource,omitempty"     extensions:"x-nullable,x-omitempty"`
 	Window             *ServiceDateRange            `json:"window,omitempty"`
 	CompletionID       uuid.UUID                    `json:"completionId,omitempty"`
 	ChecklistLinkID    uuid.UUID                    `json:"checklistLinkId,omitempty"`

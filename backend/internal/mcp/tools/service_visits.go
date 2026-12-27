@@ -48,6 +48,7 @@ func serviceTools(env *Env) []ToolDef {
 			Name: "vehicles_service_operations", Description: "List operation revisions, typed fields and suggested operations for an item.",
 			InputSchema: schemaObj(map[string]any{
 				"id": propSafeID("Item UUID"), "q": propStr("Search names, categories and aliases"),
+				"customOnly":    propBool("Show only collection-defined operations"),
 				"suggestedOnly": propBool("Show operations suggested for the vehicle's equipment"),
 			}, "id"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
@@ -61,15 +62,48 @@ func serviceTools(env *Env) []ToolDef {
 				}
 				query, _ := getString(args, "q")
 				suggestedOnly, _ := getBool(args, "suggestedOnly")
+				customOnly, _ := getBool(args, "customOnly")
 				return slices.DeleteFunc(operations, func(op repo.ServiceOperation) bool {
 					aliases := op.Aliases
 					if op.DisplayLabel != "" {
 						aliases = append(slices.Clone(aliases), op.DisplayLabel)
 					}
-					return (suggestedOnly && !op.Suggested) || !garage.SearchOperation(op.OperationDefinition, aliases, query)
+					return (customOnly && !op.Custom) || (suggestedOnly && !op.Suggested) || !garage.SearchOperation(op.OperationDefinition, aliases, query)
 				}), nil
 			},
 		},
+		{
+			Name: "vehicles_service_operation_save", Write: true,
+			Description: "Create or revise a collection-defined service operation. Use a custom. key and the current revision when updating.",
+			InputSchema: schemaObj(map[string]any{schedulePayload: customServiceOperationSchema()}, schedulePayload),
+			Handler: func(ctx context.Context, args map[string]any) (any, error) {
+				auth, err := authContext(ctx)
+				if err != nil {
+					return nil, err
+				}
+				in, err := decodeUsagePayload[repo.OperationUpdate](args, schedulePayload)
+				if err != nil {
+					return nil, err
+				}
+				return env.Services.Garage.SaveServiceOperation(auth, in, time.Now())
+			},
+		},
+		{
+			Name: "vehicles_equipment_roles", Description: "List reusable component roles and positions scoped to this item.",
+			InputSchema: schemaObj(map[string]any{"id": propSafeID("Item UUID")}, "id"),
+			Handler: func(ctx context.Context, args map[string]any) (any, error) {
+				auth, item, _, err := serviceArgs(ctx, args)
+				if err != nil {
+					return nil, err
+				}
+				return env.Services.Garage.EquipmentRoles(auth, item)
+			},
+		},
+		scheduleWriteTool("vehicles_equipment_role_save", "Create or update a component role for this item. The component must match the operation used with the role. A different component or position requires a new role.",
+			scheduleWriteSchema(map[string]any{
+				"name": propStr("Role name"), "component": propStr("Component key from the service operation"),
+				"position": propStr("Optional position key"), "retired": propBool("Retire a role without deleting history"),
+			}, "name", "component"), false, false, env, (*services.GarageService).SaveEquipmentRole),
 		{
 			Name: "vehicles_service_receipt_details", Description: "List receipt detail keys, revisions, fields and amount policies. Receipt details cannot complete service or represent installation evidence.",
 			InputSchema: schemaObj(map[string]any{"id": propSafeID("Item UUID")}, "id"),
@@ -183,6 +217,24 @@ func serviceArgs(ctx context.Context, args map[string]any) (services.Context, uu
 	}
 	record, err := optionalUsageID(args, "recordId")
 	return auth, item, record, err
+}
+
+func customServiceOperationSchema() map[string]any {
+	const fieldsKey, requiredKey = "fields", "required"
+	field := schemaObj(map[string]any{
+		"id": propStr("Stable field key"), "label": propStr("Field label"),
+		"type":  propEnum("Field type", "text", "date", "boolean", "enum", "number", "integer"),
+		"units": propStrArray("Accepted unit keys", 32), "choices": propStrArray("Accepted enum values", 32),
+		requiredKey: propBool("Require an answer"),
+	}, "id", "label", "type")
+	definition := schemaObj(map[string]any{
+		"key": propStr("Stable key beginning with custom."), "label": propStr("Operation label"),
+		"component": propStr("Component key"), "category": propStr("Operation category"),
+		"action": propStr("Action key"), "effect": propStr("Completion effect key"),
+		"kinds": propStrArray("Vehicle kinds used for suggestions", 3), "positions": propStrArray("Allowed positions", 32),
+		fieldsKey: map[string]any{"type": schemaTypeArray, keyItems: field},
+	}, "key", "label", "component", "category", "action", "effect")
+	return scheduleWriteSchema(map[string]any{"definition": definition, "retired": propBool("Retire the operation without deleting history")}, "definition")
 }
 
 func serviceVisitSchema() map[string]any {

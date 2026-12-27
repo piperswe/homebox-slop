@@ -313,7 +313,7 @@ func resolveScheduleTarget(ctx context.Context, db *ent.Client, gid, itemID uuid
 		previous.Effect == rule.Target.Effect && optionalScheduleID(previous.RoleID) == rule.Target.RoleID {
 		return previous.RoleID, previous.OperationRevisionID, nil
 	}
-	definition, customID, err := serviceOperationForLine(ctx, db, gid, ServiceLineInput{
+	definition, customID, _, err := serviceOperationForLine(ctx, db, gid, ServiceLineInput{
 		OperationKey: rule.Target.Operation, OperationRevision: rule.OperationRevision,
 	}, nil)
 	if err != nil {

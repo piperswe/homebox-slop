@@ -37,14 +37,14 @@ func TestHistoricalRegistrationOwnershipCosts(t *testing.T) {
 			renew := repo.ServiceLineInput{OperationKey: "registration.service", OperationRevision: 1}
 			record := func(title string, total *int64, lines ...repo.ServiceLineInput) uuid.UUID {
 				t.Helper()
-				cost := garage.ServiceCost{Payer: "current_owner", CostKind: "unknown"}
+				cost := garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: testServiceUnknown}
 				if total != nil {
 					cost.CostKind, cost.Currency, cost.TotalMinor = "actual", "usd", total
 				}
 				row, err := g.SaveHistoricalService(ctx, item.ID, uuid.Nil, repo.HistoricalServiceInput{
 					ServiceCommand: repo.ServiceCommand{RequestKey: title}, Title: title,
 					HistoricalDate: garage.HistoricalDate{Precision: "day", DateFrom: day, DateTo: day},
-					ServiceCost:    cost, Confidence: "verified", Provenance: "invoice", Lines: lines,
+					ServiceCost:    cost, Confidence: verifiedServiceEvidence, Provenance: "invoice", Lines: lines,
 				}, usageTestNow)
 				require.NoError(t, err)
 				return row.ID

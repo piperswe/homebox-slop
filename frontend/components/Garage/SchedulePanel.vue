@@ -595,6 +595,7 @@
       <ScheduleStatusList
         v-if="statuses.length"
         :statuses="statuses"
+        :item-id="itemId"
         :plan-names="planNames"
         :rule-names="ruleNames"
         :role-names="roleNames"
@@ -790,7 +791,7 @@
     />
     <section v-if="rulePreview" class="rounded border p-3" aria-live="polite">
       <h3 class="font-medium">{{ t("garage.schedules.preview_rule") }}</h3>
-      <ScheduleStatusList :statuses="rulePreview" :rule-names="ruleNames" :plan-names="planNames" />
+      <ScheduleStatusList :item-id="itemId" :statuses="rulePreview" :rule-names="ruleNames" :plan-names="planNames" />
     </section>
     <section v-if="revisionHistory" class="space-y-2 rounded border p-3">
       <h3 class="font-medium">{{ revisionHistory.rule.name }} · {{ t("garage.schedules.revisions") }}</h3>

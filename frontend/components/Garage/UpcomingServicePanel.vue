@@ -92,7 +92,7 @@
     <article v-for="item in items" :key="item.itemId" class="rounded border px-3 py-2">
       <NuxtLink :to="`/item/${item.itemId}/maintenance`" class="font-semibold underline">{{ item.name }}</NuxtLink>
       <p v-if="item.projectionLimited" class="text-sm text-destructive">{{ t("garage.schedules.upcoming_limited") }}</p>
-      <ScheduleStatusList v-else :statuses="item.upcoming.flatMap(group => group.reasons)" />
+      <ScheduleStatusList v-else :item-id="item.itemId" :statuses="item.upcoming.flatMap(group => group.reasons)" />
     </article>
     <Button v-if="next" variant="outline" :disabled="busy" @click="load(next)">{{
       t("garage.schedules.load_more")
