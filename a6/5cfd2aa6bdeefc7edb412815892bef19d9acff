@@ -1,0 +1,33 @@
+backend/internal/data/search/embedding.go
+  s_e9ee11ad38c6d3::t_440481d1a9aa3e 603,609-613,634,1027-1067,1072,1092
+backend/internal/data/search/embedding_test.go
+  s_dfe69e00001d4f::t_7b8d4f8e636499 337-403
+backend/internal/data/search/experimental.go
+  s_e9ee11ad38c6d3::t_e1909e19e0212a 147-150
+backend/internal/data/search/experimental_test.go
+  s_dfe69e00001d4f::t_40f35b1d5231f5 29-31,58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a65cfd2aa6bdeefc7edb412815892bef19d9acff",
+  "prompts": {},
+  "sessions": {
+    "s_dfe69e00001d4f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "693c7fbb-541a-4df8-9269-8d099ac3a1aa",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_e9ee11ad38c6d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "502389f1-63ca-40a6-b15c-f1b7058b38e1",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

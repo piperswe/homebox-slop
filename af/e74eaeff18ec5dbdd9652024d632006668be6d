@@ -1,0 +1,21 @@
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  s_0574a7dae92bda::t_c4e1384ff7323b 550
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  s_0574a7dae92bda::t_c4e1384ff7323b 572,590-591,614-620
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "afe74eaeff18ec5dbdd9652024d632006668be6d",
+  "prompts": {},
+  "sessions": {
+    "s_0574a7dae92bda": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b472-597a-7d33-abef-d9d35dc2ae0a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

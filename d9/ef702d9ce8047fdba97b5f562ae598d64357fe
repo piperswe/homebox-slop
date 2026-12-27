@@ -1,0 +1,23 @@
+frontend/public/garage-cache-upgrade.js
+  s_f3f04e0c3929f7::t_b5acb8760eda1a 13
+frontend/test/e2e/offline.browser.spec.ts
+  s_f3f04e0c3929f7::t_f070df79aa975a 259-261
+  s_f3f04e0c3929f7::t_b5acb8760eda1a 203-244,254-258,262-274
+  s_f3f04e0c3929f7::t_59ac8f4af546f1 245-253
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d9ef702d9ce8047fdba97b5f562ae598d64357fe",
+  "prompts": {},
+  "sessions": {
+    "s_f3f04e0c3929f7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b150-6d81-7b30-b2ac-31e25fd88866",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

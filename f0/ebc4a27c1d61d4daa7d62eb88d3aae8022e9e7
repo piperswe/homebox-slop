@@ -1,0 +1,19 @@
+frontend/test/e2e/paste-image.browser.spec.ts
+  s_6674a19935cb83::t_3b4822e39c31bb 1,254,271-273,276-279,285-324,362,403,429,432,461,465,504,527,529
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f0ebc4a27c1d61d4daa7d62eb88d3aae8022e9e7",
+  "prompts": {},
+  "sessions": {
+    "s_6674a19935cb83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24374ab4-e65b-40b9-bca3-309ab1e85861",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

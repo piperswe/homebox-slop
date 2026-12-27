@@ -1,0 +1,20 @@
+frontend/test/e2e/quick-add.browser.spec.ts
+  s_910b062f0ebeb4::t_3e69f585924b4a 3,57
+  s_910b062f0ebeb4::t_a0385982a4e063 128-141,169,195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "261bf25fa712ac6531957e12b6ed26e3a0cb43d7",
+  "prompts": {},
+  "sessions": {
+    "s_910b062f0ebeb4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e1b2085-da5c-4340-a76e-d7f5b3238ba9",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

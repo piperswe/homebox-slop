@@ -1,0 +1,31 @@
+frontend/components/App/OAuthConsentCard.vue
+  s_6674a19935cb83::t_c739f394fda449 7-8,10-16,18,22,29,34-71,114-163,188-194
+frontend/lib/api/public.ts
+  s_6674a19935cb83::t_399f883985f85b 27,103-111,113
+frontend/lib/oauth-scopes.test.ts
+  s_6674a19935cb83::t_0b082f3d3f27b7 1-86
+frontend/lib/oauth-scopes.ts
+  s_6674a19935cb83::t_e7ba11709ebb3a 1-74
+frontend/locales/en.json
+  s_6674a19935cb83::t_9f9e19c452aca9 1023-1026,1031
+frontend/pages/index.vue
+  s_6674a19935cb83::t_8eacb69b7b5493 275,279-283,702
+frontend/test/e2e/passkeys.browser.spec.ts
+  s_6674a19935cb83::t_a3b29eb99099dc 109,131-148,160-175
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "de0c7383715501675305f775250617308426a69f",
+  "prompts": {},
+  "sessions": {
+    "s_6674a19935cb83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24374ab4-e65b-40b9-bca3-309ab1e85861",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

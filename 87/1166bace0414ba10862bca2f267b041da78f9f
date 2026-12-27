@@ -1,0 +1,30 @@
+frontend/lib/diagnostics/probe.test.ts
+  s_02f0c4366a4c1b::t_9efe94c1fb5fe5 42-49
+frontend/lib/diagnostics/redact.ts
+  s_02f0c4366a4c1b::t_9efe94c1fb5fe5 24,67-71
+  s_02f0c4366a4c1b::t_4178e79b3b28c7 25-26
+  s_02f0c4366a4c1b::t_0de80aa08e2995 28
+frontend/lib/diagnostics/categorize.ts
+  s_02f0c4366a4c1b::t_9efe94c1fb5fe5 31-32
+frontend/lib/diagnostics/categorize.test.ts
+  s_02f0c4366a4c1b::t_9efe94c1fb5fe5 9
+frontend/lib/diagnostics/redact.test.ts
+  s_02f0c4366a4c1b::t_0de80aa08e2995 80-94
+  s_02f0c4366a4c1b::t_9efe94c1fb5fe5 64-70,75-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "871166bace0414ba10862bca2f267b041da78f9f",
+  "prompts": {},
+  "sessions": {
+    "s_02f0c4366a4c1b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4b894e86-dc7c-4171-b8e6-a0c65bc48c47",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

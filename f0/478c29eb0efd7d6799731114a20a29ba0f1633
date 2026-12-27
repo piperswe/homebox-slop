@@ -1,0 +1,22 @@
+backend/internal/data/repo/repo_item_attachments.go
+  s_910b062f0ebeb4::t_028834c44dc8d2 414-422,444,457,469,475,484
+backend/internal/data/repo/repo_item_attachments_test.go
+  s_910b062f0ebeb4::t_028834c44dc8d2 5,127-171
+  s_910b062f0ebeb4::t_7e0b45492b186c 172-173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f0478c29eb0efd7d6799731114a20a29ba0f1633",
+  "prompts": {},
+  "sessions": {
+    "s_910b062f0ebeb4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e1b2085-da5c-4340-a76e-d7f5b3238ba9",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

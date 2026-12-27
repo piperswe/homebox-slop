@@ -1,0 +1,41 @@
+backend/app/api/mcp.go
+  s_a6b118e3f36b12::t_b4fce434d7deaa 224-227
+backend/internal/mcp/server.go
+  s_a6b118e3f36b12::t_61f552a2d6bea1 197-198,252-266
+backend/internal/mcp/tools/types.go
+  s_a6b118e3f36b12::t_9f0708ab19170b 97-100
+backend/internal/sys/config/conf.go
+  s_a6b118e3f36b12::t_72c9b4860b06ee 87-90,115-126
+backend/app/api/mcp_test.go
+  s_a6b118e3f36b12::t_f8a1a82673e08a 37-46
+backend/go.mod
+  s_a6b118e3f36b12::t_c50436f918f8da 132-133,159,162
+backend/go.sum
+  s_a6b118e3f36b12::t_315a1d5c0eff3c 156-159,243-244
+backend/internal/core/currencies/currencies.json
+  s_a6b118e3f36b12::t_c71ac0be165588 506-512,1241-1247,1493-1499,1864-1870
+backend/internal/mcp/codemode.go
+  s_a6b118e3f36b12::t_cb911918e5c12d 1-910
+backend/internal/mcp/codemode_test.go
+  s_a6b118e3f36b12::t_82fcf4544b52f5 1-475
+backend/internal/mcp/server_test.go
+  s_a6b118e3f36b12::t_b458f5f7480f24 13-14,20
+frontend/layouts/default.vue
+  s_a6b118e3f36b12::t_676dc76b28232e 253-259
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "31ee49bbde014795f427081b5a47846d07b225d8",
+  "prompts": {},
+  "sessions": {
+    "s_a6b118e3f36b12": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "448ef63c-f556-47b3-9620-4c8a01880ca0",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,34 @@
+backend/internal/data/repo/repo_image_search.go
+  s_90aa0d4b7c6502::t_46fdb1c741ecc5 180,183,187,211-212,229,258-262,279,288-295
+  s_90aa0d4b7c6502::t_5761add6e118a5 296-297
+backend/internal/data/search/embed/admission.go
+  s_90aa0d4b7c6502::t_46fdb1c741ecc5 81-82,109,197,312-318,320
+backend/internal/data/search/embedding_test.go
+  s_90aa0d4b7c6502::t_712558a1a8496a 6,8-9,13,28,184-236
+  s_90aa0d4b7c6502::t_a8a8ff5cce2ddb 237-238
+backend/internal/data/search/embedding.go
+  s_90aa0d4b7c6502::t_46fdb1c741ecc5 574,586,601,618,627-629,700,726-727
+  s_90aa0d4b7c6502::t_24dd0bdbafb99f 728-729
+backend/internal/data/search/embed/admission_test.go
+  s_90aa0d4b7c6502::t_712558a1a8496a 67-85
+backend/internal/data/repo/repo_items_search_test.go
+  s_90aa0d4b7c6502::t_69e0f42b281d41 10,215-234
+backend/internal/sys/config/conf_search_test.go
+  s_90aa0d4b7c6502::t_7f19541917fc97 88,109-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5e71d91b390bfede1d0c090b92b700e05f21c0bb",
+  "prompts": {},
+  "sessions": {
+    "s_90aa0d4b7c6502": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b00c-79d6-7091-93e1-19ddc1827554",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

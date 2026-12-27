@@ -1,0 +1,19 @@
+frontend/layouts/default.vue
+  s_f547c4ac68ad7f::t_c18427f35b6594 489,496
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5ae4825dba3a56148ed1acb1ac6b0081044834c5",
+  "prompts": {},
+  "sessions": {
+    "s_f547c4ac68ad7f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2f39a310-f57f-4781-9391-65b9b86aa3c6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

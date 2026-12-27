@@ -1,0 +1,29 @@
+backend/app/api/garage_capture_test.go
+  s_0fcf0a7e29690d::t_c154b6416ed500 69
+  s_0fcf0a7e29690d::t_6ac4ba5ba87680 8,11,20-68,70-98
+  s_0fcf0a7e29690d::t_1d1645e927a14b 99
+backend/internal/core/services/service_garage_capture.go
+  s_0fcf0a7e29690d::t_bc16d1dfe06bbd 21-24,28-35,80-99,103,106,113,120,125
+backend/internal/web/mid/capture_deadline.go
+  s_0fcf0a7e29690d::t_189fcd6b5e5d32 1-21
+backend/app/api/handlers/v1/v1_ctrl_garage_capture.go
+  s_0fcf0a7e29690d::t_189fcd6b5e5d32 15,64
+backend/internal/mcp/server.go
+  s_0fcf0a7e29690d::t_189fcd6b5e5d32 23,539
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5e6a2230d88273f2a033d2c30d3e62d5388804d4",
+  "prompts": {},
+  "sessions": {
+    "s_0fcf0a7e29690d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c4-5726-7d81-ad52-5559a9b6fa30",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

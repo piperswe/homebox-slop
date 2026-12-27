@@ -1,0 +1,19 @@
+backend/internal/core/services/reporting/io_sheet.go
+  s_a63af3494e9a0b::t_0c477655159a38 231-238,248,252-263,265,267-275,277,280,282-286,289,301,314-318
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f5f31d1de975ffe02916513200fd6ae0f2d30525",
+  "prompts": {},
+  "sessions": {
+    "s_a63af3494e9a0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a66cfe1-6b26-425d-b546-3dd69759496b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

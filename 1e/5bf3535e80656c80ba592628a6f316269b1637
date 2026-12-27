@@ -1,0 +1,91 @@
+frontend/lib/attachments/upload.test.ts
+  s_6674a19935cb83::t_82e2d0e16f5016 1-97
+backend/internal/data/repo/repo_item_attachments.go
+  s_6674a19935cb83::t_82e2d0e16f5016 1107,1126-1148
+  s_6674a19935cb83::t_1969b48672f76b 1149-1150
+frontend/components/Item/VideoUploadDialog.vue
+  s_6674a19935cb83::t_82e2d0e16f5016 1-235
+frontend/nuxt.config.ts
+  s_6674a19935cb83::t_82e2d0e16f5016 96-105
+frontend/lib/attachments/upload.ts
+  s_6674a19935cb83::t_82e2d0e16f5016 1-87
+backend/internal/web/mid/security.go
+  s_6674a19935cb83::t_82e2d0e16f5016 24,28
+docs/src/content/docs/en/quick-start/configure/index.mdx
+  s_6674a19935cb83::t_82e2d0e16f5016 133-139
+backend/app/api/handlers/v1/helpers.go
+  s_6674a19935cb83::t_82e2d0e16f5016 4,7,38-84
+  s_6674a19935cb83::t_93d701b60f7936 85
+frontend/pages/item/[id]/index.vue
+  s_6674a19935cb83::t_82e2d0e16f5016 7,43-47,86-103,105,125-130,158,190,226,256-257,581,583-589,604,812-813,1048-1054
+backend/app/api/handlers/v1/v1_ctrl_entities_attachments.go
+  s_6674a19935cb83::t_82e2d0e16f5016 56-57,296-300
+frontend/lib/attachments/media.ts
+  s_6674a19935cb83::t_82e2d0e16f5016 1-86
+backend/app/api/handlers/v1/helpers_upload_test.go
+  s_6674a19935cb83::t_82e2d0e16f5016 1-69
+docs/public/api/swagger-2.0.json
+  s_6674a19935cb83::t_82e2d0e16f5016 8895-8898
+docs/public/api/openapi-3.0.yaml
+  s_6674a19935cb83::t_82e2d0e16f5016 6024-6026
+frontend/components/Item/AttachmentUploadControls.vue
+  s_6674a19935cb83::t_82e2d0e16f5016 1-110
+frontend/pages/location/[id]/index/index.vue
+  s_6674a19935cb83::t_82e2d0e16f5016 38,127,129-132,147,240
+frontend/components/ui/dialog-provider/utils.ts
+  s_6674a19935cb83::t_6a01706df59d1d 88-89
+  s_6674a19935cb83::t_82e2d0e16f5016 13,37-38
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_6674a19935cb83::t_82e2d0e16f5016 1-453
+frontend/locales/en.json
+  s_6674a19935cb83::t_82e2d0e16f5016 452-484,1180,1219,1234,1424
+  s_6674a19935cb83::t_6a01706df59d1d 1423
+frontend/pages/item/[id]/index/edit.vue
+  s_6674a19935cb83::t_82e2d0e16f5016 15-18,82-87,94,116,124-131,133-135,137-161,254-255,259,481,560-561,1074-1076,1086,1088-1089,1092,1095,1122-1141
+  s_6674a19935cb83::t_00c3b7047d25af 263
+docs/public/api/openapi-3.0.json
+  s_6674a19935cb83::t_82e2d0e16f5016 9212-9215
+backend/app/api/static/docs/swagger.yaml
+  s_6674a19935cb83::t_82e2d0e16f5016 3199-3201
+backend/app/api/static/docs/openapi-3.yaml
+  s_6674a19935cb83::t_82e2d0e16f5016 6024-6026
+backend/app/api/static/docs/swagger.json
+  s_6674a19935cb83::t_82e2d0e16f5016 8895-8898
+frontend/components/Item/AttachmentsList.vue
+  s_6674a19935cb83::t_82e2d0e16f5016 54-63,96-97,134-136
+  s_6674a19935cb83::t_7696ee88d21fc1 137-139
+frontend/components/Item/VideoDialog.vue
+  s_6674a19935cb83::t_82e2d0e16f5016 1-103
+Taskfile.yml
+  s_6674a19935cb83::t_82e2d0e16f5016 105-106
+backend/internal/data/repo/repo_item_attachments_video_test.go
+  s_6674a19935cb83::t_82e2d0e16f5016 1-36
+frontend/composables/use-attachment-upload.ts
+  s_6674a19935cb83::t_82e2d0e16f5016 1-124
+backend/app/api/handlers/v1/controller.go
+  s_6674a19935cb83::t_82e2d0e16f5016 131,202
+docs/public/api/swagger-2.0.yaml
+  s_6674a19935cb83::t_82e2d0e16f5016 3199-3201
+frontend/lib/attachments/media.test.ts
+  s_6674a19935cb83::t_82e2d0e16f5016 1-66
+backend/app/api/static/docs/openapi-3.json
+  s_6674a19935cb83::t_82e2d0e16f5016 9212-9215
+backend/app/api/static/docs/docs.go
+  s_6674a19935cb83::t_82e2d0e16f5016 8898-8901
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1e5bf3535e80656c80ba592628a6f316269b1637",
+  "prompts": {},
+  "sessions": {
+    "s_6674a19935cb83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24374ab4-e65b-40b9-bca3-309ab1e85861",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

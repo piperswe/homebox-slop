@@ -1,0 +1,23 @@
+frontend/components/LabelTemplate/PrintDialog.vue
+  s_a6b118e3f36b12::t_1dd9f213a25975 487-491
+frontend/lib/ptouch/driver.ts
+  s_a6b118e3f36b12::t_1dd9f213a25975 31-33,93-107,120-122,140
+frontend/lib/ptouch/driver.test.ts
+  s_a6b118e3f36b12::t_cc97c5411a26f3 147-152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f8529ce1d99da9880afceec967ba8a4604263c62",
+  "prompts": {},
+  "sessions": {
+    "s_a6b118e3f36b12": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "448ef63c-f556-47b3-9620-4c8a01880ca0",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

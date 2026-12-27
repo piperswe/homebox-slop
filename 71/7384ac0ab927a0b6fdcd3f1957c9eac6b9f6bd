@@ -1,0 +1,22 @@
+backend/internal/mcp/tools/users.go
+  s_83e9f51e5dda2c::t_3de6657a5cf2e0 9,29,40-42
+  s_83e9f51e5dda2c::t_90a8cb0d9832f1 43
+backend/internal/mcp/tools/users_cable_test.go
+  s_83e9f51e5dda2c::t_3de6657a5cf2e0 1-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "717384ac0ab927a0b6fdcd3f1957c9eac6b9f6bd",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

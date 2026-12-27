@@ -1,0 +1,29 @@
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_6b09cfa1c208f9::t_ad046391cef9c0 263,265-268,272,279,289
+  s_6b09cfa1c208f9::t_ebf430f548c878 15-19,21-26,138-141,157-159,258-262,264,269-271,273-278,280-288,290
+  s_6b09cfa1c208f9::t_0fe2a7316d05cd 291
+frontend/components/Item/VideoDialog.vue
+  s_6b09cfa1c208f9::t_c0ab4b4452f7e0 49,51-52
+frontend/composables/use-attachment-upload.ts
+  s_6b09cfa1c208f9::t_d5c9768fc7dbe7 90
+frontend/lib/api/classes/items.ts
+  s_6b09cfa1c208f9::t_30bab71a1f470a 148-152
+frontend/nuxt.config.ts
+  s_6b09cfa1c208f9::t_a957bf188ef01d 83-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bfe60225cf9e491cca62f4ee3a903248c66ff3e5",
+  "prompts": {},
+  "sessions": {
+    "s_6b09cfa1c208f9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6627beda-848c-4174-8101-27c5c13dadae",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

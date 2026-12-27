@@ -1,0 +1,25 @@
+backend/app/api/mcp_test.go
+  s_6674a19935cb83::t_eb08bd79f593bd 263-350
+backend/internal/mcp/oauth/oauth_test.go
+  s_6674a19935cb83::t_dc441c21532e92 168-181,263-266,277-376
+backend/internal/mcp/oauth/router.go
+  s_6674a19935cb83::t_0c67dc2f5a00f2 63-69,73-75,380-388,390-394,437-446,457-459
+backend/internal/mcp/oauth/scopes.go
+  s_6674a19935cb83::t_12634645825abe 66-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4c8633f8a2a12ec235419aba3480f6679970b9a2",
+  "prompts": {},
+  "sessions": {
+    "s_6674a19935cb83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24374ab4-e65b-40b9-bca3-309ab1e85861",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

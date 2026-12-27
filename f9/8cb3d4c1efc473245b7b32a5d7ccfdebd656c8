@@ -1,0 +1,43 @@
+frontend/lib/box-finder/target.test.ts
+  s_e9ee11ad38c6d3::t_66e620813c36fc 101-106
+frontend/composables/use-box-feedback.ts
+  s_e9ee11ad38c6d3::t_66e620813c36fc 44-45,52-62,112-113,121,130
+frontend/lib/box-finder/decoder.test.ts
+  s_e9ee11ad38c6d3::t_66e620813c36fc 1-30
+frontend/lib/box-finder/target.ts
+  s_e9ee11ad38c6d3::t_66e620813c36fc 16-17,27,117-121
+frontend/lib/box-finder/decoder.ts
+  s_e9ee11ad38c6d3::t_66e620813c36fc 1-39
+frontend/composables/use-box-feedback.test.ts
+  s_e9ee11ad38c6d3::t_66e620813c36fc 1-35,40-42
+  s_e9ee11ad38c6d3::t_620dcb2574d54c 36-39
+frontend/pages/box-finder.vue
+  s_e9ee11ad38c6d3::t_66e620813c36fc 23-24,27-30,177
+frontend/lib/box-finder/resolve.test.ts
+  s_e9ee11ad38c6d3::t_620dcb2574d54c 61-62,88-94,122,153-168
+  s_e9ee11ad38c6d3::t_92f683fa57255e 169
+frontend/test/e2e/box-finder.browser.spec.ts
+  s_e9ee11ad38c6d3::t_0b8d3256ab8ff5 166-176
+frontend/lib/box-finder/resolve.ts
+  s_e9ee11ad38c6d3::t_620dcb2574d54c 3,110-133,181-187,192,233
+frontend/composables/use-box-camera.ts
+  s_e9ee11ad38c6d3::t_66e620813c36fc 5,29-30,35-36,39,43-45,53,55-66,72,88,95-99,102,105,109-117,132
+frontend/locales/en.json
+  s_e9ee11ad38c6d3::t_66e620813c36fc 138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f98cb3d4c1efc473245b7b32a5d7ccfdebd656c8",
+  "prompts": {},
+  "sessions": {
+    "s_e9ee11ad38c6d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "502389f1-63ca-40a6-b15c-f1b7058b38e1",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

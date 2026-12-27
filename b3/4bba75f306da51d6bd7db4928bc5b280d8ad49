@@ -1,0 +1,19 @@
+.github/workflows/deploy-hardened.yaml
+  s_d8af4b7347289d::t_c469541b6390c3 1-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b34bba75f306da51d6bd7db4928bc5b280d8ad49",
+  "prompts": {},
+  "sessions": {
+    "s_d8af4b7347289d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "afaf83b9-866f-4bfb-8253-f1cf5fa2c25b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

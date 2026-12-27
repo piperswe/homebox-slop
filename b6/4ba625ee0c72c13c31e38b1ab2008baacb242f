@@ -1,0 +1,64 @@
+docs/public/api/swagger-2.0.json
+  s_83e9f51e5dda2c::t_c59f9763f577ac 672-676,17226-17239,18567-18569
+  s_83e9f51e5dda2c::t_8de6967a7a5402 671
+docs/public/api/openapi-3.0.yaml
+  s_83e9f51e5dda2c::t_c59f9763f577ac 451-455,11556-11564,12471-12472
+backend/internal/mcp/tools/items.go
+  s_83e9f51e5dda2c::t_ab9b5c607c2fb1 340,356-357,581
+  s_83e9f51e5dda2c::t_b60f700d9a51ae 582-583
+backend/app/api/handlers/v1/helpers.go
+  s_83e9f51e5dda2c::t_ab9b5c607c2fb1 212
+backend/internal/data/repo/repo_service_stock.go
+  s_83e9f51e5dda2c::t_ab9b5c607c2fb1 210-212
+backend/internal/data/repo/repo_entity_types.go
+  s_83e9f51e5dda2c::t_ab9b5c607c2fb1 145-149
+backend/internal/data/repo/repo_garage.go
+  s_83e9f51e5dda2c::t_ab9b5c607c2fb1 238-240,259-268
+docs/public/api/swagger-2.0.yaml
+  s_83e9f51e5dda2c::t_c59f9763f577ac 3154-3162,4068-4069,10991-10994
+backend/internal/data/repo/repo_entities.go
+  s_83e9f51e5dda2c::t_ab9b5c607c2fb1 1612-1614,1889-1890,1912-1916,1971-1973,1996-1998,2021-2023,2172,2198-2202,2204-2208,2718-2722,3411-3415
+backend/internal/core/services/service_entities.go
+  s_83e9f51e5dda2c::t_ab9b5c607c2fb1 478-482
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  s_83e9f51e5dda2c::t_ab9b5c607c2fb1 341,356
+backend/internal/data/repo/repo_disposition.go
+  s_83e9f51e5dda2c::t_ab9b5c607c2fb1 135-137
+backend/internal/data/repo/repo_cable_lifecycle.go
+  s_83e9f51e5dda2c::t_ab9b5c607c2fb1 1-103,105-106,108-158
+  s_83e9f51e5dda2c::t_8eac339fccd993 104,107
+backend/internal/data/repo/repo_vehicles.go
+  s_83e9f51e5dda2c::t_ab9b5c607c2fb1 350-352
+docs/public/api/openapi-3.0.json
+  s_83e9f51e5dda2c::t_c59f9763f577ac 741-747,18395-18408,19736-19738
+  s_83e9f51e5dda2c::t_9e772c39e7585d 740
+backend/app/api/static/docs/openapi-3.json
+  s_83e9f51e5dda2c::t_c59f9763f577ac 741-747,18395-18408,19736-19738
+  s_83e9f51e5dda2c::t_6cc2e05e392bfc 740
+backend/app/api/static/docs/openapi-3.yaml
+  s_83e9f51e5dda2c::t_c59f9763f577ac 451-455,11556-11564,12471-12472
+backend/app/api/static/docs/docs.go
+  s_83e9f51e5dda2c::t_2ef67ab93c5c72 674-679,17229-17242,18570-18572
+backend/app/api/static/docs/swagger.json
+  s_83e9f51e5dda2c::t_b10e3fa86a6453 671-676,17226-17239,18567-18569
+backend/app/api/static/docs/swagger.yaml
+  s_83e9f51e5dda2c::t_c2c24e825cbe83 3154-3162,4068-4069,10991-10994
+backend/internal/core/services/service_cable_test.go
+  s_83e9f51e5dda2c::t_e2658e8079376f 111-165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b64ba625ee0c72c13c31e38b1ab2008baacb242f",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+frontend/locales/en.json
+  s_54b4dea6db94d1::t_19ef1c241cba3e 1212
+frontend/components/Garage/CatalogRuleEditor.vue
+  s_54b4dea6db94d1::t_19ef1c241cba3e 3-10,44-67,72,137-138
+frontend/test/e2e/garage-catalog.browser.spec.ts
+  s_54b4dea6db94d1::t_19ef1c241cba3e 37,165,214-282
+  s_54b4dea6db94d1::t_9fc6baa1605ee5 283-284
+frontend/lib/garage-catalog.ts
+  s_54b4dea6db94d1::t_19ef1c241cba3e 23-26,29
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_54b4dea6db94d1::t_19ef1c241cba3e 94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1a39b555d4286de472bea0f9fe07bb7e7f2c1f7f",
+  "prompts": {},
+  "sessions": {
+    "s_54b4dea6db94d1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b19a-0527-7212-bce9-00c523ed7409",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

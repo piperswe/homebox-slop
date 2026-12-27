@@ -1,0 +1,20 @@
+backend/app/api/mcp_inventory_test.go
+  h_cb7f8177e9a94f 239,242-245,255-258,376-392,400,403-411,421,424
+backend/internal/data/repo/repo_entities.go
+  h_cb7f8177e9a94f 89-95,334-367,379,2199-2201,2225-2227
+backend/internal/mcp/tools/custom_fields.go
+  h_cb7f8177e9a94f 36-39,116
+backend/internal/mcp/tools/items.go
+  h_cb7f8177e9a94f 9,493,502,532-563,565-589,593-603,613-625,636,640-642,648-649,651-652,657-658,661,663,666,669,673-676,802-804,808-830,835,838-841,846-847,849,852-854,905-906,930-941,947-948,951-957,959
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f80d92c6830c459704fd5870aa59f28f586b26ff",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

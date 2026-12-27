@@ -1,0 +1,26 @@
+frontend/components/Item/View/table/columns.ts
+  h_cb7f8177e9a94f 144-164
+frontend/components/Scanner/AROverlayCard.vue
+  h_cb7f8177e9a94f 33-35,128,242,244,254-255
+frontend/locales/en.json
+  h_cb7f8177e9a94f 1017-1020
+frontend/pages/item/[id]/index.vue
+  h_cb7f8177e9a94f 415-452,962-966
+frontend/pages/item/[id]/index/edit.vue
+  h_cb7f8177e9a94f 126-128,144,171-174,287-305,1026-1074
+frontend/pages/location/[id]/index/edit.vue
+  h_cb7f8177e9a94f 102
+frontend/pages/search.vue
+  h_cb7f8177e9a94f 543
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6269eddc3c405f47158af2d14e2490a4059f724f",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

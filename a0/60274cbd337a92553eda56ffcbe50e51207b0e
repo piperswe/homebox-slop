@@ -1,0 +1,19 @@
+backend/internal/data/repo/repo_item_attachments.go
+  s_83e9f51e5dda2c::t_af5b5178abb1bd 307
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a060274cbd337a92553eda56ffcbe50e51207b0e",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

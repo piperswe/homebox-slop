@@ -1,0 +1,30 @@
+docs/superpowers/plans/garage-m4-handoff.md
+  s_74a3efa75254fd::t_42f501c58c1494 18
+backend/internal/core/services/service_schedule_zone_test.go
+  s_74a3efa75254fd::t_a7796df5a3d392 33,132
+  s_74a3efa75254fd::t_7bdd7d44b8c722 1-32,34-131,133
+backend/internal/data/repo/repo_schedule_actions.go
+  s_74a3efa75254fd::t_332a93b7fd4c4a 120-121,127-136,197,226
+backend/internal/data/repo/repo_schedule_projection.go
+  s_74a3efa75254fd::t_332a93b7fd4c4a 145-146,150,180,188,202,205-207,209-211
+backend/internal/core/services/service_schedule_budget_test.go
+  s_74a3efa75254fd::t_c7088cac58b142 37
+backend/internal/core/services/service_schedules_test.go
+  s_74a3efa75254fd::t_8c9e330b8b4901 30,317,322,480
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a6ed03157545db3330679f4deaaeefc67047cc1b",
+  "prompts": {},
+  "sessions": {
+    "s_74a3efa75254fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b150-2b1c-7cb2-9784-117bee2e95e0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

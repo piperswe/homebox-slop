@@ -1,0 +1,29 @@
+backend/app/api/duplicate_policy_test.go
+  s_7fb0804f78d1e5::t_6e51160c0d4c2a 1-96
+backend/internal/core/services/service_entities.go
+  s_7cf58597b4a32e::t_d2c3674574a032 9,79-88,101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "309ab9e97a7e165512901379c69b20487aa17a11",
+  "prompts": {},
+  "sessions": {
+    "s_7cf58597b4a32e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b61a-2dd8-7a01-9ca3-b7016b0d6529",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_7fb0804f78d1e5": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d49d089ecffei2KEO6mtktYo7l",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

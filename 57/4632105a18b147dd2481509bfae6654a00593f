@@ -1,0 +1,31 @@
+backend/internal/data/repo/repo_entities.go
+  s_2a7dd03878b603::t_436df747024fdd 519-521,1183-1185,1250-1255
+backend/internal/mcp/server.go
+  s_2a7dd03878b603::t_57913d95895bb8 76-82,108-110,126-133,139,146,149-152,154,181-182,185-188,202,205
+backend/internal/mcp/tools/reporting.go
+  s_2a7dd03878b603::t_108c3f0da27423 9,78-118,145-181,203-204,236-238,259
+.github/workflows/binaries-publish.yaml
+  s_2a7dd03878b603::t_843195090f7178 35-61,65,91-96
+.github/workflows/pull-requests.yaml
+  s_2a7dd03878b603::t_32801e45ef07bd 18
+Dockerfile.hardened
+  s_2a7dd03878b603::t_2b7f907895cebd 28-38,73
+Taskfile.yml
+  s_2a7dd03878b603::t_42bc641f1718c2 275-276
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "574632105a18b147dd2481509bfae6654a00593f",
+  "prompts": {},
+  "sessions": {
+    "s_2a7dd03878b603": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5dad9370-624b-49b6-84e9-5c55abd66bb2",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

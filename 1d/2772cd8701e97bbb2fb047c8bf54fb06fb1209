@@ -1,0 +1,73 @@
+docs/public/api/openapi-3.0.json
+  s_1d30c43131ceed::t_cb50d3ad657f1a 4290,4303-4332,8483-8500,8503-8505
+frontend/lib/value/model.ts
+  s_1d30c43131ceed::t_cb50d3ad657f1a 185-189
+frontend/lib/value/model.test.ts
+  s_1d30c43131ceed::t_b9c70be3896179 5,199-217
+  s_1d30c43131ceed::t_6aebc1ea7b6df8 218
+backend/app/api/static/docs/docs.go
+  s_1d30c43131ceed::t_cb50d3ad657f1a 4029,4039-4066,8190-8207,8210-8212
+frontend/components/Value/Breakdown.vue
+  s_1d30c43131ceed::t_cb50d3ad657f1a 4,61
+backend/internal/core/services/service_exports_value_test.go
+  s_1d30c43131ceed::t_f027ffc78fff49 4-5,7-9,16,19,100-104,120-228
+backend/internal/core/services/service_exports.go
+  s_1d30c43131ceed::t_3c0b17f36f1dc5 106-107,214-220,904,934-936,1240-1244,1246-1248,1252-1292,1295,1450,1507,1512,1521,1525,1530,1533,1537,1553-1558,1567,1572,1576
+backend/app/api/routes.go
+  s_1d30c43131ceed::t_3c0b17f36f1dc5 211
+frontend/locales/en.json
+  s_1d30c43131ceed::t_cb50d3ad657f1a 1634
+backend/internal/data/repo/repo_value_test.go
+  s_1d30c43131ceed::t_f027ffc78fff49 11,186-207
+  s_1d30c43131ceed::t_b4ef8e86fb74e2 208
+backend/app/api/static/docs/openapi-3.json
+  s_1d30c43131ceed::t_cb50d3ad657f1a 4290,4303-4332,8483-8500,8503-8505
+docs/public/api/openapi-3.0.yaml
+  s_1d30c43131ceed::t_cb50d3ad657f1a 2586,2592-2609,5536-5547,5551-5552
+docs/public/api/swagger-2.0.json
+  s_1d30c43131ceed::t_cb50d3ad657f1a 4026,4036-4063,8187-8204,8207-8209
+backend/app/api/static/docs/swagger.json
+  s_1d30c43131ceed::t_cb50d3ad657f1a 4026,4036-4063,8187-8204,8207-8209
+backend/app/api/value_test.go
+  s_1d30c43131ceed::t_f027ffc78fff49 84-87,93-94,101-123
+  s_1d30c43131ceed::t_4e63677ab24e19 23-24,60,83,124-125
+docs/public/api/swagger-2.0.yaml
+  s_1d30c43131ceed::t_cb50d3ad657f1a 2883,2885-2892,2908-2909,5846,5855-5869
+  s_1d30c43131ceed::t_50f095bc1fe144 2881-2882,2884,5870-5871
+docs/src/content/docs/en/user-guide/value.mdx
+  s_1d30c43131ceed::t_cb50d3ad657f1a 26,35-43
+backend/internal/data/repo/repo_value.go
+  s_1d30c43131ceed::t_3c0b17f36f1dc5 52-60,62,64,178-180,182-184,267-273
+  s_1d30c43131ceed::t_0f55ae092d4c45 274-275
+frontend/pages/value.vue
+  s_1d30c43131ceed::t_cb50d3ad657f1a 44-51,54-60,183,252
+frontend/lib/api/classes/value.ts
+  s_1d30c43131ceed::t_ce07ffbf9faaef 2,9-10,15-17
+  s_1d30c43131ceed::t_b9208ee314e55c 18
+backend/app/api/handlers/v1/v1_ctrl_value.go
+  s_1d30c43131ceed::t_3c0b17f36f1dc5 4,6,8,10,13,41,46-50,52-54,59-80
+  s_1d30c43131ceed::t_48d5a22d9d17ed 81
+backend/app/api/static/docs/openapi-3.yaml
+  s_1d30c43131ceed::t_cb50d3ad657f1a 2586,2592-2609,5536-5547,5551-5552
+frontend/test/e2e/value.browser.spec.ts
+  s_1d30c43131ceed::t_b9c70be3896179 74-98
+backend/app/api/static/docs/swagger.yaml
+  s_1d30c43131ceed::t_cb50d3ad657f1a 2883,2885-2892,2908-2909,5846,5855-5869
+  s_1d30c43131ceed::t_48d93ba85a8547 2881-2882,2884,5870-5871
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1d2772cd8701e97bbb2fb047c8bf54fb06fb1209",
+  "prompts": {},
+  "sessions": {
+    "s_1d30c43131ceed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae4babe7-1f46-49d4-82db-8cd300d80ff6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

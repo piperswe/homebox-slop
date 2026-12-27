@@ -1,0 +1,62 @@
+frontend/pages/box-finder.vue
+  s_ee195ebedfcb9a::t_1d428de2a91356 3
+frontend/pages/reset-password.vue
+  s_ee195ebedfcb9a::t_1d428de2a91356 62
+frontend/assets/css/main.css
+  s_ee195ebedfcb9a::t_1d428de2a91356 1053-1054
+  s_ee195ebedfcb9a::t_e2adc0b39382e2 1077
+frontend/lib/mobile/pull.ts
+  s_ee195ebedfcb9a::t_1d428de2a91356 25
+frontend/components/App/ScannerModal.vue
+  s_ee195ebedfcb9a::t_1d428de2a91356 4-6
+frontend/components/Value/History.vue
+  s_ee195ebedfcb9a::t_1d428de2a91356 27
+frontend/pages/value.vue
+  s_ee195ebedfcb9a::t_1d428de2a91356 43-47,56-57,60,63,65,70-72
+frontend/components/App/BottomTabBar.vue
+  s_ee195ebedfcb9a::t_1d428de2a91356 17,92
+frontend/pages/index.vue
+  s_ee195ebedfcb9a::t_1d428de2a91356 587
+frontend/components/App/ErrorBoundary.vue
+  s_ee195ebedfcb9a::t_1d428de2a91356 8-9,52-60
+frontend/composables/use-coverage.ts
+  s_ee195ebedfcb9a::t_1d428de2a91356 15-16,28,31,34-36,41-43
+frontend/lib/mobile/pull.test.ts
+  s_ee195ebedfcb9a::t_1d428de2a91356 32-35,38-48
+frontend/components/Value/ItemTable.vue
+  s_ee195ebedfcb9a::t_1d428de2a91356 59
+frontend/components/Scanner/ARView.vue
+  s_ee195ebedfcb9a::t_1d428de2a91356 2
+frontend/pages/forgot-password.vue
+  s_ee195ebedfcb9a::t_1d428de2a91356 46
+frontend/test/e2e/mobile-shell.browser.spec.ts
+  s_ee195ebedfcb9a::t_f5cfbfc6ce37c2 99-100
+  s_ee195ebedfcb9a::t_9a0c3f196451f1 1-98,101-147
+frontend/components/Home/ServerStatus.vue
+  s_ee195ebedfcb9a::t_1d428de2a91356 36-37
+frontend/components/Item/View/table/bulk-action-bar.vue
+  s_ee195ebedfcb9a::t_1d428de2a91356 61-62,64
+frontend/error.vue
+  s_ee195ebedfcb9a::t_1d428de2a91356 26-28
+frontend/app.vue
+  s_ee195ebedfcb9a::t_1d428de2a91356 17
+frontend/pages/box/index.vue
+  s_ee195ebedfcb9a::t_1d428de2a91356 45-52,61,77-95
+  s_ee195ebedfcb9a::t_c55c15f4c2693a 96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2ce59dbcf76396c208c7747016c037fef1fd64cd",
+  "prompts": {},
+  "sessions": {
+    "s_ee195ebedfcb9a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "11659699-b161-4682-900b-efbff72a0c5c",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

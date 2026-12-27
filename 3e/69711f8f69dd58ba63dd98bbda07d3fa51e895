@@ -1,0 +1,89 @@
+Taskfile.yml
+  s_1cfa5281cdd114::t_52a886561739fa 295-296,305,315
+backend/app/api/handlers/v1/controller.go
+  s_1cfa5281cdd114::t_a3f228f556f9ba 167-170
+backend/app/api/handlers/v1/v1_ctrl_auth.go
+  s_44ef9108fea0c3::t_a4b76c4c63dd58 18,677-679,807
+backend/app/api/handlers/v1/v1_ctrl_oidc_mcp_test.go
+  s_6b09cfa1c208f9::t_469546e7430d4e 123
+backend/app/api/handlers/v1/v1_ctrl_passkeys.go
+  s_6b09cfa1c208f9::t_a6b6d8c6c835b6 47,53,122-123,144-149,155,182-187,198-201,296-299
+backend/app/api/mcp.go
+  s_1cfa5281cdd114::t_ce684b6b55eb9a 144,164
+backend/app/api/mcp_test.go
+  s_1cfa5281cdd114::t_94a44d7b663aea 60,354
+backend/app/api/middleware_passkeys_test.go
+  s_1cfa5281cdd114::t_c82b6f0bee1780 176,181-189,265-317
+backend/app/api/routes.go
+  s_1cfa5281cdd114::t_8f2d85151a34b9 119,183,351
+backend/app/api/static/docs/docs.go
+  s_6b09cfa1c208f9::t_c3f7a5ddf0ac8d 3383-3434,3943-4058,5621-5770,6085-6098,6441-6451,6663,8191-8223,8811-8813,9226-9273
+backend/app/api/static/docs/openapi-3.json
+  s_6b09cfa1c208f9::t_e345cf2c48a1f1 3665-3715,4218-4335,5928-6077,6392-6405,6748-6758,6970,8498-8530,9118-9120,9533-9580
+backend/app/api/static/docs/openapi-3.yaml
+  s_6b09cfa1c208f9::t_9844d1e00ffc81 2198-2228,2532-2599,3705-3809,4034-4043,4295-4302,4456,5540-5561,5960-5961,6248-6278
+backend/app/api/static/docs/swagger.json
+  s_6b09cfa1c208f9::t_2b32b231b8bc20 3380-3431,3940-4055,5618-5767,6082-6095,6438-6448,6660,8188-8220,8808-8810,9223-9270
+backend/app/api/static/docs/swagger.yaml
+  s_6b09cfa1c208f9::t_70b6c0fb6f144f 929-1031,1251-1261,1512-1519,1670,2748-2769,3168-3169,3455-3485,5651-5683,5996-6064
+backend/internal/data/repo/repo_entities.go
+  s_6b09cfa1c208f9::t_b537b77b399381 97
+backend/internal/data/repo/repo_passkeys.go
+  s_1cfa5281cdd114::t_296b22bd62065c 8,44-46,262,462-469,471-473,476-480,482,486-517,519,522-523,529,537,545,557,562,587,593,604,625,690
+backend/internal/data/repo/repo_passkeys_test.go
+  s_44ef9108fea0c3::t_daa65bc98b243e 106,118-120,122-125,131-152,156,168
+backend/internal/mcp/oauth/router.go
+  s_1cfa5281cdd114::t_825b5d80f64103 5,250-254,381-385,441-445
+docs/public/api/openapi-3.0.json
+  s_6b09cfa1c208f9::t_de37d8d910571c 3665-3715,4218-4335,5928-6077,6392-6405,6748-6758,6970,8498-8530,9118-9120,9533-9580
+docs/public/api/openapi-3.0.yaml
+  s_6b09cfa1c208f9::t_d0e406863aa79f 2198-2228,2532-2599,3705-3809,4034-4043,4295-4302,4456,5540-5561,5960-5961,6248-6278
+docs/public/api/swagger-2.0.json
+  s_6b09cfa1c208f9::t_77c49ed839a1aa 3380-3431,3940-4055,5618-5767,6082-6095,6438-6448,6660,8188-8220,8808-8810,9223-9270
+docs/public/api/swagger-2.0.yaml
+  s_6b09cfa1c208f9::t_d612122b1c1b35 929-1031,1251-1261,1512-1519,1670,2748-2769,3168-3169,3455-3485,5651-5683,5996-6064
+frontend/lib/api/__test__/user/templates.test.ts
+  s_6b09cfa1c208f9::t_30c9d641dbd935 178
+frontend/lib/api/classes/users.ts
+  s_44ef9108fea0c3::t_d88a89951dc2ea 10-11,17
+frontend/lib/api/public.ts
+  s_44ef9108fea0c3::t_b39cabe5b17dec 8-9,16,39
+frontend/lib/webauthn.test.ts
+  s_1cfa5281cdd114::t_5ebe984a70b67f 7-8,76-106
+frontend/pages/index.vue
+  s_44ef9108fea0c3::t_9ffd9f1f467db1 73-74,76-80,88,100-101,190-196,207-208,211-219,224,339-342,345,514,521,526-528
+frontend/test/e2e/passkeys.browser.spec.ts
+  s_44ef9108fea0c3::t_8302bfea33d965 1-179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3e69711f8f69dd58ba63dd98bbda07d3fa51e895",
+  "prompts": {},
+  "sessions": {
+    "s_1cfa5281cdd114": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "14bc7dff-3ac7-456a-b1bc-d3b166ae4183",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_44ef9108fea0c3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a64bee9-35d2-41ad-9513-662484de6dc2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_6b09cfa1c208f9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6627beda-848c-4174-8101-27c5c13dadae",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
