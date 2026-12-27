@@ -41,19 +41,22 @@ func TestInvalidCollectionInvitationsAreBadRequests(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
 }
 
+const invalidSettingsGroupPath = "/groups"
+
 func TestInvalidCollectionSettingsAreBadRequests(t *testing.T) {
 	o := newContactOwner(t)
 	for _, fixture := range []struct {
 		method, path, body string
+		wantStatus         int
 	}{
-		{http.MethodPost, "/groups", `{"name":""}`},
-		{http.MethodPost, "/groups", `{"name":"  "}`},
-		{http.MethodPut, "/groups", `{"name":"","currency":"USD"}`},
-		{http.MethodPut, "/groups", `{"name":"Home","currency":""}`},
-		{http.MethodPut, "/groups", `{"name":"Home","currency":"INVALID"}`},
-		{http.MethodDelete, "/groups/members/"+uuid.Nil.String(), ""},
+		{http.MethodPost, invalidSettingsGroupPath, `{"name":""}`, http.StatusUnprocessableEntity},
+		{http.MethodPost, invalidSettingsGroupPath, `{"name":"  "}`, http.StatusBadRequest},
+		{http.MethodPut, invalidSettingsGroupPath, `{"name":"","currency":"USD"}`, http.StatusBadRequest},
+		{http.MethodPut, invalidSettingsGroupPath, `{"name":"Home","currency":""}`, http.StatusUnprocessableEntity},
+		{http.MethodPut, invalidSettingsGroupPath, `{"name":"Home","currency":"INVALID"}`, http.StatusUnprocessableEntity},
+		{http.MethodDelete, "/groups/members/" + uuid.Nil.String(), "", http.StatusBadRequest},
 	} {
 		rec := garageRequest(o, o.token, fixture.method, fixture.path, "application/json", strings.NewReader(fixture.body))
-		require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+		require.Equal(t, fixture.wantStatus, rec.Code, rec.Body.String())
 	}
 }
