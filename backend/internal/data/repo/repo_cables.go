@@ -19,6 +19,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cabledefinition"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableendpoint"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablelink"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablematingrule"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablepath"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablereceipt"
@@ -71,12 +72,23 @@ func (r *EntityRepository) CableCatalog(ctx context.Context, gid uuid.UUID) (cab
 func cableCatalog(ctx context.Context, db *ent.Client, gid uuid.UUID) (cables.Catalog, error) {
 	c := cables.Registry()
 	defs, err := db.CableDefinition.Query().Where(cabledefinition.GroupID(gid), cabledefinition.Retired(false)).Order(ent.Asc(cabledefinition.FieldRegistryKey)).All(ctx)
+	if err != nil {
+		return c, err
+	}
+	rules, err := db.CableMatingRule.Query().Where(cablematingrule.GroupID(gid)).All(ctx)
+	if err != nil {
+		return c, err
+	}
+	mates := map[string]string{}
+	for _, rule := range rules {
+		mates[rule.LeftKey] = rule.RightKey
+	}
 	for _, d := range defs {
 		switch d.Category {
 		case "connector":
-			c.Connectors = append(c.Connectors, cables.Connector{Key: d.RegistryKey, Label: d.Label})
+			c.Connectors = append(c.Connectors, cables.Connector{Key: d.RegistryKey, Label: d.Label, Revision: d.Version, Mate: mates[d.RegistryKey], Requirements: d.Specification})
 		case "property":
-			c.Properties = append(c.Properties, cables.Property{Key: d.RegistryKey, Label: d.Label, Kind: d.ValueKind, Unit: d.Unit})
+			c.Properties = append(c.Properties, cables.Property{Revision: d.Version, Key: d.RegistryKey, Label: d.Label, Kind: d.ValueKind, Unit: d.Unit})
 		}
 	}
 	return c, err

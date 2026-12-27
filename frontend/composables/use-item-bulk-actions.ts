@@ -107,9 +107,18 @@ export function useItemBulkActions() {
 
 ${t("garage.delete.bulk_preview", { count: garageHistory.size })}`
         : "";
-      if (!(await confirmed(message + historyMessage))) return false;
+      if (previews.some(preview => preview.data?.cableEvidenceInUse)) {
+        toast.error(t("cables.evidence_in_use"));
+        return false;
+      }
+      const cables = new Map(items.map((item, i) => [item.id, previews[i]?.data?.cables]));
+      const connections = previews.flatMap(preview => preview.data?.cables?.connections ?? []).join(", ");
+      const cableMessage = connections ? "\n\n" + t("cables.disconnect", { connections }) : "";
+      if (!(await confirmed(message + historyMessage + cableMessage))) return false;
 
-      const result = await write(items, item => api.items.delete(item.id, garageHistory.has(item.id)));
+      const result = await write(items, item =>
+        api.items.delete(item.id, garageHistory.has(item.id), cables.get(item.id)?.confirmation)
+      );
       if (result.failed > 0) report(result, "");
       return true;
     });

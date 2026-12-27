@@ -160,7 +160,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 
 		// User management endpoints
 		r.Get("/users/self", chain.ToHandlerFunc(v1Ctrl.HandleUserSelf(), accountMW...))
-		r.Put("/users/self", chain.ToHandlerFunc(v1Ctrl.HandleUserSelfUpdate(), accountMW...))
+		r.Put("/users/self", chain.ToHandlerFunc(v1Ctrl.HandleUserSelfUpdate(), sessionOnlyMW...))
 		r.Delete("/users/self", chain.ToHandlerFunc(v1Ctrl.HandleUserSelfDelete(), accountMW...))
 		r.Get("/users/self/settings", chain.ToHandlerFunc(v1Ctrl.HandleUserSelfSettingsGet(), accountMW...))
 		r.Put("/users/self/settings", chain.ToHandlerFunc(v1Ctrl.HandleUserSelfSettingsUpdate(), accountMW...))
@@ -460,6 +460,9 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Put("/entities/{id}", chain.ToHandlerFunc(v1Ctrl.HandleEntityUpdate(), userMW...))
 		r.Patch("/entities/{id}", chain.ToHandlerFunc(v1Ctrl.HandleEntityPatch(), userMW...))
 		r.Get("/cable-definitions", chain.ToHandlerFunc(v1Ctrl.HandleCableCatalog(), userMW...))
+		r.Put("/cable-definitions", chain.ToHandlerFunc(v1Ctrl.HandleCableDefinitionSave(), userMW...))
+		r.Get("/entities/{id}/wire-stock", chain.ToHandlerFunc(v1Ctrl.HandleCableStock(), userMW...))
+		r.Post("/entities/{id}/wire-stock", chain.ToHandlerFunc(v1Ctrl.HandleCableMeasure(), userMW...))
 		r.Get("/entities/{id}/cable-profile", chain.ToHandlerFunc(v1Ctrl.HandleCableGet(), userMW...))
 		r.Put("/entities/{id}/cable-profile", chain.ToHandlerFunc(v1Ctrl.HandleCableSave(), userMW...))
 		r.Get("/entities/{id}/deletion-preview", chain.ToHandlerFunc(v1Ctrl.HandleEntityDeletionPreview(), userMW...))

@@ -201,9 +201,12 @@ export class ItemsApi extends BaseAPI {
     return this.http.get<EntityDeletionPreview>({ url: route(`/entities/${id}/deletion-preview`, { live: 1 }) });
   }
 
-  delete(id: string, confirmGarageHistory = false) {
+  delete(id: string, confirmGarageHistory = false, confirmCableLinks?: string) {
     return this.http.delete<void>({
-      url: route(`/entities/${id}`, confirmGarageHistory ? { confirmGarageHistory } : {}),
+      url: route(`/entities/${id}`, {
+        ...(confirmGarageHistory ? { confirmGarageHistory } : {}),
+        ...(confirmCableLinks ? { confirmCableLinks } : {}),
+      }),
     });
   }
 

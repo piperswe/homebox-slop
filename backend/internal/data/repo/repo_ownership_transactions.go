@@ -123,6 +123,9 @@ func (r *GarageRepository) ApplyOwnershipTransaction(ctx context.Context, tx *en
 		if err := checkPartsSale(ctx, db, gid, itemID, day, in.GarageSaleIncludes, in.GarageSaleKeeps); err != nil {
 			return uuid.Nil, err
 		}
+		if err := disconnectCables(ctx, db, gid, itemID, nil); err != nil {
+			return uuid.Nil, err
+		}
 		update.SetSoldDate(day).SetSoldPrice(price).SetGarageSalePriceKnown(in.AmountMinor != nil)
 		if item.GarageDispositionKind != "" {
 			update.SetGarageDispositionDate(in.Date)

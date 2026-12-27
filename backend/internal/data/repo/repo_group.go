@@ -347,6 +347,11 @@ func (r *GroupRepository) GroupUpdate(ctx context.Context, id uuid.UUID, data Gr
 		return Group{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
+	if data.CablesEnabled != nil {
+		if err := cableAccess(ctx, tx.Client(), id, true); err != nil {
+			return Group{}, err
+		}
+	}
 	current, err := tx.Group.Get(ctx, id)
 	if err != nil {
 		return Group{}, err

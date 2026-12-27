@@ -85,3 +85,57 @@ func (ctrl *V1Controller) HandleCableSave() errchain.HandlerFunc {
 		return fn(w, r)
 	}
 }
+
+// HandleCableDefinitionSave godoc
+//
+//	@Summary	Define a collection-local cable connector, mating rule or property
+//	@Tags		Cables
+//	@Accept		json
+//	@Produce	json
+//	@Param		payload	body		repo.CableDefinitionInput	true	"Collection definition"
+//	@Success	200		{object}	cables.Catalog
+//	@Router		/v1/cable-definitions [put]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleCableDefinitionSave() errchain.HandlerFunc {
+	return adapters.Action(func(r *http.Request, in repo.CableDefinitionInput) (cables.Catalog, error) {
+		ctx := services.NewContext(r.Context())
+		out, err := ctrl.repo.Entities.SaveCableDefinition(ctx, ctx.GID, in)
+		return out, cableError(err)
+	}, http.StatusOK)
+}
+
+// HandleCableStock godoc
+//
+//	@Summary	Read wire spool measurements and corrections
+//	@Tags		Cables
+//	@Produce	json
+//	@Param		id	path		string	true	"Item ID"
+//	@Success	200	{object}	repo.CableStock
+//	@Router		/v1/entities/{id}/wire-stock [get]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleCableStock() errchain.HandlerFunc {
+	return adapters.CommandID("id", func(r *http.Request, id uuid.UUID) (repo.CableStock, error) {
+		ctx := services.NewContext(r.Context())
+		out, err := ctrl.repo.Entities.CableStock(ctx, ctx.GID, id)
+		return out, cableError(err)
+	}, http.StatusOK)
+}
+
+// HandleCableMeasure godoc
+//
+//	@Summary	Append a spool measurement or correct the latest balance
+//	@Tags		Cables
+//	@Accept		json
+//	@Produce	json
+//	@Param		id		path		string					true	"Item ID"
+//	@Param		payload	body		repo.CableMeasurement	true	"Measured balance and source"
+//	@Success	200		{object}	repo.CableStock
+//	@Router		/v1/entities/{id}/wire-stock [post]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleCableMeasure() errchain.HandlerFunc {
+	return adapters.ActionID("id", func(r *http.Request, id uuid.UUID, in repo.CableMeasurement) (repo.CableStock, error) {
+		ctx := services.NewContext(r.Context())
+		out, err := ctrl.repo.Entities.MeasureCable(ctx, ctx.GID, id, in)
+		return out, cableError(err)
+	}, http.StatusOK)
+}

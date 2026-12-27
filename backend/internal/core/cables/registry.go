@@ -8,17 +8,20 @@ const Version = 1
 const Number = "number"
 
 type Connector struct {
-	Key     string   `json:"key"`
-	Label   string   `json:"label"`
-	Aliases []string `json:"aliases,omitempty"`
-	Mate    string   `json:"mate,omitempty"`
+	Revision     int64    `json:"revision,omitempty"`
+	Requirements string   `json:"requirements,omitempty"`
+	Key          string   `json:"key"`
+	Label        string   `json:"label"`
+	Aliases      []string `json:"aliases,omitempty"`
+	Mate         string   `json:"mate,omitempty"`
 }
 
 type Property struct {
-	Key   string `json:"key"`
-	Label string `json:"label"`
-	Kind  string `json:"kind"`
-	Unit  string `json:"unit,omitempty"`
+	Revision int64  `json:"revision,omitempty"`
+	Key      string `json:"key"`
+	Label    string `json:"label"`
+	Kind     string `json:"kind"`
+	Unit     string `json:"unit,omitempty"`
 }
 
 type Catalog struct {

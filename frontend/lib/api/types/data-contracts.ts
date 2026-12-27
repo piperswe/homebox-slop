@@ -266,6 +266,8 @@ export interface CablesConnector {
   key: string;
   label: string;
   mate: string;
+  requirements: string;
+  revision: number;
 }
 
 export interface CablesConverter {
@@ -322,6 +324,7 @@ export interface CablesProperty {
   key: string;
   kind: string;
   label: string;
+  revision: number;
   unit: string;
 }
 
@@ -1994,6 +1997,19 @@ export interface BarcodeProduct {
   search_engine_name: string;
 }
 
+export interface CableDefinitionInput {
+  category: string;
+  expectedRevision: number;
+  key: string;
+  label: string;
+  mate: string;
+  /** @maxLength 128 */
+  requestKey: string;
+  requirements: string;
+  unit: string;
+  valueKind: string;
+}
+
 export interface CableDeletion {
   confirmation: string;
   connections: string[];
@@ -2007,11 +2023,36 @@ export interface CableDetail {
   revision: number;
 }
 
+export interface CableMeasurement {
+  correctsId?: string | null;
+  expectedRevision: number;
+  remainingMm?: number | null;
+  /** @maxLength 128 */
+  requestKey: string;
+  /** @maxLength 255 */
+  source: string;
+}
+
 export interface CableSave {
   expectedRevision: number;
   profile: CablesProfile;
   /** @maxLength 128 */
   requestKey: string;
+}
+
+export interface CableStock {
+  movements: CableStockEntry[];
+  revision: number;
+}
+
+export interface CableStockEntry {
+  correctsId?: string | null;
+  deltaMm?: number | null;
+  id: string;
+  occurredAt: string;
+  operation: string;
+  remainingMm?: number | null;
+  snapshot: string;
 }
 
 export interface CaptureDraftSummary {
@@ -2448,6 +2489,7 @@ export interface EntityCreate {
 
 export interface EntityDeletionPreview {
   attachments: number;
+  cableEvidenceInUse: boolean;
   cables: CableDeletion;
   energyEvents: number;
   equipmentRoles: number;

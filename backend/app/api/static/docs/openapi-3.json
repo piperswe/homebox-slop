@@ -245,6 +245,40 @@
                         }
                     }
                 }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Cables"
+                ],
+                "summary": "Define a collection-local cable connector, mating rule or property",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/repo.CableDefinitionInput"
+                            }
+                        }
+                    },
+                    "description": "Collection definition",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/cables.Catalog"
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/v1/coverage": {
@@ -8946,6 +8980,87 @@
                 }
             }
         },
+        "/v1/entities/{id}/wire-stock": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Cables"
+                ],
+                "summary": "Read wire spool measurements and corrections",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.CableStock"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Cables"
+                ],
+                "summary": "Append a spool measurement or correct the latest balance",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/repo.CableMeasurement"
+                            }
+                        }
+                    },
+                    "description": "Measured balance and source",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.CableStock"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entity-types": {
             "get": {
                 "security": [
@@ -14139,6 +14254,12 @@
                     },
                     "mate": {
                         "type": "string"
+                    },
+                    "requirements": {
+                        "type": "string"
+                    },
+                    "revision": {
+                        "type": "integer"
                     }
                 }
             },
@@ -14317,6 +14438,9 @@
                     },
                     "label": {
                         "type": "string"
+                    },
+                    "revision": {
+                        "type": "integer"
                     },
                     "unit": {
                         "type": "string"
@@ -18841,6 +18965,42 @@
                     }
                 }
             },
+            "repo.CableDefinitionInput": {
+                "type": "object",
+                "required": [
+                    "requestKey"
+                ],
+                "properties": {
+                    "category": {
+                        "type": "string"
+                    },
+                    "expectedRevision": {
+                        "type": "integer"
+                    },
+                    "key": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "mate": {
+                        "type": "string"
+                    },
+                    "requestKey": {
+                        "type": "string",
+                        "maxLength": 128
+                    },
+                    "requirements": {
+                        "type": "string"
+                    },
+                    "unit": {
+                        "type": "string"
+                    },
+                    "valueKind": {
+                        "type": "string"
+                    }
+                }
+            },
             "repo.CableDeletion": {
                 "type": "object",
                 "properties": {
@@ -18875,6 +19035,34 @@
                     }
                 }
             },
+            "repo.CableMeasurement": {
+                "type": "object",
+                "required": [
+                    "requestKey",
+                    "source"
+                ],
+                "properties": {
+                    "correctsId": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "expectedRevision": {
+                        "type": "integer"
+                    },
+                    "remainingMm": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "requestKey": {
+                        "type": "string",
+                        "maxLength": 128
+                    },
+                    "source": {
+                        "type": "string",
+                        "maxLength": 255
+                    }
+                }
+            },
             "repo.CableSave": {
                 "type": "object",
                 "required": [
@@ -18890,6 +19078,49 @@
                     "requestKey": {
                         "type": "string",
                         "maxLength": 128
+                    }
+                }
+            },
+            "repo.CableStock": {
+                "type": "object",
+                "properties": {
+                    "movements": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.CableStockEntry"
+                        }
+                    },
+                    "revision": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "repo.CableStockEntry": {
+                "type": "object",
+                "properties": {
+                    "correctsId": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "deltaMm": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "occurredAt": {
+                        "type": "string"
+                    },
+                    "operation": {
+                        "type": "string"
+                    },
+                    "remainingMm": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "snapshot": {
+                        "type": "string"
                     }
                 }
             },
@@ -20219,6 +20450,9 @@
                 "properties": {
                     "attachments": {
                         "type": "integer"
+                    },
+                    "cableEvidenceInUse": {
+                        "type": "boolean"
                     },
                     "cables": {
                         "$ref": "#/components/schemas/repo.CableDeletion"

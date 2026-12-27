@@ -712,15 +712,23 @@
       );
       return;
     }
+    if (preview.data.cableEvidenceInUse) {
+      toast.error(t("cables.evidence_in_use"));
+      return;
+    }
+    const cables = preview.data.cables;
     const garageHistory = hasGarageDeletionHistory(preview.data);
     const message = garageHistory ? t("garage.delete.preview", { ...preview.data }) : t("items.delete_item_confirm");
-    const confirmed = await confirm.open(message);
+    const connections = cables?.connections?.join(", ");
+    const confirmed = await confirm.open(
+      connections ? message + "\n\n" + t("cables.disconnect", { connections }) : message
+    );
 
     if (!confirmed.data) {
       return;
     }
 
-    const { error } = await api.items.delete(itemId.value, garageHistory);
+    const { error } = await api.items.delete(itemId.value, garageHistory, cables?.confirmation);
     if (error) {
       toast.error(t("items.toast.failed_delete_item"));
       return;

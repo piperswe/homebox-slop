@@ -378,7 +378,11 @@ func (ctrl *V1Controller) HandleEntityDelete() errchain.HandlerFunc {
 func (ctrl *V1Controller) HandleEntityDeletionPreview() errchain.HandlerFunc {
 	handle := adapters.CommandID("id", func(r *http.Request, id uuid.UUID) (repo.EntityDeletionPreview, error) {
 		auth := services.NewContext(r.Context())
-		return ctrl.repo.Entities.DeletionPreview(auth, auth.GID, id)
+		out, err := ctrl.repo.Entities.DeletionPreview(auth, auth.GID, id)
+		if conflict := inventoryConflict(err); conflict != nil {
+			return out, conflict
+		}
+		return out, err
 	}, http.StatusOK)
 	return func(w http.ResponseWriter, r *http.Request) error {
 		w.Header().Set("Cache-Control", "private, no-store")

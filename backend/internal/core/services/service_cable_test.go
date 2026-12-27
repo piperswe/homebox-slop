@@ -6,14 +6,22 @@ import (
 	"testing"
 	"time"
 
+	"strings"
+
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/cables"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablestockmovement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"gocloud.dev/blob"
 )
+
+const cableOwnerName = "Cable owner"
+const cableOwnerEmail = "owner@example.test"
 
 func TestCableFoundation(t *testing.T) {
 	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
@@ -73,6 +81,15 @@ func TestCableArchive(t *testing.T) {
 			ev, err := from.client.CableEvidence.Create().SetGroupID(src.ID).SetProfileID(p.ID).SetSourceClass("marker").SetObservedAt(time.Now()).SetCitation("").SetNotes("").Save(ctx)
 			require.NoError(t, err)
 			require.NoError(t, from.client.CableAssertion.Create().SetProfileID(p.ID).SetEvidenceID(ev.ID).SetGroupID(src.ID).SetPropertyKey("future.rate").SetFamily("usb").SetVersion(2).SetStatus("supported").SetValueKind("number").SetNumberValue(40_000_000_000).SetUnit("bit/s").SetObservedAt(time.Now()).SetIsCurrent(true).Exec(ctx))
+			spool, err := from.repos.Entities.Create(ctx, src.ID, repo.EntityCreate{Name: "Coil", Quantity: 1})
+			require.NoError(t, err)
+			require.NoError(t, from.client.CableProfile.Create().SetGroupID(src.ID).SetEntityID(spool.ID).SetDefinitionVersion(1).SetRevision(3).SetKind(cables.Spool).SetLengthEvidence(cables.Unknown).SetColors("").SetConstruction(cables.Unknown).SetShielding(cables.Unknown).SetJacket("").SetEnvironmentRating("").SetReserved(false).Exec(ctx))
+			sameTime := time.Now().UTC().Truncate(time.Second)
+			entry := func(sequence int64) *ent.CableStockMovementCreate {
+				return from.client.CableStockMovement.Create().SetGroupID(src.ID).SetSpoolID(spool.ID).SetSequenceNo(sequence).SetOccurredAt(sameTime).SetSnapshot("Coil").SetWasteMm(0).SetAmountMinor(0).SetCurrency("usd")
+			}
+			require.NoError(t, entry(1).SetOperation("measurement").SetRemainingMm(10000).Exec(ctx))
+			require.NoError(t, entry(2).SetOperation("cut").SetDeltaMm(-2050).SetWasteMm(50).SetRemainingMm(7950).SetLeadID(item.ID).Exec(ctx))
 			exp, err := from.repos.Exports.Create(ctx, src.ID)
 			require.NoError(t, err)
 			path, _, err := from.svc.Exports.buildArtifact(ctx, exp.ID, src.ID)
@@ -84,7 +101,7 @@ func TestCableArchive(t *testing.T) {
 			require.NoError(t, err)
 			dst, err := to.repos.Groups.GroupCreate(ctx, "Target", uuid.Nil)
 			require.NoError(t, err)
-			owner, err := to.repos.Users.Create(ctx, repo.UserCreate{Name: "Owner", Email: "owner@example.test", DefaultGroupID: dst.ID, IsOwner: true})
+			owner, err := to.repos.Users.Create(ctx, repo.UserCreate{Name: cableOwnerName, Email: cableOwnerEmail, DefaultGroupID: dst.ID, IsOwner: true})
 			require.NoError(t, err)
 			target, err := blob.OpenBucket(ctx, to.repos.Attachments.GetConnString())
 			require.NoError(t, err)
@@ -98,7 +115,11 @@ func TestCableArchive(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, "completed", out.Status, out.Error)
 			require.True(t, to.client.Group.GetX(ctx, dst.ID).CablesEnabled)
-			restored := to.client.CableProfile.Query().OnlyX(ctx)
+			restored := to.client.CableProfile.Query().Where(cableprofile.Kind("cable")).OnlyX(ctx)
+			cut := to.client.CableStockMovement.Query().Where(cablestockmovement.SequenceNo(2)).OnlyX(ctx)
+			require.Equal(t, restored.EntityID, *cut.LeadID)
+			require.NotEqual(t, spool.ID, *cut.SpoolID)
+			require.Equal(t, int64(7950), *cut.RemainingMm)
 			require.Equal(t, dst.ID, restored.GroupID)
 			require.NotEqual(t, item.ID, restored.EntityID)
 			value := to.client.CableAssertion.Query().OnlyX(ctx)
@@ -122,7 +143,7 @@ func TestDisabledCableLifecycle(t *testing.T) {
 				require.NoError(t, err)
 				return item
 			}
-			owner, err := f.repos.Users.Create(ctx, repo.UserCreate{Name: "Owner", Email: "owner@example.test", DefaultGroupID: g.ID, IsOwner: true})
+			owner, err := f.repos.Users.Create(ctx, repo.UserCreate{Name: cableOwnerName, Email: cableOwnerEmail, DefaultGroupID: g.ID, IsOwner: true})
 			require.NoError(t, err)
 			ctx = repo.WithCableActor(ctx, owner.ID, repo.CableWrite)
 			cable := create("Cable", 1)
@@ -140,6 +161,16 @@ func TestDisabledCableLifecycle(t *testing.T) {
 			connect := func() *ent.CableLinkCreate {
 				return f.client.CableLink.Create().SetGroupID(g.ID).SetEndpointID(end.ID).SetPortID(port.ID).SetConnectedAt(time.Now()).SetSnapshot("A to Power").SetRevision(1)
 			}
+			photo, err := f.repos.Attachments.Create(ctx, device.ID, repo.ItemCreateAttachment{Title: "Photo", Content: strings.NewReader("sample")}, attachment.TypeManual, false)
+			require.NoError(t, err)
+			require.NoError(t, f.client.CableEndpoint.UpdateOne(end).SetPhotoID(photo.ID).Exec(ctx))
+			blocked, err := f.repos.Entities.DeletionPreview(ctx, g.ID, device.ID)
+			require.NoError(t, err)
+			require.True(t, blocked.CableEvidenceInUse)
+			require.ErrorIs(t, f.repos.Entities.DeleteByGroup(ctx, g.ID, device.ID), repo.ErrAttachmentReferenced)
+			own, err := f.repos.Attachments.Create(ctx, cable.ID, repo.ItemCreateAttachment{Title: "Mark", Content: strings.NewReader("sample")}, attachment.TypeManual, false)
+			require.NoError(t, err)
+			require.NoError(t, f.client.CableEndpoint.UpdateOne(end).SetPhotoID(own.ID).Exec(ctx))
 			link, err := connect().Save(ctx)
 			require.NoError(t, err)
 			require.Error(t, connect().Exec(ctx))
@@ -160,6 +191,7 @@ func TestDisabledCableLifecycle(t *testing.T) {
 			require.Nil(t, history.PortID)
 			require.NotNil(t, history.DisconnectedAt)
 			require.Equal(t, "A to Power", history.Snapshot)
+			require.NoError(t, f.repos.Entities.DeleteByGroup(ctx, g.ID, cable.ID))
 			_, err = f.repos.Entities.WipeInventory(ctx, g.ID, true, true, true)
 			require.NoError(t, err)
 			require.Zero(t, f.client.CableLink.Query().CountX(ctx))
@@ -173,7 +205,7 @@ func TestCableCredentialPermissions(t *testing.T) {
 	ctx := context.Background()
 	g, err := f.repos.Groups.GroupCreate(ctx, "Cable access", uuid.Nil)
 	require.NoError(t, err)
-	owner, err := f.repos.Users.Create(ctx, repo.UserCreate{Name: "Owner", Email: "owner@example.test", DefaultGroupID: g.ID, IsOwner: true})
+	owner, err := f.repos.Users.Create(ctx, repo.UserCreate{Name: cableOwnerName, Email: cableOwnerEmail, DefaultGroupID: g.ID, IsOwner: true})
 	require.NoError(t, err)
 	member, err := f.repos.Users.Create(ctx, repo.UserCreate{Name: "Member", Email: "member@example.test", DefaultGroupID: g.ID})
 	require.NoError(t, err)
@@ -214,7 +246,7 @@ func TestCableCommands(t *testing.T) {
 			ctx := context.Background()
 			g, err := f.repos.Groups.GroupCreate(ctx, "Cables", uuid.Nil)
 			require.NoError(t, err)
-			owner, err := f.repos.Users.Create(ctx, repo.UserCreate{Name: "Owner", Email: "owner@example.test", DefaultGroupID: g.ID, IsOwner: true})
+			owner, err := f.repos.Users.Create(ctx, repo.UserCreate{Name: cableOwnerName, Email: cableOwnerEmail, DefaultGroupID: g.ID, IsOwner: true})
 			require.NoError(t, err)
 			ctx = SetUserCtx(ctx, &owner, "")
 			e := f.repos.Entities
@@ -269,6 +301,113 @@ func TestCableCommands(t *testing.T) {
 			got, err := e.CableProfile(ctx, g.ID, item.ID)
 			require.NoError(t, err)
 			require.Equal(t, updated, got)
+		})
+	}
+}
+
+func TestCableCustomDefinitionsAndStock(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			ctx := context.Background()
+			g, err := f.repos.Groups.GroupCreate(ctx, "Stock", uuid.Nil)
+			require.NoError(t, err)
+			owner, err := f.repos.Users.Create(ctx, repo.UserCreate{Name: cableOwnerName, Email: cableOwnerEmail, DefaultGroupID: g.ID, IsOwner: true})
+			require.NoError(t, err)
+			ctx = SetUserCtx(ctx, &owner, "")
+			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCablesEnabled(true).Exec(ctx))
+			e := f.repos.Entities
+			input := repo.CableDefinitionInput{Key: "custom.keyed", Label: "USB Type-C", Mate: "usb.c", Requirements: "Keyed host only", Category: "connector", RequestKey: uuid.NewString()}
+			catalog, err := e.SaveCableDefinition(ctx, g.ID, input)
+			require.NoError(t, err)
+			require.True(t, catalog.HasConnector(input.Key))
+			require.False(t, cables.Registry().HasConnector(input.Key))
+			input.Key = "usb.c"
+			input.RequestKey = uuid.NewString()
+			_, err = e.SaveCableDefinition(ctx, g.ID, input)
+			require.ErrorIs(t, err, cables.ErrInvalid)
+			item, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Spool", Quantity: 1})
+			require.NoError(t, err)
+			_, err = e.SaveCable(ctx, g.ID, item.ID, repo.CableSave{RequestKey: uuid.NewString(), Profile: cables.Profile{Kind: cables.Spool, LengthMM: new(int64(30480)), LengthEvidence: "marked"}}, true)
+			require.NoError(t, err)
+			initial, err := e.CableStock(ctx, g.ID, item.ID)
+			require.NoError(t, err)
+			require.Empty(t, initial.Movements)
+			m := repo.CableMeasurement{RequestKey: uuid.NewString(), ExpectedRevision: 1, RemainingMM: new(int64(10000)), Source: "Tape measure"}
+			first, err := e.MeasureCable(ctx, g.ID, item.ID, m)
+			require.NoError(t, err)
+			again, err := e.MeasureCable(ctx, g.ID, item.ID, m)
+			require.NoError(t, err)
+			require.Equal(t, first, again)
+			m.RequestKey = uuid.NewString()
+			m.ExpectedRevision = 2
+			m.CorrectsID = &first.Movements[0].ID
+			m.RemainingMM = new(int64(9500))
+			corrected, err := e.MeasureCable(ctx, g.ID, item.ID, m)
+			require.NoError(t, err)
+			require.Len(t, corrected.Movements, 2)
+			require.Equal(t, int64(-500), *corrected.Movements[0].DeltaMM)
+			require.Equal(t, first.Movements[0].ID, *corrected.Movements[0].CorrectsID)
+		})
+	}
+}
+
+func TestCableConcurrentInventory(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			ctx := context.Background()
+			g, err := f.repos.Groups.GroupCreate(ctx, "Races", uuid.Nil)
+			require.NoError(t, err)
+			owner, err := f.repos.Users.Create(ctx, repo.UserCreate{Name: cableOwnerName, Email: cableOwnerEmail, DefaultGroupID: g.ID, IsOwner: true})
+			require.NoError(t, err)
+			ctx = SetUserCtx(ctx, &owner, "")
+			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCablesEnabled(true).Exec(ctx))
+			for _, op := range []string{"quantity", "type", "archive", "delete"} {
+				t.Run(op, func(t *testing.T) {
+					e := f.repos.Entities
+					kind, err := f.repos.EntityTypes.Create(ctx, g.ID, repo.EntityTypeCreate{Name: op})
+					require.NoError(t, err)
+					item, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Synthetic spool", EntityTypeID: kind.ID, Quantity: 1})
+					require.NoError(t, err)
+					start := make(chan struct{})
+					result := make(chan error, 2)
+					go func() {
+						<-start
+						_, err := e.SaveCable(ctx, g.ID, item.ID, repo.CableSave{RequestKey: uuid.NewString(), Profile: cables.Profile{Kind: cables.Spool, LengthEvidence: cables.Unknown}}, true)
+						result <- err
+					}()
+					go func() {
+						<-start
+						var err error
+						switch op {
+						case "quantity":
+							err = e.Patch(ctx, g.ID, item.ID, repo.EntityPatch{Quantity: new(2.0)})
+						case "type":
+							_, err = f.repos.EntityTypes.Update(ctx, g.ID, repo.EntityTypeUpdate{ID: kind.ID, Name: kind.Name, IsLocation: true})
+						case "archive":
+							err = e.Patch(ctx, g.ID, item.ID, repo.EntityPatch{Archived: new(true)})
+						case "delete":
+							err = e.DeleteByGroup(ctx, g.ID, item.ID)
+						}
+						result <- err
+					}()
+					close(start)
+					a, b := <-result, <-result
+					require.True(t, a == nil || b == nil, "%v / %v", a, b)
+					switch op {
+					case "quantity", "type":
+						require.True(t, a != nil || b != nil)
+					case "archive":
+						require.NoError(t, a)
+						require.NoError(t, b)
+						require.True(t, f.client.Entity.GetX(ctx, item.ID).Archived)
+					case "delete":
+						_, err = e.CableProfile(ctx, g.ID, item.ID)
+						require.True(t, ent.IsNotFound(err))
+					}
+				})
+			}
 		})
 	}
 }

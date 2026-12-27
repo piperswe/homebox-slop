@@ -103,6 +103,10 @@ definitions:
         type: string
       mate:
         type: string
+      requirements:
+        type: string
+      revision:
+        type: integer
     type: object
   cables.Converter:
     properties:
@@ -222,6 +226,8 @@ definitions:
         type: string
       label:
         type: string
+      revision:
+        type: integer
       unit:
         type: string
     type: object
@@ -3353,6 +3359,30 @@ definitions:
       search_engine_name:
         type: string
     type: object
+  repo.CableDefinitionInput:
+    properties:
+      category:
+        type: string
+      expectedRevision:
+        type: integer
+      key:
+        type: string
+      label:
+        type: string
+      mate:
+        type: string
+      requestKey:
+        maxLength: 128
+        type: string
+      requirements:
+        type: string
+      unit:
+        type: string
+      valueKind:
+        type: string
+    required:
+    - requestKey
+    type: object
   repo.CableDeletion:
     properties:
       confirmation:
@@ -3375,6 +3405,26 @@ definitions:
       revision:
         type: integer
     type: object
+  repo.CableMeasurement:
+    properties:
+      correctsId:
+        type: string
+        x-nullable: true
+      expectedRevision:
+        type: integer
+      remainingMm:
+        type: integer
+        x-nullable: true
+      requestKey:
+        maxLength: 128
+        type: string
+      source:
+        maxLength: 255
+        type: string
+    required:
+    - requestKey
+    - source
+    type: object
   repo.CableSave:
     properties:
       expectedRevision:
@@ -3386,6 +3436,35 @@ definitions:
         type: string
     required:
     - requestKey
+    type: object
+  repo.CableStock:
+    properties:
+      movements:
+        items:
+          $ref: '#/definitions/repo.CableStockEntry'
+        type: array
+      revision:
+        type: integer
+    type: object
+  repo.CableStockEntry:
+    properties:
+      correctsId:
+        type: string
+        x-nullable: true
+      deltaMm:
+        type: integer
+        x-nullable: true
+      id:
+        type: string
+      occurredAt:
+        type: string
+      operation:
+        type: string
+      remainingMm:
+        type: integer
+        x-nullable: true
+      snapshot:
+        type: string
     type: object
   repo.CaptureDraftSummary:
     properties:
@@ -4292,6 +4371,8 @@ definitions:
     properties:
       attachments:
         type: integer
+      cableEvidenceInUse:
+        type: boolean
       cables:
         $ref: '#/definitions/repo.CableDeletion'
       energyEvents:
@@ -11103,6 +11184,28 @@ paths:
       summary: Get the collection's offline cable definitions
       tags:
       - Cables
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Collection definition
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.CableDefinitionInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/cables.Catalog'
+      security:
+      - Bearer: []
+      summary: Define a collection-local cable connector, mating rule or property
+      tags:
+      - Cables
   /v1/coverage:
     get:
       description: Items that are neither archived nor sold, with their value, insurance
@@ -16115,6 +16218,53 @@ paths:
       summary: Correct a pressure or tread observation
       tags:
       - Garage
+  /v1/entities/{id}/wire-stock:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CableStock'
+      security:
+      - Bearer: []
+      summary: Read wire spool measurements and corrections
+      tags:
+      - Cables
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Measured balance and source
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.CableMeasurement'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CableStock'
+      security:
+      - Bearer: []
+      summary: Append a spool measurement or correct the latest balance
+      tags:
+      - Cables
   /v1/entities/export:
     get:
       responses:

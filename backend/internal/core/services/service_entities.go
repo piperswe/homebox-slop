@@ -458,6 +458,9 @@ func (svc *EntityService) readInventoryCSV(ctx context.Context, gid uuid.UUID, s
 	if err := sheet.Read(input); err != nil {
 		return err
 	}
+	if err := svc.preflightCableCSV(ctx, gid, sheet.Rows); err != nil {
+		return err
+	}
 	return svc.preflightGarageCSV(ctx, gid, sheet.Rows)
 }
 
@@ -825,4 +828,44 @@ func (svc *EntityService) ExportBillOfMaterialsCSV(ctx context.Context, gid uuid
 
 func (svc *EntityService) SaveCable(ctx Context, id uuid.UUID, in repo.CableSave) (repo.CableDetail, error) {
 	return svc.repo.Entities.SaveCable(ctx, ctx.GID, id, in, svc.autoIncrementAssetID)
+}
+
+func (svc *EntityService) preflightCableCSV(ctx context.Context, gid uuid.UUID, rows []reporting.ExportCSVRow) error {
+	type assignment struct {
+		profiled bool
+		id       uuid.UUID
+	}
+	seen := map[repo.AssetID]assignment{}
+	for i, row := range rows {
+		var item repo.EntityOut
+		if row.ImportRef != "" {
+			existing, err := svc.repo.Entities.GetByRef(ctx, gid, row.ImportRef)
+			if err != nil && !ent.IsNotFound(err) {
+				return err
+			}
+			if err == nil {
+				item = existing
+			}
+		}
+		asset := row.AssetID
+		if asset.Nil() {
+			asset = item.AssetID
+		}
+		changed := asset
+		if item.AssetID == asset {
+			changed = 0
+		}
+		profiled, err := svc.repo.Entities.PreflightCableEdit(ctx, gid, item.ID, changed, row.Archived || !row.SoldDate.Time().IsZero())
+		if err != nil {
+			return fmt.Errorf("CSV row %d: %w", i+2, err)
+		}
+		if asset.Nil() {
+			continue
+		}
+		if prev, ok := seen[asset]; ok && prev.id != item.ID && (prev.profiled || profiled) {
+			return fmt.Errorf("CSV row %d: %w", i+2, repo.ErrCableAsset)
+		}
+		seen[asset] = assignment{profiled, item.ID}
+	}
+	return nil
 }

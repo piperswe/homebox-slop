@@ -1199,6 +1199,8 @@
         }
     },
     "cables": {
+        "disconnect": "Deleting will disconnect these cables and retain their history. Confirm disconnection of {connections}.",
+        "evidence_in_use": "Another cable uses an attachment from this item. Review the evidence before deleting it.",
         "access": {
             "label": "Cable Library access",
             "none": "No access",

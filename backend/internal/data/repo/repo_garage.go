@@ -259,6 +259,11 @@ func checkGarageMerge(ctx context.Context, db *ent.Client, gid, source, target u
 	if err := rejectCableProfiles(ctx, db, gid, entity.IDIn(source, target)); err != nil {
 		return err
 	}
+	if deletingSource {
+		if err := guardCableRemoval(ctx, db, gid, source); err != nil {
+			return err
+		}
+	}
 	links, err := activeCableLinks(ctx, db, gid, source)
 	if err != nil {
 		return err

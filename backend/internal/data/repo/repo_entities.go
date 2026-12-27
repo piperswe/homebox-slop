@@ -1886,8 +1886,9 @@ func (r *EntityRepository) DeleteByGroup(ctx context.Context, gid, id uuid.UUID)
 }
 
 type EntityDeletionPreview struct {
-	Cables           *CableDeletion `json:"cables,omitempty"`
-	OwnershipRecords int            `json:"ownershipRecords"`
+	CableEvidenceInUse bool           `json:"cableEvidenceInUse,omitempty"`
+	Cables             *CableDeletion `json:"cables,omitempty"`
+	OwnershipRecords   int            `json:"ownershipRecords"`
 	serviceInventoryCount
 	scheduleInventoryCount
 	issueInventoryCount
@@ -1919,6 +1920,10 @@ func (r *EntityRepository) DeletionPreview(ctx context.Context, gid, id uuid.UUI
 		}
 	}
 	result.Cables = cableDeletion(id, links)
+	result.CableEvidenceInUse, err = externalCableEvidence(ctx, r.db, gid, id)
+	if err != nil {
+		return result, err
+	}
 	result.VehicleProfiles, err = q.Clone().QueryVehicleProfile().Count(ctx)
 	if err != nil {
 		return result, err
@@ -1985,13 +1990,8 @@ func (r *EntityRepository) DeleteWithConfirmation(ctx context.Context, gid, id u
 	if err := assertEntityInGroup(ctx, tx.Entity, gid, id); err != nil {
 		return err
 	}
-	if err := rejectCableProfiles(ctx, tx.Client(), gid, entity.ID(id)); err != nil {
-		if !errors.Is(err, ErrCableIdentity) {
-			return err
-		}
-		if err := cableAccess(ctx, tx.Client(), gid, true); err != nil {
-			return err
-		}
+	if err := guardCableRemoval(ctx, tx.Client(), gid, id); err != nil {
+		return err
 	}
 	if err := guardPartsItemDeletion(ctx, tx, gid, []predicate.Entity{entity.ID(id), entity.HasGroupWith(group.ID(gid))}); err != nil {
 		return err
@@ -2007,6 +2007,9 @@ func (r *EntityRepository) DeleteWithConfirmation(ctx context.Context, gid, id u
 	}
 
 	if err := disconnectCables(ctx, tx.Client(), gid, id, &cableConfirmation); err != nil {
+		return err
+	}
+	if err := removeOwnCableProfile(ctx, tx, gid, id); err != nil {
 		return err
 	}
 	if _, err := deleteEntities(ctx, tx, gid, false, entity.ID(id)); err != nil {
