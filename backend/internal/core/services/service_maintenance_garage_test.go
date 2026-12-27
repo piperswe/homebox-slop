@@ -133,8 +133,9 @@ func checkPricedEditsAfterCurrencyOverride(t *testing.T, f garageFixture, sc Con
 	invoice, err := g.SaveServiceInvoice(sc, uuid.Nil, invoiceInput, usageTestNow)
 	require.NoError(t, err)
 
-	// Load the same override that a restart would apply, keeping the existing records.
-	data, err := currencies.CollectionCurrencies(currencies.CollectDefaults(), currencies.CollectJSON(strings.NewReader(`[{"code":"USD","decimals":1}]`)))
+	// Load the same case-insensitive override that a restart would apply,
+	// keeping the existing records.
+	data, err := currencies.CollectionCurrencies(currencies.CollectDefaults(), currencies.CollectJSON(strings.NewReader(`[{"code":"usd","decimals":1}]`)))
 	require.NoError(t, err)
 	original := g.currencies
 	g.currencies = currencies.NewCurrencyService(data)
