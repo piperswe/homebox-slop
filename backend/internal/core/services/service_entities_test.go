@@ -74,3 +74,45 @@ func TestEntityService_CsvImport_AssetIDAutoIncrement(t *testing.T) {
 	require.False(t, b.AssetID.Nil())
 	require.NotEqual(t, a.AssetID, b.AssetID, "distinct new items must get distinct asset IDs")
 }
+
+// A rejection after provisional rows and relationships have been written must
+// still leave the collection unchanged on retry.
+func TestCSVImportAtomicRollback(t *testing.T) {
+	ctx := context.Background()
+	grp, err := tRepos.Groups.GroupCreate(ctx, "csv-atomic-"+fk.Str(4), uuid.Nil)
+	require.NoError(t, err)
+	for _, input := range []string{
+		"HB.name,HB.location,HB.tags,HB.quantity\nDrill,Workshop,Tools,-1\n",
+		"HB.import_ref,HB.parent_import_ref,HB.name,HB.location,HB.tags\nbox,,Box,Workshop,Tools\nchild,missing,Child,Workshop,Tools\n",
+	} {
+		for range 2 {
+			n, err := tSvc.Entities.CsvImport(ctx, grp.ID, strings.NewReader(input))
+			require.Error(t, err)
+			require.Zero(t, n)
+			items, err := tRepos.Entities.GetAll(ctx, grp.ID)
+			require.NoError(t, err)
+			require.Empty(t, items)
+			tags, err := tRepos.Tags.GetAll(ctx, grp.ID)
+			require.NoError(t, err)
+			require.Empty(t, tags)
+		}
+	}
+}
+
+func TestCSVImportReservesExplicitIDs(t *testing.T) {
+	ctx := context.Background()
+	for _, rows := range []string{"explicit,001-501,Widget\nauto,,Other", "auto,,Other\nexplicit,001-501,Widget"} {
+		grp, err := tRepos.Groups.GroupCreate(ctx, "csv-reserved-"+fk.Str(4), uuid.Nil)
+		require.NoError(t, err)
+		input := "HB.import_ref,HB.asset_id,HB.name,HB.location\n" + strings.ReplaceAll(rows, "\n", ",Office\n") + ",Office\n"
+		n, err := tSvc.Entities.CsvImport(ctx, grp.ID, strings.NewReader(input))
+		require.NoError(t, err)
+		require.Equal(t, 2, n)
+		explicit, err := tRepos.Entities.GetByRef(ctx, grp.ID, "explicit")
+		require.NoError(t, err)
+		auto, err := tRepos.Entities.GetByRef(ctx, grp.ID, "auto")
+		require.NoError(t, err)
+		require.Equal(t, "001-501", explicit.AssetID.String())
+		require.Equal(t, "001-502", auto.AssetID.String())
+	}
+}
