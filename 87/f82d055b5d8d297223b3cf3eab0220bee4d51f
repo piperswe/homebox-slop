@@ -1,0 +1,21 @@
+backend/app/api/mcp_exact_location_test.go
+  s_7cf58597b4a32e::t_1c662e2202c5bd 1-40
+backend/internal/mcp/tools/inventory.go
+  s_7cf58597b4a32e::t_b1139e184bc248 554-562
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "87f82d055b5d8d297223b3cf3eab0220bee4d51f",
+  "prompts": {},
+  "sessions": {
+    "s_7cf58597b4a32e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b61a-2dd8-7a01-9ca3-b7016b0d6529",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
