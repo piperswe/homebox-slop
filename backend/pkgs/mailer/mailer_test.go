@@ -53,7 +53,7 @@ func Test_Mailer(t *testing.T) {
 		SetBody(message).
 		SetSubject("Hello").
 		SetTo("John Doe", "john@doe.com").
-		SetFrom("Jane Doe", "jane@doe.com")
+		SetFrom("Homebox", mailer.From)
 
 	msg := mb.Build()
 

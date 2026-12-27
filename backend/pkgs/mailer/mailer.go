@@ -8,8 +8,10 @@ import (
 	"fmt"
 	"mime"
 	"net"
+	"net/mail"
 	"net/smtp"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -40,19 +42,53 @@ func (m *Mailer) Send(msg *Message) error {
 		return fmt.Errorf("SMTP configuration is incomplete")
 	}
 
-	header := make(map[string]string)
-	header["From"] = msg.From.String()
-	header["To"] = msg.To.String()
-	header["Subject"] = mime.QEncoding.Encode("UTF-8", msg.Subject)
-	header["MIME-Version"] = "1.0"
-	header["Content-Type"] = "text/html; charset=\"utf-8\""
-	header["Content-Transfer-Encoding"] = "base64"
-
-	message := ""
-	for k, v := range header {
-		message += fmt.Sprintf("%s: %s\r\n", k, v)
+	if msg == nil {
+		return fmt.Errorf("SMTP message is required")
 	}
-	message += "\r\n" + base64.StdEncoding.EncodeToString([]byte(msg.Body))
+	// The operator-configured sender is authoritative. Reject a mismatched
+	// message identity instead of silently sending a different visible From.
+	configuredFrom, err := parseMessageMailbox(m.From)
+	if err != nil {
+		return fmt.Errorf("invalid configured SMTP sender")
+	}
+	messageFrom, err := parseMessageMailbox(msg.From.Address)
+	if err != nil || strings.ContainsAny(msg.From.Name, "\r\n") {
+		return fmt.Errorf("invalid message sender")
+	}
+	if messageFrom != configuredFrom {
+		return fmt.Errorf("message sender must match configured SMTP sender")
+	}
+	messageTo, err := parseMessageMailbox(msg.To.Address)
+	if err != nil || strings.ContainsAny(msg.To.Name, "\r\n") {
+		return fmt.Errorf("invalid message recipient")
+	}
+	if strings.ContainsAny(msg.Subject, "\r\n") {
+		return fmt.Errorf("invalid message subject")
+	}
+
+	from := mail.Address{Name: msg.From.Name, Address: configuredFrom}
+	to := mail.Address{Name: msg.To.Name, Address: messageTo}
+	header := []string{
+		"From: " + from.String(),
+		"To: " + to.String(),
+		"Subject: " + mime.QEncoding.Encode("UTF-8", msg.Subject),
+		"MIME-Version: 1.0",
+		"Content-Type: text/html; charset=\"utf-8\"",
+		"Content-Transfer-Encoding: base64",
+	}
+	var message strings.Builder
+	message.WriteString(strings.Join(header, "\r\n"))
+	message.WriteString("\r\n\r\n")
+	encoded := base64.StdEncoding.EncodeToString([]byte(msg.Body))
+	// MIME base64 lines contain at most 76 characters (RFC 2045), well
+	// below SMTP DATA's 998-character text line limit. Break on the 4-byte
+	// encoding boundary, and use SMTP's CRLF line terminator.
+	for len(encoded) > 0 {
+		n := min(len(encoded), 76)
+		message.WriteString(encoded[:n])
+		message.WriteString("\r\n")
+		encoded = encoded[n:]
+	}
 
 	timeout := m.timeout
 	if timeout <= 0 {
@@ -101,21 +137,41 @@ func (m *Mailer) Send(msg *Message) error {
 			return err
 		}
 	}
-	if err := client.Mail(m.From); err != nil {
+	if err := client.Mail(envelopeAddress(configuredFrom)); err != nil {
 		return err
 	}
-	if err := client.Rcpt(msg.To.Address); err != nil {
+	if err := client.Rcpt(envelopeAddress(messageTo)); err != nil {
 		return err
 	}
 	writer, err := client.Data()
 	if err != nil {
 		return err
 	}
-	if _, err := writer.Write([]byte(message)); err != nil {
+	if _, err := writer.Write([]byte(message.String())); err != nil {
 		return err
 	}
 	if err := writer.Close(); err != nil {
 		return err
 	}
 	return client.Quit()
+}
+
+// parseMessageMailbox validates the address before it can reach either the SMTP
+// command stream or DATA headers. Never include the rejected value in errors.
+func parseMessageMailbox(raw string) (string, error) {
+	if strings.ContainsAny(raw, "\r\n") {
+		return "", fmt.Errorf("invalid mailbox")
+	}
+	address, err := mail.ParseAddress(raw)
+	if err != nil {
+		return "", fmt.Errorf("invalid mailbox")
+	}
+	return address.Address, nil
+}
+
+// envelopeAddress serializes the same mailbox as a bare addr-spec, retaining
+// any quoting needed by a local part but omitting the display name/brackets.
+func envelopeAddress(address string) string {
+	formatted := (&mail.Address{Address: address}).String()
+	return strings.TrimSuffix(strings.TrimPrefix(formatted, "<"), ">")
 }

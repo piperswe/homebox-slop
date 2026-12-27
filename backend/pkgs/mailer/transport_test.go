@@ -69,6 +69,7 @@ func smtpFixture(t *testing.T, secure bool) (string, int, *tls.Config, <-chan []
 					if strings.TrimSpace(body) == "." {
 						break
 					}
+					seen = append(seen, strings.TrimSuffix(body, "\r\n"))
 				}
 				_, _ = fmt.Fprint(conn, "250 queued\r\n")
 			case line == "QUIT":
