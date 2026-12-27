@@ -28,7 +28,7 @@ func usageError(err error) error {
 		errors.Is(err, repo.ErrUsageSource), errors.Is(err, repo.ErrUsageSegment), errors.Is(err, repo.ErrUsageMeterHistory),
 		errors.Is(err, garage.ErrInstallationConflict), errors.Is(err, garage.ErrStockConflict):
 		return validate.NewRequestError(err, http.StatusConflict)
-	case errors.Is(err, garage.ErrUsageInput):
+	case errors.Is(err, garage.ErrUsageInput), errors.Is(err, garage.ErrInstallationInput):
 		return validate.NewRequestError(err, http.StatusBadRequest)
 	default:
 		return err

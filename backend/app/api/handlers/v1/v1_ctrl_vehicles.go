@@ -33,7 +33,7 @@ func vehicleError(err error) error {
 		errors.Is(err, repo.ErrGarageRequestConflict), errors.Is(err, repo.ErrVehicleRevision),
 		errors.Is(err, repo.ErrVehicleIneligible), errors.Is(err, repo.ErrVehicleReview), errors.Is(err, repo.ErrVehicleKind), errors.Is(err, garage.ErrStockConflict):
 		return validate.NewRequestError(err, http.StatusConflict)
-	case errors.Is(err, services.ErrVehicleInput):
+	case errors.Is(err, services.ErrVehicleInput), errors.Is(err, garage.ErrInstallationInput):
 		return validate.NewRequestError(err, http.StatusBadRequest)
 	default:
 		return err

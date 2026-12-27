@@ -106,7 +106,7 @@ func normalizeVehicle(update *repo.VehicleUpdate, definitions garage.VehicleDefi
 	}
 	kind, ok := definitions.Kind(update.Kind)
 	if !ok {
-		return repo.ErrVehicleKind
+		return errors.Join(ErrVehicleInput, errors.New("unknown vehicle kind"))
 	}
 	if update.Capabilities == nil {
 		if update.ExpectedRevision > 0 {
