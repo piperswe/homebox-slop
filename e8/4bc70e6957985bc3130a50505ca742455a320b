@@ -1,0 +1,65 @@
+frontend/components/Entity/CreateModal.vue
+  s_06e21747b6aa66::t_46fdbf8cb3d26f 175,338
+frontend/components/Garage/OwnershipDocuments.vue
+  s_69c254bfd64110::t_1921ca3ef523a3 407
+frontend/components/Garage/OwnershipProvenance.vue
+  s_69c254bfd64110::t_01aca0cd3853fc 135
+frontend/components/Item/Selector.vue
+  s_5e442b7b31e541::t_7c0dc40bbb0701 129,135,153,172,345-346,355,360-362,384,404-405,416-422,424-429,431,451,491-493
+frontend/components/LabelTemplate/Editor/PreviewPanel.vue
+  s_69c254bfd64110::t_2de2d56df860be 27,95
+frontend/composables/use-item-search.ts
+  s_69c254bfd64110::t_a9ec184104cbec 8-13,22-23,34,53,56,101
+frontend/pages/item/[id]/index/edit.vue
+  s_0763dcef60c32c::t_50a33f4008daab 725,953
+frontend/test/e2e/item-selector-safety.browser.spec.ts
+  s_3650aad6e843e0::t_4b5ce090a83f82 274-276,288,292-294,300-366,403-456
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e84bc70e6957985bc3130a50505ca742455a320b",
+  "prompts": {},
+  "sessions": {
+    "s_06e21747b6aa66": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b9ac-5860-7d70-9857-5bb95cd9a794",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_0763dcef60c32c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b9ad-5929-7141-9b12-2968e2a6be66",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_3650aad6e843e0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b992-50b6-7463-a5ff-b627dc3cb9ac",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_5e442b7b31e541": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b9af-2bb3-7822-9a3b-ef6493880de0",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_69c254bfd64110": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b9ae-9839-7673-885a-edb58a35a63f",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
