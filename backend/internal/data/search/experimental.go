@@ -490,15 +490,18 @@ func (e *EmbeddingEngine) RankEligibleWithImages(ctx context.Context, gid uuid.U
 	}
 	if len(assetExact) > 0 {
 		ids := descending(assetExact)
+		ids = ids[:min(len(ids), e.maxHits)]
 		return entity.IDIn(ids...), ids, nil
 	}
 	if len(exact) > 0 {
 		ids := descending(exact)
+		ids = ids[:min(len(ids), e.maxHits)]
 		return entity.IDIn(ids...), ids, nil
 	}
 	lexIDs := descending(lex)
 	// Explicit and identifier-like terms stay local, even on no match.
 	if privateQuery || identifierLike(trimmed) || strings.Contains(trimmed, "\"") {
+		lexIDs = lexIDs[:min(len(lexIDs), e.maxHits)]
 		return entity.IDIn(lexIDs...), lexIDs, nil
 	}
 	var vecIDs []uuid.UUID
