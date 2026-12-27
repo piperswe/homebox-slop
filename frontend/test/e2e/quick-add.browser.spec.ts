@@ -102,6 +102,14 @@ async function startSession(page: Page, options: { camera?: "allow" | "deny"; fo
   return { run, base, locationId };
 }
 
+test("shows an unavailable state when the signed-in user is not cached offline", async ({ page }) => {
+  await login(page);
+  await page.route("**/api/v1/users/self", route => route.abort("internetdisconnected"));
+  await page.goto("/quick-add");
+  await expect(page.getByTestId("quick-add-unavailable")).toBeVisible();
+  await expect(page.getByLabel("Base name")).toBeHidden();
+});
+
 const shutter = (page: Page) => page.getByRole("button", { name: /^Take photo/ });
 const saveButton = (page: Page) => page.getByRole("button", { name: "Save item" });
 const nextName = (page: Page) => page.getByTestId("quick-add-next-name");

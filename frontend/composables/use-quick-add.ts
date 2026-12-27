@@ -192,7 +192,10 @@ export interface AddResult {
  * switch collections at any time, and a save must not follow it half way.
  */
 export function useQuickAdd() {
-  const user = useAuthContext().user!;
+  const user = useAuthContext().user;
+  // A signed-in cookie can remain present offline even when user/self has
+  // never been cached. A collection preference alone is not an identity.
+  if (!user?.id || !user.defaultGroupId) return null;
   const collection = useViewPreferences().value.collectionId || user.defaultGroupId;
   const key = `homebox/quick-add/v1/${user.id}/${collection}`;
   const api = useUserApi();
@@ -527,4 +530,4 @@ export function useQuickAdd() {
   };
 }
 
-export type QuickAdd = ReturnType<typeof useQuickAdd>;
+export type QuickAdd = NonNullable<ReturnType<typeof useQuickAdd>>;
