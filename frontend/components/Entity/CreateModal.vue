@@ -702,7 +702,7 @@
       const dialog = ++dialogGeneration;
       const draft = params.baseType === "item" && !!params.draft;
       const incoming = params.baseType === "item" && !!(params.product || params.barcode);
-      const keptType = draft && !selectedEntityType.value?.isLocation ? selectedEntityType.value : null;
+      const previousTypeId = draft && !selectedEntityType.value?.isLocation ? selectedEntityType.value?.id : null;
       // A lookup started from this form keeps what is in it.
       if (draft) invalidateTemplateRequest();
       else resetTemplateSelection();
@@ -748,7 +748,16 @@
         if (oldCover !== -1) deletePhotoAt(oldCover);
       }
 
+      // The collection may have just been restored, assigning new type IDs.
+      try {
+        await entityTypeStore.ensureFetched();
+      } catch (error) {
+        console.error("Entity types fetch error:", error);
+      }
+      if (dialog !== dialogGeneration) return;
+
       if (params.baseType === "item") {
+        const keptType = entityTypes.value.find(type => type.id === previousTypeId);
         selectedEntityType.value = keptType || entityTypes.value.find(t => !t.isLocation) || null;
 
         if (!draft) subItemCreate.value = params.subItem;
@@ -823,6 +832,17 @@
           const restoreRequest = templateRequestGeneration;
           await restoring;
           if (dialog !== dialogGeneration || restoreRequest !== templateRequestGeneration) return;
+
+          // The first item type is already selected by the time the picker opens.
+          // Selecting that same option doesn't fire a change event, so initialize
+          // its default template here when no explicit saved template was restored.
+          const initialType = selectedEntityType.value;
+          if (!templateUserSelected.value && initialType?.defaultTemplateId) {
+            const applying = onEntityTypeChanged(initialType.id);
+            const applyRequest = templateRequestGeneration;
+            await applying;
+            if (dialog !== dialogGeneration || applyRequest !== templateRequestGeneration) return;
+          }
         }
       } else {
         selectedEntityType.value = entityTypes.value.find(t => t.isLocation) || null;
@@ -885,7 +905,7 @@
 
     // An empty entityTypeId serializes to "" and fails UUID unmarshalling on the
     // backend, so block creation up front rather than firing a doomed request.
-    if (!selectedEntityType.value?.id) {
+    if (!selectedEntityType.value?.id || !entityTypes.value.some(type => type.id === selectedEntityType.value?.id)) {
       toast.error(t("components.entity.create_modal.toast.please_select_entity_type"));
       return;
     }

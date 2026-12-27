@@ -82,7 +82,7 @@ Followed by the name of the field. The value of the column will be the value of 
 | AssetID | 000-000                                             |
 ## Updating existing items
 
-When `HB.import_ref` matches an existing item, omit columns to keep their values. A blank notes or tags cell clears that value. Blank prices become zero. Leave the asset ID blank to keep it. Name and location cannot be blank when supplied.
+When `HB.import_ref` matches an existing item, omit columns to keep their values. A blank notes or tags cell clears that value. Blank prices become zero. Leave the asset ID blank to keep it. The name cannot be blank when supplied. An omitted location column preserves the current placement; an explicitly blank location clears a direct location assignment. A nested item without a parent-reference column retains its containment parent and follows that parent when no separate storage location is supplied.
 
 Repeated custom fields match by name and position in the export. Keep their column order. Use integers, true or false, and RFC 3339 timestamps for typed fields.
 

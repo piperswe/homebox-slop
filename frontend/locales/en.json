@@ -260,6 +260,8 @@
             },
             "create_dialog": {
                 "button": "Create",
+                "color_label": "Color",
+                "icon_label": "Icon",
                 "is_container_location_type_label": "Is a container / location type",
                 "name_label": "Name",
                 "title": "Create Entity Type"
@@ -281,6 +283,8 @@
             },
             "update_dialog": {
                 "button": "Update",
+                "color_label": "Color",
+                "icon_label": "Icon",
                 "is_container_location_type_label": "Is a container / location type",
                 "name_label": "Name",
                 "title": "Update Entity Type"
@@ -671,6 +675,7 @@
                 "description": "Create a new label template for printing labels",
                 "start_from": "Start from",
                 "starter_blank": "Blank label",
+                "starter_cable_capability": "Labeled Cable Capability Tag (12 mm tape)",
                 "starter_asset_tag": "Asset tag (12 mm tape)",
                 "starter_bin_barcode": "Bin barcode (12 mm tape)",
                 "starter_bin_qr": "Bin QR code (24 mm tape)"
@@ -2966,7 +2971,7 @@
         "api_key_name_placeholder": "e.g. Home Assistant",
         "api_key_never_used": "Never",
         "api_key_no_expiration": "No expiration",
-        "api_key_default_expiration": "Keys expire after 30 days unless you set a date.",
+        "api_key_default_expiration": "Keys expire after 30 days unless you set a date, up to 365 days in the future.",
         "api_key_set_expiration": "Set a custom expiration date",
         "api_key_token_label": "Your new API key",
         "api_key_token_warning": "Copy this token now. For your security, it will not be shown again.",
@@ -3346,6 +3351,7 @@
         "toast": {
             "asset_success": "{ results } assets have been updated.",
             "backup_delete_failed": "Failed to delete backup.",
+            "backup_load_failed": "Failed to load backup and restore jobs.",
             "backup_start_failed": "Failed to start backup.",
             "backup_started": "Backup started — it will appear in the table when ready.",
             "failed_create_missing_thumbnails": "Failed to create missing thumbnails.",
