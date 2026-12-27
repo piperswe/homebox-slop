@@ -64,6 +64,9 @@ func userTools(env *Env) []ToolDef {
 				if err != nil {
 					return nil, err
 				}
+				if _, delegated := oauth.GrantScopesFromContext(ctx); delegated || services.IsAPIKeyAuth(ctx) {
+					return nil, errors.New("an interactive session is required")
+				}
 				if env.Config.Demo {
 					return nil, errors.New("deleting accounts is disabled in demo mode")
 				}
@@ -86,6 +89,9 @@ func userTools(env *Env) []ToolDef {
 				if err != nil {
 					return nil, err
 				}
+				if _, delegated := oauth.GrantScopesFromContext(ctx); delegated || services.IsAPIKeyAuth(ctx) {
+					return nil, errors.New("an interactive session is required")
+				}
 				if env.Config.Demo {
 					return nil, errors.New("changing passwords is disabled in demo mode")
 				}
@@ -94,8 +100,8 @@ func userTools(env *Env) []ToolDef {
 				if current == "" || next == "" {
 					return nil, errors.New("current and new passwords are required")
 				}
-				if !env.Services.User.ChangePassword(sc, current, next) {
-					return nil, errors.New("failed to change password: verify current password and password requirements")
+				if err := env.Services.User.ChangePasswordChecked(sc, current, next); err != nil {
+					return nil, err
 				}
 				return map[string]any{resUpdated: true}, nil
 			},
