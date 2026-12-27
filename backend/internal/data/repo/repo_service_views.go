@@ -288,20 +288,22 @@ func (r *GarageRepository) ServiceAnswerSuggestion(ctx context.Context, gid, ite
 	}
 	lines, err := r.db.ServiceLine.Query().Where(serviceline.OperationKey(operation), serviceline.OperationRevision(revision), p,
 		serviceline.HasVisitWith(servicevisit.GroupID(gid), servicevisit.EntityID(itemID))).
-		WithVisit(func(q *ent.ServiceVisitQuery) { q.WithEntry() }).Order(ent.Desc(serviceline.FieldCreatedAt)).Limit(100).All(ctx)
+		WithVisit(func(q *ent.ServiceVisitQuery) { q.WithEntry() }).
+		Order(func(s *sql.Selector) {
+			visits := sql.Table(servicevisit.Table)
+			entries := sql.Table(maintenanceentry.Table)
+			s.Join(visits).On(s.C(serviceline.FieldVisitID), visits.C(servicevisit.FieldID)).
+				Join(entries).On(visits.C(servicevisit.FieldEntryID), entries.C(maintenanceentry.FieldID)).
+				OrderBy(sql.Desc(entries.C(maintenanceentry.FieldDate)), sql.Desc(s.C(serviceline.FieldCreatedAt)), sql.Desc(s.C(serviceline.FieldID)))
+		}).Limit(1).All(ctx)
 	if err != nil {
 		return ServiceAnswerSuggestion{}, err
 	}
-	var previous *ent.ServiceLine
-	for _, line := range lines {
-		if previous == nil || line.Edges.Visit.Edges.Entry.Date.After(previous.Edges.Visit.Edges.Entry.Date) {
-			previous = line
-		}
-	}
-	if previous == nil {
+	if len(lines) == 0 {
 		return ServiceAnswerSuggestion{Answers: map[string]garage.ServiceAnswer{}}, nil
 	}
-	mapped, err := mapServiceLines([]*ent.ServiceLine{previous})
+	previous := lines[0]
+	mapped, err := mapServiceLines(lines)
 	if err != nil {
 		return ServiceAnswerSuggestion{}, err
 	}
