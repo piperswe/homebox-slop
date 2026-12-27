@@ -1,7 +1,9 @@
 package services
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -27,6 +29,8 @@ var (
 	// ErrIssuerNotAllowed is returned when a credential names an issuer the
 	// administrator has not allowed.
 	ErrIssuerNotAllowed = errors.New("issuer is not allowed on this server")
+	// ErrInvalidFederatedCredential is returned for invalid normalized fields.
+	ErrInvalidFederatedCredential = errors.New("invalid federated credential")
 	// ErrReservedClaimCondition is returned for a claim condition on a claim
 	// the credential already checks (iss, sub, aud) or on a time claim.
 	ErrReservedClaimCondition = errors.New("claim conditions cannot use iss, sub, aud, exp, nbf, iat or jti")
@@ -138,7 +142,7 @@ func (svc *WorkloadIdentityService) CreateCredential(ctx context.Context, userID
 	in.Subject = strings.TrimSpace(in.Subject)
 	in.Audience = strings.TrimSpace(in.Audience)
 	if in.Name == "" || in.Subject == "" || in.Audience == "" {
-		return repo.FederatedCredentialOut{}, errors.New("name, subject and audience are required")
+		return repo.FederatedCredentialOut{}, fmt.Errorf("%w: name, subject and audience are required", ErrInvalidFederatedCredential)
 	}
 	if !svc.cfg.IsAllowedIssuer(in.Issuer) {
 		return repo.FederatedCredentialOut{}, ErrIssuerNotAllowed
@@ -148,10 +152,13 @@ func (svc *WorkloadIdentityService) CreateCredential(ctx context.Context, userID
 	for k, v := range in.ClaimConditions {
 		k = strings.TrimSpace(k)
 		if k == "" {
-			return repo.FederatedCredentialOut{}, errors.New("claim condition names must not be empty")
+			return repo.FederatedCredentialOut{}, fmt.Errorf("%w: claim condition names must not be empty", ErrInvalidFederatedCredential)
 		}
 		if _, reserved := reservedClaims[k]; reserved {
 			return repo.FederatedCredentialOut{}, ErrReservedClaimCondition
+		}
+		if _, duplicate := conditions[k]; duplicate {
+			return repo.FederatedCredentialOut{}, fmt.Errorf("%w: duplicate claim condition names after trimming", ErrInvalidFederatedCredential)
 		}
 		conditions[k] = v
 	}
@@ -229,17 +236,25 @@ func (svc *WorkloadIdentityService) Exchange(ctx context.Context, credentialID u
 		return reject("token_verification_failed", err)
 	}
 
-	if !subjectMatches(cred.Subject, tok.Subject) {
+	if tok.Subject == "" || !subjectMatches(cred.Subject, tok.Subject) {
 		return reject("subject_mismatch", nil)
 	}
 
 	if len(cred.ClaimConditions) > 0 {
+		// Read the verified JSON without converting numbers to float64. The
+		// decoder preserves every digit, including integer IDs beyond 2^53.
+		var raw json.RawMessage
+		if err := tok.Claims(&raw); err != nil {
+			return reject("claims_unreadable", err)
+		}
 		var claims map[string]any
-		if err := tok.Claims(&claims); err != nil {
+		decoder := json.NewDecoder(bytes.NewReader(raw))
+		decoder.UseNumber()
+		if err := decoder.Decode(&claims); err != nil {
 			return reject("claims_unreadable", err)
 		}
 		for name, want := range cred.ClaimConditions {
-			got, ok := claimString(claims[name])
+			got, ok := claimString(claims[name], len(want))
 			if !ok || got != want {
 				return reject("claim_condition_failed:"+name, nil)
 			}
@@ -342,15 +357,73 @@ func subjectMatches(pattern, subject string) bool {
 
 // claimString renders a scalar claim for comparison with a claim condition.
 // Arrays and objects never match.
-func claimString(v any) (string, bool) {
+func claimString(v any, maxLen int) (string, bool) {
 	switch t := v.(type) {
 	case string:
 		return t, true
 	case bool:
 		return strconv.FormatBool(t), true
-	case float64:
-		return strconv.FormatFloat(t, 'f', -1, 64), true
+	case json.Number:
+		return exactDecimalClaim(t, maxLen)
 	default:
 		return "", false
+	}
+}
+
+// exactDecimalClaim renders a verified JSON number as a plain decimal string,
+// just as the old scalar contract did, but without binary floating-point
+// rounding. Exponent expansion is bounded by the condition's length; a huge
+// exponent cannot force allocation of a huge decimal representation.
+func exactDecimalClaim(n json.Number, maxLen int) (string, bool) {
+	raw := n.String()
+	sign := ""
+	if strings.HasPrefix(raw, "-") {
+		sign = "-"
+		raw = raw[1:]
+	}
+	mantissa, expText := raw, ""
+	if i := strings.IndexAny(raw, "eE"); i >= 0 {
+		mantissa, expText = raw[:i], raw[i+1:]
+	}
+	whole, frac, _ := strings.Cut(mantissa, ".")
+	digits := strings.TrimLeft(whole+frac, "0")
+	if digits == "" {
+		return sign + "0", true
+	}
+
+	var exp int64
+	if expText != "" {
+		var err error
+		exp, err = strconv.ParseInt(expText, 10, 64)
+		// If the exponent is greater than the combined lengths of both
+		// strings, the rendered nonzero number cannot fit the condition.
+		limit := int64(maxLen) + int64(len(raw))
+		if err != nil || exp < -limit || exp > limit {
+			return "", false
+		}
+	}
+	scale := int64(len(frac)) - exp
+	trimmed := strings.TrimRight(digits, "0")
+	scale -= int64(len(digits) - len(trimmed))
+	digits = trimmed
+	length := int64(len(digits))
+	available := int64(maxLen - len(sign))
+	switch {
+	case scale <= 0:
+		if length-scale > available {
+			return "", false
+		}
+		return sign + digits + strings.Repeat("0", int(-scale)), true
+	case scale >= length:
+		if scale+2 > available { // "0." plus all fractional digits
+			return "", false
+		}
+		return sign + "0." + strings.Repeat("0", int(scale-length)) + digits, true
+	default:
+		if length+1 > available {
+			return "", false
+		}
+		i := int(length - scale)
+		return sign + digits[:i] + "." + digits[i:], true
 	}
 }

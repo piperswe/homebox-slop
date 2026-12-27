@@ -216,11 +216,11 @@
     }
   }
 
-  const { activeDialog } = useDialog();
-  usePasteImage(files => {
-    // A dialog with its own photo field gets the paste instead.
-    if (!activeDialog.value) void add(files);
-  });
+  const { activeDialog, activeAlerts } = useDialog();
+  usePasteImage(
+    files => void add(files),
+    () => !activeDialog.value && activeAlerts.value.length === 0
+  );
   // The scanner opens its own camera stream, and phones give out only one.
   watch(activeDialog, (dialog, previous) => {
     if (dialog === DialogID.Scanner) camera.stop();

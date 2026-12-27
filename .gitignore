@@ -78,3 +78,6 @@ frontend/playwright/.cache/
 
 # Built by ptouch-wasm/build.sh
 frontend/lib/ptouch/pkg/
+
+# Private container-signing material belongs in managed secrets, not source.
+cosign.key

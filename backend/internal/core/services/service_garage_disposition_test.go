@@ -84,6 +84,21 @@ func importDisposition(t *testing.T, f garageFixture, ctx Context, item repo.Ent
 	draft, err := g.PrepareCaptureCSV(ctx, item.ID, CaptureCSVInput{AttachmentID: source}, usageTestNow)
 	require.NoError(t, err)
 	require.Empty(t, draft.CSVRows[0].Problems)
+	repeated, err := g.PrepareCaptureCSV(ctx, item.ID, CaptureCSVInput{AttachmentID: source}, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, draft.ID, repeated.ID)
+	_, err = f.repos.Entities.UpdateByGroup(ctx, ctx.GID, repo.EntityUpdate{
+		ID: item.ID, Name: item.Name, Quantity: item.Quantity, EntityTypeID: item.EntityType.ID,
+		Description: "Updated inventory fixture description",
+	})
+	require.NoError(t, err)
+	refreshed, err := g.PrepareCaptureCSV(ctx, item.ID, CaptureCSVInput{AttachmentID: source}, usageTestNow)
+	require.NoError(t, err)
+	require.NotEqual(t, draft.ID, refreshed.ID)
+	require.NotEqual(t, draft.ItemUpdatedAt, refreshed.ItemUpdatedAt)
+	_, err = g.CaptureDraft(ctx, item.ID, draft.ID, usageTestNow)
+	require.Error(t, err)
+	draft = refreshed
 	before, err := g.Vehicle(ctx, item.ID, false, true)
 	require.NoError(t, err)
 	require.Equal(t, garage.Active, before.Lifecycle)

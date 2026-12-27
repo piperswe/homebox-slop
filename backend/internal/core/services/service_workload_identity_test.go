@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -19,7 +20,10 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/pkgs/hasher"
 )
 
-const wiAudience = "homebox"
+const (
+	wiAudience = "homebox"
+	wiMainRef  = "refs/heads/main"
+)
 
 func newWorkloadIdentityTest(t *testing.T, issuers ...string) *WorkloadIdentityService {
 	t.Helper()
@@ -85,9 +89,9 @@ func TestWorkloadIdentityCreateCredential(t *testing.T) {
 	})
 
 	t.Run("CreatedAndListed", func(t *testing.T) {
-		cred := createTestCredential(t, svc, idp.Issuer(), map[string]string{"ref": "refs/heads/main"})
+		cred := createTestCredential(t, svc, idp.Issuer(), map[string]string{"ref": wiMainRef})
 		assert.Equal(t, tUser.ID, cred.UserID)
-		assert.Equal(t, map[string]string{"ref": "refs/heads/main"}, cred.ClaimConditions)
+		assert.Equal(t, map[string]string{"ref": wiMainRef}, cred.ClaimConditions)
 
 		list, err := svc.ListCredentials(ctx, tUser.ID)
 		require.NoError(t, err)
@@ -355,4 +359,86 @@ func TestWorkloadIdentityPurgeExpiredTokens(t *testing.T) {
 
 	_, _, err = tRepos.FederatedCreds.GetUserFromToken(ctx, live.Hash)
 	require.NoError(t, err)
+}
+
+func TestWorkloadIdentityRejectsNormalizedClaimKeyCollision(t *testing.T) {
+	ctx := context.Background()
+	idp := testidp.New(t)
+	svc := newWorkloadIdentityTest(t, idp.Issuer())
+	paddedRef := " ref " // Intentional normalization collision.
+	for _, conditions := range []map[string]string{
+		{"ref": wiMainRef, paddedRef: "refs/heads/dev"},
+		{"ref": "same", "ref\t": "same"},
+	} {
+		before, err := svc.ListCredentials(ctx, tUser.ID)
+		require.NoError(t, err)
+		cred, err := svc.CreateCredential(ctx, tUser.ID, repo.FederatedCredentialCreate{
+			Name: "ci", Issuer: idp.Issuer(), Subject: "workload", Audience: wiAudience, ClaimConditions: conditions,
+		})
+		if err == nil {
+			t.Cleanup(func() { _ = svc.DeleteCredential(ctx, tUser.ID, cred.ID) })
+		}
+		require.ErrorIs(t, err, ErrInvalidFederatedCredential)
+		after, err := svc.ListCredentials(ctx, tUser.ID)
+		require.NoError(t, err)
+		require.Len(t, after, len(before), "invalid trust rule must not be stored")
+	}
+	cred := createTestCredential(t, svc, idp.Issuer(), map[string]string{paddedRef: wiMainRef})
+	require.Equal(t, map[string]string{"ref": wiMainRef}, cred.ClaimConditions)
+}
+
+func TestWorkloadIdentityRequiresNonemptySubject(t *testing.T) {
+	ctx := context.Background()
+	idp := testidp.New(t)
+	svc := newWorkloadIdentityTest(t, idp.Issuer())
+	for _, pattern := range []string{"*", "**"} {
+		cred, err := svc.CreateCredential(ctx, tUser.ID, repo.FederatedCredentialCreate{
+			Name: "any", Issuer: idp.Issuer(), Subject: pattern, Audience: wiAudience,
+		})
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = svc.DeleteCredential(ctx, tUser.ID, cred.ID) })
+		for _, subject := range []any{nil, "", json.RawMessage("null")} {
+			out, err := svc.Exchange(ctx, cred.ID, idp.Token(t, map[string]any{"sub": subject}))
+			require.ErrorIs(t, err, ErrFederatedGrantInvalid)
+			require.Empty(t, out.Raw)
+		}
+		_, err = svc.Exchange(ctx, cred.ID, idp.Token(t, nil))
+		require.NoError(t, err)
+	}
+}
+
+func TestWorkloadIdentityExactNumericClaimConditions(t *testing.T) {
+	ctx := context.Background()
+	idp := testidp.New(t)
+	svc := newWorkloadIdentityTest(t, idp.Issuer())
+	for _, tc := range []struct {
+		name, want string
+		claim      any
+		match      bool
+	}{
+		{"integer beyond binary64", "9007199254740993", int64(9007199254740993), true},
+		{"rounded neighbor rejected", "9007199254740992", int64(9007199254740993), false},
+		{"precise decimal", "0.1000000000000000001", json.Number("0.1000000000000000001"), true},
+		{"rounded decimal rejected", "0.1", json.Number("0.1000000000000000001"), false},
+		{"exponent canonical expansion", "9007199254740993", json.Number("9.007199254740993e15"), true},
+		{"trailing fractional zeros", "-12.34", json.Number("-12340e-3"), true},
+		{"negative small exponent", "-0.0012", json.Number("-1.2e-3"), true},
+		{"negative zero", "-0", json.Number("-0.0"), true},
+		{"large exponent rejected safely", "1", json.Number("1e9999999999999999999"), false},
+		{"unrelated array never matches", "9007199254740993", []int64{9007199254740993}, false},
+		{"literal string unchanged", "1e3", "1e3", true},
+		{"rendered string contract", "1e3", json.Number("1e3"), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cred := createTestCredential(t, svc, idp.Issuer(), map[string]string{"numeric": tc.want})
+			out, err := svc.Exchange(ctx, cred.ID, idp.Token(t, map[string]any{"numeric": tc.claim}))
+			if tc.match {
+				require.NoError(t, err)
+				require.NotEmpty(t, out.Raw)
+			} else {
+				require.ErrorIs(t, err, ErrFederatedGrantInvalid)
+				require.Empty(t, out.Raw)
+			}
+		})
+	}
 }

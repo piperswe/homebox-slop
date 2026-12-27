@@ -72,16 +72,23 @@ func TestCableFoundation(t *testing.T) {
 }
 
 func TestCableArchive(t *testing.T) {
-	const cleanArchive = "clean"
+	const (
+		cleanArchive     = "clean"
+		legacyArchive    = "legacy"
+		ambiguousArchive = "ambiguous"
+		strictArchive    = "strict-v20"
+	)
 	for _, tc := range []struct{ source, target, variant string }{
 		{config.DriverSqlite3, config.DriverSqlite3, cleanArchive},
 		{config.DriverSqlite3, config.DriverPostgres, cleanArchive},
 		{config.DriverPostgres, config.DriverSqlite3, cleanArchive},
 		{config.DriverPostgres, config.DriverPostgres, cleanArchive},
-		{config.DriverSqlite3, config.DriverPostgres, "legacy"},
-		{config.DriverPostgres, config.DriverSqlite3, "legacy"},
-		{config.DriverSqlite3, config.DriverSqlite3, "ambiguous"},
-		{config.DriverPostgres, config.DriverPostgres, "ambiguous"},
+		{config.DriverSqlite3, config.DriverPostgres, legacyArchive},
+		{config.DriverPostgres, config.DriverSqlite3, legacyArchive},
+		{config.DriverSqlite3, config.DriverSqlite3, ambiguousArchive},
+		{config.DriverPostgres, config.DriverPostgres, ambiguousArchive},
+		{config.DriverSqlite3, config.DriverPostgres, strictArchive},
+		{config.DriverPostgres, config.DriverSqlite3, strictArchive},
 	} {
 		t.Run(tc.source+"-"+tc.target+"-"+tc.variant, func(t *testing.T) {
 			ctx := context.Background()
@@ -146,7 +153,7 @@ func TestCableArchive(t *testing.T) {
 					}
 					require.NoError(t, from.client.CableAssertion.UpdateOneID(*r.SupersedesID).SetSupersedesID(r.ID).Exec(ctx))
 					require.NoError(t, from.client.CableRun.UpdateOneID(*test.CorrectsID).SetCorrectsID(*r.RunID).Exec(ctx))
-					if tc.variant == "ambiguous" {
+					if tc.variant == ambiguousArchive {
 						require.NoError(t, from.client.CableAssertion.UpdateOneID(r.ID).SetIsCurrent(false).Exec(ctx))
 					}
 				}
@@ -165,6 +172,15 @@ func TestCableArchive(t *testing.T) {
 			defer func() { _ = bucket.Close() }()
 			data, err := bucket.ReadAll(ctx, from.repos.Attachments.GetFullPath(path))
 			require.NoError(t, err)
+			// The deliberately reciprocal correction links came from v19 or
+			// earlier. A v20 archive must reject the same malformed history,
+			// not silently invoke the legacy repair.
+			switch tc.variant {
+			case legacyArchive, ambiguousArchive:
+				data = garageArchiveForVersion(t, data, 19)
+			case strictArchive:
+				data = garageArchiveForVersion(t, data, 20)
+			}
 			dst, err := to.repos.Groups.GroupCreate(ctx, "Target", uuid.Nil)
 			require.NoError(t, err)
 			owner, err := to.repos.Users.Create(ctx, repo.UserCreate{Name: cableOwnerName, Email: cableOwnerEmail, DefaultGroupID: dst.ID, IsOwner: true})
@@ -179,9 +195,13 @@ func TestCableArchive(t *testing.T) {
 			to.svc.Exports.RunImport(ctx, dst.ID, owner.ID, job.ID)
 			out, err := to.repos.Exports.Get(ctx, dst.ID, job.ID)
 			require.NoError(t, err)
-			if tc.variant == "ambiguous" {
+			if tc.variant == ambiguousArchive || tc.variant == strictArchive {
 				require.Equal(t, "failed", out.Status)
-				require.Contains(t, out.Error, "cyclic cable correction")
+				if tc.variant == ambiguousArchive {
+					require.Contains(t, out.Error, "cyclic cable correction")
+				} else {
+					require.Contains(t, out.Error, "invalid cable superseded assertion")
+				}
 				require.Zero(t, to.client.CableProfile.Query().CountX(ctx))
 				require.Zero(t, to.client.CableStockMovement.Query().CountX(ctx))
 				require.False(t, to.client.Group.GetX(ctx, dst.ID).CablesEnabled)

@@ -306,6 +306,20 @@ function installCameraStub(config: typeof CAMERAS) {
       sprite = off;
       spriteOffsetX = offsetX;
       redMarker = !redMarker;
+      // Publish a new synthetic camera frame as a native track transition.
+      // Linux WebKit can leave its captured video on the initial canvas frame
+      // despite subsequent source paints. Reset the fixture's existing track
+      // for one animation frame; the app still has to receive and decode the
+      // new real video pixels, and cleanup still stops that very same track.
+      for (const output of outputs) {
+        for (const track of output.stream.getVideoTracks()) {
+          if (track.readyState !== "live") continue;
+          track.enabled = false;
+          requestAnimationFrame(() => {
+            if (track.readyState === "live") track.enabled = true;
+          });
+        }
+      }
       paintLive();
       return redMarker;
     },
@@ -581,8 +595,11 @@ test.describe("scanner camera", () => {
     await page.keyboard.down("Control");
     await page.keyboard.press("Backquote");
     await page.keyboard.up("Control");
-    await expect(page.getByPlaceholder("Use the number keys to quickly select an action.")).toBeVisible();
-    await page.getByRole("option", { name: "Scanner", exact: true }).click();
+    const quickMenu = page.getByRole("dialog", { name: "Quick menu", exact: true });
+    const search = quickMenu.getByRole("combobox", { name: "Quick menu", exact: true });
+    await expect(search).toBeVisible();
+    await expect(search).toHaveAttribute("placeholder", "Hold Shift and press a number to quickly select an action.");
+    await quickMenu.getByRole("option", { name: "Scanner", exact: true }).click();
     await expect(scannerDialog(page)).toBeVisible();
     await expectSingleLivePreview(page);
   });

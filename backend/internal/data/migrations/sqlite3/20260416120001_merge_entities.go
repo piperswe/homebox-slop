@@ -3,7 +3,10 @@ package sqlite3
 import (
 	"context"
 	"database/sql"
+	"database/sql/driver"
+	"errors"
 	"fmt"
+	"time"
 
 	"github.com/pressly/goose/v3"
 )
@@ -13,39 +16,145 @@ func init() {
 	goose.AddMigrationNoTxContext(Up20260402120001, Down20260402120001)
 }
 
-func Up20260402120001(ctx context.Context, db *sql.DB) error {
-	if _, err := db.ExecContext(ctx, `PRAGMA foreign_keys=OFF;`); err != nil {
+// Goose records a no-transaction migration's version after the callback returns.
+// A durable completion marker bridges that gap; a later migration removes it.
+const mergeCompletionTable = "_homebox_20260416120001_completed"
+
+func Up20260402120001(ctx context.Context, db *sql.DB) (retErr error) {
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return fmt.Errorf("pin merge connection: %w", err)
+	}
+	defer func() { retErr = errors.Join(retErr, conn.Close()) }()
+
+	var originalFK int
+	if err := conn.QueryRowContext(ctx, `PRAGMA foreign_keys`).Scan(&originalFK); err != nil {
+		return fmt.Errorf("read FK state: %w", err)
+	}
+	// PRAGMA foreign_keys is connection-local and cannot change in a transaction.
+	// Even cancellation must not return a connection with disabled constraints.
+	defer func() {
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		if err := mergeSetFK(cleanupCtx, conn, originalFK); err != nil {
+			retErr = errors.Join(retErr, fmt.Errorf("restore FK state: %w", err))
+			// Mark the underlying connection unusable rather than leaking it to the pool.
+			_ = conn.Raw(func(any) error { return driver.ErrBadConn })
+		}
+	}()
+	if err := mergeSetFK(ctx, conn, 0); err != nil {
 		return fmt.Errorf("disable FK: %w", err)
 	}
 
-	if err := mergeCreateEntityTypes(ctx, db); err != nil {
+	tx, err := conn.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin entity merge: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var marker, partial int
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?`, mergeCompletionTable).Scan(&marker); err != nil {
 		return err
 	}
-	if err := mergeCreateEntitiesTable(ctx, db); err != nil {
+	if marker != 0 {
+		// Only this hardened callback creates the marker, in the same tx as the
+		// successful merge. Never infer completion from a partially migrated schema.
+		var complete, oldTables, newTables int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM `+mergeCompletionTable+` WHERE version=20260416120001`).Scan(&complete); err != nil {
+			return err
+		}
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('items','locations','item_fields','tag_items','item_templates')`).Scan(&oldTables); err != nil {
+			return err
+		}
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('entities','entity_types','entity_fields','tag_entities','entity_templates','template_fields','maintenance_entries','attachments')`).Scan(&newTables); err != nil {
+			return err
+		}
+		if complete != 1 || oldTables != 0 || newTables != 8 {
+			return fmt.Errorf("inconsistent entity merge completion marker; restore the pre-upgrade backup")
+		}
+		if err := mergeCheckForeignKeys(ctx, tx); err != nil {
+			return err
+		}
+		return tx.Commit()
+	}
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('entities','entity_types','entity_fields','tag_entities','entity_templates')`).Scan(&partial); err != nil {
 		return err
 	}
-	if err := mergeMigrateData(ctx, db); err != nil {
-		return err
+	if partial != 0 {
+		return fmt.Errorf("existing partial entity merge; restore the pre-upgrade backup")
 	}
-	if err := mergeRecreateDependentTables(ctx, db); err != nil {
-		return err
+	var collision bool
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM items JOIN locations ON items.id=locations.id)`).Scan(&collision); err != nil {
+		return fmt.Errorf("check entity ID collision: %w", err)
 	}
-	if err := mergeRecreateIndexes(ctx, db); err != nil {
-		return err
+	if collision {
+		return fmt.Errorf("cannot merge items and locations with overlapping IDs; restore or repair the legacy database before retrying")
 	}
 
-	if _, err := db.ExecContext(ctx, `PRAGMA foreign_keys=ON;`); err != nil {
-		return fmt.Errorf("re-enable FK: %w", err)
+	if err := mergeCheckForeignKeys(ctx, tx); err != nil {
+		return err
 	}
+	if err := mergeCreateEntityTypes(ctx, tx); err != nil {
+		return err
+	}
+	if err := mergeCreateEntitiesTable(ctx, tx); err != nil {
+		return err
+	}
+	if err := mergeMigrateData(ctx, tx); err != nil {
+		return err
+	}
+	if err := mergeRecreateDependentTables(ctx, tx); err != nil {
+		return err
+	}
+	if err := mergeRecreateIndexes(ctx, tx); err != nil {
+		return err
+	}
+	if err := mergeCheckForeignKeys(ctx, tx); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `CREATE TABLE `+mergeCompletionTable+` (version INTEGER PRIMARY KEY CHECK(version=20260416120001)); INSERT INTO `+mergeCompletionTable+` VALUES (20260416120001)`); err != nil {
+		return fmt.Errorf("record entity merge completion: %w", err)
+	}
+	return tx.Commit()
+}
 
+func mergeSetFK(ctx context.Context, conn *sql.Conn, value int) error {
+	if _, err := conn.ExecContext(ctx, fmt.Sprintf("PRAGMA foreign_keys=%d", value)); err != nil {
+		return err
+	}
+	var got int
+	if err := conn.QueryRowContext(ctx, `PRAGMA foreign_keys`).Scan(&got); err != nil {
+		return err
+	}
+	if got != value {
+		return fmt.Errorf("foreign_keys=%d, wanted %d", got, value)
+	}
 	return nil
+}
+
+func mergeCheckForeignKeys(ctx context.Context, tx *sql.Tx) error {
+	rows, err := tx.QueryContext(ctx, `PRAGMA foreign_key_check`)
+	if err != nil {
+		return fmt.Errorf("check merged foreign keys: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	if rows.Next() {
+		var table, parent string
+		var rowid sql.NullInt64
+		var fk int
+		if err := rows.Scan(&table, &rowid, &parent, &fk); err != nil {
+			return err
+		}
+		return fmt.Errorf("merged foreign key violation in table %s referencing %s (constraint %d)", table, parent, fk)
+	}
+	return rows.Err()
 }
 
 func Down20260402120001(_ context.Context, _ *sql.DB) error {
 	return nil
 }
 
-func mergeCreateEntityTypes(ctx context.Context, db *sql.DB) error {
+func mergeCreateEntityTypes(ctx context.Context, db *sql.Tx) error {
 	if _, err := db.ExecContext(ctx, `
 		CREATE TABLE IF NOT EXISTS entity_types (
 			id               uuid     not null primary key,
@@ -79,7 +188,7 @@ func mergeCreateEntityTypes(ctx context.Context, db *sql.DB) error {
 	return nil
 }
 
-func mergeCreateEntitiesTable(ctx context.Context, db *sql.DB) error {
+func mergeCreateEntitiesTable(ctx context.Context, db *sql.Tx) error {
 	if _, err := db.ExecContext(ctx, `
 		CREATE TEMP TABLE _location_mapping AS
 		SELECT id, location_items FROM items WHERE location_items IS NOT NULL AND item_children IS NULL;
@@ -134,7 +243,7 @@ func mergeCreateEntitiesTable(ctx context.Context, db *sql.DB) error {
 	return nil
 }
 
-func mergeMigrateData(ctx context.Context, db *sql.DB) error {
+func mergeMigrateData(ctx context.Context, db *sql.Tx) error {
 	// Insert items
 	if _, err := db.ExecContext(ctx, `
 		INSERT INTO entities (
@@ -200,7 +309,7 @@ func mergeMigrateData(ctx context.Context, db *sql.DB) error {
 	return nil
 }
 
-func mergeRecreateDependentTables(ctx context.Context, db *sql.DB) error {
+func mergeRecreateDependentTables(ctx context.Context, db *sql.Tx) error {
 	type tableRecreate struct {
 		name    string
 		create  string
@@ -364,7 +473,7 @@ func mergeRecreateDependentTables(ctx context.Context, db *sql.DB) error {
 	return nil
 }
 
-func mergeRecreateIndexes(ctx context.Context, db *sql.DB) error {
+func mergeRecreateIndexes(ctx context.Context, db *sql.Tx) error {
 	indexes := []string{
 		`CREATE INDEX IF NOT EXISTS entity_name ON entities(name);`,
 		`CREATE INDEX IF NOT EXISTS entity_manufacturer ON entities(manufacturer);`,
