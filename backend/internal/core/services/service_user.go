@@ -10,7 +10,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/hasher"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/mailer"
@@ -301,7 +300,17 @@ func (svc *UserService) GetSelf(ctx context.Context, requestToken string) (repo.
 	defer span.End()
 
 	hash := hasher.HashToken(requestToken)
-	out, err := svc.repos.AuthTokens.GetUserFromToken(ctx, hash)
+	var out repo.UserOut
+	var err error
+	if strings.HasPrefix(requestToken, hasher.AttachmentTokenPrefix) {
+		parentHash, ok := hasher.AttachmentSessionHash(requestToken)
+		if !ok {
+			return repo.UserOut{}, &ent.NotFoundError{}
+		}
+		out, err = svc.repos.AuthTokens.GetUserFromAttachmentToken(ctx, hash, parentHash)
+	} else {
+		out, err = svc.repos.AuthTokens.GetUserFromToken(ctx, hash)
+	}
 	if err != nil {
 		span.SetAttributes(attribute.Bool("user.found", false))
 		if !ent.IsNotFound(err) {
@@ -338,6 +347,10 @@ func (svc *UserService) UpdateSelf(ctx context.Context, id uuid.UUID, data repo.
 // User Authentication
 
 func (svc *UserService) createSessionToken(ctx context.Context, userID uuid.UUID, extendedSession bool) (UserAuthTokenDetail, error) {
+	return svc.createSessionPair(ctx, userID, extendedSession, "")
+}
+
+func (svc *UserService) createSessionPair(ctx context.Context, userID uuid.UUID, extendedSession bool, priorRaw string) (UserAuthTokenDetail, error) {
 	ctx, span := entityServiceTracer().Start(ctx, "service.UserService.createSessionToken",
 		trace.WithAttributes(
 			attribute.String("user.id", userID.String()),
@@ -345,52 +358,28 @@ func (svc *UserService) createSessionToken(ctx context.Context, userID uuid.UUID
 		))
 	defer span.End()
 
-	attachmentToken := hasher.GenerateTokenCtx(ctx)
-
+	userToken := hasher.GenerateTokenCtx(ctx)
+	attachmentToken := hasher.DeriveAttachmentToken(userToken.Raw)
 	expiresAt := time.Now().Add(oneWeek)
 	if extendedSession {
 		expiresAt = time.Now().Add(oneWeek * 4)
 	}
-	span.SetAttributes(attribute.String("session.expires_at", expiresAt.Format(time.RFC3339)))
-
-	attachmentData := repo.UserAuthTokenCreate{
-		UserID:    userID,
-		TokenHash: attachmentToken.Hash,
-		ExpiresAt: expiresAt,
+	var priorHash, priorAttachmentHash []byte
+	if priorRaw != "" {
+		priorHash = hasher.HashToken(priorRaw)
+		priorAttachmentHash = hasher.DeriveAttachmentToken(priorRaw).Hash
 	}
-
-	attCtx, attSpan := entityServiceTracer().Start(ctx, "service.UserService.createSessionToken.attachmentToken")
-	_, err := svc.repos.AuthTokens.CreateToken(attCtx, attachmentData, authroles.RoleAttachments)
+	err := svc.repos.AuthTokens.CreateSessionPair(ctx,
+		repo.UserAuthTokenCreate{UserID: userID, TokenHash: userToken.Hash, ExpiresAt: expiresAt},
+		repo.UserAuthTokenCreate{UserID: userID, TokenHash: attachmentToken.Hash, ExpiresAt: expiresAt},
+		priorHash, priorAttachmentHash,
+	)
 	if err != nil {
-		recordServiceSpanError(attSpan, err)
-		attSpan.End()
 		recordServiceSpanError(span, err)
 		return UserAuthTokenDetail{}, err
 	}
-	attSpan.End()
 
-	userToken := hasher.GenerateTokenCtx(ctx)
-	data := repo.UserAuthTokenCreate{
-		UserID:    userID,
-		TokenHash: userToken.Hash,
-		ExpiresAt: expiresAt,
-	}
-
-	userCtx, userSpan := entityServiceTracer().Start(ctx, "service.UserService.createSessionToken.userToken")
-	created, err := svc.repos.AuthTokens.CreateToken(userCtx, data, authroles.RoleUser)
-	if err != nil {
-		recordServiceSpanError(userSpan, err)
-		userSpan.End()
-		recordServiceSpanError(span, err)
-		return UserAuthTokenDetail{}, err
-	}
-	userSpan.End()
-
-	return UserAuthTokenDetail{
-		Raw:             userToken.Raw,
-		ExpiresAt:       created.ExpiresAt,
-		AttachmentToken: attachmentToken.Raw,
-	}, nil
+	return UserAuthTokenDetail{Raw: userToken.Raw, AttachmentToken: attachmentToken.Raw, ExpiresAt: expiresAt}, nil
 }
 
 // Login is the main local-credential login path. The span and its sub-spans capture
@@ -813,7 +802,7 @@ func (svc *UserService) Logout(ctx context.Context, token string) error {
 	defer span.End()
 
 	hash := hasher.HashToken(token)
-	err := svc.repos.AuthTokens.DeleteToken(ctx, hash)
+	err := svc.repos.AuthTokens.DeleteSessionPair(ctx, hash, hasher.DeriveAttachmentToken(token).Hash)
 	recordServiceSpanError(span, err)
 	return err
 }
@@ -863,21 +852,10 @@ func (svc *UserService) RenewToken(ctx context.Context, token string) (UserAuthT
 		attribute.String("user.id", dbToken.ID.String()),
 	)
 
-	out, err := svc.createSessionToken(ctx, dbToken.ID, false)
+	out, err := svc.createSessionPair(ctx, dbToken.ID, false, token)
 	if err != nil {
 		recordServiceSpanError(span, err)
 		return out, err
-	}
-
-	// Invalidate the just-rotated token so a leaked refresh request can't
-	// continue to authenticate alongside the freshly issued one. Done after
-	// createSessionToken succeeds — order matters: if the delete ran first and
-	// the new-token issuance failed, the caller would be logged out instead of
-	// just missing a refresh. Delete failures are non-fatal: the new token is
-	// already valid, and the old hash will expire on its own.
-	if delErr := svc.repos.AuthTokens.DeleteToken(ctx, hash); delErr != nil {
-		recordServiceSpanError(span, delErr)
-		log.Warn().Err(delErr).Msg("RenewToken: failed to delete prior session token")
 	}
 	return out, nil
 }
@@ -945,7 +923,7 @@ func (svc *UserService) ChangePassword(ctx Context, current string, new string) 
 	var revokeErr error
 	var revoked int
 	if currentRaw != "" {
-		revoked, revokeErr = svc.repos.AuthTokens.DeleteAllByUserExceptToken(ctx.Context, ctx.UID, hasher.HashToken(currentRaw))
+		revoked, revokeErr = svc.repos.AuthTokens.DeleteAllByUserExceptTokens(ctx.Context, ctx.UID, hasher.HashToken(currentRaw), hasher.DeriveAttachmentToken(currentRaw).Hash)
 	} else {
 		revoked, revokeErr = svc.repos.AuthTokens.DeleteAllByUser(ctx.Context, ctx.UID)
 	}
