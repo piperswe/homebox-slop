@@ -6,6 +6,7 @@ import (
 	"bytes"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"io"
 	"log"
 	"slices"
@@ -41,8 +42,17 @@ type CollectorFunc func() ([]Currency, error)
 func CollectJSON(reader io.Reader) CollectorFunc {
 	return func() ([]Currency, error) {
 		var currencies []Currency
-		err := json.NewDecoder(reader).Decode(&currencies)
-		if err != nil {
+		decoder := json.NewDecoder(reader)
+		if err := decoder.Decode(&currencies); err != nil {
+			return nil, err
+		}
+		// A configuration file must contain one complete JSON document.
+		// Decoding once alone would silently accept trailing data.
+		var trailing json.RawMessage
+		if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
+			if err == nil {
+				return nil, errors.New("currency configuration contains multiple JSON values")
+			}
 			return nil, err
 		}
 
@@ -88,6 +98,9 @@ type CurrencyRegistry struct {
 
 func NewCurrencyService(currencies []Currency) *CurrencyRegistry {
 	registry := lo.SliceToMap(currencies, func(c Currency) (string, Currency) {
+		// Normalize the stored currency and map key together, so later
+		// configurations override the same currency regardless of casing.
+		c.Code = strings.ToUpper(c.Code)
 		c.Decimals = clampDecimals(c.Decimals, c.Code)
 		return c.Code, c
 	})
