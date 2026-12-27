@@ -1,0 +1,23 @@
+backend/app/api/handlers/v1/v1_ctrl_label_templates.go
+  s_83e9f51e5dda2c::t_f4bb1efacfba10 381
+backend/internal/data/repo/repo_entities.go
+  s_83e9f51e5dda2c::t_7088f93c67ff65 9,412-447,1178,2816-2817,2819-2821,2827-2830
+backend/internal/data/repo/repo_typed_field_test.go
+  s_83e9f51e5dda2c::t_4cb78a0da4d3b9 1-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c877695224bc4fd30a4820888902e90ecf4e7b54",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

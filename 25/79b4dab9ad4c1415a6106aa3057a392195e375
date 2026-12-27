@@ -1,0 +1,29 @@
+frontend/lib/box-finder/resolve.test.ts
+  s_e9ee11ad38c6d3::t_e1a538ddb281ad 170-179
+frontend/lib/box-finder/worker-decoder.test.ts
+  s_e9ee11ad38c6d3::t_e1a538ddb281ad 1-44
+frontend/composables/use-box-camera.ts
+  s_e9ee11ad38c6d3::t_e1a538ddb281ad 7,25-26,35-36,98
+frontend/lib/box-finder/worker-decoder.ts
+  s_e9ee11ad38c6d3::t_e1a538ddb281ad 1-79
+frontend/lib/box-finder/resolve.ts
+  s_e9ee11ad38c6d3::t_e1a538ddb281ad 123,125-126,174-175,184,189,218,224-225,235,237
+frontend/workers/barcode-detector.ts
+  s_e9ee11ad38c6d3::t_e1a538ddb281ad 28-29,107-108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2579b4dab9ad4c1415a6106aa3057a392195e375",
+  "prompts": {},
+  "sessions": {
+    "s_e9ee11ad38c6d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "502389f1-63ca-40a6-b15c-f1b7058b38e1",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

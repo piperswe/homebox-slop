@@ -1,0 +1,39 @@
+backend/internal/data/repo/repo_service_history.go
+  s_3d47b0b2abbce0::t_2101e96711ecfe 85-87,236-238
+backend/internal/data/repo/repo_service_appointment_restore.go
+  s_3d47b0b2abbce0::t_2101e96711ecfe 40-44
+backend/internal/data/repo/repo_service_appointments.go
+  s_3d47b0b2abbce0::t_2101e96711ecfe 198
+backend/internal/core/services/service_wheel_correction_test.go
+  s_1f4d72a5d91929::t_dcdce6375a66a5 13,125-172
+  s_3d47b0b2abbce0::t_53ffceddcca2d1 173
+backend/internal/data/repo/repo_wheel_measurements.go
+  s_3d47b0b2abbce0::t_2101e96711ecfe 212,215-224
+backend/internal/core/services/service_appointments_test.go
+  s_1f4d72a5d91929::t_dcdce6375a66a5 938-992
+  s_3d47b0b2abbce0::t_7d8145d38ff241 35,86,592,602,993
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "069e4392cf7d64cec1b8128da1e63dc7b3e9931f",
+  "prompts": {},
+  "sessions": {
+    "s_1f4d72a5d91929": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "39d9df01-8254-42f8-af47-543401e875ba",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_3d47b0b2abbce0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5ce-993e-72f1-874a-47d5f79b1320",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

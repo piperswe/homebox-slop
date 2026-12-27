@@ -1,0 +1,43 @@
+frontend/pages/item/[id]/index/edit.vue
+  s_6b09cfa1c208f9::t_51b4b7b0e16664 16,64-65,116-117,126,129-130,135-140,503,915,965
+frontend/components/Item/VideoDialog.vue
+  s_6b09cfa1c208f9::t_51b4b7b0e16664 20-21,23,61
+frontend/pages/location/[id]/index/index.vue
+  s_6b09cfa1c208f9::t_51b4b7b0e16664 234
+frontend/pages/item/[id]/index.vue
+  s_6b09cfa1c208f9::t_51b4b7b0e16664 43,98-99,518-523,741
+frontend/nuxt.config.ts
+  s_6b09cfa1c208f9::t_51b4b7b0e16664 83-84
+frontend/lib/attachments/upload.test.ts
+  s_6b09cfa1c208f9::t_51b4b7b0e16664 3,12,23,32-33,79,82-97
+frontend/composables/use-attachment-upload.ts
+  s_6b09cfa1c208f9::t_51b4b7b0e16664 4,6,11-14,24-25,35,53-54,65,70-75,83,85,93-95,98
+frontend/components/Item/VideoUploadDialog.vue
+  s_6b09cfa1c208f9::t_51b4b7b0e16664 31-33,90,138
+frontend/components/ui/dialog-provider/utils.ts
+  s_6b09cfa1c208f9::t_51b4b7b0e16664 75-76
+frontend/components/Item/AttachmentsList.vue
+  s_6b09cfa1c208f9::t_51b4b7b0e16664 136
+frontend/components/Item/AttachmentUploadControls.vue
+  s_6b09cfa1c208f9::t_51b4b7b0e16664 16-17,36,41
+frontend/lib/attachments/upload.ts
+  s_6b09cfa1c208f9::t_51b4b7b0e16664 14,21-22,40-42,59,68-87
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_6b09cfa1c208f9::t_51b4b7b0e16664 284-310
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fbd39aeb1915f4ac2dd80d56d6cb50a865983224",
+  "prompts": {},
+  "sessions": {
+    "s_6b09cfa1c208f9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6627beda-848c-4174-8101-27c5c13dadae",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

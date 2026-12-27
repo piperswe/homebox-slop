@@ -1,0 +1,132 @@
+docs/superpowers/plans/garage-m16-handoff.md
+  s_54b4dea6db94d1::t_ea638a0364f8cd 3,9
+backend/internal/data/migrations/sqlite3/20261231000009_schedule_catalog.sql
+  s_54b4dea6db94d1::t_ea638a0364f8cd 29-38,40
+frontend/pages/item/[id]/index/maintenance.vue
+  s_54b4dea6db94d1::t_ea638a0364f8cd 6,12-13
+frontend/components/Garage/CatalogPanel.vue
+  s_54b4dea6db94d1::t_ea638a0364f8cd 6-7,15,18,25-32,65,150-157,192-193,195-253,255-257,264,266,297,334-336,425-426,446,449,452,454-455,461-465,524,526,530
+frontend/components/Garage/CatalogRuleEditor.vue
+  s_54b4dea6db94d1::t_ea638a0364f8cd 3,21-22,24,37-38,56,75-82,115-117
+docs/superpowers/plans/garage-m5-handoff.md
+  s_54b4dea6db94d1::t_26f0af3b9164c8 20-24
+docs/public/api/openapi-3.0.json
+  s_54b4dea6db94d1::t_ea638a0364f8cd 12312-12319,12351-12356,12383-12388
+backend/internal/data/migrations/postgres/20261231000009_schedule_catalog.sql
+  s_54b4dea6db94d1::t_ea638a0364f8cd 29-38,40
+backend/internal/mcp/tools/service_catalog.go
+  s_54b4dea6db94d1::t_ea638a0364f8cd 44
+docs/superpowers/plans/garage-m4-handoff.md
+  s_54b4dea6db94d1::t_ea638a0364f8cd 19
+backend/app/api/static/docs/openapi-3.yaml
+  s_54b4dea6db94d1::t_ea638a0364f8cd 7787-7792,7814-7817,7836-7839
+backend/internal/data/repo/repo_catalog_adoption.go
+  s_54b4dea6db94d1::t_ea638a0364f8cd 146,194-215
+  s_54b4dea6db94d1::t_dd8ae6e432030b 216-217
+backend/internal/data/repo/repo_catalog_observations.go
+  s_54b4dea6db94d1::t_ea638a0364f8cd 16,18,25-33,37-49,90,111,120-122,131,135-139,143-148,150,153-160,164-173,177-198,232-241,248-255,262-265,268,274-293,298,302
+frontend/components/Garage/MeterPanel.vue
+  s_54b4dea6db94d1::t_ea638a0364f8cd 17,170,174-178,297
+frontend/lib/garage-usage.ts
+  s_54b4dea6db94d1::t_ea638a0364f8cd 1,4
+  s_54b4dea6db94d1::t_be98911d1cbac9 5
+frontend/locales/en.json
+  s_54b4dea6db94d1::t_ea638a0364f8cd 1205,1228
+frontend/pages/garage/[id].vue
+  s_54b4dea6db94d1::t_ea638a0364f8cd 274
+frontend/test/e2e/garage-catalog.browser.spec.ts
+  s_54b4dea6db94d1::t_ea638a0364f8cd 1,7-18,25,27,32,52-210,212-240
+backend/internal/core/services/service_exports_catalog.go
+  s_54b4dea6db94d1::t_ea638a0364f8cd 14-17
+  s_54b4dea6db94d1::t_07821859f8663a 13
+docs/public/api/swagger-2.0.yaml
+  s_54b4dea6db94d1::t_ea638a0364f8cd 2577-2582,2604-2607,2626-2629
+backend/app/api/static/docs/swagger.json
+  s_54b4dea6db94d1::t_ea638a0364f8cd 11655-11662,11694-11699,11726-11731
+frontend/components/Garage/ReadingForm.vue
+  s_54b4dea6db94d1::t_ea638a0364f8cd 62,87,94-101
+backend/internal/data/repo/repo_catalog_decisions.go
+  s_54b4dea6db94d1::t_ea638a0364f8cd 32-34
+docs/public/api/openapi-3.0.yaml
+  s_54b4dea6db94d1::t_ea638a0364f8cd 7787-7792,7814-7817,7836-7839
+backend/app/api/static/docs/swagger.yaml
+  s_54b4dea6db94d1::t_ea638a0364f8cd 2577-2582,2604-2607,2626-2629
+backend/app/api/static/docs/openapi-3.json
+  s_54b4dea6db94d1::t_ea638a0364f8cd 12312-12319,12351-12356,12383-12388
+backend/internal/data/repo/repo_catalog_restore.go
+  s_54b4dea6db94d1::t_ea638a0364f8cd 29,39,41,44-47
+backend/internal/data/repo/repo_schedule_projection.go
+  s_54b4dea6db94d1::t_ea638a0364f8cd 13-16,53
+frontend/pages/item/[id]/index.vue
+  s_54b4dea6db94d1::t_ea638a0364f8cd 3,80-84,1098
+frontend/lib/garage-catalog.ts
+  s_54b4dea6db94d1::t_ea638a0364f8cd 11-14
+frontend/components/Garage/MeterForm.vue
+  s_54b4dea6db94d1::t_ea638a0364f8cd 55,74,83-90
+frontend/lib/offline/garage.ts
+  s_54b4dea6db94d1::t_ea638a0364f8cd 3
+frontend/public/garage-cache-upgrade.js
+  s_54b4dea6db94d1::t_ea638a0364f8cd 13
+backend/app/api/static/docs/docs.go
+  s_54b4dea6db94d1::t_ea638a0364f8cd 11658-11665,11697-11702,11729-11734
+docs/public/api/swagger-2.0.json
+  s_54b4dea6db94d1::t_ea638a0364f8cd 11655-11662,11694-11699,11726-11731
+backend/internal/core/services/service_catalog_test.go
+  s_54b4dea6db94d1::t_ea638a0364f8cd 5,14,127-146,167-168,172,176-183,205,221-223,226,229,248,250-255,258-320,324-330,335,360-367,369-371,380,396-400
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_54b4dea6db94d1::t_ea638a0364f8cd 92
+backend/internal/core/services/service_garage_release_test.go
+  s_54b4dea6db94d1::t_61e49d28bd5c4e 31,36-37,367-368,382-392,401,406-476,498,524
+  s_54b4dea6db94d1::t_26f0af3b9164c8 32-35,477-497
+  s_13621e3c8defe7::t_f5850cc955fd98 499
+frontend/test/e2e/garage-schedules.browser.spec.ts
+  s_54b4dea6db94d1::t_ea638a0364f8cd 250-334
+backend/internal/data/ent/catalogcomponentobservation/catalogcomponentobservation.go
+  s_0fcf0a7e29690d::t_02b0f7167e42cb 42-43,60-66,190-203,218-224
+backend/internal/data/ent/catalogcomponentobservation/where.go
+  s_0fcf0a7e29690d::t_e7536f4eae6fc0 650-672
+backend/internal/data/ent/catalogobservationline/catalogobservationline.go
+  s_0fcf0a7e29690d::t_06bc303c3030f0 1-132
+backend/internal/data/ent/catalogobservationline/where.go
+  s_0fcf0a7e29690d::t_febad2f604a752 1-258
+backend/internal/data/ent/hook/hook.go
+  s_0fcf0a7e29690d::t_969b13553d1956 96-107
+backend/internal/data/ent/migrate/schema.go
+  s_0fcf0a7e29690d::t_c44a8d18c2f9f6 226-265,2569,2632-2633
+backend/internal/data/ent/predicate/predicate.go
+  s_0fcf0a7e29690d::t_f6afb401572a18 30-32
+backend/internal/data/ent/schema/schedule_catalog.go
+  s_54b4dea6db94d1::t_68992093fb3d9c 36,69-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ab2b84d83a499001444c7ad02877b7beeb774795",
+  "prompts": {},
+  "sessions": {
+    "s_0fcf0a7e29690d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c4-5726-7d81-ad52-5559a9b6fa30",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_13621e3c8defe7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "336e5b2a-bef4-4170-9ce3-ea16156ec055",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_54b4dea6db94d1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b19a-0527-7212-bce9-00c523ed7409",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

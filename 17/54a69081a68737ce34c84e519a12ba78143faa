@@ -1,0 +1,29 @@
+docs/src/content/docs/en/advanced/entity-merge-upgrade.mdx
+  s_a797b4e40e0335::t_32ceadc422c19a 228
+backend/internal/core/services/reporting/bill_of_materials.go
+  s_a797b4e40e0335::t_32ceadc422c19a 26-28,45
+backend/internal/data/repo/repo_group_test.go
+  s_a797b4e40e0335::t_3e40854e504bd0 136,176,179,181,187
+backend/internal/data/repo/repo_group_stats_test.go
+  s_a797b4e40e0335::t_ae0d35983a364c 1-61
+backend/internal/core/services/reporting/io_sheet_test.go
+  s_a797b4e40e0335::t_3e40854e504bd0 383,386,391,394
+backend/internal/data/repo/repo_group.go
+  s_a797b4e40e0335::t_32ceadc422c19a 267
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1754a69081a68737ce34c84e519a12ba78143faa",
+  "prompts": {},
+  "sessions": {
+    "s_a797b4e40e0335": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d41402b3-0bb9-4ea8-a384-1573fcf16a02",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

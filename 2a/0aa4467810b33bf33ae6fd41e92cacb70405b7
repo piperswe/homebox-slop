@@ -1,0 +1,20 @@
+frontend/test/e2e/barcode.ts
+  h_cb7f8177e9a94f 1-34
+frontend/test/e2e/box-code.browser.spec.ts
+  h_cb7f8177e9a94f 2-3,43-58,60,63-64,68-75,79-81,83-84,93,139,141,244-267,269-270,292
+frontend/test/e2e/box-finder.browser.spec.ts
+  h_cb7f8177e9a94f 2-3,9,11-31,35,41-56,99-105,133-175,181-185,203,207-234
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  h_cb7f8177e9a94f 3,34-35,61,74-86,116,120,272-286,288-289,545,557,564-575
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2a0aa4467810b33bf33ae6fd41e92cacb70405b7",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

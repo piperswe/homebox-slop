@@ -1,0 +1,26 @@
+frontend/composables/use-quick-add-fields.test.ts
+  s_910b062f0ebeb4::t_01a9e083a6adc4 1-103
+frontend/composables/use-quick-add-fields.ts
+  s_910b062f0ebeb4::t_01a9e083a6adc4 1-49
+frontend/components/QuickAdd/Setup.vue
+  s_910b062f0ebeb4::t_01a9e083a6adc4 72,81
+frontend/test/e2e/quick-add.browser.spec.ts
+  s_910b062f0ebeb4::t_01a9e083a6adc4 183-197
+  s_910b062f0ebeb4::t_ab85c480132150 198-199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "abf794a11af05db52576f2c8f6c452f579879b4b",
+  "prompts": {},
+  "sessions": {
+    "s_910b062f0ebeb4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e1b2085-da5c-4340-a76e-d7f5b3238ba9",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

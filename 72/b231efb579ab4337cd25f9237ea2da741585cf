@@ -1,0 +1,120 @@
+backend/app/api/mcp_tools_test.go
+  s_2a7dd03878b603::t_f2aa5dd0ee5f7e 36-38,210-211,215,225,337,364,370-372,387,398
+  s_2a7dd03878b603::t_96be5114c0be0a 1-35,39-52,54-102,104-108,110-140,142-166,168-179,181-209,212-214,216-224,226-235,237-244,246-262,264,266-267,269-272,274-277,279-327,329-334,336,338-363,365-369,373-386,388-397,399-456,459-468,470-503
+  s_2a7dd03878b603::t_0e1f14693e20c1 53,141,328,335
+  s_2a7dd03878b603::t_d378ea4390375b 103,109,167,180,236,245,263,265,268,273,278,457-458,469
+backend/internal/mcp/oauth/origin.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 1-22
+backend/internal/mcp/tools/group.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 5,80-82,98-100,159-162,164-166,211,221,223-225
+backend/app/api/mcp.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 5,14-15,31-38,42-66,71-72,81-84,86-97,99-105,108-110,194-197,210-211,213-215,226,229-280
+backend/internal/mcp/tools/labels_test.go
+  s_2a7dd03878b603::t_4ee8f9163ed725 1-15
+backend/internal/mcp/oauth/binding.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 1-91
+backend/internal/mcp/tools/entity_types.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 5-6,42,50,57-58,68-82
+backend/internal/mcp/tools/placement.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 1-72
+backend/internal/core/services/service_group.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 92-107,148-160
+  s_2a7dd03878b603::t_eea633716688f4 161
+backend/internal/mcp/server_test.go
+  s_2a7dd03878b603::t_4ee8f9163ed725 1-37
+backend/internal/mcp/tools/labels.go
+  s_2a7dd03878b603::t_4ee8f9163ed725 39,122-127
+  s_2a7dd03878b603::t_56b312dc1c51b3 4
+  s_2a7dd03878b603::t_9bc8eb9acb5069 128
+backend/internal/mcp/tools/locations.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 5,7,9,80,88,94-95,105-112,117-122,142-146,154-165
+  s_2a7dd03878b603::t_f765c85297916a 166
+backend/app/api/handlers/v1/v1_ctrl_auth.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 18,608-609,670
+backend/app/api/middleware.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 650-663,674-677
+backend/internal/data/repo/repo_entities.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 1226
+backend/internal/mcp/tools/time_parse.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 22-35
+backend/internal/mcp/tools/misc.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 66-68
+backend/internal/mcp/tools/users.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 63-65,85-87,113-120
+backend/internal/mcp/oauth/router.go
+  s_2a7dd03878b603::t_d378ea4390375b 481
+  s_2a7dd03878b603::t_56b312dc1c51b3 5,9,48-53,111-124,127-144,146-154,156,188,227,274,279-280,304,309-331,335-338,353-354,361,366,372-379,389,393-394,397-399,403,408,413,419-425,465-480,482-483
+backend/internal/mcp/tools/types.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 13,19-31,61-62,64-67,120-132,298-306
+backend/internal/mcp/tools/reporting.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 49-51,53-55,114-115,120-121,154-155
+backend/internal/mcp/oauth/ratelimit.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 8-9,11-19,22-28,32,34,36,39,42-59,62-65,69-78,81-83,86-89,91
+backend/internal/mcp/oauth/provider.go
+  s_2a7dd03878b603::t_d378ea4390375b 16-17,348,352,356,360,376,382,385
+  s_2a7dd03878b603::t_56b312dc1c51b3 52-55,64,112-113,116-121,261-263,278,288,369-373,386-404,406
+backend/internal/mcp/tools/actions.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 4,6,85,116,120-122,125-143,145-147,156-157,162,181-185
+backend/internal/mcp/oauth/security_test.go
+  s_2a7dd03878b603::t_209d3557b321ba 45
+  s_2a7dd03878b603::t_4ee8f9163ed725 1-18,21-44,46-121,124-127,129-138,140-212
+  s_2a7dd03878b603::t_d378ea4390375b 19-20,122-123,128,139
+backend/internal/mcp/oauth/oauth_test.go
+  s_2a7dd03878b603::t_4ee8f9163ed725 37-50,176,179,181-182,185-196
+  s_2a7dd03878b603::t_d378ea4390375b 197
+backend/internal/data/repo/repo_tokens.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 148-165
+backend/internal/mcp/tools/items.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 7,11,18,22,161,207-209,211,239,370-373,375-379,409-470
+  s_2a7dd03878b603::t_86a10c27303a6f 43-45,172-185,187-192
+backend/internal/mcp/helpers/label_sheet.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 11,17-18,41-43,106-123,139-144,155,199,217-222
+backend/internal/mcp/tools/authz.go
+  s_2a7dd03878b603::t_86a10c27303a6f 11-12
+backend/app/api/handlers/v1/v1_ctrl_oidc_mcp_test.go
+  s_2a7dd03878b603::t_4ee8f9163ed725 1-51,55-105
+  s_2a7dd03878b603::t_9ddf855be747c6 52-54
+docs/src/content/docs/en/quick-start/configure/index.mdx
+  s_2a7dd03878b603::t_a08a1542eb1a49 126-131,188-193,261-276
+  s_2a7dd03878b603::t_2cde05d44f1dda 277-280
+  s_2a7dd03878b603::t_0ba957c330cbac 281
+backend/internal/mcp/tools/tags.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 61,77-78,100,104
+backend/internal/mcp/tools/notifiers.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 5,7-9,46-49,57,64,74-75,78-91,132-137,140-144
+backend/internal/mcp/server.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 8,46-47,125-129,131-146,148-151,153,155-166,171-174,176-184,202,273
+backend/app/api/mcp_auth_test.go
+  s_2a7dd03878b603::t_4ee8f9163ed725 1-26,34-86,88-99,101-115,117-125,127-129,131-260,262-275
+  s_2a7dd03878b603::t_0e1f14693e20c1 27-28,100,130
+  s_2a7dd03878b603::t_f2aa5dd0ee5f7e 261
+  s_2a7dd03878b603::t_d378ea4390375b 29-33,87,116,126
+backend/app/api/mcp_test.go
+  s_2a7dd03878b603::t_d378ea4390375b 101-102,104,111-112,152,186,195-196,198
+  s_2a7dd03878b603::t_4ee8f9163ed725 23,45-48,164,167,171,174-185,187-194,199-201
+  s_2a7dd03878b603::t_0e1f14693e20c1 78,90,94,103,113,170,197
+backend/internal/mcp/helpers/label_sheet_test.go
+  s_2a7dd03878b603::t_4ee8f9163ed725 1-51
+backend/go.mod
+  s_2a7dd03878b603::t_86a10c27303a6f 24
+backend/internal/mcp/validate.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 1-75
+backend/app/api/handlers/v1/v1_ctrl_group.go
+  s_2a7dd03878b603::t_56b312dc1c51b3 165-166,171,225
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "72b231efb579ab4337cd25f9237ea2da741585cf",
+  "prompts": {},
+  "sessions": {
+    "s_2a7dd03878b603": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5dad9370-624b-49b6-84e9-5c55abd66bb2",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

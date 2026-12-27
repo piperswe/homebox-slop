@@ -1,0 +1,19 @@
+.github/workflows/partial-api-build.yaml
+  s_faacd2933127d5::t_f1e5b191587560 26-27,32,34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "334df0c1268ea0240b949f44ec1ba015aeca39e4",
+  "prompts": {},
+  "sessions": {
+    "s_faacd2933127d5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b43d-019e-71a2-9653-68486fbfbad5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

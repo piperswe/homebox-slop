@@ -1,0 +1,24 @@
+backend/internal/data/ent/entity/entity.go
+  h_cb7f8177e9a94f 60-65,178-180,256-257,379-393
+backend/internal/data/ent/entity/where.go
+  h_cb7f8177e9a94f 164-178,1214-1388
+backend/internal/data/ent/migrate/schema.go
+  h_cb7f8177e9a94f 156-158,176,182,188,194
+backend/internal/data/ent/schema/entity.go
+  h_cb7f8177e9a94f 89-99
+backend/internal/data/migrations/postgres/20261224000000_add_estimated_market_value.sql
+  h_cb7f8177e9a94f 1-4
+backend/internal/data/migrations/sqlite3/20261224000000_add_estimated_market_value.sql
+  h_cb7f8177e9a94f 1-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "faacc0bdd40dda02ae97a420bd7bfc3aadf58906",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

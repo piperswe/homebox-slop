@@ -1,0 +1,102 @@
+frontend/composables/use-min-loader.test.ts
+  s_44ef9108fea0c3::t_f4b136b4142929 1-59
+frontend/pages/location/[id]/index/index.vue
+  s_44ef9108fea0c3::t_f4b136b4142929 298
+frontend/workers/barcode-detector.ts
+  s_44ef9108fea0c3::t_f4b136b4142929 34-47,50
+frontend/composables/use-barcode-detector.ts
+  s_44ef9108fea0c3::t_f4b136b4142929 3-6,12,14-15,35,203-204,225-227,287-290,337,356,399-410,430-454,458,488-494,496-499,507-509,520,556,562-567,573,688-690
+frontend/lib/share.ts
+  s_44ef9108fea0c3::t_f4b136b4142929 1-49
+frontend/locales/en.json
+  s_44ef9108fea0c3::t_f4b136b4142929 355-357,360-362,877-879,1669-1670,1686
+frontend/components/global/PageQRCode.vue
+  s_44ef9108fea0c3::t_f4b136b4142929 2,7-8,12-14,16-20,22-80,86,92-122
+frontend/pages/tag/[id].vue
+  s_44ef9108fea0c3::t_f4b136b4142929 312
+frontend/components/LabelTemplate/PrintDialog.vue
+  s_44ef9108fea0c3::t_f4b136b4142929 162-178,204,215,242-243,250,388-394,401-402,412-469,610
+  s_44ef9108fea0c3::t_476854b5cc2044 161
+frontend/pages/search.vue
+  s_44ef9108fea0c3::t_f4b136b4142929 218,370-371,377,453-456,810
+frontend/lib/camera/stream.test.ts
+  s_44ef9108fea0c3::t_f4b136b4142929 1-34
+frontend/components/Scanner/ARView.vue
+  s_44ef9108fea0c3::t_f4b136b4142929 31-38,55-56
+frontend/lib/camera/torch.ts
+  s_44ef9108fea0c3::t_f4b136b4142929 1-15
+frontend/lib/box-code/match.ts
+  s_44ef9108fea0c3::t_088490d154086c 49-65,75-77,79,81-83
+frontend/components/Scanner/ARControls.vue
+  s_44ef9108fea0c3::t_f4b136b4142929 28-39,49-50,54-55,61
+frontend/pages/item/[id]/index.vue
+  s_44ef9108fea0c3::t_f4b136b4142929 815
+frontend/components/Item/View/table/table-view.vue
+  s_44ef9108fea0c3::t_f4b136b4142929 2,11,54-64
+frontend/lib/box-code/match.test.ts
+  s_44ef9108fea0c3::t_088490d154086c 5,36-39,64-69,96,99-101,105,113,120-123
+  s_44ef9108fea0c3::t_8b46473f4b4463 124
+frontend/pages/box/index.vue
+  s_44ef9108fea0c3::t_088490d154086c 23-24,31-35,44,46,48-53,60,78,80
+frontend/lib/box-code/fields.test.ts
+  s_44ef9108fea0c3::t_088490d154086c 8,66-85
+  s_44ef9108fea0c3::t_d75d2f8c08c1a0 86
+frontend/lib/camera/scan-session.test.ts
+  s_44ef9108fea0c3::t_f4b136b4142929 1-102
+frontend/composables/use-min-loader.ts
+  s_44ef9108fea0c3::t_f4b136b4142929 1,5-6,12-14,16-20,23-26,28-30,32
+frontend/components/App/ScannerModal.vue
+  s_44ef9108fea0c3::t_f4b136b4142929 3-4,38-60,62,71,87-93,108,110-111,122-123,133-157,254-256,286-287,304-305,314-315,328-329
+  s_44ef9108fea0c3::t_088490d154086c 76-79,102-103,109,127-128,180-186,188,197-198,203,207-208,219,221,285,303,318
+frontend/components/Box/CameraScan.vue
+  s_44ef9108fea0c3::t_5e30c5959ba963 16,24
+  s_44ef9108fea0c3::t_088490d154086c 17,32-34,44
+frontend/lib/scan/classify.ts
+  s_44ef9108fea0c3::t_f4b136b4142929 1-89
+frontend/lib/camera/stream.ts
+  s_44ef9108fea0c3::t_f4b136b4142929 1-15
+frontend/lib/box-code/scan.ts
+  s_44ef9108fea0c3::t_088490d154086c 3,16,19-29
+frontend/lib/share.test.ts
+  s_44ef9108fea0c3::t_f4b136b4142929 1-60
+frontend/components/Item/View/Selectable.vue
+  s_44ef9108fea0c3::t_f4b136b4142929 23,94-97,115
+frontend/lib/scan/classify.test.ts
+  s_44ef9108fea0c3::t_f4b136b4142929 1-118
+frontend/lib/qr-label.test.ts
+  s_44ef9108fea0c3::t_f4b136b4142929 1-19
+frontend/components/Item/View/table/card-view.vue
+  s_44ef9108fea0c3::t_f4b136b4142929 5,15,55-64
+frontend/lib/box-code/fields.ts
+  s_44ef9108fea0c3::t_088490d154086c 86-94,99,110-123,138-139
+frontend/lib/camera/torch.test.ts
+  s_44ef9108fea0c3::t_f4b136b4142929 1-33
+frontend/components/Scanner/AROverlayCard.vue
+  s_44ef9108fea0c3::t_f4b136b4142929 87-104,138,282-283
+frontend/lib/qr-label.ts
+  s_44ef9108fea0c3::t_f4b136b4142929 1-53
+docs/superpowers/plans/2026-12-24-mobile-scanning-sharing.md
+  s_44ef9108fea0c3::t_f4b136b4142929 1-118
+frontend/lib/camera/scan-session.ts
+  s_44ef9108fea0c3::t_f4b136b4142929 1-56
+frontend/components/Item/View/table/data-table.vue
+  s_44ef9108fea0c3::t_f4b136b4142929 37,251,261,263,274,283-289
+frontend/components/Entity/CreateModal.vue
+  s_44ef9108fea0c3::t_088490d154086c 284,812
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "457bc64955428f74eb953a406c6d0d88e301cf7a",
+  "prompts": {},
+  "sessions": {
+    "s_44ef9108fea0c3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a64bee9-35d2-41ad-9513-662484de6dc2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

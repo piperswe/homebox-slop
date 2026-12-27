@@ -1,0 +1,23 @@
+frontend/components/Garage/ServicePanel.vue
+  s_36c9f84e955676::t_85eb80f2cf0054 38,99-107,152-156,489
+frontend/test/e2e/garage-appointments.browser.spec.ts
+  s_36c9f84e955676::t_85eb80f2cf0054 1,166-174,178-193,195,236-240,264-279,291
+frontend/components/Garage/AppointmentsPanel.vue
+  s_36c9f84e955676::t_85eb80f2cf0054 26,47-54,309
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8151daa65a19b7d6bc273f66b2c196412ad9c605",
+  "prompts": {},
+  "sessions": {
+    "s_36c9f84e955676": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c3-d86f-7313-a197-09a3a0fc54f3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

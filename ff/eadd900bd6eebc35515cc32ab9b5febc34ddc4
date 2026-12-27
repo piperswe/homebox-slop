@@ -1,0 +1,21 @@
+frontend/lib/ptouch/queue.ts
+  s_8928495714cc7e::t_edff8ef44b8646 1-64
+frontend/lib/ptouch/queue.test.ts
+  s_8928495714cc7e::t_fa88acfeeb0f8d 1-120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ffeadd900bd6eebc35515cc32ab9b5febc34ddc4",
+  "prompts": {},
+  "sessions": {
+    "s_8928495714cc7e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c0b538f4-a197-49bb-86c8-b6fefd158d0e",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

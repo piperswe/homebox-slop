@@ -1,0 +1,140 @@
+docs/public/api/swagger-2.0.json
+  s_763ebb2ce78595::t_51213508539198 22135-22176,22208
+  s_763ebb2ce78595::t_50e13a7ff449e6 6859-6864
+frontend/components/Item/View/table/data-table.vue
+  s_763ebb2ce78595::t_51213508539198 31,44,103,296,308,319,327,329,340,350,356,367
+backend/internal/data/repo/repo_catalog_adoption.go
+  s_763ebb2ce78595::t_51213508539198 164-172,431-433
+backend/internal/data/repo/repo_schedule_status.go
+  s_763ebb2ce78595::t_51213508539198 185-192,221,245,287,306,321-322
+backend/internal/data/repo/repo_entities.go
+  s_763ebb2ce78595::t_51213508539198 286-304,1222
+frontend/components/Item/View/table/card-view.vue
+  s_763ebb2ce78595::t_51213508539198 3,18,29,76-79
+frontend/test/e2e/garage-ownership.browser.spec.ts
+  s_763ebb2ce78595::t_51213508539198 89-96,105,107-108,112-120,123-124
+frontend/components/Garage/MeterPanel.vue
+  s_763ebb2ce78595::t_51213508539198 89-93,124,203-204
+frontend/pages/garage/[id].vue
+  s_763ebb2ce78595::t_51213508539198 18,127
+docs/superpowers/plans/garage-m8-handoff.md
+  s_763ebb2ce78595::t_51213508539198 17
+frontend/components/Garage/WheelMeasurements.vue
+  s_763ebb2ce78595::t_51213508539198 69-72
+frontend/components/Item/View/browse.ts
+  s_763ebb2ce78595::t_51213508539198 1-8
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_763ebb2ce78595::t_51213508539198 80-91,195-211,219-226
+frontend/components/Garage/OwnershipRenewals.vue
+  s_763ebb2ce78595::t_51213508539198 64-67
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_763ebb2ce78595::t_51213508539198 539-573
+backend/internal/data/repo/repo_schedule_actions.go
+  s_763ebb2ce78595::t_51213508539198 171-173
+frontend/components/Item/View/table/data-table-controls.vue
+  s_763ebb2ce78595::t_51213508539198 25,56,65
+frontend/components/Item/View/table/table-view.vue
+  s_763ebb2ce78595::t_51213508539198 12,73-74
+backend/app/api/static/docs/docs.go
+  s_763ebb2ce78595::t_51213508539198 22138-22179,22211
+  s_763ebb2ce78595::t_0fccae1328e867 6862-6867
+frontend/pages/garage/index.vue
+  s_763ebb2ce78595::t_51213508539198 3-4,14,37-44,52-62,77,90-94,159,252,270-276
+  s_763ebb2ce78595::t_c3adc039c7e344 45-51
+backend/internal/core/services/service_vehicles_test.go
+  s_763ebb2ce78595::t_51213508539198 15,167-257
+  s_763ebb2ce78595::t_86040053126609 258-259
+backend/app/api/static/docs/openapi-3.yaml
+  s_763ebb2ce78595::t_51213508539198 14905-14932,14956
+  s_763ebb2ce78595::t_20f3881f729417 4410-4414
+backend/internal/core/services/service_garage_ownership_test.go
+  s_763ebb2ce78595::t_51213508539198 101,194,198-199,202-229,245-268,331-439
+  s_763ebb2ce78595::t_66d565b602d5e7 440-441
+backend/internal/data/repo/repo_wheel_service.go
+  s_763ebb2ce78595::t_51213508539198 64-73,84-86,103-105
+frontend/components/Item/Card.vue
+  s_763ebb2ce78595::t_51213508539198 11,31,110,118,123,125-127,135-137,161
+docs/public/api/openapi-3.0.yaml
+  s_763ebb2ce78595::t_51213508539198 14905-14932,14956
+  s_763ebb2ce78595::t_05604ee7c4e7d5 4410-4414
+backend/app/api/static/docs/swagger.json
+  s_763ebb2ce78595::t_51213508539198 22135-22176,22208
+  s_763ebb2ce78595::t_cc455b1de60b71 6859-6864
+frontend/components/Item/View/Selectable.vue
+  s_763ebb2ce78595::t_51213508539198 12,25-26,39-40,44-49,67-68,73,79,88-93,100,128-129
+docs/public/api/openapi-3.0.json
+  s_763ebb2ce78595::t_51213508539198 23043-23084,23116
+  s_763ebb2ce78595::t_e905f31317dc86 7293-7300
+frontend/components/Garage/OwnershipWarranties.vue
+  s_763ebb2ce78595::t_51213508539198 195-196
+frontend/locales/en.json
+  s_763ebb2ce78595::t_51213508539198 2042
+frontend/components/Item/View/table/columns.ts
+  s_763ebb2ce78595::t_51213508539198 22,27,95-104
+frontend/lib/garage.ts
+  s_763ebb2ce78595::t_51213508539198 14-19
+backend/app/api/static/docs/openapi-3.json
+  s_763ebb2ce78595::t_51213508539198 7293,23043-23084,23116
+  s_763ebb2ce78595::t_0d2d897432a7be 7294-7300
+backend/internal/data/repo/repo_wheel_installations.go
+  s_763ebb2ce78595::t_51213508539198 26
+docs/public/api/swagger-2.0.yaml
+  s_763ebb2ce78595::t_51213508539198 13278-13280
+  s_763ebb2ce78595::t_64e0e3f42c8ff5 13281
+  s_763ebb2ce78595::t_960eae9414fe91 7852-7879,7901
+backend/internal/core/services/service_wheel_conditions_test.go
+  s_763ebb2ce78595::t_51213508539198 25,52-175,190
+backend/app/api/static/docs/swagger.yaml
+  s_763ebb2ce78595::t_51213508539198 13278-13280
+  s_763ebb2ce78595::t_9b5fd91a8480bc 13281
+  s_763ebb2ce78595::t_671edae980c80f 7852-7879,7901
+docs/superpowers/plans/garage-m7-handoff.md
+  s_763ebb2ce78595::t_51213508539198 28-29,32
+backend/internal/core/services/service_vehicles.go
+  s_763ebb2ce78595::t_51213508539198 41
+backend/app/api/handlers/v1/v1_ctrl_vehicles.go
+  s_763ebb2ce78595::t_51213508539198 53,62
+frontend/test/e2e/garage-appointments.browser.spec.ts
+  s_763ebb2ce78595::t_51213508539198 7,205-218,221-238,352-365
+backend/internal/data/repo/repo_vehicles.go
+  s_763ebb2ce78595::t_51213508539198 47-51,53-57,61-66,200-205,209,211-216
+frontend/test/e2e/garage.browser.spec.ts
+  s_763ebb2ce78595::t_51213508539198 3,7-13,15-37,117,135-150,201,240-245,247-288,290-310,312-317
+  s_763ebb2ce78595::t_03ba12fcdf7849 14
+  s_763ebb2ce78595::t_b9b92c99ca33a7 246,289,311
+  s_763ebb2ce78595::t_310a387acbeeb1 318
+backend/internal/core/services/service_wheels_test.go
+  s_763ebb2ce78595::t_51213508539198 43-96
+frontend/components/Garage/ServicePanel.vue
+  s_763ebb2ce78595::t_51213508539198 87-91,105,107-110,113,153,182-185,188,351-359,371-376,392-393,396-401,420,423
+backend/app/api/vehicles_test.go
+  s_763ebb2ce78595::t_51213508539198 63-72
+backend/internal/data/ent/garagecoverageterm/garagecoverageterm.go
+  s_763ebb2ce78595::t_e84e3c742dbc6c 76-77,97-100,402-408,440-447
+backend/internal/data/ent/garagecoverageterm/where.go
+  s_763ebb2ce78595::t_188b879287b1ad 1447,1458-1480
+backend/internal/data/ent/garagerenewalterm/garagerenewalterm.go
+  s_763ebb2ce78595::t_b55075b4e99995 46-47,61-64,210-216,228-235
+backend/internal/data/ent/migrate/schema.go
+  s_763ebb2ce78595::t_213b72a232970c 881,2011
+backend/internal/data/ent/schema/garage_ownership.go
+  s_763ebb2ce78595::t_ab941ddc9be599 106-108,179-181
+backend/internal/data/ent/garagerenewalterm/where.go
+  s_763ebb2ce78595::t_f525985e4c9f60 717,735-757
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d4709699a690a0a6ee5fe8673678fc69c9fec781",
+  "prompts": {},
+  "sessions": {
+    "s_763ebb2ce78595": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c4-17bd-7041-b19e-a8439caf7d14",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

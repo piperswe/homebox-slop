@@ -1,0 +1,108 @@
+backend/internal/data/repo/repo_cable_stock.go
+  s_83e9f51e5dda2c::t_4425efcaf805aa 1-43,45-114,116-124,128-136
+  s_83e9f51e5dda2c::t_82df3d226f5264 44,115,125-127
+backend/internal/core/services/service_cable_test.go
+  s_83e9f51e5dda2c::t_82df3d226f5264 23
+  s_83e9f51e5dda2c::t_3ea6b3ecf48f80 9-10,15-17,24-25,84-92,104,118-122,146,164-173,194,208,249,307-413
+backend/internal/core/services/service_entities.go
+  s_83e9f51e5dda2c::t_fa31e0c3adc076 461-463,832-870
+  s_83e9f51e5dda2c::t_ce2c18ad22f420 871
+backend/internal/data/repo/repo_cables.go
+  s_83e9f51e5dda2c::t_4425efcaf805aa 22,75-85,89,91
+backend/internal/data/repo/repo_entities.go
+  s_83e9f51e5dda2c::t_fa31e0c3adc076 1889-1891,1923-1926,1993-1994,2012-2014
+backend/app/api/routes.go
+  s_83e9f51e5dda2c::t_4425efcaf805aa 463-465
+  s_83e9f51e5dda2c::t_82df3d226f5264 163
+backend/app/api/handlers/v1/v1_ctrl_usage.go
+  s_83e9f51e5dda2c::t_82df3d226f5264 21
+  s_83e9f51e5dda2c::t_9b8eab6b988386 22-23
+backend/app/api/handlers/v1/v1_ctrl_cables.go
+  s_83e9f51e5dda2c::t_4425efcaf805aa 88-141
+backend/internal/data/repo/repo_cable_lifecycle.go
+  s_83e9f51e5dda2c::t_fa31e0c3adc076 10-14,170-224
+backend/internal/core/cables/registry.go
+  s_83e9f51e5dda2c::t_4425efcaf805aa 11-16,20-24
+backend/app/api/handlers/v1/v1_ctrl_service_visits.go
+  s_83e9f51e5dda2c::t_82df3d226f5264 21
+  s_83e9f51e5dda2c::t_9d5d411122db00 22-23
+backend/app/api/handlers/v1/v1_ctrl_vehicles.go
+  s_83e9f51e5dda2c::t_82df3d226f5264 27
+  s_83e9f51e5dda2c::t_b8a75ea73566ad 28-29
+backend/internal/data/repo/repo_group.go
+  s_83e9f51e5dda2c::t_82df3d226f5264 350-351
+  s_83e9f51e5dda2c::t_ea03e35b33b5b1 352-354
+backend/internal/data/repo/repo_garage.go
+  s_83e9f51e5dda2c::t_fa31e0c3adc076 262-266
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  s_83e9f51e5dda2c::t_82df3d226f5264 381
+  s_83e9f51e5dda2c::t_6252b7c9b9c303 382-385
+backend/internal/data/repo/repo_cable_definitions.go
+  s_83e9f51e5dda2c::t_83506d1e174849 1-2,8,15-17,19,30-31,64-65,116
+  s_83e9f51e5dda2c::t_4425efcaf805aa 3-7,9-14,18,20-29,32-63,66-115
+docs/src/content/docs/en/advanced/cable-library.mdx
+  s_83e9f51e5dda2c::t_ba481f8e6642a3 1-72
+backend/internal/data/repo/repo_ownership_transactions.go
+  s_83e9f51e5dda2c::t_82df3d226f5264 126-127
+  s_83e9f51e5dda2c::t_718802c05cae09 128
+backend/app/api/cables_test.go
+  s_83e9f51e5dda2c::t_5b7bb59fe87ae2 1-55
+backend/app/api/static/docs/docs.go
+  s_f9de461b9cece0::t_05377b1219186e 242-277,8350-8425,13078-13083,13263-13265,17789-17824,17859-17886,17905-17947,19275-19277
+backend/app/api/static/docs/openapi-3.json
+  s_1f0cdff58e3f2b::t_f662dcbb80f3a3 248-281,8983-9063,14257-14262,14442-14444,18968-19003,19038-19065,19084-19126,20454-20456
+backend/app/api/static/docs/openapi-3.yaml
+  s_1f0cdff58e3f2b::t_704d5d0bc8e12c 147-166,5438-5485,8637-8640,8760-8761,11918-11941,11964-11983,11996-12024,12931-12932
+backend/app/api/static/docs/swagger.json
+  s_f9de461b9cece0::t_ed213abcb53d18 239-274,8347-8422,13075-13080,13260-13262,17786-17821,17856-17883,17902-17944,19272-19274
+backend/app/api/static/docs/swagger.yaml
+  s_f9de461b9cece0::t_ba0358378e1b62 106-109,229-230,3362-3385,3408-3427,3440-3468,4374-4375,11187-11208,16221-16267
+docs/public/api/openapi-3.0.json
+  s_1f0cdff58e3f2b::t_5d0ef54fb0c1d0 248-281,8983-9063,14257-14262,14442-14444,18968-19003,19038-19065,19084-19126,20454-20456
+docs/public/api/openapi-3.0.yaml
+  s_1f0cdff58e3f2b::t_7d80e8e78f7b6c 147-166,5438-5485,8637-8640,8760-8761,11918-11941,11964-11983,11996-12024,12931-12932
+docs/public/api/swagger-2.0.json
+  s_1f0cdff58e3f2b::t_83d75a831aed5c 239-274,8347-8422,13075-13080,13260-13262,17786-17821,17856-17883,17902-17944,19272-19274
+docs/public/api/swagger-2.0.yaml
+  s_1f0cdff58e3f2b::t_a76bd23f12d2fd 106-109,229-230,3362-3385,3408-3427,3440-3468,4374-4375,11187-11208,16221-16267
+frontend/composables/use-item-bulk-actions.ts
+  s_1f0cdff58e3f2b::t_ac158359c3abc1 110-117,119-121
+frontend/lib/api/classes/items.ts
+  s_1f0cdff58e3f2b::t_487f33df9b865f 204,206-209
+frontend/locales/en.json
+  s_83e9f51e5dda2c::t_80d5d53f4bfb06 1202-1203
+frontend/pages/item/[id]/index.vue
+  s_1f0cdff58e3f2b::t_49b097fbc7f766 715-719,722-725,731
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d19ea744137fb13125cb4bd5538f5e74b9e63164",
+  "prompts": {},
+  "sessions": {
+    "s_1f0cdff58e3f2b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5b9-7bbe-76b0-affb-261335b11360",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_f9de461b9cece0": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4a44f40effc3IPpgvOxWoPpCt",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

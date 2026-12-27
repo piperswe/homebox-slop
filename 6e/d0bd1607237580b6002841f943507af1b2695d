@@ -1,0 +1,25 @@
+.github/workflows/partial-frontend.yaml
+  s_faacd2933127d5::t_e606b7c0bf4d4a 75,122
+.github/workflows/pull-requests.yaml
+  s_faacd2933127d5::t_e606b7c0bf4d4a 24
+.github/workflows/partial-backend.yaml
+  s_faacd2933127d5::t_43b966298b350e 121-124
+  s_faacd2933127d5::t_e606b7c0bf4d4a 15-59,80,82-84,93-97,99-100,102-103,107-112,114-120,125-134,136-142,144-153
+  s_faacd2933127d5::t_42df40a1b55256 113,135,143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6ed0bd1607237580b6002841f943507af1b2695d",
+  "prompts": {},
+  "sessions": {
+    "s_faacd2933127d5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b43d-019e-71a2-9653-68486fbfbad5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

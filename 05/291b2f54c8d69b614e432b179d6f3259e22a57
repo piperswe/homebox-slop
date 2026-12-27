@@ -1,0 +1,16 @@
+backend/app/api/handlers/v1/v1_ctrl_label_templates.go
+  h_cb7f8177e9a94f 220,231,233
+backend/app/api/handlers/v1/v1_ctrl_label_templates_test.go
+  h_cb7f8177e9a94f 6,54,59-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "05291b2f54c8d69b614e432b179d6f3259e22a57",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

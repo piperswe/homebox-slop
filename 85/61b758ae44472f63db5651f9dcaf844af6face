@@ -1,0 +1,41 @@
+backend/internal/data/search/embed/image_http.go
+  s_90aa0d4b7c6502::t_ba4d0093184af7 89-94,97,101,105
+backend/internal/data/search/embed/openai_compat.go
+  s_90aa0d4b7c6502::t_bc3361fb56c037 143,147,174-175,178-179,182
+  s_90aa0d4b7c6502::t_ba4d0093184af7 142,144-146,156,162,164,166-167
+backend/internal/data/search/embed/provider.go
+  s_90aa0d4b7c6502::t_34ef631939f9f7 45-55
+  s_90aa0d4b7c6502::t_bc3361fb56c037 13
+backend/internal/data/search/embed/gemini.go
+  s_90aa0d4b7c6502::t_ba4d0093184af7 95-100,103,107,111
+backend/internal/data/search/embed/regions_http.go
+  s_90aa0d4b7c6502::t_ba4d0093184af7 55-61,64,68
+backend/internal/data/search/embed/admission.go
+  s_90aa0d4b7c6502::t_41658e93d359c2 38,64-70,77-82,247,363,369-373
+  s_90aa0d4b7c6502::t_bc3361fb56c037 39,233,239-241,244-245,253-254,261,263-265,271,279,284-287,322-331
+  s_90aa0d4b7c6502::t_99e35f3133559e 1-37,40-63,71-76,83-232,234-238,242-243,246,248-252,255-260,262,266-270,272-278,280-283,288-321,332-362,364-368,374-378
+  s_90aa0d4b7c6502::t_ba4d0093184af7 379-386
+backend/internal/data/search/embed/admission_test.go
+  s_90aa0d4b7c6502::t_dbd6ea4d49697f 1-54,56-168
+  s_90aa0d4b7c6502::t_4f834aa197f790 55
+backend/internal/data/search/embed/workers_ai.go
+  s_90aa0d4b7c6502::t_ba4d0093184af7 25-28,41,48,61-67,70,76-80,87-94,96,98
+backend/internal/data/search/embed/regions.go
+  s_90aa0d4b7c6502::t_083a2e034a07c1 164,170,173-179,192
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8561b758ae44472f63db5651f9dcaf844af6face",
+  "prompts": {},
+  "sessions": {
+    "s_90aa0d4b7c6502": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b00c-79d6-7091-93e1-19ddc1827554",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

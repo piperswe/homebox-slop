@@ -1,0 +1,27 @@
+frontend/components/Item/WireStock.vue
+  s_83e9f51e5dda2c::t_fbf6f35104c550 2,30
+frontend/lib/cable-profile.ts
+  s_83e9f51e5dda2c::t_fbf6f35104c550 3-11,25,37
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_83e9f51e5dda2c::t_fbf6f35104c550 182
+frontend/components/Item/CablePanel.vue
+  s_83e9f51e5dda2c::t_fbf6f35104c550 6,69,91,106,262
+frontend/lib/cable-profile.test.ts
+  s_83e9f51e5dda2c::t_177d90ff9fcde6 1,5-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ae2e37ae99619ee2e85519bcddeb34f49776eb1c",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,57 @@
+backend/app/api/handlers/v1/v1_ctrl_cables.go
+  s_83e9f51e5dda2c::t_c4436a03c7e852 142-177
+backend/app/api/routes.go
+  s_83e9f51e5dda2c::t_97d56bd047899a 465,467
+backend/app/api/static/docs/docs.go
+  s_53347e69b0b404::t_ccec733c29913e 1516-1591,13106-13109,13229-13322,13460-13483,18057-18070,18099-18237,18299-18352
+backend/app/api/static/docs/openapi-3.json
+  s_53347e69b0b404::t_cecd4e6baed979 1705-1785,14290-14293,14413-14506,14644-14667,19241-19254,19283-19421,19483-19536
+backend/app/api/static/docs/openapi-3.yaml
+  s_53347e69b0b404::t_258ac88e2dac08 1033-1080,8653-8655,8735-8796,8887-8902,12093-12101,12122-12215,12257-12293
+backend/app/api/static/docs/swagger.json
+  s_53347e69b0b404::t_a5b065cb53c492 1513-1588,13103-13106,13226-13319,13457-13480,18054-18067,18096-18234,18296-18349
+backend/app/api/static/docs/swagger.yaml
+  s_7a74bd41ccd685::t_5af42550fdeb6f 74-76,157-218,309-324,3489-3497,3518-3611,3653-3689,12119-12165
+backend/internal/core/services/service_cable_test.go
+  s_83e9f51e5dda2c::t_9d30d0af9993a5 429-513
+docs/public/api/openapi-3.0.json
+  s_53347e69b0b404::t_1370b2081f0afc 1705-1785,14290-14293,14413-14506,14644-14667,19241-19254,19283-19421,19483-19536
+docs/public/api/openapi-3.0.yaml
+  s_53347e69b0b404::t_8b2e841762e792 1033-1080,8653-8655,8735-8796,8887-8902,12093-12101,12122-12215,12257-12293
+docs/public/api/swagger-2.0.json
+  s_53347e69b0b404::t_5226547e2793a9 1513-1588,13103-13106,13226-13319,13457-13480,18054-18067,18096-18234,18296-18349
+docs/public/api/swagger-2.0.yaml
+  s_53347e69b0b404::t_4e4969855f683d 74-76,157-218,309-324,3489-3497,3518-3611,3653-3689,12119-12165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "24679bd93e35c752283a43101281a1d085556d91",
+  "prompts": {},
+  "sessions": {
+    "s_53347e69b0b404": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4a258b5fffeq8OgBLCFSQuyUG",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_7a74bd41ccd685": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5db-77ac-74a0-b413-bf69b8e9ea75",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

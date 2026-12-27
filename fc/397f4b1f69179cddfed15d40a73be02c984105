@@ -1,0 +1,21 @@
+.github/workflows/update-currencies.yml
+  s_565e3b2f935067::t_707c5a1fbf631d 14,29-30,32,48-49,51
+mise.toml
+  s_565e3b2f935067::t_6b54450df8e937 30-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fc397f4b1f69179cddfed15d40a73be02c984105",
+  "prompts": {},
+  "sessions": {
+    "s_565e3b2f935067": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4eeea760ffepKA7nyUKzMDDeK",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
