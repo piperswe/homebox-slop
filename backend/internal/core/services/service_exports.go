@@ -2561,6 +2561,11 @@ func (s *ExportService) validateRestoredInventory(ctx context.Context, tx *sql.T
 		return err
 	}
 	if mf.SchemaVersion >= cableArchiveVersion {
+		if mf.SchemaVersion <= 19 {
+			if err := repairLegacyCableCorrections(ctx, tx, s.dialect, gid); err != nil {
+				return err
+			}
+		}
 		if err := validateRestoredCables(ctx, tx, s.dialect, gid); err != nil {
 			return err
 		}

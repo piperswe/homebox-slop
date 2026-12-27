@@ -113,6 +113,12 @@ profile and evidence references. Local retry receipts are excluded. Version 18 a
 with per-observation outcomes marked as not attempted. Older archives restore
 with Cable Library disabled.
 
+Some early backups contain correction links pointing in both directions.
+Restore uses the stock sequence or the current observation to identify the
+replacement. If the direction is ambiguous, the import rolls back. Keep the
+original archive and check the correction history in the source collection
+before attempting another export.
+
 ## Review existing inventory
 
 Open an item and check the suggested template. The panel shows the words
