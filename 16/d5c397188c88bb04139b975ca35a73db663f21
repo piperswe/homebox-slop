@@ -1,0 +1,25 @@
+backend/internal/core/services/service_cable_restore.go
+  s_83e9f51e5dda2c::t_d76835b1134ff4 115-149
+backend/internal/core/services/service_cable_test.go
+  s_83e9f51e5dda2c::t_8527cc9b7440a8 75-86,89-90,105,112-113,137-153,182-189,191-195,220-221
+backend/internal/core/services/service_exports.go
+  s_83e9f51e5dda2c::t_5fc4f1783de0a6 2564-2568
+docs/src/content/docs/en/advanced/cable-library.mdx
+  s_83e9f51e5dda2c::t_568bcb04de281f 116-121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "16d5c397188c88bb04139b975ca35a73db663f21",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
