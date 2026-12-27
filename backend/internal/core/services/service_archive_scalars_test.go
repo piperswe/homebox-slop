@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -13,6 +14,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
+	"gocloud.dev/blob"
 )
 
 func TestArchivePreservesScalarsAndTemplateTags(t *testing.T) {
@@ -139,9 +141,125 @@ func TestArchiveTimestampRepresentationUpgrade(t *testing.T) {
 	}
 }
 
+const legacyZeroTimeWithOffset = "0000-12-31T18:09:24-05:50"
+
 func TestLegacyArchiveZeroDates(t *testing.T) {
-	row := map[string]any{"date": "0000-12-31T18:09:24-05:50", "scheduled_date": "2026-12-24T18:00:00-06:00"}
+	row := map[string]any{"date": legacyZeroTimeWithOffset, "scheduled_date": "2026-12-24T18:00:00-06:00"}
 	require.NoError(t, normalizeArchiveDates(row, 1, "date", "scheduled_date"))
 	require.Equal(t, "0001-01-01T00:00:00Z", row["date"])
 	require.Equal(t, "2026-12-25T00:00:00Z", row["scheduled_date"])
+}
+
+func TestLegacyArchiveCustomFieldZeroTime(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			sc, _ := usageFixture(t, f)
+			const label = "Legacy custom field item"
+			instant := time.Date(2026, 12, 24, 20, 12, 13, 0, time.UTC)
+			item, err := f.repos.Entities.Create(sc, sc.GID, repo.EntityCreate{
+				Name: label, Quantity: 1, Fields: []repo.EntityFieldData{
+					{Name: "Note", Type: "text", TextValue: "retained"},
+					{Name: "Count", Type: "number", NumberValue: 42},
+					{Name: "Flag", Type: "boolean", BooleanValue: true},
+					{Name: "Date", Type: "time", TimeValue: &repo.FieldTime{Time: instant}},
+				},
+			})
+			require.NoError(t, err)
+			archive := exportReminderFixture(t, f, sc)
+			archive = rewriteGarageArchive(t, archive, func(name string, data []byte) []byte {
+				for _, spec := range exportTables {
+					if spec.firstVersion > 1 && name == spec.name+".json" {
+						return nil
+					}
+				}
+				switch name {
+				case manifestFile:
+					var mf Manifest
+					require.NoError(t, json.Unmarshal(data, &mf))
+					mf.SchemaVersion, mf.SourceCurrency, mf.Garage = 1, "", nil
+					for _, spec := range exportTables {
+						if spec.firstVersion > 1 {
+							delete(mf.Counts, spec.name)
+						}
+					}
+					out, err := json.Marshal(mf)
+					require.NoError(t, err)
+					return out
+				case "entity_fields.json":
+					var rows []map[string]any
+					decoder := json.NewDecoder(bytes.NewReader(data))
+					decoder.UseNumber()
+					require.NoError(t, decoder.Decode(&rows))
+					for _, row := range rows {
+						if row["entity_fields"] != item.ID.String() {
+							continue
+						}
+						if row["type"] == "time" {
+							row["time_value"] = "2026-12-24T14:12:13-06:00"
+						} else {
+							row["time_value"] = legacyZeroTimeWithOffset
+						}
+					}
+					out, err := json.Marshal(rows)
+					require.NoError(t, err)
+					return out
+				default:
+					return data
+				}
+			})
+			destination, err := f.repos.Groups.GroupCreate(sc, "Legacy custom field restore", sc.UID)
+			require.NoError(t, err)
+			dest := sc
+			dest.GID = destination.ID
+			bucket, err := blob.OpenBucket(dest, f.repos.Attachments.GetConnString())
+			require.NoError(t, err)
+			defer func() { _ = bucket.Close() }()
+			key := dest.GID.String() + "/imports/" + uuid.NewString() + ".zip"
+			require.NoError(t, bucket.WriteAll(dest, f.repos.Attachments.GetFullPath(key), archive, nil))
+			job, err := f.repos.Exports.CreateImport(dest, dest.GID, key, int64(len(archive)), destination.Currency)
+			require.NoError(t, err)
+			f.svc.Exports.RunImport(dest, dest.GID, dest.UID, job.ID)
+			result, err := f.repos.Exports.Get(dest, dest.GID, job.ID)
+			require.NoError(t, err)
+			require.Equal(t, "completed", result.Status, result.Error)
+			got, err := f.client.Entity.Query().Where(entity.HasGroupWith(group.ID(dest.GID)), entity.Name(label)).WithFields().Only(dest)
+			require.NoError(t, err)
+			require.Len(t, got.Edges.Fields, 4)
+			for _, field := range got.Edges.Fields {
+				switch string(field.Type) {
+				case "text":
+					require.Equal(t, "retained", field.TextValue)
+					require.True(t, field.TimeValue.IsZero())
+				case "number":
+					require.Equal(t, 42, field.NumberValue)
+					require.True(t, field.TimeValue.IsZero())
+				case "boolean":
+					require.True(t, field.BooleanValue)
+					require.True(t, field.TimeValue.IsZero())
+				case "time":
+					require.True(t, field.TimeValue.Equal(instant))
+				default:
+					t.Fatalf("unexpected field type %s", field.Type)
+				}
+			}
+		})
+	}
+}
+
+func TestLegacyCustomFieldTimeRejectsInvalidDates(t *testing.T) {
+	for _, tc := range []struct {
+		raw     string
+		version int
+	}{
+		{"0000-01-01T00:00:00Z", 1},
+		{"0000-12-31T23:59:55Z", 1},
+		{"0000-12-31T18:07:00-05:50", 1},
+		{"2026-02-30T00:00:00Z", 1},
+		{legacyZeroTimeWithOffset, 2},
+	} {
+		row := map[string]any{"time_value": tc.raw}
+		normalizeLegacyCustomFieldTime(row, tc.version)
+		require.Error(t, bindArchiveScalars(row, map[string]string{"time_value": "datetime"}), tc.raw)
+	}
 }

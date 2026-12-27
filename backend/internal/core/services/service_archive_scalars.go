@@ -133,6 +133,30 @@ func normalizeArchiveDates(row map[string]any, version int, columns ...string) e
 	return nil
 }
 
+// normalizeLegacyCustomFieldTime restores the Go zero sentinel from version
+// 1 archives. SQLite's historical local offset may contain seconds, but
+// RFC3339 can only encode offset minutes, shifting the decoded instant by
+// less than a minute. Limit this exception to the known pre-year-one sentinel
+// shape and leave real custom-field timestamp instants unchanged.
+func normalizeLegacyCustomFieldTime(row map[string]any, version int) {
+	if version != 1 {
+		return
+	}
+	raw, ok := row["time_value"].(string)
+	if !ok {
+		return
+	}
+	at, err := time.Parse(time.RFC3339Nano, raw)
+	if err != nil || at.Year() != 0 {
+		return
+	}
+	_, offset := at.Zone()
+	delta := at.UTC().Sub(time.Time{})
+	if offset != 0 && delta > -time.Minute && delta < time.Minute {
+		row["time_value"] = time.Time{}.Format(time.RFC3339Nano)
+	}
+}
+
 func remapTemplateTagDefaults(row map[string]any, remapFK func(string, any) (any, error)) error {
 	if row["default_tag_ids"] == nil {
 		return nil

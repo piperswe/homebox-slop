@@ -2341,6 +2341,8 @@ func prepareArchiveRow(spec tableSpec, version int, row map[string]any) error {
 		row["historical"] = true
 	case "maintenance_entries":
 		return normalizeArchiveDates(row, version, "date", "scheduled_date")
+	case "entity_fields":
+		normalizeLegacyCustomFieldTime(row, version)
 	case entitiesTable:
 		if err := normalizeArchiveDates(row, version, "purchase_date", "sold_date", "warranty_expires", "estimated_market_value_date"); err != nil {
 			return err
