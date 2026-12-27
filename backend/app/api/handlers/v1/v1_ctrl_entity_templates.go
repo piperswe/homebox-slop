@@ -185,7 +185,7 @@ func (ctrl *V1Controller) HandleEntityTemplatesCreateItem() errchain.HandlerFunc
 		}
 
 		// Create entity with all template data in a single transaction
-		return ctrl.repo.Entities.CreateFromTemplate(r.Context(), auth.GID, repo.EntityCreateFromTemplate{
+		return ctrl.svc.Entities.CreateFromTemplate(auth, repo.EntityCreateFromTemplate{
 			Name:             body.Name,
 			Description:      body.Description,
 			Quantity:         quantity,

@@ -158,6 +158,9 @@ func (ctrl *V1Controller) HandleUserSelfDelete() errchain.HandlerFunc {
 		if err := ctrl.svc.User.DeleteSelf(spanCtx, actor.ID); err != nil {
 			recordCtrlSpanError(span, err)
 			span.SetAttributes(attribute.String("delete.outcome", "delete_failed"))
+			if errors.Is(err, repo.ErrCollectionNeedsOwner) {
+				return validate.NewRequestError(err, http.StatusConflict)
+			}
 			return validate.NewRequestError(err, http.StatusInternalServerError)
 		}
 		span.SetAttributes(attribute.String("delete.outcome", "success"))

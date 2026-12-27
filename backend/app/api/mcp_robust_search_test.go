@@ -74,7 +74,7 @@ func TestMCPRobustSearchUsesSameRankerAndScope(t *testing.T) {
 	other := o.item("Ethernet Cable", garage)
 	furniture := o.item("Dining Table", table)
 	require.NoError(t, engine.ReindexGroup(ctx, o.gid))
-	query := map[string]any{"q": "cables in the dining room", "isLocation": false, "pageSize": 10}
+	query := map[string]any{"q": "cables in the dining room", testMCPIsLocation: false, testMCPPageSize: 10}
 	first := func(tool string, args map[string]any) map[string]any {
 		t.Helper()
 		var result map[string]any
@@ -96,6 +96,28 @@ func TestMCPRobustSearchUsesSameRankerAndScope(t *testing.T) {
 	var result map[string]any
 	require.NoError(t, json.Unmarshal([]byte(o.ok("inventory_query", map[string]any{"q": "cables in the dining room", "searchMode": "lexical"})), &result))
 	require.Empty(t, result["items"])
+
+	// Exact location selection must not change when the search policy changes.
+	// A device logically contained elsewhere but explicitly stored on the
+	// table belongs in the table results, not in its parent item's location.
+	device := o.item("Device", garage)
+	moved := o.create("items_create", map[string]any{"name": "Adapter Cable", "parentId": device.String(), "locationId": table.String()})
+	tag := o.create("tags_create", map[string]any{"name": "Exclude"})
+	otherTag := o.create("tags_create", map[string]any{"name": "Other"})
+	o.ok("items_update", map[string]any{"id": cable.String(), testMCPTagIDs: []string{tag.String()}})
+	o.ok("items_update", map[string]any{"id": furniture.String(), testMCPTagIDs: []string{tag.String()}})
+	require.NoError(t, engine.ReindexGroup(ctx, o.gid))
+	for _, mode := range []string{"lexical", "relevance"} {
+		args := map[string]any{
+			"q": "Cable", "searchMode": mode, testMCPIsLocation: false,
+			"parentIds": []string{table.String()}, "includeDescendantLocations": false,
+			testMCPTagIDs: []string{tag.String(), otherTag.String()}, "matchAllTags": true, "negateTags": true,
+		}
+		require.NoError(t, json.Unmarshal([]byte(o.ok("inventory_query", args)), &result))
+		items := result["items"].([]any)
+		require.Len(t, items, 1, mode)
+		require.Equal(t, moved.String(), items[0].(map[string]any)["id"], mode)
+	}
 	require.NoError(t, json.Unmarshal([]byte(o.ok("items_list", map[string]any{"q": "xyzqv nonexistent"})), &result))
 	require.Empty(t, result["items"])
 }
@@ -230,7 +252,7 @@ func TestMCPRobustGroundedIndexColdToWarm(t *testing.T) {
 	_, err = o.a.repos.Attachments.Create(ctx, distractor, repo.ItemCreateAttachment{Title: "clutter.png", Content: bytes.NewReader(b.Bytes())}, attachment.TypePhoto, true)
 	require.NoError(t, err)
 	require.NoError(t, engine.ReindexGroup(ctx, o.gid))
-	args := map[string]any{"q": "crimson object", "parentIds": []string{room.String()}, "pageSize": 10}
+	args := map[string]any{"q": "crimson object", "parentIds": []string{room.String()}, testMCPPageSize: 10}
 	query := func() []string {
 		t.Helper()
 		var result struct{ Items []struct{ ID string } }

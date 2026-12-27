@@ -86,6 +86,7 @@ func (Entity) Fields() []ent.Field {
 		field.Float("purchase_price").
 			Default(0),
 		field.Bool("garage_purchase_price_known").Default(false),
+		field.Bool("merge_values_transferred").Default(false).StructTag(`json:"-"`),
 
 		// ------------------------------------
 		// Estimated Used-Market Value

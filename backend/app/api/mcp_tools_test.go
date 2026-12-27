@@ -189,7 +189,7 @@ func TestMCPPartialUpdatesKeepOtherFields(t *testing.T) {
 		o.t = t
 		tmpl, err := o.a.repos.EntityTemplates.Create(ctx, o.gid, repo.EntityTemplateCreate{Name: "tmpl"})
 		require.NoError(t, err)
-		id := o.create("entity_types_create", map[string]any{"name": "Shelf", "isLocation": true, "icon": "box", "defaultTemplateId": tmpl.ID})
+		id := o.create("entity_types_create", map[string]any{"name": "Shelf", "isLocation": true, "icon": "box", "color": "#112233", "defaultTemplateId": tmpl.ID})
 		find := func() repo.EntityTypeSummary {
 			all, err := o.a.repos.EntityTypes.GetAll(ctx, o.gid)
 			require.NoError(t, err)
@@ -206,7 +206,10 @@ func TestMCPPartialUpdatesKeepOtherFields(t *testing.T) {
 		got := find()
 		assert.Equal(t, "Rack", got.Name)
 		assert.True(t, got.IsLocation)
-		assert.Equal(t, "box", got.Icon)
+		require.NotNil(t, got.Icon)
+		assert.Equal(t, "box", *got.Icon)
+		require.NotNil(t, got.Color)
+		assert.Equal(t, "#112233", *got.Color)
 		require.NotNil(t, got.DefaultTemplateID)
 		assert.Equal(t, tmpl.ID, *got.DefaultTemplateID)
 
@@ -214,6 +217,11 @@ func TestMCPPartialUpdatesKeepOtherFields(t *testing.T) {
 		got = find()
 		assert.Nil(t, got.DefaultTemplateID)
 		assert.Equal(t, "Rack", got.Name)
+		require.NotNil(t, got.Color)
+		assert.Equal(t, "#112233", *got.Color)
+
+		o.ok("entity_types_update", map[string]any{"id": id, "color": ""})
+		require.Nil(t, find().Color)
 	})
 
 	t.Run("notifiers", func(t *testing.T) {
@@ -472,7 +480,7 @@ func TestMCPReportingAndDates(t *testing.T) {
 		ByLocation []bucket `json:"byLocation"`
 	}
 	require.NoError(t, json.Unmarshal([]byte(o.ok("reporting_spend_summary", map[string]any{
-		"locationIds": []any{garage}, "startDate": "2025-01-01",
+		testMCPValuationLocationIDs: []any{garage}, "startDate": "2025-01-01",
 	})), &summary))
 	assert.Equal(t, 1, summary.Matched)
 	assert.Equal(t, []bucket{{Label: "Garage", Total: 10}}, summary.ByLocation)
@@ -547,8 +555,13 @@ func TestMCPTagSubtree(t *testing.T) {
 	assert.True(t, truncated)
 	assert.Equal(t, 3, total)
 
-	second, _, _ := run()
+	second, truncated, total := run()
 	assert.Equal(t, []string{"C in room"}, second)
+	assert.False(t, truncated)
+	assert.Equal(t, 3, total)
+	third, truncated, _ := run()
+	assert.Empty(t, third)
+	assert.False(t, truncated)
 }
 
 func TestMCPItemsListDescription(t *testing.T) {

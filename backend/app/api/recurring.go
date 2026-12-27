@@ -21,6 +21,12 @@ import (
 // registerPurgeTasks schedules the cleanup of expired tokens, invitations,
 // and exports.
 func registerPurgeTasks(app *app, runner *graceful.Runner) {
+	if provider := app.mcpOAuthProvider; provider != nil {
+		runner.AddPlugin(NewTask("purge-mcp-oauth-pending", time.Minute, func(context.Context) {
+			provider.SweepExpiredPending()
+		}))
+	}
+
 	runner.AddPlugin(NewTask("purge-tokens", 24*time.Hour, func(ctx context.Context) {
 		_, err := app.repos.AuthTokens.PurgeExpiredTokens(ctx)
 		if err != nil {
@@ -129,12 +135,12 @@ func registerRecurringTasks(app *app, cfg *config.Config, runner *graceful.Runne
 
 	runner.AddFunc("collection-export-subscription", func(ctx context.Context) error {
 		return runJobSubscription(ctx, cfg, "collection_export", func(ctx context.Context, msg *pubsub.Message) {
-			gid, err := uuid.Parse(msg.Metadata["group_id"])
+			gid, err := requiredPublicationID(msg, "group_id")
 			if err != nil {
 				log.Err(err).Str("group_id", msg.Metadata["group_id"]).Msg("export job: bad group_id")
 				return
 			}
-			exportID, err := uuid.Parse(msg.Metadata["export_id"])
+			exportID, err := requiredPublicationID(msg, "export_id")
 			if err != nil {
 				log.Err(err).Str("export_id", msg.Metadata["export_id"]).Msg("export job: bad export_id")
 				return
@@ -145,17 +151,17 @@ func registerRecurringTasks(app *app, cfg *config.Config, runner *graceful.Runne
 
 	runner.AddFunc("collection-import-subscription", func(ctx context.Context) error {
 		return runJobSubscription(ctx, cfg, "collection_import", func(ctx context.Context, msg *pubsub.Message) {
-			gid, err := uuid.Parse(msg.Metadata["group_id"])
+			gid, err := requiredPublicationID(msg, "group_id")
 			if err != nil {
 				log.Err(err).Str("group_id", msg.Metadata["group_id"]).Msg("import job: bad group_id")
 				return
 			}
-			userID, err := uuid.Parse(msg.Metadata["user_id"])
+			userID, err := requiredPublicationID(msg, "user_id")
 			if err != nil {
 				log.Err(err).Str("user_id", msg.Metadata["user_id"]).Msg("import job: bad user_id")
 				return
 			}
-			importID, err := uuid.Parse(msg.Metadata["import_id"])
+			importID, err := requiredPublicationID(msg, "import_id")
 			if err != nil {
 				log.Err(err).Str("import_id", msg.Metadata["import_id"]).Msg("import job: bad import_id")
 				return
@@ -199,22 +205,7 @@ func registerRecurringTasks(app *app, cfg *config.Config, runner *graceful.Runne
 						log.Warn().Msg("received nil message from pubsub topic")
 						continue
 					}
-					groupId, err := uuid.Parse(msg.Metadata["group_id"])
-					if err != nil {
-						log.Error().Err(err).Str("group_id", msg.Metadata["group_id"]).Msg("failed to parse group ID from message metadata")
-					}
-					attachmentId, err := uuid.Parse(msg.Metadata["attachment_id"])
-					if err != nil {
-						log.Error().Err(err).Str("attachment_id", msg.Metadata["attachment_id"]).Msg("failed to parse attachment ID from message metadata")
-					}
-					err = app.repos.Attachments.CreateThumbnail(ctx, groupId, attachmentId, msg.Metadata["title"], msg.Metadata["path"])
-					switch {
-					case errors.Is(err, repo.ErrThumbnailNotSupported):
-						// A PDF or another document: there is no thumbnail to make, and nothing failed.
-						log.Debug().Err(err).Msg("no thumbnail created")
-					case err != nil:
-						log.Err(err).Msg("failed to create thumbnail")
-					}
+					handleThumbnailPublication(ctx, msg, app.repos.Attachments.CreateThumbnail)
 					msg.Ack()
 				}
 			}
@@ -267,6 +258,43 @@ func recordValueSnapshots(ctx context.Context, app *app, now time.Time) {
 		if err := app.repos.Value.RecordMonthly(ctx, g.ID, now); err != nil {
 			log.Error().Err(err).Stringer("group_id", g.ID).Msg("failed to record valuation history")
 		}
+	}
+}
+
+// All job metadata IDs must be present, parseable and nonzero. Invalid
+// messages are discarded and acknowledged by the receiving loop.
+func requiredPublicationID(msg *pubsub.Message, key string) (uuid.UUID, error) {
+	if msg == nil {
+		return uuid.Nil, fmt.Errorf("missing publication: %s", key)
+	}
+	id, err := uuid.Parse(msg.Metadata[key])
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("invalid %s: %w", key, err)
+	}
+	if id == uuid.Nil {
+		return uuid.Nil, fmt.Errorf("invalid %s: zero UUID", key)
+	}
+	return id, nil
+}
+
+func handleThumbnailPublication(ctx context.Context, msg *pubsub.Message, create func(context.Context, uuid.UUID, uuid.UUID, string, string) error) {
+	groupID, err := requiredPublicationID(msg, "group_id")
+	if err != nil {
+		log.Warn().Err(err).Msg("invalid thumbnail publication")
+		return
+	}
+	attachmentID, err := requiredPublicationID(msg, "attachment_id")
+	if err != nil {
+		log.Warn().Err(err).Msg("invalid thumbnail publication")
+		return
+	}
+	err = create(ctx, groupID, attachmentID, msg.Metadata["title"], msg.Metadata["path"])
+	switch {
+	case errors.Is(err, repo.ErrThumbnailNotSupported):
+		// A PDF or another document: there is no thumbnail to make, and nothing failed.
+		log.Debug().Err(err).Msg("no thumbnail created")
+	case err != nil:
+		log.Err(err).Msg("failed to create thumbnail")
 	}
 }
 
@@ -334,8 +362,8 @@ func purgeStaleExports(ctx context.Context, app *app) {
 	defer func() { _ = bucket.Close() }()
 	purged := 0
 	for _, e := range candidates {
-		if e.ArtifactPath != "" {
-			err := bucket.Delete(ctx, app.repos.Attachments.GetFullPath(e.ArtifactPath))
+		if key, owned := repo.CollectionArtifactPath(e.GroupID, e.Kind, e.ArtifactPath); owned {
+			err := bucket.Delete(ctx, app.repos.Attachments.GetFullPath(key))
 			if err != nil && gcerrors.Code(err) != gcerrors.NotFound {
 				log.Warn().Err(err).
 					Str("export_id", e.ID.String()).

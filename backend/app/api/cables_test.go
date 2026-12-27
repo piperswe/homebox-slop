@@ -65,4 +65,25 @@ func TestCableRESTAccess(t *testing.T) {
 	in.AttachmentID = nil
 	result = call(o.token, http.MethodPost, history, in)
 	require.Equal(t, http.StatusOK, result.Code, result.Body.String())
+
+	args := map[string]any{"id": item.String()}
+	text, failed := o.callAs(key.Token, "cables_get", args)
+	require.True(t, failed, text)
+	require.NotContains(t, text, "wire.gauge")
+	text, failed = o.callAs(reader.Token, "cables_export", args)
+	require.False(t, failed, text)
+	require.Contains(t, text, "wire.gauge")
+	require.Contains(t, o.ok("cables_query", map[string]any{"input": map[string]any{"kind": cables.Spool, "stock": true}}), item.String())
+	newItem := o.create("items_create", map[string]any{"name": "Spare reel", testEnergyQuantity: 1})
+	input := map[string]any{testServiceRequestKey: uuid.NewString(), testEnergyExpectedRevision: 0, "profile": map[string]any{"kind": cables.Spool, "lengthEvidence": cables.Unknown}}
+	command := map[string]any{"id": newItem.String(), "input": input, "dryRun": true}
+	require.Contains(t, o.ok("cables_profile_save", command), newItem.String())
+	newPath := "entities/" + newItem.String() + "/cable-profile"
+	require.Equal(t, http.StatusNotFound, call(o.token, http.MethodGet, newPath, nil).Code)
+	command["dryRun"] = false
+	text, failed = o.callAs(reader.Token, "cables_profile_save", command)
+	require.True(t, failed, text)
+	require.Equal(t, http.StatusNotFound, call(o.token, http.MethodGet, newPath, nil).Code)
+	require.Contains(t, o.ok("cables_profile_save", command), newItem.String())
+	require.Equal(t, http.StatusOK, call(reader.Token, http.MethodGet, newPath, nil).Code)
 }

@@ -201,7 +201,7 @@ var (
 		{Name: "configuration_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "channel_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "evidence_id", Type: field.TypeUUID},
-		{Name: "supersedes_id", Type: field.TypeUUID, Unique: true, Nullable: true},
+		{Name: "supersedes_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// CableAssertionsTable holds the schema information for the "cable_assertions" table.
 	CableAssertionsTable = &schema.Table{
@@ -252,7 +252,7 @@ var (
 				OnDelete:   schema.Cascade,
 			},
 			{
-				Symbol:     "cable_assertions_cable_assertions_supersedes",
+				Symbol:     "cable_assertions_cable_assertions_corrections",
 				Columns:    []*schema.Column{CableAssertionsColumns[21]},
 				RefColumns: []*schema.Column{CableAssertionsColumns[0]},
 				OnDelete:   schema.SetNull,
@@ -981,7 +981,7 @@ var (
 		{Name: "group_id", Type: field.TypeUUID},
 		{Name: "profile_id", Type: field.TypeUUID},
 		{Name: "tester_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "corrects_id", Type: field.TypeUUID, Unique: true, Nullable: true},
+		{Name: "corrects_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// CableRunsTable holds the schema information for the "cable_runs" table.
 	CableRunsTable = &schema.Table{
@@ -1008,7 +1008,7 @@ var (
 				OnDelete:   schema.SetNull,
 			},
 			{
-				Symbol:     "cable_runs_cable_runs_corrects",
+				Symbol:     "cable_runs_cable_runs_corrections",
 				Columns:    []*schema.Column{CableRunsColumns[13]},
 				RefColumns: []*schema.Column{CableRunsColumns[0]},
 				OnDelete:   schema.SetNull,
@@ -1054,7 +1054,7 @@ var (
 		{Name: "group_id", Type: field.TypeUUID},
 		{Name: "spool_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "lead_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "corrects_id", Type: field.TypeUUID, Unique: true, Nullable: true},
+		{Name: "corrects_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// CableStockMovementsTable holds the schema information for the "cable_stock_movements" table.
 	CableStockMovementsTable = &schema.Table{
@@ -1081,7 +1081,7 @@ var (
 				OnDelete:   schema.SetNull,
 			},
 			{
-				Symbol:     "cable_stock_movements_cable_stock_movements_corrects",
+				Symbol:     "cable_stock_movements_cable_stock_movements_corrections",
 				Columns:    []*schema.Column{CableStockMovementsColumns[15]},
 				RefColumns: []*schema.Column{CableStockMovementsColumns[0]},
 				OnDelete:   schema.SetNull,
@@ -1514,6 +1514,7 @@ var (
 		{Name: "purchase_from", Type: field.TypeString, Nullable: true},
 		{Name: "purchase_price", Type: field.TypeFloat64, Default: 0},
 		{Name: "garage_purchase_price_known", Type: field.TypeBool, Default: false},
+		{Name: "merge_values_transferred", Type: field.TypeBool, Default: false},
 		{Name: "estimated_market_value", Type: field.TypeFloat64, Nullable: true},
 		{Name: "estimated_market_value_date", Type: field.TypeTime, Nullable: true},
 		{Name: "estimated_market_value_justification", Type: field.TypeString, Nullable: true, Size: 1000},
@@ -1539,25 +1540,25 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "entities_entities_children",
-				Columns:    []*schema.Column{EntitiesColumns[35]},
-				RefColumns: []*schema.Column{EntitiesColumns[0]},
-				OnDelete:   schema.SetNull,
-			},
-			{
-				Symbol:     "entities_entities_location_entities",
 				Columns:    []*schema.Column{EntitiesColumns[36]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
-				Symbol:     "entities_entity_types_entities",
+				Symbol:     "entities_entities_location_entities",
 				Columns:    []*schema.Column{EntitiesColumns[37]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "entities_entity_types_entities",
+				Columns:    []*schema.Column{EntitiesColumns[38]},
 				RefColumns: []*schema.Column{EntityTypesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "entities_groups_entities",
-				Columns:    []*schema.Column{EntitiesColumns[38]},
+				Columns:    []*schema.Column{EntitiesColumns[39]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -1682,6 +1683,7 @@ var (
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "is_location", Type: field.TypeBool, Default: false},
 		{Name: "icon", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "color", Type: field.TypeString, Nullable: true, Size: 255},
 		{Name: "entity_type_default_template", Type: field.TypeUUID, Nullable: true},
 		{Name: "group_entity_types", Type: field.TypeUUID},
 	}
@@ -1693,13 +1695,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "entity_types_entity_templates_default_template",
-				Columns:    []*schema.Column{EntityTypesColumns[7]},
+				Columns:    []*schema.Column{EntityTypesColumns[8]},
 				RefColumns: []*schema.Column{EntityTemplatesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "entity_types_groups_entity_types",
-				Columns:    []*schema.Column{EntityTypesColumns[8]},
+				Columns:    []*schema.Column{EntityTypesColumns[9]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},

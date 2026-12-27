@@ -50,6 +50,28 @@
 
   // Items and locations are both entities, so every field works on either.
   // For a location, Location is the location itself.
+  const cableFields = [
+    "cable_connector_a",
+    "cable_connector_b",
+    "cable_connector_pair",
+    "cable_direction",
+    "cable_length",
+    "cable_family",
+    "cable_data_rate",
+    "cable_power",
+    "cable_claimed_data_rate",
+    "cable_verified_data_rate",
+    "cable_claimed_power",
+    "cable_verified_power",
+    "cable_test_status",
+    "cable_last_tested",
+    "cable_capability_summary",
+    "cable_configuration",
+    "cable_target_device",
+    "cable_channels",
+    "wire_gauge",
+    "wire_remaining_length",
+  ];
   const entityDataFields = [
     { field: "name", key: "name" },
     { field: "description", key: "description" },
@@ -208,6 +230,10 @@
           </div>
           <SelectItem v-for="field in entityDataFields" :key="field.field" :value="field.field">
             {{ t(`components.label_template.editor.data_fields.${field.key}`) }}
+          </SelectItem>
+          <div class="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Cable Library</div>
+          <SelectItem v-for="field in cableFields" :key="field" :value="field">
+            {{ field.replaceAll("_", " ") }}
           </SelectItem>
           <div class="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
             {{ $t("components.label_template.editor.properties.link_fields") }}

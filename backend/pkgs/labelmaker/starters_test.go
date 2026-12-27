@@ -50,7 +50,7 @@ func TestStarterTemplatesRender(t *testing.T) {
 		CanvasData map[string]interface{} `json:"canvasData"`
 	}
 	require.NoError(t, json.Unmarshal(raw, &starters))
-	require.Len(t, starters, 3)
+	require.Len(t, starters, 4)
 
 	r, err := NewTemplateRenderer()
 	require.NoError(t, err)
@@ -66,6 +66,10 @@ func TestStarterTemplatesRender(t *testing.T) {
 			require.NotNil(t, preset)
 			assert.InDelta(t, preset.Height, s.Height, 0.001)
 
+			if s.Key == "cable_capability" {
+				entity.Name = "A very long USB-C braided charging cable"
+				entity.CableFields = map[string]string{"cable_capability_summary": "claimed 100 W"}
+			}
 			data, err := r.RenderTemplate(RenderContext{
 				Entity:   entity,
 				Template: &TemplateData{Width: s.Width, Height: s.Height, DPI: s.DPI, CanvasData: s.CanvasData},
@@ -81,6 +85,15 @@ func TestStarterTemplatesRender(t *testing.T) {
 			assert.Less(t, ink.Max.X, img.Bounds().Dx()-5)
 
 			switch s.Key {
+			case "cable_capability":
+				require.InDelta(t, 638, img.Bounds().Dx(), 1)
+				for y := 0; y < img.Bounds().Dy(); y++ {
+					for x := 248; x < 390; x++ {
+						if isInk(img, x, y) {
+							t.Fatalf("ink in wrapping region at %d,%d", x, y)
+						}
+					}
+				}
 			case "asset_tag":
 				assert.Equal(t, 76, img.Bounds().Dy())
 				// P-touch Editor prints only the middle 70 dots of 12 mm tape.

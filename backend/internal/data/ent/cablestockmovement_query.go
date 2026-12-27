@@ -4,6 +4,7 @@ package ent
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -21,14 +22,15 @@ import (
 // CableStockMovementQuery is the builder for querying CableStockMovement entities.
 type CableStockMovementQuery struct {
 	config
-	ctx          *QueryContext
-	order        []cablestockmovement.OrderOption
-	inters       []Interceptor
-	predicates   []predicate.CableStockMovement
-	withGroup    *GroupQuery
-	withSpool    *EntityQuery
-	withLead     *EntityQuery
-	withCorrects *CableStockMovementQuery
+	ctx             *QueryContext
+	order           []cablestockmovement.OrderOption
+	inters          []Interceptor
+	predicates      []predicate.CableStockMovement
+	withGroup       *GroupQuery
+	withSpool       *EntityQuery
+	withLead        *EntityQuery
+	withCorrections *CableStockMovementQuery
+	withCorrects    *CableStockMovementQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -131,6 +133,28 @@ func (_q *CableStockMovementQuery) QueryLead() *EntityQuery {
 	return query
 }
 
+// QueryCorrections chains the current query on the "corrections" edge.
+func (_q *CableStockMovementQuery) QueryCorrections() *CableStockMovementQuery {
+	query := (&CableStockMovementClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablestockmovement.Table, cablestockmovement.FieldID, selector),
+			sqlgraph.To(cablestockmovement.Table, cablestockmovement.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, cablestockmovement.CorrectionsTable, cablestockmovement.CorrectionsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // QueryCorrects chains the current query on the "corrects" edge.
 func (_q *CableStockMovementQuery) QueryCorrects() *CableStockMovementQuery {
 	query := (&CableStockMovementClient{config: _q.config}).Query()
@@ -145,7 +169,7 @@ func (_q *CableStockMovementQuery) QueryCorrects() *CableStockMovementQuery {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablestockmovement.Table, cablestockmovement.FieldID, selector),
 			sqlgraph.To(cablestockmovement.Table, cablestockmovement.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, cablestockmovement.CorrectsTable, cablestockmovement.CorrectsColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, cablestockmovement.CorrectsTable, cablestockmovement.CorrectsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -340,15 +364,16 @@ func (_q *CableStockMovementQuery) Clone() *CableStockMovementQuery {
 		return nil
 	}
 	return &CableStockMovementQuery{
-		config:       _q.config,
-		ctx:          _q.ctx.Clone(),
-		order:        append([]cablestockmovement.OrderOption{}, _q.order...),
-		inters:       append([]Interceptor{}, _q.inters...),
-		predicates:   append([]predicate.CableStockMovement{}, _q.predicates...),
-		withGroup:    _q.withGroup.Clone(),
-		withSpool:    _q.withSpool.Clone(),
-		withLead:     _q.withLead.Clone(),
-		withCorrects: _q.withCorrects.Clone(),
+		config:          _q.config,
+		ctx:             _q.ctx.Clone(),
+		order:           append([]cablestockmovement.OrderOption{}, _q.order...),
+		inters:          append([]Interceptor{}, _q.inters...),
+		predicates:      append([]predicate.CableStockMovement{}, _q.predicates...),
+		withGroup:       _q.withGroup.Clone(),
+		withSpool:       _q.withSpool.Clone(),
+		withLead:        _q.withLead.Clone(),
+		withCorrections: _q.withCorrections.Clone(),
+		withCorrects:    _q.withCorrects.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -385,6 +410,17 @@ func (_q *CableStockMovementQuery) WithLead(opts ...func(*EntityQuery)) *CableSt
 		opt(query)
 	}
 	_q.withLead = query
+	return _q
+}
+
+// WithCorrections tells the query-builder to eager-load the nodes that are connected to
+// the "corrections" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CableStockMovementQuery) WithCorrections(opts ...func(*CableStockMovementQuery)) *CableStockMovementQuery {
+	query := (&CableStockMovementClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCorrections = query
 	return _q
 }
 
@@ -477,10 +513,11 @@ func (_q *CableStockMovementQuery) sqlAll(ctx context.Context, hooks ...queryHoo
 	var (
 		nodes       = []*CableStockMovement{}
 		_spec       = _q.querySpec()
-		loadedTypes = [4]bool{
+		loadedTypes = [5]bool{
 			_q.withGroup != nil,
 			_q.withSpool != nil,
 			_q.withLead != nil,
+			_q.withCorrections != nil,
 			_q.withCorrects != nil,
 		}
 	)
@@ -517,6 +554,15 @@ func (_q *CableStockMovementQuery) sqlAll(ctx context.Context, hooks ...queryHoo
 	if query := _q.withLead; query != nil {
 		if err := _q.loadLead(ctx, query, nodes, nil,
 			func(n *CableStockMovement, e *Entity) { n.Edges.Lead = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCorrections; query != nil {
+		if err := _q.loadCorrections(ctx, query, nodes,
+			func(n *CableStockMovement) { n.Edges.Corrections = []*CableStockMovement{} },
+			func(n *CableStockMovement, e *CableStockMovement) {
+				n.Edges.Corrections = append(n.Edges.Corrections, e)
+			}); err != nil {
 			return nil, err
 		}
 	}
@@ -619,6 +665,39 @@ func (_q *CableStockMovementQuery) loadLead(ctx context.Context, query *EntityQu
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
+	}
+	return nil
+}
+func (_q *CableStockMovementQuery) loadCorrections(ctx context.Context, query *CableStockMovementQuery, nodes []*CableStockMovement, init func(*CableStockMovement), assign func(*CableStockMovement, *CableStockMovement)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*CableStockMovement)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(cablestockmovement.FieldCorrectsID)
+	}
+	query.Where(predicate.CableStockMovement(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(cablestockmovement.CorrectionsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.CorrectsID
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "corrects_id" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "corrects_id" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
 	}
 	return nil
 }
