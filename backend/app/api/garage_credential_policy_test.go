@@ -54,8 +54,8 @@ func TestGaragePrivateAccessMatchesRESTAndMCP(t *testing.T) {
 	}{
 		{"vehicles_ownership_get", map[string]any{"id": item}},
 		{"vehicles_documents_list", map[string]any{"id": item}},
-		{"vehicles_plate_save", map[string]any{"id": item, "settings": map[string]any{
-			"requestKey": "private-plate", "expectedRevision": 0, "jurisdiction": "TX", "plate": "TEST-PLATE", "effectiveOn": "2025-01-01",
+		{"vehicles_plate_save", map[string]any{"id": item, testScheduleSettings: map[string]any{
+			testServiceRequestKey: "private-plate", testEnergyExpectedRevision: 0, "jurisdiction": "TX", "plate": "TEST-PLATE", "effectiveOn": "2025-01-01",
 		}}},
 	} {
 		text, failed := o.callAs(federated.Raw, tc.name, tc.args)
