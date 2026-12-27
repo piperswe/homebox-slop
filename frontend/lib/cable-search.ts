@@ -42,6 +42,24 @@ export function parseCableQuery(input: string, connectors: CablesConnector[]) {
   const query = emptyQuery();
   const warnings: string[] = [];
   let text = input.trim().toLowerCase();
+  // Connector names can include dimensions such as 3.5 mm. Consume them before numeric filters.
+  const names = new Map<string, string>();
+  for (const c of connectors)
+    for (const name of [c.label, c.key, ...(c.aliases ?? [])])
+      if (name.trim() && c.key !== "unknown") names.set(name.toLowerCase(), c.key);
+  const pattern = [...names.keys()]
+    .sort((a, b) => b.length - a.length)
+    .map(name => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("|");
+  const ends: string[] = [];
+  if (pattern)
+    text = text.replace(new RegExp("(?<![a-z0-9])(?:" + pattern + ")(?![a-z0-9])", "g"), match => {
+      ends.push(names.get(match)!);
+      return " ";
+    });
+  query.from.connector = ends[0] ?? "";
+  query.to.connector = ends[1] ?? "";
+  if (ends.length > 2) warnings.push("Choose two connectors");
   const evidence = /\b(marker|declared)\b/.test(text)
     ? "marker"
     : /\b(claimed|rated|marked)\b/.test(text)
@@ -113,23 +131,6 @@ export function parseCableQuery(input: string, connectors: CablesConnector[]) {
       return " ";
     }
   );
-  const names = new Map<string, string>();
-  for (const c of connectors)
-    for (const name of [c.label, c.key, ...(c.aliases ?? [])])
-      if (name.trim() && c.key !== "unknown") names.set(name.toLowerCase(), c.key);
-  const pattern = [...names.keys()]
-    .sort((a, b) => b.length - a.length)
-    .map(name => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-    .join("|");
-  const ends: string[] = [];
-  if (pattern)
-    text = text.replace(new RegExp("(?<![a-z0-9])(?:" + pattern + ")(?![a-z0-9])", "g"), match => {
-      ends.push(names.get(match)!);
-      return " ";
-    });
-  query.from.connector = ends[0] ?? "";
-  query.to.connector = ends[1] ?? "";
-  if (ends.length > 2) warnings.push("Choose two connectors");
   const rest = text
     .replace(/\b(to|and|with|cables?)\b|[,]/g, " ")
     .replace(/\s+/g, " ")

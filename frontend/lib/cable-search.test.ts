@@ -23,3 +23,21 @@ it("separates declarations, negatives, unknowns and unrecognized words", () => {
   expect(warnings).toEqual(["purple"]);
   expect(query.rankText).toBe("");
 });
+
+it.each(["2.5", "3.5", "6.35"])("protects the %s mm jack label from length parsing", size => {
+  const label = size + " mm jack";
+  const key = "audio." + size.replace(".", "_");
+  const catalog = [...connectors, { key, label }];
+  const { query, warnings } = parseCableQuery("USB-C to " + label, catalog);
+  expect(warnings).toEqual([]);
+  expect([query.from.connector, query.to.connector]).toEqual(["usb.c", key]);
+  expect(query.minimumMm).toBeUndefined();
+  expect(query.maximumMm).toBeUndefined();
+  const reversed = parseCableQuery("2m " + label + " to USB-C", catalog);
+  expect(reversed.query).toMatchObject({
+    from: { connector: key },
+    to: { connector: "usb.c" },
+    minimumMm: 2000,
+    maximumMm: 2000,
+  });
+});
