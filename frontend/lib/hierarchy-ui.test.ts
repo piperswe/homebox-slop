@@ -16,10 +16,12 @@ describe("hierarchy UI", () => {
     expect(initialTagParent({ ...tag, parent }, []).parentTag?.id).toBe("parent");
   });
 
-  it("retains no parent for a root tag", () => {
-    expect(initialTagParent({ id: "root", parentId: null } as TagOut, [])).toEqual({
-      parentId: null,
-      parentTag: null,
-    });
+  it("retains no parent for a root tag, including the API's empty UUID", () => {
+    for (const parentId of [null, "00000000-0000-0000-0000-000000000000"]) {
+      expect(initialTagParent({ id: "root", parentId } as TagOut, [])).toEqual({
+        parentId: null,
+        parentTag: null,
+      });
+    }
   });
 });
