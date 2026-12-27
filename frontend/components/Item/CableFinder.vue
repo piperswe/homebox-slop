@@ -29,6 +29,9 @@
   const output = ref<number | "">("");
   const results = ref<CablesSuggestions>();
   const busy = ref(false);
+  const missingPort = computed(() =>
+    keys.some(side => deviceMode[side] && !ports[side].some(port => port.id === sockets[side].portId))
+  );
   const message = ref("");
   const open = ref(false);
   let generation = 0;
@@ -80,6 +83,7 @@
     { deep: true }
   );
   async function find() {
+    if (busy.value || missingPort.value) return;
     const ticket = ++generation;
     busy.value = true;
     message.value = "";
@@ -172,7 +176,7 @@
         >
         <label>Input (mV)<input v-model.number="input" type="number" min="1" /></label>
         <label>Output (mV)<input v-model.number="output" type="number" min="1" /></label>
-        <button type="submit" :disabled="busy">Find compatible cables</button>
+        <button type="submit" :disabled="busy || missingPort">Find compatible cables</button>
       </div>
       <p role="status">{{ busy ? "Checking available paths…" : message }}</p>
       <p v-if="results?.truncated">Candidate limit reached. Some paths were not evaluated.</p>

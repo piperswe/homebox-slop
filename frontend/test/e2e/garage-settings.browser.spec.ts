@@ -602,7 +602,9 @@ test("Cable Library finds a directional lead from a device port and records hist
   await panel.getByText("Save port").click();
   await panel.getByText("Find a cable", { exact: true }).click();
   const find = page.getByRole("button", { name: "Find compatible cables" });
-  await expect(page.getByRole("combobox", { name: "source port", exact: true })).not.toHaveValue("");
+  await expect(page.getByRole("combobox", { name: "source port", exact: true }).locator("option:checked")).toHaveText(
+    /Desk output/
+  );
   await page.getByLabel("Input (mV)").fill("9000");
   await find.click();
   await expect(page.getByText(/No available route meets/)).toBeVisible();
