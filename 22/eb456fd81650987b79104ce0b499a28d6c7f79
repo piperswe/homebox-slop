@@ -1,0 +1,49 @@
+backend/internal/core/services/service_cable_restore.go
+  s_83e9f51e5dda2c::t_6223e831f45235 51-53,57
+backend/internal/data/repo/repo_cable_cut.go
+  s_83e9f51e5dda2c::t_6223e831f45235 189,196-198,206,239-241,256
+  s_83e9f51e5dda2c::t_7650425c9db722 20,121,245-255,257
+backend/internal/core/cables/allocation_test.go
+  s_83e9f51e5dda2c::t_6223e831f45235 35
+backend/internal/core/services/service_cable_test.go
+  s_83e9f51e5dda2c::t_3212e685f32b6a 537-623
+  s_83e9f51e5dda2c::t_6223e831f45235 647,678,691
+backend/internal/core/cables/allocation.go
+  s_83e9f51e5dda2c::t_6223e831f45235 69,84-104
+backend/app/api/static/docs/docs.go
+  s_83e9f51e5dda2c::t_d7e427d57dbbb6 13387-13388,18407-18410
+backend/app/api/static/docs/openapi-3.json
+  s_83e9f51e5dda2c::t_2ae7ef9f57a434 14574-14575,19594-19597
+backend/app/api/static/docs/openapi-3.yaml
+  s_83e9f51e5dda2c::t_44860f167ca109 8832,12314-12316
+backend/app/api/static/docs/swagger.json
+  s_83e9f51e5dda2c::t_5ca71afaa2b5fa 13384-13385,18404-18407
+backend/app/api/static/docs/swagger.yaml
+  s_83e9f51e5dda2c::t_858d3e2237c57b 162,3616-3618
+docs/public/api/openapi-3.0.json
+  s_83e9f51e5dda2c::t_ea85d128987197 14574-14575,19594-19597
+docs/public/api/openapi-3.0.yaml
+  s_83e9f51e5dda2c::t_d492e281e4b464 8832,12314-12316
+docs/public/api/swagger-2.0.json
+  s_83e9f51e5dda2c::t_8a56074211d69c 13384-13385,18404-18407
+docs/public/api/swagger-2.0.yaml
+  s_83e9f51e5dda2c::t_3c1776dfccfa4f 162,3616-3618
+frontend/components/Item/WireStock.vue
+  s_83e9f51e5dda2c::t_2e45af4bcb15a5 12,26,37,112-118,132-149,157-162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "22eb456fd81650987b79104ce0b499a28d6c7f79",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+frontend/test/e2e/quick-add.browser.spec.ts
+  s_e18aa3c4c17a65::t_929d1fd4d44a73 105,111-115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3e1700ad1313920f266ead3f7e1156526ba20b54",
+  "prompts": {},
+  "sessions": {
+    "s_e18aa3c4c17a65": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d491dfd1dffesDaoE8wnML337v",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
