@@ -12,7 +12,6 @@
   import MdiContentDuplicate from "~icons/mdi/content-duplicate";
   import ServicePanel from "~/components/Garage/ServicePanel.vue";
   import type { MaintenanceFilters } from "~/lib/api/classes/maintenance";
-  import MaintenanceEditModal from "~~/components/Maintenance/EditModal.vue";
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
   import { Badge } from "@/components/ui/badge";
   import { Button, ButtonGroup } from "@/components/ui/button";
@@ -303,7 +302,6 @@
         <Button type="submit" size="sm">{{ t("service_log.apply_filters") }}</Button>
       </form>
     </details>
-    <MaintenanceEditModal ref="maintenanceEditModal" @changed="refresh" />
     <div class="container space-y-6">
       <BaseCard v-for="e in maintenanceDataList" :key="e.id" :class="{ 'border-destructive': isOverdue(e) }">
         <BaseSectionHeader class="border-b p-6">
