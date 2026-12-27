@@ -6,89 +6,125 @@
       {{ label }}
     </Label>
     <Popover v-model:open="open">
-      <PopoverTrigger as-child>
-        <Button
-          :id="id"
-          variant="outline"
-          role="combobox"
-          :aria-expanded="open"
-          :aria-label="!label && ariaLabel ? ariaLabel : undefined"
-          class="w-full justify-between"
-        >
-          <span class="truncate text-left">
-            <slot name="display" v-bind="{ item: value }">
-              {{ displayValue(value) || localizedPlaceholder }}
-            </slot>
-          </span>
-
-          <span class="ml-2 flex items-center">
-            <button
-              v-if="value"
-              type="button"
-              class="shrink-0 rounded p-1 hover:bg-primary/20"
-              :aria-label="t('components.item.selector.clear')"
-              @click.stop.prevent="clearSelection"
-            >
-              <X class="size-4" />
-            </button>
+      <div class="relative">
+        <PopoverTrigger as-child>
+          <Button
+            :id="id"
+            type="button"
+            variant="outline"
+            role="combobox"
+            :aria-expanded="open"
+            :aria-label="!label && ariaLabel ? ariaLabel : undefined"
+            class="w-full justify-between"
+          >
+            <span :class="cn('min-w-0 flex-auto truncate text-left', selected && 'pr-8')">
+              <slot name="display" v-bind="{ item: value }">
+                {{ displayValue(value) || localizedPlaceholder }}
+              </slot>
+            </span>
 
             <ChevronsUpDown class="ml-2 size-4 shrink-0 opacity-50" />
-          </span>
-        </Button>
-      </PopoverTrigger>
+          </Button>
+        </PopoverTrigger>
+        <button
+          v-if="selected"
+          type="button"
+          class="absolute right-10 top-1/2 -translate-y-1/2 rounded p-1 hover:bg-primary/20"
+          :aria-label="t('components.item.selector.clear')"
+          @click="clearSelection"
+        >
+          <X class="size-4" />
+        </button>
+      </div>
       <PopoverContent class="w-[--reka-popper-anchor-width] p-0">
-        <Command :ignore-filter="true">
-          <CommandInput v-model="search" :placeholder="localizedSearchPlaceholder" :display-value="_ => ''" />
-          <CommandEmpty>
-            <div v-if="isLoading" class="flex items-center justify-center p-4">
-              <div class="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
-              <span class="ml-2">{{ t("components.item.selector.searching") }}</span>
+        <div class="flex size-full flex-col overflow-hidden rounded-md bg-popover text-popover-foreground">
+          <div class="flex items-center px-3">
+            <Search class="mr-2 size-4 shrink-0 opacity-50" aria-hidden="true" />
+            <input
+              ref="searchInput"
+              v-model="search"
+              type="text"
+              role="combobox"
+              autocomplete="off"
+              aria-autocomplete="list"
+              aria-expanded="true"
+              :aria-label="localizedSearchPlaceholder"
+              :aria-controls="listboxId"
+              :aria-activedescendant="activeOptionId"
+              :placeholder="localizedSearchPlaceholder"
+              class="flex h-11 w-full rounded-md bg-transparent py-3 text-base outline-none placeholder:text-muted-foreground md:text-sm"
+              @keydown="onSearchKeydown"
+            />
+          </div>
+          <div v-if="isLoading" role="status" class="flex items-center justify-center p-4 text-sm">
+            <div class="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+            <span class="ml-2">{{ t("components.item.selector.searching") }}</span>
+          </div>
+          <p v-else-if="filtered.length === 0" role="status" class="p-4 text-center text-sm">
+            {{ localizedNoResultsText }}
+          </p>
+          <div
+            :id="listboxId"
+            ref="viewport"
+            role="listbox"
+            :aria-label="label || ariaLabel || localizedPlaceholder"
+            :aria-busy="isLoading"
+            class="max-h-[300px] overflow-y-auto overflow-x-hidden [overflow-anchor:none]"
+            @scroll.passive="onScroll"
+          >
+            <div v-if="topPadding > 0" aria-hidden="true" :style="{ height: topPadding + 'px' }" />
+            <div
+              v-for="entry in visibleItems"
+              :id="optionId(entry.index)"
+              :key="entry.key"
+              role="option"
+              :aria-selected="selected === entry.key"
+              :aria-posinset="entry.index + 1"
+              :aria-setsize="filtered.length"
+              :aria-disabled="isLoading || undefined"
+              :data-state="selected === entry.key ? 'checked' : 'unchecked'"
+              :data-highlighted="activeKey === entry.key ? '' : undefined"
+              :style="{ height: itemHeightPx + 'px' }"
+              class="relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
+              @pointermove="activeKey = entry.key"
+              @mousedown.prevent
+              @click="select(entry.key, $event.detail > 0)"
+            >
+              <Check :class="cn('mr-2 h-4 w-4 shrink-0', selected === entry.key ? 'opacity-100' : 'opacity-0')" />
+              <slot name="display" v-bind="{ item: entry.item }">
+                {{ displayValue(entry.item) }}
+              </slot>
             </div>
-            <div v-else>
-              {{ localizedNoResultsText }}
-            </div>
-          </CommandEmpty>
-          <CommandList ref="listRef" :key="commandListKey">
-            <CommandGroup>
-              <div v-if="topPadding > 0" aria-hidden="true" :style="{ height: topPadding + 'px' }" />
-              <CommandItem
-                v-for="entry in visibleItems"
-                :key="itemKey(entry.item)"
-                :value="itemKey(entry.item)"
-                :style="{ height: itemHeightPx + 'px' }"
-                @select="select(entry.item)"
-              >
-                <Check :class="cn('mr-2 h-4 w-4', isSelected(entry.item) ? 'opacity-100' : 'opacity-0')" />
-                <slot name="display" v-bind="{ item: entry.item }">
-                  {{ displayValue(entry.item) }}
-                </slot>
-              </CommandItem>
-              <div v-if="bottomPadding > 0" aria-hidden="true" :style="{ height: bottomPadding + 'px' }" />
-            </CommandGroup>
-          </CommandList>
-        </Command>
+            <div v-if="bottomPadding > 0" aria-hidden="true" :style="{ height: bottomPadding + 'px' }" />
+          </div>
+        </div>
       </PopoverContent>
     </Popover>
   </div>
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, watch } from "vue";
-  import { Check, ChevronsUpDown, X } from "lucide-vue-next";
-  import fuzzysort from "fuzzysort";
-  import { unrefElement, useElementSize, useScroll, useVModel } from "@vueuse/core";
+  import { computed, nextTick, ref, watch } from "vue";
+  import { Check, ChevronsUpDown, Search, X } from "lucide-vue-next";
+  import { useVModel } from "@vueuse/core";
+  import {
+    itemDisplay,
+    itemKey as selectorKey,
+    selectedKey,
+    filterSelectorItems,
+    useSelectorSearch,
+    type SelectorItem,
+    type SelectorObject,
+  } from "~/lib/item-selector";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
-  import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "~/components/ui/command";
   import { Label } from "~/components/ui/label";
   import { Popover, PopoverContent, PopoverTrigger } from "~/components/ui/popover";
   import { cn } from "~/lib/utils";
 
   const { t } = useI18n();
 
-  type ItemsObject = {
-    [key: string]: unknown;
-  };
+  type ItemsObject = SelectorObject;
 
   interface Props {
     label?: string;
@@ -128,7 +164,10 @@
 
   const id = useId();
   const open = ref(false);
-  const search = useVModel(props, "search", emit);
+  const listboxId = `${id}-options`;
+  const searchInput = ref<HTMLInputElement | null>(null);
+  const viewport = ref<HTMLElement | null>(null);
+  const search = useSelectorSearch(props, emit);
   const value = useVModel(props, "modelValue", emit);
   const hasInitialSearch = ref(false);
 
@@ -155,43 +194,149 @@
     }
   }
 
-  watch(
-    () => open.value,
-    isOpen => {
-      if (isOpen) {
-        handlePopoverOpen();
-      }
+  watch(open, async isOpen => {
+    if (isOpen) {
+      void handlePopoverOpen();
+      await nextTick();
+      searchInput.value?.focus();
+    } else {
+      search.value = "";
     }
+  });
+
+  function displayValue(item: SelectorItem | null | undefined): string {
+    return itemDisplay(item, props.itemText);
+  }
+
+  function itemKey(item: SelectorItem): string {
+    return selectorKey(item, props.itemValue, props.itemText);
+  }
+
+  const selected = computed(() => selectedKey(value.value, props.items, props.itemValue, props.itemText));
+  const filtered = computed(() =>
+    filterSelectorItems(props.items, search.value, props.excludeItems, props.itemValue, props.itemText)
+  );
+  const itemsByKey = computed(() => new Map(filtered.value.map(item => [itemKey(item), item])));
+  const filteredKeys = computed(() => [...itemsByKey.value.keys()]);
+  const itemIndex = computed(() => new Map(filteredKeys.value.map((key, index) => [key, index])));
+  const activeKey = ref("");
+  const scrollTop = ref(0);
+  const itemHeightPx = computed(() => (Number.isFinite(props.itemHeight) ? Math.max(1, props.itemHeight) : 32));
+  const viewportHeight = computed(() => Math.min(300, filtered.value.length * itemHeightPx.value));
+  const OVERSCAN = 5;
+  const visibleRange = computed(() => {
+    const total = filtered.value.length;
+    const start = Math.max(0, Math.floor(scrollTop.value / itemHeightPx.value) - OVERSCAN);
+    const end = Math.min(total, Math.ceil((scrollTop.value + viewportHeight.value) / itemHeightPx.value) + OVERSCAN);
+    return { start: Math.min(start, total), end };
+  });
+  const visibleItems = computed(() =>
+    filtered.value.slice(visibleRange.value.start, visibleRange.value.end).map((item, i) => ({
+      item,
+      key: itemKey(item),
+      index: visibleRange.value.start + i,
+    }))
+  );
+  const topPadding = computed(() => visibleRange.value.start * itemHeightPx.value);
+  const bottomPadding = computed(() => (filtered.value.length - visibleRange.value.end) * itemHeightPx.value);
+  const optionId = (index: number) => `${listboxId}-${index}`;
+  const activeOptionId = computed(() => {
+    const index = itemIndex.value.get(activeKey.value);
+    if (index === undefined || index < visibleRange.value.start || index >= visibleRange.value.end) return undefined;
+    return optionId(index);
+  });
+
+  function setScrollTop(top: number) {
+    scrollTop.value = Math.max(0, Math.min(top, filtered.value.length * itemHeightPx.value - viewportHeight.value));
+    if (viewport.value) viewport.value.scrollTop = scrollTop.value;
+  }
+
+  function activate(index: number) {
+    if (!filteredKeys.value.length) {
+      activeKey.value = "";
+      return;
+    }
+    index = Math.max(0, Math.min(index, filteredKeys.value.length - 1));
+    activeKey.value = filteredKeys.value[index]!;
+    const top = index * itemHeightPx.value;
+    const bottom = top + itemHeightPx.value;
+    if (top < scrollTop.value) setScrollTop(top);
+    else if (bottom > scrollTop.value + viewportHeight.value) setScrollTop(bottom - viewportHeight.value);
+  }
+
+  // A fresh result list or reopened popover has no valid old scroll offset.
+  // Resolve the selected key over the *entire* result list before scrolling.
+  watch(
+    [open, selected, () => JSON.stringify(filteredKeys.value)],
+    ([isOpen]) => {
+      setScrollTop(0);
+      if (isOpen) activate(search.value.trim() ? 0 : (itemIndex.value.get(selected.value) ?? 0));
+      else activeKey.value = "";
+    },
+    { flush: "post" }
   );
 
-  function isStrings(arr: string[] | ItemsObject[]): arr is string[] {
-    return arr.length > 0 && typeof arr[0] === "string";
+  function onScroll(event: Event) {
+    const el = event.currentTarget as HTMLElement;
+    scrollTop.value = el.scrollTop;
+    if (!filteredKeys.value.length) return;
+    const firstVisible = Math.min(filteredKeys.value.length - 1, Math.ceil(el.scrollTop / itemHeightPx.value));
+    const lastVisible = Math.max(
+      firstVisible,
+      Math.min(filteredKeys.value.length - 1, Math.floor((el.scrollTop + el.clientHeight) / itemHeightPx.value) - 1)
+    );
+    const current = itemIndex.value.get(activeKey.value);
+    // Manual scroll must not leave a disconnected active descendant. Keep a
+    // visibly highlighted option; Enter follows that, not a hidden old row.
+    if (current === undefined || current < firstVisible) activeKey.value = filteredKeys.value[firstVisible]!;
+    else if (current > lastVisible) activeKey.value = filteredKeys.value[lastVisible]!;
   }
 
-  function displayValue(item: string | ItemsObject | null | undefined): string {
-    if (!item) return "";
-    if (typeof item === "string") return item;
-    return (item[props.itemText] as string) || "";
-  }
-
-  function itemKey(item: string | ItemsObject): string {
-    if (typeof item === "string") return item;
-    return (item[props.itemValue] as string) || displayValue(item);
-  }
-
-  function isSelected(item: string | ItemsObject): boolean {
-    if (!value.value) return false;
-    if (typeof item === "string") return value.value === item;
-    if (typeof value.value === "string") return itemKey(item) === value.value;
-    return itemKey(item) === itemKey(value.value);
-  }
-
-  function select(item: string | ItemsObject) {
-    if (isSelected(item)) {
-      value.value = null;
-    } else {
-      value.value = item;
+  function onSearchKeydown(event: KeyboardEvent) {
+    if (event.isComposing || event.keyCode === 229) return;
+    if (!["ArrowDown", "ArrowUp", "Home", "End", "Enter"].includes(event.key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (props.isLoading || !filteredKeys.value.length) return;
+    const index = itemIndex.value.get(activeKey.value);
+    switch (event.key) {
+      case "ArrowDown":
+        activate(index === undefined ? 0 : index + 1);
+        break;
+      case "ArrowUp":
+        activate(index === undefined ? filteredKeys.value.length - 1 : index - 1);
+        break;
+      case "Home":
+        activate(0);
+        break;
+      case "End":
+        activate(filteredKeys.value.length - 1);
+        break;
+      case "Enter": {
+        // The active option must already be rendered and visibly highlighted.
+        // A pending scroll or list replacement cannot select an unseen row.
+        const list = viewport.value;
+        const option = activeOptionId.value && list?.ownerDocument.getElementById(activeOptionId.value);
+        if (list && option && list.contains(option) && option.hasAttribute("data-highlighted")) {
+          const rowBounds = option.getBoundingClientRect();
+          const listBounds = list.getBoundingClientRect();
+          if (rowBounds.top >= listBounds.top - 1 && rowBounds.bottom <= listBounds.bottom + 1) {
+            select(activeKey.value, false);
+          }
+        }
+        break;
+      }
     }
+  }
+
+  function select(key: string, pointer: boolean) {
+    if (props.isLoading) return;
+    const item = itemsByKey.value.get(key);
+    if (!item) return;
+    if (key !== selected.value) value.value = item;
+    // Enter on the highlighted current selection preserves it. A direct
+    // pointer re-selection can still toggle it off, or use the clear button.
+    else if (pointer) value.value = null;
     open.value = false;
   }
 
@@ -200,80 +345,4 @@
     search.value = "";
     open.value = false;
   }
-
-  const filtered = computed(() => {
-    // Explicitly depend on all reactive sources
-    const items = props.items;
-    const searchTerm = search.value;
-    const excludeItems = props.excludeItems;
-
-    let baseItems = items;
-
-    if (!isStrings(baseItems) && excludeItems) {
-      const excludeIds = excludeItems.map(i => i.id);
-      baseItems = baseItems.filter(item => !excludeIds?.includes(item.id));
-    }
-
-    if (!searchTerm) return baseItems;
-
-    if (isStrings(baseItems)) {
-      return baseItems.filter(item => item.toLowerCase().includes(searchTerm.toLowerCase()));
-    } else {
-      // Fuzzy search on itemText
-      return fuzzysort.go(searchTerm, baseItems, { key: props.itemText, all: true }).map(i => i.obj);
-    }
-  });
-
-  // Generate a unique key to force CommandList re-render when items change
-  const commandListKey = computed(() => {
-    return JSON.stringify(filtered.value.map(item => itemKey(item)));
-  });
-
-  // Virtualize the list so the popover stays responsive with thousands of items.
-  const itemHeightPx = computed(() => props.itemHeight);
-  const OVERSCAN = 5;
-
-  const listRef = ref();
-  const scrollContainer = computed<HTMLElement | null>(() => {
-    return (unrefElement(listRef.value) as HTMLElement | null) ?? null;
-  });
-  const { y: scrollTop } = useScroll(scrollContainer);
-  const { height: viewportHeight } = useElementSize(scrollContainer);
-
-  const visibleRange = computed(() => {
-    const total = filtered.value.length;
-    if (total === 0) return { start: 0, end: 0 };
-    const h = viewportHeight.value || 300;
-    const ih = itemHeightPx.value;
-    const start = Math.max(0, Math.floor(scrollTop.value / ih) - OVERSCAN);
-    const visibleCount = Math.ceil(h / ih) + OVERSCAN * 2;
-    const end = Math.min(total, start + visibleCount);
-    return { start, end };
-  });
-
-  const visibleItems = computed(() => {
-    const { start, end } = visibleRange.value;
-    return filtered.value.slice(start, end).map((item, i) => ({
-      item,
-      index: start + i,
-    }));
-  });
-
-  const topPadding = computed(() => visibleRange.value.start * itemHeightPx.value);
-  const bottomPadding = computed(
-    () => Math.max(0, filtered.value.length - visibleRange.value.end) * itemHeightPx.value
-  );
-
-  watch([() => search.value, () => props.items], () => {
-    const el = scrollContainer.value;
-    if (el) el.scrollTop = 0;
-  });
-
-  watch(open, isOpen => {
-    if (!isOpen) return;
-    nextTick(() => {
-      const el = scrollContainer.value;
-      if (el) el.scrollTop = 0;
-    });
-  });
 </script>
