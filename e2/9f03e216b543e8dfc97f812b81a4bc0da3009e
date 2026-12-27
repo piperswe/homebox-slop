@@ -130,6 +130,7 @@ backend/internal/core/services/service_cable_test.go
   s_83e9f51e5dda2c::t_bf286756b8b69f 879,894-898,918-919
   s_83e9f51e5dda2c::t_a8daca9c69d2c7 27,272,371,464,775,876
   s_83e9f51e5dda2c::t_a1ac14155cc83c 290-294
+  s_83e9f51e5dda2c::t_76c61438e9c744 790
 docs/public/api/openapi-3.0.json
   s_53347e69b0b404::t_1370b2081f0afc 1930-2010,14595-14598,14802-14818,14844-14920,15198-15221,19995-20008,20150-20288,20410-20463
   s_3d47b0b2abbce0::t_f76a4349bf8fc8 14551-14559
@@ -400,6 +401,7 @@ backend/internal/data/repo/repo_cable_cut.go
   s_83e9f51e5dda2c::t_7650425c9db722 24,273,275,276,278-281,283
   s_83e9f51e5dda2c::t_eec2c3a606cbd1 8,15,36,39,42,46,55-57,59,75,77,122-130,134,148-149,159,162,217,219,232,255,274,277,284-293
   s_83e9f51e5dda2c::t_17ecab38f8b1dd 5-6,138-147
+  s_83e9f51e5dda2c::t_76c61438e9c744 171
 frontend/lib/cable-money.test.ts
   s_83e9f51e5dda2c::t_345145eced1abc 1-8
   s_83e9f51e5dda2c::t_f423e8c9b9e6e9 9
@@ -410,6 +412,7 @@ backend/internal/core/services/all.go
   s_83e9f51e5dda2c::t_d6dee531a838c7 168
 backend/internal/data/repo/repo_cable_batch.go
   s_83e9f51e5dda2c::t_f161723c56b52d 17,49,129,160-164,172,182,217,230,248,281
+  s_83e9f51e5dda2c::t_76c61438e9c744 207
 backend/internal/data/repo/repo_cable_connections.go
   s_83e9f51e5dda2c::t_7fd3a5de331a7a 69,82,85,89,92,98,101,109,114,118,126,130,146,150,158,165,174,182,186,189,193,196,199-200,203,209,211-257,263,265-266,270,272-273
   s_83e9f51e5dda2c::t_94de70395ac4dd 66-68
