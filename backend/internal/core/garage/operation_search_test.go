@@ -234,4 +234,11 @@ func TestGarageSearchAliasesAndEquipment(t *testing.T) {
 		require.True(t, ok, key)
 		require.False(t, OperationEquipmentMatches(key, "electric", "", ""), key)
 	}
+	for _, def := range Operations() {
+		switch def.Component {
+		case "engine_air_filter", "spark_plug_wire", "valve_clearance", "rotary_engine", "ignition_points", "flywheel":
+			require.False(t, OperationEquipmentMatches(def.Key, "electric", "", ""), def.Key)
+			require.True(t, OperationEquipmentMatches(def.Key, "combustion", "", ""), def.Key)
+		}
+	}
 }
