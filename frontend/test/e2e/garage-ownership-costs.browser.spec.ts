@@ -517,3 +517,34 @@ test("reviews a partial disposition CSV before making the vehicle former", async
   });
   expect(report.disposition.proceeds).toBeUndefined();
 });
+
+test("requires a fresh sale form when the vehicle changed before checklist loading", async ({ page, request }) => {
+  const { item, path, headers, session } = await ownershipFixture(request);
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${item.id}?tab=ownership`);
+  await page.getByRole("button", { name: "Show costs" }).click();
+  await expect(page.getByRole("button", { name: "Record sale", exact: true })).toBeVisible();
+
+  const version = await (await request.get(`${path}/ownership-costs`, { headers })).json();
+  const sale = await request.put(`${path}/ownership-costs/sale`, {
+    headers,
+    data: {
+      date: "2025-09-01",
+      amountMinor: 2500000,
+      expectedUpdatedAt: version.itemUpdatedAt,
+      reviewSale: true,
+      requestKey: crypto.randomUUID(),
+    },
+  });
+  expect(sale.ok(), await sale.text()).toBeTruthy();
+
+  await page.getByRole("button", { name: "Record sale", exact: true }).click();
+  const form = page.locator("form").filter({
+    has: page.getByRole("heading", { name: "Record sale", exact: true }),
+  });
+  await expect(form.getByRole("alert")).toHaveText("The record changed. Reload it and try again.");
+  await expect(form.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  const saved = await (await request.get(`${path}/ownership-costs`, { headers })).json();
+  expect(saved.sale.amountMinor).toBe(2500000);
+  expect(saved.saleDate).toBe("2025-09-01");
+});
