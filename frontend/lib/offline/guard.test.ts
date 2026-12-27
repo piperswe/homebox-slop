@@ -109,6 +109,16 @@ describe("write guard", () => {
     expect(monitor.reportFailure).toHaveBeenCalledTimes(2);
   });
 
+  test("leaves failed offline authentication to the login form", async () => {
+    server(() => Promise.reject(new TypeError("Failed to fetch")));
+    const { requests, notify, monitor } = setup();
+    for (const url of ["/api/v1/users/login", "/api/v1/users/login/passkey/finish", "/api/v1/users/register"]) {
+      await expect(requests.post({ url })).resolves.toMatchObject({ status: 0, networkError: true });
+    }
+    expect(notify).not.toHaveBeenCalled();
+    expect(monitor.reportFailure).toHaveBeenCalledTimes(3);
+  });
+
   test("still rejects a cancelled request", async () => {
     server(() => Promise.reject(new DOMException("cancelled", "AbortError")));
     const { requests } = setup();
