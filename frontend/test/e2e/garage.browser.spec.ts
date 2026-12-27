@@ -567,9 +567,19 @@ test.describe("collection recovery on a mounted Garage page", () => {
       vehicles: [vehicleRow(`${suffix} vehicle`)],
     });
 
-    await page.addInitScript(tenant => {
-      localStorage.setItem("homebox/preferences/location", JSON.stringify({ collectionId: tenant }));
-    }, group.id);
+    const self = await request.get("/api/v1/users/self", { headers });
+    expect(self.ok()).toBeTruthy();
+    const user = (await self.json()).item as { id: string };
+    // The previous selection belongs to this same account. A settings refresh
+    // must not treat it as an unowned selection left over from another user.
+    await page.addInitScript(
+      ({ tenant, owner }) => {
+        localStorage.setItem("homebox/preferences/owner", owner);
+        localStorage.setItem("homebox/preferences/location", JSON.stringify({ collectionId: tenant }));
+        sessionStorage.setItem("homebox/active-collection", tenant);
+      },
+      { tenant: group.id, owner: user.id }
+    );
     await page.route(/\/api\/v1\/groups\/all$/, async route => {
       await firstRequested.promise;
       await route.fulfill({ json: [other] });
