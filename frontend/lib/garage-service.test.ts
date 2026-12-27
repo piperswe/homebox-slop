@@ -6,7 +6,10 @@ import {
   searchServiceOperations,
   decimalAmount,
   formattedServiceAmount,
+  newServiceLineDraft,
+  serviceLinePayloads,
 } from "./garage-service";
+import { formatGarageInventoryAmount } from "./garage-ownership";
 import { isGarageRequest } from "./offline/garage";
 
 describe("Garage service values", () => {
@@ -87,4 +90,40 @@ test("finds accented and punctuated shop aliases and ranks exact names first", (
   expect(searchServiceOperations(choices, "serpentine")[0]?.key).toBe("accessory_belt.replace");
   expect(searchServiceOperations(choices, "powertrain belt")).toHaveLength(2);
   expect(searchServiceOperations(choices, "brake")).toEqual([]);
+});
+
+test("formats legacy inventory prices with custom currency codes and usual ISO precision", () => {
+  expect(formatGarageInventoryAmount(1234.5, "slsh", "de-DE")).toBe("1.234,50 SLSH");
+  expect(formatGarageInventoryAmount(1234.5, "JPY", "en-US")).toBe("¥1,235");
+  expect(formatGarageInventoryAmount(12.5, "USD", "en-US")).toBe("$12.50");
+});
+
+test("normalizes localized numeric service answers and prices without altering text or precision", () => {
+  expect(minorUnits("12,5", 2, "de-DE")).toBe(1250);
+  expect(minorUnits("٢٥٫٥", 2, "ar-EG")).toBe(2550);
+  expect(minorUnits("12.50", 2, "de-DE")).toBe(1250);
+  expect(() => minorUnits("12,5", 2, "en-US")).toThrow();
+  expect(() => minorUnits("1.234,50", 2, "de-DE")).toThrow();
+  const line = newServiceLineDraft();
+  line.definition = {
+    key: "fixture",
+    label: "Fixture",
+    revision: 1,
+    component: "engine",
+    effect: "inspect",
+    action: "inspect",
+    category: "maintenance",
+    fields: [
+      { id: "reading", label: "Measurement", type: "number" },
+      { id: "description", label: "Description", type: "text" },
+    ],
+  };
+  line.answers = { reading: { value: "12,500", unit: "mm" }, description: { value: "12,5 is the marking" } };
+  line.amount = "50,25";
+  line.stock = [{ itemId: "stock-item", quantity: "0,25", existingPurchase: false }];
+  const payload = serviceLinePayloads([line], 2, "Missing", undefined, "de-DE")[0]!;
+  expect(payload.answers.reading).toEqual({ value: "12.500", unit: "mm" });
+  expect(payload.answers.description?.value).toBe("12,5 is the marking");
+  expect(payload.amountMinor).toBe(5025);
+  expect(payload.stock?.[0]?.quantity).toBe("0.25");
 });
