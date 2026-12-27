@@ -18,11 +18,11 @@ func TestCableAllocation(t *testing.T) {
 		_, err = a.Allocate(bad)
 		require.ErrorIs(t, err, ErrInvalid)
 	}
-	cents, err := MinorUnits(19.99)
+	cents, err := MinorUnits(19.99, 2)
 	require.NoError(t, err)
 	require.Equal(t, int64(1999), cents)
 	for _, bad := range []float64{0.001, math.NaN(), math.Inf(1)} {
-		_, err = MinorUnits(bad)
+		_, err = MinorUnits(bad, 2)
 		require.ErrorIs(t, err, ErrInvalid)
 	}
 }

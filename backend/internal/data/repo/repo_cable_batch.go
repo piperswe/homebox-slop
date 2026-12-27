@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/cables"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -45,6 +46,7 @@ type CableBatchRow struct {
 	Amount cables.Allocation `json:"amount"`
 }
 type CableBatchPlan struct {
+	Decimals      int             `json:"decimals"`
 	Digest        string          `json:"digest"`
 	Rows          []CableBatchRow `json:"rows"`
 	SourceVersion string          `json:"sourceVersion"`
@@ -124,7 +126,7 @@ func batchProfile(base cables.Profile, u CableUnit) cables.Profile {
 	return p
 }
 
-func (r *EntityRepository) BatchCables(ctx context.Context, gid, id uuid.UUID, in CableBatch, auto bool) (CableBatchPlan, error) {
+func (r *EntityRepository) BatchCables(ctx context.Context, gid, id uuid.UUID, in CableBatch, auto bool, registry *currencies.CurrencyRegistry) (CableBatchPlan, error) {
 	var plan CableBatchPlan
 	if !in.valid() {
 		return plan, cables.ErrInvalid
@@ -155,6 +157,11 @@ func (r *EntityRepository) BatchCables(ctx context.Context, gid, id uuid.UUID, i
 	}
 	plan.SourceVersion = src.UpdatedAt.UTC().Format(time.RFC3339Nano)
 	plan.Currency = g.Currency
+	decimals, ok := registry.Decimals(g.Currency)
+	if !ok {
+		return plan, cables.ErrInvalid
+	}
+	plan.Decimals = decimals
 	request := in
 	request.Confirm = nil
 	raw, err := json.Marshal(request)
@@ -162,7 +169,7 @@ func (r *EntityRepository) BatchCables(ctx context.Context, gid, id uuid.UUID, i
 		return plan, err
 	}
 	plan.Digest = fmt.Sprintf("%x", sha256.Sum256(raw))
-	amounts, err := prepareCableUnits(ctx, db, gid, src, in)
+	amounts, err := prepareCableUnits(ctx, db, gid, src, in, decimals)
 	if err != nil {
 		return plan, err
 	}
@@ -172,7 +179,7 @@ func (r *EntityRepository) BatchCables(ctx context.Context, gid, id uuid.UUID, i
 		if in.Split && i == in.Keep {
 			target = id
 		}
-		err = writeCableUnit(ctx, db, gid, src, target, u, in.Split, amounts[i])
+		err = writeCableUnit(ctx, db, gid, src, target, u, in.Split, amounts[i], decimals)
 		if err != nil {
 			return plan, err
 		}
@@ -200,7 +207,7 @@ func (r *EntityRepository) BatchCables(ctx context.Context, gid, id uuid.UUID, i
 	return plan, tx.Commit()
 }
 
-func prepareCableUnits(ctx context.Context, db *ent.Client, gid uuid.UUID, src *ent.Entity, in CableBatch) ([]cables.Allocation, error) {
+func prepareCableUnits(ctx context.Context, db *ent.Client, gid uuid.UUID, src *ent.Entity, in CableBatch, decimals int) ([]cables.Allocation, error) {
 	if src.Edges.CableProfile != nil && src.Edges.CableProfile.Kind == cables.Spool {
 		return nil, cables.ErrInvalid
 	}
@@ -213,7 +220,7 @@ func prepareCableUnits(ctx context.Context, db *ent.Client, gid uuid.UUID, src *
 	if err := requirePhysicalItem(ctx, db, gid, src.ID); err != nil {
 		return nil, err
 	}
-	amount, err := itemAllocation(src)
+	amount, err := itemAllocation(src, decimals)
 	if err != nil {
 		return nil, err
 	}
@@ -231,7 +238,7 @@ func prepareCableUnits(ctx context.Context, db *ent.Client, gid uuid.UUID, src *
 	return amount.Allocate(weights)
 }
 
-func writeCableUnit(ctx context.Context, db *ent.Client, gid uuid.UUID, src *ent.Entity, target uuid.UUID, u CableUnit, split bool, amount cables.Allocation) error {
+func writeCableUnit(ctx context.Context, db *ent.Client, gid uuid.UUID, src *ent.Entity, target uuid.UUID, u CableUnit, split bool, amount cables.Allocation, decimals int) error {
 	if target == src.ID {
 		q := db.Entity.UpdateOneID(target).SetName(u.Name)
 		if u.Serial != "" {
@@ -264,7 +271,7 @@ func writeCableUnit(ctx context.Context, db *ent.Client, gid uuid.UUID, src *ent
 	if !split {
 		return nil
 	}
-	if err := applyAllocation(ctx, db, gid, target, amount); err != nil {
+	if err := applyAllocation(ctx, db, gid, target, amount, decimals); err != nil {
 		return err
 	}
 	for _, photo := range u.Photos {

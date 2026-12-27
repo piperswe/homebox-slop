@@ -289,6 +289,8 @@ export interface CablesConverter {
 }
 
 export interface CablesCutPlan {
+  currency: string;
+  decimals: number;
   output: CablesAllocation;
   remainingMm?: number | null;
   spool: CablesAllocation;
@@ -2089,6 +2091,7 @@ export interface CableBatch {
 
 export interface CableBatchPlan {
   currency: string;
+  decimals: number;
   digest: string;
   rows: CableBatchRow[];
   sourceVersion: string;

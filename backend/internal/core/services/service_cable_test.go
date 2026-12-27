@@ -544,7 +544,7 @@ func TestCableUnknownBalanceCut(t *testing.T) {
 			owner, err := f.repos.Users.Create(ctx, repo.UserCreate{Name: cableOwnerName, Email: cableOwnerEmail, DefaultGroupID: g.ID, IsOwner: true})
 			require.NoError(t, err)
 			ctx = SetUserCtx(ctx, &owner, "")
-			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCablesEnabled(true).Exec(ctx))
+			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCablesEnabled(true).SetCurrency("KWD").Exec(ctx))
 			e := f.repos.Entities
 
 			item, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Spool", Quantity: 1})
@@ -556,17 +556,19 @@ func TestCableUnknownBalanceCut(t *testing.T) {
 			_, err = e.MeasureCable(ctx, g.ID, item.ID, repo.CableMeasurement{RequestKey: uuid.NewString(), ExpectedRevision: 1, Source: "Original length unavailable"})
 			require.NoError(t, err)
 			in := repo.CableCut{RequestKey: uuid.NewString(), LeadID: uuid.New(), ExpectedRevision: 2, Source: "Ruler", Name: "Lead", LengthMM: 2000, WasteMM: 50}
-			_, err = e.CutCable(ctx, g.ID, item.ID, in, true)
+			_, err = e.CutCable(ctx, g.ID, item.ID, in, true, f.svc.Currencies)
 			require.ErrorIs(t, err, cables.ErrInvalid)
 			in.ShareBPS = new(int64(2500))
-			plan, err := e.CutCable(ctx, g.ID, item.ID, in, true)
+			plan, err := e.CutCable(ctx, g.ID, item.ID, in, true, f.svc.Currencies)
 			require.NoError(t, err)
 			require.Nil(t, plan.RemainingMM)
-			require.Equal(t, int64(2500), plan.Output.Purchase)
-			require.Equal(t, int64(7500), plan.Spool.Purchase)
-			require.Equal(t, int64(8517), *plan.Output.Market+*plan.Spool.Market)
+			require.Equal(t, 3, plan.Decimals)
+			require.Equal(t, "KWD", plan.Currency)
+			require.Equal(t, int64(25000), plan.Output.Purchase)
+			require.Equal(t, int64(75000), plan.Spool.Purchase)
+			require.Equal(t, int64(85170), *plan.Output.Market+*plan.Spool.Market)
 			in.Confirm = &plan
-			_, err = e.CutCable(ctx, g.ID, item.ID, in, true)
+			_, err = e.CutCable(ctx, g.ID, item.ID, in, true, f.svc.Currencies)
 			require.NoError(t, err)
 			stock, err := e.CableStock(ctx, g.ID, item.ID)
 			require.NoError(t, err)
@@ -642,7 +644,7 @@ func TestCableSpoolCut(t *testing.T) {
 			_, err = e.MeasureCable(ctx, g.ID, item.ID, repo.CableMeasurement{RequestKey: uuid.NewString(), ExpectedRevision: 1, RemainingMM: new(int64(10000)), Source: "Tape"})
 			require.NoError(t, err)
 			in := repo.CableCut{RequestKey: uuid.NewString(), LeadID: uuid.New(), ExpectedRevision: 2, Source: "Ruler", Name: "Lead", LengthMM: 2000, WasteMM: 50}
-			plan, err := e.CutCable(ctx, g.ID, item.ID, in, true)
+			plan, err := e.CutCable(ctx, g.ID, item.ID, in, true, f.svc.Currencies)
 			require.NoError(t, err)
 			require.Equal(t, int64(7950), *plan.RemainingMM)
 			_, err = f.client.Entity.Get(ctx, in.LeadID)
@@ -653,15 +655,15 @@ func TestCableSpoolCut(t *testing.T) {
 			altered := plan
 			altered.Output.Purchase++
 			in.Confirm = &altered
-			_, err = e.CutCable(ctx, g.ID, item.ID, in, true)
+			_, err = e.CutCable(ctx, g.ID, item.ID, in, true, f.svc.Currencies)
 			require.ErrorIs(t, err, repo.ErrCableConflict)
 			in.Confirm = &plan
 			other := in
 			other.RequestKey = uuid.NewString()
 			other.LeadID = uuid.New()
 			done := make(chan error, 1)
-			go func() { _, cutErr := e.CutCable(ctx, g.ID, item.ID, other, true); done <- cutErr }()
-			_, err = e.CutCable(ctx, g.ID, item.ID, in, true)
+			go func() { _, cutErr := e.CutCable(ctx, g.ID, item.ID, other, true, f.svc.Currencies); done <- cutErr }()
+			_, err = e.CutCable(ctx, g.ID, item.ID, in, true, f.svc.Currencies)
 			second := <-done
 			if err != nil {
 				require.NoError(t, second)
@@ -669,7 +671,7 @@ func TestCableSpoolCut(t *testing.T) {
 			} else {
 				require.Error(t, second)
 			}
-			again, err := e.CutCable(ctx, g.ID, item.ID, in, true)
+			again, err := e.CutCable(ctx, g.ID, item.ID, in, true, f.svc.Currencies)
 			require.NoError(t, err)
 			require.Equal(t, plan, again)
 			stock, err = e.CableStock(ctx, g.ID, item.ID)
@@ -686,12 +688,12 @@ func TestCableSpoolCut(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, in.LengthMM, *profile.Profile.LengthMM)
 			undo := repo.CableCut{RequestKey: uuid.NewString(), ExpectedRevision: stock.Revision, LeadID: in.LeadID, ReverseID: &stock.Movements[0].ID, Source: "Recorded in error"}
-			reversal, err := e.CutCable(ctx, g.ID, item.ID, undo, true)
+			reversal, err := e.CutCable(ctx, g.ID, item.ID, undo, true, f.svc.Currencies)
 			require.NoError(t, err)
 			require.Equal(t, int64(10000), *reversal.RemainingMM)
 			require.False(t, f.client.Entity.GetX(ctx, lead.ID).Archived)
 			undo.Confirm = &reversal
-			_, err = e.CutCable(ctx, g.ID, item.ID, undo, true)
+			_, err = e.CutCable(ctx, g.ID, item.ID, undo, true, f.svc.Currencies)
 			require.NoError(t, err)
 			require.True(t, f.client.Entity.GetX(ctx, lead.ID).Archived)
 			require.InDelta(t, 100.0, f.client.Entity.GetX(ctx, item.ID).PurchasePrice, 0.00001)
@@ -726,13 +728,13 @@ func TestCableBatch(t *testing.T) {
 			for range 20 {
 				in.Units = append(in.Units, repo.CableUnit{Name: "Unit"})
 			}
-			preview, err := e.BatchCables(ctx, g.ID, product.ID, in, true)
+			preview, err := e.BatchCables(ctx, g.ID, product.ID, in, true, f.svc.Currencies)
 			require.NoError(t, err)
 			require.Len(t, preview.Rows, 20)
 			in.Confirm = &preview
-			saved, err := e.BatchCables(ctx, g.ID, product.ID, in, true)
+			saved, err := e.BatchCables(ctx, g.ID, product.ID, in, true, f.svc.Currencies)
 			require.NoError(t, err)
-			again, err := e.BatchCables(ctx, g.ID, product.ID, in, true)
+			again, err := e.BatchCables(ctx, g.ID, product.ID, in, true, f.svc.Currencies)
 			require.NoError(t, err)
 			require.Equal(t, saved, again)
 			seen := map[int64]bool{}
@@ -748,8 +750,22 @@ func TestCableBatch(t *testing.T) {
 				require.False(t, history.Results[0].Verified)
 			}
 			in.Claims[0].Outcome = "pass"
-			_, err = e.BatchCables(ctx, g.ID, product.ID, in, true)
+			_, err = e.BatchCables(ctx, g.ID, product.ID, in, true, f.svc.Currencies)
 			require.ErrorIs(t, err, cables.ErrInvalid)
+			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCurrency("JPY").Exec(ctx))
+			yen, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Yen pair", Quantity: 2})
+			require.NoError(t, err)
+			require.NoError(t, f.client.Entity.UpdateOneID(yen.ID).SetPurchasePrice(101).Exec(ctx))
+			pair := repo.CableBatch{RequestKey: uuid.NewString(), Split: true, PhysicalCount: 2, Profile: profile, Units: []repo.CableUnit{{Name: "A"}, {Name: "B"}}}
+			yenPlan, err := e.BatchCables(ctx, g.ID, yen.ID, pair, true, f.svc.Currencies)
+			require.NoError(t, err)
+			require.Zero(t, yenPlan.Decimals)
+			pair.Confirm = &yenPlan
+			_, err = e.BatchCables(ctx, g.ID, yen.ID, pair, true, f.svc.Currencies)
+			require.NoError(t, err)
+			require.InDelta(t, 51, f.client.Entity.GetX(ctx, yenPlan.Rows[0].ID).PurchasePrice, 0.00001)
+			require.InDelta(t, 50, f.client.Entity.GetX(ctx, yenPlan.Rows[1].ID).PurchasePrice, 0.00001)
+			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCurrency("USD").Exec(ctx))
 			for _, qty := range []int{1, 3} {
 				lot, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Lot", Quantity: float64(qty)})
 				require.NoError(t, err)
@@ -759,11 +775,11 @@ func TestCableBatch(t *testing.T) {
 				if qty == 3 {
 					split.Units = append(split.Units, repo.CableUnit{Name: "White"})
 				}
-				plan, err := e.BatchCables(ctx, g.ID, lot.ID, split, true)
+				plan, err := e.BatchCables(ctx, g.ID, lot.ID, split, true, f.svc.Currencies)
 				require.NoError(t, err)
 				require.InDelta(t, float64(qty), f.client.Entity.GetX(ctx, lot.ID).Quantity, 0.00001)
 				split.Confirm = &plan
-				result, err := e.BatchCables(ctx, g.ID, lot.ID, split, true)
+				result, err := e.BatchCables(ctx, g.ID, lot.ID, split, true, f.svc.Currencies)
 				require.NoError(t, err)
 				require.Equal(t, lot.ID, result.Rows[1].ID)
 				require.Equal(t, int64(500+qty), result.Rows[1].Asset)

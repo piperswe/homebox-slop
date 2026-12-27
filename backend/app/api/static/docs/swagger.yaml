@@ -155,6 +155,10 @@ definitions:
     type: object
   cables.CutPlan:
     properties:
+      currency:
+        type: string
+      decimals:
+        type: integer
       output:
         $ref: '#/definitions/cables.Allocation'
       remainingMm:
@@ -3562,6 +3566,8 @@ definitions:
     properties:
       currency:
         type: string
+      decimals:
+        type: integer
       digest:
         type: string
       rows:

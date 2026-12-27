@@ -13,9 +13,13 @@ type Allocation struct {
 	Sold     int64  `json:"sold"`
 }
 
-func MinorUnits(amount float64) (int64, error) {
-	cents := math.Round(amount * 100)
-	if math.IsNaN(cents) || math.Abs(cents) > 1<<52 || cents/100 != amount {
+func MinorUnits(amount float64, decimals int) (int64, error) {
+	if decimals < 0 || decimals > 18 {
+		return 0, ErrInvalid
+	}
+	scale := math.Pow10(decimals)
+	cents := math.Round(amount * scale)
+	if math.IsNaN(cents) || math.Abs(cents) > 1<<52 || cents/scale != amount {
 		return 0, ErrInvalid
 	}
 	return int64(cents), nil
@@ -66,6 +70,8 @@ func (a Allocation) Allocate(weights []int64) ([]Allocation, error) {
 }
 
 type CutPlan struct {
+	Currency    string     `json:"currency"`
+	Decimals    int        `json:"decimals"`
 	RemainingMM *int64     `json:"remainingMm" extensions:"x-nullable"`
 	Output      Allocation `json:"output"`
 	Spool       Allocation `json:"spool"`

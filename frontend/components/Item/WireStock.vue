@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { formatCableAmount } from "~/lib/cable-money";
   import { cableUUID } from "~/lib/cable-profile";
   import type { CableStock, CableCut, CablesCutPlan } from "~/lib/api/types/data-contracts";
   const props = defineProps<{ itemId: string; revision: number }>();
@@ -161,15 +162,15 @@
             }}
           </p>
           <p v-if="!reverse">
-            The new bare lead includes the cost of trimming waste. Amounts in {{ stock.movements[0]?.currency }}.
+            The new bare lead includes the cost of trimming waste. Amounts in {{ pending.plan.currency }}.
           </p>
           <p>
-            Purchase · lead {{ (pending.plan.output.purchase / 100).toFixed(2) }} · spool
-            {{ (pending.plan.spool.purchase / 100).toFixed(2) }}
+            Purchase · lead {{ formatCableAmount(pending.plan.output.purchase, pending.plan.decimals) }} · spool
+            {{ formatCableAmount(pending.plan.spool.purchase, pending.plan.decimals) }}
           </p>
           <p v-if="pending.plan.output.market != null && pending.plan.spool.market != null">
-            Market value · lead {{ (pending.plan.output.market / 100).toFixed(2) }} · spool
-            {{ (pending.plan.spool.market / 100).toFixed(2) }}
+            Market value · lead {{ formatCableAmount(pending.plan.output.market, pending.plan.decimals) }} · spool
+            {{ formatCableAmount(pending.plan.spool.market, pending.plan.decimals) }}
           </p>
           <button type="button" @click="pending = undefined">Cancel preview</button>
         </div>

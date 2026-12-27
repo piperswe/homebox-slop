@@ -13380,6 +13380,12 @@ const docTemplate = `{
         "cables.CutPlan": {
             "type": "object",
             "properties": {
+                "currency": {
+                    "type": "string"
+                },
+                "decimals": {
+                    "type": "integer"
+                },
                 "output": {
                     "$ref": "#/definitions/cables.Allocation"
                 },
@@ -18321,6 +18327,9 @@ const docTemplate = `{
             "properties": {
                 "currency": {
                     "type": "string"
+                },
+                "decimals": {
+                    "type": "integer"
                 },
                 "digest": {
                     "type": "string"

@@ -3,12 +3,14 @@ package repo
 import (
 	"context"
 	"fmt"
+	"math"
 	"reflect"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/cables"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablestockmovement"
@@ -29,17 +31,17 @@ type CableCut struct {
 	Confirm          *cables.CutPlan `json:"confirm"          extensions:"x-nullable"`
 }
 
-func itemAllocation(e *ent.Entity) (cables.Allocation, error) {
+func itemAllocation(e *ent.Entity, decimals int) (cables.Allocation, error) {
 	var a cables.Allocation
 	var err error
-	if a.Purchase, err = cables.MinorUnits(e.PurchasePrice); err != nil {
+	if a.Purchase, err = cables.MinorUnits(e.PurchasePrice, decimals); err != nil {
 		return a, err
 	}
-	if a.Sold, err = cables.MinorUnits(e.SoldPrice); err != nil {
+	if a.Sold, err = cables.MinorUnits(e.SoldPrice, decimals); err != nil {
 		return a, err
 	}
 	if e.EstimatedMarketValue != nil {
-		v, err := cables.MinorUnits(*e.EstimatedMarketValue)
+		v, err := cables.MinorUnits(*e.EstimatedMarketValue, decimals)
 		if err != nil {
 			return a, err
 		}
@@ -48,10 +50,11 @@ func itemAllocation(e *ent.Entity) (cables.Allocation, error) {
 	return a, nil
 }
 
-func applyAllocation(ctx context.Context, db *ent.Client, gid, id uuid.UUID, a cables.Allocation) error {
-	q := db.Entity.Update().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid))).SetPurchasePrice(float64(a.Purchase) / 100).SetSoldPrice(float64(a.Sold) / 100)
+func applyAllocation(ctx context.Context, db *ent.Client, gid, id uuid.UUID, a cables.Allocation, decimals int) error {
+	scale := math.Pow10(decimals)
+	q := db.Entity.Update().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid))).SetPurchasePrice(float64(a.Purchase) / scale).SetSoldPrice(float64(a.Sold) / scale)
 	if a.Market != nil {
-		q.SetEstimatedMarketValue(float64(*a.Market) / 100)
+		q.SetEstimatedMarketValue(float64(*a.Market) / scale)
 	} else {
 		q.ClearEstimatedMarketValue()
 	}
@@ -67,9 +70,9 @@ func applyAllocation(ctx context.Context, db *ent.Client, gid, id uuid.UUID, a c
 
 // CutCable executes previews in the same transaction as real cuts and rolls
 // them back. Confirmation binds both the stock revision and monetary shares.
-func (r *EntityRepository) CutCable(ctx context.Context, gid, id uuid.UUID, in CableCut, autoAsset bool) (cables.CutPlan, error) {
+func (r *EntityRepository) CutCable(ctx context.Context, gid, id uuid.UUID, in CableCut, autoAsset bool, registry *currencies.CurrencyRegistry) (cables.CutPlan, error) {
 	var plan cables.CutPlan
-	if in.LeadID == uuid.Nil || (in.ReverseID == nil && strings.TrimSpace(in.Name) == "") || len(in.Name) > 255 || strings.TrimSpace(in.Source) == "" || len(in.Source) > 255 {
+	if !in.valid() {
 		return plan, cables.ErrInvalid
 	}
 	tx, err := beginStorageMutation(ctx, r.db)
@@ -114,14 +117,24 @@ func (r *EntityRepository) CutCable(ctx context.Context, gid, id uuid.UUID, in C
 	if err != nil {
 		return plan, err
 	}
-	amount, err := itemAllocation(spool)
+	g, err := db.Group.Get(ctx, gid)
 	if err != nil {
 		return plan, err
 	}
-	plan, err = planWireMovement(ctx, db, gid, prior, in, amount)
+	decimals, ok := registry.Decimals(g.Currency)
+	if !ok {
+		return plan, cables.ErrInvalid
+	}
+	amount, err := itemAllocation(spool, decimals)
 	if err != nil {
 		return plan, err
 	}
+	plan, err = planWireMovement(ctx, db, gid, prior, in, amount, decimals)
+	if err != nil {
+		return plan, err
+	}
+	plan.Currency = g.Currency
+	plan.Decimals = decimals
 	if in.Confirm != nil && !reflect.DeepEqual(*in.Confirm, plan) {
 		return plan, ErrCableConflict
 	}
@@ -131,10 +144,10 @@ func (r *EntityRepository) CutCable(ctx context.Context, gid, id uuid.UUID, in C
 	if err != nil {
 		return plan, err
 	}
-	if err = applyAllocation(ctx, db, gid, id, plan.Spool); err != nil {
+	if err = applyAllocation(ctx, db, gid, id, plan.Spool, decimals); err != nil {
 		return plan, err
 	}
-	if err = applyAllocation(ctx, db, gid, in.LeadID, plan.Output); err != nil {
+	if err = applyAllocation(ctx, db, gid, in.LeadID, plan.Output, decimals); err != nil {
 		return plan, err
 	}
 	if err = recordCut(ctx, db, gid, spool, prior, in, plan); err != nil {
@@ -172,10 +185,6 @@ func (r *EntityRepository) createLead(ctx context.Context, tx *ent.Tx, gid uuid.
 }
 
 func recordCut(ctx context.Context, db *ent.Client, gid uuid.UUID, spool *ent.Entity, prior *ent.CableStockMovement, in CableCut, plan cables.CutPlan) error {
-	g, err := db.Group.Get(ctx, gid)
-	if err != nil {
-		return err
-	}
 	actor, _ := ctx.Value(cableActorKey{}).(cableActor)
 	user, err := db.User.Get(ctx, actor.user)
 	if err != nil {
@@ -186,9 +195,9 @@ func recordCut(ctx context.Context, db *ent.Client, gid uuid.UUID, spool *ent.En
 		now = prior.OccurredAt.Add(2 * time.Microsecond)
 	}
 	snapshot := fmt.Sprintf("%s → %s · %d mm + %d mm waste charged to lead · %s · %s", spool.Name, in.Name, in.LengthMM, in.WasteMM, in.Source, user.Name)
-	q := db.CableStockMovement.Create().SetGroupID(gid).SetSpoolID(spool.ID).SetLeadID(in.LeadID).SetOccurredAt(now).SetSequenceNo(prior.SequenceNo + 1).SetNillableRemainingMm(plan.RemainingMM).SetCurrency(g.Currency)
+	q := db.CableStockMovement.Create().SetGroupID(gid).SetSpoolID(spool.ID).SetLeadID(in.LeadID).SetOccurredAt(now).SetSequenceNo(prior.SequenceNo + 1).SetNillableRemainingMm(plan.RemainingMM).SetCurrency(plan.Currency)
 	if in.ReverseID != nil {
-		if g.Currency != prior.Currency {
+		if plan.Currency != prior.Currency {
 			return ErrCableConflict
 		}
 		return q.SetOperation("reversal").SetCorrectsID(prior.ID).SetDeltaMm(-*prior.DeltaMm).SetWasteMm(0).SetAmountMinor(-prior.AmountMinor).SetSnapshot("Reversed recorded cut · " + in.Source + " · " + user.Name).Exec(ctx)
@@ -201,7 +210,7 @@ func recordCut(ctx context.Context, db *ent.Client, gid uuid.UUID, spool *ent.En
 
 // reverseCut corrects an erroneous record only. Physical offcuts cannot be
 // joined back onto a spool. Keep the lead archived for provenance.
-func reverseCut(ctx context.Context, db *ent.Client, gid uuid.UUID, prior *ent.CableStockMovement, in CableCut, amount cables.Allocation) (cables.CutPlan, error) {
+func reverseCut(ctx context.Context, db *ent.Client, gid uuid.UUID, prior *ent.CableStockMovement, in CableCut, amount cables.Allocation, decimals int) (cables.CutPlan, error) {
 	var plan cables.CutPlan
 	if prior.ID != *in.ReverseID || prior.Operation != "cut" || prior.LeadID == nil || *prior.LeadID != in.LeadID || prior.DeltaMm == nil || *prior.DeltaMm >= 0 || *prior.DeltaMm < -1_000_000_000 || prior.RemainingMm != nil && *prior.RemainingMm > 1_000_000_000+*prior.DeltaMm {
 		return plan, ErrCableConflict
@@ -224,7 +233,7 @@ func reverseCut(ctx context.Context, db *ent.Client, gid uuid.UUID, prior *ent.C
 	if err != nil {
 		return plan, err
 	}
-	cost, err := itemAllocation(lead)
+	cost, err := itemAllocation(lead, decimals)
 	if err != nil {
 		return plan, err
 	}
@@ -243,15 +252,23 @@ func reverseCut(ctx context.Context, db *ent.Client, gid uuid.UUID, prior *ent.C
 	return plan, nil
 }
 
-func planWireMovement(ctx context.Context, db *ent.Client, gid uuid.UUID, prior *ent.CableStockMovement, in CableCut, amount cables.Allocation) (cables.CutPlan, error) {
+func planWireMovement(ctx context.Context, db *ent.Client, gid uuid.UUID, prior *ent.CableStockMovement, in CableCut, amount cables.Allocation, decimals int) (cables.CutPlan, error) {
 	switch {
-	case in.ReverseID != nil && in.ShareBPS != nil:
-		return cables.CutPlan{}, cables.ErrInvalid
 	case in.ReverseID != nil:
-		return reverseCut(ctx, db, gid, prior, in, amount)
+		return reverseCut(ctx, db, gid, prior, in, amount, decimals)
 	case in.ShareBPS != nil:
 		return amount.PlanAllocatedCut(prior.RemainingMm, in.LengthMM, in.WasteMM, *in.ShareBPS)
 	default:
 		return amount.PlanCut(prior.RemainingMm, in.LengthMM, in.WasteMM)
 	}
+}
+
+func (in CableCut) valid() bool {
+	if in.LeadID == uuid.Nil || strings.TrimSpace(in.Source) == "" || len(in.Source) > 255 || len(in.Name) > 255 {
+		return false
+	}
+	if in.ReverseID != nil {
+		return in.ShareBPS == nil
+	}
+	return strings.TrimSpace(in.Name) != "" && in.LengthMM > 0 && in.WasteMM >= 0 && in.LengthMM <= 1_000_000_000-in.WasteMM
 }

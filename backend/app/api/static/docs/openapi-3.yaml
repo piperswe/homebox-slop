@@ -8825,6 +8825,10 @@ components:
     cables.CutPlan:
       type: object
       properties:
+        currency:
+          type: string
+        decimals:
+          type: integer
         output:
           $ref: "#/components/schemas/cables.Allocation"
         remainingMm:
@@ -12258,6 +12262,8 @@ components:
       properties:
         currency:
           type: string
+        decimals:
+          type: integer
         digest:
           type: string
         rows:

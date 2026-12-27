@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { formatCableAmount } from "~/lib/cable-money";
   import type { CableBatch, CableBatchPlan, CablesProfile, EntityOut, CableUnit } from "~/lib/api/types/data-contracts";
   import type { templates } from "~/lib/cable-profile";
   import { cableUUID, newProfile } from "~/lib/cable-profile";
@@ -164,9 +165,10 @@
         <p>Preview · {{ pending.plan.currency }} · no changes saved yet</p>
         <p v-for="(row, i) in pending.plan.rows" :key="row.id">
           Unit {{ i + 1 }} · {{ row.id === item.id ? "Original asset" : "New item" }} {{ row.asset || "" }} · purchase
-          {{ (row.amount.purchase / 100).toFixed(2) }} · market
-          {{ row.amount.market == null ? "unknown" : (row.amount.market / 100).toFixed(2) }} · sold
-          {{ (row.amount.sold / 100).toFixed(2) }}
+          {{ formatCableAmount(row.amount.purchase, pending.plan.decimals) }} · market
+          {{ row.amount.market == null ? "unknown" : formatCableAmount(row.amount.market, pending.plan.decimals) }} ·
+          sold
+          {{ formatCableAmount(row.amount.sold, pending.plan.decimals) }}
         </p>
         <button type="button" :disabled="busy" @click="pending = undefined">Edit units</button>
       </div>
