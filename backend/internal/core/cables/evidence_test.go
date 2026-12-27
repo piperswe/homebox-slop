@@ -51,3 +51,24 @@ func TestComparableRetest(t *testing.T) {
 	fail.Corrected = true
 	require.True(t, Assess([]Reading{fail, pass})[1].Verified)
 }
+
+func TestBooleanRetest(t *testing.T) {
+	pass := Reading{Observation: Observation{Source: "continuity", Property: "electrical.continuity", BoolValue: new(true), Outcome: "pass", Status: "supported"}, ObservedAt: time.Unix(1, 0), Setup: "bench"}
+	fail := pass
+	fail.BoolValue = new(false)
+	fail.Outcome = "fail"
+	fail.ObservedAt = time.Unix(2, 0)
+	results := Assess([]Reading{pass, fail})
+	require.False(t, results[0].Current)
+	require.False(t, results[0].Verified)
+	require.True(t, results[1].NeedsRetest)
+	require.True(t, results[1].Conflict)
+	fail.Setup = "other bench"
+	results = Assess([]Reading{pass, fail})
+	require.True(t, results[0].Conflict)
+	require.False(t, results[0].Verified)
+	fail.Outcome = "pass"
+	results = Assess([]Reading{pass, fail})
+	require.True(t, results[0].Conflict)
+	require.False(t, results[1].Verified)
+}

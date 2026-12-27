@@ -174,6 +174,8 @@ func (r Reading) physical() bool {
 func (r Reading) comparableKey() string {
 	o := r.Observation
 	o.Replaces = nil
+	// A boolean is the result of a test, not a distinct test mode.
+	o.BoolValue = nil
 	o.Notes, o.Status, o.Outcome = "", "", ""
 	o.Members = slices.Clone(o.Members)
 	slices.Sort(o.Members)
@@ -182,7 +184,17 @@ func (r Reading) comparableKey() string {
 }
 
 type comparison struct{ value, setup string }
-type outcomes struct{ passed, failed, negative, priorPass bool }
+type outcomes struct{ passed, failed, negative, priorPass, observedTrue, observedFalse bool }
+
+func (g *outcomes) record(r Reading, verified bool) {
+	if verified && r.BoolValue != nil {
+		g.observedTrue = g.observedTrue || *r.BoolValue
+		g.observedFalse = g.observedFalse || !*r.BoolValue
+	}
+	g.passed = g.passed || verified
+	g.failed = g.failed || r.physical() && r.Outcome == "fail"
+	g.negative = g.negative || r.Status == "explicitly_unsupported"
+}
 
 // Assess retains input order. Corrections are explicit, and only a strictly
 // later decisive result for the same setup supersedes an operational result.
@@ -218,9 +230,7 @@ func Assess(rows []Reading) []Assessment {
 		a.Current = true
 		a.Verified = r.physical() && r.Setup != "" && r.Status == "supported" && r.Outcome == "pass"
 		g := groups[k.value]
-		g.passed = g.passed || a.Verified
-		g.failed = g.failed || r.physical() && r.Outcome == "fail"
-		g.negative = g.negative || r.Status == "explicitly_unsupported"
+		g.record(r, a.Verified)
 		groups[k.value] = g
 	}
 	for i, a := range result {
@@ -228,7 +238,7 @@ func Assess(rows []Reading) []Assessment {
 			continue
 		}
 		g := groups[keys[i].value]
-		result[i].Conflict = (g.passed || g.priorPass) && (g.failed || g.negative)
+		result[i].Conflict = (g.passed || g.priorPass) && (g.failed || g.negative) || g.observedTrue && g.observedFalse
 		result[i].NeedsRetest = g.failed
 		result[i].Verified = a.Verified && !result[i].Conflict
 	}
