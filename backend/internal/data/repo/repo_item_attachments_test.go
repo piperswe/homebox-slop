@@ -3,10 +3,12 @@ package repo
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -134,7 +136,7 @@ func TestAttachmentRepo_CreateReportsEveryFailure(t *testing.T) {
 	// Inert for every other test: they only act on a context that asks for it.
 	tClient.Attachment.Use(func(next ent.Mutator) ent.Mutator {
 		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-			if ctx.Value(failKey{}) == "update" && m.Op().Is(ent.OpUpdate | ent.OpUpdateOne) {
+			if ctx.Value(failKey{}) == "update" && m.Op().Is(ent.OpUpdate|ent.OpUpdateOne) {
 				return nil, broken
 			}
 			return next.Mutate(ctx, m)
@@ -740,4 +742,47 @@ func TestAttachmentMutationsAdvanceEntityVersion(t *testing.T) {
 	resetVersion()
 	require.NoError(t, tRepos.Attachments.DeleteForEntity(ctx, tGroup.ID, item.ID, att.ID))
 	verifyVersion()
+}
+
+func TestConcurrentPrimaryPhotoUpdates(t *testing.T) {
+	ctx := context.Background()
+	dsn := fmt.Sprintf("file:%s?_pragma=busy_timeout=5000&_pragma=journal_mode=WAL&_fk=1&_time_format=sqlite", filepath.Join(t.TempDir(), "inventory.db"))
+	client, err := ent.Open("sqlite3", dsn)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = client.Close() })
+	require.NoError(t, client.Schema.Create(ctx))
+	g, err := client.Group.Create().SetName("Primary photos").Save(ctx)
+	require.NoError(t, err)
+	r := New(client, nil, config.Storage{ConnString: "file://" + t.TempDir()}, "mem://{{ .Topic }}", config.Thumbnail{}, nil)
+	item, err := r.Entities.Create(ctx, g.ID, EntityCreate{Name: "Item", Quantity: 1})
+	require.NoError(t, err)
+	photos := make([]*ent.Attachment, 2)
+	for i := range photos {
+		photos[i], err = r.Attachments.Create(ctx, item.ID, ItemCreateAttachment{Title: "test photo", Content: strings.NewReader("photo")}, attachment.TypePhoto, false)
+		require.NoError(t, err)
+	}
+	var workers sync.WaitGroup
+	start := make(chan struct{})
+	errs := make([]error, len(photos))
+	for i, photo := range photos {
+		workers.Go(func() {
+			<-start
+			primary := true
+			_, errs[i] = r.Attachments.UpdateMetadata(ctx, g.ID, item.ID, photo.ID, nil, nil, &primary)
+		})
+	}
+	close(start)
+	workers.Wait()
+	for _, err := range errs {
+		require.NoError(t, err)
+	}
+	stored, err := r.Entities.GetOneByGroup(ctx, g.ID, item.ID)
+	require.NoError(t, err)
+	primaries := 0
+	for _, photo := range stored.Attachments {
+		if photo.Primary {
+			primaries++
+		}
+	}
+	assert.Equal(t, 1, primaries)
 }

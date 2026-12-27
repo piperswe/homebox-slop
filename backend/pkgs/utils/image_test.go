@@ -13,7 +13,7 @@ func TestExifTransposeAndTransverse(t *testing.T) {
 	img := image.NewRGBA(image.Rect(5, 7, 8, 9))
 	for y := 0; y < 2; y++ {
 		for x := 0; x < 3; x++ {
-			img.SetRGBA(5+x, 7+y, color.RGBA{R: uint8(1+x+3*y), A: 255})
+			img.SetRGBA(5+x, 7+y, color.RGBA{R: uint8(1 + x + 3*y), A: 255})
 		}
 	}
 	for _, tt := range []struct {
