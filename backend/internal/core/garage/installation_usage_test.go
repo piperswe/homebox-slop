@@ -201,3 +201,25 @@ func requireMountedMiles(t *testing.T, expected string, got MountedUsage) {
 	require.NoError(t, err)
 	require.Equal(t, expected, display)
 }
+
+func TestMountedUsageDoesNotCountOverlappingMeterEvidenceTwice(t *testing.T) {
+	part, host, meterID := uuid.New(), uuid.New(), uuid.New()
+	start, firstEnd, secondStart, end := mountPoint("10", "", 1), mountPoint("10", "", 2), mountPoint("10", "", 3), mountPoint("10", "", 4)
+	a := mountRecord(start, "100", "km")
+	b := mountRecord(firstEnd, "130", "km")
+	c := mountRecord(secondStart, "140", "km")
+	d := mountRecord(end, "160", "km")
+	// The installation timeline itself is disjoint, but linked same-day
+	// observations from the two fitments are in contradictory meter order.
+	timeline := []Installation{
+		{ID: uuid.New(), PartID: part, HostID: host, Start: start, End: &firstEnd, Revision: 1,
+			StartReadings: map[uuid.UUID]uuid.UUID{meterID: a.ID}, EndReadings: map[uuid.UUID]uuid.UUID{meterID: c.ID}},
+		{ID: uuid.New(), PartID: part, HostID: host, Start: secondStart, End: &end, Revision: 1,
+			StartReadings: map[uuid.UUID]uuid.UUID{meterID: b.ID}, EndReadings: map[uuid.UUID]uuid.UUID{meterID: d.ID}},
+	}
+	require.NoError(t, ValidateInstallations(timeline, installationToday))
+	meter := mountMeter(t, meterID, Distance, Counter, a, b, c, d)
+	result := CalculateMountedUsage(part, timeline, map[uuid.UUID]MountMeter{host: meter}, end)
+	require.Equal(t, "60", result.Known)
+	require.NotZero(t, result.Gaps&MountUnobservedPeriod)
+}

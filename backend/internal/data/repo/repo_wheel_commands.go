@@ -264,7 +264,7 @@ func resolveWheelDestination(ctx context.Context, db *ent.Client, gid, hostID uu
 }
 
 func ensureWheelRole(ctx context.Context, tx *ent.Tx, host uuid.UUID, kind, position string) (*uuid.UUID, error) {
-	role, err := serviceRoles(tx.Client(), host).Where(equipmentrole.Component(kind), equipmentrole.Position(position), equipmentrole.Retired(false)).
+	role, err := serviceRoles(tx.Client(), host).Where(equipmentrole.Component(kind), equipmentrole.Position(position)).
 		Order(ent.Asc(equipmentrole.FieldID)).First(ctx)
 	if ent.IsNotFound(err) {
 		name := strings.ReplaceAll(position, "_", " ")
@@ -272,6 +272,10 @@ func ensureWheelRole(ctx context.Context, tx *ent.Tx, host uuid.UUID, kind, posi
 			name = "Wheel set " + strings.NewReplacer("_", " ", ",", ", ").Replace(strings.TrimPrefix(position, garage.WheelSetSlot+":"))
 		}
 		role, err = tx.EquipmentRole.Create().SetEntityID(host).SetComponent(kind).SetPosition(position).SetName(name).Save(ctx)
+	} else if err == nil && role.Retired {
+		// The unique component/position identity survives retirement. A
+		// reviewed fitment reactivates it instead of creating a duplicate.
+		role, err = role.Update().SetRetired(false).AddRevision(1).Save(ctx)
 	}
 	if err != nil {
 		return nil, err
