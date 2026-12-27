@@ -150,7 +150,7 @@ func TestCollectionArtifactScope(t *testing.T) {
 		got, ok := CollectionArtifactPath(gid, kind, prefix+"archive.zip")
 		assert.True(t, ok)
 		assert.Equal(t, prefix+"archive.zip", got)
-		for _, key := range []string{prefix, prefix+"../other", prefix+"a/../archive.zip", other.String()+"/"+kind+"s/archive.zip", prefix+"a\\b"} {
+		for _, key := range []string{prefix, prefix + "../other", prefix + "a/../archive.zip", other.String() + "/" + kind + "s/archive.zip", prefix + "a\\b"} {
 			_, ok := CollectionArtifactPath(gid, kind, key)
 			assert.False(t, ok, key)
 		}
