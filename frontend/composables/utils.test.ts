@@ -1,5 +1,5 @@
 import { describe, expect, test, afterEach, vi } from "vitest";
-import { currencyDecimalsCache, fmtCurrency, fmtCurrencyAsync, maybeUrl, parseScanResult } from "./utils";
+import { currencyDecimalsCache, fmtCurrency, fmtCurrencyAsync, maybeUrl, parseScanResult, validDate } from "./utils";
 
 describe("maybeURL works as expected", () => {
   test("basic valid URL case", () => {
@@ -137,6 +137,17 @@ describe("parseScanResult", () => {
   test("rejects data: URLs", () => {
     expect(parseScanResult("data:text/plain;base64,SGVsbG8=")).toBeNull();
   });
+});
+
+describe("validDate", () => {
+  test.each([new Date(NaN), null, undefined, "", "bad", "2025-02-29", "0001-01-01T00:00:00Z"])(
+    "rejects missing or invalid date %s",
+    value => expect(validDate(value)).toBe(false)
+  );
+
+  test.each([new Date(2024, 1, 29), "2024-02-29", "2026-12-26T19:15:00Z"])("accepts valid date %s", value =>
+    expect(validDate(value)).toBe(true)
+  );
 });
 
 describe("currency metadata precision", () => {

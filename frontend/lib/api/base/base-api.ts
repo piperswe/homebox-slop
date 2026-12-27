@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Requests } from "../../requests";
 import { route } from ".";
+import { isDateOnlyString, parseDateOnly } from "../../datelib/dateOnly";
 
 const ZERO_DATE = "0001-01-01T00:00:00Z";
 
@@ -22,41 +23,25 @@ export function parseDate<T>(obj: T, keys: Array<keyof T> = []): T {
     if (hasKey(result, key)) {
       const value = result[key] as string;
 
-      if (value === undefined || value === "" || value.startsWith(ZERO_DATE)) {
-        const dt = new Date();
-        dt.setFullYear(1);
-
-        result[key] = dt;
+      if (value === "" || value.startsWith(ZERO_DATE) || value === "0001-01-01") {
+        result[key] = new Date(ZERO_DATE);
         return;
       }
 
-      // Possible Formats
-      // Date Only: YYYY-MM-DD
-      // Timestamp: 0001-01-01T00:00:00Z
-
-      // Parse timestamps with default date
+      // Date-only fields carry local calendar components, while timestamps
+      // retain their original instant. Never mutate today's date one field
+      // at a time: a month-end clock date can roll into the wrong month.
       if (value.includes("T")) {
         result[key] = new Date(value);
         return;
       }
 
-      // Parse dates with default time
-      const split = value.split("-");
-
-      if (split.length !== 3) {
-        console.log(`Invalid date format: ${value}`);
-        throw new Error(`Invalid date format: ${value}`);
+      if (!isDateOnlyString(value)) {
+        result[key] = new Date(NaN);
+        return;
       }
 
-      const [year, month, day] = split as [string, string, string];
-
-      const dt = new Date();
-
-      dt.setFullYear(parseInt(year, 10));
-      dt.setMonth(parseInt(month, 10) - 1);
-      dt.setDate(parseInt(day, 10));
-
-      result[key] = dt;
+      result[key] = parseDateOnly(value) ?? new Date(NaN);
     }
   });
 
