@@ -71,11 +71,12 @@ func TestLocalLoginIdentityAndParameterizedMediaTypes(t *testing.T) {
 }
 
 func TestPasswordRecoveryCountsGenericSuccesses(t *testing.T) {
-	_, router, _, _ := newFullPasskeyTestRouter(t, func(cfg *config.Config) {
+	app, router, _, _ := newFullPasskeyTestRouter(t, func(cfg *config.Config) {
 		cfg.Auth.RateLimit.MaxAttempts = 2
 		cfg.Auth.RateLimit.BaseBackoff = time.Minute
 		cfg.Auth.RateLimit.MaxBackoff = time.Minute
 	})
+	require.NotNil(t, app)
 	for i := range 3 {
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/users/forgot-password", strings.NewReader(`{"email":"unknown@example.com"}`))
 		req.Header.Set("Content-Type", "application/json")
