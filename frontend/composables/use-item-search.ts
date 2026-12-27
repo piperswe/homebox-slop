@@ -5,6 +5,12 @@ type SearchOptions = {
   immediate?: boolean;
 };
 
+export type ItemSearchOutcome = {
+  query: string;
+  revision: number;
+  success: boolean;
+};
+
 export function useItemSearch(client: UserClient, opts?: SearchOptions) {
   const query = ref("");
   const locations = ref<EntitySummary[]>([]);
@@ -13,6 +19,8 @@ export function useItemSearch(client: UserClient, opts?: SearchOptions) {
   const includeArchived = ref(false);
   const isLoading = ref(false);
   const pendingQuery = ref<string | null>(null);
+  const searchOutcome = ref<ItemSearchOutcome>();
+  let revision = 0;
 
   watchDebounced(query, search, { debounce: 250, maxWait: 1000 });
   async function search(): Promise<boolean> {
@@ -23,6 +31,7 @@ export function useItemSearch(client: UserClient, opts?: SearchOptions) {
     }
 
     const searchQuery = query.value;
+    let success = false;
     isLoading.value = true;
     try {
       const locIds = locations.value.map(l => l.id);
@@ -41,8 +50,10 @@ export function useItemSearch(client: UserClient, opts?: SearchOptions) {
       }
 
       results.value = data.items ?? [];
+      success = true;
       return true;
     } finally {
+      searchOutcome.value = { query: searchQuery, revision: ++revision, success };
       isLoading.value = false;
 
       // If user changed query while we were searching, run again with the latest query
@@ -87,6 +98,7 @@ export function useItemSearch(client: UserClient, opts?: SearchOptions) {
     locations,
     tags,
     isLoading,
+    searchOutcome,
     triggerSearch,
   };
 }

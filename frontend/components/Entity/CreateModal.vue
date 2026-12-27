@@ -172,6 +172,7 @@
         item-text="name"
         :no-results-text="$t('components.entity.create_modal.item_selector_no_results_text')"
         :is-loading="isLoading"
+        :search-outcome="searchOutcome"
         :trigger-search="triggerSearch"
       />
       <FormTextField
@@ -334,7 +335,7 @@
   const route = useRoute();
 
   const parent = ref();
-  const { query, results, isLoading, triggerSearch } = useItemSearch(api, {
+  const { query, results, isLoading, searchOutcome, triggerSearch } = useItemSearch(api, {
     immediate: false,
   });
   const subItemCreate = ref();
