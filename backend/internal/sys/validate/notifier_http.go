@@ -90,11 +90,11 @@ func NotifierHTTPClient(cfg *config.NotifierConf) *http.Client {
 		}
 	}
 	client.Transport = &http.Transport{
-		DialContext: dial,
-		ForceAttemptHTTP2: true,
-		MaxIdleConns: 100,
-		IdleConnTimeout: 90 * time.Second,
-		TLSHandshakeTimeout: 10 * time.Second,
+		DialContext:           dial,
+		ForceAttemptHTTP2:     true,
+		MaxIdleConns:          100,
+		IdleConnTimeout:       90 * time.Second,
+		TLSHandshakeTimeout:   10 * time.Second,
 		ExpectContinueTimeout: time.Second,
 	}
 

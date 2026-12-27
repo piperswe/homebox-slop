@@ -3,12 +3,12 @@ package config
 import "encoding/json"
 
 type MailerConf struct {
-	Host     string `conf:""`
-	Port     int    `conf:""`
-	Username string `conf:""`
-	Password string `conf:""`
-	From     string `conf:""`
-	ImplicitTLS bool `conf:"env:MAILER_IMPLICIT_TLS,flag:mailer-implicit-tls"`
+	Host        string `conf:""`
+	Port        int    `conf:""`
+	Username    string `conf:""`
+	Password    string `conf:""`
+	From        string `conf:""`
+	ImplicitTLS bool   `conf:"env:MAILER_IMPLICIT_TLS,flag:mailer-implicit-tls"`
 }
 
 func (m MailerConf) MarshalJSON() ([]byte, error) {

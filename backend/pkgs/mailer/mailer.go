@@ -14,15 +14,15 @@ import (
 )
 
 type Mailer struct {
-	Host     string `json:"host,omitempty"`
-	Port     int    `json:"port,omitempty"`
-	Username string `json:"username,omitempty"`
-	Password string `json:"password,omitempty"`
-	From     string `json:"from,omitempty"`
-	ImplicitTLS bool `json:"implicitTLS,omitempty"`
+	Host        string `json:"host,omitempty"`
+	Port        int    `json:"port,omitempty"`
+	Username    string `json:"username,omitempty"`
+	Password    string `json:"password,omitempty"`
+	From        string `json:"from,omitempty"`
+	ImplicitTLS bool   `json:"implicitTLS,omitempty"`
 
 	// Internal overrides for deterministic transport tests; not configuration.
-	timeout time.Duration
+	timeout   time.Duration
 	tlsConfig *tls.Config
 }
 
@@ -65,7 +65,7 @@ func (m *Mailer) Send(msg *Message) error {
 	if err != nil {
 		return err
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	deadline, _ := ctx.Deadline()
 	if err := conn.SetDeadline(deadline); err != nil {
 		return err
@@ -86,7 +86,7 @@ func (m *Mailer) Send(msg *Message) error {
 	if err != nil {
 		return err
 	}
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 	if !m.ImplicitTLS && m.Port != 465 {
 		if supported, _ := client.Extension("STARTTLS"); supported {
 			if err := client.StartTLS(tlsConfig); err != nil {

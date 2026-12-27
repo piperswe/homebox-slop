@@ -15,13 +15,15 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
+const notifierProxyHTTPS = "https"
+
 // The explicit operator proxy is trusted infrastructure, not a notifier
 // destination. CONNECT uses the checked IP, never the original DNS hostname.
 // The HTTP transport retains the original Host and TLS ServerName above this
 // tunnel, preserving certificate verification and virtual-host routing.
 func notifierProxyDialContext(cfg *config.NotifierConf) func(context.Context, string, string) (net.Conn, error) {
 	proxy, err := url.Parse(cfg.ProxyURL)
-	if err != nil || proxy.Hostname() == "" || (proxy.Scheme != "http" && proxy.Scheme != "https") ||
+	if err != nil || proxy.Hostname() == "" || (proxy.Scheme != "http" && proxy.Scheme != notifierProxyHTTPS) ||
 		(proxy.Path != "" && proxy.Path != "/") || proxy.RawQuery != "" || proxy.Fragment != "" {
 		return func(context.Context, string, string) (net.Conn, error) {
 			return nil, errors.New("invalid notifier CONNECT proxy configuration")
@@ -30,7 +32,7 @@ func notifierProxyDialContext(cfg *config.NotifierConf) func(context.Context, st
 	port := proxy.Port()
 	if port == "" {
 		port = "80"
-		if proxy.Scheme == "https" {
+		if proxy.Scheme == notifierProxyHTTPS {
 			port = "443"
 		}
 	}
@@ -89,8 +91,8 @@ func connectNotifierProxy(ctx context.Context, network string, proxy *url.URL, p
 		return nil, err
 	}
 
-	var conn net.Conn = raw
-	if proxy.Scheme == "https" {
+	conn := raw
+	if proxy.Scheme == notifierProxyHTTPS {
 		secure := tls.Client(raw, &tls.Config{ServerName: proxy.Hostname(), MinVersion: tls.VersionTLS12})
 		if err := secure.HandshakeContext(ctx); err != nil {
 			return nil, fmt.Errorf("notifier CONNECT proxy TLS failed: %w", err)
@@ -107,7 +109,7 @@ func connectNotifierProxy(ctx context.Context, network string, proxy *url.URL, p
 		return nil, fmt.Errorf("notifier CONNECT proxy request failed: %w", err)
 	}
 	reader := bufio.NewReader(conn)
-	response, err := http.ReadResponse(reader, req)
+	response, err := http.ReadResponse(reader, req) //nolint:bodyclose // CONNECT upgrades to raw tunnel; the connection is closed by transport or deferred on error.
 	if err != nil {
 		return nil, fmt.Errorf("notifier CONNECT proxy returned an invalid response: %w", err)
 	}

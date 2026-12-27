@@ -35,11 +35,11 @@ func new(conf *config.Config) *app {
 	}
 
 	s.mailer = mailer.Mailer{
-		Host:     s.conf.Mailer.Host,
-		Port:     s.conf.Mailer.Port,
-		Username: s.conf.Mailer.Username,
-		Password: s.conf.Mailer.Password,
-		From:     s.conf.Mailer.From,
+		Host:        s.conf.Mailer.Host,
+		Port:        s.conf.Mailer.Port,
+		Username:    s.conf.Mailer.Username,
+		Password:    s.conf.Mailer.Password,
+		From:        s.conf.Mailer.From,
 		ImplicitTLS: s.conf.Mailer.ImplicitTLS,
 	}
 

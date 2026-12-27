@@ -25,12 +25,16 @@ func TestNotifierExplicitProxyPinsDestination(t *testing.T) {
 		}
 		connectTarget <- r.Host
 		conn, rw, err := http.NewResponseController(w).Hijack()
-		if err != nil { return }
-		defer conn.Close()
+		if err != nil {
+			return
+		}
+		defer func() { _ = conn.Close() }()
 		_, _ = fmt.Fprint(rw, "HTTP/1.1 200 Connection Established\r\n\r\n")
 		_ = rw.Flush()
 		request, err := http.ReadRequest(bufio.NewReader(conn))
-		if err != nil { return }
+		if err != nil {
+			return
+		}
 		originHost <- request.Host
 		_, _ = fmt.Fprint(conn, "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nOK")
 	}))
@@ -47,9 +51,19 @@ func TestNotifierExplicitProxyPinsDestination(t *testing.T) {
 	require.Equal(t, http.StatusOK, response.StatusCode)
 	require.Equal(t, "192.0.2.10:8080", <-connectTarget)
 	require.Equal(t, "192.0.2.10:8080", <-originHost)
-	_, err = client.Get("http://127.0.0.1:9/blocked") //nolint:noctx // policy refuses before network
+	blocked, err := client.Get("http://127.0.0.1:9/blocked") //nolint:noctx // policy refuses before network
+	if blocked != nil {
+		_ = blocked.Body.Close()
+	}
 	require.Error(t, err)
 	require.Equal(t, int32(1), connects.Load())
+
+	hostnameClient := validate.NotifierHTTPClient(&config.NotifierConf{ProxyURL: proxy.URL, AllowNets: []string{"127.0.0.0/8", "::1/128"}})
+	response, err = hostnameClient.Get("http://localhost:8080/hook") //nolint:noctx // disposable local proxy only
+	require.NoError(t, err)
+	_ = response.Body.Close()
+	require.Contains(t, []string{"127.0.0.1:8080", "[::1]:8080"}, <-connectTarget)
+	require.Equal(t, "localhost:8080", <-originHost)
 }
 
 func TestNotifierTransportDoesNotInheritEnvironmentProxy(t *testing.T) {

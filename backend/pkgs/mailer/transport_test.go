@@ -39,7 +39,7 @@ func smtpFixture(t *testing.T, secure bool) (string, int, *tls.Config, <-chan []
 			commands <- nil
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
 		reader := bufio.NewReader(conn)
 		_, _ = fmt.Fprint(conn, "220 localhost SMTP fixture\r\n")
@@ -63,8 +63,12 @@ func smtpFixture(t *testing.T, secure bool) (string, int, *tls.Config, <-chan []
 				_, _ = fmt.Fprint(conn, "354 end data with dot\r\n")
 				for {
 					body, err := reader.ReadString('\n')
-					if err != nil { return }
-					if strings.TrimSpace(body) == "." { break }
+					if err != nil {
+						return
+					}
+					if strings.TrimSpace(body) == "." {
+						break
+					}
 				}
 				_, _ = fmt.Fprint(conn, "250 queued\r\n")
 			case line == "QUIT":
@@ -107,13 +111,13 @@ func TestSMTPTransportAuthlessAndImplicitTLS(t *testing.T) {
 func TestSMTPTransportDeadlineIncludesGreeting(t *testing.T) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
-	defer listener.Close()
+	defer func() { _ = listener.Close() }()
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
 		conn, err := listener.Accept()
 		if err == nil {
-			defer conn.Close()
+			defer func() { _ = conn.Close() }()
 			_, _ = conn.Read(make([]byte, 1))
 		}
 	}()
