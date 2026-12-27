@@ -71,6 +71,9 @@ func (s ownershipScope) expenses(ctx context.Context, db *ent.Client, ledger *ga
 		return errOwnershipSourceLimit
 	}
 	for _, row := range rows {
+		if err := validateStoredExpenseConversion(row, s.group.Currency); err != nil {
+			return err
+		}
 		category := garage.CostCategory(row.Category)
 		event := garage.CostEvent{CostEventKey: garage.CostEventKey{Source: garage.CostExpenseSource, ID: row.ID}, ItemID: row.EntityID, ProjectID: row.ProjectID, VisitID: row.CreditVisitID,
 			Date: row.Date, DateTo: row.Date, Title: row.Title, Credit: row.Kind == garage.ExpenseCredit,
@@ -79,6 +82,15 @@ func (s ownershipScope) expenses(ctx context.Context, db *ent.Client, ledger *ga
 			event.Converted = []garage.CostPortion{{Category: category, Amount: costAmount(row.ConvertedMinor, *row.CollectionCurrency, row.ConvertedExponent)}}
 		}
 		ledger.Record(event)
+	}
+	return nil
+}
+
+// A converted amount must identify the collection currency; do not guess
+// which denomination applied to an incomplete historical record.
+func validateStoredExpenseConversion(row *ent.GarageExpense, collectionCurrency string) error {
+	if row.ConvertedMinor != nil && (row.CollectionCurrency == nil || *row.CollectionCurrency != collectionCurrency) {
+		return fmt.Errorf("%w: stored expense conversion has an incomplete or mismatched collection currency", garage.ErrOwnershipCost)
 	}
 	return nil
 }

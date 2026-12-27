@@ -68,6 +68,13 @@ func TestLivePreviewDimensionsDoNotAffectRegularRender(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestCustomPDFPaperRequiresLayout(t *testing.T) {
+	require.NoError(t, validatePDFPageSize("Letter", nil))
+	require.Error(t, validatePDFPageSize("Custom", nil))
+	require.NoError(t, validatePDFPageSize("Custom", &labelmaker.SheetLayout{PageWidth: 101.6, PageHeight: 152.4}))
+	require.Error(t, validatePDFPageSize("unknown", nil))
+}
+
 func TestEntityLabelLinksUseCanonicalEntityAndResolvedLocation(t *testing.T) {
 	item, loc := uuid.New(), uuid.New()
 	base := "https://hb.example"

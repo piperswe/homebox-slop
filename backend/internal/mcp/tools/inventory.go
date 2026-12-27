@@ -551,12 +551,15 @@ func inventoryTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 								}
 							}
 						default:
-							// Identical placement matching for lexical and ranked
-							// searches: explicit storage override wins over parent.
-							if loc, ok := overrideLocation(byID, e); ok {
-								hit = parentSet[loc.ID]
-							} else if e.Parent != nil {
-								hit = parentSet[e.Parent.ID]
+							// Exact location matching follows the resolved ancestor, not
+							// an intermediate item's personal storage override. Preserve
+							// the existing direct item-parent match when no override exists.
+							if loc := effectiveLocation(byID, e); loc != nil && parentSet[loc.ID] {
+								hit = true
+							} else if _, hasOverride := overrideLocation(byID, e); !hasOverride && e.Parent != nil {
+								if parent, ok := byID[e.Parent.ID]; ok && !isLocationEntity(parent) {
+									hit = parentSet[parent.ID]
+								}
 							}
 						}
 						if !hit {
