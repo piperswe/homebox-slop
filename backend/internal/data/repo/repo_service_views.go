@@ -225,7 +225,7 @@ func visitHistoryLines(ctx context.Context, db *ent.Client, out ServiceHistoryPa
 	byVisit := make(map[uuid.UUID][]ServiceLineView)
 	byHistory := make(map[uuid.UUID][]ServiceLineView)
 	for _, line := range rows {
-		item := ServiceLineView{ID: line.ID, Order: line.LineOrder, ServiceLineInput: ServiceLineInput{OperationKey: line.OperationKey,
+		item := ServiceLineView{ID: line.ID, Order: line.LineOrder, LineKind: serviceLineKind(line.OperationKey), RelatedLineID: line.RelatedLineID, ServiceLineInput: ServiceLineInput{OperationKey: line.OperationKey,
 			OperationRevision: line.OperationRevision, RoleID: line.RoleID, FollowUp: line.FollowUp}}
 		def, err := decodeServiceDefinition(line.Definition)
 		if err != nil {

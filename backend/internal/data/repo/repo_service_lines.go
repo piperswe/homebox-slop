@@ -126,13 +126,20 @@ func checkServiceRole(ctx context.Context, db *ent.Client, itemID uuid.UUID, def
 	return nil
 }
 
-func writeServiceLines(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID, parent serviceParent, lines []ServiceLineInput, total *int64) error {
-	if len(lines) > 100 {
-		return fmt.Errorf("%w: add at most 100 service lines", garage.ErrServiceInput)
-	}
-	old, err := tx.ServiceLine.Query().Where(parent.lines()).All(ctx)
+func writeServiceLines(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID, parent serviceParent, lines []ServiceLineInput, total *int64, replaceReceipts bool) error {
+	old, err := tx.ServiceLine.Query().Where(parent.lines()).Order(ent.Asc(serviceline.FieldLineOrder)).All(ctx)
 	if err != nil {
 		return err
+	}
+	submitted := len(lines)
+	if !replaceReceipts {
+		lines, err = retainReceiptLines(lines, old)
+		if err != nil {
+			return err
+		}
+	}
+	if len(lines) > 100 {
+		return fmt.Errorf("%w: add at most 100 service lines", garage.ErrServiceInput)
 	}
 	keep, err := validateLineEdits(old, lines)
 	if err != nil {
@@ -158,10 +165,10 @@ func writeServiceLines(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID, p
 			return fmt.Errorf("line %d: %w", i+1, err)
 		}
 	}
-	if w.priced && (total == nil || w.sum < 0 || w.sum > *total) {
-		return fmt.Errorf("%w: line prices must reconcile to the recorded total", garage.ErrServiceInput)
+	if err := w.totals.Validate(total); err != nil {
+		return err
 	}
-	return nil
+	return writeReceiptRelations(ctx, tx, parent, lines, submitted)
 }
 
 func validateLineEdits(old []*ent.ServiceLine, lines []ServiceLineInput) ([]uuid.UUID, error) {
@@ -201,12 +208,22 @@ type lineWriter struct {
 	parent      serviceParent
 	old         []*ent.ServiceLine
 	seen        map[lineTarget]bool
-	priced      bool
-	sum         int64
+	totals      garage.ServiceLineTotals
 }
 
 func (w *lineWriter) write(order int, line ServiceLineInput) error {
-	def, rev, err := serviceOperationForLine(w.ctx, w.tx.Client(), w.gid, line, w.old)
+	detail, receipt := garage.ReceiptDetailByKey(line.OperationKey)
+	var def garage.OperationDefinition
+	var rev *uuid.UUID
+	var err error
+	if receipt {
+		def = detail.OperationDefinition
+		if err := validateReceiptLine(detail, line); err != nil {
+			return err
+		}
+	} else {
+		def, rev, err = serviceOperationForLine(w.ctx, w.tx.Client(), w.gid, line, w.old)
+	}
 	if err != nil {
 		return err
 	}
@@ -219,7 +236,7 @@ func (w *lineWriter) write(order int, line ServiceLineInput) error {
 	if !garage.ServiceText(line.Notes, 1500, false) {
 		return garage.ErrServiceInput
 	}
-	if def.Component != "shop_labor" && def.Component != "shop_fee" {
+	if !receipt && def.Component != "shop_labor" && def.Component != "shop_fee" {
 		key := lineTarget{operation: def.Component + "/" + def.Effect, role: uuid.Nil}
 		if line.RoleID != nil {
 			key.role = *line.RoleID
@@ -233,10 +250,7 @@ func (w *lineWriter) write(order int, line ServiceLineInput) error {
 	if err != nil {
 		return err
 	}
-	if amount != nil {
-		w.sum += *amount
-		w.priced = true
-	}
+	w.totals.Add(line.OperationKey, amount)
 	if line.LineID != nil {
 		return w.update(order, line, amount)
 	}
@@ -305,7 +319,7 @@ func mapServiceLines(rows []*ent.ServiceLine) ([]ServiceLineView, error) {
 		if err := json.Unmarshal([]byte(row.Answers), &answers); err != nil {
 			return nil, err
 		}
-		out = append(out, ServiceLineView{ID: row.ID, Order: row.LineOrder, Definition: def, ServiceLineInput: ServiceLineInput{
+		out = append(out, ServiceLineView{ID: row.ID, Order: row.LineOrder, Definition: def, LineKind: serviceLineKind(row.OperationKey), RelatedLineID: row.RelatedLineID, ServiceLineInput: ServiceLineInput{
 			OperationKey: row.OperationKey, OperationRevision: row.OperationRevision, RoleID: row.RoleID,
 			Answers: answers, FollowUp: row.FollowUp, Notes: row.Notes,
 			ServiceBreakdown: garage.ServiceBreakdown{AmountMinor: row.AmountMinor, PartsMinor: row.PartsMinor,

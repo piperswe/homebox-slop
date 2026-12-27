@@ -122,7 +122,7 @@ func writePlannedVisit(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUI
 			return uuid.Nil, err
 		}
 	}
-	if err := writeServiceLines(ctx, tx, gid, itemID, parent, w.in.Lines, w.in.TotalMinor); err != nil {
+	if err := writeServiceLines(ctx, tx, gid, itemID, parent, w.in.Lines, w.in.TotalMinor, w.in.ReplaceReceiptLines); err != nil {
 		return uuid.Nil, err
 	}
 	if w.old != nil {

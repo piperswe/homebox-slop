@@ -80,7 +80,7 @@ func (r *GarageRepository) SaveHistoricalService(ctx context.Context, tx *ent.Tx
 			return uuid.Nil, err
 		}
 	}
-	if err := writeServiceLines(ctx, tx, gid, itemID, p, in.Lines, in.TotalMinor); err != nil {
+	if err := writeServiceLines(ctx, tx, gid, itemID, p, in.Lines, in.TotalMinor, in.ReplaceReceiptLines); err != nil {
 		return uuid.Nil, err
 	}
 	if err := stock.add(ctx, tx, p, in.Lines, in.DateFrom, old != nil && old.DateFrom != in.DateFrom); err != nil {

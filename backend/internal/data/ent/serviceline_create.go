@@ -109,6 +109,20 @@ func (_c *ServiceLineCreate) SetNillableCustomRevisionID(v *uuid.UUID) *ServiceL
 	return _c
 }
 
+// SetRelatedLineID sets the "related_line_id" field.
+func (_c *ServiceLineCreate) SetRelatedLineID(v uuid.UUID) *ServiceLineCreate {
+	_c.mutation.SetRelatedLineID(v)
+	return _c
+}
+
+// SetNillableRelatedLineID sets the "related_line_id" field if the given value is not nil.
+func (_c *ServiceLineCreate) SetNillableRelatedLineID(v *uuid.UUID) *ServiceLineCreate {
+	if v != nil {
+		_c.SetRelatedLineID(*v)
+	}
+	return _c
+}
+
 // SetLineOrder sets the "line_order" field.
 func (_c *ServiceLineCreate) SetLineOrder(v int) *ServiceLineCreate {
 	_c.mutation.SetLineOrder(v)
@@ -273,6 +287,26 @@ func (_c *ServiceLineCreate) SetRole(v *EquipmentRole) *ServiceLineCreate {
 // SetCustomRevision sets the "custom_revision" edge to the ServiceOperationRevision entity.
 func (_c *ServiceLineCreate) SetCustomRevision(v *ServiceOperationRevision) *ServiceLineCreate {
 	return _c.SetCustomRevisionID(v.ID)
+}
+
+// SetRelatedLine sets the "related_line" edge to the ServiceLine entity.
+func (_c *ServiceLineCreate) SetRelatedLine(v *ServiceLine) *ServiceLineCreate {
+	return _c.SetRelatedLineID(v.ID)
+}
+
+// AddReferringLineIDs adds the "referring_lines" edge to the ServiceLine entity by IDs.
+func (_c *ServiceLineCreate) AddReferringLineIDs(ids ...uuid.UUID) *ServiceLineCreate {
+	_c.mutation.AddReferringLineIDs(ids...)
+	return _c
+}
+
+// AddReferringLines adds the "referring_lines" edges to the ServiceLine entity.
+func (_c *ServiceLineCreate) AddReferringLines(v ...*ServiceLine) *ServiceLineCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddReferringLineIDs(ids...)
 }
 
 // Mutation returns the ServiceLineMutation object of the builder.
@@ -560,6 +594,39 @@ func (_c *ServiceLineCreate) createSpec() (*ServiceLine, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.CustomRevisionID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.RelatedLineIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   serviceline.RelatedLineTable,
+			Columns: []string{serviceline.RelatedLineColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(serviceline.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.RelatedLineID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ReferringLinesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   serviceline.ReferringLinesTable,
+			Columns: []string{serviceline.ReferringLinesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(serviceline.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

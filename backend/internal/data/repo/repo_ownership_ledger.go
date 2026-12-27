@@ -85,7 +85,9 @@ func (s ownershipScope) expenses(ctx context.Context, db *ent.Client, ledger *ga
 
 func (s ownershipScope) serviceCosts(ctx context.Context, db *ent.Client, ledger *garage.CostLedger) error {
 	lines, err := db.ServiceLine.Query().Where(serviceline.Or(serviceline.HasVisitWith(s.visits(), servicevisit.Payer("current_owner")),
-		serviceline.HasHistoricalEventWith(s.historical()))).Order(ent.Asc(serviceline.FieldLineOrder)).Limit(ownershipSourceLimit*10 + 1).All(ctx)
+		serviceline.HasHistoricalEventWith(s.historical())),
+		serviceline.Or(serviceline.Not(serviceline.OperationKeyHasPrefix(garage.ReceiptPrefix)), serviceline.AmountMinorNotNil()),
+	).Order(ent.Asc(serviceline.FieldLineOrder)).Limit(ownershipSourceLimit*10 + 1).All(ctx)
 	if err != nil {
 		return err
 	}
@@ -194,12 +196,32 @@ func serviceCostEvent(cost garage.ServiceCost, exponent int, key garage.CostEven
 		total = costAmount(cost.TotalMinor, cost.Currency, exponent)
 	}
 	portions := make([]garage.CostPortion, 0, len(lines))
+	work := make([]garage.CostPortion, 0, len(lines))
+	categories := make(map[uuid.UUID]garage.CostCategory, len(lines))
 	for _, line := range lines {
+		if garage.IsReceiptDetail(line.OperationKey) {
+			continue
+		}
 		category := ownershipServiceCategory(line)
+		categories[line.ID] = category
+		work = append(work, garage.CostPortion{Category: category})
+	}
+	fallback := garage.ServiceCostPortions(nil, work)[0].Category
+	for _, line := range lines {
+		category := categories[line.ID]
+		if garage.IsReceiptDetail(line.OperationKey) {
+			if line.AmountMinor == nil {
+				continue
+			}
+			category = fallback
+			if line.RelatedLineID != nil && categories[*line.RelatedLineID] != "" {
+				category = categories[*line.RelatedLineID]
+			}
+		}
 		portions = append(portions, garage.CostPortion{Category: category, Amount: costAmount(line.AmountMinor, cost.Currency, exponent)})
 	}
 	out := garage.CostEvent{CostEventKey: key, ItemID: itemID, Date: day, DateTo: end, Title: title,
-		Portions: garage.ServiceCostPortions(total, portions)}
+		Portions: garage.ServiceCostPortionsWithFallback(total, portions, fallback)}
 	if total != nil && cost.Converted != nil {
 		out.Converted = garage.ConvertCostPortions(out.Portions, *total, *cost.Converted)
 	}

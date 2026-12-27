@@ -9199,6 +9199,34 @@
                 }
             }
         },
+        "/v1/garage/receipt-details": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "List receipt detail definitions",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/garage.ReceiptDetail"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/garage/reminders": {
             "get": {
                 "security": [
@@ -9413,6 +9441,99 @@
                 "responses": {
                     "204": {
                         "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/garage/service-packages": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "List service packages",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/repo.ServicePackageView"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Create service package",
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/repo.ServicePackageInput"
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.ServicePackageView"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/garage/service-packages/{recordId}": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Update service package",
+                "parameters": [
+                    {
+                        "description": "Package ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/repo.ServicePackageInput"
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.ServicePackageView"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -12971,6 +13092,17 @@
                 "description": "Command input",
                 "required": true
             },
+            "repo.ServicePackageInput": {
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/repo.ServicePackageInput"
+                        }
+                    }
+                },
+                "description": "Service package",
+                "required": true
+            },
             "repo.GarageProvenanceUpdate": {
                 "content": {
                     "application/json": {
@@ -16472,6 +16604,63 @@
                     },
                     "partial": {
                         "type": "boolean"
+                    }
+                }
+            },
+            "garage.ReceiptDetail": {
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "type": "string"
+                    },
+                    "amountPolicy": {
+                        "type": "string"
+                    },
+                    "category": {
+                        "type": "string"
+                    },
+                    "component": {
+                        "type": "string"
+                    },
+                    "effect": {
+                        "type": "string"
+                    },
+                    "fields": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/garage.ServiceField"
+                        }
+                    },
+                    "invoiceWide": {
+                        "type": "boolean"
+                    },
+                    "key": {
+                        "type": "string"
+                    },
+                    "kinds": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "positions": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "revision": {
+                        "type": "integer"
+                    },
+                    "treatment": {
+                        "type": "string"
                     }
                 }
             },
@@ -21030,6 +21219,11 @@
                     "readingUnit": {
                         "type": "string"
                     },
+                    "replaceReceiptLines": {
+                        "type": "boolean",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "reportedReading": {
                         "type": "string"
                     },
@@ -21376,6 +21570,43 @@
                     },
                     "voided": {
                         "type": "boolean"
+                    }
+                }
+            },
+            "repo.InvoiceReceiptInput": {
+                "type": "object",
+                "properties": {
+                    "answers": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "$ref": "#/components/schemas/garage.ServiceAnswer"
+                        }
+                    },
+                    "key": {
+                        "type": "string"
+                    },
+                    "notes": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.InvoiceReceiptView": {
+                "type": "object",
+                "properties": {
+                    "answers": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "$ref": "#/components/schemas/garage.ServiceAnswer"
+                        }
+                    },
+                    "definition": {
+                        "$ref": "#/components/schemas/garage.OperationDefinition"
+                    },
+                    "key": {
+                        "type": "string"
+                    },
+                    "notes": {
+                        "type": "string"
                     }
                 }
             },
@@ -24491,6 +24722,14 @@
                     "currency": {
                         "type": "string"
                     },
+                    "details": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.InvoiceReceiptInput"
+                        },
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "evidence": {
                         "type": "array",
                         "items": {
@@ -24546,6 +24785,12 @@
                     },
                     "currencyExponent": {
                         "type": "integer"
+                    },
+                    "details": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.InvoiceReceiptView"
+                        }
                     },
                     "evidence": {
                         "type": "array",
@@ -24646,6 +24891,15 @@
                         "x-omitempty": true,
                         "nullable": true
                     },
+                    "relatedLine": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/repo.ServiceLineRelation"
+                            }
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "roleId": {
                         "type": "string",
                         "x-omitempty": true,
@@ -24656,6 +24910,16 @@
                         "items": {
                             "$ref": "#/components/schemas/repo.ServiceStockUse"
                         },
+                        "x-omitempty": true,
+                        "nullable": true
+                    }
+                }
+            },
+            "repo.ServiceLineRelation": {
+                "type": "object",
+                "properties": {
+                    "index": {
+                        "type": "integer",
                         "x-omitempty": true,
                         "nullable": true
                     }
@@ -24699,6 +24963,9 @@
                         "x-omitempty": true,
                         "nullable": true
                     },
+                    "lineKind": {
+                        "type": "string"
+                    },
                     "notes": {
                         "type": "string"
                     },
@@ -24733,6 +25000,20 @@
                         "x-omitempty": true,
                         "nullable": true
                     },
+                    "relatedLine": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/repo.ServiceLineRelation"
+                            }
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "relatedLineId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "roleId": {
                         "type": "string",
                         "x-omitempty": true,
@@ -24753,6 +25034,14 @@
                 "properties": {
                     "action": {
                         "type": "string"
+                    },
+                    "aliases": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "x-omitempty": true,
+                        "nullable": true
                     },
                     "category": {
                         "type": "string"
@@ -24802,6 +25091,87 @@
                     },
                     "suggested": {
                         "type": "boolean"
+                    }
+                }
+            },
+            "repo.ServicePackageInput": {
+                "type": "object",
+                "properties": {
+                    "expectedRevision": {
+                        "type": "integer"
+                    },
+                    "kinds": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "requestKey": {
+                        "type": "string"
+                    },
+                    "retired": {
+                        "type": "boolean"
+                    },
+                    "steps": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.ServicePackageStep"
+                        }
+                    }
+                }
+            },
+            "repo.ServicePackageStep": {
+                "type": "object",
+                "properties": {
+                    "label": {
+                        "type": "string"
+                    },
+                    "operation": {
+                        "type": "string"
+                    },
+                    "optional": {
+                        "type": "boolean"
+                    },
+                    "position": {
+                        "type": "string"
+                    },
+                    "quantity": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "repo.ServicePackageView": {
+                "type": "object",
+                "properties": {
+                    "custom": {
+                        "type": "boolean"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "kinds": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "retired": {
+                        "type": "boolean"
+                    },
+                    "revision": {
+                        "type": "integer"
+                    },
+                    "steps": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.ServicePackageStep"
+                        }
                     }
                 }
             },
@@ -25233,6 +25603,11 @@
                                 "$ref": "#/components/schemas/repo.VisitReading"
                             }
                         ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "replaceReceiptLines": {
+                        "type": "boolean",
                         "x-omitempty": true,
                         "nullable": true
                     },

@@ -8575,6 +8575,33 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/garage/receipt-details": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "List receipt detail definitions",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/garage.ReceiptDetail"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/garage/reminders": {
             "get": {
                 "security": [
@@ -8788,6 +8815,114 @@ const docTemplate = `{
                 "responses": {
                     "204": {
                         "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/garage/service-packages": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "List service packages",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/repo.ServicePackageView"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Create service package",
+                "parameters": [
+                    {
+                        "description": "Service package",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServicePackageInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServicePackageView"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/garage/service-packages/{recordId}": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Update service package",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Package ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Service package",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServicePackageInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServicePackageView"
+                        }
                     }
                 }
             }
@@ -15352,6 +15487,63 @@ const docTemplate = `{
                 }
             }
         },
+        "garage.ReceiptDetail": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "amountPolicy": {
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "component": {
+                    "type": "string"
+                },
+                "effect": {
+                    "type": "string"
+                },
+                "fields": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.ServiceField"
+                    }
+                },
+                "invoiceWide": {
+                    "type": "boolean"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "kinds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "label": {
+                    "type": "string"
+                },
+                "positions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "treatment": {
+                    "type": "string"
+                }
+            }
+        },
         "garage.ScheduleState": {
             "type": "string",
             "enum": [
@@ -19907,6 +20099,11 @@ const docTemplate = `{
                 "readingUnit": {
                     "type": "string"
                 },
+                "replaceReceiptLines": {
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "reportedReading": {
                     "type": "string"
                 },
@@ -20253,6 +20450,43 @@ const docTemplate = `{
                 },
                 "voided": {
                     "type": "boolean"
+                }
+            }
+        },
+        "repo.InvoiceReceiptInput": {
+            "type": "object",
+            "properties": {
+                "answers": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/garage.ServiceAnswer"
+                    }
+                },
+                "key": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.InvoiceReceiptView": {
+            "type": "object",
+            "properties": {
+                "answers": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/garage.ServiceAnswer"
+                    }
+                },
+                "definition": {
+                    "$ref": "#/definitions/garage.OperationDefinition"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
                 }
             }
         },
@@ -23368,6 +23602,14 @@ const docTemplate = `{
                 "currency": {
                     "type": "string"
                 },
+                "details": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.InvoiceReceiptInput"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "evidence": {
                     "type": "array",
                     "items": {
@@ -23423,6 +23665,12 @@ const docTemplate = `{
                 },
                 "currencyExponent": {
                     "type": "integer"
+                },
+                "details": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.InvoiceReceiptView"
+                    }
                 },
                 "evidence": {
                     "type": "array",
@@ -23523,6 +23771,15 @@ const docTemplate = `{
                     "x-nullable": true,
                     "x-omitempty": true
                 },
+                "relatedLine": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.ServiceLineRelation"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "roleId": {
                     "type": "string",
                     "x-nullable": true,
@@ -23533,6 +23790,16 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/repo.ServiceStockUse"
                     },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.ServiceLineRelation": {
+            "type": "object",
+            "properties": {
+                "index": {
+                    "type": "integer",
                     "x-nullable": true,
                     "x-omitempty": true
                 }
@@ -23576,6 +23843,9 @@ const docTemplate = `{
                     "x-nullable": true,
                     "x-omitempty": true
                 },
+                "lineKind": {
+                    "type": "string"
+                },
                 "notes": {
                     "type": "string"
                 },
@@ -23610,6 +23880,20 @@ const docTemplate = `{
                     "x-nullable": true,
                     "x-omitempty": true
                 },
+                "relatedLine": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.ServiceLineRelation"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "relatedLineId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "roleId": {
                     "type": "string",
                     "x-nullable": true,
@@ -23630,6 +23914,14 @@ const docTemplate = `{
             "properties": {
                 "action": {
                     "type": "string"
+                },
+                "aliases": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "category": {
                     "type": "string"
@@ -23679,6 +23971,87 @@ const docTemplate = `{
                 },
                 "suggested": {
                     "type": "boolean"
+                }
+            }
+        },
+        "repo.ServicePackageInput": {
+            "type": "object",
+            "properties": {
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "kinds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "retired": {
+                    "type": "boolean"
+                },
+                "steps": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ServicePackageStep"
+                    }
+                }
+            }
+        },
+        "repo.ServicePackageStep": {
+            "type": "object",
+            "properties": {
+                "label": {
+                    "type": "string"
+                },
+                "operation": {
+                    "type": "string"
+                },
+                "optional": {
+                    "type": "boolean"
+                },
+                "position": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repo.ServicePackageView": {
+            "type": "object",
+            "properties": {
+                "custom": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "kinds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                },
+                "retired": {
+                    "type": "boolean"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "steps": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ServicePackageStep"
+                    }
                 }
             }
         },
@@ -24110,6 +24483,11 @@ const docTemplate = `{
                             "$ref": "#/definitions/repo.VisitReading"
                         }
                     ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "replaceReceiptLines": {
+                    "type": "boolean",
                     "x-nullable": true,
                     "x-omitempty": true
                 },

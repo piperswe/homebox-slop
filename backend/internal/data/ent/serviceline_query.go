@@ -4,6 +4,7 @@ package ent
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -31,6 +32,8 @@ type ServiceLineQuery struct {
 	withHistoricalEvent *HistoricalEventQuery
 	withRole            *EquipmentRoleQuery
 	withCustomRevision  *ServiceOperationRevisionQuery
+	withRelatedLine     *ServiceLineQuery
+	withReferringLines  *ServiceLineQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -148,6 +151,50 @@ func (_q *ServiceLineQuery) QueryCustomRevision() *ServiceOperationRevisionQuery
 			sqlgraph.From(serviceline.Table, serviceline.FieldID, selector),
 			sqlgraph.To(serviceoperationrevision.Table, serviceoperationrevision.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, serviceline.CustomRevisionTable, serviceline.CustomRevisionColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryRelatedLine chains the current query on the "related_line" edge.
+func (_q *ServiceLineQuery) QueryRelatedLine() *ServiceLineQuery {
+	query := (&ServiceLineClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(serviceline.Table, serviceline.FieldID, selector),
+			sqlgraph.To(serviceline.Table, serviceline.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, serviceline.RelatedLineTable, serviceline.RelatedLineColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryReferringLines chains the current query on the "referring_lines" edge.
+func (_q *ServiceLineQuery) QueryReferringLines() *ServiceLineQuery {
+	query := (&ServiceLineClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(serviceline.Table, serviceline.FieldID, selector),
+			sqlgraph.To(serviceline.Table, serviceline.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, serviceline.ReferringLinesTable, serviceline.ReferringLinesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -351,6 +398,8 @@ func (_q *ServiceLineQuery) Clone() *ServiceLineQuery {
 		withHistoricalEvent: _q.withHistoricalEvent.Clone(),
 		withRole:            _q.withRole.Clone(),
 		withCustomRevision:  _q.withCustomRevision.Clone(),
+		withRelatedLine:     _q.withRelatedLine.Clone(),
+		withReferringLines:  _q.withReferringLines.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -398,6 +447,28 @@ func (_q *ServiceLineQuery) WithCustomRevision(opts ...func(*ServiceOperationRev
 		opt(query)
 	}
 	_q.withCustomRevision = query
+	return _q
+}
+
+// WithRelatedLine tells the query-builder to eager-load the nodes that are connected to
+// the "related_line" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ServiceLineQuery) WithRelatedLine(opts ...func(*ServiceLineQuery)) *ServiceLineQuery {
+	query := (&ServiceLineClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withRelatedLine = query
+	return _q
+}
+
+// WithReferringLines tells the query-builder to eager-load the nodes that are connected to
+// the "referring_lines" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ServiceLineQuery) WithReferringLines(opts ...func(*ServiceLineQuery)) *ServiceLineQuery {
+	query := (&ServiceLineClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withReferringLines = query
 	return _q
 }
 
@@ -479,11 +550,13 @@ func (_q *ServiceLineQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 	var (
 		nodes       = []*ServiceLine{}
 		_spec       = _q.querySpec()
-		loadedTypes = [4]bool{
+		loadedTypes = [6]bool{
 			_q.withVisit != nil,
 			_q.withHistoricalEvent != nil,
 			_q.withRole != nil,
 			_q.withCustomRevision != nil,
+			_q.withRelatedLine != nil,
+			_q.withReferringLines != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -525,6 +598,19 @@ func (_q *ServiceLineQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 	if query := _q.withCustomRevision; query != nil {
 		if err := _q.loadCustomRevision(ctx, query, nodes, nil,
 			func(n *ServiceLine, e *ServiceOperationRevision) { n.Edges.CustomRevision = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withRelatedLine; query != nil {
+		if err := _q.loadRelatedLine(ctx, query, nodes, nil,
+			func(n *ServiceLine, e *ServiceLine) { n.Edges.RelatedLine = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withReferringLines; query != nil {
+		if err := _q.loadReferringLines(ctx, query, nodes,
+			func(n *ServiceLine) { n.Edges.ReferringLines = []*ServiceLine{} },
+			func(n *ServiceLine, e *ServiceLine) { n.Edges.ReferringLines = append(n.Edges.ReferringLines, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -659,6 +745,71 @@ func (_q *ServiceLineQuery) loadCustomRevision(ctx context.Context, query *Servi
 	}
 	return nil
 }
+func (_q *ServiceLineQuery) loadRelatedLine(ctx context.Context, query *ServiceLineQuery, nodes []*ServiceLine, init func(*ServiceLine), assign func(*ServiceLine, *ServiceLine)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*ServiceLine)
+	for i := range nodes {
+		if nodes[i].RelatedLineID == nil {
+			continue
+		}
+		fk := *nodes[i].RelatedLineID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(serviceline.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "related_line_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *ServiceLineQuery) loadReferringLines(ctx context.Context, query *ServiceLineQuery, nodes []*ServiceLine, init func(*ServiceLine), assign func(*ServiceLine, *ServiceLine)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*ServiceLine)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(serviceline.FieldRelatedLineID)
+	}
+	query.Where(predicate.ServiceLine(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(serviceline.ReferringLinesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.RelatedLineID
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "related_line_id" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "related_line_id" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
 
 func (_q *ServiceLineQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -696,6 +847,9 @@ func (_q *ServiceLineQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withCustomRevision != nil {
 			_spec.Node.AddColumnOnce(serviceline.FieldCustomRevisionID)
+		}
+		if _q.withRelatedLine != nil {
+			_spec.Node.AddColumnOnce(serviceline.FieldRelatedLineID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

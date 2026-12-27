@@ -2251,6 +2251,45 @@ definitions:
       partial:
         type: boolean
     type: object
+  garage.ReceiptDetail:
+    properties:
+      action:
+        type: string
+      amountPolicy:
+        type: string
+      category:
+        type: string
+      component:
+        type: string
+      effect:
+        type: string
+      fields:
+        items:
+          $ref: '#/definitions/garage.ServiceField'
+        type: array
+      invoiceWide:
+        type: boolean
+      key:
+        type: string
+      kinds:
+        items:
+          type: string
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      label:
+        type: string
+      positions:
+        items:
+          type: string
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      revision:
+        type: integer
+      treatment:
+        type: string
+    type: object
   garage.ScheduleState:
     enum:
     - upcoming
@@ -5404,6 +5443,10 @@ definitions:
         x-omitempty: true
       readingUnit:
         type: string
+      replaceReceiptLines:
+        type: boolean
+        x-nullable: true
+        x-omitempty: true
       reportedReading:
         type: string
       requestKey:
@@ -5642,6 +5685,30 @@ definitions:
         x-omitempty: true
       voided:
         type: boolean
+    type: object
+  repo.InvoiceReceiptInput:
+    properties:
+      answers:
+        additionalProperties:
+          $ref: '#/definitions/garage.ServiceAnswer'
+        type: object
+      key:
+        type: string
+      notes:
+        type: string
+    type: object
+  repo.InvoiceReceiptView:
+    properties:
+      answers:
+        additionalProperties:
+          $ref: '#/definitions/garage.ServiceAnswer'
+        type: object
+      definition:
+        $ref: '#/definitions/garage.OperationDefinition'
+      key:
+        type: string
+      notes:
+        type: string
     type: object
   repo.IssueChecklistInput:
     properties:
@@ -7742,6 +7809,12 @@ definitions:
     properties:
       currency:
         type: string
+      details:
+        items:
+          $ref: '#/definitions/repo.InvoiceReceiptInput'
+        type: array
+        x-nullable: true
+        x-omitempty: true
       evidence:
         items:
           $ref: '#/definitions/repo.EvidenceLink'
@@ -7780,6 +7853,10 @@ definitions:
         type: string
       currencyExponent:
         type: integer
+      details:
+        items:
+          $ref: '#/definitions/repo.InvoiceReceiptView'
+        type: array
       evidence:
         items:
           $ref: '#/definitions/repo.EvidenceLink'
@@ -7850,6 +7927,11 @@ definitions:
         - $ref: '#/definitions/repo.ServiceComponentTarget'
         x-nullable: true
         x-omitempty: true
+      relatedLine:
+        allOf:
+        - $ref: '#/definitions/repo.ServiceLineRelation'
+        x-nullable: true
+        x-omitempty: true
       roleId:
         type: string
         x-nullable: true
@@ -7858,6 +7940,13 @@ definitions:
         items:
           $ref: '#/definitions/repo.ServiceStockUse'
         type: array
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.ServiceLineRelation:
+    properties:
+      index:
+        type: integer
         x-nullable: true
         x-omitempty: true
     type: object
@@ -7889,6 +7978,8 @@ definitions:
         type: string
         x-nullable: true
         x-omitempty: true
+      lineKind:
+        type: string
       notes:
         type: string
       operationKey:
@@ -7912,6 +8003,15 @@ definitions:
         - $ref: '#/definitions/repo.ServiceComponentTarget'
         x-nullable: true
         x-omitempty: true
+      relatedLine:
+        allOf:
+        - $ref: '#/definitions/repo.ServiceLineRelation'
+        x-nullable: true
+        x-omitempty: true
+      relatedLineId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       roleId:
         type: string
         x-nullable: true
@@ -7927,6 +8027,12 @@ definitions:
     properties:
       action:
         type: string
+      aliases:
+        items:
+          type: string
+        type: array
+        x-nullable: true
+        x-omitempty: true
       category:
         type: string
       component:
@@ -7961,6 +8067,59 @@ definitions:
         type: integer
       suggested:
         type: boolean
+    type: object
+  repo.ServicePackageInput:
+    properties:
+      expectedRevision:
+        type: integer
+      kinds:
+        items:
+          type: string
+        type: array
+      name:
+        type: string
+      requestKey:
+        type: string
+      retired:
+        type: boolean
+      steps:
+        items:
+          $ref: '#/definitions/repo.ServicePackageStep'
+        type: array
+    type: object
+  repo.ServicePackageStep:
+    properties:
+      label:
+        type: string
+      operation:
+        type: string
+      optional:
+        type: boolean
+      position:
+        type: string
+      quantity:
+        type: integer
+    type: object
+  repo.ServicePackageView:
+    properties:
+      custom:
+        type: boolean
+      id:
+        type: string
+      kinds:
+        items:
+          type: string
+        type: array
+      name:
+        type: string
+      retired:
+        type: boolean
+      revision:
+        type: integer
+      steps:
+        items:
+          $ref: '#/definitions/repo.ServicePackageStep'
+        type: array
     type: object
   repo.ServicePartAction:
     properties:
@@ -8254,6 +8413,10 @@ definitions:
       reading:
         allOf:
         - $ref: '#/definitions/repo.VisitReading'
+        x-nullable: true
+        x-omitempty: true
+      replaceReceiptLines:
+        type: boolean
         x-nullable: true
         x-omitempty: true
       requestKey:
@@ -15620,6 +15783,22 @@ paths:
       summary: Update Service Provider
       tags:
       - Garage
+  /v1/garage/receipt-details:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/garage.ReceiptDetail'
+            type: array
+      security:
+      - Bearer: []
+      summary: List receipt detail definitions
+      tags:
+      - Garage
   /v1/garage/reminders:
     get:
       responses:
@@ -15750,6 +15929,72 @@ paths:
       security:
       - Bearer: []
       summary: Update Service Invoice
+      tags:
+      - Garage
+  /v1/garage/service-packages:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/repo.ServicePackageView'
+            type: array
+      security:
+      - Bearer: []
+      summary: List service packages
+      tags:
+      - Garage
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Service package
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ServicePackageInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.ServicePackageView'
+      security:
+      - Bearer: []
+      summary: Create service package
+      tags:
+      - Garage
+  /v1/garage/service-packages/{recordId}:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Package ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Service package
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ServicePackageInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServicePackageView'
+      security:
+      - Bearer: []
+      summary: Update service package
       tags:
       - Garage
   /v1/garage/upcoming-maintenance:

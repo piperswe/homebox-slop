@@ -285,23 +285,7 @@ func checkEnergyArchive(t *testing.T, f garageFixture, sc Context, item repo.Ent
 	require.NoError(t, f.repos.Entities.DeleteWithGarageConfirmation(dest, dst.ID, restored.ID, true))
 	require.False(t, f.client.GarageEnergyEvent.Query().Where(garageenergyevent.EntityIDEQ(restored.ID)).ExistX(dest))
 
-	legacy := rewriteGarageArchive(t, raw, func(name string, data []byte) []byte {
-		switch name {
-		case "garage_energy_events.json":
-			return nil
-		case manifestFile:
-			var mf Manifest
-			require.NoError(t, json.Unmarshal(data, &mf))
-			require.Equal(t, 15, mf.SchemaVersion)
-			mf.SchemaVersion = 14
-			delete(mf.Counts, "garage_energy_events")
-			out, err := json.Marshal(mf)
-			require.NoError(t, err)
-			return out
-		default:
-			return data
-		}
-	})
+	legacy := garageArchiveForVersion(t, raw, 14)
 	prior, err := f.repos.Groups.GroupCreate(sc, "Restore prior expense archive", sc.UID)
 	require.NoError(t, err)
 	result = restore(prior.ID, legacy)

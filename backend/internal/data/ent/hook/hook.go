@@ -957,6 +957,18 @@ func (f ServiceInvoiceFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ServiceInvoiceMutation", m)
 }
 
+// The ServiceInvoiceDetailFunc type is an adapter to allow the use of ordinary
+// function as ServiceInvoiceDetail mutator.
+type ServiceInvoiceDetailFunc func(context.Context, *ent.ServiceInvoiceDetailMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ServiceInvoiceDetailFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ServiceInvoiceDetailMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ServiceInvoiceDetailMutation", m)
+}
+
 // The ServiceLineFunc type is an adapter to allow the use of ordinary
 // function as ServiceLine mutator.
 type ServiceLineFunc func(context.Context, *ent.ServiceLineMutation) (ent.Value, error)
@@ -979,6 +991,18 @@ func (f ServiceOperationRevisionFunc) Mutate(ctx context.Context, m ent.Mutation
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ServiceOperationRevisionMutation", m)
+}
+
+// The ServicePackageFunc type is an adapter to allow the use of ordinary
+// function as ServicePackage mutator.
+type ServicePackageFunc func(context.Context, *ent.ServicePackageMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ServicePackageFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ServicePackageMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ServicePackageMutation", m)
 }
 
 // The ServiceVisitFunc type is an adapter to allow the use of ordinary

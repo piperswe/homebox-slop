@@ -4006,6 +4006,38 @@ var (
 			},
 		},
 	}
+	// ServiceInvoiceDetailsColumns holds the columns for the "service_invoice_details" table.
+	ServiceInvoiceDetailsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "line_order", Type: field.TypeInt},
+		{Name: "definition", Type: field.TypeString},
+		{Name: "answers", Type: field.TypeString},
+		{Name: "notes", Type: field.TypeString, Size: 1500, Default: ""},
+		{Name: "invoice_id", Type: field.TypeUUID},
+	}
+	// ServiceInvoiceDetailsTable holds the schema information for the "service_invoice_details" table.
+	ServiceInvoiceDetailsTable = &schema.Table{
+		Name:       "service_invoice_details",
+		Columns:    ServiceInvoiceDetailsColumns,
+		PrimaryKey: []*schema.Column{ServiceInvoiceDetailsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "service_invoice_details_service_invoices_invoice",
+				Columns:    []*schema.Column{ServiceInvoiceDetailsColumns[7]},
+				RefColumns: []*schema.Column{ServiceInvoicesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "serviceinvoicedetail_invoice_id_line_order",
+				Unique:  true,
+				Columns: []*schema.Column{ServiceInvoiceDetailsColumns[7], ServiceInvoiceDetailsColumns[3]},
+			},
+		},
+	}
 	// ServiceLinesColumns holds the columns for the "service_lines" table.
 	ServiceLinesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -4029,6 +4061,7 @@ var (
 		{Name: "historical_event_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "role_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "custom_revision_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "related_line_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// ServiceLinesTable holds the schema information for the "service_lines" table.
 	ServiceLinesTable = &schema.Table{
@@ -4059,6 +4092,12 @@ var (
 				Columns:    []*schema.Column{ServiceLinesColumns[20]},
 				RefColumns: []*schema.Column{ServiceOperationRevisionsColumns[0]},
 				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "service_lines_service_lines_related_line",
+				Columns:    []*schema.Column{ServiceLinesColumns[21]},
+				RefColumns: []*schema.Column{ServiceLinesColumns[0]},
+				OnDelete:   schema.SetNull,
 			},
 		},
 		Indexes: []*schema.Index{
@@ -4113,6 +4152,38 @@ var (
 				Name:    "serviceoperationrevision_group_id_key_revision",
 				Unique:  true,
 				Columns: []*schema.Column{ServiceOperationRevisionsColumns[7], ServiceOperationRevisionsColumns[3], ServiceOperationRevisionsColumns[4]},
+			},
+		},
+	}
+	// ServicePackagesColumns holds the columns for the "service_packages" table.
+	ServicePackagesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Size: 200},
+		{Name: "definition", Type: field.TypeString},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "retired", Type: field.TypeBool, Default: false},
+		{Name: "group_id", Type: field.TypeUUID},
+	}
+	// ServicePackagesTable holds the schema information for the "service_packages" table.
+	ServicePackagesTable = &schema.Table{
+		Name:       "service_packages",
+		Columns:    ServicePackagesColumns,
+		PrimaryKey: []*schema.Column{ServicePackagesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "service_packages_groups_group",
+				Columns:    []*schema.Column{ServicePackagesColumns[7]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "servicepackage_group_id_id",
+				Unique:  false,
+				Columns: []*schema.Column{ServicePackagesColumns[7], ServicePackagesColumns[0]},
 			},
 		},
 	}
@@ -4643,8 +4714,10 @@ var (
 		ServiceAppointmentTargetsTable,
 		ServiceEvidencesTable,
 		ServiceInvoicesTable,
+		ServiceInvoiceDetailsTable,
 		ServiceLinesTable,
 		ServiceOperationRevisionsTable,
+		ServicePackagesTable,
 		ServiceVisitsTable,
 		TagsTable,
 		TemplateFieldsTable,
@@ -4886,11 +4959,14 @@ func init() {
 	ServiceEvidencesTable.ForeignKeys[3].RefTable = AttachmentsTable
 	ServiceInvoicesTable.ForeignKeys[0].RefTable = GroupsTable
 	ServiceInvoicesTable.ForeignKeys[1].RefTable = GarageProvidersTable
+	ServiceInvoiceDetailsTable.ForeignKeys[0].RefTable = ServiceInvoicesTable
 	ServiceLinesTable.ForeignKeys[0].RefTable = ServiceVisitsTable
 	ServiceLinesTable.ForeignKeys[1].RefTable = HistoricalEventsTable
 	ServiceLinesTable.ForeignKeys[2].RefTable = EquipmentRolesTable
 	ServiceLinesTable.ForeignKeys[3].RefTable = ServiceOperationRevisionsTable
+	ServiceLinesTable.ForeignKeys[4].RefTable = ServiceLinesTable
 	ServiceOperationRevisionsTable.ForeignKeys[0].RefTable = GroupsTable
+	ServicePackagesTable.ForeignKeys[0].RefTable = GroupsTable
 	ServiceVisitsTable.ForeignKeys[0].RefTable = GroupsTable
 	ServiceVisitsTable.ForeignKeys[1].RefTable = EntitiesTable
 	ServiceVisitsTable.ForeignKeys[2].RefTable = MaintenanceEntriesTable

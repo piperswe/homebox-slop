@@ -320,11 +320,19 @@ func (_m *ServiceInvoice) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *ServiceInvoiceDetail) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *ServiceLine) GetID() uuid.UUID {
 	return _m.ID
 }
 
 func (_m *ServiceOperationRevision) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ServicePackage) GetID() uuid.UUID {
 	return _m.ID
 }
 

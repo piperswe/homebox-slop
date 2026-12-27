@@ -34,6 +34,8 @@ type ServiceLine struct {
 	RoleID *uuid.UUID `json:"role_id,omitempty"`
 	// CustomRevisionID holds the value of the "custom_revision_id" field.
 	CustomRevisionID *uuid.UUID `json:"custom_revision_id,omitempty"`
+	// RelatedLineID holds the value of the "related_line_id" field.
+	RelatedLineID *uuid.UUID `json:"related_line_id,omitempty"`
 	// LineOrder holds the value of the "line_order" field.
 	LineOrder int `json:"line_order,omitempty"`
 	// OperationKey holds the value of the "operation_key" field.
@@ -78,9 +80,13 @@ type ServiceLineEdges struct {
 	Role *EquipmentRole `json:"role,omitempty"`
 	// CustomRevision holds the value of the custom_revision edge.
 	CustomRevision *ServiceOperationRevision `json:"custom_revision,omitempty"`
+	// RelatedLine holds the value of the related_line edge.
+	RelatedLine *ServiceLine `json:"related_line,omitempty"`
+	// ReferringLines holds the value of the referring_lines edge.
+	ReferringLines []*ServiceLine `json:"referring_lines,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [6]bool
 }
 
 // VisitOrErr returns the Visit value or an error if the edge
@@ -127,12 +133,32 @@ func (e ServiceLineEdges) CustomRevisionOrErr() (*ServiceOperationRevision, erro
 	return nil, &NotLoadedError{edge: "custom_revision"}
 }
 
+// RelatedLineOrErr returns the RelatedLine value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ServiceLineEdges) RelatedLineOrErr() (*ServiceLine, error) {
+	if e.RelatedLine != nil {
+		return e.RelatedLine, nil
+	} else if e.loadedTypes[4] {
+		return nil, &NotFoundError{label: serviceline.Label}
+	}
+	return nil, &NotLoadedError{edge: "related_line"}
+}
+
+// ReferringLinesOrErr returns the ReferringLines value or an error if the edge
+// was not loaded in eager-loading.
+func (e ServiceLineEdges) ReferringLinesOrErr() ([]*ServiceLine, error) {
+	if e.loadedTypes[5] {
+		return e.ReferringLines, nil
+	}
+	return nil, &NotLoadedError{edge: "referring_lines"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*ServiceLine) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case serviceline.FieldVisitID, serviceline.FieldHistoricalEventID, serviceline.FieldRoleID, serviceline.FieldCustomRevisionID:
+		case serviceline.FieldVisitID, serviceline.FieldHistoricalEventID, serviceline.FieldRoleID, serviceline.FieldCustomRevisionID, serviceline.FieldRelatedLineID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case serviceline.FieldFollowUp:
 			values[i] = new(sql.NullBool)
@@ -204,6 +230,13 @@ func (_m *ServiceLine) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.CustomRevisionID = new(uuid.UUID)
 				*_m.CustomRevisionID = *value.S.(*uuid.UUID)
+			}
+		case serviceline.FieldRelatedLineID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field related_line_id", values[i])
+			} else if value.Valid {
+				_m.RelatedLineID = new(uuid.UUID)
+				*_m.RelatedLineID = *value.S.(*uuid.UUID)
 			}
 		case serviceline.FieldLineOrder:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -326,6 +359,16 @@ func (_m *ServiceLine) QueryCustomRevision() *ServiceOperationRevisionQuery {
 	return NewServiceLineClient(_m.config).QueryCustomRevision(_m)
 }
 
+// QueryRelatedLine queries the "related_line" edge of the ServiceLine entity.
+func (_m *ServiceLine) QueryRelatedLine() *ServiceLineQuery {
+	return NewServiceLineClient(_m.config).QueryRelatedLine(_m)
+}
+
+// QueryReferringLines queries the "referring_lines" edge of the ServiceLine entity.
+func (_m *ServiceLine) QueryReferringLines() *ServiceLineQuery {
+	return NewServiceLineClient(_m.config).QueryReferringLines(_m)
+}
+
 // Update returns a builder for updating this ServiceLine.
 // Note that you need to call ServiceLine.Unwrap() before calling this method if this ServiceLine
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -372,6 +415,11 @@ func (_m *ServiceLine) String() string {
 	builder.WriteString(", ")
 	if v := _m.CustomRevisionID; v != nil {
 		builder.WriteString("custom_revision_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.RelatedLineID; v != nil {
+		builder.WriteString("related_line_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

@@ -306,6 +306,9 @@ func prepareScheduleRule(ctx context.Context, tx *ent.Tx, plan *ent.SchedulePlan
 }
 
 func resolveScheduleTarget(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, rule ScheduleRuleDefinition, previous *ent.ScheduleRuleRevision) (*uuid.UUID, *uuid.UUID, error) {
+	if garage.IsReceiptDetail(rule.Target.Operation) {
+		return nil, nil, garage.ErrServiceInterval
+	}
 	if previous != nil && previous.OperationKey == rule.Target.Operation && previous.OperationRevision == rule.OperationRevision &&
 		previous.Effect == rule.Target.Effect && optionalScheduleID(previous.RoleID) == rule.Target.RoleID {
 		return previous.RoleID, previous.OperationRevisionID, nil

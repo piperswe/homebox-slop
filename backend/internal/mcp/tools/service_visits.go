@@ -2,6 +2,7 @@ package tools
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -45,13 +46,24 @@ func serviceTools(env *Env) []ToolDef {
 		},
 		{
 			Name: "vehicles_service_operations", Description: "List operation revisions, typed fields and suggested operations for an item.",
-			InputSchema: schemaObj(map[string]any{"id": propSafeID("Item UUID")}, "id"),
+			InputSchema: schemaObj(map[string]any{
+				"id": propSafeID("Item UUID"), "q": propStr("Search names, categories and aliases"),
+				"suggestedOnly": propBool("Show operations suggested for the vehicle's equipment"),
+			}, "id"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				auth, item, _, err := serviceArgs(ctx, args)
 				if err != nil {
 					return nil, err
 				}
-				return env.Services.Garage.ServiceOperations(auth, item)
+				operations, err := env.Services.Garage.ServiceOperations(auth, item)
+				if err != nil {
+					return nil, err
+				}
+				query, _ := getString(args, "q")
+				suggestedOnly, _ := getBool(args, "suggestedOnly")
+				return slices.DeleteFunc(operations, func(op repo.ServiceOperation) bool {
+					return (suggestedOnly && !op.Suggested) || !garage.SearchOperation(op.OperationDefinition, op.Aliases, query)
+				}), nil
 			},
 		},
 		{

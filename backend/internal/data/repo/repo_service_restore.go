@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"math"
+	"reflect"
 	"strings"
 
 	entsql "entgo.io/ent/dialect/sql"
@@ -12,6 +13,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceinvoice"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceoperationrevision"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
@@ -66,6 +69,22 @@ var serviceRestoreChecks = []serviceRestoreCheck{
 		OR (o.id IS NOT NULL AND (o.group_id <> COALESCE(v.group_id, h.group_id) OR o.key <> l.operation_key
 		OR o.revision <> l.operation_revision OR o.definition <> l.definition))
 		OR ((o.id IS NULL) <> (l.operation_key NOT LIKE 'custom.%')))`},
+	{"receipt details used as completed work", `SELECT COUNT(*) FROM service_lines l
+		LEFT JOIN service_visits v ON v.id = l.visit_id
+		LEFT JOIN historical_events h ON h.id = l.historical_event_id
+		WHERE COALESCE(v.group_id, h.group_id) = ? AND l.operation_key LIKE 'receipt.%'
+		AND (
+			EXISTS (SELECT 1 FROM schedule_completions c WHERE c.line_id = l.id)
+			OR EXISTS (SELECT 1 FROM schedule_decisions d WHERE d.baseline_line_id = l.id)
+			OR EXISTS (SELECT 1 FROM service_appointment_targets a WHERE a.performed_line_id = l.id OR a.baseline_line_id = l.id)
+			OR EXISTS (SELECT 1 FROM garage_deadlines d WHERE d.baseline_line_id = l.id)
+			OR EXISTS (SELECT 1 FROM catalog_component_observations o WHERE o.accounted_line_id = l.id)
+			OR EXISTS (SELECT 1 FROM catalog_observation_lines o WHERE o.line_id = l.id)
+			OR EXISTS (SELECT 1 FROM garage_wheel_measurements w WHERE w.line_id = l.id)
+			OR EXISTS (SELECT 1 FROM garage_installation_revisions i WHERE i.start_line_id = l.id OR i.end_line_id = l.id)
+			OR EXISTS (SELECT 1 FROM garage_stock_movements m WHERE m.line_id = l.id OR m.source_line_id = l.id)
+			OR EXISTS (SELECT 1 FROM garage_service_components c WHERE c.line_id = l.id)
+		)`},
 	{"invoice allocation", `SELECT COUNT(*) FROM service_invoices i LEFT JOIN garage_providers p ON p.id = i.provider_id
 		WHERE i.group_id = ? AND ((p.id IS NOT NULL AND p.group_id <> i.group_id)
 		OR (SELECT COUNT(*) FROM invoice_allocations a WHERE a.invoice_id = i.id) < 2
@@ -105,6 +124,8 @@ func validateServiceRestoreValues(ctx context.Context, db *ent.Client, g *ent.Gr
 		label    string
 		validate func() error
 	}{
+		{"invoice details", func() error { return validateRestoredInvoiceDetails(ctx, db, g.ID) }},
+		{"service packages", func() error { return validateRestoredPackages(ctx, db, g.ID) }},
 		{"operations", func() error { return validateRestoredOperations(ctx, db, g.ID) }},
 		{"visits", func() error { return validateRestoredVisits(ctx, db, g) }},
 		{"historical events", func() error { return validateRestoredHistorical(ctx, db, g) }},
@@ -189,7 +210,7 @@ func validateRestoredLines(ctx context.Context, db *ent.Client, p serviceParent,
 	if len(lines) > 100 {
 		return garage.ErrServiceInput
 	}
-	var sum int64
+	var totals garage.ServiceLineTotals
 	for _, line := range lines {
 		if line.Definition.Key != line.OperationKey || line.Definition.Revision != line.OperationRevision ||
 			!garage.ServiceText(line.Notes, 1500, false) {
@@ -202,15 +223,49 @@ func validateRestoredLines(ctx context.Context, db *ent.Client, p serviceParent,
 		if err != nil {
 			return err
 		}
-		if amount != nil {
-			if total == nil {
+		if garage.IsReceiptDetail(line.OperationKey) {
+			detail, ok := garage.ReceiptDetailByKey(line.OperationKey)
+			if !ok || !reflect.DeepEqual(detail.OperationDefinition, line.Definition) {
 				return garage.ErrServiceInput
 			}
-			sum += *amount
+			if err := validateReceiptLine(detail, line.ServiceLineInput); err != nil {
+				return err
+			}
+		}
+		totals.Add(line.OperationKey, amount)
+	}
+	if err := totals.Validate(total); err != nil {
+		return err
+	}
+	rows, err := db.ServiceLine.Query().Where(p.lines(), serviceline.Or(
+		serviceline.RelatedLineIDNotNil(), serviceline.OperationKeyHasPrefix(garage.ReceiptPrefix)),
+	).All(ctx)
+	if err != nil || len(rows) == 0 {
+		return err
+	}
+	for _, row := range rows {
+		if detail, receipt := garage.ReceiptDetailByKey(row.OperationKey); receipt {
+			if row.CustomRevisionID != nil || row.Action != detail.Action || row.Effect != detail.Effect || row.Category != detail.Category {
+				return garage.ErrServiceInput
+			}
 		}
 	}
-	if total != nil && (sum < 0 || sum > *total) {
-		return garage.ErrServiceInput
+	rows, err = db.ServiceLine.Query().Where(p.lines()).All(ctx)
+	if err != nil {
+		return err
+	}
+	return validateReceiptRelations(rows)
+}
+
+func validateRestoredInvoiceDetails(ctx context.Context, db *ent.Client, gid uuid.UUID) error {
+	ids, err := db.ServiceInvoice.Query().Where(serviceinvoice.GroupID(gid)).IDs(ctx)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if _, err := readInvoiceDetails(ctx, db, id); err != nil {
+			return err
+		}
 	}
 	return nil
 }
