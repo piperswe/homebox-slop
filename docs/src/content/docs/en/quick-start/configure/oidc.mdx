@@ -26,7 +26,7 @@ HomeBox supports OpenID Connect (OIDC) authentication, allowing users to log in 
 > Check the documentation of your OIDC provider to get the exact well-known URL.
 
 ## Advanced Configuration
-- **Group Authorization**: Use `HBOX_OIDC_ALLOWED_GROUPS` to restrict access to certain groups. (e.g. `HBOX_OIDC_ALLOWED_GROUPS=admins,developers`)
+- **Group Authorization**: Use `HBOX_OIDC_ALLOWED_GROUPS` to restrict access to certain groups (e.g. `HBOX_OIDC_ALLOWED_GROUPS=admins,developers`). Configured names are trimmed and blank entries are ignored; a non-empty setting with only blank entries denies access. Provider group identifiers must match exactly.
     - Some providers require the `groups` scope to be enabled. Include it in `HBOX_OIDC_SCOPE` if necessary. (e.g. `HBOX_OIDC_SCOPE=openid profile email groups`)
 - **Custom Claims**: Configure `HBOX_OIDC_GROUP_CLAIM`, `HBOX_OIDC_EMAIL_CLAIM` and `HBOX_OIDC_NAME_CLAIM` if your provider uses different claim names.
     - These default to `HBOX_OIDC_GROUP_CLAIM=groups`, `HBOX_OIDC_EMAIL_CLAIM=email` and `HBOX_OIDC_NAME_CLAIM=name`
@@ -46,6 +46,8 @@ The first time someone signs in with SSO:
 To link an existing account, the user signs in with their password, opens **Profile**, and chooses **Link SSO account**. Homebox asks for their current password, sends them to the provider, and links the identity they sign in with. An SSO identity can be linked to only one account, and a linked account must be unlinked before it can be linked to a different identity. Unlinking also requires the account's password.
 
 ### Automatic linking by verified email
+OIDC authorization flows are bound to their purpose, state, nonce and PKCE verifier. Linking also binds the confirmed account. All application instances must use the same server API-key pepper, and an outstanding OIDC flow must be restarted if that secret changes or the server is upgraded from an unsigned flow format. UserInfo, when returned, must name the same subject as the verified ID token; the issuer, subject and nonce always come from the ID token.
+
 If local login is disabled (`HBOX_OPTIONS_ALLOW_LOCAL_LOGIN=false`), users with existing accounts can't sign in with a password to link them. For that case, set `HBOX_OIDC_AUTO_LINK_VERIFIED_EMAIL=true`: the first SSO login then links to the existing account with the same email, but only when:
 
 - the provider marks the email as verified (the `email_verified` claim, or the claim named by `HBOX_OIDC_EMAIL_VERIFIED_CLAIM`), and
