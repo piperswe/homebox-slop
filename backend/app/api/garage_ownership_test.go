@@ -112,17 +112,19 @@ func TestGarageAdoptRecordedWheelWarranty(t *testing.T) {
 	require.NotContains(t, coverage, wheel.ID.String())
 }
 
+const testGarageImportPayer = "payer"
+
 func TestGarageDocumentImportMCP(t *testing.T) {
 	o := newContactOwner(t)
 	enableTestGarage(t, o)
 	item := o.create("items_create", map[string]any{"name": "Imported vehicle"})
 	profile := map[string]any{
-		"kind": "automobile", "requestKey": "import-profile", "expectedRevision": 0,
+		"kind": "automobile", testServiceRequestKey: "import-profile", testEnergyExpectedRevision: 0,
 		"vin": "", "frameNumber": "", "modelYear": 2017,
 	}
-	o.ok("vehicles_profile_preview", map[string]any{"id": item, "settings": profile})
-	o.ok("vehicles_profile_save", map[string]any{"id": item, "settings": profile})
-	o.ok("vehicles_profile_save", map[string]any{"id": item, "settings": profile})
+	o.ok("vehicles_profile_preview", map[string]any{"id": item, appointmentToolInput: profile})
+	o.ok("vehicles_profile_save", map[string]any{"id": item, appointmentToolInput: profile})
+	o.ok("vehicles_profile_save", map[string]any{"id": item, appointmentToolInput: profile})
 
 	var upload struct {
 		Attachment struct {
@@ -135,10 +137,10 @@ func TestGarageDocumentImportMCP(t *testing.T) {
 	})), &upload))
 	require.NotEqual(t, uuid.Nil, upload.Attachment.ID)
 	settings := map[string]any{
-		"attachmentId": upload.Attachment.ID, "category": "invoice", "title": "Service packet",
-		"requestKey": "document-create", "expectedRevision": 0,
+		"attachmentId": upload.Attachment.ID, "category": "invoice", serviceTestTitleKey: "Service packet",
+		testServiceRequestKey: "document-create", testEnergyExpectedRevision: 0,
 	}
-	args := map[string]any{"id": item, "settings": settings}
+	args := map[string]any{"id": item, appointmentToolInput: settings}
 	id := o.create("vehicles_document_save", args)
 	require.Equal(t, id, o.create("vehicles_document_save", args))
 	var page repo.GarageDocumentPage
@@ -147,27 +149,27 @@ func TestGarageDocumentImportMCP(t *testing.T) {
 	require.Len(t, page.Documents, 1)
 	require.Equal(t, id, page.Documents[0].ID)
 	require.Equal(t, upload.Attachment.ID, page.Documents[0].AttachmentID)
-	settings["title"] = "Corrected service packet"
-	settings["requestKey"] = "document-edit"
-	settings["expectedRevision"] = page.Documents[0].Revision
+	settings[serviceTestTitleKey] = "Corrected service packet"
+	settings[testServiceRequestKey] = "document-edit"
+	settings[testEnergyExpectedRevision] = page.Documents[0].Revision
 	args["recordId"] = id
 	require.Equal(t, id, o.create("vehicles_document_save", args))
-	settings["requestKey"] = "stale-edit"
+	settings[testServiceRequestKey] = "stale-edit"
 	_, failed := o.callAs(o.token, "vehicles_document_save", args)
 	require.True(t, failed)
 	require.Contains(t, o.ok("vehicles_documents_list", read), "Corrected service packet")
 
-	o.ok("vehicles_historical_service_save", map[string]any{"id": item, "settings": map[string]any{
-		"requestKey": "history-1", "expectedRevision": 0, "title": "Previous owner's service",
+	o.ok("vehicles_historical_service_save", map[string]any{"id": item, appointmentToolInput: map[string]any{
+		testServiceRequestKey: "history-1", testEnergyExpectedRevision: 0, serviceTestTitleKey: "Previous owner's service",
 		"precision": "unknown", "provenance": "invoice", "confidence": "verified",
-		"payer": "previous_owner", "costKind": "unknown",
+		testGarageImportPayer: "previous_owner", "costKind": "unknown",
 	}})
 	require.Contains(t, o.ok("vehicles_service_history", map[string]any{"id": item}), "Previous owner's service")
-	o.ok("vehicles_renewal_save", map[string]any{"id": item, "settings": map[string]any{
-		"requestKey": "registration-1", "expectedRevision": 0, "kind": "registration",
-		"jurisdiction": "TX", "effectiveOn": "2026-01-01",
+	o.ok("vehicles_renewal_save", map[string]any{"id": item, appointmentToolInput: map[string]any{
+		testServiceRequestKey: "registration-1", testEnergyExpectedRevision: 0, "kind": "registration",
+		"jurisdiction": "TX", "effectiveOn": testDate,
 	}})
-	require.Contains(t, o.ok("vehicles_ownership_get", map[string]any{"id": item}), "2026-01-01")
+	require.Contains(t, o.ok("vehicles_ownership_get", map[string]any{"id": item}), testDate)
 	_, failed = o.callAs(o.token, "vehicles_documents_list", map[string]any{"id": uuid.New()})
 	require.True(t, failed)
 }
