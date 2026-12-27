@@ -45,6 +45,7 @@
 
   const api = useUserApi();
   const collections = useCollections();
+  const router = useRouter();
   const { shift } = useMagicKeys();
 
   const redirectTo = ref("");
@@ -107,7 +108,8 @@
           // reload page to reflect new collection
           window.location.reload();
         } else {
-          window.location.href = redirectTo.value;
+          // Resolve internal routes through the router to include the configured app base.
+          window.location.href = router.resolve(redirectTo.value).href;
         }
       }
     } else {

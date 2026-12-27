@@ -128,6 +128,9 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 
 	return func(w http.ResponseWriter, r *http.Request) error {
 		query := extractQuery(r)
+		if query.Search == "" && query.AssetID == 0 && strings.HasPrefix(r.URL.Query().Get("q"), "#") {
+			return validate.NewRequestError(errors.New("asset ID must be positive"), http.StatusBadRequest)
+		}
 		if r.Method == http.MethodPost {
 			if !ctrl.repo.Entities.ImageSearchEnabled() {
 				return validate.NewRequestError(repo.ErrImageSearchDisabled, http.StatusNotFound)

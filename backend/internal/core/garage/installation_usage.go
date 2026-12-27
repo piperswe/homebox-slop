@@ -171,8 +171,9 @@ func CalculateMountedUsageWithOptions(partID uuid.UUID, timeline []Installation,
 	}
 	for hostID, windows := range calculation.selected {
 		meter := calculation.meters[hostID]
+		counted := make(map[int]bool)
 		for _, window := range joinUsageWindows(windows) {
-			known := meter.addWindow(total, window, &calculation.result)
+			known := meter.addWindow(total, window, &calculation.result, counted)
 			confirmed = confirmed || known
 		}
 	}
@@ -415,10 +416,10 @@ func (m MountMeter) containsWindow(mounted usageWindow, measured measuredUsageWi
 	return start, end, startComparable && endComparable && start <= 0 && end >= 0
 }
 
-func (m MountMeter) addWindow(total *big.Rat, mounted usageWindow, result *MountedUsage) (known bool) {
+func (m MountMeter) addWindow(total *big.Rat, mounted usageWindow, result *MountedUsage, counted map[int]bool) (known bool) {
 	var coveredThrough UsagePoint
 	var reachedEnd bool
-	for _, measured := range m.windows {
+	for i, measured := range m.windows {
 		if measured.end.at.Date > mounted.end.at.Date {
 			break
 		}
@@ -436,7 +437,15 @@ func (m MountMeter) addWindow(total *big.Rat, mounted usageWindow, result *Mount
 		if !measured.continuous {
 			result.addGap(MountCounterDiscontinuity, &measured.start.at, measured.end.at)
 		}
-		total.Add(total, measured.value)
+		if counted[i] {
+			// Contradictory same-day boundary evidence can make physically
+			// disjoint fitments select the same meter interval. Count the
+			// interval once and surface the uncertainty.
+			result.addGap(MountUnobservedPeriod, &measured.start.at, measured.end.at)
+		} else {
+			total.Add(total, measured.value)
+			counted[i] = true
+		}
 		if measured.continuous || measured.value.Sign() > 0 {
 			known = true
 			result.MeasuredThrough = max(result.MeasuredThrough, measured.end.at.Date)

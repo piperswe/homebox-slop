@@ -1230,7 +1230,7 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 
 	qb = withEntitySummaryEdges(qb)
 
-	if q.Page != -1 || q.PageSize != -1 {
+	if q.PageSize >= 0 {
 		qb = qb.
 			Offset(calculateOffset(q.Page, q.PageSize)).
 			Limit(q.PageSize)
@@ -1348,21 +1348,24 @@ func (r *EntityRepository) QueryByAssetID(ctx context.Context, gid uuid.UUID, as
 		))
 	defer span.End()
 
+	if assetID.Nil() {
+		return PaginationResult[EntitySummary]{Page: page, PageSize: pageSize, Items: []EntitySummary{}}, nil
+	}
 	qb := r.db.Entity.Query().Where(
 		entity.HasGroupWith(group.ID(gid)),
 		entity.AssetID(int64(assetID)),
 	)
-
-	if page != -1 || pageSize != -1 {
-		qb.Offset(calculateOffset(page, pageSize)).
-			Limit(pageSize)
-	} else {
-		page = -1
-		pageSize = -1
+	total, err := qb.Clone().Count(ctx)
+	if err != nil {
+		recordSpanError(span, err)
+		return PaginationResult[EntitySummary]{}, err
+	}
+	if pageSize >= 0 {
+		qb.Offset(calculateOffset(page, pageSize)).Limit(pageSize)
 	}
 
 	entities, err := mapEntitiesSummaryErr(
-		qb.Order(ent.Asc(entity.FieldName)).
+		qb.Order(ent.Asc(entity.FieldName), ent.Asc(entity.FieldID)).
 			WithTag().
 			// Same edges as QueryByGroup, so cards on the asset page show the
 			// own-location badge and link item parents correctly.
@@ -1385,7 +1388,7 @@ func (r *EntityRepository) QueryByAssetID(ctx context.Context, gid uuid.UUID, as
 	return PaginationResult[EntitySummary]{
 		Page:     page,
 		PageSize: pageSize,
-		Total:    len(entities),
+		Total:    total,
 		Items:    entities,
 	}, nil
 }
@@ -2255,6 +2258,9 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 
 	if err := validateGarageShape(ctx, db, gid, data.ID, &data.Quantity, data.EntityTypeID); err != nil {
 		return err
+	}
+	if data.AssetID.Nil() {
+		data.AssetID = 0
 	}
 	if priorPrices.AssetID != int64(data.AssetID) {
 		if err := checkCableAsset(ctx, db, gid, data.ID, int64(data.AssetID), false); err != nil {
