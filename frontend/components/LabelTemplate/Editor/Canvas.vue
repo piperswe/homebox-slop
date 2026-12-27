@@ -37,14 +37,15 @@
     "update:canvasData": [data: Record<string, unknown>];
     selectionChanged: [object: FabricObject | null];
     loaded: [];
+    loadError: [];
   }>();
 
   const canvasRef = ref<HTMLCanvasElement | null>(null);
   const gridCanvasRef = ref<HTMLCanvasElement | null>(null);
   const canvasContainerRef = ref<HTMLDivElement | null>(null);
   let fabricCanvas: Canvas | null = null;
-  let isLoadingData = false; // Prevent save during load
-  const hasInitiallyLoaded = ref(false); // Track if initial data was loaded
+  const canvasLifetime = new AbortController();
+  const isLoadingData = ref(false); // Prevent editing and saving during load
   const selectionCount = ref(0);
 
   // Zoom controls
@@ -115,8 +116,10 @@
   const MAX_HISTORY = 50;
   let isRestoringHistory = false;
 
-  const canUndo = computed(() => historyIndex.value > 0);
-  const canRedo = computed(() => historyIndex.value >= 0 && historyIndex.value < history.value.length - 1);
+  const canUndo = computed(() => !isLoadingData.value && historyIndex.value > 0);
+  const canRedo = computed(
+    () => !isLoadingData.value && historyIndex.value >= 0 && historyIndex.value < history.value.length - 1
+  );
 
   function pushHistory(json: Record<string, unknown>) {
     if (isRestoringHistory) return;
@@ -130,24 +133,28 @@
   }
 
   async function restoreHistory(index: number) {
-    if (!fabricCanvas) return;
+    const canvas = fabricCanvas;
+    if (!canvas || isLoadingData.value) return;
     const serialized = history.value[index];
     if (!serialized) return;
     isRestoringHistory = true;
-    isLoadingData = true;
+    isLoadingData.value = true;
     try {
       const data = JSON.parse(serialized) as Record<string, unknown>;
-      await fabricCanvas.loadFromJSON(data);
+      await canvas.loadFromJSON(data, undefined, { signal: canvasLifetime.signal });
+      if (fabricCanvas !== canvas) return;
       prepareLoadedObjects();
-      fabricCanvas.discardActiveObject();
-      fabricCanvas.renderAll();
+      canvas.discardActiveObject();
+      canvas.renderAll();
       historyIndex.value = index;
       emit("update:canvasData", data);
       emit("selectionChanged", null);
     } finally {
-      isLoadingData = false;
-      isRestoringHistory = false;
-      nextTick(() => drawGrid());
+      if (fabricCanvas === canvas) {
+        isLoadingData.value = false;
+        isRestoringHistory = false;
+        nextTick(() => drawGrid());
+      }
     }
   }
 
@@ -170,19 +177,30 @@
       preserveObjectStacking: true,
     });
 
-    // Load existing canvas data if provided
+    // The editor mounts only after its template has arrived. An empty object
+    // is a valid initial design, not a signal to wait for the first edit.
+    const canvas = fabricCanvas;
     if (props.canvasData && Object.keys(props.canvasData).length > 0) {
-      hasInitiallyLoaded.value = true;
-      isLoadingData = true;
-      fabricCanvas.loadFromJSON(props.canvasData).then(() => {
-        prepareLoadedObjects();
-        fabricCanvas?.renderAll();
-        isLoadingData = false;
-        recoverOffCanvasObjects();
-        onInitialLoad();
-      });
+      isLoadingData.value = true;
+      void canvas
+        .loadFromJSON(props.canvasData, undefined, { signal: canvasLifetime.signal })
+        .then(() => {
+          if (fabricCanvas !== canvas) return;
+          prepareLoadedObjects();
+          canvas.renderAll();
+          isLoadingData.value = false;
+          recoverOffCanvasObjects();
+          onInitialLoad();
+        })
+        .catch(error => {
+          if (fabricCanvas !== canvas) return;
+          // Never replace the saved design with a partially loaded/blank
+          // canvas if an embedded object cannot be restored.
+          console.error("Failed to load label canvas", error);
+          emit("loadError");
+        });
     } else {
-      nextTick(() => onInitialLoad());
+      onInitialLoad();
     }
 
     // Listen for changes
@@ -419,14 +437,14 @@
   }
 
   function saveCanvas() {
-    if (!fabricCanvas || isLoadingData) return;
+    if (!fabricCanvas || isLoadingData.value) return;
     const json = fabricCanvas.toObject(["data"]) as Record<string, unknown>;
     pushHistory(json);
     emit("update:canvasData", json);
   }
 
   function addText(text: string = "Text", options: Record<string, unknown> = {}) {
-    if (!fabricCanvas) return;
+    if (!fabricCanvas || isLoadingData.value) return;
 
     const defaultWidth = 150;
 
@@ -459,7 +477,7 @@
   }
 
   function addBarcode(format: string, contentSource: string) {
-    if (!fabricCanvas) return;
+    if (!fabricCanvas || isLoadingData.value) return;
 
     const rect = new Rect({
       left: 0,
@@ -500,7 +518,7 @@
   }
 
   function addShape(shapeType: "rect" | "line") {
-    if (!fabricCanvas) return;
+    if (!fabricCanvas || isLoadingData.value) return;
 
     let shape: FabricObject;
 
@@ -535,7 +553,8 @@
   // Embed a raster image. The data URL travels inside the template JSON and is
   // decoded by the server renderer, so there is nothing to upload separately.
   async function addImage(file: File) {
-    if (!fabricCanvas) return;
+    const canvas = fabricCanvas;
+    if (!canvas || isLoadingData.value) return;
 
     const dataUrl = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
@@ -545,20 +564,24 @@
     });
 
     const img = await FabricImage.fromURL(dataUrl);
+    if (fabricCanvas !== canvas || isLoadingData.value) {
+      img.dispose();
+      return;
+    }
     // Fit into 40% of the label, keeping aspect ratio
     const maxW = displayWidth.value * 0.4;
     const maxH = displayHeight.value * 0.8;
     const scale = Math.min(maxW / (img.width || 1), maxH / (img.height || 1), 1);
     img.set({ left: 20, top: 20, scaleX: scale, scaleY: scale });
 
-    fabricCanvas.add(img);
-    fabricCanvas.setActiveObject(img);
-    fabricCanvas.renderAll();
+    canvas.add(img);
+    canvas.setActiveObject(img);
+    canvas.renderAll();
     saveCanvas();
   }
 
   function deleteSelected() {
-    if (!fabricCanvas) return;
+    if (!fabricCanvas || isLoadingData.value) return;
 
     const active = fabricCanvas.getActiveObjects();
     if (active.length === 0) return;
@@ -610,7 +633,7 @@
 
   // Align the selected object (or a whole multi-selection) against the label edges / center.
   function alignSelected(target: AlignTarget) {
-    if (!fabricCanvas) return;
+    if (!fabricCanvas || isLoadingData.value) return;
     const obj = fabricCanvas.getActiveObject();
     if (!obj) return;
 
@@ -628,7 +651,7 @@
   // Align every object of a multi-selection against the selection's own bounds,
   // e.g. left edges flush or centred on a common line.
   function alignWithinSelection(target: AlignTarget) {
-    if (!fabricCanvas) return;
+    if (!fabricCanvas || isLoadingData.value) return;
     const active = fabricCanvas.getActiveObject();
     if (!(active instanceof ActiveSelection)) return;
     const objects = active.getObjects();
@@ -649,7 +672,7 @@
   }
 
   function nudgeSelected(dx: number, dy: number) {
-    if (!fabricCanvas) return;
+    if (!fabricCanvas || isLoadingData.value) return;
     const obj = fabricCanvas.getActiveObject();
     if (!obj) return;
     obj.set({ left: (obj.left || 0) + dx, top: (obj.top || 0) + dy });
@@ -660,7 +683,7 @@
   }
 
   function updateSelectedObject(updates: Record<string, unknown>) {
-    if (!fabricCanvas) return;
+    if (!fabricCanvas || isLoadingData.value) return;
 
     const activeObject = fabricCanvas.getActiveObject();
     if (activeObject) {
@@ -724,7 +747,7 @@
   }
 
   function bringForward(index: number) {
-    if (!fabricCanvas) return;
+    if (!fabricCanvas || isLoadingData.value) return;
     const objects = fabricCanvas.getObjects();
     const obj = objects[index];
     if (obj && index < objects.length - 1) {
@@ -735,7 +758,7 @@
   }
 
   function sendBackward(index: number) {
-    if (!fabricCanvas) return;
+    if (!fabricCanvas || isLoadingData.value) return;
     const obj = fabricCanvas.getObjects()[index];
     if (obj && index > 0) {
       fabricCanvas.sendObjectBackwards(obj);
@@ -745,7 +768,7 @@
   }
 
   function bringToFront(index: number) {
-    if (!fabricCanvas) return;
+    if (!fabricCanvas || isLoadingData.value) return;
     const objects = fabricCanvas.getObjects();
     const obj = objects[index];
     if (obj && index < objects.length - 1) {
@@ -756,7 +779,7 @@
   }
 
   function sendToBack(index: number) {
-    if (!fabricCanvas) return;
+    if (!fabricCanvas || isLoadingData.value) return;
     const obj = fabricCanvas.getObjects()[index];
     if (obj && index > 0) {
       fabricCanvas.sendObjectToBack(obj);
@@ -766,7 +789,7 @@
   }
 
   function toggleLayerVisibility(index: number) {
-    if (!fabricCanvas) return;
+    if (!fabricCanvas || isLoadingData.value) return;
     const obj = fabricCanvas.getObjects()[index];
     if (obj) {
       obj.visible = !obj.visible;
@@ -806,16 +829,19 @@
     displayHeight,
   });
 
-  function isTypingTarget(target: EventTarget | null): boolean {
-    const el = target as HTMLElement | null;
-    if (!el) return false;
-    const tag = el.tagName?.toLowerCase();
-    return tag === "input" || tag === "textarea" || tag === "select" || el.isContentEditable;
+  // Clicking the Fabric surface gives the editor a keyboard focus target
+  // without stealing focus from the toolbar, inspector, or open menus.
+  function focusCanvas(e: PointerEvent) {
+    if (e.target instanceof HTMLCanvasElement) {
+      canvasContainerRef.value?.focus({ preventScroll: true });
+    }
   }
 
   function handleKeyDown(e: KeyboardEvent) {
-    if (!fabricCanvas) return;
-    if (isTypingTarget(e.target)) return;
+    if (!fabricCanvas || isLoadingData.value || e.defaultPrevented) return;
+    // Only the canvas focus target owns editing shortcuts. Keys on an
+    // interactive control or another page/dialog keep their normal meaning.
+    if (e.target !== canvasContainerRef.value && !(e.target instanceof HTMLCanvasElement)) return;
 
     const activeObject = fabricCanvas.getActiveObject();
     if (activeObject && (activeObject as { isEditing?: boolean }).isEditing) {
@@ -867,17 +893,13 @@
       initCanvas();
       drawGrid();
     });
-
-    window.addEventListener("keydown", handleKeyDown);
   });
 
   onBeforeUnmount(() => {
-    window.removeEventListener("keydown", handleKeyDown);
-
-    if (fabricCanvas) {
-      fabricCanvas.dispose();
-      fabricCanvas = null;
-    }
+    canvasLifetime.abort();
+    const canvas = fabricCanvas;
+    fabricCanvas = null;
+    if (canvas) void canvas.dispose();
   });
 
   // Watch for dimension changes
@@ -902,26 +924,6 @@
     { deep: true }
   );
 
-  // Watch for canvas data changes (e.g., when template loads asynchronously)
-  // Only trigger on initial load, not on every change
-  watch(
-    () => props.canvasData,
-    newData => {
-      if (fabricCanvas && newData && Object.keys(newData).length > 0 && !hasInitiallyLoaded.value) {
-        hasInitiallyLoaded.value = true;
-        isLoadingData = true;
-        fabricCanvas.loadFromJSON(newData).then(() => {
-          prepareLoadedObjects();
-          fabricCanvas?.renderAll();
-          isLoadingData = false;
-          recoverOffCanvasObjects();
-          onInitialLoad();
-        });
-      }
-    },
-    { immediate: true }
-  );
-
   // After the template's objects are on the canvas: seed the history, fit the
   // label into the viewport (a 62x29mm label is only ~234px wide at 100%) and
   // let the parent refresh its layer list.
@@ -932,6 +934,7 @@
       historyIndex.value = 0;
     }
     nextTick(() => {
+      if (!fabricCanvas) return;
       zoomToFit();
       emit("loaded");
     });
@@ -939,7 +942,13 @@
 </script>
 
 <template>
-  <div ref="canvasContainerRef" class="min-h-[300px] overflow-auto rounded border bg-gray-100 p-4 dark:bg-zinc-800">
+  <div
+    ref="canvasContainerRef"
+    tabindex="0"
+    class="min-h-[300px] overflow-auto rounded border bg-gray-100 p-4 dark:bg-zinc-800"
+    @pointerdown.capture="focusCanvas"
+    @keydown="handleKeyDown"
+  >
     <!-- Rulers wrap the label itself so 0,0 lines up with its top-left corner and they scroll with it -->
     <LabelTemplateEditorRuler
       :visible="!!showRuler"

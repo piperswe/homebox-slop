@@ -101,7 +101,7 @@
 
   function loadFromTemplate() {
     const tpl = template.value;
-    if (!tpl) return;
+    if (!tpl || tpl.id !== templateId.value) return;
     settings.name = tpl.name;
     settings.description = tpl.description ?? "";
     settings.width = tpl.width;
@@ -109,7 +109,7 @@
     settings.preset = tpl.preset || "";
     settings.dpi = tpl.dpi;
     settings.isShared = tpl.isShared;
-    if (tpl.canvasData) localCanvasData.value = tpl.canvasData;
+    localCanvasData.value = tpl.canvasData ?? {};
     Object.assign(border, readLabelBorder(tpl.canvasData));
     autoLength.value = readAutoLength(tpl.canvasData);
     sheetLayout.value = tpl.sheetLayout ? { ...tpl.sheetLayout } : null;
@@ -208,6 +208,12 @@
     object: any;
   }
   const layers = ref<LayerItem[]>([]);
+  watch(templateId, () => {
+    selectedObject.value = null;
+    previewItem.value = null;
+    layers.value = [];
+    selectionRevision.value++;
+  });
 
   const selectedType = computed(() => String(selectedObject.value?.type || "").toLowerCase());
   const isTextSelected = computed(() => ["textbox", "i-text", "itext", "text"].includes(selectedType.value));
@@ -239,6 +245,7 @@
   }
 
   function handleCanvasUpdate(data: Record<string, unknown>) {
+    if (template.value?.id !== templateId.value) return;
     // Fabric serialises only its own objects; keep the label-level settings with them.
     localCanvasData.value = withAutoLength(withLabelBorder(data, border), autoLength.value);
     nextTick(() => refreshLayers());
@@ -409,7 +416,7 @@
       <div class="text-muted-foreground">{{ $t("global.loading") }}</div>
     </div>
 
-    <template v-else-if="template">
+    <template v-else-if="template && template.id === templateId">
       <!-- Header -->
       <h1 class="sr-only">{{ settings.name }}</h1>
       <div class="mb-3 flex flex-wrap items-center gap-3 rounded-lg border bg-card px-3 py-2">
@@ -527,8 +534,9 @@
               <span class="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                 {{ $t("components.label_template.editor.design") }}
               </span>
-              <!-- One canvas instance: toggling the rulers must not recreate it and lose the undo history -->
+              <!-- Keep the canvas for this design, but never reuse its objects/history for another template. -->
               <LabelTemplateEditorCanvas
+                :key="template.id"
                 ref="canvasRef"
                 :width="settings.width"
                 :height="settings.height"
@@ -543,6 +551,7 @@
                 @update:canvas-data="handleCanvasUpdate"
                 @selection-changed="handleSelectionChanged"
                 @loaded="refreshLayers"
+                @load-error="toast.error(t('components.template.toast.load_failed'))"
               />
 
               <!-- Zoom + canvas toggles -->
@@ -593,6 +602,7 @@
 
             <!-- Live print preview -->
             <LabelTemplateEditorPreviewPanel
+              :key="template.id"
               :template-id="templateId"
               :canvas-data="localCanvasData"
               :canvas-data-json="canvasDataJson"

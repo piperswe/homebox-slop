@@ -22,7 +22,11 @@ async function apiToken(page: Page): Promise<string> {
   return token.startsWith("Bearer") ? token : `Bearer ${token}`;
 }
 
-async function createTemplate(page: Page, token: string): Promise<string> {
+async function createTemplate(
+  page: Page,
+  token: string,
+  canvasData: Record<string, unknown> = { version: "6.0.0", objects: [] }
+): Promise<string> {
   const res = await page.request.post("/api/v1/label-templates", {
     headers: { Authorization: token },
     data: {
@@ -34,7 +38,7 @@ async function createTemplate(page: Page, token: string): Promise<string> {
       isShared: false,
       outputFormat: "png",
       preset: "brother_dk1209",
-      canvasData: { version: "6.0.0", objects: [] },
+      canvasData,
     },
   });
   expect(res.ok()).toBeTruthy();
@@ -80,6 +84,66 @@ test.describe("label template editor", () => {
     if (templateId) {
       await page.request.delete(`/api/v1/label-templates/${templateId}`, { headers: { Authorization: token } });
     }
+  });
+
+  test("a truly blank template keeps the first edit undoable and ignores control-focused Delete", async ({ page }) => {
+    const blank = await createTemplate(page, token, {});
+    try {
+      await page.goto(`/label-templates/${blank}/edit`);
+      await page.getByRole("button", { name: "Add Text", exact: true }).click();
+      const undo = page.getByRole("button", { name: "Undo", exact: true });
+      await expect(undo).toBeEnabled();
+      await page.getByRole("tab", { name: /Layers/ }).click();
+      const layers = page.getByRole("complementary", { name: "Inspector" }).getByRole("listitem");
+      await expect(layers).toHaveCount(1);
+      await page.getByRole("tab", { name: /Layers/ }).press("Delete");
+      await expect(layers).toHaveCount(1);
+      await undo.click();
+      await expect(layers).toHaveCount(0);
+      await expect(undo).toBeDisabled();
+      await page.getByRole("button", { name: "Redo", exact: true }).click();
+      await expect(layers).toHaveCount(1);
+    } finally {
+      await page.request.delete(`/api/v1/label-templates/${blank}`, { headers: { Authorization: token } });
+    }
+  });
+
+  test("changing the template route replaces the canvas and its undo history", async ({ page }) => {
+    const second = await createTemplate(page, token, {});
+    try {
+      await page.getByRole("button", { name: "Add Text", exact: true }).click();
+      await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
+      // Exercise the app's actual client-side router, without a document reload.
+      await page.evaluate(async id => {
+        const root = document.getElementById("__nuxt") as HTMLElement & {
+          __vue_app__: { config: { globalProperties: { $router: { push: (path: string) => Promise<unknown> } } } };
+        };
+        await root.__vue_app__.config.globalProperties.$router.push(`/label-templates/${id}/edit`);
+      }, second);
+      await expect(page).toHaveURL(`/label-templates/${second}/edit`);
+      await page.getByRole("tab", { name: /Layers/ }).click();
+      await expect(page.getByRole("complementary", { name: "Inspector" }).getByRole("listitem")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeDisabled();
+    } finally {
+      await page.request.delete(`/api/v1/label-templates/${second}`, { headers: { Authorization: token } });
+    }
+  });
+
+  test("a newly selected continuous roll gets its own default height", async ({ page }) => {
+    await page.getByRole("button", { name: "mm", exact: true }).click();
+    await page.getByRole("tab", { name: "Label", exact: true }).click();
+    await page.getByRole("combobox", { name: "Label Size" }).click();
+    await page.getByRole("option", { name: /DK-2211/ }).click();
+    await expect(page.locator("#ls-height")).toHaveValue("15.2");
+    const saved = page.waitForResponse(
+      response => response.url().endsWith(`/label-templates/${templateId}`) && response.request().method() === "PUT"
+    );
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    expect((await saved).ok()).toBeTruthy();
+    const fetched = await page.request.get(`/api/v1/label-templates/${templateId}`, {
+      headers: { Authorization: token },
+    });
+    expect((await fetched.json()).height).toBe(15.24);
   });
 
   test("tool rail menus open next to their buttons", async ({ page }) => {
