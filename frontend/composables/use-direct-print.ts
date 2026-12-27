@@ -1,5 +1,5 @@
 import { useI18n } from "vue-i18n";
-import { labelSheetInfo } from "~/lib/label-printing";
+import { labelSheetInfo } from "~~/lib/label-printing";
 import type { LabelTemplatePrintResponse, LabelPrintItem, LabelPrintLocation } from "~~/lib/api/types/data-contracts";
 
 /**
@@ -21,7 +21,7 @@ export function useServerLabelPrinting() {
 }
 
 export function useDirectPrint() {
-  const api = useUserApi();
+  const app = useNuxtApp();
   const { t } = useI18n();
 
   /**
@@ -38,6 +38,7 @@ export function useDirectPrint() {
     // Check if we have items with quantities or just IDs
     const hasQuantities = itemsOrIds.length > 0 && typeof itemsOrIds[0] === "object";
 
+    const api = await app.runWithContext(() => useUserApi());
     const { data, error } = await api.labelTemplates.print(templateId, {
       itemIds: hasQuantities ? [] : (itemsOrIds as string[]),
       items: hasQuantities ? (itemsOrIds as LabelPrintItem[]) : [],
@@ -63,6 +64,7 @@ export function useDirectPrint() {
     // Check if we have locations with quantities or just IDs
     const hasQuantities = locationsOrIds.length > 0 && typeof locationsOrIds[0] === "object";
 
+    const api = await app.runWithContext(() => useUserApi());
     const { data, error } = await api.labelTemplates.printLocations(templateId, {
       locationIds: hasQuantities ? [] : (locationsOrIds as string[]),
       locations: hasQuantities ? (locationsOrIds as LabelPrintLocation[]) : [],
@@ -91,7 +93,7 @@ export function useQuickPrint() {
   const { printLabels, printLocationLabels } = useDirectPrint();
   const { labelPrinting } = useServerLabelPrinting();
   const { templates } = useLabelTemplates();
-  const { find: findPreset } = useLabelPresetLookup();
+  const { find: findPreset, pending: presetsPending, error: presetsError } = useLabelPresetLookup();
 
   // Get the default template ID from user preferences
   const defaultTemplateId = computed(() => preferences.value.defaultTemplateId);
@@ -102,11 +104,16 @@ export function useQuickPrint() {
 
   // The server prints one label at a time, so a sheet template (Avery and the
   // like) cannot be quick printed; the print dialog offers PDF instead.
-  const defaultIsSheet = computed(
-    () => labelSheetInfo(defaultTemplate.value, findPreset(defaultTemplate.value?.preset)).isSheet
+  const defaultPreset = computed(() => findPreset(defaultTemplate.value?.preset));
+  const defaultIsSheet = computed(() => labelSheetInfo(defaultTemplate.value, defaultPreset.value).isSheet);
+  // Unknown media is not evidence that this is a single-label template.
+  // A custom template with no preset can be classified from its own layout.
+  const mediaKnown = computed(
+    () => !defaultTemplate.value?.preset || (!presetsPending.value && !presetsError.value && !!defaultPreset.value)
   );
-
-  const isQuickPrintAvailable = computed(() => labelPrinting.value && !!defaultTemplate.value && !defaultIsSheet.value);
+  const isQuickPrintAvailable = computed(
+    () => labelPrinting.value && !!defaultTemplate.value && mediaKnown.value && !defaultIsSheet.value
+  );
 
   /**
    * Quick print items using the default template.
