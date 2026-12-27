@@ -1,0 +1,29 @@
+backend/app/api/mcp_inventory_test.go
+  s_fade30a384e13f::t_f961fa45ba89ba 350-361
+backend/app/api/mcp_skills_test.go
+  s_fade30a384e13f::t_6537f9e10b4411 80-86,88-89
+backend/app/tools/skillsexport/main.go
+  s_fade30a384e13f::t_91c94c26ac5a22 39-41
+backend/internal/mcp/skills.go
+  s_fade30a384e13f::t_3da16c72600e7f 80,82,85
+backend/internal/mcp/skills/inventory-import/SKILL.md
+  s_fade30a384e13f::t_24fcf9f27c99fd 12-15
+backend/internal/mcp/skills/inventory-insurance/SKILL.md
+  s_fade30a384e13f::t_695e37978aeef0 13,15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2fd86385a6cd602ffcb278ef544ff7d13a168978",
+  "prompts": {},
+  "sessions": {
+    "s_fade30a384e13f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b0d8-8c8f-7c12-89c7-0d81430ef100",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

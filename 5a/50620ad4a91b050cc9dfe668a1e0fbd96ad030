@@ -1,0 +1,21 @@
+backend/app/api/setup.go
+  s_7cf58597b4a32e::t_6d2bc76991cc5c 6,132,134-140,147-152,154,157,164,171,178,187-223
+backend/app/api/setup_database_test.go
+  s_7cf58597b4a32e::t_eeb70a030a044f 1-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5a50620ad4a91b050cc9dfe668a1e0fbd96ad030",
+  "prompts": {},
+  "sessions": {
+    "s_7cf58597b4a32e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b61a-2dd8-7a01-9ca3-b7016b0d6529",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

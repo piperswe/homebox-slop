@@ -1,0 +1,21 @@
+frontend/lib/offline/guard.ts
+  s_83e9f51e5dda2c::t_3bd3992655f849 6-7
+frontend/lib/offline/guard.test.ts
+  s_83e9f51e5dda2c::t_c9fed56d64f8cc 65-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2fbdd0d785ee08d1ecf6304dcdb44528dc4f1928",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

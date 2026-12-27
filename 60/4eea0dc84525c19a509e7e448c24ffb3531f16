@@ -1,0 +1,71 @@
+ptouch-wasm/vendor/ptouch-core/NOTICE
+  s_a6b118e3f36b12::t_36855c28b77338 1-34
+ptouch-wasm/Cargo.toml
+  s_a6b118e3f36b12::t_c642ad8a069ab0 15
+  s_a6b118e3f36b12::t_26508735da9894 1-14,16-23
+ptouch-wasm/src/bindings.rs
+  s_a6b118e3f36b12::t_c642ad8a069ab0 1-62
+ptouch-wasm/vendor/ptouch-core/src/protocol.rs
+  s_a6b118e3f36b12::t_f05a16d04be2cf 1-804
+ptouch-wasm/README.md
+  s_a6b118e3f36b12::t_c642ad8a069ab0 1-15
+ptouch-wasm/vendor/ptouch-core/src/lib.rs
+  s_a6b118e3f36b12::t_2ed926264e7265 1-23
+ptouch-wasm/.gitignore
+  s_a6b118e3f36b12::t_26508735da9894 1
+ptouch-wasm/tests/session.rs
+  s_a6b118e3f36b12::t_5acec8cb3ea27f 33-37,52-59,154-157,191-194,212,214-217,219-222
+  s_a6b118e3f36b12::t_26508735da9894 1-32,38-51,60-153,158-190,195-211,213,218,223-236
+.gitignore
+  s_a6b118e3f36b12::t_9c86dd9b34503d 78-80
+ptouch-wasm/vendor/ptouch-core/README.md
+  s_a6b118e3f36b12::t_bffefc05b0dbe2 1-18
+ptouch-wasm/vendor/ptouch-core/Cargo.toml
+  s_a6b118e3f36b12::t_8c53b1b142822c 1-21
+ptouch-wasm/build.sh
+  s_a6b118e3f36b12::t_c642ad8a069ab0 1-15
+ptouch-wasm/Cargo.lock
+  s_a6b118e3f36b12::t_fa736f6299ae6f 1-225
+ptouch-wasm/vendor/ptouch-core/src/device.rs
+  s_a6b118e3f36b12::t_28c8e90968eb44 1-529
+ptouch-wasm/rust-toolchain.toml
+  s_a6b118e3f36b12::t_26508735da9894 1-3
+ptouch-wasm/vendor/ptouch-core/src/model.rs
+  s_a6b118e3f36b12::t_7afd51fef62543 1-136
+ptouch-wasm/vendor/ptouch-core/src/tape.rs
+  s_a6b118e3f36b12::t_62b4bb94c1f9d1 1-280
+ptouch-wasm/src/lib.rs
+  s_a6b118e3f36b12::t_c642ad8a069ab0 7-8
+  s_a6b118e3f36b12::t_26508735da9894 1-6
+ptouch-wasm/vendor/ptouch-core/src/status.rs
+  s_a6b118e3f36b12::t_93f63a565a2868 1-581
+ptouch-wasm/src/session.rs
+  s_a6b118e3f36b12::t_5acec8cb3ea27f 41-45,62-64,67-82,126-133,137-140,171-174,195,201-204,284,294,298,307,323-326,340
+  s_a6b118e3f36b12::t_c9cdf857a279b3 2-40,46-61,65-66,83-98,100-125,134-136,141-170,175-194,196-200,205-283,285-293,295-297,299-306,308-322,327-339,341-408
+  s_a6b118e3f36b12::t_26508735da9894 1,99,409
+ptouch-wasm/vendor/ptouch-core/LICENSE
+  s_a6b118e3f36b12::t_908ef151c6c738 1-674
+ptouch-wasm/src/raster.rs
+  s_a6b118e3f36b12::t_c9cdf857a279b3 2-51
+  s_a6b118e3f36b12::t_26508735da9894 1,52
+ptouch-wasm/vendor/ptouch-core/src/error.rs
+  s_a6b118e3f36b12::t_bff2b1700b50ac 1-102
+ptouch-wasm/vendor/ptouch-core/.gitignore
+  s_a6b118e3f36b12::t_40e93b24728482 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "604eea0dc84525c19a509e7e448c24ffb3531f16",
+  "prompts": {},
+  "sessions": {
+    "s_a6b118e3f36b12": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "448ef63c-f556-47b3-9620-4c8a01880ca0",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

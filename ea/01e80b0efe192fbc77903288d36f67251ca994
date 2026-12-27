@@ -1,0 +1,158 @@
+backend/app/api/handlers/v1/v1_ctrl_ownership_costs.go
+  s_1bee8e1e285f45::t_06718f87056328 299-319,323-326,342
+  s_1bee8e1e285f45::t_89fc6853988433 320-322,327-341
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  s_1bee8e1e285f45::t_20ff677491b6b0 218
+backend/internal/data/repo/repo_garage_ownership_reminders.go
+  s_1bee8e1e285f45::t_d40b8c241a3a6a 133
+backend/internal/data/repo/repo_garage_ownership.go
+  s_1bee8e1e285f45::t_d40b8c241a3a6a 60
+backend/internal/data/repo/repo_service_stock.go
+  s_1bee8e1e285f45::t_20ff677491b6b0 252
+backend/internal/data/repo/repo_issues.go
+  s_1bee8e1e285f45::t_d40b8c241a3a6a 87
+backend/internal/data/repo/repo_ownership_parts.go
+  s_1bee8e1e285f45::t_d40b8c241a3a6a 21
+backend/internal/data/repo/repo_ownership_projects.go
+  s_1bee8e1e285f45::t_d40b8c241a3a6a 67
+backend/internal/data/repo/repo_schedule_projection.go
+  s_1bee8e1e285f45::t_d40b8c241a3a6a 18
+backend/app/api/handlers/v1/v1_ctrl_service_visits.go
+  s_1bee8e1e285f45::t_20ff677491b6b0 29
+backend/internal/data/repo/repo_wheel_views.go
+  s_1bee8e1e285f45::t_d40b8c241a3a6a 66
+backend/internal/data/repo/repo_garage_reminder_store.go
+  s_1bee8e1e285f45::t_d40b8c241a3a6a 54
+  s_1bee8e1e285f45::t_26c1a163a20395 91,95-105
+backend/internal/data/repo/repo_wheel_measurements.go
+  s_1bee8e1e285f45::t_d40b8c241a3a6a 143
+backend/internal/data/repo/repo_entities.go
+  s_1bee8e1e285f45::t_20ff677491b6b0 224,372-373,513,2146-2147,2173-2183,2187,2227
+  s_1bee8e1e285f45::t_1c2288c5e50f28 225
+backend/internal/data/repo/repo_usage_readings.go
+  s_1bee8e1e285f45::t_d40b8c241a3a6a 152
+  s_1bee8e1e285f45::t_9e9f275a813458 205-213,295-299
+backend/internal/data/repo/repo_vehicles.go
+  s_1bee8e1e285f45::t_20ff677491b6b0 144
+  s_1bee8e1e285f45::t_d40b8c241a3a6a 103-118,120,143,148,164,166,204,227,241,251,302-307,460,463
+  s_1bee8e1e285f45::t_6537ceaebcd29f 119
+backend/internal/data/repo/repo_ownership_transactions.go
+  s_1bee8e1e285f45::t_d40b8c241a3a6a 113-115,123-125,127
+backend/app/api/routes.go
+  s_1bee8e1e285f45::t_06718f87056328 401-402
+backend/internal/data/repo/repo_value.go
+  s_1bee8e1e285f45::t_d40b8c241a3a6a 157
+  s_1bee8e1e285f45::t_a45698b04f1b2e 8
+backend/internal/data/repo/repo_usage_meters.go
+  s_1bee8e1e285f45::t_d40b8c241a3a6a 153,292
+  s_1bee8e1e285f45::t_20ff677491b6b0 296-297
+backend/internal/core/services/service_exports_capture.go
+  s_1bee8e1e285f45::t_06718f87056328 44-45
+backend/internal/core/garage/disposition.go
+  s_1bee8e1e285f45::t_bfe6ef236aae4c 1-82
+backend/internal/data/repo/repo_service_appointment_completion.go
+  s_1bee8e1e285f45::t_20ff677491b6b0 61
+backend/internal/data/repo/repo_wheel_items.go
+  s_1bee8e1e285f45::t_d40b8c241a3a6a 103,195
+backend/internal/data/repo/repo_schedule_plans.go
+  s_1bee8e1e285f45::t_d40b8c241a3a6a 79
+backend/internal/data/repo/repo_service_visit.go
+  s_1bee8e1e285f45::t_20ff677491b6b0 68
+backend/internal/core/services/service_exports_disposition.go
+  s_1bee8e1e285f45::t_06718f87056328 1-60
+backend/internal/core/services/service_ownership_costs.go
+  s_1bee8e1e285f45::t_06718f87056328 157-190
+  s_1bee8e1e285f45::t_721f0368961a8f 42,46
+backend/internal/core/services/service_exports.go
+  s_1bee8e1e285f45::t_06718f87056328 38,1246-1250,2326
+backend/internal/data/repo/repo_part_guards.go
+  s_1bee8e1e285f45::t_20ff677491b6b0 55
+backend/internal/data/repo/repo_service_views.go
+  s_1bee8e1e285f45::t_d40b8c241a3a6a 145
+backend/internal/data/repo/repo_disposition.go
+  s_1bee8e1e285f45::t_bfe6ef236aae4c 1-19,21-24,26-99,101-161
+  s_1bee8e1e285f45::t_c73c5d555f5f87 20,25,100
+backend/internal/data/repo/repo_installation_evidence.go
+  s_1bee8e1e285f45::t_20ff677491b6b0 99-101
+backend/app/api/handlers/v1/helpers.go
+  s_1bee8e1e285f45::t_20ff677491b6b0 213
+backend/internal/data/repo/repo_coverage.go
+  s_1bee8e1e285f45::t_d40b8c241a3a6a 44,123
+backend/internal/data/repo/repo_service_history.go
+  s_1bee8e1e285f45::t_20ff677491b6b0 49
+backend/internal/data/repo/repo_schedule_status.go
+  s_1bee8e1e285f45::t_d40b8c241a3a6a 118
+backend/internal/mcp/tools/ownership_costs.go
+  s_1bee8e1e285f45::t_06718f87056328 7-8,16-33,35,38-43,46-48
+  s_1bee8e1e285f45::t_73411c251d7273 34,36-37,44-45
+backend/app/api/ownership_costs_test.go
+  s_1bee8e1e285f45::t_96fabf8209ece8 9,11,193-263
+backend/internal/core/garage/capture/csv.go
+  s_1bee8e1e285f45::t_1ab5b4a3b98159 24-27,29-31,34-46,103,109,113,116-120,124,154-155,157,161-175
+backend/internal/core/garage/ownership_exports.go
+  s_1bee8e1e285f45::t_8dad3dd5ff799b 25-30,33,52,57-68
+backend/internal/core/garage/reminders/delivery.go
+  s_1bee8e1e285f45::t_82dad17cab9ab2 89,102-104,125,175
+backend/internal/core/services/service_energy_test.go
+  s_1bee8e1e285f45::t_a8afbed42a268b 295-296
+backend/internal/core/services/service_garage_capture.go
+  s_1bee8e1e285f45::t_2c89722d02f9f3 196,402-407,410
+backend/internal/core/services/service_garage_capture_confirm.go
+  s_1bee8e1e285f45::t_cc2b076a2bcc67 36,122-160,163,172,178-184,187,193,196-199,213,218,224,245-247,254,260,283-286,294-306,308-310,312
+backend/internal/core/services/service_garage_capture_review.go
+  s_1bee8e1e285f45::t_1e9d0a7e78e999 183
+backend/internal/core/services/service_garage_disposition_test.go
+  s_1bee8e1e285f45::t_020c4f8222f7d0 1-188
+backend/internal/core/services/service_garage_reminders.go
+  s_1bee8e1e285f45::t_c9770d9ba303b9 34-43
+backend/internal/data/ent/capturesource/capturesource.go
+  s_1bee8e1e285f45::t_80e84286b97f41 36-37,129,155-156,230-234
+backend/internal/data/ent/capturesource/where.go
+  s_1bee8e1e285f45::t_d0d6bafb350450 104-108,409-418
+backend/internal/data/ent/entity/entity.go
+  s_1bee8e1e285f45::t_1be3383f7dd479 76-83,225-228,309-324,484-503
+backend/internal/data/ent/entity/where.go
+  s_1bee8e1e285f45::t_d152d20d4d31c4 204-223,1604-1863
+backend/internal/data/ent/migrate/schema.go
+  s_1bee8e1e285f45::t_36e1530b71ea83 250,273,279,285,291,297,303,309,318,323,328,333,338,343,348,470-473,488,494,500,506,4686
+backend/internal/data/ent/schema/capture.go
+  s_1bee8e1e285f45::t_55d63d74417eda 69,112
+backend/internal/data/ent/schema/entity.go
+  s_1bee8e1e285f45::t_0ad0cc57bd6ea1 110-113
+backend/internal/data/migrations/postgres/20261231000018_vehicle_dispositions.sql
+  s_1bee8e1e285f45::t_cf15e1dd536493 1-42
+backend/internal/data/migrations/sqlite3/20261231000018_vehicle_dispositions.sql
+  s_1bee8e1e285f45::t_e8a931e3a3dad9 1-104
+backend/internal/data/repo/repo_energy.go
+  s_1bee8e1e285f45::t_cc7de9ee742d32 141-149
+backend/internal/data/repo/repo_garage.go
+  s_1bee8e1e285f45::t_bcd99a26a4c5d3 184-185
+backend/internal/data/repo/repo_garage_capture.go
+  s_1bee8e1e285f45::t_3e4bf352387e63 11,20,289-290,319-352
+backend/internal/data/repo/repo_ownership_portfolio.go
+  s_1bee8e1e285f45::t_5c809cfd593745 73-75,85,135-136,140
+backend/internal/data/repo/repo_ownership_reports.go
+  s_1bee8e1e285f45::t_ec7a4ed78ba37a 14,62-85,87-88,146,183-184,223,228-233,242-248,252,356,359,363,369,372-395
+backend/internal/data/repo/repo_service_appointments.go
+  s_1bee8e1e285f45::t_0f87603fb1d057 237-239
+backend/internal/data/repo/repo_wheels_restore.go
+  s_1bee8e1e285f45::t_e5cef5c04f395a 59
+backend/internal/mcp/tools/garage_capture.go
+  s_1bee8e1e285f45::t_11dccc57c9c20f 68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ea01e80b0efe192fbc77903288d36f67251ca994",
+  "prompts": {},
+  "sessions": {
+    "s_1bee8e1e285f45": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b4c6-2e2d-7f42-8763-b7300132fed1",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

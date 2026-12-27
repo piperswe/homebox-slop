@@ -1,0 +1,27 @@
+docs/superpowers/plans/garage-m13-verification.md
+  s_8a22bf3a7d1e58::t_aebb8b6780915b 24-25,27-30,33-35,49,63
+  s_8a22bf3a7d1e58::t_79965b1c2b2318 26,31-32
+backend/internal/core/services/service_garage_multiyear_test.go
+  s_8a22bf3a7d1e58::t_3303b3e8429e54 5,215-216,218-220
+  s_8a22bf3a7d1e58::t_1b449e7a5d15af 114,210-214,217,221
+  s_8a22bf3a7d1e58::t_c6d5863ebb3bd7 1-4,6-17,22-37,40-88,90-113,115-209,222-243
+  s_8a22bf3a7d1e58::t_cee368363e25fd 18-21,38-39,89
+.github/scripts/upgrade-test/garage-history.py
+  s_8a22bf3a7d1e58::t_265a568a8c8f9b 18,174,179-196,201,229,233,237-243,294-327,369,376-379
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3f9d5b21724ee4c3bf8209ccd3481e53337c2544",
+  "prompts": {},
+  "sessions": {
+    "s_8a22bf3a7d1e58": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1eb-e095-72c0-b392-db1fd83121f4",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

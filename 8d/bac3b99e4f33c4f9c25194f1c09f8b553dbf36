@@ -1,0 +1,51 @@
+backend/app/api/static/docs/swagger.json
+  s_83e9f51e5dda2c::t_8c8d8dc98a605f 8485-8529,13169-13183,13332-13345,18243-18280,18724-18726,18731-18733,18741-18744,18757-18759
+backend/app/api/static/docs/docs.go
+  s_83e9f51e5dda2c::t_8c8d8dc98a605f 8488-8532,13172-13186,13335-13348,18246-18283,18727-18729,18734-18736,18744-18747,18760-18762
+backend/app/api/handlers/v1/v1_ctrl_cables.go
+  s_83e9f51e5dda2c::t_d57ff14bfc1a45 212-229
+backend/app/api/routes.go
+  s_83e9f51e5dda2c::t_b25f6f7b76e39d 469
+backend/app/api/static/docs/openapi-3.json
+  s_83e9f51e5dda2c::t_4e3060f2ef52be 9125-9171,14357-14371,14520-14533,19431-19468,19912-19914,19919-19921,19929-19932,19945-19947
+backend/app/api/static/docs/openapi-3.yaml
+  s_83e9f51e5dda2c::t_f7220dda426fd6 5521-5548,8688-8697,8797-8805,12210-12233,12533-12534,12538-12539,12545-12547,12557-12558
+backend/app/api/static/docs/swagger.yaml
+  s_83e9f51e5dda2c::t_cc879d1ed766c9 47-56,156-164,3543-3566,3865-3866,3870-3871,3877-3879,3889-3890,16765-16792
+backend/internal/core/services/service_cable_test.go
+  s_83e9f51e5dda2c::t_dcfe8cd5f52712 536-603
+backend/internal/core/services/service_entities.go
+  s_83e9f51e5dda2c::t_6d46c88f3a51d1 12,890-893
+backend/internal/data/repo/repo_cable_stock.go
+  s_83e9f51e5dda2c::t_28f882f769a6a3 25-28,54,124
+docs/public/api/openapi-3.0.json
+  s_83e9f51e5dda2c::t_dad8229880fffc 9125-9171,14357-14371,14520-14533,19431-19468,19912-19914,19919-19921,19929-19932,19945-19947
+docs/public/api/openapi-3.0.yaml
+  s_83e9f51e5dda2c::t_51e055e0bd068b 5521-5548,8688-8697,8797-8805,12210-12233,12533-12534,12538-12539,12545-12547,12557-12558
+docs/public/api/swagger-2.0.json
+  s_83e9f51e5dda2c::t_37deed3eae6c92 8485-8529,13169-13183,13332-13345,18243-18280,18724-18726,18731-18733,18741-18744,18757-18759
+docs/public/api/swagger-2.0.yaml
+  s_83e9f51e5dda2c::t_49cd5fe9519cd0 47-56,156-164,3543-3566,3865-3866,3870-3871,3877-3879,3889-3890,16765-16792
+frontend/components/Item/WireStock.vue
+  s_83e9f51e5dda2c::t_a41b3f87f0d1e0 3,20-54,93,99,103-127
+frontend/lib/api/classes/items.ts
+  s_83e9f51e5dda2c::t_fd94d05824ca31 14-15,249-252
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_83e9f51e5dda2c::t_f26c64f6087d0e 292-304
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8dbac3b99e4f33c4f9c25194f1c09f8b553dbf36",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

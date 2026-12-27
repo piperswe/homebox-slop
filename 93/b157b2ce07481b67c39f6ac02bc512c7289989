@@ -1,0 +1,16 @@
+backend/app/api/mcp_merge_regression_test.go
+  h_cb7f8177e9a94f 18-19,28,87-145
+backend/internal/data/repo/repo_entities.go
+  h_cb7f8177e9a94f 3089,3123-3125,3160,3223
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "93b157b2ce07481b67c39f6ac02bc512c7289989",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

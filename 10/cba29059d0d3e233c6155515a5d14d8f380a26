@@ -1,0 +1,49 @@
+backend/app/api/mcp_valuation_location_test.go
+  s_83e9f51e5dda2c::t_aacaa36c8a4cdd 1-39
+backend/internal/core/services/reporting/io_sheet_test.go
+  s_be527f4983ddf8::t_154e86f04a4482 396-405
+backend/internal/data/repo/repo_entities.go
+  s_be527f4983ddf8::t_ebe6a941875684 868-871,876,893,895,910,938,1140,1299-1302,1307-1309,3301,3312,3316
+backend/internal/data/repo/repo_entity_location.go
+  s_be527f4983ddf8::t_a1043462a69dfd 5-7,197-218,240-263
+backend/internal/data/repo/repo_location_stats_test.go
+  s_be527f4983ddf8::t_ed7c2692ee842d 1-84
+backend/internal/core/services/reporting/bill_of_materials.go
+  s_6eee8e433c8fb4::t_6e424e2fa315dd 30-33
+backend/internal/data/repo/repo_group.go
+  s_6eee8e433c8fb4::t_f7e001f50a9f91 144,147-150,187-193,274
+backend/internal/mcp/tools/reporting.go
+  s_6eee8e433c8fb4::t_9a80ff3f42921a 551,580
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "10cba29059d0d3e233c6155515a5d14d8f380a26",
+  "prompts": {},
+  "sessions": {
+    "s_6eee8e433c8fb4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b61b-f4c8-7471-912e-7584289124ff",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_be527f4983ddf8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d49e557bdffdACA2MYmCEjkUnG",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,41 @@
+frontend/components/global/AlphabetJumpRail.vue
+  s_dfe69e00001d4f::t_19e3c4e001a774 4-7,37
+frontend/lib/list-controls.ts
+  s_dfe69e00001d4f::t_19e3c4e001a774 72-91
+frontend/components/Tag/Tree/Node.vue
+  s_dfe69e00001d4f::t_19e3c4e001a774 43
+frontend/pages/tags.vue
+  s_dfe69e00001d4f::t_19e3c4e001a774 111,218
+frontend/components/Location/Tree/Node.vue
+  s_dfe69e00001d4f::t_19e3c4e001a774 60
+frontend/lib/list-logic.test.ts
+  s_dfe69e00001d4f::t_19e3c4e001a774 5,213-214,217-237
+  s_dfe69e00001d4f::t_323c94bf313b65 215-216
+  s_dfe69e00001d4f::t_e8fcb3a9b828ee 238
+frontend/components/Location/Tree/Root.vue
+  s_dfe69e00001d4f::t_19e3c4e001a774 49
+frontend/test/e2e/tree-rail.browser.spec.ts
+  s_dfe69e00001d4f::t_323c94bf313b65 1-76
+frontend/composables/use-tree-rail.ts
+  s_dfe69e00001d4f::t_19e3c4e001a774 1-25
+frontend/pages/locations.vue
+  s_dfe69e00001d4f::t_19e3c4e001a774 80,226
+frontend/components/Tag/Tree/Root.vue
+  s_dfe69e00001d4f::t_19e3c4e001a774 47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b1ac12ee522ad74cdc5ff8e0ca0f421cc4868ea1",
+  "prompts": {},
+  "sessions": {
+    "s_dfe69e00001d4f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "693c7fbb-541a-4df8-9269-8d099ac3a1aa",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

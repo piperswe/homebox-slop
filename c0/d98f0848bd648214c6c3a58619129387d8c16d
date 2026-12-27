@@ -1,0 +1,23 @@
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_f3f04e0c3929f7::t_749797151b1bf9 236-250,252-286,290-294
+  s_f3f04e0c3929f7::t_e8e151e2037ae3 251,287-289
+frontend/components/Garage/PartsPanel.vue
+  s_f3f04e0c3929f7::t_a971f4711ff748 111-114,116-117
+  s_f3f04e0c3929f7::t_dcf5064f257749 115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c0d98f0848bd648214c6c3a58619129387d8c16d",
+  "prompts": {},
+  "sessions": {
+    "s_f3f04e0c3929f7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b150-6d81-7b30-b2ac-31e25fd88866",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

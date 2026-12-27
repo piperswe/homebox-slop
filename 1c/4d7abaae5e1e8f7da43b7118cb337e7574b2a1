@@ -1,0 +1,160 @@
+frontend/components/QuickAdd/Setup.vue
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 46-47
+  s_1bee8e1e285f45::t_c51d6492bc34a9 48
+frontend/composables/use-preferences.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 117,148
+.github/workflows/partial-api-build.yaml
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 9-11,57,62,65-74
+frontend/pages/location/[id]/index/index.vue
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 186,307-310,356,377-379
+frontend/test/e2e/legacy-custom-fields.browser.spec.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 1-58
+frontend/pages/garage/[id].vue
+  s_1bee8e1e285f45::t_5ccec7b5fd0c94 359-363
+frontend/lib/box-finder/resolve.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 3,6,47,135-141,147
+frontend/lib/scan/bulk-move.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 69,72-76,92-93
+backend/internal/data/repo/repo_ownership_transactions.go
+  s_1bee8e1e285f45::t_5ccec7b5fd0c94 41-43,77-79
+frontend/pages/item/[id]/index/edit.vue
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 124,136,184-188,198,253,668-671,798,818,1162-1166
+frontend/lib/card-subtitle.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 1-2,4,6-8
+frontend/lib/box-finder/target.test.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 12-15,42-46,83-84
+frontend/lib/box-finder/target.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 12,33-37,60,76
+frontend/lib/quick-add/session.test.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 24-28,54-62,65
+frontend/composables/use-bulk-move-scanner.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 3
+.github/workflows/partial-wasm-build.yaml
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 1-31
+frontend/pages/item/[id]/index.vue
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 112-115,157-160,343,374-378,542-545,761-766,775-779,1053-1055,1078-1080,1090-1092
+frontend/lib/mobile/pull.test.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 15-26
+frontend/pages/profile.vue
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 385-387,418-420,487-489,521-526,662-666,669-673,685-687,724-726
+frontend/pages/box-finder.vue
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 19-21,95-97,131,169,202-203,232,240-245,250
+frontend/composables/use-serial-entity-save.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 1-22
+.github/workflows/partial-docker-publish.yaml
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 1-226
+backend/app/api/handlers/v1/v1_ctrl_entity_templates.go
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 122
+.github/workflows/docker-publish.yaml
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 1,17-48,50,53-73
+frontend/lib/box-finder/resolve.test.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 57,64-67,76-82,94-97,106-109,111,115-117,119,122-128,131-138,147-150,165-168,186,194-198,209-213
+frontend/components/Item/Card.vue
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 30-35,141-144,164
+backend/internal/mcp/tools/custom_fields.go
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 83
+frontend/locales/en.json
+  s_1bee8e1e285f45::t_5ccec7b5fd0c94 2042
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 17-19,2758,3099
+frontend/components/Item/View/ItemChangeDetails.vue
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 172,188
+frontend/test/e2e/garage-ownership-costs.browser.spec.ts
+  s_1bee8e1e285f45::t_3562c27d2b6cdf 462-464
+  s_1bee8e1e285f45::t_779e796d398ab8 459-461
+  s_1bee8e1e285f45::t_da8412e2d5dc0f 465-466
+frontend/components/App/ScannerModal.vue
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 163,165-166,289,300-301,304-311,313-314
+backend/app/api/static/docs/openapi-3.json
+  s_1bee8e1e285f45::t_c35f7d6408e918 20821-20823,20837
+docs/src/content/docs/en/quick-start/configure/search.mdx
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 175
+frontend/pages/location/[id]/index/edit.vue
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 84,90,103,106,287-290,368-370,520-522,528-533,582-586
+backend/internal/data/repo/repo_disposition.go
+  s_1bee8e1e285f45::t_5ccec7b5fd0c94 13,161-164
+  s_1bee8e1e285f45::t_369ccf2bc85d66 165-167
+frontend/lib/list-logic.test.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 201,216-220
+.github/workflows/deploy-hardened.yaml
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 3,7,24-27
+frontend/lib/scan/bulk-move.test.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 14,27-30,65-68,70,73,80,83-84,86
+frontend/lib/quick-add/session.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 52,56-62,88,214-218
+frontend/components/Garage/CaptureReview.vue
+  s_1bee8e1e285f45::t_5ccec7b5fd0c94 4,226-230,325
+frontend/composables/use-item-bulk-actions.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 50-55,140-142,147-149,152-159
+.github/workflows/partial-mcp-build.yaml
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 1-30
+frontend/components/BoxFinder/TargetPicker.vue
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 13,15-17,36,53-54
+frontend/test/e2e/box-finder.browser.spec.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 13-37,79-83,88-90,99-102,114-119,148-150,164-165,169,180-182,186,189-191,232-239,261-263,272-275,285-287,302,305,315-323,330,332-337
+frontend/components/Item/View/table/data-table-dropdown.vue
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 23,41-43
+frontend/test/e2e/quick-add.browser.spec.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 46-49,57-61,115-121,162-164,176-180,307-313
+.github/workflows/partial-frontend-build.yaml
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 1-56
+frontend/lib/scan/result.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 93
+frontend/lib/mobile/pull.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 20-23,28
+backend/internal/data/search/experimental.go
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 336
+.github/scripts/verify-image-index.sh
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 1-26
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_1bee8e1e285f45::t_5ccec7b5fd0c94 208
+frontend/lib/scan/guard.test.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 1-48
+frontend/lib/scan/guard.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 1-54
+frontend/lib/product-merge.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 41,44-48,149-156
+frontend/composables/use-quick-add.test.ts
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 20-22,32-34,74-78,87,95-99,106,123-126,129-131,206-210,267-270,485-497
+.github/workflows/pull-requests.yaml
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 32-34,36-38,47,52-54,58
+frontend/components/Entity/CreateModal.vue
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 909,959
+backend/internal/mcp/tools/identity.go
+  s_1bee8e1e285f45::t_79e3a3d5a20cbf 16
+backend/app/api/ownership_costs_test.go
+  s_1bee8e1e285f45::t_da1f851e9f0916 253-258
+backend/internal/core/services/service_garage_disposition_test.go
+  s_1bee8e1e285f45::t_3ea7100569da24 178-180,191-205
+backend/app/api/static/docs/docs.go
+  s_1bee8e1e285f45::t_db40744137c2d2 19678-19680,19694
+backend/app/api/static/docs/openapi-3.yaml
+  s_1bee8e1e285f45::t_e0739d8346f668 13297-13298,13308
+backend/app/api/static/docs/swagger.json
+  s_1bee8e1e285f45::t_198cd6584a094f 19675-19677,19691
+backend/app/api/static/docs/swagger.yaml
+  s_1bee8e1e285f45::t_42239579e628e6 5190-5191,5201
+docs/public/api/openapi-3.0.json
+  s_1bee8e1e285f45::t_37966583e1ef63 20821-20823,20837
+docs/public/api/openapi-3.0.yaml
+  s_1bee8e1e285f45::t_8a8b427ef945ce 13297-13298,13308
+docs/public/api/swagger-2.0.json
+  s_1bee8e1e285f45::t_9cc4c8711af390 19675-19677,19691
+docs/public/api/swagger-2.0.yaml
+  s_1bee8e1e285f45::t_8b156ea8cf9618 5190-5191,5201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1c4d7abaae5e1e8f7da43b7118cb337e7574b2a1",
+  "prompts": {},
+  "sessions": {
+    "s_1bee8e1e285f45": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b4c6-2e2d-7f42-8763-b7300132fed1",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

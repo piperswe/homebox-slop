@@ -1,0 +1,175 @@
+frontend/lib/box-code/fields.test.ts
+  s_1cfa5281cdd114::t_0c7b519077685c 23
+Taskfile.yml
+  s_1cfa5281cdd114::t_d9fc004873fd8a 290-316
+backend/app/api/app.go
+  s_1cfa5281cdd114::t_4799b9d71a89f1 16-27,50-52
+backend/app/api/handlers/v1/controller.go
+  s_1cfa5281cdd114::t_7d0d0af2c4a696 132,167-170,208-211
+backend/app/api/handlers/v1/v1_ctrl_auth.go
+  s_1cfa5281cdd114::t_fe3a244fd27c0d 8,18,23,103-113,158,170,473,606-615,617,659-667,672-675,677-679,691-692,807
+backend/app/api/handlers/v1/v1_ctrl_oidc_mcp_test.go
+  s_1cfa5281cdd114::t_e542edee90e850 4-5,9,66-67,77-79,82,88-134,144-146,149
+backend/app/api/handlers/v1/v1_ctrl_passkeys.go
+  s_1cfa5281cdd114::t_e76a392ca4d057 1-355
+backend/app/api/main.go
+  s_1cfa5281cdd114::t_69b40d107bc62a 209
+backend/app/api/mcp.go
+  s_1cfa5281cdd114::t_b115030a763eed 22,63-65,141,144,164,176-178
+backend/app/api/mcp_auth_test.go
+  s_1cfa5281cdd114::t_780d561196613b 4,31,37,51-65,77,79,89,99-103,108-121,125-128,132,135-140,145,179,181-182,184,189-192,224,247-248,255,262
+backend/app/api/mcp_test.go
+  s_1cfa5281cdd114::t_afea43c9b53e59 60,150,160,164,175-179,182-185,187-213,215-220,224,377
+backend/app/api/middleware.go
+  s_1cfa5281cdd114::t_29434f77458111 21,23,376-418
+backend/app/api/middleware_passkeys_test.go
+  s_1cfa5281cdd114::t_3562afa2000638 1-317
+backend/app/api/providers/local.go
+  s_1cfa5281cdd114::t_340f1834d777e3 27,40,53,56
+backend/app/api/providers/oidc.go
+  s_1cfa5281cdd114::t_b2eb4966c23bc0 8,22,26-30,424-425,444,466,547-550,555-556,558,561-562,568,576-580,635-636,640,646,651-659,661,669,677,683,721,726,728,733,736-742,744-750
+backend/app/api/providers/oidc_test.go
+  s_1cfa5281cdd114::t_3b0dc428f5526f 76-100
+backend/app/api/recurring.go
+  s_1cfa5281cdd114::t_077574ca02e29c 45-51
+backend/app/api/routes.go
+  s_1cfa5281cdd114::t_ca97ee69bca4eb 118-120,155-157,181-186,351
+backend/app/api/static/docs/docs.go
+  s_1cfa5281cdd114::t_7c25b340d2c60c 3383-3434,3943-4058,5621-5770,6085-6098,6441-6451,6663,8196-8228,8816-8818,9231-9278
+backend/app/api/static/docs/openapi-3.json
+  s_1cfa5281cdd114::t_b0c6ab6752d0e6 3665-3715,4218-4335,5928-6077,6392-6405,6748-6758,6970,8503-8535,9123-9125,9538-9585
+backend/app/api/static/docs/openapi-3.yaml
+  s_1cfa5281cdd114::t_8085ac428b02f9 2198-2228,2532-2599,3705-3809,4034-4043,4295-4302,4456,5544-5565,5964-5965,6252-6282
+backend/app/api/static/docs/swagger.json
+  s_1cfa5281cdd114::t_40dc74c3f6d94c 3380-3431,3940-4055,5618-5767,6082-6095,6438-6448,6660,8193-8225,8813-8815,9228-9275
+backend/app/api/static/docs/swagger.yaml
+  s_1cfa5281cdd114::t_8f9b47b7beffdf 929-1031,1251-1261,1512-1519,1670,2752-2773,3172-3173,3459-3489,5655-5687,6000-6068
+backend/go.mod
+  s_1cfa5281cdd114::t_d803c6dab7e572 23,143,162-163,166,214
+backend/go.sum
+  s_1cfa5281cdd114::t_454ca9082e44a7 185-186,251-256,279-280,460-461,539-540
+backend/internal/core/services/all.go
+  s_1cfa5281cdd114::t_3ae539d9207dcf 21,37-39,91-99,132,134,155
+backend/internal/core/services/service_passkeys.go
+  s_1cfa5281cdd114::t_72564caffd273b 1-494
+backend/internal/core/services/service_passkeys_test.go
+  s_1cfa5281cdd114::t_57c70cf5b0dec8 1-257
+backend/internal/data/ent/hook/hook.go
+  s_1cfa5281cdd114::t_d376ea6a23c56d 204-227
+backend/internal/data/ent/migrate/schema.go
+  s_1cfa5281cdd114::t_633d337ee09f75 627-716,940-941,976-977
+backend/internal/data/ent/passkeychallenge/passkeychallenge.go
+  s_1cfa5281cdd114::t_9ad7d23bd13522 1-150
+backend/internal/data/ent/passkeychallenge/where.go
+  s_1cfa5281cdd114::t_6b36343821fe3b 1-430
+backend/internal/data/ent/passkeycredential/passkeycredential.go
+  s_1cfa5281cdd114::t_c1a451fcc91c8a 1-215
+backend/internal/data/ent/passkeycredential/where.go
+  s_1cfa5281cdd114::t_24aa1f919c6ff9 1-750
+backend/internal/data/ent/predicate/predicate.go
+  s_1cfa5281cdd114::t_215f217fc2af26 57-62
+backend/internal/data/ent/schema/passkey_challenge.go
+  s_1cfa5281cdd114::t_f9ce9e4c2b113e 1-65
+backend/internal/data/ent/schema/passkey_credential.go
+  s_1cfa5281cdd114::t_a4ea33b3b01169 1-73
+backend/internal/data/ent/schema/user.go
+  s_1cfa5281cdd114::t_430c68dd3c2c81 89-96
+backend/internal/data/ent/user/user.go
+  s_1cfa5281cdd114::t_02dc125a500589 52-55,97-110,321-348,425-438
+backend/internal/data/ent/user/where.go
+  s_1cfa5281cdd114::t_703844bfd5fafa 794-839
+backend/internal/data/migrations/passkeys_test.go
+  s_1cfa5281cdd114::t_ae787ade05b8d7 1-100
+backend/internal/data/migrations/postgres/20261229000000_add_passkeys.sql
+  s_1cfa5281cdd114::t_42c5ab8a42693b 1-48
+backend/internal/data/migrations/sqlite3/20261229000000_add_passkeys.sql
+  s_1cfa5281cdd114::t_6f836d6e02e663 1-68
+backend/internal/data/repo/repo_entities.go
+  s_1cfa5281cdd114::t_b74e8093dbc3f2 97
+backend/internal/data/repo/repo_passkeys.go
+  s_1cfa5281cdd114::t_9f6d571a79c1b4 1-728
+backend/internal/data/repo/repo_passkeys_test.go
+  s_1cfa5281cdd114::t_2f5915bace4cc4 1-270
+backend/internal/data/repo/repos_all.go
+  s_1cfa5281cdd114::t_555e5feba1dc1e 18,45
+backend/internal/mcp/oauth/binding.go
+  s_1cfa5281cdd114::t_a926c47d1b1f71 12-14,42-43,65,82-91,93-94,96-130
+backend/internal/mcp/oauth/oauth_test.go
+  s_1cfa5281cdd114::t_4377db8b233fec 7,16,20-24,28-31,36-47,52-53,66-71,108,110-116,121-122,125-133,189,223,225-226,231,233-235,237-257
+backend/internal/mcp/oauth/provider.go
+  s_1cfa5281cdd114::t_8737f0af53d136 14-15,21,27-30,32-33,43-50,69-70,72-86,130-132,153-155,162-164,170-172,199-203,206,210-243,246,250-263,267-282,334-337,339-369,371-376,378,381-404,406,408-410,412-475,489,499,515-545,547,563-568
+backend/internal/mcp/oauth/router.go
+  s_1cfa5281cdd114::t_f996156ea9bb0b 5,15,19-23,32,46,48,56-84,117-122,131-148,160,202-204,236-247,249-252,255-272,274-286,288-300,302-306,308-316,318-327,329-343,345-350,352-353,355-361,370-376,378-383,385-390,392-393,395-411,413-417,419-423,425-434,436-441,443-453,455-471,473-475,479-481,484-489,491,494-500,503-506,509-521,524-604
+backend/internal/mcp/oauth/security_test.go
+  s_1cfa5281cdd114::t_443fe09a8cbe2e 4-5,22-28,40-54,65,71,78-82,85,96,102-105,134,141,144,149-157,159,161,164-171,173-177,180-193,195-222,224-236,238-276,310-338
+backend/internal/sys/config/conf.go
+  s_1cfa5281cdd114::t_54926956b21ba0 545-698,843-846
+backend/internal/sys/config/conf_passkeys_test.go
+  s_1cfa5281cdd114::t_3669819fe1bf98 1-98
+backend/internal/web/mid/security.go
+  s_1cfa5281cdd114::t_708eb3e98dfad0 4,8-9,26-27,37-73
+backend/internal/web/mid/security_test.go
+  s_1cfa5281cdd114::t_42748c157bbf13 56,62-105
+backend/pkgs/httputil/origin.go
+  s_1cfa5281cdd114::t_8d76472c27650e 1,4,10-13,15-27,30-36,38-40,42-44,46-47,49-58,60-70,72-81,83-84,86,88-89,91-95,98-104,106-107,109
+backend/pkgs/httputil/origin_test.go
+  s_1cfa5281cdd114::t_662ddf8ba104bc 1-84
+docs/public/api/openapi-3.0.json
+  s_1cfa5281cdd114::t_2c0362d0010cc8 3665-3715,4218-4335,5928-6077,6392-6405,6748-6758,6970,8503-8535,9123-9125,9538-9585
+docs/public/api/openapi-3.0.yaml
+  s_1cfa5281cdd114::t_dea68d3e76d422 2198-2228,2532-2599,3705-3809,4034-4043,4295-4302,4456,5544-5565,5964-5965,6252-6282
+docs/public/api/swagger-2.0.json
+  s_1cfa5281cdd114::t_63665fed4ab305 3380-3431,3940-4055,5618-5767,6082-6095,6438-6448,6660,8193-8225,8813-8815,9228-9275
+docs/public/api/swagger-2.0.yaml
+  s_1cfa5281cdd114::t_b239b2346866a9 929-1031,1251-1261,1512-1519,1670,2752-2773,3172-3173,3459-3489,5655-5687,6000-6068
+frontend/components/App/OAuthConsentCard.vue
+  s_1cfa5281cdd114::t_e96766be4dbeac 1-118
+frontend/components/Profile/Passkeys.vue
+  s_1cfa5281cdd114::t_0d0ddca04150d6 1-217
+frontend/components/ui/dialog-provider/utils.ts
+  s_1cfa5281cdd114::t_6ba26c2a2ef39d 20
+frontend/composables/use-auth-context.ts
+  s_1cfa5281cdd114::t_f063a0312a7911 6,36-46,93-96,102-109,114-130
+frontend/lib/api/__test__/user/templates.test.ts
+  s_1cfa5281cdd114::t_c24fe0c6cd4344 178
+frontend/lib/api/base/index.ts
+  s_1cfa5281cdd114::t_33ed3b80da03f4 2
+frontend/lib/api/base/urls.ts
+  s_1cfa5281cdd114::t_99472b170bff4f 40-60
+frontend/lib/api/classes/users.ts
+  s_1cfa5281cdd114::t_efb553ee718031 2,10-11,17-18,120-144
+frontend/lib/api/public.ts
+  s_1cfa5281cdd114::t_a421c5d37a7851 1,3,8-9,16-35,63-115
+frontend/lib/quick-add/session.ts
+  s_1cfa5281cdd114::t_17c125483f026c 97
+frontend/lib/webauthn.test.ts
+  s_1cfa5281cdd114::t_e0819f97612488 1-107
+frontend/lib/webauthn.ts
+  s_1cfa5281cdd114::t_236a151ba8ecdd 1-196
+frontend/locales/en.json
+  s_1cfa5281cdd114::t_e167d05aa775c0 1127-1152,1182-1183,1700-1723
+frontend/nuxt.config.ts
+  s_1cfa5281cdd114::t_feddeb3f9280ef 56-57,62
+frontend/pages/index.vue
+  s_1cfa5281cdd114::t_c5701bd8b3a810 13-14,24,28-35,46,48-51,53-54,69-101,123,128-315,317-350,352-357,367-387,411,414,436-437,447-448,453-468,473,491-494,498-508,510-512,514-523,525-528,530,532-562,566-568,570-573,577-579,690-712,781-792,794-798,801-838,846,852,860-873,879,895,897,914
+frontend/pages/profile.vue
+  s_1cfa5281cdd114::t_8b15c4a0b21469 28,574-575
+frontend/test/e2e/passkeys.browser.spec.ts
+  s_1cfa5281cdd114::t_3f456ae271d225 1-179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b4c656ee0482e44881c8715ea6e81b274e1732d5",
+  "prompts": {},
+  "sessions": {
+    "s_1cfa5281cdd114": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "14bc7dff-3ac7-456a-b1bc-d3b166ae4183",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

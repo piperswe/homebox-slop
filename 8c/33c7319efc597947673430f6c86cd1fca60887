@@ -1,0 +1,68 @@
+frontend/pages/location/[id]/index/edit.vue
+  s_a63af3494e9a0b::t_b283a690fbceb3 58,64-66
+frontend/pages/home/table.ts
+  s_a63af3494e9a0b::t_b283a690fbceb3 1,5-7,17-18
+  s_a63af3494e9a0b::t_48619304ed8393 11
+frontend/composables/use-formatters.ts
+  s_a63af3494e9a0b::t_48619304ed8393 24,26-27
+frontend/composables/use-preferences.ts
+  s_a63af3494e9a0b::t_48619304ed8393 2-3,242-246,252-253,258-259,271-276,281-291,315-317,349-350,352-354,357,391,400-405
+  s_a63af3494e9a0b::t_fb596a51aa3ce6 406
+frontend/pages/item/[id]/index/edit.vue
+  s_a63af3494e9a0b::t_b283a690fbceb3 59,65-67
+frontend/layouts/default.vue
+  s_a63af3494e9a0b::t_48619304ed8393 358,360
+frontend/composables/use-collections.ts
+  s_a63af3494e9a0b::t_48619304ed8393 34,39-45
+frontend/pages/assets/[id].vue
+  s_a63af3494e9a0b::t_b283a690fbceb3 19-23
+frontend/pages/template/[id].vue
+  s_a63af3494e9a0b::t_b283a690fbceb3 41,43-45
+frontend/pages/collection/index/tools.vue
+  s_a63af3494e9a0b::t_b283a690fbceb3 248-249
+frontend/pages/location/[id]/index/index.vue
+  s_a63af3494e9a0b::t_b283a690fbceb3 53-57
+frontend/composables/use-barcode-detector.ts
+  s_a63af3494e9a0b::t_b283a690fbceb3 388,394-395,408,417
+frontend/pages/profile.vue
+  s_a63af3494e9a0b::t_48619304ed8393 238-239,243
+frontend/components/LabelTemplate/CreateModal.vue
+  s_a63af3494e9a0b::t_b283a690fbceb3 188-189
+frontend/pages/tag/[id].vue
+  s_a63af3494e9a0b::t_b283a690fbceb3 47-51
+frontend/pages/home/statistics.ts
+  s_a63af3494e9a0b::t_48619304ed8393 16
+  s_a63af3494e9a0b::t_b283a690fbceb3 17
+frontend/pages/item/[id]/index.vue
+  s_a63af3494e9a0b::t_b283a690fbceb3 77,79-81
+frontend/components/Maintenance/ListView.vue
+  s_a63af3494e9a0b::t_b283a690fbceb3 44,48
+frontend/pages/collection/index.vue
+  s_a63af3494e9a0b::t_b283a690fbceb3 136
+frontend/lib/offline/preference-sync.ts
+  s_a63af3494e9a0b::t_48619304ed8393 1-41
+frontend/pages/index.vue
+  s_a63af3494e9a0b::t_48619304ed8393 25,47-48,66-67
+frontend/composables/use-auth-context.ts
+  s_a63af3494e9a0b::t_48619304ed8393 5,84-85,109
+frontend/middleware/auth.ts
+  s_a63af3494e9a0b::t_48619304ed8393 16-21
+frontend/pages/collection/index/notifiers.vue
+  s_a63af3494e9a0b::t_b283a690fbceb3 31-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8c33c7319efc597947673430f6c86cd1fca60887",
+  "prompts": {},
+  "sessions": {
+    "s_a63af3494e9a0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a66cfe1-6b26-425d-b546-3dd69759496b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

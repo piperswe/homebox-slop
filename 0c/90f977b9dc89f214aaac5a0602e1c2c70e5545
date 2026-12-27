@@ -1,0 +1,19 @@
+backend/internal/core/services/service_entities.go
+  s_a63af3494e9a0b::t_a66b4e93658ab3 574,578-599,604-606,611-613
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0c90f977b9dc89f214aaac5a0602e1c2c70e5545",
+  "prompts": {},
+  "sessions": {
+    "s_a63af3494e9a0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a66cfe1-6b26-425d-b546-3dd69759496b",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

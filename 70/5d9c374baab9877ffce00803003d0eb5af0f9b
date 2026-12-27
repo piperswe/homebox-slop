@@ -1,0 +1,55 @@
+mcp-apps/package.json
+  s_2a7dd03878b603::t_191fb0cf234e29 1-35
+mcp-apps/pnpm-lock.yaml
+  s_2a7dd03878b603::t_0432043b6feb97 1-2427
+mcp-apps/postcss.config.js
+  s_2a7dd03878b603::t_84de2b90375ec8 1-6
+mcp-apps/scripts/build.mjs
+  s_2a7dd03878b603::t_8ac79fd54f3b65 1-51
+mcp-apps/src/shared/cn.ts
+  s_2a7dd03878b603::t_854650b757916d 1-26
+mcp-apps/src/shared/style.css
+  s_2a7dd03878b603::t_0beb2ab15d1474 1-57
+mcp-apps/src/shared/types.ts
+  s_2a7dd03878b603::t_fdb32cb0946fca 1-62
+mcp-apps/tailwind.config.js
+  s_2a7dd03878b603::t_1a7cd7fcf0a46b 1-49
+mcp-apps/tsconfig.json
+  s_2a7dd03878b603::t_ad009c5d94d001 1-19
+mcp-apps/src/apps/inventory-explorer/InventoryExplorer.vue
+  s_246b4ce203213a::t_f2cdef7b4cee80 1-421
+mcp-apps/src/apps/inventory-explorer/index.html
+  s_246b4ce203213a::t_c6ed006331b939 1-12
+mcp-apps/src/apps/inventory-explorer/main.ts
+  s_246b4ce203213a::t_1add42e52621ce 1-5
+mcp-apps/src/apps/spend-dashboard/SpendDashboard.vue
+  s_246b4ce203213a::t_94b6e76e23cc90 1-459
+mcp-apps/src/apps/spend-dashboard/index.html
+  s_246b4ce203213a::t_f8ba6dc97276d1 1-12
+mcp-apps/src/apps/spend-dashboard/main.ts
+  s_246b4ce203213a::t_3ee474210d0606 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "705d9c374baab9877ffce00803003d0eb5af0f9b",
+  "prompts": {},
+  "sessions": {
+    "s_246b4ce203213a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-aee32d25cb06afbf6",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_2a7dd03878b603": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5dad9370-624b-49b6-84e9-5c55abd66bb2",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

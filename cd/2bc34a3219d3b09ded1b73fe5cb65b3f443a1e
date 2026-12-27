@@ -1,0 +1,64 @@
+frontend/components/Box/CameraScan.vue
+  s_0574a7dae92bda::t_3664a5433bb8aa 11
+  s_0574a7dae92bda::t_31b9ab81b6a242 10
+  s_0574a7dae92bda::t_93f3ac1f6032db 9,12-13,19-20,23,29,31-35,48-50,69
+frontend/lib/scan/decoder.ts
+  s_0574a7dae92bda::t_bd44ef35739961 1-2,4,23-24,46,54-55,121,129,137,141,169-170,172,174,195,198,278,286-287,289,291,295,301,312,315,318-319,323-324,328,330-331,334
+frontend/composables/use-box-camera.ts
+  s_0574a7dae92bda::t_6c34b87e5e204d 1,5,23,39,60,62-65,165
+frontend/lib/camera/scan-session.test.ts
+  s_0574a7dae92bda::t_03aa698c606ef5 3,42-45,70,80,91,136,159
+frontend/lib/scan/result.ts
+  s_0574a7dae92bda::t_d67687c9c2ea65 3,8-63,95
+frontend/lib/camera/scan-session.ts
+  s_0574a7dae92bda::t_ffdf0651fe3f45 7-8,49,67,69,95
+frontend/components/Scanner/ScanFeedback.vue
+  s_0574a7dae92bda::t_73c8ffac09cc19 1-105,112-133
+  s_0574a7dae92bda::t_3664a5433bb8aa 106-111
+frontend/lib/scan/feedback.ts
+  s_0574a7dae92bda::t_73c8ffac09cc19 1-22
+frontend/lib/scan/decoder.test.ts
+  s_0574a7dae92bda::t_3664a5433bb8aa 40-43
+  s_0574a7dae92bda::t_ff2f071afdae9d 111-139
+  s_0574a7dae92bda::t_03aa698c606ef5 8,26,53,56,97,102,106,148,155,171,176,188,209,215,231,248,253,270,279
+frontend/components/Scanner/ARView.vue
+  s_0574a7dae92bda::t_3664a5433bb8aa 59-68
+  s_0574a7dae92bda::t_78987cfa13fecb 5,51,58,69
+frontend/components/App/ScannerModal.vue
+  s_0574a7dae92bda::t_fc8287ed3c3093 89,100,153,160,173,187,242,428,451,465,467-468,489
+  s_0574a7dae92bda::t_3664a5433bb8aa 93
+frontend/composables/use-barcode-detector.ts
+  s_0574a7dae92bda::t_31b9ab81b6a242 238
+  s_0574a7dae92bda::t_833273ca0af902 1,11,210,223,561,565,568,573,579-580,600-601,603-606,609,636,665
+frontend/lib/scan/feedback.test.ts
+  s_0574a7dae92bda::t_03aa698c606ef5 1-50,57-86
+  s_0574a7dae92bda::t_3664a5433bb8aa 51-56
+frontend/workers/barcode-detector.ts
+  s_0574a7dae92bda::t_b2757238bc2361 4,6,9,26,33-34,95,106,108-112,116-120,122
+  s_0574a7dae92bda::t_3664a5433bb8aa 113-115
+frontend/locales/en.json
+  s_0574a7dae92bda::t_73c8ffac09cc19 3099-3103
+frontend/pages/box-finder.vue
+  s_0574a7dae92bda::t_20fecec760029b 9,120
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  s_0574a7dae92bda::t_16885ec1275872 635-647
+  s_0574a7dae92bda::t_3664a5433bb8aa 653-655
+  s_0574a7dae92bda::t_c84906cd84dbc6 34,62,82,273,288,570-634,648-652,656-664
+  s_0574a7dae92bda::t_e176b4270d7bee 665-666
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cd2bc34a3219d3b09ded1b73fe5cb65b3f443a1e",
+  "prompts": {},
+  "sessions": {
+    "s_0574a7dae92bda": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b472-597a-7d33-abef-d9d35dc2ae0a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+frontend/pages/collection/index/settings.vue
+  s_bd7437cea06038::t_f5f27eb66cf532 9,33-34,66-67,109-110,166-180
+  s_bd7437cea06038::t_17dad2c3b4ed75 181-182
+frontend/pages/index.vue
+  s_bd7437cea06038::t_f5f27eb66cf532 21,24,77-88,90-93,98-99,356
+frontend/lib/contact-target.ts
+  s_bd7437cea06038::t_7536a8793a4908 1-21
+frontend/lib/api/public.ts
+  s_bd7437cea06038::t_f5f27eb66cf532 2,7,25-26
+  s_bd7437cea06038::t_cbdb76561cbfbc 27-28
+frontend/locales/en.json
+  s_bd7437cea06038::t_f5f27eb66cf532 3-10,920
+frontend/components/App/FoundItemCard.vue
+  s_bd7437cea06038::t_f5f27eb66cf532 1-23
+frontend/lib/contact-target.test.ts
+  s_bd7437cea06038::t_7536a8793a4908 1-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "83ca8d4ceb7523878359e5608b85398b8ad331f6",
+  "prompts": {},
+  "sessions": {
+    "s_bd7437cea06038": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6db5c05d-e076-4ceb-b473-07b7f42cc594",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

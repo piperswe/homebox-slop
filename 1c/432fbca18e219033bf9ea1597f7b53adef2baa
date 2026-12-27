@@ -1,0 +1,29 @@
+backend/internal/mcp/tools/index.go
+  s_246b4ce203213a::t_46066913afada6 17,21,26-30,32
+backend/internal/mcp/tools/items.go
+  s_246b4ce203213a::t_451bd89bb98f7b 18
+backend/internal/mcp/tools/misc.go
+  s_246b4ce203213a::t_94c090397072dd 29
+backend/internal/mcp/tools/reporting.go
+  s_246b4ce203213a::t_229e4e774377ce 35
+backend/internal/mcp/tools/types.go
+  s_246b4ce203213a::t_437ae265a2a0df 42,51-69,87-93
+backend/internal/sys/config/conf.go
+  s_246b4ce203213a::t_7325c9c1ae3c37 77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1c432fbca18e219033bf9ea1597f7b53adef2baa",
+  "prompts": {},
+  "sessions": {
+    "s_246b4ce203213a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-aee32d25cb06afbf6",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

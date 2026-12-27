@@ -1,0 +1,25 @@
+frontend/stores/stale.test.ts
+  s_ee195ebedfcb9a::t_bb77bfd3a8e968 1-69
+frontend/stores/locations.ts
+  s_ee195ebedfcb9a::t_bb77bfd3a8e968 4-9,27,34-36,57,63-65,69,75-77,81,87-89
+frontend/stores/tags.ts
+  s_ee195ebedfcb9a::t_bb77bfd3a8e968 3-6,36,42-44
+frontend/lib/latest.ts
+  s_ee195ebedfcb9a::t_bb77bfd3a8e968 1-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "34c6100802d7a36ca1783a2be61a68b566779c4d",
+  "prompts": {},
+  "sessions": {
+    "s_ee195ebedfcb9a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "11659699-b161-4682-900b-efbff72a0c5c",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

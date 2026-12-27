@@ -1,0 +1,63 @@
+.github/workflows/playwright-runtime.yaml
+  s_7f5710640a099e::t_01674fb2d15647 1-44
+.github/workflows/seed-go-cache.yaml
+  s_7f5710640a099e::t_054347812f58d6 1-10,13-55
+  s_7f5710640a099e::t_4c5e0eba2f0dae 11-12
+.github/actions/save-go-cache/action.yml
+  s_7f5710640a099e::t_054347812f58d6 1-45
+.github/workflows/e2e-partial.yaml
+  s_7f5710640a099e::t_01674fb2d15647 5,18,20-22,26-28,30-43,45-46,62,64-76,81-83,106-113,134
+.github/workflows/partial-frontend.yaml
+  s_7f5710640a099e::t_054347812f58d6 24
+.github/workflows/pull-requests.yaml
+  s_7f5710640a099e::t_451548acf08ed5 5,18-20,23-41,44-45,50-51,58-59,64-65,72-73,80-81,86-87,92-93,95-96,100-101,106-107,115-116,121-146
+.github/scripts/playwright-runtime.sh
+  s_7f5710640a099e::t_01674fb2d15647 1-7,10-17
+  s_7f5710640a099e::t_5748417ff760d2 8-9
+.github/workflows/partial-integration.yaml
+  s_7f5710640a099e::t_054347812f58d6 43
+  s_7f5710640a099e::t_451548acf08ed5 5-8
+  s_7f5710640a099e::t_3e5f7e7e57e31a 15,19,23,60
+frontend/package.json
+  s_7f5710640a099e::t_3e5f7e7e57e31a 13
+.github/docker/playwright.Dockerfile
+  s_7f5710640a099e::t_01674fb2d15647 1-7
+.github/workflows/partial-wasm-build.yaml
+  s_7f5710640a099e::t_054347812f58d6 17
+.github/actions/go-cache/action.yml
+  s_7f5710640a099e::t_054347812f58d6 1-59
+.github/scripts/run-integration-ci.sh
+  s_7f5710640a099e::t_3e5f7e7e57e31a 1-41
+.github/workflows/partial-frontend-build.yaml
+  s_7f5710640a099e::t_054347812f58d6 21
+Taskfile.yml
+  s_7f5710640a099e::t_3e5f7e7e57e31a 267,283
+.github/workflows/partial-backend.yaml
+  s_7f5710640a099e::t_054347812f58d6 19,21-23,25,39-45,63,82,84,86,88,108-109,116,122,131,149-151,153-155,157-158
+.github/scripts/ci-profile.sh
+  s_7f5710640a099e::t_451548acf08ed5 1-21
+.github/workflows/partial-api-build.yaml
+  s_7f5710640a099e::t_054347812f58d6 29-32,34-35,90-96
+.github/workflows/partial-mcp-build.yaml
+  s_7f5710640a099e::t_054347812f58d6 17
+.github/workflows/binaries-publish.yaml
+  s_7f5710640a099e::t_054347812f58d6 22,53,90,93,165
+.github/scripts/run-playwright-ci.sh
+  s_7f5710640a099e::t_01674fb2d15647 1-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cd7d8033409e5018ba83da503892c24dcc23e2c3",
+  "prompts": {},
+  "sessions": {
+    "s_7f5710640a099e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b553-2cf1-70c2-89e2-6228f3ac8fd9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

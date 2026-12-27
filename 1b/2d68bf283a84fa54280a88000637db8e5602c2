@@ -1,0 +1,27 @@
+frontend/lib/box-code/match.test.ts
+  s_44ef9108fea0c3::t_ca289762313743 6,165-178
+  s_44ef9108fea0c3::t_36c73681a588ae 179
+frontend/components/App/ScannerModal.vue
+  s_44ef9108fea0c3::t_ca289762313743 224-226
+frontend/lib/box-code/scan.ts
+  s_44ef9108fea0c3::t_ca289762313743 56-58,60-62,64,66,69,71,75
+frontend/test/e2e/box-code.browser.spec.ts
+  s_44ef9108fea0c3::t_0cd1a9709ce312 259-282
+  s_44ef9108fea0c3::t_32e49c3c91b976 112-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1b2d68bf283a84fa54280a88000637db8e5602c2",
+  "prompts": {},
+  "sessions": {
+    "s_44ef9108fea0c3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a64bee9-35d2-41ad-9513-662484de6dc2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

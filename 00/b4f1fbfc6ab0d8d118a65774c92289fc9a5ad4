@@ -1,0 +1,172 @@
+backend/app/api/static/docs/openapi-3.json
+  s_1ac9f4b0d9ec2c::t_4a2c1ededb06b0 1124-1320,4237-4295,8263,8266,8269,8272,8275-8289,8291-8293,8297,8300,8303-8639,11049-11051,11759-12057,14986-14994
+docs/public/api/openapi-3.0.yaml
+  s_1ac9f4b0d9ec2c::t_4a2c1ededb06b0 685-802,2566-2600,5002-5229,6956-6957,7442-7641,9686-9690
+backend/internal/core/maintenance/catalog/applicability.go
+  s_1ac9f4b0d9ec2c::t_b81b8d0d729130 1-21,32-33,39,43-46,52-55,57-59,61-95,97-112,122-148,159-193,195-205
+  s_1ac9f4b0d9ec2c::t_31fa5e5869f132 40-42,47-51,56,96,194
+  s_1ac9f4b0d9ec2c::t_8f9196a245c0e5 22-31,34-38,113,115-121,149-152,154-158
+  s_1ac9f4b0d9ec2c::t_ab9001b3ac19c4 60,114,153
+backend/internal/core/maintenance/catalog/release.json
+  s_1ac9f4b0d9ec2c::t_8f9196a245c0e5 1
+backend/internal/core/garage/service_plans.go
+  s_1ac9f4b0d9ec2c::t_fde057ca3612fd 62-65,151
+backend/internal/mcp/tools/index.go
+  s_1ac9f4b0d9ec2c::t_eb6fdfa5139ba2 15
+docs/public/api/openapi-3.0.json
+  s_1ac9f4b0d9ec2c::t_4a2c1ededb06b0 1124-1320,4237-4295,8263,8266,8269,8272,8275-8289,8291-8293,8297,8300,8303-8639,11049-11051,11759-12057,14986-14994
+backend/internal/core/services/service_catalog_test.go
+  s_1ac9f4b0d9ec2c::t_f61ff708b02f11 237-242,244-247,250-258,261-312
+  s_1ac9f4b0d9ec2c::t_4fb014c0b692f6 97,162-169,171-172,174-207,209-234
+  s_378870e805b3dc::t_2ec3f0785a0620 208
+  s_378870e805b3dc::t_df9c16bb8a7bc9 1-19,21,26-40,42-70,72-96,98-127,129,131-141,143,145-161,235-236
+  s_1ac9f4b0d9ec2c::t_db54adaeab6023 22-24,71,170,173,243,248-249,259-260
+  s_1ac9f4b0d9ec2c::t_ad86f7eedeea79 20,25,41,128,130,142,144
+backend/internal/data/repo/repo_catalog_adoption.go
+  s_1ac9f4b0d9ec2c::t_65275ae7cc4c09 1-19,21,23-32,34-35,37-57,59-153,155-157,159,161-171,173-175,182-188,197-208,210-212,214-215,218,220-222,224,226,228,230-233,235,237,239-245,250-251,256,263-264,267,270,272-348
+  s_1ac9f4b0d9ec2c::t_95b3c1f06fbccb 20,22,33,36,58,154,158,160,172,176-181,189-196,209,213,216-217,219,223,225,227,229,234,236,238,246-249,252-255,257-262,265-266,268-269,271
+backend/internal/data/repo/repo_catalog_match.go
+  s_1ac9f4b0d9ec2c::t_65275ae7cc4c09 1-122
+backend/internal/core/maintenance/catalog/catalog.go
+  s_1ac9f4b0d9ec2c::t_b81b8d0d729130 1-6,8-18,20-22,27-30,38,49-51,57,60-62,67-71,73-75,80-83,85-109,111-114,116-202,204-212,214-219
+  s_1ac9f4b0d9ec2c::t_31fa5e5869f132 7,19,25-26,52-56,58-59,63-66,72,76-79,203,213
+  s_1ac9f4b0d9ec2c::t_8f9196a245c0e5 31-37,39-48
+  s_1ac9f4b0d9ec2c::t_047d54bd96b8b3 23-24,84,110,115
+docs/public/api/swagger-2.0.json
+  s_1ac9f4b0d9ec2c::t_4a2c1ededb06b0 991-1177,3950-3999,7666,7669,7672,7675,7678-7682,7686,7689-7692,7695-7704,7706,7709,7712,7715,7718,7721-8070,10452-10454,11162-11460,14389-14397
+backend/internal/core/maintenance/catalog/catalog_test.go
+  s_1ac9f4b0d9ec2c::t_0d4b8e26390a04 1-12,14-38,40-54,56-71,74,79,84,87,91-93,99-100,102,108-109
+  s_1ac9f4b0d9ec2c::t_30df4f9aeb544d 13,39,55,72-73,75-78,80-83,85-86,88-90,94-98,101,103-107
+backend/internal/data/repo/repo_schedule_status.go
+  s_1ac9f4b0d9ec2c::t_fde057ca3612fd 64,221,245-248
+  s_1ac9f4b0d9ec2c::t_225bd3d6b12f58 249-250
+backend/internal/core/maintenance/catalog/snapshot.go
+  s_1ac9f4b0d9ec2c::t_b7566d8db5eaf5 1-53
+backend/internal/data/migrations/postgres/20261231000009_schedule_catalog.sql
+  s_1ac9f4b0d9ec2c::t_b7566d8db5eaf5 1-31
+backend/internal/data/repo/repo_schedule_projection.go
+  s_1ac9f4b0d9ec2c::t_fde057ca3612fd 49-56
+backend/internal/core/maintenance/catalog/scripts/build_release.py
+  s_1ac9f4b0d9ec2c::t_8fdb1c5e311383 1-93,95-117,119-128,131-139,142-149,152-154,156-157,159-160,162-193,195-196,201-202,230-250,252-254,257-264,268-272,274-279,283-297,304-331,334-340,342-348,350-352,357-381
+  s_1ac9f4b0d9ec2c::t_8f9196a245c0e5 94,118,129-130,140-141,150-151,155,158,161,194,197-200,203-229,251,255-256,265-267,273,280-282,298-303,332-333,341,349,353-356
+backend/internal/core/services/service_catalog.go
+  s_1ac9f4b0d9ec2c::t_4fb014c0b692f6 14-17
+  s_1ac9f4b0d9ec2c::t_89fa92986195c1 1-13,18-68
+backend/app/api/service_catalog_test.go
+  s_1ac9f4b0d9ec2c::t_c37bf5a5bb963f 1-35,37-46,48-57,59-64,66-74
+  s_1ac9f4b0d9ec2c::t_d9922748d17886 36,47,58,65
+backend/internal/mcp/tools/service_catalog.go
+  s_1ac9f4b0d9ec2c::t_6920a46598c840 14
+  s_1ac9f4b0d9ec2c::t_eb6fdfa5139ba2 1-10,15,17-21,23-27,30,32-43,45-82,84,86-87,90-97
+  s_1ac9f4b0d9ec2c::t_2a36a4dc7a0824 11-13,16,22,28-29,31,44,83,85,88-89
+backend/internal/data/repo/repo_schedule_rules.go
+  s_1ac9f4b0d9ec2c::t_fde057ca3612fd 13,82-87,106,164-169,182-200,231
+  s_1ac9f4b0d9ec2c::t_41ace15032976d 88
+backend/internal/data/migrations/sqlite3/20261231000009_schedule_catalog.sql
+  s_1ac9f4b0d9ec2c::t_b7566d8db5eaf5 1-31
+docs/public/api/swagger-2.0.yaml
+  s_1ac9f4b0d9ec2c::t_4a2c1ededb06b0 47-274,1974-1975,2461-2660,4696-4700,6855-6971,8820-8850
+backend/internal/data/repo/repo_schedule_definition.go
+  s_1ac9f4b0d9ec2c::t_fde057ca3612fd 13,36,82-85,87
+backend/internal/data/repo/repo_catalog_snapshot.go
+  s_1ac9f4b0d9ec2c::t_fde057ca3612fd 1-161
+backend/internal/data/repo/repo_schedule_plans.go
+  s_1ac9f4b0d9ec2c::t_f8e025bf752c16 6,12,97-98,115-119,230-263
+  s_1ac9f4b0d9ec2c::t_fde057ca3612fd 157,210,229
+backend/internal/core/garage/operations.json
+  s_1ac9f4b0d9ec2c::t_7a7dfefe24d473 85,127,132,149,166,182,196
+backend/internal/data/repo/repo_catalog_draft.go
+  s_1ac9f4b0d9ec2c::t_f8e025bf752c16 1-126,129-147,149-160
+  s_1ac9f4b0d9ec2c::t_4b9902dbcf5dbb 148
+  s_1ac9f4b0d9ec2c::t_2cc234e3529b43 127-128
+backend/app/api/static/docs/openapi-3.yaml
+  s_1ac9f4b0d9ec2c::t_4a2c1ededb06b0 685-802,2566-2600,5002-5229,6956-6957,7442-7641,9686-9690
+backend/internal/data/repo/repo_catalog_decisions.go
+  s_1ac9f4b0d9ec2c::t_f8e025bf752c16 1-57
+backend/internal/core/maintenance/catalog/rules.go
+  s_1ac9f4b0d9ec2c::t_8f9196a245c0e5 88-96
+  s_1ac9f4b0d9ec2c::t_31fa5e5869f132 1-87,98-110,112-119,121-147,149-160,163-324
+  s_1ac9f4b0d9ec2c::t_c27005b08aabda 97,111,120,148,161-162
+backend/app/api/handlers/v1/v1_ctrl_service_catalog.go
+  s_1ac9f4b0d9ec2c::t_5d2a1d6faa840e 1-84
+backend/app/api/handlers/v1/v1_ctrl_service_visits.go
+  s_1ac9f4b0d9ec2c::t_129eca877dac3e 13,26
+backend/app/api/main.go
+  s_1ac9f4b0d9ec2c::t_1b5f4a83cfb36f 18,202-205,212
+backend/app/api/routes.go
+  s_1ac9f4b0d9ec2c::t_74bcbc7e48a3c8 243-249
+backend/app/api/static/docs/docs.go
+  s_1ac9f4b0d9ec2c::t_28a268b175dafe 994-1180,3953-4002,7669,7672,7675,7678,7681-7685,7689,7692-7695,7698-7707,7709,7712,7715,7718,7721,7724-8073,10455-10457,11165-11463,14392-14400
+backend/app/api/static/docs/swagger.json
+  s_1ac9f4b0d9ec2c::t_afe5b1534d680a 991-1177,3950-3999,7666,7669,7672,7675,7678-7682,7686,7689-7692,7695-7704,7706,7709,7712,7715,7718,7721-8070,10452-10454,11162-11460,14389-14397
+backend/app/api/static/docs/swagger.yaml
+  s_1ac9f4b0d9ec2c::t_2ad1cb563aae1d 47-274,1974-1975,2461-2660,4696-4700,6855-6971,8820-8850
+backend/internal/core/maintenance/catalog/CHANGELOG.md
+  s_1ac9f4b0d9ec2c::t_8a5517534575e0 1-11
+backend/internal/core/services/all.go
+  s_1ac9f4b0d9ec2c::t_2657499a11a1a1 6,43,62-69,140,154
+backend/internal/core/services/service_exports.go
+  s_1ac9f4b0d9ec2c::t_e8a2502a205ab5 35,150,257,1098-1103
+backend/internal/core/services/service_exports_catalog.go
+  s_1ac9f4b0d9ec2c::t_f14c192a56d229 1-18
+backend/internal/core/services/service_garage.go
+  s_1ac9f4b0d9ec2c::t_c90c245a31ed74 9,20
+backend/internal/data/ent/catalogcomponentobservation/catalogcomponentobservation.go
+  s_1ac9f4b0d9ec2c::t_c5147a8d18c75a 1-194
+backend/internal/data/ent/catalogcomponentobservation/where.go
+  s_1ac9f4b0d9ec2c::t_d4973dfb70dc6c 1-663
+backend/internal/data/ent/hook/hook.go
+  s_1ac9f4b0d9ec2c::t_136e9f32d8a813 84-95,360-371
+backend/internal/data/ent/migrate/schema.go
+  s_1ac9f4b0d9ec2c::t_352ed6cf496078 180-225,1147-1183,2255,2278,2311-2312,2346-2347
+backend/internal/data/ent/predicate/predicate.go
+  s_1ac9f4b0d9ec2c::t_a45d90873f6772 27-29,96-98
+backend/internal/data/ent/schedulecatalogsource/schedulecatalogsource.go
+  s_1ac9f4b0d9ec2c::t_b885de3c1bf123 1-152
+backend/internal/data/ent/schedulecatalogsource/where.go
+  s_1ac9f4b0d9ec2c::t_eadcaa4c340323 1-408
+backend/internal/data/ent/schedulerulerevision/schedulerulerevision.go
+  s_1ac9f4b0d9ec2c::t_1974612745cc6d 84-85,116-122,447-460,489-495
+backend/internal/data/ent/schedulerulerevision/where.go
+  s_1ac9f4b0d9ec2c::t_2ca9f17d459a58 1756-1778
+backend/internal/data/ent/schema/schedule_catalog.go
+  s_1ac9f4b0d9ec2c::t_ee2792424cec80 1-67
+backend/internal/data/ent/schema/schedule_plan.go
+  s_1ac9f4b0d9ec2c::t_eedcbf092b03a7 107
+backend/internal/data/repo/repo_catalog_observations.go
+  s_1ac9f4b0d9ec2c::t_dbb37947d26558 1-214
+backend/internal/data/repo/repo_catalog_restore.go
+  s_1ac9f4b0d9ec2c::t_587c81549ec36c 1-78
+backend/internal/sys/config/conf.go
+  s_1ac9f4b0d9ec2c::t_12066bf12a6b37 76-77
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_1ac9f4b0d9ec2c::t_2e57f5af2936dd 87-106
+docs/superpowers/plans/garage-m16-handoff.md
+  s_1ac9f4b0d9ec2c::t_5038987a16118b 1-9
+docs/superpowers/plans/garage-m16-release-coverage.csv
+  s_1ac9f4b0d9ec2c::t_c16361ca1f024d 1-1110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "00b4f1fbfc6ab0d8d118a65774c92289fc9a5ad4",
+  "prompts": {},
+  "sessions": {
+    "s_1ac9f4b0d9ec2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b198-6a64-7271-9924-4cf03811293f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_378870e805b3dc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e54916-a8a8-42aa-b7f1-b85152afdf0c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

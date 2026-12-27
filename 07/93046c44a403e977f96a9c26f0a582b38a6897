@@ -1,0 +1,14 @@
+backend/app/api/mcp_items_create_test.go
+  h_cb7f8177e9a94f 9,12,37-48,50,54-58,63-96,104,112,119-120,130-135,154-155,169-186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0793046c44a403e977f96a9c26f0a582b38a6897",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
