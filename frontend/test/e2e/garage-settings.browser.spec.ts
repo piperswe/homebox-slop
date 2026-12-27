@@ -287,7 +287,7 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
     if (name === "Wire reel") {
       await panel.getByText("Measure wire stock").click();
       await panel.getByLabel("Remaining millimetres").fill("0");
-      await panel.getByLabel("Measurement source").fill("Reel empty");
+      await panel.getByLabel("Measurement source", { exact: true }).fill("Reel empty");
       await panel.getByText("Record cable test").click();
       await panel.getByRole("combobox", { name: "Test preset" }).selectOption("Documented claim");
       await panel.getByRole("combobox", { name: "Property", exact: true }).selectOption("wire.gauge");
@@ -300,7 +300,7 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
       await expect(panel.getByText("Remaining · 0 mm")).toBeVisible();
       await panel.getByText("Measure wire stock").click();
       await panel.getByLabel("Remaining millimetres").fill("10000");
-      await panel.getByLabel("Measurement source").fill("Restocked");
+      await panel.getByLabel("Measurement source", { exact: true }).fill("Restocked");
       await panel.getByLabel("Record increased balance as restock").check();
       await panel.getByText("Record measurement").click();
       await panel.getByText("Cut wire", { exact: true }).click();
@@ -323,6 +323,22 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
       await panel.getByText("Confirm reversal").click();
       await expect(purchase).toContainText("100");
       await expect(panel.getByText("Remaining · 10000 mm")).toBeVisible();
+      await panel.getByText("Measure wire stock").click();
+      await panel.getByLabel("Remaining millimetres").fill("");
+      await panel.getByLabel("Measurement source", { exact: true }).fill("Unrecorded earlier cuts");
+      await panel.getByText("Record measurement").click();
+      await expect(panel.getByText("Remaining · Unknown")).toBeVisible();
+      await panel.getByText("Cut wire", { exact: true }).click();
+      await panel.getByLabel("Lead name").fill("Test lead");
+      await panel.getByLabel("Cut length (mm)").fill("500");
+      await panel.getByLabel("Cut measurement source").fill("Ruler");
+      await panel.getByLabel("Share of spool value").fill("12.5");
+      await panel.getByText("Preview cut").click();
+      await expect(panel.getByText("After cut · Remaining length unknown")).toBeVisible();
+      await panel.getByText("Confirm cut").click();
+      await expect(panel.getByText("Confirm cut")).toHaveCount(0);
+      await panel.getByText("Measure wire stock").click();
+      await expect(panel.getByText(/explicit share 1250/)).toBeVisible();
     }
     await panel.getByText("Edit cable profile").click();
     await expect(panel.getByLabel(/Connector ·/)).toHaveCount(name === "Wire reel" ? 0 : 3);

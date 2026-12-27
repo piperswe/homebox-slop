@@ -134,7 +134,7 @@ func cableTools(env *Env) []ToolDef {
 		cableTool("cable_definition_save", "Save a collection definition as an owner.", false, true, func(sc services.Context, _ uuid.UUID, in repo.CableDefinitionInput) (any, error) {
 			return env.Repos.Entities.SaveCableDefinition(sc, sc.GID, in)
 		}),
-		cableTool("cables_query", "Search inventory with exact path and evidence predicates. Use offset and limit (1–100). Optional rankText may contact a configured provider.", false, false, func(sc services.Context, _ uuid.UUID, in repo.CableQuery) (any, error) {
+		cableTool("cables_query", "Search inventory with exact path and evidence predicates. Set stock to true for uncut spools. Use offset and limit (1–100). Optional rankText may contact a configured provider.", false, false, func(sc services.Context, _ uuid.UUID, in repo.CableQuery) (any, error) {
 			if in.Limit == 0 {
 				in.Limit = 25
 			}

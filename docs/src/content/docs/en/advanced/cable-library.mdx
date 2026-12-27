@@ -127,7 +127,10 @@ and review the price allocation before confirming. For new units created from
 a template, test each physical unit separately. Print and scan one label to
 check its identity before printing the rest.
 
-Use **Cut wire** on a measured reel to preview one lead and any waste.
+Use **Cut wire** after recording a balance to preview one lead and any waste.
+Leave the value share blank for proportional allocation including waste.
+For an unknown balance, record the source with an empty measurement, then
+enter the percentage assigned to the lead. The balance remains unknown.
 Check the remaining balance before confirming. A reversal corrects a recording
 mistake. Record a new measurement if the physical balance differs.
 
@@ -155,6 +158,7 @@ collection. Treat both downloads as private inventory data.
 
 Read the connector catalog with `cable_definitions_list`. Use `cables_query`
 with an `input` object and page through results using `offset` and `limit`.
+Set `input.stock` to `true` to search uncut spools.
 Supply an inventory UUID as `id` to `cables_export` for a versioned view of
 one profile, its observations, connections and applicable stock history.
 Concurrent changes can affect this view. Use the collection archive for a
