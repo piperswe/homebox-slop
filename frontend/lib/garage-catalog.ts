@@ -1,12 +1,13 @@
 import {
   GarageServiceIntervalPhase,
   type CatalogLimit,
+  type CatalogIdentityPage,
   type CatalogLimitOverride,
   type CatalogRule,
   type CatalogSelection,
   type CatalogValue,
   type ScheduleRuleView,
-} from "~/lib/api/types/data-contracts";
+} from "./api/types/data-contracts";
 
 export function normalizedCatalogLabel(value: string) {
   return value.trim().replace(/\s+/g, " ").toLowerCase();
@@ -52,5 +53,33 @@ export function catalogSelection(rule: CatalogRule, previous?: ScheduleRuleView)
       baselineLifetime: "",
     })),
     decisionChoice: "",
+  };
+}
+
+export function appendCatalogIdentities(
+  previous: CatalogIdentityPage | undefined,
+  page: CatalogIdentityPage,
+  offset: number
+): CatalogIdentityPage {
+  if (!offset || !previous) return page;
+  const identities = [...previous.identities, ...page.identities];
+  const seen = new Set<string>();
+  return {
+    ...page,
+    identities: identities.filter(identity => {
+      const key = JSON.stringify([
+        identity.kind,
+        identity.make,
+        identity.model,
+        identity.generation,
+        identity.year,
+        identity.market,
+        identity.basis,
+        identity.sourceUrl,
+      ]);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }),
   };
 }

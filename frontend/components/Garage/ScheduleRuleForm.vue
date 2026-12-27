@@ -11,7 +11,7 @@
     type ServiceRole,
   } from "~/lib/api/types/data-contracts";
   import { searchServiceOperations } from "~/lib/garage-service";
-  import { scheduleLimitDraft, wholeItemRole } from "~/lib/garage-schedules";
+  import { changeScheduleLimitMeter, scheduleLimitDraft, wholeItemRole } from "~/lib/garage-schedules";
 
   const props = defineProps<{
     operations: ServiceOperation[];
@@ -77,15 +77,10 @@
   }
 
   function meterChanged(limit: ScheduleLimitSettings) {
-    const meter = props.meters?.meters.find(meter => meter.id === limit.meterId);
-    if (meter) {
-      limit.dimension = meter.dimension;
-      limit.unit = meter.displayUnit;
-    } else {
-      limit.meterId = undefined;
-      limit.unit = limit.amount = limit.leadUsage = limit.baselineLifetime = limit.sourceAmount = limit.sourceUnit = "";
-      limit.baselineReadingId = undefined;
-    }
+    changeScheduleLimitMeter(
+      limit,
+      props.meters?.meters.find(meter => meter.id === limit.meterId)
+    );
   }
 </script>
 
