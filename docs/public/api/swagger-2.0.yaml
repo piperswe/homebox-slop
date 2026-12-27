@@ -3106,6 +3106,10 @@ definitions:
         type: string
       completionId:
         type: string
+      completionToday:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       condition:
         $ref: '#/definitions/garage.ServiceConditionObservation'
       conditionAgeDays:
@@ -9643,6 +9647,10 @@ definitions:
         items:
           $ref: '#/definitions/repo.SchedulePlanView'
         type: array
+      previewRuleId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       projectionLimited:
         type: boolean
       statuses:
