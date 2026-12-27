@@ -415,3 +415,87 @@ test.describe("saved expense conversion precision", () => {
     });
   }
 });
+
+test("records, corrects and clears a vehicle disposition without inventing dates or proceeds", async ({
+  page,
+  request,
+}) => {
+  const { item, path, headers, session } = await ownershipFixture(request);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${item.id}`);
+  await page.getByRole("button", { name: "Show costs" }).click();
+  await page.getByRole("button", { name: "Record disposition" }).click();
+  const edit = page.locator("form").filter({ has: page.getByRole("heading", { name: "Record disposition" }) });
+  await edit.getByLabel("Disposition type").selectOption("gift");
+  await expect(edit.getByLabel("Date precision")).toHaveValue("unknown");
+  await expect(edit.getByLabel("Date", { exact: true })).toHaveCount(0);
+  await edit.getByLabel("Proceeds (USD)").fill("0");
+  await edit.getByLabel("Source notes").fill("Donation receipt without a date");
+  await edit.getByText("I’ve reviewed pending work and retained parts.").click();
+  await edit.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Date unknown", { exact: true })).toBeVisible();
+  const saved = await (await request.get(`${path}/ownership-costs`, { headers })).json();
+  expect(saved.disposition).toMatchObject({ kind: "gift", precision: "unknown", proceeds: { amountMinor: 0 } });
+  expect(saved.disposition.date).toBeUndefined();
+
+  await page.getByRole("button", { name: "Edit disposition" }).click();
+  await edit.getByLabel("Date precision").selectOption("month");
+  await edit.getByLabel("Date", { exact: true }).fill("2025-02");
+  await edit.getByLabel("Proceeds (USD)").clear();
+  await edit.getByText("I’ve reviewed pending work and retained parts.").click();
+  await edit.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("2025-02", { exact: true })).toBeVisible();
+  const corrected = await (await request.get(`${path}/ownership-costs`, { headers })).json();
+  expect(corrected.disposition).toMatchObject({
+    date: "2025-02",
+    precision: "month",
+    notes: "Donation receipt without a date",
+  });
+  expect(corrected.disposition.proceeds).toBeUndefined();
+
+  await page.getByRole("button", { name: "Edit disposition" }).click();
+  await edit.getByText("I’ve reviewed pending work and want to clear this disposition.").click();
+  await edit.getByRole("button", { name: "Clear disposition" }).click();
+  await expect(page.getByRole("button", { name: "Record disposition" })).toBeVisible();
+  const active = await (await request.get(`${path}/vehicle`, { headers })).json();
+  expect(active.lifecycle).toBe("active");
+});
+
+test("reviews a partial disposition CSV before making the vehicle former", async ({ page, request }) => {
+  const { item, path, headers, session } = await ownershipFixture(request);
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${item.id}`);
+  await page.getByRole("button", { name: "Capture documents and mileage" }).click();
+  const panel = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Capture documents and mileage" }),
+  });
+  await panel.getByLabel("Capture type").selectOption("csv");
+  await panel.getByLabel("Add original file").setInputFiles({
+    name: "partial-disposition.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "kind,date,disposition_type,date_precision,proceeds_minor,notes,source_id\n" +
+        "disposition,2023,other,year,,Only the year is recorded,fixture-disposal\n"
+    ),
+  });
+  await panel.getByRole("button", { name: "Save original to item" }).click();
+  await expect(panel.getByLabel("Original attachment")).not.toHaveValue("");
+  await panel.getByRole("button", { name: "Dry-run CSV" }).click();
+  await expect(panel.getByText("Only the year is recorded")).toBeVisible();
+  const before = await (await request.get(`${path}/vehicle`, { headers })).json();
+  expect(before.lifecycle).toBe("active");
+  await panel.getByRole("checkbox", { name: "Import CSV line 2" }).check();
+  await panel.getByRole("checkbox", { name: "I’ve reviewed pending work and retained parts." }).check();
+  await panel.getByRole("checkbox", { name: "I checked the original, selected item and corrected entries." }).check();
+  await panel.getByRole("button", { name: "Confirm selected records" }).click();
+  await expect(page.getByText("Former vehicles", { exact: true })).toBeVisible();
+  const report = await (await request.get(`${path}/ownership-costs`, { headers })).json();
+  expect(report.disposition).toMatchObject({
+    kind: "other",
+    precision: "year",
+    date: "2023",
+    notes: "Only the year is recorded",
+  });
+  expect(report.disposition.proceeds).toBeUndefined();
+});

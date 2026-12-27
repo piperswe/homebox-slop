@@ -1284,7 +1284,10 @@
             "unit": "Reading unit",
             "title": "Historical title",
             "notes": "Historical notes",
-            "source_id": "Original source ID"
+            "source_id": "Original source ID",
+            "disposition_type": "Disposition type",
+            "date_precision": "Disposition date precision",
+            "proceeds_minor": "Proceeds in minor units"
         }
     },
     "garage": {
@@ -3722,6 +3725,35 @@
         "record_purchase": "Record purchase",
         "record_valuation": "Record valuation",
         "record_sale": "Record sale",
+        "record_disposition": "Record disposition",
+        "disposition": {
+            "type": "Disposition type",
+            "precision": "Date precision",
+            "notes": "Source notes",
+            "proceeds_input": "Proceeds ({currency})",
+            "period_proceeds": "Proceeds in selected period",
+            "missing_count": "Dispositions with unknown proceeds: {count}",
+            "date_gap": "Dispositions omitted because their dates are uncertain: {count}",
+            "edit": "Edit disposition",
+            "clear": "Clear disposition",
+            "confirm_clear": "I’ve reviewed pending work and want to clear this disposition.",
+            "checklist": "Review pending work and retained parts",
+            "notice": "This vehicle moves to Former vehicles. Active tracking and reminders pause.",
+            "review": "I’ve reviewed pending work and retained parts.",
+            "import_notice": "This vehicle moves to Former vehicles on confirmation. Review pending work and retained parts before saving. If exact-date part decisions are required, record the disposition in Garage.",
+            "kinds": {
+                "sale": "Sold",
+                "gift": "Gifted",
+                "other": "Other disposal",
+                "unknown": "Disposition type unknown"
+            },
+            "dates": {
+                "day": "Exact day",
+                "month": "Known month",
+                "year": "Known year",
+                "unknown": "Date unknown"
+            }
+        },
         "valuation_source": "Valuation source",
         "valuation_history": "Valuation history",
         "excludes": "Totals exclude",

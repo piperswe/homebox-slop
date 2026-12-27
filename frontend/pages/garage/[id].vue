@@ -325,7 +325,7 @@
         v-if="detail.profile"
         ref="ownershipPanel"
         :item-id="id"
-        @sold="load"
+        @sold="runPageRefresh"
         @expense-changed="energyPanel?.refresh()"
       />
       <WheelsPanel
@@ -346,6 +346,10 @@
       />
       <section v-if="detail.profile" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
         <h2 class="text-lg font-semibold">{{ $t("garage.activity") }}</h2>
+        <div v-if="detail.disposition && detail.disposition.precision !== 'day'" class="rounded-md border p-3 text-sm">
+          <p class="font-medium">{{ $t(`ownership.disposition.kinds.${detail.disposition.kind}`) }}</p>
+          <p>{{ detail.disposition.date || $t("ownership.disposition.dates.unknown") }}</p>
+        </div>
         <ol class="divide-y">
           <li
             v-for="(event, index) in detail.activity"
