@@ -83,10 +83,13 @@ test("cancelled entity type creation starts empty", async ({ page }) => {
   });
   await create.click();
   const dialog = page.getByRole("dialog", { name: "Create Entity Type" });
-  // The label also includes the form field's live character count.
-  await dialog.getByLabel(/^Name\b/).fill("Discard type");
+  // The accessible name includes the live character count; role matching
+  // normalizes the whitespace around the label's separate spans.
+  const name = dialog.getByRole("textbox", { name: /^Name\b/ });
+  await name.fill("Discard type");
+  await expect(name).toHaveValue("Discard type");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await create.click();
-  await expect(dialog.getByLabel(/^Name\b/)).toHaveValue("");
+  await expect(name).toHaveValue("");
 });
