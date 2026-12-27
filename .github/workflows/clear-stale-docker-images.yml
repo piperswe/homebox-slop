@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '00 0 * * *'
   workflow_dispatch:
+    inputs:
+      apply:
+        description: Delete images after reviewing the scheduled dry-run
+        type: boolean
+        default: false
 
 jobs:
   delete-old-images-main:
@@ -14,16 +19,21 @@ jobs:
     steps:
       - uses: dataaxiom/ghcr-cleanup-action@cd0cdb900b5dbf3a6f2cc869f0dbb0b8211f50c4
         with:
-          dry-run: true
+          # Scheduled cleanup remains report-only until explicitly enabled.
+          # Manual runs require the operator to choose apply.
+          dry-run: ${{ !((github.event_name == 'workflow_dispatch' && inputs.apply) || (github.event_name == 'schedule' && vars.HOMEBOX_ENABLE_IMAGE_CLEANUP == 'true')) }}
           delete-ghost-images: true
           delete-partial-images: true
           delete-orphaned-images: true
           delete-untagged: true
           validate: true
           token: '${{ github.token }}'
-          package: homebox
-          use-regex: true
-          exclude-tags: latest,latest-rootless,main,main-rootless,nightly,nightly-rootless,*.*.*,0.*,0,*.*.*-rootless,0.*-rootless,0-rootless
+          # Publication uses ghcr.io/<owner>/<repository>, not a hard-coded
+          # upstream package name. Preserve all release and stable variant tags,
+          # including latest-hardened/main-hardened (production deployment).
+          package: ${{ github.event.repository.name }}
+          use-regex: false
+          exclude-tags: latest,latest-*,main,main-*,nightly,nightly-*,*.*.*,0.*,0,0-*,hardened,hardened-*
           older-than: 180 days
 
   delete-old-images-devcache:
@@ -34,7 +44,7 @@ jobs:
     steps:
       - uses: dataaxiom/ghcr-cleanup-action@cd0cdb900b5dbf3a6f2cc869f0dbb0b8211f50c4
         with:
-          dry-run: false
+          dry-run: ${{ github.event_name == 'workflow_dispatch' && !inputs.apply }}
           delete-untagged: true
           token: '${{ github.token }}'
           package: devcache

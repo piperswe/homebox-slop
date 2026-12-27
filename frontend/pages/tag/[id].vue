@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import { initialTagParent } from "~~/lib/hierarchy-ui";
   import { toast } from "@/components/ui/sonner";
   import MdiPencil from "~icons/mdi/pencil";
   import MdiDelete from "~icons/mdi/delete";
@@ -94,6 +95,7 @@
     color: "",
     icon: "",
     parentTag: null as TagOut | null,
+    parentId: null as string | null,
     isVehicle: false,
   });
 
@@ -169,13 +171,15 @@
     updateData.color = "";
     updateData.icon = tag.value?.icon || "";
     updateData.isVehicle = tag.value?.isVehicle ?? false;
-    if (tag.value?.parent) {
-      const parent = tagStore.tags.find(t => t.id === tag.value?.parentId);
-      updateData.parentTag = parent || null;
-    } else {
-      updateData.parentTag = null;
-    }
+    // Preserve the authoritative ID even if the store is not loaded yet.
+    Object.assign(updateData, initialTagParent(tag.value, tagStore.tags));
+
     openDialog(DialogID.UpdateTag);
+  }
+
+  function changeParentTag(parent: TagOut | null) {
+    updateData.parentTag = parent;
+    updateData.parentId = parent?.id ?? null;
   }
 
   async function update() {
@@ -191,7 +195,7 @@
       color: updateData.color,
       icon: updateData.icon,
       isVehicle: updateData.isVehicle,
-      parentId: updateData.parentTag?.id,
+      parentId: updateData.parentId,
     });
 
     if (error) {
@@ -269,9 +273,10 @@
           :max-length="1000"
         />
         <TagSingleSelector
-          v-model="updateData.parentTag"
+          :model-value="updateData.parentTag"
           :tags="availableParentTags"
           :name="$t('components.tag.create_modal.tag_parent')"
+          @update:model-value="changeParentTag"
         />
         <ColorSelector
           v-model="updateData.color"

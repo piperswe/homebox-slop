@@ -1090,3 +1090,44 @@ for (const firstResponse of ["A", "B"] as const) {
     expect(b.title).toBe("Edited B");
   });
 }
+
+test("opens one legacy Maintenance editor for an item with children and refreshes the list", async ({
+  page,
+  request,
+}) => {
+  const { session, headers } = await serviceSession(request, false);
+  const created = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Parent maintenance fixture", quantity: 1 },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const item = await created.json();
+  const child = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Child maintenance fixture", quantity: 1, parentId: item.id },
+  });
+  expect(child.ok(), await child.text()).toBeTruthy();
+  const entry = await request.post(`/api/v1/entities/${item.id}/maintenance`, {
+    headers,
+    data: { name: "Legacy scheduled work", scheduledDate: "2027-01-01", cost: "0" },
+  });
+  expect(entry.ok(), await entry.text()).toBeTruthy();
+  await setSessionCookies(page, session);
+  await page.goto(`/item/${item.id}/maintenance`);
+  await expect(page.getByText("Child maintenance fixture", { exact: true })).toBeVisible();
+  await expect(page.getByText("Legacy scheduled work", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const dialogs = page.locator('[role="dialog"][data-state="open"]');
+  await expect(dialogs).toHaveCount(1);
+  const dialog = page.getByRole("dialog", { name: "Edit Entry" });
+  await expect(dialog.getByLabel("Entry Name")).toHaveValue("Legacy scheduled work");
+  await dialog.getByLabel("Entry Name").fill("Edited once");
+  await dialog.getByRole("button", { name: "Update", exact: true }).click();
+  await expect(dialogs).toHaveCount(0);
+  await expect(page.getByText("Edited once", { exact: true })).toBeVisible();
+  await page.goto("/maintenance");
+  await expect(page.getByText("Edited once", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(dialogs).toHaveCount(1);
+  await expect(dialog.getByLabel("Entry Name")).toHaveValue("Edited once");
+});
