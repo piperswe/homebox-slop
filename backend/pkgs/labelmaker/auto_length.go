@@ -39,17 +39,19 @@ func (r *TemplateRenderer) autoLengthWidth(canvasData map[string]interface{}, en
 			continue
 		}
 		elem := parseCanvasElement(objMap)
+		if elem.Hidden {
+			continue
+		}
 		elem.unbounded = true
 		elem.work = work
 
-		w, h, ok, err := r.elementExtent(elem, entity, dpi)
+		minX, _, maxX, _, ok, err := r.contentBounds(elem, entity, dpi)
 		if err != nil {
 			return 0, err
 		}
 		if !ok {
 			continue
 		}
-		minX, maxX := horizontalSpan(float64(scaleCoord(elem.Left, dpi)), w, h, elem.Angle)
 		left = min(left, minX)
 		right = max(right, maxX)
 	}
@@ -62,6 +64,60 @@ func (r *TemplateRenderer) autoLengthWidth(canvasData map[string]interface{}, en
 		return 0, fmt.Errorf("label would be longer than %g mm", maxAutoLengthMM)
 	}
 	return int(width), nil
+}
+
+// contentBounds excludes hidden descendants as well as hidden top-level
+// objects. A group's local frame is centred just like its drawn children.
+func (r *TemplateRenderer) contentBounds(elem CanvasElement, entity *EntityData, dpi int) (minX, minY, maxX, maxY float64, ok bool, err error) {
+	if elem.Hidden {
+		return 0, 0, 0, 0, false, nil
+	}
+	if strings.EqualFold(elem.Type, "line") {
+		ax, ay, bx, by := transformedLine(elem, dpi)
+		radius := float64(max(1, scaleCoord(elem.StrokeWidth*max(math.Abs(elem.ScaleX), math.Abs(elem.ScaleY)), dpi))) / 2
+		return min(ax, bx) - radius, min(ay, by) - radius, max(ax, bx) + radius, max(ay, by) + radius, true, nil
+	}
+	angle := elem.Angle * math.Pi / 180
+	sin, cos := math.Sincos(angle)
+	x, y := scaleSize(elem.Left, dpi), scaleSize(elem.Top, dpi)
+	add := func(px, py float64) {
+		tx, ty := x+px*cos-py*sin, y+px*sin+py*cos
+		if !ok {
+			minX, minY, maxX, maxY, ok = tx, ty, tx, ty, true
+			return
+		}
+		minX, minY, maxX, maxY = min(minX, tx), min(minY, ty), max(maxX, tx), max(maxY, ty)
+	}
+	dataType, _ := elem.Data["type"].(string)
+	if strings.EqualFold(elem.Type, "group") && dataType != "barcode" && dataType != "data_field" {
+		for _, raw := range elem.Objects {
+			m, valid := raw.(map[string]interface{})
+			if !valid {
+				continue
+			}
+			child := parseCanvasElement(m)
+			child.work = elem.work
+			l, t, right, b, visible, err := r.contentBounds(child, entity, dpi)
+			if err != nil {
+				return 0, 0, 0, 0, false, err
+			}
+			if !visible {
+				continue
+			}
+			for _, p := range [][2]float64{{l, t}, {right, t}, {l, b}, {right, b}} {
+				add((p[0]+scaleSize(elem.Width/2, dpi))*elem.ScaleX, (p[1]+scaleSize(elem.Height/2, dpi))*elem.ScaleY)
+			}
+		}
+		return minX, minY, maxX, maxY, ok, nil
+	}
+	w, h, visible, err := r.elementExtent(elem, entity, dpi)
+	if err != nil || !visible {
+		return 0, 0, 0, 0, false, err
+	}
+	for _, p := range [][2]float64{{0, 0}, {w, 0}, {0, h}, {w, h}} {
+		add(p[0], p[1])
+	}
+	return minX, minY, maxX, maxY, ok, nil
 }
 
 // elementExtent is the unrotated size, in render pixels, of what an element
@@ -108,24 +164,12 @@ func (r *TemplateRenderer) elementExtent(elem CanvasElement, entity *EntityData,
 			return 0, 0, false, err
 		}
 		return text(content)
-	case "rect", "image":
+	case "rect", "image", "group":
 		return box()
 	case "line":
-		return float64(scaleCoord(max(elem.X1, elem.X2), dpi)), 0, true, nil
+		return box()
 	}
 	return 0, 0, false, nil
-}
-
-// horizontalSpan is the range of x covered by a w x h box whose top-left corner
-// is at left, turned clockwise about that corner.
-func horizontalSpan(left, w, h, angle float64) (minX, maxX float64) {
-	sin, cos := math.Sincos(angle * math.Pi / 180)
-	minX, maxX = left, left
-	for _, corner := range [][2]float64{{w, 0}, {0, h}, {w, h}} {
-		x := left + corner[0]*cos - corner[1]*sin
-		minX, maxX = min(minX, x), max(maxX, x)
-	}
-	return minX, maxX
 }
 
 // renderTapePDF puts each auto-length label on a page of its own size, since

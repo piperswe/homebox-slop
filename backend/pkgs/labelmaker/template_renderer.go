@@ -81,6 +81,7 @@ type RenderContext struct {
 
 // CanvasElement represents an element from Fabric.js canvas JSON
 type CanvasElement struct {
+	Hidden      bool                   `json:"-"`
 	Type        string                 `json:"type"`
 	Left        float64                `json:"left"`
 	Top         float64                `json:"top"`
@@ -313,6 +314,9 @@ func (r *TemplateRenderer) renderCanvasElements(img *image.RGBA, canvasData map[
 		}
 
 		elem := parseCanvasElement(objMap)
+		if elem.Hidden {
+			continue
+		}
 		elem.unbounded = IsAutoLength(canvasData)
 		elem.work = work
 		// At most the label's pixels can be touched by a single element.
@@ -344,6 +348,9 @@ func parseCanvasElement(m map[string]interface{}) CanvasElement {
 		OriginY:     "top",
 	}
 
+	if visible, ok := m["visible"].(bool); ok && !visible {
+		elem.Hidden = true
+	}
 	if v, ok := m["type"].(string); ok {
 		elem.Type = v
 	}
@@ -438,9 +445,9 @@ func parseCanvasElement(m map[string]interface{}) CanvasElement {
 // the object. The offset is rotated by the element angle because Fabric
 // rotates objects about their origin point.
 func normalizeOrigin(elem *CanvasElement) {
-	if elem.Type == "line" {
-		// Lines are positioned by their endpoints, not by origin.
-		return
+	if strings.EqualFold(elem.Type, "line") {
+		elem.Width = math.Abs(elem.X2 - elem.X1)
+		elem.Height = math.Abs(elem.Y2 - elem.Y1)
 	}
 	fx := originFactor(elem.OriginX, "left", "right")
 	fy := originFactor(elem.OriginY, "top", "bottom")
@@ -479,6 +486,9 @@ func originFactor(origin, start, end string) float64 {
 
 // renderElement renders a single element onto the image
 func (r *TemplateRenderer) renderElement(img *image.RGBA, elem CanvasElement, entity *EntityData, dpi int) error {
+	if elem.Hidden {
+		return nil
+	}
 	// First check custom data type - this takes priority for data_field and barcode
 	if elem.Data != nil {
 		if dataType, ok := elem.Data["type"].(string); ok {
@@ -774,13 +784,17 @@ func (r *TemplateRenderer) renderTextDirect(img *image.RGBA, elem CanvasElement,
 func (r *TemplateRenderer) renderTextRotated(img *image.RGBA, elem CanvasElement, ctx textRenderContext, dpi int) error {
 	// Create temporary image - use container width if alignment matters
 	margin := 2
-	tempWidth := ctx.textWidth + margin*2
-	if ctx.scaledContainerWidth > 0 && (ctx.textAlign == "center" || ctx.textAlign == "right") {
-		tempWidth = ctx.scaledContainerWidth + margin*2
+	leftExtent := min(0, calculateAlignedX(ctx.textAlign, ctx.scaledContainerWidth, ctx.textWidth, 0))
+	rightExtent := max(ctx.textWidth+leftExtent, ctx.scaledContainerWidth)
+	if ctx.textAlign == "left" {
+		rightExtent = ctx.textWidth
 	}
+	tempWidth := rightExtent - leftExtent + margin*2
 	tempHeight := ctx.textHeight + margin*2
+	baseX := margin - leftExtent
 	if ctx.autofit.frame {
 		// The frame, not the text, decides the box that gets rotated.
+		baseX = margin
 		tempWidth = ctx.scaledContainerWidth + margin*2
 		if ctx.frameHeight > 0 {
 			tempHeight = ctx.frameHeight + margin*2
@@ -811,7 +825,7 @@ func (r *TemplateRenderer) renderTextRotated(img *image.RGBA, elem CanvasElement
 	c.SetDPI(72)
 	c.SetFont(ctx.font)
 	c.SetFontSize(ctx.scaledFontSize)
-	c.SetClip(ctx.frameClip(margin, margin, tempImg.Bounds()))
+	c.SetClip(ctx.frameClip(baseX, margin, tempImg.Bounds()))
 	c.SetDst(tempImg)
 	c.SetSrc(image.NewUniform(ctx.textColor))
 
@@ -820,16 +834,7 @@ func (r *TemplateRenderer) renderTextRotated(img *image.RGBA, elem CanvasElement
 	for i, line := range ctx.lines {
 		lineWidth := measureTextWidth(ctx.face, line)
 
-		// Calculate x position based on alignment (relative to temp image)
-		var textX int
-		switch ctx.textAlign {
-		case "center":
-			textX = margin + (tempWidth-margin*2-lineWidth)/2
-		case "right":
-			textX = tempWidth - margin - lineWidth
-		default: // "left"
-			textX = margin
-		}
+		textX := calculateAlignedX(ctx.textAlign, ctx.scaledContainerWidth, lineWidth, baseX)
 
 		y := baseY + (ctx.lineHeight * i)
 		pt := freetype.Pt(textX, y)
@@ -838,25 +843,10 @@ func (r *TemplateRenderer) renderTextRotated(img *image.RGBA, elem CanvasElement
 		}
 	}
 
-	// Rotate the temporary image about its centre, growing the bounds so a
-	// wide line of text turned on end is not clipped to its unrotated box.
-	// Fabric.js uses clockwise rotation, bild's transform.Rotate uses counter-clockwise
-	rotatedImg := transform.Rotate(tempImg, -elem.Angle, &transform.RotationOptions{ResizeBounds: true})
-	rotatedBounds := rotatedImg.Bounds()
+	// Source margin belongs outside the object frame. Transform about
+	// the actual top-left point instead of the temporary raster corner.
+	return drawTransformed(img, tempImg, float64(scaleCoord(elem.Left, dpi)), float64(scaleCoord(elem.Top, dpi)), float64(baseX), float64(margin), elem.Angle, elem.work)
 
-	// Fabric rotates an object about its (top-left) origin, so find where the
-	// source's top-left corner ended up and put that corner on (Left, Top).
-	rad := elem.Angle * math.Pi / 180
-	sin, cos := math.Sin(rad), math.Cos(rad)
-	cx, cy := float64(tempWidth)/2, float64(tempHeight)/2
-	cornerX := float64(rotatedBounds.Dx())/2 - cx*cos + cy*sin
-	cornerY := float64(rotatedBounds.Dy())/2 - cx*sin - cy*cos
-	x := scaleCoord(elem.Left, dpi) - int(math.Round(cornerX))
-	y := scaleCoord(elem.Top, dpi) - int(math.Round(cornerY))
-	destRect := image.Rect(x, y, x+rotatedBounds.Dx(), y+rotatedBounds.Dy())
-	draw.Draw(img, destRect, rotatedImg, rotatedBounds.Min, draw.Over)
-
-	return nil
 }
 
 // renderText renders a text element
@@ -1052,7 +1042,7 @@ func (r *TemplateRenderer) renderBarcode(img *image.RGBA, elem CanvasElement, en
 	}
 	// A huge scale must not drive a huge allocation; anything beyond twice
 	// the label is clipped away regardless.
-	width, height = capToLabel(width, height, img.Bounds())
+	width, height = capToLabel(width, height, rotationCapBounds(img.Bounds(), elem.Angle))
 	if err := elem.work.spend(2 * float64(width) * float64(height)); err != nil {
 		return err
 	}
@@ -1071,15 +1061,8 @@ func (r *TemplateRenderer) renderBarcode(img *image.RGBA, elem CanvasElement, en
 		barcodeImg = CreatePlaceholderBarcode(width, height, BarcodeFormat(format))
 	}
 
-	// Calculate position
-	x := scaleCoord(elem.Left, dpi)
-	y := scaleCoord(elem.Top, dpi)
+	return drawTransformed(img, barcodeImg, float64(scaleCoord(elem.Left, dpi)), float64(scaleCoord(elem.Top, dpi)), 0, 0, elem.Angle, elem.work)
 
-	// Draw barcode onto image
-	destRect := image.Rect(x, y, x+width, y+height)
-	draw.Draw(img, destRect, barcodeImg, image.Point{}, draw.Over)
-
-	return nil
 }
 
 // renderImage draws an embedded image element (Fabric.js "Image" with a data: URL source).
@@ -1091,12 +1074,12 @@ func (r *TemplateRenderer) renderImage(img *image.RGBA, elem CanvasElement, dpi 
 	if width <= 0 || height <= 0 {
 		return nil
 	}
-	width, height = capToLabel(width, height, img.Bounds())
+	width, height = capToLabel(width, height, rotationCapBounds(img.Bounds(), elem.Angle))
 
 	x := scaleCoord(elem.Left, dpi)
 	y := scaleCoord(elem.Top, dpi)
 	dest := image.Rect(x, y, x+width, y+height).Intersect(img.Bounds())
-	if dest.Empty() {
+	if elem.Angle == 0 && dest.Empty() {
 		return nil
 	}
 
@@ -1118,8 +1101,7 @@ func (r *TemplateRenderer) renderImage(img *image.RGBA, elem CanvasElement, dpi 
 		return err
 	}
 	resized := transform.Resize(src, width, height, transform.Lanczos)
-	draw.Draw(img, dest, resized, dest.Min.Sub(image.Pt(x, y)), draw.Over)
-	return nil
+	return drawTransformed(img, resized, float64(x), float64(y), 0, 0, elem.Angle, elem.work)
 }
 
 // capToLabel limits an element's pixel size to twice the label in each
@@ -1208,6 +1190,21 @@ func (r *TemplateRenderer) renderRect(img *image.RGBA, elem CanvasElement, dpi i
 	y := scaleCoord(elem.Top, dpi)
 	width := scaleCoord(elem.Width*elem.ScaleX, dpi)
 	height := scaleCoord(elem.Height*elem.ScaleY, dpi)
+	if elem.Angle != 0 {
+		if width <= 0 || height <= 0 || float64(width)*float64(height) > maxRenderPixels {
+			return fmt.Errorf("%w: rotated rectangle", errRenderLimit)
+		}
+		if err := elem.work.spend(float64(width) * float64(height)); err != nil {
+			return err
+		}
+		tile := image.NewRGBA(image.Rect(0, 0, width, height))
+		local := elem
+		local.Left, local.Top, local.Angle = 0, 0, 0
+		if err := r.renderRect(tile, local, dpi); err != nil {
+			return err
+		}
+		return drawTransformed(img, tile, float64(x), float64(y), 0, 0, elem.Angle, elem.work)
+	}
 	rect := image.Rect(x, y, x+width, y+height)
 	if rect.Intersect(img.Bounds()).Empty() {
 		return nil
@@ -1243,18 +1240,14 @@ func fillRect(img *image.RGBA, rect image.Rectangle, c color.Color) {
 
 // renderLine renders a line element
 func (r *TemplateRenderer) renderLine(img *image.RGBA, elem CanvasElement, dpi int) error {
-	// Get line endpoints relative to element position
-	x1 := scaleCoord(elem.Left+elem.X1, dpi)
-	y1 := scaleCoord(elem.Top+elem.Y1, dpi)
-	x2 := scaleCoord(elem.Left+elem.X2, dpi)
-	y2 := scaleCoord(elem.Top+elem.Y2, dpi)
+	x1, y1, x2, y2 := transformedLine(elem, dpi)
 
 	strokeColor := parseColor(elem.Stroke)
 	if elem.Stroke == "" {
 		strokeColor = color.Black
 	}
 
-	strokeWidth := scaleCoord(elem.StrokeWidth, dpi)
+	strokeWidth := scaleCoord(elem.StrokeWidth*max(math.Abs(elem.ScaleX), math.Abs(elem.ScaleY)), dpi)
 	if strokeWidth < 1 {
 		strokeWidth = 1
 	}
@@ -1262,7 +1255,7 @@ func (r *TemplateRenderer) renderLine(img *image.RGBA, elem CanvasElement, dpi i
 	// Only inspect the portion of the stroked line intersecting the label.
 	// Iterating between untrusted endpoints (or through the full stroke
 	// width for each point) can otherwise take billions of iterations.
-	ax, ay, bx, by := float64(x1), float64(y1), float64(x2), float64(y2)
+	ax, ay, bx, by := x1, y1, x2, y2
 	radius := float64(strokeWidth) / 2
 	bounds := img.Bounds()
 	left := int(max(float64(bounds.Min.X), min(float64(bounds.Max.X), math.Floor(min(ax, bx)-radius))))
@@ -1297,9 +1290,48 @@ func (r *TemplateRenderer) renderGroup(img *image.RGBA, elem CanvasElement, enti
 		}
 	}
 
-	// For other groups, we'd need to render child objects
-	// This is a basic implementation that doesn't handle nested objects
-	return nil
+	// Fabric stores group children relative to the group's centre.
+	// Render the original local frame, then scale and rotate the composite.
+	width, height := scaleCoord(elem.Width, dpi), scaleCoord(elem.Height, dpi)
+	targetW, targetH := scaleCoord(elem.Width*elem.ScaleX, dpi), scaleCoord(elem.Height*elem.ScaleY, dpi)
+	if width <= 0 || height <= 0 || targetW <= 0 || targetH <= 0 {
+		return nil
+	}
+	pixels := float64(width) * float64(height)
+	targetPixels := float64(targetW) * float64(targetH)
+	intermediate := max(float64(width)*float64(targetH), float64(targetW)*float64(height))
+	if max(pixels, targetPixels, intermediate) > maxRenderPixels {
+		return fmt.Errorf("%w: group raster", errRenderLimit)
+	}
+	if err := elem.work.spend(pixels + targetPixels + intermediate); err != nil {
+		return err
+	}
+	tile := image.NewRGBA(image.Rect(0, 0, width, height))
+	for _, raw := range elem.Objects {
+		m, ok := raw.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		child := parseCanvasElement(m)
+		if child.Hidden {
+			continue
+		}
+		child.Left += elem.Width / 2
+		child.Top += elem.Height / 2
+		child.work = elem.work
+		if err := elem.work.spend(pixels); err != nil {
+			return err
+		}
+		if err := r.renderElement(tile, child, entity, dpi); err != nil {
+			return err
+		}
+	}
+	var result image.Image = tile
+	if width != targetW || height != targetH {
+		result = resizeNearest(tile, targetW, targetH)
+	}
+	return drawTransformed(img, result, float64(scaleCoord(elem.Left, dpi)), float64(scaleCoord(elem.Top, dpi)), 0, 0, elem.Angle, elem.work)
+
 }
 
 // formatNumber renders a quantity without trailing zeros (1, 1.5, 0.25).
