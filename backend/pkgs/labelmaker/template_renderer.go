@@ -857,7 +857,6 @@ func (r *TemplateRenderer) renderTextRotated(img *image.RGBA, elem CanvasElement
 	// Source margin belongs outside the object frame. Transform about
 	// the actual top-left point instead of the temporary raster corner.
 	return drawTransformed(img, tempImg, float64(scaleCoord(elem.Left, dpi)), float64(scaleCoord(elem.Top, dpi)), float64(baseX), float64(margin), elem.Angle, elem.work)
-
 }
 
 // renderText renders a text element
@@ -1073,7 +1072,6 @@ func (r *TemplateRenderer) renderBarcode(img *image.RGBA, elem CanvasElement, en
 	}
 
 	return drawTransformed(img, barcodeImg, float64(scaleCoord(elem.Left, dpi)), float64(scaleCoord(elem.Top, dpi)), 0, 0, elem.Angle, elem.work)
-
 }
 
 // renderImage draws an embedded image element (Fabric.js "Image" with a data: URL source).
@@ -1352,7 +1350,6 @@ func (r *TemplateRenderer) renderGroup(img *image.RGBA, elem CanvasElement, enti
 	}
 	return drawScaledTransformed(img, tile, float64(scaleCoord(elem.Left, dpi)), float64(scaleCoord(elem.Top, dpi)),
 		float64(-box.Min.X), float64(-box.Min.Y), elem.Angle, elem.ScaleX, elem.ScaleY, elem.work)
-
 }
 
 // formatNumber renders a quantity without trailing zeros (1, 1.5, 0.25).
