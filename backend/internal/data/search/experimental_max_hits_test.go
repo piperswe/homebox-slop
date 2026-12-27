@@ -11,6 +11,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
+const maxHitRecommendedStrategy = "recommended"
+
 func TestExperimentalMaxHitsAppliesToLocalEarlyReturns(t *testing.T) {
 	ctx := context.Background()
 	db := openMigratedTestDB(t)
@@ -32,12 +34,12 @@ func TestExperimentalMaxHitsAppliesToLocalEarlyReturns(t *testing.T) {
 	expected := []uuid.UUID{b, c}
 	sort.Slice(expected, func(i, j int) bool { return expected[i].String() < expected[j].String() })
 	provider := &fakeEmbedProvider{name: "fake", model: "max-hits-fixture", dims: 2, maxBatch: 4, minScore: .2, vecFor: func(string) []float32 { return []float32{1, 0} }}
-	for _, strategy := range []string{"legacy", "recommended"} {
+	for _, strategy := range []string{"legacy", maxHitRecommendedStrategy} {
 		t.Run(strategy, func(t *testing.T) {
 			engine := newEmbeddingEngineWithProvider(provider, config.EmbeddingConf{Experimental: true, ExperimentalStrategy: strategy, MaxHits: 1}, db, nil, false)
 			t.Cleanup(func() { _ = engine.Close() })
 			queries := []string{"MODEL-42", "PRIVATE123", "MODEL-4", "\"Collectible optics\""}
-			if strategy == "recommended" {
+			if strategy == maxHitRecommendedStrategy {
 				queries = append(queries, "Camera fixture", "000-123")
 			}
 			for _, query := range queries {
