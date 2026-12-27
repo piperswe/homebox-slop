@@ -10,6 +10,7 @@ export function emptyQuery(): CableQuery {
     asset: 0,
     kind: "",
     stock: false,
+    requireTip: false,
     construction: "",
     availability: "",
     sort: "name",
@@ -75,6 +76,11 @@ export function parseCableQuery(input: string, connectors: CablesConnector[]) {
   });
   query.stock = /\b(spools?|reels?|wire stock|uncut wire)\b/.test(text);
   if (query.stock) text = text.replace(/\b(spools?|reels?|wire stock|uncut wire)\b/g, " ");
+  text = text.replace(/\b(?:appropriate |compatible )?(?:detachable|interchangeable|removable) tips?\b/g, () => {
+    query.requireTip = true;
+    query.availability = "available";
+    return " ";
+  });
   if (/\bnot installed\b|\bavailable\b/.test(text)) query.availability = "available";
   else if (/\binstalled\b/.test(text)) query.availability = "installed";
   text = text.replace(

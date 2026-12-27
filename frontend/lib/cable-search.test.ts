@@ -59,3 +59,15 @@ it("keeps a finished lead separate from uncut stock", () => {
   expect(query.minimumMm).toBe(2000);
   expect(query.requirements[0]?.evidence).toBe("claimed");
 });
+
+it("requires an available tip configuration for a modular cable query", () => {
+  const { query, warnings } = parseCableQuery("2m USB-C cable with appropriate detachable tip", connectors);
+  expect(warnings).toEqual([]);
+  expect(query).toMatchObject({
+    from: { connector: "usb.c" },
+    minimumMm: 2000,
+    maximumMm: 2000,
+    requireTip: true,
+    availability: "available",
+  });
+});

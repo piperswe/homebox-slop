@@ -221,6 +221,7 @@
                 query.signals = [];
                 query.pathKind = '';
                 query.directional = false;
+                query.requireTip = false;
                 query.minimumMm = null;
                 query.maximumMm = null;
                 query.remainingMm = null;
@@ -327,6 +328,9 @@
           </div>
         </details>
         <div class="flex flex-wrap gap-4">
+          <label v-if="!query.stock"
+            ><input v-model="query.requireTip" type="checkbox" /> Require an available detachable tip</label
+          >
           <label v-if="!query.stock"><input v-model="query.directional" type="checkbox" /> Require A → B</label>
           <label><input v-model="query.includeUnknown" type="checkbox" /> Include unknown capabilities</label>
           <label><input v-model="query.includeArchived" type="checkbox" /> Include archived</label>
@@ -460,6 +464,7 @@
                       : "Available"
             }}
           </p>
+          <p v-if="row.configurationLabel">Configuration · {{ row.configurationLabel }}</p>
           <p v-if="row.match.missing.length">Unknown · {{ row.match.missing.join(", ") }}</p>
           <p v-if="row.lastTest">Last test · {{ new Date(row.lastTest).toLocaleDateString() }}</p>
           <p v-if="!row.evidence.length">No evidence recorded</p>

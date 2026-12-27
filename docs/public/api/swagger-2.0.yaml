@@ -3889,6 +3889,8 @@ definitions:
       remainingMm:
         type: integer
         x-nullable: true
+      requireTip:
+        type: boolean
       requirements:
         items:
           $ref: '#/definitions/cables.Requirement'
@@ -4004,6 +4006,8 @@ definitions:
     type: object
   repo.CableRow:
     properties:
+      configurationLabel:
+        type: string
       endpoints:
         items:
           $ref: '#/definitions/cables.Endpoint'

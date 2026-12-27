@@ -18928,6 +18928,9 @@ const docTemplate = `{
                     "type": "integer",
                     "x-nullable": true
                 },
+                "requireTip": {
+                    "type": "boolean"
+                },
                 "requirements": {
                     "type": "array",
                     "items": {
@@ -19099,6 +19102,9 @@ const docTemplate = `{
         "repo.CableRow": {
             "type": "object",
             "properties": {
+                "configurationLabel": {
+                    "type": "string"
+                },
                 "endpoints": {
                     "type": "array",
                     "items": {

@@ -12654,6 +12654,8 @@ components:
         remainingMm:
           type: integer
           nullable: true
+        requireTip:
+          type: boolean
         requirements:
           type: array
           items:
@@ -12769,6 +12771,8 @@ components:
     repo.CableRow:
       type: object
       properties:
+        configurationLabel:
+          type: string
         endpoints:
           type: array
           items:
