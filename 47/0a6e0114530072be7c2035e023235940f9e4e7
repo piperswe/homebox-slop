@@ -1,0 +1,24 @@
+backend/app/api/handlers/v1/v1_ctrl_label_templates.go
+  h_cb7f8177e9a94f 335-337,343-346,348-349,351,483-485,493,507-520,549-557,565,895-900,914-916,998-1000,1005-1018
+backend/app/api/handlers/v1/v1_ctrl_label_templates_test.go
+  h_cb7f8177e9a94f 70-76
+backend/pkgs/labelmaker/pdf_renderer.go
+  h_cb7f8177e9a94f 10,90-92,117,217-236,272-278,390,392-396,401,404,418-429,456-462,472,475,489,492-495,545
+backend/pkgs/labelmaker/pdf_renderer_test.go
+  h_cb7f8177e9a94f 5-6,40-121
+backend/pkgs/labelmaker/presets.go
+  h_cb7f8177e9a94f 277-278,415,423-425
+frontend/test/e2e/label-sheet-render.browser.spec.ts
+  h_cb7f8177e9a94f 1-122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "470a6e0114530072be7c2035e023235940f9e4e7",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
