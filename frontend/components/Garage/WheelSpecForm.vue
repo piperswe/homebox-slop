@@ -47,7 +47,12 @@
     expectedRevision: original?.revision ?? 0,
     requestKey: crypto.randomUUID(),
   });
-  const originalPrior: WheelStartingDistance = { value: "", unit: "mi", complete: false, ...original?.startingDistance };
+  const originalPrior: WheelStartingDistance = {
+    value: "",
+    unit: "mi",
+    complete: false,
+    ...original?.startingDistance,
+  };
   const prior = ref<WheelStartingDistance>({ ...originalPrior });
   const coverage = computed(() => props.layouts.find(layout => layout.key === draft.value.layout)?.positions ?? []);
 

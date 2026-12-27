@@ -23,7 +23,7 @@ func TestGarageWheelComponentIntegrity(t *testing.T) {
 			require.NoError(t, err)
 			_, err = g.SaveComponent(sc, tire.ItemID, repo.ComponentInput{
 				ServiceCommand: repo.ServiceCommand{RequestKey: "correct-component-distance", ExpectedRevision: component.Revision},
-				Kind: component.Kind, Origin: component.Origin, Confidence: component.Confidence, Source: component.Source,
+				Kind:           component.Kind, Origin: component.Origin, Confidence: component.Confidence, Source: component.Source,
 				PriorUsage: []repo.ComponentPriorUsage{{Measure: "distance", Dimension: garage.Distance, Value: "200", Unit: "mi"}},
 			}, usageTestNow)
 			require.NoError(t, err)
@@ -59,7 +59,7 @@ func checkRetiredAutomaticWheelRole(t *testing.T, f garageFixture, sc Context, h
 	role := roles[0]
 	retired, err := g.SaveEquipmentRole(sc, host, roleID, repo.EquipmentRoleUpdate{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "retire-wheel-role", ExpectedRevision: role.Revision},
-		Name: role.Name, Component: role.Component, Position: role.Position, Retired: true,
+		Name:           role.Name, Component: role.Component, Position: role.Position, Retired: true,
 	}, usageTestNow)
 	require.NoError(t, err)
 	require.True(t, retired.Retired)

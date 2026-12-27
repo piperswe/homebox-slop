@@ -202,7 +202,6 @@ func requireMountedMiles(t *testing.T, expected string, got MountedUsage) {
 	require.Equal(t, expected, display)
 }
 
-
 func TestMountedUsageDoesNotCountOverlappingMeterEvidenceTwice(t *testing.T) {
 	part, host, meterID := uuid.New(), uuid.New(), uuid.New()
 	start, firstEnd, secondStart, end := mountPoint("10", "", 1), mountPoint("10", "", 2), mountPoint("10", "", 3), mountPoint("10", "", 4)
