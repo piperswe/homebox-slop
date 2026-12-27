@@ -1,0 +1,23 @@
+backend/app/api/handlers/v1/v1_ctrl_entities_attachments.go
+  s_83e9f51e5dda2c::t_ed6a8fd7ee2c8d 6
+backend/internal/data/repo/repo_item_attachments_test.go
+  s_83e9f51e5dda2c::t_c42ccec0f6d822 6,11,139,746-788
+backend/pkgs/utils/image_test.go
+  s_83e9f51e5dda2c::t_1c78eaea75a38f 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d434726458d47696a97b40c74e15d9721748995e",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
