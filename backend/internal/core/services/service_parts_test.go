@@ -588,6 +588,18 @@ func checkRoleAndSaleReview(t *testing.T, f garageFixture, sc Context) {
 		}}, false, usageTestNow)
 		require.NoError(t, err)
 		record.GarageSaleIncludes = append(record.GarageSaleIncludes, repo.RetainedInstallation{ID: installed.Changes[0].ID, Revision: 1})
+		if index == 0 {
+			nested := newGaragePartItem(t, f, sc, "Speaker crossover inside assembly", 1)
+			_, err := g.SaveComponent(sc, nested.ID, repo.ComponentInput{
+				ServiceCommand: repo.ServiceCommand{RequestKey: "nested-sale-component"},
+				Kind: "part", Origin: garage.OriginUnknown, Confidence: testServiceUnknown, DesignatedHostID: &car.ID,
+			}, usageTestNow)
+			require.NoError(t, err)
+			_, err = g.ChangeInstallations(sc, repo.InstallationCommandInput{RequestKey: "fit-nested-sale-component", Changes: []repo.InstallationChangeInput{
+				{Kind: garage.FitPart, PartID: nested.ID, HostID: &part.ID, At: garage.UsagePoint{Date: "2025-03-04", Order: 1}},
+			}}, false, usageTestNow)
+			require.NoError(t, err)
+		}
 	}
 	record.GarageSaleKeeps[0].Revision = 2
 	_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, record)

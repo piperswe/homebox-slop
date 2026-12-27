@@ -87,21 +87,39 @@ export function useConfirmGarageSale() {
     )
       return;
 
-    const retained: InstallationView[] = [];
-    let cursor: string | null | undefined;
-    do {
-      const result = await api.garage.installations(groupId, id, cursor);
-      if (result.error || tenant.value !== groupId || session.value !== user) return;
-      retained.push(
-        ...result.data.installations.filter(
-          row => !row.voided && row.start.date <= day && (!row.end || row.end.date > day)
-        )
-      );
-      cursor = result.data.nextCursor;
-    } while (cursor);
+    async function fitted(itemId: string) {
+      const rows: InstallationView[] = [];
+      let cursor: string | undefined;
+      do {
+        const result = await api.garage.installations(groupId!, itemId, cursor);
+        if (result.error || tenant.value !== groupId || session.value !== user) return;
+        rows.push(
+          ...result.data.installations.filter(
+            row => !row.voided && row.start.date <= day && (!row.end || row.end.date > day)
+          )
+        );
+        cursor = result.data.nextCursor ?? undefined;
+      } while (cursor);
+      return rows;
+    }
 
-    if (retained.some(row => row.partId === id)) return;
-    const mounted = new Set(retained.map(row => row.partId));
+    const retained = await fitted(id);
+    if (!retained || retained.some(row => row.partId === id)) return;
+    const included = [...retained];
+    const mounted = new Set([id, ...retained.map(row => row.partId)]);
+    // A sold assembly carries every component fitted inside it on the sale
+    // date. Only the direct installation revisions are submitted to the
+    // server, but descendants must not appear in the independently kept set.
+    for (let index = 0; index < included.length; index++) {
+      const children = await fitted(included[index]!.partId);
+      if (!children) return;
+      for (const child of children) {
+        if (child.hostId !== included[index]!.partId || mounted.has(child.partId)) continue;
+        mounted.add(child.partId);
+        included.push(child);
+      }
+    }
+    let cursor: string | null | undefined;
     const kept: ComponentView[] = [];
     do {
       const result = await api.garage.components(groupId, id, cursor ?? undefined);
@@ -112,7 +130,7 @@ export function useConfirmGarageSale() {
 
     if (!retained.length && !kept.length) return;
     const message = [
-      retained.length ? t("garage_parts.sale_confirm", { names: retained.map(row => row.partName).join(", ") }) : "",
+      included.length ? t("garage_parts.sale_confirm", { names: included.map(row => row.partName).join(", ") }) : "",
       kept.length ? t("garage_parts.sale_keep", { names: kept.map(row => row.name).join(", ") }) : "",
     ]
       .filter(Boolean)
