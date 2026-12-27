@@ -113,7 +113,7 @@ func checkArchiveThumbnailGraph(rows map[string]map[string]any) error {
 // transaction reads validated local row streams and never inflates ZIP data.
 func spoolRestoreTables(ctx context.Context, spool string, zr *zip.Reader, budget *importReadBudget, manifest Manifest, total int) error {
 	for _, spec := range exportTables {
-		if spec.name == attachmentsTable || manifest.SchemaVersion < spec.firstVersion {
+		if spec.name == attachmentsTable || !spec.includesArchiveTable(manifest) {
 			continue
 		}
 		count, err := spoolRestoreTable(ctx, spool, zr, budget, spec.name, &total)

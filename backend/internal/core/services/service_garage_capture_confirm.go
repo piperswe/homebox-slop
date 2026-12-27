@@ -309,7 +309,7 @@ func (s *GarageService) applyCaptureDecision(ctx Context, tx *ent.Tx, draft *ent
 		return s.applyDisposition(ctx, tx, draft.EntityID, *d.Disposition, now, true)
 	}
 	if d.Reading != nil {
-		change := repo.UsageReadingChange{ItemID: draft.EntityID, Odometer: true, Source: "capture", ReviewedCSV: draft.Task == "csv",
+		change := repo.UsageReadingChange{ItemID: draft.EntityID, Odometer: true, Source: "capture", ReviewedCapture: true,
 			Update: repo.ReadingUpdate{UsageObservation: *d.Reading, SourceKey: d.key}}
 		if err := prepareUsageReading(ctx, &change); err != nil {
 			return uuid.Nil, err

@@ -38,6 +38,8 @@
   import { computed, ref } from "vue";
   import { useI18n } from "vue-i18n";
   import { Label } from "~/components/ui/label";
+  import { useDialog } from "~/components/ui/dialog-provider";
+  import { DialogID } from "~/components/ui/dialog-provider/utils";
   import { Input } from "~/components/ui/input";
   import { Button } from "~/components/ui/button";
   import PasteImageButton from "~/components/Form/PasteImageButton.vue";
@@ -66,7 +68,8 @@
   const label = computed(() => props.label || t("components.entity.create_modal.item_photo"));
   const buttonLabel = computed(() => props.buttonLabel || t("components.entity.create_modal.upload_photos"));
 
-  usePasteImage(emitPhotos);
+  const { activeDialog, activeAlerts } = useDialog();
+  usePasteImage(emitPhotos, () => activeDialog.value === DialogID.CreateEntity && activeAlerts.value.length === 0);
 
   function openFilePicker() {
     fileInput.value?.click();
