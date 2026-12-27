@@ -1115,7 +1115,12 @@
       </div>
     </section>
 
-    <CablePanel v-if="item?.quantity === 1 && !item.entityType?.isLocation" :key="`cable-${itemId}`" :item="item" />
+    <CablePanel
+      v-if="item && item.quantity >= 1 && !item.entityType?.isLocation"
+      :key="`cable-${itemId}`"
+      :item="item"
+      @refresh="reload"
+    />
     <MeterPanel
       v-if="item?.quantity === 1 && !item.entityType?.isLocation"
       :key="`${itemId}:${item.archived}:${item.soldDate}`"

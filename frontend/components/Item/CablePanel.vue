@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import CableBatchForm from "./CableBatchForm.vue";
   import CableComponentPicker from "./CableComponentPicker.vue";
   import CableScan from "./CableScan.vue";
   import CableTests from "./CableTests.vue";
@@ -14,6 +15,11 @@
     units,
     millimetres,
   } from "~/lib/cable-profile";
+  const emit = defineEmits<{ refresh: [] }>();
+  function converted() {
+    emit("refresh");
+    void load();
+  }
   const props = defineProps<{ item: EntityOut }>();
   const api = useUserApi();
   const catalog = ref<CablesCatalog>();
@@ -160,7 +166,16 @@
           <option v-for="(_, name) in templates" :key="name">{{ name }}</option>
         </select></label
       >
-      <button type="button" @click="edit">{{ saved ? "Edit cable profile" : "Add cable profile" }}</button>
+      <CableBatchForm
+        v-if="(saved?.profile.kind ?? template) !== 'bulk_wire_spool' && !saved?.profile.configurations?.length"
+        :item="item"
+        :profile="saved?.profile"
+        :template="template"
+        @converted="converted"
+      />
+      <button v-if="item.quantity === 1" type="button" @click="edit">
+        {{ saved ? "Edit cable profile" : "Add cable profile" }}
+      </button>
     </template>
     <form v-else-if="draft && catalog" @submit.prevent="save">
       <fieldset :disabled="busy">

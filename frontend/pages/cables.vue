@@ -10,6 +10,7 @@
   import { emptyQuery, parseCableQuery, requirement } from "~/lib/cable-search";
   import { describeResult } from "~/lib/cable-tests";
   import LocationSelector from "~/components/Location/Selector.vue";
+  import CableSelection from "~/components/Item/CableSelection.vue";
   import CableScan from "~/components/Item/CableScan.vue";
   definePageMeta({ middleware: ["auth"] });
   const { session } = useGarageContext();
@@ -22,6 +23,10 @@
   const catalog = ref<CablesCatalog>();
   const counts = ref<CableCounts>();
   const page = ref<CablePage>();
+  const selected = ref<string[]>([]);
+  watch(page, () => {
+    selected.value = [];
+  });
   const query = ref(emptyQuery());
   const location = ref<EntitySummary | null>(null);
   const phrase = ref("");
@@ -399,9 +404,23 @@
       <p v-if="!page.total">
         No cable matched all filters. Review the requirements or look for unprofiled items in inventory.
       </p>
+      <label v-if="page.items.length"
+        ><input
+          type="checkbox"
+          :checked="selected.length === page.items.length"
+          @change="selected = selected.length === page.items.length ? [] : page.items.map(row => row.item.id)"
+        />
+        Select this page</label
+      >
+      <CableSelection
+        v-if="selected.length"
+        :items="page.items.filter(row => selected.includes(row.item.id)).map(row => row.item)"
+        @refresh="search(0, page.applied)"
+      />
       <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <article v-for="row in page.items" :key="row.item.id" class="space-y-2 rounded-lg border p-4">
           <div class="flex items-center gap-3">
+            <input v-model="selected" type="checkbox" :value="row.item.id" :aria-label="'Select ' + row.item.name" />
             <img
               v-if="row.item.imageId"
               class="size-14 rounded object-cover"

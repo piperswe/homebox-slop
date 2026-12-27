@@ -12,6 +12,8 @@ import type {
   CableStock,
   CableMeasurement,
   CableCut,
+  CableBatch,
+  CableBatchPlan,
   CablesCutPlan,
   EntityCreate,
   EntityDeletionPreview,
@@ -246,6 +248,9 @@ export class ItemsApi extends BaseAPI {
     return this.http.get<CableStock>({ url: route(`/entities/${id}/wire-stock`, { live: 1 }) });
   }
 
+  batchCables(id: string, body: CableBatch) {
+    return this.http.post<CableBatch, CableBatchPlan>({ url: route(`/entities/${id}/cable-batches`), body });
+  }
   cutWire(id: string, body: CableCut) {
     return this.http.post<CableCut, CablesCutPlan>({ url: route(`/entities/${id}/wire-cuts`), body });
   }

@@ -487,3 +487,41 @@ test("Cable Library restores exact filters and keeps declarations separate from 
   await expect(page.getByText(/No cable matched/)).toBeVisible();
   await expect(item).toHaveCount(0);
 });
+
+test("Cable Library converts a pair and retains the chosen identity", async ({ page }) => {
+  await registerOwner(page);
+  await page.goto("/collection/settings");
+  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
+  await page.getByRole("button", { name: "Update Group" }).click();
+  expect((await updated).ok()).toBeTruthy();
+
+  const created = await page.request.post("/api/v1/entities", { data: { name: "USB-C pair", quantity: 1 } });
+  const { id } = await created.json();
+  await page.goto(`/item/${id}`);
+  const panel = page.getByRole("region", { name: "Cable profile" });
+  await panel.getByText("Batch creation and lot conversion").click();
+  await panel.getByLabel("Split this pair", { exact: false }).check();
+  await panel.getByText("Prepare units").click();
+  await panel.getByLabel("Unit name").first().fill("Red cable");
+  await panel.getByLabel("Unit name").last().fill("Black cable");
+  await panel.getByLabel("Keep original asset on unit 2").check();
+  await panel.getByText("Preview batch").click();
+  await expect(panel.getByText(/Unit 2 · Original asset/)).toBeVisible();
+  await panel.getByText("Confirm batch").click();
+  await expect(panel.getByText("Edit cable profile")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Black cable", { exact: true }).first()).toBeVisible();
+
+  await page.goto("/cables");
+  await page.getByLabel("Select this page").check();
+  const selected = page.getByRole("region", { name: "Selected cables" });
+  await expect(selected.getByText("2 selected on this page")).toBeVisible();
+  await selected.getByLabel("New colors").fill("Black and red");
+  await selected.getByText("Preview edits").click();
+  await expect(selected.getByText(/Black and red · Ready/)).toHaveCount(2);
+  await selected.getByText("Confirm edits").click();
+  await expect(selected.getByText(/Black and red · Saved/)).toHaveCount(2);
+  const detail = await page.request.get(`/api/v1/entities/${id}/cable-profile`);
+  expect((await detail.json()).profile.colors).toBe("Black and red");
+});
