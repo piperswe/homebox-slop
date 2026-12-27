@@ -795,6 +795,32 @@ test("edits allocated operations and retains visit links when correcting the inv
   expect(correctedVisit.lines).toEqual(editedVisit.lines);
   expect(correctedVisit.evidence).toEqual(editedVisit.evidence);
   expect(correctedVisit.reading).toEqual(editedVisit.reading);
+
+  await page.getByRole("button", { name: "Service details" }).click();
+  const correctedIndex = corrected.visits.findIndex(v => v.id === visit.id);
+  const readingAllocation = page.getByRole("group", { name: `Allocation ${correctedIndex + 1}`, exact: true });
+  const keepReading = readingAllocation.getByRole("checkbox", { name: "Keep the linked reading" });
+  await expect(keepReading).toBeChecked();
+  // Keeping a linked reading while changing its date must be explicitly refused.
+  await readingAllocation.getByLabel("Completed date").fill("2025-12-02");
+  await page.getByRole("button", { name: "Save service record", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Uncheck Keep the linked reading" })).toBeVisible();
+  await keepReading.uncheck();
+  const unlinkSave = page.waitForResponse(
+    response => response.url().endsWith(invoicePath) && response.request().method() === "PUT"
+  );
+  await page.getByRole("button", { name: "Save service record", exact: true }).click();
+  const unlinked = await unlinkSave;
+  expect(unlinked.ok(), await unlinked.text()).toBeTruthy();
+  const changed: ServiceInvoiceView = await unlinked.json();
+  const changedVisit = changed.visits.find(v => v.id === visit.id)!;
+  expect(changedVisit.date).toBe("2025-12-02");
+  expect(changedVisit.reading ?? null).toBeNull();
+  expect(changedVisit.evidence).toEqual(correctedVisit.evidence);
+  expect(changedVisit.lines).toEqual(correctedVisit.lines);
+  const readings = await request.get(`${meters}/${meter.id}`, { headers });
+  expect(readings.ok(), await readings.text()).toBeTruthy();
+  expect((await readings.json()).readings.map((entry: { id: string }) => entry.id)).toContain(reading.id);
 });
 
 test.describe("legacy Maintenance east of UTC", () => {
@@ -872,6 +898,171 @@ test("finds Garage operations by alias and confirms package work alongside a rec
     "engine_oil_filter.replace",
     "receipt.recommendation",
   ]);
+});
+
+test("cancels a pending invoice-only receipt-details request without an unhandled watcher error", async ({
+  page,
+  request,
+}) => {
+  const { session, headers } = await serviceSession(request);
+  const first = await serviceFixtureItem(request, headers, "Cancelled invoice fixture");
+  const requested = Promise.withResolvers<void>();
+  const released = Promise.withResolvers<void>();
+  let firstRequest = true;
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => {
+    if (["warning", "error"].includes(message.type()) && /AbortError|watcher callback|aborted/i.test(message.text())) {
+      errors.push(message.text());
+    }
+  });
+  await page.route("**/api/v1/garage/receipt-details", async route => {
+    if (!firstRequest) return route.continue();
+    firstRequest = false;
+    requested.resolve();
+    await released.promise;
+    // Closing the form can cancel this browser request before it is released.
+    await route.continue().catch(() => {});
+  });
+  try {
+    await setSessionCookies(page, session);
+    await page.goto(`/garage/${first.id}?tab=service`);
+    await page.getByRole("button", { name: "Shared invoice", exact: true }).click();
+    await requested.promise;
+    // All unrelated operation-editor reads finished; only the parent
+    // invoice-catalog request is held.
+    await expect(page.getByRole("button", { name: "Add operation", exact: true })).toBeEnabled();
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Shared invoice", exact: true })).toHaveCount(0);
+    released.resolve();
+    await page.evaluate(
+      () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    );
+    expect(errors).toEqual([]);
+  } finally {
+    released.resolve();
+  }
+});
+
+test("replays a committed shared invoice when its receipt catalog loads after the first response is lost", async ({
+  page,
+  request,
+}) => {
+  const { session, headers } = await serviceSession(request, true, "usd");
+  const first = await serviceFixtureItem(request, headers, "Replay first allocation");
+  const second = await serviceFixtureItem(request, headers, "Replay second allocation");
+  const invoicePath = "/api/v1/garage/service-invoices";
+  const catalog = Promise.withResolvers<void>();
+  await page.route("**/api/v1/garage/receipt-details", async route => {
+    await catalog.promise;
+    await route.continue();
+  });
+  let committed: ServiceInvoiceView | undefined;
+  const bodies: unknown[] = [];
+  await page.route(`**${invoicePath}`, async route => {
+    if (route.request().method() !== "POST") return route.continue();
+    bodies.push(route.request().postDataJSON());
+    const response = await route.fetch();
+    if (!committed) {
+      expect(response.ok(), await response.text()).toBeTruthy();
+      committed = await response.json();
+      await route.fulfill({ status: 502, json: { error: "Fixture response lost after commit" } });
+    } else await route.fulfill({ response });
+  });
+  try {
+    await setSessionCookies(page, session);
+    await page.goto(`/garage/${first.id}?tab=service`);
+    await page.getByRole("button", { name: "Shared invoice", exact: true }).click();
+    await page.getByLabel(/Total \(/).fill("50");
+    const one = page.getByRole("group", { name: "Allocation 1", exact: true });
+    const two = page.getByRole("group", { name: "Allocation 2", exact: true });
+    await one.getByLabel("Title", { exact: true }).fill("First replay");
+    await one.getByLabel("Amount", { exact: true }).fill("20");
+    await two.getByRole("combobox", { name: "Item", exact: true }).selectOption(second.id);
+    await two.getByLabel("Title", { exact: true }).fill("Second replay");
+    await two.getByLabel("Amount", { exact: true }).fill("30");
+    const save = page.getByRole("button", { name: "Save service record", exact: true });
+    await save.click();
+    await expect(page.getByRole("alert").filter({ hasText: "Fixture response lost after commit" })).toBeVisible();
+    catalog.resolve();
+    await expect(page.getByRole("heading", { name: "Invoice details" })).toBeVisible();
+    const replay = page.waitForResponse(
+      response => response.url().endsWith(invoicePath) && response.request().method() === "POST"
+    );
+    await save.click();
+    const result = await replay;
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]).toEqual(bodies[0]);
+    expect(result.ok(), await result.text()).toBeTruthy();
+    expect((await result.json()).id).toBe(committed?.id);
+    const history = await request.get(`/api/v1/entities/${first.id}/service-history`, { headers });
+    expect(history.ok()).toBeTruthy();
+    const visits: ServiceVisit[] = (await history.json()).visits;
+    expect(visits.filter(visit => visit.title === "First replay")).toHaveLength(1);
+  } finally {
+    catalog.resolve();
+  }
+});
+
+test("saves invoice-wide printed amounts from input events before blur", async ({ page, request }) => {
+  const { session, headers } = await serviceSession(request, true, "usd");
+  const first = await serviceFixtureItem(request, headers, "Printed amount first allocation");
+  const second = await serviceFixtureItem(request, headers, "Printed amount second allocation");
+  const path = "/api/v1/garage/service-invoices";
+  const response = await request.post(path, {
+    headers,
+    data: {
+      currency: "usd",
+      totalMinor: 1000,
+      requestKey: crypto.randomUUID(),
+      details: [{ key: "receipt.subtotal_or_printed_tax", answers: { stated_amount: { value: "500" } }, notes: "" }],
+      items: [first, second].map(item => ({
+        itemId: item.id,
+        visit: {
+          title: "Printed amount fixture",
+          date: "2025-12-01",
+          currency: "usd",
+          totalMinor: 500,
+          payer: "current_owner",
+          costKind: "actual",
+          lines: [],
+        },
+      })),
+    },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const invoice: ServiceInvoiceView = await response.json();
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${first.id}?tab=service`);
+  await page.getByRole("button", { name: "Service details" }).click();
+  const amount = page.getByLabel("Amount as printed", { exact: true });
+  await expect(amount).toHaveValue("5.00");
+  const putBodies: unknown[] = [];
+  page.on("request", submitted => {
+    if (submitted.method() === "PUT" && submitted.url().endsWith(`${path}/${invoice.id}`)) {
+      putBodies.push(submitted.postDataJSON());
+    }
+  });
+  await amount.fill("5.555");
+  await amount.evaluate(input => (input as HTMLInputElement).form!.requestSubmit());
+  await expect(page.getByRole("alert").filter({ hasText: "more decimal places" })).toBeVisible();
+  expect(putBodies).toHaveLength(0);
+  await amount.fill("550");
+  // Trigger a reactive update without moving the focus or dispatching change
+  // on the amount. Then submit directly, so the blur handler cannot save it.
+  await page.getByLabel("Invoice number", { exact: true }).evaluate(input => {
+    (input as HTMLInputElement).value = "Fixture reference";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect(amount).toHaveValue("550");
+  const saving = page.waitForResponse(
+    result => result.url().endsWith(`${path}/${invoice.id}`) && result.request().method() === "PUT"
+  );
+  await amount.evaluate(input => (input as HTMLInputElement).form!.requestSubmit());
+  const saved = await saving;
+  expect(saved.ok(), await saved.text()).toBeTruthy();
+  expect((await saved.json()).details[0].answers.stated_amount.value).toBe("55000");
+  expect(putBodies).toHaveLength(1);
 });
 
 test("keeps allocated receipt reference amounts in the shared invoice currency", async ({ page, request }) => {

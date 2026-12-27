@@ -4940,6 +4940,7 @@
         "meter": "Måler",
         "same_day": "Bekreft en egen målerstand for samme dag",
         "keep_reading": "Behold den tilknyttede målerstanden",
+        "unlink_reading_for_date": "Fjern avmerkingen for Behold den tilknyttede målerstanden for å endre datoen. Den opprinnelige målerstanden forblir i målerhistorikken.",
         "unit": "Enhet",
         "unit_for": "Enhet for {field}",
         "operations": "Arbeidsoppgaver",

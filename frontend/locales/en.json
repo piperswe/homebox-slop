@@ -4949,6 +4949,7 @@
         "meter": "Meter",
         "same_day": "Confirm a separate same-day reading",
         "keep_reading": "Keep the linked reading",
+        "unlink_reading_for_date": "Uncheck Keep the linked reading to change this completed date. The original reading remains in the meter history.",
         "unit": "Unit",
         "unit_for": "Unit for {field}",
         "operations": "Operations",
