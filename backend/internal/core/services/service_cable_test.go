@@ -24,6 +24,7 @@ import (
 const cableOwnerName = "Cable owner"
 const fixtureUSBC = "usb.c"
 const fixtureInput = "input"
+const fixtureOutput = "output"
 const cableOwnerEmail = "owner@example.test"
 
 func TestCableFoundation(t *testing.T) {
@@ -268,7 +269,7 @@ func TestCableCommands(t *testing.T) {
 			a, b, config := uuid.New(), uuid.New(), uuid.New()
 			input := repo.CableSave{RequestKey: uuid.NewString(), Profile: cables.Profile{
 				Kind: "modular_cable", LengthEvidence: "marked", LengthMM: new(int64(1000)),
-				Endpoints:      []cables.Endpoint{{ID: a, Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: fixtureInput}, {ID: b, Label: "B", Connector: "modular.tip", Termination: "tip_interface", Role: "output"}},
+				Endpoints:      []cables.Endpoint{{ID: a, Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: fixtureInput}, {ID: b, Label: "B", Connector: "modular.tip", Termination: "tip_interface", Role: fixtureOutput}},
 				Configurations: []cables.Configuration{{ID: config, Label: "USB-C", Tips: []cables.Tip{{ItemID: &tip.ID, InterfaceID: b}}}},
 				Paths:          []cables.Path{{ID: uuid.New(), From: a, To: b, Direction: "forward", Kind: "conversion", ConfigurationID: &config, Converter: &cables.Converter{OutputMV: new(int64(5000))}, Channels: []cables.Channel{{Signal: "power"}}}},
 			}}
@@ -362,7 +363,7 @@ func TestCableCustomDefinitionsAndStock(t *testing.T) {
 			edit := repo.CableSave{RequestKey: uuid.NewString(), ExpectedRevision: corrected.Revision, Profile: cables.Profile{
 				Kind: "cable", LengthEvidence: cables.Unknown, Endpoints: []cables.Endpoint{
 					{ID: uuid.New(), Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: fixtureInput},
-					{ID: uuid.New(), Label: "B", Connector: fixtureUSBC, Termination: "plug", Role: "output"},
+					{ID: uuid.New(), Label: "B", Connector: fixtureUSBC, Termination: "plug", Role: fixtureOutput},
 				},
 			}}
 			_, err = e.SaveCable(ctx, g.ID, item.ID, edit, true)
@@ -455,7 +456,7 @@ func TestCableTestHistory(t *testing.T) {
 			a, b, config := uuid.New(), uuid.New(), uuid.New()
 			input := repo.CableSave{RequestKey: uuid.NewString(), Profile: cables.Profile{
 				Kind: "modular_cable", LengthEvidence: "marked", LengthMM: new(int64(1000)),
-				Endpoints:      []cables.Endpoint{{ID: a, Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: fixtureInput}, {ID: b, Label: "B", Connector: "modular.tip", Termination: "tip_interface", Role: "output"}},
+				Endpoints:      []cables.Endpoint{{ID: a, Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: fixtureInput}, {ID: b, Label: "B", Connector: "modular.tip", Termination: "tip_interface", Role: fixtureOutput}},
 				Configurations: []cables.Configuration{{ID: config, Label: "USB-C", Tips: []cables.Tip{{ItemID: &tip.ID, InterfaceID: b}}}},
 				Paths:          []cables.Path{{ID: uuid.New(), From: a, To: b, Direction: "forward", Kind: "conversion", ConfigurationID: &config, Converter: &cables.Converter{OutputMV: new(int64(5000))}, Channels: []cables.Channel{{Signal: "power"}}}},
 			}}
@@ -763,7 +764,7 @@ func TestCableBatch(t *testing.T) {
 
 			profile := cables.Profile{Kind: "cable", LengthEvidence: cables.Unknown, Endpoints: []cables.Endpoint{
 				{ID: uuid.New(), Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: fixtureInput},
-				{ID: uuid.New(), Label: "B", Connector: fixtureUSBC, Termination: "plug", Role: "output"},
+				{ID: uuid.New(), Label: "B", Connector: fixtureUSBC, Termination: "plug", Role: fixtureOutput},
 			}}
 			product, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Product", Quantity: 1})
 			require.NoError(t, err)
@@ -873,7 +874,7 @@ func TestCableConnections(t *testing.T) {
 
 			profile := cables.Profile{Kind: "cable", LengthEvidence: cables.Unknown, Endpoints: []cables.Endpoint{
 				{ID: uuid.New(), Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: fixtureInput},
-				{ID: uuid.New(), Label: "B", Connector: fixtureUSBC, Termination: "plug", Role: "output"},
+				{ID: uuid.New(), Label: "B", Connector: fixtureUSBC, Termination: "plug", Role: fixtureOutput},
 			}}
 
 			profile.Paths = []cables.Path{{ID: uuid.New(), From: profile.Endpoints[0].ID, To: profile.Endpoints[1].ID, Kind: "direct", Direction: "forward", Protocols: []string{"USB"}}}

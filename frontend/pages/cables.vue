@@ -12,6 +12,7 @@
   import LocationSelector from "~/components/Location/Selector.vue";
   import CableSelection from "~/components/Item/CableSelection.vue";
   import CableScan from "~/components/Item/CableScan.vue";
+  import CableFinder from "~/components/Item/CableFinder.vue";
   definePageMeta({ middleware: ["auth"] });
   const { session } = useGarageContext();
   // Track the same collection used by the API headers, including same-tab switches.
@@ -194,6 +195,7 @@
       or errors in 30 days
     </p>
     <template v-if="catalog">
+      <CableFinder :catalog="catalog" :query="query" />
       <form class="flex flex-wrap items-end gap-2" @submit.prevent="parse">
         <label class="grow"
           >Describe a cable<input

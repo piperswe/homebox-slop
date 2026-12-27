@@ -545,3 +545,75 @@ test("Cable Library converts a pair and retains the chosen identity", async ({ p
   const detail = await page.request.get(`/api/v1/entities/${id}/cable-profile`);
   expect((await detail.json()).profile.colors).toBe("Black and red");
 });
+
+test("Cable Library finds a directional lead from a device port and records history", async ({ page }) => {
+  await registerOwner(page);
+  await page.goto("/collection/settings");
+  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
+  await page.getByRole("button", { name: "Update Group" }).click();
+  expect((await updated).ok()).toBeTruthy();
+
+  const create = async (name: string) => {
+    const res = await page.request.post("/api/v1/entities", { data: { name, quantity: 1 } });
+    expect(res.ok()).toBeTruthy();
+    return (await res.json()).id;
+  };
+  const device = await create("Desk charger");
+  const id = await create("Desk lead");
+  const endpoints = ["A", "B"].map(label => ({
+    id: crypto.randomUUID(),
+    label,
+    connector: "usb.c",
+    termination: "plug",
+    role: "unknown",
+  }));
+  const profile = await page.request.put(`/api/v1/entities/${id}/cable-profile`, {
+    data: {
+      requestKey: crypto.randomUUID(),
+      expectedRevision: 0,
+      profile: {
+        kind: "cable",
+        lengthEvidence: "marked",
+        lengthMm: 1200,
+        endpoints,
+        paths: [
+          {
+            id: crypto.randomUUID(),
+            from: endpoints[0]!.id,
+            to: endpoints[1]!.id,
+            kind: "direct",
+            direction: "forward",
+            protocols: ["USB"],
+          },
+        ],
+      },
+    },
+  });
+  expect(profile.ok()).toBeTruthy();
+  await page.goto(`/item/${device}`);
+  const panel = page.getByRole("region", { name: "Cable profile" });
+  await panel.getByText("Device ports and connections").click();
+  await panel.getByText("Add port").click();
+  await panel.getByLabel("Port label").fill("Desk output");
+  await panel.getByLabel("Port connector").selectOption("usb.c");
+  await panel.getByLabel("Port role").selectOption("source");
+  await panel.getByText("Save port").click();
+  await panel.getByText("Find a cable", { exact: true }).click();
+  const find = page.getByRole("button", { name: "Find compatible cables" });
+  await expect(page.getByRole("combobox", { name: "source port", exact: true })).not.toHaveValue("");
+  await find.click();
+  await expect(page.getByText("Documented connector and path match")).toBeVisible();
+  await page.goto(`/item/${device}`);
+  await panel.getByText("Device ports and connections").click();
+  await panel.getByText("Connect cable", { exact: true }).click();
+  await panel.getByLabel("Search Cable item").fill("Desk lead");
+  await panel.getByRole("combobox", { name: "Cable item", exact: true }).selectOption(id);
+  await panel.getByLabel("Connected endpoint").selectOption(endpoints[0]!.id);
+  await panel.getByText("Record connection", { exact: true }).click();
+  await expect(panel.getByText("In use", { exact: true })).toBeVisible();
+  await page.goto(`/item/${id}`);
+  await panel.getByText("Device ports and connections").click();
+  await panel.getByText("Disconnect", { exact: true }).click();
+  await expect(panel.getByText(/^Disconnected /)).toBeVisible();
+});

@@ -59,9 +59,9 @@ type Suggestions struct {
 type leg struct {
 	facts []Fact
 	Segment
-	gaps       []string
-	verified   bool
-	conversion bool
+	gaps     []string
+	verified bool
+	path     Path
 }
 
 func (q Finder) Valid(c Catalog) bool {
@@ -172,14 +172,6 @@ func (q Finder) pathGaps(p Path, from, to Endpoint) ([]string, bool) {
 			gaps = append(gaps, "Coupling not documented")
 		}
 	}
-	if p.Kind == "conversion" {
-		v := p.Converter
-		if v == nil || q.InputMV == nil || q.OutputMV == nil || v.InputMinMV == nil || v.InputMaxMV == nil || v.OutputMV == nil {
-			gaps = append(gaps, "Converter limits or operating conditions unknown")
-		} else if *q.InputMV < *v.InputMinMV || *q.InputMV > *v.InputMaxMV || *q.OutputMV != *v.OutputMV {
-			return nil, false
-		}
-	}
 	if (strings.HasPrefix(from.Connector, "network.") || strings.HasPrefix(to.Connector, "network.")) && q.Protocol == "" {
 		gaps = append(gaps, "Specify a module protocol")
 	}
@@ -227,6 +219,9 @@ func (q Finder) legs(c Candidate, limit int) []leg {
 				length = c.Profile.LengthMM
 			}
 			for _, reverse := range []bool{false, true} {
+				if reverse && p.Converter != nil && p.Direction != "reverse" {
+					continue
+				}
 				if reverse && p.Direction == "forward" || !reverse && p.Direction == "reverse" {
 					continue
 				}
@@ -238,7 +233,7 @@ func (q Finder) legs(c Candidate, limit int) []leg {
 				if !ok {
 					continue
 				}
-				out = append(out, leg{facts: c.Facts, Segment: Segment{ID: c.ID, Name: c.Name, Location: c.Location, From: a, To: b, Match: m, LengthMM: length}, gaps: append(gaps, m.Missing...), verified: verified, conversion: p.Kind == "conversion"})
+				out = append(out, leg{facts: c.Facts, Segment: Segment{ID: c.ID, Name: c.Name, Location: c.Location, From: a, To: b, Match: m, LengthMM: length}, gaps: append(gaps, m.Missing...), verified: verified, path: p})
 				if len(out) >= limit {
 					return out
 				}
@@ -283,9 +278,6 @@ func (q Finder) finish(chain []leg, gaps []string, matched bool) (Proposal, bool
 		} else {
 			total += *part.LengthMM
 		}
-		if part.conversion && len(chain) > 1 {
-			return Proposal{}, false
-		}
 	}
 	if total < q.MinimumMM {
 		if allKnown {
@@ -293,7 +285,14 @@ func (q Finder) finish(chain []leg, gaps []string, matched bool) (Proposal, bool
 		}
 		result.Reasons = append(result.Reasons, "Length unknown")
 	}
-	if q.InputMV != nil && q.OutputMV != nil && *q.InputMV != *q.OutputMV && !chain[0].conversion {
+	if !sharedProtocol(chain) {
+		return Proposal{}, false
+	}
+	ok, reason := q.checkConversion(chain)
+	if reason != "" {
+		result.Reasons = append(result.Reasons, reason)
+	}
+	if !ok {
 		return Proposal{}, false
 	}
 	switch {
@@ -352,7 +351,7 @@ func (q Finder) Find(c Catalog, items []Candidate) Suggestions {
 			}
 			next := append(slices.Clone(chain), l)
 			if left > 1 {
-				if len(missing) == 0 && !l.conversion && l.To.HostID == nil {
+				if len(missing) == 0 && l.To.HostID == nil {
 					visit(Socket{Connector: l.To.Connector, Termination: l.To.Termination, Subtype: l.To.Subtype}, next, missing, verified && l.verified, left-1)
 				}
 				continue
@@ -373,4 +372,52 @@ func (q Finder) Find(c Catalog, items []Candidate) Suggestions {
 		visit(q.Source, nil, nil, true, n)
 	}
 	return out
+}
+
+// Without a requested protocol, require an explicit common protocol across
+// every segment. Pairwise overlap alone does not establish an end-to-end path.
+func sharedProtocol(chain []leg) bool {
+	if len(chain) == 1 {
+		return true
+	}
+	for _, protocol := range chain[0].path.Protocols {
+		if strings.TrimSpace(protocol) == "" {
+			continue
+		}
+		common := true
+		for _, part := range chain[1:] {
+			if !slices.ContainsFunc(part.path.Protocols, func(v string) bool { return strings.EqualFold(protocol, v) }) {
+				common = false
+				break
+			}
+		}
+		if common {
+			return true
+		}
+	}
+	return false
+}
+
+func (q Finder) checkConversion(chain []leg) (bool, string) {
+	voltage := q.InputMV
+	for _, part := range chain {
+		if part.path.Kind != "conversion" {
+			continue
+		}
+		v := part.path.Converter
+		if v == nil || voltage == nil || v.InputMinMV == nil || v.InputMaxMV == nil || v.OutputMV == nil {
+			return true, "Converter limits or operating conditions unknown"
+		}
+		if *voltage < *v.InputMinMV || *voltage > *v.InputMaxMV {
+			return false, ""
+		}
+		voltage = v.OutputMV
+	}
+	if q.OutputMV != nil && voltage != nil && *q.OutputMV != *voltage {
+		return false, ""
+	}
+	if q.OutputMV != nil && voltage == nil {
+		return true, "Input voltage unknown"
+	}
+	return true, ""
 }

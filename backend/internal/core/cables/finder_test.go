@@ -70,3 +70,22 @@ const (
 	fixtureReceptacle = "receptacle"
 	fixturePayload    = "data.payload"
 )
+
+func TestFinderConverterChain(t *testing.T) {
+	c := Registry()
+	a := finderItem("usb.a", "usb.c")
+	a.Profile.Endpoints[1].Termination = fixtureReceptacle
+	b := finderItem("usb.c", "usb.b")
+	q := Finder{Source: Socket{Connector: "usb.a", Termination: fixtureReceptacle}, Destination: Socket{Connector: "usb.b", Termination: fixtureReceptacle}, Intermediates: 1, InputMV: new(int64(12000)), OutputMV: new(int64(5000))}
+	a.Profile.Paths[0].Kind = "conversion"
+	a.Profile.Paths[0].Converter = &Converter{InputMinMV: new(int64(11000)), InputMaxMV: new(int64(14000)), OutputMV: new(int64(9000))}
+	b.Profile.Paths[0].Kind = "conversion"
+	b.Profile.Paths[0].Converter = &Converter{InputMinMV: new(int64(8000)), InputMaxMV: new(int64(10000)), OutputMV: new(int64(5000))}
+	items := []Candidate{a, b}
+	require.Len(t, q.Find(c, items).Routes, 1)
+	b.Profile.Paths[0].Converter.InputMinMV = new(int64(9500))
+	require.Empty(t, q.Find(c, items).Routes)
+	b.Profile.Paths[0].Converter.InputMinMV = new(int64(8000))
+	b.Profile.Paths[0].Protocols = []string{"HDMI"}
+	require.Empty(t, q.Find(c, items).Routes)
+}
