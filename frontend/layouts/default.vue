@@ -628,7 +628,7 @@
     ...dropdown.map(v => ({
       text: v.name.value,
       dialogId: v.dialogId,
-      shortcut: v.shortcut.split("+")[1] as string,
+      shortcut: v.shortcut,
       id: v.id,
       type: "create" as const,
     })),

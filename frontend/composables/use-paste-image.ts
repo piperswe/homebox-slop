@@ -84,8 +84,11 @@ export async function readClipboardImages(): Promise<File[]> {
  * Handles Ctrl/Cmd+V anywhere on the page while the caller is mounted. Pastes that carry
  * no image are left alone, so pasting text into a form field still works normally.
  */
-export function usePasteImage(onImages: (files: File[]) => void) {
+export function usePasteImage(onImages: (files: File[]) => void, enabled: () => boolean = () => true) {
   useEventListener(document, "paste", (event: ClipboardEvent) => {
+    // Only the foreground editor may handle a paste. Other listeners must
+    // not swallow the event before that editor receives it.
+    if (!enabled() || event.defaultPrevented) return;
     const images = imageFilesFromClipboard(event.clipboardData);
     if (images.length === 0) {
       return;

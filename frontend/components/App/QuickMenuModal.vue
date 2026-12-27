@@ -30,6 +30,32 @@
 
   useDialogHotkey(DialogID.QuickMenu, { code: "Backquote", ctrl: true });
 
+  function runCreate(action: Extract<QuickMenuAction, { type: "create" }>) {
+    if (action.dialogId === DialogID.CreateEntity) {
+      if (action.id !== 0 && action.id !== 1) return;
+      openDialog(DialogID.CreateEntity, { params: { baseType: action.id === 0 ? "item" : "location" } });
+    } else {
+      openDialog(action.dialogId as NoParamDialogIDs);
+    }
+  }
+
+  function onKeydown(event: KeyboardEvent) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeDialog(DialogID.QuickMenu);
+      return;
+    }
+    if (!event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.repeat) return;
+    const action = props.actions
+      .filter(action => action.type === "create")
+      .find(action => event.code === `Digit${action.shortcut.replace("Shift+", "")}`);
+    if (action) {
+      event.preventDefault();
+      event.stopPropagation();
+      runCreate(action);
+    }
+  }
+
   // The combobox input must reference its listbox; the generated aria-controls
   // is empty here, so point it at the rendered list explicitly.
   const listRef = ref<{ $el?: HTMLElement } | null>(null);
@@ -42,28 +68,7 @@
       :placeholder="t('components.quick_menu.shortcut_hint')"
       :aria-label="t('components.quick_menu.title')"
       :aria-controls="listId"
-      @keydown="
-        (e: KeyboardEvent) => {
-          const item = props.actions.filter(item => 'shortcut' in item).find(item => item.shortcut === e.key);
-          if (item) {
-            e.preventDefault();
-            if (item.dialogId === DialogID.CreateEntity) {
-              if (item.id === 0) {
-                openDialog(DialogID.CreateEntity, { params: { baseType: 'item' } });
-              } else if (item.id === 1) {
-                openDialog(DialogID.CreateEntity, { params: { baseType: 'location' } });
-              }
-            } else {
-              openDialog(item.dialogId as NoParamDialogIDs);
-            }
-          }
-          // if esc is pressed, close the dialog
-          if (e.key === 'Escape') {
-            e.preventDefault();
-            closeDialog(DialogID.QuickMenu);
-          }
-        }
-      "
+      @keydown="onKeydown"
     />
     <CommandList ref="listRef" :aria-label="t('components.quick_menu.title')">
       <CommandSeparator />
@@ -76,12 +81,12 @@
           @select="
             e => {
               e.preventDefault();
-              openDialog(create.dialogId as NoParamDialogIDs);
+              runCreate(create);
             }
           "
         >
           {{ create.text }}
-          <Shortcut v-if="'shortcut' in create" class="ml-auto" size="sm" :keys="[create.shortcut]" />
+          <Shortcut v-if="'shortcut' in create" class="ml-auto" size="sm" :keys="create.shortcut.split('+')" />
         </CommandItem>
       </CommandGroup>
       <CommandSeparator />

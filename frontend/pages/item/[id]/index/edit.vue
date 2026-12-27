@@ -59,7 +59,7 @@
   const confirmGarageResume = useConfirmGarageResume();
   const confirmGarageSale = useConfirmGarageSale();
 
-  const { openDialog, closeDialog } = useDialog();
+  const { openDialog, closeDialog, activeDialog, activeAlerts } = useDialog();
 
   definePageMeta({
     middleware: ["auth"],
@@ -490,7 +490,7 @@
     await uploadAttachment(files, AttachmentTypes.Photo);
   }
 
-  usePasteImage(pastePhotos);
+  usePasteImage(pastePhotos, () => !activeDialog.value && activeAlerts.value.length === 0);
 
   const additionalAttachmentTypes = Object.values(AttachmentTypes).filter(
     type =>

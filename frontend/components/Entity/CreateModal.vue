@@ -487,7 +487,7 @@
   }
   type CreatePhoto = PhotoPreview & { barcodeCover?: true };
   const form = reactive({
-    location: locations.value && locations.value.length > 0 ? locations.value[0] : ({} as EntityOut),
+    location: (locations.value[0] ?? null) as EntitySummary | null,
     parentId: null,
     name: "",
     quantity: 1,
@@ -712,6 +712,8 @@
       // Coming back from a lookup, the form is still the same subitem, or not one.
       if (!draft) {
         subItemCreate.value = false;
+        // A fresh location is a root unless this invocation supplies a parent.
+        if (params.baseType === "location") form.location = null;
         parent.value = {};
         resolvedParent.value = null;
         form.parentId = null;
