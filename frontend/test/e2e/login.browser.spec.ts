@@ -10,6 +10,15 @@ test("valid login", async ({ page }) => {
   await expect(page).toHaveURL("/home");
 });
 
+test("login restores query and fragment", async ({ page }) => {
+  await page.goto("/home?source=deep-link#summary");
+  await expect(page).toHaveURL("/");
+  await page.fill("input[type='text']", "demo@example.com");
+  await page.fill("input[type='password']", "demodemo");
+  await page.click("button[type='submit']");
+  await expect(page).toHaveURL("/home?source=deep-link#summary");
+});
+
 test("invalid login", async ({ page }) => {
   await page.goto("/home");
   await expect(page).toHaveURL("/");
