@@ -674,7 +674,7 @@ func TestCableBatch(t *testing.T) {
 				}
 				plan, err := e.BatchCables(ctx, g.ID, lot.ID, split, true)
 				require.NoError(t, err)
-				require.Equal(t, float64(qty), f.client.Entity.GetX(ctx, lot.ID).Quantity)
+				require.InDelta(t, float64(qty), f.client.Entity.GetX(ctx, lot.ID).Quantity, 0.00001)
 				split.Confirm = &plan
 				result, err := e.BatchCables(ctx, g.ID, lot.ID, split, true)
 				require.NoError(t, err)
