@@ -18,3 +18,8 @@ services:
       # - HBOX_WEB_APP_BASE=/homebox  # Serve under a sub-path (default: /, trailing slash auto-added)
     ports:
       - 3100:7745
+    volumes:
+      - homebox-dev-data:/data
+
+volumes:
+  homebox-dev-data:
