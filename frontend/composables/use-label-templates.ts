@@ -122,7 +122,8 @@ export function useLabelTemplateActions() {
     format: string = "png",
     pageSize: string = "Letter",
     showCutGuides: boolean = false,
-    canvasData?: string
+    canvasData?: string,
+    previewDimensions?: { width: number; height: number; dpi: number }
   ): Promise<Blob> {
     return api.labelTemplates.render(id, {
       itemIds,
@@ -131,6 +132,7 @@ export function useLabelTemplateActions() {
       showCutGuides,
       skipLabels: 0,
       canvasData: canvasData || "",
+      previewDimensions,
     });
   }
 

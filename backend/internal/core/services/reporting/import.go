@@ -30,20 +30,41 @@ var (
 //
 // Supported separators are `,` and `\t`
 func determineSeparator(data []byte) (rune, error) {
-	// First row
-	firstRow := bytes.Split(data, []byte("\n"))[0]
-
-	// find first comma or /t
-	comma := bytes.IndexByte(firstRow, ',')
-	tab := bytes.IndexByte(firstRow, '\t')
-
+	// Count only separators outside quoted fields. Quotes may contain either
+	// separator and even newlines; doubled quotes do not close the field.
+	var quoted bool
+	commas, tabs := 0, 0
+	for i := 0; i < len(data); i++ {
+		switch data[i] {
+		case '"':
+			if quoted && i+1 < len(data) && data[i+1] == '"' {
+				i++
+			} else {
+				quoted = !quoted
+			}
+		case '\n':
+			if !quoted {
+				i = len(data)
+			}
+		case ',':
+			if !quoted {
+				commas++
+			}
+		case '\t':
+			if !quoted {
+				tabs++
+			}
+		}
+	}
 	switch {
-	case comma == -1 && tab == -1:
-		return 0, errors.New("could not determine separator")
-	case tab > comma:
+	case tabs > commas:
 		return '\t', nil
-	default:
+	case commas > tabs:
 		return ',', nil
+	case commas == 0:
+		return 0, errors.New("could not determine separator")
+	default:
+		return 0, errors.New("ambiguous CSV/TSV separators in header")
 	}
 }
 
@@ -62,7 +83,7 @@ func readRawCsv(r io.Reader) ([][]string, error) {
 	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF) {
 		return nil, err
 	}
-	firstLineBuffer = firstLineBuffer[:n]
+	firstLineBuffer = bytes.TrimPrefix(firstLineBuffer[:n], []byte{0xef, 0xbb, 0xbf})
 
 	// Determine separator from first line
 	sep, err := determineSeparator(firstLineBuffer)

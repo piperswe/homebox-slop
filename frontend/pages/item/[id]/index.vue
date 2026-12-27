@@ -65,6 +65,8 @@
   import { groupAttachments } from "~/lib/attachments/groups";
   import ItemAttachmentsList from "~/components/Item/AttachmentsList.vue";
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
+  import { getContrastTextColor } from "~/lib/utils";
+  import { getIconComponent } from "~/lib/icons";
 
   const { t } = useI18n();
   const garageNavigation = useGarageNavigation();
@@ -851,9 +853,17 @@
         <header :class="{ 'mb-2': item.description }">
           <div class="flex flex-wrap items-end gap-2">
             <div
-              class="mb-auto flex size-12 items-center justify-center rounded-full bg-secondary text-secondary-foreground"
+              class="mb-auto flex size-12 items-center justify-center rounded-full"
+              :style="
+                item.entityType?.color
+                  ? {
+                      backgroundColor: item.entityType.color,
+                      color: getContrastTextColor(item.entityType.color),
+                    }
+                  : { backgroundColor: 'hsl(var(--secondary))', color: 'hsl(var(--secondary-foreground))' }
+              "
             >
-              <MdiPackageVariant class="size-7" />
+              <component :is="getIconComponent(item.entityType?.icon, MdiPackageVariant)" class="size-7" />
             </div>
             <div>
               <Breadcrumb v-if="fullpath && fullpath.length > 0">
@@ -1115,7 +1125,12 @@
       </div>
     </section>
 
-    <CablePanel v-if="item?.quantity === 1 && !item.entityType?.isLocation" :key="`cable-${itemId}`" :item="item" />
+    <CablePanel
+      v-if="item && item.quantity >= 1 && !item.entityType?.isLocation"
+      :key="`cable-${itemId}`"
+      :item="item"
+      @refresh="reload"
+    />
     <MeterPanel
       v-if="item?.quantity === 1 && !item.entityType?.isLocation"
       :key="`${itemId}:${item.archived}:${item.soldDate}`"

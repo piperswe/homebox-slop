@@ -3,6 +3,8 @@ package repo
 import (
 	"context"
 	"errors"
+	"path"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -132,6 +134,19 @@ func (r *ExportRepository) Get(ctx context.Context, gid uuid.UUID, id uuid.UUID)
 	return mapExport(e), nil
 }
 
+// CollectionArtifactPath accepts only a normalized blob name under the job's
+// own collection and kind prefix, even when a stored row is corrupt.
+func CollectionArtifactPath(gid uuid.UUID, kind, artifact string) (string, bool) {
+	if kind != "export" && kind != "import" {
+		return "", false
+	}
+	prefix := gid.String() + "/" + kind + "s/"
+	if path.Clean(artifact) != artifact || strings.Contains(artifact, "\\") || !strings.HasPrefix(artifact, prefix) || len(artifact) == len(prefix) {
+		return "", false
+	}
+	return artifact, true
+}
+
 // ClaimCollectionExport starts a pending export exactly once and records
 // its artifact key before the worker can write to storage.
 func (r *ExportRepository) ClaimCollectionExport(ctx context.Context, gid, id uuid.UUID, artifactPath string) error {
@@ -153,36 +168,44 @@ func (r *ExportRepository) FailPendingCollectionExport(ctx context.Context, gid,
 		Exec(ctx)
 }
 
-// FailStaleCollectionExports makes abandoned jobs deletable and returns the
-// groups to notify. Recheck the same predicates when updating so a job that
-// has since started or finished keeps its current status.
-func (r *ExportRepository) FailStaleCollectionExports(ctx context.Context, pendingBefore, runningBefore time.Time) ([]uuid.UUID, error) {
-	stale := export.And(
-		export.KindEQ(export.KindExport),
-		export.Or(
-			export.And(export.StatusEQ(export.StatusPending), export.UpdatedAtLT(pendingBefore)),
-			export.And(export.StatusEQ(export.StatusRunning), export.UpdatedAtLT(runningBefore)),
-		),
+// FailPendingCollectionImport leaves jobs already claimed by a worker alone,
+// because a publish error can be reported after delivery.
+func (r *ExportRepository) FailPendingCollectionImport(ctx context.Context, gid, id uuid.UUID, errMsg string) error {
+	return r.db.Export.UpdateOneID(id).
+		Where(export.GroupID(gid), export.KindEQ(export.KindImport), export.StatusEQ(export.StatusPending)).
+		SetStatus(export.StatusFailed).SetError(exportErrorMessage(errMsg)).Exec(ctx)
+}
+
+// FailStaleCollectionExports makes abandoned exports and imports deletable
+// and returns the rows that actually transitioned. Recheck the predicates so
+// a job that has since started or finished keeps its current status.
+func (r *ExportRepository) FailStaleCollectionExports(ctx context.Context, pendingBefore, runningBefore time.Time) ([]ExportOut, error) {
+	stale := export.Or(
+		export.And(export.StatusEQ(export.StatusPending), export.UpdatedAtLT(pendingBefore)),
+		export.And(export.StatusEQ(export.StatusRunning), export.UpdatedAtLT(runningBefore)),
 	)
 	rows, err := r.db.Export.Query().Where(stale).All(ctx)
 	if err != nil {
 		return nil, err
 	}
-	groups := make([]uuid.UUID, 0, len(rows))
+	jobs := make([]ExportOut, 0, len(rows))
 	for _, row := range rows {
+		message := "Export expired before it could finish. Delete it and start a new export."
+		if row.Kind == export.KindImport {
+			message = "Import expired before it could finish. Delete it and upload the archive again."
+		}
 		changed, err := r.db.Export.Update().
 			Where(export.ID(row.ID), stale).
-			SetStatus(export.StatusFailed).
-			SetError("Export expired before it could finish. Delete it and start a new export.").
-			Save(ctx)
+			SetStatus(export.StatusFailed).SetError(message).Save(ctx)
 		if err != nil {
-			return groups, err
+			return jobs, err
 		}
 		if changed > 0 {
-			groups = append(groups, row.GroupID)
+			row.Status, row.Error = export.StatusFailed, message
+			jobs = append(jobs, mapExport(row))
 		}
 	}
-	return groups, nil
+	return jobs, nil
 }
 
 // SetRunning, SetProgress, SetCompleted, and SetFailed all carry gid so the
@@ -204,7 +227,7 @@ func (r *ExportRepository) SetProgress(ctx context.Context, gid, id uuid.UUID, p
 		pct = 100
 	}
 	return r.db.Export.UpdateOneID(id).
-		Where(export.GroupID(gid)).
+		Where(export.GroupID(gid), export.StatusEQ(export.StatusRunning)).
 		SetProgress(pct).
 		Exec(ctx)
 }
@@ -219,28 +242,25 @@ func (r *ExportRepository) SetCompleted(ctx context.Context, gid, id uuid.UUID, 
 		Exec(ctx)
 }
 
-func (r *ExportRepository) SetFailed(ctx context.Context, gid, id uuid.UUID, errMsg string) error {
+func exportErrorMessage(errMsg string) string {
 	const maxErrBytes = 1000
+	// Database UTF8 columns reject invalid input even when it is short. Make
+	// the message valid first, then cut only at a complete rune boundary.
+	errMsg = strings.ToValidUTF8(errMsg, "�")
 	if len(errMsg) > maxErrBytes {
-		// Cut at the last rune boundary that keeps the total ≤ maxErrBytes.
-		// Plain byte-slicing can split a multibyte rune and the resulting
-		// invalid UTF-8 fails Postgres' UTF8 encoding check on insert,
-		// masking the real failure with a database error.
-		cut := 0
-		for i, r := range errMsg {
-			end := i + utf8.RuneLen(r)
-			if end > maxErrBytes {
-				break
-			}
-			cut = end
+		cut := maxErrBytes
+		for !utf8.RuneStart(errMsg[cut]) {
+			cut--
 		}
 		errMsg = errMsg[:cut]
 	}
+	return errMsg
+}
+
+func (r *ExportRepository) SetFailed(ctx context.Context, gid, id uuid.UUID, errMsg string) error {
 	return r.db.Export.UpdateOneID(id).
-		Where(export.GroupID(gid)).
-		SetStatus(export.StatusFailed).
-		SetError(errMsg).
-		Exec(ctx)
+		Where(export.GroupID(gid), export.StatusIn(export.StatusPending, export.StatusRunning)).
+		SetStatus(export.StatusFailed).SetError(exportErrorMessage(errMsg)).Exec(ctx)
 }
 
 // Delete removes an export row scoped to gid. Callers must remove the blob
@@ -259,10 +279,7 @@ func (r *ExportRepository) Delete(ctx context.Context, gid uuid.UUID, id uuid.UU
 // group on purpose: this is the cleanup task that sweeps every tenant.
 func (r *ExportRepository) ListOlderThan(ctx context.Context, cutoff time.Time) ([]ExportOut, error) {
 	rows, err := r.db.Export.Query().
-		Where(export.CreatedAtLT(cutoff), export.Or(
-			export.KindEQ(export.KindImport),
-			export.StatusIn(export.StatusCompleted, export.StatusFailed),
-		)).
+		Where(export.CreatedAtLT(cutoff), export.StatusIn(export.StatusCompleted, export.StatusFailed)).
 		All(ctx)
 	if err != nil {
 		return nil, err

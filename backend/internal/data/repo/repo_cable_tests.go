@@ -40,7 +40,7 @@ func (r *EntityRepository) RecordCableTest(ctx context.Context, gid, id uuid.UUI
 	if err != nil || in.Preview {
 		return out, err
 	}
-	return out, tx.Commit()
+	return out, finishCableWrite(ctx, tx)
 }
 
 func appendCableTest(ctx context.Context, db *ent.Client, gid, id uuid.UUID, in CableTestInput) error {

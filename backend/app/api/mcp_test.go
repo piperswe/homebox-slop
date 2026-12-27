@@ -565,7 +565,7 @@ func TestMCPRegressionFixes(t *testing.T) {
 		mcpMethodKey:  mcpToolsCall,
 		mcpParamsKey: map[string]any{
 			"name":          "reporting_spend_summary",
-			mcpArgumentsKey: map[string]any{"locationIds": []string{loc.ID.String()}, "topN": 1},
+			mcpArgumentsKey: map[string]any{testMCPValuationLocationIDs: []string{loc.ID.String()}, "topN": 1},
 		},
 	})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
@@ -634,7 +634,7 @@ func TestMCPRegressionFixes(t *testing.T) {
 		mcpMethodKey:  mcpToolsCall,
 		mcpParamsKey: map[string]any{
 			"name":          "reporting_spend_summary",
-			mcpArgumentsKey: map[string]any{"locationIds": []string{attic.ID.String()}},
+			mcpArgumentsKey: map[string]any{testMCPValuationLocationIDs: []string{attic.ID.String()}},
 		},
 	})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
