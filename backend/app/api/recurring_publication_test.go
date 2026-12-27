@@ -45,7 +45,7 @@ func TestMalformedThumbnailPublicationDoesNotCreateThumbnail(t *testing.T) {
 	}
 	assert.Zero(t, calls)
 	handleThumbnailPublication(ctx, &pubsub.Message{Metadata: map[string]string{
-		"group_id": gid.String(), "attachment_id": aid.String(), "title": "test", "path": "path",
+		"group_id": gid.String(), "attachment_id": aid.String(), serviceTestTitleKey: "test", "path": "path",
 	}}, create)
 	assert.Equal(t, 1, calls)
 }
