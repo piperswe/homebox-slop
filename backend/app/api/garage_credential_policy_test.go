@@ -1,0 +1,99 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
+	"github.com/sysadminsmedia/homebox/backend/pkgs/hasher"
+)
+
+func TestGaragePrivateAccessMatchesRESTAndMCP(t *testing.T) {
+	o := newContactOwner(t)
+	enableTestGarage(t, o)
+	item := o.create("items_create", map[string]any{"name": "Private ownership fixture"})
+	path := "/entities/" + item.String() + "/garage-ownership"
+	ctx := t.Context()
+	cred, err := o.a.repos.FederatedCreds.Create(ctx, o.uid, repo.FederatedCredentialCreate{
+		Name: "Fixture automation", Issuer: "https://issuer.example", Subject: "fixture", Audience: "homebox",
+	})
+	require.NoError(t, err)
+	federated := hasher.GenerateFederatedTokenCtx(ctx)
+	require.NoError(t, o.a.repos.FederatedCreds.CreateToken(ctx, cred.ID, federated.Hash, time.Now().Add(time.Hour)))
+	apiKey, err := o.a.services.User.CreateAPIKey(ctx, o.uid, repo.APIKeyCreate{Name: "Ordinary user credential"})
+	require.NoError(t, err)
+
+	for _, bearer := range []string{o.token, apiKey.Token} {
+		response := garageRequest(o, bearer, http.MethodGet, path, "application/json", nil)
+		require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+		_, failed := o.callAs(bearer, "vehicles_ownership_get", map[string]any{"id": item})
+		require.False(t, failed)
+	}
+
+	const privatePlate = `{"requestKey":"private-plate","jurisdiction":"TX","plate":"TEST-PLATE","effectiveOn":"2025-01-01"}`
+	for _, request := range []struct {
+		method string
+		path   string
+		body   string
+	}{
+		{http.MethodGet, path, ""},
+		{http.MethodGet, path + "/documents", ""},
+		{http.MethodPost, path + "/plates", privatePlate},
+	} {
+		response := garageRequest(o, federated.Raw, request.method, request.path, "application/json", strings.NewReader(request.body))
+		require.Equal(t, http.StatusForbidden, response.Code, response.Body.String())
+	}
+	for _, tc := range []struct {
+		name string
+		args map[string]any
+	}{
+		{"vehicles_ownership_get", map[string]any{"id": item}},
+		{"vehicles_documents_list", map[string]any{"id": item}},
+		{"vehicles_plate_save", map[string]any{"id": item, "settings": map[string]any{
+			"requestKey": "private-plate", "expectedRevision": 0, "jurisdiction": "TX", "plate": "TEST-PLATE", "effectiveOn": "2025-01-01",
+		}}},
+	} {
+		text, failed := o.callAs(federated.Raw, tc.name, tc.args)
+		require.True(t, failed, tc.name)
+		require.Contains(t, text, "workload identity")
+	}
+	private := o.ok("vehicles_ownership_get", map[string]any{"id": item})
+	require.NotContains(t, private, "TEST-PLATE", "rejected writes must not change private records")
+	lookup, failed := o.callAs(federated.Raw, "vehicles_coverage_lookup", map[string]any{"id": item})
+	require.False(t, failed, lookup)
+}
+
+func TestMCPCodeModeNestedCallsShareRateBudget(t *testing.T) {
+	o := newMCPOwner(t, func(cfg *config.Config) {
+		cfg.MCP.RateLimitEnabled = true
+		cfg.MCP.RateLimitRPM = 1
+		cfg.MCP.RateLimitBurst = 3
+	})
+	// One direct call plus the Code Mode wrapper leaves one nested call.
+	o.ok("currency_list", nil)
+	text := o.ok("codemode_read", map[string]any{"code": `
+		call("currency_list", {});
+		try {
+			call("currency_list", {});
+			return {allowed: true};
+		} catch (e) {
+			return {allowed: false, code: e.code, retry: e.retryAfterSeconds};
+		}
+	`})
+	var result struct {
+		Result struct {
+			Allowed bool   `json:"allowed"`
+			Code    string `json:"code"`
+			Retry   int    `json:"retry"`
+		} `json:"result"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(text), &result))
+	require.False(t, result.Result.Allowed)
+	require.Equal(t, "rate_limited", result.Result.Code)
+	require.Positive(t, result.Result.Retry)
+}
