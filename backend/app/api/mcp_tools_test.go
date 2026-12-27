@@ -480,7 +480,7 @@ func TestMCPReportingAndDates(t *testing.T) {
 		ByLocation []bucket `json:"byLocation"`
 	}
 	require.NoError(t, json.Unmarshal([]byte(o.ok("reporting_spend_summary", map[string]any{
-		"locationIds": []any{garage}, "startDate": "2025-01-01",
+		testMCPValuationLocationIDs: []any{garage}, "startDate": "2025-01-01",
 	})), &summary))
 	assert.Equal(t, 1, summary.Matched)
 	assert.Equal(t, []bucket{{Label: "Garage", Total: 10}}, summary.ByLocation)

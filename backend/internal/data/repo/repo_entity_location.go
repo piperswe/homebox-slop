@@ -2,6 +2,9 @@ package repo
 
 import (
 	"context"
+	"strings"
+
+	"entgo.io/ent/dialect/sql"
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
@@ -191,17 +194,28 @@ func resolveEntityLocation(ctx context.Context, c *ent.EntityClient, e *ent.Enti
 	return nearestLocationAncestor(ctx, c, e.Edges.Parent)
 }
 
-// effectiveLocationIn is the query-side twin of resolveEntityLocation:
-// entities parented directly to one of ids, plus entities elsewhere in the
-// tree that name it explicitly.
-func effectiveLocationIn(ids []uuid.UUID) predicate.Entity {
-	return entity.Or(
-		entity.And(
-			entity.HasParentWith(entity.IDIn(ids...)),
-			entity.Not(entity.HasLocation()),
-		),
-		entity.HasLocationWith(entity.IDIn(ids...)),
-	)
+// effectiveLocationIn uses the same bounded resolver as the statistics and
+// counts. The nested CTE is uncorrelated and can be computed once per query.
+func effectiveLocationIn(gid uuid.UUID, ids []uuid.UUID) predicate.Entity {
+	return func(s *sql.Selector) {
+		s.Where(sql.P(func(b *sql.Builder) {
+			b.Ident(s.C(entity.FieldID)).WriteString(" IN (")
+			for i, part := range strings.Split(effectiveLocationCTE, "$1") {
+				if i > 0 {
+					b.Arg(gid)
+				}
+				b.WriteString(part)
+			}
+			b.WriteString("SELECT item_id FROM effective_location WHERE location_id IN (")
+			for i, id := range ids {
+				if i > 0 {
+					b.WriteString(", ")
+				}
+				b.Arg(id)
+			}
+			b.WriteString("))")
+		}))
+	}
 }
 
 // clearChildLocationOverrides drops direct children's overrides so they go back
@@ -239,3 +253,27 @@ func reconcileChildLocationOverrides(ctx context.Context, c *ent.EntityClient, t
 func locationOrParentColumn(table string) string {
 	return "COALESCE(" + table + ".entity_location_entities, " + table + ".entity_children)"
 }
+
+// effectiveLocationCTE resolves every entity's own override or nearest
+// location ancestor, without inheriting an intermediate item's override.
+// Scoped to one collection and bounded for corrupted legacy parent cycles.
+// The following query may join effective_location(item_id, location_id).
+const effectiveLocationCTE = `
+WITH RECURSIVE placement(item_id, ancestor_id, depth) AS (
+	SELECT id, COALESCE(entity_location_entities, entity_children), 0
+	FROM entities WHERE group_entities = $1
+	AND COALESCE(entity_location_entities, entity_children) IS NOT NULL
+	UNION ALL
+	SELECT p.item_id, e.entity_children, p.depth + 1
+	FROM placement p
+	JOIN entities e ON e.id = p.ancestor_id AND e.group_entities = $1
+	JOIN entity_types et ON et.id = e.entity_type_entities AND et.is_location = false
+	WHERE e.entity_children IS NOT NULL AND p.depth < 63
+),
+effective_location(item_id, location_id) AS (
+	SELECT p.item_id, e.id
+	FROM placement p
+	JOIN entities e ON e.id = p.ancestor_id AND e.group_entities = $1
+	JOIN entity_types et ON et.id = e.entity_type_entities AND et.is_location = true
+)
+`
