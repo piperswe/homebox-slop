@@ -5,9 +5,14 @@ import (
 	"errors"
 	"time"
 
+	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/sql"
+
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passwordresettokens"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/user"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 )
@@ -61,9 +66,11 @@ func (r *PasswordResetTokenRepository) GetValidByHash(ctx context.Context, token
 		Where(
 			passwordresettokens.Token(tokenHash),
 			passwordresettokens.UsedAtIsNil(),
-			passwordresettokens.ExpiresAtGT(time.Now()),
+			resetTokenExpiry(time.Now(), false),
+			// Verify the referenced user in the same query. The generated
+			// HasUser alone checks only the foreign-key column for M2O edges.
+			passwordresettokens.HasUserWith(user.IDNEQ(uuid.Nil)),
 		).
-		WithUser().
 		Only(ctx)
 	if err != nil {
 		span.SetAttributes(
@@ -79,7 +86,7 @@ func (r *PasswordResetTokenRepository) GetValidByHash(ctx context.Context, token
 	span.SetAttributes(attribute.Bool("token.found", true))
 	return PasswordResetToken{
 		ID:        row.ID,
-		UserID:    row.Edges.User.ID,
+		UserID:    row.UserID,
 		ExpiresAt: row.ExpiresAt,
 	}, nil
 }
@@ -96,7 +103,8 @@ var ErrPasswordResetTokenAlreadyClaimed = errors.New("password reset token was a
 // ErrPasswordResetTokenAlreadyClaimed if a concurrent caller won the race or
 // if the token expired between GetValidByHash and this call. Callers should
 // claim BEFORE running any side effects (changing the password, etc.) so the
-// token can be used at most once even under contention.
+// token can be used at most once even under contention. The caller-supplied
+// at is the recorded use time, not the clock used to validate expiration.
 func (r *PasswordResetTokenRepository) MarkUsed(ctx context.Context, id uuid.UUID, at time.Time) error {
 	ctx, span := entityTracer().Start(ctx, "repo.PasswordResetTokenRepository.MarkUsed",
 		trace.WithAttributes(attribute.String("token.id", id.String())))
@@ -106,7 +114,7 @@ func (r *PasswordResetTokenRepository) MarkUsed(ctx context.Context, id uuid.UUI
 		Where(
 			passwordresettokens.ID(id),
 			passwordresettokens.UsedAtIsNil(),
-			passwordresettokens.ExpiresAtGT(at),
+			resetTokenExpiry(time.Now(), false),
 		).
 		SetUsedAt(at).
 		Save(ctx)
@@ -149,7 +157,8 @@ func (r *PasswordResetTokenRepository) ConsumeAndChangePassword(ctx context.Cont
 		Where(
 			passwordresettokens.ID(tokenID),
 			passwordresettokens.UsedAtIsNil(),
-			passwordresettokens.ExpiresAtGT(now),
+			resetTokenExpiry(now, false),
+			passwordresettokens.UserID(userID),
 		).
 		SetUsedAt(now).
 		Save(ctx)
@@ -185,7 +194,7 @@ func (r *PasswordResetTokenRepository) PurgeExpired(ctx context.Context) (int, e
 
 	deleted, err := r.db.PasswordResetTokens.Delete().
 		Where(passwordresettokens.Or(
-			passwordresettokens.ExpiresAtLTE(time.Now()),
+			resetTokenExpiry(time.Now(), true),
 			passwordresettokens.UsedAtNotNil(),
 		)).
 		Exec(ctx)
@@ -195,4 +204,28 @@ func (r *PasswordResetTokenRepository) PurgeExpired(ctx context.Context) (int, e
 	}
 	span.SetAttributes(attribute.Int("tokens.deleted.count", deleted))
 	return deleted, nil
+}
+
+// resetTokenExpiry compares instants, rather than SQLite's textual DATETIME
+// representations. Reuse the legacy-compatible SQLite time expression so
+// tokens written with different offsets or DSN formats obey the same lifetime.
+// PostgreSQL already compares typed timestamptz columns correctly. A malformed
+// SQLite timestamp produces NULL and therefore cannot satisfy the live filter.
+func resetTokenExpiry(now time.Time, expired bool) predicate.PasswordResetTokens {
+	return func(s *sql.Selector) {
+		if s.Dialect() != dialect.SQLite {
+			if expired {
+				passwordresettokens.ExpiresAtLTE(now)(s)
+			} else {
+				passwordresettokens.ExpiresAtGT(now)(s)
+			}
+			return
+		}
+		op := " > "
+		if expired {
+			op = " <= "
+		}
+		column := statsTimeExpr(s.Dialect(), s.C(passwordresettokens.FieldExpiresAt))
+		s.Where(sql.ExprP(column+op+"julianday(?)", statsTimeArg(s.Dialect(), now)))
+	}
 }
