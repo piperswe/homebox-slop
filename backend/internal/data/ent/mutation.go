@@ -3952,6 +3952,9 @@ type CableAssertionMutation struct {
 	clearedchannel       bool
 	evidence             *uuid.UUID
 	clearedevidence      bool
+	corrections          map[uuid.UUID]struct{}
+	removedcorrections   map[uuid.UUID]struct{}
+	clearedcorrections   bool
 	supersedes           *uuid.UUID
 	clearedsupersedes    bool
 	done                 bool
@@ -5153,6 +5156,60 @@ func (m *CableAssertionMutation) ResetEvidence() {
 	m.clearedevidence = false
 }
 
+// AddCorrectionIDs adds the "corrections" edge to the CableAssertion entity by ids.
+func (m *CableAssertionMutation) AddCorrectionIDs(ids ...uuid.UUID) {
+	if m.corrections == nil {
+		m.corrections = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.corrections[ids[i]] = struct{}{}
+	}
+}
+
+// ClearCorrections clears the "corrections" edge to the CableAssertion entity.
+func (m *CableAssertionMutation) ClearCorrections() {
+	m.clearedcorrections = true
+}
+
+// CorrectionsCleared reports if the "corrections" edge to the CableAssertion entity was cleared.
+func (m *CableAssertionMutation) CorrectionsCleared() bool {
+	return m.clearedcorrections
+}
+
+// RemoveCorrectionIDs removes the "corrections" edge to the CableAssertion entity by IDs.
+func (m *CableAssertionMutation) RemoveCorrectionIDs(ids ...uuid.UUID) {
+	if m.removedcorrections == nil {
+		m.removedcorrections = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.corrections, ids[i])
+		m.removedcorrections[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedCorrections returns the removed IDs of the "corrections" edge to the CableAssertion entity.
+func (m *CableAssertionMutation) RemovedCorrectionsIDs() (ids []uuid.UUID) {
+	for id := range m.removedcorrections {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// CorrectionsIDs returns the "corrections" edge IDs in the mutation.
+func (m *CableAssertionMutation) CorrectionsIDs() (ids []uuid.UUID) {
+	for id := range m.corrections {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetCorrections resets all changes to the "corrections" edge.
+func (m *CableAssertionMutation) ResetCorrections() {
+	m.corrections = nil
+	m.clearedcorrections = false
+	m.removedcorrections = nil
+}
+
 // ClearSupersedes clears the "supersedes" edge to the CableAssertion entity.
 func (m *CableAssertionMutation) ClearSupersedes() {
 	m.clearedsupersedes = true
@@ -5731,7 +5788,7 @@ func (m *CableAssertionMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CableAssertionMutation) AddedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 9)
 	if m.group != nil {
 		edges = append(edges, cableassertion.EdgeGroup)
 	}
@@ -5752,6 +5809,9 @@ func (m *CableAssertionMutation) AddedEdges() []string {
 	}
 	if m.evidence != nil {
 		edges = append(edges, cableassertion.EdgeEvidence)
+	}
+	if m.corrections != nil {
+		edges = append(edges, cableassertion.EdgeCorrections)
 	}
 	if m.supersedes != nil {
 		edges = append(edges, cableassertion.EdgeSupersedes)
@@ -5791,6 +5851,12 @@ func (m *CableAssertionMutation) AddedIDs(name string) []ent.Value {
 		if id := m.evidence; id != nil {
 			return []ent.Value{*id}
 		}
+	case cableassertion.EdgeCorrections:
+		ids := make([]ent.Value, 0, len(m.corrections))
+		for id := range m.corrections {
+			ids = append(ids, id)
+		}
+		return ids
 	case cableassertion.EdgeSupersedes:
 		if id := m.supersedes; id != nil {
 			return []ent.Value{*id}
@@ -5801,19 +5867,30 @@ func (m *CableAssertionMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CableAssertionMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 9)
+	if m.removedcorrections != nil {
+		edges = append(edges, cableassertion.EdgeCorrections)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *CableAssertionMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case cableassertion.EdgeCorrections:
+		ids := make([]ent.Value, 0, len(m.removedcorrections))
+		for id := range m.removedcorrections {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CableAssertionMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 9)
 	if m.clearedgroup {
 		edges = append(edges, cableassertion.EdgeGroup)
 	}
@@ -5834,6 +5911,9 @@ func (m *CableAssertionMutation) ClearedEdges() []string {
 	}
 	if m.clearedevidence {
 		edges = append(edges, cableassertion.EdgeEvidence)
+	}
+	if m.clearedcorrections {
+		edges = append(edges, cableassertion.EdgeCorrections)
 	}
 	if m.clearedsupersedes {
 		edges = append(edges, cableassertion.EdgeSupersedes)
@@ -5859,6 +5939,8 @@ func (m *CableAssertionMutation) EdgeCleared(name string) bool {
 		return m.clearedchannel
 	case cableassertion.EdgeEvidence:
 		return m.clearedevidence
+	case cableassertion.EdgeCorrections:
+		return m.clearedcorrections
 	case cableassertion.EdgeSupersedes:
 		return m.clearedsupersedes
 	}
@@ -5921,6 +6003,9 @@ func (m *CableAssertionMutation) ResetEdge(name string) error {
 		return nil
 	case cableassertion.EdgeEvidence:
 		m.ResetEvidence()
+		return nil
+	case cableassertion.EdgeCorrections:
+		m.ResetCorrections()
 		return nil
 	case cableassertion.EdgeSupersedes:
 		m.ResetSupersedes()
@@ -18209,30 +18294,33 @@ func (m *CableReceiptMutation) ResetEdge(name string) error {
 // CableRunMutation represents an operation that mutates the CableRun nodes in the graph.
 type CableRunMutation struct {
 	config
-	op              Op
-	typ             string
-	id              *uuid.UUID
-	created_at      *time.Time
-	updated_at      *time.Time
-	observed_at     *time.Time
-	method          *string
-	operator_label  *string
-	conditions      *string
-	outcome         *string
-	raw_text        *string
-	tester_snapshot *string
-	clearedFields   map[string]struct{}
-	group           *uuid.UUID
-	clearedgroup    bool
-	profile         *uuid.UUID
-	clearedprofile  bool
-	tester          *uuid.UUID
-	clearedtester   bool
-	corrects        *uuid.UUID
-	clearedcorrects bool
-	done            bool
-	oldValue        func(context.Context) (*CableRun, error)
-	predicates      []predicate.CableRun
+	op                 Op
+	typ                string
+	id                 *uuid.UUID
+	created_at         *time.Time
+	updated_at         *time.Time
+	observed_at        *time.Time
+	method             *string
+	operator_label     *string
+	conditions         *string
+	outcome            *string
+	raw_text           *string
+	tester_snapshot    *string
+	clearedFields      map[string]struct{}
+	group              *uuid.UUID
+	clearedgroup       bool
+	profile            *uuid.UUID
+	clearedprofile     bool
+	tester             *uuid.UUID
+	clearedtester      bool
+	corrections        map[uuid.UUID]struct{}
+	removedcorrections map[uuid.UUID]struct{}
+	clearedcorrections bool
+	corrects           *uuid.UUID
+	clearedcorrects    bool
+	done               bool
+	oldValue           func(context.Context) (*CableRun, error)
+	predicates         []predicate.CableRun
 }
 
 var _ ent.Mutation = (*CableRunMutation)(nil)
@@ -18914,6 +19002,60 @@ func (m *CableRunMutation) ResetTester() {
 	m.clearedtester = false
 }
 
+// AddCorrectionIDs adds the "corrections" edge to the CableRun entity by ids.
+func (m *CableRunMutation) AddCorrectionIDs(ids ...uuid.UUID) {
+	if m.corrections == nil {
+		m.corrections = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.corrections[ids[i]] = struct{}{}
+	}
+}
+
+// ClearCorrections clears the "corrections" edge to the CableRun entity.
+func (m *CableRunMutation) ClearCorrections() {
+	m.clearedcorrections = true
+}
+
+// CorrectionsCleared reports if the "corrections" edge to the CableRun entity was cleared.
+func (m *CableRunMutation) CorrectionsCleared() bool {
+	return m.clearedcorrections
+}
+
+// RemoveCorrectionIDs removes the "corrections" edge to the CableRun entity by IDs.
+func (m *CableRunMutation) RemoveCorrectionIDs(ids ...uuid.UUID) {
+	if m.removedcorrections == nil {
+		m.removedcorrections = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.corrections, ids[i])
+		m.removedcorrections[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedCorrections returns the removed IDs of the "corrections" edge to the CableRun entity.
+func (m *CableRunMutation) RemovedCorrectionsIDs() (ids []uuid.UUID) {
+	for id := range m.removedcorrections {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// CorrectionsIDs returns the "corrections" edge IDs in the mutation.
+func (m *CableRunMutation) CorrectionsIDs() (ids []uuid.UUID) {
+	for id := range m.corrections {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetCorrections resets all changes to the "corrections" edge.
+func (m *CableRunMutation) ResetCorrections() {
+	m.corrections = nil
+	m.clearedcorrections = false
+	m.removedcorrections = nil
+}
+
 // ClearCorrects clears the "corrects" edge to the CableRun entity.
 func (m *CableRunMutation) ClearCorrects() {
 	m.clearedcorrects = true
@@ -19293,7 +19435,7 @@ func (m *CableRunMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CableRunMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.group != nil {
 		edges = append(edges, cablerun.EdgeGroup)
 	}
@@ -19302,6 +19444,9 @@ func (m *CableRunMutation) AddedEdges() []string {
 	}
 	if m.tester != nil {
 		edges = append(edges, cablerun.EdgeTester)
+	}
+	if m.corrections != nil {
+		edges = append(edges, cablerun.EdgeCorrections)
 	}
 	if m.corrects != nil {
 		edges = append(edges, cablerun.EdgeCorrects)
@@ -19325,6 +19470,12 @@ func (m *CableRunMutation) AddedIDs(name string) []ent.Value {
 		if id := m.tester; id != nil {
 			return []ent.Value{*id}
 		}
+	case cablerun.EdgeCorrections:
+		ids := make([]ent.Value, 0, len(m.corrections))
+		for id := range m.corrections {
+			ids = append(ids, id)
+		}
+		return ids
 	case cablerun.EdgeCorrects:
 		if id := m.corrects; id != nil {
 			return []ent.Value{*id}
@@ -19335,19 +19486,30 @@ func (m *CableRunMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CableRunMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
+	if m.removedcorrections != nil {
+		edges = append(edges, cablerun.EdgeCorrections)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *CableRunMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case cablerun.EdgeCorrections:
+		ids := make([]ent.Value, 0, len(m.removedcorrections))
+		for id := range m.removedcorrections {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CableRunMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.clearedgroup {
 		edges = append(edges, cablerun.EdgeGroup)
 	}
@@ -19356,6 +19518,9 @@ func (m *CableRunMutation) ClearedEdges() []string {
 	}
 	if m.clearedtester {
 		edges = append(edges, cablerun.EdgeTester)
+	}
+	if m.clearedcorrections {
+		edges = append(edges, cablerun.EdgeCorrections)
 	}
 	if m.clearedcorrects {
 		edges = append(edges, cablerun.EdgeCorrects)
@@ -19373,6 +19538,8 @@ func (m *CableRunMutation) EdgeCleared(name string) bool {
 		return m.clearedprofile
 	case cablerun.EdgeTester:
 		return m.clearedtester
+	case cablerun.EdgeCorrections:
+		return m.clearedcorrections
 	case cablerun.EdgeCorrects:
 		return m.clearedcorrects
 	}
@@ -19412,6 +19579,9 @@ func (m *CableRunMutation) ResetEdge(name string) error {
 	case cablerun.EdgeTester:
 		m.ResetTester()
 		return nil
+	case cablerun.EdgeCorrections:
+		m.ResetCorrections()
+		return nil
 	case cablerun.EdgeCorrects:
 		m.ResetCorrects()
 		return nil
@@ -19422,37 +19592,40 @@ func (m *CableRunMutation) ResetEdge(name string) error {
 // CableStockMovementMutation represents an operation that mutates the CableStockMovement nodes in the graph.
 type CableStockMovementMutation struct {
 	config
-	op              Op
-	typ             string
-	id              *uuid.UUID
-	created_at      *time.Time
-	updated_at      *time.Time
-	sequence_no     *int64
-	addsequence_no  *int64
-	snapshot        *string
-	operation       *string
-	occurred_at     *time.Time
-	delta_mm        *int64
-	adddelta_mm     *int64
-	remaining_mm    *int64
-	addremaining_mm *int64
-	waste_mm        *int64
-	addwaste_mm     *int64
-	amount_minor    *int64
-	addamount_minor *int64
-	currency        *string
-	clearedFields   map[string]struct{}
-	group           *uuid.UUID
-	clearedgroup    bool
-	spool           *uuid.UUID
-	clearedspool    bool
-	lead            *uuid.UUID
-	clearedlead     bool
-	corrects        *uuid.UUID
-	clearedcorrects bool
-	done            bool
-	oldValue        func(context.Context) (*CableStockMovement, error)
-	predicates      []predicate.CableStockMovement
+	op                 Op
+	typ                string
+	id                 *uuid.UUID
+	created_at         *time.Time
+	updated_at         *time.Time
+	sequence_no        *int64
+	addsequence_no     *int64
+	snapshot           *string
+	operation          *string
+	occurred_at        *time.Time
+	delta_mm           *int64
+	adddelta_mm        *int64
+	remaining_mm       *int64
+	addremaining_mm    *int64
+	waste_mm           *int64
+	addwaste_mm        *int64
+	amount_minor       *int64
+	addamount_minor    *int64
+	currency           *string
+	clearedFields      map[string]struct{}
+	group              *uuid.UUID
+	clearedgroup       bool
+	spool              *uuid.UUID
+	clearedspool       bool
+	lead               *uuid.UUID
+	clearedlead        bool
+	corrections        map[uuid.UUID]struct{}
+	removedcorrections map[uuid.UUID]struct{}
+	clearedcorrections bool
+	corrects           *uuid.UUID
+	clearedcorrects    bool
+	done               bool
+	oldValue           func(context.Context) (*CableStockMovement, error)
+	predicates         []predicate.CableStockMovement
 }
 
 var _ ent.Mutation = (*CableStockMovementMutation)(nil)
@@ -20347,6 +20520,60 @@ func (m *CableStockMovementMutation) ResetLead() {
 	m.clearedlead = false
 }
 
+// AddCorrectionIDs adds the "corrections" edge to the CableStockMovement entity by ids.
+func (m *CableStockMovementMutation) AddCorrectionIDs(ids ...uuid.UUID) {
+	if m.corrections == nil {
+		m.corrections = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.corrections[ids[i]] = struct{}{}
+	}
+}
+
+// ClearCorrections clears the "corrections" edge to the CableStockMovement entity.
+func (m *CableStockMovementMutation) ClearCorrections() {
+	m.clearedcorrections = true
+}
+
+// CorrectionsCleared reports if the "corrections" edge to the CableStockMovement entity was cleared.
+func (m *CableStockMovementMutation) CorrectionsCleared() bool {
+	return m.clearedcorrections
+}
+
+// RemoveCorrectionIDs removes the "corrections" edge to the CableStockMovement entity by IDs.
+func (m *CableStockMovementMutation) RemoveCorrectionIDs(ids ...uuid.UUID) {
+	if m.removedcorrections == nil {
+		m.removedcorrections = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.corrections, ids[i])
+		m.removedcorrections[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedCorrections returns the removed IDs of the "corrections" edge to the CableStockMovement entity.
+func (m *CableStockMovementMutation) RemovedCorrectionsIDs() (ids []uuid.UUID) {
+	for id := range m.removedcorrections {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// CorrectionsIDs returns the "corrections" edge IDs in the mutation.
+func (m *CableStockMovementMutation) CorrectionsIDs() (ids []uuid.UUID) {
+	for id := range m.corrections {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetCorrections resets all changes to the "corrections" edge.
+func (m *CableStockMovementMutation) ResetCorrections() {
+	m.corrections = nil
+	m.clearedcorrections = false
+	m.removedcorrections = nil
+}
+
 // ClearCorrects clears the "corrects" edge to the CableStockMovement entity.
 func (m *CableStockMovementMutation) ClearCorrects() {
 	m.clearedcorrects = true
@@ -20841,7 +21068,7 @@ func (m *CableStockMovementMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CableStockMovementMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.group != nil {
 		edges = append(edges, cablestockmovement.EdgeGroup)
 	}
@@ -20850,6 +21077,9 @@ func (m *CableStockMovementMutation) AddedEdges() []string {
 	}
 	if m.lead != nil {
 		edges = append(edges, cablestockmovement.EdgeLead)
+	}
+	if m.corrections != nil {
+		edges = append(edges, cablestockmovement.EdgeCorrections)
 	}
 	if m.corrects != nil {
 		edges = append(edges, cablestockmovement.EdgeCorrects)
@@ -20873,6 +21103,12 @@ func (m *CableStockMovementMutation) AddedIDs(name string) []ent.Value {
 		if id := m.lead; id != nil {
 			return []ent.Value{*id}
 		}
+	case cablestockmovement.EdgeCorrections:
+		ids := make([]ent.Value, 0, len(m.corrections))
+		for id := range m.corrections {
+			ids = append(ids, id)
+		}
+		return ids
 	case cablestockmovement.EdgeCorrects:
 		if id := m.corrects; id != nil {
 			return []ent.Value{*id}
@@ -20883,19 +21119,30 @@ func (m *CableStockMovementMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CableStockMovementMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
+	if m.removedcorrections != nil {
+		edges = append(edges, cablestockmovement.EdgeCorrections)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *CableStockMovementMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case cablestockmovement.EdgeCorrections:
+		ids := make([]ent.Value, 0, len(m.removedcorrections))
+		for id := range m.removedcorrections {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CableStockMovementMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.clearedgroup {
 		edges = append(edges, cablestockmovement.EdgeGroup)
 	}
@@ -20904,6 +21151,9 @@ func (m *CableStockMovementMutation) ClearedEdges() []string {
 	}
 	if m.clearedlead {
 		edges = append(edges, cablestockmovement.EdgeLead)
+	}
+	if m.clearedcorrections {
+		edges = append(edges, cablestockmovement.EdgeCorrections)
 	}
 	if m.clearedcorrects {
 		edges = append(edges, cablestockmovement.EdgeCorrects)
@@ -20921,6 +21171,8 @@ func (m *CableStockMovementMutation) EdgeCleared(name string) bool {
 		return m.clearedspool
 	case cablestockmovement.EdgeLead:
 		return m.clearedlead
+	case cablestockmovement.EdgeCorrections:
+		return m.clearedcorrections
 	case cablestockmovement.EdgeCorrects:
 		return m.clearedcorrects
 	}
@@ -20959,6 +21211,9 @@ func (m *CableStockMovementMutation) ResetEdge(name string) error {
 		return nil
 	case cablestockmovement.EdgeLead:
 		m.ResetLead()
+		return nil
+	case cablestockmovement.EdgeCorrections:
+		m.ResetCorrections()
 		return nil
 	case cablestockmovement.EdgeCorrects:
 		m.ResetCorrects()
@@ -33982,6 +34237,7 @@ type EntityTypeMutation struct {
 	description             *string
 	is_location             *bool
 	icon                    *string
+	color                   *string
 	clearedFields           map[string]struct{}
 	group                   *uuid.UUID
 	clearedgroup            bool
@@ -34341,6 +34597,55 @@ func (m *EntityTypeMutation) ResetIcon() {
 	delete(m.clearedFields, entitytype.FieldIcon)
 }
 
+// SetColor sets the "color" field.
+func (m *EntityTypeMutation) SetColor(s string) {
+	m.color = &s
+}
+
+// Color returns the value of the "color" field in the mutation.
+func (m *EntityTypeMutation) Color() (r string, exists bool) {
+	v := m.color
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldColor returns the old "color" field's value of the EntityType entity.
+// If the EntityType object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityTypeMutation) OldColor(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldColor is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldColor requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldColor: %w", err)
+	}
+	return oldValue.Color, nil
+}
+
+// ClearColor clears the value of the "color" field.
+func (m *EntityTypeMutation) ClearColor() {
+	m.color = nil
+	m.clearedFields[entitytype.FieldColor] = struct{}{}
+}
+
+// ColorCleared returns if the "color" field was cleared in this mutation.
+func (m *EntityTypeMutation) ColorCleared() bool {
+	_, ok := m.clearedFields[entitytype.FieldColor]
+	return ok
+}
+
+// ResetColor resets all changes to the "color" field.
+func (m *EntityTypeMutation) ResetColor() {
+	m.color = nil
+	delete(m.clearedFields, entitytype.FieldColor)
+}
+
 // SetGroupID sets the "group" edge to the Group entity by id.
 func (m *EntityTypeMutation) SetGroupID(id uuid.UUID) {
 	m.group = &id
@@ -34507,7 +34812,7 @@ func (m *EntityTypeMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *EntityTypeMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 7)
 	if m.created_at != nil {
 		fields = append(fields, entitytype.FieldCreatedAt)
 	}
@@ -34525,6 +34830,9 @@ func (m *EntityTypeMutation) Fields() []string {
 	}
 	if m.icon != nil {
 		fields = append(fields, entitytype.FieldIcon)
+	}
+	if m.color != nil {
+		fields = append(fields, entitytype.FieldColor)
 	}
 	return fields
 }
@@ -34546,6 +34854,8 @@ func (m *EntityTypeMutation) Field(name string) (ent.Value, bool) {
 		return m.IsLocation()
 	case entitytype.FieldIcon:
 		return m.Icon()
+	case entitytype.FieldColor:
+		return m.Color()
 	}
 	return nil, false
 }
@@ -34567,6 +34877,8 @@ func (m *EntityTypeMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldIsLocation(ctx)
 	case entitytype.FieldIcon:
 		return m.OldIcon(ctx)
+	case entitytype.FieldColor:
+		return m.OldColor(ctx)
 	}
 	return nil, fmt.Errorf("unknown EntityType field %s", name)
 }
@@ -34618,6 +34930,13 @@ func (m *EntityTypeMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetIcon(v)
 		return nil
+	case entitytype.FieldColor:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetColor(v)
+		return nil
 	}
 	return fmt.Errorf("unknown EntityType field %s", name)
 }
@@ -34654,6 +34973,9 @@ func (m *EntityTypeMutation) ClearedFields() []string {
 	if m.FieldCleared(entitytype.FieldIcon) {
 		fields = append(fields, entitytype.FieldIcon)
 	}
+	if m.FieldCleared(entitytype.FieldColor) {
+		fields = append(fields, entitytype.FieldColor)
+	}
 	return fields
 }
 
@@ -34673,6 +34995,9 @@ func (m *EntityTypeMutation) ClearField(name string) error {
 		return nil
 	case entitytype.FieldIcon:
 		m.ClearIcon()
+		return nil
+	case entitytype.FieldColor:
+		m.ClearColor()
 		return nil
 	}
 	return fmt.Errorf("unknown EntityType nullable field %s", name)
@@ -34699,6 +35024,9 @@ func (m *EntityTypeMutation) ResetField(name string) error {
 		return nil
 	case entitytype.FieldIcon:
 		m.ResetIcon()
+		return nil
+	case entitytype.FieldColor:
+		m.ResetColor()
 		return nil
 	}
 	return fmt.Errorf("unknown EntityType field %s", name)

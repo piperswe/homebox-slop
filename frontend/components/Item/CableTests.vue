@@ -56,6 +56,19 @@
   const draft = ref<CableTestInput>();
   const preview = ref<CableHistory>();
   const busy = ref(false);
+  const recordButton = ref<HTMLButtonElement>();
+  const reviewTitle = ref<HTMLElement>();
+  const editor = ref<HTMLFormElement>();
+  const feedback = ref<HTMLElement>();
+  watch(
+    [draft, preview],
+    () => {
+      if (preview.value) reviewTitle.value?.focus();
+      else if (draft.value) editor.value?.querySelector<HTMLElement>("select:enabled,input:enabled")?.focus();
+      else recordButton.value?.focus();
+    },
+    { flush: "post" }
+  );
   const notice = ref("");
   const profile = computed(() => props.detail.profile);
   const presets = computed(() => props.catalog.presets);
@@ -172,8 +185,11 @@
       preview.value = undefined;
       draft.value = undefined;
       notice.value = "Cable test saved.";
+    } catch {
+      notice.value = "Could not confirm the result. Check your connection and retry the same submission.";
     } finally {
       busy.value = false;
+      if (draft.value && notice.value) feedback.value?.focus();
     }
   }
   function revise() {
@@ -184,7 +200,7 @@
 <template>
   <section aria-label="Cable evidence" class="mt-4 border-t pt-3">
     <h3 class="font-semibold">Capabilities and evidence</h3>
-    <p role="status">{{ notice }}</p>
+    <p ref="feedback" role="status" tabindex="-1" class="scroll-mt-24">{{ busy ? "Processing evidence…" : notice }}</p>
     <template v-if="history">
       <div class="grid gap-2 md:grid-cols-2">
         <div v-for="g in groups" :key="g" class="rounded border p-2">
@@ -196,7 +212,7 @@
         </div>
       </div>
       <template v-if="!draft">
-        <button type="button" @click="start()">Record cable test</button>
+        <button ref="recordButton" type="button" @click="start()">Record cable test</button>
 
         <LabelTemplatePrintButton :id="item.id" type="item" :name="item.name" variant="outline" />
         <details>
@@ -215,10 +231,10 @@
           </article>
         </details>
       </template>
-      <form v-else @submit.prevent="submit">
+      <form v-else ref="editor" @submit.prevent="submit">
         <fieldset :disabled="busy">
           <template v-if="preview">
-            <h4>Preview after submission</h4>
+            <h4 ref="reviewTitle" tabindex="-1" class="scroll-mt-24">Preview after submission</h4>
             <p>{{ draft.method }} · {{ draft.tester }} · {{ draft.conditions }}</p>
             <p v-if="draft.correctsId">This correction preserves the earlier run in history.</p>
             <p v-for="r in preview.results.filter(r => r.current)" :key="r.id">

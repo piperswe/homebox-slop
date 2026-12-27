@@ -164,6 +164,62 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/cables.Catalog"
+  /v1/cables/counts:
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Cables
+      summary: Cable Library dashboard counts
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.CableCounts"
+  /v1/cables/find:
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Cables
+      summary: Find available directional cable paths between two sockets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/cables.Finder"
+        description: Cable requirements
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/cables.Suggestions"
+  /v1/cables/search:
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Cables
+      summary: Search cable profiles within this collection
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.CableQuery"
+        description: Cable requirements
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.CablePage"
   /v1/coverage:
     get:
       security:
@@ -439,6 +495,14 @@ paths:
     put:
       security:
         - Bearer: []
+      description: >-
+        Send a complete update payload. A name-only PUT can cause data loss.
+
+        Omitting fields or tagIds removes all custom fields or tags, respectively.
+
+        Keep each existing custom field's id. Omitting assetId resets the asset ID.
+
+        Omitting parentId can unparent the entity. Omitting entityTypeId keeps its current type.
       tags:
         - Entities
       summary: Update Entity
@@ -504,6 +568,12 @@ paths:
     patch:
       security:
         - Bearer: []
+      description: >-
+        Update quantity, parentId, locationId, entityTypeId or tagIds.
+
+        PATCH leaves custom fields untouched. To rename an entity, change its
+
+        purchase price or edit custom fields, use GET followed by a complete PUT.
       tags:
         - Entities
       summary: Patch Entity
@@ -982,6 +1052,82 @@ paths:
             "*/*":
               schema:
                 $ref: "#/components/schemas/garage.BuyerHistory"
+  "/v1/entities/{id}/cable-batches":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Cables
+      summary: Preview or confirm batch creation or lot conversion
+      parameters:
+        - description: Template or lot ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.CableBatch"
+        description: Units and optional confirmation
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.CableBatchPlan"
+  "/v1/entities/{id}/cable-connections":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Cables
+      summary: Read device ports and connection history
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.CableConnections"
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Cables
+      summary: Manage a device port or record a connection change
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.ConnectionCommand"
+        description: Port or connection command
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.CableConnections"
   "/v1/entities/{id}/cable-profile":
     get:
       security:
@@ -5483,6 +5629,34 @@ paths:
             "*/*":
               schema:
                 $ref: "#/components/schemas/repo.WheelMeasurementView"
+  "/v1/entities/{id}/wire-cuts":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Cables
+      summary: Preview a spool cut or confirm the returned allocation
+      parameters:
+        - description: Spool ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.CableCut"
+        description: Cut and optional confirmation
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/cables.CutPlan"
   "/v1/entities/{id}/wire-stock":
     get:
       security:
@@ -8622,6 +8796,16 @@ components:
         - RoleAdmin
         - RoleUser
         - RoleAttachments
+    cables.Allocation:
+      type: object
+      properties:
+        market:
+          type: integer
+          nullable: true
+        purchase:
+          type: integer
+        sold:
+          type: integer
     cables.Catalog:
       type: object
       properties:
@@ -8721,6 +8905,33 @@ components:
         outputMv:
           type: integer
           nullable: true
+    cables.CutPlan:
+      type: object
+      properties:
+        currency:
+          type: string
+        decimals:
+          type: integer
+        digest:
+          type: string
+        output:
+          $ref: "#/components/schemas/cables.Allocation"
+        remainingMm:
+          type: integer
+          nullable: true
+        spool:
+          $ref: "#/components/schemas/cables.Allocation"
+    cables.EndFilter:
+      type: object
+      properties:
+        connector:
+          type: string
+        role:
+          type: string
+        subtype:
+          type: string
+        termination:
+          type: string
     cables.Endpoint:
       type: object
       properties:
@@ -8744,6 +8955,35 @@ components:
           type: string
         termination:
           type: string
+    cables.Finder:
+      type: object
+      properties:
+        destination:
+          $ref: "#/components/schemas/cables.Socket"
+        includeUnknown:
+          type: boolean
+        inputMv:
+          type: integer
+          nullable: true
+        intermediates:
+          type: integer
+        minimumMm:
+          type: integer
+        outputMv:
+          type: integer
+          nullable: true
+        protocol:
+          type: string
+        requirements:
+          type: array
+          items:
+            $ref: "#/components/schemas/cables.Requirement"
+        signals:
+          type: array
+          items:
+            type: string
+        source:
+          $ref: "#/components/schemas/cables.Socket"
     cables.Interval:
       type: object
       properties:
@@ -8755,6 +8995,23 @@ components:
           type: integer
         upperInclusive:
           type: boolean
+    cables.Match:
+      type: object
+      properties:
+        assertions:
+          type: array
+          items:
+            type: string
+        configurationId:
+          type: string
+          nullable: true
+        missing:
+          type: array
+          items:
+            type: string
+        pathId:
+          type: string
+          nullable: true
     cables.Observation:
       type: object
       properties:
@@ -8886,6 +9143,97 @@ components:
           type: integer
         unit:
           type: string
+    cables.Proposal:
+      type: object
+      properties:
+        confidence:
+          type: string
+        reasons:
+          type: array
+          items:
+            type: string
+        segments:
+          type: array
+          items:
+            $ref: "#/components/schemas/cables.Segment"
+    cables.Requirement:
+      type: object
+      properties:
+        boolValue:
+          type: boolean
+          nullable: true
+        comparator:
+          type: string
+        evidence:
+          type: string
+        keyValue:
+          type: string
+          nullable: true
+        members:
+          type: array
+          items:
+            type: string
+        mode:
+          allOf:
+            - $ref: "#/components/schemas/cables.VideoMode"
+          nullable: true
+        numberValue:
+          type: integer
+          nullable: true
+        property:
+          type: string
+        unit:
+          type: string
+    cables.Segment:
+      type: object
+      properties:
+        configuration:
+          allOf:
+            - $ref: "#/components/schemas/cables.Configuration"
+          nullable: true
+        from:
+          $ref: "#/components/schemas/cables.Endpoint"
+        id:
+          type: string
+        lengthMm:
+          type: integer
+          nullable: true
+        location:
+          type: string
+        match:
+          $ref: "#/components/schemas/cables.Match"
+        name:
+          type: string
+        to:
+          $ref: "#/components/schemas/cables.Endpoint"
+    cables.Socket:
+      type: object
+      properties:
+        connector:
+          type: string
+        deviceId:
+          type: string
+          nullable: true
+        polarity:
+          type: string
+        portId:
+          type: string
+          nullable: true
+        role:
+          type: string
+        subtype:
+          type: string
+        termination:
+          type: string
+    cables.Suggestions:
+      type: object
+      properties:
+        routes:
+          type: array
+          items:
+            $ref: "#/components/schemas/cables.Proposal"
+        truncated:
+          type: boolean
     cables.Tip:
       type: object
       properties:
@@ -9666,6 +10014,9 @@ components:
     ent.EntityType:
       type: object
       properties:
+        color:
+          description: Color holds the value of the "color" field.
+          type: string
         created_at:
           description: CreatedAt holds the value of the "created_at" field.
           type: string
@@ -12056,6 +12407,137 @@ components:
           type: string
         search_engine_name:
           type: string
+    repo.CableBatch:
+      type: object
+      required:
+        - requestKey
+      properties:
+        citation:
+          type: string
+        claims:
+          type: array
+          items:
+            $ref: "#/components/schemas/cables.Observation"
+        confirm:
+          allOf:
+            - $ref: "#/components/schemas/repo.CableBatchPlan"
+          nullable: true
+        keep:
+          type: integer
+        physicalCount:
+          type: integer
+        profile:
+          $ref: "#/components/schemas/cables.Profile"
+        requestKey:
+          type: string
+          maxLength: 128
+        split:
+          type: boolean
+        units:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.CableUnit"
+    repo.CableBatchPlan:
+      type: object
+      properties:
+        currency:
+          type: string
+        decimals:
+          type: integer
+        digest:
+          type: string
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.CableBatchRow"
+        sourceVersion:
+          type: string
+    repo.CableBatchRow:
+      type: object
+      properties:
+        amount:
+          $ref: "#/components/schemas/cables.Allocation"
+        asset:
+          type: integer
+        id:
+          type: string
+    repo.CableConnection:
+      type: object
+      properties:
+        configurationId:
+          type: string
+          nullable: true
+        connectedAt:
+          type: string
+        disconnectedAt:
+          type: string
+          nullable: true
+        endpointId:
+          type: string
+          nullable: true
+        id:
+          type: string
+        portId:
+          type: string
+          nullable: true
+        revision:
+          type: integer
+        snapshot:
+          type: string
+    repo.CableConnections:
+      type: object
+      properties:
+        links:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.CableConnection"
+        ports:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.DevicePort"
+    repo.CableCounts:
+      type: object
+      properties:
+        candidates:
+          type: integer
+        installed:
+          type: integer
+        profiles:
+          type: integer
+        recentFailures:
+          type: integer
+        untested:
+          type: integer
+    repo.CableCut:
+      type: object
+      required:
+        - requestKey
+      properties:
+        confirm:
+          allOf:
+            - $ref: "#/components/schemas/cables.CutPlan"
+          nullable: true
+        expectedRevision:
+          type: integer
+        leadId:
+          type: string
+        lengthMm:
+          type: integer
+        name:
+          type: string
+        requestKey:
+          type: string
+          maxLength: 128
+        reverseId:
+          type: string
+          nullable: true
+        shareBps:
+          type: integer
+          nullable: true
+        source:
+          type: string
+        wasteMm:
+          type: integer
     repo.CableDefinitionInput:
       type: object
       required:
@@ -12128,9 +12610,87 @@ components:
         requestKey:
           type: string
           maxLength: 128
+        restock:
+          type: boolean
         source:
           type: string
           maxLength: 255
+    repo.CablePage:
+      type: object
+      properties:
+        applied:
+          $ref: "#/components/schemas/repo.CableQuery"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.CableRow"
+        ranked:
+          type: boolean
+        total:
+          type: integer
+    repo.CableQuery:
+      type: object
+      properties:
+        asset:
+          type: integer
+        availability:
+          type: string
+        construction:
+          type: string
+        directional:
+          type: boolean
+        from:
+          $ref: "#/components/schemas/cables.EndFilter"
+        includeArchived:
+          type: boolean
+        includeSold:
+          type: boolean
+        includeUnknown:
+          type: boolean
+        kind:
+          type: string
+        limit:
+          type: integer
+        locationId:
+          type: string
+          nullable: true
+        maximumMm:
+          type: integer
+          nullable: true
+        minimumMm:
+          type: integer
+          nullable: true
+        offset:
+          type: integer
+        pathKind:
+          type: string
+        protocol:
+          type: string
+        rankText:
+          type: string
+        remainingMm:
+          type: integer
+          nullable: true
+        requireTip:
+          type: boolean
+        requirements:
+          type: array
+          items:
+            $ref: "#/components/schemas/cables.Requirement"
+        signals:
+          type: array
+          items:
+            type: string
+        sort:
+          type: string
+        stock:
+          type: boolean
+        subtree:
+          type: boolean
+        text:
+          type: string
+        to:
+          $ref: "#/components/schemas/cables.EndFilter"
     repo.CableResult:
       type: object
       properties:
@@ -12225,6 +12785,44 @@ components:
           type: string
         verified:
           type: boolean
+    repo.CableRow:
+      type: object
+      properties:
+        configuration:
+          allOf:
+            - $ref: "#/components/schemas/cables.Configuration"
+          nullable: true
+        endpoints:
+          type: array
+          items:
+            $ref: "#/components/schemas/cables.Endpoint"
+        evidence:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.CableResult"
+        installed:
+          type: boolean
+        item:
+          $ref: "#/components/schemas/repo.EntitySummary"
+        kind:
+          type: string
+        lastTest:
+          type: string
+          nullable: true
+        lengthMm:
+          type: integer
+          nullable: true
+        match:
+          $ref: "#/components/schemas/cables.Match"
+        remainingMm:
+          type: integer
+          nullable: true
+        reserved:
+          type: boolean
+        sold:
+          type: boolean
+        tipUnavailable:
+          type: boolean
     repo.CableSave:
       type: object
       required:
@@ -12249,14 +12847,21 @@ components:
     repo.CableStockEntry:
       type: object
       properties:
+        amountMinor:
+          type: integer
         correctsId:
           type: string
           nullable: true
+        currency:
+          type: string
         deltaMm:
           type: integer
           nullable: true
         id:
           type: string
+        leadId:
+          type: string
+          nullable: true
         occurredAt:
           type: string
         operation:
@@ -12266,6 +12871,8 @@ components:
           nullable: true
         snapshot:
           type: string
+        wasteMm:
+          type: integer
     repo.CableTestInput:
       type: object
       required:
@@ -12303,6 +12910,22 @@ components:
         testerId:
           type: string
           nullable: true
+    repo.CableUnit:
+      type: object
+      properties:
+        colors:
+          type: string
+        lengthMm:
+          type: integer
+          nullable: true
+        name:
+          type: string
+        photos:
+          type: array
+          items:
+            type: string
+        serial:
+          type: string
     repo.CaptureDraftSummary:
       type: object
       properties:
@@ -12745,6 +13368,36 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/repo.ComponentWork"
+    repo.ConnectionCommand:
+      type: object
+      required:
+        - requestKey
+      properties:
+        action:
+          type: string
+        configurationId:
+          type: string
+          nullable: true
+        endpointId:
+          type: string
+          nullable: true
+        expectedRevision:
+          type: integer
+        linkId:
+          type: string
+          nullable: true
+        notes:
+          type: string
+        port:
+          allOf:
+            - $ref: "#/components/schemas/repo.DevicePort"
+          nullable: true
+        portId:
+          type: string
+          nullable: true
+        requestKey:
+          type: string
+          maxLength: 128
     repo.ConnectorDiagnosticApproval:
       type: object
       properties:
@@ -12926,6 +13579,31 @@ components:
           nullable: true
         state:
           $ref: "#/components/schemas/garage.IssueState"
+    repo.DevicePort:
+      type: object
+      properties:
+        claims:
+          type: array
+          items:
+            $ref: "#/components/schemas/cables.Observation"
+        connector:
+          type: string
+        details:
+          type: string
+        id:
+          type: string
+        label:
+          type: string
+        position:
+          type: string
+        revision:
+          type: integer
+        role:
+          type: string
+        subtype:
+          type: string
+        termination:
+          type: string
     repo.DispositionInput:
       type: object
       properties:
@@ -13758,10 +14436,16 @@ components:
     repo.EntityTypeCreate:
       type: object
       properties:
+        color:
+          type: string
+          x-omitempty: true
+          nullable: true
         defaultTemplateId:
           type: string
         icon:
           type: string
+          x-omitempty: true
+          nullable: true
         isLocation:
           type: boolean
         name:
@@ -13769,6 +14453,10 @@ components:
     repo.EntityTypeSummary:
       type: object
       properties:
+        color:
+          type: string
+          x-omitempty: true
+          nullable: true
         createdAt:
           type: string
         defaultTemplate:
@@ -13779,6 +14467,8 @@ components:
           type: string
         icon:
           type: string
+          x-omitempty: true
+          nullable: true
         id:
           type: string
         isLocation:
@@ -13790,10 +14480,16 @@ components:
     repo.EntityTypeUpdate:
       type: object
       properties:
+        color:
+          type: string
+          x-omitempty: true
+          nullable: true
         defaultTemplateId:
           type: string
         icon:
           type: string
+          x-omitempty: true
+          nullable: true
         id:
           type: string
         isLocation:
@@ -18183,6 +18879,14 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/repo.TreeItem"
+        color:
+          type: string
+          x-omitempty: true
+          nullable: true
+        icon:
+          type: string
+          x-omitempty: true
+          nullable: true
         id:
           type: string
         name:

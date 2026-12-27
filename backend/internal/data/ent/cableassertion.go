@@ -89,11 +89,13 @@ type CableAssertionEdges struct {
 	Channel *CableChannel `json:"channel,omitempty"`
 	// Evidence holds the value of the evidence edge.
 	Evidence *CableEvidence `json:"evidence,omitempty"`
+	// Corrections holds the value of the corrections edge.
+	Corrections []*CableAssertion `json:"corrections,omitempty"`
 	// Supersedes holds the value of the supersedes edge.
 	Supersedes *CableAssertion `json:"supersedes,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [8]bool
+	loadedTypes [9]bool
 }
 
 // GroupOrErr returns the Group value or an error if the edge
@@ -173,12 +175,21 @@ func (e CableAssertionEdges) EvidenceOrErr() (*CableEvidence, error) {
 	return nil, &NotLoadedError{edge: "evidence"}
 }
 
+// CorrectionsOrErr returns the Corrections value or an error if the edge
+// was not loaded in eager-loading.
+func (e CableAssertionEdges) CorrectionsOrErr() ([]*CableAssertion, error) {
+	if e.loadedTypes[7] {
+		return e.Corrections, nil
+	}
+	return nil, &NotLoadedError{edge: "corrections"}
+}
+
 // SupersedesOrErr returns the Supersedes value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e CableAssertionEdges) SupersedesOrErr() (*CableAssertion, error) {
 	if e.Supersedes != nil {
 		return e.Supersedes, nil
-	} else if e.loadedTypes[7] {
+	} else if e.loadedTypes[8] {
 		return nil, &NotFoundError{label: cableassertion.Label}
 	}
 	return nil, &NotLoadedError{edge: "supersedes"}
@@ -402,6 +413,11 @@ func (_m *CableAssertion) QueryChannel() *CableChannelQuery {
 // QueryEvidence queries the "evidence" edge of the CableAssertion entity.
 func (_m *CableAssertion) QueryEvidence() *CableEvidenceQuery {
 	return NewCableAssertionClient(_m.config).QueryEvidence(_m)
+}
+
+// QueryCorrections queries the "corrections" edge of the CableAssertion entity.
+func (_m *CableAssertion) QueryCorrections() *CableAssertionQuery {
+	return NewCableAssertionClient(_m.config).QueryCorrections(_m)
 }
 
 // QuerySupersedes queries the "supersedes" edge of the CableAssertion entity.

@@ -239,6 +239,12 @@ export enum AttachmentType {
   TypeVideo = "video",
 }
 
+export interface CablesAllocation {
+  market?: number | null;
+  purchase: number;
+  sold: number;
+}
+
 export interface CablesCatalog {
   connectors: CablesConnector[];
   kinds: string[];
@@ -282,6 +288,22 @@ export interface CablesConverter {
   outputMv?: number | null;
 }
 
+export interface CablesCutPlan {
+  currency: string;
+  decimals: number;
+  digest: string;
+  output: CablesAllocation;
+  remainingMm?: number | null;
+  spool: CablesAllocation;
+}
+
+export interface CablesEndFilter {
+  connector: string;
+  role: string;
+  subtype: string;
+  termination: string;
+}
+
 export interface CablesEndpoint {
   connector: string;
   details: string;
@@ -294,11 +316,31 @@ export interface CablesEndpoint {
   termination: string;
 }
 
+export interface CablesFinder {
+  destination: CablesSocket;
+  includeUnknown: boolean;
+  inputMv?: number | null;
+  intermediates: number;
+  minimumMm: number;
+  outputMv?: number | null;
+  protocol: string;
+  requirements: CablesRequirement[];
+  signals: string[];
+  source: CablesSocket;
+}
+
 export interface CablesInterval {
   lower: number;
   lowerInclusive: boolean;
   upper: number;
   upperInclusive: boolean;
+}
+
+export interface CablesMatch {
+  assertions: string[];
+  configurationId?: string | null;
+  missing: string[];
+  pathId?: string | null;
 }
 
 export interface CablesObservation {
@@ -356,6 +398,50 @@ export interface CablesProperty {
   label: string;
   revision: number;
   unit: string;
+}
+
+export interface CablesProposal {
+  confidence: string;
+  reasons: string[];
+  segments: CablesSegment[];
+}
+
+export interface CablesRequirement {
+  boolValue?: boolean | null;
+  comparator: string;
+  evidence: string;
+  keyValue?: string | null;
+  members: string[];
+  mode?: CablesVideoMode | null;
+  numberValue?: number | null;
+  property: string;
+  unit: string;
+}
+
+export interface CablesSegment {
+  configuration?: CablesConfiguration | null;
+  from: CablesEndpoint;
+  id: string;
+  lengthMm?: number | null;
+  location: string;
+  match: CablesMatch;
+  name: string;
+  to: CablesEndpoint;
+}
+
+export interface CablesSocket {
+  connector: string;
+  deviceId?: string | null;
+  polarity: string;
+  portId?: string | null;
+  role: string;
+  subtype: string;
+  termination: string;
+}
+
+export interface CablesSuggestions {
+  routes: CablesProposal[];
+  truncated: boolean;
 }
 
 export interface CablesTip {
@@ -818,6 +904,8 @@ export interface EntEntityTemplateEdges {
 }
 
 export interface EntEntityType {
+  /** Color holds the value of the "color" field. */
+  color: string;
   /** CreatedAt holds the value of the "created_at" field. */
   created_at: string;
   /** Description holds the value of the "description" field. */
@@ -2036,6 +2124,71 @@ export interface BarcodeProduct {
   search_engine_name: string;
 }
 
+export interface CableBatch {
+  citation: string;
+  claims: CablesObservation[];
+  confirm?: CableBatchPlan | null;
+  keep: number;
+  physicalCount: number;
+  profile: CablesProfile;
+  /** @maxLength 128 */
+  requestKey: string;
+  split: boolean;
+  units: CableUnit[];
+}
+
+export interface CableBatchPlan {
+  currency: string;
+  decimals: number;
+  digest: string;
+  rows: CableBatchRow[];
+  sourceVersion: string;
+}
+
+export interface CableBatchRow {
+  amount: CablesAllocation;
+  asset: number;
+  id: string;
+}
+
+export interface CableConnection {
+  configurationId?: string | null;
+  connectedAt: string;
+  disconnectedAt?: string | null;
+  endpointId?: string | null;
+  id: string;
+  portId?: string | null;
+  revision: number;
+  snapshot: string;
+}
+
+export interface CableConnections {
+  links: CableConnection[];
+  ports: DevicePort[];
+}
+
+export interface CableCounts {
+  candidates: number;
+  installed: number;
+  profiles: number;
+  recentFailures: number;
+  untested: number;
+}
+
+export interface CableCut {
+  confirm?: CablesCutPlan | null;
+  expectedRevision: number;
+  leadId: string;
+  lengthMm: number;
+  name: string;
+  /** @maxLength 128 */
+  requestKey: string;
+  reverseId?: string | null;
+  shareBps?: number | null;
+  source: string;
+  wasteMm: number;
+}
+
 export interface CableDefinitionInput {
   category: string;
   expectedRevision: number;
@@ -2073,8 +2226,45 @@ export interface CableMeasurement {
   remainingMm?: number | null;
   /** @maxLength 128 */
   requestKey: string;
+  restock: boolean;
   /** @maxLength 255 */
   source: string;
+}
+
+export interface CablePage {
+  applied: CableQuery;
+  items: CableRow[];
+  ranked: boolean;
+  total: number;
+}
+
+export interface CableQuery {
+  asset: number;
+  availability: string;
+  construction: string;
+  directional: boolean;
+  from: CablesEndFilter;
+  includeArchived: boolean;
+  includeSold: boolean;
+  includeUnknown: boolean;
+  kind: string;
+  limit: number;
+  locationId?: string | null;
+  maximumMm?: number | null;
+  minimumMm?: number | null;
+  offset: number;
+  pathKind: string;
+  protocol: string;
+  rankText: string;
+  remainingMm?: number | null;
+  requireTip: boolean;
+  requirements: CablesRequirement[];
+  signals: string[];
+  sort: string;
+  stock: boolean;
+  subtree: boolean;
+  text: string;
+  to: CablesEndFilter;
 }
 
 export interface CableResult {
@@ -2116,6 +2306,22 @@ export interface CableResult {
   verified: boolean;
 }
 
+export interface CableRow {
+  configuration?: CablesConfiguration | null;
+  endpoints: CablesEndpoint[];
+  evidence: CableResult[];
+  installed: boolean;
+  item: EntitySummary;
+  kind: string;
+  lastTest?: string | null;
+  lengthMm?: number | null;
+  match: CablesMatch;
+  remainingMm?: number | null;
+  reserved: boolean;
+  sold: boolean;
+  tipUnavailable: boolean;
+}
+
 export interface CableSave {
   expectedRevision: number;
   profile: CablesProfile;
@@ -2129,13 +2335,17 @@ export interface CableStock {
 }
 
 export interface CableStockEntry {
+  amountMinor: number;
   correctsId?: string | null;
+  currency: string;
   deltaMm?: number | null;
   id: string;
+  leadId?: string | null;
   occurredAt: string;
   operation: string;
   remainingMm?: number | null;
   snapshot: string;
+  wasteMm: number;
 }
 
 export interface CableTestInput {
@@ -2153,6 +2363,14 @@ export interface CableTestInput {
   requestKey: string;
   tester: string;
   testerId?: string | null;
+}
+
+export interface CableUnit {
+  colors: string;
+  lengthMm?: number | null;
+  name: string;
+  photos: string[];
+  serial: string;
 }
 
 export interface CaptureDraftSummary {
@@ -2361,6 +2579,19 @@ export interface ComponentWorkPage {
   work: ComponentWork[];
 }
 
+export interface ConnectionCommand {
+  action: string;
+  configurationId?: string | null;
+  endpointId?: string | null;
+  expectedRevision: number;
+  linkId?: string | null;
+  notes: string;
+  port?: DevicePort | null;
+  portId?: string | null;
+  /** @maxLength 128 */
+  requestKey: string;
+}
+
 export interface ConnectorDiagnosticApproval {
   confirmed: boolean;
   issueId: string;
@@ -2453,6 +2684,19 @@ export interface CustomerIssueEvidence {
   firstDate: string;
   next?: IssueTimelineCursor | null;
   state: GarageIssueState;
+}
+
+export interface DevicePort {
+  claims: CablesObservation[];
+  connector: string;
+  details: string;
+  id: string;
+  label: string;
+  position: string;
+  revision: number;
+  role: string;
+  subtype: string;
+  termination: string;
 }
 
 export interface DispositionInput {
@@ -2858,18 +3102,20 @@ export interface EntityTemplateUpdate {
 }
 
 export interface EntityTypeCreate {
+  color?: string | null;
   defaultTemplateId: string;
-  icon: string;
+  icon?: string | null;
   isLocation: boolean;
   name: string;
 }
 
 export interface EntityTypeSummary {
+  color?: string | null;
   createdAt: Date | string;
   defaultTemplate: EntityTemplateSummary;
   defaultTemplateId: string;
   description: string;
-  icon: string;
+  icon?: string | null;
   id: string;
   isLocation: boolean;
   name: string;
@@ -2877,8 +3123,9 @@ export interface EntityTypeSummary {
 }
 
 export interface EntityTypeUpdate {
+  color?: string | null;
   defaultTemplateId: string;
-  icon: string;
+  icon?: string | null;
   id: string;
   isLocation: boolean;
   name: string;
@@ -4952,6 +5199,8 @@ export interface TotalsByOrganizer {
 
 export interface TreeItem {
   children: TreeItem[];
+  color?: string | null;
+  icon?: string | null;
   id: string;
   name: string;
   type: string;

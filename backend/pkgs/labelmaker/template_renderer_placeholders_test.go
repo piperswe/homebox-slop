@@ -1,6 +1,7 @@
 package labelmaker
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -67,10 +68,30 @@ func TestEntityFieldsShared(t *testing.T) {
 	}
 }
 
+func TestCableLabelLiteralValues(t *testing.T) {
+	r := &TemplateRenderer{}
+	item := &EntityData{Name: "{{asset_id}}", AssetID: "123", CableFields: map[string]string{"name": "override", "cable_power": "Claimed 60 W", "cable_other": "unknown"}, CustomFields: map[string]string{"my field": "{{name}}"}}
+	got, err := r.replaceDataPlaceholders("{{name}} / {{cable_power}} / {{cable_verified_power}} / {{custom_my field}} / {{cable_other}}", item)
+	require.NoError(t, err)
+	if got != "{{asset_id}} / Claimed 60 W /  / {{name}} / " {
+		t.Fatalf("unexpected substitution %q", got)
+	}
+}
+
 func TestPlaceholderValuesAreNotTemplates(t *testing.T) {
 	r := &TemplateRenderer{}
 	item := &EntityData{Name: "{{custom_colour}}", CustomFields: map[string]string{"colour": "{{asset_id}}"}, AssetID: "001-234"}
 	got, err := r.replaceDataPlaceholders("{{name}} {{custom_colour}} {{asset_id}}", item)
 	require.NoError(t, err)
 	require.Equal(t, "{{custom_colour}} {{asset_id}} 001-234", got)
+}
+
+func TestCableLabelExpansionIsBounded(t *testing.T) {
+	r := &TemplateRenderer{}
+	item := &EntityData{CableFields: map[string]string{"cable_capability_summary": strings.Repeat("x", maxRenderTextBytes/2)}}
+	got, err := r.replaceDataPlaceholders("{{cable_capability_summary}}{{cable_capability_summary}}", item)
+	require.NoError(t, err)
+	require.Len(t, got, maxRenderTextBytes)
+	_, err = r.replaceDataPlaceholders("{{cable_capability_summary}}{{cable_capability_summary}}!", item)
+	require.ErrorIs(t, err, errRenderLimit)
 }
