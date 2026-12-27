@@ -461,6 +461,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Patch("/entities/{id}", chain.ToHandlerFunc(v1Ctrl.HandleEntityPatch(), userMW...))
 		r.Get("/cable-definitions", chain.ToHandlerFunc(v1Ctrl.HandleCableCatalog(), userMW...))
 		r.Post("/cables/search", chain.ToHandlerFunc(v1Ctrl.HandleCableSearch(), userMW...))
+		r.Post("/cables/find", chain.ToHandlerFunc(v1Ctrl.HandleCableFinder(), userMW...))
 		r.Get("/cables/counts", chain.ToHandlerFunc(v1Ctrl.HandleCableCounts(), userMW...))
 		r.Put("/cable-definitions", chain.ToHandlerFunc(v1Ctrl.HandleCableDefinitionSave(), userMW...))
 		r.Get("/entities/{id}/wire-stock", chain.ToHandlerFunc(v1Ctrl.HandleCableStock(), userMW...))

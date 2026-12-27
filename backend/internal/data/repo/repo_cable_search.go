@@ -379,7 +379,7 @@ func loadSearchPaths(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []u
 	for _, e := range ends {
 		c := candidates[e.ProfileID]
 		byEnd[e.ID] = c
-		c.profile.Endpoints = append(c.profile.Endpoints, cables.Endpoint{ID: e.ID, Connector: e.ConnectorKey, Termination: e.Termination, Label: e.Label, Role: e.Role, Subtype: e.Subtype})
+		c.profile.Endpoints = append(c.profile.Endpoints, cables.Endpoint{ID: e.ID, Connector: e.ConnectorKey, Termination: e.Termination, Label: e.Label, Role: e.Role, Subtype: e.Subtype, HostID: e.HostID})
 	}
 	links, err := db.CableLink.Query().Where(cablelink.GroupID(gid), cablelink.DisconnectedAtIsNil(), cablelink.HasEndpointWith(cableendpoint.ProfileIDIn(ids...))).All(ctx)
 	if err != nil {
@@ -404,7 +404,7 @@ func loadSearchPaths(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []u
 	}
 	for _, p := range paths {
 		c := candidates[p.ProfileID]
-		path := cables.Path{ID: p.ID, From: p.FromID, To: p.ToID, ConfigurationID: p.ConfigurationID, Direction: p.Direction, Kind: p.Kind, Channels: byPath[p.ID]}
+		path := cables.Path{ID: p.ID, From: p.FromID, To: p.ToID, LengthMM: p.LengthMm, Mapping: p.Mapping, ConfigurationID: p.ConfigurationID, Direction: p.Direction, Kind: p.Kind, Channels: byPath[p.ID]}
 		if err := json.Unmarshal([]byte(p.Protocols), &path.Protocols); err != nil {
 			return err
 		}

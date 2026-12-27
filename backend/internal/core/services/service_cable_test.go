@@ -876,6 +876,7 @@ func TestCableConnections(t *testing.T) {
 				{ID: uuid.New(), Label: "B", Connector: fixtureUSBC, Termination: "plug", Role: "output"},
 			}}
 
+			profile.Paths = []cables.Path{{ID: uuid.New(), From: profile.Endpoints[0].ID, To: profile.Endpoints[1].ID, Kind: "direct", Direction: "forward", Protocols: []string{"USB"}}}
 			device, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Camera", Quantity: 1})
 			require.NoError(t, err)
 			lead, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "USB cable", Quantity: 1})
@@ -890,6 +891,11 @@ func TestCableConnections(t *testing.T) {
 			again, err := e.ChangeConnection(ctx, g.ID, device.ID, save)
 			require.NoError(t, err)
 			require.Equal(t, ports, again)
+			find := cables.Finder{Source: cables.Socket{Connector: fixtureUSBC, Termination: "receptacle"}, Destination: cables.Socket{PortID: &port.ID}, Protocol: "USB"}
+			routes, err := e.FindCables(ctx, g.ID, find)
+			require.NoError(t, err)
+			require.Len(t, routes.Routes, 1)
+			require.Equal(t, lead.ID, routes.Routes[0].Segments[0].ID)
 			foreign, err := f.repos.Groups.GroupCreate(ctx, "Other", uuid.Nil)
 			require.NoError(t, err)
 			other, err := e.Create(ctx, foreign.ID, repo.EntityCreate{Name: "Foreign device", Quantity: 1})
@@ -909,6 +915,8 @@ func TestCableConnections(t *testing.T) {
 			} else {
 				require.ErrorIs(t, bErr, repo.ErrCableConflict)
 			}
+			_, err = e.FindCables(ctx, g.ID, find)
+			require.ErrorIs(t, err, repo.ErrCableConflict)
 			history, err := e.CableConnections(ctx, g.ID, lead.ID)
 			require.NoError(t, err)
 			require.Len(t, history.Links, 1)

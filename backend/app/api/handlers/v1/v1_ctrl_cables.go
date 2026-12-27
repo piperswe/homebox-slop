@@ -194,6 +194,24 @@ func (ctrl *V1Controller) HandleCableSearch() errchain.HandlerFunc {
 	}, http.StatusOK)
 }
 
+// HandleCableFinder godoc
+//
+//	@Summary	Find available directional cable paths between two sockets
+//	@Tags		Cables
+//	@Accept		json
+//	@Produce	json
+//	@Param		payload	body		cables.Finder	true	"Cable requirements"
+//	@Success	200		{object}	cables.Suggestions
+//	@Router		/v1/cables/find [post]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleCableFinder() errchain.HandlerFunc {
+	return adapters.Action(func(r *http.Request, in cables.Finder) (cables.Suggestions, error) {
+		ctx := services.NewContext(r.Context())
+		out, err := ctrl.repo.Entities.FindCables(ctx, ctx.GID, in)
+		return out, cableError(err)
+	}, http.StatusOK)
+}
+
 // HandleCableCounts godoc
 //
 //	@Summary	Cable Library dashboard counts
