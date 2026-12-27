@@ -166,6 +166,7 @@ func forEachRestoreRow(spool, table string, attachments []map[string]any, fn fun
 	}
 	defer func() { _ = f.Close() }()
 	dec := json.NewDecoder(f)
+	dec.UseNumber()
 	for {
 		var row map[string]any
 		if err := dec.Decode(&row); err != nil {
