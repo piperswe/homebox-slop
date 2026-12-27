@@ -304,7 +304,7 @@ func validateAttachmentType(typ attachment.Type) error {
 		return ErrInvalidAttachmentType
 	}
 	if err := attachment.TypeValidator(typ); err != nil {
-		return fmt.Errorf("%w: %v", ErrInvalidAttachmentType, err)
+		return fmt.Errorf("%w: %w", ErrInvalidAttachmentType, err)
 	}
 	return nil
 }
