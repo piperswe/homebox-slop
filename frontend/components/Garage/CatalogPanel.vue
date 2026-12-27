@@ -3,7 +3,12 @@
   import { Input } from "~/components/ui/input";
   import CatalogRuleEditor from "~/components/Garage/CatalogRuleEditor.vue";
   import ScheduleStatusList from "~/components/Garage/ScheduleStatusList.vue";
-  import { catalogLimitLabel, catalogSelection, normalizedCatalogLabel } from "~/lib/garage-catalog";
+  import {
+    appendCatalogIdentities,
+    catalogLimitLabel,
+    catalogSelection,
+    normalizedCatalogLabel,
+  } from "~/lib/garage-catalog";
   import { wholeItemRole } from "~/lib/garage-schedules";
   import {
     GarageServicePlanBasis,
@@ -64,6 +69,7 @@
   const identityPage = shallowRef<CatalogIdentityPage>();
   let scope = new AbortController();
   let evidenceRevision = 0;
+  let identityGeneration = 0;
 
   const plans = computed(() =>
     props.data.plans.filter(
@@ -153,6 +159,14 @@
     () => {
       evidenceRevision++;
       reviewed.value = undefined;
+    },
+    { flush: "sync" }
+  );
+  watch(
+    identitySearch,
+    () => {
+      identityGeneration++;
+      identityPage.value = undefined;
     },
     { flush: "sync" }
   );
@@ -335,10 +349,16 @@
   }
 
   async function searchIdentities(offset = 0) {
+    const query = identitySearch.value;
+    const generation = identityGeneration;
+    if (offset && identityPage.value?.nextOffset !== offset) return;
     const page = await run((groupId, signal) =>
-      api.garage.catalogIdentities(groupId, { search: identitySearch.value, offset }, signal)
+      api.garage.catalogIdentities(groupId, { search: query, offset }, signal)
     );
-    if (page) identityPage.value = page;
+    // Never mix results from a prior search with a new query.
+    if (page && generation === identityGeneration) {
+      identityPage.value = appendCatalogIdentities(identityPage.value, page, offset);
+    }
   }
 
   function selectorLabel(key: string) {

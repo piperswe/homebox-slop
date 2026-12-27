@@ -138,6 +138,22 @@ export function newServiceLineDraft(
   };
 }
 
+/** Reset operation-specific answers while keeping the user's notes and price breakdown. */
+export function changeServiceLineOperation(
+  line: ServiceLineDraft,
+  definition?: GarageOperationDefinition & Pick<ServiceLineView, "displayLabel" | "labelVariant">
+) {
+  line.savedId = undefined;
+  line.physicalTarget = undefined;
+  line.definition = definition;
+  line.displayLabel = definition?.displayLabel;
+  line.labelVariant = definition?.labelVariant;
+  line.roleId = "";
+  line.answers = {};
+  line.statedAmount = undefined;
+  line.suggested = undefined;
+}
+
 export function serviceLineDrafts(lines: ServiceLineView[] | undefined, exponent: number): ServiceLineDraft[] {
   return (lines ?? []).map(line => ({
     id: line.id,

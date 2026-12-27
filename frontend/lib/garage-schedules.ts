@@ -11,11 +11,12 @@ import {
   type ScheduleContextUpdate,
   type ScheduleContextView,
   type ScheduleLimitSettings,
+  type MeterSummary,
   type SchedulePlanUpdate,
   type SchedulePlanView,
   type ScheduleRuleUpdate,
   type ScheduleRuleView,
-} from "~/lib/api/types/data-contracts";
+} from "./api/types/data-contracts";
 
 export const wholeItemRole = "00000000-0000-0000-0000-000000000000";
 
@@ -49,6 +50,23 @@ export function scheduleLimitDraft(variant: string, value?: ScheduleLimitSetting
     ...value,
     variant,
   };
+}
+
+/** A baseline reading and lifetime belong to the previous meter, not its replacement. */
+export function changeScheduleLimitMeter(limit: ScheduleLimitSettings, meter?: MeterSummary) {
+  limit.baselineReadingId = undefined;
+  limit.baselineLifetime = "";
+  if (!meter || meter.dimension !== limit.dimension || meter.displayUnit !== limit.unit) {
+    limit.amount = limit.leadUsage = limit.sourceAmount = limit.sourceUnit = "";
+  }
+  if (meter) {
+    limit.meterId = meter.id;
+    limit.dimension = meter.dimension;
+    limit.unit = meter.displayUnit;
+  } else {
+    limit.meterId = undefined;
+    limit.unit = "";
+  }
 }
 
 export function scheduleRuleDraft(rule?: ScheduleRuleView): ScheduleRuleUpdate {
