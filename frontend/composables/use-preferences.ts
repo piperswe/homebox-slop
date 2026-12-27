@@ -1,6 +1,7 @@
 import { computed, type Ref } from "vue";
 import { useSessionStorage } from "@vueuse/core";
 import { onReconnect, useConnectivity } from "./use-connectivity";
+import { resetCollectionCaches } from "./use-collection-cache";
 import {
   addUnsynced,
   clearUnsynced,
@@ -114,7 +115,10 @@ let syncInitialized = false;
 
 const preferenceKeys = Object.keys(DEFAULT_PREFERENCES) as (keyof LocationViewPreferences)[];
 
-const shared = useLocalStorage("homebox/preferences/location", DEFAULT_PREFERENCES, { mergeDefaults: true });
+const shared = useLocalStorage("homebox/preferences/location", structuredClone(DEFAULT_PREFERENCES), {
+  mergeDefaults: true,
+});
+const preferenceOwner = useLocalStorage("homebox/preferences/owner", "");
 // New tabs start from the last selection. Storage events can update other
 // preferences without changing the active tenant of an already open tab.
 const tabCollection = useSessionStorage("homebox/active-collection", shared.value.collectionId ?? "");
@@ -195,19 +199,18 @@ export function configureViewPreferenceSync(config: PreferenceSyncConfig) {
   };
 }
 
-async function fetchViewPreferencesFromServer(): Promise<Record<string, unknown> | null> {
+async function fetchViewPreferencesFromServer(): Promise<{ owner: string; settings: Record<string, unknown> } | null> {
   const auth = useAuthContext();
   if (!auth.isAuthorized()) {
     return null;
   }
 
-  const api = useUserApi();
+  const api = useUserApi(null);
+  const identity = await api.user.self();
+  if (identity.error || !identity.data?.item?.id) return null;
   const { data, error } = await api.user.getSettings();
-  if (error || !data?.item) {
-    return null;
-  }
-
-  return data.item;
+  if (error || !data?.item) return null;
+  return { owner: identity.data.item.id, settings: data.item };
 }
 export function useViewPreferencesSync() {
   if (syncInitialized || !import.meta.client) {
@@ -225,6 +228,7 @@ export function useViewPreferencesSync() {
   let haveServerCopy = false;
   let pauseServerSaves = true;
   let applyingServerSnapshot = false;
+  let freshSession = false;
   let saveInFlight = false;
   let refreshInFlight = false;
   let refreshRequested = false;
@@ -272,19 +276,26 @@ export function useViewPreferencesSync() {
     }
 
     saveInFlight = true;
+    const session = auth.sessionVersion;
 
-    const api = useUserApi();
+    const api = useUserApi(null);
     try {
-      while (syncedRevision < localRevision && !pauseServerSaves && auth.isAuthorized()) {
+      while (
+        session === auth.sessionVersion &&
+        syncedRevision < localRevision &&
+        !pauseServerSaves &&
+        auth.isAuthorized()
+      ) {
         const targetRevision = localRevision;
         let error = false;
         try {
           ({ error } = await api.user.setSettings(buildSyncedSettings(preferences.value)));
         } catch {
-          scheduleRetry();
+          if (session === auth.sessionVersion) scheduleRetry();
           return;
         }
 
+        if (session !== auth.sessionVersion) return;
         if (error) {
           scheduleRetry();
           return;
@@ -296,10 +307,11 @@ export function useViewPreferencesSync() {
         }
       }
     } finally {
-      saveInFlight = false;
-
-      if (syncedRevision < localRevision && retryTimer === null && !pauseServerSaves) {
-        void saveToServer();
+      if (session === auth.sessionVersion) {
+        saveInFlight = false;
+        if (syncedRevision < localRevision && retryTimer === null && !pauseServerSaves) {
+          void saveToServer();
+        }
       }
     }
   };
@@ -315,36 +327,57 @@ export function useViewPreferencesSync() {
     }
 
     refreshInFlight = true;
+    const session = auth.sessionVersion;
     try {
-      while (refreshRequested) {
+      while (session === auth.sessionVersion && refreshRequested) {
         refreshRequested = false;
         const refreshRevision = localRevision;
         const refreshSettings = cloneSyncedSettings(buildSyncedSettings(preferences.value));
 
         pauseServerSaves = true;
         try {
-          const settings = await fetchViewPreferencesFromServer();
-          if (settings) {
+          const snapshot = await fetchViewPreferencesFromServer();
+          if (session !== auth.sessionVersion) return;
+          if (snapshot) {
             haveServerCopy = true;
-            const localChanges = mergeChanges(
-              loadUnsynced(),
-              localRevision === refreshRevision ? {} : getChangedPreferences(refreshSettings, preferences.value)
-            );
             applyingServerSnapshot = true;
-            preferences.value = mergeSyncedSettings(settings, preferences.value, localChanges);
+            // A full-page SSO login can also replace the account behind local
+            // preferences. Unknown legacy ownership is deliberately not inherited.
+            const ownerChanged = preferenceOwner.value !== snapshot.owner;
+            if (ownerChanged && !freshSession) {
+              clearUnsynced();
+              localRevision = 0;
+              syncedRevision = 0;
+              shared.value = structuredClone(DEFAULT_PREFERENCES);
+              // Retain a just-selected tenant after an explicit sign-in; remove
+              // the old tab selection if it was inherited from another owner.
+              if (preferenceOwner.value) tabCollection.value = "";
+            }
+            preferenceOwner.value = snapshot.owner;
+            const localChanges =
+              ownerChanged && !freshSession
+                ? {}
+                : mergeChanges(
+                    loadUnsynced(),
+                    localRevision === refreshRevision ? {} : getChangedPreferences(refreshSettings, preferences.value)
+                  );
+            freshSession = false;
+            preferences.value = mergeSyncedSettings(snapshot.settings, preferences.value, localChanges);
             lastSeen = cloneSyncedSettings(buildSyncedSettings(preferences.value));
           }
         } finally {
-          applyingServerSnapshot = false;
-          pauseServerSaves = false;
+          if (session === auth.sessionVersion) {
+            applyingServerSnapshot = false;
+            pauseServerSaves = false;
+          }
         }
 
-        if (syncedRevision < localRevision) {
+        if (session === auth.sessionVersion && syncedRevision < localRevision) {
           await saveToServer();
         }
       }
     } finally {
-      refreshInFlight = false;
+      if (session === auth.sessionVersion) refreshInFlight = false;
     }
   };
 
@@ -361,6 +394,41 @@ export function useViewPreferencesSync() {
   );
 
   watch(
+    () => auth.sessionVersion,
+    () => {
+      if (retryTimer !== null) clearTimeout(retryTimer);
+      retryTimer = null;
+      pauseServerSaves = true;
+      haveServerCopy = false;
+      saveInFlight = false;
+      refreshInFlight = false;
+      refreshRequested = false;
+      localRevision = 0;
+      syncedRevision = 0;
+      clearUnsynced();
+      freshSession = true;
+      applyingServerSnapshot = true;
+      try {
+        // Never use the previous account's defaults for missing server keys.
+        tabCollection.value = "";
+        preferenceOwner.value = "";
+        shared.value = { ...structuredClone(DEFAULT_PREFERENCES), collectionId: null };
+        lastSeen = cloneSyncedSettings(buildSyncedSettings(preferences.value));
+      } finally {
+        applyingServerSnapshot = false;
+      }
+      if (auth.isAuthorized()) void refreshFromServer();
+    },
+    { flush: "sync" }
+  );
+
+  watch(
+    () => preferences.value.collectionId,
+    tenant => resetCollectionCaches(Boolean(tenant) && auth.isAuthorized()),
+    { flush: "sync" }
+  );
+
+  watch(
     () => auth.token,
     token => {
       if (!token) {
@@ -372,7 +440,7 @@ export function useViewPreferencesSync() {
 
       void refreshFromServer();
     },
-    { immediate: true }
+    { immediate: true, flush: "sync" }
   );
 
   watch(readOnly, value => {

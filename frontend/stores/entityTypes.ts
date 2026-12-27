@@ -10,6 +10,8 @@ export const useEntityTypeStore = defineStore("entityTypes", {
     types: null as EntityTypeSummary[] | null,
     client: useUserApi(),
     refreshPromise: null as Promise<void> | null,
+    generation: 0,
+    sessionGeneration: 0,
   }),
   getters: {
     allTypes(state): EntityTypeSummary[] {
@@ -23,25 +25,46 @@ export const useEntityTypeStore = defineStore("entityTypes", {
     },
   },
   actions: {
+    resetForSession() {
+      this.sessionGeneration++;
+      this.generation++;
+      this.types = null;
+      this.refreshPromise = null;
+      this.client = useUserApi();
+    },
     async ensureFetched() {
       if (this.types !== null) return;
+      const generation = this.generation;
+      const sessionGeneration = this.sessionGeneration;
 
       if (this.refreshPromise === null) {
         this.refreshPromise = this.refresh().finally(() => {
-          this.refreshPromise = null;
+          if (generation === this.generation) this.refreshPromise = null;
         });
       }
 
       await this.refreshPromise;
+      if (sessionGeneration === this.sessionGeneration && generation !== this.generation) await this.ensureFetched();
+    },
+
+    // A ZIP restore replaces type IDs. Invalidate earlier requests even if the
+    // new request fails, so an obsolete ID never becomes selectable again.
+    async reloadAfterImport() {
+      this.generation++;
+      this.types = null;
+      this.refreshPromise = null;
+      await this.ensureFetched();
     },
 
     // Always asks again: a request already on its way may predate the edit that
     // the caller wants to see.
     async refresh() {
       const isLatest = typesRequest();
+      const generation = this.generation;
       const result = await this.client.entityTypes.getAll();
+      if (generation !== this.generation) return;
       if (result.error) throw result.error;
-      if (isLatest()) {
+      if (generation === this.generation && isLatest()) {
         this.types = result.data ?? [];
       }
     },

@@ -15,7 +15,7 @@
        DialogProvider so that retrying also forgets which dialog was open.
        Keep `$route` here: `useRoute()` only updates once a new page has rendered. -->
   <AppErrorBoundary :reset-key="$route.fullPath" outside-layout>
-    <DialogProvider>
+    <DialogProvider :key="auth.sessionVersion">
       <NuxtLayout>
         <AppPageErrorBoundary :reset-key="$route.fullPath">
           <NuxtPage />
@@ -33,6 +33,7 @@
   import { Toaster } from "@/components/ui/sonner";
   import { hslTripletToHex } from "~~/lib/theme";
 
+  const auth = useAuthContext();
   const { theme } = useTheme();
 
   // The browser / PWA status bar takes the header's colour in the active theme.

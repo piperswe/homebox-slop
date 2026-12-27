@@ -11,10 +11,18 @@ export type CollectionSummary = {
 const collections = ref<CollectionSummary[]>([]);
 const selectedId = ref<string | null>(null);
 const refreshing = ref(false);
+let generation = 0;
+
+export function resetCollections() {
+  generation++;
+  collections.value = [];
+  selectedId.value = null;
+  refreshing.value = false;
+}
 
 export const useCollections = () => {
   const load = async () => {
-    if (window.location.pathname === "/") {
+    if (window.location.pathname.replace(/\/$/, "") === useAppBase().replace(/\/$/, "")) {
       console.debug("[useCollections] On root path '/', skipping load");
       return;
     }
@@ -24,10 +32,12 @@ export const useCollections = () => {
       return;
     }
     refreshing.value = true;
+    const requestGeneration = generation;
     console.debug("[useCollections] Starting load");
 
     try {
-      const api = useUserApi();
+      // Account endpoints must still work if our previous tenant was removed.
+      const api = useUserApi(null);
       const prefs = useViewPreferences();
 
       console.debug("[useCollections] Fetching current user");
@@ -40,7 +50,7 @@ export const useCollections = () => {
 
       // A failed load says nothing about which collections exist. Acting on it
       // would drop the selected one.
-      if (userError || groupsError) {
+      if (requestGeneration !== generation || userError || groupsError) {
         return;
       }
       const available = Array.isArray(allGroups)
@@ -91,7 +101,7 @@ export const useCollections = () => {
     } catch (e) {
       console.error("[useCollections] Error loading collections:", e);
     } finally {
-      refreshing.value = false;
+      if (requestGeneration === generation) refreshing.value = false;
       console.debug("[useCollections] Load complete", { selectedId: selectedId.value });
     }
   };

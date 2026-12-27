@@ -15,6 +15,7 @@ export const useLocationStore = defineStore("locations", {
     client: useUserApi(),
     tree: null as TreeItem[] | null,
     refreshLocationsPromise: null as Promise<void> | null,
+    generation: 0,
   }),
   getters: {
     /**
@@ -25,13 +26,14 @@ export const useLocationStore = defineStore("locations", {
     parentLocations(state): EntitySummary[] {
       if (state.parents === null) {
         const isLatest = parentsRequest();
+        const generation = this.generation;
         this.client.items.getLocations({ filterChildren: true }).then(result => {
           if (result.error) {
             console.error(result.error);
             return;
           }
 
-          if (isLatest()) {
+          if (generation === this.generation && isLatest()) {
             this.parents = result.data;
           }
         });
@@ -43,48 +45,64 @@ export const useLocationStore = defineStore("locations", {
     },
   },
   actions: {
+    resetForSession() {
+      this.generation++;
+      this.parents = null;
+      this.Locations = null;
+      this.tree = null;
+      this.refreshLocationsPromise = null;
+      this.client = useUserApi();
+    },
     async ensureLocationsFetched() {
       if (this.Locations !== null) {
         return;
       }
 
+      const generation = this.generation;
       if (this.refreshLocationsPromise === null) {
-        this.refreshLocationsPromise = this.refreshChildren().then(() => {});
+        this.refreshLocationsPromise = this.refreshChildren()
+          .then(() => {})
+          .finally(() => {
+            if (generation === this.generation) this.refreshLocationsPromise = null;
+          });
       }
       await this.refreshLocationsPromise;
     },
     async refreshParents(): ReturnType<ItemsApi["getLocations"]> {
       const isLatest = parentsRequest();
+      const generation = this.generation;
       const result = await this.client.items.getLocations({ filterChildren: true });
       if (result.error) {
         return result;
       }
 
-      if (isLatest()) {
+      if (generation === this.generation && isLatest()) {
         this.parents = result.data;
       }
       return result;
     },
     async refreshChildren(): ReturnType<ItemsApi["getLocations"]> {
       const isLatest = childrenRequest();
+      const generation = this.generation;
       const result = await this.client.items.getLocations({ filterChildren: false });
       if (result.error) {
         return result;
       }
 
-      if (isLatest()) {
+      if (generation === this.generation && isLatest()) {
         this.Locations = result.data;
       }
       return result;
     },
     async refreshTree(): ReturnType<ItemsApi["getTree"]> {
       const isLatest = treeRequest();
+      const generation = this.generation;
       const result = await this.client.items.getTree();
       if (result.error) {
         return result;
       }
 
-      if (isLatest()) {
+      if (generation === this.generation && isLatest()) {
         this.tree = result.data;
       }
       return result;

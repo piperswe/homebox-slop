@@ -3346,6 +3346,7 @@
         "toast": {
             "asset_success": "{ results } assets have been updated.",
             "backup_delete_failed": "Failed to delete backup.",
+            "backup_load_failed": "Failed to load backup and restore jobs.",
             "backup_start_failed": "Failed to start backup.",
             "backup_started": "Backup started — it will appear in the table when ready.",
             "failed_create_missing_thumbnails": "Failed to create missing thumbnails.",
