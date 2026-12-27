@@ -62,14 +62,14 @@ func TestStatsPurchasePriceOffsetBoundaries(t *testing.T) {
 	} {
 		item, err := tRepos.Entities.Create(ctx, g.ID, EntityCreate{Name: "Boundary fixture", EntityTypeID: itemType.ID})
 		require.NoError(t, err)
-		_, err = tClient.Sql().ExecContext(ctx, "UPDATE entities SET created_at=$1, purchase_price=$2 WHERE id=$3", fixture.when.In(time.FixedZone("east", 2*3600)), fixture.value, item.ID)
+		_, err = tClient.Sql().ExecContext(ctx, "UPDATE entities SET created_at=$1, purchase_price=$2 WHERE id=$3", fixture.when.In(time.FixedZone("fixture offset", (2-i*3)*3600)), fixture.value, item.ID)
 		require.NoError(t, err, i)
 	}
 	stats, err := tRepos.Groups.StatsPurchasePrice(ctx, g.ID, start, end)
 	require.NoError(t, err)
-	require.Equal(t, 10.0, stats.PriceAtStart)
-	require.Equal(t, 60.0, stats.PriceAtEnd)
+	require.InDelta(t, 10.0, stats.PriceAtStart, 0.000001)
+	require.InDelta(t, 60.0, stats.PriceAtEnd, 0.000001)
 	require.Len(t, stats.Entries, 2)
-	require.Equal(t, 20.0, stats.Entries[0].Value)
-	require.Equal(t, 30.0, stats.Entries[1].Value)
+	require.InDelta(t, 20.0, stats.Entries[0].Value, 0.000001)
+	require.InDelta(t, 30.0, stats.Entries[1].Value, 0.000001)
 }

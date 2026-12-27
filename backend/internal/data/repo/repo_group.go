@@ -14,6 +14,7 @@ import (
 	"github.com/samber/lo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/notifier"
@@ -249,8 +250,8 @@ func (r *GroupRepository) StatsPurchasePrice(ctx context.Context, gid uuid.UUID,
 		FROM entities e JOIN entity_types et ON et.id = e.entity_type_entities
 		WHERE e.group_entities = $3 AND e.archived = false AND et.is_location = false
 		AND %s >= %s AND %s < %s
-		ORDER BY e.created_at, e.id
-	`, createdAt, startBound, createdAt, endBound)
+		ORDER BY %s, e.id
+	`, createdAt, startBound, createdAt, endBound, createdAt)
 	rows, err := r.db.Sql().QueryContext(ctx, q, start.UTC(), end.UTC(), gid)
 	if err != nil {
 		return nil, err
