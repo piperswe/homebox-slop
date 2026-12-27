@@ -13,7 +13,6 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
-	"github.com/sysadminsmedia/homebox/backend/pkgs/hasher"
 )
 
 const (
@@ -45,22 +44,10 @@ func validateStartupCredentials(cfg *config.Config) error {
 }
 
 func (a *app) ensureProductionDemoPassword(ctx context.Context) error {
-	usr, err := a.repos.Users.GetOneEmailNoEdges(ctx, demoUserEmail)
+	err := a.services.User.EnsureUserPassword(ctx, demoUserEmail, os.Getenv(demoPasswordEnv))
 	if ent.IsNotFound(err) {
 		return nil // SetupDemo will create it using the validated password.
 	}
-	if err != nil {
-		return err
-	}
-	password := os.Getenv(demoPasswordEnv)
-	match, _ := hasher.CheckPasswordHashCtx(ctx, password, usr.PasswordHash)
-	if match {
-		return nil
-	}
-	if err := a.services.User.EnsureUserPassword(ctx, demoUserEmail, password); err != nil {
-		return err
-	}
-	_, err = a.services.User.LogoutAll(ctx, usr.ID)
 	return err
 }
 

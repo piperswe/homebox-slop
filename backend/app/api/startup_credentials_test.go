@@ -2,9 +2,11 @@ package main
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/hasher"
@@ -60,6 +62,26 @@ func TestExistingProductionDemoAccountRotatesPasswordAndSessions(t *testing.T) {
 
 	const nextPassword = "valid long demo password"
 	t.Setenv(demoPasswordEnv, nextPassword)
+	injected := errors.New("fixture token revocation failed")
+	failDelete := true
+	a.db.AuthTokens.Use(func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, mutation ent.Mutation) (ent.Value, error) {
+			if failDelete && mutation.Op().Is(ent.OpDelete) {
+				return nil, injected
+			}
+			return next.Mutate(ctx, mutation)
+		})
+	})
+	require.ErrorIs(t, a.ensureProductionDemoPassword(ctx), injected)
+	// Both the password and old session must be unchanged after revocation
+	// fails; a subsequent startup can then retry the entire rotation.
+	persisted, err := a.repos.Users.GetOneEmailNoEdges(ctx, demoUserEmail)
+	require.NoError(t, err)
+	require.Equal(t, oldHash, persisted.PasswordHash)
+	_, err = a.services.User.GetSelf(ctx, old.Raw)
+	require.NoError(t, err)
+
+	failDelete = false
 	require.NoError(t, a.ensureProductionDemoPassword(ctx))
 	_, err = a.services.User.GetSelf(ctx, old.Raw)
 	require.Error(t, err)
