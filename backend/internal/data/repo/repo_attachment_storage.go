@@ -21,6 +21,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcleanupjob"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/export"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
@@ -239,6 +240,20 @@ func (r *AttachmentRepo) claimCleanup(ctx context.Context, id uuid.UUID, now, ex
 	}
 	if referenced {
 		if err := tx.AttachmentCleanupJob.DeleteOneID(id).Exec(ctx); err != nil {
+			return nil, uuid.Nil, err
+		}
+		return nil, uuid.Nil, tx.Commit()
+	}
+
+	// A collection import can own a reserved upload key before the worker
+	// claims it. Never collect its bytes while the job is pending/running.
+	activeImport, err := tx.Export.Query().Where(export.KindEQ(export.KindImport), export.ArtifactPath(key),
+		export.StatusIn(export.StatusPending, export.StatusRunning)).Exist(ctx)
+	if err != nil {
+		return nil, uuid.Nil, err
+	}
+	if activeImport {
+		if err := tx.AttachmentCleanupJob.UpdateOneID(id).ClearClaimToken().SetRunAfter(now.Add(time.Minute)).Exec(ctx); err != nil {
 			return nil, uuid.Nil, err
 		}
 		return nil, uuid.Nil, tx.Commit()

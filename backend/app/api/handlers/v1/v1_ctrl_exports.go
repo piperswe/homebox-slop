@@ -1,12 +1,13 @@
 package v1
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
-	"path"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/hay-kot/httpkit/errchain"
@@ -189,15 +190,15 @@ func (ctrl *V1Controller) HandleExportDelete() errchain.HandlerFunc {
 		if err := ctrl.repo.Exports.CheckCableExport(ctx, ctx.GID); err != nil {
 			return nil, validate.NewRequestError(err, http.StatusForbidden)
 		}
-		if isActiveCollectionExport(out) {
+		if isActiveCollectionJob(out) {
 			// Deleting an active row would reopen the group slot while its queued
 			// worker can still be copying the full attachment corpus.
 			return nil, validate.NewRequestError(
-				errors.New("an export in progress cannot be deleted"),
+				errors.New("a collection job in progress cannot be deleted"),
 				http.StatusConflict,
 			)
 		}
-		if err := ctrl.deleteCollectionExportArtifact(r, ctx.GID, out.ArtifactPath); err != nil {
+		if err := ctrl.deleteCollectionExportArtifact(r, ctx.GID, out.Kind, out.ArtifactPath); err != nil {
 			return nil, err
 		}
 		if _, err := ctrl.repo.Exports.Delete(ctx, ctx.GID, id); err != nil {
@@ -209,11 +210,11 @@ func (ctrl *V1Controller) HandleExportDelete() errchain.HandlerFunc {
 	return adapters.CommandID("id", fn, http.StatusNoContent)
 }
 
-func (ctrl *V1Controller) deleteCollectionExportArtifact(r *http.Request, gid uuid.UUID, artifactPath string) error {
-	// Only delete blobs under the caller's exports prefix, even if a stored
-	// path contains traversal segments. Imports have a separate lifecycle.
-	cleanPath := path.Clean(artifactPath)
-	if !strings.HasPrefix(cleanPath, gid.String()+"/exports/") {
+func (ctrl *V1Controller) deleteCollectionExportArtifact(r *http.Request, gid uuid.UUID, kind, artifactPath string) error {
+	// The row may describe an export or a staged import. Never delete
+	// outside that job's group and kind prefix.
+	cleanPath, ok := repo.CollectionArtifactPath(gid, kind, artifactPath)
+	if !ok {
 		return nil
 	}
 	bucket, err := blob.OpenBucket(r.Context(), ctrl.repo.Attachments.GetConnString())
@@ -230,8 +231,8 @@ func (ctrl *V1Controller) deleteCollectionExportArtifact(r *http.Request, gid uu
 	return err
 }
 
-func isActiveCollectionExport(out repo.ExportOut) bool {
-	return out.Kind == "export" && (out.Status == "pending" || out.Status == "running")
+func isActiveCollectionJob(out repo.ExportOut) bool {
+	return out.Status == "pending" || out.Status == "running"
 }
 
 // HandleCollectionImport godoc
@@ -278,6 +279,7 @@ func (ctrl *V1Controller) HandleCollectionImport() errchain.HandlerFunc {
 		// maxImportSize is in MB and applies to the whole request body via the
 		// path-aware middleware; here we pass `maxParseMemory` to ParseMultipartForm
 		// as the memory-vs-disk threshold so larger archives spool gracefully.
+		allowSlowUpload(w, r)
 		if err := r.ParseMultipartForm(ctrl.maxParseMemory << 20); err != nil {
 			log.Err(err).Msg("import: parse multipart")
 			return multipartFormError(err)
@@ -314,6 +316,24 @@ func (ctrl *V1Controller) HandleCollectionImport() errchain.HandlerFunc {
 		}
 		defer func() { _ = bucket.Close() }()
 
+		// Reserve durable cleanup before writing any bytes. If the uploader
+		// crashes before a job exists, cleanup can still find the partial key.
+		if err := ctrl.repo.Attachments.ReserveStagedFiles(r.Context(), []string{uploadKey}, time.Now().Add(slowUploadTimeout+2*time.Hour)); err != nil {
+			return validate.NewRequestError(err, http.StatusInternalServerError)
+		}
+		tracked := false
+		defer func() {
+			if tracked {
+				return // a durable job owns cleanup, including ambiguous publish failures
+			}
+			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Second)
+			defer cancel()
+			_ = bucket.Delete(cleanupCtx, ctrl.repo.Attachments.GetFullPath(uploadKey))
+			if err := ctrl.repo.Attachments.FinishStagedFiles(cleanupCtx, []string{uploadKey}); err != nil {
+				log.Err(err).Msg("import: failed to expedite staged upload cleanup")
+			}
+		}()
+
 		bw, err := bucket.NewWriter(r.Context(), ctrl.repo.Attachments.GetFullPath(uploadKey),
 			&blob.WriterOptions{ContentType: "application/zip"})
 		if err != nil {
@@ -332,9 +352,8 @@ func (ctrl *V1Controller) HandleCollectionImport() errchain.HandlerFunc {
 		}
 
 		row, err := ctrl.svc.Exports.EnqueueImport(r.Context(), ctx.GID, ctx.UID, uploadKey, uploadSize, confirmedCurrency)
+		tracked = row.ID != uuid.Nil
 		if err != nil {
-			// Best-effort cleanup of the staged upload if we couldn't enqueue.
-			_ = bucket.Delete(r.Context(), ctrl.repo.Attachments.GetFullPath(uploadKey))
 			return validate.NewRequestError(err, http.StatusInternalServerError)
 		}
 

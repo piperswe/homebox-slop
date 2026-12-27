@@ -358,8 +358,8 @@ func purgeStaleExports(ctx context.Context, app *app) {
 	defer func() { _ = bucket.Close() }()
 	purged := 0
 	for _, e := range candidates {
-		if e.ArtifactPath != "" {
-			err := bucket.Delete(ctx, app.repos.Attachments.GetFullPath(e.ArtifactPath))
+		if key, owned := repo.CollectionArtifactPath(e.GroupID, e.Kind, e.ArtifactPath); owned {
+			err := bucket.Delete(ctx, app.repos.Attachments.GetFullPath(key))
 			if err != nil && gcerrors.Code(err) != gcerrors.NotFound {
 				log.Warn().Err(err).
 					Str("export_id", e.ID.String()).

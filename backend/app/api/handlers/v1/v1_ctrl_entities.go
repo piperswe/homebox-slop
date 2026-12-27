@@ -590,8 +590,14 @@ func (ctrl *V1Controller) HandleEntitiesImport() errchain.HandlerFunc {
 		spanCtx, span := startEntityCtrlSpan(r.Context(), "controller.V1.HandleEntitiesImport")
 		defer span.End()
 
+		allowSlowUpload(w, r)
+		defer func() {
+			if r.MultipartForm != nil {
+				_ = r.MultipartForm.RemoveAll()
+			}
+		}()
 		_, parseSpan := startEntityCtrlSpan(spanCtx, "controller.V1.HandleEntitiesImport.parseForm")
-		err := r.ParseMultipartForm(ctrl.maxUploadSize << 20)
+		err := r.ParseMultipartForm(ctrl.maxParseMemory << 20)
 		if err != nil {
 			recordCtrlSpanError(parseSpan, err)
 			parseSpan.End()

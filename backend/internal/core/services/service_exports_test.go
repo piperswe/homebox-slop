@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -1050,4 +1051,32 @@ func TestExportOmitsNotifierURLs(t *testing.T) {
 		assert.JSONEq(t, "[]", string(data))
 	}
 	assert.True(t, found, "notifiers.json should still be present so the archive layout is unchanged")
+}
+
+func TestRecoverAbandonedImportUpload(t *testing.T) {
+	ctx := context.Background()
+	g, err := tRepos.Groups.GroupCreate(ctx, "abandoned-import-"+fk.Str(4), uuid.Nil)
+	require.NoError(t, err)
+	key := g.ID.String() + "/imports/" + uuid.NewString() + ".zip"
+	bucket, err := blob.OpenBucket(ctx, tRepos.Attachments.GetConnString())
+	require.NoError(t, err)
+	defer func() { _ = bucket.Close() }()
+	fullPath := tRepos.Attachments.GetFullPath(key)
+	require.NoError(t, bucket.WriteAll(ctx, fullPath, []byte("staged archive"), nil))
+	require.NoError(t, tRepos.Attachments.ReserveStagedFiles(ctx, []string{key}, time.Now().Add(-time.Minute)))
+	job, err := tRepos.Exports.CreateImport(ctx, g.ID, key, 14, "")
+	require.NoError(t, err)
+	require.NoError(t, tRepos.Attachments.CleanupFiles(ctx, time.Now()))
+	exists, err := bucket.Exists(ctx, fullPath)
+	require.NoError(t, err)
+	require.True(t, exists, "pending import must keep its staged upload")
+
+	require.NoError(t, tClient.Export.UpdateOneID(job.ID).SetUpdatedAt(time.Now().Add(-2*time.Hour)).Exec(ctx))
+	require.NoError(t, tSvc.Exports.RecoverStaleExports(ctx))
+	got, err := tRepos.Exports.Get(ctx, g.ID, job.ID)
+	require.NoError(t, err)
+	assert.Equal(t, "failed", got.Status)
+	exists, err = bucket.Exists(ctx, fullPath)
+	require.NoError(t, err)
+	assert.False(t, exists, "abandoned import upload must be removed")
 }
