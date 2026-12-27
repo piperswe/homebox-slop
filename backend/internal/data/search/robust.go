@@ -591,7 +591,7 @@ type robustEvidence struct {
 
 func candidateEvidence(i robustIntent, row *ent.Entity, doc experimentalDoc) robustEvidence {
 	name := termSet(row.Name + " " + row.Manufacturer + " " + row.ModelNumber)
-	detail := termSet(doc.detail)
+	detail := termSet(doc.lexicalDetail)
 	ev := robustEvidence{kind: kindEvidence(i.kind, row), color: colorEvidence(i, row), model: modelMention(row, i.query)}
 	if oneOf(normPhrase(i.query), "packaging", "carton", "box", "manual", "documentation") && existingPackaging(normPhrase(row.Name)) && i.kind == "" {
 		ev.kind = 0
