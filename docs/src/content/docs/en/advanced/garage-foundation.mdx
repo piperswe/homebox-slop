@@ -200,3 +200,15 @@ The daily allowance covers remote extraction only. An extraction attempt uses it
 Confirmation indexes the original once and links it to the saved service visit or historical event. Confirmed odometer readings keep their source document in capture provenance. The original remains on its owning item.
 
 The MCP tools `vehicles_preview_capture`, `vehicles_prepare_capture` and `vehicles_prepare_capture_csv` require inventory write permission. Identify the source by `attachmentId` or `documentId` from the Garage item’s index. They can return a preview or a draft reference for review in Garage. The capture review screen is where you confirm records.
+
+## Importing existing vehicle records through MCP
+
+An authenticated user can use `vehicles_definitions` to discover kinds and capabilities, then `vehicles_profile_preview` and `vehicles_profile_save` to enable Garage on an eligible inventory item or edit an existing profile. Preview identifier warnings before saving; edits must include all existing fields, including VIN and frame number (read these explicitly with `vehicles_get`).
+
+Use `attachments_upload` to upload a supported document once, or select an existing attachment using `attachments_list`. `vehicles_documents_list` returns paginated index metadata, original attachment IDs and evidence links. Index existing attachments using `vehicles_document_save`, then connect them to service visits, historical events, invoices, warranty or renewal terms, provenance or catalog component observations using `vehicles_document_link`. The index references the original attachment without creating another file.
+
+`vehicles_ownership_get` returns private ownership metadata (including plate history), while `vehicles_coverage_lookup` remains redacted. `vehicles_renewal_save`, `vehicles_plate_save`, `vehicles_warranty_save`, and `vehicles_provenance_save` record ownership evidence. `vehicles_historical_service_save` records uncertain dates and reported readings separately from authoritative service visits; `vehicles_historical_service_get` retrieves individual events. `vehicles_expense_save` and `vehicles_valuation_save` record supported financial history without altering disposition. Never double-count an invoice as a separate expense.
+
+Writes use inventory write authorization, the active collection, the existing Garage validation and emergency-stop checks. These private import writes and ownership/document reads require user credentials, not workload identity tokens. For each create, omit `recordId`, set `expectedRevision` to zero, and choose a stable `requestKey`; retry an identical request with the same key. For edits, use the record ID, current revision, a new key and full metadata; omitted optional fields are cleared. Keep underlying evidence and uncertainty intact rather than guessing dates or costs.
+
+No files are fetched from external URLs by these import tools. Large files exceeding the existing inline MCP attachment limit must be uploaded using Homebox's normal authenticated attachment upload before indexing. This workflow does not modify vehicle disposition.
