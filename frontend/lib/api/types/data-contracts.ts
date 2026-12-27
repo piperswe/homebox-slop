@@ -282,6 +282,13 @@ export interface CablesConverter {
   outputMv?: number | null;
 }
 
+export interface CablesEndFilter {
+  connector: string;
+  role: string;
+  subtype: string;
+  termination: string;
+}
+
 export interface CablesEndpoint {
   connector: string;
   details: string;
@@ -299,6 +306,13 @@ export interface CablesInterval {
   lowerInclusive: boolean;
   upper: number;
   upperInclusive: boolean;
+}
+
+export interface CablesMatch {
+  assertions: string[];
+  configurationId?: string | null;
+  missing: string[];
+  pathId?: string | null;
 }
 
 export interface CablesObservation {
@@ -355,6 +369,18 @@ export interface CablesProperty {
   kind: string;
   label: string;
   revision: number;
+  unit: string;
+}
+
+export interface CablesRequirement {
+  boolValue?: boolean | null;
+  comparator: string;
+  evidence: string;
+  keyValue?: string | null;
+  members: string[];
+  mode?: CablesVideoMode | null;
+  numberValue?: number | null;
+  property: string;
   unit: string;
 }
 
@@ -2036,6 +2062,14 @@ export interface BarcodeProduct {
   search_engine_name: string;
 }
 
+export interface CableCounts {
+  candidates: number;
+  installed: number;
+  profiles: number;
+  recentFailures: number;
+  untested: number;
+}
+
 export interface CableDefinitionInput {
   category: string;
   expectedRevision: number;
@@ -2077,6 +2111,41 @@ export interface CableMeasurement {
   source: string;
 }
 
+export interface CablePage {
+  applied: CableQuery;
+  items: CableRow[];
+  ranked: boolean;
+  total: number;
+}
+
+export interface CableQuery {
+  asset: number;
+  availability: string;
+  construction: string;
+  directional: boolean;
+  from: CablesEndFilter;
+  includeArchived: boolean;
+  includeSold: boolean;
+  includeUnknown: boolean;
+  kind: string;
+  limit: number;
+  locationId?: string | null;
+  maximumMm?: number | null;
+  minimumMm?: number | null;
+  offset: number;
+  pathKind: string;
+  protocol: string;
+  rankText: string;
+  remainingMm?: number | null;
+  requirements: CablesRequirement[];
+  signals: string[];
+  sort: string;
+  stock: boolean;
+  subtree: boolean;
+  text: string;
+  to: CablesEndFilter;
+}
+
 export interface CableResult {
   attachmentId?: string | null;
   boolValue?: boolean | null;
@@ -2114,6 +2183,20 @@ export interface CableResult {
   testerId?: string | null;
   unit: string;
   verified: boolean;
+}
+
+export interface CableRow {
+  endpoints: CablesEndpoint[];
+  evidence: CableResult[];
+  installed: boolean;
+  item: EntitySummary;
+  kind: string;
+  lastTest?: string | null;
+  lengthMm?: number | null;
+  match: CablesMatch;
+  remainingMm?: number | null;
+  reserved: boolean;
+  sold: boolean;
 }
 
 export interface CableSave {

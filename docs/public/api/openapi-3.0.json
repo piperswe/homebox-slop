@@ -281,6 +281,67 @@
                 }
             }
         },
+        "/v1/cables/counts": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Cables"
+                ],
+                "summary": "Cable Library dashboard counts",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.CableCounts"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/cables/search": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Cables"
+                ],
+                "summary": "Search cable profiles within this collection",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/repo.CableQuery"
+                            }
+                        }
+                    },
+                    "description": "Cable requirements",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.CablePage"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/coverage": {
             "get": {
                 "security": [
@@ -14394,6 +14455,23 @@
                     }
                 }
             },
+            "cables.EndFilter": {
+                "type": "object",
+                "properties": {
+                    "connector": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "type": "string"
+                    },
+                    "subtype": {
+                        "type": "string"
+                    },
+                    "termination": {
+                        "type": "string"
+                    }
+                }
+            },
             "cables.Endpoint": {
                 "type": "object",
                 "properties": {
@@ -14442,6 +14520,31 @@
                     },
                     "upperInclusive": {
                         "type": "boolean"
+                    }
+                }
+            },
+            "cables.Match": {
+                "type": "object",
+                "properties": {
+                    "assertions": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "configurationId": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "missing": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "pathId": {
+                        "type": "string",
+                        "nullable": true
                     }
                 }
             },
@@ -14638,6 +14741,49 @@
                     },
                     "revision": {
                         "type": "integer"
+                    },
+                    "unit": {
+                        "type": "string"
+                    }
+                }
+            },
+            "cables.Requirement": {
+                "type": "object",
+                "properties": {
+                    "boolValue": {
+                        "type": "boolean",
+                        "nullable": true
+                    },
+                    "comparator": {
+                        "type": "string"
+                    },
+                    "evidence": {
+                        "type": "string"
+                    },
+                    "keyValue": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "members": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "mode": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/cables.VideoMode"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "numberValue": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "property": {
+                        "type": "string"
                     },
                     "unit": {
                         "type": "string"
@@ -19186,6 +19332,26 @@
                     }
                 }
             },
+            "repo.CableCounts": {
+                "type": "object",
+                "properties": {
+                    "candidates": {
+                        "type": "integer"
+                    },
+                    "installed": {
+                        "type": "integer"
+                    },
+                    "profiles": {
+                        "type": "integer"
+                    },
+                    "recentFailures": {
+                        "type": "integer"
+                    },
+                    "untested": {
+                        "type": "integer"
+                    }
+                }
+            },
             "repo.CableDefinitionInput": {
                 "type": "object",
                 "required": [
@@ -19295,6 +19461,116 @@
                     "source": {
                         "type": "string",
                         "maxLength": 255
+                    }
+                }
+            },
+            "repo.CablePage": {
+                "type": "object",
+                "properties": {
+                    "applied": {
+                        "$ref": "#/components/schemas/repo.CableQuery"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.CableRow"
+                        }
+                    },
+                    "ranked": {
+                        "type": "boolean"
+                    },
+                    "total": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "repo.CableQuery": {
+                "type": "object",
+                "properties": {
+                    "asset": {
+                        "type": "integer"
+                    },
+                    "availability": {
+                        "type": "string"
+                    },
+                    "construction": {
+                        "type": "string"
+                    },
+                    "directional": {
+                        "type": "boolean"
+                    },
+                    "from": {
+                        "$ref": "#/components/schemas/cables.EndFilter"
+                    },
+                    "includeArchived": {
+                        "type": "boolean"
+                    },
+                    "includeSold": {
+                        "type": "boolean"
+                    },
+                    "includeUnknown": {
+                        "type": "boolean"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "limit": {
+                        "type": "integer"
+                    },
+                    "locationId": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "maximumMm": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "minimumMm": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "offset": {
+                        "type": "integer"
+                    },
+                    "pathKind": {
+                        "type": "string"
+                    },
+                    "protocol": {
+                        "type": "string"
+                    },
+                    "rankText": {
+                        "type": "string"
+                    },
+                    "remainingMm": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "requirements": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/cables.Requirement"
+                        }
+                    },
+                    "signals": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "sort": {
+                        "type": "string"
+                    },
+                    "stock": {
+                        "type": "boolean"
+                    },
+                    "subtree": {
+                        "type": "boolean"
+                    },
+                    "text": {
+                        "type": "string"
+                    },
+                    "to": {
+                        "$ref": "#/components/schemas/cables.EndFilter"
                     }
                 }
             },
@@ -19433,6 +19709,53 @@
                         "type": "string"
                     },
                     "verified": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "repo.CableRow": {
+                "type": "object",
+                "properties": {
+                    "endpoints": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/cables.Endpoint"
+                        }
+                    },
+                    "evidence": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.CableResult"
+                        }
+                    },
+                    "installed": {
+                        "type": "boolean"
+                    },
+                    "item": {
+                        "$ref": "#/components/schemas/repo.EntitySummary"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "lastTest": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "lengthMm": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "match": {
+                        "$ref": "#/components/schemas/cables.Match"
+                    },
+                    "remainingMm": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "reserved": {
+                        "type": "boolean"
+                    },
+                    "sold": {
                         "type": "boolean"
                     }
                 }
