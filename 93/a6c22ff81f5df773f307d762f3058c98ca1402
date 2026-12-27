@@ -1,0 +1,37 @@
+backend/app/api/handlers/v1/v1_ctrl_label_templates.go
+  s_83e9f51e5dda2c::t_c16824c6dcd287 382,399-400,405-419
+backend/app/api/handlers/v1/v1_ctrl_label_templates_test.go
+  s_83e9f51e5dda2c::t_c5e80ed996893c 4,47-59
+backend/internal/mcp/helpers/label_sheet.go
+  s_83e9f51e5dda2c::t_6c33d9f507b3c6 186,199,201
+backend/internal/mcp/helpers/label_sheet_test.go
+  s_83e9f51e5dda2c::t_b444da7af8ce91 6-7,44,47,55-76
+backend/pkgs/labelmaker/barcode_generator.go
+  s_83e9f51e5dda2c::t_c84a85ebb772e3 210-212
+backend/pkgs/labelmaker/barcode_generator_test.go
+  s_83e9f51e5dda2c::t_8d43d35b6f9ef0 58-68
+backend/pkgs/labelmaker/starters_test.go
+  s_83e9f51e5dda2c::t_c33211e92428f7 89-90,102-104
+backend/pkgs/labelmaker/template_renderer.go
+  s_83e9f51e5dda2c::t_6ecdeec16b30f4 23,677,679,894-899,901-902,904-905,908-913,915-928,1059-1069,1471-1472,1475-1484,1486-1487
+backend/pkgs/labelmaker/template_renderer_placeholders_test.go
+  s_83e9f51e5dda2c::t_f744e8d452c2ff 77-99
+frontend/components/LabelTemplate/starters.json
+  s_83e9f51e5dda2c::t_ef52c72eff77e0 24-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "93a6c22ff81f5df773f307d762f3058c98ca1402",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
