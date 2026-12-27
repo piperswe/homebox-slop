@@ -133,7 +133,7 @@ func Registry() Catalog {
 			{Key: "power.polarity", Label: "Polarity", Kind: "key"},
 			{Key: "power.cutoff", Label: "Cutoff voltage", Kind: Number, Unit: "mV"},
 			{Key: "power.fuse", Label: "Fuse rating", Kind: Number, Unit: "mA"},
-			{Key: "power.input", Label: "Input voltage range", Kind: "range"},
+			{Key: "power.input", Label: "Input voltage range", Kind: "range", Unit: "mV"},
 			{Key: "display.mode", Label: "Video mode", Kind: "mode"},
 			{Key: "display.alt_mode", Label: "DisplayPort Alt Mode", Kind: "boolean"},
 			{Key: "ethernet.category", Label: "Cable category", Kind: "key"},
