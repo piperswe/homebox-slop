@@ -30,8 +30,8 @@ fi
 
 echo "Starting the Playwright API server with the Garage condition fixture"
 HBOX_WEB_HOST=127.0.0.1 HBOX_WEB_PORT=7745 \
-  HBOX_DEMO=true HBOX_AUTH_RATE_LIMIT_ENABLED=false UNSAFE_DISABLE_PASSWORD_PROJECTION=yes_i_am_sure \
-  HBOX_AUTH_API_KEY_PEPPER="${HBOX_AUTH_API_KEY_PEPPER:-dev-only-pepper-not-for-production-use-32b+}" \
+  HBOX_MODE=development HBOX_DEMO=true HBOX_AUTH_RATE_LIMIT_ENABLED=false UNSAFE_DISABLE_PASSWORD_PROJECTION=yes_i_am_sure \
+  HBOX_AUTH_API_KEY_PEPPER="${HBOX_AUTH_API_KEY_PEPPER:-$(openssl rand -base64 48)}" \
   HBOX_DATABASE_DRIVER=sqlite3 \
   HBOX_DATABASE_SQLITE_PATH="$e2e_tmp/homebox.db?_pragma=busy_timeout=5000&_pragma=journal_mode=WAL&_fk=1&_time_format=sqlite" \
   HBOX_STORAGE_CONN_STRING="file://$e2e_tmp" \
