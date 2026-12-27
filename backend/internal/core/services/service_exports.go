@@ -403,7 +403,75 @@ func (s *ExportService) isGroupReadyForImport(ctx context.Context, db sqlQuerier
 			return false, nil
 		}
 	}
+	return s.hasOnlyPristineSeedRows(ctx, db, gid)
+}
+
+// hasOnlyPristineSeedRows is deliberately conservative. Counting seed rows alone
+// permits a user-created or edited location/tag/type to be silently erased.
+// Recognize the canonical registration defaults (and legacy translated type
+// keys) by their names and data, with no duplicate names or relationships.
+// The same check runs both before enqueueing and inside the restore transaction.
+func (s *ExportService) hasOnlyPristineSeedRows(ctx context.Context, db sqlQuerier, gid uuid.UUID) (bool, error) {
+	locations := make(map[string]bool)
+	for _, location := range defaultLocations() {
+		locations[location.Name] = true
+	}
+	tags := make(map[string]bool)
+	for _, tag := range defaultTags() {
+		tags[tag.Name] = true
+	}
+	checks := []struct {
+		query   string
+		allowed map[string]bool
+	}{
+		{`SELECT e.name, COALESCE(e.description,'') = '' AND COALESCE(e.import_ref,'') = '' AND
+			COALESCE(e.notes,'') = '' AND e.quantity = 1 AND NOT e.insured AND NOT e.archived AND e.asset_id = 0 AND
+			NOT e.sync_child_entity_locations AND COALESCE(e.serial_number,'') = '' AND COALESCE(e.model_number,'') = '' AND
+			COALESCE(e.manufacturer,'') = '' AND NOT e.lifetime_warranty AND e.warranty_expires IS NULL AND
+			COALESCE(e.warranty_details,'') = '' AND NOT e.notify_warranty_expiration AND e.purchase_date IS NULL AND
+			COALESCE(e.purchase_from,'') = '' AND e.purchase_price = 0 AND NOT e.garage_purchase_price_known AND
+			e.estimated_market_value IS NULL AND e.estimated_market_value_date IS NULL AND
+			COALESCE(e.estimated_market_value_justification,'') = '' AND e.sold_date IS NULL AND COALESCE(e.sold_to,'') = '' AND
+			e.sold_price = 0 AND NOT e.garage_sale_price_known AND COALESCE(e.sold_notes,'') = '' AND
+			e.garage_disposition_kind = '' AND e.garage_disposition_precision = '' AND e.garage_disposition_date = '' AND e.garage_disposition_notes = '' AND
+			e.entity_children IS NULL AND e.entity_location_entities IS NULL AND
+			NOT EXISTS (SELECT 1 FROM tag_entities WHERE entity_id = e.id)
+			FROM entities e WHERE e.group_entities = ?`, locations},
+		{`SELECT name, COALESCE(description,'') = '' AND COALESCE(color,'') = '' AND
+			COALESCE(icon,'') = '' AND NOT is_vehicle AND tag_children IS NULL
+			FROM tags WHERE group_tags = ?`, tags},
+		{`SELECT CASE WHEN is_location THEN 'Location' ELSE 'Item' END,
+			COALESCE(description,'') = '' AND COALESCE(icon,'') = '' AND entity_type_default_template IS NULL AND
+			((is_location AND name IN ('Location','global.location')) OR (NOT is_location AND name IN ('Item','global.item')))
+			FROM entity_types WHERE group_entity_types = ?`, map[string]bool{"Location": true, "Item": true}},
+	}
+	for _, check := range checks {
+		ready, err := pristineSeedRows(ctx, db, s.dialect, gid, check.query, check.allowed)
+		if err != nil || !ready {
+			return ready, err
+		}
+	}
 	return true, nil
+}
+
+func pristineSeedRows(ctx context.Context, db sqlQuerier, dialect string, gid uuid.UUID, query string, allowed map[string]bool) (bool, error) {
+	rows, err := db.QueryContext(ctx, rebindPlaceholders(query, dialect), gid.String())
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var name string
+		var pristine bool
+		if err := rows.Scan(&name, &pristine); err != nil {
+			return false, err
+		}
+		if !pristine || !allowed[name] {
+			return false, nil
+		}
+		delete(allowed, name)
+	}
+	return rows.Err() == nil, rows.Err()
 }
 
 func importReadinessCount(ctx context.Context, db sqlQuerier, dialect, query string, gid uuid.UUID) (int, error) {

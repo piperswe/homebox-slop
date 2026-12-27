@@ -126,7 +126,7 @@ func TestExportRoundTrip(t *testing.T) {
 	dstContainerET, err := tRepos.EntityTypes.GetDefault(ctx, dst.ID, true)
 	require.NoError(t, err)
 	for _, name := range []string{"Living Room", defaultLocationGarage, "Kitchen"} {
-		_, err := tRepos.Entities.Create(ctx, dst.ID, repo.EntityCreate{
+		_, err := tRepos.Entities.CreateContainer(ctx, dst.ID, repo.EntityCreate{
 			Name:         name,
 			EntityTypeID: dstContainerET.ID,
 		})
@@ -140,6 +140,25 @@ func TestExportRoundTrip(t *testing.T) {
 	ready, err := tSvc.Exports.IsGroupReadyForImport(ctx, dst.ID)
 	require.NoError(t, err)
 	require.True(t, ready, "dst group with only seeded defaults must be importable")
+
+	// A customization after eligibility was checked must still block the
+	// actual restore before it deletes the destination's rows.
+	custom, err := tRepos.Entities.CreateContainer(ctx, dst.ID, repo.EntityCreate{Name: "Workshop"})
+	require.NoError(t, err)
+	blockedKey := dst.ID.String() + "/imports/" + uuid.New().String() + ".zip"
+	require.NoError(t, copyBlobUnderTest(ctx, tSvc.Exports, artifactPath, blockedKey))
+	blockedRow, err := tRepos.Exports.CreateImport(ctx, dst.ID, blockedKey, sizeBytes, "")
+	require.NoError(t, err)
+	tSvc.Exports.RunImport(ctx, dst.ID, tUser.ID, blockedRow.ID)
+	blocked, err := tRepos.Exports.Get(ctx, dst.ID, blockedRow.ID)
+	require.NoError(t, err)
+	require.Equal(t, "failed", blocked.Status)
+	stillThere, err := tClient.Entity.Get(ctx, custom.ID)
+	require.NoError(t, err)
+	require.Equal(t, "Workshop", stillThere.Name)
+	require.NoError(t, tClient.Entity.DeleteOneID(custom.ID).Exec(ctx))
+	_, err = tRepos.Exports.Delete(ctx, dst.ID, blockedRow.ID)
+	require.NoError(t, err)
 
 	// Stage the just-built artifact as if it had been uploaded for import.
 	// We re-publish it under the destination's import prefix to satisfy the
@@ -724,7 +743,7 @@ func TestIsGroupReadyForImport_BlocksUserCreatedRows(t *testing.T) {
 		locET, err := tRepos.EntityTypes.GetDefault(ctx, g.ID, true)
 		require.NoError(t, err)
 		for _, name := range []string{"Living Room", defaultLocationGarage, "Kitchen", "Bedroom", "Bathroom", "Office", "Attic", "Basement"} {
-			_, err := tRepos.Entities.Create(ctx, g.ID, repo.EntityCreate{Name: name, EntityTypeID: locET.ID})
+			_, err := tRepos.Entities.CreateContainer(ctx, g.ID, repo.EntityCreate{Name: name, EntityTypeID: locET.ID})
 			require.NoError(t, err)
 		}
 		for _, name := range []string{"Appliances", "IOT", "Electronics", "Servers", "General", "Important"} {
@@ -735,6 +754,41 @@ func TestIsGroupReadyForImport_BlocksUserCreatedRows(t *testing.T) {
 		require.NoError(t, err)
 		assert.True(t, ready, "full seed baseline must be importable")
 	})
+
+	for _, tc := range []struct {
+		name string
+		seed func(uuid.UUID) error
+	}{
+		{"custom location within seed count", func(gid uuid.UUID) error {
+			_, err := tRepos.Entities.CreateContainer(ctx, gid, repo.EntityCreate{Name: "Workshop"})
+			return err
+		}},
+		{"modified seed location", func(gid uuid.UUID) error {
+			_, err := tRepos.Entities.CreateContainer(ctx, gid, repo.EntityCreate{Name: "Living Room", Description: "My room"})
+			return err
+		}},
+		{"custom tag within seed count", func(gid uuid.UUID) error {
+			_, err := tRepos.Tags.Create(ctx, gid, repo.TagCreate{Name: "Custom"})
+			return err
+		}},
+		{"modified seed tag", func(gid uuid.UUID) error {
+			_, err := tRepos.Tags.Create(ctx, gid, repo.TagCreate{Name: "Important", Color: "#123456"})
+			return err
+		}},
+		{"custom type within seed count", func(gid uuid.UUID) error {
+			_, err := tRepos.EntityTypes.Create(ctx, gid, repo.EntityTypeCreate{Name: "Custom"})
+			return err
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			g, err := tRepos.Groups.GroupCreate(ctx, "ready-custom-"+fk.Str(4), uuid.Nil)
+			require.NoError(t, err)
+			require.NoError(t, tc.seed(g.ID))
+			ready, err := tSvc.Exports.IsGroupReadyForImport(ctx, g.ID)
+			require.NoError(t, err)
+			require.False(t, ready)
+		})
+	}
 
 	t.Run("extra tag blocks", func(t *testing.T) {
 		g, err := tRepos.Groups.GroupCreate(ctx, "ready-tag-"+fk.Str(4), uuid.Nil)
