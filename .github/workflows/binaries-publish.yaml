@@ -19,6 +19,7 @@ jobs:
         uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
           install_args: node pnpm rust
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Build label printing WASM
         run: ./ptouch-wasm/build.sh
@@ -49,6 +50,7 @@ jobs:
         uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
           install_args: node pnpm
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Build MCP Apps
         working-directory: mcp-apps
@@ -85,9 +87,10 @@ jobs:
         uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
           install_args: go
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Cache Go modules and build cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/go/pkg/mod
@@ -159,6 +162,7 @@ jobs:
         uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
           install_args: go
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Combine checksums
         working-directory: dist

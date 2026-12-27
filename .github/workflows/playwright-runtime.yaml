@@ -1,0 +1,44 @@
+name: Publish Playwright runtime
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - .github/docker/playwright.Dockerfile
+      - .github/scripts/playwright-runtime.sh
+      - .github/workflows/playwright-runtime.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playwright-runtime-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          persist-credentials: false
+      - uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish versioned runtime
+        run: |
+          image=$(bash .github/scripts/playwright-runtime.sh image)
+          if docker manifest inspect "$image" >/dev/null 2>&1; then
+            echo "Already published: $image"
+          else
+            bash .github/scripts/playwright-runtime.sh build
+            docker push "$image"
+          fi

@@ -2,9 +2,6 @@ name: Go Build/Test
 
 permissions:
   contents: read
-  actions: read
-  checks: write
-  pull-requests: write
 
 on:
   workflow_call:
@@ -19,16 +16,13 @@ jobs:
         uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
           install_args: go golangci-lint
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: Cache Go modules and build cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore Go caches
+        id: go-cache
+        uses: ./.github/actions/go-cache
         with:
-          path: |
-            ~/go/pkg/mod
-            ~/.cache/go-build
-          key: ${{ runner.os }}-go-${{ hashFiles('backend/go.sum') }}
-          restore-keys: |
-            ${{ runner.os }}-go-
+          mode: lint
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -41,6 +35,13 @@ jobs:
       - name: golangci-lint
         run: golangci-lint run --allow-parallel-runners --timeout=10m
         working-directory: backend
+
+      - name: Save bounded Go build cache
+        if: github.ref == 'refs/heads/main' && steps.go-cache.outputs.build-hit != 'true'
+        uses: ./.github/actions/save-go-cache
+        with:
+          mode: lint
+          key: ${{ steps.go-cache.outputs.build-key }}
 
   go-tests:
     name: Go tests (${{ matrix.shard && format('services {0}/3', matrix.shard) || matrix.suite }})
@@ -59,7 +60,7 @@ jobs:
             shard: 3
     services:
       postgres:
-        image: postgres:17
+        image: ${{ matrix.suite != 'app' && 'postgres:17' || '' }}
         env:
           POSTGRES_USER: homebox
           POSTGRES_PASSWORD: homebox
@@ -78,17 +79,13 @@ jobs:
         uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
           install_args: go
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: Restore Go modules and build cache
+      - name: Restore Go caches
         id: go-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/go-cache
         with:
-          path: |
-            ~/go/pkg/mod
-            ~/.cache/go-build
-          key: ${{ runner.os }}-go-${{ hashFiles('backend/go.sum') }}
-          restore-keys: |
-            ${{ runner.os }}-go-
+          mode: race
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -108,19 +105,21 @@ jobs:
         shell: bash
         working-directory: backend
         env:
-          HOMEBOX_TEST_GARAGE_POSTGRES_DSN: postgres://homebox:homebox@127.0.0.1:5432/homebox?sslmode=disable
+          HOMEBOX_TEST_GARAGE_POSTGRES_DSN: ${{ matrix.suite == 'services' && 'postgres://homebox:homebox@127.0.0.1:5432/homebox?sslmode=disable' || '' }}
+          TEST_POSTGRES_URL: ${{ matrix.suite == 'packages' && 'postgres://homebox:homebox@127.0.0.1:5432/homebox?sslmode=disable' || '' }}
           GO_TEST_SUITE: ${{ matrix.suite }}
           GO_TEST_SHARD: ${{ matrix.shard }}
         run: |
           set -euo pipefail
           services=./internal/core/services
           coverage_flags=(-race -timeout=15m -covermode=atomic)
-          test_flags=("${coverage_flags[@]}" -coverprofile=coverage.out -v)
+          test_flags=(-count=1 "${coverage_flags[@]}" -coverprofile=coverage.out -v)
           case "$GO_TEST_SUITE" in
             app)
               packages=(./app/...)
               ;;
             packages)
+              : "${TEST_POSTGRES_URL:?missing PostgreSQL connection string}"
               services_path=$(go list "$services")
               package_list=$(go list ./internal/... ./pkgs/... | grep -vxF "$services_path")
               packages=()
@@ -129,6 +128,7 @@ jobs:
               done <<< "$package_list"
               ;;
             services)
+              : "${HOMEBOX_TEST_GARAGE_POSTGRES_DSN:?missing PostgreSQL connection string}"
               # Assign whole top-level tests round-robin so subtests stay together.
               tests=$(go test "${coverage_flags[@]}" -cover -list . "$services")
               pattern=$(printf '%s\n' "$tests" | grep -E '^(Test|Example|Fuzz)[[:alnum:]_]*$' |
@@ -146,13 +146,13 @@ jobs:
               ;;
           esac
           go test "${test_flags[@]}" "${packages[@]}"
+          if [[ "$GO_TEST_SUITE" == packages && "$GITHUB_REF" == refs/heads/main ]]; then
+            go test "${coverage_flags[@]}" -cover -list . "$services" >/dev/null
+          fi
 
-      # Let one race-enabled job populate the shared cache on a miss.
-      - name: Save Go modules and build cache
-        if: matrix.suite == 'packages' && steps.go-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Save bounded Go build cache
+        if: github.ref == 'refs/heads/main' && steps.go-cache.outputs.build-hit != 'true' && matrix.suite == 'packages'
+        uses: ./.github/actions/save-go-cache
         with:
-          path: |
-            ~/go/pkg/mod
-            ~/.cache/go-build
-          key: ${{ steps.go-cache.outputs.cache-primary-key }}
+          mode: race
+          key: ${{ steps.go-cache.outputs.build-key }}

@@ -1,4 +1,3 @@
-import { exec } from "child_process";
 import * as config from "./config";
 
 export const setup = () => {
@@ -8,13 +7,4 @@ export const setup = () => {
     HOST: config.HOST,
     BASE_URL: config.BASE_URL,
   });
-};
-
-export const teardown = () => {
-  if (process.env.TEST_SHUTDOWN_API_SERVER) {
-    const pc = exec("pkill -SIGTERM api"); // Kill background API process
-    pc.stdout?.on("data", data => {
-      console.log(`stdout: ${data}`);
-    });
-  }
 };
