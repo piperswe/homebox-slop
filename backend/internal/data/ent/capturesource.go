@@ -43,6 +43,8 @@ type CaptureSource struct {
 	ServiceVisitID *uuid.UUID `json:"service_visit_id,omitempty"`
 	// HistoricalEventID holds the value of the "historical_event_id" field.
 	HistoricalEventID *uuid.UUID `json:"historical_event_id,omitempty"`
+	// ItemDisposition holds the value of the "item_disposition" field.
+	ItemDisposition bool `json:"item_disposition,omitempty"`
 	// Digest holds the value of the "digest" field.
 	Digest string `json:"digest,omitempty"`
 	// SourceKey holds the value of the "source_key" field.
@@ -166,6 +168,8 @@ func (*CaptureSource) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case capturesource.FieldAttachmentID, capturesource.FieldDocumentID, capturesource.FieldUsageReadingID, capturesource.FieldServiceVisitID, capturesource.FieldHistoricalEventID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
+		case capturesource.FieldItemDisposition:
+			values[i] = new(sql.NullBool)
 		case capturesource.FieldDigest, capturesource.FieldSourceKey, capturesource.FieldTask, capturesource.FieldProvider, capturesource.FieldModel, capturesource.FieldSourceLocation:
 			values[i] = new(sql.NullString)
 		case capturesource.FieldCreatedAt, capturesource.FieldUpdatedAt:
@@ -251,6 +255,12 @@ func (_m *CaptureSource) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.HistoricalEventID = new(uuid.UUID)
 				*_m.HistoricalEventID = *value.S.(*uuid.UUID)
+			}
+		case capturesource.FieldItemDisposition:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field item_disposition", values[i])
+			} else if value.Valid {
+				_m.ItemDisposition = value.Bool
 			}
 		case capturesource.FieldDigest:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -395,6 +405,9 @@ func (_m *CaptureSource) String() string {
 		builder.WriteString("historical_event_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
+	builder.WriteString(", ")
+	builder.WriteString("item_disposition=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ItemDisposition))
 	builder.WriteString(", ")
 	builder.WriteString("digest=")
 	builder.WriteString(_m.Digest)

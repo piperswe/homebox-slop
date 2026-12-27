@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -187,4 +189,75 @@ func TestGarageBuyerIdentifierAuthorization(t *testing.T) {
 		require.Contains(t, denied.Body.String(), services.ErrVehicleIdentifiers.Error())
 		require.NotContains(t, denied.Body.String(), vin)
 	}
+}
+
+func TestGarageDispositionRESTAndMCP(t *testing.T) {
+	o := newContactOwner(t)
+	enableTestGarage(t, o)
+	item := o.create("items_create", map[string]any{"name": "Disposition API fixture"})
+	path := "/api/v1/entities/" + item.String()
+	const tool = "vehicles_disposition_save"
+	do := func(method, suffix string, body any) *httptest.ResponseRecorder {
+		t.Helper()
+		raw, err := json.Marshal(body)
+		require.NoError(t, err)
+		req := httptest.NewRequest(method, path+suffix, bytes.NewReader(raw))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+o.token)
+		req.Header.Set("X-Tenant", o.gid.String())
+		out := httptest.NewRecorder()
+		o.r.ServeHTTP(out, req)
+		return out
+	}
+	getReport := func(suffix string) repo.OwnershipReport {
+		t.Helper()
+		out := do(http.MethodGet, ownershipAPICosts+suffix, nil)
+		require.Equal(t, http.StatusOK, out.Code, out.Body.String())
+		var report repo.OwnershipReport
+		require.NoError(t, json.Unmarshal(out.Body.Bytes(), &report))
+		return report
+	}
+	setup := do(http.MethodPut, "/vehicle", repo.VehicleUpdate{Kind: testGarageAutomobile, RequestKey: "setup-disposition"})
+	require.Equal(t, http.StatusOK, setup.Code, setup.Body.String())
+	report := getReport("")
+	args := map[string]any{"id": item.String(), appointmentToolInput: map[string]any{
+		"kind": "other", "precision": "month", "date": "2024-02", "amountMinor": 1250,
+		"notes": "Source says February", "reviewDisposition": true, testServiceRequestKey: "mcp-disposition",
+		"expectedUpdatedAt": report.ItemUpdatedAt.Format(time.RFC3339Nano),
+	}}
+
+	browser := newMCPBrowser(t, o.r)
+	reader := browser.tokens(browser.consent(o.token, oauth.ScopeInventoryRead)).AccessToken
+	denied := mcpPost(o.r, reader, map[string]any{
+		keyJSONRPC: "2.0", "id": 1, keyMethod: "tools/call",
+		"params": map[string]any{"name": tool, "arguments": args},
+	})
+	require.Contains(t, denied.Body.String(), `"error"`)
+	require.Nil(t, getReport("").Disposition)
+	result, failed := o.callAs(o.token, tool, args)
+	require.False(t, failed, result)
+	report = getReport("?from=2024-02-01&to=2024-02-29")
+	require.Equal(t, "2024-02", report.Disposition.Date)
+	require.Equal(t, "12.50", report.DispositionProceeds.Amounts[0].Amount)
+	report = getReport("?from=2024-02-01&to=2024-02-28")
+	require.Equal(t, 1, report.DispositionProceeds.ExcludedByDate)
+	require.Empty(t, report.DispositionProceeds.Amounts)
+
+	zero := int64(0)
+	correction := repo.DispositionInput{DispositionFields: garage.DispositionFields{
+		Kind: garage.DispositionGift, Precision: garage.DispositionUndated, Notes: "Gift, date unspecified"},
+		AmountMinor: &zero, ExpectedUpdatedAt: *report.ItemUpdatedAt, ReviewDisposition: true, RequestKey: "rest-correction"}
+	out := do(http.MethodPut, ownershipAPICosts+"/disposition", correction)
+	require.Equal(t, http.StatusOK, out.Code, out.Body.String())
+	require.Contains(t, out.Body.String(), `"amountMinor":0`)
+	report = getReport("")
+	out = do(http.MethodPut, ownershipAPICosts+"/sale", repo.OwnershipTransactionInput{
+		Date: "2024-02-29", ExpectedUpdatedAt: *report.ItemUpdatedAt, RequestKey: "legacy-conflict", ReviewSale: true})
+	require.Equal(t, http.StatusConflict, out.Code, out.Body.String())
+
+	query := url.Values{"expectedUpdatedAt": {report.ItemUpdatedAt.Format(time.RFC3339Nano)},
+		testServiceRequestKey: {"clear-disposition"}, "confirmGarageResume": {"true"}}
+	out = do(http.MethodDelete, ownershipAPICosts+"/disposition?"+query.Encode(), nil)
+	require.Equal(t, http.StatusOK, out.Code, out.Body.String())
+	require.Nil(t, getReport("").Disposition)
 }

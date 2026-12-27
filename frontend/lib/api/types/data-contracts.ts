@@ -135,6 +135,20 @@ export enum GarageEnergyBasis {
   Battery = "battery",
 }
 
+export enum GarageDispositionPrecision {
+  DispositionDay = "day",
+  DispositionMonth = "month",
+  DispositionYear = "year",
+  DispositionUndated = "unknown",
+}
+
+export enum GarageDispositionKind {
+  DispositionSale = "sale",
+  DispositionGift = "gift",
+  DispositionOther = "other",
+  DispositionUnknown = "unknown",
+}
+
 export enum GarageDimension {
   Distance = "distance",
   Duration = "duration",
@@ -222,11 +236,14 @@ export enum AttachmentType {
 
 export interface CaptureCSVRow {
   date: Date | string;
+  datePrecision: GarageDispositionPrecision;
+  dispositionKind: GarageDispositionKind;
   kind: string;
   notes: string;
   number: number;
   order: number;
   problems: string[];
+  proceedsMinor?: number | null;
   sourceId: string;
   title: string;
   unit: string;
@@ -494,6 +511,14 @@ export interface EntEntity {
   estimated_market_value_date: Date | string;
   /** EstimatedMarketValueJustification holds the value of the "estimated_market_value_justification" field. */
   estimated_market_value_justification: string;
+  /** GarageDispositionDate holds the value of the "garage_disposition_date" field. */
+  garage_disposition_date: Date | string;
+  /** GarageDispositionKind holds the value of the "garage_disposition_kind" field. */
+  garage_disposition_kind: string;
+  /** GarageDispositionNotes holds the value of the "garage_disposition_notes" field. */
+  garage_disposition_notes: string;
+  /** GarageDispositionPrecision holds the value of the "garage_disposition_precision" field. */
+  garage_disposition_precision: string;
   /** GaragePurchasePriceKnown holds the value of the "garage_purchase_price_known" field. */
   garage_purchase_price_known: boolean;
   /** GarageSalePriceKnown holds the value of the "garage_sale_price_known" field. */
@@ -1373,6 +1398,21 @@ export interface GarageCurrencyTotal {
   currency: string;
 }
 
+export interface GarageDisposition {
+  date: Date | string;
+  kind: GarageDispositionKind;
+  notes: string;
+  precision: GarageDispositionPrecision;
+  proceeds?: GarageCostAmount | null;
+}
+
+export interface GarageDispositionFields {
+  date: Date | string;
+  kind: GarageDispositionKind;
+  notes: string;
+  precision: GarageDispositionPrecision;
+}
+
 export interface GarageEnergyCost {
   currency: string;
   perKm?: string | null;
@@ -2050,6 +2090,25 @@ export interface CustomerIssueEvidence {
   state: GarageIssueState;
 }
 
+export interface DispositionInput {
+  amountMinor?: number | null;
+  date: Date | string;
+  expectedUpdatedAt: string;
+  garageSaleIncludes?: RetainedInstallation[] | null;
+  garageSaleKeeps?: RetainedComponent[] | null;
+  kind: GarageDispositionKind;
+  notes: string;
+  precision: GarageDispositionPrecision;
+  requestKey: string;
+  reviewDisposition: boolean;
+}
+
+export interface DispositionProceeds {
+  amounts: GarageCurrencyTotal[];
+  excludedByDate: number;
+  missingAmounts: number;
+}
+
 export interface DuplicateOptions {
   copyAttachments: boolean;
   copyCustomFields: boolean;
@@ -2220,6 +2279,7 @@ export interface EntityOut {
   children: EntitySummary[];
   createdAt: Date | string;
   description: string;
+  dispositionRecorded?: boolean | null;
   entityType?: EntityTypeSummary | null;
   estimatedMarketValue?: number | null;
   /** Estimated Used-Market Value */
@@ -2296,6 +2356,7 @@ export interface EntitySummary {
   boxCode?: string | null;
   createdAt: Date | string;
   description: string;
+  dispositionRecorded?: boolean | null;
   entityType?: EntityTypeSummary | null;
   estimatedMarketValue?: number | null;
   id: string;
@@ -3602,6 +3663,8 @@ export interface OwnershipReport {
   canWrite: boolean;
   currency: string;
   currencyExponent: number;
+  disposition?: GarageDisposition | null;
+  dispositionProceeds: DispositionProceeds;
   events: GarageCostEvent[];
   exclusions: string[];
   groupId: string;
@@ -4577,6 +4640,7 @@ export interface VehicleDetail {
   canEnable: boolean;
   canWrite: boolean;
   currency: string;
+  disposition?: GarageDispositionFields | null;
   enabled: boolean;
   entityId: string;
   estimatedMarketValue?: number | null;
@@ -4914,6 +4978,7 @@ export interface CaptureConfirmation {
 
 export interface CaptureDecision {
   appointment?: CaptureAppointmentDecision | null;
+  disposition?: DispositionInput | null;
   history?: HistoricalServiceInput | null;
   reading?: GarageUsageObservation | null;
   /** Row is the original CSV line number. Document decisions use zero. */
@@ -4929,6 +4994,7 @@ export interface CaptureDraftView {
   fields: CaptureField[];
   headers: string[];
   id: string;
+  itemUpdatedAt?: string | null;
   model: string;
   originalItemId: string;
   pages: number[];

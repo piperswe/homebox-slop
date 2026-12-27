@@ -52,7 +52,7 @@ func checkPartsSale(ctx context.Context, db *ent.Client, gid, id uuid.UUID, sold
 		return err
 	}
 	day := types.DateFromDBTime(sold).String()
-	if garage.HasInventoryDate(current.SoldDate) && types.DateFromDBTime(current.SoldDate).String() == day {
+	if d := dispositionFields(current); d != nil && d.Precision == garage.DispositionDay && d.Date == day {
 		return nil
 	}
 	active, err := db.GarageInstallation.Query().Where(garageinstallation.GroupID(gid),

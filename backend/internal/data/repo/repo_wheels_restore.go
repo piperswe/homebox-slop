@@ -56,15 +56,11 @@ func validateRestoredWheelMeasurements(ctx context.Context, db *ent.Client, gid 
 }
 
 func validateRestoredWheelMeasurement(ctx context.Context, db *ent.Client, gid uuid.UUID, timeline wheelTimeline, row *ent.GarageWheelMeasurement) error {
-	item, err := serviceItem(ctx, db, gid, row.ItemID)
-	if err != nil {
+	if _, err := serviceItem(ctx, db, gid, row.ItemID); err != nil {
 		return err
 	}
 	observation := readWheelObservation(row)
 	if err := observation.Validate(serviceRestoredLastDay); err != nil {
-		return err
-	}
-	if err := checkVisitDate(item, observation.At.Date, serviceRestoredLastDay); err != nil {
 		return err
 	}
 	position := ""

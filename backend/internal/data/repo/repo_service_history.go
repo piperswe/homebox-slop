@@ -10,7 +10,6 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
 
 func historyByID(db *ent.Client, gid, itemID, id uuid.UUID) *ent.HistoricalEventQuery {
@@ -47,7 +46,7 @@ func (r *GarageRepository) SaveHistoricalService(ctx context.Context, tx *ent.Tx
 		return uuid.Nil, err
 	}
 	dateChanged := old == nil || old.Precision != in.Precision || old.DateFrom != in.DateFrom || old.DateTo != in.DateTo
-	if dateChanged && in.DateFrom != "" && garage.HasInventoryDate(item.SoldDate) && in.DateFrom > types.DateFromDBTime(item.SoldDate).String() {
+	if dateChanged && dispositionLastDay(item) != "" && in.DateFrom > dispositionLastDay(item) {
 		return uuid.Nil, fmt.Errorf("%w: the reported work follows the item's sale date", garage.ErrServiceInput)
 	}
 

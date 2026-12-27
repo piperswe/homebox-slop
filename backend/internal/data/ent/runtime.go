@@ -295,32 +295,36 @@ func init() {
 	capturesource.DefaultUpdatedAt = capturesourceDescUpdatedAt.Default.(func() time.Time)
 	// capturesource.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	capturesource.UpdateDefaultUpdatedAt = capturesourceDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// capturesourceDescItemDisposition is the schema descriptor for item_disposition field.
+	capturesourceDescItemDisposition := capturesourceFields[7].Descriptor()
+	// capturesource.DefaultItemDisposition holds the default value on creation for the item_disposition field.
+	capturesource.DefaultItemDisposition = capturesourceDescItemDisposition.Default.(bool)
 	// capturesourceDescDigest is the schema descriptor for digest field.
-	capturesourceDescDigest := capturesourceFields[7].Descriptor()
+	capturesourceDescDigest := capturesourceFields[8].Descriptor()
 	// capturesource.DigestValidator is a validator for the "digest" field. It is called by the builders before save.
 	capturesource.DigestValidator = capturesourceDescDigest.Validators[0].(func(string) error)
 	// capturesourceDescSourceKey is the schema descriptor for source_key field.
-	capturesourceDescSourceKey := capturesourceFields[8].Descriptor()
+	capturesourceDescSourceKey := capturesourceFields[9].Descriptor()
 	// capturesource.SourceKeyValidator is a validator for the "source_key" field. It is called by the builders before save.
 	capturesource.SourceKeyValidator = capturesourceDescSourceKey.Validators[0].(func(string) error)
 	// capturesourceDescTask is the schema descriptor for task field.
-	capturesourceDescTask := capturesourceFields[9].Descriptor()
+	capturesourceDescTask := capturesourceFields[10].Descriptor()
 	// capturesource.TaskValidator is a validator for the "task" field. It is called by the builders before save.
 	capturesource.TaskValidator = capturesourceDescTask.Validators[0].(func(string) error)
 	// capturesourceDescProvider is the schema descriptor for provider field.
-	capturesourceDescProvider := capturesourceFields[10].Descriptor()
+	capturesourceDescProvider := capturesourceFields[11].Descriptor()
 	// capturesource.DefaultProvider holds the default value on creation for the provider field.
 	capturesource.DefaultProvider = capturesourceDescProvider.Default.(string)
 	// capturesource.ProviderValidator is a validator for the "provider" field. It is called by the builders before save.
 	capturesource.ProviderValidator = capturesourceDescProvider.Validators[0].(func(string) error)
 	// capturesourceDescModel is the schema descriptor for model field.
-	capturesourceDescModel := capturesourceFields[11].Descriptor()
+	capturesourceDescModel := capturesourceFields[12].Descriptor()
 	// capturesource.DefaultModel holds the default value on creation for the model field.
 	capturesource.DefaultModel = capturesourceDescModel.Default.(string)
 	// capturesource.ModelValidator is a validator for the "model" field. It is called by the builders before save.
 	capturesource.ModelValidator = capturesourceDescModel.Validators[0].(func(string) error)
 	// capturesourceDescSourceLocation is the schema descriptor for source_location field.
-	capturesourceDescSourceLocation := capturesourceFields[12].Descriptor()
+	capturesourceDescSourceLocation := capturesourceFields[13].Descriptor()
 	// capturesource.SourceLocationValidator is a validator for the "source_location" field. It is called by the builders before save.
 	capturesource.SourceLocationValidator = capturesourceDescSourceLocation.Validators[0].(func(string) error)
 	// capturesourceDescID is the schema descriptor for id field.
@@ -502,8 +506,32 @@ func init() {
 	entityDescGarageSalePriceKnown := entityFields[24].Descriptor()
 	// entity.DefaultGarageSalePriceKnown holds the default value on creation for the garage_sale_price_known field.
 	entity.DefaultGarageSalePriceKnown = entityDescGarageSalePriceKnown.Default.(bool)
+	// entityDescGarageDispositionKind is the schema descriptor for garage_disposition_kind field.
+	entityDescGarageDispositionKind := entityFields[25].Descriptor()
+	// entity.DefaultGarageDispositionKind holds the default value on creation for the garage_disposition_kind field.
+	entity.DefaultGarageDispositionKind = entityDescGarageDispositionKind.Default.(string)
+	// entity.GarageDispositionKindValidator is a validator for the "garage_disposition_kind" field. It is called by the builders before save.
+	entity.GarageDispositionKindValidator = entityDescGarageDispositionKind.Validators[0].(func(string) error)
+	// entityDescGarageDispositionPrecision is the schema descriptor for garage_disposition_precision field.
+	entityDescGarageDispositionPrecision := entityFields[26].Descriptor()
+	// entity.DefaultGarageDispositionPrecision holds the default value on creation for the garage_disposition_precision field.
+	entity.DefaultGarageDispositionPrecision = entityDescGarageDispositionPrecision.Default.(string)
+	// entity.GarageDispositionPrecisionValidator is a validator for the "garage_disposition_precision" field. It is called by the builders before save.
+	entity.GarageDispositionPrecisionValidator = entityDescGarageDispositionPrecision.Validators[0].(func(string) error)
+	// entityDescGarageDispositionDate is the schema descriptor for garage_disposition_date field.
+	entityDescGarageDispositionDate := entityFields[27].Descriptor()
+	// entity.DefaultGarageDispositionDate holds the default value on creation for the garage_disposition_date field.
+	entity.DefaultGarageDispositionDate = entityDescGarageDispositionDate.Default.(string)
+	// entity.GarageDispositionDateValidator is a validator for the "garage_disposition_date" field. It is called by the builders before save.
+	entity.GarageDispositionDateValidator = entityDescGarageDispositionDate.Validators[0].(func(string) error)
+	// entityDescGarageDispositionNotes is the schema descriptor for garage_disposition_notes field.
+	entityDescGarageDispositionNotes := entityFields[28].Descriptor()
+	// entity.DefaultGarageDispositionNotes holds the default value on creation for the garage_disposition_notes field.
+	entity.DefaultGarageDispositionNotes = entityDescGarageDispositionNotes.Default.(string)
+	// entity.GarageDispositionNotesValidator is a validator for the "garage_disposition_notes" field. It is called by the builders before save.
+	entity.GarageDispositionNotesValidator = entityDescGarageDispositionNotes.Validators[0].(func(string) error)
 	// entityDescSoldNotes is the schema descriptor for sold_notes field.
-	entityDescSoldNotes := entityFields[25].Descriptor()
+	entityDescSoldNotes := entityFields[29].Descriptor()
 	// entity.SoldNotesValidator is a validator for the "sold_notes" field. It is called by the builders before save.
 	entity.SoldNotesValidator = entityDescSoldNotes.Validators[0].(func(string) error)
 	// entityDescID is the schema descriptor for id field.

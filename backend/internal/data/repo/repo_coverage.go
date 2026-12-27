@@ -41,7 +41,7 @@ func (r *EntityRepository) Coverage(ctx context.Context, gid uuid.UUID) (Coverag
 	entities, err := r.db.Entity.Query().
 		Where(
 			entity.HasGroupWith(group.ID(gid)),
-			entity.Archived(false),
+			vehicleActivePredicate(),
 			entity.HasEntityTypeWith(entitytype.IsLocation(false)),
 		).
 		Order(ent.Asc(entity.FieldName), ent.Asc(entity.FieldID)).
@@ -53,7 +53,6 @@ func (r *EntityRepository) Coverage(ctx context.Context, gid uuid.UUID) (Coverag
 			entity.FieldInsured,
 			entity.FieldLifetimeWarranty,
 			entity.FieldWarrantyExpires,
-			entity.FieldSoldDate,
 		).
 		All(ctx)
 	if err != nil {
@@ -61,10 +60,6 @@ func (r *EntityRepository) Coverage(ctx context.Context, gid uuid.UUID) (Coverag
 	}
 
 	for _, e := range entities {
-		// A year below 100 is the old way of writing "no date".
-		if e.SoldDate.Year() >= 100 {
-			continue
-		}
 		value := e.PurchasePrice
 		if e.EstimatedMarketValue != nil {
 			value = *e.EstimatedMarketValue
@@ -125,7 +120,7 @@ func (r *GarageRepository) GarageWarrantyOverview(ctx context.Context, gid uuid.
 	histories := make(map[uuid.UUID]garage.UsageHistory)
 	for _, row := range rows {
 		item := row.Edges.Entity
-		if garage.ItemLifecycle(item.Archived, item.SoldDate) != garage.Active || coverageSuccessorEffective(successors[row.ID], out.Today) {
+		if itemLifecycle(item) != garage.Active || coverageSuccessorEffective(successors[row.ID], out.Today) {
 			continue
 		}
 		fields := garageCoverageFields(row, item)

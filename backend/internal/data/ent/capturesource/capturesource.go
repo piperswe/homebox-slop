@@ -33,6 +33,8 @@ const (
 	FieldServiceVisitID = "service_visit_id"
 	// FieldHistoricalEventID holds the string denoting the historical_event_id field in the database.
 	FieldHistoricalEventID = "historical_event_id"
+	// FieldItemDisposition holds the string denoting the item_disposition field in the database.
+	FieldItemDisposition = "item_disposition"
 	// FieldDigest holds the string denoting the digest field in the database.
 	FieldDigest = "digest"
 	// FieldSourceKey holds the string denoting the source_key field in the database.
@@ -124,6 +126,7 @@ var Columns = []string{
 	FieldUsageReadingID,
 	FieldServiceVisitID,
 	FieldHistoricalEventID,
+	FieldItemDisposition,
 	FieldDigest,
 	FieldSourceKey,
 	FieldTask,
@@ -149,6 +152,8 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultItemDisposition holds the default value on creation for the "item_disposition" field.
+	DefaultItemDisposition bool
 	// DigestValidator is a validator for the "digest" field. It is called by the builders before save.
 	DigestValidator func(string) error
 	// SourceKeyValidator is a validator for the "source_key" field. It is called by the builders before save.
@@ -220,6 +225,11 @@ func ByServiceVisitID(opts ...sql.OrderTermOption) OrderOption {
 // ByHistoricalEventID orders the results by the historical_event_id field.
 func ByHistoricalEventID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldHistoricalEventID, opts...).ToFunc()
+}
+
+// ByItemDisposition orders the results by the item_disposition field.
+func ByItemDisposition(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldItemDisposition, opts...).ToFunc()
 }
 
 // ByDigest orders the results by the digest field.

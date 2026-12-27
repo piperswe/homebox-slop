@@ -79,6 +79,14 @@ type Entity struct {
 	SoldPrice float64 `json:"sold_price,omitempty"`
 	// GarageSalePriceKnown holds the value of the "garage_sale_price_known" field.
 	GarageSalePriceKnown bool `json:"garage_sale_price_known,omitempty"`
+	// GarageDispositionKind holds the value of the "garage_disposition_kind" field.
+	GarageDispositionKind string `json:"garage_disposition_kind,omitempty"`
+	// GarageDispositionPrecision holds the value of the "garage_disposition_precision" field.
+	GarageDispositionPrecision string `json:"garage_disposition_precision,omitempty"`
+	// GarageDispositionDate holds the value of the "garage_disposition_date" field.
+	GarageDispositionDate string `json:"garage_disposition_date,omitempty"`
+	// GarageDispositionNotes holds the value of the "garage_disposition_notes" field.
+	GarageDispositionNotes string `json:"garage_disposition_notes,omitempty"`
 	// SoldNotes holds the value of the "sold_notes" field.
 	SoldNotes string `json:"sold_notes,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -262,7 +270,7 @@ func (*Entity) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullFloat64)
 		case entity.FieldAssetID:
 			values[i] = new(sql.NullInt64)
-		case entity.FieldName, entity.FieldDescription, entity.FieldImportRef, entity.FieldNotes, entity.FieldSerialNumber, entity.FieldModelNumber, entity.FieldManufacturer, entity.FieldWarrantyDetails, entity.FieldPurchaseFrom, entity.FieldEstimatedMarketValueJustification, entity.FieldSoldTo, entity.FieldSoldNotes:
+		case entity.FieldName, entity.FieldDescription, entity.FieldImportRef, entity.FieldNotes, entity.FieldSerialNumber, entity.FieldModelNumber, entity.FieldManufacturer, entity.FieldWarrantyDetails, entity.FieldPurchaseFrom, entity.FieldEstimatedMarketValueJustification, entity.FieldSoldTo, entity.FieldGarageDispositionKind, entity.FieldGarageDispositionPrecision, entity.FieldGarageDispositionDate, entity.FieldGarageDispositionNotes, entity.FieldSoldNotes:
 			values[i] = new(sql.NullString)
 		case entity.FieldCreatedAt, entity.FieldUpdatedAt, entity.FieldWarrantyExpires, entity.FieldPurchaseDate, entity.FieldEstimatedMarketValueDate, entity.FieldSoldDate:
 			values[i] = new(sql.NullTime)
@@ -471,6 +479,30 @@ func (_m *Entity) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field garage_sale_price_known", values[i])
 			} else if value.Valid {
 				_m.GarageSalePriceKnown = value.Bool
+			}
+		case entity.FieldGarageDispositionKind:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field garage_disposition_kind", values[i])
+			} else if value.Valid {
+				_m.GarageDispositionKind = value.String
+			}
+		case entity.FieldGarageDispositionPrecision:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field garage_disposition_precision", values[i])
+			} else if value.Valid {
+				_m.GarageDispositionPrecision = value.String
+			}
+		case entity.FieldGarageDispositionDate:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field garage_disposition_date", values[i])
+			} else if value.Valid {
+				_m.GarageDispositionDate = value.String
+			}
+		case entity.FieldGarageDispositionNotes:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field garage_disposition_notes", values[i])
+			} else if value.Valid {
+				_m.GarageDispositionNotes = value.String
 			}
 		case entity.FieldSoldNotes:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -695,6 +727,18 @@ func (_m *Entity) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("garage_sale_price_known=")
 	builder.WriteString(fmt.Sprintf("%v", _m.GarageSalePriceKnown))
+	builder.WriteString(", ")
+	builder.WriteString("garage_disposition_kind=")
+	builder.WriteString(_m.GarageDispositionKind)
+	builder.WriteString(", ")
+	builder.WriteString("garage_disposition_precision=")
+	builder.WriteString(_m.GarageDispositionPrecision)
+	builder.WriteString(", ")
+	builder.WriteString("garage_disposition_date=")
+	builder.WriteString(_m.GarageDispositionDate)
+	builder.WriteString(", ")
+	builder.WriteString("garage_disposition_notes=")
+	builder.WriteString(_m.GarageDispositionNotes)
 	builder.WriteString(", ")
 	builder.WriteString("sold_notes=")
 	builder.WriteString(_m.SoldNotes)

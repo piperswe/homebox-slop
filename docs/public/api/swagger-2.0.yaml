@@ -48,6 +48,10 @@ definitions:
     properties:
       date:
         type: string
+      datePrecision:
+        $ref: '#/definitions/garage.DispositionPrecision'
+      dispositionKind:
+        $ref: '#/definitions/garage.DispositionKind'
       kind:
         type: string
       notes:
@@ -60,6 +64,10 @@ definitions:
         items:
           type: string
         type: array
+      proceedsMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
       sourceId:
         type: string
       title:
@@ -503,6 +511,22 @@ definitions:
         type: string
       estimated_market_value_justification:
         description: EstimatedMarketValueJustification holds the value of the "estimated_market_value_justification"
+          field.
+        type: string
+      garage_disposition_date:
+        description: GarageDispositionDate holds the value of the "garage_disposition_date"
+          field.
+        type: string
+      garage_disposition_kind:
+        description: GarageDispositionKind holds the value of the "garage_disposition_kind"
+          field.
+        type: string
+      garage_disposition_notes:
+        description: GarageDispositionNotes holds the value of the "garage_disposition_notes"
+          field.
+        type: string
+      garage_disposition_precision:
+        description: GarageDispositionPrecision holds the value of the "garage_disposition_precision"
           field.
         type: string
       garage_purchase_price_known:
@@ -2012,6 +2036,57 @@ definitions:
     - Duration
     - Cycles
     - Volume
+  garage.Disposition:
+    properties:
+      date:
+        type: string
+      kind:
+        $ref: '#/definitions/garage.DispositionKind'
+      notes:
+        type: string
+      precision:
+        $ref: '#/definitions/garage.DispositionPrecision'
+      proceeds:
+        allOf:
+        - $ref: '#/definitions/garage.CostAmount'
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  garage.DispositionFields:
+    properties:
+      date:
+        type: string
+      kind:
+        $ref: '#/definitions/garage.DispositionKind'
+      notes:
+        type: string
+      precision:
+        $ref: '#/definitions/garage.DispositionPrecision'
+    type: object
+  garage.DispositionKind:
+    enum:
+    - sale
+    - gift
+    - other
+    - unknown
+    type: string
+    x-enum-varnames:
+    - DispositionSale
+    - DispositionGift
+    - DispositionOther
+    - DispositionUnknown
+  garage.DispositionPrecision:
+    enum:
+    - day
+    - month
+    - year
+    - unknown
+    type: string
+    x-enum-varnames:
+    - DispositionDay
+    - DispositionMonth
+    - DispositionYear
+    - DispositionUndated
   garage.EnergyBasis:
     enum:
     - dispensed
@@ -3481,6 +3556,50 @@ definitions:
       state:
         $ref: '#/definitions/garage.IssueState'
     type: object
+  repo.DispositionInput:
+    properties:
+      amountMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      date:
+        type: string
+      expectedUpdatedAt:
+        type: string
+      garageSaleIncludes:
+        items:
+          $ref: '#/definitions/repo.RetainedInstallation'
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      garageSaleKeeps:
+        items:
+          $ref: '#/definitions/repo.RetainedComponent'
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      kind:
+        $ref: '#/definitions/garage.DispositionKind'
+      notes:
+        type: string
+      precision:
+        $ref: '#/definitions/garage.DispositionPrecision'
+      requestKey:
+        type: string
+      reviewDisposition:
+        type: boolean
+    type: object
+  repo.DispositionProceeds:
+    properties:
+      amounts:
+        items:
+          $ref: '#/definitions/garage.CurrencyTotal'
+        type: array
+      excludedByDate:
+        type: integer
+      missingAmounts:
+        type: integer
+    type: object
   repo.DuplicateOptions:
     properties:
       copyAttachments:
@@ -3831,6 +3950,10 @@ definitions:
         type: string
       description:
         type: string
+      dispositionRecorded:
+        type: boolean
+        x-nullable: true
+        x-omitempty: true
       entityType:
         allOf:
         - $ref: '#/definitions/repo.EntityTypeSummary'
@@ -4003,6 +4126,10 @@ definitions:
         type: string
       description:
         type: string
+      dispositionRecorded:
+        type: boolean
+        x-nullable: true
+        x-omitempty: true
       entityType:
         allOf:
         - $ref: '#/definitions/repo.EntityTypeSummary'
@@ -6644,6 +6771,13 @@ definitions:
         type: string
       currencyExponent:
         type: integer
+      disposition:
+        allOf:
+        - $ref: '#/definitions/garage.Disposition'
+        x-nullable: true
+        x-omitempty: true
+      dispositionProceeds:
+        $ref: '#/definitions/repo.DispositionProceeds'
       events:
         items:
           $ref: '#/definitions/garage.CostEvent'
@@ -8742,6 +8876,11 @@ definitions:
         type: boolean
       currency:
         type: string
+      disposition:
+        allOf:
+        - $ref: '#/definitions/garage.DispositionFields'
+        x-nullable: true
+        x-omitempty: true
       enabled:
         type: boolean
       entityId:
@@ -9485,6 +9624,11 @@ definitions:
         - $ref: '#/definitions/services.CaptureAppointmentDecision'
         x-nullable: true
         x-omitempty: true
+      disposition:
+        allOf:
+        - $ref: '#/definitions/repo.DispositionInput'
+        x-nullable: true
+        x-omitempty: true
       history:
         allOf:
         - $ref: '#/definitions/repo.HistoricalServiceInput'
@@ -9528,6 +9672,10 @@ definitions:
         type: array
       id:
         type: string
+      itemUpdatedAt:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       model:
         type: string
       originalItemId:
@@ -13530,6 +13678,62 @@ paths:
       security:
       - Bearer: []
       summary: Download the item's itemized ownership costs
+      tags:
+      - Garage
+  /v1/entities/{id}/ownership-costs/disposition:
+    delete:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Current item revision timestamp
+        in: query
+        name: expectedUpdatedAt
+        required: true
+        type: string
+      - description: Idempotency key
+        in: query
+        name: requestKey
+        required: true
+        type: string
+      - description: Confirm Garage resumption review
+        in: query
+        name: confirmGarageResume
+        required: true
+        type: boolean
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.OwnershipReport'
+      security:
+      - Bearer: []
+      summary: Clear a vehicle disposition after reviewing pending work
+      tags:
+      - Garage
+    put:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Disposition input
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/repo.DispositionInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.OwnershipReport'
+      security:
+      - Bearer: []
+      summary: Record or correct a reviewed vehicle disposition
       tags:
       - Garage
   /v1/entities/{id}/ownership-costs/expenses:

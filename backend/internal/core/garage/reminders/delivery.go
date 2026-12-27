@@ -86,6 +86,7 @@ const (
 	Unknown Result = iota
 	Accepted
 	Rejected
+	Suppressed
 )
 
 // Finish permits only the original sender to change its claim. It can record a
@@ -98,6 +99,9 @@ func Finish(row Delivery, token uuid.UUID, result Result, now time.Time) (Delive
 	switch result {
 	case Accepted:
 		row.State = Delivered
+	case Suppressed:
+		row.State = Dormant
+		row.Attempts = max(0, row.Attempts-1)
 	case Rejected:
 		row.State = Retry
 		// One minute, doubling to at most one hour. A definitive failure
@@ -118,6 +122,7 @@ type Scope struct {
 
 type Dispatch struct {
 	Notice
+	Scope    Scope
 	Token    uuid.UUID
 	ItemName string
 	URL      string
@@ -167,7 +172,7 @@ func (e Engine) deliver(ctx context.Context, scope Scope, selector Selector) err
 	defer cancel()
 	resolveErr := e.Store.Resolve(writeCtx, scope, dispatch, result, e.Now())
 	switch result {
-	case Accepted:
+	case Accepted, Suppressed:
 		return resolveErr
 	case Rejected:
 		return errors.Join(errors.New("notification failed and will retry"), resolveErr)

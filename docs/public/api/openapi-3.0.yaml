@@ -3564,6 +3564,72 @@ paths:
               schema:
                 type: string
                 format: binary
+  "/v1/entities/{id}/ownership-costs/disposition":
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Record or correct a reviewed vehicle disposition
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.DispositionInput"
+        description: Disposition input
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.OwnershipReport"
+    delete:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Clear a vehicle disposition after reviewing pending work
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Current item revision timestamp
+          name: expectedUpdatedAt
+          in: query
+          required: true
+          schema:
+            type: string
+        - description: Idempotency key
+          name: requestKey
+          in: query
+          required: true
+          schema:
+            type: string
+        - description: Confirm Garage resumption review
+          name: confirmGarageResume
+          in: query
+          required: true
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.OwnershipReport"
   "/v1/entities/{id}/ownership-costs/expenses":
     post:
       security:
@@ -8054,6 +8120,10 @@ components:
       properties:
         date:
           type: string
+        datePrecision:
+          $ref: "#/components/schemas/garage.DispositionPrecision"
+        dispositionKind:
+          $ref: "#/components/schemas/garage.DispositionKind"
         kind:
           type: string
         notes:
@@ -8066,6 +8136,10 @@ components:
           type: array
           items:
             type: string
+        proceedsMinor:
+          type: integer
+          x-omitempty: true
+          nullable: true
         sourceId:
           type: string
         title:
@@ -8515,6 +8589,22 @@ components:
         estimated_market_value_justification:
           description: EstimatedMarketValueJustification holds the value of the
             "estimated_market_value_justification" field.
+          type: string
+        garage_disposition_date:
+          description: GarageDispositionDate holds the value of the
+            "garage_disposition_date" field.
+          type: string
+        garage_disposition_kind:
+          description: GarageDispositionKind holds the value of the
+            "garage_disposition_kind" field.
+          type: string
+        garage_disposition_notes:
+          description: GarageDispositionNotes holds the value of the
+            "garage_disposition_notes" field.
+          type: string
+        garage_disposition_precision:
+          description: GarageDispositionPrecision holds the value of the
+            "garage_disposition_precision" field.
           type: string
         garage_purchase_price_known:
           description: GaragePurchasePriceKnown holds the value of the
@@ -10042,6 +10132,57 @@ components:
         - Duration
         - Cycles
         - Volume
+    garage.Disposition:
+      type: object
+      properties:
+        date:
+          type: string
+        kind:
+          $ref: "#/components/schemas/garage.DispositionKind"
+        notes:
+          type: string
+        precision:
+          $ref: "#/components/schemas/garage.DispositionPrecision"
+        proceeds:
+          allOf:
+            - $ref: "#/components/schemas/garage.CostAmount"
+          x-omitempty: true
+          nullable: true
+    garage.DispositionFields:
+      type: object
+      properties:
+        date:
+          type: string
+        kind:
+          $ref: "#/components/schemas/garage.DispositionKind"
+        notes:
+          type: string
+        precision:
+          $ref: "#/components/schemas/garage.DispositionPrecision"
+    garage.DispositionKind:
+      type: string
+      enum:
+        - sale
+        - gift
+        - other
+        - unknown
+      x-enum-varnames:
+        - DispositionSale
+        - DispositionGift
+        - DispositionOther
+        - DispositionUnknown
+    garage.DispositionPrecision:
+      type: string
+      enum:
+        - day
+        - month
+        - year
+        - unknown
+      x-enum-varnames:
+        - DispositionDay
+        - DispositionMonth
+        - DispositionYear
+        - DispositionUndated
     garage.EnergyBasis:
       type: string
       enum:
@@ -11512,6 +11653,50 @@ components:
           nullable: true
         state:
           $ref: "#/components/schemas/garage.IssueState"
+    repo.DispositionInput:
+      type: object
+      properties:
+        amountMinor:
+          type: integer
+          x-omitempty: true
+          nullable: true
+        date:
+          type: string
+        expectedUpdatedAt:
+          type: string
+        garageSaleIncludes:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.RetainedInstallation"
+          x-omitempty: true
+          nullable: true
+        garageSaleKeeps:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.RetainedComponent"
+          x-omitempty: true
+          nullable: true
+        kind:
+          $ref: "#/components/schemas/garage.DispositionKind"
+        notes:
+          type: string
+        precision:
+          $ref: "#/components/schemas/garage.DispositionPrecision"
+        requestKey:
+          type: string
+        reviewDisposition:
+          type: boolean
+    repo.DispositionProceeds:
+      type: object
+      properties:
+        amounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/garage.CurrencyTotal"
+        excludedByDate:
+          type: integer
+        missingAmounts:
+          type: integer
     repo.DuplicateOptions:
       type: object
       properties:
@@ -11862,6 +12047,10 @@ components:
           type: string
         description:
           type: string
+        dispositionRecorded:
+          type: boolean
+          x-omitempty: true
+          nullable: true
         entityType:
           allOf:
             - $ref: "#/components/schemas/repo.EntityTypeSummary"
@@ -12036,6 +12225,10 @@ components:
           type: string
         description:
           type: string
+        dispositionRecorded:
+          type: boolean
+          x-omitempty: true
+          nullable: true
         entityType:
           allOf:
             - $ref: "#/components/schemas/repo.EntityTypeSummary"
@@ -14683,6 +14876,13 @@ components:
           type: string
         currencyExponent:
           type: integer
+        disposition:
+          allOf:
+            - $ref: "#/components/schemas/garage.Disposition"
+          x-omitempty: true
+          nullable: true
+        dispositionProceeds:
+          $ref: "#/components/schemas/repo.DispositionProceeds"
         events:
           type: array
           items:
@@ -16782,6 +16982,11 @@ components:
           type: boolean
         currency:
           type: string
+        disposition:
+          allOf:
+            - $ref: "#/components/schemas/garage.DispositionFields"
+          x-omitempty: true
+          nullable: true
         enabled:
           type: boolean
         entityId:
@@ -17527,6 +17732,11 @@ components:
             - $ref: "#/components/schemas/services.CaptureAppointmentDecision"
           x-omitempty: true
           nullable: true
+        disposition:
+          allOf:
+            - $ref: "#/components/schemas/repo.DispositionInput"
+          x-omitempty: true
+          nullable: true
         history:
           allOf:
             - $ref: "#/components/schemas/repo.HistoricalServiceInput"
@@ -17570,6 +17780,10 @@ components:
             type: string
         id:
           type: string
+        itemUpdatedAt:
+          type: string
+          x-omitempty: true
+          nullable: true
         model:
           type: string
         originalItemId:
