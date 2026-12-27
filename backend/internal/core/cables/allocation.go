@@ -70,6 +70,7 @@ func (a Allocation) Allocate(weights []int64) ([]Allocation, error) {
 }
 
 type CutPlan struct {
+	Digest      string     `json:"digest"`
 	Currency    string     `json:"currency"`
 	Decimals    int        `json:"decimals"`
 	RemainingMM *int64     `json:"remainingMm" extensions:"x-nullable"`

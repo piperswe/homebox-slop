@@ -13386,6 +13386,9 @@ const docTemplate = `{
                 "decimals": {
                     "type": "integer"
                 },
+                "digest": {
+                    "type": "string"
+                },
                 "output": {
                     "$ref": "#/definitions/cables.Allocation"
                 },

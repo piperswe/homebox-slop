@@ -14573,6 +14573,9 @@
                     "decimals": {
                         "type": "integer"
                     },
+                    "digest": {
+                        "type": "string"
+                    },
                     "output": {
                         "$ref": "#/components/schemas/cables.Allocation"
                     },

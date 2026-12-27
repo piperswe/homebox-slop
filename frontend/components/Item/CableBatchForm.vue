@@ -113,7 +113,7 @@
         <p>
           {{
             split
-              ? "The designated unit keeps the original ID, receipts and unassigned photos. Values are divided equally with cent rounding."
+              ? "The designated unit keeps the original ID, receipts and unassigned photos. Values are divided equally using the collection currency precision."
               : "Create additional units in this location without copying prices, serials, photos, test history or connections."
           }}
         </p>

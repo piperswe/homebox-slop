@@ -291,6 +291,7 @@ export interface CablesConverter {
 export interface CablesCutPlan {
   currency: string;
   decimals: number;
+  digest: string;
   output: CablesAllocation;
   remainingMm?: number | null;
   spool: CablesAllocation;

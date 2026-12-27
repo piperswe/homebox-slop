@@ -658,9 +658,18 @@ func TestCableSpoolCut(t *testing.T) {
 			_, err = e.CutCable(ctx, g.ID, item.ID, in, true, f.svc.Currencies)
 			require.ErrorIs(t, err, repo.ErrCableConflict)
 			in.Confirm = &plan
+			changed := in
+			changed.WasteMM++
+			changed.LengthMM--
+			_, err = e.CutCable(ctx, g.ID, item.ID, changed, true, f.svc.Currencies)
+			require.ErrorIs(t, err, repo.ErrCableConflict)
 			other := in
 			other.RequestKey = uuid.NewString()
 			other.LeadID = uuid.New()
+			other.Confirm = nil
+			otherPlan, err := e.CutCable(ctx, g.ID, item.ID, other, true, f.svc.Currencies)
+			require.NoError(t, err)
+			other.Confirm = &otherPlan
 			done := make(chan error, 1)
 			go func() { _, cutErr := e.CutCable(ctx, g.ID, item.ID, other, true, f.svc.Currencies); done <- cutErr }()
 			_, err = e.CutCable(ctx, g.ID, item.ID, in, true, f.svc.Currencies)
@@ -668,6 +677,7 @@ func TestCableSpoolCut(t *testing.T) {
 			if err != nil {
 				require.NoError(t, second)
 				in = other
+				plan = otherPlan
 			} else {
 				require.Error(t, second)
 			}

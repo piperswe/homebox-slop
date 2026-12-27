@@ -8829,6 +8829,8 @@ components:
           type: string
         decimals:
           type: integer
+        digest:
+          type: string
         output:
           $ref: "#/components/schemas/cables.Allocation"
         remainingMm:

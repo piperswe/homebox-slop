@@ -2,6 +2,8 @@ package repo
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"math"
 	"reflect"
@@ -133,6 +135,16 @@ func (r *EntityRepository) CutCable(ctx context.Context, gid, id uuid.UUID, in C
 	if err != nil {
 		return plan, err
 	}
+	request := in
+	request.Confirm = nil
+	raw, err := json.Marshal(struct {
+		Spool   uuid.UUID
+		Request CableCut
+	}{id, request})
+	if err != nil {
+		return plan, err
+	}
+	plan.Digest = fmt.Sprintf("%x", sha256.Sum256(raw))
 	plan.Currency = g.Currency
 	plan.Decimals = decimals
 	if in.Confirm != nil && !reflect.DeepEqual(*in.Confirm, plan) {
