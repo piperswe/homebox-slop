@@ -247,3 +247,37 @@ test("views a photo from the location edit page", async ({ page, request }) => {
 
   await expect(page.getByRole("dialog").locator("img")).toBeVisible();
 });
+
+test.describe("attachment save failure", () => {
+  // Playwright routing must own the mocked request, not the offline worker.
+  test.use({ serviceWorkers: "block" });
+
+  for (const kind of ["item", "location"] as const) {
+    test(`failed attachment save remains retryable in the ${kind} editor`, async ({ page, request }) => {
+      const fixture = await seed(request);
+      const id = kind === "item" ? fixture.itemId : fixture.locationId;
+      await upload(request, fixture.token, id, "retry.pdf", makePdf(1));
+      await page.route(`**/api/v1/entities/${id}/attachments/*`, async route => {
+        if (route.request().method() === "PUT") {
+          await route.fulfill({ status: 400, json: { error: "Unable to save attachment" } });
+        } else {
+          await route.continue();
+        }
+      });
+      await openAuthenticatedPage(page, fixture, `/${kind}/${id}/edit`);
+      await page.locator("li", { hasText: "retry.pdf" }).getByRole("button", { name: "Edit" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel("Attachment Title").fill("Retry title");
+      const failed = page.waitForResponse(
+        response =>
+          response.request().method() === "PUT" &&
+          new URL(response.url()).pathname.startsWith(`/api/v1/entities/${id}/attachments/`)
+      );
+      await dialog.getByRole("button", { name: "Update" }).click();
+      expect((await failed).status()).toBe(400);
+      await expect(page.getByText("Failed to update attachment", { exact: false })).toBeVisible();
+      await expect(dialog.getByLabel("Attachment Title")).toHaveValue("Retry title");
+      await expect(dialog.getByRole("button", { name: "Update" })).toBeEnabled();
+    });
+  }
+});

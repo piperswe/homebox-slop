@@ -28,17 +28,28 @@
       pdf.src = api.authURL(`/entities/${params.itemId}/attachments/${params.attachmentId}`);
     });
 
-    onUnmounted(cleanup);
+    onBeforeUnmount(() => {
+      cleanup();
+      if (pdf.attachmentId) closeDialog(DialogID.ItemPdf);
+      Object.assign(pdf, { attachmentId: "", itemId: "", title: "", src: "" });
+    });
   });
 
   async function deleteAttachment() {
+    const { itemId, attachmentId } = pdf;
     const confirmed = await confirm.open(t("items.delete_attachment_confirm"));
 
-    if (confirmed.isCanceled) {
+    if (
+      confirmed.isCanceled ||
+      !itemId ||
+      !attachmentId ||
+      pdf.itemId !== itemId ||
+      pdf.attachmentId !== attachmentId
+    ) {
       return;
     }
 
-    const { error } = await api.items.attachments.delete(pdf.itemId, pdf.attachmentId);
+    const { error } = await api.items.attachments.delete(itemId, attachmentId);
 
     if (error) {
       toast.error(t("items.toast.failed_delete_attachment"));
@@ -47,7 +58,7 @@
 
     closeDialog(DialogID.ItemPdf, {
       action: "delete",
-      id: pdf.attachmentId,
+      id: attachmentId,
     });
     toast.success(t("items.toast.attachment_deleted"));
   }

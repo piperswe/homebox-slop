@@ -50,7 +50,7 @@
   const api = useUserApi();
   const confirm = useConfirm();
 
-  const { openDialog, closeDialog } = useDialog();
+  const { openDialog, closeDialog, activeDialog, registerOpenDialogCallback } = useDialog();
 
   const preferences = useViewPreferences();
   function setDisplayHeader() {
@@ -88,6 +88,7 @@
       toast.success(t("profile.toast.account_deleted"));
       auth.logout(api);
       navigateTo("/");
+      return;
     }
 
     toast.error(t("profile.toast.failed_delete_account"));
@@ -99,6 +100,25 @@
     new: "",
     isValid: false,
   });
+
+  function clearPasswordFields() {
+    passwordChange.current = "";
+    passwordChange.new = "";
+    passwordChange.isValid = false;
+  }
+
+  onMounted(() => {
+    const cleanup = registerOpenDialogCallback(DialogID.ChangePassword, clearPasswordFields);
+    onUnmounted(cleanup);
+  });
+  watch(
+    activeDialog,
+    (next, previous) => {
+      if (previous === DialogID.ChangePassword && next !== DialogID.ChangePassword) clearPasswordFields();
+    },
+    { flush: "sync" }
+  );
+  onBeforeUnmount(clearPasswordFields);
 
   async function changePassword() {
     passwordChange.loading = true;
