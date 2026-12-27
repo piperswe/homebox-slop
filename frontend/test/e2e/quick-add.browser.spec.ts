@@ -102,12 +102,17 @@ async function startSession(page: Page, options: { camera?: "allow" | "deny"; fo
   return { run, base, locationId };
 }
 
-test("shows an unavailable state when the signed-in user is not cached offline", async ({ page }) => {
+test("shows an unavailable state and safely restores Quick Add after reconnect", async ({ page }) => {
   await login(page);
   await page.route("**/api/v1/users/self", route => route.abort("internetdisconnected"));
   await page.goto("/quick-add");
   await expect(page.getByTestId("quick-add-unavailable")).toBeVisible();
   await expect(page.getByLabel("Base name")).toBeHidden();
+
+  await page.unroute("**/api/v1/users/self");
+  await page.getByTestId("quick-add-unavailable").getByRole("button").click();
+  await expect(page.getByTestId("quick-add-unavailable")).toBeHidden();
+  await expect(page.getByLabel("Base name")).toBeVisible();
 });
 
 const shutter = (page: Page) => page.getByRole("button", { name: /^Take photo/ });
