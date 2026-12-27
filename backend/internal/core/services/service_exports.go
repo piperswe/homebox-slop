@@ -150,10 +150,8 @@ type tableSpec struct {
 // entity_templates.entity_template_location) live in deferCols so the first
 // INSERT pass can succeed; the second pass patches them with remapped IDs.
 //
-// Known gap: entity_templates.default_tag_ids is a JSON list of tag UUIDs.
-// We do not currently rewrite UUIDs nested inside JSON columns, so that
-// reference is lost on import. Templates and tags both still come across
-// individually; only the template→tag default association is dropped.
+// Tags precede entity templates so UUIDs in the templates' default_tag_ids
+// JSON list can be remapped before the template row is inserted.
 var exportTables = slices.Concat([]tableSpec{
 	{
 		name:      "entity_types",
@@ -161,6 +159,13 @@ var exportTables = slices.Concat([]tableSpec{
 		pkCol:     "id",
 		groupCols: []string{"group_entity_types"},
 		deferCols: map[string]string{"entity_type_default_template": "entity_templates"},
+	},
+	{
+		name:      "tags",
+		scope:     "group_tags = ?",
+		pkCol:     "id",
+		groupCols: []string{"group_tags"},
+		deferCols: map[string]string{"tag_children": "tags"},
 	},
 	{
 		name:      "entity_templates",
@@ -175,13 +180,7 @@ var exportTables = slices.Concat([]tableSpec{
 		pkCol:  "id",
 		fkCols: map[string]string{"entity_template_fields": "entity_templates"},
 	},
-	{
-		name:      "tags",
-		scope:     "group_tags = ?",
-		pkCol:     "id",
-		groupCols: []string{"group_tags"},
-		deferCols: map[string]string{"tag_children": "tags"},
-	},
+
 	{
 		name:      entitiesTable,
 		scope:     "group_entities = ?",
@@ -1551,7 +1550,9 @@ func decodeImportRow(raw json.RawMessage) (map[string]any, error) {
 			return nil, fmt.Errorf("column %q contains nested JSON", column)
 		}
 		var value any
-		if err := json.Unmarshal(valueJSON, &value); err != nil {
+		decoder := json.NewDecoder(bytes.NewReader(valueJSON))
+		decoder.UseNumber()
+		if err := decoder.Decode(&value); err != nil {
 			return nil, fmt.Errorf("decode column %q: %w", column, err)
 		}
 		row[column] = value
@@ -2222,6 +2223,7 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 			continue
 		}
 		var boolCols, dbFKCols, knownFKCols map[string]struct{}
+		var scalarTypes map[string]string
 		initialized := false
 		err := forEachRestoreRow(spool, spec.name, attachmentRows, func(row map[string]any) error {
 			if err := prepareArchiveRow(spec, version, row); err != nil {
@@ -2243,6 +2245,10 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 					return err
 				}
 				knownFKCols = specFKCols(spec)
+				scalarTypes, err = archiveScalarTypes(ctx, tx, s.dialect, spec.name)
+				if err != nil {
+					return err
+				}
 				initialized = true
 			}
 			if err := rejectUnmappedFKColumns(row, spec.name, dbFKCols, knownFKCols); err != nil {
@@ -2250,6 +2256,14 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 			}
 			if err := coerceBoolColumns(row, boolCols); err != nil {
 				return fmt.Errorf("insert %s: %w", spec.name, err)
+			}
+			if err := bindArchiveScalars(row, scalarTypes); err != nil {
+				return fmt.Errorf("insert %s: %w", spec.name, err)
+			}
+			if spec.name == "entity_templates" {
+				if err := remapTemplateTagDefaults(row, remapFK); err != nil {
+					return err
+				}
 			}
 			if err := remapPartsArchiveRow(spec.name, row, idMap, deletedStockSources); err != nil {
 				return err
@@ -2324,9 +2338,11 @@ func prepareArchiveRow(spec tableSpec, version int, row map[string]any) error {
 	case "garage_corrections":
 		row["historical"] = true
 	case "maintenance_entries":
-		normalizeArchiveDates(row, "date", "scheduled_date")
+		return normalizeArchiveDates(row, "date", "scheduled_date")
 	case entitiesTable:
-		normalizeArchiveDates(row, "purchase_date", "sold_date", "warranty_expires", "estimated_market_value_date")
+		if err := normalizeArchiveDates(row, "purchase_date", "sold_date", "warranty_expires", "estimated_market_value_date"); err != nil {
+			return err
+		}
 		return checkArchiveDispositionRow(row)
 	case garageenergyevent.Table:
 		column := garageenergyevent.FieldOccurredAt
@@ -2339,33 +2355,6 @@ func prepareArchiveRow(spec tableSpec, version int, row map[string]any) error {
 		row[column] = at.UTC()
 	}
 	return nil
-}
-
-// Legacy archives may contain database timestamps written in the server's
-// local time. Convert date-only timestamps back to UTC before inserting them.
-// RFC3339 offsets have minute precision, but historical time zones can have
-// second-level offsets. Near midnight this can put a date on the wrong day.
-func normalizeArchiveDates(row map[string]any, columns ...string) {
-	for _, col := range columns {
-		raw, ok := row[col].(string)
-		if !ok {
-			continue
-		}
-		got, err := time.Parse(time.RFC3339Nano, raw)
-		if err != nil {
-			continue
-		}
-		_, offset := got.Zone()
-		utc := got.UTC()
-		midnight := utc.Truncate(24 * time.Hour)
-		if offset != 0 && utc.Sub(midnight) > 24*time.Hour-time.Minute {
-			utc = midnight.Add(24 * time.Hour)
-		}
-		if utc.Year() < 1 {
-			utc = time.Time{}
-		}
-		row[col] = utc.Format(time.RFC3339Nano)
-	}
 }
 
 // remapImportRow rewrites a single row in place: regenerates its PK, swaps
