@@ -50,14 +50,20 @@ func TestCableLibrarySearch(t *testing.T) {
 				require.NoError(t, err)
 				return page
 			}
+			counts, err := f.repos.Entities.CableCounts(ctx, g.ID)
+			require.NoError(t, err)
+			require.Equal(t, profileCount, counts.Profiles)
+			require.Zero(t, counts.Installed)
 			page := search()
 			require.False(t, page.Ranked)
 			require.Equal(t, profileCount/2, page.Total)
 			require.Len(t, page.Items, 10)
 			q.Offset = 10
 			next := search()
-			for _, r := range next.Items {
-				require.NotEqual(t, page.Items[0].Item.ID, r.Item.ID)
+			seen := map[uuid.UUID]bool{}
+			for _, r := range append(page.Items, next.Items...) {
+				require.False(t, seen[r.Item.ID])
+				seen[r.Item.ID] = true
 			}
 			q.Offset = 0
 			q.Requirements[0].Evidence = cables.Verified

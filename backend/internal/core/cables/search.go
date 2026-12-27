@@ -114,7 +114,7 @@ func (q Requirement) accepts(f Fact) bool {
 	case Marker:
 		return f.Source == Marker
 	case AnyEvidence:
-		return f.Verified || !f.physical()
+		return f.Verified || !f.physical() && f.Source != "inference"
 	}
 	return false
 }
@@ -219,17 +219,14 @@ func (q Specification) matchFacts(p Path, config uuid.UUID, facts []Fact) (Match
 	for _, req := range q.Requirements {
 		known, matched := false, false
 		for _, f := range facts {
-			if !f.Current || f.Property != req.Property || f.PathID != nil && *f.PathID != p.ID || f.ConfigurationID != nil && *f.ConfigurationID != config {
-				continue
-			}
-			if f.EndpointID != nil && *f.EndpointID != p.From && *f.EndpointID != p.To {
+			if !q.inScope(f, req, p, config) {
 				continue
 			}
 			if f.Status == Unknown && f.Outcome != "fail" {
 				continue
 			}
 			known = true
-			if f.Conflict || f.NeedsRetest || !req.accepts(f) {
+			if f.Conflict || f.NeedsRetest || !req.accepts(f) || f.Outcome == "fail" || f.Outcome == "error" || f.Outcome == "inconclusive" {
 				continue
 			}
 			if req.Comparator == "unsupported" && f.Status == "explicitly_unsupported" || req.Comparator != Unknown && f.Status == Supported && req.matchesValue(f.Observation) {
@@ -259,4 +256,19 @@ func (q Requirement) matchesMode(v *VideoMode) bool {
 
 func (r Interval) contains(n int64) bool {
 	return (n > r.Lower || n == r.Lower && r.LowerInclusive) && (n < r.Upper || n == r.Upper && r.UpperInclusive)
+}
+
+func (q Specification) inScope(f Fact, req Requirement, p Path, config uuid.UUID) bool {
+	if !f.Current || f.Property != req.Property || f.PathID != nil && *f.PathID != p.ID || f.ConfigurationID != nil && *f.ConfigurationID != config {
+		return false
+	}
+	if f.ChannelID != nil && len(q.Signals) > 0 && !slices.ContainsFunc(p.Channels, func(c Channel) bool {
+		return c.ID != nil && *c.ID == *f.ChannelID && slices.Contains(q.Signals, c.Signal)
+	}) {
+		return false
+	}
+	if f.EndpointID != nil && *f.EndpointID != p.From && *f.EndpointID != p.To {
+		return false
+	}
+	return true
 }

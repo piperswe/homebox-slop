@@ -26,6 +26,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/search"
 )
 
 type CableQuery struct {
@@ -198,19 +199,35 @@ func (r *EntityRepository) filterProfiles(ctx context.Context, gid uuid.UUID, q 
 }
 
 func (r *EntityRepository) rankCables(ctx context.Context, gid uuid.UUID, text string, rows []CableRow) bool {
+	engine, ok := r.search.(*search.EmbeddingEngine)
+	if !ok || !engine.Experimental() {
+		return false
+	}
+	return rankCableRows(ctx, rows, func(timed context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
+		_, order, err := engine.RankEligible(timed, gid, text, ids)
+		return order, err
+	})
+}
+
+func rankCableRows(ctx context.Context, rows []CableRow, rank func(context.Context, []uuid.UUID) ([]uuid.UUID, error)) bool {
 	ids := make([]uuid.UUID, len(rows))
 	for i, row := range rows {
 		ids[i] = row.Item.ID
 	}
 	timed, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
-	order, err := r.RankInventoryCandidates(timed, gid, text, ids)
-	if err != nil || len(order) == 0 {
+	order, err := rank(timed, ids)
+	if err != nil || timed.Err() != nil || len(order) == 0 {
 		return false
 	}
 	ranks := map[uuid.UUID]int{}
 	for i, id := range order {
-		ranks[id] = len(order) - i
+		if ranks[id] == 0 {
+			ranks[id] = len(order) - i
+		}
+	}
+	if !slices.ContainsFunc(ids, func(id uuid.UUID) bool { return ranks[id] > 0 }) {
+		return false
 	}
 	slices.SortStableFunc(rows, func(a, b CableRow) int { return cmp.Compare(ranks[b.Item.ID], ranks[a.Item.ID]) })
 	return true
@@ -396,10 +413,20 @@ func loadSearchConfigurations(ctx context.Context, db *ent.Client, gid uuid.UUID
 	if err != nil {
 		return err
 	}
+	linked, err := db.CableLink.Query().Where(cablelink.GroupID(gid), cablelink.DisconnectedAtIsNil()).WithEndpoint().All(ctx)
+	if err != nil {
+		return err
+	}
+	installed := map[uuid.UUID]bool{}
+	for _, link := range linked {
+		if e := link.Edges.Endpoint; e != nil {
+			installed[e.ProfileID] = true
+		}
+	}
 	blocked := map[uuid.UUID]bool{}
 	for _, t := range tips {
 		e := t.Edges.Tip
-		if e == nil || e.Archived || !e.SoldDate.IsZero() || e.GarageDispositionKind != "" || e.Quantity != 1 || e.Edges.CableProfile != nil && e.Edges.CableProfile.Reserved {
+		if e == nil || e.Archived || !e.SoldDate.IsZero() || e.GarageDispositionKind != "" || e.Quantity != 1 || e.Edges.CableProfile != nil && (e.Edges.CableProfile.Reserved || installed[e.Edges.CableProfile.ID]) {
 			blocked[t.ConfigurationID] = true
 		}
 	}
@@ -436,7 +463,7 @@ func (r *EntityRepository) CableCounts(ctx context.Context, gid uuid.UUID) (Cabl
 	if err != nil {
 		return counts, err
 	}
-	counts.Installed, err = r.db.CableLink.Query().Where(cablelink.GroupID(gid), cablelink.DisconnectedAtIsNil()).Count(ctx)
+	counts.Installed, err = r.db.CableLink.Query().Where(cablelink.GroupID(gid), cablelink.DisconnectedAtIsNil()).QueryEndpoint().QueryProfile().Where(cableprofile.GroupID(gid)).Unique(true).Count(ctx)
 	if err != nil {
 		return counts, err
 	}

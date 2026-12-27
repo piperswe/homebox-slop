@@ -29,6 +29,7 @@
   const lengths = ["minimumMm", "maximumMm"] as const;
   const fields = ["width", "height", "refreshMhz", "depthBits"] as const;
   let generation = 0;
+  let initialFilters = route.query.filters;
   let controller: AbortController | undefined;
   const definition = (r: CablesRequirement) => catalog.value?.properties.find(p => p.key === r.property);
   const connector = (key: string) => catalog.value?.connectors.find(c => c.key === key)?.label ?? key;
@@ -103,11 +104,22 @@
       return;
     }
     page.value = response.data;
-    if (restore) query.value = response.data.applied;
-    else {
-      const shared = { ...body, rankText: "" };
-      await router.replace({ query: { filters: JSON.stringify(shared) } });
+    const applied = response.data.applied;
+    if (restore) {
+      query.value = {
+        ...applied,
+        from: { ...applied.from },
+        to: { ...applied.to },
+        signals: [...(applied.signals ?? [])],
+        requirements: (applied.requirements ?? []).map(r => ({
+          ...r,
+          members: [...(r.members ?? [])],
+          ...(r.mode && { mode: { ...r.mode } }),
+        })),
+      };
     }
+    const shared = { ...applied, rankText: "" };
+    await router.replace({ query: { filters: JSON.stringify(shared) } });
   }
   watch(
     [tenant, session],
@@ -127,8 +139,9 @@
       }
       catalog.value = defs.data;
       if (!stats.error) counts.value = stats.data;
-      const filter = route.query.filters;
-      if (ticket === 1 && typeof filter === "string") {
+      const filter = initialFilters;
+      initialFilters = undefined;
+      if (typeof filter === "string") {
         try {
           const parsed = JSON.parse(filter);
           if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
@@ -178,6 +191,14 @@
               v-model="query.stock"
               @change="
                 query.kind = '';
+                query.from = emptyQuery().from;
+                query.to = emptyQuery().to;
+                query.protocol = '';
+                query.signals = [];
+                query.pathKind = '';
+                query.directional = false;
+                query.minimumMm = null;
+                query.maximumMm = null;
                 query.remainingMm = null;
               "
             >

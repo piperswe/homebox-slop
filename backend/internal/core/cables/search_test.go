@@ -40,6 +40,17 @@ func TestOnePathAndConfiguration(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, left, *match.ConfigurationID)
 	require.Equal(t, x, *match.PathID)
+	first, second := uuid.New(), uuid.New()
+	profile.Paths[0].Channels = []Channel{{ID: &first, Signal: "data"}, {ID: &second, Signal: "power"}}
+	spec.Signals = []string{"data"}
+	facts[1].ChannelID = &second
+	_, ok = spec.MatchProfile(profile, facts)
+	require.False(t, ok)
+	facts[1].ChannelID = &first
+	_, ok = spec.MatchProfile(profile, facts)
+	require.True(t, ok)
+	facts[1].ChannelID = nil
+	spec.Signals = nil
 	facts[1].Verified = false
 	facts[1].Source = Marker
 	spec.IncludeUnknown = true
