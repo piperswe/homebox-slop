@@ -10,6 +10,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
+	"github.com/sysadminsmedia/homebox/backend/internal/data"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 )
@@ -217,7 +219,8 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				if err != nil {
 					return nil, err
 				}
-				return createItemWithFullArgs(sc, env, args)
+				created, _, err := createItemWithFullArgs(sc, env, args)
+				return created, err
 			},
 		},
 		{
@@ -862,44 +865,34 @@ func validateCreateItemWithFullArgs(args map[string]any) (repo.EntityCreate, boo
 	return in, needsUpdate, nil
 }
 
-// createItemWithFullArgs creates an item via EntityService.Create and then
-// applies any extended fields (serial, purchase, warranty, valuation, sold, etc.)
-// that EntityCreate does not carry directly. Extended arguments are validated
-// BEFORE insertion so invalid values never leave behind partial records.
-func createItemWithFullArgs(sc services.Context, env *Env, args map[string]any) (repo.EntityOut, error) {
+func createItemWithFullArgs(sc services.Context, env *Env, args map[string]any) (repo.EntityOut, bool, error) {
 	in, needsUpdate, err := validateCreateItemWithFullArgs(args)
 	if err != nil {
-		return repo.EntityOut{}, err
+		return repo.EntityOut{}, false, NewStructuredError(errCodeValidation, err.Error())
 	}
-	if in.ImportRef != "" {
-		if exists, _ := env.Repos.Entities.CheckRef(sc.Context, sc.GID, in.ImportRef); exists {
-			if existing, gErr := env.Repos.Entities.GetByRef(sc.Context, sc.GID, in.ImportRef); gErr == nil {
-				return existing, nil
-			}
+	var extend func(repo.EntityOut, *repo.EntityUpdate) error
+	if needsUpdate {
+		extend = func(created repo.EntityOut, update *repo.EntityUpdate) error {
+			return applyItemUpdate(args, created, update)
 		}
 	}
-	created, err := env.Services.Entities.Create(sc, in)
-	if err != nil {
-		return repo.EntityOut{}, err
+	out, replayed, err := env.Services.Entities.CreateImportedItem(sc, in, extend)
+	return out, replayed, itemCreateError(err, in.ImportRef)
+}
+
+func itemCreateError(err error, ref string) error {
+	switch {
+	case errors.Is(err, repo.ErrAmbiguousImportRef), ent.IsNotSingular(err):
+		return NewStructuredError(errCodeConflict, repo.ErrAmbiguousImportRef.Error(), map[string]any{"importRef": ref})
+	case data.IsContention(err):
+		message := "Inventory is busy. Retry this item creation after a short delay."
+		if ref != "" {
+			message = "Inventory is busy. Retry this item creation with the same importRef."
+		}
+		return &StructuredError{Code: errCodeBusy, Message: message, RetryAfterSeconds: 1}
+	default:
+		return err
 	}
-	if !needsUpdate {
-		return created, nil
-	}
-	upd, err := created.AsUpdate()
-	if err != nil {
-		_ = env.Repos.Entities.DeleteByGroup(sc.Context, sc.GID, created.ID)
-		return repo.EntityOut{}, err
-	}
-	if err := applyItemUpdate(args, created, &upd); err != nil {
-		_ = env.Repos.Entities.DeleteByGroup(sc.Context, sc.GID, created.ID)
-		return repo.EntityOut{}, err
-	}
-	updated, err := env.Repos.Entities.UpdateByGroup(sc.Context, sc.GID, upd)
-	if err != nil {
-		_ = env.Repos.Entities.DeleteByGroup(sc.Context, sc.GID, created.ID)
-		return repo.EntityOut{}, err
-	}
-	return updated, nil
 }
 
 // applyItemUpdate overlays the supplied arguments on upd.

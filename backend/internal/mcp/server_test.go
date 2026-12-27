@@ -2,8 +2,11 @@ package mcp
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -134,4 +137,17 @@ func TestToolHandlerEnforcesOAuthScope(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, res.IsError)
 	assert.True(t, called)
+}
+
+func TestMCPTokenVerifierContention(t *testing.T) {
+	handler := BuildHTTPHandler(ServerOptions{TokenVerifier: func(context.Context, string) (*AuthResult, error) {
+		return nil, &pgconn.PgError{Code: "40001"}
+	}})
+	req := httptest.NewRequest(http.MethodPost, "/mcp", nil)
+	req.Header.Set("Authorization", "Bearer session")
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	require.Equal(t, http.StatusServiceUnavailable, rec.Code)
+	require.Equal(t, "1", rec.Header().Get("Retry-After"))
+	require.Contains(t, rec.Body.String(), `"code":"busy"`)
 }

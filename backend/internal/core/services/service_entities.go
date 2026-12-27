@@ -53,13 +53,7 @@ func (svc *EntityService) Create(ctx Context, entity repo.EntityCreate) (repo.En
 	defer span.End()
 	ctx.Context = spanCtx
 
-	if err := svc.assignAssetID(ctx, &entity); err != nil {
-		recordServiceSpanError(span, err)
-		return repo.EntityOut{}, err
-	}
-	span.SetAttributes(attribute.Int64("entity.asset_id", int64(entity.AssetID)))
-
-	out, err := svc.repo.Entities.Create(ctx, ctx.GID, entity)
+	out, _, err := svc.repo.Entities.CreateWithOptions(ctx, ctx.GID, entity, repo.EntityCreateOptions{AutoAssetID: svc.autoIncrementAssetID})
 	if err != nil {
 		recordServiceSpanError(span, err)
 		return out, err
@@ -68,25 +62,17 @@ func (svc *EntityService) Create(ctx Context, entity repo.EntityCreate) (repo.En
 	return out, nil
 }
 
-// CreateContainer creates a location, giving it an asset ID the way Create does.
-func (svc *EntityService) CreateContainer(ctx Context, entity repo.EntityCreate) (repo.EntityOut, error) {
-	if err := svc.assignAssetID(ctx, &entity); err != nil {
-		return repo.EntityOut{}, err
-	}
-	return svc.repo.Entities.CreateContainer(ctx, ctx.GID, entity)
+func (svc *EntityService) CreateImportedItem(ctx Context, entity repo.EntityCreate, extend func(repo.EntityOut, *repo.EntityUpdate) error) (repo.EntityOut, bool, error) {
+	return svc.repo.Entities.CreateWithOptions(ctx, ctx.GID, entity, repo.EntityCreateOptions{
+		AutoAssetID:     svc.autoIncrementAssetID,
+		ReplayImportRef: true,
+		Extend:          extend,
+	})
 }
 
-// assignAssetID gives entity the group's next asset ID when auto-increment is on.
-func (svc *EntityService) assignAssetID(ctx Context, entity *repo.EntityCreate) error {
-	if !svc.autoIncrementAssetID {
-		return nil
-	}
-	highest, err := svc.repo.Entities.GetHighestAssetID(ctx, ctx.GID)
-	if err != nil {
-		return err
-	}
-	entity.AssetID = highest + 1
-	return nil
+// CreateContainer creates a location, giving it an asset ID the way Create does.
+func (svc *EntityService) CreateContainer(ctx Context, entity repo.EntityCreate) (repo.EntityOut, error) {
+	return svc.repo.Entities.CreateContainerWithAssetID(ctx, ctx.GID, entity, svc.autoIncrementAssetID)
 }
 
 func (svc *EntityService) Duplicate(ctx Context, gid, id uuid.UUID, options repo.DuplicateOptions) (repo.EntityOut, error) {
@@ -111,44 +97,7 @@ func (svc *EntityService) Duplicate(ctx Context, gid, id uuid.UUID, options repo
 }
 
 func (svc *EntityService) EnsureAssetID(ctx context.Context, gid uuid.UUID) (int, error) {
-	ctx, span := entityServiceTracer().Start(ctx, "service.EntityService.EnsureAssetID",
-		trace.WithAttributes(attribute.String("group.id", gid.String())))
-	defer span.End()
-
-	items, err := svc.repo.Entities.GetAllZeroAssetID(ctx, gid)
-	if err != nil {
-		recordServiceSpanError(span, err)
-		return 0, err
-	}
-	span.SetAttributes(attribute.Int("entities.zero_asset_id.count", len(items)))
-
-	highest, err := svc.repo.Entities.GetHighestAssetID(ctx, gid)
-	if err != nil {
-		recordServiceSpanError(span, err)
-		return 0, err
-	}
-
-	_, updateSpan := entityServiceTracer().Start(ctx, "service.EntityService.EnsureAssetID.update",
-		trace.WithAttributes(attribute.Int("entities.count", len(items))))
-	defer updateSpan.End()
-
-	finished := 0
-	for _, item := range items {
-		highest++
-
-		err = svc.repo.Entities.SetAssetID(ctx, gid, item.ID, highest)
-		if err != nil {
-			recordServiceSpanError(updateSpan, err)
-			recordServiceSpanError(span, err)
-			return 0, err
-		}
-
-		finished++
-	}
-
-	updateSpan.SetAttributes(attribute.Int("entities.updated.count", finished))
-	span.SetAttributes(attribute.Int("entities.updated.count", finished))
-	return finished, nil
+	return svc.repo.Entities.EnsureAssetIDs(ctx, gid)
 }
 
 func (svc *EntityService) EnsureImportRef(ctx context.Context, gid uuid.UUID) (int, error) {

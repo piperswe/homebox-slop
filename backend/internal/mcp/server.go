@@ -16,6 +16,7 @@ import (
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/rs/zerolog/log"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
+	"github.com/sysadminsmedia/homebox/backend/internal/data"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/mcp/apps"
 	"github.com/sysadminsmedia/homebox/backend/internal/mcp/oauth"
@@ -432,6 +433,20 @@ func toolHandler(env *tools.Env, tool tools.ToolDef) sdkmcp.ToolHandler {
 	}
 }
 
+func writeTokenVerificationError(w http.ResponseWriter, err error) {
+	if !data.IsContention(err) {
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Retry-After", "1")
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusServiceUnavailable)
+	_ = json.NewEncoder(w).Encode(tools.StructuredError{
+		Code: "busy", Message: "Credential verification is temporarily busy. Retry the request.",
+		RetryAfterSeconds: 1,
+	})
+}
+
 // BuildHTTPHandler builds the authenticated Streamable HTTP handler for /mcp.
 // Only Authorization: Bearer headers are accepted (never cookies or query params).
 func BuildHTTPHandler(opts ServerOptions) http.Handler {
@@ -477,7 +492,7 @@ func BuildHTTPHandler(opts ServerOptions) http.Handler {
 		authRes, err := opts.TokenVerifier(r.Context(), hbToken)
 		if err != nil {
 			log.Error().Err(err).Msg("MCP token verification failed")
-			http.Error(w, "internal server error", http.StatusInternalServerError)
+			writeTokenVerificationError(w, err)
 			return
 		}
 
@@ -490,7 +505,7 @@ func BuildHTTPHandler(opts ServerOptions) http.Handler {
 				authRes, err = opts.TokenVerifier(r.Context(), hbToken)
 				if err != nil {
 					log.Error().Err(err).Msg("MCP OAuth token verification failed")
-					http.Error(w, "internal server error", http.StatusInternalServerError)
+					writeTokenVerificationError(w, err)
 					return
 				}
 			}

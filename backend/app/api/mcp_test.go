@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/mcp/oauth"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -22,8 +23,13 @@ import (
 
 func newMCPTestRouter(t *testing.T, tune ...func(*config.Config)) (*app, *chi.Mux, string, string) {
 	t.Helper()
-	hasher.SetAPIKeyPepper([]byte("test-api-key-pepper-32-bytes-long-minimum"))
 	a, tokens := newAuthTestApp(t)
+	return configureMCPTestRouter(t, a, tokens, tune...)
+}
+
+func configureMCPTestRouter(t *testing.T, a *app, tokens services.UserAuthTokenDetail, tune ...func(*config.Config)) (*app, *chi.Mux, string, string) {
+	t.Helper()
+	hasher.SetAPIKeyPepper([]byte("test-api-key-pepper-32-bytes-long-minimum"))
 	a.conf = &config.Config{
 		Web: config.WebConfig{AppBase: "/"},
 		Options: config.Options{

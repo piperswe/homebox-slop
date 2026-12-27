@@ -171,6 +171,7 @@ const (
 	attTypeAttachment                    = "attachment"
 	fieldTypeBoolean                     = "boolean"
 	fieldTypeNumber                      = "number"
+	errCodeBusy                          = "busy"
 	errCodeConflict                      = "conflict"
 	errCodeError                         = "error"
 	errCodeValidation                    = "validation_error"

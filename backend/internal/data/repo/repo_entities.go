@@ -516,7 +516,7 @@ func (r *EntityRepository) GetWarrantyExpiringOn(ctx context.Context, gid uuid.U
 }
 
 // resolveDefaultEntityType finds or creates the default location entity type for a group.
-func (r *EntityRepository) resolveDefaultEntityType(ctx context.Context, gid uuid.UUID, isLocation bool) (uuid.UUID, error) {
+func resolveDefaultEntityType(ctx context.Context, client *ent.EntityTypeClient, gid uuid.UUID, isLocation bool) (uuid.UUID, error) {
 	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.resolveDefaultEntityType",
 		trace.WithAttributes(
 			attribute.String("group.id", gid.String()),
@@ -524,7 +524,7 @@ func (r *EntityRepository) resolveDefaultEntityType(ctx context.Context, gid uui
 		))
 	defer span.End()
 
-	et, err := r.db.EntityType.Query().
+	et, err := client.Query().
 		Where(
 			entitytype.HasGroupWith(group.ID(gid)),
 			entitytype.IsLocation(isLocation),
@@ -539,7 +539,7 @@ func (r *EntityRepository) resolveDefaultEntityType(ctx context.Context, gid uui
 			}
 			createCtx, createSpan := entityTracer().Start(ctx, "repo.EntityRepository.resolveDefaultEntityType.create",
 				trace.WithAttributes(attribute.String("entity_type.name", name)))
-			created, err := r.db.EntityType.Create().
+			created, err := client.Create().
 				SetName(name).
 				SetDescription("").
 				SetIsLocation(isLocation).
@@ -1450,25 +1450,32 @@ func (r *EntityRepository) GetAll(ctx context.Context, gid uuid.UUID) ([]EntityO
 	return out, nil
 }
 
-func (r *EntityRepository) GetAllZeroAssetID(ctx context.Context, gid uuid.UUID) ([]EntitySummary, error) {
-	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.GetAllZeroAssetID",
-		trace.WithAttributes(attribute.String("group.id", gid.String())))
-	defer span.End()
-
-	q := r.db.Entity.Query().Where(
-		entity.HasGroupWith(group.ID(gid)),
-		entity.AssetID(0),
-	).Order(
-		ent.Asc(entity.FieldCreatedAt),
-	)
-
-	out, err := mapEntitiesSummaryErr(q.All(ctx))
+// EnsureAssetIDs allocates IDs for zero-valued items in creation order.
+func (r *EntityRepository) EnsureAssetIDs(ctx context.Context, gid uuid.UUID) (int, error) {
+	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
-		recordSpanError(span, err)
-		return out, err
+		return 0, err
 	}
-	span.SetAttributes(attribute.Int("entities.count", len(out)))
-	return out, nil
+	defer func() { _ = tx.Rollback() }()
+	ids, err := tx.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)), entity.AssetID(0)).
+		Order(ent.Asc(entity.FieldCreatedAt)).IDs(ctx)
+	if err != nil {
+		return 0, err
+	}
+	highest, err := r.GetHighestAssetIDTx(ctx, tx, gid)
+	if err != nil {
+		return 0, err
+	}
+	for _, id := range ids {
+		highest++
+		if err := tx.Entity.UpdateOneID(id).SetAssetID(int64(highest)).Exec(ctx); err != nil {
+			return 0, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	return len(ids), nil
 }
 
 func (r *EntityRepository) GetHighestAssetIDTx(ctx context.Context, tx *ent.Tx, gid uuid.UUID) (AssetID, error) {
@@ -1511,25 +1518,6 @@ func (r *EntityRepository) GetHighestAssetID(ctx context.Context, gid uuid.UUID)
 	return r.GetHighestAssetIDTx(ctx, nil, gid)
 }
 
-func (r *EntityRepository) SetAssetID(ctx context.Context, gid uuid.UUID, id uuid.UUID, assetID AssetID) error {
-	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.SetAssetID",
-		trace.WithAttributes(
-			attribute.String("group.id", gid.String()),
-			attribute.String("entity.id", id.String()),
-			attribute.Int64("entity.asset_id", int64(assetID)),
-		))
-	defer span.End()
-
-	q := r.db.Entity.Update().Where(
-		entity.HasGroupWith(group.ID(gid)),
-		entity.ID(id),
-	)
-
-	_, err := q.SetAssetID(int64(assetID)).Save(ctx)
-	recordSpanError(span, err)
-	return err
-}
-
 func validateQuantity(op string, quantity float64) error {
 	if math.IsNaN(quantity) || math.IsInf(quantity, 0) {
 		return fmt.Errorf("%s: invalid quantity: must be a finite number", op)
@@ -1541,71 +1529,112 @@ func validateQuantity(op string, quantity float64) error {
 	return nil
 }
 
+type EntityCreateOptions struct {
+	AutoAssetID     bool
+	ReplayImportRef bool
+	// Extend overlays metadata on the newly inserted row. It runs inside the
+	// transaction and must not perform database or external work.
+	Extend func(EntityOut, *EntityUpdate) error
+}
+
+var ErrAmbiguousImportRef = errors.New("multiple items have this import reference")
+
 func (r *EntityRepository) Create(ctx context.Context, gid uuid.UUID, data EntityCreate) (EntityOut, error) {
+	out, _, err := r.CreateWithOptions(ctx, gid, data, EntityCreateOptions{})
+	return out, err
+}
+
+func (r *EntityRepository) CreateWithOptions(ctx context.Context, gid uuid.UUID, data EntityCreate, options EntityCreateOptions) (EntityOut, bool, error) {
 	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.Create",
-		trace.WithAttributes(
-			attribute.String("group.id", gid.String()),
-			attribute.String("entity.name", data.Name),
-			attribute.Float64("entity.quantity", data.Quantity),
-			attribute.Bool("entity.parent_id.set", data.ParentID != uuid.Nil),
-			attribute.Bool("entity.entity_type_id.set", data.EntityTypeID != uuid.Nil),
-			attribute.Int("entity.tags.count", len(data.TagIDs)),
-			attribute.Int("entity.fields.count", len(data.Fields)),
-			attribute.Int64("entity.asset_id", int64(data.AssetID)),
-		))
+		trace.WithAttributes(attribute.String("group.id", gid.String()), attribute.String("entity.name", data.Name)))
 	defer span.End()
 
 	if err := validateQuantity("create entity", data.Quantity); err != nil {
-		recordSpanError(span, err)
-		return EntityOut{}, err
+		return EntityOut{}, false, err
+	}
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return EntityOut{}, false, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if options.ReplayImportRef && data.ImportRef != "" {
+		out, err := r.getOneTx(ctx, tx, entity.HasGroupWith(group.ID(gid)), entity.ImportRef(data.ImportRef))
+		if !ent.IsNotFound(err) {
+			if ent.IsNotSingular(err) {
+				err = ErrAmbiguousImportRef
+			}
+			return out, err == nil, err
+		}
+	}
+	if options.AutoAssetID {
+		highest, err := r.GetHighestAssetIDTx(ctx, tx, gid)
+		if err != nil {
+			return EntityOut{}, false, err
+		}
+		data.AssetID = highest + 1
 	}
 
+	id, err := insertEntity(ctx, tx, gid, data)
+	if err != nil {
+		recordSpanError(span, err)
+		return EntityOut{}, false, err
+	}
+	where := []predicate.Entity{entity.ID(id), entity.HasGroupWith(group.ID(gid))}
+	out, err := r.getOneTx(ctx, tx, where...)
+	if err != nil {
+		return EntityOut{}, false, err
+	}
+	if options.Extend != nil {
+		update, err := out.AsUpdate()
+		if err != nil {
+			return EntityOut{}, false, err
+		}
+		if err := options.Extend(out, &update); err != nil {
+			return EntityOut{}, false, err
+		}
+		if err := updateEntityByGroup(ctx, tx, gid, update); err != nil {
+			return EntityOut{}, false, err
+		}
+		out, err = r.getOneTx(ctx, tx, where...)
+		if err != nil {
+			return EntityOut{}, false, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return EntityOut{}, false, err
+	}
+	r.publishMutationEvent(gid)
+	return out, false, nil
+}
+
+func insertEntity(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data EntityCreate) (uuid.UUID, error) {
 	// Reject cross-group UUIDs in the request body before any write hits the DB.
 	// Without these checks, an authenticated caller in group A could reparent
 	// onto group B's location, attach group B's tags, or set a group B
 	// entity type — corrupting tenant trees and confirming cross-group UUIDs.
-	if err := assertEntityInGroup(ctx, r.db.Entity, gid, data.ParentID); err != nil {
-		recordSpanError(span, err)
-		return EntityOut{}, err
+	if err := assertEntityInGroup(ctx, tx.Entity, gid, data.ParentID); err != nil {
+		return uuid.Nil, err
 	}
-	if err := assertEntityTypeInGroup(ctx, r.db.EntityType, gid, data.EntityTypeID); err != nil {
-		recordSpanError(span, err)
-		return EntityOut{}, err
+	if err := assertEntityTypeInGroup(ctx, tx.EntityType, gid, data.EntityTypeID); err != nil {
+		return uuid.Nil, err
 	}
-	if err := assertTagsInGroup(ctx, r.db.Tag, gid, data.TagIDs); err != nil {
-		recordSpanError(span, err)
-		return EntityOut{}, err
+	if err := assertTagsInGroup(ctx, tx.Tag, gid, data.TagIDs); err != nil {
+		return uuid.Nil, err
 	}
 
-	parentID, locationOverride, err := resolveLocationOverride(ctx, r.db.Entity, gid, uuid.Nil, data.ParentID, data.LocationID)
+	parentID, locationOverride, err := resolveLocationOverride(ctx, tx.Entity, gid, uuid.Nil, data.ParentID, data.LocationID)
 	if err != nil {
-		recordSpanError(span, err)
-		return EntityOut{}, err
+		return uuid.Nil, err
 	}
 
 	entityTypeID := data.EntityTypeID
 	if entityTypeID == uuid.Nil {
-		// Resolve through the pool before holding a transaction connection.
-		entityTypeID, err = r.resolveDefaultEntityType(ctx, gid, false)
+		entityTypeID, err = resolveDefaultEntityType(ctx, tx.EntityType, gid, false)
 		if err != nil {
-			recordSpanError(span, err)
-			return EntityOut{}, err
+			return uuid.Nil, err
 		}
 	}
-
-	tx, err := r.db.Tx(ctx)
-	if err != nil {
-		recordSpanError(span, err)
-		return EntityOut{}, err
-	}
-	committed := false
-	defer func() {
-		if !committed {
-			if rollbackErr := tx.Rollback(); rollbackErr != nil {
-				log.Warn().Err(rollbackErr).Msg("failed to rollback transaction during entity creation")
-			}
-		}
-	}()
 
 	q := tx.Entity.Create().
 		SetImportRef(data.ImportRef).
@@ -1633,8 +1662,7 @@ func (r *EntityRepository) Create(ctx context.Context, gid uuid.UUID, data Entit
 
 	result, err := q.Save(ctx)
 	if err != nil {
-		recordSpanError(span, err)
-		return EntityOut{}, err
+		return uuid.Nil, err
 	}
 
 	for _, field := range data.Fields {
@@ -1658,25 +1686,11 @@ func (r *EntityRepository) Create(ctx context.Context, gid uuid.UUID, data Entit
 		}
 		if _, err = builder.Save(ctx); err != nil {
 			wrapped := fmt.Errorf("failed to create field %s: %w", field.Name, err)
-			recordSpanError(span, wrapped)
-			return EntityOut{}, wrapped
+			return uuid.Nil, wrapped
 		}
 	}
 
-	if err = tx.Commit(); err != nil {
-		recordSpanError(span, err)
-		return EntityOut{}, err
-	}
-	committed = true
-
-	span.SetAttributes(
-		attribute.String("entity.id", result.ID.String()),
-		attribute.Bool("entity.location_override.set", locationOverride != uuid.Nil),
-	)
-	r.publishMutationEvent(gid)
-	out, err := r.GetOne(ctx, result.ID)
-	recordSpanError(span, err)
-	return out, err
+	return result.ID, nil
 }
 
 // EntityCreateFromTemplate contains all data needed to create an entity from a template.
@@ -1734,7 +1748,7 @@ func (r *EntityRepository) CreateFromTemplate(ctx context.Context, gid uuid.UUID
 	// fall back to the group's default item type when none was provided so
 	// creation from a template doesn't fail the required-edge validation.
 	if data.EntityTypeID == uuid.Nil {
-		etID, err := r.resolveDefaultEntityType(ctx, gid, false)
+		etID, err := resolveDefaultEntityType(ctx, r.db.EntityType, gid, false)
 		if err != nil {
 			recordSpanError(span, err)
 			return EntityOut{}, err
@@ -1748,7 +1762,7 @@ func (r *EntityRepository) CreateFromTemplate(ctx context.Context, gid uuid.UUID
 		return EntityOut{}, err
 	}
 
-	tx, err := r.db.Tx(ctx)
+	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		recordSpanError(span, err)
 		return EntityOut{}, err
@@ -3343,6 +3357,10 @@ func (r *EntityRepository) GetContainerByGroup(ctx context.Context, gid, id uuid
 
 // CreateContainer creates a container entity (with a location-type entity_type).
 func (r *EntityRepository) CreateContainer(ctx context.Context, gid uuid.UUID, data EntityCreate) (EntityOut, error) {
+	return r.CreateContainerWithAssetID(ctx, gid, data, false)
+}
+
+func (r *EntityRepository) CreateContainerWithAssetID(ctx context.Context, gid uuid.UUID, data EntityCreate, autoAssetID bool) (EntityOut, error) {
 	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.CreateContainer",
 		trace.WithAttributes(
 			attribute.String("group.id", gid.String()),
@@ -3352,12 +3370,25 @@ func (r *EntityRepository) CreateContainer(ctx context.Context, gid uuid.UUID, d
 		))
 	defer span.End()
 
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return EntityOut{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if autoAssetID {
+		highest, err := r.GetHighestAssetIDTx(ctx, tx, gid)
+		if err != nil {
+			return EntityOut{}, err
+		}
+		data.AssetID = highest + 1
+	}
+
 	if data.ParentID != uuid.Nil {
 		validateCtx, validateSpan := entityTracer().Start(ctx, "repo.EntityRepository.CreateContainer.validateParent")
 		// HasGroupWith filter scopes the parent lookup to this tenant — without
 		// it a caller could reparent under another group's location and surface
 		// it back via the "parent not found" branch as an existence oracle.
-		parentEntity, err := r.db.Entity.Query().
+		parentEntity, err := tx.Entity.Query().
 			Where(entity.ID(data.ParentID), entity.HasGroupWith(group.ID(gid))).
 			WithEntityType().
 			Only(validateCtx)
@@ -3378,12 +3409,12 @@ func (r *EntityRepository) CreateContainer(ctx context.Context, gid uuid.UUID, d
 		validateSpan.End()
 	}
 
-	if err := assertEntityTypeInGroup(ctx, r.db.EntityType, gid, data.EntityTypeID); err != nil {
+	if err := assertEntityTypeInGroup(ctx, tx.EntityType, gid, data.EntityTypeID); err != nil {
 		recordSpanError(span, err)
 		return EntityOut{}, err
 	}
 
-	q := r.db.Entity.Create().
+	q := tx.Entity.Create().
 		SetName(data.Name).
 		SetDescription(data.Description).
 		SetAssetID(int64(data.AssetID)).
@@ -3397,7 +3428,7 @@ func (r *EntityRepository) CreateContainer(ctx context.Context, gid uuid.UUID, d
 		q.SetEntityTypeID(data.EntityTypeID)
 	} else {
 		// Auto-resolve default "Location" entity type for the group
-		etID, err := r.resolveDefaultEntityType(ctx, gid, true)
+		etID, err := resolveDefaultEntityType(ctx, tx.EntityType, gid, true)
 		if err != nil {
 			recordSpanError(span, err)
 			return EntityOut{}, err
@@ -3411,6 +3442,9 @@ func (r *EntityRepository) CreateContainer(ctx context.Context, gid uuid.UUID, d
 		return EntityOut{}, err
 	}
 
+	if err := tx.Commit(); err != nil {
+		return EntityOut{}, err
+	}
 	span.SetAttributes(attribute.String("entity.id", result.ID.String()))
 	result.Edges.Group = &ent.Group{ID: gid}
 	r.publishMutationEvent(gid)

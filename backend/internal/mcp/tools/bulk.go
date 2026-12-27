@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 )
@@ -20,14 +22,15 @@ func (e *Env) maxBulkItems() int {
 }
 
 type bulkItemResult struct {
-	Index    int            `json:"index"`
-	ID       string         `json:"id,omitempty"`
-	AssetID  string         `json:"assetId,omitempty"`
-	Status   string         `json:"status"`
-	Error    string         `json:"error,omitempty"`
-	Code     string         `json:"code,omitempty"`
-	Conflict bool           `json:"conflict,omitempty"`
-	Item     map[string]any `json:"item,omitempty"`
+	RetryAfterSeconds int            `json:"retryAfterSeconds,omitempty"`
+	Index             int            `json:"index"`
+	ID                string         `json:"id,omitempty"`
+	AssetID           string         `json:"assetId,omitempty"`
+	Status            string         `json:"status"`
+	Error             string         `json:"error,omitempty"`
+	Code              string         `json:"code,omitempty"`
+	Conflict          bool           `json:"conflict,omitempty"`
+	Item              map[string]any `json:"item,omitempty"`
 }
 
 func summarizeBulkResults(dryRun bool, maxItems int, results []bulkItemResult) map[string]any {
@@ -63,6 +66,62 @@ func errorCodeFrom(err error) (string, bool) {
 		return se.Code, se.Code == errCodeConflict
 	}
 	return errCodeError, false
+}
+
+func batchCreateItem(sc services.Context, env *Env, index int, args map[string]any, dryRun bool) bulkItemResult {
+	var item repo.EntityOut
+	var err error
+	status := "created"
+	if dryRun {
+		item, status, err = previewBatchCreateItem(sc, env, args)
+	} else {
+		var replayed bool
+		item, replayed, err = createItemWithFullArgs(sc, env, args)
+		if replayed {
+			status = "already_exists"
+		}
+		var structured *StructuredError
+		if errors.As(err, &structured) && structured.Code == errCodeValidation {
+			// A batch replay historically takes precedence over validating its DTO.
+			if existing, lookupErr := findBatchCreateReplay(sc, env, args); !ent.IsNotFound(lookupErr) {
+				item, status, err = existing, "already_exists", lookupErr
+			}
+		}
+	}
+	if err != nil {
+		code, conflict := errorCodeFrom(err)
+		row := bulkItemResult{Index: index, Status: errCodeError, Code: code, Conflict: conflict, Error: err.Error()}
+		var structured *StructuredError
+		if errors.As(err, &structured) {
+			row.RetryAfterSeconds = structured.RetryAfterSeconds
+		}
+		return row
+	}
+	row := bulkItemResult{Index: index, Status: status}
+	if item.ID != uuid.Nil {
+		row.ID, row.AssetID = item.ID.String(), item.AssetID.String()
+	}
+	return row
+}
+
+func previewBatchCreateItem(sc services.Context, env *Env, args map[string]any) (repo.EntityOut, string, error) {
+	if existing, err := findBatchCreateReplay(sc, env, args); !ent.IsNotFound(err) {
+		return existing, "already_exists", err
+	}
+	if _, _, err := validateCreateItemWithFullArgs(args); err != nil {
+		return repo.EntityOut{}, "", NewStructuredError(errCodeValidation, err.Error())
+	}
+	return repo.EntityOut{}, "would_create", nil
+}
+
+func findBatchCreateReplay(sc services.Context, env *Env, args map[string]any) (repo.EntityOut, error) {
+	ref, _ := getString(args, "importRef")
+	ref = strings.TrimSpace(ref)
+	if ref == "" {
+		return repo.EntityOut{}, &ent.NotFoundError{}
+	}
+	item, err := env.Repos.Entities.GetByRef(sc.Context, sc.GID, ref)
+	return item, itemCreateError(err, ref)
 }
 
 func applyTagDelta(existing []repo.TagSummary, addIDs, removeIDs []uuid.UUID) []uuid.UUID {
@@ -303,41 +362,7 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 						results = append(results, bulkItemResult{Index: i, Status: errCodeError, Code: errCodeValidation, Error: "item must be an object"})
 						continue
 					}
-					if ref, hasRef := getString(m, "importRef"); hasRef && strings.TrimSpace(ref) != "" {
-						ref = strings.TrimSpace(ref)
-						if exists, _ := env.Repos.Entities.CheckRef(ctx, sc.GID, ref); exists {
-							existing, gErr := env.Repos.Entities.GetByRef(ctx, sc.GID, ref)
-							if gErr == nil {
-								results = append(results, bulkItemResult{
-									Index:   i,
-									ID:      existing.ID.String(),
-									AssetID: existing.AssetID.String(),
-									Status:  "already_exists",
-								})
-								continue
-							}
-						}
-					}
-					if dryRun {
-						if _, _, err := validateCreateItemWithFullArgs(m); err != nil {
-							results = append(results, bulkItemResult{Index: i, Status: errCodeError, Code: errCodeValidation, Error: err.Error()})
-							continue
-						}
-						results = append(results, bulkItemResult{Index: i, Status: "would_create"})
-						continue
-					}
-					created, cErr := createItemWithFullArgs(sc, env, m)
-					if cErr != nil {
-						code, conf := errorCodeFrom(cErr)
-						results = append(results, bulkItemResult{Index: i, Status: errCodeError, Code: code, Conflict: conf, Error: cErr.Error()})
-						continue
-					}
-					results = append(results, bulkItemResult{
-						Index:   i,
-						ID:      created.ID.String(),
-						AssetID: created.AssetID.String(),
-						Status:  "created",
-					})
+					results = append(results, batchCreateItem(sc, env, i, m, dryRun))
 				}
 				return summarizeBulkResults(dryRun, maxItems, results), nil
 			},
