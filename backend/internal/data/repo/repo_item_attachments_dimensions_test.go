@@ -33,6 +33,22 @@ func pngHeader(w, h uint32) []byte {
 	return buf.Bytes()
 }
 
+// avifDimensionHeader creates only the dimension property boxes read by
+// avif.DecodeConfig. No encoded image or pixel buffer is generated or decoded.
+func avifDimensionHeader(width, height uint32) []byte {
+	box := func(kind string, payload []byte) []byte {
+		out := make([]byte, 8+len(payload))
+		binary.BigEndian.PutUint32(out[:4], uint32(len(out)))
+		copy(out[4:8], kind)
+		copy(out[8:], payload)
+		return out
+	}
+	dimensions := make([]byte, 12)
+	binary.BigEndian.PutUint32(dimensions[4:8], width)
+	binary.BigEndian.PutUint32(dimensions[8:12], height)
+	return box("meta", append(make([]byte, 4), box("iprp", box("ipco", box("ispe", dimensions)))...))
+}
+
 func TestCheckThumbnailSourceDimensions(t *testing.T) {
 	const limit = 120_000_000
 
@@ -40,6 +56,25 @@ func TestCheckThumbnailSourceDimensions(t *testing.T) {
 		err := checkThumbnailSourceDimensions("image/png", pngHeader(30000, 30000), limit)
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "exceed")
+	})
+
+	t.Run("rejects pixel count overflow", func(t *testing.T) {
+		// Exercise only the header guard, never the full decoder. The unsigned
+		// 32-bit dimensions exceed the signed 64-bit multiplication range.
+		err := checkThumbnailSourceDimensions("image/avif", avifDimensionHeader(4_000_000_000, 4_000_000_000), limit)
+		require.Error(t, err)
+	})
+
+	t.Run("accepts exact pixel limit", func(t *testing.T) {
+		require.NoError(t, checkThumbnailSourceDimensions("image/avif", avifDimensionHeader(12_000, 10_000), limit))
+	})
+
+	t.Run("rejects above pixel limit", func(t *testing.T) {
+		require.ErrorContains(t, checkThumbnailSourceDimensions("image/avif", avifDimensionHeader(12_001, 10_000), limit), "exceed")
+	})
+
+	t.Run("rejects zero dimensions", func(t *testing.T) {
+		require.ErrorContains(t, checkThumbnailSourceDimensions("image/avif", avifDimensionHeader(0, 48), limit), "invalid dimensions")
 	})
 
 	t.Run("accepts normal image", func(t *testing.T) {
