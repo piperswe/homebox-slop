@@ -18,6 +18,17 @@ function installCamera() {
     }
   ).__showBarcode = b => {
     redMarker = !redMarker;
+    // Reset the existing synthetic source track when a new frame is supplied.
+    // Linux WebKit can otherwise keep showing the first captured frame even
+    // while the source canvas changes. The native video marker/decoder checks
+    // below remain strict; no app video or decoder is patched.
+    for (const output of outputs) {
+      if (output.track.readyState !== "live") continue;
+      output.track.enabled = false;
+      requestAnimationFrame(() => {
+        if (output.track.readyState === "live") output.track.enabled = true;
+      });
+    }
     if (!b) {
       sprite = null;
       return redMarker;
