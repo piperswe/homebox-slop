@@ -707,6 +707,11 @@
     locationStore.refreshTree();
   });
 
+  onServerEvent(ServerEvent.ImportMutation, () => {
+    // Restore may remap IDs; stale types cannot remain usable in create forms.
+    void entityTypeStore.reloadAfterImport().catch(error => console.error("Entity types refresh failed", error));
+  });
+
   const authCtx = useAuthContext();
   const api = useUserApi();
 

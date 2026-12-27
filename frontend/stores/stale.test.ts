@@ -99,3 +99,41 @@ describe("the first load of entity types", () => {
     expect(store.types).toEqual(["type"]);
   });
 });
+
+describe.each([
+  ["tags", () => useTagStore(), "ensureAllTagsFetched", "allTags"],
+  ["locations", () => useLocationStore(), "ensureLocationsFetched", "Locations"],
+] as const)("first load of %s", (_, useStore, action, field) => {
+  test("retries a failed fetch while still sharing concurrent calls", async () => {
+    setActivePinia(createPinia());
+    pending.length = 0;
+    const store = useStore() as unknown as Record<string, unknown> & Record<typeof action, () => Promise<void>>;
+    const first = store[action]();
+    const joined = store[action]();
+    expect(pending).toHaveLength(1);
+    pending[0]!({ data: null, error: true });
+    await Promise.all([first, joined]);
+    expect(store[field]).toBeNull();
+    const retry = store[action]();
+    expect(pending).toHaveLength(2);
+    pending[1]!({ data: ["recovered"], error: false });
+    await retry;
+    expect(store[field]).toEqual(["recovered"]);
+  });
+});
+
+test("restore invalidation cannot resurrect stale entity type IDs", async () => {
+  setActivePinia(createPinia());
+  pending.length = 0;
+  const store = useEntityTypeStore();
+  const before = store.refresh();
+  const restore = store.reloadAfterImport();
+  const createDialog = store.ensureFetched();
+  expect(pending).toHaveLength(2);
+  pending[0]!({ data: [{ id: "old" }], error: false });
+  await before;
+  expect(store.types).toBeNull();
+  pending[1]!({ data: [{ id: "new" }], error: false });
+  await Promise.all([restore, createDialog]);
+  expect(store.types).toEqual([{ id: "new" }]);
+});
