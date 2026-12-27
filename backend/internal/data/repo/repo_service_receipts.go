@@ -107,7 +107,7 @@ func validateReceiptRelations(rows []*ent.ServiceLine) error {
 			if parent == nil {
 				return fmt.Errorf("%w: related line for %s must belong to the same record", garage.ErrServiceInput, row.OperationKey)
 			}
-			if seen[parent.ID] || len(seen) > 4 {
+			if seen[parent.ID] || len(seen) > maxReceiptRelationshipDepth {
 				return fmt.Errorf("%w: circular or deeply nested relationship for %s", garage.ErrServiceInput, row.OperationKey)
 			}
 			if child.OperationKey == "receipt.core_return" && parent.OperationKey != "receipt.core_charge" {
@@ -123,6 +123,8 @@ func validateReceiptRelations(rows []*ent.ServiceLine) error {
 	}
 	return nil
 }
+
+const maxReceiptRelationshipDepth = 4
 
 func isPricedServicePackage(key string) bool {
 	return key == "vehicle.service" || key == "receipt.part_kit"

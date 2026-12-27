@@ -94,6 +94,10 @@ func (s ownershipScope) serviceCosts(ctx context.Context, db *ent.Client, ledger
 	if len(lines) > ownershipSourceLimit*10 {
 		return errOwnershipSourceLimit
 	}
+	lines, err = loadOwnershipReceiptParents(ctx, db, lines)
+	if err != nil {
+		return err
+	}
 	byOwner := make(map[uuid.UUID][]*ent.ServiceLine)
 	for _, line := range lines {
 		owner := line.VisitID
@@ -106,6 +110,56 @@ func (s ownershipScope) serviceCosts(ctx context.Context, db *ent.Client, ledger
 		return err
 	}
 	return s.historicalCosts(ctx, db, ledger, byOwner)
+}
+
+// The main query skips unpriced receipt rows. Load just the ones that can
+// connect a priced row to the operation that determines its cost category.
+func loadOwnershipReceiptParents(ctx context.Context, db *ent.Client, lines []*ent.ServiceLine) ([]*ent.ServiceLine, error) {
+	type owner struct{ visit, history uuid.UUID }
+	lineOwner := func(line *ent.ServiceLine) owner {
+		return owner{visit: optionalID(line.VisitID), history: optionalID(line.HistoricalEventID)}
+	}
+	seen := make(map[uuid.UUID]bool, len(lines))
+	var frontier []*ent.ServiceLine
+	for _, line := range lines {
+		seen[line.ID] = true
+		if garage.IsReceiptDetail(line.OperationKey) && line.RelatedLineID != nil {
+			frontier = append(frontier, line)
+		}
+	}
+	for range maxReceiptRelationshipDepth {
+		targets := make(map[uuid.UUID]owner)
+		for _, line := range frontier {
+			if id := line.RelatedLineID; id != nil && !seen[*id] {
+				targets[*id] = lineOwner(line)
+			}
+		}
+		if len(targets) == 0 {
+			break
+		}
+		ids := make([]uuid.UUID, 0, len(targets))
+		for id := range targets {
+			ids = append(ids, id)
+			seen[id] = true
+		}
+		frontier = nil
+		for batch := range slices.Chunk(ids, 500) {
+			rows, err := db.ServiceLine.Query().Where(serviceline.IDIn(batch...),
+				serviceline.OperationKeyHasPrefix(garage.ReceiptPrefix), serviceline.AmountMinorIsNil()).
+				Select(serviceline.FieldID, serviceline.FieldVisitID, serviceline.FieldHistoricalEventID,
+					serviceline.FieldOperationKey, serviceline.FieldRelatedLineID).All(ctx)
+			if err != nil {
+				return nil, err
+			}
+			for _, row := range rows {
+				if targets[row.ID] == lineOwner(row) {
+					frontier = append(frontier, row)
+				}
+			}
+		}
+		lines = append(lines, frontier...)
+	}
+	return lines, nil
 }
 
 func (s ownershipScope) visitsCosts(ctx context.Context, db *ent.Client, ledger *garage.CostLedger, lines map[uuid.UUID][]*ent.ServiceLine) error {
@@ -198,8 +252,10 @@ func serviceCostEvent(cost garage.ServiceCost, exponent int, key garage.CostEven
 	portions := make([]garage.CostPortion, 0, len(lines))
 	work := make([]garage.CostPortion, 0, len(lines))
 	categories := make(map[uuid.UUID]garage.CostCategory, len(lines))
+	related := make(map[uuid.UUID]*uuid.UUID)
 	for _, line := range lines {
 		if garage.IsReceiptDetail(line.OperationKey) {
+			related[line.ID] = line.RelatedLineID
 			continue
 		}
 		category := ownershipServiceCategory(line)
@@ -214,8 +270,16 @@ func serviceCostEvent(cost garage.ServiceCost, exponent int, key garage.CostEven
 				continue
 			}
 			category = fallback
-			if line.RelatedLineID != nil && categories[*line.RelatedLineID] != "" {
-				category = categories[*line.RelatedLineID]
+			parent := line.RelatedLineID
+			for range maxReceiptRelationshipDepth {
+				if parent == nil {
+					break
+				}
+				if inherited := categories[*parent]; inherited != "" {
+					category = inherited
+					break
+				}
+				parent = related[*parent]
 			}
 		}
 		portions = append(portions, garage.CostPortion{Category: category, Amount: costAmount(line.AmountMinor, cost.Currency, exponent)})
