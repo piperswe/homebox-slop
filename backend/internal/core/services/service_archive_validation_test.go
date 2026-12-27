@@ -25,7 +25,7 @@ func TestGarageArchiveRejectsIncompleteMoneyAndForgedOperations(t *testing.T) {
 				amount := int64(1000)
 				return repo.ServiceInvoiceItem{ItemID: id, Visit: repo.ServiceVisitInput{Title: title, Date: day,
 					ServiceCost: garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: testServiceActual, Currency: "usd", TotalMinor: &amount},
-					Lines: []repo.ServiceLineInput{serviceLine("battery_12v.replace", &amount)}}}
+					Lines:       []repo.ServiceLineInput{serviceLine("battery_12v.replace", &amount)}}}
 			}
 			_, err = g.SaveServiceInvoice(sc, uuid.Nil, repo.ServiceInvoiceInput{
 				ServiceCommand: repo.ServiceCommand{RequestKey: uuid.NewString()}, Currency: "usd", TotalMinor: 2000,
@@ -87,7 +87,6 @@ func TestGarageArchiveRejectsIncompleteMoneyAndForgedOperations(t *testing.T) {
 			dest.GID = destination.ID
 			result := importReminderFixture(t, f, dest, archive)
 			require.Equal(t, "completed", result.Status, result.Error)
-
 		})
 	}
 }
