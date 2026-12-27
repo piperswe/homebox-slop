@@ -198,7 +198,7 @@ describe("card subtitle", () => {
   it("shows the chosen value", () => {
     expect(cardSubtitle(item, "none", false)).toBeNull();
     expect(cardSubtitle(item, "assetId", false)).toBe("000-042");
-    expect(cardSubtitle(item, "boxCode", false)).toBe("B7");
+    expect(cardSubtitle(item, "boxCode", false)).toBe("000-042");
   });
 
   it("holds or drops the row when blank", () => {
@@ -213,7 +213,11 @@ describe("card subtitle", () => {
 
 describe("tree rail entries", () => {
   type Node = { id: string; name: string; children: Node[] };
-  const node = (id: string, name: string, children: Node[] = []): Node => ({ id, name, children });
+  const node = (id: string, name: string, children: Node[] = []): Node => ({
+    id,
+    name,
+    children,
+  });
 
   it("files nested entries by name with the path that opens them", () => {
     const tree = [node("root", "Workshop", [node("b", "Banana"), node("z", "Zed")]), node("m", "Mango")];

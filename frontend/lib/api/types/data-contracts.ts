@@ -2214,8 +2214,6 @@ export interface EntityOut {
   /** @example "0" */
   assetId: string;
   attachments: ItemAttachment[];
-  /** BoxCode is the value of the "Box Code" custom field, for list cards. */
-  boxCode?: string | null;
   /** Container-specific fields (for entities whose entity_type.is_location = true) */
   children: EntitySummary[];
   createdAt: Date | string;
@@ -2292,8 +2290,6 @@ export interface EntitySummary {
   archived: boolean;
   /** @example "0" */
   assetId: string;
-  /** BoxCode is the value of the "Box Code" custom field, for list cards. */
-  boxCode?: string | null;
   createdAt: Date | string;
   description: string;
   entityType?: EntityTypeSummary | null;

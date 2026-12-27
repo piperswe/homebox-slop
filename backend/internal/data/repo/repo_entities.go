@@ -214,9 +214,6 @@ type (
 		EntityType *EntityTypeSummary `json:"entityType,omitempty" extensions:"x-nullable,x-omitempty"`
 		Tags       []TagSummary       `json:"tags"`
 
-		// BoxCode is the value of the "Box Code" custom field, for list cards.
-		BoxCode string `json:"boxCode,omitempty" extensions:"x-nullable,x-omitempty"`
-
 		ImageID     *uuid.UUID `json:"imageId,omitempty"     extensions:"x-nullable,x-omitempty"`
 		ThumbnailId *uuid.UUID `json:"thumbnailId,omitempty" extensions:"x-nullable,x-omitempty"`
 
@@ -295,7 +292,6 @@ func withEntitySummaryEdges(q *ent.EntityQuery) *ent.EntityQuery {
 		}).
 		WithLocation().
 		WithEntityType().
-		WithFields(boxCodeFields).
 		WithAttachments(func(aq *ent.AttachmentQuery) {
 			aq.Where(
 				attachment.Primary(true),
@@ -360,7 +356,6 @@ func mapEntitySummary(e *ent.Entity) EntitySummary {
 		Location:   location,
 		EntityType: et,
 		Tags:       tags,
-		BoxCode:    boxCode(e.Edges.Fields),
 
 		// Warranty
 		Insured:     e.Insured,
@@ -1365,7 +1360,6 @@ func (r *EntityRepository) QueryByAssetID(ctx context.Context, gid uuid.UUID, as
 			}).
 			WithLocation().
 			WithEntityType().
-			WithFields(boxCodeFields).
 			WithAttachments(func(aq *ent.AttachmentQuery) {
 				aq.WithThumbnail()
 			}).

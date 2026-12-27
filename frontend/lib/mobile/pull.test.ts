@@ -12,9 +12,18 @@ describe("classifyPull", () => {
   });
 
   it("damps and caps a downward pull", () => {
-    expect(classifyPull(0, 40, false)).toEqual({ kind: "pulling", distance: 20 });
-    expect(classifyPull(0, 1000, true)).toEqual({ kind: "pulling", distance: PULL_MAX });
-    expect(classifyPull(0, -10, true)).toEqual({ kind: "pulling", distance: 0 });
+    expect(classifyPull(0, 40, false)).toEqual({
+      kind: "pulling",
+      distance: 20,
+    });
+    expect(classifyPull(0, 1000, true)).toEqual({
+      kind: "pulling",
+      distance: PULL_MAX,
+    });
+    expect(classifyPull(0, -10, true)).toEqual({
+      kind: "pulling",
+      distance: 0,
+    });
   });
 });
 
@@ -33,7 +42,6 @@ describe("isRefreshableRoute", () => {
     "/warranties",
     "/insurance",
     "/value",
-    "/box",
   ])("accepts %s", path => expect(isRefreshableRoute(path)).toBe(true));
 
   it.each([

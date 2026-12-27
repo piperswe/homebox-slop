@@ -214,7 +214,6 @@
         "
         :max-length="1000"
       />
-      <BoxCodeInput v-model="boxDraft" />
       <TagSelector v-model="form.tags" :tags="tags ?? []" />
       <PhotoUploader
         :label="
@@ -310,8 +309,6 @@
   } from "~~/lib/product-barcode";
   import { mergeBlankOnly, type AutoFilled } from "~~/lib/product-merge";
   import EntitySelector from "~/components/Entity/Selector.vue";
-  import BoxCodeInput from "~/components/Box/CodeInput.vue";
-  import { draftFrom, overrideTemplate, pairError, resolveDraft, writeBoxCode } from "~~/lib/box-code/fields";
 
   const { t } = useI18n();
   const { activeDialog, openDialog, closeDialog, registerOpenDialogCallback } = useDialog();
@@ -489,7 +486,6 @@
     if (data.defaultDescription) form.description = autoFilled.description = data.defaultDescription;
   }
   type CreatePhoto = PhotoPreview & { barcodeCover?: true };
-  const boxDraft = ref(draftFrom({ code: "", raw: "" }));
   const form = reactive({
     location: locations.value && locations.value.length > 0 ? locations.value[0] : ({} as EntityOut),
     parentId: null,
@@ -725,7 +721,6 @@
         // These values belong to the previous dialog invocation and must never
         // leak into a regular create or a later barcode import.
         form.fields = [];
-        boxDraft.value = draftFrom({ code: "", raw: "" });
         form.manufacturer = "";
         form.modelNumber = "";
         // A looked-up product starts a new item, and nothing of an imported one
@@ -911,13 +906,7 @@
       return;
     }
 
-    const boxPair = resolveDraft(boxDraft.value);
-    const boxError = pairError(boxPair);
-    if (boxError) {
-      toast.error(t(`box_code.error.${boxError}`));
-      return;
-    }
-    let fields = boxPair.code ? writeBoxCode(form.fields, boxPair) : form.fields;
+    let fields = form.fields;
     if (!selectedEntityType.value.isLocation && form.barcode.trim()) {
       const parsed = parseProductBarcode(form.barcode);
       if (!parsed) {
@@ -967,10 +956,7 @@
         description: form.description,
         manufacturer: form.manufacturer,
         modelNumber: form.modelNumber,
-        fields: displaceTemplateBarcode(
-          overrideTemplate(fields, boxPair, templateData.value.fields),
-          templateData.value.fields
-        ),
+        fields: displaceTemplateBarcode(fields, templateData.value.fields),
         parentId: parentId as string,
         locationId: locationOverride,
         tagIds: form.tags,
@@ -1072,7 +1058,6 @@
     autoFilled = {};
     importedFor = "";
     form.fields = [];
-    boxDraft.value = draftFrom({ code: "", raw: "" });
     form.photos = [];
     form.tags = [];
     resetTemplateSelection();

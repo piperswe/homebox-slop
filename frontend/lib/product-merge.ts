@@ -7,7 +7,6 @@ import {
   setProductBarcode,
   type ProductBarcode,
 } from "./product-barcode";
-import { isManagedName } from "./box-code/fields";
 
 export const TEXT_KEYS = ["name", "description", "manufacturer", "modelNumber"] as const;
 export type TextKey = (typeof TEXT_KEYS)[number];
@@ -39,11 +38,14 @@ function productValue(product: BarcodeProduct, key: TextKey): string {
   return truncate(value ?? "", MAX_LENGTH[key]);
 }
 
-/** Provider extras, never allowed to write the managed barcode or box code fields. */
+/** Provider extras, never allowed to write the managed barcode fields. */
 function productFields(product: BarcodeProduct): EntityFieldData[] {
   return (product.fields ?? [])
-    .filter(f => f.name !== PRODUCT_BARCODE_FIELD && f.name !== PRODUCT_BARCODE_RAW_FIELD && !isManagedName(f.name))
-    .map(f => ({ ...f, textValue: truncate(f.textValue ?? "", MAX_FIELD_BYTES) }));
+    .filter(f => f.name !== PRODUCT_BARCODE_FIELD && f.name !== PRODUCT_BARCODE_RAW_FIELD)
+    .map(f => ({
+      ...f,
+      textValue: truncate(f.textValue ?? "", MAX_FIELD_BYTES),
+    }));
 }
 
 export type ImportForm = Record<TextKey, string> & {
@@ -144,7 +146,14 @@ export function diffProduct(current: DiffCurrent, product: BarcodeProduct | null
     if (existing.length && !texts.length) continue;
     const have = texts.map(f => f.textValue).filter(Boolean);
     if (JSON.stringify([...have].sort()) === JSON.stringify([...values].sort())) continue;
-    add({ id: `field:${name}`, kind: "field", key: name, current: have.join("; "), next: values.join("; "), values });
+    add({
+      id: `field:${name}`,
+      kind: "field",
+      key: name,
+      current: have.join("; "),
+      next: values.join("; "),
+      values,
+    });
   }
   return rows;
 }

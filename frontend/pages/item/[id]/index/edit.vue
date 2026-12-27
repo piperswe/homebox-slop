@@ -54,7 +54,6 @@
   } from "~~/lib/product-barcode";
   import { applyDiff, type DiffRow } from "~~/lib/product-merge";
   import { itemWrites } from "~~/lib/serial-queue";
-  import BoxCodeInput from "~/components/Box/CodeInput.vue";
 
   const { t } = useI18n();
   const confirmGarageResume = useConfirmGarageResume();
@@ -122,8 +121,7 @@
   });
 
   const item = ref<EntityOut & { tagIds: string[] }>(null as never);
-  const boxCode = useBoxCodeEditor();
-  const boxDraft = boxCode.draft;
+  const serially = useSerialEntitySave();
 
   // A watch, not a watchEffect: an upload finishing must not copy the fetched
   // item over the form again.
@@ -135,7 +133,7 @@
       }
       item.value = {
         ...fetched,
-        fields: boxCode.load(fetched.fields),
+        fields: fetched.fields ?? [],
         tagIds: fetched.tags.map(l => l.id) ?? [],
       };
 
@@ -183,7 +181,11 @@
       );
       return null;
     }
-    return { fields, entered: snapshotProductBarcode(item.value.fields), applied: appliedBarcode };
+    return {
+      fields,
+      entered: snapshotProductBarcode(item.value.fields),
+      applied: appliedBarcode,
+    };
   }
 
   function fieldsSaved(sent: NonNullable<ReturnType<typeof fieldsToSave>>, stored: EntityOut["fields"]) {
@@ -193,7 +195,7 @@
     if (appliedBarcode === sent.applied) appliedBarcode = null;
   }
 
-  const saveItem = (redirect: boolean) => boxCode.serially(() => putItem(redirect));
+  const saveItem = (redirect: boolean) => serially(() => putItem(redirect));
 
   async function putItem(redirect: boolean) {
     if (!location.value?.id && !parent.value?.id) {
@@ -248,12 +250,7 @@
       entityTypeId: item.value.entityType!.id,
     };
 
-    const fields = boxCode.fields(barcode.fields);
-    if (!fields) {
-      saving.value = false;
-      return;
-    }
-    payload.fields = fields;
+    payload.fields = barcode.fields;
 
     // fetch rejects when the connection drops; Save must work again afterwards.
     const id = itemId.value;
@@ -668,7 +665,10 @@
   });
 
   const attachmentOpts = computed(() =>
-    Object.values(AttachmentTypes).map(value => ({ text: t(`items.${value}`), value }))
+    Object.values(AttachmentTypes).map(value => ({
+      text: t(`items.${value}`),
+      value,
+    }))
   );
 
   function openAttachmentEditDialog(attachment: ItemAttachment) {
@@ -795,7 +795,7 @@
     locationExplicit.value = !!location.value?.id;
   }
 
-  const syncChildEntityLocations = () => boxCode.serially(putSyncChildEntityLocations);
+  const syncChildEntityLocations = () => serially(putSyncChildEntityLocations);
 
   async function putSyncChildEntityLocations() {
     if (!location.value?.id && !parent.value?.id) {
@@ -815,11 +815,7 @@
       syncChildEntityLocations: item.value.syncChildEntityLocations,
     };
 
-    const fields = boxCode.fields(barcode.fields);
-    if (!fields) {
-      return;
-    }
-    payload.fields = fields;
+    payload.fields = barcode.fields;
 
     const { data: stored, error } = await api.items.update(itemId.value, payload);
 
@@ -1027,9 +1023,6 @@
               </div>
             </div>
           </div>
-          <div class="p-4 sm:px-6">
-            <BoxCodeInput v-model="boxDraft" />
-          </div>
         </BaseCard>
 
         <BaseCard v-if="preferences.editorAdvancedView">
@@ -1166,7 +1159,11 @@
                         :aria-label="$t('items.edit.view_video')"
                         @click="
                           openDialog(DialogID.ItemVideo, {
-                            params: { itemId: item.id, attachmentId: attachment.id, title: attachment.title },
+                            params: {
+                              itemId: item.id,
+                              attachmentId: attachment.id,
+                              title: attachment.title,
+                            },
                           })
                         "
                       >

@@ -2,9 +2,6 @@ import { parseScanResult } from "../../composables/utils";
 import type { UserClient } from "../api/user";
 import type { EntityOut } from "../api/types/data-contracts";
 import type { TResponse } from "../requests";
-import { findBoxEntities, type MatchingMode } from "../box-code/match";
-import { matchRules, type LabelRule } from "../box-code/rules";
-import { boxCandidates } from "../box-code/scan";
 import { normalizeAssetId } from "../box-finder/target";
 import { isProductFormat, parseAssetId, stripBase } from "./classify";
 
@@ -17,12 +14,6 @@ export const moveRequestSignal = () => AbortSignal.timeout(REQUEST_TIMEOUT_MS);
 function liveData<T>(result: TResponse<T>): T {
   if (result.error || result.fromCache || result.refused) throw new Error("Live inventory lookup failed");
   return result.data;
-}
-
-function liveList<T>(result: TResponse<T[]>): T[] {
-  const data = liveData(result);
-  if (!Array.isArray(data)) throw new Error("Invalid inventory list");
-  return data;
 }
 
 function liveEntries<T extends { id: string }>(result: TResponse<{ items: T[] }>): T[] {
@@ -72,62 +63,18 @@ export async function resolveMoveLabel(
     destination: boolean;
     origin: string;
     base: string;
-    rules: LabelRule[];
-    mode: MatchingMode;
   }
 ): Promise<Resolution> {
   const { rawValue: raw, format } = scan;
-  const { destination, origin, base, rules, mode } = options;
+  const { destination, origin, base } = options;
   const label = bulkMoveLabel(raw, format, origin, base);
-  const ids = new Set<string>();
   const isAsset = label.kind === "asset" || label.kind === "printedAsset";
-  const matches = async (includeArchived: boolean) => {
-    const result = await findBoxEntities(
-      {
-        getAll: async query => ({
-          data: {
-            items: liveEntries(
-              await api.items.getAll(
-                { ...query, live: 1, includeArchived, page: -1, pageSize: -1 },
-                undefined,
-                moveRequestSignal()
-              )
-            ),
-          },
-          error: false,
-        }),
-        get: async id => ({
-          data: await readMoveEntity(api, id),
-          error: false,
-        }),
-        fields: {
-          getAllValues: async field => ({
-            data: liveList(
-              await api.items.fields.getAllValues(field, {
-                live: 1,
-                signal: moveRequestSignal(),
-              })
-            ),
-            error: false,
-          }),
-        },
-      },
-      { raw, format, codes: boxCandidates(raw, rules) },
-      includeArchived ? "compatible" : mode
-    );
-    return result.entries;
-  };
-
-  if (label.kind === "foreign" && (!destination || !matchRules(rules, raw).length)) return { reason: "foreign" };
-  if (!destination && label.kind === "printedAsset") {
-    if (matchRules(rules, raw).length || (await matches(true)).length) return { reason: "ambiguous" };
+  if (label.kind === "foreign") return { reason: "foreign" };
+  if (label.kind === "other") return { reason: "invalid" };
+  if (label.kind === "entity") {
+    const entity = await readMoveEntity(api, label.id);
+    return validMoveEntity(entity, destination) ? { entity } : { reason: "invalid" };
   }
-  if (destination && label.kind !== "entity" && label.kind !== "asset") {
-    for (const entry of await matches(false)) {
-      if (entry.entityType?.isLocation && !entry.archived) ids.add(entry.id);
-    }
-  }
-  if (label.kind === "entity") ids.add(label.id);
   let assetEntity: EntityOut | undefined;
   if (isAsset) {
     const entries = liveEntries(
@@ -138,13 +85,12 @@ export async function resolveMoveLabel(
     );
     if (entries.length > 1) return { reason: "ambiguous" };
     if (entries[0]) {
-      ids.add(entries[0].id);
       assetEntity = await readMoveEntity(api, entries[0].id);
       if (normalizeAssetId(assetEntity.assetId) !== normalizeAssetId(label.id)) return { reason: "invalid" };
     }
   }
-  if (ids.size !== 1) return { reason: ids.size ? "ambiguous" : "invalid" };
-  const entity = assetEntity ?? (await readMoveEntity(api, [...ids][0]!));
+  if (!assetEntity) return { reason: "invalid" };
+  const entity = assetEntity;
   if (!validMoveEntity(entity, destination)) return { reason: "invalid" };
   return { entity };
 }

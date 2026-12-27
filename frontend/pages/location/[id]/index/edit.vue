@@ -36,7 +36,6 @@
   import EntitySelector from "~/components/Entity/Selector.vue";
   import { useEntityTypeStore } from "~/stores/entityTypes";
   import { itemWrites } from "~~/lib/serial-queue";
-  import BoxCodeInput from "~/components/Box/CodeInput.vue";
 
   const { t } = useI18n();
 
@@ -82,14 +81,13 @@
   });
 
   const item = ref<EntityOut & { tagIds: string[] }>(null as never);
-  const boxCode = useBoxCodeEditor();
-  const boxDraft = boxCode.draft;
+  const serially = useSerialEntitySave();
 
   watchEffect(() => {
     if (nullableItem.value) {
       item.value = {
         ...nullableItem.value,
-        fields: boxCode.load(nullableItem.value.fields),
+        fields: nullableItem.value.fields ?? [],
         tagIds: nullableItem.value.tags?.map(l => l.id) ?? [],
       };
     }
@@ -102,11 +100,10 @@
   const saving = ref(false);
   const parent = ref<any>({});
 
-  const saveLocation = (redirect: boolean) => boxCode.serially(() => putLocation(redirect));
+  const saveLocation = (redirect: boolean) => serially(() => putLocation(redirect));
 
   async function putLocation(redirect: boolean) {
-    const fields = boxCode.fields(item.value.fields);
-    if (!fields) return;
+    const fields = item.value.fields;
     saving.value = true;
 
     const isConvertingToItem = !item.value.entityType?.isLocation;
@@ -287,7 +284,10 @@
   });
 
   const attachmentOpts = computed(() =>
-    Object.values(AttachmentTypes).map(value => ({ text: t(`items.${value}`), value }))
+    Object.values(AttachmentTypes).map(value => ({
+      text: t(`items.${value}`),
+      value,
+    }))
   );
 
   function openAttachmentEditDialog(attachment: ItemAttachment) {
@@ -365,7 +365,9 @@
 
         <FormTextField v-model="editState.title" :label="$t('items.edit.edit_attachment_dialog.attachment_title')" />
         <div>
-          <Label for="attachment-type"> {{ $t("items.edit.edit_attachment_dialog.attachment_type") }} </Label>
+          <Label for="attachment-type">
+            {{ $t("items.edit.edit_attachment_dialog.attachment_type") }}
+          </Label>
           <Select v-model:model-value="editState.type">
             <SelectTrigger id="attachment-type">
               <SelectValue :placeholder="$t('items.edit.edit_attachment_dialog.select_type')" />
@@ -484,9 +486,6 @@
               </div>
             </div>
           </div>
-          <div class="border-t p-4 sm:px-6">
-            <BoxCodeInput v-model="boxDraft" />
-          </div>
         </BaseCard>
 
         <BaseCard v-if="preferences.editorAdvancedView">
@@ -518,14 +517,20 @@
             </div>
           </div>
           <div class="mt-4 flex justify-end px-5 pb-4">
-            <Button size="sm" @click="addField"> {{ $t("global.add") }} </Button>
+            <Button size="sm" @click="addField">
+              {{ $t("global.add") }}
+            </Button>
           </div>
         </BaseCard>
 
         <Card ref="attDropZone" class="overflow-visible shadow-xl">
           <div class="px-4 py-5 sm:px-6">
-            <h3 class="text-lg font-medium leading-6">{{ $t("items.attachments") }}</h3>
-            <p class="text-xs">{{ $t("items.changes_persisted_immediately") }}</p>
+            <h3 class="text-lg font-medium leading-6">
+              {{ $t("items.attachments") }}
+            </h3>
+            <p class="text-xs">
+              {{ $t("items.changes_persisted_immediately") }}
+            </p>
           </div>
           <div class="border-t p-4">
             <div v-if="attDropZoneActive" class="grid grid-cols-2 gap-4">
@@ -574,7 +579,11 @@
                         :aria-label="$t('items.edit.view_pdf')"
                         @click="
                           openDialog(DialogID.ItemPdf, {
-                            params: { itemId: item.id, attachmentId: attachment.id, title: attachment.title },
+                            params: {
+                              itemId: item.id,
+                              attachmentId: attachment.id,
+                              title: attachment.title,
+                            },
                             onClose: result => {
                               if (result?.action === 'delete') {
                                 item.attachments = item.attachments.filter(a => a.id !== result.id);
