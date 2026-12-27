@@ -31,7 +31,16 @@ func (svc *BackgroundService) sweepGarageReminders(ctx context.Context, now func
 		return err
 	}
 	store := svc.repos.Garage.ReminderStore(svc.garageEmergencyStop)
-	engine := reminders.Engine{Store: store, Now: now, Send: send}
+	engine := reminders.Engine{Store: store, Now: now, Send: func(ctx context.Context, dispatch reminders.Dispatch) reminders.Result {
+		allowed, err := store.CanSend(ctx, dispatch.Scope)
+		if err != nil {
+			return reminders.Rejected
+		}
+		if !allowed {
+			return reminders.Suppressed
+		}
+		return send(ctx, dispatch)
+	}}
 	var failures []error
 	for _, group := range groups {
 		if err := ctx.Err(); err != nil {
@@ -77,6 +86,7 @@ func (svc *BackgroundService) sweepGarageCollection(ctx context.Context, store r
 		for {
 			items, next, loadErr := load(ctx, group.ID, cursor, now)
 			if loadErr != nil {
+				recordGarageProjectionFailure(ctx, loadErr)
 				failures = append(failures, loadErr)
 				evaluated = false
 				break

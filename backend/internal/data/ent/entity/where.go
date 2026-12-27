@@ -161,6 +161,11 @@ func PurchasePrice(v float64) predicate.Entity {
 	return predicate.Entity(sql.FieldEQ(FieldPurchasePrice, v))
 }
 
+// GaragePurchasePriceKnown applies equality check predicate on the "garage_purchase_price_known" field. It's identical to GaragePurchasePriceKnownEQ.
+func GaragePurchasePriceKnown(v bool) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldGaragePurchasePriceKnown, v))
+}
+
 // EstimatedMarketValue applies equality check predicate on the "estimated_market_value" field. It's identical to EstimatedMarketValueEQ.
 func EstimatedMarketValue(v float64) predicate.Entity {
 	return predicate.Entity(sql.FieldEQ(FieldEstimatedMarketValue, v))
@@ -189,6 +194,31 @@ func SoldTo(v string) predicate.Entity {
 // SoldPrice applies equality check predicate on the "sold_price" field. It's identical to SoldPriceEQ.
 func SoldPrice(v float64) predicate.Entity {
 	return predicate.Entity(sql.FieldEQ(FieldSoldPrice, v))
+}
+
+// GarageSalePriceKnown applies equality check predicate on the "garage_sale_price_known" field. It's identical to GarageSalePriceKnownEQ.
+func GarageSalePriceKnown(v bool) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldGarageSalePriceKnown, v))
+}
+
+// GarageDispositionKind applies equality check predicate on the "garage_disposition_kind" field. It's identical to GarageDispositionKindEQ.
+func GarageDispositionKind(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldGarageDispositionKind, v))
+}
+
+// GarageDispositionPrecision applies equality check predicate on the "garage_disposition_precision" field. It's identical to GarageDispositionPrecisionEQ.
+func GarageDispositionPrecision(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldGarageDispositionPrecision, v))
+}
+
+// GarageDispositionDate applies equality check predicate on the "garage_disposition_date" field. It's identical to GarageDispositionDateEQ.
+func GarageDispositionDate(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldGarageDispositionDate, v))
+}
+
+// GarageDispositionNotes applies equality check predicate on the "garage_disposition_notes" field. It's identical to GarageDispositionNotesEQ.
+func GarageDispositionNotes(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldGarageDispositionNotes, v))
 }
 
 // SoldNotes applies equality check predicate on the "sold_notes" field. It's identical to SoldNotesEQ.
@@ -1211,6 +1241,16 @@ func PurchasePriceLTE(v float64) predicate.Entity {
 	return predicate.Entity(sql.FieldLTE(FieldPurchasePrice, v))
 }
 
+// GaragePurchasePriceKnownEQ applies the EQ predicate on the "garage_purchase_price_known" field.
+func GaragePurchasePriceKnownEQ(v bool) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldGaragePurchasePriceKnown, v))
+}
+
+// GaragePurchasePriceKnownNEQ applies the NEQ predicate on the "garage_purchase_price_known" field.
+func GaragePurchasePriceKnownNEQ(v bool) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldGaragePurchasePriceKnown, v))
+}
+
 // EstimatedMarketValueEQ applies the EQ predicate on the "estimated_market_value" field.
 func EstimatedMarketValueEQ(v float64) predicate.Entity {
 	return predicate.Entity(sql.FieldEQ(FieldEstimatedMarketValue, v))
@@ -1549,6 +1589,276 @@ func SoldPriceLT(v float64) predicate.Entity {
 // SoldPriceLTE applies the LTE predicate on the "sold_price" field.
 func SoldPriceLTE(v float64) predicate.Entity {
 	return predicate.Entity(sql.FieldLTE(FieldSoldPrice, v))
+}
+
+// GarageSalePriceKnownEQ applies the EQ predicate on the "garage_sale_price_known" field.
+func GarageSalePriceKnownEQ(v bool) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldGarageSalePriceKnown, v))
+}
+
+// GarageSalePriceKnownNEQ applies the NEQ predicate on the "garage_sale_price_known" field.
+func GarageSalePriceKnownNEQ(v bool) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldGarageSalePriceKnown, v))
+}
+
+// GarageDispositionKindEQ applies the EQ predicate on the "garage_disposition_kind" field.
+func GarageDispositionKindEQ(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldGarageDispositionKind, v))
+}
+
+// GarageDispositionKindNEQ applies the NEQ predicate on the "garage_disposition_kind" field.
+func GarageDispositionKindNEQ(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldGarageDispositionKind, v))
+}
+
+// GarageDispositionKindIn applies the In predicate on the "garage_disposition_kind" field.
+func GarageDispositionKindIn(vs ...string) predicate.Entity {
+	return predicate.Entity(sql.FieldIn(FieldGarageDispositionKind, vs...))
+}
+
+// GarageDispositionKindNotIn applies the NotIn predicate on the "garage_disposition_kind" field.
+func GarageDispositionKindNotIn(vs ...string) predicate.Entity {
+	return predicate.Entity(sql.FieldNotIn(FieldGarageDispositionKind, vs...))
+}
+
+// GarageDispositionKindGT applies the GT predicate on the "garage_disposition_kind" field.
+func GarageDispositionKindGT(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldGT(FieldGarageDispositionKind, v))
+}
+
+// GarageDispositionKindGTE applies the GTE predicate on the "garage_disposition_kind" field.
+func GarageDispositionKindGTE(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldGTE(FieldGarageDispositionKind, v))
+}
+
+// GarageDispositionKindLT applies the LT predicate on the "garage_disposition_kind" field.
+func GarageDispositionKindLT(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldLT(FieldGarageDispositionKind, v))
+}
+
+// GarageDispositionKindLTE applies the LTE predicate on the "garage_disposition_kind" field.
+func GarageDispositionKindLTE(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldLTE(FieldGarageDispositionKind, v))
+}
+
+// GarageDispositionKindContains applies the Contains predicate on the "garage_disposition_kind" field.
+func GarageDispositionKindContains(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldContains(FieldGarageDispositionKind, v))
+}
+
+// GarageDispositionKindHasPrefix applies the HasPrefix predicate on the "garage_disposition_kind" field.
+func GarageDispositionKindHasPrefix(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldHasPrefix(FieldGarageDispositionKind, v))
+}
+
+// GarageDispositionKindHasSuffix applies the HasSuffix predicate on the "garage_disposition_kind" field.
+func GarageDispositionKindHasSuffix(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldHasSuffix(FieldGarageDispositionKind, v))
+}
+
+// GarageDispositionKindEqualFold applies the EqualFold predicate on the "garage_disposition_kind" field.
+func GarageDispositionKindEqualFold(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldEqualFold(FieldGarageDispositionKind, v))
+}
+
+// GarageDispositionKindContainsFold applies the ContainsFold predicate on the "garage_disposition_kind" field.
+func GarageDispositionKindContainsFold(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldContainsFold(FieldGarageDispositionKind, v))
+}
+
+// GarageDispositionPrecisionEQ applies the EQ predicate on the "garage_disposition_precision" field.
+func GarageDispositionPrecisionEQ(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldGarageDispositionPrecision, v))
+}
+
+// GarageDispositionPrecisionNEQ applies the NEQ predicate on the "garage_disposition_precision" field.
+func GarageDispositionPrecisionNEQ(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldGarageDispositionPrecision, v))
+}
+
+// GarageDispositionPrecisionIn applies the In predicate on the "garage_disposition_precision" field.
+func GarageDispositionPrecisionIn(vs ...string) predicate.Entity {
+	return predicate.Entity(sql.FieldIn(FieldGarageDispositionPrecision, vs...))
+}
+
+// GarageDispositionPrecisionNotIn applies the NotIn predicate on the "garage_disposition_precision" field.
+func GarageDispositionPrecisionNotIn(vs ...string) predicate.Entity {
+	return predicate.Entity(sql.FieldNotIn(FieldGarageDispositionPrecision, vs...))
+}
+
+// GarageDispositionPrecisionGT applies the GT predicate on the "garage_disposition_precision" field.
+func GarageDispositionPrecisionGT(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldGT(FieldGarageDispositionPrecision, v))
+}
+
+// GarageDispositionPrecisionGTE applies the GTE predicate on the "garage_disposition_precision" field.
+func GarageDispositionPrecisionGTE(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldGTE(FieldGarageDispositionPrecision, v))
+}
+
+// GarageDispositionPrecisionLT applies the LT predicate on the "garage_disposition_precision" field.
+func GarageDispositionPrecisionLT(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldLT(FieldGarageDispositionPrecision, v))
+}
+
+// GarageDispositionPrecisionLTE applies the LTE predicate on the "garage_disposition_precision" field.
+func GarageDispositionPrecisionLTE(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldLTE(FieldGarageDispositionPrecision, v))
+}
+
+// GarageDispositionPrecisionContains applies the Contains predicate on the "garage_disposition_precision" field.
+func GarageDispositionPrecisionContains(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldContains(FieldGarageDispositionPrecision, v))
+}
+
+// GarageDispositionPrecisionHasPrefix applies the HasPrefix predicate on the "garage_disposition_precision" field.
+func GarageDispositionPrecisionHasPrefix(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldHasPrefix(FieldGarageDispositionPrecision, v))
+}
+
+// GarageDispositionPrecisionHasSuffix applies the HasSuffix predicate on the "garage_disposition_precision" field.
+func GarageDispositionPrecisionHasSuffix(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldHasSuffix(FieldGarageDispositionPrecision, v))
+}
+
+// GarageDispositionPrecisionEqualFold applies the EqualFold predicate on the "garage_disposition_precision" field.
+func GarageDispositionPrecisionEqualFold(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldEqualFold(FieldGarageDispositionPrecision, v))
+}
+
+// GarageDispositionPrecisionContainsFold applies the ContainsFold predicate on the "garage_disposition_precision" field.
+func GarageDispositionPrecisionContainsFold(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldContainsFold(FieldGarageDispositionPrecision, v))
+}
+
+// GarageDispositionDateEQ applies the EQ predicate on the "garage_disposition_date" field.
+func GarageDispositionDateEQ(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldGarageDispositionDate, v))
+}
+
+// GarageDispositionDateNEQ applies the NEQ predicate on the "garage_disposition_date" field.
+func GarageDispositionDateNEQ(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldGarageDispositionDate, v))
+}
+
+// GarageDispositionDateIn applies the In predicate on the "garage_disposition_date" field.
+func GarageDispositionDateIn(vs ...string) predicate.Entity {
+	return predicate.Entity(sql.FieldIn(FieldGarageDispositionDate, vs...))
+}
+
+// GarageDispositionDateNotIn applies the NotIn predicate on the "garage_disposition_date" field.
+func GarageDispositionDateNotIn(vs ...string) predicate.Entity {
+	return predicate.Entity(sql.FieldNotIn(FieldGarageDispositionDate, vs...))
+}
+
+// GarageDispositionDateGT applies the GT predicate on the "garage_disposition_date" field.
+func GarageDispositionDateGT(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldGT(FieldGarageDispositionDate, v))
+}
+
+// GarageDispositionDateGTE applies the GTE predicate on the "garage_disposition_date" field.
+func GarageDispositionDateGTE(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldGTE(FieldGarageDispositionDate, v))
+}
+
+// GarageDispositionDateLT applies the LT predicate on the "garage_disposition_date" field.
+func GarageDispositionDateLT(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldLT(FieldGarageDispositionDate, v))
+}
+
+// GarageDispositionDateLTE applies the LTE predicate on the "garage_disposition_date" field.
+func GarageDispositionDateLTE(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldLTE(FieldGarageDispositionDate, v))
+}
+
+// GarageDispositionDateContains applies the Contains predicate on the "garage_disposition_date" field.
+func GarageDispositionDateContains(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldContains(FieldGarageDispositionDate, v))
+}
+
+// GarageDispositionDateHasPrefix applies the HasPrefix predicate on the "garage_disposition_date" field.
+func GarageDispositionDateHasPrefix(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldHasPrefix(FieldGarageDispositionDate, v))
+}
+
+// GarageDispositionDateHasSuffix applies the HasSuffix predicate on the "garage_disposition_date" field.
+func GarageDispositionDateHasSuffix(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldHasSuffix(FieldGarageDispositionDate, v))
+}
+
+// GarageDispositionDateEqualFold applies the EqualFold predicate on the "garage_disposition_date" field.
+func GarageDispositionDateEqualFold(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldEqualFold(FieldGarageDispositionDate, v))
+}
+
+// GarageDispositionDateContainsFold applies the ContainsFold predicate on the "garage_disposition_date" field.
+func GarageDispositionDateContainsFold(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldContainsFold(FieldGarageDispositionDate, v))
+}
+
+// GarageDispositionNotesEQ applies the EQ predicate on the "garage_disposition_notes" field.
+func GarageDispositionNotesEQ(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldGarageDispositionNotes, v))
+}
+
+// GarageDispositionNotesNEQ applies the NEQ predicate on the "garage_disposition_notes" field.
+func GarageDispositionNotesNEQ(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldGarageDispositionNotes, v))
+}
+
+// GarageDispositionNotesIn applies the In predicate on the "garage_disposition_notes" field.
+func GarageDispositionNotesIn(vs ...string) predicate.Entity {
+	return predicate.Entity(sql.FieldIn(FieldGarageDispositionNotes, vs...))
+}
+
+// GarageDispositionNotesNotIn applies the NotIn predicate on the "garage_disposition_notes" field.
+func GarageDispositionNotesNotIn(vs ...string) predicate.Entity {
+	return predicate.Entity(sql.FieldNotIn(FieldGarageDispositionNotes, vs...))
+}
+
+// GarageDispositionNotesGT applies the GT predicate on the "garage_disposition_notes" field.
+func GarageDispositionNotesGT(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldGT(FieldGarageDispositionNotes, v))
+}
+
+// GarageDispositionNotesGTE applies the GTE predicate on the "garage_disposition_notes" field.
+func GarageDispositionNotesGTE(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldGTE(FieldGarageDispositionNotes, v))
+}
+
+// GarageDispositionNotesLT applies the LT predicate on the "garage_disposition_notes" field.
+func GarageDispositionNotesLT(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldLT(FieldGarageDispositionNotes, v))
+}
+
+// GarageDispositionNotesLTE applies the LTE predicate on the "garage_disposition_notes" field.
+func GarageDispositionNotesLTE(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldLTE(FieldGarageDispositionNotes, v))
+}
+
+// GarageDispositionNotesContains applies the Contains predicate on the "garage_disposition_notes" field.
+func GarageDispositionNotesContains(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldContains(FieldGarageDispositionNotes, v))
+}
+
+// GarageDispositionNotesHasPrefix applies the HasPrefix predicate on the "garage_disposition_notes" field.
+func GarageDispositionNotesHasPrefix(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldHasPrefix(FieldGarageDispositionNotes, v))
+}
+
+// GarageDispositionNotesHasSuffix applies the HasSuffix predicate on the "garage_disposition_notes" field.
+func GarageDispositionNotesHasSuffix(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldHasSuffix(FieldGarageDispositionNotes, v))
+}
+
+// GarageDispositionNotesEqualFold applies the EqualFold predicate on the "garage_disposition_notes" field.
+func GarageDispositionNotesEqualFold(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldEqualFold(FieldGarageDispositionNotes, v))
+}
+
+// GarageDispositionNotesContainsFold applies the ContainsFold predicate on the "garage_disposition_notes" field.
+func GarageDispositionNotesContainsFold(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldContainsFold(FieldGarageDispositionNotes, v))
 }
 
 // SoldNotesEQ applies the EQ predicate on the "sold_notes" field.

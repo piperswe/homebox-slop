@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 )
@@ -68,7 +69,7 @@ func serviceTools(env *Env) []ToolDef {
 
 		{
 			Name: "vehicles_log_service", Write: true,
-			Description: "Preview or save a completed service visit. New visits need a title, date, payer and cost kind. To edit, supply the visit ID and revision. Omitted fields stay unchanged. Supplied line and evidence arrays replace those lists.",
+			Description: "Preview or save a completed service visit. New visits need a title, date, payer and cost kind. To edit, supply the visit ID and revision. A price edit replaces the cost kind, transaction currency, total, and optional conversion as one unit. Resend the confirmed conversion and its source if they still apply. Other omitted fields stay unchanged. Supplied line and evidence arrays replace those lists.",
 			InputSchema: schemaObj(map[string]any{"id": propSafeID("Item UUID"), "recordId": propSafeID("Visit UUID when editing"),
 				"preview": propBool("Run full validation and return the preview without saving"), "visit": serviceVisitSchema()}, "id", "visit"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
@@ -193,6 +194,12 @@ func serviceVisitSchema() map[string]any {
 		"observation": observation, "confirmSameDay": propBool("Accept a separate, explicitly ordered same-day reading"),
 	})
 	reading["type"] = []string{"object", "null"}
+	converted := schemaObj(map[string]any{
+		"amountMinor":      amount,
+		currencyField:      propStr("Collection currency"),
+		"currencyExponent": propInt("Confirmed collection-currency precision", intPtr(0), intPtr(garage.MaxCurrencyExponent)),
+	}, "amountMinor", currencyField, "currencyExponent")
+	converted["type"] = []string{schemaTypeObject, "null"}
 
 	return schemaObj(map[string]any{
 		serviceRequestKey: propStr("Unique retry key"), serviceExpectedRevision: propInt("Current revision for edit", intPtr(0), nil),
@@ -200,9 +207,10 @@ func serviceVisitSchema() map[string]any {
 		"confirmLegacyDate": propBool("Confirm the actual completion day on enrichment"),
 		"title":             propStr("Visit title"), "notes": propStr("Visit notes"), "date": propStr("YYYY-MM-DD completion date"),
 		"providerId": propNullableID("Provider UUID, or null to clear"), "invoiceNumber": propStr("Invoice reference"),
-		"payer":    propEnum("Payer", "current_owner", "previous_owner", "unknown"),
-		"costKind": propEnum("Cost kind", "actual", "no_charge", "estimate", "unknown"),
-		"currency": propStr("Collection currency when priced"), "totalMinor": amount,
+		"payer":       propEnum("Payer", "current_owner", "previous_owner", "unknown"),
+		"costKind":    propEnum("Cost kind", "actual", "no_charge", "estimate", "unknown"),
+		currencyField: propStr("Transaction currency when priced"), "totalMinor": amount,
+		"converted": converted, "conversionSource": propStr("Evidence for the confirmed conversion"),
 		"lines":    map[string]any{"type": schemaTypeArray, keyItems: line, keyMaxItems: 100},
 		"evidence": map[string]any{"type": schemaTypeArray, keyItems: evidence, keyMaxItems: 25},
 		"reading":  reading,

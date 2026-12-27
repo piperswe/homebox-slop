@@ -1,3 +1,4 @@
+import { garageFormatLocale } from "./garage-ownership";
 import type { EntityDeletionPreview, GarageVehicleKind, VehicleActivity } from "./api/types/data-contracts";
 
 export function vehicleKindName(
@@ -11,18 +12,27 @@ export function vehicleKindName(
   return localized === translation ? (kinds.find(kind => kind.key === key)?.name ?? key) : localized;
 }
 
+export function garagePhotoURL(attachmentURL: string) {
+  const url = new URL(attachmentURL, window.location.origin);
+  url.searchParams.set("garagePhoto", "true");
+  return url.href;
+}
+
 export function formatVehicleDate(event: VehicleActivity, locale: string, timeZone = "UTC") {
-  const dateOnly = ["sold", "purchased", "maintenance"].includes(event.kind);
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: dateOnly ? "UTC" : timeZone }).format(
-    new Date(event.at)
-  );
+  const dateOnly = ["sold", "purchased", "maintenance", "disposition"].includes(event.kind);
+  return new Intl.DateTimeFormat(garageFormatLocale(locale), {
+    dateStyle: "medium",
+    timeZone: dateOnly ? "UTC" : timeZone,
+  }).format(new Date(event.at));
 }
 
 export function hasGarageDeletionHistory(preview: EntityDeletionPreview | null | undefined): boolean {
   return Boolean(
+    preview?.ownershipRecords ||
     preview?.garageCorrections ||
     preview?.vehicleProfiles ||
     preview?.usageMeters ||
+    preview?.energyEvents ||
     preview?.serviceVisits ||
     preview?.historicalServices ||
     preview?.equipmentRoles ||

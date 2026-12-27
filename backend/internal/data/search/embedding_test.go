@@ -183,23 +183,21 @@ func TestEmbeddingEngineParallelIndexKeepsSuccessfulBatches(t *testing.T) {
 }
 
 func TestEmbeddingEngineSlowBatchKeepsLaterBatchesAndGroupsMoving(t *testing.T) {
-	ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
-	defer cancel()
 	db := openMigratedTestDB(t)
 	groups := [2]*ent.Group{}
 	healthyGroupItems := [2]uuid.UUID{}
 	slowItem := uuid.MustParse("00000000-0000-4000-8000-000000000001")
 	for i, id := range []string{"10000000-0000-4000-8000-000000000001", "10000000-0000-4000-8000-000000000002"} {
-		group, err := db.Group.Create().SetID(uuid.MustParse(id)).SetName("Home").Save(ctx)
+		group, err := db.Group.Create().SetID(uuid.MustParse(id)).SetName("Home").Save(t.Context())
 		require.NoError(t, err)
 		groups[i] = group
-		kind, err := db.EntityType.Create().SetGroup(group).SetName("Item").Save(ctx)
+		kind, err := db.EntityType.Create().SetGroup(group).SetName("Item").Save(t.Context())
 		require.NoError(t, err)
 		if i == 0 {
-			_, err = db.Entity.Create().SetID(slowItem).SetName("Slow fixture").SetGroup(group).SetEntityType(kind).Save(ctx)
+			_, err = db.Entity.Create().SetID(slowItem).SetName("Slow fixture").SetGroup(group).SetEntityType(kind).Save(t.Context())
 			require.NoError(t, err)
 		}
-		item, err := db.Entity.Create().SetID(uuid.MustParse(id)).SetName("Healthy fixture").SetGroup(group).SetEntityType(kind).Save(ctx)
+		item, err := db.Entity.Create().SetID(uuid.MustParse(id)).SetName("Healthy fixture").SetGroup(group).SetEntityType(kind).Save(t.Context())
 		require.NoError(t, err)
 		healthyGroupItems[i] = item.ID
 	}
@@ -224,6 +222,9 @@ func TestEmbeddingEngineSlowBatchKeepsLaterBatchesAndGroupsMoving(t *testing.T) 
 	engine := newEmbeddingEngineWithProvider(provider, cfg, db, nil, false)
 	defer func() { _ = engine.Close() }()
 
+	// Start the indexing deadline after migrations and fixture writes.
+	ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
+	defer cancel()
 	err = engine.ReindexAll(ctx)
 	require.ErrorIs(t, err, context.DeadlineExceeded)
 	require.False(t, embed.IsRateLimited(err))

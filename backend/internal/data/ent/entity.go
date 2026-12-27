@@ -63,6 +63,8 @@ type Entity struct {
 	PurchaseFrom string `json:"purchase_from,omitempty"`
 	// PurchasePrice holds the value of the "purchase_price" field.
 	PurchasePrice float64 `json:"purchase_price,omitempty"`
+	// GaragePurchasePriceKnown holds the value of the "garage_purchase_price_known" field.
+	GaragePurchasePriceKnown bool `json:"garage_purchase_price_known,omitempty"`
 	// EstimatedMarketValue holds the value of the "estimated_market_value" field.
 	EstimatedMarketValue *float64 `json:"estimated_market_value,omitempty"`
 	// EstimatedMarketValueDate holds the value of the "estimated_market_value_date" field.
@@ -75,6 +77,16 @@ type Entity struct {
 	SoldTo string `json:"sold_to,omitempty"`
 	// SoldPrice holds the value of the "sold_price" field.
 	SoldPrice float64 `json:"sold_price,omitempty"`
+	// GarageSalePriceKnown holds the value of the "garage_sale_price_known" field.
+	GarageSalePriceKnown bool `json:"garage_sale_price_known,omitempty"`
+	// GarageDispositionKind holds the value of the "garage_disposition_kind" field.
+	GarageDispositionKind string `json:"garage_disposition_kind,omitempty"`
+	// GarageDispositionPrecision holds the value of the "garage_disposition_precision" field.
+	GarageDispositionPrecision string `json:"garage_disposition_precision,omitempty"`
+	// GarageDispositionDate holds the value of the "garage_disposition_date" field.
+	GarageDispositionDate string `json:"garage_disposition_date,omitempty"`
+	// GarageDispositionNotes holds the value of the "garage_disposition_notes" field.
+	GarageDispositionNotes string `json:"garage_disposition_notes,omitempty"`
 	// SoldNotes holds the value of the "sold_notes" field.
 	SoldNotes string `json:"sold_notes,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -252,13 +264,13 @@ func (*Entity) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case entity.FieldInsured, entity.FieldArchived, entity.FieldSyncChildEntityLocations, entity.FieldLifetimeWarranty, entity.FieldNotifyWarrantyExpiration:
+		case entity.FieldInsured, entity.FieldArchived, entity.FieldSyncChildEntityLocations, entity.FieldLifetimeWarranty, entity.FieldNotifyWarrantyExpiration, entity.FieldGaragePurchasePriceKnown, entity.FieldGarageSalePriceKnown:
 			values[i] = new(sql.NullBool)
 		case entity.FieldQuantity, entity.FieldPurchasePrice, entity.FieldEstimatedMarketValue, entity.FieldSoldPrice:
 			values[i] = new(sql.NullFloat64)
 		case entity.FieldAssetID:
 			values[i] = new(sql.NullInt64)
-		case entity.FieldName, entity.FieldDescription, entity.FieldImportRef, entity.FieldNotes, entity.FieldSerialNumber, entity.FieldModelNumber, entity.FieldManufacturer, entity.FieldWarrantyDetails, entity.FieldPurchaseFrom, entity.FieldEstimatedMarketValueJustification, entity.FieldSoldTo, entity.FieldSoldNotes:
+		case entity.FieldName, entity.FieldDescription, entity.FieldImportRef, entity.FieldNotes, entity.FieldSerialNumber, entity.FieldModelNumber, entity.FieldManufacturer, entity.FieldWarrantyDetails, entity.FieldPurchaseFrom, entity.FieldEstimatedMarketValueJustification, entity.FieldSoldTo, entity.FieldGarageDispositionKind, entity.FieldGarageDispositionPrecision, entity.FieldGarageDispositionDate, entity.FieldGarageDispositionNotes, entity.FieldSoldNotes:
 			values[i] = new(sql.NullString)
 		case entity.FieldCreatedAt, entity.FieldUpdatedAt, entity.FieldWarrantyExpires, entity.FieldPurchaseDate, entity.FieldEstimatedMarketValueDate, entity.FieldSoldDate:
 			values[i] = new(sql.NullTime)
@@ -419,6 +431,12 @@ func (_m *Entity) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.PurchasePrice = value.Float64
 			}
+		case entity.FieldGaragePurchasePriceKnown:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field garage_purchase_price_known", values[i])
+			} else if value.Valid {
+				_m.GaragePurchasePriceKnown = value.Bool
+			}
 		case entity.FieldEstimatedMarketValue:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
 				return fmt.Errorf("unexpected type %T for field estimated_market_value", values[i])
@@ -455,6 +473,36 @@ func (_m *Entity) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field sold_price", values[i])
 			} else if value.Valid {
 				_m.SoldPrice = value.Float64
+			}
+		case entity.FieldGarageSalePriceKnown:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field garage_sale_price_known", values[i])
+			} else if value.Valid {
+				_m.GarageSalePriceKnown = value.Bool
+			}
+		case entity.FieldGarageDispositionKind:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field garage_disposition_kind", values[i])
+			} else if value.Valid {
+				_m.GarageDispositionKind = value.String
+			}
+		case entity.FieldGarageDispositionPrecision:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field garage_disposition_precision", values[i])
+			} else if value.Valid {
+				_m.GarageDispositionPrecision = value.String
+			}
+		case entity.FieldGarageDispositionDate:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field garage_disposition_date", values[i])
+			} else if value.Valid {
+				_m.GarageDispositionDate = value.String
+			}
+		case entity.FieldGarageDispositionNotes:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field garage_disposition_notes", values[i])
+			} else if value.Valid {
+				_m.GarageDispositionNotes = value.String
 			}
 		case entity.FieldSoldNotes:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -654,6 +702,9 @@ func (_m *Entity) String() string {
 	builder.WriteString("purchase_price=")
 	builder.WriteString(fmt.Sprintf("%v", _m.PurchasePrice))
 	builder.WriteString(", ")
+	builder.WriteString("garage_purchase_price_known=")
+	builder.WriteString(fmt.Sprintf("%v", _m.GaragePurchasePriceKnown))
+	builder.WriteString(", ")
 	if v := _m.EstimatedMarketValue; v != nil {
 		builder.WriteString("estimated_market_value=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
@@ -673,6 +724,21 @@ func (_m *Entity) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("sold_price=")
 	builder.WriteString(fmt.Sprintf("%v", _m.SoldPrice))
+	builder.WriteString(", ")
+	builder.WriteString("garage_sale_price_known=")
+	builder.WriteString(fmt.Sprintf("%v", _m.GarageSalePriceKnown))
+	builder.WriteString(", ")
+	builder.WriteString("garage_disposition_kind=")
+	builder.WriteString(_m.GarageDispositionKind)
+	builder.WriteString(", ")
+	builder.WriteString("garage_disposition_precision=")
+	builder.WriteString(_m.GarageDispositionPrecision)
+	builder.WriteString(", ")
+	builder.WriteString("garage_disposition_date=")
+	builder.WriteString(_m.GarageDispositionDate)
+	builder.WriteString(", ")
+	builder.WriteString("garage_disposition_notes=")
+	builder.WriteString(_m.GarageDispositionNotes)
 	builder.WriteString(", ")
 	builder.WriteString("sold_notes=")
 	builder.WriteString(_m.SoldNotes)

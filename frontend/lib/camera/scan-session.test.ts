@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { BarcodeDecoderFatalError, type BarcodeDecoder, type DetectedBarcode } from "../scan/decoder";
+import type { ScanFrame } from "../scan/result";
 import { createScanSession } from "./scan-session";
 
 const sample: DetectedBarcode = {
@@ -38,6 +39,10 @@ function fakeVideo() {
   return video;
 }
 
+function capturedFrame(barcodes: DetectedBarcode[]): ScanFrame {
+  return { width: 640, height: 480, barcodes, unreadable: [] };
+}
+
 interface FakeDecoderControl {
   decoder: BarcodeDecoder;
   dispose: ReturnType<typeof vi.fn>;
@@ -48,7 +53,7 @@ interface FakeDecoderControl {
   decodeCalls: number;
 }
 
-function harness(intervalMs = 10) {
+function harness(intervalMs = 10, observeEmptyFrames = false) {
   const requests: Array<{ resolve: (s: MediaStream) => void; reject: (e: unknown) => void }> = [];
   const decoders: FakeDecoderControl[] = [];
   const media = {
@@ -62,7 +67,7 @@ function harness(intervalMs = 10) {
         resolveReady = res;
         rejectReady = rej;
       });
-      let pendingDecode: { resolve: (b: DetectedBarcode[]) => void; reject: (e: unknown) => void } | null = null;
+      let pendingDecode: { resolve: (frame: ScanFrame | null) => void; reject: (e: unknown) => void } | null = null;
       const dispose = vi.fn();
       const ctrl: FakeDecoderControl = {
         dispose,
@@ -72,7 +77,7 @@ function harness(intervalMs = 10) {
         nextDecode(barcodes) {
           const p = pendingDecode;
           pendingDecode = null;
-          p?.resolve(barcodes);
+          p?.resolve(capturedFrame(barcodes));
         },
         failDecode(err) {
           const p = pendingDecode;
@@ -83,7 +88,7 @@ function harness(intervalMs = 10) {
           ready: () => readyPromise,
           decode: () => {
             ctrl.decodeCalls++;
-            return new Promise<DetectedBarcode[]>((res, rej) => {
+            return new Promise<ScanFrame | null>((res, rej) => {
               pendingDecode = { resolve: res, reject: rej };
             });
           },
@@ -93,7 +98,7 @@ function harness(intervalMs = 10) {
       decoders.push(ctrl);
       return ctrl.decoder;
     },
-    { intervalMs, media }
+    { intervalMs, media, observeEmptyFrames }
   );
   return { session, requests, decoders };
 }
@@ -128,12 +133,31 @@ describe("createScanSession", () => {
     expect(decoders[0]!.decodeCalls).toBe(1);
     decoders[0]!.nextDecode([sample]);
     await flush();
-    expect(onDetect).toHaveBeenCalledWith([sample]);
+    expect(onDetect).toHaveBeenCalledWith(capturedFrame([sample]));
 
     session.stop();
     expect(cam.stop).toHaveBeenCalled();
     expect(video.srcObject).toBeNull();
     expect(decoders[0]!.dispose).toHaveBeenCalled();
+  });
+
+  test.each([true, false])("observes an empty frame only when requested (%s)", async observeEmptyFrames => {
+    vi.useFakeTimers();
+    const { session, requests, decoders } = harness(10, observeEmptyFrames);
+    const video = fakeVideo();
+    const onDetect = vi.fn();
+    const started = session.start({}, video as unknown as HTMLVideoElement, onDetect);
+    requests[0]!.resolve(fakeStream().stream);
+    await flush();
+    video.finishPlay();
+    await started;
+
+    decoders[0]!.resolveReady();
+    await vi.advanceTimersByTimeAsync(15);
+    decoders[0]!.nextDecode([]);
+    await flush();
+    expect(onDetect.mock.calls).toEqual(observeEmptyFrames ? [[capturedFrame([])]] : []);
+    session.stop();
   });
 
   test("stops a camera that arrives after the dialog closed", async () => {

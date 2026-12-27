@@ -66,7 +66,6 @@
           <SelectContent>
             <SelectItem value="none">{{ $t("profile.lists.subtitle_none") }}</SelectItem>
             <SelectItem value="assetId">{{ $t("items.asset_id") }}</SelectItem>
-            <SelectItem value="boxCode">{{ $t("profile.lists.subtitle_box_code") }}</SelectItem>
           </SelectContent>
         </Select>
       </div>

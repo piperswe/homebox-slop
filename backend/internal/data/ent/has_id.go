@@ -28,6 +28,14 @@ func (_m *AuthTokens) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *CaptureDraft) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *CaptureSource) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *CatalogComponentObservation) GetID() uuid.UUID {
 	return _m.ID
 }
@@ -116,6 +124,14 @@ func (_m *GarageDocumentEvidence) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *GarageEnergyEvent) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageExpense) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *GarageInspection) GetID() uuid.UUID {
 	return _m.ID
 }
@@ -197,6 +213,10 @@ func (_m *GarageServiceComponent) GetID() uuid.UUID {
 }
 
 func (_m *GarageStockMovement) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageValuationPoint) GetID() uuid.UUID {
 	return _m.ID
 }
 

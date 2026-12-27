@@ -51,7 +51,7 @@ func serviceVisitSummary(row *ent.ServiceVisit) ServiceVisit {
 	out := ServiceVisit{ID: row.ID, ItemID: row.EntityID, EntryID: row.EntryID, Revision: row.Revision,
 		Title: row.Edges.Entry.Name, Notes: row.Edges.Entry.Description, Date: types.DateFromDBTime(row.Edges.Entry.Date).String(),
 		ProviderID: row.ProviderID, ProviderName: row.ProviderName, InvoiceNumber: row.InvoiceNumber,
-		ServiceCost:      visitAsCost(row.Payer, row.CostKind, row.PriceCurrency, row.TotalMinor),
+		ServiceCost:      visitStoredCost(row),
 		CurrencyExponent: row.CurrencyExponent, Lines: []ServiceLineView{}, Evidence: []EvidenceLink{}}
 	if reading := row.Edges.Reading; reading != nil {
 		out.Reading = &ServiceReadingView{ID: reading.ID, MeterID: reading.MeterID, Value: reading.RawValue,
@@ -142,7 +142,7 @@ func (r *GarageRepository) ServiceHistory(ctx context.Context, gid, itemID uuid.
 			return out, err
 		}
 		out.CanWrite = meterEligible(item) && g.GarageEnabled && !paused
-		out.Lifecycle = garage.ItemLifecycle(item.Archived, item.SoldDate)
+		out.Lifecycle = itemLifecycle(item)
 		visits.Where(servicevisit.EntityID(itemID))
 		historical.Where(historicalevent.EntityID(itemID))
 	}

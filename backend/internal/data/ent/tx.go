@@ -24,6 +24,10 @@ type Tx struct {
 	AuthRoles *AuthRolesClient
 	// AuthTokens is the client for interacting with the AuthTokens builders.
 	AuthTokens *AuthTokensClient
+	// CaptureDraft is the client for interacting with the CaptureDraft builders.
+	CaptureDraft *CaptureDraftClient
+	// CaptureSource is the client for interacting with the CaptureSource builders.
+	CaptureSource *CaptureSourceClient
 	// CatalogComponentObservation is the client for interacting with the CatalogComponentObservation builders.
 	CatalogComponentObservation *CatalogComponentObservationClient
 	// CatalogObservationLine is the client for interacting with the CatalogObservationLine builders.
@@ -68,6 +72,10 @@ type Tx struct {
 	GarageDocument *GarageDocumentClient
 	// GarageDocumentEvidence is the client for interacting with the GarageDocumentEvidence builders.
 	GarageDocumentEvidence *GarageDocumentEvidenceClient
+	// GarageEnergyEvent is the client for interacting with the GarageEnergyEvent builders.
+	GarageEnergyEvent *GarageEnergyEventClient
+	// GarageExpense is the client for interacting with the GarageExpense builders.
+	GarageExpense *GarageExpenseClient
 	// GarageInspection is the client for interacting with the GarageInspection builders.
 	GarageInspection *GarageInspectionClient
 	// GarageInspectionChecklist is the client for interacting with the GarageInspectionChecklist builders.
@@ -110,6 +118,8 @@ type Tx struct {
 	GarageServiceComponent *GarageServiceComponentClient
 	// GarageStockMovement is the client for interacting with the GarageStockMovement builders.
 	GarageStockMovement *GarageStockMovementClient
+	// GarageValuationPoint is the client for interacting with the GarageValuationPoint builders.
+	GarageValuationPoint *GarageValuationPointClient
 	// GarageWheelItem is the client for interacting with the GarageWheelItem builders.
 	GarageWheelItem *GarageWheelItemClient
 	// GarageWheelMeasurement is the client for interacting with the GarageWheelMeasurement builders.
@@ -325,6 +335,8 @@ func (tx *Tx) init() {
 	tx.AttachmentExportPin = NewAttachmentExportPinClient(tx.config)
 	tx.AuthRoles = NewAuthRolesClient(tx.config)
 	tx.AuthTokens = NewAuthTokensClient(tx.config)
+	tx.CaptureDraft = NewCaptureDraftClient(tx.config)
+	tx.CaptureSource = NewCaptureSourceClient(tx.config)
 	tx.CatalogComponentObservation = NewCatalogComponentObservationClient(tx.config)
 	tx.CatalogObservationLine = NewCatalogObservationLineClient(tx.config)
 	tx.Entity = NewEntityClient(tx.config)
@@ -347,6 +359,8 @@ func (tx *Tx) init() {
 	tx.GarageDelivery = NewGarageDeliveryClient(tx.config)
 	tx.GarageDocument = NewGarageDocumentClient(tx.config)
 	tx.GarageDocumentEvidence = NewGarageDocumentEvidenceClient(tx.config)
+	tx.GarageEnergyEvent = NewGarageEnergyEventClient(tx.config)
+	tx.GarageExpense = NewGarageExpenseClient(tx.config)
 	tx.GarageInspection = NewGarageInspectionClient(tx.config)
 	tx.GarageInspectionChecklist = NewGarageInspectionChecklistClient(tx.config)
 	tx.GarageInstallation = NewGarageInstallationClient(tx.config)
@@ -368,6 +382,7 @@ func (tx *Tx) init() {
 	tx.GarageRestorationTask = NewGarageRestorationTaskClient(tx.config)
 	tx.GarageServiceComponent = NewGarageServiceComponentClient(tx.config)
 	tx.GarageStockMovement = NewGarageStockMovementClient(tx.config)
+	tx.GarageValuationPoint = NewGarageValuationPointClient(tx.config)
 	tx.GarageWheelItem = NewGarageWheelItemClient(tx.config)
 	tx.GarageWheelMeasurement = NewGarageWheelMeasurementClient(tx.config)
 	tx.GarageWorkDocument = NewGarageWorkDocumentClient(tx.config)

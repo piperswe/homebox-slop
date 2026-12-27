@@ -73,8 +73,9 @@ type Config struct {
 }
 
 type GarageConf struct {
-	CatalogPath   string `yaml:"catalog_path"`
-	EmergencyStop bool   `yaml:"emergency_stop" conf:"default:false"`
+	CatalogPath   string            `yaml:"catalog_path"`
+	EmergencyStop bool              `yaml:"emergency_stop" conf:"default:false"`
+	Capture       GarageCaptureConf `yaml:"capture"`
 }
 
 // MCPConf configures the embedded Model Context Protocol (MCP) server mounted

@@ -84,6 +84,7 @@ type GarageDocumentPage struct {
 }
 
 const (
+	garageVisitKind      = "visit"
 	garageInvoiceKind    = "invoice"
 	garageOwnershipOther = "other"
 )
@@ -292,7 +293,7 @@ func documentServiceLinks(ctx context.Context, db *ent.Client, gid, itemID uuid.
 		link := GarageDocumentLink{ID: row.ID}
 		switch {
 		case row.VisitID != nil:
-			link.Kind, link.TargetID = "visit", *row.VisitID
+			link.Kind, link.TargetID = garageVisitKind, *row.VisitID
 		case row.HistoricalEventID != nil:
 			link.Kind, link.TargetID = "historical_event", *row.HistoricalEventID
 		case row.InvoiceID != nil:
@@ -346,7 +347,7 @@ func LinkGarageDocument(ctx context.Context, tx *ent.Tx, gid, itemID, documentID
 			catalogcomponentobservation.HasRoleWith(equipmentrole.EntityID(itemID))).Exist(ctx)
 		in.SetObservationID(target.ID)
 		forTarget = garagedocumentevidence.ObservationID(target.ID)
-	case "visit", "historical_event", garageInvoiceKind:
+	case garageVisitKind, "historical_event", garageInvoiceKind:
 		return linkGarageServiceEvidence(ctx, tx, gid, itemID, document, target, now)
 	default:
 		return uuid.Nil, garage.ErrOwnershipInput

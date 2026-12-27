@@ -293,11 +293,7 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
   }
 });
 
-test("Garage profiles, readings, appointments and connectors bypass cached responses after an account change", async ({
-  page,
-  request,
-  baseURL,
-}) => {
+test("Garage private reads bypass cached responses after an account change", async ({ page, request, baseURL }) => {
   test.setTimeout(150_000);
   const first = await signUp(request);
   const headers = { Authorization: first.token };
@@ -355,6 +351,11 @@ test("Garage profiles, readings, appointments and connectors bypass cached respo
   const oldAppointmentDetail = `${appointmentsPath}/${crypto.randomUUID()}`;
   const connectorsPath = `/api/v1/entities/${item.id}/connectors`;
   const oldDraftPath = `/api/v1/entities/${item.id}/connector-drafts/${crypto.randomUUID()}`;
+  const capturePath = `/api/v1/entities/${item.id}/capture`;
+  const oldCaptureDetail = `${capturePath}/${crypto.randomUUID()}`;
+  const costsPath = `/api/v1/entities/${item.id}/ownership-costs`;
+  const energyPath = `/api/v1/entities/${item.id}/energy?includeStations=true`;
+  const energySourcesPath = `/api/v1/entities/${item.id}/energy/sources?stream=fuel&at=2025-04-01T12:00:00Z`;
   const privatePaths = [
     detailPath,
     historyPath,
@@ -362,6 +363,11 @@ test("Garage profiles, readings, appointments and connectors bypass cached respo
     oldAppointmentDetail,
     connectorsPath,
     oldDraftPath,
+    capturePath,
+    oldCaptureDetail,
+    costsPath,
+    energyPath,
+    energySourcesPath,
     ...[
       "installations",
       "components",
@@ -371,6 +377,7 @@ test("Garage profiles, readings, appointments and connectors bypass cached respo
       "issues",
       "inspections",
       "restoration-projects",
+      "buyer-history/preview",
     ].map(route => `/api/v1/entities/${item.id}/${route}`),
   ];
   const cached = () =>
@@ -389,8 +396,9 @@ test("Garage profiles, readings, appointments and connectors bypass cached respo
     await page.getByRole("button", { name: "Show identifiers" }).click();
     await expect(page.getByText(vin, { exact: true })).toBeVisible();
     await expect(page.getByText("123,456.75 h", { exact: true }).first()).toBeVisible();
-    expect(await page.evaluate(async path => (await fetch(path)).ok, appointmentsPath)).toBe(true);
-    expect(await page.evaluate(async path => (await fetch(path)).ok, connectorsPath)).toBe(true);
+    for (const path of [appointmentsPath, connectorsPath, capturePath, costsPath, energyPath, energySourcesPath]) {
+      expect(await page.evaluate(async url => (await fetch(url)).ok, path)).toBe(true);
+    }
     expect(await cached()).toEqual(privatePaths.map(() => false));
 
     await setSessionCookies(page, second, host);
@@ -401,6 +409,10 @@ test("Garage profiles, readings, appointments and connectors bypass cached respo
     expect(otherUsage.status()).toBe(404);
     expect((await page.request.get(host + appointmentsPath)).status()).toBe(404);
     expect((await page.request.get(host + connectorsPath)).status()).toBe(404);
+    expect((await page.request.get(host + capturePath)).status()).toBe(404);
+    expect((await page.request.get(host + costsPath)).status()).toBe(404);
+    expect((await page.request.get(host + energyPath)).status()).toBe(404);
+    expect((await page.request.get(host + energySourcesPath)).status()).toBe(404);
     await expect(page.getByText(vin, { exact: true })).toHaveCount(0);
     await expect(page.getByText("123,456.75 h", { exact: true })).toHaveCount(0);
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);

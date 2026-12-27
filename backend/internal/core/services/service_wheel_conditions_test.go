@@ -22,6 +22,7 @@ import (
 const (
 	wheelConditionTestMode   = "condition"
 	wheelConditionTestEffect = "component_replaced"
+	wheelConditionTestShop   = "Fixture Shop"
 )
 
 func TestWheelConditionEvidenceFollowsPhysicalTire(t *testing.T) {
@@ -48,6 +49,130 @@ func TestWheelConditionScheduleEvidenceBudget(t *testing.T) {
 	}
 }
 
+func TestPausedWheelCatalogDecisionConsent(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			for _, choice := range []string{"carry", "clear"} {
+				t.Run(choice, func(t *testing.T) { checkPausedWheelCatalogDecision(t, f, choice) })
+			}
+		})
+	}
+}
+
+func checkPausedWheelCatalogDecision(t *testing.T, f garageFixture, choice string) {
+	t.Helper()
+	sc, car := usageFixture(t, f)
+	const position, ruleKey = "front_left", "local.paused-tread"
+	_, err := f.client.Entity.UpdateOneID(car.ID).SetManufacturer("Fixture Auto").SetModelNumber("Touring").Save(sc)
+	require.NoError(t, err)
+	_, err = f.svc.Garage.SaveVehicle(sc, car.ID, repo.VehicleUpdate{Kind: wheelTestAutomobile, RequestKey: uuid.NewString(),
+		VehicleDescription: repo.VehicleDescription{Market: "US", ModelYear: new(2024)}}, usageTestNow)
+	require.NoError(t, err)
+	measurement := saveConditionWheelReading(t, f, sc, car.ID, position, garage.WheelObservation{
+		At: garage.UsagePoint{Date: "2025-10-02", Order: 1}, Kind: garage.WheelTread, Value: "2", Unit: "mm",
+	})
+	index := func(revision int, threshold string) *catalog.Catalog {
+		rule := catalog.Rule{
+			Key: ruleKey, Revision: revision, Mode: wheelConditionTestMode, Operation: "tire.replace", OperationRevision: 1, Effect: wheelConditionTestEffect,
+			Applies: catalog.Scope{Kind: wheelTestAutomobile, Make: "Fixture Auto", Model: "Touring", Market: "US", Years: []int{2024}, Duty: catalog.Normal},
+			Condition: &catalog.Condition{Signal: garage.WheelTread, Comparison: garage.ServiceConditionMinimum,
+				Threshold: &catalog.Value{Amount: threshold, Unit: "mm"}},
+			Sources: []catalog.FactSource{{Publisher: wheelConditionTestShop, Document: "Tires", Edition: threshold, URL: testCatalogSourceURL, Locator: "Tread"}},
+		}
+		return loadTestCatalog(t, catalog.Bundle{Schema: 1, Version: threshold, Namespace: catalog.LocalNamespace, Identities: []catalog.Identity{}, Rules: []catalog.Rule{rule}})
+	}
+	firstIndex, nextIndex := index(1, "3"), index(2, "3.1")
+	g := New(f.repos, WithScheduleCatalog(firstIndex)).Garage
+	match := repo.CatalogMatchInput{Duty: catalog.Normal}
+	in := repo.CatalogAdoptionInput{CatalogMatchInput: match, CatalogHash: firstIndex.Digest(), NewPlanName: "Tire inspection",
+		RequestKey: uuid.NewString(), Selections: []repo.CatalogSelection{{Key: ruleKey, RoleID: measurement.RoleID}}}
+	preview, err := g.PreviewCatalog(sc, car.ID, uuid.Nil, in, usageTestNow)
+	require.NoError(t, err)
+	in.PreviewToken = preview.Token
+	saved, err := g.AdoptCatalog(sc, car.ID, uuid.Nil, in, usageTestNow)
+	require.NoError(t, err)
+	current, err := g.ServiceSchedules(sc, car.ID, usageTestNow)
+	require.NoError(t, err)
+	key := current.Statuses[0].Occurrence
+	require.Equal(t, measurement.ID, key.ContextID)
+	_, err = g.ApplyScheduleDecision(sc, car.ID, repo.ScheduleDecisionUpdate{RequestKey: uuid.NewString(),
+		ServiceOccurrenceDecision: garage.ServiceOccurrenceDecision{Occurrence: key, Kind: garage.ServiceSkip, Reason: "Owner skipped this measurement"},
+	}, usageTestNow)
+	require.NoError(t, err)
+	plan := current.Plans[0]
+	settings := plan.SchedulePlanSettings
+	settings.Enabled = false
+	_, err = g.SaveSchedulePlan(sc, car.ID, plan.ID, repo.SchedulePlanUpdate{ExpectedRevision: plan.Revision,
+		RequestKey: uuid.NewString(), SchedulePlanSettings: settings}, usageTestNow)
+	require.NoError(t, err)
+
+	g = New(f.repos, WithScheduleCatalog(nextIndex)).Garage
+	oldRule := plan.Rules[0]
+	in = repo.CatalogAdoptionInput{CatalogMatchInput: match, CatalogHash: nextIndex.Digest(), PlanID: &saved.ID,
+		ExpectedPlanRevision: plan.Revision + 1, RequestKey: uuid.NewString(),
+		Selections: []repo.CatalogSelection{{Key: ruleKey, RoleID: measurement.RoleID, RuleID: &oldRule.ID, ExpectedRevision: oldRule.Revision}}}
+	preview, err = g.PreviewCatalog(sc, car.ID, uuid.Nil, in, usageTestNow)
+	require.NoError(t, err)
+	require.True(t, preview.Changes[0].NeedsDecisionChoice)
+	require.Equal(t, key, preview.Changes[0].OldStatus[0].Decision.Occurrence)
+	in.PreviewToken = preview.Token
+	_, err = g.AdoptCatalog(sc, car.ID, uuid.Nil, in, usageTestNow)
+	require.ErrorIs(t, err, catalog.ErrInput)
+	in.Selections[0].DecisionChoice = choice
+	preview, err = g.PreviewCatalog(sc, car.ID, uuid.Nil, in, usageTestNow)
+	require.NoError(t, err)
+	in.PreviewToken = preview.Token
+	_, err = g.AdoptCatalog(sc, car.ID, uuid.Nil, in, usageTestNow)
+	require.NoError(t, err)
+
+	paused, err := g.ServiceSchedules(sc, car.ID, usageTestNow)
+	require.NoError(t, err)
+	settings.Enabled = true
+	_, err = g.SaveSchedulePlan(sc, car.ID, plan.ID, repo.SchedulePlanUpdate{ExpectedRevision: paused.Plans[0].Revision,
+		RequestKey: uuid.NewString(), SchedulePlanSettings: settings}, usageTestNow)
+	require.NoError(t, err)
+	resumed, err := g.ServiceSchedules(sc, car.ID, usageTestNow)
+	require.NoError(t, err)
+	status := resumed.Statuses[0]
+	require.Equal(t, measurement.ID, status.Occurrence.ContextID)
+	if choice == "carry" {
+		require.NotNil(t, status.Decision)
+		require.Equal(t, garage.ServiceSkip, status.Decision.Kind)
+		require.Equal(t, status.Occurrence, status.Decision.Occurrence)
+	} else {
+		require.Nil(t, status.Decision)
+	}
+}
+
+func TestPositionOnlyEvidenceExpiresAfterUntypedTireFitment(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			sc, car := usageFixture(t, f)
+			const position = "front_right"
+			registerWheelVehicle(t, f, sc, car.ID, wheelTestAutomobile)
+			addWheelConditionRule(t, f, sc, car.ID, position, garage.WheelTread, "3", "mm")
+			reading := saveConditionWheelReading(t, f, sc, car.ID, position, garage.WheelObservation{
+				At: garage.UsagePoint{Date: "2025-10-02", Order: 1}, Kind: garage.WheelTread, Value: "2", Unit: "mm",
+			})
+			before, err := f.svc.Garage.ServiceSchedules(sc, car.ID, usageTestNow)
+			require.NoError(t, err)
+			require.Equal(t, reading.ID, before.Statuses[0].Occurrence.ContextID)
+			tire := newGaragePartItem(t, f, sc, "Untyped spare tire", 1)
+			_, err = f.svc.Garage.ChangeInstallations(sc, repo.InstallationCommandInput{RequestKey: uuid.NewString(), Changes: []repo.InstallationChangeInput{{
+				Kind: garage.FitPart, PartID: tire.ID, HostID: &car.ID, RoleID: reading.RoleID, At: garage.UsagePoint{Date: "2025-11-01", Order: 1},
+			}}}, false, usageTestNow)
+			require.NoError(t, err)
+			require.Zero(t, f.client.GarageWheelItem.Query().CountX(sc))
+			after, err := f.svc.Garage.ServiceSchedules(sc, car.ID, usageTestNow)
+			require.NoError(t, err)
+			require.Nil(t, after.Statuses[0].Condition)
+			require.Contains(t, after.Statuses[0].Reasons, "unmeasured_condition")
+		})
+	}
+}
+
 func checkWheelConditionScheduleBudget(t *testing.T, f garageFixture) {
 	t.Helper()
 	sc, car := usageFixture(t, f)
@@ -62,7 +187,7 @@ func checkWheelConditionScheduleBudget(t *testing.T, f garageFixture) {
 		Applies: catalog.Scope{Kind: wheelTestAutomobile, Make: "Fixture Auto", Model: "Touring", Market: "US", Years: []int{2024}, Duty: catalog.Normal},
 		Condition: &catalog.Condition{Signal: garage.WheelTread, Comparison: garage.ServiceConditionMinimum,
 			Threshold: &catalog.Value{Amount: "3", Unit: "mm"}},
-		Sources: []catalog.FactSource{{Publisher: "Fixture Shop", Document: "Tires", Edition: "1", URL: testCatalogSourceURL, Locator: "Tread"}},
+		Sources: []catalog.FactSource{{Publisher: wheelConditionTestShop, Document: "Tires", Edition: "1", URL: testCatalogSourceURL, Locator: "Tread"}},
 	}
 	index := loadTestCatalog(t, catalog.Bundle{Schema: 1, Version: "1", Namespace: catalog.LocalNamespace, Identities: []catalog.Identity{}, Rules: []catalog.Rule{rule}})
 	g := New(f.repos, WithScheduleCatalog(index)).Garage

@@ -11,7 +11,6 @@
   import TagSelector from "~/components/Tag/Selector.vue";
   import { runSequentially } from "~/lib/item-selection";
   import { itemWrites } from "~/lib/serial-queue";
-  import BoxCodeChange from "~/components/Box/CodeChange.vue";
 
   const { closeDialog, registerOpenDialogCallback } = useDialog();
 
@@ -31,10 +30,7 @@
     changeLocation: false,
     addTags: false,
     removeTags: false,
-    changeBoxCode: false,
   });
-  // Remounts the box code form, so nothing is left over from the last selection.
-  const boxSession = ref(0);
 
   const newLocation = ref<EntitySummary | null>(null);
   const addTags = ref<string[]>([]);
@@ -70,8 +66,6 @@
       enabled.changeLocation = params.changeLocation ?? false;
       enabled.addTags = params.addTags ?? false;
       enabled.removeTags = params.removeTags ?? false;
-      enabled.changeBoxCode = params.changeBoxCode ?? false;
-      boxSession.value++;
       saving.value = false;
 
       // No preselected location: EntitySummary carries only the direct parent,
@@ -175,17 +169,9 @@
     <DialogContent>
       <DialogHeader>
         <DialogTitle>
-          {{ enabled.changeBoxCode ? $t("box_code.bulk.title") : $t("components.item.view.change_details.title") }}
+          {{ $t("components.item.view.change_details.title") }}
         </DialogTitle>
       </DialogHeader>
-      <!-- Saves on its own: it replaces each entry's fields, which a patch cannot do. -->
-      <BoxCodeChange
-        v-if="enabled.changeBoxCode"
-        :key="boxSession"
-        :items="items"
-        :on-saved="onDone"
-        @done="closeDialog(DialogID.ItemChangeDetails)"
-      />
       <LocationSelector v-if="enabled.changeLocation" v-model="newLocation" />
       <TagSelector
         v-if="enabled.addTags"
@@ -199,7 +185,7 @@
         :tags="availableToRemoveTags"
         :name="$t('components.item.view.change_details.remove_tags')"
       />
-      <DialogFooter v-if="!enabled.changeBoxCode">
+      <DialogFooter>
         <Button type="submit" :disabled="saving || busy || (enabled.changeLocation && !newLocation)" @click="save">
           <span v-if="!saving">{{ $t("global.save") }}</span>
           <MdiLoading v-else class="animate-spin" />

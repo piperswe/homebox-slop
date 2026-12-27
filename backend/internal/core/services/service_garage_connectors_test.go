@@ -29,12 +29,69 @@ func TestConnectorMigrationsAndArchive(t *testing.T) {
 		for _, tc := range []struct {
 			name    string
 			version int64
-		}{{"fresh", 0}, {"upgrade", 20261231000009}} {
+		}{{"fresh", 0}, {"upgrade", 20261231000018}} {
 			t.Run(dialect+"/"+tc.name, func(t *testing.T) {
 				f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), tc.version)
 				checkConnectorArchive(t, f)
 			})
 		}
+	}
+}
+
+func TestConnectorsRejectFormerVehicles(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			sc, _ := usageFixture(t, f)
+			svc, now := f.svc.Garage, usageTestNow
+			for _, disposition := range []garage.DispositionFields{
+				{Kind: garage.DispositionSale, Precision: garage.DispositionDay, Date: "2026-11-04"},
+				{Kind: garage.DispositionSale, Precision: garage.DispositionMonth, Date: "2026-11"},
+				{Kind: garage.DispositionSale, Precision: garage.DispositionYear, Date: "2025"},
+				{Kind: garage.DispositionSale, Precision: garage.DispositionUndated},
+			} {
+				t.Run(string(disposition.Precision), func(t *testing.T) {
+					precision := string(disposition.Precision)
+					item := dispositionVehicle(t, f, sc, "Connector sale "+precision)
+					meter, err := svc.SaveMeter(sc, item.ID, uuid.Nil, repo.MeterUpdate{
+						RequestKey: "disposition connector meter " + precision, MeterSettings: repo.MeterSettings{
+							Name: "Sale fixture distance", Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "km", Primary: true,
+						},
+					}, now)
+					require.NoError(t, err)
+					bmw := repo.ConnectorGrantInput{Source: garage.ConnectorBMW, MeterID: &meter.ID, Consent: true,
+						AllowReadings: true, AllowSummary: true, ExpiresAt: now.Add(time.Hour)}
+					bmwGrant, err := svc.IssueConnectorGrant(sc, item.ID, uuid.Nil, bmw, now)
+					require.NoError(t, err)
+					obd := repo.ConnectorGrantInput{Source: garage.ConnectorOBD, Consent: true, ExpiresAt: bmw.ExpiresAt}
+					obdGrant, err := svc.IssueConnectorGrant(sc, item.ID, uuid.Nil, obd, now)
+					require.NoError(t, err)
+					bmwDigest, err := svc.AuthorizeConnectorRequest(sc, bmwGrant.Secret, now)
+					require.NoError(t, err)
+					obdDigest, err := svc.AuthorizeConnectorRequest(sc, obdGrant.Secret, now)
+					require.NoError(t, err)
+
+					report, err := svc.OwnershipCosts(sc, item.ID, repo.OwnershipFilter{}, now)
+					require.NoError(t, err)
+					require.NotNil(t, report.ItemUpdatedAt)
+					_, err = svc.SaveDisposition(sc, item.ID, repo.DispositionInput{DispositionFields: disposition,
+						ReviewDisposition: true, ExpectedUpdatedAt: *report.ItemUpdatedAt, RequestKey: "record connector sale " + precision}, now)
+					require.NoError(t, err)
+					vehicle, err := svc.Vehicle(sc, item.ID, false, false)
+					require.NoError(t, err)
+					require.Equal(t, garage.Former, vehicle.Lifecycle)
+
+					_, err = svc.IngestConnectorReading(sc, bmwDigest, garage.ConnectorReading{ObservedAt: now, Value: "1000", Unit: "km"}, now)
+					require.ErrorIs(t, err, repo.ErrConnectorForbidden)
+					_, err = svc.ConnectorSummary(sc, bmwDigest, now)
+					require.ErrorIs(t, err, repo.ErrConnectorForbidden)
+					_, err = svc.IngestConnectorDiagnostics(sc, obdDigest, garage.ConnectorDiagnostics{ObservedAt: now, Codes: []string{"P0100"}}, now)
+					require.ErrorIs(t, err, repo.ErrConnectorForbidden)
+					_, err = svc.IssueConnectorGrant(sc, item.ID, obdGrant.Grant.ID, obd, now)
+					require.ErrorIs(t, err, repo.ErrGarageIdentity)
+				})
+			}
+		})
 	}
 }
 

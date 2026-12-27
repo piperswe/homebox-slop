@@ -3,6 +3,61 @@ import { setSessionCookies } from "./session";
 
 test.use({ serviceWorkers: "block" });
 
+test("aborts a pending schedule delete when the collection changes", async ({ page, request }) => {
+  const { session, headers, root, itemId, group } = await scheduleVehicle(request);
+  const otherName = "Garage write cancellation collection";
+  const planName = "Keep interrupted plan";
+  await postServiceFixture(request, "/api/v1/groups", headers, { name: otherName });
+  const plan = await postServiceFixture(request, root + "/schedules", headers, {
+    name: planName,
+    basis: "preventive",
+    enabled: true,
+  });
+  const deletePath = `${root}/schedules/${plan.id}`;
+  const deleting = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const finished = Promise.withResolvers<void>();
+  await page.route(
+    url => url.pathname === deletePath,
+    async route => {
+      deleting.resolve();
+      await release.promise;
+      try {
+        await route.fulfill({ json: { id: plan.id } });
+      } catch {
+        // Some browsers close the intercepted request as soon as it aborts.
+      } finally {
+        finished.resolve();
+      }
+    }
+  );
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${itemId}`);
+  const panel = page.getByTestId("service-schedules");
+  await panel.getByRole("button", { name: "Delete", exact: true }).click();
+  const canceled = page.waitForEvent("requestfailed", {
+    predicate: req => req.method() === "DELETE" && new URL(req.url()).pathname === deletePath,
+  });
+  try {
+    await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+    await deleting.promise;
+    const picker = page.getByRole("combobox", { name: "Select Collection" });
+    await picker.click();
+    await page.getByRole("option", { name: otherName }).click();
+    await canceled;
+    await expect(panel.getByText(planName)).toHaveCount(0);
+    await picker.click();
+    await page.getByRole("option", { name: group.name }).click();
+    await panel.getByRole("button", { name: "Add plan" }).click();
+    await panel.getByLabel("Name", { exact: true }).fill("New scope draft");
+  } finally {
+    release.resolve();
+  }
+  await finished.promise;
+  await expect(panel.getByLabel("Name", { exact: true })).toHaveValue("New scope draft");
+  await expect(panel.getByText(planName)).toBeVisible();
+});
+
 test("previews a service rule and shows a corrected interval in item and global Maintenance", async ({
   page,
   request,
@@ -359,7 +414,7 @@ async function scheduleVehicle(request: APIRequestContext) {
     data: { kind: "automobile", expectedRevision: 0, requestKey: "checklist-profile" },
   });
   expect(profile.ok(), await profile.text()).toBeTruthy();
-  return { session, headers, root, itemId: item.id as string };
+  return { session, headers, root, group, itemId: item.id as string };
 }
 
 async function postServiceFixture(

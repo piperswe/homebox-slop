@@ -2,9 +2,9 @@
   import { hasGarageDeletionHistory } from "~/lib/garage";
   import { itemMeterRevision } from "~/lib/garage-usage";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
-  import OwnershipPanel from "~/components/Garage/OwnershipPanel.vue";
   import PartsPanel from "~/components/Garage/PartsPanel.vue";
   import WheelsPanel from "~/components/Garage/WheelsPanel.vue";
+  import OwnershipPanel from "~/components/Garage/OwnershipPanel.vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import type { AnyDetail, Details } from "~~/components/global/DetailsSection/types";
@@ -59,7 +59,6 @@
   import LabelTemplatePrintButton from "~/components/LabelTemplate/PrintButton.vue";
   import Markdown from "~/components/global/Markdown.vue";
   import BaseCard from "@/components/Base/Card.vue";
-  import { isManagedName, splitManaged } from "~~/lib/box-code/fields";
   import CopyText from "@/components/global/CopyText.vue";
   import DetailsSection from "~/components/global/DetailsSection/DetailsSection.vue";
   import { groupAttachments } from "~/lib/attachments/groups";
@@ -110,7 +109,10 @@
     const response = await request();
     if (!response.error) {
       const missed = uploader.storedSince(seq, response.data.id);
-      response.data = { ...response.data, attachments: withAdded(response.data.attachments, missed) };
+      response.data = {
+        ...response.data,
+        attachments: withAdded(response.data.attachments, missed),
+      };
     }
     return response;
   }
@@ -152,7 +154,10 @@
 
   watch(uploader.stored, upload => {
     if (upload && item.value?.id === upload.itemId) {
-      item.value = { ...item.value, attachments: withAdded(item.value.attachments, [upload.attachment]) };
+      item.value = {
+        ...item.value,
+        attachments: withAdded(item.value.attachments, [upload.attachment]),
+      };
     }
   });
 
@@ -290,8 +295,6 @@
   // locationId is only set when the item has a location of its own.
   const hasOwnLocation = computed(() => hasParentItem.value && !!item.value?.locationId);
 
-  const box = computed(() => splitManaged(item.value?.fields));
-
   const itemDetails = computed<Details>(() => {
     if (!item.value) {
       return [];
@@ -337,9 +340,7 @@
         text: item.value?.notes,
       },
       ...assetID.value,
-      ...(box.value.pair.code ? [{ name: "box_code.label", slot: "box-code", text: box.value.pair.code }] : []),
-      ...(box.value.pair.raw ? [{ name: "box_code.raw_label", text: box.value.pair.raw, copyable: true }] : []),
-      ...box.value.others.map(field => {
+      ...(item.value.fields ?? []).map(field => {
         /**
          * Support Special URL Syntax
          */
@@ -370,7 +371,11 @@
   const showAttachments = computed(() => preferences.value?.showEmpty || attachmentGroups.value.length > 0);
 
   const attachmentDetails = computed(() =>
-    attachmentGroups.value.map(group => ({ name: group.label, text: "", slot: group.type }))
+    attachmentGroups.value.map(group => ({
+      name: group.label,
+      text: "",
+      slot: group.type,
+    }))
   );
 
   const showWarranty = computed(() => {
@@ -534,7 +539,10 @@
   // A new object, not an edit in place: a reload still on its way sees the change
   // and does not bring the attachment back.
   function removeAttachment(attachmentId: string) {
-    item.value = { ...item.value!, attachments: item.value!.attachments.filter(a => a.id !== attachmentId) };
+    item.value = {
+      ...item.value!,
+      attachments: item.value!.attachments.filter(a => a.id !== attachmentId),
+    };
   }
 
   // The viewer belongs to this page even when the edit tab opened it.
@@ -750,15 +758,12 @@
       ),
       includePurchaseFields: !!(item.value.purchaseFrom || item.value.purchasePrice || item.value.purchaseDate),
       includeSoldFields: !!(item.value.soldTo || item.value.soldPrice || item.value.soldDate),
-      // A template must not put every later entry into this one's box.
-      fields: item.value.fields
-        .filter(field => !isManagedName(field.name))
-        .map(field => ({
-          id: NIL_UUID,
-          name: field.name,
-          type: "text",
-          textValue: field.textValue || "",
-        })),
+      fields: item.value.fields.map(field => ({
+        id: NIL_UUID,
+        name: field.name,
+        type: "text",
+        textValue: field.textValue || "",
+      })),
     };
 
     const { data, error } = await api.templates.create(templateData);
@@ -767,7 +772,11 @@
       return;
     }
 
-    toast.success(t("components.template.toast.saved_as_template", { name: templateData.name }));
+    toast.success(
+      t("components.template.toast.saved_as_template", {
+        name: templateData.name,
+      })
+    );
     navigateTo(`/template/${data.id}`);
   }
 
@@ -997,15 +1006,6 @@
             </div>
           </template>
           <DetailsSection :details="itemDetails">
-            <template #box-code="{ detail }">
-              <NuxtLink
-                :to="{ path: '/box', query: { code: box.pair.code } }"
-                class="inline-flex min-h-6 flex-wrap items-center gap-x-2 break-all text-primary underline"
-              >
-                {{ detail.text }}
-                <span class="text-xs">{{ $t("box_code.view_box") }}</span>
-              </NuxtLink>
-            </template>
             <template #location="{ detail }">
               <NuxtLink v-if="item.location" :to="`/location/${item.location.id}`" class="hover:underline">
                 {{ detail.text }}
@@ -1050,7 +1050,9 @@
         <!-- anything in this is not rendered if on another page -->
         <template v-if="!hasNested">
           <BaseCard collapsable>
-            <template #title> {{ $t("components.item.upload_controls.title") }} </template>
+            <template #title>
+              {{ $t("components.item.upload_controls.title") }}
+            </template>
             <div class="border-t p-4">
               <ItemAttachmentUploadControls />
             </div>
@@ -1073,7 +1075,9 @@
               </template>
             </DetailsSection>
             <div v-else>
-              <p class="px-6 pb-4 text-foreground/70">{{ $t("items.no_attachments") }}</p>
+              <p class="px-6 pb-4 text-foreground/70">
+                {{ $t("items.no_attachments") }}
+              </p>
             </div>
           </BaseCard>
 
@@ -1083,7 +1087,9 @@
           </BaseCard>
 
           <BaseCard v-if="showEstimatedMarketValue" id="market-value-details" collapsable>
-            <template #title> {{ $t("items.estimated_market_value_details") }} </template>
+            <template #title>
+              {{ $t("items.estimated_market_value_details") }}
+            </template>
             <DetailsSection :details="estimatedMarketValueDetails" />
           </BaseCard>
 

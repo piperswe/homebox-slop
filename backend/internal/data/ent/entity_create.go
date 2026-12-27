@@ -316,6 +316,20 @@ func (_c *EntityCreate) SetNillablePurchasePrice(v *float64) *EntityCreate {
 	return _c
 }
 
+// SetGaragePurchasePriceKnown sets the "garage_purchase_price_known" field.
+func (_c *EntityCreate) SetGaragePurchasePriceKnown(v bool) *EntityCreate {
+	_c.mutation.SetGaragePurchasePriceKnown(v)
+	return _c
+}
+
+// SetNillableGaragePurchasePriceKnown sets the "garage_purchase_price_known" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableGaragePurchasePriceKnown(v *bool) *EntityCreate {
+	if v != nil {
+		_c.SetGaragePurchasePriceKnown(*v)
+	}
+	return _c
+}
+
 // SetEstimatedMarketValue sets the "estimated_market_value" field.
 func (_c *EntityCreate) SetEstimatedMarketValue(v float64) *EntityCreate {
 	_c.mutation.SetEstimatedMarketValue(v)
@@ -396,6 +410,76 @@ func (_c *EntityCreate) SetSoldPrice(v float64) *EntityCreate {
 func (_c *EntityCreate) SetNillableSoldPrice(v *float64) *EntityCreate {
 	if v != nil {
 		_c.SetSoldPrice(*v)
+	}
+	return _c
+}
+
+// SetGarageSalePriceKnown sets the "garage_sale_price_known" field.
+func (_c *EntityCreate) SetGarageSalePriceKnown(v bool) *EntityCreate {
+	_c.mutation.SetGarageSalePriceKnown(v)
+	return _c
+}
+
+// SetNillableGarageSalePriceKnown sets the "garage_sale_price_known" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableGarageSalePriceKnown(v *bool) *EntityCreate {
+	if v != nil {
+		_c.SetGarageSalePriceKnown(*v)
+	}
+	return _c
+}
+
+// SetGarageDispositionKind sets the "garage_disposition_kind" field.
+func (_c *EntityCreate) SetGarageDispositionKind(v string) *EntityCreate {
+	_c.mutation.SetGarageDispositionKind(v)
+	return _c
+}
+
+// SetNillableGarageDispositionKind sets the "garage_disposition_kind" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableGarageDispositionKind(v *string) *EntityCreate {
+	if v != nil {
+		_c.SetGarageDispositionKind(*v)
+	}
+	return _c
+}
+
+// SetGarageDispositionPrecision sets the "garage_disposition_precision" field.
+func (_c *EntityCreate) SetGarageDispositionPrecision(v string) *EntityCreate {
+	_c.mutation.SetGarageDispositionPrecision(v)
+	return _c
+}
+
+// SetNillableGarageDispositionPrecision sets the "garage_disposition_precision" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableGarageDispositionPrecision(v *string) *EntityCreate {
+	if v != nil {
+		_c.SetGarageDispositionPrecision(*v)
+	}
+	return _c
+}
+
+// SetGarageDispositionDate sets the "garage_disposition_date" field.
+func (_c *EntityCreate) SetGarageDispositionDate(v string) *EntityCreate {
+	_c.mutation.SetGarageDispositionDate(v)
+	return _c
+}
+
+// SetNillableGarageDispositionDate sets the "garage_disposition_date" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableGarageDispositionDate(v *string) *EntityCreate {
+	if v != nil {
+		_c.SetGarageDispositionDate(*v)
+	}
+	return _c
+}
+
+// SetGarageDispositionNotes sets the "garage_disposition_notes" field.
+func (_c *EntityCreate) SetGarageDispositionNotes(v string) *EntityCreate {
+	_c.mutation.SetGarageDispositionNotes(v)
+	return _c
+}
+
+// SetNillableGarageDispositionNotes sets the "garage_disposition_notes" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableGarageDispositionNotes(v *string) *EntityCreate {
+	if v != nil {
+		_c.SetGarageDispositionNotes(*v)
 	}
 	return _c
 }
@@ -702,9 +786,33 @@ func (_c *EntityCreate) defaults() {
 		v := entity.DefaultPurchasePrice
 		_c.mutation.SetPurchasePrice(v)
 	}
+	if _, ok := _c.mutation.GaragePurchasePriceKnown(); !ok {
+		v := entity.DefaultGaragePurchasePriceKnown
+		_c.mutation.SetGaragePurchasePriceKnown(v)
+	}
 	if _, ok := _c.mutation.SoldPrice(); !ok {
 		v := entity.DefaultSoldPrice
 		_c.mutation.SetSoldPrice(v)
+	}
+	if _, ok := _c.mutation.GarageSalePriceKnown(); !ok {
+		v := entity.DefaultGarageSalePriceKnown
+		_c.mutation.SetGarageSalePriceKnown(v)
+	}
+	if _, ok := _c.mutation.GarageDispositionKind(); !ok {
+		v := entity.DefaultGarageDispositionKind
+		_c.mutation.SetGarageDispositionKind(v)
+	}
+	if _, ok := _c.mutation.GarageDispositionPrecision(); !ok {
+		v := entity.DefaultGarageDispositionPrecision
+		_c.mutation.SetGarageDispositionPrecision(v)
+	}
+	if _, ok := _c.mutation.GarageDispositionDate(); !ok {
+		v := entity.DefaultGarageDispositionDate
+		_c.mutation.SetGarageDispositionDate(v)
+	}
+	if _, ok := _c.mutation.GarageDispositionNotes(); !ok {
+		v := entity.DefaultGarageDispositionNotes
+		_c.mutation.SetGarageDispositionNotes(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := entity.DefaultID()
@@ -787,6 +895,9 @@ func (_c *EntityCreate) check() error {
 	if _, ok := _c.mutation.PurchasePrice(); !ok {
 		return &ValidationError{Name: "purchase_price", err: errors.New(`ent: missing required field "Entity.purchase_price"`)}
 	}
+	if _, ok := _c.mutation.GaragePurchasePriceKnown(); !ok {
+		return &ValidationError{Name: "garage_purchase_price_known", err: errors.New(`ent: missing required field "Entity.garage_purchase_price_known"`)}
+	}
 	if v, ok := _c.mutation.EstimatedMarketValueJustification(); ok {
 		if err := entity.EstimatedMarketValueJustificationValidator(v); err != nil {
 			return &ValidationError{Name: "estimated_market_value_justification", err: fmt.Errorf(`ent: validator failed for field "Entity.estimated_market_value_justification": %w`, err)}
@@ -794,6 +905,41 @@ func (_c *EntityCreate) check() error {
 	}
 	if _, ok := _c.mutation.SoldPrice(); !ok {
 		return &ValidationError{Name: "sold_price", err: errors.New(`ent: missing required field "Entity.sold_price"`)}
+	}
+	if _, ok := _c.mutation.GarageSalePriceKnown(); !ok {
+		return &ValidationError{Name: "garage_sale_price_known", err: errors.New(`ent: missing required field "Entity.garage_sale_price_known"`)}
+	}
+	if _, ok := _c.mutation.GarageDispositionKind(); !ok {
+		return &ValidationError{Name: "garage_disposition_kind", err: errors.New(`ent: missing required field "Entity.garage_disposition_kind"`)}
+	}
+	if v, ok := _c.mutation.GarageDispositionKind(); ok {
+		if err := entity.GarageDispositionKindValidator(v); err != nil {
+			return &ValidationError{Name: "garage_disposition_kind", err: fmt.Errorf(`ent: validator failed for field "Entity.garage_disposition_kind": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.GarageDispositionPrecision(); !ok {
+		return &ValidationError{Name: "garage_disposition_precision", err: errors.New(`ent: missing required field "Entity.garage_disposition_precision"`)}
+	}
+	if v, ok := _c.mutation.GarageDispositionPrecision(); ok {
+		if err := entity.GarageDispositionPrecisionValidator(v); err != nil {
+			return &ValidationError{Name: "garage_disposition_precision", err: fmt.Errorf(`ent: validator failed for field "Entity.garage_disposition_precision": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.GarageDispositionDate(); !ok {
+		return &ValidationError{Name: "garage_disposition_date", err: errors.New(`ent: missing required field "Entity.garage_disposition_date"`)}
+	}
+	if v, ok := _c.mutation.GarageDispositionDate(); ok {
+		if err := entity.GarageDispositionDateValidator(v); err != nil {
+			return &ValidationError{Name: "garage_disposition_date", err: fmt.Errorf(`ent: validator failed for field "Entity.garage_disposition_date": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.GarageDispositionNotes(); !ok {
+		return &ValidationError{Name: "garage_disposition_notes", err: errors.New(`ent: missing required field "Entity.garage_disposition_notes"`)}
+	}
+	if v, ok := _c.mutation.GarageDispositionNotes(); ok {
+		if err := entity.GarageDispositionNotesValidator(v); err != nil {
+			return &ValidationError{Name: "garage_disposition_notes", err: fmt.Errorf(`ent: validator failed for field "Entity.garage_disposition_notes": %w`, err)}
+		}
 	}
 	if v, ok := _c.mutation.SoldNotes(); ok {
 		if err := entity.SoldNotesValidator(v); err != nil {
@@ -925,6 +1071,10 @@ func (_c *EntityCreate) createSpec() (*Entity, *sqlgraph.CreateSpec) {
 		_spec.SetField(entity.FieldPurchasePrice, field.TypeFloat64, value)
 		_node.PurchasePrice = value
 	}
+	if value, ok := _c.mutation.GaragePurchasePriceKnown(); ok {
+		_spec.SetField(entity.FieldGaragePurchasePriceKnown, field.TypeBool, value)
+		_node.GaragePurchasePriceKnown = value
+	}
 	if value, ok := _c.mutation.EstimatedMarketValue(); ok {
 		_spec.SetField(entity.FieldEstimatedMarketValue, field.TypeFloat64, value)
 		_node.EstimatedMarketValue = &value
@@ -948,6 +1098,26 @@ func (_c *EntityCreate) createSpec() (*Entity, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.SoldPrice(); ok {
 		_spec.SetField(entity.FieldSoldPrice, field.TypeFloat64, value)
 		_node.SoldPrice = value
+	}
+	if value, ok := _c.mutation.GarageSalePriceKnown(); ok {
+		_spec.SetField(entity.FieldGarageSalePriceKnown, field.TypeBool, value)
+		_node.GarageSalePriceKnown = value
+	}
+	if value, ok := _c.mutation.GarageDispositionKind(); ok {
+		_spec.SetField(entity.FieldGarageDispositionKind, field.TypeString, value)
+		_node.GarageDispositionKind = value
+	}
+	if value, ok := _c.mutation.GarageDispositionPrecision(); ok {
+		_spec.SetField(entity.FieldGarageDispositionPrecision, field.TypeString, value)
+		_node.GarageDispositionPrecision = value
+	}
+	if value, ok := _c.mutation.GarageDispositionDate(); ok {
+		_spec.SetField(entity.FieldGarageDispositionDate, field.TypeString, value)
+		_node.GarageDispositionDate = value
+	}
+	if value, ok := _c.mutation.GarageDispositionNotes(); ok {
+		_spec.SetField(entity.FieldGarageDispositionNotes, field.TypeString, value)
+		_node.GarageDispositionNotes = value
 	}
 	if value, ok := _c.mutation.SoldNotes(); ok {
 		_spec.SetField(entity.FieldSoldNotes, field.TypeString, value)

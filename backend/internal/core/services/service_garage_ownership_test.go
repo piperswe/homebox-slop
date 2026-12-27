@@ -23,6 +23,8 @@ import (
 	"gocloud.dev/blob"
 )
 
+const testFactoryCoverage = "factory"
+
 const (
 	reportedClaim      = "reported"
 	unknownOriginality = "unknown"
@@ -98,6 +100,7 @@ func TestGarageOwnershipDatabaseParity(t *testing.T) {
 		t.Run(dialect, func(t *testing.T) {
 			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 			t.Run("overlapping warranties and statutory renewal", func(t *testing.T) { verifyGarageOwnershipTerms(t, f) })
+			t.Run("renewed terms stay active and restore in order", func(t *testing.T) { verifyGarageRenewalChains(t, f) })
 			t.Run("absolute warranty limits after counter replacement", func(t *testing.T) { verifyAbsoluteWarrantyAfterReplacement(t, f) })
 			t.Run("indexed originals and restore", func(t *testing.T) { verifyGarageOwnershipDocuments(t, f) })
 			t.Run("single reminder owner and destinations", func(t *testing.T) { verifyOwnershipReminders(t, f) })
@@ -190,10 +193,41 @@ func verifyLegacyWarrantyRenewal(t *testing.T, f garageFixture) {
 			require.Equal(t, "2027-02-20", term.ExpiresOn)
 		} else {
 			require.Equal(t, saved, term.ID)
+			require.False(t, term.Superseded)
 			require.True(t, term.LegacyLinked)
 			require.Equal(t, "New details", term.Notes)
 			require.Equal(t, "2028-02-28", term.ExpiresOn)
+			prepared.LegacyToken = term.LegacyToken
+			prepared.ExpectedRevision = term.Revision
 		}
+	}
+	root, err := f.client.GarageCoverageTerm.Get(sc, linked.ID)
+	require.NoError(t, err)
+	require.Nil(t, root.PreviousID)
+	firstSuccessor, err := f.client.GarageCoverageTerm.Get(sc, saved)
+	require.NoError(t, err)
+	require.Equal(t, &linked.ID, firstSuccessor.PreviousID)
+	prepared.PreviousID, prepared.RequestKey, prepared.ExpiresOn = &saved, "second-legacy-renewal", "2029-02-28"
+	secondSuccessor, err := g.SaveGarageCoverage(sc, item.ID, uuid.Nil, prepared, now)
+	require.NoError(t, err)
+	leaf, err := f.client.GarageCoverageTerm.Get(sc, secondSuccessor.ID)
+	require.NoError(t, err)
+	require.Equal(t, &saved, leaf.PreviousID)
+	destination, err := f.repos.Groups.GroupCreate(sc, "Legacy warranty renewal recovery", sc.UID)
+	require.NoError(t, err)
+	dest := sc
+	dest.GID = destination.ID
+	restored := importReminderFixture(t, f, dest, exportReminderFixture(t, f, sc))
+	require.Equal(t, "completed", restored.Status, restored.Error)
+	restoredItem, err := f.client.Entity.Query().Where(entity.Name(item.Name), entity.HasGroupWith(group.ID(dest.GID))).Only(dest)
+	require.NoError(t, err)
+	restoredView, err := g.GarageOwnership(dest, restoredItem.ID, now)
+	require.NoError(t, err)
+	require.Len(t, restoredView.Warranties, 3)
+	for _, term := range restoredView.Warranties {
+		current := term.ExpiresOn == prepared.ExpiresOn
+		require.Equal(t, current, term.LegacyLinked)
+		require.Equal(t, !current, term.Superseded)
 	}
 	_, err = g.SaveSchedulePlan(sc, item.ID, uuid.Nil, repo.SchedulePlanUpdate{
 		RequestKey:           "unprofiled-reminder-plan",
@@ -210,6 +244,30 @@ func verifyLegacyWarrantyRenewal(t *testing.T, f garageFixture) {
 	require.NoError(t, err)
 	require.NotNil(t, resumed)
 	require.Equal(t, beforeResume.DesiredGeneration+1, resumed.DesiredGeneration)
+
+	collection, err := f.repos.Groups.GroupByID(sc, sc.GID)
+	require.NoError(t, err)
+	_, err = f.repos.Groups.GroupUpdate(sc, sc.GID, repo.GroupUpdate{
+		Name: collection.Name, Currency: collection.Currency, Garage: &repo.GarageSettingsUpdate{RemindersPaused: new(false)},
+	})
+	require.NoError(t, err)
+	notifier, err := f.repos.Notifiers.Create(sc, sc.GID, sc.UID, repo.NotifierCreate{
+		Name: "Legacy renewal fixture", URL: "fixture-legacy-renewal", IsActive: true,
+	})
+	require.NoError(t, err)
+	var sent []reminders.Key
+	worker := BackgroundService{repos: f.repos}
+	require.NoError(t, worker.sweepGarageReminders(sc, func() time.Time {
+		return time.Date(2029, 2, 20, 18, 0, 0, 0, time.UTC)
+	}, func(_ context.Context, dispatch reminders.Dispatch) reminders.Result {
+		if dispatch.URL == notifier.URL {
+			for _, source := range dispatch.Sources {
+				sent = append(sent, source.Key)
+			}
+		}
+		return reminders.Accepted
+	}, false))
+	require.Equal(t, []reminders.Key{{CoverageID: secondSuccessor.ID, Stage: reminders.Approaching}}, sent)
 }
 
 func verifyGarageOwnershipTerms(t *testing.T, f garageFixture) {
@@ -232,7 +290,7 @@ func verifyGarageOwnershipTerms(t *testing.T, f garageFixture) {
 	require.NoError(t, err)
 	lifetime, err := g.SaveGarageCoverage(sc, item.ID, uuid.Nil, repo.GarageCoverageUpdate{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "lifetime"}, GarageCoverageFields: repo.GarageCoverageFields{
-			Kind: "factory", Name: "Frame", WarrantyTerms: garage.WarrantyTerms{Lifetime: true},
+			Kind: testFactoryCoverage, Name: "Frame", WarrantyTerms: garage.WarrantyTerms{Lifetime: true},
 		},
 	}, usageTestNow)
 	require.NoError(t, err)
@@ -272,12 +330,123 @@ func verifyGarageOwnershipTerms(t *testing.T, f garageFixture) {
 	require.True(t, after.Plates[0].Current)
 }
 
+func verifyGarageRenewalChains(t *testing.T, f garageFixture) {
+	t.Helper()
+	sc, item := usageFixture(t, f)
+	g, now := f.svc.Garage, usageTestNow
+	const firstStart, nextStart, lastStart = "2025-01-01", "2026-01-01", "2027-01-01"
+	inspection := repo.GarageRenewalUpdate{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "inspection-root"},
+		GarageRenewalFields: repo.GarageRenewalFields{
+			Kind: "inspection", Jurisdiction: "TX", EffectiveOn: firstStart, ExpiresOn: "2025-12-31",
+		},
+	}
+	warranty := repo.GarageCoverageUpdate{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "warranty-root"},
+		GarageCoverageFields: repo.GarageCoverageFields{
+			Kind: "extended", Name: "Renewable warranty",
+			WarrantyTerms: garage.WarrantyTerms{StartsOn: firstStart, ExpiresOn: "2025-12-31"},
+		},
+	}
+	originalInspection, err := g.SaveGarageRenewal(sc, item.ID, uuid.Nil, inspection, now)
+	require.NoError(t, err)
+	originalWarranty, err := g.SaveGarageCoverage(sc, item.ID, uuid.Nil, warranty, now)
+	require.NoError(t, err)
+	inspection.PreviousID, inspection.ExpectedRevision, inspection.RequestKey = &originalInspection.ID, 1, "inspection-renewal"
+	inspection.EffectiveOn, inspection.ExpiresOn, inspection.Remind = nextStart, "2026-12-31", true
+	warranty.PreviousID, warranty.ExpectedRevision, warranty.RequestKey = &originalWarranty.ID, 1, "warranty-renewal"
+	warranty.StartsOn, warranty.ExpiresOn, warranty.Remind = nextStart, "2026-12-31", true
+	renewedInspection, err := g.SaveGarageRenewal(sc, item.ID, uuid.Nil, inspection, now)
+	require.NoError(t, err)
+	renewedWarranty, err := g.SaveGarageCoverage(sc, item.ID, uuid.Nil, warranty, now)
+	require.NoError(t, err)
+	inspectionRoot, err := f.client.GarageRenewalTerm.Get(sc, originalInspection.ID)
+	require.NoError(t, err)
+	require.Nil(t, inspectionRoot.PreviousID)
+	warrantyRoot, err := f.client.GarageCoverageTerm.Get(sc, originalWarranty.ID)
+	require.NoError(t, err)
+	require.Nil(t, warrantyRoot.PreviousID)
+	overview, err := f.repos.Garage.GarageWarrantyOverview(sc, sc.GID, now)
+	require.NoError(t, err)
+	require.Len(t, overview.Warranties, 1)
+	require.Equal(t, renewedWarranty.ID, overview.Warranties[0].ID)
+	view, err := g.GarageOwnership(sc, item.ID, now)
+	require.NoError(t, err)
+	for _, row := range view.Warranties {
+		require.Equal(t, row.ID == originalWarranty.ID, row.Superseded)
+	}
+
+	inspection.PreviousID, inspection.RequestKey, inspection.Reference = nil, "inspection-edit", "New reference"
+	warranty.PreviousID, warranty.RequestKey, warranty.Provider = nil, "warranty-edit", "New provider"
+	_, err = g.SaveGarageRenewal(sc, item.ID, renewedInspection.ID, inspection, now)
+	require.NoError(t, err)
+	_, err = g.SaveGarageCoverage(sc, item.ID, renewedWarranty.ID, warranty, now)
+	require.NoError(t, err)
+	collection, err := f.repos.Groups.GroupByID(sc, sc.GID)
+	require.NoError(t, err)
+	_, err = f.repos.Groups.GroupUpdate(sc, sc.GID, repo.GroupUpdate{
+		Name: collection.Name, Currency: collection.Currency, Garage: &repo.GarageSettingsUpdate{RemindersPaused: new(false)},
+	})
+	require.NoError(t, err)
+	_, err = f.repos.Notifiers.Create(sc, sc.GID, sc.UID, repo.NotifierCreate{Name: "Renewal fixture", URL: "fixture-renewal", IsActive: true})
+	require.NoError(t, err)
+	var sent []reminders.Key
+	worker := BackgroundService{repos: f.repos}
+	fakeSend := func(_ context.Context, dispatch reminders.Dispatch) reminders.Result {
+		for _, notice := range dispatch.Sources {
+			sent = append(sent, notice.Key)
+		}
+		return reminders.Accepted
+	}
+	require.NoError(t, worker.sweepGarageReminders(sc, func() time.Time { return now }, fakeSend, false))
+	require.ElementsMatch(t, []reminders.Key{
+		{CoverageID: renewedWarranty.ID, Stage: reminders.Approaching}, {RenewalID: renewedInspection.ID, Stage: reminders.Approaching},
+	}, sent)
+
+	inspection.PreviousID, inspection.ExpectedRevision, inspection.RequestKey = &renewedInspection.ID, 2, "inspection-second-renewal"
+	inspection.EffectiveOn, inspection.ExpiresOn = lastStart, "2027-12-31"
+	warranty.PreviousID, warranty.ExpectedRevision, warranty.RequestKey = &renewedWarranty.ID, 2, "warranty-second-renewal"
+	warranty.StartsOn, warranty.ExpiresOn = lastStart, "2027-12-31"
+	_, err = g.SaveGarageRenewal(sc, item.ID, uuid.Nil, inspection, now)
+	require.NoError(t, err)
+	_, err = g.SaveGarageCoverage(sc, item.ID, uuid.Nil, warranty, now)
+	require.NoError(t, err)
+	destination, err := f.repos.Groups.GroupCreate(sc, "Renewal chain recovery", sc.UID)
+	require.NoError(t, err)
+	dest := sc
+	dest.GID = destination.ID
+	result := importReminderFixture(t, f, dest, exportReminderFixture(t, f, sc))
+	require.Equal(t, "completed", result.Status, result.Error)
+	restoredItem, err := f.client.Entity.Query().Where(entity.Name(item.Name), entity.HasGroupWith(group.ID(dest.GID))).Only(dest)
+	require.NoError(t, err)
+	restored, err := g.GarageOwnership(dest, restoredItem.ID, now.AddDate(0, 0, 10))
+	require.NoError(t, err)
+	require.Len(t, restored.Terms, 3)
+	require.Len(t, restored.Warranties, 3)
+	for index, row := range restored.Terms {
+		if index == 2 {
+			require.Nil(t, row.PreviousID)
+		} else {
+			require.Equal(t, &restored.Terms[index+1].ID, row.PreviousID)
+		}
+	}
+	warranties := make(map[string]repo.GarageCoverageView)
+	for _, row := range restored.Warranties {
+		warranties[row.StartsOn] = row
+	}
+	require.Nil(t, warranties[firstStart].PreviousID)
+	initial, current := warranties[firstStart], warranties[nextStart]
+	require.Equal(t, &initial.ID, current.PreviousID)
+	require.Equal(t, &current.ID, warranties[lastStart].PreviousID)
+	require.False(t, warranties[lastStart].Superseded)
+}
+
 func verifyAbsoluteWarrantyAfterReplacement(t *testing.T, f garageFixture) {
 	t.Helper()
 	sc, item := usageFixture(t, f)
 	g := f.svc.Garage
 	meter, err := g.SaveMeter(sc, item.ID, uuid.Nil, repo.MeterUpdate{RequestKey: "odometer", MeterSettings: repo.MeterSettings{
-		Name: "Odometer", Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "mi", PriorKnown: true,
+		Name: testOdometerLabel, Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "mi", PriorKnown: true,
 	}}, usageTestNow)
 	require.NoError(t, err)
 	_, err = g.RecordReading(sc, testCounterReading(item.ID, meter.ID, "2026-12-01", "100", "mi", "original-odometer"), usageTestNow)
@@ -305,7 +474,7 @@ func verifyAbsoluteWarrantyAfterReplacement(t *testing.T, f garageFixture) {
 		term, err := g.SaveGarageCoverage(sc, item.ID, uuid.Nil, repo.GarageCoverageUpdate{
 			ServiceCommand: repo.ServiceCommand{RequestKey: tc.name},
 			GarageCoverageFields: repo.GarageCoverageFields{
-				Kind: "factory", Name: tc.name, MeterID: &meter.ID, Remind: true,
+				Kind: testFactoryCoverage, Name: tc.name, MeterID: &meter.ID, Remind: true,
 				WarrantyTerms: garage.WarrantyTerms{ExpiresOn: "2027-01-05", UsageLimit: tc.limit,
 					UsageMode: garage.UsageAbsolute, UsageSource: garage.UsageMeter, UsageUnit: "mi", UsageInclusive: tc.inclusive},
 			},
@@ -556,7 +725,7 @@ func verifyOwnershipReminders(t *testing.T, f garageFixture) {
 	require.Empty(t, legacy)
 	plain, err := g.SaveGarageCoverage(sc, item.ID, uuid.Nil, repo.GarageCoverageUpdate{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "regular"}, GarageCoverageFields: repo.GarageCoverageFields{
-			Kind: "factory", Name: "Private contract title", ClaimContact: "Private contact", Remind: true,
+			Kind: testFactoryCoverage, Name: "Private contract title", ClaimContact: "Private contact", Remind: true,
 			WarrantyTerms: garage.WarrantyTerms{ExpiresOn: "2027-01-05"},
 		},
 	}, now)

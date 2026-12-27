@@ -66,7 +66,10 @@
     { immediate: true, flush: "sync" }
   );
   onScopeDispose(() => controller?.abort());
-  onPageRefresh(load);
+  onPageRefresh(async () => {
+    await load();
+    if (error.value) throw new Error(error.value);
+  });
 
   watch(
     [() => draft.value?.at.date, tenant, session, readOnly, () => props.itemId],

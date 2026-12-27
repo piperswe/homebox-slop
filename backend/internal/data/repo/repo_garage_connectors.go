@@ -141,7 +141,7 @@ func connectorTarget(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID,
 	if !collection.GarageEnabled {
 		return nil, ErrGarageDisabled
 	}
-	if !meterEligible(item) || garage.ItemLifecycle(item.Archived, item.SoldDate) != garage.Active {
+	if !meterEligible(item) || itemLifecycle(item) != garage.Active {
 		return nil, ErrGarageIdentity
 	}
 	profile, err := item.QueryVehicleProfile().Exist(ctx)

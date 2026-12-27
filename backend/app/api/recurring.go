@@ -57,7 +57,11 @@ func registerPurgeTasks(app *app, runner *graceful.Runner) {
 	}))
 
 	runner.AddPlugin(NewTask("garage-receipt-expiry", time.Hour, func(ctx context.Context) {
-		if err := app.repos.Garage.PurgeReceipts(ctx, time.Now()); err != nil {
+		now := time.Now()
+		if err := app.repos.Garage.PurgeCaptureDrafts(ctx, now); err != nil {
+			log.Err(err).Msg("purge expired capture drafts")
+		}
+		if err := app.repos.Garage.PurgeReceipts(ctx, now); err != nil {
 			log.Err(err).Msg("purge expired Garage receipts")
 		}
 	}))

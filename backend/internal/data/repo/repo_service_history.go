@@ -10,7 +10,6 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
 
 func historyByID(db *ent.Client, gid, itemID, id uuid.UUID) *ent.HistoricalEventQuery {
@@ -47,7 +46,7 @@ func (r *GarageRepository) SaveHistoricalService(ctx context.Context, tx *ent.Tx
 		return uuid.Nil, err
 	}
 	dateChanged := old == nil || old.Precision != in.Precision || old.DateFrom != in.DateFrom || old.DateTo != in.DateTo
-	if dateChanged && in.DateFrom != "" && garage.HasInventoryDate(item.SoldDate) && in.DateFrom > types.DateFromDBTime(item.SoldDate).String() {
+	if dateChanged && dispositionLastDay(item) != "" && in.DateFrom > dispositionLastDay(item) {
 		return uuid.Nil, fmt.Errorf("%w: the reported work follows the item's sale date", garage.ErrServiceInput)
 	}
 
@@ -66,12 +65,7 @@ func (r *GarageRepository) SaveHistoricalService(ctx context.Context, tx *ent.Tx
 	} else if old != nil && old.TotalMinor != nil {
 		w.exponent = old.CurrencyExponent
 	}
-	if old == nil {
-		id = uuid.New()
-		err = w.create(ctx, tx, gid, itemID, id)
-	} else {
-		err = w.update(ctx, tx, id)
-	}
+	id, err = w.save(ctx, tx, gid, itemID, id)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -102,6 +96,17 @@ func (r *GarageRepository) SaveHistoricalService(ctx context.Context, tx *ent.Tx
 		return uuid.Nil, err
 	}
 	return id, writeServiceEvidence(ctx, tx, gid, p, in.Evidence)
+}
+
+func (w historicalWrite) save(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID) (uuid.UUID, error) {
+	if err := garage.ValidateCurrencyExponent(w.in.Currency, w.exponent); err != nil {
+		return uuid.Nil, err
+	}
+	if id == uuid.Nil {
+		id = uuid.New()
+		return id, w.create(ctx, tx, gid, itemID, id)
+	}
+	return id, w.update(ctx, tx, id)
 }
 
 func validateHistoricalParts(in HistoricalServiceInput) error {

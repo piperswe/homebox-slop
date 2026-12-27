@@ -38,9 +38,10 @@ import (
 )
 
 type garageFixture struct {
-	client *ent.Client
-	repos  *repo.AllRepos
-	svc    *AllServices
+	client  *ent.Client
+	repos   *repo.AllRepos
+	svc     *AllServices
+	restart func() garageFixture
 }
 
 const (
@@ -55,6 +56,11 @@ func newGarageFixture(t *testing.T, dialect, pgDSN string, upgradeFrom int64) ga
 }
 
 func newGarageFixtureFrom(t *testing.T, dialect, pgDSN string, upgradeFrom int64, seed func(garageFixture)) garageFixture {
+	t.Helper()
+	return newGarageFixtureWithDB(t, dialect, pgDSN, upgradeFrom, seed, sql.Open)
+}
+
+func newGarageFixtureWithDB(t *testing.T, dialect, pgDSN string, upgradeFrom int64, seed func(garageFixture), openDB func(string, string) (*sql.DB, error)) garageFixture {
 	t.Helper()
 	ctx := context.Background()
 	root := t.TempDir()
@@ -79,33 +85,53 @@ func newGarageFixtureFrom(t *testing.T, dialect, pgDSN string, upgradeFrom int64
 		parsed.Path = "/" + database
 		dsn = parsed.String()
 	}
-	db, err := sql.Open(driver, dsn)
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = db.Close() })
-	if dialect == config.DriverSqlite3 {
-		// Export and import must work even when this pool has one connection.
-		db.SetMaxOpenConns(1)
+	open := func() *sql.DB {
+		db, err := openDB(driver, dsn)
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = db.Close() })
+		if dialect == config.DriverSqlite3 {
+			// Export and import must work even when this pool has one connection.
+			db.SetMaxOpenConns(1)
+		}
+		return db
 	}
+	db := open()
 	fs, err := migrations.Migrations(dialect)
 	require.NoError(t, err)
 	goose.SetBaseFS(fs)
 	require.NoError(t, goose.SetDialect(dialect))
 	priorID := uuid.New()
+	usesCurrentSeed := seed != nil || upgradeFrom == garageM0Version
+	if usesCurrentSeed {
+		// Seed through the current Ent schema, then materialize the historical
+		// schema before exercising the application's forward migration path.
+		require.NoError(t, goose.Up(db, dialect))
+	}
 	if upgradeFrom != 0 {
-		require.NoError(t, goose.UpTo(db, dialect, upgradeFrom))
-		version, err := goose.GetDBVersion(db)
-		require.NoError(t, err)
-		require.Equal(t, upgradeFrom, version)
+		if !usesCurrentSeed {
+			require.NoError(t, goose.UpTo(db, dialect, upgradeFrom))
+		}
 		q := rebindPlaceholders("INSERT INTO groups (id, name, currency, created_at, updated_at) VALUES (?, ?, ?, ?, ?)", dialect)
 		_, err = db.ExecContext(ctx, q, priorID, "Preexisting household", "cad", time.Now(), time.Now())
 		require.NoError(t, err)
 	}
-	drv := entsql.OpenDB(strings.TrimSuffix(dialect, "3"), db)
-	client := ent.NewClient(ent.Driver(drv))
 	storage := config.Storage{ConnString: "file://" + root}
-	repos := repo.New(client, nil, storage, "mem://{{ .Topic }}", config.Thumbnail{}, nil)
-	svc := New(repos, WithExportPlumbing(nil, client, storage, "mem://{{ .Topic }}", dialect))
-	fixture := garageFixture{client: client, repos: repos, svc: svc}
+	var buildFixture func(*sql.DB) garageFixture
+	buildFixture = func(db *sql.DB) garageFixture {
+		drv := entsql.OpenDB(strings.TrimSuffix(dialect, "3"), db)
+		client := ent.NewClient(ent.Driver(drv))
+		repos := repo.New(client, nil, storage, "mem://{{ .Topic }}", config.Thumbnail{}, nil)
+		svc := New(repos, WithExportPlumbing(nil, client, storage, "mem://{{ .Topic }}", dialect))
+		return garageFixture{client: client, repos: repos, svc: svc, restart: func() garageFixture {
+			require.NoError(t, svc.Exports.Shutdown(ctx))
+			require.NoError(t, client.Close())
+			next := open()
+			require.NoError(t, goose.Up(next, dialect))
+			return buildFixture(next)
+		}}
+	}
+	fixture := buildFixture(db)
+	client, repos := fixture.client, fixture.repos
 	var priorItemID, priorCorrectionID, priorClaimID uuid.UUID
 	claimToken := uuid.New()
 	if upgradeFrom == garageM0Version {
@@ -120,13 +146,18 @@ func newGarageFixtureFrom(t *testing.T, dialect, pgDSN string, upgradeFrom int64
 			SetRunAfter(time.Now().Add(time.Hour)).SetClaimToken(claimToken).Save(ctx)
 		require.NoError(t, err)
 		priorClaimID = claim.ID
-		require.NoError(t, goose.UpTo(db, dialect, vehicleProfilesVersion))
-		version, err := goose.GetDBVersion(db)
-		require.NoError(t, err)
-		require.Equal(t, vehicleProfilesVersion, version)
 	}
 	if seed != nil {
 		seed(fixture)
+	}
+
+	if upgradeFrom != 0 {
+		if usesCurrentSeed {
+			require.NoError(t, goose.DownTo(db, dialect, upgradeFrom))
+		}
+		version, err := goose.GetDBVersion(db)
+		require.NoError(t, err)
+		require.Equal(t, upgradeFrom, version)
 	}
 
 	// Use the application's plain Goose Up path, with no allowance for missing

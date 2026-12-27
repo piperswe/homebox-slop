@@ -1,0 +1,56 @@
+name: Build frontend assets
+
+on:
+  workflow_call:
+    inputs:
+      playwright-deps:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        with:
+          install_args: node pnpm
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: label-printing-wasm
+          path: frontend/lib/ptouch/pkg
+      - name: Build Nuxt
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+          test -s .output/public/index.html
+          test -d .output/public/_nuxt
+          tar -C .output/public -czf "$RUNNER_TEMP/frontend-static.tar.gz" .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: frontend-static
+          path: ${{ runner.temp }}/frontend-static.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 7
+      - name: Package Playwright dependencies
+        if: inputs.playwright-deps
+        run: |
+          mkdir -p "$RUNNER_TEMP/playwright-context/app/frontend"
+          sh .github/scripts/install-playwright-deps.sh "$PWD/frontend/node_modules" \
+            "$RUNNER_TEMP/playwright-context/app/frontend"
+          tar -C "$RUNNER_TEMP/playwright-context" -czf "$RUNNER_TEMP/playwright-deps.tar.gz" app/frontend/node_modules
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: inputs.playwright-deps
+        with:
+          name: playwright-deps
+          path: ${{ runner.temp }}/playwright-deps.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 7

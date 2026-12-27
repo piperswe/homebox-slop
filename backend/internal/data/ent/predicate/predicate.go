@@ -24,6 +24,12 @@ type AuthRoles func(*sql.Selector)
 // AuthTokens is the predicate function for authtokens builders.
 type AuthTokens func(*sql.Selector)
 
+// CaptureDraft is the predicate function for capturedraft builders.
+type CaptureDraft func(*sql.Selector)
+
+// CaptureSource is the predicate function for capturesource builders.
+type CaptureSource func(*sql.Selector)
+
 // CatalogComponentObservation is the predicate function for catalogcomponentobservation builders.
 type CatalogComponentObservation func(*sql.Selector)
 
@@ -90,6 +96,12 @@ type GarageDocument func(*sql.Selector)
 // GarageDocumentEvidence is the predicate function for garagedocumentevidence builders.
 type GarageDocumentEvidence func(*sql.Selector)
 
+// GarageEnergyEvent is the predicate function for garageenergyevent builders.
+type GarageEnergyEvent func(*sql.Selector)
+
+// GarageExpense is the predicate function for garageexpense builders.
+type GarageExpense func(*sql.Selector)
+
 // GarageInspection is the predicate function for garageinspection builders.
 type GarageInspection func(*sql.Selector)
 
@@ -152,6 +164,9 @@ type GarageServiceComponent func(*sql.Selector)
 
 // GarageStockMovement is the predicate function for garagestockmovement builders.
 type GarageStockMovement func(*sql.Selector)
+
+// GarageValuationPoint is the predicate function for garagevaluationpoint builders.
+type GarageValuationPoint func(*sql.Selector)
 
 // GarageWheelItem is the predicate function for garagewheelitem builders.
 type GarageWheelItem func(*sql.Selector)

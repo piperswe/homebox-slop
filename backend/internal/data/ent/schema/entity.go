@@ -85,6 +85,7 @@ func (Entity) Fields() []ent.Field {
 			Optional(),
 		field.Float("purchase_price").
 			Default(0),
+		field.Bool("garage_purchase_price_known").Default(false),
 
 		// ------------------------------------
 		// Estimated Used-Market Value
@@ -105,6 +106,11 @@ func (Entity) Fields() []ent.Field {
 			Optional(),
 		field.Float("sold_price").
 			Default(0),
+		field.Bool("garage_sale_price_known").Default(false),
+		field.String("garage_disposition_kind").MaxLen(7).Default(""),
+		field.String("garage_disposition_precision").MaxLen(7).Default(""),
+		field.String("garage_disposition_date").MaxLen(10).Default(""),
+		field.Text("garage_disposition_notes").MaxLen(1000).Default(""),
 		field.String("sold_notes").
 			MaxLen(1000).
 			Optional(),

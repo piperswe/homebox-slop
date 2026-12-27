@@ -47,7 +47,12 @@ export function useItemBulkActions() {
 
   function report(result: { succeeded: number; failed: number }, success: string) {
     if (result.failed > 0) {
-      toast.error(t(key("bulk_failed"), { failed: result.failed, total: result.succeeded + result.failed }));
+      toast.error(
+        t(key("bulk_failed"), {
+          failed: result.failed,
+          total: result.succeeded + result.failed,
+        })
+      );
       return;
     }
     toast.success(t(key(success), { count: result.succeeded }));
@@ -132,18 +137,24 @@ ${t("garage.delete.bulk_preview", { count: garageHistory.size })}`
 
   function changeLocation(items: EntitySummary[], onDone: () => void) {
     if (busy.value) return;
-    openDialog(DialogID.ItemChangeDetails, { params: { items, changeLocation: true, onDone } });
+    openDialog(DialogID.ItemChangeDetails, {
+      params: { items, changeLocation: true, onDone },
+    });
   }
 
   function changeTags(items: EntitySummary[], onDone: () => void) {
     if (busy.value) return;
-    openDialog(DialogID.ItemChangeDetails, { params: { items, addTags: true, removeTags: true, onDone } });
+    openDialog(DialogID.ItemChangeDetails, {
+      params: { items, addTags: true, removeTags: true, onDone },
+    });
   }
 
-  function changeBoxCode(items: EntitySummary[], onDone: () => void) {
-    if (busy.value) return;
-    openDialog(DialogID.ItemChangeDetails, { params: { items, changeBoxCode: true, onDone } });
-  }
-
-  return { busy, setArchived, deleteItems, duplicateItems, changeLocation, changeTags, changeBoxCode };
+  return {
+    busy,
+    setArchived,
+    deleteItems,
+    duplicateItems,
+    changeLocation,
+    changeTags,
+  };
 }

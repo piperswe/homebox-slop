@@ -153,7 +153,8 @@ tasks:
     desc: Runs all go tests with -race flag and generates a coverage report
     dir: backend
     cmds:
-      - go test -race -coverprofile=coverage.out -covermode=atomic ./app/... ./internal/... ./pkgs/... -v -cover
+      # CI runs the Garage migration suites against both SQLite and PostgreSQL under race and coverage instrumentation.
+      - go test -race -timeout=15m -coverprofile=coverage.out -covermode=atomic ./app/... ./internal/... ./pkgs/... -v -cover
     silent: true
 
   go:tidy:
@@ -263,8 +264,16 @@ tasks:
       HBOX_AUTH_RATE_LIMIT_ENABLED: "false"
     desc: Runs end-to-end test on a live server (only for use in CI)
     cmds:
-      - cd backend && go build ./app/api
-      - backend/api &
+      - &start_ci_api |
+        api=${HOMEBOX_CI_API_BINARY:-backend/api}
+        if [ -z "${HOMEBOX_CI_API_BINARY:-}" ]; then
+          (cd backend && go build ./app/api) || exit
+        fi
+        if [ ! -x "$api" ]; then
+          echo "API binary is missing or not executable: $api" >&2
+          exit 1
+        fi
+        "$api" &
       - sleep 15
       - cd frontend && pnpm run test:ci
     silent: true
@@ -282,8 +291,7 @@ tasks:
       HBOX_DATABASE_SSL_MODE: disable
     desc: Runs end-to-end test on a live server with postgresql (only for use in CI)
     cmds:
-      - cd backend && go build ./app/api
-      - backend/api &
+      - *start_ci_api
       - sleep 15
       - cd frontend && pnpm run test:ci
     silent: true

@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"time"
 
@@ -114,7 +115,7 @@ func (r *GarageRepository) scheduleItemSnapshot(ctx context.Context, gid, itemID
 	}
 	if resume {
 		copy := *item
-		copy.Archived, copy.SoldDate = false, time.Time{}
+		copy.Archived, copy.SoldDate, copy.GarageDispositionKind = false, time.Time{}, ""
 		item = &copy
 	}
 	return data.snapshot(item, collection, today, now, paused)
@@ -182,6 +183,14 @@ func hasEnabledSchedulePlan(sel *entsql.Selector) {
 }
 
 func loadScheduleData(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID, today string) (scheduleData, error) {
+	return loadScheduleDataForWheelRules(ctx, db, gid, ids, today, nil)
+}
+
+// Explicit decisions and catalog revisions need the selected rule's occurrence
+// even when a paused plan omits it from the normal wheel evidence budget.
+type scheduleWheelSelection func(*ent.ScheduleRuleRevision) bool
+
+func loadScheduleDataForWheelRules(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID, today string, selected scheduleWheelSelection) (scheduleData, error) {
 	d := scheduleData{
 		limited: make(map[uuid.UUID]bool),
 		plans:   make(map[uuid.UUID][]*ent.SchedulePlan), revisions: make(map[uuid.UUID]*ent.ScheduleRuleRevision),
@@ -210,7 +219,7 @@ func loadScheduleData(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []
 		err = d.loadScheduleRecovery(ctx, db, gid, ids[0])
 		return d, err
 	}
-	err = d.loadReadableSchedules(ctx, db, gid, readable, today)
+	err = d.loadReadableSchedules(ctx, db, gid, readable, today, selected)
 	return d, err
 }
 
@@ -234,7 +243,7 @@ func (d *scheduleData) loadScheduleRecovery(ctx context.Context, db *ent.Client,
 	return nil
 }
 
-func (d *scheduleData) loadReadableSchedules(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID, today string) error {
+func (d *scheduleData) loadReadableSchedules(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID, today string, selected scheduleWheelSelection) error {
 	if len(ids) == 0 {
 		return nil
 	}
@@ -254,35 +263,37 @@ func (d *scheduleData) loadReadableSchedules(ctx context.Context, db *ent.Client
 	for _, row := range contexts {
 		d.contexts[row.EntityID] = append(d.contexts[row.EntityID], row)
 	}
-	for _, itemID := range ids {
-		conditions, err := scheduleConditionsForItem(db, gid, itemID).
-			WithVisit(func(q *ent.ServiceVisitQuery) { q.WithEntry() }).
-			Order(ent.Asc(scheduleconditionreport.FieldDate, scheduleconditionreport.FieldID)).
-			Limit(maxItemScheduleReports + 1).All(ctx)
-		if err != nil {
-			return err
-		}
-		d.conditions[itemID] = conditions
-		if len(conditions) > maxItemScheduleReports {
-			d.limited[itemID] = true
-			continue
-		}
-		var ruleIDs []uuid.UUID
-		activeRules := make(map[uuid.UUID]bool)
-		for _, plan := range d.plans[itemID] {
-			active := planSettingsFromRow(plan).schedule(plan.ID).Suppression(today) == ""
-			for _, rule := range plan.Edges.Rules {
-				ruleIDs = append(ruleIDs, rule.ID)
-				activeRules[rule.ID] = active && !rule.Retired
-			}
-		}
-		if err := d.loadRuleEvidence(ctx, db, gid, itemID, ruleIDs, activeRules, today); errors.Is(err, ErrScheduleProjectionLimit) {
-			d.limited[itemID] = true
-		} else if err != nil {
-			return err
-		}
+	// scheduleBudgets already checked the report count for each item in this
+	// read transaction. Load the reports and their visit evidence once per page.
+	conditions, err := db.ScheduleConditionReport.Query().Where(scheduleconditionreport.EntityIDIn(ids...),
+		scheduleconditionreport.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).
+		WithVisit(func(q *ent.ServiceVisitQuery) { q.WithEntry() }).
+		Order(ent.Asc(scheduleconditionreport.FieldDate, scheduleconditionreport.FieldID)).All(ctx)
+	if err != nil {
+		return err
 	}
-	return nil
+	for _, row := range conditions {
+		d.conditions[row.EntityID] = append(d.conditions[row.EntityID], row)
+	}
+	return d.loadBoundedRuleEvidence(ctx, db, gid, ids, today, selected)
+}
+
+// Share the read budget across a page. Split a large page before loading more
+// evidence than a single projection allows, and flag an oversized item alone.
+func (d *scheduleData) loadBoundedRuleEvidence(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID, today string, selected scheduleWheelSelection) error {
+	err := d.loadRuleEvidence(ctx, db, gid, ids, today, selected)
+	if !errors.Is(err, ErrScheduleProjectionLimit) {
+		return err
+	}
+	if len(ids) == 1 {
+		d.limited[ids[0]] = true
+		return nil
+	}
+	middle := len(ids) / 2
+	if err := d.loadBoundedRuleEvidence(ctx, db, gid, ids[:middle], today, selected); err != nil {
+		return err
+	}
+	return d.loadBoundedRuleEvidence(ctx, db, gid, ids[middle:], today, selected)
 }
 
 func latestScheduleRevisions(ctx context.Context, db *ent.Client, ruleIDs []uuid.UUID) ([]*ent.ScheduleRuleRevision, error) {
@@ -295,45 +306,66 @@ func latestScheduleRevisions(ctx context.Context, db *ent.Client, ruleIDs []uuid
 	}).WithLimits(func(q *ent.ScheduleRuleLimitQuery) { q.WithMeter() }).WithRole().WithCatalogSources(withCatalogSource).All(ctx)
 }
 
-func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, ruleIDs []uuid.UUID, activeRules map[uuid.UUID]bool, today string) error {
-	if len(ruleIDs) == 0 {
+func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid uuid.UUID, items []uuid.UUID, today string, selected scheduleWheelSelection) error {
+	ruleOwners := make(map[uuid.UUID]uuid.UUID)
+	activeRules := make(map[uuid.UUID]bool)
+	for _, itemID := range items {
+		for _, plan := range d.plans[itemID] {
+			active := planSettingsFromRow(plan).schedule(plan.ID).Suppression(today) == ""
+			for _, rule := range plan.Edges.Rules {
+				ruleOwners[rule.ID] = itemID
+				activeRules[rule.ID] = active && !rule.Retired
+			}
+		}
+	}
+	if len(ruleOwners) == 0 {
 		return nil
 	}
+	// The target predicates use several parameters per rule. Cap their number
+	// before constructing the SQL on either database.
+	if len(ruleOwners) > maxItemScheduleRules {
+		return ErrScheduleProjectionLimit
+	}
+	ruleIDs := slices.Collect(maps.Keys(ruleOwners))
 	revisions, err := latestScheduleRevisions(ctx, db, ruleIDs)
 	if err != nil {
 		return err
 	}
 	meters := make(map[uuid.UUID]bool)
-	targets := make(map[garage.ServiceTarget]bool)
-	wheelTargets := make(map[wheelConditionTarget]bool)
+	targets := make(map[uuid.UUID]map[garage.ServiceTarget]bool)
+	catalogOwners := make(map[uuid.UUID]bool)
+	wheelTargets := make(map[uuid.UUID]map[wheelConditionTarget]bool)
 	revisionIDs := make([]uuid.UUID, 0, len(revisions))
 	for _, revision := range revisions {
+		owner := ruleOwners[revision.RuleID]
 		d.revisions[revision.RuleID] = revision
 		revisionIDs = append(revisionIDs, revision.ID)
-		if activeRules[revision.RuleID] && revision.Confirmed && revision.EffectiveFrom <= today &&
-			(revision.RoleID == nil || wheelConditionRole(revision.Edges.Role)) {
-			addWheelConditionTarget(wheelTargets, revision.Edges.Role, revision.Mode, revision.ConditionSignal, revision.ConditionUnit)
+		active := activeRules[revision.RuleID] && revision.Confirmed && revision.EffectiveFrom <= today
+		if (active || (selected != nil && selected(revision))) &&
+			(revision.RoleID == nil || wheelConditionRole(revision.Edges.Role)) &&
+			usesWheelConditions(revision.Mode, revision.ConditionSignal, revision.ConditionUnit) {
+			if wheelTargets[owner] == nil {
+				wheelTargets[owner] = make(map[wheelConditionTarget]bool)
+			}
+			addWheelConditionTarget(wheelTargets[owner], revision.Edges.Role, revision.Mode, revision.ConditionSignal, revision.ConditionUnit)
 		}
 		switch revision.Mode {
 		case string(garage.ServiceRolling), string(garage.ServiceOnce), string(garage.ServiceFixed), scheduleConditionMode:
-			targets[scheduleTargetFromRow(revision)] = true
+			if targets[owner] == nil {
+				targets[owner] = make(map[garage.ServiceTarget]bool)
+			}
+			targets[owner][scheduleTargetFromRow(revision)] = true
 		}
 		for _, limit := range revision.Edges.Limits {
 			if limit.MeterID != nil {
 				meters[*limit.MeterID] = true
 			}
 		}
-	}
-	if slices.ContainsFunc(revisions, func(row *ent.ScheduleRuleRevision) bool { return catalogSource(row) != nil }) {
-		data, err := loadCatalogStatus(ctx, db, gid, itemID)
-		if err != nil {
-			return err
+		if catalogSource(revision) != nil {
+			catalogOwners[owner] = true
 		}
-		d.catalog[itemID] = data
 	}
-	if err := d.loadScheduleWheelEvidence(ctx, db, gid, itemID, today, wheelTargets); err != nil {
-		return err
-	}
+
 	decisions, err := db.ScheduleDecision.Query().Where(scheduledecision.ScheduleRevisionIDIn(revisionIDs...)).
 		Order(ent.Asc(scheduledecision.FieldCreatedAt, scheduledecision.FieldID)).All(ctx)
 	if err != nil {
@@ -346,23 +378,51 @@ func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid
 			meters[*row.UntilMeterID] = true
 		}
 	}
-	history, err := loadScheduleMeters(ctx, db, gid, []uuid.UUID{itemID}, meters, today)
+	// Keep the meter selector bounded even when a page contains numerous
+	// decisions tied to separate meters.
+	if len(items) > 1 && len(meters) > maxItemScheduleRules {
+		return ErrScheduleProjectionLimit
+	}
+	history, err := loadScheduleMeters(ctx, db, gid, items, meters, today)
 	if err != nil {
 		return err
 	}
-	for id, meter := range history {
-		d.meters[id] = meter
+	maps.Copy(d.meters, history)
+
+	if err := d.loadSpecializedRuleEvidence(ctx, db, gid, today, catalogOwners, wheelTargets); err != nil {
+		return err
 	}
-	return d.loadScheduleCompletionEvidence(ctx, db, gid, itemID, ruleIDs, targets)
+	return d.loadScheduleCompletionEvidence(ctx, db, gid, items, ruleOwners, targets)
 }
 
-func (d *scheduleData) loadScheduleCompletionEvidence(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, ruleIDs []uuid.UUID, targets map[garage.ServiceTarget]bool) error {
+func (d *scheduleData) loadSpecializedRuleEvidence(ctx context.Context, db *ent.Client, gid uuid.UUID, today string,
+	catalogOwners map[uuid.UUID]bool, wheelTargets map[uuid.UUID]map[wheelConditionTarget]bool) error {
+	for owner := range catalogOwners {
+		data, err := loadCatalogStatus(ctx, db, gid, owner)
+		if err != nil {
+			return err
+		}
+		d.catalog[owner] = data
+	}
+	for owner, targets := range wheelTargets {
+		if err := d.loadScheduleWheelEvidence(ctx, db, gid, owner, today, targets); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (d *scheduleData) loadScheduleCompletionEvidence(ctx context.Context, db *ent.Client, gid uuid.UUID, items []uuid.UUID,
+	ruleOwners map[uuid.UUID]uuid.UUID, targets map[uuid.UUID]map[garage.ServiceTarget]bool) error {
+	ruleIDs := slices.Collect(maps.Keys(ruleOwners))
 	finished, err := db.ScheduleCompletion.Query().Where(schedulecompletion.HasScheduleRevisionWith(schedulerulerevision.RuleIDIn(ruleIDs...))).
 		WithScheduleRevision().All(ctx)
 	if err != nil {
 		return err
 	}
-	lineIDs := make([]uuid.UUID, 0, len(finished))
+	// Stage these until the bounded service-line query succeeds so splitting
+	// the page never leaves a completion without its evidence.
+	best := make(map[garage.ServiceOccurrenceKey]*ent.ScheduleCompletion)
 	for _, row := range finished {
 		original := row.Edges.ScheduleRevision
 		current := d.revisions[original.RuleID]
@@ -370,33 +430,49 @@ func (d *scheduleData) loadScheduleCompletionEvidence(ctx context.Context, db *e
 			continue
 		}
 		key := scheduleTaskKey(current.ID, row.ContextID, current.Mode, row.Session)
-		if old := d.finish[key]; old == nil || old.Edges.ScheduleRevision.Revision < original.Revision {
-			d.finish[key] = row
-			lineIDs = append(lineIDs, row.LineID)
+		if old := best[key]; old == nil || old.Edges.ScheduleRevision.Revision < original.Revision {
+			best[key] = row
 		}
 	}
-	return d.loadScheduleServiceLines(ctx, db, gid, itemID, targets, lineIDs)
+	linked := make(map[uuid.UUID]uuid.UUID, len(best))
+	for _, row := range best {
+		linked[row.LineID] = ruleOwners[row.Edges.ScheduleRevision.RuleID]
+	}
+	if err := d.loadScheduleServiceLines(ctx, db, gid, items, targets, linked); err != nil {
+		return err
+	}
+	maps.Copy(d.finish, best)
+	return nil
 }
 
-func (d *scheduleData) loadScheduleServiceLines(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, targets map[garage.ServiceTarget]bool, lineIDs []uuid.UUID) error {
-	if len(targets) == 0 && len(lineIDs) == 0 {
+func (d *scheduleData) loadScheduleServiceLines(ctx context.Context, db *ent.Client, gid uuid.UUID, items []uuid.UUID,
+	targets map[uuid.UUID]map[garage.ServiceTarget]bool, linked map[uuid.UUID]uuid.UUID) error {
+	allTargets := make(map[garage.ServiceTarget]bool)
+	for _, itemTargets := range targets {
+		maps.Copy(allTargets, itemTargets)
+	}
+	if len(allTargets) == 0 && len(linked) == 0 {
 		return nil
 	}
-	matches := scheduleTargetLinePredicates(targets)
-	if len(lineIDs) > 0 {
-		matches = append(matches, serviceline.IDIn(lineIDs...))
+	if len(items) > 1 && len(linked) > maxItemScheduleRules {
+		return ErrScheduleProjectionLimit
 	}
-	lines, err := boundedScheduleServiceLines(ctx, scheduleServiceLines(db, gid, itemID).Where(serviceline.Or(matches...)))
+	matches := scheduleTargetLinePredicates(allTargets)
+	if len(linked) > 0 {
+		matches = append(matches, serviceline.IDIn(slices.Collect(maps.Keys(linked))...))
+	}
+	lines, err := boundedScheduleServiceLines(ctx, scheduleServiceLines(db, gid, items...).Where(serviceline.Or(matches...)))
 	if err != nil {
 		return err
 	}
 	for _, line := range lines {
 		owner, completion := scheduleServiceEvidence(line)
-		if owner == itemID {
+		matched := targets[owner][completion.Target]
+		if matched || linked[line.ID] == owner && owner != uuid.Nil {
 			d.byLine[line.ID] = completion
-			if targets[completion.Target] {
-				d.byItem[itemID] = append(d.byItem[itemID], completion)
-			}
+		}
+		if matched {
+			d.byItem[owner] = append(d.byItem[owner], completion)
 		}
 	}
 	return nil

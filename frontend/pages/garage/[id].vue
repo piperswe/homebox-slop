@@ -1,22 +1,25 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
+  import OwnershipCostPanel from "~/components/Garage/OwnershipCostPanel.vue";
   import IssueWorkspace from "~/components/Garage/IssueWorkspace.vue";
   import ProfileForm from "~/components/Garage/ProfileForm.vue";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import ConnectorPanel from "~/components/Garage/ConnectorPanel.vue";
   import OwnershipPanel from "~/components/Garage/OwnershipPanel.vue";
   import SchedulePanel from "~/components/Garage/SchedulePanel.vue";
+  import CapturePanel from "~/components/Garage/CapturePanel.vue";
   import ServicePanel from "~/components/Garage/ServicePanel.vue";
   import PartsPanel from "~/components/Garage/PartsPanel.vue";
   import WheelsPanel from "~/components/Garage/WheelsPanel.vue";
+  import EnergyPanel from "~/components/Garage/EnergyPanel.vue";
   import {
     GarageLifecycle,
     type GarageVehicleDefinitions,
     type VehicleDetail,
     type VehicleIdentifiers,
   } from "~/lib/api/types/data-contracts";
-  import { formatVehicleDate, vehicleKindName } from "~/lib/garage";
+  import { formatVehicleDate, garagePhotoURL, vehicleKindName } from "~/lib/garage";
 
   definePageMeta({ middleware: ["auth"] });
   const { t, locale } = useI18n();
@@ -27,6 +30,14 @@
   const detail = ref<VehicleDetail>();
   const issueWorkspace = ref<InstanceType<typeof IssueWorkspace>>();
   const schedulePanel = ref<InstanceType<typeof SchedulePanel>>();
+  const energyPanel = ref<InstanceType<typeof EnergyPanel>>();
+  const ownershipPanel = ref<InstanceType<typeof OwnershipCostPanel>>();
+
+  function refreshVehicleService() {
+    void schedulePanel.value?.refresh();
+    void ownershipPanel.value?.refresh();
+    void energyPanel.value?.refresh();
+  }
   const editDetail = ref<VehicleDetail>();
   const definitions = ref<GarageVehicleDefinitions>();
   const identifiers = ref<VehicleIdentifiers>();
@@ -74,11 +85,13 @@
     ]);
     if (!result || !definitionsResult || groupId !== tenant.value) return;
     loading.value = false;
-    error.value = result.error || definitionsResult.error || result.data.groupId !== groupId;
-    if (!error.value) {
-      detail.value = result.data;
-      definitions.value = definitionsResult.data;
+    if (result.error || definitionsResult.error || result.data.groupId !== groupId) {
+      if (!reset && detail.value) throw new Error(t("garage.load_error"));
+      error.value = true;
+      return;
     }
+    detail.value = result.data;
+    definitions.value = definitionsResult.data;
   }
 
   watch([tenant, session, readOnly, id], () => void load(), { immediate: true, flush: "sync" });
@@ -117,6 +130,10 @@
     editDetail.value = undefined;
   }
 
+  function readingChanged(item: string) {
+    if (item === id.value) refreshVehicleService();
+  }
+
   function currency(value: number) {
     return new Intl.NumberFormat(locale.value, {
       style: "currency",
@@ -126,12 +143,7 @@
 
   const photo = computed(() => {
     if (!detail.value?.photoId) return;
-    const url = new URL(
-      api.authURL(`/entities/${id.value}/attachments/${detail.value.photoId}`),
-      window.location.origin
-    );
-    url.searchParams.set("garagePhoto", "true");
-    return url.href;
+    return garagePhotoURL(api.authURL(`/entities/${id.value}/attachments/${detail.value.photoId}`));
   });
   const locationRoute = computed(() => (detail.value?.location ? `/location/${detail.value.location.id}` : ""));
   const itemRoute = computed(() => `/item/${id.value}`);
@@ -296,7 +308,28 @@
         :item-id="id"
         :vehicle-unit="detail.profile.capabilities.distanceUnit"
         show-offline
-        @changed="item => item === id && schedulePanel?.refresh()"
+        @changed="readingChanged"
+      />
+      <EnergyPanel
+        v-if="detail.profile"
+        ref="energyPanel"
+        :key="`energy-${id}`"
+        :item-id="id"
+        @changed="ownershipPanel?.refresh()"
+      />
+      <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" @changed="refreshVehicleService" />
+      <CapturePanel
+        v-if="detail.profile && detail.canWrite"
+        :item-id="id"
+        :currency="detail.currency"
+        @changed="runPageRefresh"
+      />
+      <OwnershipCostPanel
+        v-if="detail.profile"
+        ref="ownershipPanel"
+        :item-id="id"
+        @sold="runPageRefresh"
+        @expense-changed="energyPanel?.refresh()"
       />
       <ConnectorPanel
         v-if="detail.profile"
@@ -305,7 +338,6 @@
         :can-connect="detail.canWrite && detail.lifecycle === GarageLifecycle.Active"
         @observation-confirmed="issueWorkspace?.refreshObservation($event)"
       />
-      <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" @changed="schedulePanel?.refresh()" />
       <WheelsPanel
         v-if="detail.profile && detail.profile.capabilities.wheelLayout !== 'none'"
         :key="`wheels-${id}-${detail.profile.capabilities.wheelLayout}-${detail.lifecycle}`"
@@ -313,24 +345,32 @@
         :vehicle-kind="detail.profile.kind"
         :distance-unit="detail.profile.capabilities.distanceUnit"
         :layouts="definitions?.options.wheelLayouts"
-        @changed="schedulePanel?.refresh()"
+        @changed="refreshVehicleService()"
       />
       <PartsPanel
         v-if="detail.profile"
         :key="`parts-${id}`"
         :item-id="id"
         :show-empty="detail.enabled"
-        @changed="item => item === id && schedulePanel?.refresh()"
+        @changed="item => item === id && refreshVehicleService()"
       />
       <section v-if="detail.profile" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
         <h2 class="text-lg font-semibold">{{ $t("garage.activity") }}</h2>
+        <div v-if="detail.disposition && detail.disposition.precision !== 'day'" class="rounded-md border p-3 text-sm">
+          <p class="font-medium">{{ $t(`ownership.disposition.kinds.${detail.disposition.kind}`) }}</p>
+          <p>{{ detail.disposition.date || $t("ownership.disposition.dates.unknown") }}</p>
+        </div>
         <ol class="divide-y">
           <li
             v-for="(event, index) in detail.activity"
             :key="index"
             class="flex flex-wrap items-baseline justify-between gap-2 py-2"
           >
-            <span class="min-w-0 break-words">{{ event.name || $t(`garage.events.${event.kind}`) }}</span>
+            <span class="min-w-0 break-words">{{
+              event.kind === "disposition" && detail.disposition
+                ? $t(`ownership.disposition.kinds.${detail.disposition.kind}`)
+                : event.name || $t(`garage.events.${event.kind}`)
+            }}</span>
             <time :datetime="event.at" class="text-sm text-muted-foreground">{{
               formatVehicleDate(event, locale, detail.timeZone)
             }}</time>

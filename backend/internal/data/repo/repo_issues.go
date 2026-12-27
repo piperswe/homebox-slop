@@ -84,7 +84,7 @@ func checkIssueWritable(ctx context.Context, db *ent.Client, gid, itemID uuid.UU
 	if err != nil {
 		return err
 	}
-	if garage.ItemLifecycle(item.Archived, item.SoldDate) != garage.Active {
+	if itemLifecycle(item) != garage.Active {
 		return fmt.Errorf("%w: resume tracking before changing issue or restoration history", ErrVehicleIneligible)
 	}
 	return nil

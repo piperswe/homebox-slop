@@ -21,27 +21,88 @@ on:
       - 'ptouch-wasm/**'
       - 'mise.toml'
       - 'mise.lock'
+      - '.mise/**'
+      - 'Taskfile.yml'
       - 'Dockerfile*'
       - '.dockerignore'
       - '.github/workflows/partial-docker.yaml'
       - '.github/workflows/partial-backend.yaml'
       - '.github/workflows/partial-frontend.yaml'
+      - '.github/workflows/partial-integration.yaml'
+      - '.github/workflows/partial-wasm-build.yaml'
+      - '.github/workflows/partial-frontend-build.yaml'
+      - '.github/workflows/partial-mcp-build.yaml'
+      - '.github/workflows/partial-api-build.yaml'
+      - '.github/workflows/docker-publish.yaml'
+      - '.github/workflows/partial-docker-publish.yaml'
+      - '.github/scripts/verify-image-index.sh'
+      - '.github/scripts/check-ci-image.sh'
+      - '.github/scripts/install-playwright-deps.sh'
       - '.github/workflows/e2e-partial.yaml'
       - '.github/workflows/pull-requests.yaml'
 
 jobs:
+  wasm:
+    name: Build label printing WASM
+    uses: ./.github/workflows/partial-wasm-build.yaml
+
+  frontend-assets:
+    name: Build frontend assets
+    needs: wasm
+    uses: ./.github/workflows/partial-frontend-build.yaml
+    with:
+      playwright-deps: true
+
+  mcp-apps:
+    name: Build and typecheck MCP Apps
+    uses: ./.github/workflows/partial-mcp-build.yaml
+
+  api-amd64:
+    name: API (linux/amd64)
+    needs: [frontend-assets, mcp-apps]
+    uses: ./.github/workflows/partial-api-build.yaml
+    with:
+      arch: amd64
+
+  api-arm64:
+    name: API (linux/arm64)
+    needs: [frontend-assets, mcp-apps]
+    uses: ./.github/workflows/partial-api-build.yaml
+    with:
+      arch: arm64
+
   backend-tests:
     name: "Backend Server Tests"
+    needs: mcp-apps
     uses: ./.github/workflows/partial-backend.yaml
 
   frontend-tests:
     name: "Frontend Tests"
+    needs: wasm
     uses: ./.github/workflows/partial-frontend.yaml
+
+  integration-tests:
+    name: "Frontend integration tests"
+    needs: api-amd64
+    uses: ./.github/workflows/partial-integration.yaml
 
   e2e-tests:
     name: "End-to-End Playwright Tests"
+    needs: api-amd64
     uses: ./.github/workflows/e2e-partial.yaml
 
-  docker-builds:
-    name: "Docker Images"
+  docker-amd64:
+    name: Docker images (amd64)
+    needs: api-amd64
     uses: ./.github/workflows/partial-docker.yaml
+    with:
+      arch: amd64
+      api-sha256: ${{ needs.api-amd64.outputs.sha256 }}
+
+  docker-arm64:
+    name: Docker images (arm64)
+    needs: api-arm64
+    uses: ./.github/workflows/partial-docker.yaml
+    with:
+      arch: arm64
+      api-sha256: ${{ needs.api-arm64.outputs.sha256 }}

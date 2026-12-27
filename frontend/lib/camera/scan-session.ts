@@ -4,18 +4,15 @@
  * overtaken by a later start or a stop is shut down instead of being left
  * running.
  */
-import {
-  acquireBarcodeDecoder,
-  BarcodeDecoderFatalError,
-  type BarcodeDecoder,
-  type DetectedBarcode,
-} from "../scan/decoder";
+import { acquireBarcodeDecoder, BarcodeDecoderFatalError, type BarcodeDecoder } from "../scan/decoder";
+import type { ScanFrame } from "../scan/result";
 import { acquireStream } from "./stream";
 
 const DEFAULT_INTERVAL = 100;
 
 export interface ScanSessionOptions {
   intervalMs?: number;
+  observeEmptyFrames?: boolean;
   media?: Pick<MediaDevices, "getUserMedia">;
 }
 
@@ -49,7 +46,7 @@ export function createScanSession(
     video: HTMLVideoElement,
     activeDecoder: BarcodeDecoder,
     decoderReady: Promise<void>,
-    onDetect: (barcodes: DetectedBarcode[]) => void,
+    onDetect: (frame: ScanFrame) => void,
     onError?: (error: unknown) => void
   ) {
     try {
@@ -67,9 +64,9 @@ export function createScanSession(
         if (session !== mine) return;
         try {
           if (video.readyState >= 2) {
-            const barcodes = await activeDecoder.decode(video);
+            const frame = await activeDecoder.decode(video);
             if (session !== mine) return;
-            if (barcodes.length > 0) onDetect(barcodes);
+            if (frame && (frame.barcodes.length > 0 || options.observeEmptyFrames)) onDetect(frame);
           }
         } catch (error) {
           if (session !== mine) return;
@@ -95,7 +92,7 @@ export function createScanSession(
   async function start(
     constraints: MediaStreamConstraints,
     video: HTMLVideoElement,
-    onDetect: (barcodes: DetectedBarcode[]) => void,
+    onDetect: (frame: ScanFrame) => void,
     onError?: (error: unknown) => void
   ): Promise<boolean> {
     stop();

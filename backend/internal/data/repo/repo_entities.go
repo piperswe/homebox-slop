@@ -15,6 +15,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/samber/lo"
 	"github.com/samber/lo/mutable"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
@@ -24,6 +25,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageenergyevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
@@ -212,14 +214,12 @@ type (
 		EntityType *EntityTypeSummary `json:"entityType,omitempty" extensions:"x-nullable,x-omitempty"`
 		Tags       []TagSummary       `json:"tags"`
 
-		// BoxCode is the value of the "Box Code" custom field, for list cards.
-		BoxCode string `json:"boxCode,omitempty" extensions:"x-nullable,x-omitempty"`
-
 		ImageID     *uuid.UUID `json:"imageId,omitempty"     extensions:"x-nullable,x-omitempty"`
 		ThumbnailId *uuid.UUID `json:"thumbnailId,omitempty" extensions:"x-nullable,x-omitempty"`
 
 		// Sale details
-		SoldDate types.Date `json:"soldDate"`
+		SoldDate            types.Date `json:"soldDate"`
+		DispositionRecorded bool       `json:"dispositionRecorded,omitempty" extensions:"x-nullable,x-omitempty"`
 
 		// Container-specific (populated when querying locations)
 		ItemCount float64 `json:"itemCount,omitempty"`
@@ -283,6 +283,24 @@ type (
 	}
 )
 
+func withEntitySummaryEdges(q *ent.EntityQuery) *ent.EntityQuery {
+	return q.
+		WithTag().
+		// The parent's type tells the UI whether to link it as an item or a
+		// location; the location edge is the item's own location (#1688).
+		WithParent(func(eq *ent.EntityQuery) {
+			eq.WithEntityType()
+		}).
+		WithLocation().
+		WithEntityType().
+		WithAttachments(func(aq *ent.AttachmentQuery) {
+			aq.Where(
+				attachment.Primary(true),
+			)
+			aq.WithThumbnail()
+		})
+}
+
 var mapEntitiesSummaryErr = mapTEachErrFunc(mapEntitySummary)
 
 func mapEntitySummary(e *ent.Entity) EntitySummary {
@@ -339,7 +357,6 @@ func mapEntitySummary(e *ent.Entity) EntitySummary {
 		Location:   location,
 		EntityType: et,
 		Tags:       tags,
-		BoxCode:    boxCode(e.Edges.Fields),
 
 		// Warranty
 		Insured:     e.Insured,
@@ -347,7 +364,8 @@ func mapEntitySummary(e *ent.Entity) EntitySummary {
 		ThumbnailId: thumbnailID,
 
 		// Sale
-		SoldDate: types.DateFromDBTime(e.SoldDate),
+		SoldDate:            types.DateFromDBTime(e.SoldDate),
+		DispositionRecorded: e.GarageDispositionKind != "",
 	}
 }
 
@@ -487,6 +505,7 @@ func (r *EntityRepository) GetWarrantyExpiringOn(ctx context.Context, gid uuid.U
 			entity.WarrantyExpiresGTE(start),
 			entity.WarrantyExpiresLT(end),
 			entity.Not(entity.HasGarageCoverageTermsWith(garagecoverageterm.LegacyLinked(true))),
+			entity.Not(vehicleDispositionPredicate()),
 		).
 		All(ctx)
 	if err != nil {
@@ -1200,22 +1219,7 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 		Str("orderDirection", q.OrderDirection).
 		Msg("QueryByGroup order")
 
-	qb = qb.
-		WithTag().
-		// The parent's type tells the UI whether to link it as an item or a
-		// location; the location edge is the item's own location (#1688).
-		WithParent(func(eq *ent.EntityQuery) {
-			eq.WithEntityType()
-		}).
-		WithLocation().
-		WithEntityType().
-		WithFields(boxCodeFields).
-		WithAttachments(func(aq *ent.AttachmentQuery) {
-			aq.Where(
-				attachment.Primary(true),
-			)
-			aq.WithThumbnail()
-		})
+	qb = withEntitySummaryEdges(qb)
 
 	if q.Page != -1 || q.PageSize != -1 {
 		qb = qb.
@@ -1359,7 +1363,6 @@ func (r *EntityRepository) QueryByAssetID(ctx context.Context, gid uuid.UUID, as
 			}).
 			WithLocation().
 			WithEntityType().
-			WithFields(boxCodeFields).
 			WithAttachments(func(aq *ent.AttachmentQuery) {
 				aq.WithThumbnail()
 			}).
@@ -1866,6 +1869,7 @@ func (r *EntityRepository) DeleteByGroup(ctx context.Context, gid, id uuid.UUID)
 }
 
 type EntityDeletionPreview struct {
+	OwnershipRecords int `json:"ownershipRecords"`
 	serviceInventoryCount
 	scheduleInventoryCount
 	issueInventoryCount
@@ -1874,6 +1878,7 @@ type EntityDeletionPreview struct {
 	GarageCorrections    int                   `json:"garageCorrections"`
 	VehicleProfiles      int                   `json:"vehicleProfiles"`
 	UsageMeters          int                   `json:"usageMeters"`
+	EnergyEvents         int                   `json:"energyEvents"`
 	UsageReadings        int                   `json:"usageReadings"`
 	MaintenanceEntries   int                   `json:"maintenanceEntries"`
 	Attachments          int                   `json:"attachments"`
@@ -1903,6 +1908,10 @@ func (r *EntityRepository) DeletionPreview(ctx context.Context, gid, id uuid.UUI
 	if err != nil {
 		return result, err
 	}
+	result.EnergyEvents, err = energyForItem(r.db, gid, id).Where(garageenergyevent.Removed(false)).Count(ctx)
+	if err != nil {
+		return result, err
+	}
 	result.MaintenanceEntries, err = r.db.MaintenanceEntry.Query().Where(maintenanceentry.HasEntityWith(entity.ID(id))).Count(ctx)
 	if err != nil {
 		return result, err
@@ -1916,6 +1925,10 @@ func (r *EntityRepository) DeletionPreview(ctx context.Context, gid, id uuid.UUI
 		return result, err
 	}
 	result.scheduleInventoryCount, err = countScheduleInventory(ctx, r.db, gid, id)
+	if err != nil {
+		return result, err
+	}
+	result.OwnershipRecords, err = countOwnershipHistory(ctx, r.db, gid, []uuid.UUID{id})
 	if err != nil {
 		return result, err
 	}
@@ -1966,6 +1979,9 @@ func (r *EntityRepository) DeleteWithGarageConfirmation(ctx context.Context, gid
 
 func deleteEntities(ctx context.Context, tx *ent.Tx, gid uuid.UUID, cleanCollectionParts bool, filters ...predicate.Entity) (int, error) {
 	filters = append(filters, entity.HasGroupWith(group.ID(gid)))
+	if _, err := tx.GarageEnergyEvent.Delete().Where(garageenergyevent.HasEntityWith(filters...)).Exec(ctx); err != nil {
+		return 0, err
+	}
 	if err := removeItemIssues(ctx, tx, filters); err != nil {
 		return 0, err
 	}
@@ -2120,7 +2136,10 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 		recordSpanError(span, err)
 		return err
 	}
-	if err := assertEntityInGroup(ctx, db.Entity, gid, data.ID); err != nil {
+	priorPrices, err := db.Entity.Query().Where(entity.ID(data.ID), entity.HasGroupWith(group.ID(gid))).
+		Select(entity.FieldPurchasePrice, entity.FieldSoldPrice, entity.FieldSoldDate, entity.FieldGarageDispositionKind,
+			entity.FieldGarageDispositionPrecision, entity.FieldGarageDispositionDate).Only(ctx)
+	if err != nil {
 		recordSpanError(span, err)
 		return err
 	}
@@ -2145,10 +2164,21 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 		return err
 	}
 	soldDate := data.SoldDate.Time()
+	explicitDisposition := priorPrices.GarageDispositionKind != ""
+	resumeSaleDate := &soldDate
+	if explicitDisposition {
+		if data.SoldDate.String() != types.DateFromDBTime(priorPrices.SoldDate).String() || data.SoldPrice != priorPrices.SoldPrice {
+			return ErrDispositionConflict
+		}
+		if lastDay := dispositionLastDay(priorPrices); lastDay != "" && data.PurchaseDate.String() > lastDay {
+			return ErrDispositionConflict
+		}
+		resumeSaleDate = nil
+	}
 	if err := checkPartsSale(ctx, db, gid, data.ID, soldDate, data.GarageSaleIncludes, data.GarageSaleKeeps); err != nil {
 		return err
 	}
-	if err := prepareGarageResume(ctx, tx, gid, data.ID, &data.Archived, &soldDate, data.ConfirmGarageResume); err != nil {
+	if err := prepareGarageResume(ctx, tx, gid, data.ID, &data.Archived, resumeSaleDate, data.ConfirmGarageResume); err != nil {
 		recordSpanError(span, err)
 		return err
 	}
@@ -2182,6 +2212,15 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 		SetQuantity(data.Quantity).
 		SetAssetID(int64(data.AssetID)).
 		SetSyncChildEntityLocations(data.SyncChildEntityLocations)
+
+	// Inventory inputs cannot distinguish an empty price from zero. Keep an
+	// explicit Garage confirmation only while its recorded price is unchanged.
+	if data.PurchasePrice != priorPrices.PurchasePrice {
+		q.SetGaragePurchasePriceKnown(false)
+	}
+	if !explicitDisposition && (data.SoldPrice != priorPrices.SoldPrice || !garage.HasInventoryDate(soldDate)) {
+		q.SetGarageSalePriceKnown(false)
+	}
 
 	// Date fields are nullable. Writing types.Date{}.Time() would persist
 	// the 0001-01-01 sentinel that ZeroOutTimeFields then has to chase —

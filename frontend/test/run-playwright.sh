@@ -22,17 +22,21 @@ if curl -s -o /dev/null --max-time 1 "$base_url/api/v1/status"; then
   exit 1
 fi
 
-echo "Building the Playwright API server"
-(cd "$frontend_dir/../backend" && go build -o "$e2e_tmp/homebox-playwright-api" ./app/api)
+api_binary=${E2E_API_BINARY:-"$e2e_tmp/homebox-playwright-api"}
+if [ -z "${E2E_API_BINARY:-}" ]; then
+  echo "Building the Playwright API server"
+  (cd "$frontend_dir/../backend" && go build -o "$api_binary" ./app/api)
+fi
 
 echo "Starting the Playwright API server with the Garage condition fixture"
 HBOX_WEB_HOST=127.0.0.1 HBOX_WEB_PORT=7745 \
   HBOX_DEMO=true HBOX_AUTH_RATE_LIMIT_ENABLED=false UNSAFE_DISABLE_PASSWORD_PROJECTION=yes_i_am_sure \
+  HBOX_AUTH_API_KEY_PEPPER="${HBOX_AUTH_API_KEY_PEPPER:-dev-only-pepper-not-for-production-use-32b+}" \
   HBOX_DATABASE_DRIVER=sqlite3 \
   HBOX_DATABASE_SQLITE_PATH="$e2e_tmp/homebox.db?_pragma=busy_timeout=5000&_pragma=journal_mode=WAL&_fk=1&_time_format=sqlite" \
   HBOX_STORAGE_CONN_STRING="file://$e2e_tmp" \
   HBOX_GARAGE_CATALOG_PATH="$frontend_dir/test/e2e/fixtures/garage-condition-catalog.json" \
-  "$e2e_tmp/homebox-playwright-api" >"$e2e_tmp/api.log" 2>&1 &
+  "$api_binary" >"$e2e_tmp/api.log" 2>&1 &
 e2e_api_pid=$!
 
 attempt=0
@@ -58,4 +62,4 @@ echo "Playwright API server ready at $base_url"
 cd "$frontend_dir"
 unset TEST_SHUTDOWN_API_SERVER
 E2E_GARAGE_CONDITION_CATALOG=true E2E_BASE_URL="$base_url" \
-  pnpm exec playwright test -c ./test/playwright.config.ts "$@"
+  ./node_modules/.bin/playwright test -c ./test/playwright.config.ts "$@"

@@ -57,6 +57,8 @@ const (
 	FieldPurchaseFrom = "purchase_from"
 	// FieldPurchasePrice holds the string denoting the purchase_price field in the database.
 	FieldPurchasePrice = "purchase_price"
+	// FieldGaragePurchasePriceKnown holds the string denoting the garage_purchase_price_known field in the database.
+	FieldGaragePurchasePriceKnown = "garage_purchase_price_known"
 	// FieldEstimatedMarketValue holds the string denoting the estimated_market_value field in the database.
 	FieldEstimatedMarketValue = "estimated_market_value"
 	// FieldEstimatedMarketValueDate holds the string denoting the estimated_market_value_date field in the database.
@@ -69,6 +71,16 @@ const (
 	FieldSoldTo = "sold_to"
 	// FieldSoldPrice holds the string denoting the sold_price field in the database.
 	FieldSoldPrice = "sold_price"
+	// FieldGarageSalePriceKnown holds the string denoting the garage_sale_price_known field in the database.
+	FieldGarageSalePriceKnown = "garage_sale_price_known"
+	// FieldGarageDispositionKind holds the string denoting the garage_disposition_kind field in the database.
+	FieldGarageDispositionKind = "garage_disposition_kind"
+	// FieldGarageDispositionPrecision holds the string denoting the garage_disposition_precision field in the database.
+	FieldGarageDispositionPrecision = "garage_disposition_precision"
+	// FieldGarageDispositionDate holds the string denoting the garage_disposition_date field in the database.
+	FieldGarageDispositionDate = "garage_disposition_date"
+	// FieldGarageDispositionNotes holds the string denoting the garage_disposition_notes field in the database.
+	FieldGarageDispositionNotes = "garage_disposition_notes"
 	// FieldSoldNotes holds the string denoting the sold_notes field in the database.
 	FieldSoldNotes = "sold_notes"
 	// EdgeGroup holds the string denoting the group edge name in mutations.
@@ -202,12 +214,18 @@ var Columns = []string{
 	FieldPurchaseDate,
 	FieldPurchaseFrom,
 	FieldPurchasePrice,
+	FieldGaragePurchasePriceKnown,
 	FieldEstimatedMarketValue,
 	FieldEstimatedMarketValueDate,
 	FieldEstimatedMarketValueJustification,
 	FieldSoldDate,
 	FieldSoldTo,
 	FieldSoldPrice,
+	FieldGarageSalePriceKnown,
+	FieldGarageDispositionKind,
+	FieldGarageDispositionPrecision,
+	FieldGarageDispositionDate,
+	FieldGarageDispositionNotes,
 	FieldSoldNotes,
 }
 
@@ -280,10 +298,30 @@ var (
 	DefaultNotifyWarrantyExpiration bool
 	// DefaultPurchasePrice holds the default value on creation for the "purchase_price" field.
 	DefaultPurchasePrice float64
+	// DefaultGaragePurchasePriceKnown holds the default value on creation for the "garage_purchase_price_known" field.
+	DefaultGaragePurchasePriceKnown bool
 	// EstimatedMarketValueJustificationValidator is a validator for the "estimated_market_value_justification" field. It is called by the builders before save.
 	EstimatedMarketValueJustificationValidator func(string) error
 	// DefaultSoldPrice holds the default value on creation for the "sold_price" field.
 	DefaultSoldPrice float64
+	// DefaultGarageSalePriceKnown holds the default value on creation for the "garage_sale_price_known" field.
+	DefaultGarageSalePriceKnown bool
+	// DefaultGarageDispositionKind holds the default value on creation for the "garage_disposition_kind" field.
+	DefaultGarageDispositionKind string
+	// GarageDispositionKindValidator is a validator for the "garage_disposition_kind" field. It is called by the builders before save.
+	GarageDispositionKindValidator func(string) error
+	// DefaultGarageDispositionPrecision holds the default value on creation for the "garage_disposition_precision" field.
+	DefaultGarageDispositionPrecision string
+	// GarageDispositionPrecisionValidator is a validator for the "garage_disposition_precision" field. It is called by the builders before save.
+	GarageDispositionPrecisionValidator func(string) error
+	// DefaultGarageDispositionDate holds the default value on creation for the "garage_disposition_date" field.
+	DefaultGarageDispositionDate string
+	// GarageDispositionDateValidator is a validator for the "garage_disposition_date" field. It is called by the builders before save.
+	GarageDispositionDateValidator func(string) error
+	// DefaultGarageDispositionNotes holds the default value on creation for the "garage_disposition_notes" field.
+	DefaultGarageDispositionNotes string
+	// GarageDispositionNotesValidator is a validator for the "garage_disposition_notes" field. It is called by the builders before save.
+	GarageDispositionNotesValidator func(string) error
 	// SoldNotesValidator is a validator for the "sold_notes" field. It is called by the builders before save.
 	SoldNotesValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
@@ -403,6 +441,11 @@ func ByPurchasePrice(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPurchasePrice, opts...).ToFunc()
 }
 
+// ByGaragePurchasePriceKnown orders the results by the garage_purchase_price_known field.
+func ByGaragePurchasePriceKnown(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldGaragePurchasePriceKnown, opts...).ToFunc()
+}
+
 // ByEstimatedMarketValue orders the results by the estimated_market_value field.
 func ByEstimatedMarketValue(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldEstimatedMarketValue, opts...).ToFunc()
@@ -431,6 +474,31 @@ func BySoldTo(opts ...sql.OrderTermOption) OrderOption {
 // BySoldPrice orders the results by the sold_price field.
 func BySoldPrice(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSoldPrice, opts...).ToFunc()
+}
+
+// ByGarageSalePriceKnown orders the results by the garage_sale_price_known field.
+func ByGarageSalePriceKnown(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldGarageSalePriceKnown, opts...).ToFunc()
+}
+
+// ByGarageDispositionKind orders the results by the garage_disposition_kind field.
+func ByGarageDispositionKind(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldGarageDispositionKind, opts...).ToFunc()
+}
+
+// ByGarageDispositionPrecision orders the results by the garage_disposition_precision field.
+func ByGarageDispositionPrecision(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldGarageDispositionPrecision, opts...).ToFunc()
+}
+
+// ByGarageDispositionDate orders the results by the garage_disposition_date field.
+func ByGarageDispositionDate(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldGarageDispositionDate, opts...).ToFunc()
+}
+
+// ByGarageDispositionNotes orders the results by the garage_disposition_notes field.
+func ByGarageDispositionNotes(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldGarageDispositionNotes, opts...).ToFunc()
 }
 
 // BySoldNotes orders the results by the sold_notes field.

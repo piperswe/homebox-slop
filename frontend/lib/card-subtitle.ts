@@ -1,21 +1,10 @@
-export type CardSubtitleMode = "none" | "assetId" | "boxCode";
+export type CardSubtitleMode = "none" | "assetId";
+type CardItem = { assetId?: string | null };
 
-type CardItem = { assetId?: string | null; boxCode?: string | null };
-
-/** The line under an item card's title, or null for no line at all. */
+/** Old saved preferences fall back to the native asset ID. */
 export function cardSubtitle(item: CardItem, mode: string, hideBlank: boolean): string | null {
-  if (mode !== "assetId" && mode !== "boxCode") {
-    return null;
-  }
-
-  let value = ((mode === "assetId" ? item.assetId : item.boxCode) ?? "").trim();
-  // Asset ID zero means none has been assigned.
-  if (mode === "assetId" && /^[0-]*$/.test(value)) {
-    value = "";
-  }
-
-  if (value) {
-    return value;
-  }
+  if (mode !== "assetId" && mode !== "boxCode") return null;
+  const value = (item.assetId ?? "").trim();
+  if (value && !/^[0-]*$/.test(value)) return value;
   return hideBlank ? null : "—";
 }

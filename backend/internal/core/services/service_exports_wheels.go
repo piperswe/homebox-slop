@@ -14,7 +14,7 @@ var wheelsArchiveTables = []tableSpec{
 	},
 	{
 		name: wheelMeasurementTable, firstVersion: wheelsArchiveVersion, pkCol: "id",
-		scope: "group_id = ?", groupCols: []string{garagewheelmeasurement.FieldGroupID},
+		scope: garageExportGroupScope, groupCols: []string{garagewheelmeasurement.FieldGroupID},
 		fkCols: map[string]string{"item_id": entitiesTable, "tire_id": entitiesTable, garagewheelmeasurement.FieldRoleID: serviceRoleTable, garagewheelmeasurement.FieldLineID: partsServiceLinesTable},
 	},
 }

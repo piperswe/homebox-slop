@@ -119,14 +119,10 @@ type EntityTemplateCreateItemRequest struct {
 }
 
 // mergeTemplateAndImportedFields replaces matching template defaults and keeps
-// every imported entry, including identifiers that share a name and type. The
-// box code fields hold one value each, so they match by name whatever the type.
+// every imported entry, including identifiers that share a name and type.
 func mergeTemplateAndImportedFields(templateFields, importedFields []repo.EntityFieldData) []repo.EntityFieldData {
 	type fieldKey struct{ kind, name string }
 	key := func(field repo.EntityFieldData) fieldKey {
-		if field.Name == "Box Code" || field.Name == "Box Code Raw Value" {
-			return fieldKey{name: field.Name}
-		}
 		return fieldKey{field.Type, field.Name}
 	}
 	imported := make(map[fieldKey]struct{}, len(importedFields))

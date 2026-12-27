@@ -34,17 +34,36 @@ func reminderCollectionItems(ctx context.Context, db *ent.Client, gid, cursor uu
 	return query.Order(ent.Asc(entity.FieldID)).Limit(limit).All(ctx)
 }
 
-func garageOwnershipNotices(ctx context.Context, db *ent.Client, gid uuid.UUID, item *ent.Entity, today string) ([]reminders.Notice, error) {
-	renewals, err := renewalTermsForItem(db, gid, item.ID).
+type ownershipReminderTerms struct {
+	renewals map[uuid.UUID][]*ent.GarageRenewalTerm
+	coverage map[uuid.UUID][]*ent.GarageCoverageTerm
+}
+
+func loadOwnershipReminderTerms(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID) (ownershipReminderTerms, error) {
+	renewals, err := db.GarageRenewalTerm.Query().Where(garagerenewalterm.EntityIDIn(ids...),
+		garagerenewalterm.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).
 		Order(ent.Desc(garagerenewalterm.FieldEffectiveOn), ent.Asc(garagerenewalterm.FieldID)).All(ctx)
 	if err != nil {
-		return nil, err
+		return ownershipReminderTerms{}, err
 	}
-	coverage, err := coverageTermsForItem(db, gid, item.ID).All(ctx)
+	coverage, err := db.GarageCoverageTerm.Query().Where(garagecoverageterm.EntityIDIn(ids...),
+		garagecoverageterm.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).All(ctx)
 	if err != nil {
-		return nil, err
+		return ownershipReminderTerms{}, err
 	}
-	out := garageRenewalNotices(renewals, today)
+	out := ownershipReminderTerms{renewals: make(map[uuid.UUID][]*ent.GarageRenewalTerm), coverage: make(map[uuid.UUID][]*ent.GarageCoverageTerm)}
+	for _, term := range renewals {
+		out.renewals[term.EntityID] = append(out.renewals[term.EntityID], term)
+	}
+	for _, term := range coverage {
+		out.coverage[term.EntityID] = append(out.coverage[term.EntityID], term)
+	}
+	return out, nil
+}
+
+func (terms ownershipReminderTerms) notices(ctx context.Context, db *ent.Client, gid uuid.UUID, item *ent.Entity, today string) ([]reminders.Notice, error) {
+	out := garageRenewalNotices(terms.renewals[item.ID], today)
+	coverage := terms.coverage[item.ID]
 	successors := coverageSuccessors(coverage)
 	histories := make(map[uuid.UUID]garage.UsageHistory)
 	for _, row := range coverage {
@@ -111,7 +130,7 @@ func (r *GarageRepository) EnrollGarageLegacy(ctx context.Context, tx *ent.Tx, g
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if garage.ItemLifecycle(item.Archived, item.SoldDate) != garage.Active {
+	if itemLifecycle(item) != garage.Active {
 		return uuid.Nil, fmt.Errorf("%w: enroll the warranty on an active item", ErrOwnershipConflict)
 	}
 	review, err := legacyWarrantyReview(item, now)

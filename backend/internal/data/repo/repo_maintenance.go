@@ -22,18 +22,19 @@ import (
 
 type MaintenanceEntryWithDetails struct {
 	MaintenanceEntry
-	ItemName         string                  `json:"itemName"`
-	ItemID           uuid.UUID               `json:"itemID"`
-	EffectiveStatus  MaintenanceFilterStatus `json:"effectiveStatus"`
-	Today            string                  `json:"today"`
-	TimeZone         string                  `json:"timeZone"`
-	ServiceVisitID   *uuid.UUID              `json:"serviceVisitId,omitempty"   extensions:"x-nullable,x-omitempty"`
-	AppointmentID    *uuid.UUID              `json:"appointmentId,omitempty"    extensions:"x-nullable,x-omitempty"`
-	ProviderID       *uuid.UUID              `json:"providerId,omitempty"       extensions:"x-nullable,x-omitempty"`
-	ProviderName     string                  `json:"providerName,omitempty"     extensions:"x-nullable,x-omitempty"`
-	ServiceCost      *garage.ServiceCost     `json:"serviceCost,omitempty"      extensions:"x-nullable,x-omitempty"`
-	CurrencyExponent int                     `json:"currencyExponent,omitempty" extensions:"x-nullable,x-omitempty"`
-	CountsAsSpend    bool                    `json:"countsAsSpend"`
+	ItemName          string                  `json:"itemName"`
+	ItemID            uuid.UUID               `json:"itemID"`
+	EffectiveStatus   MaintenanceFilterStatus `json:"effectiveStatus"`
+	Today             string                  `json:"today"`
+	TimeZone          string                  `json:"timeZone"`
+	ServiceVisitID    *uuid.UUID              `json:"serviceVisitId,omitempty"   extensions:"x-nullable,x-omitempty"`
+	AppointmentID     *uuid.UUID              `json:"appointmentId,omitempty"    extensions:"x-nullable,x-omitempty"`
+	ProviderID        *uuid.UUID              `json:"providerId,omitempty"       extensions:"x-nullable,x-omitempty"`
+	ProviderName      string                  `json:"providerName,omitempty"     extensions:"x-nullable,x-omitempty"`
+	ServiceCost       *garage.ServiceCost     `json:"serviceCost,omitempty"      extensions:"x-nullable,x-omitempty"`
+	CurrencyExponent  int                     `json:"currencyExponent,omitempty" extensions:"x-nullable,x-omitempty"`
+	CountsAsSpend     bool                    `json:"countsAsSpend"`
+	LegacyCostOmitted bool                    `json:"legacyCostOmitted"`
 }
 
 type MaintenanceFilterStatus string
@@ -246,10 +247,11 @@ func (r *MaintenanceEntryRepository) maintenanceDetails(ctx context.Context, gid
 		var visitID uuid.UUID
 		if v != nil {
 			visitID = v.ID
-			cost := visitAsCost(v.Payer, v.CostKind, v.PriceCurrency, v.TotalMinor)
+			cost := visitStoredCost(v)
 			mapped.ServiceVisitID, mapped.ServiceCost = &v.ID, &cost
 			mapped.ProviderID, mapped.ProviderName, mapped.CurrencyExponent = v.ProviderID, v.ProviderName, v.CurrencyExponent
-			mapped.CountsAsSpend = cost.CountsAsSpend()
+			mapped.LegacyCostOmitted = cost.CountsAsSpend() && v.TransactionCurrency != nil && cost.Converted == nil
+			mapped.CountsAsSpend = cost.CountsAsSpend() && !mapped.LegacyCostOmitted
 		}
 		if matcher.matches(mapped, v, withOperation[visitID]) {
 			out = append(out, mapped)

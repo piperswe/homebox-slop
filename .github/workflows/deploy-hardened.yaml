@@ -1,11 +1,10 @@
 name: Deploy hardened
 
-# The merge job is the last job of "Docker publish hardened", so a successful
-# run of that workflow means the new image tags are in GHCR.
+# Deploy only after all variants have finished publishing the main revision.
 on:
   workflow_run:
     workflows:
-      - Docker publish hardened
+      - Publish HomeBox container images
     types:
       - completed
     branches:
@@ -22,7 +21,10 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     if: >-
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')) ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
 
     steps:

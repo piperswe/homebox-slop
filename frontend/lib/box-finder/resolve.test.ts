@@ -54,22 +54,17 @@ function fakeApi(entities: Fake[]): BoxFinderApi {
           if (!!e.location !== !!q.isLocation || e.archived) return false;
           if (q.parentIds?.length && !q.parentIds.includes(effectiveLocation(e) ?? "")) return false;
           if (q.parentItemIds?.length && !q.parentItemIds.includes(e.parent ?? "")) return false;
-          if (
-            q.fields?.length &&
-            !q.fields.some(f => f === `Box Code=${e.code}` || f === `Box Code Raw Value=${e.raw}`)
-          )
-            return false;
+          if (q.fields?.length) throw new Error("Legacy custom-field lookup is not permitted");
           return true;
         });
         return ok({ items: items.map(summary) } as never);
       },
-      fields: {
-        getAllValues: name =>
-          ok(entities.flatMap(e => (name === "Box Code" ? (e.code ? [e.code] : []) : e.raw ? [e.raw] : []))),
-      },
     },
     assets: {
-      get: id => ok({ items: entities.filter(e => e.assetId?.replace(/\D/g, "").replace(/^0+/, "") === id) as never }),
+      get: id =>
+        ok({
+          items: entities.filter(e => e.assetId?.replace(/\D/g, "").replace(/^0+/, "") === id) as never,
+        }),
     },
   };
 }
@@ -78,7 +73,13 @@ const ids = (list: { id: string }[]) => list.map(e => e.id).sort();
 
 const inventory: Fake[] = [
   { id: "garage", location: true },
-  { id: "shelf", location: true, parent: "garage", code: "BOX-3", assetId: "000-007" },
+  {
+    id: "shelf",
+    location: true,
+    parent: "garage",
+    code: "BOX-3",
+    assetId: "000-007",
+  },
   { id: "drill", parent: "shelf", code: "Tools", raw: "VENDOR|tools|1" },
   { id: "camera", parent: "garage", code: "Tools" },
   { id: "lens", parent: "camera" },
@@ -90,113 +91,51 @@ const inventory: Fake[] = [
 
 describe("resolveTarget", () => {
   test("a location: its labels and everything stored in it", async () => {
-    const result = await resolveTarget(fakeApi(inventory), { type: "entity", id: "shelf" });
+    const result = await resolveTarget(fakeApi(inventory), {
+      type: "entity",
+      id: "shelf",
+    });
     expect(result.target).toEqual({
       entityIds: ["shelf"],
       assetIds: ["7"],
-      codes: ["BOX-3"],
-      rawValues: [],
-      otherRawValues: [],
     });
     expect(ids(result.contents)).toEqual(["battery", "charger", "drill"]);
   });
 
   test("an item container leaves out children stored elsewhere", async () => {
-    const result = await resolveTarget(fakeApi(inventory), { type: "entity", id: "camera" });
+    const result = await resolveTarget(fakeApi(inventory), {
+      type: "entity",
+      id: "camera",
+    });
     expect(ids(result.contents)).toEqual(["lens"]);
-    expect(result.target.codes).toEqual(["Tools"]);
+    expect(result.target.entityIds).toEqual(["camera"]);
   });
 
   test("a loose item does not take on its box's code", async () => {
-    const result = await resolveTarget(fakeApi(inventory), { type: "entity", id: "lens" });
-    expect(result.target.codes).toEqual([]);
-  });
-
-  test("a box code found on a location, ignoring case", async () => {
-    const result = await resolveTarget(fakeApi(inventory), { type: "code", code: "box-3" });
-    expect(result.target.entityIds).toEqual(["shelf"]);
-    expect(ids(result.contents)).toEqual(["battery", "charger", "drill"]);
-  });
-
-  test("items carrying a box code are contents, never identifiers", async () => {
-    const result = await resolveTarget(fakeApi(inventory), { type: "code", code: "tools" });
-    expect(result.target).toEqual({
-      entityIds: [],
-      assetIds: [],
-      codes: ["tools", "Tools"],
-      rawValues: ["VENDOR|tools|1"],
-      otherRawValues: [],
+    const result = await resolveTarget(fakeApi(inventory), {
+      type: "entity",
+      id: "lens",
     });
-    expect(ids(result.contents)).toEqual(["camera", "charger", "drill", "lens"]);
-    expect(matchesTarget("/item/camera", result.target)).toBe(false);
+    expect(result.target.entityIds).toEqual(["lens"]);
   });
 
-  test("an unknown code matches no entity and lists nothing", async () => {
-    for (const api of [fakeApi(inventory), fakeApi([{ id: "a" }, { id: "l", location: true }])]) {
-      const result = await resolveTarget(api, { type: "code", code: "NOPE" });
-      expect(result).toMatchObject({ notFound: true, contents: [], containers: [] });
-      expect(result.target.entityIds).toEqual([]);
-    }
+  test("legacy fields cannot hijack a native asset", async () => {
+    const result = await resolveTarget(fakeApi(inventory), {
+      type: "asset",
+      assetId: "100-234",
+    });
+    expect(result.target.entityIds).toEqual(["unrelated"]);
+    expect(ids(result.contents)).toEqual(["unrelated"]);
   });
 
-  test("an asset id, typed as a code or on its own", async () => {
-    for (const ref of [
-      { type: "asset", assetId: "000-012" },
-      { type: "code", code: "000012" },
-    ] as const) {
-      const result = await resolveTarget(fakeApi(inventory), ref);
-      expect(result.target.entityIds).toEqual(["charger"]);
-      expect(ids(result.contents)).toEqual(["charger"]);
-    }
-  });
-
-  test("a numeric box code does not drag in the asset of that number", async () => {
-    const result = await resolveTarget(fakeApi(inventory), { type: "code", code: "100234" });
-    expect(result.target.entityIds).toEqual([]);
-    expect(ids(result.contents)).toEqual(["crate"]);
-  });
-
-  test("a typed asset number stops matching as bare text once found", async () => {
-    const result = await resolveTarget(fakeApi(inventory), { type: "code", code: "000012" });
-    expect(matchesTarget("000012", result.target)).toBe(false);
-    expect(matchesTarget("000-012", result.target)).toBe(true);
-  });
-
-  test("a container learns the label values its box's entries record", async () => {
-    const api = fakeApi([
-      { id: "shelf", location: true, code: "B1" },
-      { id: "saw", code: "B1", raw: "sticker-1" },
-      { id: "other", code: "B2", raw: "sticker-2" },
-    ]);
-    const result = await resolveTarget(api, { type: "entity", id: "shelf" });
-    expect(result.target.rawValues).toEqual(["sticker-1"]);
-    expect(result.target.otherRawValues).toEqual([]);
-  });
-
-  test("only an active entry's recorded label can veto a code", async () => {
-    for (const archived of [false, true]) {
-      const api = fakeApi([
-        { id: "shelf", location: true, code: "B1" },
-        { id: "old", code: "B2", raw: "CRATE:B1", archived },
-      ]);
-      const pattern = { type: "affix" as const, prefix: "CRATE:", suffix: "" };
-      const context = {
-        rules: [{ id: "r", name: "Crates", enabled: true, pattern, samples: [] }],
-        mode: "compatible" as const,
-      };
-      const result = await resolveTarget(api, { type: "entity", id: "shelf" }, context);
-      expect(matchesTarget("CRATE:B1", result.target, context)).toBe(archived);
-    }
-  });
-
-  test("a box found by a typed asset number keeps its recorded labels", async () => {
-    const api = fakeApi([
-      { id: "shelf", location: true, code: "B1", assetId: "000-007" },
-      { id: "saw", code: "B1", raw: "sticker-1" },
-    ]);
-    const result = await resolveTarget(api, { type: "code", code: "000007" });
-    expect(result.target.rawValues).toEqual(["sticker-1"]);
-    expect(matchesTarget("sticker-1", result.target)).toBe(true);
+  test("native asset lookup returns the container and current contents, not legacy matches", async () => {
+    const result = await resolveTarget(fakeApi(inventory), {
+      type: "asset",
+      assetId: "000-007",
+    });
+    expect(result.target).toEqual({ entityIds: ["shelf"], assetIds: ["7"] });
+    expect(ids(result.contents)).toEqual(["battery", "charger", "drill"]);
+    expect(matchesTarget("BOX-3", result.target)).toBe(false);
   });
 
   test("archived entries are left out of asset lookups and child locations", async () => {
@@ -205,7 +144,10 @@ describe("resolveTarget", () => {
       { id: "shelf", location: true },
       { id: "drawer", location: true, parent: "shelf", archived: true },
     ]);
-    const asset = await resolveTarget(api, { type: "asset", assetId: "000-007" });
+    const asset = await resolveTarget(api, {
+      type: "asset",
+      assetId: "000-007",
+    });
     expect(asset).toMatchObject({ notFound: true, contents: [] });
     expect(asset.target.entityIds).toEqual([]);
     const shelf = await resolveTarget(api, { type: "entity", id: "shelf" });
@@ -220,7 +162,10 @@ describe("resolveTarget", () => {
   });
 
   test("an unknown asset is not found", async () => {
-    const result = await resolveTarget(fakeApi(inventory), { type: "asset", assetId: "999-999" });
+    const result = await resolveTarget(fakeApi(inventory), {
+      type: "asset",
+      assetId: "999-999",
+    });
     expect(result.notFound).toBe(true);
   });
 
@@ -238,16 +183,19 @@ describe("originOptions", () => {
     location: { id: "p", name: "Shelf" },
   } as unknown as EntityOut;
 
-  test("box code, then its container, then itself", () => {
+  test("actual container, then itself", () => {
     expect(originOptions(item, false)).toEqual([
-      { type: "code", code: "B1" },
       { type: "entity", id: "p", name: "Shelf" },
       { type: "entity", id: "i", name: "Drill" },
     ]);
   });
 
   test("an item that holds things comes first", () => {
-    expect(originOptions(item, true)[0]).toEqual({ type: "entity", id: "i", name: "Drill" });
+    expect(originOptions(item, true)[0]).toEqual({
+      type: "entity",
+      id: "i",
+      name: "Drill",
+    });
   });
 
   test("an item stored away from its parent item is sought at its own location", () => {
@@ -258,6 +206,10 @@ describe("originOptions", () => {
       location: { id: "attic", name: "Attic" },
       locationId: "attic",
     } as unknown as EntityOut;
-    expect(originOptions(away, false)[0]).toEqual({ type: "entity", id: "attic", name: "Attic" });
+    expect(originOptions(away, false)[0]).toEqual({
+      type: "entity",
+      id: "attic",
+      name: "Attic",
+    });
   });
 });
