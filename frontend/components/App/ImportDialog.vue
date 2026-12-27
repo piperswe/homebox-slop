@@ -26,10 +26,10 @@
       </div>
 
       <form class="flex flex-col gap-4" @submit.prevent="submitCsvFile">
-        <Input ref="importRef" type="file" accept=".csv,.tsv" @change="setFile" />
+        <Input :key="filePickerGeneration" type="file" accept=".csv,.tsv" :disabled="importLoading" @change="setFile" />
 
         <DialogFooter>
-          <Button type="submit" :disabled="!importCsv"> {{ $t("global.submit") }} </Button>
+          <Button type="submit" :disabled="!importCsv || importLoading"> {{ $t("global.submit") }} </Button>
         </DialogFooter>
       </form>
     </DialogContent>
@@ -38,7 +38,7 @@
 
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
-  import { DialogID } from "@/components/ui/dialog-provider/utils";
+  import { DialogID, useDialog } from "@/components/ui/dialog-provider/utils";
   import { toast } from "@/components/ui/sonner";
   import {
     Dialog,
@@ -50,64 +50,53 @@
   } from "@/components/ui/dialog";
   import { Button } from "@/components/ui/button";
   import { Input } from "@/components/ui/input";
-  type Props = {
-    modelValue?: boolean;
-  };
-
   const { t } = useI18n();
-
-  const props = withDefaults(defineProps<Props>(), {
-    modelValue: false,
-  });
-
-  const emit = defineEmits(["update:modelValue"]);
-
-  const dialog = useVModel(props, "modelValue", emit);
+  const { activeDialog, closeDialog } = useDialog();
 
   const api = useUserApi();
 
   const importCsv = ref<File | undefined>(undefined);
   const importLoading = ref(false);
-  const importRef = ref<HTMLInputElement>();
-  whenever(
-    () => !dialog.value,
-    () => {
+  const filePickerGeneration = ref(0);
+  let generation = 0;
+  watch(
+    activeDialog,
+    (current, previous) => {
+      if (current !== DialogID.Import && previous !== DialogID.Import) return;
+      generation++;
       importCsv.value = undefined;
-    }
+      importLoading.value = false;
+      filePickerGeneration.value++;
+    },
+    { flush: "sync" }
   );
 
   function setFile(e: Event) {
     const result = e.target as HTMLInputElement;
-    if (!result.files || result.files.length === 0) {
-      return;
-    }
-
-    importCsv.value = result.files[0];
+    importCsv.value = result.files?.[0];
   }
 
   async function submitCsvFile() {
+    if (importLoading.value) return;
     if (!importCsv.value) {
       toast.error(t("components.app.import_dialog.toast.please_select_file"));
       return;
     }
-
+    const submittedGeneration = generation;
     importLoading.value = true;
-
-    const { error } = await api.items.import(importCsv.value);
-
-    if (error) {
+    try {
+      const { error } = await api.items.import(importCsv.value);
+      if (error) {
+        toast.error(t("components.app.import_dialog.toast.import_failed"));
+        return;
+      }
+      toast.success(t("components.app.import_dialog.toast.import_success"));
+      if (submittedGeneration === generation) closeDialog(DialogID.Import);
+    } catch {
       toast.error(t("components.app.import_dialog.toast.import_failed"));
+    } finally {
+      // An old submission finishing must not reset a newly opened picker.
+      if (submittedGeneration === generation) importLoading.value = false;
     }
-
-    // Reset
-    dialog.value = false;
-    importLoading.value = false;
-    importCsv.value = undefined;
-
-    if (importRef.value) {
-      importRef.value.value = "";
-    }
-
-    toast.success(t("components.app.import_dialog.toast.import_success"));
   }
 </script>

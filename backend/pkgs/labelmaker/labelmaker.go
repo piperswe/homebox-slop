@@ -10,6 +10,7 @@ import (
 	"image/png"
 	"io"
 	"log"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
@@ -52,18 +53,34 @@ type GenerateParameters struct {
 	DynamicLength         bool
 }
 
+const maxLegacyLabelText = 4096
+
 func (p *GenerateParameters) Validate() error {
-	if p.Width <= 0 {
-		return fmt.Errorf("invalid width")
+	if p.Width <= 0 || p.Height <= 0 || p.Width > maxRenderPixels/p.Height {
+		return fmt.Errorf("invalid label dimensions")
 	}
-	if p.Height <= 0 {
-		return fmt.Errorf("invalid height")
+	// Bound margins and padding before computing pixel offsets. A dynamic
+	// label may extend in height, but its QR code must fit its fixed width.
+	if p.Margin < 0 || p.Margin >= p.Width/2 || p.ComponentPadding < 0 || p.ComponentPadding >= p.Width {
+		return fmt.Errorf("invalid label margin or component padding")
 	}
-	if p.Margin < 0 {
-		return fmt.Errorf("invalid margin")
+	if p.QrSize <= 0 || p.QrSize > p.Width-2*p.Margin {
+		return fmt.Errorf("invalid QR code size")
 	}
-	if p.ComponentPadding < 0 {
-		return fmt.Errorf("invalid component padding")
+	if !p.DynamicLength && (p.Margin >= p.Height/2 || p.QrSize > p.Height-2*p.Margin) {
+		return fmt.Errorf("QR code does not fit label height")
+	}
+	for _, fontSize := range []float64{p.TitleFontSize, p.DescriptionFontSize} {
+		pixels := fontSize * p.Dpi / 72
+		if !(pixels > 0) || math.IsInf(pixels, 0) || pixels > 1024 {
+			return fmt.Errorf("invalid label font size or resolution")
+		}
+	}
+	if len(p.TitleText) > maxLegacyLabelText || len(p.DescriptionText) > maxLegacyLabelText {
+		return fmt.Errorf("label text exceeds %d bytes", maxLegacyLabelText)
+	}
+	if p.AdditionalInformation != nil && len(*p.AdditionalInformation) > maxLegacyLabelText-len(p.DescriptionText) {
+		return fmt.Errorf("label description exceeds %d bytes", maxLegacyLabelText)
 	}
 	return nil
 }
@@ -72,7 +89,7 @@ func NewGenerateParams(width int, height int, margin int, padding int, fontSize 
 	return GenerateParameters{
 		Width:                 width,
 		Height:                height,
-		QrSize:                height - (padding * 2),
+		QrSize:                height - (max(padding, margin) * 2),
 		Margin:                margin,
 		ComponentPadding:      padding,
 		TitleText:             title,
@@ -86,67 +103,69 @@ func NewGenerateParams(width int, height int, margin int, padding int, fontSize 
 	}
 }
 
-func measureString(text string, face font.Face, ctx *freetype.Context) int {
+// GlyphAdvance already measures in render pixels at the face's DPI.
+func measureString(text string, face font.Face) int {
 	width := 0
 	for _, r := range text {
-		awidth, _ := face.GlyphAdvance(r)
-		width += awidth.Round()
+		advance, _ := face.GlyphAdvance(r)
+		width += advance.Round()
 	}
-	return ctx.PointToFixed(float64(width)).Round()
+	return width
 }
 
-func wrapText(text string, face font.Face, maxWidth int, maxHeight int, lineHeight int, ctx *freetype.Context) ([]string, string) {
-	lines := strings.Split(text, "\n")
-	unlimitedHeight := maxHeight == -1
-	var wrappedLines []string
-	currentHeight := 0
-	processedChars := 0
-
-	for _, line := range lines {
+// Return the original unprinted suffix, not an offset computed from the
+// collapsed whitespace in the wrapped output.
+func wrapText(text string, face font.Face, maxWidth, maxHeight, lineHeight int) ([]string, string) {
+	var wrapped []string
+	offset, height := 0, 0
+	spaceWidth := measureString(" ", face)
+	appendLine := func(line string) bool {
+		if maxHeight != -1 && (lineHeight > maxHeight-height) {
+			return false
+		}
+		wrapped = append(wrapped, line)
+		height += lineHeight
+		return true
+	}
+	for _, line := range strings.Split(text, "\n") {
 		words := strings.Fields(line)
 		if len(words) == 0 {
-			wrappedLines = append(wrappedLines, "")
-			processedChars += 1
-			if !unlimitedHeight {
-				currentHeight += lineHeight
-				if currentHeight > maxHeight {
-					return wrappedLines[:len(wrappedLines)-1], text[min(processedChars, len(text)):]
-				}
+			if !appendLine("") {
+				return wrapped, text[min(offset, len(text)):]
 			}
+			offset += len(line) + 1
 			continue
 		}
 
-		currentLine := words[0]
-		for _, word := range words[1:] {
-			testLine := currentLine + " " + word
-			width := measureString(testLine, face, ctx)
-
-			if width <= maxWidth {
-				currentLine = testLine
-			} else {
-				wrappedLines = append(wrappedLines, currentLine)
-				processedChars += len(currentLine) + 1
-				if !unlimitedHeight {
-					currentHeight += lineHeight
-					if currentHeight > maxHeight {
-						return wrappedLines[:len(wrappedLines)-1], text[processedChars-len(currentLine)-1:]
-					}
+		var current []string
+		width, consumed, start := 0, 0, 0
+		for _, word := range words {
+			// Fields preserves every word's exact bytes, including UTF-8.
+			// Search from the end of the previous word to track source offset.
+			wordStart := consumed + strings.Index(line[consumed:], word)
+			consumed = wordStart + len(word)
+			wordWidth := measureString(word, face)
+			if len(current) > 0 && width+spaceWidth+wordWidth > maxWidth {
+				if !appendLine(strings.Join(current, " ")) {
+					return wrapped, text[offset+start:]
 				}
-				currentLine = word
+				current = nil
+				width = 0
 			}
-		}
-
-		wrappedLines = append(wrappedLines, currentLine)
-		processedChars += len(currentLine) + 1
-		if !unlimitedHeight {
-			currentHeight += lineHeight
-			if currentHeight > maxHeight {
-				return wrappedLines[:len(wrappedLines)-1], text[processedChars-len(currentLine)-1:]
+			if len(current) == 0 {
+				start = wordStart
+			} else {
+				width += spaceWidth
 			}
+			current = append(current, word)
+			width += wordWidth
 		}
+		if !appendLine(strings.Join(current, " ")) {
+			return wrapped, text[offset+start:]
+		}
+		offset += len(line) + 1
 	}
-
-	return wrappedLines, ""
+	return wrapped, ""
 }
 
 func loadFont(cfg *config.Config, fontType FontType) (*truetype.Font, error) {
@@ -192,15 +211,18 @@ func loadFont(cfg *config.Config, fontType FontType) (*truetype.Font, error) {
 }
 
 func GenerateLabel(w io.Writer, params *GenerateParameters, cfg *config.Config) error {
+	return GenerateLabelContext(context.Background(), w, params, cfg)
+}
+
+// GenerateLabelContext uses the caller's lifetime for external label services.
+func GenerateLabelContext(ctx context.Context, w io.Writer, params *GenerateParameters, cfg *config.Config) error {
 	if err := params.Validate(); err != nil {
 		return err
 	}
 
 	// If LabelServiceUrl is configured, fetch the label from the URL instead of generating it
 	if cfg != nil && cfg.LabelMaker.LabelServiceUrl != nil && *cfg.LabelMaker.LabelServiceUrl != "" {
-		log.Printf("LabelServiceUrl configured: %s", *cfg.LabelMaker.LabelServiceUrl)
-
-		return fetchLabelFromURL(w, *cfg.LabelMaker.LabelServiceUrl, params, cfg)
+		return fetchLabelFromURL(ctx, w, *cfg.LabelMaker.LabelServiceUrl, params, cfg)
 	}
 
 	bodyText := params.DescriptionText
@@ -214,6 +236,11 @@ func GenerateLabel(w io.Writer, params *GenerateParameters, cfg *config.Config) 
 		return err
 	}
 	qr.DisableBorder = true
+	// qrcode.Image can enlarge a requested image smaller than its module
+	// matrix; drawing it into the original smaller rectangle would crop it.
+	if params.QrSize < len(qr.Bitmap()) {
+		return fmt.Errorf("QR code needs at least %d pixels", len(qr.Bitmap()))
+	}
 	qrImage := qr.Image(params.QrSize)
 
 	regularFont, err := loadFont(cfg, FontTypeRegular)
@@ -235,6 +262,9 @@ func GenerateLabel(w io.Writer, params *GenerateParameters, cfg *config.Config) 
 		DPI:  params.Dpi,
 	})
 
+	defer func() { _ = regularFace.Close() }()
+	defer func() { _ = boldFace.Close() }()
+
 	// Calculate text area dimensions
 	maxWidth := params.Width - (params.Margin * 2) - params.ComponentPadding
 
@@ -247,14 +277,14 @@ func GenerateLabel(w io.Writer, params *GenerateParameters, cfg *config.Config) 
 	totalHeight := params.Margin
 	titleLineSpacing := boldContext.PointToFixed(params.TitleFontSize).Round()
 
-	titleLines, _ := wrapText(params.TitleText, boldFace, maxWidth-params.QrSize, -1, titleLineSpacing, boldContext)
+	titleLines, _ := wrapText(params.TitleText, boldFace, maxWidth-params.QrSize, -1, titleLineSpacing)
 	titleHeight := titleLineSpacing * len(titleLines)
 	totalHeight += titleHeight
 
 	totalHeight += params.ComponentPadding / 4
 
 	regularLineSpacing := regularContext.PointToFixed(params.DescriptionFontSize).Round()
-	descriptionLinesRight, descriptionRemaining := wrapText(bodyText, regularFace, maxWidth-params.QrSize, params.QrSize-titleHeight, regularLineSpacing, regularContext)
+	descriptionLinesRight, descriptionRemaining := wrapText(bodyText, regularFace, maxWidth-params.QrSize, max(0, params.QrSize-titleHeight), regularLineSpacing)
 	totalHeight += regularLineSpacing * len(descriptionLinesRight)
 
 	var textYBottomText int
@@ -263,7 +293,7 @@ func GenerateLabel(w io.Writer, params *GenerateParameters, cfg *config.Config) 
 	if hasBottomText {
 		totalHeight = max(params.Margin+params.QrSize+params.ComponentPadding/2, totalHeight)
 		textYBottomText = totalHeight
-		descriptionLinesBottom, _ = wrapText(descriptionRemaining, regularFace, maxWidth, -1, regularLineSpacing, regularContext)
+		descriptionLinesBottom, _ = wrapText(descriptionRemaining, regularFace, maxWidth, -1, regularLineSpacing)
 		totalHeight += regularLineSpacing * len(descriptionLinesBottom)
 		totalHeight += params.Margin
 	}
@@ -275,6 +305,9 @@ func GenerateLabel(w io.Writer, params *GenerateParameters, cfg *config.Config) 
 		requiredHeight = params.Height
 	}
 
+	if requiredHeight <= 0 || params.Width > maxRenderPixels/requiredHeight {
+		return fmt.Errorf("calculated label is too large")
+	}
 	// Create the actual image with calculated height
 	bounds := image.Rect(0, 0, params.Width, requiredHeight)
 	img := image.NewRGBA(bounds)
@@ -340,7 +373,7 @@ func createContext(font *truetype.Font, size float64, img *image.RGBA, dpi float
 }
 
 // fetchLabelFromURL fetches an image from the specified URL and writes it to the writer
-func fetchLabelFromURL(w io.Writer, serviceURL string, params *GenerateParameters, cfg *config.Config) error {
+func fetchLabelFromURL(ctx context.Context, w io.Writer, serviceURL string, params *GenerateParameters, cfg *config.Config) error {
 	// Parse the base URL
 	baseURL, err := url.Parse(serviceURL)
 	if err != nil {
@@ -371,11 +404,9 @@ func fetchLabelFromURL(w io.Writer, serviceURL string, params *GenerateParameter
 	baseURL.RawQuery = query.Encode()
 	finalServiceURL := baseURL.String()
 
-	log.Printf("Fetching label from URL: %s", finalServiceURL)
-
 	// Use configured timeout or default to 30 seconds
 	timeout := 30 * time.Second
-	if cfg != nil && cfg.LabelMaker.LabelServiceTimeout != nil {
+	if cfg != nil && cfg.LabelMaker.LabelServiceTimeout != nil && *cfg.LabelMaker.LabelServiceTimeout > 0 {
 		timeout = *cfg.LabelMaker.LabelServiceTimeout
 	}
 
@@ -385,9 +416,9 @@ func fetchLabelFromURL(w io.Writer, serviceURL string, params *GenerateParameter
 	}
 
 	// Create HTTP request with custom headers
-	req, err := http.NewRequest("GET", finalServiceURL, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, finalServiceURL, nil)
 	if err != nil {
-		return fmt.Errorf("failed to create request for URL %s: %w", finalServiceURL, err)
+		return fmt.Errorf("failed to create label service request: %w", err)
 	}
 
 	// Set custom headers
@@ -397,12 +428,14 @@ func fetchLabelFromURL(w io.Writer, serviceURL string, params *GenerateParameter
 	// Make HTTP request to the label service
 	resp, err := client.Do(req)
 	if err != nil {
-		return fmt.Errorf("failed to fetch label from URL %s: %w", finalServiceURL, err)
+		return fmt.Errorf("failed to fetch label: %w", err)
 	}
+
+	defer func() { _ = resp.Body.Close() }()
 
 	// Check if the response status is OK
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("label service returned status %d for URL %s", resp.StatusCode, finalServiceURL)
+		return fmt.Errorf("label service returned status %d", resp.StatusCode)
 	}
 
 	// Check if the response is an image
@@ -411,21 +444,25 @@ func fetchLabelFromURL(w io.Writer, serviceURL string, params *GenerateParameter
 		return fmt.Errorf("label service returned invalid content type %s, expected image/*", contentType)
 	}
 
-	// Set default max response size (10MB)
+	// Zero file-upload limits do not imply zero-byte labels. Use the default
+	// when unset; cap even very large configured upload limits for rasters.
 	maxResponseSize := int64(10 << 20)
-	if cfg != nil {
-		maxResponseSize = cfg.Web.MaxUploadSize << 20
+	if cfg != nil && cfg.Web.MaxUploadSize > 0 {
+		maxResponseSize = min(cfg.Web.MaxUploadSize, 64) << 20
 	}
-	limitedReader := io.LimitReader(resp.Body, maxResponseSize)
-
-	// Copy the response body to the writer
-	_, err = io.Copy(w, limitedReader)
+	if resp.ContentLength > maxResponseSize {
+		return fmt.Errorf("label service image exceeds %d bytes", maxResponseSize)
+	}
+	// Do not write a truncated image and report success.
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseSize+1))
 	if err != nil {
-		return fmt.Errorf("failed to write fetched label data: %w", err)
+		return fmt.Errorf("failed to read fetched label data: %w", err)
 	}
-
-	if err := resp.Body.Close(); err != nil {
-		log.Printf("failed to close response body: %v", err)
+	if int64(len(data)) > maxResponseSize {
+		return fmt.Errorf("label service image exceeds %d bytes", maxResponseSize)
+	}
+	if _, err := w.Write(data); err != nil {
+		return fmt.Errorf("failed to write fetched label data: %w", err)
 	}
 
 	return nil
@@ -501,7 +538,7 @@ func PrintLabel(ctx context.Context, cfg *config.Config, params *GenerateParamet
 		}
 	}()
 
-	err = GenerateLabel(f, params, cfg)
+	err = GenerateLabelContext(ctx, f, params, cfg)
 	if err != nil {
 		return err
 	}

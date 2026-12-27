@@ -47,7 +47,13 @@
     expectedRevision: original?.revision ?? 0,
     requestKey: crypto.randomUUID(),
   });
-  const prior = ref<WheelStartingDistance>({ value: "", unit: "mi", complete: false, ...original?.startingDistance });
+  const originalPrior: WheelStartingDistance = {
+    value: "",
+    unit: "mi",
+    complete: false,
+    ...original?.startingDistance,
+  };
+  const prior = ref<WheelStartingDistance>({ ...originalPrior });
   const coverage = computed(() => props.layouts.find(layout => layout.key === draft.value.layout)?.positions ?? []);
 
   watch(
@@ -67,7 +73,11 @@
       payload.rearSize = "";
     }
     payload.breakInUnit = payload.breakInDistance ? payload.breakInUnit || "mi" : "";
-    if (prior.value.value || original?.startingDistance) {
+    const changedPrior =
+      prior.value.value !== originalPrior.value ||
+      prior.value.unit !== originalPrior.unit ||
+      prior.value.complete !== originalPrior.complete;
+    if (changedPrior && (prior.value.value || original?.startingDistance)) {
       payload.startingDistance = { ...prior.value, unit: prior.value.value ? prior.value.unit : "" };
     }
     busy.value = true;

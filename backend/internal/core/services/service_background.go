@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -27,6 +28,7 @@ type Latest struct {
 }
 type BackgroundService struct {
 	repos               *repo.AllRepos
+	latestMu            sync.RWMutex
 	latest              Latest
 	notifierConfig      *config.NotifierConf
 	garageEmergencyStop bool
@@ -40,29 +42,35 @@ func (svc *BackgroundService) SendNotifiersToday(ctx context.Context) error {
 	}
 
 	now := time.Now()
-	warrantyTarget := types.DateFromTime(now.AddDate(0, 0, warrantyNotifyLeadDays))
 	var failures []error
 	for _, group := range groups {
 		if err := ctx.Err(); err != nil {
 			return errors.Join(append(failures, err)...)
 		}
-		if err := svc.sendLegacyNotifiers(ctx, group, now, warrantyTarget); err != nil {
+		if err := svc.sendLegacyNotifiers(ctx, group, now); err != nil {
 			failures = append(failures, fmt.Errorf("legacy reminders for collection %s: %w", group.ID, err))
 		}
 	}
 	return errors.Join(failures...)
 }
 
-func (svc *BackgroundService) sendLegacyNotifiers(ctx context.Context, group repo.Group, now time.Time, warrantyTarget types.Date) error {
-	today := types.DateFromTime(now)
-	if group.Garage.UsesCollectionCalendar() {
-		zone, err := time.LoadLocation(group.Garage.TimeZone)
+func legacyReminderDays(settings repo.GarageSettings, now time.Time) (today, warrantyTarget types.Date, err error) {
+	today = types.DateFromTime(now)
+	if settings.UsesCollectionCalendar() {
+		zone, err := time.LoadLocation(settings.TimeZone)
 		if err != nil {
-			return err
+			return today, warrantyTarget, err
 		}
 		today = types.DateFromTime(now.In(zone))
 	}
+	return today, types.DateFromTime(today.Time().AddDate(0, 0, warrantyNotifyLeadDays)), nil
+}
 
+func (svc *BackgroundService) sendLegacyNotifiers(ctx context.Context, group repo.Group, now time.Time) error {
+	today, warrantyTarget, err := legacyReminderDays(group.Garage, now)
+	if err != nil {
+		return err
+	}
 	entries, err := svc.repos.MaintEntry.GetScheduled(ctx, group.ID, today)
 	if err != nil {
 		return err
@@ -129,35 +137,37 @@ func (svc *BackgroundService) sendLegacyNotifiers(ctx context.Context, group rep
 		// Validate notifier URL before sending
 		if err := validate.ValidateNotifierURL(notifiers[i].URL, svc.notifierConfig); err != nil {
 			log.Error().
-				Err(err).
 				Str("notifier_id", notifiers[i].ID.String()).
-				Str("notifier_name", notifiers[i].Name).
 				Msg("notifier URL failed validation, skipping")
-			sendErrs = append(sendErrs, fmt.Errorf("notifier %s failed validation: %w", notifiers[i].Name, err))
+			sendErrs = append(sendErrs, fmt.Errorf("notifier %s failed validation", notifiers[i].ID))
 			continue
 		}
 
 		err := validate.SendNotifierMessage(notifiers[i].URL, bldr.String(), svc.notifierConfig)
 
 		if err != nil {
-			sendErrs = append(sendErrs, err)
+			sendErrs = append(sendErrs, fmt.Errorf("notifier %s failed delivery", notifiers[i].ID))
 		}
 	}
 
 	return errors.Join(sendErrs...)
 }
 
-func (svc *BackgroundService) GetLatestGithubRelease(ctx context.Context) error {
-	url := "https://api.github.com/repos/sysadminsmedia/homebox/releases/latest"
+const releasePollTimeout = 15 * time.Second
 
-	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+func (svc *BackgroundService) GetLatestGithubRelease(ctx context.Context) error {
+	client := &http.Client{Timeout: releasePollTimeout}
+	return svc.fetchLatestGithubRelease(ctx, client, "https://api.github.com/repos/sysadminsmedia/homebox/releases/latest")
+}
+
+func (svc *BackgroundService) fetchLatestGithubRelease(ctx context.Context, client *http.Client, endpoint string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
 		return fmt.Errorf("failed to create latest version request: %w", err)
 	}
 
 	req.Header.Set("User-Agent", "Homebox-Version-Checker")
 
-	client := &http.Client{}
 	resp, err := client.Do(req)
 	if err != nil {
 		return fmt.Errorf("failed to make latest version request: %w", err)
@@ -184,14 +194,18 @@ func (svc *BackgroundService) GetLatestGithubRelease(ctx context.Context) error 
 		return fmt.Errorf("failed to decode latest version response: %w", err)
 	}
 
+	svc.latestMu.Lock()
 	svc.latest = Latest{
 		Version: release.ReleaseVersion,
 		Date:    release.PublishedAt.String(),
 	}
+	svc.latestMu.Unlock()
 
 	return nil
 }
 
 func (svc *BackgroundService) GetLatestVersion() Latest {
+	svc.latestMu.RLock()
+	defer svc.latestMu.RUnlock()
 	return svc.latest
 }

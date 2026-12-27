@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { hasKey, parseDate } from "./base-api";
 
 describe("hasKey works as expected", () => {
@@ -27,4 +27,26 @@ describe("parseDate should work as expected", () => {
     expect(result.key1).toBeInstanceOf(Date);
     expect(result.key2).toBeInstanceOf(Date);
   });
+});
+
+test("date-only parsing is independent of month-end clock and time of day", () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date(2026, 0, 31, 18, 42, 55));
+    const first = parseDate({ date: "2024-02-29" }, ["date"]).date as unknown as Date;
+    vi.setSystemTime(new Date(2026, 7, 17, 7, 10, 42));
+    const second = parseDate({ date: "2024-02-29" }, ["date"]).date as unknown as Date;
+    expect(first).toEqual(new Date(2024, 1, 29));
+    expect(second).toEqual(first);
+    expect(first.getHours()).toBe(0);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("invalid dates remain invalid and timestamp instants are preserved", () => {
+  const dates = parseDate({ date: "2025-02-29", createdAt: "2026-12-26T13:15:00-06:00", updatedAt: "" }, ["date"]);
+  expect((dates.date as unknown as Date).getTime()).toBeNaN();
+  expect(dates.createdAt).toEqual(new Date("2026-12-26T19:15:00Z"));
+  expect(dates.updatedAt).toEqual(new Date("0001-01-01T00:00:00Z"));
 });

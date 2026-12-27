@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { labelPresetDimensions } from "~/lib/label-preset";
   import { useI18n } from "vue-i18n";
   import { Input } from "@/components/ui/input";
   import { Label } from "@/components/ui/label";
@@ -100,10 +101,7 @@
     }
     settings.value.preset = v;
     const preset = props.presets.find(p => p.key === v);
-    if (preset) {
-      settings.value.width = preset.width;
-      if (!preset.continuous) settings.value.height = preset.height;
-    }
+    if (preset) Object.assign(settings.value, labelPresetDimensions(preset));
   }
 
   const orientation = computed(() => (settings.value.width >= settings.value.height ? "horizontal" : "vertical"));

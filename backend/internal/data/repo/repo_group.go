@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
@@ -21,6 +22,12 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/user"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usergroup"
+)
+
+var (
+	ErrInvitationExpired       = errors.New("invitation expired")
+	ErrInvitationUsed          = errors.New("invitation used up")
+	ErrInvitationAlreadyMember = errors.New("user already a member of this group")
 )
 
 type GroupRepository struct {
@@ -141,15 +148,13 @@ func (r *GroupRepository) GetAllGroups(ctx context.Context, userID uuid.UUID) ([
 func (r *GroupRepository) StatsLocationsByPurchasePrice(ctx context.Context, gid uuid.UUID) ([]TotalsByOrganizer, error) {
 	var v []TotalsByOrganizer
 
-	// Query entities that are containers (is_location=true) and sum effective values of their children
-	q := `
+	q := effectiveLocationCTE + `
 		SELECT parent.id, parent.name,
 			COALESCE(SUM(COALESCE(child.estimated_market_value, child.purchase_price)), 0) AS total
-		FROM entities parent
-		JOIN entity_types et ON et.id = parent.entity_type_entities
-		LEFT JOIN entities child ON child.entity_children = parent.id
-			AND child.entity_type_entities IN (SELECT id FROM entity_types WHERE is_location = false)
-		WHERE parent.group_entities = $1 AND et.is_location = true
+		FROM effective_location p
+		JOIN entities parent ON parent.id = p.location_id
+		JOIN entities child ON child.id = p.item_id AND child.archived = false
+		JOIN entity_types et ON et.id = child.entity_type_entities AND et.is_location = false
 		GROUP BY parent.id, parent.name
 		HAVING COALESCE(SUM(COALESCE(child.estimated_market_value, child.purchase_price)), 0) > 0
 	`
@@ -186,6 +191,13 @@ func (r *GroupRepository) StatsTagsByPurchasePrice(ctx context.Context, gid uuid
 
 			sq.Join(jt).On(sq.C(tag.FieldID), jt.C(tag.EntitiesPrimaryKey[0]))
 			sq.Join(entityTable).On(jt.C(tag.EntitiesPrimaryKey[1]), entityTable.C(entity.FieldID))
+			et := sql.Table(entitytype.Table)
+			sq.Join(et).On(entityTable.C(entity.EntityTypeColumn), et.C(entitytype.FieldID))
+			sq.Where(sql.And(
+				sql.EQ(entityTable.C(entity.FieldArchived), false),
+				sql.EQ(entityTable.C(entity.GroupColumn), gid),
+				sql.EQ(et.C(entitytype.FieldIsLocation), false),
+			))
 
 			return sql.As(
 				fmt.Sprintf("SUM(COALESCE(%s, %s))",
@@ -205,14 +217,17 @@ func (r *GroupRepository) StatsTagsByPurchasePrice(ctx context.Context, gid uuid
 
 func (r *GroupRepository) StatsPurchasePrice(ctx context.Context, gid uuid.UUID, start, end time.Time) (*ValueOverTime, error) {
 	// Get the Totals for the Start and End of the Given Time Period
-	q := `
+	createdAt := statsTimeExpr(r.db.Dialect(), "e.created_at")
+	startBound := statsTimeExpr(r.db.Dialect(), "$1")
+	endBound := statsTimeExpr(r.db.Dialect(), "$2")
+	q := fmt.Sprintf(`
 	SELECT
-		SUM(CASE WHEN e.created_at < $1 THEN COALESCE(e.estimated_market_value, e.purchase_price) ELSE 0 END) AS price_at_start,
-		SUM(CASE WHEN e.created_at < $2 THEN COALESCE(e.estimated_market_value, e.purchase_price) ELSE 0 END) AS price_at_end
+		SUM(CASE WHEN %s < %s THEN COALESCE(e.estimated_market_value, e.purchase_price) ELSE 0 END) AS price_at_start,
+		SUM(CASE WHEN %s < %s THEN COALESCE(e.estimated_market_value, e.purchase_price) ELSE 0 END) AS price_at_end
 	FROM entities e
 	JOIN entity_types et ON et.id = e.entity_type_entities
 	WHERE e.group_entities = $3 AND e.archived = false AND et.is_location = false
-`
+`, createdAt, startBound, createdAt, endBound)
 	stats := ValueOverTime{
 		Start: start,
 		End:   end,
@@ -221,7 +236,7 @@ func (r *GroupRepository) StatsPurchasePrice(ctx context.Context, gid uuid.UUID,
 	var maybeStart *float64
 	var maybeEnd *float64
 
-	row := r.db.Sql().QueryRowContext(ctx, q, sqliteDateFormat(start), sqliteDateFormat(end), gid)
+	row := r.db.Sql().QueryRowContext(ctx, q, statsTimeArg(r.db.Dialect(), start), statsTimeArg(r.db.Dialect(), end), gid)
 	err := row.Scan(&maybeStart, &maybeEnd)
 	if err != nil {
 		return nil, err
@@ -237,26 +252,32 @@ func (r *GroupRepository) StatsPurchasePrice(ctx context.Context, gid uuid.UUID,
 		EstimatedMarketValue *float64  `json:"estimated_market_value"`
 	}
 
-	var v []itemPriceEntry
-
-	// Get Created Date and Price of all entities between start and end
-	err = r.db.Entity.Query().
-		Where(
-			entity.HasGroupWith(group.ID(gid)),
-			entity.CreatedAtGTE(start),
-			entity.CreatedAtLTE(end),
-			entity.Archived(false),
-			entity.HasEntityTypeWith(entitytype.IsLocation(false)),
-		).
-		Select(
-			entity.FieldName,
-			entity.FieldCreatedAt,
-			entity.FieldPurchasePrice,
-			entity.FieldEstimatedMarketValue,
-		).
-		Scan(ctx, &v)
-
+	q = fmt.Sprintf(`
+		SELECT e.name, e.created_at, e.purchase_price, e.estimated_market_value
+		FROM entities e JOIN entity_types et ON et.id = e.entity_type_entities
+		WHERE e.group_entities = $3 AND e.archived = false AND et.is_location = false
+		AND %s >= %s AND %s < %s
+		ORDER BY %s, e.id
+	`, createdAt, startBound, createdAt, endBound, createdAt)
+	rows, err := r.db.Sql().QueryContext(ctx, q, statsTimeArg(r.db.Dialect(), start), statsTimeArg(r.db.Dialect(), end), gid)
 	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var v []itemPriceEntry
+	for rows.Next() {
+		var item itemPriceEntry
+		var rawCreatedAt any
+		if err := rows.Scan(&item.Name, &rawCreatedAt, &item.PurchasePrice, &item.EstimatedMarketValue); err != nil {
+			return nil, err
+		}
+		item.CreatedAt, err = statsTimestamp(rawCreatedAt)
+		if err != nil {
+			return nil, err
+		}
+		v = append(v, item)
+	}
+	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 
@@ -266,6 +287,7 @@ func (r *GroupRepository) StatsPurchasePrice(ctx context.Context, gid uuid.UUID,
 			effectiveValue = *vv.EstimatedMarketValue
 		}
 		return ValueOverTimeEntry{
+			Name:  vv.Name,
 			Date:  vv.CreatedAt,
 			Value: effectiveValue,
 		}
@@ -275,37 +297,55 @@ func (r *GroupRepository) StatsPurchasePrice(ctx context.Context, gid uuid.UUID,
 }
 
 func (r *GroupRepository) StatsGroup(ctx context.Context, gid uuid.UUID) (GroupStatistics, error) {
-	q := `
-		SELECT
-            (SELECT COUNT(*) FROM user_groups WHERE group_id = $2) AS total_users,
-            (SELECT COUNT(*) FROM entities e JOIN entity_types et ON et.id = e.entity_type_entities WHERE e.group_entities = $2 AND e.archived = false AND et.is_location = false) AS total_items,
-            (SELECT COUNT(*) FROM entities e JOIN entity_types et ON et.id = e.entity_type_entities WHERE e.group_entities = $2 AND et.is_location = true) AS total_locations,
-            (SELECT COUNT(*) FROM tags WHERE group_tags = $2) AS total_tags,
-            (SELECT SUM(COALESCE(e.estimated_market_value, e.purchase_price)) FROM entities e JOIN entity_types et ON et.id = e.entity_type_entities WHERE e.group_entities = $2 AND e.archived = false AND et.is_location = false) AS total_item_price,
-            (SELECT COUNT(*)
-                FROM entities e
-                JOIN entity_types et ON et.id = e.entity_type_entities
-                    WHERE e.group_entities = $2
-                    AND e.archived = false
-                    AND et.is_location = false
-                    AND (e.lifetime_warranty = true OR e.warranty_expires > $1)
-                ) AS total_with_warranty;
-`
-	var stats GroupStatistics
-	row := r.db.Sql().QueryRowContext(ctx, q, sqliteDateFormat(time.Now()), gid)
-
-	var maybeTotalItemPrice *float64
-	var maybeTotalWithWarranty *int
-
-	err := row.Scan(&stats.TotalUsers, &stats.TotalItems, &stats.TotalLocations, &stats.TotalTags, &maybeTotalItemPrice, &maybeTotalWithWarranty)
+	tx, err := usageReadTx(ctx, r.db)
 	if err != nil {
 		return GroupStatistics{}, err
 	}
-
-	stats.TotalItemPrice = orDefault(maybeTotalItemPrice, 0)
-	stats.TotalWithWarranty = orDefault(maybeTotalWithWarranty, 0)
-
-	return stats, nil
+	defer func() { _ = tx.Rollback() }()
+	var stats GroupStatistics
+	if stats.TotalUsers, err = tx.UserGroup.Query().Where(usergroup.GroupID(gid)).Count(ctx); err != nil {
+		return stats, err
+	}
+	if stats.TotalLocations, err = tx.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)),
+		entity.HasEntityTypeWith(entitytype.IsLocation(true))).Count(ctx); err != nil {
+		return stats, err
+	}
+	if stats.TotalTags, err = tx.Tag.Query().Where(tag.HasGroupWith(group.ID(gid))).Count(ctx); err != nil {
+		return stats, err
+	}
+	// The active-item population must exclude both legacy sales and explicit
+	// dispositions even when the item has not been archived.
+	active := tx.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)),
+		entity.HasEntityTypeWith(entitytype.IsLocation(false)), entity.Archived(false),
+		entity.Or(entity.Not(entity.HasVehicleProfile()), entity.Not(vehicleDispositionPredicate())))
+	var totals []struct {
+		Count int      `json:"count"`
+		Value *float64 `json:"value"`
+	}
+	err = active.Clone().Aggregate(ent.Count(), func(sq *sql.Selector) string {
+		return sql.As(fmt.Sprintf("SUM(COALESCE(%s, %s))", sq.C(entity.FieldEstimatedMarketValue),
+			sq.C(entity.FieldPurchasePrice)), "value")
+	}).Scan(ctx, &totals)
+	if err != nil {
+		return stats, err
+	}
+	if len(totals) == 1 {
+		stats.TotalItems = totals[0].Count
+		stats.TotalItemPrice = orDefault(totals[0].Value, 0)
+	}
+	now := time.Now()
+	stats.TotalWithWarranty, err = active.Where(entity.Or(entity.LifetimeWarranty(true),
+		func(s *sql.Selector) {
+			// Retain instant comparisons for the same active population. SQLite
+			// custom DSNs can hold both Go-default and SQLite timestamps.
+			if s.Dialect() == dialect.SQLite {
+				column := statsTimeExpr(s.Dialect(), s.C(entity.FieldWarrantyExpires))
+				s.Where(sql.ExprP(column+" > julianday(?)", statsTimeArg(s.Dialect(), now)))
+				return
+			}
+			entity.WarrantyExpiresGT(now.UTC())(s)
+		})).Count(ctx)
+	return stats, err
 }
 
 func (r *GroupRepository) GroupCreate(ctx context.Context, name string, userID uuid.UUID) (Group, error) {
@@ -313,7 +353,7 @@ func (r *GroupRepository) GroupCreate(ctx context.Context, name string, userID u
 		return r.groupMapper.MapErr(r.db.Group.Create().SetName(name).Save(ctx))
 	}
 
-	tx, err := r.db.Tx(ctx)
+	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return Group{}, err
 	}
@@ -335,6 +375,10 @@ func (r *GroupRepository) GroupCreate(ctx context.Context, name string, userID u
 		return Group{}, err
 	}
 
+	if _, err := seedGroupTypes(ctx, tx, g.ID); err != nil {
+		_ = tx.Rollback()
+		return Group{}, err
+	}
 	if err := tx.Commit(); err != nil {
 		return Group{}, err
 	}
@@ -359,6 +403,19 @@ func (r *GroupRepository) GroupUpdate(ctx context.Context, id uuid.UUID, data Gr
 	currency := strings.ToLower(data.Currency)
 	q := tx.Group.UpdateOneID(id).SetName(data.Name).SetNillableCablesEnabled(data.CablesEnabled)
 	if currency != current.Currency {
+		// Item-backed Garage transactions do not have the currency foreign key
+		// used by other priced records. Check under the same storage lock as
+		// ownership writes so their amounts cannot be silently relabeled.
+		priced, err := tx.Entity.Query().Where(entity.HasGroupWith(group.ID(id)), entity.HasVehicleProfile(),
+			entity.Or(entity.PurchasePriceGT(0), entity.GaragePurchasePriceKnown(true),
+				entity.And(vehicleDispositionPredicate(),
+					entity.Or(entity.SoldPriceGT(0), entity.GarageSalePriceKnown(true))))).Exist(ctx)
+		if err != nil {
+			return Group{}, err
+		}
+		if priced {
+			return Group{}, ErrGarageCurrencyLocked
+		}
 		q.SetCurrency(currency)
 	}
 
@@ -451,10 +508,7 @@ func (r *GroupRepository) GroupDelete(ctx context.Context, id uuid.UUID) ([]uuid
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	if _, err := deleteEntities(ctx, tx, id, true); err != nil {
-		return nil, err
-	}
-	if _, err := tx.Notifier.Delete().Where(notifier.HasGroupWith(group.ID(id))).Exec(ctx); err != nil {
+	if err := deleteGroupContents(ctx, tx, id); err != nil {
 		return nil, err
 	}
 
@@ -476,6 +530,17 @@ func (r *GroupRepository) GroupDelete(ctx context.Context, id uuid.UUID) ([]uuid
 		return nil, err
 	}
 	return created, nil
+}
+
+// deleteGroupContents is shared by collection deletion and final-member account deletion.
+func deleteGroupContents(ctx context.Context, tx *ent.Tx, id uuid.UUID) error {
+	if _, err := deleteEntities(ctx, tx, id, true); err != nil {
+		return err
+	}
+	if _, err := tx.Notifier.Delete().Where(notifier.HasGroupWith(group.ID(id))).Exec(ctx); err != nil {
+		return err
+	}
+	return nil
 }
 
 func (r *GroupRepository) InvitationGet(ctx context.Context, token []byte) (GroupInvitation, error) {
@@ -569,34 +634,102 @@ func (r *GroupRepository) IsOwnerOf(ctx context.Context, userID, groupID uuid.UU
 // including logout and self-deletion — rejects them, and only database surgery
 // could restore the account. It returns the IDs of any collections it created
 // so the caller can seed them.
-func (r *GroupRepository) RemoveMember(ctx context.Context, groupID, userID uuid.UUID) ([]uuid.UUID, error) {
-	tx, err := r.db.Tx(ctx)
+// ErrCollectionNeedsOwner means the operation would leave a surviving
+// shared collection without an owner.
+var ErrCollectionNeedsOwner = errors.New("a shared collection must retain an owner; transfer ownership before removing the sole owner")
+
+// ErrCollectionMembershipChanged indicates an administrative actor no longer
+// has the required role inside the membership mutation transaction.
+var ErrCollectionMembershipChanged = errors.New("only the owner of this collection can perform this action")
+
+var ErrLastCollectionMember = errors.New("cannot remove the last member from the group")
+
+var ErrLeaveNeedsOwner = errors.New("cannot remove yourself without another collection owner")
+
+func (r *GroupRepository) RemoveMember(ctx context.Context, groupID, userID, actorID uuid.UUID) ([]uuid.UUID, error) {
+	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return nil, err
 	}
+	defer func() { _ = tx.Rollback() }()
 
-	n, err := tx.UserGroup.Delete().
-		Where(usergroup.UserID(userID), usergroup.GroupID(groupID)).
-		Exec(ctx)
+	// Authorization and the last-owner/member invariant must be checked under
+	// the same serialization lock as account deletion and other removals.
+	if userID == actorID {
+		return nil, ErrCollectionMembershipChanged
+	}
+	isOwner, err := tx.UserGroup.Query().Where(
+		usergroup.UserID(actorID), usergroup.GroupID(groupID), usergroup.RoleEQ(usergroup.RoleOwner),
+	).Exist(ctx)
 	if err != nil {
-		_ = tx.Rollback()
 		return nil, err
 	}
-	if n == 0 {
-		_ = tx.Rollback()
-		return nil, &ent.NotFoundError{}
+	if !isOwner {
+		return nil, ErrCollectionMembershipChanged
 	}
-
-	created, err := reassignDefaultGroups(ctx, tx, groupID, []uuid.UUID{userID})
+	members, err := tx.UserGroup.Query().Where(usergroup.GroupID(groupID)).Count(ctx)
 	if err != nil {
-		_ = tx.Rollback()
 		return nil, err
 	}
+	if members <= 1 {
+		return nil, ErrLastCollectionMember
+	}
 
+	created, err := removeGroupMembership(ctx, tx, groupID, userID)
+	if err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
 	return created, nil
+}
+
+// LeaveMember removes only the authenticated actor's own membership. A
+// surviving owner is required under the same lock as other membership changes.
+func (r *GroupRepository) LeaveMember(ctx context.Context, groupID, userID uuid.UUID) error {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	hasOtherOwner, err := tx.UserGroup.Query().Where(
+		usergroup.GroupID(groupID), usergroup.UserIDNEQ(userID), usergroup.RoleEQ(usergroup.RoleOwner),
+	).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if !hasOtherOwner {
+		return ErrLeaveNeedsOwner
+	}
+	if _, err := removeGroupMembership(ctx, tx, groupID, userID); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func removeGroupMembership(ctx context.Context, tx *ent.Tx, groupID, userID uuid.UUID) ([]uuid.UUID, error) {
+	n, err := tx.UserGroup.Delete().
+		Where(usergroup.UserID(userID), usergroup.GroupID(groupID)).
+		Exec(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if n == 0 {
+		return nil, &ent.NotFoundError{}
+	}
+
+	return reassignDefaultGroups(ctx, tx, groupID, []uuid.UUID{userID})
+}
+
+// seedGroupTypes is shared by personal account registration, collection
+// creation, and orphaned-member recovery. It runs before transaction commit.
+func seedGroupTypes(ctx context.Context, tx *ent.Tx, gid uuid.UUID) (uuid.UUID, error) {
+	if _, err := resolveDefaultEntityType(ctx, tx.EntityType, gid, false); err != nil {
+		return uuid.Nil, err
+	}
+	return resolveDefaultEntityType(ctx, tx.EntityType, gid, true)
 }
 
 // reassignDefaultGroups is run after userIDs have lost (or are about to lose)
@@ -635,6 +768,9 @@ func reassignDefaultGroups(ctx context.Context, tx *ent.Tx, leavingGroupID uuid.
 			if err := tx.User.UpdateOneID(uid).SetDefaultGroupID(g.ID).Exec(ctx); err != nil {
 				return nil, err
 			}
+			if _, err := seedGroupTypes(ctx, tx, g.ID); err != nil {
+				return nil, err
+			}
 			created = append(created, g.ID)
 			continue
 		}
@@ -661,7 +797,7 @@ func (r *GroupRepository) InvitationDecrement(ctx context.Context, id uuid.UUID)
 		return err
 	}
 	if n == 0 {
-		return fmt.Errorf("invitation used up")
+		return ErrInvitationUsed
 	}
 	return nil
 }
@@ -673,7 +809,7 @@ func (r *GroupRepository) InvitationRefund(ctx context.Context, id uuid.UUID) er
 }
 
 func (r *GroupRepository) InvitationAccept(ctx context.Context, token []byte, userID uuid.UUID) (Group, error) {
-	tx, err := r.db.Tx(ctx)
+	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return Group{}, err
 	}
@@ -695,13 +831,13 @@ func (r *GroupRepository) InvitationAccept(ctx context.Context, token []byte, us
 		if err := tx.Rollback(); err != nil {
 			log.Warn().Err(err).Msg("failed to rollback transaction")
 		}
-		return Group{}, fmt.Errorf("invitation expired")
+		return Group{}, ErrInvitationExpired
 	}
 	if invitation.Uses <= 0 {
 		if err := tx.Rollback(); err != nil {
 			log.Warn().Err(err).Msg("failed to rollback transaction")
 		}
-		return Group{}, fmt.Errorf("invitation used up")
+		return Group{}, ErrInvitationUsed
 	}
 
 	// 3. Check membership
@@ -718,7 +854,7 @@ func (r *GroupRepository) InvitationAccept(ctx context.Context, token []byte, us
 		if err := tx.Rollback(); err != nil {
 			log.Warn().Err(err).Msg("failed to rollback transaction")
 		}
-		return Group{}, fmt.Errorf("user already a member of this group")
+		return Group{}, ErrInvitationAlreadyMember
 	}
 
 	// 4. Add member with role=user; ownership is reserved for whoever created the group.
@@ -751,7 +887,7 @@ func (r *GroupRepository) InvitationAccept(ctx context.Context, token []byte, us
 		if err := tx.Rollback(); err != nil {
 			log.Warn().Err(err).Msg("failed to rollback transaction")
 		}
-		return Group{}, fmt.Errorf("invitation used up")
+		return Group{}, ErrInvitationUsed
 	}
 
 	if err := tx.Commit(); err != nil {

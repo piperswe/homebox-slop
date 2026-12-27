@@ -2,6 +2,7 @@ package config
 
 import (
 	"encoding/json"
+	"math"
 	"testing"
 
 	"github.com/ardanlabs/conf/v3"
@@ -37,6 +38,10 @@ func Test_MeilisearchConf_Validate(t *testing.T) {
 		{"http hostname deferred to dial", "http://meilisearch:7700", false},
 		{"http fqdn deferred to dial", "http://search.example.com:7700", false},
 		{"http missing hostname", "http://:7700", true},
+		{"https missing hostname", "https:///foo", true},
+		{"https credentials", "https://user:password@search.example.com", true},
+		{"https query", "https://search.example.com?key=value", true},
+		{"https fragment", "https://search.example.com#fragment", true},
 		{"http rfc1918 10/8", "http://10.0.0.5:7700", false},
 		{"http rfc1918 172.16/12", "http://172.16.0.1:7700", false},
 		{"http rfc1918 172.31 upper bound", "http://172.31.255.254:7700", false},
@@ -138,6 +143,7 @@ func Test_EmbeddingConf_Validate(t *testing.T) {
 		{"zero max hits rejected", func(c *EmbeddingConf) { c.MaxHits = 0 }, true},
 		{"negative dimensions rejected", func(c *EmbeddingConf) { c.Dimensions = -1 }, true},
 		{"invalid min score rejected", func(c *EmbeddingConf) { c.MinScore = 1.5 }, true},
+		{"NaN min score rejected", func(c *EmbeddingConf) { c.MinScore = math.NaN() }, true},
 		{"valid explicit min score", func(c *EmbeddingConf) { c.MinScore = 0.42 }, false},
 		{"zero circuit cooldown allowed", func(c *EmbeddingConf) { c.CircuitCooldown = 0 }, false},
 		{"negative circuit cooldown rejected", func(c *EmbeddingConf) { c.CircuitCooldown = -1 }, true},

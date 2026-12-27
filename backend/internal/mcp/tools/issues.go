@@ -15,6 +15,18 @@ const (
 	issueEvidenceField = "evidence"
 )
 
+func issueTimelineSchema() map[string]any {
+	schema := schemaObj(map[string]any{
+		"id": propSafeID("Item UUID"), scheduleRecordArg: propSafeID("Issue UUID"), serviceCursor: propSafeID("Timeline cursor ID paired with beforeDate"),
+		"beforeDate": propStr("Timeline cursor date paired with cursor"), usageLimit: propInt("Page size", intPtr(1), intPtr(100)),
+	}, "id", scheduleRecordArg)
+	schema["dependentRequired"] = map[string][]string{
+		serviceCursor: {"beforeDate"},
+		"beforeDate":  {serviceCursor},
+	}
+	return schema
+}
+
 func issueTools(env *Env) []ToolDef {
 	return []ToolDef{
 		{
@@ -37,10 +49,7 @@ func issueTools(env *Env) []ToolDef {
 		},
 		{
 			Name: "vehicles_issue_evidence", Description: "Read a shareable issue timeline of dated states, observations, and repair attempts with private text and evidence files omitted.",
-			InputSchema: schemaObj(map[string]any{
-				"id": propSafeID("Item UUID"), scheduleRecordArg: propSafeID("Issue UUID"), serviceCursor: propSafeID("Timeline cursor ID"),
-				"beforeDate": propStr("Timeline cursor date paired with cursor"), usageLimit: propInt("Page size", intPtr(1), intPtr(100)),
-			}, "id", scheduleRecordArg),
+			InputSchema: issueTimelineSchema(),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				auth, item, record, err := serviceArgs(ctx, args)
 				if err != nil {
@@ -52,7 +61,10 @@ func issueTools(env *Env) []ToolDef {
 				}
 				date, _ := getString(args, "beforeDate")
 				var before *repo.IssueTimelineCursor
-				if date != "" || cursor != uuid.Nil {
+				if (date != "") != (cursor != uuid.Nil) {
+					return nil, NewStructuredError(errCodeValidation, "cursor and beforeDate must be supplied together")
+				}
+				if date != "" {
 					before = &repo.IssueTimelineCursor{ID: cursor, Date: date}
 				}
 				limit, _ := getInt(args, usageLimit)

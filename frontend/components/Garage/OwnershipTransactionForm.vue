@@ -70,6 +70,7 @@
     const result = await garageRequest(api.garage.saleChecklist(gid, id, controller.signal), controller.signal);
     if (!result || !current()) return;
     if (result.error) error.value = t("ownership.load_error");
+    else if (String(result.data.updatedAt) !== String(version)) error.value = t("ownership.reload");
     else checklist.value = result.data;
   });
   onBeforeUnmount(() => controller.abort());
@@ -121,7 +122,7 @@
         const input = {
           date: date.value,
           amountMinor,
-          expectedUpdatedAt: checklist.value ? String(checklist.value.updatedAt) : version,
+          expectedUpdatedAt: version,
           reviewSale: reviewSale.value,
           requestKey,
         };
@@ -288,7 +289,9 @@
       {{ error }}
     </p>
     <div class="flex flex-wrap gap-2">
-      <Button type="submit" :disabled="busy || (needsReview && !reviewSale)">{{ t("global.save") }}</Button>
+      <Button type="submit" :disabled="busy || (needsReview && (!checklist || !reviewSale))">{{
+        t("global.save")
+      }}</Button>
       <Button
         v-if="isDisposition && existing"
         type="button"

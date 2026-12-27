@@ -29,9 +29,17 @@ func retainedOwnershipParts(ctx context.Context, db *ent.Client, gid, itemID uui
 	if err != nil {
 		return nil, err
 	}
-	mounted := make(map[uuid.UUID]bool, len(current))
+	roots := make([]uuid.UUID, 0, len(current))
 	for _, i := range current {
-		mounted[i.PartID] = true
+		roots = append(roots, i.PartID)
+	}
+	included, err := includedAssemblyParts(ctx, db, gid, "", roots)
+	if err != nil {
+		return nil, err
+	}
+	mounted := make(map[uuid.UUID]bool, len(included))
+	for _, id := range included {
+		mounted[id] = true
 	}
 	out := make([]*ent.GarageComponent, 0, len(parts))
 	for _, part := range parts {

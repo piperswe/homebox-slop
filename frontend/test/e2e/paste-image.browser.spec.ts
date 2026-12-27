@@ -10,7 +10,13 @@ const PASSWORD = "ThisIsAStrongDemoPass";
 
 type Fixture = { token: string; attachmentToken: string; locationId: string; locationName: string; itemId: string };
 
-async function api(request: APIRequestContext, token: string, method: "get" | "post", path: string, body?: unknown) {
+async function api(
+  request: APIRequestContext,
+  token: string,
+  method: "get" | "post" | "delete",
+  path: string,
+  body?: unknown
+) {
   const response = await request[method](`/api/v1${path}`, {
     headers: token ? { Authorization: token } : {},
     ...(body === undefined ? {} : { data: body }),
@@ -177,6 +183,79 @@ test.describe("paste image from clipboard", () => {
 
     await expect(page.getByText("Attachment uploaded")).toBeVisible();
     await expect.poll(() => attachmentCount(request, fixture, fixture.itemId)).toBe(1);
+  });
+
+  test("pasting into a subitem draft never uploads to the underlying item", async ({ page, request }) => {
+    test.skip(!(await supportsSyntheticPaste(page)), "browser cannot carry a file in a synthetic paste");
+    const fixture = await seed(request);
+    await login(page, fixture);
+    await page.goto(`/item/${fixture.itemId}/edit`);
+    await expect(page.getByText("Attachments").first()).toBeVisible();
+    await page.getByRole("button", { name: "Create Subitem" }).click();
+    await expect(page.locator("input#photo-uploader")).toBeAttached();
+    const writes: string[] = [];
+    page.on("request", r => {
+      if (r.method() === "POST" && /\/attachments$/.test(r.url())) writes.push(r.url());
+    });
+    await pasteImage(page);
+    await expect(page.locator("img[src^='data:image/png']").first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("input#photo-uploader")).not.toBeVisible();
+    expect(writes).toEqual([]);
+    expect(await attachmentCount(request, fixture, fixture.itemId)).toBe(0);
+  });
+
+  test("new root locations do not inherit the preceding dialog's parent", async ({ page, request }) => {
+    const fixture = await seed(request);
+    await login(page, fixture);
+    await page.goto(`/location/${fixture.locationId}`);
+    const openLocation = async () => {
+      await page.getByRole("button", { name: "Create", exact: true }).first().click();
+      await page.getByRole("menuitem", { name: "Location", exact: true }).click();
+      await expect(page.getByLabel(/^Location Name/)).toBeVisible();
+    };
+    await openLocation();
+    await expect(page.getByRole("combobox", { name: /Parent Location/ })).toContainText(fixture.locationName);
+    await page.keyboard.press("Escape");
+    await page.getByRole("link", { name: "Home", exact: true }).first().click();
+    await expect(page).toHaveURL(/\/home$/);
+    await openLocation();
+    await expect(page.getByRole("combobox", { name: /Parent Location/ })).toContainText("Select a Location");
+    await page.keyboard.press("Escape");
+  });
+
+  test("Quick menu actions open the correct create forms and require Shift for shortcuts", async ({
+    page,
+    request,
+  }) => {
+    const fixture = await seed(request);
+    await login(page, fixture);
+    const openQuickMenu = async () => {
+      await page.keyboard.press("Control+Backquote");
+      await expect(page.getByRole("combobox", { name: "Quick menu" })).toBeVisible();
+    };
+    for (const [text, label, shortcut] of [
+      ["Item / Asset", /^Item Name/, "Shift+1"],
+      ["Location", /^Location Name/, "Shift+2"],
+      ["Tag", /^Tag Name/, "Shift+3"],
+    ] as const) {
+      await openQuickMenu();
+      const quickMenu = page.getByRole("dialog", { name: "Quick menu", exact: true });
+      const action = quickMenu.getByRole("option", { name: text, exact: true });
+      await expect(action).toHaveAttribute("aria-keyshortcuts", shortcut);
+      await action.click();
+      await expect(page.getByLabel(label)).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByLabel(label)).not.toBeVisible();
+    }
+    await openQuickMenu();
+    const search = page.getByRole("combobox", { name: "Quick menu" });
+    await search.press("1");
+    await expect(search).toHaveValue("1");
+    await search.fill("");
+    await search.press("Shift+Digit2");
+    await expect(page.getByLabel(/^Location Name/)).toBeVisible();
+    await page.keyboard.press("Escape");
   });
 
   test("pastes an attachment onto the location edit page", async ({ page, request }) => {
@@ -433,22 +512,40 @@ test.describe("barcode product images", () => {
       name: "Default barcoded template",
       fields: [{ type: "text", name: "Product Barcode", textValue: barcode }],
     });
-    await api(request, fixture.token, "post", "/entity-types", {
+    const kind = await api(request, fixture.token, "post", "/entity-types", {
       name: "Barcoded kind",
       icon: "",
       isLocation: false,
       defaultTemplateId: template.id,
     });
-    await login(page, fixture);
-    await page.goto(`/location/${fixture.locationId}`);
-    await page.getByRole("button", { name: "Create", exact: true }).first().click();
-    await page.getByRole("menuitem", { name: "Item / Asset" }).click();
-    const dialog = page.getByRole("dialog");
-    await expect(dialog.getByRole("combobox").filter({ hasText: "Paste Test Location" })).toBeVisible();
-    await page.waitForLoadState("networkidle");
-    await dialog.getByRole("combobox", { name: "Entity Type" }).click();
-    await page.getByRole("option", { name: "Barcoded kind" }).click();
-    await expect(dialog.getByLabel("Product barcode (optional)")).toHaveValue(barcode);
+    const plainKind = await api(request, fixture.token, "post", "/entity-types", {
+      name: "Plain kind",
+      icon: "",
+      isLocation: false,
+    });
+    try {
+      await login(page, fixture);
+      await page.goto(`/location/${fixture.locationId}`);
+      await page.getByRole("button", { name: "Create", exact: true }).first().click();
+      await page.getByRole("menuitem", { name: "Item / Asset" }).click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByRole("combobox").filter({ hasText: "Paste Test Location" })).toBeVisible();
+      const picker = dialog.getByRole("combobox", { name: "Entity Type" });
+      const input = dialog.getByLabel("Product barcode (optional)");
+      // This type sorts before the built-in item type, so its defaults must be
+      // visible even before the user explicitly changes the selection.
+      await expect(picker).toContainText(kind.name);
+      await expect(input).toHaveValue(barcode);
+      await picker.click();
+      await page.getByRole("option", { name: plainKind.name }).click();
+      await expect(input).toHaveValue("");
+      await picker.click();
+      await page.getByRole("option", { name: kind.name }).click();
+      await expect(input).toHaveValue(barcode);
+    } finally {
+      await api(request, fixture.token, "delete", `/entity-types/${kind.id}`);
+      await api(request, fixture.token, "delete", `/entity-types/${plainKind.id}`);
+    }
   });
 
   for (const importing of [false, true]) {

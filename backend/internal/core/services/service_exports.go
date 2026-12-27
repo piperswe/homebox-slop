@@ -23,6 +23,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"go.opentelemetry.io/otel"
 	"gocloud.dev/blob"
+	"gocloud.dev/gcerrors"
 	"gocloud.dev/pubsub"
 
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
@@ -35,8 +36,8 @@ import (
 
 // ExportSchemaVersion is the on-disk version of the export zip layout.
 // Bump this when older importers would omit records or misinterpret the layout.
-const ExportSchemaVersion = 20
-const labelContactArchiveVersion = 20
+const ExportSchemaVersion = labelContactArchiveVersion
+const labelContactArchiveVersion = 21
 
 const garageExportGroupScope = "group_id = ?"
 const archivePartColumn = "part_id"
@@ -98,7 +99,11 @@ type tableSpec struct {
 	name string
 	// firstVersion and omitColumns identify additive archive tables and local-only fields.
 	firstVersion int
-	omitColumns  []string
+	// requiredVersion is nonzero only for a table previously emitted under
+	// an existing archive version. Between firstVersion and requiredVersion,
+	// its file and count may both be absent; if present, replay both normally.
+	requiredVersion int
+	omitColumns     []string
 	// scope is a SQL WHERE fragment with one ? placeholder for the group ID.
 	// Use "" to fetch every row in the table.
 	scope string
@@ -151,10 +156,8 @@ type tableSpec struct {
 // entity_templates.entity_template_location) live in deferCols so the first
 // INSERT pass can succeed; the second pass patches them with remapped IDs.
 //
-// Known gap: entity_templates.default_tag_ids is a JSON list of tag UUIDs.
-// We do not currently rewrite UUIDs nested inside JSON columns, so that
-// reference is lost on import. Templates and tags both still come across
-// individually; only the template→tag default association is dropped.
+// Tags precede entity templates so UUIDs in the templates' default_tag_ids
+// JSON list can be remapped before the template row is inserted.
 var exportTables = slices.Concat([]tableSpec{
 	{
 		name:         "label_templates",
@@ -176,6 +179,13 @@ var exportTables = slices.Concat([]tableSpec{
 		deferCols: map[string]string{"entity_type_default_template": "entity_templates"},
 	},
 	{
+		name:      "tags",
+		scope:     "group_tags = ?",
+		pkCol:     "id",
+		groupCols: []string{"group_tags"},
+		deferCols: map[string]string{"tag_children": "tags"},
+	},
+	{
 		name:      "entity_templates",
 		scope:     "group_entity_templates = ?",
 		pkCol:     "id",
@@ -188,13 +198,7 @@ var exportTables = slices.Concat([]tableSpec{
 		pkCol:  "id",
 		fkCols: map[string]string{"entity_template_fields": "entity_templates"},
 	},
-	{
-		name:      "tags",
-		scope:     "group_tags = ?",
-		pkCol:     "id",
-		groupCols: []string{"group_tags"},
-		deferCols: map[string]string{"tag_children": "tags"},
-	},
+
 	{
 		name:      entitiesTable,
 		scope:     "group_entities = ?",
@@ -364,10 +368,21 @@ func (s *ExportService) EnqueueImport(ctx context.Context, gid uuid.UUID, userID
 	}
 
 	if err := s.publishImportJob(ctx, gid, userID, row.ID); err != nil {
-		// Mark the row failed so the user sees what happened instead of a
-		// permanently-pending entry. Best-effort: if the SetFailed also
-		// fails we still return the publish error to the caller.
-		_ = s.repos.Exports.SetFailed(ctx, gid, row.ID, "failed to enqueue: "+err.Error())
+		resultCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+		defer cancel()
+		failed := s.repos.Exports.FailPendingCollectionImport(resultCtx, gid, row.ID, "failed to enqueue: "+err.Error())
+		if ent.IsNotFound(failed) {
+			current, getErr := s.repos.Exports.Get(resultCtx, gid, row.ID)
+			if getErr == nil && (current.Status == "running" || current.Status == "completed") {
+				return current, nil // the worker received the message despite the send error
+			}
+		}
+		if failed == nil {
+			s.cleanupImportUpload(resultCtx, gid, uploadKey)
+		} else if !ent.IsNotFound(failed) {
+			log.Err(failed).Msg("import job: could not mark enqueue failure")
+		}
+		s.publishImportFinished(gid)
 		return row, err
 	}
 	return row, nil
@@ -380,10 +395,6 @@ func (s *ExportService) EnqueueImport(ctx context.Context, gid uuid.UUID, userID
 // those seed baselines, or any presence in tables that aren't seeded
 // (entity_templates, notifiers), blocks the import so a one-click restore
 // can't silently destroy work.
-//
-// The seed-baseline counts are coarse: a user who deletes some default tags
-// and then adds the same number of custom tags would pass with a false
-// negative. Acceptable trade-off versus adding a per-row "is_seed" flag.
 //
 // Template fields are covered by their parent templates. Inventory fields,
 // attachments and maintenance are checked explicitly because starter locations
@@ -400,6 +411,7 @@ func (s *ExportService) isGroupReadyForImport(ctx context.Context, db sqlQuerier
 	checks := []readinessCheck{
 		{"SELECT count(*) FROM entities JOIN entity_types ON entity_type_entities = entity_types.id WHERE group_entities = ? AND NOT is_location", 0},
 		{"SELECT count(*) FROM entities JOIN entity_types ON entity_type_entities = entity_types.id WHERE group_entities = ? AND is_location", len(defaultLocations())},
+		{"SELECT count(*) FROM tag_entities WHERE tag_id IN (SELECT id FROM tags WHERE group_tags = ?)", 0},
 		{"SELECT count(*) FROM tags WHERE group_tags = ?", len(defaultTags())},
 		{"SELECT count(*) FROM entity_types WHERE group_entity_types = ?", 2},
 		{"SELECT count(*) FROM entity_templates WHERE group_entity_templates = ?", 0},
@@ -424,7 +436,71 @@ func (s *ExportService) isGroupReadyForImport(ctx context.Context, db sqlQuerier
 			return false, nil
 		}
 	}
+	return s.checkRestoreSeeds(ctx, db, gid)
+}
+
+// Compare the contents as well as counts. Registration may have created only
+// some defaults, and migrated collections use translation keys for type names.
+func (s *ExportService) checkRestoreSeeds(ctx context.Context, db sqlQuerier, gid uuid.UUID) (bool, error) {
+	locations, tags := map[string]bool{}, map[string]bool{}
+	for _, v := range defaultLocations() {
+		locations[v.Name] = true
+	}
+	for _, v := range defaultTags() {
+		tags[v.Name] = true
+	}
+	checks := []struct {
+		query string
+		names map[string]bool
+	}{
+		{`SELECT CASE WHEN is_location THEN 'location' ELSE 'item' END,
+            ((is_location AND name IN ('Location','global.location')) OR (NOT is_location AND name IN ('Item','global.item')))
+            AND COALESCE(description,'')='' AND COALESCE(icon,'')='' AND COALESCE(color,'')='' AND entity_type_default_template IS NULL
+            FROM entity_types WHERE group_entity_types=?`, map[string]bool{"location": true, "item": true}},
+		{`SELECT name, COALESCE(description,'')='' AND COALESCE(icon,'')='' AND COALESCE(color,'')=''
+            AND NOT is_vehicle AND tag_children IS NULL FROM tags WHERE group_tags=?`, tags},
+		{`SELECT name, COALESCE(description,'')='' AND COALESCE(notes,'')='' AND COALESCE(import_ref,'')=''
+            AND quantity=1 AND asset_id=0 AND NOT insured AND NOT archived AND NOT sync_child_entity_locations
+            AND entity_children IS NULL AND entity_location_entities IS NULL AND entity_type_entities IS NOT NULL
+            AND COALESCE(serial_number,'')='' AND COALESCE(model_number,'')='' AND COALESCE(manufacturer,'')=''
+            AND NOT lifetime_warranty AND NOT notify_warranty_expiration AND warranty_expires IS NULL AND COALESCE(warranty_details,'')=''
+            AND purchase_date IS NULL AND purchase_price=0 AND COALESCE(purchase_from,'')='' AND NOT garage_purchase_price_known
+            AND estimated_market_value IS NULL AND estimated_market_value_date IS NULL AND COALESCE(estimated_market_value_justification,'')=''
+            AND sold_date IS NULL AND sold_price=0 AND COALESCE(sold_to,'')='' AND COALESCE(sold_notes,'')='' AND NOT garage_sale_price_known
+            AND garage_disposition_kind='' AND garage_disposition_precision='' AND garage_disposition_date='' AND garage_disposition_notes=''
+            FROM entities WHERE group_entities=?`, locations},
+	}
+	for _, check := range checks {
+		query := check.query
+		if _, ok := db.(*sql.Tx); ok && s.dialect == "postgres" {
+			query += " FOR UPDATE"
+		}
+		ok, err := checkSeedRows(ctx, db, rebindPlaceholders(query, s.dialect), gid, check.names)
+		if err != nil || !ok {
+			return false, err
+		}
+	}
 	return true, nil
+}
+
+func checkSeedRows(ctx context.Context, db sqlQuerier, query string, gid uuid.UUID, names map[string]bool) (bool, error) {
+	rows, err := db.QueryContext(ctx, query, gid.String())
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var name string
+		var pristine bool
+		if err := rows.Scan(&name, &pristine); err != nil {
+			return false, err
+		}
+		if !pristine || !names[name] {
+			return false, nil
+		}
+		delete(names, name)
+	}
+	return true, rows.Err()
 }
 
 func importReadinessCount(ctx context.Context, db sqlQuerier, dialect, query string, gid uuid.UUID) (int, error) {
@@ -454,11 +530,18 @@ const (
 // and retry. A running job gets its full runtime plus a grace period.
 func (s *ExportService) RecoverStaleExports(ctx context.Context) error {
 	now := time.Now()
-	groups, err := s.repos.Exports.FailStaleCollectionExports(
+	jobs, err := s.repos.Exports.FailStaleCollectionExports(
 		ctx, now.Add(-exportPendingTimeout), now.Add(-exportRunTimeout-5*time.Minute),
 	)
-	for _, gid := range groups {
-		s.publishMutation(gid)
+	for _, job := range jobs {
+		if job.Kind == "import" {
+			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+			s.cleanupImportUpload(cleanupCtx, job.GroupID, job.ArtifactPath)
+			cancel()
+			s.publishImportFinished(job.GroupID)
+		} else {
+			s.publishMutation(job.GroupID)
+		}
 	}
 	return err
 }
@@ -1033,30 +1116,35 @@ func (s *ExportService) RunImport(ctx context.Context, gid, userID, importID uui
 
 	// Hard scope check: refuse anything that doesn't live under the caller's
 	// group prefix. Defence in depth — the handler already enforced this.
-	prefix := gid.String() + "/imports/"
-	if !strings.HasPrefix(uploadKey, prefix) {
+	if _, ok := repo.CollectionArtifactPath(gid, "import", uploadKey); !ok {
 		log.Error().Str("upload_key", uploadKey).Stringer("gid", gid).Msg("import job: upload key outside group prefix, refusing")
 		_ = s.repos.Exports.SetFailed(ctx, gid, importID, "upload outside group prefix")
 		s.publishImportFinished(gid)
 		return
 	}
 
-	if err := s.repos.Exports.SetRunning(ctx, gid, importID); err != nil {
+	// Start the deadline before claiming so recovery cannot expire the live job.
+	jobCtx, cancel := context.WithTimeout(ctx, exportRunTimeout)
+	defer cancel()
+	if err := s.repos.Exports.SetRunning(jobCtx, gid, importID); err != nil {
 		log.Err(err).Stringer("import_id", importID).Msg("import job: failed to mark running")
 		return
 	}
 	s.publishImportFinished(gid)
 
-	if err := s.runImport(ctx, gid, userID, importID, uploadKey); err != nil {
+	err = s.runImport(jobCtx, gid, userID, importID, uploadKey)
+	resultCtx, cancelResult := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancelResult()
+	if err != nil {
 		log.Err(err).Stringer("gid", gid).Msg("import job: failed")
-		_ = s.repos.Exports.SetFailed(ctx, gid, importID, err.Error())
+		if markErr := s.repos.Exports.SetFailed(resultCtx, gid, importID, err.Error()); markErr != nil && !ent.IsNotFound(markErr) {
+			log.Err(markErr).Msg("import job: failed to mark failed")
+		}
 	}
 
-	// Cleanup the staging blob whether the import succeeded or not — keeping
-	// it around just lets a second delivery race against the populated DB.
-	if err := s.deleteUpload(ctx, uploadKey); err != nil {
-		log.Warn().Err(err).Str("upload_key", uploadKey).Msg("import job: failed to clean staging upload")
-	}
+	// Cleanup and status writes must survive cancellation of the worker's
+	// request context. A durable reservation also permits retry after crash.
+	s.cleanupImportUpload(resultCtx, gid, uploadKey)
 
 	s.publishImportFinished(gid)
 }
@@ -1082,7 +1170,7 @@ func (s *ExportService) runImport(ctx context.Context, gid, userID, importID uui
 		return fmt.Errorf("import precondition: %w", err)
 	}
 	if !ready {
-		return errors.New("import requires a collection with no items")
+		return errors.New("import requires an empty collection or untouched defaults")
 	}
 
 	// Stream the upload to a temp file so we can use archive/zip's seek API.
@@ -1217,7 +1305,7 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 			return err
 		}
 	}
-	if err := s.replayImportRows(ctx, tx, spool, gid, userID, currency, mf.SchemaVersion, plan.rows); err != nil {
+	if err := s.replayImportRows(ctx, tx, spool, gid, userID, currency, mf, plan.rows); err != nil {
 		return err
 	}
 	if err := s.validateRestoredInventory(ctx, tx, gid, mf); err != nil {
@@ -1383,6 +1471,19 @@ func restoreCollectionSettings(mf Manifest, destination, confirmed string) (stri
 	return strings.ToLower(mf.SourceCurrency), repo.GarageSettings{Enabled: mf.Garage.Enabled, TimeZone: mf.Garage.TimeZone}, nil
 }
 
+// includesArchiveTable is shared by layout validation, spooling and replay so
+// a present legacy table cannot pass validation and then silently be dropped.
+func (spec tableSpec) includesArchiveTable(mf Manifest) bool {
+	if mf.SchemaVersion < spec.firstVersion {
+		return false
+	}
+	if spec.requiredVersion > mf.SchemaVersion {
+		_, present := mf.Counts[spec.name]
+		return present
+	}
+	return true
+}
+
 func validateArchiveLayout(zr *zip.Reader, mf Manifest) error {
 	files := make(map[string]bool, len(zr.File))
 	for _, f := range zr.File {
@@ -1393,9 +1494,12 @@ func validateArchiveLayout(zr *zip.Reader, mf Manifest) error {
 	}
 	expected := 0
 	for _, spec := range exportTables {
-		if spec.firstVersion > mf.SchemaVersion {
+		if !spec.includesArchiveTable(mf) {
 			if files[spec.name+".json"] {
-				return fmt.Errorf("table %s requires archive version %d", spec.name, spec.firstVersion)
+				if spec.firstVersion > mf.SchemaVersion {
+					return fmt.Errorf("table %s requires archive version %d", spec.name, spec.firstVersion)
+				}
+				return fmt.Errorf("archive is missing table %s or its row count", spec.name)
 			}
 			continue
 		}
@@ -1463,13 +1567,30 @@ func (s *ExportService) restoreBlob(ctx context.Context, bucket *blob.Bucket, bu
 }
 
 // deleteUpload removes the staged import zip from blob storage.
+func (s *ExportService) cleanupImportUpload(ctx context.Context, gid uuid.UUID, uploadKey string) {
+	key, ok := repo.CollectionArtifactPath(gid, "import", uploadKey)
+	if !ok {
+		return
+	}
+	if err := s.deleteUpload(ctx, key); err != nil {
+		log.Warn().Err(err).Str("upload_key", key).Msg("import job: failed to clean staging upload")
+	}
+	if err := s.repos.Attachments.FinishStagedFiles(ctx, []string{key}); err != nil {
+		log.Warn().Err(err).Msg("import job: could not expedite cleanup retry")
+	}
+}
+
 func (s *ExportService) deleteUpload(ctx context.Context, uploadKey string) error {
 	bucket, err := blob.OpenBucket(ctx, s.repos.Attachments.GetConnString())
 	if err != nil {
 		return err
 	}
 	defer func() { _ = bucket.Close() }()
-	return bucket.Delete(ctx, s.repos.Attachments.GetFullPath(uploadKey))
+	err = bucket.Delete(ctx, s.repos.Attachments.GetFullPath(uploadKey))
+	if gcerrors.Code(err) == gcerrors.NotFound {
+		return nil
+	}
+	return err
 }
 
 func (s *ExportService) publishImportFinished(gid uuid.UUID) {
@@ -1588,7 +1709,9 @@ func decodeImportRow(raw json.RawMessage) (map[string]any, error) {
 			return nil, fmt.Errorf("column %q contains nested JSON", column)
 		}
 		var value any
-		if err := json.Unmarshal(valueJSON, &value); err != nil {
+		decoder := json.NewDecoder(bytes.NewReader(valueJSON))
+		decoder.UseNumber()
+		if err := decoder.Decode(&value); err != nil {
 			return nil, fmt.Errorf("decode column %q: %w", column, err)
 		}
 		row[column] = value
@@ -2214,40 +2337,43 @@ func (ids archiveRowIDs) remember(table, oldID, newID string) error {
 	return nil
 }
 
+// remapForeignKey substitutes an old FK value with its remapped new value. A
+// value that is not in the id map is a hard error: every row an export
+// can legitimately reference lives in the same zip, so an unknown id can
+// only come from a hand-crafted archive. Passing the original value
+// through would let it satisfy the DB FK constraint against a row owned
+// by a different group (the FKs are id-only, with no group component),
+// which is a cross-tenant write.
+func (idMap archiveRowIDs) remapForeignKey(target string, v any) (any, error) {
+	if v == nil {
+		return nil, nil
+	}
+	if fmt.Sprint(v) == "" {
+		return nil, nil
+	}
+	s, err := normalizeImportUUID(v)
+	if err != nil {
+		return nil, fmt.Errorf("foreign key is not a UUID: %w", err)
+	}
+	if mapping, ok := idMap[target]; ok {
+		if newID, found := mapping[s]; found {
+			return newID, nil
+		}
+	}
+	return nil, fmt.Errorf("foreign key %q references a %s row that is not part of this export", s, target)
+}
+
 // replayImportRows reads each table file from the zip, regenerates every PK,
 // remaps group/user/FK columns and inserts the row into tx. Attachment paths
 // were already prepared when their bytes were staged. Self-referential
 // and forward-circular FKs are stashed and patched in a second pass so the
 // first INSERT can succeed before the referenced row exists.
-func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool string, gid, userID uuid.UUID, currency string, version int, attachmentRows []map[string]any) error {
+func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool string, gid, userID uuid.UUID, currency string, manifest Manifest, attachmentRows []map[string]any) error {
+	version := manifest.SchemaVersion
 	idMap := make(archiveRowIDs)
 	deletedStockSources := make(map[string]string)
 
-	// remapFK substitutes an old FK value with its remapped new value. A
-	// value that is not in the id map is a hard error: every row an export
-	// can legitimately reference lives in the same zip, so an unknown id can
-	// only come from a hand-crafted archive. Passing the original value
-	// through would let it satisfy the DB FK constraint against a row owned
-	// by a different group (the FKs are id-only, with no group component),
-	// which is a cross-tenant write.
-	remapFK := func(target string, v any) (any, error) {
-		if v == nil {
-			return nil, nil
-		}
-		if fmt.Sprint(v) == "" {
-			return nil, nil
-		}
-		s, err := normalizeImportUUID(v)
-		if err != nil {
-			return nil, fmt.Errorf("foreign key is not a UUID: %w", err)
-		}
-		if mapping, ok := idMap[target]; ok {
-			if newID, found := mapping[s]; found {
-				return newID, nil
-			}
-		}
-		return nil, fmt.Errorf("foreign key %q references a %s row that is not part of this export", s, target)
-	}
+	remapFK := idMap.remapForeignKey
 
 	type deferredUpdate struct {
 		table, col, newID, oldFKValue, targetTable string
@@ -2255,10 +2381,11 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 	var deferred []deferredUpdate
 
 	for _, spec := range exportTables {
-		if version < spec.firstVersion {
+		if !spec.includesArchiveTable(manifest) {
 			continue
 		}
 		var boolCols, dbFKCols, knownFKCols map[string]struct{}
+		var scalarTypes map[string]string
 		initialized := false
 		err := forEachRestoreRow(spool, spec.name, attachmentRows, func(row map[string]any) error {
 			if err := prepareArchiveRow(spec, version, row); err != nil {
@@ -2280,6 +2407,10 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 					return err
 				}
 				knownFKCols = specFKCols(spec)
+				scalarTypes, err = archiveScalarTypes(ctx, tx, s.dialect, spec.name)
+				if err != nil {
+					return err
+				}
 				initialized = true
 			}
 			if err := rejectUnmappedFKColumns(row, spec.name, dbFKCols, knownFKCols); err != nil {
@@ -2287,6 +2418,14 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 			}
 			if err := coerceBoolColumns(row, boolCols); err != nil {
 				return fmt.Errorf("insert %s: %w", spec.name, err)
+			}
+			if err := bindArchiveScalars(row, scalarTypes); err != nil {
+				return fmt.Errorf("insert %s: %w", spec.name, err)
+			}
+			if spec.name == "entity_templates" {
+				if err := remapTemplateTagDefaults(row, remapFK); err != nil {
+					return err
+				}
 			}
 			if err := remapPartsArchiveRow(spec.name, row, idMap, deletedStockSources); err != nil {
 				return err
@@ -2359,7 +2498,7 @@ func prepareArchiveRow(spec tableSpec, version int, row map[string]any) error {
 	}
 	switch spec.name {
 	case "label_templates":
-		// Archive v20 includes shared designs only. Validate the raw
+		// Archive v21 includes shared designs only. Validate the raw
 		// archive value using the same conversion as the SQL binder.
 		shared, err := valueToBool(row["is_shared"])
 		if err != nil || !shared {
@@ -2368,9 +2507,13 @@ func prepareArchiveRow(spec tableSpec, version int, row map[string]any) error {
 	case "garage_corrections":
 		row["historical"] = true
 	case "maintenance_entries":
-		normalizeArchiveDates(row, "date", "scheduled_date")
+		return normalizeArchiveDates(row, version, "date", "scheduled_date")
+	case "entity_fields":
+		normalizeLegacyCustomFieldTime(row, version)
 	case entitiesTable:
-		normalizeArchiveDates(row, "purchase_date", "sold_date", "warranty_expires", "estimated_market_value_date")
+		if err := normalizeArchiveDates(row, version, "purchase_date", "sold_date", "warranty_expires", "estimated_market_value_date"); err != nil {
+			return err
+		}
 		return checkArchiveDispositionRow(row)
 	case garageenergyevent.Table:
 		column := garageenergyevent.FieldOccurredAt
@@ -2383,33 +2526,6 @@ func prepareArchiveRow(spec tableSpec, version int, row map[string]any) error {
 		row[column] = at.UTC()
 	}
 	return nil
-}
-
-// Legacy archives may contain database timestamps written in the server's
-// local time. Convert date-only timestamps back to UTC before inserting them.
-// RFC3339 offsets have minute precision, but historical time zones can have
-// second-level offsets. Near midnight this can put a date on the wrong day.
-func normalizeArchiveDates(row map[string]any, columns ...string) {
-	for _, col := range columns {
-		raw, ok := row[col].(string)
-		if !ok {
-			continue
-		}
-		got, err := time.Parse(time.RFC3339Nano, raw)
-		if err != nil {
-			continue
-		}
-		_, offset := got.Zone()
-		utc := got.UTC()
-		midnight := utc.Truncate(24 * time.Hour)
-		if offset != 0 && utc.Sub(midnight) > 24*time.Hour-time.Minute {
-			utc = midnight.Add(24 * time.Hour)
-		}
-		if utc.Year() < 1 {
-			utc = time.Time{}
-		}
-		row[col] = utc.Format(time.RFC3339Nano)
-	}
 }
 
 // remapImportRow rewrites a single row in place: regenerates its PK, swaps
@@ -2544,6 +2660,11 @@ func (s *ExportService) validateRestoredInventory(ctx context.Context, tx *sql.T
 		return err
 	}
 	if mf.SchemaVersion >= cableArchiveVersion {
+		if mf.SchemaVersion <= 19 {
+			if err := repairLegacyCableCorrections(ctx, tx, s.dialect, gid); err != nil {
+				return err
+			}
+		}
 		if err := validateRestoredCables(ctx, tx, s.dialect, gid); err != nil {
 			return err
 		}

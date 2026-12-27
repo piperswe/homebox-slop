@@ -328,23 +328,42 @@ func LinkGarageDocument(ctx context.Context, tx *ent.Tx, gid, itemID, documentID
 	}
 	in := tx.GarageDocumentEvidence.Create().SetDocumentID(documentID).SetCreatedAt(now).SetUpdatedAt(now)
 	var forTarget predicate.GarageDocumentEvidence
-	var exists bool
+	var revision int
 	switch target.Kind {
 	case "provenance":
-		exists, err = tx.GarageProvenance.Query().Where(garageprovenance.ID(target.ID), garageprovenance.EntityID(itemID)).Exist(ctx)
+		row, queryErr := tx.GarageProvenance.Query().Where(garageprovenance.ID(target.ID),
+			garageprovenance.EntityID(itemID)).Only(ctx)
+		if queryErr != nil {
+			return uuid.Nil, queryErr
+		}
+		revision = row.Revision
 		in.SetProvenanceID(target.ID)
 		forTarget = garagedocumentevidence.ProvenanceID(target.ID)
 	case "renewal":
-		exists, err = tx.GarageRenewalTerm.Query().Where(garagerenewalterm.ID(target.ID), garagerenewalterm.EntityID(itemID)).Exist(ctx)
+		row, queryErr := tx.GarageRenewalTerm.Query().Where(garagerenewalterm.ID(target.ID),
+			garagerenewalterm.EntityID(itemID)).Only(ctx)
+		if queryErr != nil {
+			return uuid.Nil, queryErr
+		}
+		revision = row.Revision
 		in.SetRenewalID(target.ID)
 		forTarget = garagedocumentevidence.RenewalID(target.ID)
 	case "coverage":
-		exists, err = tx.GarageCoverageTerm.Query().Where(garagecoverageterm.ID(target.ID), garagecoverageterm.EntityID(itemID)).Exist(ctx)
+		row, queryErr := tx.GarageCoverageTerm.Query().Where(garagecoverageterm.ID(target.ID),
+			garagecoverageterm.EntityID(itemID)).Only(ctx)
+		if queryErr != nil {
+			return uuid.Nil, queryErr
+		}
+		revision = row.Revision
 		in.SetCoverageID(target.ID)
 		forTarget = garagedocumentevidence.CoverageID(target.ID)
 	case "component_observation":
-		exists, err = tx.CatalogComponentObservation.Query().Where(catalogcomponentobservation.ID(target.ID),
-			catalogcomponentobservation.HasRoleWith(equipmentrole.EntityID(itemID))).Exist(ctx)
+		row, queryErr := tx.CatalogComponentObservation.Query().Where(catalogcomponentobservation.ID(target.ID),
+			catalogcomponentobservation.HasRoleWith(equipmentrole.EntityID(itemID))).Only(ctx)
+		if queryErr != nil {
+			return uuid.Nil, queryErr
+		}
+		revision = row.Revision
 		in.SetObservationID(target.ID)
 		forTarget = garagedocumentevidence.ObservationID(target.ID)
 	case garageVisitKind, "historical_event", garageInvoiceKind:
@@ -352,11 +371,8 @@ func LinkGarageDocument(ctx context.Context, tx *ent.Tx, gid, itemID, documentID
 	default:
 		return uuid.Nil, garage.ErrOwnershipInput
 	}
-	if err != nil {
-		return uuid.Nil, err
-	}
-	if !exists {
-		return uuid.Nil, &ent.NotFoundError{}
+	if revision != target.ExpectedRevision {
+		return uuid.Nil, ErrOwnershipRevision
 	}
 	prior, err := tx.GarageDocumentEvidence.Query().Where(garagedocumentevidence.DocumentID(documentID), forTarget).Only(ctx)
 	if !ent.IsNotFound(err) {

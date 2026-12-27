@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { WriteInputBarcodeFormat } from "zxing-wasm/writer";
 import { renderBarcode, type RasterBarcode } from "./barcode";
-import { expectPlayingCamera } from "./camera-preview";
+import { expectCameraFrame, expectPlayingCamera } from "./camera-preview";
 import { setSessionCookies } from "./session";
 
 // Requests the service worker makes are out of reach of page.route.
@@ -11,14 +11,27 @@ test.use({ serviceWorkers: "block" });
 function installCamera() {
   let sprite: HTMLCanvasElement | null = null;
   let angle = 0;
+  let redMarker = false;
   (
     window as unknown as {
-      __showBarcode: (b: (RasterBarcode & { angle?: number }) | null) => void;
+      __showBarcode: (b: (RasterBarcode & { angle?: number }) | null) => boolean;
     }
   ).__showBarcode = b => {
+    redMarker = !redMarker;
+    // Reset the existing synthetic source track when a new frame is supplied.
+    // Linux WebKit can otherwise keep showing the first captured frame even
+    // while the source canvas changes. The native video marker/decoder checks
+    // below remain strict; no app video or decoder is patched.
+    for (const output of outputs) {
+      if (output.track.readyState !== "live") continue;
+      output.track.enabled = false;
+      requestAnimationFrame(() => {
+        if (output.track.readyState === "live") output.track.enabled = true;
+      });
+    }
     if (!b) {
       sprite = null;
-      return;
+      return redMarker;
     }
     const off = document.createElement("canvas");
     off.width = b.width;
@@ -35,26 +48,62 @@ function installCamera() {
     ctx.putImageData(img, 0, 0);
     sprite = off;
     angle = b.angle ?? 0;
+    return redMarker;
   };
 
+  const outputs: Array<{ canvas: HTMLCanvasElement; track: MediaStreamTrack }> = [];
+  const removeStoppedOutputs = () => {
+    for (let i = outputs.length - 1; i >= 0; i--) {
+      const output = outputs[i]!;
+      if (output.track.readyState === "ended") {
+        output.canvas.remove();
+        outputs.splice(i, 1);
+      }
+    }
+  };
+  (window as unknown as { __hbCameraStub?: { frameDiagnostics: () => unknown } }).__hbCameraStub = {
+    frameDiagnostics: () =>
+      outputs.map(({ canvas, track }) => {
+        const ctx = canvas.getContext("2d")!;
+        return {
+          readyState: track.readyState,
+          marker: Array.from(ctx.getImageData(5, 5, 1, 1).data),
+          center: Array.from(ctx.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data),
+        };
+      }),
+  };
   const getUserMedia = async () => {
+    removeStoppedOutputs();
     const canvas = document.createElement("canvas");
     canvas.width = 640;
     canvas.height = 480;
+    canvas.setAttribute("aria-hidden", "true");
+    canvas.setAttribute("data-hb-camera-source", "");
     canvas.style.cssText = "position:fixed;top:0;left:0;opacity:0.01;pointer-events:none;z-index:-1;";
     document.body.appendChild(canvas);
     const context = canvas.getContext("2d", { alpha: false })!;
+    const drawMarker = () => {
+      context.fillStyle = redMarker ? "#ff0000" : "#0000ff";
+      context.fillRect(0, 0, 16, 16);
+    };
+    // Paint before opening the stream so its first captured frame is valid.
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    drawMarker();
     const stream = canvas.captureStream(30);
     const [track] = stream.getVideoTracks() as (MediaStreamTrack & { requestFrame?: () => void })[];
+    if (track) outputs.push({ canvas, track });
     const timer = setInterval(() => {
       if (track?.readyState !== "live") {
         clearInterval(timer);
         canvas.remove();
+        removeStoppedOutputs();
         return;
       }
       context.fillStyle = sprite ? "#ffffff" : Math.floor(performance.now() / 80) % 2 ? "#f3f3f3" : "#ffffff";
       context.fillRect(0, 0, canvas.width, canvas.height);
       if (!sprite) {
+        drawMarker();
         track.requestFrame?.();
         return;
       }
@@ -72,9 +121,11 @@ function installCamera() {
       context.rotate((angle * Math.PI) / 180);
       context.drawImage(sprite, ox - canvas.width / 2, oy - canvas.height / 2, drawW, drawH);
       context.restore();
-      // A changing corner pixel keeps the captured stream producing frames.
+      // Frame marker changes only when a new barcode is provided; a
+      // neighboring changing patch keeps the captured stream producing frames.
+      drawMarker();
       context.fillStyle = Math.floor(performance.now() / 80) % 2 ? "#000000" : "#ffffff";
-      context.fillRect(0, 0, 1, 1);
+      context.fillRect(16, 0, 16, 16);
       track.requestFrame?.();
     }, 50);
     return stream;
@@ -132,13 +183,21 @@ async function inventory(page: Page, headers: Record<string, string>) {
   return { locationId, locationName, itemId, itemName };
 }
 
-async function show(page: Page, text: string, format: WriteInputBarcodeFormat = "QRCode") {
-  const raster = await renderBarcode(text, format);
-  await expectPlayingCamera(page.locator("video:visible"));
-  await page.evaluate(
-    b => (window as unknown as { __showBarcode: (m: RasterBarcode) => void }).__showBarcode(b),
+async function showRaster(page: Page, raster: RasterBarcode & { angle?: number }) {
+  const video = page.locator("video:visible");
+  await expectPlayingCamera(video);
+  const marker = await page.evaluate(
+    b => (window as unknown as { __showBarcode: (m: RasterBarcode & { angle?: number }) => boolean }).__showBarcode(b),
     raster
   );
+  // A live, unpaused video can still be showing a stale white canvas in
+  // WebKit. Prove this particular barcode frame reached the actual video
+  // before asserting decoder or location behavior.
+  await expectCameraFrame(video, marker);
+}
+
+async function show(page: Page, text: string, format: WriteInputBarcodeFormat = "QRCode") {
+  await showRaster(page, await renderBarcode(text, format));
 }
 
 test("finds a location's label and lists what is inside", async ({ page, baseURL }) => {
@@ -224,15 +283,7 @@ test("finds a short Code 128 tape label held at an angle", async ({ page }) => {
     (_, i) =>
       symbol.pixels[Math.floor(symbol.height / 2) * symbol.width + Math.floor(((i % width) * symbol.width) / width)]!
   );
-  await page.evaluate(
-    b =>
-      (
-        window as unknown as {
-          __showBarcode: (m: RasterBarcode & { angle: number }) => void;
-        }
-      ).__showBarcode(b),
-    { width, height, pixels, angle: 11 }
-  );
+  await showRaster(page, { width, height, pixels, angle: 11 });
   await expect(page.getByTestId("box-finder-status")).toContainText("Found", {
     timeout: 20_000,
   });

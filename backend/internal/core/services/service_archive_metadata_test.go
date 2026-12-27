@@ -1,7 +1,9 @@
 package services
 
 import (
+	"archive/zip"
 	"bytes"
+	"encoding/json"
 	"os"
 	"testing"
 
@@ -38,6 +40,21 @@ func TestArchiveSharedLabelsAndContactSettings(t *testing.T) {
 			})
 			require.NoError(t, err)
 			raw := exportReminderFixture(t, f, sc)
+			archive, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
+			require.NoError(t, err)
+			budget := newImportReadBudget(maxImportManifestBytes + maxImportTableBytes)
+			manifest, err := readManifest(archive, budget)
+			require.NoError(t, err)
+			require.Equal(t, labelContactArchiveVersion, manifest.SchemaVersion)
+			require.Equal(t, &ContactArchiveSettings{Message: message, Details: details}, manifest.Contact)
+			require.Equal(t, 1, manifest.Counts["label_templates"])
+			count, err := forEachTableJSON(archive, budget, "label_templates.json", func(row map[string]any) error {
+				require.Equal(t, shared.ID.String(), row["id"])
+				require.Equal(t, uuid.Nil.String(), row["owner_id"], "original account ID is not exported")
+				return nil
+			})
+			require.NoError(t, err)
+			require.Equal(t, 1, count)
 			newDestination := func(name string) Context {
 				t.Helper()
 				group, err := f.repos.Groups.GroupCreate(sc, name, uuid.Nil)
@@ -89,15 +106,90 @@ func TestArchiveSharedLabelsAndContactSettings(t *testing.T) {
 			}
 
 			oldDest := newDestination("Legacy archive target")
-			require.NoError(t, f.client.Group.UpdateOneID(oldDest.GID).SetContactDetails("Keep existing").Exec(oldDest))
-			job = importReminderFixture(t, f, oldDest, garageArchiveForVersion(t, raw, labelContactArchiveVersion-1))
+			require.NoError(t, f.client.Group.UpdateOneID(oldDest.GID).SetContactMessage("Keep message").SetContactDetails("Keep existing").Exec(oldDest))
+			oldRaw := garageArchiveForVersion(t, raw, catalogObservationLinesArchiveVersion)
+			oldArchive, err := zip.NewReader(bytes.NewReader(oldRaw), int64(len(oldRaw)))
+			require.NoError(t, err)
+			oldManifest, err := readManifest(oldArchive, newImportReadBudget(maxImportManifestBytes))
+			require.NoError(t, err)
+			require.Equal(t, 20, oldManifest.SchemaVersion)
+			require.Nil(t, oldManifest.Contact)
+			require.NotContains(t, oldManifest.Counts, "label_templates")
+			job = importReminderFixture(t, f, oldDest, oldRaw)
 			require.Equal(t, "completed", job.Status, job.Error)
 			legacy, err := f.repos.Groups.GroupByID(oldDest, oldDest.GID)
 			require.NoError(t, err)
+			assert.Equal(t, "Keep message", legacy.ContactMessage)
 			assert.Equal(t, "Keep existing", legacy.ContactDetails)
 			oldLabels, err := f.repos.LabelTemplates.GetAll(oldDest, oldDest.GID, oldDest.UID)
 			require.NoError(t, err)
 			assert.Empty(t, oldLabels)
+			verifyArchiveMetadataRejections(t, f, raw, newDestination)
 		})
 	}
+}
+
+func verifyArchiveMetadataRejections(t *testing.T, f garageFixture, raw []byte, newDestination func(string) Context) {
+	t.Helper()
+	cases := []struct {
+		name, errorText string
+		rewrite         func(string, []byte) []byte
+	}{
+		{"missing-contact", "archive is missing collection contact settings", func(name string, data []byte) []byte {
+			if name != manifestFile {
+				return data
+			}
+			var manifest Manifest
+			require.NoError(t, json.Unmarshal(data, &manifest))
+			manifest.Contact = nil
+			out, err := json.Marshal(manifest)
+			require.NoError(t, err)
+			return out
+		}},
+		{"missing-label-table", "archive is missing table label_templates", func(name string, data []byte) []byte {
+			if name == "label_templates.json" {
+				return nil
+			}
+			return data
+		}},
+		{"private-source-label", "archive contains a non-shared label template", func(name string, data []byte) []byte {
+			if name != "label_templates.json" {
+				return data
+			}
+			var rows []map[string]any
+			require.NoError(t, json.Unmarshal(data, &rows))
+			require.Len(t, rows, 1)
+			rows[0]["is_shared"] = false
+			out, err := json.Marshal(rows)
+			require.NoError(t, err)
+			return out
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dest := newDestination(tc.name)
+			require.NoError(t, f.client.Group.UpdateOneID(dest.GID).SetContactMessage("Preserve destination message").SetContactDetails("Preserve destination details").Exec(dest))
+			job := importReminderFixture(t, f, dest, rewriteGarageArchive(t, raw, tc.rewrite))
+			require.Equal(t, "failed", job.Status)
+			require.Contains(t, job.Error, tc.errorText)
+			group, err := f.repos.Groups.GroupByID(dest, dest.GID)
+			require.NoError(t, err)
+			require.Equal(t, "Preserve destination message", group.ContactMessage)
+			require.Equal(t, "Preserve destination details", group.ContactDetails)
+			ready, err := f.svc.Exports.IsGroupReadyForImport(dest, dest.GID)
+			require.NoError(t, err)
+			require.True(t, ready)
+		})
+	}
+	blocked := newDestination("Existing shared label destination")
+	existing, err := f.repos.LabelTemplates.Create(blocked, blocked.GID, blocked.UID, repo.LabelTemplateCreate{
+		Name: "Existing shared template", IsShared: true, Width: 20, Height: 10, OutputFormat: "png", DPI: 180,
+	})
+	require.NoError(t, err)
+	job := importReminderFixture(t, f, blocked, raw)
+	require.Equal(t, "failed", job.Status)
+	labels, err := f.repos.LabelTemplates.GetAll(blocked, blocked.GID, blocked.UID)
+	require.NoError(t, err)
+	require.Len(t, labels, 1)
+	require.Equal(t, existing.ID, labels[0].ID)
 }

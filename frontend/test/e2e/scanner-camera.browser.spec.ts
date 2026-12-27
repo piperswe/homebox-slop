@@ -34,6 +34,8 @@ type CameraStub = {
   hideMediaDevices: () => void;
   liveStreamCount: () => number;
   liveTrackCount: () => number;
+  retainedCanvases: () => number;
+  frameDiagnostics: () => unknown;
 };
 
 declare global {
@@ -45,6 +47,7 @@ declare global {
 type StubState = {
   liveStreams: number;
   liveTracks: number;
+  retainedCanvases: number;
   busyRejections: number;
   maxLiveStreams: number;
   acquisitions: CameraAcquisition[];
@@ -92,7 +95,20 @@ function installCameraStub(config: typeof CAMERAS) {
     ctx.fillRect(0, 0, width, height);
   }
 
+  // Explicit stop() does not dispatch an ended event. Reclaim its canvas
+  // on the next paint and before a replacement acquisition, so WebKit never
+  // has to keep old canvas-capture sources alive across permission probes.
+  function releaseStoppedOutputs() {
+    for (let i = outputs.length - 1; i >= 0; i--) {
+      const output = outputs[i]!;
+      if (output.stream.getTracks().some(track => track.readyState === "live")) continue;
+      output.ctx.canvas.remove();
+      outputs.splice(i, 1);
+    }
+  }
+
   function paintLive() {
+    releaseStoppedOutputs();
     for (const output of outputs) {
       const track = output.stream.getVideoTracks()[0] as (MediaStreamTrack & { requestFrame?: () => void }) | undefined;
       if (track?.readyState !== "live") continue;
@@ -118,6 +134,7 @@ function installCameraStub(config: typeof CAMERAS) {
     canvas.width = 640;
     canvas.height = 480;
     canvas.setAttribute("aria-hidden", "true");
+    canvas.setAttribute("data-hb-camera-source", "");
     canvas.style.cssText =
       "position:fixed;top:0;left:0;width:640px;height:480px;opacity:0.01;pointer-events:none;z-index:-1;";
     (document.body || document.documentElement).appendChild(canvas);
@@ -125,6 +142,7 @@ function installCameraStub(config: typeof CAMERAS) {
   }
 
   function createStream(): MediaStream {
+    releaseStoppedOutputs();
     const canvas = mountCanvas();
     const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) throw new Error("canvas 2d context unavailable");
@@ -288,6 +306,20 @@ function installCameraStub(config: typeof CAMERAS) {
       sprite = off;
       spriteOffsetX = offsetX;
       redMarker = !redMarker;
+      // Publish a new synthetic camera frame as a native track transition.
+      // Linux WebKit can leave its captured video on the initial canvas frame
+      // despite subsequent source paints. Reset the fixture's existing track
+      // for one animation frame; the app still has to receive and decode the
+      // new real video pixels, and cleanup still stops that very same track.
+      for (const output of outputs) {
+        for (const track of output.stream.getVideoTracks()) {
+          if (track.readyState !== "live") continue;
+          track.enabled = false;
+          requestAnimationFrame(() => {
+            if (track.readyState === "live") track.enabled = true;
+          });
+        }
+      }
       paintLive();
       return redMarker;
     },
@@ -307,6 +339,22 @@ function installCameraStub(config: typeof CAMERAS) {
     },
     liveStreamCount,
     liveTrackCount,
+    retainedCanvases: () => outputs.length,
+    frameDiagnostics() {
+      return {
+        expectedMarker: sprite ? (redMarker ? "red" : "blue") : "none",
+        retainedCanvases: outputs.length,
+        sources: outputs.map(({ ctx, stream }) => ({
+          marker: Array.from(ctx.getImageData(5, 5, 1, 1).data),
+          canvasConnected: ctx.canvas.isConnected,
+          tracks: stream.getVideoTracks().map(track => ({
+            readyState: track.readyState,
+            muted: track.muted,
+            enabled: track.enabled,
+          })),
+        })),
+      };
+    },
   };
 
   startLoop();
@@ -361,6 +409,7 @@ async function stubState(page: Page): Promise<StubState> {
     return {
       liveStreams: stub.liveStreamCount(),
       liveTracks: stub.liveTrackCount(),
+      retainedCanvases: stub.retainedCanvases(),
       busyRejections: stub.busyRejections,
       maxLiveStreams: stub.maxLiveStreams,
       acquisitions: stub.acquisitions.map(item => ({ deviceId: item.deviceId, liveBefore: item.liveBefore })),
@@ -450,14 +499,20 @@ test.describe("scanner camera", () => {
     const opened = await stubState(page);
     expect(opened.acquisitions.map(item => item.deviceId)).toEqual([null, CAMERAS.backId]);
     expect(opened.acquisitions.every(item => item.liveBefore === 0)).toBe(true);
+    expect(opened.retainedCanvases).toBe(1);
+    await expect(page.locator("[data-hb-camera-source]")).toHaveCount(1);
 
     await closeScanner(page);
     await expect.poll(async () => (await stubState(page)).liveTracks).toBe(0);
+    await expect.poll(async () => (await stubState(page)).retainedCanvases).toBe(0);
+    await expect(page.locator("[data-hb-camera-source]")).toHaveCount(0);
 
     await openScannerButton(page);
     await expectSingleLivePreview(page);
     const reopened = await stubState(page);
     expect(reopened.liveStreams).toBe(1);
+    expect(reopened.retainedCanvases).toBe(1);
+    await expect(page.locator("[data-hb-camera-source]")).toHaveCount(1);
     expect(reopened.maxLiveStreams).toBe(1);
     expect(reopened.acquisitions.at(-1)?.liveBefore).toBe(0);
   });
@@ -476,6 +531,28 @@ test.describe("scanner camera", () => {
     expect(state.acquisitions.at(-1)).toEqual({ deviceId: CAMERAS.frontId, liveBefore: 0 });
     expect(state.busyRejections).toBe(0);
     expect(state.liveStreams).toBe(1);
+    expect(state.retainedCanvases).toBe(1);
+  });
+
+  test("AR camera switch failure stops every acquired track and allows retry", async ({ page }) => {
+    await page.goto("/scanner-ar");
+    const video = page.locator("video");
+    await expectPlayingCamera(video);
+    await page.evaluate(() => {
+      const original = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        // Fail only the explicit play() on the replacement stream.
+        HTMLMediaElement.prototype.play = original;
+        return Promise.reject(new Error("test camera playback failure"));
+      };
+    });
+    await page.getByRole("button", { name: "Switch Camera", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
+    await expect.poll(async () => (await stubState(page)).liveTracks).toBe(0);
+    await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.srcObject === null)).toBe(true);
+    await page.getByRole("button", { name: "Retry", exact: true }).click();
+    await expectPlayingCamera(video);
+    expect((await stubState(page)).maxLiveStreams).toBe(1);
   });
 
   test("permission denial stays inside the scanner dialog", async ({ page }) => {
@@ -518,8 +595,11 @@ test.describe("scanner camera", () => {
     await page.keyboard.down("Control");
     await page.keyboard.press("Backquote");
     await page.keyboard.up("Control");
-    await expect(page.getByPlaceholder("Use the number keys to quickly select an action.")).toBeVisible();
-    await page.getByRole("option", { name: "Scanner", exact: true }).click();
+    const quickMenu = page.getByRole("dialog", { name: "Quick menu", exact: true });
+    const search = quickMenu.getByRole("combobox", { name: "Quick menu", exact: true });
+    await expect(search).toBeVisible();
+    await expect(search).toHaveAttribute("placeholder", "Hold Shift and press a number to quickly select an action.");
+    await quickMenu.getByRole("option", { name: "Scanner", exact: true }).click();
     await expect(scannerDialog(page)).toBeVisible();
     await expectSingleLivePreview(page);
   });

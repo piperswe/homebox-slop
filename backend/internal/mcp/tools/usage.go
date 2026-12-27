@@ -174,12 +174,42 @@ func usagePointSchema() map[string]any {
 	}, "date", "order")
 }
 
+const (
+	garagePreviewKey        = "preview"
+	garageSchemaRequiredKey = "required"
+)
+
+// garagePreviewWriteSchema keeps preview calls available without a retry key
+// but requires one in the nested payload before any saving call is dispatched.
+func garagePreviewWriteSchema(props map[string]any, payload string, required ...string) map[string]any {
+	schema := schemaObj(props, required...)
+	schema["anyOf"] = []map[string]any{
+		{
+			garageSchemaRequiredKey: []string{garagePreviewKey},
+			schemaKeyProperties: map[string]any{
+				garagePreviewKey: map[string]any{"const": true},
+			},
+		},
+		{
+			schemaKeyProperties: map[string]any{
+				payload: map[string]any{
+					garageSchemaRequiredKey: []string{serviceRequestKey},
+					schemaKeyProperties: map[string]any{
+						serviceRequestKey: map[string]any{"type": schemaTypeString, "minLength": 1},
+					},
+				},
+			},
+		},
+	}
+	return schema
+}
+
 func readingTool(env *Env, name, description string, odometer bool) ToolDef {
 	observation := map[string]any{
 		"at":         usagePointSchema(),
 		"rawValue":   propStr("Exact observed decimal as a string, including any leading zeroes"),
 		"unit":       propStr("Unit key, such as mi, km, h, min, cycles, L or gal_us"),
-		"requestKey": propStr("Unique retry key when saving"),
+		"requestKey": propStr("Unique retry key; required unless preview is true"),
 		"sourceKey":  propStr("Optional permanent source key for deduplication"),
 		"transition": schemaObj(map[string]any{
 			"kind":       propStr("Confirm rollover or replacement"),
@@ -204,7 +234,7 @@ func readingTool(env *Env, name, description string, odometer bool) ToolDef {
 		required = append(required, "meterId")
 	}
 	return ToolDef{
-		Name: name, Description: description, Write: true, InputSchema: schemaObj(props, required...),
+		Name: name, Description: description, Write: true, InputSchema: garagePreviewWriteSchema(props, "reading", required...),
 		Handler: func(ctx context.Context, args map[string]any) (any, error) {
 			sc, err := authContext(ctx)
 			if err != nil {

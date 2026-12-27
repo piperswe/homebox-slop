@@ -533,7 +533,11 @@ func verifyGarageOwnershipDocuments(t *testing.T, f garageFixture) {
 	}, usageTestNow)
 	require.NoError(t, err)
 	_, err = g.LinkGarageDocument(sc, item.ID, created.ID, repo.GarageDocumentLinkUpdate{
-		RequestKey: "link", Target: repo.GarageDocumentTarget{Kind: "provenance", ID: claim.ID},
+		RequestKey: "stale-link", Target: repo.GarageDocumentTarget{Kind: "provenance", ID: claim.ID},
+	}, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrOwnershipRevision)
+	_, err = g.LinkGarageDocument(sc, item.ID, created.ID, repo.GarageDocumentLinkUpdate{
+		RequestKey: "link", Target: repo.GarageDocumentTarget{Kind: "provenance", ID: claim.ID, ExpectedRevision: 1},
 	}, usageTestNow)
 	require.NoError(t, err)
 	index, err := g.GarageDocuments(sc, item.ID, uuid.Nil, "photo", "received", 30)
@@ -713,6 +717,14 @@ func verifyOwnershipReminders(t *testing.T, f garageFixture) {
 	})
 	require.NoError(t, err)
 	legacy, err := f.repos.Entities.GetWarrantyExpiringOn(sc, sc.GID, expiry)
+	require.NoError(t, err)
+	require.Len(t, legacy, 1)
+	require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, item.ID, repo.EntityPatch{Archived: new(true)}))
+	legacy, err = f.repos.Entities.GetWarrantyExpiringOn(sc, sc.GID, expiry)
+	require.NoError(t, err)
+	require.Empty(t, legacy)
+	require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, item.ID, repo.EntityPatch{Archived: new(false)}))
+	legacy, err = f.repos.Entities.GetWarrantyExpiringOn(sc, sc.GID, expiry)
 	require.NoError(t, err)
 	require.Len(t, legacy, 1)
 	snapshot, err := g.GarageOwnership(sc, item.ID, now)

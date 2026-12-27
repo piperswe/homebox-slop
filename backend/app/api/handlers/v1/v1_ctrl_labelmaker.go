@@ -18,6 +18,9 @@ import (
 func generateOrPrint(ctrl *V1Controller, w http.ResponseWriter, r *http.Request, title string, description string, url string) error {
 	params := labelmaker.NewGenerateParams(int(ctrl.config.LabelMaker.Width), int(ctrl.config.LabelMaker.Height), int(ctrl.config.LabelMaker.Margin), int(ctrl.config.LabelMaker.Padding), ctrl.config.LabelMaker.FontSize, title, description, url, ctrl.config.LabelMaker.DynamicLength, ctrl.config.LabelMaker.AdditionalInformation)
 
+	r, cancel := allowLabelOperation(w, r)
+	defer cancel()
+
 	print := queryBool(r.URL.Query().Get("print"))
 
 	if print {
@@ -29,7 +32,7 @@ func generateOrPrint(ctrl *V1Controller, w http.ResponseWriter, r *http.Request,
 		_, err = w.Write([]byte("Printed!"))
 		return err
 	} else {
-		return labelmaker.GenerateLabel(w, &params, ctrl.config)
+		return labelmaker.GenerateLabelContext(r.Context(), w, &params, ctrl.config)
 	}
 }
 
@@ -56,6 +59,9 @@ func (ctrl *V1Controller) HandleGetLocationLabel() errchain.HandlerFunc {
 			return err
 		}
 
+		if location.EntityType == nil || !location.EntityType.IsLocation {
+			return validate.NewRequestError(fmt.Errorf("entity is not a location"), http.StatusBadRequest)
+		}
 		hbURL := ctrl.appURL(r)
 		return generateOrPrint(ctrl, w, r, location.Name, "Homebox Location", fmt.Sprintf("%s/location/%s", hbURL, location.ID))
 	}
@@ -86,8 +92,8 @@ func (ctrl *V1Controller) HandleGetItemLabel() errchain.HandlerFunc {
 
 		description := ""
 
-		if item.Parent != nil {
-			description += fmt.Sprintf("\nLocation: %s", item.Parent.Name)
+		if item.Location != nil {
+			description += fmt.Sprintf("\nLocation: %s", item.Location.Name)
 		}
 
 		hbURL := ctrl.appURL(r)
@@ -107,11 +113,9 @@ func (ctrl *V1Controller) HandleGetItemLabel() errchain.HandlerFunc {
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleGetAssetLabel() errchain.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
-		assetIDParam := chi.URLParam(r, "id")
-		assetIDParam = strings.ReplaceAll(assetIDParam, "-", "")
-		assetID, err := strconv.ParseInt(assetIDParam, 10, 64)
+		assetID, err := parseLegacyAssetID(chi.URLParam(r, "id"))
 		if err != nil {
-			return err
+			return validate.NewRequestError(err, http.StatusBadRequest)
 		}
 
 		auth := services.NewContext(r.Context())
@@ -124,13 +128,33 @@ func (ctrl *V1Controller) HandleGetAssetLabel() errchain.HandlerFunc {
 			return validate.NewRequestError(fmt.Errorf("failed to find asset id"), http.StatusNotFound)
 		}
 
-		description := item.Items[0].Name
-
-		if item.Items[0].Parent != nil {
-			description += fmt.Sprintf("\nLocation: %s", item.Items[0].Parent.Name)
+		entity, err := ctrl.repo.Entities.GetOneByGroup(auth, auth.GID, item.Items[0].ID)
+		if err != nil {
+			return err
+		}
+		description := entity.Name
+		if entity.Location != nil {
+			description += fmt.Sprintf("\nLocation: %s", entity.Location.Name)
 		}
 
 		hbURL := ctrl.appURL(r)
 		return generateOrPrint(ctrl, w, r, item.Items[0].AssetID.String(), description, fmt.Sprintf("%s/a/%s", hbURL, item.Items[0].AssetID.String()))
 	}
+}
+
+// Accept plain decimal asset IDs and their conventional hyphenated display form.
+func parseLegacyAssetID(raw string) (int64, error) {
+	if raw == "" || strings.HasPrefix(raw, "-") || strings.HasSuffix(raw, "-") || strings.Count(raw, "-") > 1 {
+		return 0, fmt.Errorf("invalid asset ID")
+	}
+	for _, ch := range raw {
+		if (ch < '0' || ch > '9') && ch != '-' {
+			return 0, fmt.Errorf("invalid asset ID")
+		}
+	}
+	assetID, err := strconv.ParseInt(strings.ReplaceAll(raw, "-", ""), 10, 64)
+	if err != nil || assetID <= 0 {
+		return 0, fmt.Errorf("invalid asset ID")
+	}
+	return assetID, nil
 }

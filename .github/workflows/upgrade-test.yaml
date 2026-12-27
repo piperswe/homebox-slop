@@ -1,173 +1,76 @@
-#name: HomeBox Upgrade Test
+name: Homebox Upgrade Test
 
 on:
-  branch_protection_rule: null
-    #  schedule:
-    # Run daily at 2 AM UTC
-  #  - cron: '0 2 * * *'
-#  workflow_dispatch: # Allow manual trigger
-#  push:
-#    branches:
-#      - main
-#    paths:
-#      - '.github/workflows/upgrade-test.yaml'
-#      - '.github/scripts/upgrade-test/**'
+  workflow_dispatch:
+    inputs:
+      source_image:
+        description: Previous published image (defaults to this repository's main image)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  packages: read
 
 jobs:
   upgrade-test:
-    name: Test Upgrade Path
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    permissions:
-      contents: read        # Read repository contents
-      packages: read        # Pull Docker images from GHCR
-    
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
         with:
-          fetch-depth: 0
-      
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-      
-      - name: Set up mise
-        uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
-        with:
-          install_args: node pnpm
-      
-      - name: Install Playwright
-        run: |
-          cd frontend
-          pnpm install
-          pnpm exec playwright install --with-deps chromium
-      
-      - name: Create test data directory
-        run: |
-          mkdir -p /tmp/homebox-data-old
-          mkdir -p /tmp/homebox-data-new
-          chmod -R 777 /tmp/homebox-data-old
-          chmod -R 777 /tmp/homebox-data-new
-      
-      # Step 1: Pull and deploy latest stable version
-      - name: Pull latest stable HomeBox image
-        run: |
-          docker pull ghcr.io/sysadminsmedia/homebox:latest
-      
-      - name: Start HomeBox (stable version)
-        run: |
-          docker run -d \
-            --name homebox-old \
-            --restart unless-stopped \
-            -p 7745:7745 \
-            -e HBOX_LOG_LEVEL=debug \
-            -e HBOX_OPTIONS_ALLOW_REGISTRATION=true \
-            -e TZ=UTC \
-            -v /tmp/homebox-data-old:/data \
-            ghcr.io/sysadminsmedia/homebox:latest
-          
-          # Wait for the service to be ready
-          timeout 60 bash -c 'until curl -f http://localhost:7745/api/v1/status; do sleep 2; done'
-          echo "HomeBox stable version is ready"
-      
-      # Step 2: Create test data
-      - name: Create test data
-        run: |
-          chmod +x .github/scripts/upgrade-test/create-test-data.sh
-          .github/scripts/upgrade-test/create-test-data.sh
+          persist-credentials: false
+      - name: Prepare disposable fixture
         env:
-          HOMEBOX_URL: http://localhost:7745
-      
-      - name: Verify initial data creation
+          SOURCE_IMAGE: ${{ inputs.source_image }}
         run: |
-          echo "Verifying test data was created..."
-          # Check if database file exists and has content
-          if [ -f /tmp/homebox-data-old/homebox.db ]; then
-            ls -lh /tmp/homebox-data-old/homebox.db
-            echo "Database file exists"
-          else
-            echo "Database file not found!"
-            exit 1
-          fi
-      
-      - name: Stop old HomeBox instance
+          set -euo pipefail
+          image="${SOURCE_IMAGE:-ghcr.io/${GITHUB_REPOSITORY,,}:main}"
+          [[ "$image" =~ ^[A-Za-z0-9._/@:-]+$ ]]
+          echo "SOURCE_IMAGE=$image" >> "$GITHUB_ENV"
+          pepper=$(openssl rand -hex 32)
+          echo "::add-mask::$pepper"
+          echo "FIXTURE_PEPPER=$pepper" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/homebox-upgrade-data"
+      - name: Start previous image
         run: |
+          set -euo pipefail
+          docker pull "$SOURCE_IMAGE"
+          docker run -d --name homebox-old -p 127.0.0.1:7745:7745 \
+            -e HBOX_AUTH_API_KEY_PEPPER="$FIXTURE_PEPPER" \
+            -e HBOX_AUTH_RATE_LIMIT_ENABLED=false \
+            -e HBOX_OPTIONS_ALLOW_REGISTRATION=true \
+            -e HBOX_OPTIONS_ALLOW_ANALYTICS=false \
+            -v "$RUNNER_TEMP/homebox-upgrade-data:/data" "$SOURCE_IMAGE"
+          timeout 90 bash -c 'until curl --fail --silent http://127.0.0.1:7745/api/v1/status >/dev/null; do sleep 2; done'
+      - name: Seed previous image using its available API
+        run: |
+          bash .github/scripts/upgrade-test/create-test-data.sh --fixture "$RUNNER_TEMP/upgrade-fixture.json"
+          test -s "$RUNNER_TEMP/homebox-upgrade-data/homebox.db"
           docker stop homebox-old
           docker rm homebox-old
-      
-      # Step 3: Build latest version from main branch
-      - name: Build HomeBox from main branch
+      - name: Build candidate image
         run: |
-          docker build \
-            --build-arg VERSION=main \
-            --build-arg COMMIT=${{ github.sha }} \
-            --build-arg BUILD_TIME="$(date -u +"%Y-%m-%dT%H:%M:%SZ")" \
-            -t homebox:test \
-            -f Dockerfile \
-            .
-      
-      # Step 4: Copy data and start new version
-      - name: Copy data to new location
+          docker build --build-arg VERSION=upgrade-test --build-arg COMMIT="$GITHUB_SHA" \
+            --build-arg BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)" -t homebox:upgrade-test .
+      - name: Upgrade the same persistent data volume
         run: |
-          cp -r /tmp/homebox-data-old/* /tmp/homebox-data-new/
-          chmod -R 777 /tmp/homebox-data-new
-      
-      - name: Start HomeBox (new version)
-        run: |
-          docker run -d \
-            --name homebox-new \
-            --restart unless-stopped \
-            -p 7745:7745 \
-            -e HBOX_LOG_LEVEL=debug \
+          set -euo pipefail
+          docker run -d --name homebox-new -p 127.0.0.1:7745:7745 \
+            -e HBOX_AUTH_API_KEY_PEPPER="$FIXTURE_PEPPER" \
+            -e HBOX_AUTH_RATE_LIMIT_ENABLED=false \
             -e HBOX_OPTIONS_ALLOW_REGISTRATION=true \
-            -e TZ=UTC \
-            -v /tmp/homebox-data-new:/data \
-            homebox:test
-          
-          # Wait for the service to be ready
-          timeout 60 bash -c 'until curl -f http://localhost:7745/api/v1/status; do sleep 2; done'
-          echo "HomeBox new version is ready"
-      
-      # Step 5: Run verification tests with Playwright
-      - name: Run verification tests
-        run: |
-          cd frontend
-          TEST_DATA_FILE=/tmp/test-users.json \
-          E2E_BASE_URL=http://localhost:7745 \
-          pnpm exec playwright test \
-            -c ./test/playwright.config.ts \
-            --project=chromium \
-            test/upgrade/upgrade-verification.spec.ts
-        env:
-          HOMEBOX_URL: http://localhost:7745
-      
-      - name: Upload Playwright report
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: playwright-report-upgrade-test
-          path: frontend/playwright-report/
-          retention-days: 30
-      
-      - name: Upload test traces
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: playwright-traces
-          path: frontend/test-results/
-          retention-days: 7
-      
+            -e HBOX_OPTIONS_ALLOW_ANALYTICS=false \
+            -v "$RUNNER_TEMP/homebox-upgrade-data:/data" homebox:upgrade-test
+          timeout 90 bash -c 'until curl --fail --silent http://127.0.0.1:7745/api/v1/status >/dev/null; do sleep 2; done'
+          python3 .github/scripts/upgrade-test/fixture.py verify --fixture "$RUNNER_TEMP/upgrade-fixture.json"
       - name: Collect logs on failure
         if: failure()
         run: |
-          echo "=== Docker logs for new version ==="
-          docker logs homebox-new || true
-          echo "=== Database content ==="
-          ls -la /tmp/homebox-data-new/ || true
-      
+          docker logs homebox-old 2>/dev/null || true
+          docker logs homebox-new 2>/dev/null || true
       - name: Cleanup
         if: always()
         run: |
-          docker stop homebox-new || true
-          docker rm homebox-new || true
-          docker rmi homebox:test || true
+          docker rm -f homebox-old homebox-new 2>/dev/null || true
+          docker rmi homebox:upgrade-test 2>/dev/null || true

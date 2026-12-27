@@ -11,11 +11,12 @@ const ASSET_PATH = /\/(?:a|assets)\/(\d[\d-]*)\/?$/;
  * show. Matches anywhere in the path so a custom app base needs no handling.
  */
 export function contactTarget(path: string | null | undefined): ContactTarget {
-  const entity = path?.match(ENTITY_PATH)?.[1];
+  const pathname = path?.split(/[?#]/, 1)[0];
+  const entity = pathname?.match(ENTITY_PATH)?.[1];
   if (entity) {
     return { entity };
   }
 
-  const assetId = path?.match(ASSET_PATH)?.[1];
+  const assetId = pathname?.match(ASSET_PATH)?.[1];
   return assetId ? { assetId } : {};
 }

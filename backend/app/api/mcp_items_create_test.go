@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"net/http"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -32,22 +34,66 @@ func TestMCPConcurrentItemCreates(t *testing.T) {
 		})
 		return response{status: rec.Code, body: rec.Body.String()}
 	}
-	read := func(result response) repo.EntityOut {
+	type toolResponse struct {
+		Error  json.RawMessage `json:"error"`
+		Result struct {
+			IsError bool           `json:"isError"`
+			Item    repo.EntityOut `json:"structuredContent"`
+			Content []struct {
+				Type string `json:"type"`
+				Text string `json:"text"`
+			} `json:"content"`
+		} `json:"result"`
+	}
+	decode := func(result response) toolResponse {
 		t.Helper()
-		var payload struct {
-			Error  json.RawMessage `json:"error"`
-			Result struct {
-				IsError bool           `json:"isError"`
-				Item    repo.EntityOut `json:"structuredContent"`
-			} `json:"result"`
-		}
+		var payload toolResponse
 		require.Equal(t, http.StatusOK, result.status, result.body)
 		require.NoError(t, json.Unmarshal([]byte(result.body), &payload))
 		require.Empty(t, payload.Error, result.body)
+		return payload
+	}
+	read := func(result response) repo.EntityOut {
+		t.Helper()
+		payload := decode(result)
 		require.False(t, payload.Result.IsError, result.body)
 		require.NotEqual(t, uuid.Nil, payload.Result.Item.ID, result.body)
 		return payload.Result.Item
 	}
+	// A concurrent writer can outlast this fixture's 999ms SQLite busy
+	// timeout on a loaded race-detector runner. The MCP contract allows a
+	// bounded, structured busy response. Retry only that response, with
+	// the same importRef and token, after the wave has drained. Every
+	// logical create must still succeed and remain unique.
+	readWithBusyRetry := func(result response, token, ref string) repo.EntityOut {
+		t.Helper()
+		const maxRetries = 3
+		for attempt := 0; ; attempt++ {
+			payload := decode(result)
+			if !payload.Result.IsError {
+				return read(result)
+			}
+			require.Less(t, attempt, maxRetries, "retry limit exceeded for %s: %s", ref, result.body)
+			require.Len(t, payload.Result.Content, 1, result.body)
+			require.Equal(t, "text", payload.Result.Content[0].Type)
+			var structured struct {
+				Code              string `json:"code"`
+				RetryAfterSeconds int    `json:"retryAfterSeconds"`
+			}
+			require.NoError(t, json.Unmarshal([]byte(payload.Result.Content[0].Text), &structured))
+			require.Equal(t, "busy", structured.Code, result.body)
+			require.Equal(t, 1, structured.RetryAfterSeconds, result.body)
+			time.Sleep(time.Duration(structured.RetryAfterSeconds) * time.Second)
+			result = call(token, ref)
+		}
+	}
+	tokenFor := func(i int) string {
+		if i%2 == 0 {
+			return session
+		}
+		return key
+	}
+
 	concurrent := func(refs []string) []response {
 		results := make([]response, len(refs))
 		start := make(chan struct{})
@@ -55,11 +101,7 @@ func TestMCPConcurrentItemCreates(t *testing.T) {
 		for i, ref := range refs {
 			workers.Go(func() {
 				<-start
-				token := session
-				if i%2 != 0 {
-					token = key
-				}
-				results[i] = call(token, ref)
+				results[i] = call(tokenFor(i), ref)
 			})
 		}
 		close(start)
@@ -67,13 +109,15 @@ func TestMCPConcurrentItemCreates(t *testing.T) {
 		return results
 	}
 	assets := make(map[repo.AssetID]uuid.UUID)
+	expectedItems := make(map[string]uuid.UUID)
 	for wave := range 2 {
 		refs := make([]string, 4)
 		for i := range refs {
 			refs[i] = fmt.Sprintf("wave-%d-photo-%d", wave, i)
 		}
 		for i, result := range concurrent(refs) {
-			item := read(result)
+			item := readWithBusyRetry(result, tokenFor(i), refs[i])
+			expectedItems[refs[i]] = item.ID
 			require.Positive(t, item.AssetID)
 			require.NotContains(t, assets, item.AssetID)
 			assets[item.AssetID] = item.ID
@@ -83,9 +127,12 @@ func TestMCPConcurrentItemCreates(t *testing.T) {
 		}
 	}
 	results := concurrent([]string{"same-ref", "same-ref", "same-ref", "same-ref"})
-	first := read(results[0])
-	for _, result := range results[1:] {
-		require.Equal(t, first.ID, read(result).ID)
+	first := readWithBusyRetry(results[0], tokenFor(0), "same-ref")
+	require.NotContains(t, assets, first.AssetID)
+	require.Positive(t, first.AssetID)
+	expectedItems["same-ref"] = first.ID
+	for i, result := range results[1:] {
+		require.Equal(t, first.ID, readWithBusyRetry(result, tokenFor(i+1), "same-ref").ID)
 	}
 	user, err := a.services.User.GetSelf(context.Background(), session)
 	require.NoError(t, err)
@@ -104,7 +151,8 @@ func TestMCPConcurrentItemCreates(t *testing.T) {
 	require.Contains(t, busy.body, `\"code\":\"busy\"`)
 	require.Contains(t, busy.body, `\"retryAfterSeconds\":1`)
 	require.NoError(t, tx.Rollback())
-	retried := read(call(session, "retry-ref"))
+	retried := readWithBusyRetry(busy, session, "retry-ref")
+	expectedItems["retry-ref"] = retried.ID
 	require.Equal(t, retried.ID, read(call(session, "retry-ref")).ID)
 
 	_, err = a.db.Sql().ExecContext(ctx, `CREATE TRIGGER reject_test_serial BEFORE UPDATE ON entities
@@ -118,5 +166,22 @@ func TestMCPConcurrentItemCreates(t *testing.T) {
 	require.False(t, exists)
 	_, err = a.db.Sql().ExecContext(ctx, "DROP TRIGGER reject_test_serial")
 	require.NoError(t, err)
-	require.Equal(t, "rollback-ref", read(call(session, "rollback-ref")).SerialNumber)
+	recovered := read(call(session, "rollback-ref"))
+	require.Equal(t, "rollback-ref", recovered.SerialNumber)
+	expectedItems["rollback-ref"] = recovered.ID
+
+	all, err := a.repos.Entities.GetAll(ctx, user.DefaultGroupID)
+	require.NoError(t, err)
+	seen := map[string]uuid.UUID{}
+	for _, entity := range all {
+		if !strings.HasPrefix(entity.Name, "Photo import ") {
+			continue
+		}
+		expectedID, ok := expectedItems[entity.ImportRef]
+		require.True(t, ok, "unexpected item after replay: %s (%s)", entity.Name, entity.ImportRef)
+		require.NotContains(t, seen, entity.ImportRef, "duplicate item after replay")
+		require.Equal(t, expectedID, entity.ID)
+		seen[entity.ImportRef] = entity.ID
+	}
+	require.Equal(t, expectedItems, seen)
 }

@@ -274,6 +274,15 @@ func (s GarageReminderStore) Resolve(ctx context.Context, scope reminders.Scope,
 	var retries int64
 	for _, row := range rows {
 		if next, ok := reminders.Finish(deliveryFromRow(row), dispatch.Token, result, now); ok {
+			// A first suppressed claim never attempted delivery. Remove that
+			// unused claim instead of storing an invalid zero-attempt row.
+			// If it becomes eligible later, a new claim starts at attempt one.
+			if next.State == reminders.Dormant && next.Attempts == 0 {
+				if err := tx.GarageDelivery.DeleteOneID(row.ID).Exec(ctx); err != nil {
+					return err
+				}
+				continue
+			}
 			if err := updateDelivery(ctx, tx, row.ID, next); err != nil {
 				return err
 			}

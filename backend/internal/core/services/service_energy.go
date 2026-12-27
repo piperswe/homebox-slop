@@ -60,7 +60,7 @@ func (s *GarageService) SaveEnergy(ctx Context, itemID, id uuid.UUID, in repo.En
 	if err != nil {
 		return repo.EnergyEventView{}, err
 	}
-	return s.repos.Garage.EnergyEvent(ctx, ctx.GID, itemID, id, in.Station != nil)
+	return s.repos.Garage.EnergyEvent(ctx, ctx.GID, itemID, id, !IsWorkloadIdentityAuth(ctx))
 }
 
 func (s *GarageService) RemoveEnergy(ctx Context, itemID, id uuid.UUID, in repo.EnergyRemoval, now time.Time) error {

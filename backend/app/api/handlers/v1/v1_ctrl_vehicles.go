@@ -2,7 +2,6 @@ package v1
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
 	"strconv"
 	"time"
@@ -34,7 +33,7 @@ func vehicleError(err error) error {
 		errors.Is(err, repo.ErrGarageRequestConflict), errors.Is(err, repo.ErrVehicleRevision),
 		errors.Is(err, repo.ErrVehicleIneligible), errors.Is(err, repo.ErrVehicleReview), errors.Is(err, repo.ErrVehicleKind), errors.Is(err, garage.ErrStockConflict):
 		return validate.NewRequestError(err, http.StatusConflict)
-	case errors.Is(err, services.ErrVehicleInput):
+	case errors.Is(err, services.ErrVehicleInput), errors.Is(err, garage.ErrInstallationInput):
 		return validate.NewRequestError(err, http.StatusBadRequest)
 	default:
 		return err
@@ -126,9 +125,6 @@ func (ctrl *V1Controller) HandleVehicleGet() errchain.HandlerFunc {
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleVehiclePreview() errchain.HandlerFunc {
 	return privateGarageResponse(adapters.ActionID("id", func(r *http.Request, id uuid.UUID, update repo.VehicleUpdate) (repo.VehicleReview, error) {
-		if services.IsWorkloadIdentityAuth(r.Context()) {
-			return repo.VehicleReview{}, vehicleError(services.ErrVehicleIdentifiers)
-		}
 		out, err := ctrl.svc.Garage.PreviewVehicle(services.NewContext(r.Context()), id, update)
 		return out, vehicleError(err)
 	}, http.StatusOK))
@@ -147,9 +143,6 @@ func (ctrl *V1Controller) HandleVehiclePreview() errchain.HandlerFunc {
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleVehiclePut() errchain.HandlerFunc {
 	return privateGarageResponse(adapters.ActionID("id", func(r *http.Request, id uuid.UUID, update repo.VehicleUpdate) (repo.VehicleDetail, error) {
-		if services.IsWorkloadIdentityAuth(r.Context()) {
-			return repo.VehicleDetail{}, vehicleError(fmt.Errorf("profile edits: %w", services.ErrVehicleIdentifiers))
-		}
 		out, err := ctrl.svc.Garage.SaveVehicle(services.NewContext(r.Context()), id, update, time.Now().UTC())
 		return out, vehicleError(err)
 	}, http.StatusOK))

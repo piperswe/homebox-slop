@@ -2,10 +2,14 @@ package repo
 
 import (
 	"context"
+	"strings"
+
+	"entgo.io/ent/dialect/sql"
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
@@ -181,6 +185,121 @@ func isPlacedInside(ctx context.Context, c *ent.EntityClient, gid, id, container
 	return false, nil
 }
 
+// Location entities anchor the location tree, unlike ordinary item parents.
+const entityTypeField = "entityTypeId"
+
+func entityEdgeID(e *ent.Entity) uuid.UUID {
+	if e == nil {
+		return uuid.Nil
+	}
+	return e.ID
+}
+
+// Validate the normalized proposed placement and entity type in the same
+// transaction as the mutation. Previously malformed locations can still be
+// edited without making the placement worse, or repaired by moving them.
+func validateLocationPlacement(ctx context.Context, db *ent.Client, gid, subjectID, typeID, parentID, overrideID uuid.UUID) error {
+	wasLocation := false
+	var current *ent.Entity
+	if subjectID != uuid.Nil {
+		var err error
+		current, err = db.Entity.Query().Where(entity.ID(subjectID), entity.HasGroupWith(group.ID(gid))).
+			WithEntityType().WithParent().WithLocation().Only(ctx)
+		if err != nil {
+			return err
+		}
+		wasLocation = current.Edges.EntityType != nil && current.Edges.EntityType.IsLocation
+	}
+
+	isLocation := wasLocation
+	if typeID != uuid.Nil {
+		typ, err := db.EntityType.Query().Where(entitytype.ID(typeID), entitytype.HasGroupWith(group.ID(gid))).Only(ctx)
+		if err != nil {
+			return err
+		}
+		isLocation = typ.IsLocation
+	}
+	if !isLocation {
+		if wasLocation {
+			return validateLocationTypeRemoval(ctx, db, gid, []uuid.UUID{subjectID})
+		}
+		return nil
+	}
+	if wasLocation && entityEdgeID(current.Edges.Parent) == parentID && entityEdgeID(current.Edges.Location) == overrideID {
+		return nil
+	}
+	if overrideID != uuid.Nil {
+		return validate.NewFieldErrors(validate.NewFieldError(locationField, "locations cannot have a separate location override"))
+	}
+	if parentID != uuid.Nil {
+		parentIsLocation, err := db.Entity.Query().Where(entity.ID(parentID), entity.HasGroupWith(group.ID(gid)),
+			entity.HasEntityTypeWith(entitytype.IsLocation(true))).Exist(ctx)
+		if err != nil {
+			return err
+		}
+		if !parentIsLocation {
+			return validate.NewFieldErrors(validate.NewFieldError(parentField, "locations can only have other locations as parents"))
+		}
+	}
+	return nil
+}
+
+func validateLocationTypeRemoval(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	used, err := db.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)),
+		entity.Or(entity.HasParentWith(entity.IDIn(ids...)), entity.HasLocationWith(entity.IDIn(ids...)))).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if !used {
+		used, err = db.EntityTemplate.Query().Where(entitytemplate.HasGroupWith(group.ID(gid)),
+			entitytemplate.HasLocationWith(entity.IDIn(ids...))).Exist(ctx)
+		if err != nil {
+			return err
+		}
+	}
+	if used {
+		return validate.NewFieldErrors(validate.NewFieldError(entityTypeField,
+			"move contained items and locations and remove location references before converting a location to an item"))
+	}
+	return nil
+}
+
+// PATCH omits fields rather than clearing them, so validate the resulting
+// placement, not merely the request values.
+func validateLocationPatch(ctx context.Context, db *ent.Client, gid, id uuid.UUID, patch EntityPatch) error {
+	if patch.ParentID == uuid.Nil && patch.LocationID == uuid.Nil && patch.EntityTypeID == uuid.Nil {
+		return nil
+	}
+	current, err := db.Entity.Query().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid))).
+		WithParent().WithLocation().Only(ctx)
+	if err != nil {
+		return err
+	}
+	parent, override := entityEdgeID(current.Edges.Parent), entityEdgeID(current.Edges.Location)
+	if patch.ParentID != uuid.Nil {
+		parent = patch.ParentID
+	}
+	if patch.LocationID != uuid.Nil {
+		parent, override, err = resolveMove(ctx, db.Entity, gid, id, parent, patch.LocationID)
+		if err != nil {
+			return err
+		}
+	} else if patch.ParentID != uuid.Nil {
+		parentIsLocation, err := db.Entity.Query().Where(entity.ID(parent), entity.HasGroupWith(group.ID(gid)),
+			entity.HasEntityTypeWith(entitytype.IsLocation(true))).Exist(ctx)
+		if err != nil {
+			return err
+		}
+		if parentIsLocation {
+			override = uuid.Nil
+		}
+	}
+	return validateLocationPlacement(ctx, db, gid, id, patch.EntityTypeID, parent, override)
+}
+
 // resolveEntityLocation returns e's override if set, else the nearest location
 // ancestor. Needs the Location and Parent edges loaded.
 func resolveEntityLocation(ctx context.Context, c *ent.EntityClient, e *ent.Entity) (*EntitySummary, error) {
@@ -191,17 +310,28 @@ func resolveEntityLocation(ctx context.Context, c *ent.EntityClient, e *ent.Enti
 	return nearestLocationAncestor(ctx, c, e.Edges.Parent)
 }
 
-// effectiveLocationIn is the query-side twin of resolveEntityLocation:
-// entities parented directly to one of ids, plus entities elsewhere in the
-// tree that name it explicitly.
-func effectiveLocationIn(ids []uuid.UUID) predicate.Entity {
-	return entity.Or(
-		entity.And(
-			entity.HasParentWith(entity.IDIn(ids...)),
-			entity.Not(entity.HasLocation()),
-		),
-		entity.HasLocationWith(entity.IDIn(ids...)),
-	)
+// effectiveLocationIn uses the same bounded resolver as the statistics and
+// counts. The nested CTE is uncorrelated and can be computed once per query.
+func effectiveLocationIn(gid uuid.UUID, ids []uuid.UUID) predicate.Entity {
+	return func(s *sql.Selector) {
+		s.Where(sql.P(func(b *sql.Builder) {
+			b.Ident(s.C(entity.FieldID)).WriteString(" IN (")
+			for i, part := range strings.Split(effectiveLocationCTE, "$1") {
+				if i > 0 {
+					b.Arg(gid)
+				}
+				b.WriteString(part)
+			}
+			b.WriteString("SELECT item_id FROM effective_location WHERE location_id IN (")
+			for i, id := range ids {
+				if i > 0 {
+					b.WriteString(", ")
+				}
+				b.Arg(id)
+			}
+			b.WriteString("))")
+		}))
+	}
 }
 
 // clearChildLocationOverrides drops direct children's overrides so they go back
@@ -218,8 +348,48 @@ func clearChildLocationOverrides(ctx context.Context, c *ent.EntityClient, gid, 
 		Save(ctx)
 }
 
+// reconcileChildLocationOverrides drops direct children's overrides when an
+// entity's type becomes a location, since overrides are only valid under
+// non-location parents.
+func reconcileChildLocationOverrides(ctx context.Context, c *ent.EntityClient, tClient *ent.EntityTypeClient, gid, entityID, entityTypeID uuid.UUID) (int, error) {
+	if entityTypeID == uuid.Nil {
+		return 0, nil
+	}
+	isLocation, err := tClient.Query().
+		Where(entitytype.ID(entityTypeID), entitytype.IsLocation(true)).
+		Exist(ctx)
+	if err != nil || !isLocation {
+		return 0, err
+	}
+	return clearChildLocationOverrides(ctx, c, gid, entityID)
+}
+
 // locationOrParentColumn is the effective-location expression for the raw SQL
 // queries, where ent's predicate builder isn't available.
 func locationOrParentColumn(table string) string {
 	return "COALESCE(" + table + ".entity_location_entities, " + table + ".entity_children)"
 }
+
+// effectiveLocationCTE resolves every entity's own override or nearest
+// location ancestor, without inheriting an intermediate item's override.
+// Scoped to one collection and bounded for corrupted legacy parent cycles.
+// The following query may join effective_location(item_id, location_id).
+const effectiveLocationCTE = `
+WITH RECURSIVE placement(item_id, ancestor_id, depth) AS (
+	SELECT id, COALESCE(entity_location_entities, entity_children), 0
+	FROM entities WHERE group_entities = $1
+	AND COALESCE(entity_location_entities, entity_children) IS NOT NULL
+	UNION ALL
+	SELECT p.item_id, e.entity_children, p.depth + 1
+	FROM placement p
+	JOIN entities e ON e.id = p.ancestor_id AND e.group_entities = $1
+	JOIN entity_types et ON et.id = e.entity_type_entities AND et.is_location = false
+	WHERE e.entity_children IS NOT NULL AND p.depth < 63
+),
+effective_location(item_id, location_id) AS (
+	SELECT p.item_id, e.id
+	FROM placement p
+	JOIN entities e ON e.id = p.ancestor_id AND e.group_entities = $1
+	JOIN entity_types et ON et.id = e.entity_type_entities AND et.is_location = true
+)
+`

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"time"
@@ -40,26 +41,19 @@ func decodeCursor(raw string) (syncCursor, error) {
 	return c, nil
 }
 
-// claimIfUpdatedAt atomically enforces ifUpdatedAt in the database when set.
-func claimIfUpdatedAt(ctx context.Context, env *Env, gid, id uuid.UUID, args map[string]any, actual time.Time) error {
-	raw, ok := getString(args, keyIfUpdatedAt)
-	if !ok || strings.TrimSpace(raw) == "" {
-		return nil
+// versionConflict converts a repository CAS failure into the MCP error contract.
+func versionConflict(err error) error {
+	if errors.Is(err, repo.ErrOptimisticConflict) {
+		return NewStructuredError(errCodeConflict, err.Error())
 	}
-	expected, err := parseFlexibleTime(strings.TrimSpace(raw))
-	if err != nil {
-		return NewStructuredError(errCodeValidation, fmt.Sprintf("ifUpdatedAt: %s", err.Error()))
-	}
-	if err := checkIfUpdatedAt(args, actual); err != nil {
-		return err
-	}
-	if err := env.Repos.Entities.ClaimEntityUpdate(ctx, gid, id, expected); err != nil {
-		if errors.Is(err, repo.ErrOptimisticConflict) {
-			return NewStructuredError(errCodeConflict, err.Error())
-		}
-		return err
-	}
-	return nil
+	return err
+}
+
+// updateVersionedItem guards read-modify-write patches using the exact
+// snapshot timestamp, even when the caller omitted an explicit precondition.
+func updateVersionedItem(ctx context.Context, env *Env, gid uuid.UUID, existing repo.EntityOut, update repo.EntityUpdate) (repo.EntityOut, error) {
+	out, err := env.Repos.Entities.UpdateByGroupVersioned(ctx, gid, update, existing.UpdatedAt)
+	return out, versionConflict(err)
 }
 
 // checkIfUpdatedAt enforces an optional optimistic concurrency precondition.
@@ -449,8 +443,10 @@ func inventoryTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 				relevance := searchMode == "relevance" || (searchMode == "" && env.Repos.Entities.RobustSearchEnabled())
 				assetID, assetLookup := repo.AssetID(0), false
 				if strings.HasPrefix(searchLower, "#") {
-					assetID, assetLookup = repo.ParseAssetID(strings.TrimPrefix(searchLower, "#"))
-					assetLookup = assetLookup && !assetID.Nil()
+					assetID, assetLookup = parsePositiveAssetID(strings.TrimPrefix(searchLower, "#"))
+					if !assetLookup {
+						return nil, NewStructuredError(errCodeValidation, "invalid asset ID")
+					}
 				}
 				if assetLookup || searchLower == "" {
 					relevance = false
@@ -483,21 +479,19 @@ func inventoryTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 				}
 				desc := orderDir == "desc"
 
-				pageSize := 50
-				if ps, ok := getInt(args, "pageSize"); ok && ps > 0 {
-					pageSize = min(ps, 500)
+				page, pageSize, offset, err := inventoryPage(args, 500)
+				if err != nil {
+					return nil, err
 				}
-				page := 1
-				if p, ok := getInt(args, "page"); ok && p > 0 {
-					page = p
-				}
-				offset := (page - 1) * pageSize
 				if cur, ok := getString(args, "cursor"); ok && strings.TrimSpace(cur) != "" {
 					parsed, err := decodeCursor(cur)
 					if err != nil {
 						return nil, err
 					}
-					offset = max(0, parsed.Offset)
+					if parsed.Offset < 0 || parsed.Offset/pageSize == math.MaxInt {
+						return nil, NewStructuredError(errCodeValidation, "cursor offset is out of range")
+					}
+					offset = parsed.Offset
 					page = (offset / pageSize) + 1
 				}
 
@@ -556,19 +550,29 @@ func inventoryTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 									break
 								}
 							}
-						case relevance:
+						default:
+							// Exact location matching follows the resolved ancestor, not
+							// an intermediate item's personal storage override. Preserve
+							// the existing direct item-parent match when no override exists.
 							if loc := effectiveLocation(byID, e); loc != nil && parentSet[loc.ID] {
 								hit = true
+							} else if _, hasOverride := overrideLocation(byID, e); !hasOverride && e.Parent != nil {
+								if parent, ok := byID[e.Parent.ID]; ok && !isLocationEntity(parent) {
+									hit = parentSet[parent.ID]
+								}
 							}
-						case e.Parent != nil && parentSet[e.Parent.ID]:
-							hit = true
 						}
 						if !hit {
 							continue
 						}
 					}
 					if len(tagIDs) > 0 {
-						if matchAllTags {
+						switch {
+						case negateTags:
+							if slices.ContainsFunc(e.Tags, func(t repo.TagSummary) bool { return expandedTagSet[t.ID] }) {
+								continue
+							}
+						case matchAllTags:
 							allHit := true
 							for _, reqSet := range perTagSets {
 								if !slices.ContainsFunc(e.Tags, func(t repo.TagSummary) bool { return reqSet[t.ID] }) {
@@ -576,18 +580,12 @@ func inventoryTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 									break
 								}
 							}
-							if !negateTags && !allHit {
+							if !allHit {
 								continue
 							}
-							if negateTags && allHit {
-								continue
-							}
-						} else {
+						default:
 							anyHit := slices.ContainsFunc(e.Tags, func(t repo.TagSummary) bool { return expandedTagSet[t.ID] })
-							if !negateTags && !anyHit {
-								continue
-							}
-							if negateTags && anyHit {
+							if !anyHit {
 								continue
 							}
 						}
@@ -711,7 +709,7 @@ func inventoryTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 
 				total := len(matched)
 				start := min(offset, total)
-				end := min(start+pageSize, total)
+				end := start + min(pageSize, total-start)
 				slice := matched[start:end]
 
 				items := make([]map[string]any, 0, len(slice))

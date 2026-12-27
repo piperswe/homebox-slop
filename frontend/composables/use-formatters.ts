@@ -5,12 +5,16 @@ import * as Locales from "date-fns/locale";
 import { isDateOnlyString, parseDateOnly } from "~/lib/datelib/dateOnly";
 import { formatDateValue } from "~/lib/datelib/formatDate";
 import { fmtCurrency, fmtCurrencyAsync } from "./utils";
+import { formatLocale } from "~~/lib/format-locale";
 
 const cache = reactive({
   currency: "",
 });
 
+let currencyGeneration = 0;
+
 export function resetCurrency() {
+  currencyGeneration++;
   cache.currency = "";
 }
 
@@ -20,12 +24,13 @@ export function setCurrency(currency: string) {
 
 export async function useFormatCurrency() {
   if (cache.currency === "") {
+    const generation = currencyGeneration;
     const client = useUserApi();
 
     const { data: group, error } = await client.group.get();
 
     // Leave it unset on failure, so it is asked for again.
-    if (!error && group && cache.currency === "") {
+    if (generation === currencyGeneration && !error && group && cache.currency === "") {
       cache.currency = group.currency;
     }
   }
@@ -51,9 +56,9 @@ export function getLocaleCode() {
   const preferences = useViewPreferences();
   // TODO: make reactive
   if (preferences.value.overrideFormatLocale) {
-    return preferences.value.overrideFormatLocale;
+    return formatLocale(preferences.value.overrideFormatLocale);
   }
-  return ($i18nGlobal?.locale?.value as string) ?? "en-US";
+  return formatLocale($i18nGlobal?.locale?.value as string);
 }
 
 function getLocaleForDate() {

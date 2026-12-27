@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -32,6 +33,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -90,10 +92,11 @@ type (
 	}
 
 	DuplicateOptions struct {
-		CopyMaintenance  bool   `json:"copyMaintenance"`
-		CopyAttachments  bool   `json:"copyAttachments"`
-		CopyCustomFields bool   `json:"copyCustomFields"`
-		CopyPrefix       string `json:"copyPrefix"`
+		CopyMaintenance    bool   `json:"copyMaintenance"`
+		CopyAttachments    bool   `json:"copyAttachments"`
+		CopyCustomFields   bool   `json:"copyCustomFields"`
+		CopyPrefix         string `json:"copyPrefix"`
+		DisableAutoAssetID bool   `json:"-"`
 	}
 
 	EntityFieldData struct {
@@ -218,8 +221,9 @@ type (
 		ThumbnailId *uuid.UUID `json:"thumbnailId,omitempty" extensions:"x-nullable,x-omitempty"`
 
 		// Sale details
-		SoldDate            types.Date `json:"soldDate"`
-		DispositionRecorded bool       `json:"dispositionRecorded,omitempty" extensions:"x-nullable,x-omitempty"`
+		SoldDate               types.Date `json:"soldDate"`
+		DispositionRecorded    bool       `json:"dispositionRecorded,omitempty" extensions:"x-nullable,x-omitempty"`
+		MergeValuesTransferred bool       `json:"-"`
 
 		// Container-specific (populated when querying locations)
 		ItemCount float64 `json:"itemCount,omitempty"`
@@ -364,8 +368,9 @@ func mapEntitySummary(e *ent.Entity) EntitySummary {
 		ThumbnailId: thumbnailID,
 
 		// Sale
-		SoldDate:            types.DateFromDBTime(e.SoldDate),
-		DispositionRecorded: e.GarageDispositionKind != "",
+		SoldDate:               types.DateFromDBTime(e.SoldDate),
+		DispositionRecorded:    e.GarageDispositionKind != "",
+		MergeValuesTransferred: e.MergeValuesTransferred,
 	}
 }
 
@@ -406,6 +411,42 @@ func (ft FieldTime) MarshalJSON() ([]byte, error) {
 		return []byte("null"), nil
 	}
 	return []byte(`"` + ft.UTC().Format(time.RFC3339) + `"`), nil
+}
+
+// PrintableValue returns the stored value of the field in a stable form used by
+// labels and filter suggestions; inactive storage columns are ignored.
+func (f EntityFieldData) PrintableValue() string {
+	switch entityfield.Type(f.Type) {
+	case entityfield.TypeNumber:
+		return strconv.Itoa(f.NumberValue)
+	case entityfield.TypeBoolean:
+		return strconv.FormatBool(f.BooleanValue)
+	case entityfield.TypeTime:
+		if f.TimeValue != nil && !f.TimeValue.IsZero() {
+			return f.TimeValue.UTC().Format(time.RFC3339Nano)
+		}
+		return ""
+	case entityfield.TypeText:
+		return f.TextValue
+	default:
+		return ""
+	}
+}
+
+func matchingFieldValue(f FieldQuery) predicate.EntityField {
+	matches := []predicate.EntityField{
+		entityfield.And(entityfield.TypeEQ(entityfield.TypeText), entityfield.TextValue(f.Value)),
+	}
+	if n, err := strconv.Atoi(f.Value); err == nil && strconv.Itoa(n) == f.Value {
+		matches = append(matches, entityfield.And(entityfield.TypeEQ(entityfield.TypeNumber), entityfield.NumberValue(n)))
+	}
+	if f.Value == "true" || f.Value == "false" {
+		matches = append(matches, entityfield.And(entityfield.TypeEQ(entityfield.TypeBoolean), entityfield.BooleanValue(f.Value == "true")))
+	}
+	if timestamp, err := time.Parse(time.RFC3339Nano, f.Value); err == nil {
+		matches = append(matches, entityfield.And(entityfield.TypeEQ(entityfield.TypeTime), entityfield.TimeValue(timestamp.UTC())))
+	}
+	return entityfield.And(entityfield.Name(f.Name), entityfield.Or(matches...))
 }
 
 func mapEntityFields(fields []*ent.EntityField) []EntityFieldData {
@@ -505,7 +546,7 @@ func (r *EntityRepository) GetWarrantyExpiringOn(ctx context.Context, gid uuid.U
 			entity.WarrantyExpiresGTE(start),
 			entity.WarrantyExpiresLT(end),
 			entity.Not(entity.HasGarageCoverageTermsWith(garagecoverageterm.LegacyLinked(true))),
-			entity.Not(vehicleDispositionPredicate()),
+			vehicleActivePredicate(),
 		).
 		All(ctx)
 	if err != nil {
@@ -865,12 +906,15 @@ func orderByLocation(gid uuid.UUID, desc bool) entity.OrderOption {
 		// Seed the walk with every entity in the group that has a parent,
 		// paired with that parent and a depth of zero.
 		child := d.Table(entity.Table)
-		seed := d.Select(child.C(entity.FieldID), child.C(entity.ParentColumn)).
+		seed := d.Select(child.C(entity.FieldID)).
+			AppendSelectExpr(sql.ExprFunc(func(b *sql.Builder) {
+				b.WriteString("COALESCE(").Ident(child.C(entity.LocationColumn)).WriteString(", ").Ident(child.C(entity.ParentColumn)).WriteString(")")
+			})).
 			AppendSelectExpr(sql.Expr("0")). // literal, so Postgres can type the depth column
 			From(child).
 			Where(sql.And(
 				sql.EQ(child.C(entity.GroupColumn), gid),
-				sql.NotNull(child.C(entity.ParentColumn)),
+				sql.Or(sql.NotNull(child.C(entity.ParentColumn)), sql.NotNull(child.C(entity.LocationColumn))),
 			))
 
 		// Climb one level for as long as the ancestor reached so far is not a
@@ -887,8 +931,9 @@ func orderByLocation(gid uuid.UUID, desc bool) entity.OrderOption {
 			Join(parentType).On(parentType.C(entitytype.FieldID), parent.C(entity.EntityTypeColumn)).
 			Where(sql.And(
 				sql.EQ(parentType.C(entitytype.FieldIsLocation), false),
+				sql.EQ(parent.C(entity.GroupColumn), gid),
 				sql.NotNull(parent.C(entity.ParentColumn)),
-				sql.LT(walked.C(colDepth), maxAncestorDepth),
+				sql.LT(walked.C(colDepth), maxAncestorDepth-1),
 			))
 
 		// Every chain stops at the first location it reaches, so at most one
@@ -903,7 +948,7 @@ func orderByLocation(gid uuid.UUID, desc bool) entity.OrderOption {
 			From(ancestors).
 			Join(location).On(location.C(entity.FieldID), ancestors.C(colAncestorID)).
 			Join(locationType).On(locationType.C(entitytype.FieldID), location.C(entity.EntityTypeColumn)).
-			Where(sql.EQ(locationType.C(entitytype.FieldIsLocation), true)).
+			Where(sql.And(sql.EQ(locationType.C(entitytype.FieldIsLocation), true), sql.EQ(location.C(entity.GroupColumn), gid))).
 			GroupBy(ancestors.C(entity.FieldID))
 
 		ctes := sql.WithRecursive(ancestorsCTE, entity.FieldID, colAncestorID, colDepth).
@@ -931,6 +976,7 @@ func orderByLocation(gid uuid.UUID, desc bool) entity.OrderOption {
 		s.OrderExprFunc(func(b *sql.Builder) {
 			b.Ident(sql.Lower(s.C(entity.FieldName)))
 		})
+		s.OrderBy(sql.Asc(s.C(entity.FieldID)))
 	}
 }
 
@@ -1132,18 +1178,13 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 				}
 				andPredicates = append(andPredicates, entity.IDIn(descendants...))
 			} else {
-				andPredicates = append(andPredicates, effectiveLocationIn(q.ParentIDs))
+				andPredicates = append(andPredicates, effectiveLocationIn(gid, q.ParentIDs))
 			}
 		}
 
 		if len(q.Fields) > 0 {
 			fieldPredicates := lo.Map(q.Fields, func(f FieldQuery, _ int) predicate.Entity {
-				return entity.HasFieldsWith(
-					entityfield.And(
-						entityfield.Name(f.Name),
-						entityfield.TextValue(f.Value),
-					),
-				)
+				return entity.HasFieldsWith(matchingFieldValue(f))
 			})
 			andPredicates = append(andPredicates, entity.Or(fieldPredicates...))
 		}
@@ -1221,7 +1262,7 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 
 	qb = withEntitySummaryEdges(qb)
 
-	if q.Page != -1 || q.PageSize != -1 {
+	if q.PageSize >= 0 {
 		qb = qb.
 			Offset(calculateOffset(q.Page, q.PageSize)).
 			Limit(q.PageSize)
@@ -1291,18 +1332,17 @@ func (r *EntityRepository) getChildItemCounts(ctx context.Context, gid uuid.UUID
 		args = append(args, id)
 	}
 
-	// Count by effective location, not by parent (#1688).
-	eff := locationOrParentColumn("e")
-	query := fmt.Sprintf(`
-		SELECT %s, COALESCE(SUM(e.quantity), 0)
-		FROM entities e
+	query := fmt.Sprintf(effectiveLocationCTE+`
+		SELECT p.location_id, COALESCE(SUM(e.quantity), 0)
+		FROM effective_location p
+		JOIN entities e ON e.id = p.item_id
 		JOIN entity_types et ON et.id = e.entity_type_entities
 		WHERE e.group_entities = $1
 			AND et.is_location = false
 			AND e.archived = false
-			AND %s IN (%s)
-		GROUP BY %s
-	`, eff, eff, strings.Join(placeholders, ","), eff)
+			AND p.location_id IN (%s)
+		GROUP BY p.location_id
+	`, strings.Join(placeholders, ","))
 
 	rows, err := r.db.Sql().QueryContext(ctx, query, args...)
 	if err != nil {
@@ -1340,21 +1380,24 @@ func (r *EntityRepository) QueryByAssetID(ctx context.Context, gid uuid.UUID, as
 		))
 	defer span.End()
 
+	if assetID.Nil() {
+		return PaginationResult[EntitySummary]{Page: page, PageSize: pageSize, Items: []EntitySummary{}}, nil
+	}
 	qb := r.db.Entity.Query().Where(
 		entity.HasGroupWith(group.ID(gid)),
 		entity.AssetID(int64(assetID)),
 	)
-
-	if page != -1 || pageSize != -1 {
-		qb.Offset(calculateOffset(page, pageSize)).
-			Limit(pageSize)
-	} else {
-		page = -1
-		pageSize = -1
+	total, err := qb.Clone().Count(ctx)
+	if err != nil {
+		recordSpanError(span, err)
+		return PaginationResult[EntitySummary]{}, err
+	}
+	if pageSize >= 0 {
+		qb.Offset(calculateOffset(page, pageSize)).Limit(pageSize)
 	}
 
 	entities, err := mapEntitiesSummaryErr(
-		qb.Order(ent.Asc(entity.FieldName)).
+		qb.Order(ent.Asc(entity.FieldName), ent.Asc(entity.FieldID)).
 			WithTag().
 			// Same edges as QueryByGroup, so cards on the asset page show the
 			// own-location badge and link item parents correctly.
@@ -1377,7 +1420,7 @@ func (r *EntityRepository) QueryByAssetID(ctx context.Context, gid uuid.UUID, as
 	return PaginationResult[EntitySummary]{
 		Page:     page,
 		PageSize: pageSize,
-		Total:    len(entities),
+		Total:    total,
 		Items:    entities,
 	}, nil
 }
@@ -1639,6 +1682,10 @@ func insertEntity(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data EntityCre
 		}
 	}
 
+	if err := validateLocationPlacement(ctx, tx.Client(), gid, uuid.Nil, entityTypeID, parentID, locationOverride); err != nil {
+		return uuid.Nil, err
+	}
+
 	q := tx.Entity.Create().
 		SetImportRef(data.ImportRef).
 		SetName(data.Name).
@@ -1698,19 +1745,20 @@ func insertEntity(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data EntityCre
 
 // EntityCreateFromTemplate contains all data needed to create an entity from a template.
 type EntityCreateFromTemplate struct {
-	Name             string
-	Description      string
-	Manufacturer     string
-	ModelNumber      string
-	WarrantyDetails  string
-	TagIDs           []uuid.UUID
-	Fields           []EntityFieldData
-	Quantity         float64
-	ParentID         uuid.UUID
-	LocationID       uuid.UUID
-	EntityTypeID     uuid.UUID
-	Insured          bool
-	LifetimeWarranty bool
+	Name               string
+	Description        string
+	Manufacturer       string
+	ModelNumber        string
+	WarrantyDetails    string
+	TagIDs             []uuid.UUID
+	Fields             []EntityFieldData
+	Quantity           float64
+	ParentID           uuid.UUID
+	LocationID         uuid.UUID
+	EntityTypeID       uuid.UUID
+	Insured            bool
+	LifetimeWarranty   bool
+	DisableAutoAssetID bool
 }
 
 // CreateFromTemplate creates an entity with all template data in a single transaction.
@@ -1759,12 +1807,6 @@ func (r *EntityRepository) CreateFromTemplate(ctx context.Context, gid uuid.UUID
 		data.EntityTypeID = etID
 	}
 
-	templateParentID, templateLocationOverride, err := resolveLocationOverride(ctx, r.db.Entity, gid, uuid.Nil, data.ParentID, data.LocationID)
-	if err != nil {
-		recordSpanError(span, err)
-		return EntityOut{}, err
-	}
-
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		recordSpanError(span, err)
@@ -1779,13 +1821,24 @@ func (r *EntityRepository) CreateFromTemplate(ctx context.Context, gid uuid.UUID
 		}
 	}()
 
-	// Get next asset ID within transaction
-	nextAssetID, err := r.GetHighestAssetIDTx(ctx, tx, gid)
+	templateParentID, templateLocationOverride, err := resolveLocationOverride(ctx, tx.Entity, gid, uuid.Nil, data.ParentID, data.LocationID)
 	if err != nil {
-		recordSpanError(span, err)
 		return EntityOut{}, err
 	}
-	nextAssetID++
+	if err := validateLocationPlacement(ctx, tx.Client(), gid, uuid.Nil, data.EntityTypeID, templateParentID, templateLocationOverride); err != nil {
+		return EntityOut{}, err
+	}
+
+	// Get next asset ID within transaction
+	var nextAssetID AssetID
+	if !data.DisableAutoAssetID {
+		highest, err := r.GetHighestAssetIDTx(ctx, tx, gid)
+		if err != nil {
+			recordSpanError(span, err)
+			return EntityOut{}, err
+		}
+		nextAssetID = highest + 1
+	}
 	span.SetAttributes(attribute.Int64("entity.asset_id", int64(nextAssetID)))
 
 	// Create entity with all template data
@@ -1842,6 +1895,12 @@ func (r *EntityRepository) CreateFromTemplate(ctx context.Context, gid uuid.UUID
 				fieldBuilder.SetNumberValue(field.NumberValue)
 			case "boolean":
 				fieldBuilder.SetBooleanValue(field.BooleanValue)
+			case "time":
+				if field.TimeValue != nil {
+					fieldBuilder.SetTimeValue(field.TimeValue.Time)
+				} else {
+					fieldBuilder.SetTimeValue(time.Time{})
+				}
 			default:
 				fieldBuilder.SetTextValue(field.TextValue)
 			}
@@ -2135,13 +2194,34 @@ func (existing EntityOut) AsUpdate() (EntityUpdate, error) {
 }
 
 func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, data EntityUpdate) (EntityOut, error) {
+	return r.updateByGroup(ctx, gid, data, nil)
+}
+
+// UpdateByGroupVersioned commits a read-modify-write only if the exact version
+// read by the caller is still current. The precondition and mutation share a
+// transaction, so validation failures never consume the version.
+func (r *EntityRepository) UpdateByGroupVersioned(ctx context.Context, gid uuid.UUID, data EntityUpdate, expected time.Time) (EntityOut, error) {
+	return r.updateByGroup(ctx, gid, data, &expected)
+}
+
+func (r *EntityRepository) updateByGroup(ctx context.Context, gid uuid.UUID, data EntityUpdate, expected *time.Time) (EntityOut, error) {
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return EntityOut{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
+	if expected != nil {
+		if err := r.lockEntityVersion(ctx, tx, gid, data.ID, *expected); err != nil {
+			return EntityOut{}, err
+		}
+	}
 	if err := updateEntityByGroup(ctx, tx, gid, data); err != nil {
 		return EntityOut{}, err
+	}
+	if expected != nil {
+		if err := advanceEntityVersion(ctx, tx, gid, data.ID, *expected); err != nil {
+			return EntityOut{}, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return EntityOut{}, err
@@ -2211,6 +2291,9 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 	if err := validateGarageShape(ctx, db, gid, data.ID, &data.Quantity, data.EntityTypeID); err != nil {
 		return err
 	}
+	if data.AssetID.Nil() {
+		data.AssetID = 0
+	}
 	if priorPrices.AssetID != int64(data.AssetID) {
 		if err := checkCableAsset(ctx, db, gid, data.ID, int64(data.AssetID), false); err != nil {
 			return err
@@ -2245,6 +2328,9 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 	parentID, locationOverride, err := resolveMove(ctx, db.Entity, gid, data.ID, data.ParentID, data.LocationID)
 	if err != nil {
 		recordSpanError(span, err)
+		return err
+	}
+	if err := validateLocationPlacement(ctx, db, gid, data.ID, data.EntityTypeID, parentID, locationOverride); err != nil {
 		return err
 	}
 	span.SetAttributes(attribute.Bool("entity.location_override.set", locationOverride != uuid.Nil))
@@ -2382,6 +2468,9 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 		}
 		syncSpan.SetAttributes(attribute.Int("children.location_overrides.cleared", cleared))
 		syncSpan.End()
+	} else if _, err := reconcileChildLocationOverrides(ctx, db.Entity, db.EntityType, gid, data.ID, data.EntityTypeID); err != nil {
+		recordSpanError(span, err)
+		return err
 	}
 
 	fieldsCtx, fieldsSpan := entityTracer().Start(ctx, "repo.EntityRepository.UpdateByGroup.fields",
@@ -2481,27 +2570,45 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 // ErrOptimisticConflict is returned when an atomic updated_at precondition fails.
 var ErrOptimisticConflict = errors.New("optimistic concurrency conflict: entity was modified concurrently")
 
-// ClaimEntityUpdate atomically checks that the entity's updated_at matches
-// expected (at millisecond precision) and bumps updated_at so concurrent
-// callers holding the same precondition cannot both pass.
-func (r *EntityRepository) ClaimEntityUpdate(ctx context.Context, gid, id uuid.UUID, expected time.Time) error {
-	base := expected.UTC().Truncate(time.Millisecond)
-	affected, err := r.db.Entity.Update().
-		Where(
-			entity.ID(id),
-			entity.HasGroupWith(group.ID(gid)),
-			entity.UpdatedAtGTE(base),
-			entity.UpdatedAtLT(base.Add(time.Millisecond)),
-		).
-		SetUpdatedAt(time.Now().UTC()).
-		Save(ctx)
+// lockEntityVersion checks the exact database version within a write transaction.
+// SQLite's storage lock already reserves the writer, so comparing decoded
+// instants avoids false conflicts caused by legacy timezone offsets in SQL text.
+// PostgreSQL additionally acquires a row lock with an exact timestamp predicate.
+func (r *EntityRepository) lockEntityVersion(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, expected time.Time) error {
+	current, err := tx.Entity.Query().
+		Where(entity.ID(id), entity.HasGroupWith(group.ID(gid))).
+		Select(entity.FieldUpdatedAt).Only(ctx)
 	if err != nil {
 		return err
 	}
-	if affected == 0 {
+	if !current.UpdatedAt.Equal(expected) {
 		return ErrOptimisticConflict
 	}
+	if r.db.Dialect() == "postgres" {
+		affected, err := tx.Entity.Update().
+			Where(entity.ID(id), entity.HasGroupWith(group.ID(gid)), entity.UpdatedAtEQ(current.UpdatedAt)).
+			SetUpdatedAt(current.UpdatedAt).Save(ctx)
+		if err != nil {
+			return err
+		}
+		if affected != 1 {
+			return ErrOptimisticConflict
+		}
+	}
 	return nil
+}
+
+// Versions are exposed to some MCP clients at millisecond precision. Make
+// successful guarded writes distinguishable even when the clock has not ticked.
+func advanceEntityVersion(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, expected time.Time) error {
+	now := time.Now().UTC()
+	next := expected.UTC().Truncate(time.Millisecond).Add(time.Millisecond)
+	if now.Before(next) {
+		now = next
+	}
+	return tx.Entity.Update().
+		Where(entity.ID(id), entity.HasGroupWith(group.ID(gid))).
+		SetUpdatedAt(now).Exec(ctx)
 }
 
 // TouchUpdatedAt bumps an entity's updated_at timestamp within the given group
@@ -2613,6 +2720,9 @@ func validateEntityPatch(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, dat
 	if err := validateGarageShape(ctx, db, gid, id, data.Quantity, data.EntityTypeID); err != nil {
 		return err
 	}
+	if err := validateLocationPatch(ctx, db, gid, id, data); err != nil {
+		return err
+	}
 	return prepareGarageResume(ctx, tx, gid, id, data.Archived, nil, data.ConfirmGarageResume)
 }
 
@@ -2644,6 +2754,28 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 		}
 	}()
 
+	if err := patchEntityInTx(ctx, tx, gid, id, data); err != nil {
+		return err
+	}
+
+	_, commitSpan := entityTracer().Start(ctx, "repo.EntityRepository.Patch.commit")
+	if err := tx.Commit(); err != nil {
+		recordSpanError(commitSpan, err)
+		commitSpan.End()
+		recordSpanError(span, err)
+		return err
+	}
+	commitSpan.End()
+	committed = true
+
+	r.publishMutationEvent(gid)
+	return nil
+}
+
+// patchEntityInTx applies the same validated patch for ordinary writes and
+// atomic inventory CSV imports. Its caller owns commit and mutation events.
+func patchEntityInTx(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, data EntityPatch) error {
+	span := trace.SpanFromContext(ctx)
 	if err := validateEntityPatch(ctx, tx, gid, id, data); err != nil {
 		recordSpanError(span, err)
 		return err
@@ -2740,7 +2872,7 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 	}
 
 	_, execSpan := entityTracer().Start(ctx, "repo.EntityRepository.Patch.exec")
-	err = q.Exec(ctx)
+	err := q.Exec(ctx)
 	if err != nil {
 		recordSpanError(execSpan, err)
 		execSpan.End()
@@ -2756,20 +2888,14 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 		}
 	}
 
-	// A parent change deliberately leaves children alone: they stay attached
-	// to this entity and follow it through the ancestor chain (#1591).
-
-	_, commitSpan := entityTracer().Start(ctx, "repo.EntityRepository.Patch.commit")
-	if err := tx.Commit(); err != nil {
-		recordSpanError(commitSpan, err)
-		commitSpan.End()
+	if _, err := reconcileChildLocationOverrides(ctx, tx.Entity, tx.EntityType, gid, id, data.EntityTypeID); err != nil {
 		recordSpanError(span, err)
 		return err
 	}
-	commitSpan.End()
-	committed = true
 
-	r.publishMutationEvent(gid)
+	// A parent change deliberately leaves children alone: they stay attached
+	// to this entity and follow it through the ancestor chain (#1591).
+
 	return nil
 }
 
@@ -2781,32 +2907,21 @@ func (r *EntityRepository) GetAllCustomFieldValues(ctx context.Context, gid uuid
 		))
 	defer span.End()
 
-	type st struct {
-		Value string `json:"text_value"`
-	}
-
-	var values []st
-
-	err := r.db.Entity.Query().
-		Where(
-			entity.HasGroupWith(group.ID(gid)),
-		).
+	fields, err := r.db.Entity.Query().
+		Where(entity.HasGroupWith(group.ID(gid))).
 		QueryFields().
-		Where(
-			entityfield.Name(name),
-		).
-		Unique(true).
-		Select(entityfield.FieldTextValue).
-		Scan(ctx, &values)
+		Where(entityfield.Name(name)).
+		Select(entityfield.FieldType, entityfield.FieldTextValue, entityfield.FieldNumberValue, entityfield.FieldBooleanValue, entityfield.FieldTimeValue).
+		All(ctx)
 	if err != nil {
 		wrapped := fmt.Errorf("failed to get field values: %w", err)
 		recordSpanError(span, wrapped)
 		return nil, wrapped
 	}
-
-	valueStrings := lo.Map(values, func(f st, _ int) string {
-		return f.Value
-	})
+	valueStrings := lo.Uniq(lo.Map(mapEntityFields(fields), func(f EntityFieldData, _ int) string {
+		return f.PrintableValue()
+	}))
+	sort.Strings(valueStrings)
 
 	span.SetAttributes(attribute.Int("values.count", len(valueStrings)))
 	return valueStrings, nil
@@ -2861,16 +2976,19 @@ func (r *EntityRepository) ZeroOutTimeFields(ctx context.Context, gid uuid.UUID)
 		entity.HasGroupWith(group.ID(gid)),
 		entity.Or(
 			entity.PurchaseDateNotNil(),
-			entity.PurchaseFromLT("0002-01-01"),
 			entity.SoldDateNotNil(),
-			entity.SoldToLT("0002-01-01"),
 			entity.WarrantyExpiresNotNil(),
-			entity.WarrantyDetailsLT("0002-01-01"),
 		),
 	)
 
 	loadCtx, loadSpan := entityTracer().Start(ctx, "repo.EntityRepository.ZeroOutTimeFields.load")
-	entities, err := q.All(loadCtx)
+	var entities []struct {
+		ID              uuid.UUID  `json:"id"`
+		PurchaseDate    *time.Time `json:"purchase_date"`
+		SoldDate        *time.Time `json:"sold_date"`
+		WarrantyExpires *time.Time `json:"warranty_expires"`
+	}
+	err = q.Select(entity.FieldID, entity.FieldPurchaseDate, entity.FieldSoldDate, entity.FieldWarrantyExpires).Scan(loadCtx, &entities)
 	if err != nil {
 		wrapped := fmt.Errorf("ZeroOutTimeFields() -> failed to get entities: %w", err)
 		recordSpanError(loadSpan, wrapped)
@@ -2881,12 +2999,22 @@ func (r *EntityRepository) ZeroOutTimeFields(ctx context.Context, gid uuid.UUID)
 	loadSpan.SetAttributes(attribute.Int("entities.count", len(entities)))
 	loadSpan.End()
 
-	// Normalize in UTC, not in t's own zone. Drivers may return a date-only
-	// column in the server's local zone (pgx does), and re-zeroing that value
-	// in place would write back the previous calendar day — turning a
-	// cosmetic read shift into permanent data loss.
-	toDateOnly := func(t time.Time) time.Time {
-		return types.DateFromDBTime(t).Time()
+	// Only update real date columns that contain a noncanonical value.
+	// A nullable scan distinguishes the zero-year sentinel from SQL NULL.
+	normalize := func(stored *time.Time, clear func(), set func(time.Time)) bool {
+		if stored == nil {
+			return false
+		}
+		if stored.UTC().Year() < 100 {
+			clear()
+			return true
+		}
+		normalized := types.DateFromDBTime(*stored).Time()
+		if stored.Equal(normalized) {
+			return false
+		}
+		set(normalized)
+		return true
 	}
 
 	_, updateSpan := entityTracer().Start(ctx, "repo.EntityRepository.ZeroOutTimeFields.update",
@@ -2900,37 +3028,11 @@ func (r *EntityRepository) ZeroOutTimeFields(ctx context.Context, gid uuid.UUID)
 	for _, e := range entities {
 		updateQ := tx.Entity.Update().Where(entity.ID(e.ID))
 
-		if !e.PurchaseDate.IsZero() {
-			switch {
-			case e.PurchaseDate.Year() < 100:
-				updateQ.ClearPurchaseDate()
-			default:
-				updateQ.SetPurchaseDate(toDateOnly(e.PurchaseDate))
-			}
-		} else {
-			updateQ.ClearPurchaseDate()
-		}
-
-		if !e.SoldDate.IsZero() {
-			switch {
-			case e.SoldDate.Year() < 100:
-				updateQ.ClearSoldDate()
-			default:
-				updateQ.SetSoldDate(toDateOnly(e.SoldDate))
-			}
-		} else {
-			updateQ.ClearSoldDate()
-		}
-
-		if !e.WarrantyExpires.IsZero() {
-			switch {
-			case e.WarrantyExpires.Year() < 100:
-				updateQ.ClearWarrantyExpires()
-			default:
-				updateQ.SetWarrantyExpires(toDateOnly(e.WarrantyExpires))
-			}
-		} else {
-			updateQ.ClearWarrantyExpires()
+		purchaseChanged := normalize(e.PurchaseDate, func() { updateQ.ClearPurchaseDate() }, func(t time.Time) { updateQ.SetPurchaseDate(t) })
+		soldChanged := normalize(e.SoldDate, func() { updateQ.ClearSoldDate() }, func(t time.Time) { updateQ.SetSoldDate(t) })
+		warrantyChanged := normalize(e.WarrantyExpires, func() { updateQ.ClearWarrantyExpires() }, func(t time.Time) { updateQ.SetWarrantyExpires(t) })
+		if !purchaseChanged && !soldChanged && !warrantyChanged {
+			continue
 		}
 
 		_, err = updateQ.Save(ctx)
@@ -2943,8 +3045,10 @@ func (r *EntityRepository) ZeroOutTimeFields(ctx context.Context, gid uuid.UUID)
 
 		updated++
 	}
-	if err := markLinkedWarrantyRemindersDirty(ctx, tx, gid, uuid.Nil); err != nil {
-		return 0, err
+	if updated > 0 {
+		if err := markLinkedWarrantyRemindersDirty(ctx, tx, gid, uuid.Nil); err != nil {
+			return 0, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return 0, err
@@ -2960,68 +3064,38 @@ func (r *EntityRepository) SetPrimaryPhotos(ctx context.Context, gid uuid.UUID) 
 		trace.WithAttributes(attribute.String("group.id", gid.String())))
 	defer span.End()
 
-	loadCtx, loadSpan := entityTracer().Start(ctx, "repo.EntityRepository.SetPrimaryPhotos.load")
-	entityIDs, err := r.db.Entity.Query().
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	entityIDs, err := tx.Entity.Query().
 		Where(
 			entity.HasGroupWith(group.ID(gid)),
-			entity.HasAttachmentsWith(
-				attachment.TypeEQ(attachment.TypePhoto),
-				attachment.Not(
-					attachment.And(
-						attachment.Primary(true),
-						attachment.TypeEQ(attachment.TypePhoto),
-					),
-				),
-			),
-		).
-		IDs(loadCtx)
+			entity.HasAttachmentsWith(attachment.TypeEQ(attachment.TypePhoto)),
+		).IDs(ctx)
 	if err != nil {
-		recordSpanError(loadSpan, err)
-		loadSpan.End()
-		recordSpanError(span, err)
-		return -1, err
+		return 0, err
 	}
-	loadSpan.SetAttributes(attribute.Int("entities.count", len(entityIDs)))
-	loadSpan.End()
-
-	updateCtx, updateSpan := entityTracer().Start(ctx, "repo.EntityRepository.SetPrimaryPhotos.update",
-		trace.WithAttributes(attribute.Int("entities.count", len(entityIDs))))
-	defer updateSpan.End()
-
 	updated := 0
 	for _, id := range entityIDs {
-		a, err := r.db.Attachment.Query().
-			Where(
-				attachment.HasEntityWith(entity.ID(id)),
-				attachment.TypeEQ(attachment.TypePhoto),
-				attachment.Primary(false),
-			).
-			First(updateCtx)
+		changed, err := ensurePrimaryPhoto(ctx, tx, id, uuid.Nil, uuid.Nil)
 		if err != nil {
-			recordSpanError(updateSpan, err)
-			recordSpanError(span, err)
-			return updated, err
+			return 0, err
 		}
-
-		_, err = r.db.Attachment.UpdateOne(a).
-			SetPrimary(true).
-			Save(updateCtx)
-		if err != nil {
-			recordSpanError(updateSpan, err)
-			recordSpanError(span, err)
-			return updated, err
+		if changed {
+			updated++
 		}
-
-		updated++
 	}
-
-	updateSpan.SetAttributes(attribute.Int("entities.updated.count", updated))
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
 	span.SetAttributes(attribute.Int("entities.updated.count", updated))
 	return updated, nil
 }
 
 // Duplicate creates a copy of an entity with configurable options for what data to copy.
-func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, options DuplicateOptions) (EntityOut, error) { //nolint:gocyclo // copies entity, fields, attachments, and maintenance
+func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, options DuplicateOptions) (EntityOut, error) {
 	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.Duplicate",
 		trace.WithAttributes(
 			attribute.String("group.id", gid.String()),
@@ -3047,6 +3121,81 @@ func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, opt
 		}
 	}()
 
+	out, err := r.duplicateInTx(ctx, tx, gid, id, options, false)
+	if err != nil {
+		return EntityOut{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return EntityOut{}, err
+	}
+	committed = true
+	r.publishMutationEvent(gid)
+	return r.GetOneByGroup(ctx, gid, out.ID)
+}
+
+// SplitByGroup makes the duplicate, its allocation, and the source update
+// visible atomically. The caller provides the source snapshot version and a
+// configure callback to apply the split allocation to the duplicate.
+func (r *EntityRepository) SplitByGroup(ctx context.Context, gid uuid.UUID, source EntityUpdate, expected time.Time, options DuplicateOptions, configure func(EntityOut, *EntityUpdate) error) (EntityOut, EntityOut, error) {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := r.lockEntityVersion(ctx, tx, gid, source.ID, expected); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if err := rejectCableProfiles(ctx, tx.Client(), gid, entity.ID(source.ID)); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	history, err := garageHistoryCount(ctx, tx.Client(), gid, source.ID)
+	if err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if history > 0 {
+		return EntityOut{}, EntityOut{}, ErrGarageIdentity
+	}
+	// A split allocates values from the same historical purchase, so
+	// both halves must retain any already-transferred financial provenance.
+	created, err := r.duplicateInTx(ctx, tx, gid, source.ID, options, true)
+	if err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	newUpdate, err := created.AsUpdate()
+	if err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if err := configure(created, &newUpdate); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if err := updateEntityByGroup(ctx, tx, gid, newUpdate); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if err := updateEntityByGroup(ctx, tx, gid, source); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if err := advanceEntityVersion(ctx, tx, gid, source.ID, expected); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	updatedSource, err := r.getOneTx(ctx, tx, entity.ID(source.ID), entity.HasGroupWith(group.ID(gid)))
+	if err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	updatedSplit, err := r.getOneTx(ctx, tx, entity.ID(created.ID), entity.HasGroupWith(group.ID(gid)))
+	if err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return EntityOut{}, EntityOut{}, err
+	}
+	r.publishMutationEvent(gid)
+	return updatedSource, updatedSplit, nil
+}
+
+func (r *EntityRepository) duplicateInTx(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, options DuplicateOptions, preserveValueProvenance bool) (EntityOut, error) { //nolint:gocyclo // copies entity, fields, attachments, and maintenance
+	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.duplicateInTx")
+	defer span.End()
+
 	// Get the original entity with all its data
 	originalEntity, err := r.getOneTx(ctx, tx, entity.ID(id), entity.HasGroupWith(group.ID(gid)))
 	if err != nil {
@@ -3070,12 +3219,15 @@ func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, opt
 		options.CopyCustomFields = false
 	}
 
-	nextAssetID, err := r.GetHighestAssetIDTx(ctx, tx, gid)
-	if err != nil {
-		recordSpanError(span, err)
-		return EntityOut{}, err
+	var nextAssetID AssetID
+	if !options.DisableAutoAssetID {
+		highest, err := r.GetHighestAssetIDTx(ctx, tx, gid)
+		if err != nil {
+			recordSpanError(span, err)
+			return EntityOut{}, err
+		}
+		nextAssetID = highest + 1
 	}
-	nextAssetID++
 
 	if options.CopyPrefix == "" {
 		options.CopyPrefix = "Copy of "
@@ -3100,8 +3252,10 @@ func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, opt
 		SetManufacturer(originalEntity.Manufacturer).
 		SetLifetimeWarranty(originalEntity.LifetimeWarranty).
 		SetWarrantyDetails(originalEntity.WarrantyDetails).
+		SetNotifyWarrantyExpiration(originalEntity.NotifyWarrantyExpiration).
 		SetPurchaseFrom(originalEntity.PurchaseFrom).
 		SetPurchasePrice(originalEntity.PurchasePrice).
+		SetMergeValuesTransferred(preserveValueProvenance && originalEntity.MergeValuesTransferred).
 		SetEstimatedMarketValueJustification(originalEntity.EstimatedMarketValueJustification).
 		SetSoldTo(originalEntity.SoldTo).
 		SetSoldPrice(originalEntity.SoldPrice).
@@ -3202,26 +3356,43 @@ func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, opt
 		copied := 0
 		for _, att := range originalEntity.Attachments {
 			originalAttachment, err := tx.Attachment.Query().
-				Where(attachment.ID(att.ID)).
-				Only(attCtx)
+				Where(attachment.ID(att.ID), attachment.HasEntityWith(entity.ID(id), entity.HasGroupWith(group.ID(gid)))).
+				WithThumbnail(WithThumbnailRelationships).Only(attCtx)
 			if err != nil {
 				recordSpanError(attSpan, err)
-				log.Warn().Err(err).Str("attachment_id", att.ID.String()).Msg("failed to find attachment during duplication")
-				continue
+				attSpan.End()
+				return EntityOut{}, err
 			}
 
-			_, err = tx.Attachment.Create().
+			if originalAttachment.Type == attachment.TypeThumbnail {
+				continue
+			}
+			builder := tx.Attachment.Create().
 				SetEntityID(newEntityID).
 				SetType(originalAttachment.Type).
 				SetTitle(originalAttachment.Title).
 				SetPath(originalAttachment.Path).
 				SetMimeType(originalAttachment.MimeType).
-				SetPrimary(originalAttachment.Primary).
-				Save(attCtx)
+				SetPrimary(originalAttachment.Primary)
+			if originalAttachment.Edges.Thumbnail != nil {
+				thumb, err := AttachmentThumbnail(gid, originalAttachment)
+				if err != nil {
+					attSpan.End()
+					return EntityOut{}, err
+				}
+				cloned, err := tx.Attachment.Create().SetType(thumb.Type).SetPath(thumb.Path).
+					SetTitle(thumb.Title).SetMimeType(thumb.MimeType).Save(attCtx)
+				if err != nil {
+					attSpan.End()
+					return EntityOut{}, err
+				}
+				builder.SetThumbnailID(cloned.ID)
+			}
+			_, err = builder.Save(attCtx)
 			if err != nil {
 				recordSpanError(attSpan, err)
-				log.Warn().Err(err).Str("original_attachment_id", att.ID.String()).Msg("failed to copy attachment during duplication")
-				continue
+				attSpan.End()
+				return EntityOut{}, err
 			}
 			copied++
 		}
@@ -3261,20 +3432,7 @@ func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, opt
 		maintSpan.End()
 	}
 
-	_, commitSpan := entityTracer().Start(ctx, "repo.EntityRepository.Duplicate.commit")
-	if err := tx.Commit(); err != nil {
-		recordSpanError(commitSpan, err)
-		commitSpan.End()
-		recordSpanError(span, err)
-		return EntityOut{}, err
-	}
-	commitSpan.End()
-	committed = true
-
-	r.publishMutationEvent(gid)
-	out, err := r.GetOne(ctx, newEntityID)
-	recordSpanError(span, err)
-	return out, err
+	return r.getOneTx(ctx, tx, entity.ID(newEntityID), entity.HasGroupWith(group.ID(gid)))
 }
 
 // ============================================================================
@@ -3294,7 +3452,7 @@ func (r *EntityRepository) GetAllContainers(ctx context.Context, gid uuid.UUID, 
 		))
 	defer span.End()
 
-	query := `--sql
+	query := effectiveLocationCTE + `--sql
 		SELECT
 			e.id,
 			e.name,
@@ -3305,14 +3463,19 @@ func (r *EntityRepository) GetAllContainers(ctx context.Context, gid uuid.UUID, 
 				SELECT
 					SUM(child.quantity)
 				FROM
-					entities child
+					effective_location p JOIN entities child ON child.id = p.item_id
 				JOIN
 					entity_types ct ON ct.id = child.entity_type_entities
 				WHERE
-					child.entity_children = e.id
+					p.location_id = e.id
 					AND child.archived = false
 					AND ct.is_location = false
-			) as item_count
+			) as item_count,
+			et.id,
+			et.name,
+			et.is_location,
+			et.color,
+			et.icon
 		FROM
 			entities e
 		JOIN
@@ -3343,8 +3506,12 @@ func (r *EntityRepository) GetAllContainers(ctx context.Context, gid uuid.UUID, 
 		var ct EntityOutCount
 
 		var maybeCount *float64
+		var et EntityTypeSummary
 
-		err := rows.Scan(&ct.ID, &ct.Name, &ct.Description, &ct.CreatedAt, &ct.UpdatedAt, &maybeCount)
+		err := rows.Scan(
+			&ct.ID, &ct.Name, &ct.Description, &ct.CreatedAt, &ct.UpdatedAt, &maybeCount,
+			&et.ID, &et.Name, &et.IsLocation, &et.Color, &et.Icon,
+		)
 		if err != nil {
 			recordSpanError(span, err)
 			return nil, err
@@ -3353,6 +3520,7 @@ func (r *EntityRepository) GetAllContainers(ctx context.Context, gid uuid.UUID, 
 		if maybeCount != nil {
 			ct.ItemCount = *maybeCount
 		}
+		ct.EntityType = &et
 
 		list = append(list, ct)
 	}
@@ -3479,6 +3647,14 @@ func (r *EntityRepository) CreateContainerWithAssetID(ctx context.Context, gid u
 	}
 
 	if data.EntityTypeID != uuid.Nil {
+		isLocation, err := tx.EntityType.Query().Where(entitytype.ID(data.EntityTypeID),
+			entitytype.HasGroupWith(group.ID(gid)), entitytype.IsLocation(true)).Exist(ctx)
+		if err != nil {
+			return EntityOut{}, err
+		}
+		if !isLocation {
+			return EntityOut{}, validate.NewFieldErrors(validate.NewFieldError(entityTypeField, "a location requires a location entity type"))
+		}
 		q.SetEntityTypeID(data.EntityTypeID)
 	} else {
 		// Auto-resolve default "Location" entity type for the group
@@ -3516,10 +3692,20 @@ func (r *EntityRepository) UpdateContainer(ctx context.Context, gid, id uuid.UUI
 		))
 	defer span.End()
 
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return EntityOut{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.Entity.Query().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid)),
+		entity.HasEntityTypeWith(entitytype.IsLocation(true))).OnlyID(ctx); err != nil {
+		return EntityOut{}, err
+	}
+
 	if data.ParentID != uuid.Nil {
 		validateCtx, validateSpan := entityTracer().Start(ctx, "repo.EntityRepository.UpdateContainer.validateParent")
 		// Same tenant-scope reasoning as CreateContainer above.
-		parentEntity, err := r.db.Entity.Query().
+		parentEntity, err := tx.Entity.Query().
 			Where(entity.ID(data.ParentID), entity.HasGroupWith(group.ID(gid))).
 			WithEntityType().
 			Only(validateCtx)
@@ -3539,13 +3725,13 @@ func (r *EntityRepository) UpdateContainer(ctx context.Context, gid, id uuid.UUI
 		}
 		validateSpan.End()
 
-		if err := assertNoPlacementLoop(ctx, r.db.Entity, gid, id, data.ParentID, uuid.Nil); err != nil {
+		if err := assertNoPlacementLoop(ctx, tx.Entity, gid, id, data.ParentID, uuid.Nil); err != nil {
 			recordSpanError(span, err)
 			return EntityOut{}, err
 		}
 	}
 
-	q := r.db.Entity.Update().
+	q := tx.Entity.Update().
 		Where(
 			entity.ID(id),
 			entity.HasGroupWith(group.ID(gid)),
@@ -3559,12 +3745,15 @@ func (r *EntityRepository) UpdateContainer(ctx context.Context, gid, id uuid.UUI
 		q.ClearParent()
 	}
 
-	_, err := q.Save(ctx)
+	_, err = q.Save(ctx)
 	if err != nil {
 		recordSpanError(span, err)
 		return EntityOut{}, err
 	}
 
+	if err := tx.Commit(); err != nil {
+		return EntityOut{}, err
+	}
 	r.publishMutationEvent(gid)
 	// Scope the returned record to the caller's group (see UpdateByGroup). The update
 	// is group-scoped, so an unscoped GetOne would return a foreign group's entity
@@ -3587,6 +3776,8 @@ type TreeItem struct {
 	ID       uuid.UUID   `json:"id"`
 	Name     string      `json:"name"`
 	Type     string      `json:"type"`
+	Color    *string     `json:"color,omitempty" extensions:"x-nullable,x-omitempty"`
+	Icon     *string     `json:"icon,omitempty"  extensions:"x-nullable,x-omitempty"`
 	Children []*TreeItem `json:"children"`
 }
 
@@ -3594,6 +3785,8 @@ type FlatTreeItem struct {
 	ID       uuid.UUID
 	Name     string
 	Type     string
+	Color    *string
+	Icon     *string
 	ParentID uuid.UUID
 	Level    int
 }
@@ -3689,13 +3882,15 @@ func (r *EntityRepository) Tree(ctx context.Context, gid uuid.UUID, tq TreeQuery
 	defer span.End()
 
 	query := `
-		WITH recursive entity_tree(id, NAME, parent_id, level, node_type) AS
+		WITH recursive entity_tree(id, NAME, parent_id, level, node_type, color, icon) AS
 		(
 			SELECT  e.id,
 					e.NAME,
 					e.entity_children AS parent_id,
 					0 AS level,
-					CASE WHEN et.is_location THEN 'location' ELSE 'item' END AS node_type
+					CASE WHEN et.is_location THEN 'location' ELSE 'item' END AS node_type,
+					et.color as color,
+					et.icon as icon
 			FROM    entities e
 			JOIN    entity_types et ON et.id = e.entity_type_entities
 			WHERE   e.entity_children IS NULL
@@ -3707,7 +3902,9 @@ func (r *EntityRepository) Tree(ctx context.Context, gid uuid.UUID, tq TreeQuery
 					c.NAME,
 					c.entity_children AS parent_id,
 					level + 1,
-					CASE WHEN ct.is_location THEN 'location' ELSE 'item' END AS node_type
+					CASE WHEN ct.is_location THEN 'location' ELSE 'item' END AS node_type,
+					ct.color as color,
+					ct.icon as icon
 			FROM   entities c
 			JOIN   entity_types ct ON ct.id = c.entity_type_entities
 			JOIN   entity_tree p
@@ -3721,7 +3918,9 @@ func (r *EntityRepository) Tree(ctx context.Context, gid uuid.UUID, tq TreeQuery
 				 NAME,
 				 level,
 				 parent_id,
-				 node_type
+				 node_type,
+				 color,
+				 icon
 		FROM    (
 					SELECT  *
 					FROM    entity_tree
@@ -3756,13 +3955,15 @@ func (r *EntityRepository) Tree(ctx context.Context, gid uuid.UUID, tq TreeQuery
 		// idx_entities_location to satisfy it, which matches nearly every row
 		// and is even slower.
 		eff := locationOrParentColumn("e")
-		itemQuery := `, item_tree(id, NAME, parent_id, level, node_type) AS
+		itemQuery := `, item_tree(id, NAME, parent_id, level, node_type, color, icon) AS
 		(
 			SELECT  e.id,
 					e.NAME,
 					` + eff + ` as parent_id,
 					0 AS level,
-					'item' AS node_type
+					'item' AS node_type,
+					et.color AS color,
+					et.icon AS icon
 			FROM    entities e
 			JOIN    entity_types et ON et.id = e.entity_type_entities
 			WHERE   et.is_location = false
@@ -3775,7 +3976,9 @@ func (r *EntityRepository) Tree(ctx context.Context, gid uuid.UUID, tq TreeQuery
 					c.NAME,
 					c.entity_children AS parent_id,
 					level + 1,
-					'item' AS node_type
+					'item' AS node_type,
+					ct.color AS color,
+					ct.icon AS icon
 			FROM    entities c
 			JOIN    entity_types ct ON ct.id = c.entity_type_entities
 			JOIN    item_tree p
@@ -3822,7 +4025,7 @@ func (r *EntityRepository) Tree(ctx context.Context, gid uuid.UUID, tq TreeQuery
 	var flatItems []FlatTreeItem
 	for rows.Next() {
 		var item FlatTreeItem
-		if err := rows.Scan(&item.ID, &item.Name, &item.Level, &item.ParentID, &item.Type); err != nil {
+		if err := rows.Scan(&item.ID, &item.Name, &item.Level, &item.ParentID, &item.Type, &item.Color, &item.Icon); err != nil {
 			recordSpanError(querySpan, err)
 			querySpan.End()
 			recordSpanError(span, err)
@@ -3863,6 +4066,8 @@ func ConvertEntitiesToTree(items []FlatTreeItem) []TreeItem {
 			ID:       item.ID,
 			Name:     item.Name,
 			Type:     item.Type,
+			Color:    item.Color,
+			Icon:     item.Icon,
 			Children: []*TreeItem{},
 		}
 

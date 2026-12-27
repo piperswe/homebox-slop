@@ -11,7 +11,6 @@
   import { useI18n } from "vue-i18n";
   import type { ItemBrowseView } from "./browse";
   import type { Pagination } from "./pagination";
-  import MaintenanceEditModal from "@/components/Maintenance/EditModal.vue";
   import ItemChangeDetails from "./ItemChangeDetails.vue";
 
   const props = defineProps<{
@@ -64,7 +63,6 @@
 
 <template>
   <section>
-    <MaintenanceEditModal v-if="!browse" />
     <ItemChangeDetails v-if="!browse" />
 
     <BaseSectionHeader class="flex items-center justify-between" :class="{ 'mb-2 mt-4': !externalPagination }">

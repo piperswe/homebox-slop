@@ -8,6 +8,10 @@ Please follow these guidelines when contributing:
 - Use the `plan-review-pr-fix-merge` skill (`.agents/skills/plan-review-pr-fix-merge/SKILL.md`, symlinked at `.claude/skills/plan-review-pr-fix-merge`) by default for feature work, refactors, and bug fixes unless the user explicitly opts out.
 - Reviews (especially plan reviews) must be performed by a stronger model from a different model family than the authoring model, preferring native harnesses (Codex, Claude Code, Antigravity).
 
+## GitHub Issue Status
+- Keep the GitHub issue status current for every issue you work on. Set it to **In progress** when work starts and **In review** when the pull request opens. Return it to **In progress** if you resume implementation.
+- After merge, verify that each resolved issue is closed as **Done**. Leave unresolved issues open with their actual status. Use the issue status field shown on GitHub and verify each change.
+
 ## Required Before Each Commit
 - Generate Swagger Files: `task swag --force`
 - Generate JS API Client: `task typescript-types --force`

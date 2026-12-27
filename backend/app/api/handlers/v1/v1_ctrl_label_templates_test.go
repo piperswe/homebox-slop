@@ -3,6 +3,7 @@ package v1
 import (
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
@@ -42,4 +43,47 @@ func TestSheetLayoutFor(t *testing.T) {
 	t.Run("no layout", func(t *testing.T) {
 		assert.Nil(t, sheetLayoutFor(repo.LabelTemplateOut{OffsetX: 2}, &labelmaker.TemplateData{}))
 	})
+}
+
+func TestLivePreviewDimensionsDoNotAffectRegularRender(t *testing.T) {
+	data := &labelmaker.TemplateData{Width: 35, Height: 10, DPI: 180}
+	req := LabelTemplateRenderRequest{ItemIDs: []uuid.UUID{uuid.New()}, Format: "png", CanvasData: `{"objects":[]}`}
+	changed, err := applyPreviewDimensions(req, data)
+	require.NoError(t, err)
+	require.False(t, changed)
+	require.InDelta(t, 35.0, data.Width, 1e-9)
+	req.PreviewDimensions = &LabelPreviewDimensions{Width: 80, Height: 30, DPI: 600}
+	changed, err = applyPreviewDimensions(req, data)
+	require.NoError(t, err)
+	require.True(t, changed)
+	require.InDelta(t, 80.0, data.Width, 1e-9)
+	require.InDelta(t, 30.0, data.Height, 1e-9)
+	require.Equal(t, 600, data.DPI)
+	req.Format = "pdf"
+	_, err = applyPreviewDimensions(req, data)
+	require.Error(t, err)
+	req.Format = "png"
+	req.PreviewDimensions.DPI = 2000
+	_, err = applyPreviewDimensions(req, data)
+	require.Error(t, err)
+}
+
+func TestCustomPDFPaperRequiresLayout(t *testing.T) {
+	require.NoError(t, validatePDFPageSize("Letter", nil))
+	require.Error(t, validatePDFPageSize("Custom", nil))
+	require.NoError(t, validatePDFPageSize("Custom", &labelmaker.SheetLayout{PageWidth: 101.6, PageHeight: 152.4}))
+	require.Error(t, validatePDFPageSize("unknown", nil))
+}
+
+func TestEntityLabelLinksUseCanonicalEntityAndResolvedLocation(t *testing.T) {
+	item, loc := uuid.New(), uuid.New()
+	base := "https://hb.example"
+	i, l := labelEntityURLs(base, item, false, loc)
+	require.Equal(t, base+"/item/"+item.String(), i)
+	require.Equal(t, base+"/location/"+loc.String(), l)
+	i, l = labelEntityURLs(base, loc, true, loc)
+	require.Equal(t, base+"/location/"+loc.String(), i)
+	require.Equal(t, i, l)
+	_, l = labelEntityURLs(base, item, false, uuid.Nil)
+	require.Empty(t, l)
 }

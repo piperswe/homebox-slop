@@ -82,6 +82,9 @@ func (r *GarageRepository) SaveHistoricalService(ctx context.Context, tx *ent.Tx
 	if err := writeServiceLines(ctx, tx, gid, itemID, p, in.Lines, in.TotalMinor, in.ReplaceReceiptLines); err != nil {
 		return uuid.Nil, err
 	}
+	if err := checkWheelMeasurementLines(ctx, tx.Client(), gid, p.lines()); err != nil {
+		return uuid.Nil, err
+	}
 	if err := stock.add(ctx, tx, p, in.Lines, in.DateFrom, old != nil && old.DateFrom != in.DateFrom); err != nil {
 		return uuid.Nil, err
 	}
@@ -228,6 +231,9 @@ func (r *GarageRepository) ReconcileHistoricalService(ctx context.Context, tx *e
 		return uuid.Nil, err
 	}
 	if _, err := tx.ServiceLine.Update().Where(parent.lines()).ClearHistoricalEventID().SetVisitID(visitID).Save(ctx); err != nil {
+		return uuid.Nil, err
+	}
+	if err := checkWheelMeasurementLines(ctx, tx.Client(), gid, (serviceParent{visit: &visitID}).lines()); err != nil {
 		return uuid.Nil, err
 	}
 	return visitID, tx.HistoricalEvent.UpdateOneID(id).SetReconciledVisitID(visitID).AddRevision(1).Exec(ctx)

@@ -39,7 +39,7 @@
 
   const { t } = useI18n();
 
-  const { openDialog, closeDialog } = useDialog();
+  const { openDialog, closeDialog, activeDialog, activeAlerts } = useDialog();
 
   definePageMeta({
     middleware: ["auth"],
@@ -227,7 +227,7 @@
     }
   }
 
-  usePasteImage(pastePhotos);
+  usePasteImage(pastePhotos, () => !activeDialog.value && activeAlerts.value.length === 0);
 
   async function uploadAttachment(files: File[] | null, type: AttachmentTypes | null) {
     if (!files || files.length === 0 || !files[0]) {

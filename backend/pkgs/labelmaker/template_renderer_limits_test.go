@@ -8,6 +8,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"strings"
 	"testing"
 	"time"
 
@@ -22,9 +23,11 @@ import (
 // large allocation or long loop, and must do so quickly.
 
 const (
-	limitTestBudget = 3 * time.Second
-	black           = "#000000"
-	topLeft         = "left" // originX value; originY uses "top"
+	testBarcodeFormatKey        = "format"
+	testBarcodeContentSourceKey = "contentSource"
+	limitTestBudget             = 3 * time.Second
+	black                       = "#000000"
+	topLeft                     = "left" // originX value; originY uses "top"
 )
 
 // whiteLabel returns a label-sized image with the white background RenderTemplate uses.
@@ -125,7 +128,7 @@ func TestRenderElementsWithExtremeScaleAreBounded(t *testing.T) {
 	cases := map[string]map[string]interface{}{
 		"rect":    canvasObject("rect", 0, 0, 100, 100, mergeMaps(huge, map[string]interface{}{"fill": black, "stroke": "#ff0000", "strokeWidth": 2.0})),
 		"image":   canvasObject("image", 0, 0, 100, 100, mergeMaps(huge, map[string]interface{}{"src": smallPNGDataURL(t)})),
-		"barcode": canvasObject("group", 0, 0, 100, 100, mergeMaps(huge, map[string]interface{}{"data": map[string]interface{}{"type": "barcode", "format": "qr", "contentSource": "item_url"}})),
+		"barcode": canvasObject("group", 0, 0, 100, 100, mergeMaps(huge, map[string]interface{}{"data": map[string]interface{}{"type": "barcode", testBarcodeFormatKey: "qr", testBarcodeContentSourceKey: "item_url"}})),
 	}
 	for name, obj := range cases {
 		withinBudget(t, name, func() {
@@ -150,7 +153,7 @@ func TestRenderElementsFarOutsideLabelAreSkippedQuickly(t *testing.T) {
 		"rect positive":    canvasObject("rect", 1e9, 1e9, 100, 100, mergeMaps(far, map[string]interface{}{"fill": black})),
 		"image negative":   canvasObject("image", -1e9, -1e9, 100, 100, mergeMaps(far, map[string]interface{}{"src": smallPNGDataURL(t)})),
 		"text negative":    canvasObject("textbox", -1e9, -1e9, 100, 20, mergeMaps(far, map[string]interface{}{"text": "far", frameKeyFont: 12.0, "fill": black})),
-		"barcode negative": canvasObject("group", -1e9, -1e9, 100, 100, mergeMaps(far, map[string]interface{}{"data": map[string]interface{}{"type": "barcode", "format": "qr", "contentSource": "item_url"}})),
+		"barcode negative": canvasObject("group", -1e9, -1e9, 100, 100, mergeMaps(far, map[string]interface{}{"data": map[string]interface{}{"type": "barcode", testBarcodeFormatKey: "qr", testBarcodeContentSourceKey: "item_url"}})),
 	}
 	for name, obj := range cases {
 		withinBudget(t, name, func() {
@@ -259,4 +262,64 @@ func mergeMaps(maps ...map[string]interface{}) map[string]interface{} {
 		}
 	}
 	return out
+}
+
+func TestRenderLineClipsFarEndpoints(t *testing.T) {
+	r := newLimitsRenderer(t)
+	img := whiteLabel(100, 100)
+	elem := CanvasElement{Type: "line", Left: -1e9, Top: 50, X1: -1e9, X2: 1e9, Y1: 50, Y2: 50, ScaleX: 1, ScaleY: 1, StrokeWidth: 1, Stroke: black}
+	withinBudget(t, "line crossing label", func() {
+		require.NoError(t, r.renderLine(img, elem, 96))
+	})
+	require.Equal(t, color.RGBA{0, 0, 0, 255}, img.RGBAAt(50, 50))
+	require.Equal(t, color.RGBA{255, 255, 255, 255}, img.RGBAAt(50, 10))
+
+	elem.Top = -1e9
+	elem.StrokeWidth = 1e8
+	img = whiteLabel(100, 100)
+	withinBudget(t, "wide off-page line", func() {
+		require.NoError(t, r.renderLine(img, elem, 96))
+	})
+	_, inked := inkBounds(img)
+	require.False(t, inked)
+}
+
+func TestRenderRejectsFontAndExpandedTextBeforeRasterizing(t *testing.T) {
+	r := newLimitsRenderer(t)
+	for _, auto := range []bool{false, true} {
+		obj := textObject("X", "left")
+		obj["fontSize"] = 1e6
+		_, err := r.RenderTemplate(RenderContext{Template: autoLengthTemplate(auto, obj)})
+		require.ErrorIs(t, err, errRenderLimit)
+
+		obj = textObject(strings.Repeat("{{name}}", 128), "left")
+		_, err = r.RenderTemplate(RenderContext{
+			Template: autoLengthTemplate(auto, obj),
+			Entity:   &EntityData{Name: strings.Repeat("z", 1000)},
+		})
+		require.ErrorIs(t, err, errRenderLimit)
+	}
+}
+
+func TestRenderBoundsNestedCanvasAndAggregateWork(t *testing.T) {
+	r := newLimitsRenderer(t)
+	var obj map[string]interface{}
+	for i := 0; i <= maxRenderDepth; i++ {
+		obj = map[string]interface{}{"type": "group", "objects": []interface{}{obj}}
+	}
+	_, err := r.RenderTemplate(RenderContext{Template: autoLengthTemplate(false, obj)})
+	require.ErrorIs(t, err, errRenderLimit)
+
+	objects := make([]map[string]interface{}, maxRenderElements+1)
+	_, err = r.RenderTemplate(RenderContext{Template: autoLengthTemplate(false, objects...)})
+	require.ErrorIs(t, err, errRenderLimit)
+
+	// Two individually valid labels exhaust a deliberately small shared
+	// budget. No large image allocation is necessary to test accumulation.
+	ctx := RenderContext{Template: &TemplateData{Width: 25.4, Height: 25.4, DPI: 96}}
+	work := &renderWorkBudget{remaining: 2 * 96 * 96}
+	_, err = r.renderTemplateWithBudget(ctx, work)
+	require.NoError(t, err)
+	_, err = r.renderTemplateWithBudget(ctx, work)
+	require.ErrorIs(t, err, errRenderLimit)
 }

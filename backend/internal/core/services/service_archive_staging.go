@@ -74,10 +74,6 @@ func planAttachmentRestore(zr *zip.Reader, budget *importReadBudget, manifest Ma
 		}
 		f := files[id]
 		if f == nil {
-			if manifest.SchemaVersion == 1 {
-				// Legacy exporters could skip missing bytes.
-				continue
-			}
 			return plan, fmt.Errorf("archive is missing evidence for attachment %s", id)
 		}
 		key, _ := row["path"].(string)
@@ -117,7 +113,7 @@ func checkArchiveThumbnailGraph(rows map[string]map[string]any) error {
 // transaction reads validated local row streams and never inflates ZIP data.
 func spoolRestoreTables(ctx context.Context, spool string, zr *zip.Reader, budget *importReadBudget, manifest Manifest, total int) error {
 	for _, spec := range exportTables {
-		if spec.name == attachmentsTable || manifest.SchemaVersion < spec.firstVersion {
+		if spec.name == attachmentsTable || !spec.includesArchiveTable(manifest) {
 			continue
 		}
 		count, err := spoolRestoreTable(ctx, spool, zr, budget, spec.name, &total)
@@ -166,6 +162,7 @@ func forEachRestoreRow(spool, table string, attachments []map[string]any, fn fun
 	}
 	defer func() { _ = f.Close() }()
 	dec := json.NewDecoder(f)
+	dec.UseNumber()
 	for {
 		var row map[string]any
 		if err := dec.Decode(&row); err != nil {

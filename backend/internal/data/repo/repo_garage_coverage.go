@@ -119,7 +119,7 @@ func legacyWarrantyReview(item *ent.Entity, now time.Time) (GarageLegacyWarranty
 	hash := sha256.Sum256(payload)
 	out.ReviewKey = hex.EncodeToString(hash[:])
 	out.Quiet = remind && !lifetime && expiry != "" &&
-		expiry <= now.In(time.Local).AddDate(0, 0, garage.WarrantyReminderLeadDays).Format(time.DateOnly)
+		expiry <= now.AddDate(0, 0, garage.WarrantyReminderLeadDays).Format(time.DateOnly)
 	return out, nil
 }
 

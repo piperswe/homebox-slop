@@ -3,9 +3,11 @@ package services
 import (
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/hasher"
@@ -41,12 +43,12 @@ func (svc *GroupService) UpdateGroup(ctx Context, data repo.GroupUpdate) (repo.G
 		return repo.Group{}, err
 	}
 
-	if data.Name == "" {
-		return repo.Group{}, errors.New("group name cannot be empty")
+	if strings.TrimSpace(data.Name) == "" {
+		return repo.Group{}, validate.NewRequestError(errors.New("group name cannot be empty"), http.StatusBadRequest)
 	}
 
 	if data.Currency == "" {
-		return repo.Group{}, errors.New("currency cannot be empty")
+		return repo.Group{}, validate.NewRequestError(errors.New("currency cannot be empty"), http.StatusBadRequest)
 	}
 
 	if data.CablesEnabled != nil {
@@ -67,27 +69,15 @@ func (svc *GroupService) UpdateGroup(ctx Context, data repo.GroupUpdate) (repo.G
 }
 
 func (svc *GroupService) CreateGroup(ctx Context, name string) (repo.Group, error) {
-	if name == "" {
-		return repo.Group{}, errors.New("group name cannot be empty")
+	if strings.TrimSpace(name) == "" {
+		return repo.Group{}, validate.NewRequestError(errors.New("group name cannot be empty"), http.StatusBadRequest)
 	}
 
 	if ctx.UID == uuid.Nil {
-		return repo.Group{}, errors.New("user ID cannot be empty when creating a group")
+		return repo.Group{}, validate.NewRequestError(errors.New("user ID cannot be empty when creating a group"), http.StatusBadRequest)
 	}
 
-	group, err := svc.repos.Groups.GroupCreate(ctx.Context, name, ctx.UID)
-	if err != nil {
-		return repo.Group{}, err
-	}
-
-	// Unlike registration, this path doesn't seed default locations/tags, so
-	// nothing would lazily create the entity types — leaving the collection
-	// unable to create items or locations until a type was added by hand.
-	if err := ensureDefaultEntityTypes(ctx.Context, svc.repos, group.ID); err != nil {
-		return repo.Group{}, err
-	}
-
-	return group, nil
+	return svc.repos.Groups.GroupCreate(ctx.Context, name, ctx.UID)
 }
 
 func (svc *GroupService) DeleteGroup(ctx Context) error {
@@ -95,12 +85,8 @@ func (svc *GroupService) DeleteGroup(ctx Context) error {
 		return err
 	}
 
-	created, err := svc.repos.Groups.GroupDelete(ctx.Context, ctx.GID)
-	if err != nil {
-		return err
-	}
-
-	return svc.seedCreatedGroups(ctx, created)
+	_, err := svc.repos.Groups.GroupDelete(ctx.Context, ctx.GID)
+	return err
 }
 
 // EnsureCanDeleteGroup refuses a user-initiated delete of the only group the
@@ -114,18 +100,6 @@ func (svc *GroupService) EnsureCanDeleteGroup(ctx Context) error {
 
 	if len(currentUser.GroupIDs) <= 1 {
 		return validate.NewRequestError(errors.New("cannot delete the only group you are a member of"), http.StatusBadRequest)
-	}
-
-	return nil
-}
-
-// seedCreatedGroups gives collections created for orphaned members the same
-// default entity types a user-created collection gets.
-func (svc *GroupService) seedCreatedGroups(ctx Context, groupIDs []uuid.UUID) error {
-	for _, gid := range groupIDs {
-		if err := ensureDefaultEntityTypes(ctx.Context, svc.repos, gid); err != nil {
-			return err
-		}
 	}
 
 	return nil
@@ -154,36 +128,38 @@ func (svc *GroupService) NewInvitation(ctx Context, uses int, expiresAt time.Tim
 }
 
 func (svc *GroupService) RemoveMember(ctx Context, userID uuid.UUID) error {
+	if userID == uuid.Nil {
+		return validate.NewRequestError(errors.New("user ID cannot be empty"), http.StatusBadRequest)
+	}
+
+	// Every member may leave their own collection, but cannot orphan it.
+	// Administrative removal of anyone else still requires ownership.
+	if userID == ctx.UID {
+		err := svc.repos.Groups.LeaveMember(ctx.Context, ctx.GID, ctx.UID)
+		if errors.Is(err, repo.ErrLeaveNeedsOwner) {
+			return validate.NewRequestError(err, http.StatusBadRequest)
+		}
+		return err
+	}
+
 	if err := svc.requireOwner(ctx); err != nil {
 		return err
 	}
 
-	if userID == uuid.Nil {
-		return errors.New("user ID cannot be empty")
+	// Recheck ownership within the transaction. A valid actor remaining in
+	// this group guarantees a surviving member and owner.
+	_, err := svc.repos.Groups.RemoveMember(ctx.Context, ctx.GID, userID, ctx.UID)
+	if errors.Is(err, repo.ErrCollectionMembershipChanged) {
+		return validate.NewRequestError(ErrNotGroupOwner, http.StatusForbidden)
 	}
-
-	// Safeguard: prevent user from removing themselves
-	if userID == ctx.UID {
-		return validate.NewRequestError(errors.New("cannot remove yourself from the group"), http.StatusBadRequest)
+	if errors.Is(err, repo.ErrLastCollectionMember) {
+		return validate.NewRequestError(err, http.StatusBadRequest)
 	}
-
-	// Safeguard: prevent removing the last member
-	members, err := svc.repos.Users.GetUsersByGroupID(ctx.Context, ctx.GID)
-	if err != nil {
-		return err
-	}
-	if len(members) <= 1 {
-		return validate.NewRequestError(errors.New("cannot remove the last member from the group"), http.StatusBadRequest)
-	}
-
-	// The repository reassigns the removed user's default group in the same
-	// transaction, creating a personal collection if this was their only one.
-	created, err := svc.repos.Groups.RemoveMember(ctx.Context, ctx.GID, userID)
 	if err != nil {
 		return err
 	}
 
-	return svc.seedCreatedGroups(ctx, created)
+	return nil
 }
 
 func (svc *GroupService) DeleteInvitation(ctx Context, id uuid.UUID) error {
@@ -196,5 +172,12 @@ func (svc *GroupService) DeleteInvitation(ctx Context, id uuid.UUID) error {
 
 func (svc *GroupService) AcceptInvitation(ctx Context, token string) (repo.Group, error) {
 	hashedToken := hasher.HashToken(token)
-	return svc.repos.Groups.InvitationAccept(ctx.Context, hashedToken, ctx.UID)
+	g, err := svc.repos.Groups.InvitationAccept(ctx.Context, hashedToken, ctx.UID)
+	if ent.IsNotFound(err) {
+		return repo.Group{}, validate.NewRequestError(errors.New("invalid invitation"), http.StatusBadRequest)
+	}
+	if errors.Is(err, repo.ErrInvitationExpired) || errors.Is(err, repo.ErrInvitationUsed) || errors.Is(err, repo.ErrInvitationAlreadyMember) {
+		return repo.Group{}, validate.NewRequestError(err, http.StatusBadRequest)
+	}
+	return g, err
 }

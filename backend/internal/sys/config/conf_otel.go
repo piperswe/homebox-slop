@@ -15,8 +15,9 @@ type OTelConfig struct {
 	// The full address including port should be specified
 	Endpoint   string `yaml:"endpoint"`
 	PathPrefix string `yaml:"path_prefix"`
-	// Protocol specifies the OTLP protocol: "grpc" or "http"
-	Protocol string `yaml:"protocol" conf:"default:grpc"`
+	// Protocol overrides the standard OTLP protocol environment variables. The
+	// default is gRPC when neither Homebox nor standard settings specify it.
+	Protocol string `yaml:"protocol" conf:""`
 	// Headers are additional headers to send with OTLP requests (comma-separated key=value pairs)
 	Headers string `yaml:"headers"`
 	// MetricsInterval is the interval at which metrics are exported (e.g., "15s", "1m")

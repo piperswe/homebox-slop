@@ -283,6 +283,21 @@ func (_c *CableAssertionCreate) SetEvidence(v *CableEvidence) *CableAssertionCre
 	return _c.SetEvidenceID(v.ID)
 }
 
+// AddCorrectionIDs adds the "corrections" edge to the CableAssertion entity by IDs.
+func (_c *CableAssertionCreate) AddCorrectionIDs(ids ...uuid.UUID) *CableAssertionCreate {
+	_c.mutation.AddCorrectionIDs(ids...)
+	return _c
+}
+
+// AddCorrections adds the "corrections" edges to the CableAssertion entity.
+func (_c *CableAssertionCreate) AddCorrections(v ...*CableAssertion) *CableAssertionCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddCorrectionIDs(ids...)
+}
+
 // SetSupersedes sets the "supersedes" edge to the CableAssertion entity.
 func (_c *CableAssertionCreate) SetSupersedes(v *CableAssertion) *CableAssertionCreate {
 	return _c.SetSupersedesID(v.ID)
@@ -593,13 +608,29 @@ func (_c *CableAssertionCreate) createSpec() (*CableAssertion, *sqlgraph.CreateS
 		_node.EvidenceID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
+	if nodes := _c.mutation.CorrectionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   cableassertion.CorrectionsTable,
+			Columns: []string{cableassertion.CorrectionsColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableassertion.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
 	if nodes := _c.mutation.SupersedesIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
 			Table:   cableassertion.SupersedesTable,
 			Columns: []string{cableassertion.SupersedesColumn},
-			Bidi:    true,
+			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(cableassertion.FieldID, field.TypeUUID),
 			},

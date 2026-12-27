@@ -88,7 +88,7 @@ COPY --from=builder-dependencies /go/pkg/mod /go/pkg/mod
 COPY ./backend .
 
 # Clear old public files and copy new ones from frontend build
-RUN rm -rf ./app/api/public
+RUN rm -rf ./app/api/static/public ./internal/mcp/apps/dist
 COPY --from=frontend-builder /app/.output/public ./app/api/static/public
 COPY --from=mcp-apps-builder /src/backend/internal/mcp/apps/dist/*.html ./internal/mcp/apps/dist/
 
@@ -161,6 +161,5 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
 # Persist volume
 VOLUME [ "/data" ]
 
-# Entrypoint and CMD
+# Configuration is supplied through HBOX_* environment variables.
 ENTRYPOINT [ "/app/api" ]
-CMD [ "/data/config.yml" ]

@@ -1,4 +1,5 @@
 // Filtering and totals for the Value page. No Vue or network code in here.
+import { neutralizeCsvCell } from "../csv";
 import type { ValueItem, ValueLocation, ValueReport, ValueTag } from "../api/types/data-contracts";
 
 export type Filters = {
@@ -182,10 +183,6 @@ export function groupByTag(index: Index, items: ValueItem[], tagId: string): Val
   return byValue(groups);
 }
 
-// A spreadsheet would run a cell starting with one of these, and some of them
-// skip leading whitespace first.
-const neutralize = (text: string) => (/^[\t\r\n ]*[=+\-@]|^[\t\r]/.test(text) ? `'${text}` : text);
-
 export const barWidth = (value: number, max: number) => `${Math.max(0, (value / max) * 100)}%`;
 
 export function toCsv(index: Index, items: ValueItem[], baseUrl: string): string {
@@ -193,12 +190,12 @@ export function toCsv(index: Index, items: ValueItem[], baseUrl: string): string
   const rows = [
     ["Name", "Location", "Tags", "Quantity", "Est. value", "As of", "Homebox link"],
     ...items.map(item => [
-      neutralize(item.name),
-      neutralize(index.locationPath(item.locationId)),
-      neutralize(item.tagIds.map(t => index.tags.get(t)?.name ?? "").join("; ")),
+      neutralizeCsvCell(item.name),
+      neutralizeCsvCell(index.locationPath(item.locationId)),
+      neutralizeCsvCell(item.tagIds.map(t => index.tags.get(t)?.name ?? "").join("; ")),
       String(item.quantity),
       String(item.value ?? ""),
-      neutralize(item.asOf),
+      neutralizeCsvCell(item.asOf),
       `${base}/item/${item.id}`,
     ]),
   ];

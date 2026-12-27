@@ -2,10 +2,10 @@ package repo
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/rs/zerolog/log"
 	"github.com/samber/lo"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
@@ -13,6 +13,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/templatefield"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 )
 
 type EntityTemplatesRepository struct {
@@ -154,7 +155,7 @@ func mapEntityTemplateSummary(template *ent.EntityTemplate) EntityTemplateSummar
 	}
 }
 
-func (r *EntityTemplatesRepository) mapTemplateOut(ctx context.Context, template *ent.EntityTemplate) EntityTemplateOut {
+func (r *EntityTemplatesRepository) mapTemplateOut(ctx context.Context, gid uuid.UUID, template *ent.EntityTemplate) EntityTemplateOut {
 	fields := make([]TemplateField, 0)
 	if template.Edges.Fields != nil {
 		fields = mapTemplateFieldSlice(template.Edges.Fields)
@@ -173,7 +174,7 @@ func (r *EntityTemplatesRepository) mapTemplateOut(ctx context.Context, template
 	tags := make([]TemplateTagSummary, 0)
 	if len(template.DefaultTagIds) > 0 {
 		tagEntities, err := r.db.Tag.Query().
-			Where(tag.IDIn(template.DefaultTagIds...)).
+			Where(tag.IDIn(template.DefaultTagIds...), tag.HasGroupWith(group.ID(gid))).
 			All(ctx)
 		if err == nil {
 			tags = lo.Map(tagEntities, func(l *ent.Tag, _ int) TemplateTagSummary {
@@ -248,16 +249,77 @@ func (r *EntityTemplatesRepository) GetOne(ctx context.Context, gid uuid.UUID, i
 		return EntityTemplateOut{}, err
 	}
 
-	return r.mapTemplateOut(ctx, template), nil
+	return r.mapTemplateOut(ctx, gid, template), nil
+}
+
+// validateTemplateFields rejects malformed field defaults before writing any row.
+func validateTemplateFields(fields []TemplateField) error {
+	errs := validate.NewFieldErrors()
+	for i, f := range fields {
+		prefix := fmt.Sprintf("fields[%d].", i)
+		if err := templatefield.TypeValidator(templatefield.Type(f.Type)); err != nil {
+			errs = errs.Append(prefix+"type", "invalid field type")
+		}
+		if len(f.Name) == 0 || len(f.Name) > 255 {
+			errs = errs.Append(prefix+"name", "name must contain 1 to 255 bytes")
+		}
+		if len(f.TextValue) > 500 {
+			errs = errs.Append(prefix+"textValue", "text value must not exceed 500 bytes")
+		}
+	}
+	if !errs.Nil() {
+		return errs
+	}
+	return nil
+}
+
+// EntityFieldData copies a template's typed default into a new item field.
+func (f TemplateField) EntityFieldData() EntityFieldData {
+	out := EntityFieldData{
+		Type:         f.Type,
+		Name:         f.Name,
+		TextValue:    f.TextValue,
+		NumberValue:  f.NumberValue,
+		BooleanValue: f.BooleanValue,
+	}
+	if f.Type == "time" && !f.TimeValue.IsZero() {
+		out.TimeValue = &FieldTime{Time: f.TimeValue.UTC()}
+	}
+	return out
+}
+
+func createTemplateField(ctx context.Context, tx *ent.Tx, id uuid.UUID, field TemplateField) error {
+	return tx.TemplateField.Create().
+		SetEntityTemplateID(id).
+		SetType(templatefield.Type(field.Type)).
+		SetName(field.Name).
+		SetTextValue(field.TextValue).
+		SetNumberValue(field.NumberValue).
+		SetBooleanValue(field.BooleanValue).
+		SetTimeValue(field.TimeValue).
+		Exec(ctx)
 }
 
 // Create creates a new template
 func (r *EntityTemplatesRepository) Create(ctx context.Context, gid uuid.UUID, data EntityTemplateCreate) (EntityTemplateOut, error) {
-	if err := assertEntityInGroup(ctx, r.db.Entity, gid, data.DefaultLocationID); err != nil {
+	if err := validateTemplateFields(data.Fields); err != nil {
 		return EntityTemplateOut{}, err
 	}
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return EntityTemplateOut{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := assertEntityInGroup(ctx, tx.Entity, gid, data.DefaultLocationID); err != nil {
+		return EntityTemplateOut{}, err
+	}
+	if data.DefaultTagIDs != nil {
+		if err := assertTagsInGroup(ctx, tx.Tag, gid, *data.DefaultTagIDs); err != nil {
+			return EntityTemplateOut{}, err
+		}
+	}
 
-	q := r.db.EntityTemplate.Create().
+	q := tx.EntityTemplate.Create().
 		SetName(data.Name).
 		SetDescription(data.Description).
 		SetNotes(data.Notes).
@@ -286,19 +348,14 @@ func (r *EntityTemplatesRepository) Create(ctx context.Context, gid uuid.UUID, d
 		return EntityTemplateOut{}, err
 	}
 
-	// Create template fields
+	// Create template fields in the same transaction as the parent.
 	for _, field := range data.Fields {
-		_, err = r.db.TemplateField.Create().
-			SetEntityTemplateID(template.ID).
-			SetType(templatefield.Type(field.Type)).
-			SetName(field.Name).
-			SetTextValue(field.TextValue).
-			Save(ctx)
-
-		if err != nil {
-			log.Err(err).Msg("failed to create template field")
+		if err := createTemplateField(ctx, tx, template.ID, field); err != nil {
 			return EntityTemplateOut{}, err
 		}
+	}
+	if err := tx.Commit(); err != nil {
+		return EntityTemplateOut{}, err
 	}
 
 	r.publishMutationEvent(gid)
@@ -307,12 +364,25 @@ func (r *EntityTemplatesRepository) Create(ctx context.Context, gid uuid.UUID, d
 
 // Update updates an existing template
 func (r *EntityTemplatesRepository) Update(ctx context.Context, gid uuid.UUID, data EntityTemplateUpdate) (EntityTemplateOut, error) {
-	if err := assertEntityInGroup(ctx, r.db.Entity, gid, data.DefaultLocationID); err != nil {
+	if err := validateTemplateFields(data.Fields); err != nil {
 		return EntityTemplateOut{}, err
+	}
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return EntityTemplateOut{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := assertEntityInGroup(ctx, tx.Entity, gid, data.DefaultLocationID); err != nil {
+		return EntityTemplateOut{}, err
+	}
+	if data.DefaultTagIDs != nil {
+		if err := assertTagsInGroup(ctx, tx.Tag, gid, *data.DefaultTagIDs); err != nil {
+			return EntityTemplateOut{}, err
+		}
 	}
 
 	// Verify template belongs to group
-	template, err := r.db.EntityTemplate.Query().
+	template, err := tx.EntityTemplate.Query().
 		Where(
 			entitytemplate.ID(data.ID),
 			entitytemplate.HasGroupWith(group.ID(gid)),
@@ -360,7 +430,7 @@ func (r *EntityTemplatesRepository) Update(ctx context.Context, gid uuid.UUID, d
 	}
 
 	// Get existing fields
-	existingFields, err := r.db.TemplateField.Query().
+	existingFields, err := tx.TemplateField.Query().
 		Where(templatefield.HasEntityTemplateWith(entitytemplate.ID(data.ID))).
 		All(ctx)
 
@@ -371,49 +441,42 @@ func (r *EntityTemplatesRepository) Update(ctx context.Context, gid uuid.UUID, d
 	// Track which fields are being updated
 	updatedFieldIDs := make(map[uuid.UUID]bool)
 
-	// Create or update fields
+	// Create or update fields. IDs must belong to this template, and must
+	// not occur twice in a replacement list.
 	for _, field := range data.Fields {
 		if field.ID == nil || *field.ID == uuid.Nil {
-			// Create new field
-			_, err = r.db.TemplateField.Create().
-				SetEntityTemplateID(data.ID).
-				SetType(templatefield.Type(field.Type)).
-				SetName(field.Name).
-				SetTextValue(field.TextValue).
-				Save(ctx)
-
-			if err != nil {
-				log.Err(err).Msg("failed to create template field")
+			if err := createTemplateField(ctx, tx, data.ID, field); err != nil {
 				return EntityTemplateOut{}, err
 			}
 		} else {
-			// Update existing field
+			if updatedFieldIDs[*field.ID] {
+				return EntityTemplateOut{}, validate.NewFieldErrors(validate.NewFieldError("fields", "duplicate field id"))
+			}
 			updatedFieldIDs[*field.ID] = true
-			_, err = r.db.TemplateField.Update().
-				Where(
-					templatefield.ID(*field.ID),
-					templatefield.HasEntityTemplateWith(entitytemplate.ID(data.ID)),
-				).
+			_, err = tx.TemplateField.UpdateOneID(*field.ID).
+				Where(templatefield.HasEntityTemplateWith(entitytemplate.ID(data.ID))).
 				SetType(templatefield.Type(field.Type)).
 				SetName(field.Name).
 				SetTextValue(field.TextValue).
+				SetNumberValue(field.NumberValue).
+				SetBooleanValue(field.BooleanValue).
+				SetTimeValue(field.TimeValue).
 				Save(ctx)
-
 			if err != nil {
-				log.Err(err).Msg("failed to update template field")
 				return EntityTemplateOut{}, err
 			}
 		}
 	}
 
-	// Delete fields that are no longer present
 	for _, field := range existingFields {
 		if !updatedFieldIDs[field.ID] {
-			err = r.db.TemplateField.DeleteOne(field).Exec(ctx)
-			if err != nil {
-				log.Err(err).Msg("failed to delete template field")
+			if err := tx.TemplateField.DeleteOne(field).Exec(ctx); err != nil {
+				return EntityTemplateOut{}, err
 			}
 		}
+	}
+	if err := tx.Commit(); err != nil {
+		return EntityTemplateOut{}, err
 	}
 
 	r.publishMutationEvent(gid)

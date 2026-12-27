@@ -845,12 +845,35 @@ func HasLeadWith(preds ...predicate.Entity) predicate.CableStockMovement {
 	})
 }
 
+// HasCorrections applies the HasEdge predicate on the "corrections" edge.
+func HasCorrections() predicate.CableStockMovement {
+	return predicate.CableStockMovement(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, CorrectionsTable, CorrectionsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCorrectionsWith applies the HasEdge predicate on the "corrections" edge with a given conditions (other predicates).
+func HasCorrectionsWith(preds ...predicate.CableStockMovement) predicate.CableStockMovement {
+	return predicate.CableStockMovement(func(s *sql.Selector) {
+		step := newCorrectionsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasCorrects applies the HasEdge predicate on the "corrects" edge.
 func HasCorrects() predicate.CableStockMovement {
 	return predicate.CableStockMovement(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, CorrectsTable, CorrectsColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, CorrectsTable, CorrectsColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})

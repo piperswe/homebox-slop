@@ -128,6 +128,9 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 
 	return func(w http.ResponseWriter, r *http.Request) error {
 		query := extractQuery(r)
+		if query.Search == "" && query.AssetID == 0 && strings.HasPrefix(r.URL.Query().Get("q"), "#") {
+			return validate.NewRequestError(errors.New("asset ID must be positive"), http.StatusBadRequest)
+		}
 		if r.Method == http.MethodPost {
 			if !ctrl.repo.Entities.ImageSearchEnabled() {
 				return validate.NewRequestError(repo.ErrImageSearchDisabled, http.StatusNotFound)
@@ -392,15 +395,19 @@ func (ctrl *V1Controller) HandleEntityDeletionPreview() errchain.HandlerFunc {
 
 // HandleEntityUpdate godoc
 //
-//	@Summary	Update Entity
-//	@Tags		Entities
-//	@Produce	json
-//	@Param		id		path		string				true	"Entity ID"
-//	@Param		payload	body		repo.EntityUpdate	true	"Entity Data"
-//	@Success	200		{object}	repo.EntityOut
-//	@Failure	409		{object}	validate.ErrorResponse
-//	@Router		/v1/entities/{id} [PUT]
-//	@Security	Bearer
+//	@Summary		Update Entity
+//	@Description	Send a complete update payload. A name-only PUT can cause data loss.
+//	@Description	Omitting fields or tagIds removes all custom fields or tags, respectively.
+//	@Description	Keep each existing custom field's id. Omitting assetId resets the asset ID.
+//	@Description	Omitting parentId can unparent the entity. Omitting entityTypeId keeps its current type.
+//	@Tags			Entities
+//	@Produce		json
+//	@Param			id		path		string				true	"Entity ID"
+//	@Param			payload	body		repo.EntityUpdate	true	"Entity Data"
+//	@Success		200		{object}	repo.EntityOut
+//	@Failure		409		{object}	validate.ErrorResponse
+//	@Router			/v1/entities/{id} [PUT]
+//	@Security		Bearer
 func (ctrl *V1Controller) HandleEntityUpdate() errchain.HandlerFunc {
 	fn := func(r *http.Request, ID uuid.UUID, body repo.EntityUpdate) (repo.EntityOut, error) {
 		spanCtx, span := startEntityCtrlSpan(r.Context(), "controller.V1.HandleEntityUpdate",
@@ -434,15 +441,18 @@ func (ctrl *V1Controller) HandleEntityUpdate() errchain.HandlerFunc {
 
 // HandleEntityPatch godoc
 //
-//	@Summary	Patch Entity
-//	@Tags		Entities
-//	@Produce	json
-//	@Param		id		path		string				true	"Entity ID"
-//	@Param		payload	body		repo.EntityPatch	true	"Entity Data"
-//	@Success	200		{object}	repo.EntityOut
-//	@Failure	409		{object}	validate.ErrorResponse
-//	@Router		/v1/entities/{id} [Patch]
-//	@Security	Bearer
+//	@Summary		Patch Entity
+//	@Description	Update quantity, parentId, locationId, entityTypeId or tagIds.
+//	@Description	PATCH leaves custom fields untouched. To rename an entity, change its
+//	@Description	purchase price or edit custom fields, use GET followed by a complete PUT.
+//	@Tags			Entities
+//	@Produce		json
+//	@Param			id		path		string				true	"Entity ID"
+//	@Param			payload	body		repo.EntityPatch	true	"Entity Data"
+//	@Success		200		{object}	repo.EntityOut
+//	@Failure		409		{object}	validate.ErrorResponse
+//	@Router			/v1/entities/{id} [Patch]
+//	@Security		Bearer
 func (ctrl *V1Controller) HandleEntityPatch() errchain.HandlerFunc {
 	fn := func(r *http.Request, ID uuid.UUID, body repo.EntityPatch) (repo.EntityOut, error) {
 		spanCtx, span := startEntityCtrlSpan(r.Context(), "controller.V1.HandleEntityPatch",
@@ -590,8 +600,14 @@ func (ctrl *V1Controller) HandleEntitiesImport() errchain.HandlerFunc {
 		spanCtx, span := startEntityCtrlSpan(r.Context(), "controller.V1.HandleEntitiesImport")
 		defer span.End()
 
+		allowSlowUpload(w, r)
+		defer func() {
+			if r.MultipartForm != nil {
+				_ = r.MultipartForm.RemoveAll()
+			}
+		}()
 		_, parseSpan := startEntityCtrlSpan(spanCtx, "controller.V1.HandleEntitiesImport.parseForm")
-		err := r.ParseMultipartForm(ctrl.maxUploadSize << 20)
+		err := r.ParseMultipartForm(ctrl.maxParseMemory << 20)
 		if err != nil {
 			recordCtrlSpanError(parseSpan, err)
 			parseSpan.End()

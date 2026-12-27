@@ -1018,3 +1018,116 @@ test("uses the bicycle inspection label in service editing and previews", async 
     "Inspect complete bicycle"
   );
 });
+
+for (const firstResponse of ["A", "B"] as const) {
+  test(`superseded service visit responses cannot change the editor target (${firstResponse} resolves first)`, async ({
+    page,
+    request,
+  }) => {
+    const { session, headers } = await serviceSession(request);
+    const item = await serviceFixtureItem(request, headers, "Racing service visit fixture");
+    const path = `/api/v1/entities/${item.id}/visits`;
+    const visit = async (name: string) => {
+      const response = await request.post(path, {
+        headers,
+        data: {
+          requestKey: crypto.randomUUID(),
+          title: `Visit ${name}`,
+          notes: `Notes ${name}`,
+          date: "2025-12-01",
+          payer: "current_owner",
+          costKind: "unknown",
+        },
+      });
+      expect(response.ok(), await response.text()).toBeTruthy();
+      return (await response.json()) as ServiceVisit;
+    };
+    const records = { A: await visit("A"), B: await visit("B") };
+    await setSessionCookies(page, session);
+    await page.goto(`/garage/${item.id}?tab=service`);
+    const gates = {
+      A: Promise.withResolvers<void>(),
+      B: Promise.withResolvers<void>(),
+    };
+    const started = {
+      A: Promise.withResolvers<void>(),
+      B: Promise.withResolvers<void>(),
+    };
+    for (const name of ["A", "B"] as const) {
+      await page.route(`**${path}/${records[name].id}`, async route => {
+        if (route.request().method() !== "GET") return route.continue();
+        started[name].resolve();
+        await gates[name].promise;
+        await route.continue();
+      });
+    }
+    for (const name of ["A", "B"] as const) {
+      await page
+        .getByRole("listitem")
+        .filter({ hasText: `Visit ${name}` })
+        .getByRole("button", { name: "Service details" })
+        .click();
+      await started[name].promise;
+    }
+    const secondResponse = firstResponse === "A" ? "B" : "A";
+    for (const name of [firstResponse, secondResponse] as const) {
+      const response = page.waitForResponse(r => r.url().endsWith(`${path}/${records[name].id}`));
+      gates[name].resolve();
+      expect((await response).ok()).toBeTruthy();
+      if (name === "B") await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Visit B");
+    }
+    await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Visit B");
+    await page.getByLabel("Title", { exact: true }).fill("Edited B");
+    const save = page.waitForResponse(
+      r => r.request().method() === "PUT" && r.url().endsWith(`${path}/${records.B.id}`)
+    );
+    await page.getByRole("button", { name: "Save service record" }).click();
+    expect((await save).ok()).toBeTruthy();
+    const a = await (await request.get(`${path}/${records.A.id}`, { headers })).json();
+    const b = await (await request.get(`${path}/${records.B.id}`, { headers })).json();
+    expect(a.title).toBe("Visit A");
+    expect(a.revision).toBe(records.A.revision);
+    expect(b.title).toBe("Edited B");
+  });
+}
+
+test("opens one legacy Maintenance editor for an item with children and refreshes the list", async ({
+  page,
+  request,
+}) => {
+  const { session, headers } = await serviceSession(request, false);
+  const created = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Parent maintenance fixture", quantity: 1 },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const item = await created.json();
+  const child = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Child maintenance fixture", quantity: 1, parentId: item.id },
+  });
+  expect(child.ok(), await child.text()).toBeTruthy();
+  const entry = await request.post(`/api/v1/entities/${item.id}/maintenance`, {
+    headers,
+    data: { name: "Legacy scheduled work", scheduledDate: "2027-01-01", cost: "0" },
+  });
+  expect(entry.ok(), await entry.text()).toBeTruthy();
+  await setSessionCookies(page, session);
+  await page.goto(`/item/${item.id}/maintenance`);
+  await expect(page.getByText("Child maintenance fixture", { exact: true })).toBeVisible();
+  await expect(page.getByText("Legacy scheduled work", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const dialogs = page.locator('[role="dialog"][data-state="open"]');
+  await expect(dialogs).toHaveCount(1);
+  const dialog = page.getByRole("dialog", { name: "Edit Entry" });
+  await expect(dialog.getByLabel("Entry Name")).toHaveValue("Legacy scheduled work");
+  await dialog.getByLabel("Entry Name").fill("Edited once");
+  await dialog.getByRole("button", { name: "Update", exact: true }).click();
+  await expect(dialogs).toHaveCount(0);
+  await expect(page.getByText("Edited once", { exact: true })).toBeVisible();
+  await page.goto("/maintenance");
+  await expect(page.getByText("Edited once", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(dialogs).toHaveCount(1);
+  await expect(dialog.getByLabel("Entry Name")).toHaveValue("Edited once");
+});
