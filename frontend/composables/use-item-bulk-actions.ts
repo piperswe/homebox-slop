@@ -3,7 +3,7 @@ import { toast } from "~/components/ui/sonner";
 import { useDialog } from "~/components/ui/dialog-provider";
 import { DialogID } from "~/components/ui/dialog-provider/utils";
 import { hasGarageDeletionHistory } from "~/lib/garage";
-import { countLocations, needsArchiveChange, runSequentially } from "~/lib/item-selection";
+import { countLocations, deleteWithCurrentLinks, needsArchiveChange, runSequentially } from "~/lib/item-selection";
 import { itemWrites } from "~/lib/serial-queue";
 import type { EntitySummary } from "~/lib/api/types/data-contracts";
 
@@ -117,7 +117,12 @@ ${t("garage.delete.bulk_preview", { count: garageHistory.size })}`
       if (!(await confirmed(message + historyMessage + cableMessage))) return false;
 
       const result = await write(items, item =>
-        api.items.delete(item.id, garageHistory.has(item.id), cables.get(item.id)?.confirmation)
+        deleteWithCurrentLinks(
+          cables.get(item.id),
+          () => api.items.deletionPreview(item.id),
+          links => confirmed(t("cables.disconnect", { connections: links.join(", ") })),
+          token => api.items.delete(item.id, garageHistory.has(item.id), token)
+        )
       );
       if (result.failed > 0) report(result, "");
       return true;

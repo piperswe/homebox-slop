@@ -23,6 +23,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablepath"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablereceipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablestockmovement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cabletip"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
@@ -277,6 +278,15 @@ func upsertCable(ctx context.Context, db *ent.Client, gid, id uuid.UUID, in Cabl
 	}
 	if old.Revision != in.ExpectedRevision || old.DefinitionVersion != cables.Version {
 		return uuid.Nil, ErrCableConflict
+	}
+	if old.Kind == cables.Spool && p.Kind != cables.Spool {
+		used, err := db.CableStockMovement.Query().Where(cablestockmovement.GroupID(gid), cablestockmovement.SpoolID(id)).Exist(ctx)
+		if err != nil {
+			return uuid.Nil, err
+		}
+		if used {
+			return uuid.Nil, ErrCableHistory
+		}
 	}
 	if err := clearTopology(ctx, db, gid, old.ID); err != nil {
 		return uuid.Nil, err

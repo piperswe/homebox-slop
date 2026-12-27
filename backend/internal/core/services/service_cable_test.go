@@ -21,6 +21,7 @@ import (
 )
 
 const cableOwnerName = "Cable owner"
+const fixtureUSBC = "usb.c"
 const cableOwnerEmail = "owner@example.test"
 
 func TestCableFoundation(t *testing.T) {
@@ -154,9 +155,9 @@ func TestDisabledCableLifecycle(t *testing.T) {
 			require.ErrorIs(t, f.repos.Entities.Patch(ctx, g.ID, cable.ID, repo.EntityPatch{Quantity: new(2.0)}), repo.ErrCableIdentity)
 			_, err = f.repos.Entities.Create(ctx, g.ID, repo.EntityCreate{Name: "Collision", Quantity: 1, AssetID: 1})
 			require.ErrorIs(t, err, repo.ErrCableAsset)
-			end, err := f.client.CableEndpoint.Create().SetGroupID(g.ID).SetProfileID(p.ID).SetOrdinal(0).SetLabel("A").SetConnectorKey("usb.c").SetTermination("plug").SetSubtype("").SetRole("unknown").SetDetails("").Save(ctx)
+			end, err := f.client.CableEndpoint.Create().SetGroupID(g.ID).SetProfileID(p.ID).SetOrdinal(0).SetLabel("A").SetConnectorKey(fixtureUSBC).SetTermination("plug").SetSubtype("").SetRole("unknown").SetDetails("").Save(ctx)
 			require.NoError(t, err)
-			port, err := f.client.CablePort.Create().SetGroupID(g.ID).SetEntityID(device.ID).SetLabel("Power").SetConnectorKey("usb.c").SetTermination("receptacle").SetRole("unknown").SetDetails("").SetRevision(1).Save(ctx)
+			port, err := f.client.CablePort.Create().SetGroupID(g.ID).SetEntityID(device.ID).SetLabel("Power").SetConnectorKey(fixtureUSBC).SetTermination("receptacle").SetRole("unknown").SetDetails("").SetRevision(1).Save(ctx)
 			require.NoError(t, err)
 			connect := func() *ent.CableLinkCreate {
 				return f.client.CableLink.Create().SetGroupID(g.ID).SetEndpointID(end.ID).SetPortID(port.ID).SetConnectedAt(time.Now()).SetSnapshot("A to Power").SetRevision(1)
@@ -257,7 +258,7 @@ func TestCableCommands(t *testing.T) {
 			a, b, config := uuid.New(), uuid.New(), uuid.New()
 			input := repo.CableSave{RequestKey: uuid.NewString(), Profile: cables.Profile{
 				Kind: "modular_cable", LengthEvidence: "marked", LengthMM: new(int64(1000)),
-				Endpoints:      []cables.Endpoint{{ID: a, Label: "A", Connector: "usb.c", Termination: "plug", Role: "input"}, {ID: b, Label: "B", Connector: "modular.tip", Termination: "tip_interface", Role: "output"}},
+				Endpoints:      []cables.Endpoint{{ID: a, Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: "input"}, {ID: b, Label: "B", Connector: "modular.tip", Termination: "tip_interface", Role: "output"}},
 				Configurations: []cables.Configuration{{ID: config, Label: "USB-C", Tips: []cables.Tip{{ItemID: &tip.ID, InterfaceID: b}}}},
 				Paths:          []cables.Path{{ID: uuid.New(), From: a, To: b, Direction: "forward", Kind: "conversion", ConfigurationID: &config, Converter: &cables.Converter{OutputMV: new(int64(5000))}, Channels: []cables.Channel{{Signal: "power"}}}},
 			}}
@@ -317,12 +318,12 @@ func TestCableCustomDefinitionsAndStock(t *testing.T) {
 			ctx = SetUserCtx(ctx, &owner, "")
 			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCablesEnabled(true).Exec(ctx))
 			e := f.repos.Entities
-			input := repo.CableDefinitionInput{Key: "custom.keyed", Label: "USB Type-C", Mate: "usb.c", Requirements: "Keyed host only", Category: "connector", RequestKey: uuid.NewString()}
+			input := repo.CableDefinitionInput{Key: "custom.keyed", Label: "USB Type-C", Mate: fixtureUSBC, Requirements: "Keyed host only", Category: "connector", RequestKey: uuid.NewString()}
 			catalog, err := e.SaveCableDefinition(ctx, g.ID, input)
 			require.NoError(t, err)
 			require.True(t, catalog.HasConnector(input.Key))
 			require.False(t, cables.Registry().HasConnector(input.Key))
-			input.Key = "usb.c"
+			input.Key = fixtureUSBC
 			input.RequestKey = uuid.NewString()
 			_, err = e.SaveCableDefinition(ctx, g.ID, input)
 			require.ErrorIs(t, err, cables.ErrInvalid)
@@ -348,6 +349,20 @@ func TestCableCustomDefinitionsAndStock(t *testing.T) {
 			require.Len(t, corrected.Movements, 2)
 			require.Equal(t, int64(-500), *corrected.Movements[0].DeltaMM)
 			require.Equal(t, first.Movements[0].ID, *corrected.Movements[0].CorrectsID)
+			edit := repo.CableSave{RequestKey: uuid.NewString(), ExpectedRevision: corrected.Revision, Profile: cables.Profile{
+				Kind: "cable", LengthEvidence: cables.Unknown, Endpoints: []cables.Endpoint{
+					{ID: uuid.New(), Label: "A", Connector: fixtureUSBC, Termination: "plug", Role: "input"},
+					{ID: uuid.New(), Label: "B", Connector: fixtureUSBC, Termination: "plug", Role: "output"},
+				},
+			}}
+			_, err = e.SaveCable(ctx, g.ID, item.ID, edit, true)
+			require.ErrorIs(t, err, repo.ErrCableHistory)
+			after, err := e.CableStock(ctx, g.ID, item.ID)
+			require.NoError(t, err)
+			require.Equal(t, corrected, after)
+			edit.Profile = cables.Profile{Kind: cables.Spool, LengthEvidence: "marked", LengthMM: new(int64(30480)), Colors: "red"}
+			_, err = e.SaveCable(ctx, g.ID, item.ID, edit, true)
+			require.NoError(t, err)
 		})
 	}
 }
