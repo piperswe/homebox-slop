@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { setSessionCookies } from "./session";
@@ -7,12 +8,7 @@ const PNG_BASE64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk
 
 const PASSWORD = "ThisIsAStrongDemoPass";
 
-type Fixture = {
-  token: string;
-  attachmentToken: string;
-  locationId: string;
-  itemId: string;
-};
+type Fixture = { token: string; attachmentToken: string; locationId: string; locationName: string; itemId: string };
 
 async function api(request: APIRequestContext, token: string, method: "get" | "post", path: string, body?: unknown) {
   const response = await request[method](`/api/v1${path}`, {
@@ -62,8 +58,9 @@ async function seed(request: APIRequestContext): Promise<Fixture> {
   const typeId = (isLocation: boolean) =>
     (entityTypes.items ?? entityTypes).find((type: { isLocation: boolean }) => type.isLocation === isLocation).id;
 
+  const locationName = `Paste Test Location ${randomUUID()}`;
   const location = await api(request, token, "post", "/entities", {
-    name: "Paste Test Location",
+    name: locationName,
     description: "",
     quantity: 1,
     tagIds: [],
@@ -79,7 +76,7 @@ async function seed(request: APIRequestContext): Promise<Fixture> {
     entityTypeId: typeId(false),
   });
 
-  return { token, attachmentToken, locationId: location.id, itemId: item.id };
+  return { token, attachmentToken, locationId: location.id, locationName, itemId: item.id };
 }
 
 async function login(page: Page, fixture: Fixture) {
@@ -131,6 +128,7 @@ test.describe("paste image from clipboard", () => {
 
     const fixture = await seed(request);
     await login(page, fixture);
+    await page.goto(`/location/${fixture.locationId}`);
 
     await page.getByRole("button", { name: "Create", exact: true }).first().click();
     await page.getByRole("menuitem", { name: "Item / Asset" }).click();
@@ -145,17 +143,15 @@ test.describe("paste image from clipboard", () => {
 
     const itemName = `Pasted Photo Item ${Date.now()}`;
     await page.getByLabel(/^Item Name/).fill(itemName);
-    await page.getByRole("combobox", { name: /Parent Location/ }).click();
-    await page.getByPlaceholder("Search Locations").fill("Paste Test Location");
-    await expect(page.getByRole("option", { name: "Paste Test Location" })).toBeVisible();
-    // The option list re-renders as results settle, so drive it from the keyboard
-    // rather than racing a click against a moving target.
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("Enter");
-    await expect(page.getByRole("combobox", { name: /Parent Location/ })).toContainText("Paste Test Location");
+    const location = page.getByRole("combobox", { name: /Parent Location/ });
+    await expect(location).toContainText(fixture.locationName);
 
+    const createdResponse = page.waitForResponse(
+      response => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/v1/entities"
+    );
     const upload = page.waitForResponse(r => /\/attachments$/.test(r.url()) && r.request().method() === "POST");
     await page.getByRole("button", { name: "Create", exact: true }).last().click();
+    expect((await createdResponse).request().postDataJSON()).toMatchObject({ parentId: fixture.locationId });
     await upload;
 
     // ...and is attached to the item that gets created.
@@ -519,6 +515,7 @@ test.describe("barcode product images", () => {
 
   test("an earlier subitem dialog cannot overwrite an imported record", async ({ page, request }) => {
     const fixture = await seed(request);
+    const destination = await seed(request);
     const template = await api(request, fixture.token, "post", "/templates", {
       name: "Saved template",
       defaultName: "Wrong name from earlier dialog",
@@ -569,11 +566,9 @@ test.describe("barcode product images", () => {
       // The stale parent response must not disturb the location picked here.
       const location = createDialog.getByRole("combobox", { name: /Parent Location/ });
       await location.click();
-      await page.getByPlaceholder("Search Locations").fill("Paste Test Location");
-      await expect(page.getByRole("option", { name: "Paste Test Location" }).first()).toBeVisible();
-      await page.keyboard.press("ArrowDown");
-      await page.keyboard.press("Enter");
-      await expect(location).toContainText("Paste Test Location");
+      await page.getByPlaceholder("Search Locations").fill(destination.locationName);
+      await page.getByRole("option", { name: destination.locationName, exact: true }).click();
+      await expect(location).toContainText(destination.locationName);
 
       const created = page.waitForResponse(
         response => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/v1/entities"
@@ -582,7 +577,10 @@ test.describe("barcode product images", () => {
       const response = await created;
       expect(response.status()).toBe(201);
       // The lookup interrupted loading the parent; it is still a subitem of it.
-      expect(response.request().postDataJSON()).toMatchObject({ parentId: fixture.itemId });
+      expect(response.request().postDataJSON()).toMatchObject({
+        parentId: fixture.itemId,
+        locationId: destination.locationId,
+      });
       const item = await response.json();
       expect(item.name).toBe(recordName);
       expect(item.manufacturer).toBe("Example Label");

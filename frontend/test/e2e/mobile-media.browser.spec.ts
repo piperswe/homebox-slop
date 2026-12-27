@@ -275,7 +275,9 @@ test.describe("mobile media", () => {
 
     await page.goBack();
     await expect(page).toHaveURL("/home");
-    await page.goForward();
+    await expect(page.getByRole("heading", { name: "Quick Statistics" })).toBeVisible();
+    await page.goForward({ waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(`/item/${fixture.itemId}`);
 
     await expect(page.getByRole("button", { name: "Record Video" })).toBeVisible();
     await expect(dialog).toBeHidden();

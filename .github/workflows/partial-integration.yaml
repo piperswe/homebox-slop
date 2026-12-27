@@ -2,33 +2,25 @@ name: Frontend integration tests
 
 on:
   workflow_call:
+    inputs:
+      legacy-postgres:
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
 jobs:
   integration-tests:
-    name: ${{ matrix.name }}
+    name: ${{ matrix.database == 'sqlite' && 'Integration Tests' || format('Integration Tests PGSQL {0}', matrix.database) }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: Integration Tests
-            database_version: 17
-            task: test:ci
-          - name: Integration Tests PGSQL 17
-            database_version: 17
-            task: test:ci:postgresql
-          - name: Integration Tests PGSQL 16
-            database_version: 16
-            task: test:ci:postgresql
-          - name: Integration Tests PGSQL 15
-            database_version: 15
-            task: test:ci:postgresql
+        database: ${{ fromJSON(inputs.legacy-postgres && '["sqlite", "17", "16", "15"]' || '["sqlite", "17"]') }}
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:${{ matrix.database_version }}
+        image: ${{ matrix.database != 'sqlite' && format('postgres:{0}', matrix.database) || '' }}
         env:
           POSTGRES_USER: homebox
           POSTGRES_PASSWORD: homebox
@@ -43,13 +35,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
-        with:
-          fetch-depth: 0
 
       - name: Set up mise
         uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
           install_args: node pnpm task
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -66,5 +57,5 @@ jobs:
       - name: Run Integration Tests
         env:
           HOMEBOX_CI_API_BINARY: ${{ runner.temp }}/go/bin/api
-          TEST_TASK: ${{ matrix.task }}
+          TEST_TASK: ${{ matrix.database == 'sqlite' && 'test:ci' || 'test:ci:postgresql' }}
         run: task "$TEST_TASK"

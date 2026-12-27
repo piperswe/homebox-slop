@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { WriteInputBarcodeFormat } from "zxing-wasm/writer";
 import { renderBarcode, type RasterBarcode } from "./barcode";
+import { expectPlayingCamera } from "./camera-preview";
 import { setSessionCookies } from "./session";
 
 // Requests the service worker makes are out of reach of page.route.
@@ -43,10 +44,20 @@ function installCamera() {
     canvas.style.cssText = "position:fixed;top:0;left:0;opacity:0.01;pointer-events:none;z-index:-1;";
     document.body.appendChild(canvas);
     const context = canvas.getContext("2d", { alpha: false })!;
-    setInterval(() => {
+    const stream = canvas.captureStream(30);
+    const [track] = stream.getVideoTracks() as (MediaStreamTrack & { requestFrame?: () => void })[];
+    const timer = setInterval(() => {
+      if (track?.readyState !== "live") {
+        clearInterval(timer);
+        canvas.remove();
+        return;
+      }
       context.fillStyle = sprite ? "#ffffff" : Math.floor(performance.now() / 80) % 2 ? "#f3f3f3" : "#ffffff";
       context.fillRect(0, 0, canvas.width, canvas.height);
-      if (!sprite) return;
+      if (!sprite) {
+        track.requestFrame?.();
+        return;
+      }
       const maxW = canvas.width - 80;
       const maxH = canvas.height - 80;
       const ratio = Math.min(maxW / sprite.width, maxH / sprite.height);
@@ -64,8 +75,9 @@ function installCamera() {
       // A changing corner pixel keeps the captured stream producing frames.
       context.fillStyle = Math.floor(performance.now() / 80) % 2 ? "#000000" : "#ffffff";
       context.fillRect(0, 0, 1, 1);
+      track.requestFrame?.();
     }, 50);
-    return canvas.captureStream(30);
+    return stream;
   };
 
   Object.defineProperty(navigator, "mediaDevices", {
@@ -122,6 +134,7 @@ async function inventory(page: Page, headers: Record<string, string>) {
 
 async function show(page: Page, text: string, format: WriteInputBarcodeFormat = "QRCode") {
   const raster = await renderBarcode(text, format);
+  await expectPlayingCamera(page.locator("video:visible"));
   await page.evaluate(
     b => (window as unknown as { __showBarcode: (m: RasterBarcode) => void }).__showBarcode(b),
     raster

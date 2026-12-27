@@ -1,0 +1,45 @@
+name: Save a bounded Go cache
+description: Measure a compressed archive before saving the cache on main
+inputs:
+  mode:
+    description: API, race, lint, or modules
+    required: true
+  key:
+    description: Cache key selected by the restore action
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Measure compressed cache
+      id: size
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+      run: |
+        set -euo pipefail
+        case "$MODE" in
+          modules) cap=512; paths=(go/pkg/mod) ;;
+          race) cap=448; paths=(.cache/go-build) ;;
+          lint) cap=320; paths=(.cache/go-build .cache/golangci-lint) ;;
+          api) cap=320; paths=(.cache/go-build) ;;
+          *) exit 2 ;;
+        esac
+        bytes=$(tar -C "$HOME" -cf - "${paths[@]}" | zstd --long=30 -q -T0 | wc -c)
+        printf 'Go %s cache measures %s compressed bytes (limit %s MiB).\n' "$MODE" "$bytes" "$cap" | tee -a "$GITHUB_STEP_SUMMARY"
+        if (( bytes > cap * 1024 * 1024 )); then
+          echo "::warning::Go $MODE cache exceeded its budget; skipping save."
+          exit 0
+        fi
+        echo 'save=true' >> "$GITHUB_OUTPUT"
+    - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      if: steps.size.outputs.save == 'true' && inputs.mode == 'modules'
+      with:
+        path: ~/go/pkg/mod
+        key: ${{ inputs.key }}
+    - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      if: steps.size.outputs.save == 'true' && inputs.mode != 'modules'
+      with:
+        path: |
+          ~/.cache/go-build
+          ~/.cache/golangci-lint
+        key: ${{ inputs.key }}
