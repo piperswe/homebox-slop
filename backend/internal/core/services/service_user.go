@@ -25,6 +25,8 @@ var (
 	// so without a default TTL a leaked key would stay valid for the life of
 	// the account. Callers that need a longer-lived key pass ExpiresAt.
 	defaultAPIKeyTTL          = time.Hour * 24 * 30
+	maxAPIKeyTTL              = time.Hour * 24 * 365
+	ErrorAPIKeyExpiry         = errors.New("API key expiration must be in the future and at most 365 days from now")
 	passwordResetTokenTTL     = time.Hour
 	ErrorInvalidLogin         = errors.New("invalid username or password")
 	ErrorInvalidToken         = errors.New("invalid token")
@@ -812,7 +814,7 @@ func (svc *UserService) SetSettings(ctx context.Context, uid uuid.UUID, settings
 	return err
 }
 
-// EnsureUserPassword ensures that the user with the given email has the specified password. If the password does not match, it updates the user's password to the new value.
+// EnsureUserPassword ensures that the user with the given email has the specified password. A mismatched password is rotated and existing sessions revoked atomically.
 // WARNING: This method bypasses normal checks, it should only be used for demos and/or superuser level administrative processes.
 func (svc *UserService) EnsureUserPassword(ctx context.Context, email, password string) error {
 	ctx, span := entityServiceTracer().Start(ctx, "service.UserService.EnsureUserPassword",
@@ -844,7 +846,7 @@ func (svc *UserService) EnsureUserPassword(ctx context.Context, email, password 
 			span.SetAttributes(attribute.String("ensure.outcome", "hash_failed"))
 			return herr
 		}
-		if cerr := svc.repos.Users.ChangePassword(ctx, usr.ID, hash); cerr != nil {
+		if cerr := svc.repos.Users.ChangePasswordAndRevokeSessions(ctx, usr.ID, hash); cerr != nil {
 			recordServiceSpanError(span, cerr)
 			span.SetAttributes(attribute.String("ensure.outcome", "persist_failed"))
 			return cerr
@@ -872,9 +874,12 @@ func (svc *UserService) CreateAPIKey(ctx context.Context, userID uuid.UUID, in r
 	defer span.End()
 
 	expiresAt := in.ExpiresAt
+	now := time.Now()
 	if expiresAt == nil {
-		defaulted := time.Now().Add(defaultAPIKeyTTL)
+		defaulted := now.Add(defaultAPIKeyTTL)
 		expiresAt = &defaulted
+	} else if !expiresAt.After(now) || expiresAt.After(now.Add(maxAPIKeyTTL)) {
+		return repo.APIKeyCreatedOut{}, ErrorAPIKeyExpiry
 	}
 	span.SetAttributes(
 		attribute.Bool("api_key.expiration.defaulted", in.ExpiresAt == nil),

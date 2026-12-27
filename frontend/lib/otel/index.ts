@@ -3,7 +3,12 @@
  * This module sets up browser-based tracing that connects to backend traces.
  */
 
-import { WebTracerProvider, BatchSpanProcessor } from "@opentelemetry/sdk-trace-web";
+import {
+  WebTracerProvider,
+  BatchSpanProcessor,
+  ParentBasedSampler,
+  TraceIdRatioBasedSampler,
+} from "@opentelemetry/sdk-trace-web";
 import type { SpanExporter, ReadableSpan } from "@opentelemetry/sdk-trace-web";
 import { ZoneContextManager } from "@opentelemetry/context-zone";
 import { registerInstrumentations } from "@opentelemetry/instrumentation";
@@ -15,13 +20,14 @@ import { trace, context, propagation, SpanKind, SpanStatusCode } from "@opentele
 import { ExportResultCode } from "@opentelemetry/core";
 import type { ExportResult } from "@opentelemetry/core";
 import { route } from "~~/lib/api/base/urls";
+import { exporterURLPattern, normalizeSampleRate, originPattern, sanitizeRequestURL } from "./privacy";
 
 // Types for the telemetry configuration
 export interface OTelConfig {
   enabled: boolean;
   serviceName: string;
   serviceVersion: string;
-  // Always use backend proxy for frontend telemetry (required for authentication)
+  // Disable browser telemetry if the authenticated backend proxy is unavailable.
   useBackendProxy: boolean;
   // Sampling rate (0.0 to 1.0)
   sampleRate: number;
@@ -86,8 +92,8 @@ class BackendProxyExporter implements SpanExporter {
           resultCallback({ code: ExportResultCode.FAILED });
         }
       })
-      .catch(error => {
-        console.warn("[OTel] Error exporting spans:", error);
+      .catch(() => {
+        console.warn("[OTel] Error exporting spans");
         resultCallback({ code: ExportResultCode.FAILED });
       });
   }
@@ -116,7 +122,7 @@ class BackendProxyExporter implements SpanExporter {
         span.status.code !== SpanStatusCode.UNSET
           ? {
               code: span.status.code === SpanStatusCode.OK ? "ok" : "error",
-              message: span.status.message || undefined,
+              // Provider errors can quote request URLs or response bodies.
             }
           : undefined,
       events: span.events.map(event => ({
@@ -146,7 +152,13 @@ class BackendProxyExporter implements SpanExporter {
     const result: Record<string, unknown> = {};
     if (attributes) {
       for (const [key, value] of Object.entries(attributes)) {
-        result[key] = value;
+        // Query attributes and exception details can contain credentials or search terms.
+        if (/query|exception\.(message|stacktrace)|http\.(request|response)\.header/i.test(key)) continue;
+        if (typeof value === "string" && /^(?:http\.(url|target|path)|url\.(full|path)|http\.route)$/.test(key)) {
+          result[key] = sanitizeRequestURL(value, window.location.origin);
+        } else {
+          result[key] = value;
+        }
       }
     }
     return result;
@@ -165,7 +177,7 @@ export function initializeOTel(config: Partial<OTelConfig> = {}): void {
 
   const finalConfig = { ...defaultConfig, ...config };
 
-  if (!finalConfig.enabled) {
+  if (!finalConfig.enabled || !finalConfig.useBackendProxy) {
     if (finalConfig.debug) {
       console.log("[OTel] Tracing is disabled");
     }
@@ -179,7 +191,8 @@ export function initializeOTel(config: Partial<OTelConfig> = {}): void {
   });
 
   // Configure exporter - always use backend proxy for authentication
-  const exporter: SpanExporter = new BackendProxyExporter(route("/telemetry"), finalConfig.debug);
+  const endpoint = new URL(route("/telemetry"), window.location.origin).href;
+  const exporter: SpanExporter = new BackendProxyExporter(endpoint, finalConfig.debug);
 
   // Use batch processor for better performance
   const batchProcessor = new BatchSpanProcessor(exporter);
@@ -187,6 +200,9 @@ export function initializeOTel(config: Partial<OTelConfig> = {}): void {
   // Create the trace provider with span processor
   provider = new WebTracerProvider({
     resource,
+    sampler: new ParentBasedSampler({
+      root: new TraceIdRatioBasedSampler(normalizeSampleRate(finalConfig.sampleRate)),
+    }),
     spanProcessors: [batchProcessor],
   });
 
@@ -201,12 +217,13 @@ export function initializeOTel(config: Partial<OTelConfig> = {}): void {
       new FetchInstrumentation({
         // Only propagate trace headers to same-origin requests to prevent leaking
         // trace information to external domains. The pattern matches the current origin.
-        propagateTraceHeaderCorsUrls: [new RegExp(`^${window.location.origin}`)],
+        propagateTraceHeaderCorsUrls: [originPattern(window.location.origin)],
+        ignoreUrls: [exporterURLPattern(endpoint)],
         clearTimingResources: true,
         applyCustomAttributesOnSpan: (span, request) => {
           // Add custom attributes to fetch spans
           if (request instanceof Request) {
-            span.setAttribute("http.url", request.url);
+            span.setAttribute("http.url", sanitizeRequestURL(request.url, window.location.origin));
           }
         },
       }),
@@ -275,7 +292,7 @@ export async function withSpan<T>(
     } catch (error) {
       span.setStatus({
         code: SpanStatusCode.ERROR,
-        message: error instanceof Error ? error.message : String(error),
+        // Do not export exception text, which can contain provider URLs or secrets.
       });
       throw error;
     } finally {
