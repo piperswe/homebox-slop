@@ -147,7 +147,12 @@
           {{ saved.profile.endpoints.find(e => e.id === path.to)?.label }} · {{ path.kind }}
           {{ path.protocols?.join(", ") }}
         </p>
-        <WireStock v-if="saved.profile.kind === 'bulk_wire_spool'" :item-id="item.id" @changed="load" />
+        <WireStock
+          v-if="saved.profile.kind === 'bulk_wire_spool'"
+          :revision="saved.revision"
+          :item-id="item.id"
+          @changed="load"
+        />
         <CableTests :item="item" :detail="saved" :catalog="catalog" @changed="saved.revision = $event" />
       </div>
       <label v-else

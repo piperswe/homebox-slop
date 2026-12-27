@@ -207,6 +207,14 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
       await panel.getByText("Measure wire stock").click();
       await panel.getByLabel("Remaining millimetres").fill("0");
       await panel.getByLabel("Measurement source").fill("Reel empty");
+      await panel.getByText("Record cable test").click();
+      await panel.getByRole("combobox", { name: "Test preset" }).selectOption("Documented claim");
+      await panel.getByRole("combobox", { name: "Property", exact: true }).selectOption("wire.gauge");
+      await panel.getByRole("combobox", { name: "Support", exact: true }).selectOption("supported");
+      await panel.getByLabel("Value (AWG)").fill("16");
+      await panel.getByText("Preview test").click();
+      await panel.getByText("Confirm test").click();
+      await expect(panel.getByText("Cable test saved.")).toBeVisible();
       await panel.getByText("Record measurement").click();
       await expect(panel.getByText("Remaining · 0 mm")).toBeVisible();
     }
