@@ -675,20 +675,7 @@ func (r *TemplateRenderer) prepareTextRender(elem CanvasElement, text string, dp
 		ctx.lines = []string{text}
 	}
 
-	// A frame shows only what fits: lines that start below its bottom edge are
-	// dropped here and the pixel clip in the renderers cuts the rest.
-	if ctx.autofit.frame && ctx.autofit.fixedHeight > 0 {
-		ctx.frameHeight = clampRenderDim(scaleCoord(ctx.autofit.fixedHeight, dpi))
-		if ctx.frameHeight > 0 && ctx.lineHeight > 0 {
-			visible := ctx.frameHeight / ctx.lineHeight
-			if ctx.frameHeight%ctx.lineHeight != 0 {
-				visible++
-			}
-			if visible < len(ctx.lines) {
-				ctx.lines = ctx.lines[:visible]
-			}
-		}
-	}
+	ctx.clipTextFrame(dpi)
 
 	// Calculate text dimensions
 	ctx.textWidth = 0
@@ -718,6 +705,23 @@ func (r *TemplateRenderer) prepareTextRender(elem CanvasElement, text string, dp
 	}
 
 	return ctx, nil
+}
+
+// clipTextFrame drops lines starting below the fixed frame; renderer pixel clipping
+// handles any partially visible final line.
+func (ctx *textRenderContext) clipTextFrame(dpi int) {
+	if ctx.autofit.frame && ctx.autofit.fixedHeight > 0 {
+		ctx.frameHeight = clampRenderDim(scaleCoord(ctx.autofit.fixedHeight, dpi))
+		if ctx.frameHeight > 0 && ctx.lineHeight > 0 {
+			visible := ctx.frameHeight / ctx.lineHeight
+			if ctx.frameHeight%ctx.lineHeight != 0 {
+				visible++
+			}
+			if visible < len(ctx.lines) {
+				ctx.lines = ctx.lines[:visible]
+			}
+		}
+	}
 }
 
 // frameClip returns the pixel rectangle a text frame may draw into, given the
