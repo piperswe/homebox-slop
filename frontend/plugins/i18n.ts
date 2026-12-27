@@ -2,6 +2,7 @@
 import type { CompileError, MessageContext } from "vue-i18n";
 import { createI18n } from "vue-i18n";
 import { IntlMessageFormat } from "intl-messageformat";
+import { formatLocale, translationLocale } from "~~/lib/format-locale";
 
 export default defineNuxtPlugin(({ vueApp }) => {
   function checkDefaultLanguage() {
@@ -26,7 +27,7 @@ export default defineNuxtPlugin(({ vueApp }) => {
     fallbackLocale: "en",
     globalInjection: true,
     legacy: false,
-    locale: preferences.value.language || checkDefaultLanguage() || "en",
+    locale: translationLocale(preferences.value.language || checkDefaultLanguage() || "en"),
     messageCompiler,
     messages: messages(),
   });
@@ -39,7 +40,7 @@ export default defineNuxtPlugin(({ vueApp }) => {
         return;
       }
 
-      i18n.global.locale.value = language;
+      i18n.global.locale.value = translationLocale(language);
     }
   );
 
@@ -54,7 +55,7 @@ export const messages = () => {
   const messages: Record<string, any> = {};
   const modules = import.meta.glob("~//locales/**.json", { eager: true });
   for (const path in modules) {
-    const key = path.slice(9, -5);
+    const key = translationLocale(path.slice(9, -5));
     messages[key] = modules[path];
   }
   return messages;
@@ -76,7 +77,7 @@ export const messageCompiler: (
     /**
      * You can tune your message compiler performance more with your cache strategy or also memoization at here
      */
-    const formatter = new IntlMessageFormat(message, locale);
+    const formatter = new IntlMessageFormat(message, formatLocale(locale));
     return (ctx: MessageContext) => {
       return formatter.format(ctx.values);
     };

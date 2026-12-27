@@ -6,18 +6,22 @@
   import { fmtDate } from "~~/composables/use-formatters";
   import { DATE_FORMATS } from "~~/lib/datelib/dateFormat";
   import { localeMeasurementSystem, measurementLocale } from "~~/composables/use-measurement";
+  import { formatLocale, localeCatalog } from "~~/lib/format-locale";
   import { useViewPreferences } from "~~/composables/use-preferences";
 
   const preferences = useViewPreferences();
   const dateFormats = DATE_FORMATS;
 
-  const locales = Object.values(Locales).map(l => {
-    return {
-      code: l.code,
-      name: new Intl.DisplayNames([preferences.value.language ?? "en-US"], { type: "language" }).of(l.code) ?? l.code,
-      localName: new Intl.DisplayNames([l.code], { type: "language" }).of(l.code) ?? l.code,
-    };
-  });
+  const locales = computed(() =>
+    Object.values(Locales).map(l => {
+      return {
+        code: l.code,
+        name:
+          new Intl.DisplayNames([formatLocale(preferences.value.language)], { type: "language" }).of(l.code) ?? l.code,
+        localName: new Intl.DisplayNames([l.code], { type: "language" }).of(l.code) ?? l.code,
+      };
+    })
+  );
 
   defineProps({
     expanded: {
@@ -27,7 +31,7 @@
   });
 
   function setLanguage(lang: string) {
-    preferences.value.language = lang;
+    preferences.value.language = localeCatalog(lang);
   }
 
   function setOverrideLocale(locale: string | undefined) {
@@ -77,7 +81,9 @@
       </SelectTrigger>
       <SelectContent>
         <SelectItem v-for="lang in $i18n.availableLocales" :key="lang" :value="lang">
-          {{ $t(`languages.${lang}`) }} ({{ $t(`languages.${lang}`, 1, { locale: lang }) }})
+          {{ $t(`languages.${localeCatalog(lang)}`) }} ({{
+            $t(`languages.${localeCatalog(lang)}`, 1, { locale: lang })
+          }})
         </SelectItem>
       </SelectContent>
     </Select>
