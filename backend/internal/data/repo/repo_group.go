@@ -591,6 +591,8 @@ var ErrCollectionMembershipChanged = errors.New("only the owner of this collecti
 
 var ErrLastCollectionMember = errors.New("cannot remove the last member from the group")
 
+var ErrLeaveNeedsOwner = errors.New("cannot remove yourself without another collection owner")
+
 func (r *GroupRepository) RemoveMember(ctx context.Context, groupID, userID, actorID uuid.UUID) ([]uuid.UUID, error) {
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
@@ -620,6 +622,41 @@ func (r *GroupRepository) RemoveMember(ctx context.Context, groupID, userID, act
 		return nil, ErrLastCollectionMember
 	}
 
+	created, err := removeGroupMembership(ctx, tx, groupID, userID)
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return created, nil
+}
+
+// LeaveMember removes only the authenticated actor's own membership. A
+// surviving owner is required under the same lock as other membership changes.
+func (r *GroupRepository) LeaveMember(ctx context.Context, groupID, userID uuid.UUID) error {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	hasOtherOwner, err := tx.UserGroup.Query().Where(
+		usergroup.GroupID(groupID), usergroup.UserIDNEQ(userID), usergroup.RoleEQ(usergroup.RoleOwner),
+	).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if !hasOtherOwner {
+		return ErrLeaveNeedsOwner
+	}
+	if _, err := removeGroupMembership(ctx, tx, groupID, userID); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func removeGroupMembership(ctx context.Context, tx *ent.Tx, groupID, userID uuid.UUID) ([]uuid.UUID, error) {
 	n, err := tx.UserGroup.Delete().
 		Where(usergroup.UserID(userID), usergroup.GroupID(groupID)).
 		Exec(ctx)
@@ -630,15 +667,7 @@ func (r *GroupRepository) RemoveMember(ctx context.Context, groupID, userID, act
 		return nil, &ent.NotFoundError{}
 	}
 
-	created, err := reassignDefaultGroups(ctx, tx, groupID, []uuid.UUID{userID})
-	if err != nil {
-		return nil, err
-	}
-
-	if err := tx.Commit(); err != nil {
-		return nil, err
-	}
-	return created, nil
+	return reassignDefaultGroups(ctx, tx, groupID, []uuid.UUID{userID})
 }
 
 // seedGroupTypes is shared by personal account registration, collection
