@@ -11,6 +11,7 @@ import (
 )
 
 func TestStartupCredentialValidation(t *testing.T) {
+	const fixturePepper = "unique-fixture-not-a-production-secret"
 	for _, tc := range []struct {
 		name     string
 		mode     string
@@ -22,12 +23,12 @@ func TestStartupCredentialValidation(t *testing.T) {
 		{name: "missing pepper", mode: config.ModeProduction, wantErr: "api_key_pepper"},
 		{name: "published pepper", mode: config.ModeProduction, pepper: legacyDevPepper, wantErr: "api_key_pepper"},
 		{name: "published development pepper", mode: config.ModeDevelopment, pepper: legacyDevPepper, wantErr: "api_key_pepper"},
-		{name: "missing production demo password", mode: config.ModeProduction, demo: true, pepper: "unique-fixture-not-a-production-secret", wantErr: demoPasswordEnv},
-		{name: "default production demo password", mode: config.ModeProduction, demo: true, pepper: "unique-fixture-not-a-production-secret", password: demoPasswordDefault, wantErr: demoPasswordEnv},
-		{name: "short production demo password", mode: config.ModeProduction, demo: true, pepper: "unique-fixture-not-a-production-secret", password: "short", wantErr: demoPasswordEnv},
-		{name: "production demo valid", mode: config.ModeProduction, demo: true, pepper: "unique-fixture-not-a-production-secret", password: "valid long demo password"},
-		{name: "development demo valid", mode: config.ModeDevelopment, demo: true, pepper: "unique-fixture-not-a-production-secret"},
-		{name: "no demo", mode: config.ModeProduction, pepper: "unique-fixture-not-a-production-secret"},
+		{name: "missing production demo password", mode: config.ModeProduction, demo: true, pepper: fixturePepper, wantErr: demoPasswordEnv},
+		{name: "default production demo password", mode: config.ModeProduction, demo: true, pepper: fixturePepper, password: demoPasswordDefault, wantErr: demoPasswordEnv},
+		{name: "short production demo password", mode: config.ModeProduction, demo: true, pepper: fixturePepper, password: "short", wantErr: demoPasswordEnv},
+		{name: "production demo valid", mode: config.ModeProduction, demo: true, pepper: fixturePepper, password: "valid long demo password"},
+		{name: "development demo valid", mode: config.ModeDevelopment, demo: true, pepper: fixturePepper},
+		{name: "no demo", mode: config.ModeProduction, pepper: fixturePepper},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv(demoPasswordEnv, tc.password)
