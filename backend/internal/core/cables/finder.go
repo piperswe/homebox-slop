@@ -363,7 +363,7 @@ func (q Finder) Find(c Catalog, items []Candidate) Suggestions {
 			}
 			next := append(slices.Clone(chain), l)
 			if left > 1 {
-				if len(missing) == 0 && l.To.HostID == nil {
+				if (q.IncludeUnknown || len(missing) == 0) && l.To.HostID == nil {
 					visit(Socket{Connector: l.To.Connector, Termination: l.To.Termination, Subtype: l.To.Subtype}, next, missing, verified && l.verified, left-1)
 				}
 				continue

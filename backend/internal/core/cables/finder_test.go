@@ -39,7 +39,17 @@ func TestFinderChain(t *testing.T) {
 	require.Empty(t, q.Find(c, items).Routes)
 	items[1].Facts = []Fact{fact}
 	require.Len(t, q.Find(c, items).Routes, 1)
+	items[0].Facts = nil
+	require.Empty(t, q.Find(c, items).Routes)
+	q.IncludeUnknown = true
+	partial := q.Find(c, items).Routes
+	require.Len(t, partial, 1)
+	require.Equal(t, Unknown, partial[0].Confidence)
+	require.Contains(t, partial[0].Reasons, fixturePayload)
 	items[1].Facts[0].NumberValue = new(int64(999))
+	require.Empty(t, q.Find(c, items).Routes)
+	items[0].Facts = []Fact{fact}
+	q.IncludeUnknown = false
 	require.Empty(t, q.Find(c, items).Routes)
 }
 func TestFinderSpecificFit(t *testing.T) {
