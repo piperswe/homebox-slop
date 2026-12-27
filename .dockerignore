@@ -25,3 +25,14 @@ README.md
 !Dockerfile.rootless
 **/target
 frontend/lib/ptouch/pkg
+# Build-generated output must not leak from a developer checkout into images.
+frontend/.nuxt
+frontend/.output
+frontend/.nitro
+frontend/test-results
+frontend/playwright-report
+frontend/blob-report
+backend/app/api/public
+backend/app/api/static/public
+backend/internal/mcp/apps/dist
+mcp-apps/dist

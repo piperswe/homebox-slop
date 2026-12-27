@@ -749,8 +749,13 @@
       }
 
       // The collection may have just been restored, assigning new type IDs.
-      await entityTypeStore.ensureFetched().catch(error => console.error("Entity types refresh failed", error));
+      try {
+        await entityTypeStore.ensureFetched();
+      } catch (error) {
+        console.error("Entity types fetch error:", error);
+      }
       if (dialog !== dialogGeneration) return;
+
       if (params.baseType === "item") {
         const keptType = entityTypes.value.find(type => type.id === previousTypeId);
         selectedEntityType.value = keptType || entityTypes.value.find(t => !t.isLocation) || null;
@@ -827,6 +832,17 @@
           const restoreRequest = templateRequestGeneration;
           await restoring;
           if (dialog !== dialogGeneration || restoreRequest !== templateRequestGeneration) return;
+
+          // The first item type is already selected by the time the picker opens.
+          // Selecting that same option doesn't fire a change event, so initialize
+          // its default template here when no explicit saved template was restored.
+          const initialType = selectedEntityType.value;
+          if (!templateUserSelected.value && initialType?.defaultTemplateId) {
+            const applying = onEntityTypeChanged(initialType.id);
+            const applyRequest = templateRequestGeneration;
+            await applying;
+            if (dialog !== dialogGeneration || applyRequest !== templateRequestGeneration) return;
+          }
         }
       } else {
         selectedEntityType.value = entityTypes.value.find(t => t.isLocation) || null;

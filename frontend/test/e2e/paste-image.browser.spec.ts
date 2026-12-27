@@ -10,7 +10,13 @@ const PASSWORD = "ThisIsAStrongDemoPass";
 
 type Fixture = { token: string; attachmentToken: string; locationId: string; locationName: string; itemId: string };
 
-async function api(request: APIRequestContext, token: string, method: "get" | "post", path: string, body?: unknown) {
+async function api(
+  request: APIRequestContext,
+  token: string,
+  method: "get" | "post" | "delete",
+  path: string,
+  body?: unknown
+) {
   const response = await request[method](`/api/v1${path}`, {
     headers: token ? { Authorization: token } : {},
     ...(body === undefined ? {} : { data: body }),
@@ -433,22 +439,40 @@ test.describe("barcode product images", () => {
       name: "Default barcoded template",
       fields: [{ type: "text", name: "Product Barcode", textValue: barcode }],
     });
-    await api(request, fixture.token, "post", "/entity-types", {
+    const kind = await api(request, fixture.token, "post", "/entity-types", {
       name: "Barcoded kind",
       icon: "",
       isLocation: false,
       defaultTemplateId: template.id,
     });
-    await login(page, fixture);
-    await page.goto(`/location/${fixture.locationId}`);
-    await page.getByRole("button", { name: "Create", exact: true }).first().click();
-    await page.getByRole("menuitem", { name: "Item / Asset" }).click();
-    const dialog = page.getByRole("dialog");
-    await expect(dialog.getByRole("combobox").filter({ hasText: "Paste Test Location" })).toBeVisible();
-    await page.waitForLoadState("networkidle");
-    await dialog.getByRole("combobox", { name: "Entity Type" }).click();
-    await page.getByRole("option", { name: "Barcoded kind" }).click();
-    await expect(dialog.getByLabel("Product barcode (optional)")).toHaveValue(barcode);
+    const plainKind = await api(request, fixture.token, "post", "/entity-types", {
+      name: "Plain kind",
+      icon: "",
+      isLocation: false,
+    });
+    try {
+      await login(page, fixture);
+      await page.goto(`/location/${fixture.locationId}`);
+      await page.getByRole("button", { name: "Create", exact: true }).first().click();
+      await page.getByRole("menuitem", { name: "Item / Asset" }).click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByRole("combobox").filter({ hasText: "Paste Test Location" })).toBeVisible();
+      const picker = dialog.getByRole("combobox", { name: "Entity Type" });
+      const input = dialog.getByLabel("Product barcode (optional)");
+      // This type sorts before the built-in item type, so its defaults must be
+      // visible even before the user explicitly changes the selection.
+      await expect(picker).toContainText(kind.name);
+      await expect(input).toHaveValue(barcode);
+      await picker.click();
+      await page.getByRole("option", { name: plainKind.name }).click();
+      await expect(input).toHaveValue("");
+      await picker.click();
+      await page.getByRole("option", { name: kind.name }).click();
+      await expect(input).toHaveValue(barcode);
+    } finally {
+      await api(request, fixture.token, "delete", `/entity-types/${kind.id}`);
+      await api(request, fixture.token, "delete", `/entity-types/${plainKind.id}`);
+    }
   });
 
   for (const importing of [false, true]) {

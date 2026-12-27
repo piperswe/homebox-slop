@@ -67,6 +67,23 @@ func (r *TokenRepository) GetUserFromToken(ctx context.Context, token []byte) (U
 	return out, nil
 }
 
+// GetUserFromAttachmentToken requires a live user-role session for the same
+// user as the attachment credential. This remains true even if a session
+// is removed directly rather than through the paired logout path.
+func (r *TokenRepository) GetUserFromAttachmentToken(ctx context.Context, attachmentHash, parentHash []byte) (UserOut, error) {
+	now := time.Now()
+	return mapUserOutErr(r.db.AuthTokens.Query().Where(
+		authtokens.Token(attachmentHash),
+		authtokens.ExpiresAtGTE(now),
+		authtokens.HasRolesWith(authroles.RoleEQ(authroles.RoleAttachments)),
+		authtokens.HasUserWith(user.HasAuthTokensWith(
+			authtokens.Token(parentHash),
+			authtokens.ExpiresAtGTE(now),
+			authtokens.HasRolesWith(authroles.RoleEQ(authroles.RoleUser)),
+		)),
+	).QueryUser().WithGroups().Only(ctx))
+}
+
 func (r *TokenRepository) GetRoles(ctx context.Context, token string) (*set.Set[string], error) {
 	ctx, span := entityTracer().Start(ctx, "repo.TokenRepository.GetRoles",
 		trace.WithAttributes(attribute.Int("token.length", len(token))))
@@ -95,46 +112,35 @@ func (r *TokenRepository) GetRoles(ctx context.Context, token string) (*set.Set[
 
 // CreateToken Creates a token for a user
 func (r *TokenRepository) CreateToken(ctx context.Context, createToken UserAuthTokenCreate, roles ...authroles.Role) (UserAuthToken, error) {
-	ctx, span := entityTracer().Start(ctx, "repo.TokenRepository.CreateToken",
-		trace.WithAttributes(
-			attribute.String("user.id", createToken.UserID.String()),
-			attribute.String("token.expires_at", createToken.ExpiresAt.Format(time.RFC3339)),
-			attribute.Int("token.roles.count", len(roles)),
-		))
-	defer span.End()
+	tx, err := r.db.Tx(ctx)
+	if err != nil {
+		return UserAuthToken{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	out, err := createTokenTx(ctx, tx, createToken, roles...)
+	if err != nil {
+		return UserAuthToken{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return UserAuthToken{}, err
+	}
+	return out, nil
+}
 
-	tokenCtx, tokenSpan := entityTracer().Start(ctx, "repo.TokenRepository.CreateToken.token")
-	dbToken, err := r.db.AuthTokens.Create().
+func createTokenTx(ctx context.Context, tx *ent.Tx, createToken UserAuthTokenCreate, roles ...authroles.Role) (UserAuthToken, error) {
+	dbToken, err := tx.AuthTokens.Create().
 		SetToken(createToken.TokenHash).
 		SetUserID(createToken.UserID).
 		SetExpiresAt(createToken.ExpiresAt).
-		Save(tokenCtx)
+		Save(ctx)
 	if err != nil {
-		recordSpanError(tokenSpan, err)
-		tokenSpan.End()
-		recordSpanError(span, err)
 		return UserAuthToken{}, err
 	}
-	tokenSpan.End()
-
-	if len(roles) > 0 {
-		rolesCtx, rolesSpan := entityTracer().Start(ctx, "repo.TokenRepository.CreateToken.roles",
-			trace.WithAttributes(attribute.Int("roles.count", len(roles))))
-		for _, role := range roles {
-			_, err := r.db.AuthRoles.Create().
-				SetRole(role).
-				SetToken(dbToken).
-				Save(rolesCtx)
-			if err != nil {
-				recordSpanError(rolesSpan, err)
-				rolesSpan.End()
-				recordSpanError(span, err)
-				return UserAuthToken{}, err
-			}
+	for _, role := range roles {
+		if err := tx.AuthRoles.Create().SetRole(role).SetToken(dbToken).Exec(ctx); err != nil {
+			return UserAuthToken{}, err
 		}
-		rolesSpan.End()
 	}
-
 	return UserAuthToken{
 		UserAuthTokenCreate: UserAuthTokenCreate{
 			TokenHash: dbToken.Token,
@@ -143,6 +149,45 @@ func (r *TokenRepository) CreateToken(ctx context.Context, createToken UserAuthT
 		},
 		CreatedAt: dbToken.CreatedAt,
 	}, nil
+}
+
+// CreateSessionPair issues both credentials atomically. For refresh, the old
+// live session and its attachment credential are removed in the same
+// transaction; if issuance fails, both old credentials remain valid.
+func (r *TokenRepository) CreateSessionPair(ctx context.Context, session, attachment UserAuthTokenCreate, priorHash, priorAttachmentHash []byte) error {
+	tx, err := r.db.Tx(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if priorHash != nil {
+		removed, err := tx.AuthTokens.Delete().Where(
+			authtokens.Token(priorHash), authtokens.ExpiresAtGTE(time.Now()),
+			authtokens.HasRolesWith(authroles.RoleEQ(authroles.RoleUser)),
+			authtokens.HasUserWith(user.ID(session.UserID)),
+		).Exec(ctx)
+		if err != nil {
+			return err
+		}
+		if removed != 1 {
+			return &ent.NotFoundError{}
+		}
+		if _, err := tx.AuthTokens.Delete().Where(authtokens.Token(priorAttachmentHash)).Exec(ctx); err != nil {
+			return err
+		}
+	}
+	if _, err := createTokenTx(ctx, tx, session, authroles.RoleUser); err != nil {
+		return err
+	}
+	if _, err := createTokenTx(ctx, tx, attachment, authroles.RoleAttachments); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (r *TokenRepository) DeleteSessionPair(ctx context.Context, sessionHash, attachmentHash []byte) error {
+	_, err := r.db.AuthTokens.Delete().Where(authtokens.TokenIn(sessionHash, attachmentHash)).Exec(ctx)
+	return err
 }
 
 // ExtendToken moves the expiry of a live token, reporting false when it has
@@ -182,19 +227,19 @@ func (r *TokenRepository) DeleteAllByUser(ctx context.Context, userID uuid.UUID)
 	return deleted, nil
 }
 
-// DeleteAllByUserExceptToken revokes every session token for userID except the
-// one identified by exceptHash. Used by the self-service ChangePassword flow
+// DeleteAllByUserExceptTokens revokes every token for userID except the
+// hashes belonging to the retained session. Used by the self-service ChangePassword flow
 // so the caller's current session keeps working while every other session
 // (laptop, phone, attacker-held cookie) is invalidated immediately.
-func (r *TokenRepository) DeleteAllByUserExceptToken(ctx context.Context, userID uuid.UUID, exceptHash []byte) (int, error) {
-	ctx, span := entityTracer().Start(ctx, "repo.TokenRepository.DeleteAllByUserExceptToken",
+func (r *TokenRepository) DeleteAllByUserExceptTokens(ctx context.Context, userID uuid.UUID, exceptHashes ...[]byte) (int, error) {
+	ctx, span := entityTracer().Start(ctx, "repo.TokenRepository.DeleteAllByUserExceptTokens",
 		trace.WithAttributes(attribute.String("user.id", userID.String())))
 	defer span.End()
 
 	deleted, err := r.db.AuthTokens.Delete().
 		Where(
 			authtokens.HasUserWith(user.ID(userID)),
-			authtokens.TokenNEQ(exceptHash),
+			authtokens.TokenNotIn(exceptHashes...),
 		).
 		Exec(ctx)
 	if err != nil {

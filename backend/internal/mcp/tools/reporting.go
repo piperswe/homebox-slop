@@ -548,7 +548,7 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 						hit := false
 						if excludeDescLocs {
 							for _, lid := range exclLocIDs {
-								if isUnder(byID, e, lid) {
+								if loc != nil && (loc.ID == lid || isUnder(byID, *loc, lid)) {
 									hit = true
 									break
 								}
@@ -577,7 +577,7 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 					if len(incLocIDs) > 0 {
 						hit := false
 						for _, lid := range incLocIDs {
-							if isUnder(byID, e, lid) || (loc != nil && incLocSet[loc.ID]) {
+							if loc != nil && (incLocSet[loc.ID] || isUnder(byID, *loc, lid)) {
 								hit = true
 								break
 							}

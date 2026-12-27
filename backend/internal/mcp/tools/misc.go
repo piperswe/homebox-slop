@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	qrcode "github.com/skip2/go-qrcode"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 )
 
 func miscTools(env *Env) []ToolDef {
@@ -39,9 +38,9 @@ func miscTools(env *Env) []ToolDef {
 				if err := ValidateSafeID("id", raw); err != nil {
 					return nil, err
 				}
-				assetID, ok := repo.ParseAssetID(raw)
+				assetID, ok := parsePositiveAssetID(raw)
 				if !ok {
-					return nil, fmt.Errorf("invalid asset ID %q", raw)
+					return nil, NewStructuredError(errCodeValidation, fmt.Sprintf("invalid asset ID %q", raw))
 				}
 				return env.Repos.Entities.QueryByAssetID(ctx, sc.GID, assetID, 1, 50)
 			},

@@ -21,9 +21,10 @@ vi.mock("~~/lib/diagnostics/api-log", () => ({ apiLog: { clear: vi.fn() } }));
 test("the original auth watcher sees replacement cookies after logout and login at a subpath", async () => {
   let token: string | null = null;
   let attachment: string | null = null;
-  const readCookie = vi.fn((name: string, _options: { path: string }) =>
-    ref(name === "hb.auth.session" ? token : attachment)
-  );
+  const readCookie = vi.fn((name: string, options: { path: string }) => {
+    expect(options.path).toBe("/homebox/");
+    return ref(name === "hb.auth.session" ? token : attachment);
+  });
   vi.stubGlobal("useNuxtApp", () => ({ runWithContext: (callback: () => unknown) => callback() }));
   vi.stubGlobal("clearNuxtData", vi.fn());
   vi.stubGlobal("useAppBase", () => "/homebox/");

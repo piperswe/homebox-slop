@@ -200,7 +200,8 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 
 		r.Put("/groups/members/{id}/cables", chain.ToHandlerFunc(v1Ctrl.HandleCableMemberAccess(), append(slices.Clone(accountOwnerMW), a.mwRequireInteractiveSession)...))
 		r.Get("/groups/members", chain.ToHandlerFunc(v1Ctrl.HandleGroupMembersGetAll(), accountMW...))
-		r.Delete("/groups/members/{user_id}", chain.ToHandlerFunc(v1Ctrl.HandleGroupMemberRemove(), accountOwnerMW...))
+		// The service allows an ordinary member to leave only their own membership.
+		r.Delete("/groups/members/{user_id}", chain.ToHandlerFunc(v1Ctrl.HandleGroupMemberRemove(), accountMW...))
 
 		r.Get("/groups/invitations", chain.ToHandlerFunc(v1Ctrl.HandleGroupInvitationsGetAll(), accountMW...))
 		r.Post("/groups/invitations", chain.ToHandlerFunc(v1Ctrl.HandleGroupInvitationsCreate(), accountOwnerMW...))
@@ -460,10 +461,17 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Put("/entities/{id}", chain.ToHandlerFunc(v1Ctrl.HandleEntityUpdate(), userMW...))
 		r.Patch("/entities/{id}", chain.ToHandlerFunc(v1Ctrl.HandleEntityPatch(), userMW...))
 		r.Get("/cable-definitions", chain.ToHandlerFunc(v1Ctrl.HandleCableCatalog(), userMW...))
+		r.Post("/cables/search", chain.ToHandlerFunc(v1Ctrl.HandleCableSearch(), userMW...))
+		r.Post("/cables/find", chain.ToHandlerFunc(v1Ctrl.HandleCableFinder(), userMW...))
+		r.Get("/cables/counts", chain.ToHandlerFunc(v1Ctrl.HandleCableCounts(), userMW...))
 		r.Put("/cable-definitions", chain.ToHandlerFunc(v1Ctrl.HandleCableDefinitionSave(), userMW...))
 		r.Get("/entities/{id}/wire-stock", chain.ToHandlerFunc(v1Ctrl.HandleCableStock(), userMW...))
+		r.Get("/entities/{id}/cable-connections", chain.ToHandlerFunc(v1Ctrl.HandleCableConnections(), userMW...))
 		r.Get("/entities/{id}/cable-tests", chain.ToHandlerFunc(v1Ctrl.HandleCableHistory(), userMW...))
 		r.Post("/entities/{id}/wire-stock", chain.ToHandlerFunc(v1Ctrl.HandleCableMeasure(), userMW...))
+		r.Post("/entities/{id}/cable-connections", chain.ToHandlerFunc(v1Ctrl.HandleCableConnectionChange(), userMW...))
+		r.Post("/entities/{id}/wire-cuts", chain.ToHandlerFunc(v1Ctrl.HandleCableCut(), userMW...))
+		r.Post("/entities/{id}/cable-batches", chain.ToHandlerFunc(v1Ctrl.HandleCableBatch(), userMW...))
 		r.Post("/entities/{id}/cable-tests", chain.ToHandlerFunc(v1Ctrl.HandleCableTest(), userMW...))
 		r.Get("/entities/{id}/cable-profile", chain.ToHandlerFunc(v1Ctrl.HandleCableGet(), userMW...))
 		r.Put("/entities/{id}/cable-profile", chain.ToHandlerFunc(v1Ctrl.HandleCableSave(), userMW...))

@@ -210,11 +210,27 @@ func (r *UserRepository) createUserWithMembership(
 	usr UserCreate,
 	configure func(*ent.UserCreate) *ent.UserCreate,
 ) (uuid.UUID, error) {
-	tx, err := r.db.Tx(ctx)
+	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return uuid.Nil, err
 	}
+	defer func() { _ = tx.Rollback() }()
+	id, err := createUserWithMembershipTx(ctx, tx, usr, configure)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return uuid.Nil, err
+	}
+	return id, nil
+}
 
+func createUserWithMembershipTx(
+	ctx context.Context,
+	tx *ent.Tx,
+	usr UserCreate,
+	configure func(*ent.UserCreate) *ent.UserCreate,
+) (uuid.UUID, error) {
 	q := tx.User.
 		Create().
 		SetName(usr.Name).
@@ -231,7 +247,6 @@ func (r *UserRepository) createUserWithMembership(
 
 	entUser, err := q.Save(ctx)
 	if err != nil {
-		_ = tx.Rollback()
 		return uuid.Nil, err
 	}
 
@@ -240,14 +255,74 @@ func (r *UserRepository) createUserWithMembership(
 		SetGroupID(usr.DefaultGroupID).
 		SetRole(membershipRole(usr.IsOwner)).
 		Save(ctx); err != nil {
-		_ = tx.Rollback()
 		return uuid.Nil, err
 	}
 
-	if err := tx.Commit(); err != nil {
-		return uuid.Nil, err
-	}
 	return entUser.ID, nil
+}
+
+// PersonalCollectionSeed contains the server-defined initial contents of a
+// personal collection, not arbitrary inventory input.
+type PersonalCollectionSeed struct {
+	Name      string
+	Tags      []TagCreate
+	Locations []EntityCreate
+}
+
+func (r *UserRepository) CreatePersonal(ctx context.Context, usr UserCreate, seed PersonalCollectionSeed) (UserOut, error) {
+	return r.createPersonal(ctx, usr, seed, nil)
+}
+
+func (r *UserRepository) CreatePersonalWithOIDC(ctx context.Context, usr UserCreate, seed PersonalCollectionSeed, issuer, subject string) (UserOut, error) {
+	return r.createPersonal(ctx, usr, seed, func(uc *ent.UserCreate) *ent.UserCreate {
+		return uc.SetOidcIssuer(issuer).SetOidcSubject(subject)
+	})
+}
+
+// A failed registration must not expose a partial account, unowned collection,
+// or incomplete starter inventory. All of these rows commit together.
+func (r *UserRepository) createPersonal(ctx context.Context, usr UserCreate, seed PersonalCollectionSeed, configure func(*ent.UserCreate) *ent.UserCreate) (UserOut, error) {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return UserOut{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	g, err := tx.Group.Create().SetName(seed.Name).Save(ctx)
+	if err != nil {
+		return UserOut{}, err
+	}
+	usr.DefaultGroupID = g.ID
+	usr.IsOwner = true
+	id, err := createUserWithMembershipTx(ctx, tx, usr, configure)
+	if err != nil {
+		return UserOut{}, err
+	}
+
+	locationTypeID, err := seedGroupTypes(ctx, tx, g.ID)
+	if err != nil {
+		return UserOut{}, err
+	}
+	for _, data := range seed.Tags {
+		if err := tx.Tag.Create().SetGroupID(g.ID).SetName(data.Name).SetDescription(data.Description).
+			SetColor(data.Color).SetIcon(data.Icon).Exec(ctx); err != nil {
+			return UserOut{}, err
+		}
+	}
+	for _, data := range seed.Locations {
+		if err := tx.Entity.Create().SetGroupID(g.ID).SetName(data.Name).SetDescription(data.Description).
+			SetEntityTypeID(locationTypeID).SetAssetID(int64(data.AssetID)).Exec(ctx); err != nil {
+			return UserOut{}, err
+		}
+	}
+	out, err := tx.User.Query().Where(user.ID(id)).WithGroups().Only(ctx)
+	if err != nil {
+		return UserOut{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return UserOut{}, err
+	}
+	return mapUserOut(out), nil
 }
 
 func (r *UserRepository) Create(ctx context.Context, usr UserCreate) (UserOut, error) {
@@ -338,6 +413,60 @@ func (r *UserRepository) Delete(ctx context.Context, id uuid.UUID) error {
 	_, err := r.db.User.Delete().Where(user.ID(id)).Exec(ctx)
 	recordSpanError(span, err)
 	return err
+}
+
+// DeleteAccount deletes the user and any collections where the user is the
+// final member. Keep all surviving collections owned and roll back the whole
+// operation if one requires an ownership transfer.
+func (r *UserRepository) DeleteAccount(ctx context.Context, id uuid.UUID) error {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	memberships, err := tx.UserGroup.Query().Where(usergroup.UserID(id)).All(ctx)
+	if err != nil {
+		return err
+	}
+
+	var emptyCollections []uuid.UUID
+	for _, membership := range memberships {
+		others := tx.UserGroup.Query().Where(
+			usergroup.GroupID(membership.GroupID),
+			usergroup.UserIDNEQ(id),
+		)
+		count, err := others.Count(ctx)
+		if err != nil {
+			return err
+		}
+		if count == 0 {
+			emptyCollections = append(emptyCollections, membership.GroupID)
+			continue
+		}
+		if membership.Role == usergroup.RoleOwner {
+			hasOwner, err := others.Where(usergroup.RoleEQ(usergroup.RoleOwner)).Exist(ctx)
+			if err != nil {
+				return err
+			}
+			if !hasOwner {
+				return ErrCollectionNeedsOwner
+			}
+		}
+	}
+
+	if err := tx.User.DeleteOneID(id).Exec(ctx); err != nil {
+		return err
+	}
+	for _, gid := range emptyCollections {
+		if err := deleteGroupContents(ctx, tx, gid); err != nil {
+			return err
+		}
+		if err := tx.Group.DeleteOneID(gid).Exec(ctx); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 
 func (r *UserRepository) DeleteAll(ctx context.Context) error {

@@ -127,7 +127,7 @@ func TestExportRoundTrip(t *testing.T) {
 
 	dstContainerET, err := tRepos.EntityTypes.GetDefault(ctx, dst.ID, true)
 	require.NoError(t, err)
-	for _, name := range []string{"Living Room", defaultLocationGarage, "Kitchen"} {
+	for _, name := range []string{"Living Room", defaultLocationGarage, testDefaultLocationKitchen} {
 		_, err := tRepos.Entities.CreateContainer(ctx, dst.ID, repo.EntityCreate{
 			Name:         name,
 			EntityTypeID: dstContainerET.ID,
@@ -725,7 +725,7 @@ func TestIsGroupReadyForImport_BlocksUserCreatedRows(t *testing.T) {
 		require.NoError(t, err)
 		locET, err := tRepos.EntityTypes.GetDefault(ctx, g.ID, true)
 		require.NoError(t, err)
-		for _, name := range []string{"Living Room", defaultLocationGarage, "Kitchen", "Bedroom", "Bathroom", "Office", "Attic", "Basement"} {
+		for _, name := range []string{"Living Room", defaultLocationGarage, testDefaultLocationKitchen, "Bedroom", "Bathroom", "Office", "Attic", "Basement"} {
 			_, err := tRepos.Entities.CreateContainer(ctx, g.ID, repo.EntityCreate{Name: name, EntityTypeID: locET.ID})
 			require.NoError(t, err)
 		}
@@ -786,6 +786,21 @@ func TestIsGroupReadyForImport_BlocksUserCreatedRows(t *testing.T) {
 		ready, err := tSvc.Exports.IsGroupReadyForImport(ctx, g.ID)
 		require.NoError(t, err)
 		assert.False(t, ready, "any entity template must block")
+	})
+
+	t.Run("colored default entity_type blocks", func(t *testing.T) {
+		g, err := tRepos.Groups.GroupCreate(ctx, "ready-color-"+fk.Str(4), uuid.Nil)
+		require.NoError(t, err)
+		locationType, err := tRepos.EntityTypes.GetDefault(ctx, g.ID, true)
+		require.NoError(t, err)
+		color := "#123456"
+		_, err = tRepos.EntityTypes.Update(ctx, g.ID, repo.EntityTypeUpdate{
+			ID: locationType.ID, Name: locationType.Name, IsLocation: true, Color: &color,
+		})
+		require.NoError(t, err)
+		ready, err := tSvc.Exports.IsGroupReadyForImport(ctx, g.ID)
+		require.NoError(t, err)
+		assert.False(t, ready, "customized default type color must not be wiped")
 	})
 
 	t.Run("custom entity_type blocks", func(t *testing.T) {
@@ -1061,7 +1076,7 @@ func TestRestoreSeedContents(t *testing.T) {
 			sc, _ := usageFixture(t, f)
 			dst, err := f.repos.Groups.GroupCreate(sc, "Seed check", sc.UID)
 			require.NoError(t, err)
-			loc, err := f.repos.Entities.CreateContainer(sc, dst.ID, repo.EntityCreate{Name: "Kitchen"})
+			loc, err := f.repos.Entities.CreateContainer(sc, dst.ID, repo.EntityCreate{Name: testDefaultLocationKitchen})
 			require.NoError(t, err)
 			check := func(want bool) {
 				ready, err := f.svc.Exports.IsGroupReadyForImport(sc, dst.ID)
@@ -1073,7 +1088,7 @@ func TestRestoreSeedContents(t *testing.T) {
 			check(false)
 			require.NoError(t, f.client.Entity.UpdateOneID(loc.ID).SetDescription("").SetName("Workshop").Exec(sc))
 			check(false)
-			require.NoError(t, f.client.Entity.UpdateOneID(loc.ID).SetName("Kitchen").Exec(sc))
+			require.NoError(t, f.client.Entity.UpdateOneID(loc.ID).SetName(testDefaultLocationKitchen).Exec(sc))
 			_, err = f.repos.Tags.Create(sc, dst.ID, repo.TagCreate{Name: "Custom"})
 			require.NoError(t, err)
 			check(false)
@@ -1083,7 +1098,7 @@ func TestRestoreSeedContents(t *testing.T) {
 			require.Equal(t, "failed", result.Status)
 			got, err := f.repos.Entities.GetOneByGroup(sc, dst.ID, loc.ID)
 			require.NoError(t, err)
-			require.Equal(t, "Kitchen", got.Name)
+			require.Equal(t, testDefaultLocationKitchen, got.Name)
 		})
 	}
 }

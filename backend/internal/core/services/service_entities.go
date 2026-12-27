@@ -5,10 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/samber/lo"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/cables"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
@@ -36,7 +40,8 @@ var (
 )
 
 type EntityService struct {
-	repo *repo.AllRepos
+	currencies *currencies.CurrencyRegistry
+	repo       *repo.AllRepos
 
 	filepath string
 
@@ -75,6 +80,16 @@ func (svc *EntityService) CreateContainer(ctx Context, entity repo.EntityCreate)
 	return svc.repo.Entities.CreateContainerWithAssetID(ctx, ctx.GID, entity, svc.autoIncrementAssetID)
 }
 
+func (svc *EntityService) CreateFromTemplate(ctx Context, data repo.EntityCreateFromTemplate) (repo.EntityOut, error) {
+	data.DisableAutoAssetID = !svc.autoIncrementAssetID
+	return svc.repo.Entities.CreateFromTemplate(ctx, ctx.GID, data)
+}
+
+func (svc *EntityService) SplitByGroup(ctx context.Context, gid uuid.UUID, source repo.EntityUpdate, expected time.Time, options repo.DuplicateOptions, configure func(repo.EntityOut, *repo.EntityUpdate) error) (repo.EntityOut, repo.EntityOut, error) {
+	options.DisableAutoAssetID = !svc.autoIncrementAssetID
+	return svc.repo.Entities.SplitByGroup(ctx, gid, source, expected, options, configure)
+}
+
 func (svc *EntityService) Duplicate(ctx Context, gid, id uuid.UUID, options repo.DuplicateOptions) (repo.EntityOut, error) {
 	spanCtx, span := entityServiceTracer().Start(ctx.Context, "service.EntityService.Duplicate",
 		trace.WithAttributes(
@@ -87,6 +102,7 @@ func (svc *EntityService) Duplicate(ctx Context, gid, id uuid.UUID, options repo
 	defer span.End()
 	ctx.Context = spanCtx
 
+	options.DisableAutoAssetID = !svc.autoIncrementAssetID
 	out, err := svc.repo.Entities.Duplicate(ctx, gid, id, options)
 	if err != nil {
 		recordServiceSpanError(span, err)
@@ -153,8 +169,7 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 	_, readSpan := entityServiceTracer().Start(ctx, "service.EntityService.CsvImport.readCsv")
 	sheet := reporting.IOSheet{}
 
-	saved := map[uuid.UUID]uuid.UUID{}
-	err := svc.readInventoryCSV(ctx, gid, &sheet, data, saved)
+	err := sheet.Read(data)
 	if err != nil {
 		recordServiceSpanError(readSpan, err)
 		readSpan.End()
@@ -165,13 +180,30 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 	readSpan.End()
 	span.SetAttributes(attribute.Int("rows.count", len(sheet.Rows)))
 
+	return svc.repo.RunInventoryCSVTransaction(ctx, gid, func(work *repo.InventoryCSVTransaction) (int, error) {
+		return svc.csvImportRows(ctx, gid, &sheet, work)
+	})
+}
+
+//nolint:gocyclo // The import orchestrator keeps all row writes, validation and rollback in one transaction.
+func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, sheet *reporting.IOSheet, work *repo.InventoryCSVTransaction) (int, error) {
+	span := trace.SpanFromContext(ctx)
+	saved := map[uuid.UUID]uuid.UUID{}
+	if err := svc.preflightCableCSV(ctx, gid, sheet, work); err != nil {
+		return 0, err
+	}
+	if err := svc.preflightGarageCSV(ctx, gid, sheet, saved, work); err != nil {
+		return 0, err
+	}
+	var err error
+
 	// ========================================
 	// Tags
 
 	var tagMap map[string]uuid.UUID
 	{
 		tagsCtx, tagsSpan := entityServiceTracer().Start(ctx, "service.EntityService.CsvImport.loadTags")
-		tags, err := svc.repo.Tags.GetAll(tagsCtx, gid)
+		tags, err := work.TagSummaries(tagsCtx, gid)
 		if err != nil {
 			recordServiceSpanError(tagsSpan, err)
 			tagsSpan.End()
@@ -192,7 +224,7 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 	locationMap := make(map[string]uuid.UUID)
 	{
 		locsCtx, locsSpan := entityServiceTracer().Start(ctx, "service.EntityService.CsvImport.loadLocations")
-		locations, err := svc.repo.Entities.Tree(locsCtx, gid, repo.TreeQuery{WithItems: false})
+		locations, err := work.LocationTree(locsCtx, gid)
 		if err != nil {
 			recordServiceSpanError(locsSpan, err)
 			locsSpan.End()
@@ -229,10 +261,15 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 	// Asset ID Pre-Check
 	highestAID := repo.AssetID(-1)
 	if svc.autoIncrementAssetID {
-		highestAID, err = svc.repo.Entities.GetHighestAssetID(ctx, gid)
+		highestAID, err = work.GetHighestAssetID(ctx, gid)
 		if err != nil {
 			recordServiceSpanError(span, err)
 			return 0, err
+		}
+		// Reserve explicit asset values before allocating, regardless of their
+		// position in the input sheet. The writer lock also serializes creates.
+		for _, row := range sheet.Rows {
+			highestAID = max(highestAID, row.AssetID)
 		}
 	}
 
@@ -259,7 +296,7 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 		createRequired := true
 
 		if row.ImportRef != "" {
-			exists, err := svc.repo.Entities.CheckRef(ctx, gid, row.ImportRef)
+			exists, err := work.CheckRef(ctx, gid, row.ImportRef)
 			if err != nil {
 				wrapped := fmt.Errorf("error checking for existing entity with ref %q: %w", row.ImportRef, err)
 				recordServiceSpanError(rowSpan, wrapped)
@@ -288,7 +325,7 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 
 				id, ok := tagMap[tag]
 				if !ok {
-					newTag, err := svc.repo.Tags.Create(tagsCtx, gid, repo.TagCreate{Name: tag})
+					newTag, err := work.Tags.Create(tagsCtx, gid, repo.TagCreate{Name: tag})
 					if err != nil {
 						recordServiceSpanError(tagsSpan, err)
 						tagsSpan.End()
@@ -313,7 +350,7 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 		// Pre-Create Locations as necessary
 		var locationID uuid.UUID
 		if createRequired || sheet.Has("HB.location") {
-			locationID, err = svc.csvImportRowLocation(rowCtx, gid, row, locationMap)
+			locationID, err = svc.csvImportRowLocation(rowCtx, gid, row, locationMap, work)
 		}
 		if err != nil {
 			recordServiceSpanError(rowSpan, err)
@@ -323,7 +360,7 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 			return 0, err
 		}
 
-		if row.ImportRef != "" && locationID != uuid.Nil {
+		if row.ImportRef != "" && sheet.Has("HB.location") {
 			rowLocationIDs[row.ImportRef] = locationID
 		}
 
@@ -333,6 +370,10 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 		// the same file keep bumping the item's asset ID (#1100).
 		var effAID repo.AssetID
 		if svc.autoIncrementAssetID && row.AssetID.Nil() && createRequired {
+			if highestAID == repo.AssetID(math.MaxInt64) {
+				rowSpan.End()
+				return 0, fmt.Errorf("CSV row %d: no asset IDs remain", i+2)
+			}
 			effAID = highestAID + 1
 			highestAID++
 		} else {
@@ -344,16 +385,21 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 		var entity repo.EntityOut
 		switch {
 		case createRequired:
+			quantity := row.Quantity
+			if !sheet.Has("HB.quantity") {
+				quantity = 1
+			}
 			newEntity := repo.EntityCreate{
 				ImportRef:   row.ImportRef,
 				Name:        row.Name,
+				Quantity:    quantity,
 				Description: row.Description,
 				AssetID:     effAID,
 				ParentID:    locationID,
 				TagIDs:      tagIds,
 			}
 
-			entity, err = svc.repo.Entities.Create(ctx, gid, newEntity)
+			entity, err = work.Create(ctx, gid, newEntity)
 			if err != nil {
 				recordServiceSpanError(rowSpan, err)
 				rowSpan.End()
@@ -362,7 +408,7 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 				return 0, err
 			}
 		default:
-			entity, err = svc.repo.Entities.GetByRef(ctx, gid, row.ImportRef)
+			entity, err = work.GetByRef(ctx, gid, row.ImportRef)
 			if err != nil {
 				recordServiceSpanError(rowSpan, err)
 				rowSpan.End()
@@ -382,7 +428,7 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 		}
 		rowSpan.SetAttributes(attribute.String("entity.id", entity.ID.String()))
 
-		err = svc.applyCSVRow(ctx, gid, &sheet, i, entity, tagIds, locationID)
+		err = svc.applyCSVRow(ctx, gid, sheet, i, entity, tagIds, locationID, work)
 		if err != nil {
 			recordServiceSpanError(rowSpan, err)
 			rowSpan.End()
@@ -395,7 +441,7 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 		rowSpan.End()
 	}
 
-	if err := svc.finishCSVLocations(ctx, gid, sheet.Rows, saved, rowLocationIDs); err != nil {
+	if err := svc.finishCSVLocations(ctx, gid, sheet.Rows, saved, rowLocationIDs, work); err != nil {
 		recordServiceSpanError(importSpan, err)
 		recordServiceSpanError(span, err)
 		return 0, err
@@ -405,27 +451,17 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 	return finished, nil
 }
 
-func (svc *EntityService) readInventoryCSV(ctx context.Context, gid uuid.UUID, sheet *reporting.IOSheet, input io.Reader, saved map[uuid.UUID]uuid.UUID) error {
-	if err := sheet.Read(input); err != nil {
-		return err
-	}
-	if err := svc.preflightCableCSV(ctx, gid, sheet.Rows); err != nil {
-		return err
-	}
-	return svc.preflightGarageCSV(ctx, gid, sheet, saved)
-}
-
 // Check every matched row before creating any of the import's tags,
 // locations or items. Sale and archive edits can then use ordinary item writes.
-func (svc *EntityService) preflightGarageCSV(ctx context.Context, gid uuid.UUID, sheet *reporting.IOSheet, saved map[uuid.UUID]uuid.UUID) error {
+func (svc *EntityService) preflightGarageCSV(ctx context.Context, gid uuid.UUID, sheet *reporting.IOSheet, saved map[uuid.UUID]uuid.UUID, work *repo.InventoryCSVTransaction) error {
 	for i, row := range sheet.Rows {
-		if (sheet.Has("HB.name") && strings.TrimSpace(row.Name) == "") || (sheet.Has("HB.location") && len(row.Location) == 0) {
-			return fmt.Errorf("CSV row %d: empty name or location", i+2)
+		if sheet.Has("HB.name") && strings.TrimSpace(row.Name) == "" {
+			return fmt.Errorf("CSV row %d: empty name", i+2)
 		}
 		if row.ImportRef == "" {
 			continue
 		}
-		item, err := svc.repo.Entities.GetByRef(ctx, gid, row.ImportRef)
+		item, err := work.GetByRef(ctx, gid, row.ImportRef)
 		if ent.IsNotFound(err) {
 			continue
 		}
@@ -441,11 +477,11 @@ func (svc *EntityService) preflightGarageCSV(ctx context.Context, gid uuid.UUID,
 			return fmt.Errorf("CSV row %d: %w", i+2, err)
 		}
 		if effective.Quantity != 1 {
-			if err := svc.repo.Entities.CheckCableIdentity(ctx, gid, item.ID); err != nil {
+			if err := work.CheckCableIdentity(ctx, gid, item.ID); err != nil {
 				return fmt.Errorf("CSV row %d: %w", i+2, err)
 			}
 		}
-		hasHistory, err := svc.repo.Entities.HasGarageHistory(ctx, gid, item.ID)
+		hasHistory, err := work.HasGarageHistory(ctx, gid, item.ID)
 		if err != nil {
 			return err
 		}
@@ -469,7 +505,11 @@ func (svc *EntityService) preflightGarageCSV(ctx context.Context, gid uuid.UUID,
 // any missing locations in the row's location path as it goes. locationMap acts
 // as a cache of already-known location paths and is updated in place with any
 // locations that are created. It returns the ID of the row's leaf location.
-func (svc *EntityService) csvImportRowLocation(ctx context.Context, gid uuid.UUID, row reporting.ExportCSVRow, locationMap map[string]uuid.UUID) (uuid.UUID, error) {
+func (svc *EntityService) csvImportRowLocation(ctx context.Context, gid uuid.UUID, row reporting.ExportCSVRow, locationMap map[string]uuid.UUID, work *repo.InventoryCSVTransaction) (uuid.UUID, error) {
+	if len(row.Location) == 0 {
+		return uuid.Nil, nil
+	}
+
 	path := serializeLocation(row.Location)
 
 	locationID, ok := locationMap[path]
@@ -496,7 +536,7 @@ func (svc *EntityService) csvImportRowLocation(ctx context.Context, gid uuid.UUI
 				parentID = locationMap[parentPath]
 			}
 
-			newLocation, err := svc.repo.Entities.CreateContainer(locsCtx, gid, repo.EntityCreate{
+			newLocation, err := work.CreateContainer(locsCtx, gid, repo.EntityCreate{
 				ParentID: parentID,
 				Name:     pathElement,
 			})
@@ -530,6 +570,7 @@ func (svc *EntityService) patchCSVParentRefs(
 	gid uuid.UUID,
 	rows []reporting.ExportCSVRow,
 	rowLocationIDs map[string]uuid.UUID,
+	work *repo.InventoryCSVTransaction,
 ) error {
 	rowByRef := make(map[string]reporting.ExportCSVRow, len(rows))
 	needsPatch := false
@@ -548,7 +589,7 @@ func (svc *EntityService) patchCSVParentRefs(
 	// Load the group's raw parent/type graph in a single query. GetAll eager-
 	// loads Parent and EntityType without calling resolveEntityLocation per row,
 	// avoiding O(N * depth) ancestor queries when walking omitted intermediates.
-	allEntities, err := svc.repo.Entities.GetAll(ctx, gid)
+	allEntities, err := work.GetAll(ctx, gid)
 	if err != nil {
 		return err
 	}
@@ -611,7 +652,7 @@ func (svc *EntityService) patchCSVParentRefs(
 			}
 		}
 
-		if err := svc.repo.Entities.Patch(ctx, gid, child.ID, patch); err != nil {
+		if err := work.Patch(ctx, gid, child.ID, patch); err != nil {
 			return fmt.Errorf("error setting the parent of entity with ref %q: %w", row.ImportRef, err)
 		}
 	}
@@ -790,14 +831,14 @@ func (svc *EntityService) ExportBillOfMaterialsCSV(ctx context.Context, gid uuid
 
 // A sync parent can clear child overrides on save. Resolve the final tree
 // after all parent changes, then restore matched rows from the top down.
-func (svc *EntityService) finishCSVLocations(ctx context.Context, gid uuid.UUID, rows []reporting.ExportCSVRow, saved map[uuid.UUID]uuid.UUID, locations map[string]uuid.UUID) error {
-	if err := svc.patchCSVParentRefs(ctx, gid, rows, locations); err != nil {
+func (svc *EntityService) finishCSVLocations(ctx context.Context, gid uuid.UUID, rows []reporting.ExportCSVRow, saved map[uuid.UUID]uuid.UUID, locations map[string]uuid.UUID, work *repo.InventoryCSVTransaction) error {
+	if err := svc.patchCSVParentRefs(ctx, gid, rows, locations, work); err != nil {
 		return err
 	}
 	if len(saved) == 0 {
 		return nil
 	}
-	all, err := svc.repo.Entities.GetAll(ctx, gid)
+	all, err := work.GetAll(ctx, gid)
 	if err != nil {
 		return err
 	}
@@ -841,7 +882,7 @@ func (svc *EntityService) finishCSVLocations(ctx context.Context, gid uuid.UUID,
 		if inherited == desired || inherited == item.Parent.ID {
 			desired = uuid.Nil
 		}
-		current, err := svc.repo.Entities.GetOneByGroup(ctx, gid, id)
+		current, err := work.GetOneByGroup(ctx, gid, id)
 		if err != nil {
 			return err
 		}
@@ -853,7 +894,7 @@ func (svc *EntityService) finishCSVLocations(ctx context.Context, gid uuid.UUID,
 			return err
 		}
 		update.LocationID = desired
-		_, err = svc.repo.Entities.UpdateByGroup(ctx, gid, update)
+		err = work.UpdateByGroup(ctx, gid, update)
 		return err
 	}
 	for id := range saved {
@@ -864,7 +905,7 @@ func (svc *EntityService) finishCSVLocations(ctx context.Context, gid uuid.UUID,
 	return nil
 }
 
-func (svc *EntityService) applyCSVRow(ctx context.Context, gid uuid.UUID, sheet *reporting.IOSheet, index int, item repo.EntityOut, tags []uuid.UUID, location uuid.UUID) error {
+func (svc *EntityService) applyCSVRow(ctx context.Context, gid uuid.UUID, sheet *reporting.IOSheet, index int, item repo.EntityOut, tags []uuid.UUID, location uuid.UUID, work *repo.InventoryCSVTransaction) error {
 	update, err := sheet.Overlay(index, item)
 	if err != nil {
 		return err
@@ -878,7 +919,7 @@ func (svc *EntityService) applyCSVRow(ctx context.Context, gid uuid.UUID, sheet 
 		update.ParentID = location
 		update.LocationID = uuid.Nil
 	}
-	_, err = svc.repo.Entities.UpdateByGroup(ctx, gid, update)
+	err = work.UpdateByGroup(ctx, gid, update)
 	return err
 }
 
@@ -886,21 +927,35 @@ func (svc *EntityService) SaveCable(ctx Context, id uuid.UUID, in repo.CableSave
 	return svc.repo.Entities.SaveCable(ctx, ctx.GID, id, in, svc.autoIncrementAssetID)
 }
 
-func (svc *EntityService) preflightCableCSV(ctx context.Context, gid uuid.UUID, rows []reporting.ExportCSVRow) error {
+func (svc *EntityService) CutCable(ctx Context, id uuid.UUID, in repo.CableCut) (cables.CutPlan, error) {
+	return svc.repo.Entities.CutCable(ctx, ctx.GID, id, in, svc.autoIncrementAssetID, svc.currencies)
+}
+
+func (svc *EntityService) BatchCables(ctx Context, id uuid.UUID, in repo.CableBatch) (repo.CableBatchPlan, error) {
+	return svc.repo.Entities.BatchCables(ctx, ctx.GID, id, in, svc.autoIncrementAssetID, svc.currencies)
+}
+
+func (svc *EntityService) preflightCableCSV(ctx context.Context, gid uuid.UUID, sheet *reporting.IOSheet, work *repo.InventoryCSVTransaction) error {
 	type assignment struct {
 		profiled bool
 		id       uuid.UUID
 	}
 	seen := map[repo.AssetID]assignment{}
-	for i, row := range rows {
+	for i, row := range sheet.Rows {
 		var item repo.EntityOut
 		if row.ImportRef != "" {
-			existing, err := svc.repo.Entities.GetByRef(ctx, gid, row.ImportRef)
+			existing, err := work.GetByRef(ctx, gid, row.ImportRef)
 			if err != nil && !ent.IsNotFound(err) {
 				return err
 			}
 			if err == nil {
 				item = existing
+				if !sheet.Has("HB.archived") {
+					row.Archived = item.Archived
+				}
+				if !sheet.Has("HB.sold_date|HB.sold_time") {
+					row.SoldDate = item.SoldDate
+				}
 			}
 		}
 		asset := row.AssetID
@@ -911,7 +966,7 @@ func (svc *EntityService) preflightCableCSV(ctx context.Context, gid uuid.UUID, 
 		if item.AssetID == asset {
 			changed = 0
 		}
-		profiled, err := svc.repo.Entities.PreflightCableEdit(ctx, gid, item.ID, changed, row.Archived || !row.SoldDate.Time().IsZero())
+		profiled, err := work.PreflightCableEdit(ctx, gid, item.ID, changed, row.Archived || !row.SoldDate.Time().IsZero())
 		if err != nil {
 			return fmt.Errorf("CSV row %d: %w", i+2, err)
 		}

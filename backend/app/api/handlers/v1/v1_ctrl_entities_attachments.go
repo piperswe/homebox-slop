@@ -2,8 +2,8 @@ package v1
 
 import (
 	"errors"
+	"mime"
 	"net/http"
-	"net/url"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -83,6 +83,9 @@ func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
 			}
 		}
 
+		if file != nil {
+			defer func() { _ = file.Close() }()
+		}
 		attachmentName := r.FormValue("name")
 		if attachmentName == "" {
 			log.Debug().Msg("failed to get name from form")
@@ -144,6 +147,9 @@ func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
 		if err != nil {
 			recordCtrlSpanError(span, err)
 			log.Err(err).Msg("failed to add attachment")
+			if errors.Is(err, repo.ErrInvalidAttachmentType) {
+				return validate.NewRequestError(err, http.StatusUnprocessableEntity)
+			}
 			return validate.NewRequestError(err, http.StatusInternalServerError)
 		}
 
@@ -310,8 +316,7 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 		if isSafeInlineType(doc.MimeType) {
 			disposition = "inline"
 		}
-		disposition += "; filename*=UTF-8''" + url.QueryEscape(doc.Title)
-		w.Header().Set("Content-Disposition", disposition)
+		w.Header().Set("Content-Disposition", attachmentContentDisposition(disposition, doc.Title))
 		// ServeContent otherwise guesses from the title's extension, using a
 		// system MIME table that a minimal container may not have.
 		if videoType := videoContentType(doc.MimeType, doc.Title); videoType != "" {
@@ -329,12 +334,18 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 		return nil
 
 	case http.MethodDelete:
-		err = ctrl.svc.Entities.AttachmentDelete(spanCtx, ctx.GID, attachmentID)
+		err = ctrl.svc.Entities.AttachmentDeleteForEntity(spanCtx, ctx.GID, ID, attachmentID)
 		if conflict := inventoryConflict(err); conflict != nil {
 			return conflict
 		}
 		if err != nil {
 			recordCtrlSpanError(span, err)
+			if ent.IsNotFound(err) || errors.Is(err, repo.ErrInvalidAttachmentReference) {
+				return validate.NewRequestError(errors.New("attachment unavailable"), http.StatusNotFound)
+			}
+			if errors.Is(err, repo.ErrInvalidAttachmentType) {
+				return validate.NewRequestError(err, http.StatusUnprocessableEntity)
+			}
 			log.Err(err).Msg("failed to delete attachment")
 			return validate.NewRequestError(err, http.StatusInternalServerError)
 		}
@@ -360,6 +371,12 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 		val, err := ctrl.svc.Entities.AttachmentUpdate(ctx, ctx.GID, ID, &attachment)
 		if err != nil {
 			recordCtrlSpanError(span, err)
+			if ent.IsNotFound(err) || errors.Is(err, repo.ErrInvalidAttachmentReference) {
+				return validate.NewRequestError(errors.New("attachment unavailable"), http.StatusNotFound)
+			}
+			if errors.Is(err, repo.ErrInvalidAttachmentType) {
+				return validate.NewRequestError(err, http.StatusUnprocessableEntity)
+			}
 			log.Err(err).Msg("failed to update attachment")
 			return validate.NewRequestError(err, http.StatusInternalServerError)
 		}
@@ -368,6 +385,12 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 	}
 
 	return nil
+}
+
+// FormatMediaType encodes filenames according to RFC 2231/5987 (not
+// form/query encoding, which represents spaces as literal plus signs).
+func attachmentContentDisposition(disposition, title string) string {
+	return mime.FormatMediaType(disposition, map[string]string{"filename": title})
 }
 
 // isSafeInlineType returns true if the MIME type is safe to display inline

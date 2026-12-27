@@ -53,14 +53,16 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				if s, ok := getString(args, "q"); ok {
 					q.Search = s
 					if strings.HasPrefix(s, "#") {
-						if aid, valid := repo.ParseAssetID(strings.TrimPrefix(s, "#")); valid && !aid.Nil() {
-							q.Search = ""
-							q.AssetID = aid
+						aid, valid := parsePositiveAssetID(strings.TrimPrefix(s, "#"))
+						if !valid {
+							return nil, NewStructuredError(errCodeValidation, "invalid asset ID")
 						}
+						q.Search = ""
+						q.AssetID = aid
 					}
 				}
 				if s, ok := getString(args, "sortBy"); ok {
-					q.SortBy = s
+					q.OrderBy = s
 				}
 				if s, ok := getString(args, "orderBy"); ok {
 					q.OrderBy = s
@@ -83,14 +85,9 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				if b, ok := getBool(args, keyIncludeArchived); ok {
 					q.IncludeArchived = b
 				}
-				if p, ok := getInt(args, "page"); ok && p > 0 {
-					q.Page = p
-				}
-				if ps, ok := getInt(args, "pageSize"); ok && ps > 0 {
-					if ps > 200 {
-						ps = 200
-					}
-					q.PageSize = ps
+				q.Page, q.PageSize, _, err = inventoryPage(args, 200)
+				if err != nil {
+					return nil, err
 				}
 				if ids, err := parseUUIDSlice(args, "parentIds"); err != nil {
 					return nil, err
@@ -280,7 +277,7 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				if err != nil {
 					return nil, err
 				}
-				if err := claimIfUpdatedAt(ctx, env, sc.GID, id, args, existing.UpdatedAt); err != nil {
+				if err := checkIfUpdatedAt(args, existing.UpdatedAt); err != nil {
 					return nil, err
 				}
 				upd, err := existing.AsUpdate()
@@ -292,7 +289,7 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				if err := applyItemUpdate(clean, existing, &upd); err != nil {
 					return nil, err
 				}
-				return env.Repos.Entities.UpdateByGroup(ctx, sc.GID, upd)
+				return updateVersionedItem(ctx, env, sc.GID, existing, upd)
 			},
 		},
 		{
@@ -689,58 +686,39 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 					return nil, err
 				}
 
-				created, err := env.Services.Entities.Duplicate(sc, sc.GID, id, repo.DuplicateOptions{
+				updatedSrc, created, err := env.Services.Entities.SplitByGroup(ctx, sc.GID, srcUpd, existing.UpdatedAt, repo.DuplicateOptions{
 					CopyAttachments:  copyAtt,
 					CopyCustomFields: copyFields,
 					CopyMaintenance:  copyMaint,
+				}, func(created repo.EntityOut, newUpd *repo.EntityUpdate) error {
+					newUpd.Quantity = splitQty
+					newUpd.PurchasePrice = splitPurchase
+					newUpd.EstimatedMarketValue = splitEMV
+					newUpd.SoldPrice = splitSold
+					if nn, ok := getString(args, "newName"); ok && strings.TrimSpace(nn) != "" {
+						newUpd.Name = strings.TrimSpace(nn)
+					} else {
+						newUpd.Name = existing.Name
+					}
+					if hasParent || hasLoc {
+						moveArgs := map[string]any{}
+						if hasParent {
+							moveArgs[keyParentID] = targetParentID.String()
+						}
+						if hasLoc {
+							moveArgs[keyLocationID] = targetLocID.String()
+						}
+						if err := applyItemUpdate(moveArgs, created, newUpd); err != nil {
+							return err
+						}
+					}
+					if n, ok := getString(args, keyNotes); ok {
+						newUpd.Notes = n
+					}
+					return validate.Check(*newUpd)
 				})
 				if err != nil {
-					return nil, err
-				}
-				newUpd, err := created.AsUpdate()
-				if err != nil {
-					_ = env.Repos.Entities.DeleteByGroup(ctx, sc.GID, created.ID)
-					return nil, err
-				}
-				newUpd.Quantity = splitQty
-				newUpd.PurchasePrice = splitPurchase
-				newUpd.EstimatedMarketValue = splitEMV
-				newUpd.SoldPrice = splitSold
-				if nn, ok := getString(args, "newName"); ok && strings.TrimSpace(nn) != "" {
-					newUpd.Name = strings.TrimSpace(nn)
-				} else {
-					newUpd.Name = existing.Name
-				}
-				if hasParent || hasLoc {
-					moveArgs := map[string]any{}
-					if hasParent {
-						moveArgs[keyParentID] = targetParentID.String()
-					}
-					if hasLoc {
-						moveArgs[keyLocationID] = targetLocID.String()
-					}
-					if err := applyItemUpdate(moveArgs, created, &newUpd); err != nil {
-						_ = env.Repos.Entities.DeleteByGroup(ctx, sc.GID, created.ID)
-						return nil, err
-					}
-				}
-				if n, ok := getString(args, keyNotes); ok {
-					newUpd.Notes = n
-				}
-				if err := validate.Check(newUpd); err != nil {
-					_ = env.Repos.Entities.DeleteByGroup(ctx, sc.GID, created.ID)
-					return nil, err
-				}
-				created, err = env.Repos.Entities.UpdateByGroup(ctx, sc.GID, newUpd)
-				if err != nil {
-					_ = env.Repos.Entities.DeleteByGroup(ctx, sc.GID, created.ID)
-					return nil, err
-				}
-
-				updatedSrc, err := env.Repos.Entities.UpdateByGroup(ctx, sc.GID, srcUpd)
-				if err != nil {
-					_ = env.Repos.Entities.DeleteByGroup(ctx, sc.GID, created.ID)
-					return nil, err
+					return nil, versionConflict(err)
 				}
 				return map[string]any{
 					keyDryRun:         false,
