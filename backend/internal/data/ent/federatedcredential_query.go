@@ -229,6 +229,8 @@ func (_q *FederatedCredentialQuery) AllX(ctx context.Context) []*FederatedCreden
 
 // IDs executes the query and returns a list of FederatedCredential IDs.
 func (_q *FederatedCredentialQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
+	_q = _q.Clone()
+	_q.ctx.Fields = nil
 	if _q.ctx.Unique == nil && _q.path != nil {
 		_q.Unique(true)
 	}
@@ -677,6 +679,9 @@ func (_s *FederatedCredentialSelect) sqlScan(ctx context.Context, root *Federate
 	}
 	rows := &sql.Rows{}
 	query, args := selector.Query()
+	if err := selector.Err(); err != nil {
+		return err
+	}
 	if err := _s.driver.Query(ctx, query, args, rows); err != nil {
 		return err
 	}

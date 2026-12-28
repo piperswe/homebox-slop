@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"reflect"
 
 	"entgo.io/ent/dialect"
 
@@ -23,6 +24,22 @@ func (c *Client) Sql() *sql.DB {
 		default:
 			panic(fmt.Sprintf("ent: driver %T has no underlying SQL database", driver))
 		}
+	}
+}
+
+func isDebugDriver(driver dialect.Driver) bool {
+	_, ok := driver.(*dialect.DebugDriver)
+	return ok
+}
+
+func nilReflectValue(value reflect.Value) bool {
+	switch value.Kind() {
+	case reflect.Invalid:
+		return true
+	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice:
+		return value.IsNil()
+	default:
+		return false
 	}
 }
 
