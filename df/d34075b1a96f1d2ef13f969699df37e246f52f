@@ -1,0 +1,25 @@
+frontend/lib/i18n-message.test.ts
+  s_63cfe4bc05be83::t_62478b0859ff23 19-21,35-39
+frontend/lib/i18n-message.ts
+  s_63cfe4bc05be83::t_6fd8034085fa9b 1,7,10-23,29,39-47,49
+frontend/package.json
+  s_63cfe4bc05be83::t_fd6333805e0e20 53
+frontend/pnpm-lock.yaml
+  s_63cfe4bc05be83::t_21a2d222e3e4d8 40-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dfd34075b1a96f1d2ef13f969699df37e246f52f",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
