@@ -159,7 +159,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		// interactive session can administer the account or sensitive credentials.
 		sessionOnlyMW := slices.Clip(append(slices.Clone(accountMW), a.mwRequireInteractiveSession))
 
-		r.Get("/ws/events", chain.ToHandlerFunc(v1Ctrl.HandleCacheWS(), append([]errchain.Middleware{a.mwAllowQuerySessionToken}, userMW...)...))
+		r.Get("/ws/events", chain.ToHandlerFunc(v1Ctrl.HandleCacheWS(), append([]errchain.Middleware{a.mwCSRFOriginCheck(false), a.mwAllowQuerySessionToken}, userMW...)...))
 
 		// User management endpoints
 		r.Get("/users/self", chain.ToHandlerFunc(v1Ctrl.HandleUserSelf(), accountMW...))

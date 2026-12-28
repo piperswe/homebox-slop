@@ -16,6 +16,7 @@ import (
 )
 
 const testRememberCookie = "hb.auth.remember"
+const testRememberCookieFalse = "false"
 
 func TestAuthRefreshPreservesRememberedSessionAndResponse(t *testing.T) {
 	a, router, _, _ := newFullPasskeyTestRouter(t, nil)
@@ -26,7 +27,7 @@ func TestAuthRefreshPreservesRememberedSessionAndResponse(t *testing.T) {
 		lifetime   time.Duration
 	}{
 		{name: "short with stale remember cookie", cookie: "true", lifetime: 7 * 24 * time.Hour},
-		{name: "remembered with stale cookie", remembered: true, cookie: "false", lifetime: 28 * 24 * time.Hour},
+		{name: "remembered with stale cookie", remembered: true, cookie: testRememberCookieFalse, lifetime: 28 * 24 * time.Hour},
 		{name: "remembered bearer without cookie", remembered: true, lifetime: 28 * 24 * time.Hour},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -90,7 +91,7 @@ func TestExplicitBearerTakesPrecedenceOverSessionCookie(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "/api/v1/users/self", nil)
 			req.Header["Authorization"] = tc.headers
 			req.AddCookie(&http.Cookie{Name: "hb.auth.token", Value: tc.cookie})
-			req.AddCookie(&http.Cookie{Name: testRememberCookie, Value: "false"})
+			req.AddCookie(&http.Cookie{Name: testRememberCookie, Value: testRememberCookieFalse})
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, req)
 			require.Equal(t, tc.wantStatus, rec.Code, rec.Body.String())
@@ -109,6 +110,44 @@ func TestAuthQueryDecodesExactlyOnce(t *testing.T) {
 		token, err := getQuery(req)
 		require.NoError(t, err)
 		require.Equal(t, decoded, token)
+	}
+}
+
+func TestWebSocketEventsApplySameOriginPolicy(t *testing.T) {
+	_, router, tokens, _ := newFullPasskeyTestRouter(t, nil)
+	server := httptest.NewServer(router)
+	defer server.Close()
+	for _, tc := range []struct {
+		origin, fetchSite string
+		status            int
+	}{
+		{origin: "http://localhost:7745", status: http.StatusSwitchingProtocols},
+		{status: http.StatusSwitchingProtocols},
+		{origin: "https://foreign.example", status: http.StatusForbidden},
+		{origin: "http://localhost:7745", fetchSite: "cross-site", status: http.StatusForbidden},
+	} {
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, server.URL+"/api/v1/ws/events", nil)
+		require.NoError(t, err)
+		req.Header.Set("Connection", "Upgrade")
+		req.Header.Set("Upgrade", "websocket")
+		req.Header.Set("Sec-WebSocket-Version", "13")
+		req.Header.Set("Sec-WebSocket-Key", "dGhlIHNhbXBsZSBub25jZQ==")
+		req.Header.Set("Sec-WebSocket-Protocol", "hb-auth, "+tokens.AttachmentToken)
+		req.AddCookie(&http.Cookie{Name: "hb.auth.token", Value: tokens.Raw})
+		req.AddCookie(&http.Cookie{Name: testRememberCookie, Value: testRememberCookieFalse})
+		if tc.origin != "" {
+			req.Header.Set("Origin", tc.origin)
+		}
+		if tc.fetchSite != "" {
+			req.Header.Set("Sec-Fetch-Site", tc.fetchSite)
+		}
+		res, err := server.Client().Do(req)
+		require.NoError(t, err)
+		require.NoError(t, res.Body.Close())
+		require.Equal(t, tc.status, res.StatusCode)
+		if res.StatusCode == http.StatusSwitchingProtocols {
+			require.Equal(t, "hb-auth", res.Header.Get("Sec-WebSocket-Protocol"))
+		}
 	}
 }
 

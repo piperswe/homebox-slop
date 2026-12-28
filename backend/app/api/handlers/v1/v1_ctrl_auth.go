@@ -192,10 +192,6 @@ type (
 	}
 )
 
-// resetPasswordMinLength is enforced server-side to keep the OpenAPI spec
-// honest about its minLength constraint.
-const resetPasswordMinLength = 6
-
 // HandleForgotPassword godoc
 //
 //	@Summary		Request Password Reset
@@ -317,10 +313,10 @@ func (ctrl *V1Controller) HandleResetPassword() errchain.HandlerFunc {
 		// Enforce the documented minimum so the OpenAPI spec's minLength on
 		// `password` is honored. Token bounds are spec-only (the hash lookup
 		// naturally rejects bad tokens), so we don't re-check them here.
-		if len(body.NewPassword) < resetPasswordMinLength {
+		if !services.PasswordMeetsMinimumLength(body.NewPassword) {
 			span.SetAttributes(attribute.String("reset.outcome", "password_too_short"))
 			return validate.NewRequestError(
-				fmt.Errorf("password must be at least %d characters", resetPasswordMinLength),
+				services.ErrorPasswordTooShort,
 				http.StatusBadRequest,
 			)
 		}

@@ -66,6 +66,7 @@
 <script lang="ts" setup>
   import { useI18n } from "vue-i18n";
   import { fieldLengthIndicator, fieldLengthIssue } from "./field-length";
+  import { countPasswordCharacters } from "~/lib/passwords";
   import { Label } from "~/components/ui/label";
   import { Input } from "~/components/ui/input";
 
@@ -142,6 +143,7 @@
       type: [String, Number],
       default: undefined,
     },
+    passwordLength: Boolean,
   });
 
   const { t } = useI18n();
@@ -168,14 +170,27 @@
   const value = useVModel(props, "modelValue", emit);
   const isDirty = ref(false);
   const isText = computed(() => ["text", "search", "tel", "url", "email", "password"].includes(props.type));
-  const nativeMaxLength = computed(() => (isText.value && props.maxLength >= 0 ? props.maxLength : undefined));
+  const nativeMaxLength = computed(() =>
+    isText.value && !props.passwordLength && props.maxLength >= 0 ? props.maxLength : undefined
+  );
+  const measure = computed(() => (props.passwordLength ? countPasswordCharacters : undefined));
 
   function updateValidity(element: HTMLInputElement | null | undefined, text: string | number | null) {
     const issue =
-      isText.value && typeof text === "string" ? fieldLengthIssue(text, props.minLength, props.maxLength) : undefined;
+      isText.value && typeof text === "string"
+        ? fieldLengthIssue(text, props.minLength, props.maxLength, measure.value)
+        : undefined;
     let message = "";
-    if (issue === "min") message = t("components.form.too_short_bytes", { min: props.minLength });
-    if (issue === "max") message = t("components.form.too_long_bytes", { max: props.maxLength });
+    if (issue === "min") {
+      message = t(props.passwordLength ? "components.form.too_short_characters" : "components.form.too_short_bytes", {
+        min: props.minLength,
+      });
+    }
+    if (issue === "max") {
+      message = t(props.passwordLength ? "components.form.too_long_characters" : "components.form.too_long_bytes", {
+        max: props.maxLength,
+      });
+    }
     element?.setCustomValidity(message);
   }
 
@@ -196,7 +211,7 @@
       isDirty.value &&
       isText.value &&
       typeof value.value === "string" &&
-      Boolean(fieldLengthIssue(value.value, props.minLength, props.maxLength))
+      Boolean(fieldLengthIssue(value.value, props.minLength, props.maxLength, measure.value))
     );
   });
 
@@ -205,6 +220,6 @@
       return "";
     }
     const minLabel = props.minLength >= 0 ? t("components.form.min_length", { min: props.minLength }) : "";
-    return fieldLengthIndicator(value.value, props.maxLength, minLabel);
+    return fieldLengthIndicator(value.value, props.maxLength, minLabel, measure.value);
   });
 </script>

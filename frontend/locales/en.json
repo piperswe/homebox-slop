@@ -294,6 +294,8 @@
             "min_length": "min {min}",
             "too_short_bytes": "Use at least {min} bytes.",
             "too_long_bytes": "Use at most {max} bytes.",
+            "too_short_characters": "Use at least {min} characters.",
+            "too_long_characters": "Use at most {max} characters.",
             "password": {
                 "toggle_show": "Toggle Password Show"
             }

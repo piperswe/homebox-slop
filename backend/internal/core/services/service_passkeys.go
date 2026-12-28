@@ -491,7 +491,7 @@ func (s *PasskeyService) Delete(ctx context.Context, userID, passkeyID uuid.UUID
 		ctx,
 		userID,
 		passkeyID,
-		s.options.AllowLocalLogin,
+		s.Enabled() && s.Initialized(),
 		s.oidcCfg.Enabled && oidcInitialized,
 		s.oidcCfg.IssuerURL,
 	)

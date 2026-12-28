@@ -131,6 +131,7 @@ func (r *TokenRepository) GetRoles(ctx context.Context, token string) (*set.Set[
 		Query().
 		Where(authroles.HasTokenWith(
 			authtokens.Token(tokenHash),
+			authtokens.ExpiresAtGTE(time.Now()),
 		)).
 		All(ctx)
 	if err != nil {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
@@ -64,6 +65,11 @@ type OIDCIdentity struct {
 // already documented by the password reset handler's OpenAPI spec.
 const PasswordMinLength = 6
 
+// PasswordMeetsMinimumLength checks the minimum in Unicode code points.
+func PasswordMeetsMinimumLength(password string) bool {
+	return utf8.RuneCountInString(password) >= PasswordMinLength
+}
+
 type UserService struct {
 	repos  *repo.AllRepos
 	mailer *mailer.Mailer
@@ -121,7 +127,7 @@ func (svc *UserService) RegisterUser(ctx context.Context, data UserRegistration,
 
 	// Reject too-short (and empty) passwords before any DB work. The reset and
 	// change-password flows enforce the same floor; registration was the gap.
-	if !options.skipPasswordValidation && len(data.Password) < PasswordMinLength {
+	if !options.skipPasswordValidation && !PasswordMeetsMinimumLength(data.Password) {
 		span.SetAttributes(attribute.String("registration.outcome", "password_too_short"))
 		return repo.UserOut{}, ErrorPasswordTooShort
 	}
@@ -311,9 +317,9 @@ func (svc *UserService) Login(ctx context.Context, username, password string, ex
 		// Run a real argon2id comparison against a valid dummy hash so response
 		// timing matches the "user found" path. Without this the absence of hashing
 		// work would reveal that the account does not exist.
-		_, dummySpan := entityServiceTracer().Start(ctx, "service.UserService.Login.timingDummy",
+		dummyCtx, dummySpan := entityServiceTracer().Start(ctx, "service.UserService.Login.timingDummy",
 			trace.WithAttributes(attribute.String("reason", "user_not_found")))
-		hasher.CheckDummyPasswordHashCtx(ctx)
+		hasher.CheckDummyPasswordHashCtx(dummyCtx)
 		dummySpan.End()
 		return UserAuthTokenDetail{}, ErrorInvalidLogin
 	}
@@ -328,9 +334,9 @@ func (svc *UserService) Login(ctx context.Context, username, password string, ex
 	if usr.PasswordHash == "" {
 		log.Warn().Str("email", username).Msg("Login attempt blocked for user with null password (likely OIDC user)")
 		span.SetAttributes(attribute.String("login.outcome", "blocked_no_password_hash"))
-		_, dummySpan := entityServiceTracer().Start(ctx, "service.UserService.Login.timingDummy",
+		dummyCtx, dummySpan := entityServiceTracer().Start(ctx, "service.UserService.Login.timingDummy",
 			trace.WithAttributes(attribute.String("reason", "no_password_hash")))
-		hasher.CheckDummyPasswordHashCtx(ctx)
+		hasher.CheckDummyPasswordHashCtx(dummyCtx)
 		dummySpan.End()
 		return UserAuthTokenDetail{}, ErrorInvalidLogin
 	}
@@ -747,7 +753,7 @@ func (svc *UserService) ChangePasswordChecked(ctx Context, current string, new s
 	defer span.End()
 	ctx.Context = spanCtx
 
-	if len(new) < PasswordMinLength {
+	if !PasswordMeetsMinimumLength(new) {
 		span.SetAttributes(attribute.String("change_password.outcome", "password_too_short"))
 		return ErrorPasswordTooShort
 	}

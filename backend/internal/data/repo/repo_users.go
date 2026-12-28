@@ -253,10 +253,18 @@ func createUserWithMembershipTx(
 	usr UserCreate,
 	configure func(*ent.UserCreate) *ent.UserCreate,
 ) (uuid.UUID, error) {
+	email := normalizeEmail(usr.Email)
+	exists, err := tx.User.Query().Where(user.EmailEqualFold(email)).Exist(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if exists {
+		return uuid.Nil, ErrUserEmailConflict
+	}
 	q := tx.User.
 		Create().
 		SetName(usr.Name).
-		SetEmail(normalizeEmail(usr.Email)).
+		SetEmail(email).
 		SetIsSuperuser(usr.IsSuperuser).
 		SetDefaultGroupID(usr.DefaultGroupID)
 
@@ -404,12 +412,30 @@ func (r *UserRepository) Update(ctx context.Context, id uuid.UUID, data UserUpda
 		trace.WithAttributes(attribute.String("user.id", id.String())))
 	defer span.End()
 
-	q := r.db.User.Update().
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	email := normalizeEmail(data.Email)
+	exists, err := tx.User.Query().Where(user.IDNEQ(id), user.EmailEqualFold(email)).Exist(ctx)
+	if err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+	if exists {
+		return ErrUserEmailConflict
+	}
+	_, err = tx.User.Update().
 		Where(user.ID(id)).
 		SetName(data.Name).
-		SetEmail(normalizeEmail(data.Email))
-
-	_, err := q.Save(ctx)
+		SetEmail(email).
+		Save(ctx)
+	if err == nil {
+		err = tx.Commit()
+	}
 	recordSpanError(span, err)
 	return userWriteError(err)
 }
