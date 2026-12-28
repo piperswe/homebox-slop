@@ -1,6 +1,7 @@
 package garage
 
 import (
+	"cmp"
 	"fmt"
 	"math/big"
 	"strings"
@@ -144,7 +145,7 @@ func latestConditionObservation(rule ServiceConditionRule, today string, baselin
 		if candidate.ID == latest.ID {
 			continue
 		}
-		if order, known := compareServicePoints(latest.At, candidate.At); !known || order <= 0 {
+		if order, known := compareConditionObservations(latest.At, candidate.At); !known || order <= 0 {
 			return nil, true, nil
 		}
 	}
@@ -152,10 +153,32 @@ func latestConditionObservation(rule ServiceConditionRule, today string, baselin
 }
 
 func observationSortsLater(a, b ServiceConditionObservation) bool {
-	if order, known := compareServicePoints(a.At, b.At); known {
+	if order, known := compareConditionObservations(a.At, b.At); known {
 		return order > 0
 	}
 	return a.At.Dates.Earliest > b.At.Dates.Earliest
+}
+
+// Compare measurements separately from service completions. One visit is one
+// completion point (the AfterService flag determines which reports follow
+// it), but measurements within that visit can have explicit distinct order.
+func compareConditionObservations(a, b ServicePoint) (int, bool) {
+	if a.Visit == uuid.Nil || a.Visit != b.Visit {
+		return compareServicePoints(a, b)
+	}
+	// A shared visit alone does not order two measurements. Require the same
+	// exact date and positive comparable order. A contradictory local time is
+	// not permission to choose either measurement as the newer one.
+	if !a.Dates.exact() || a.Dates != b.Dates || a.Order <= 0 || b.Order <= 0 || a.OrderMeter != b.OrderMeter {
+		return 0, false
+	}
+	order := cmp.Compare(a.Order, b.Order)
+	if a.LocalTime != "" && b.LocalTime != "" {
+		if timeOrder := cmp.Compare(a.LocalTime, b.LocalTime); timeOrder != 0 && timeOrder != order {
+			return 0, false
+		}
+	}
+	return order, true
 }
 
 func conditionCouldFollow(observation ServiceConditionObservation, baseline intervalBaseline) bool {
