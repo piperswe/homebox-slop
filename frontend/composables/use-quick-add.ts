@@ -1,9 +1,10 @@
-import { computed, reactive } from "vue";
+import { computed, onScopeDispose, reactive, shallowRef, watch } from "vue";
 import { fileToPhotoPreview, deletePhoto, setPrimaryPhoto } from "../components/Form/photo-uploader";
 import {
   FOLLOW_UP_TAG,
   LOOKUP_TIMEOUT_MS,
   MAX_PHOTOS,
+  UPLOAD_TIMEOUT_MS,
   buildItemPayload,
   createItem,
   emptySession,
@@ -18,11 +19,12 @@ import {
   type SessionProblem,
   type UploadReport,
 } from "../lib/quick-add/session";
-import { exclusively, inTurn, serialized } from "../lib/quick-add/lock";
+import { claimInUse, exclusively, inTurn, serialized, strictSessionWrite } from "../lib/quick-add/lock";
 import { AttachmentTypes } from "../lib/api/types/non-generated";
 import type { EntityCreate } from "../lib/api/types/data-contracts";
 
 const DECODE_TIMEOUT_MS = 20_000;
+const UPLOAD_LEASE_MS = MAX_PHOTOS * UPLOAD_TIMEOUT_MS + 90_000;
 
 // crypto.randomUUID needs a secure context, which a plain-HTTP server is not.
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -198,7 +200,7 @@ export function useQuickAdd() {
   if (!user?.id || !user.defaultGroupId) return null;
   const collection = useViewPreferences().value.collectionId || user.defaultGroupId;
   const key = `homebox/quick-add/v1/${user.id}/${collection}`;
-  const api = useUserApi();
+  const api = useUserApi(collection);
 
   listen();
   let state = states.get(key);
@@ -234,8 +236,39 @@ export function useQuickAdd() {
   );
   /** Creates whose outcome is unknown. Saving waits until the user has checked them. */
   const unresolved = computed(() => pendingSaves.value.filter(p => p.stage === "creating"));
-  /** Items that exist, whose uploads were cut off by a reload. */
-  const interrupted = computed(() => pendingSaves.value.flatMap(p => (p.stage === "uploading" ? [p] : [])));
+  const uploadLease = (saveId: string) => `${key}/upload/${saveId}`;
+  const pendingUploads = computed(() => pendingSaves.value.filter(save => save.stage === "uploading"));
+  const interruptedIds = shallowRef(new Set<string>());
+  let probe = 0;
+  async function scanUploadOwnership() {
+    const revision = ++probe;
+    const ids = await Promise.all(
+      pendingUploads.value.map(async upload => ((await claimInUse(uploadLease(upload.saveId))) ? null : upload.saveId))
+    );
+    if (revision === probe) interruptedIds.value = new Set(ids.filter((id): id is string => id !== null));
+  }
+  watch(
+    pendingUploads,
+    (uploads, _, onCleanup) => {
+      const timer = uploads.length ? setInterval(() => void scanUploadOwnership(), 2_000) : undefined;
+      void scanUploadOwnership();
+      onCleanup(() => clearInterval(timer));
+    },
+    { immediate: true }
+  );
+  function ownershipChanged(event: StorageEvent) {
+    if (!event.key || event.key.startsWith(`${key}/upload/`)) void scanUploadOwnership();
+  }
+  const checkOwnership = () => void scanUploadOwnership();
+  globalThis.addEventListener?.("storage", ownershipChanged);
+  globalThis.document?.addEventListener("visibilitychange", checkOwnership);
+  onScopeDispose(() => {
+    probe++;
+    globalThis.removeEventListener?.("storage", ownershipChanged);
+    globalThis.document?.removeEventListener("visibilitychange", checkOwnership);
+  });
+  /** Items that exist, whose uploads are no longer owned by any tab. */
+  const interrupted = computed(() => pendingUploads.value.filter(save => interruptedIds.value.has(save.saveId)));
 
   const saving = computed(() => s.running !== null);
   const locked = computed(() => saving.value || s.pendingSources > 0 || unresolved.value.length > 0);
@@ -370,46 +403,54 @@ export function useQuickAdd() {
       const payload = await prepare(config);
       if (!payload) return { kind: "unavailable" };
 
-      const created = await create(saveId, config, payload, photos);
-      if (created.kind !== "saved") return created;
-      const { itemId, name } = created;
+      return await exclusively(
+        uploadLease(saveId),
+        async (granted): Promise<SaveOutcome> => {
+          if (!granted) return { kind: "busy" };
+          const created = await create(saveId, config, payload, photos);
+          if (created.kind !== "saved") return created;
+          const { itemId, name } = created;
 
-      let reused = 0;
-      const failed = await uploadPhotos(
-        itemId,
-        async (photo, primary, signal) => {
-          const result = send
-            ? await send(itemId, photo.file, AttachmentTypes.Photo, {
-                filename: photo.photoName,
-                primary,
-                signal,
-                tenant: collection,
-              })
-            : await api.items.attachments.add(
-                itemId,
-                photo.file,
-                photo.photoName,
-                AttachmentTypes.Photo,
-                primary,
-                signal
-              );
-          if (!result.error && result.data.deduplicated) reused++;
-          return result;
+          let reused = 0;
+          const failed = await uploadPhotos(
+            itemId,
+            async (photo, primary, signal) => {
+              const result = send
+                ? await send(itemId, photo.file, AttachmentTypes.Photo, {
+                    filename: photo.photoName,
+                    primary,
+                    signal,
+                    tenant: collection,
+                  })
+                : await api.items.attachments.add(
+                    itemId,
+                    photo.file,
+                    photo.photoName,
+                    AttachmentTypes.Photo,
+                    primary,
+                    signal
+                  );
+              if (!result.error && result.data.deduplicated) reused++;
+              return result;
+            },
+            photos
+          );
+
+          const report = failed.length > 0 ? hold(s, { saveId, itemId, name }, failed) : null;
+          const written = update(session => {
+            // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+            delete session.pending[saveId];
+            report?.(session);
+          });
+          s.photos = s.photos.filter(p => !photos.some(sent => sent.id === p.id));
+          s.lastSaved = { itemId, name };
+          await written;
+
+          return { kind: "saved", name, itemId, failed: failed.length, reused };
         },
-        photos
+        UPLOAD_LEASE_MS,
+        { renew: true }
       );
-
-      const report = failed.length > 0 ? hold(s, { saveId, itemId, name }, failed) : null;
-      const written = update(session => {
-        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-        delete session.pending[saveId];
-        report?.(session);
-      });
-      s.photos = s.photos.filter(p => !photos.some(sent => sent.id === p.id));
-      s.lastSaved = { itemId, name };
-      await written;
-
-      return { kind: "saved", name, itemId, failed: failed.length, reused };
     } finally {
       s.running = null;
       // Another tab may have answered while this save was still winding down.
@@ -490,11 +531,44 @@ export function useQuickAdd() {
     reconcile(key, s);
   }
 
-  function dismiss(saveId: string) {
+  async function dismissInterrupted(saveId: string): Promise<boolean> {
+    try {
+      return await exclusively(
+        uploadLease(saveId),
+        async granted => {
+          if (!granted) return false;
+          return strictSessionWrite(`${key}/write`, () => {
+            if (s.unstored) return false;
+            const stored = parseSession(localStorage.getItem(key));
+            if (
+              stored.pending[saveId]?.stage !== "uploading" ||
+              stored.reports.some(report => report.saveId === saveId)
+            ) {
+              s.stored = stored;
+              show(s);
+              return false;
+            }
+            // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+            delete stored.pending[saveId];
+            localStorage.setItem(key, JSON.stringify(stored));
+            s.stored = stored;
+            show(s);
+            return true;
+          });
+        },
+        UPLOAD_LEASE_MS,
+        { strict: true }
+      );
+    } catch {
+      return false;
+    } finally {
+      void scanUploadOwnership();
+    }
+  }
+
+  function dismissReport(saveId: string) {
     const written = update(session => {
-      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-      delete session.pending[saveId];
-      session.reports = session.reports.filter(r => r.saveId !== saveId);
+      session.reports = session.reports.filter(report => report.saveId !== saveId);
     });
     // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
     delete s.failedPhotos[saveId];
@@ -513,7 +587,11 @@ export function useQuickAdd() {
     try {
       const reply = await within(LOOKUP_TIMEOUT_MS, api.items.getLocation(id));
       // Another location may have been picked while this one was looked up.
-      if (reply.status === 404 && s.session.config.locationId === id) configure({ locationId: "" });
+      if (reply.status === 404) {
+        await commit(key, s, session => {
+          if (session.config.locationId === id) session.config.locationId = "";
+        });
+      }
       return reply.error ? null : reply.data;
     } catch (error) {
       console.error(error);
@@ -543,7 +621,8 @@ export function useQuickAdd() {
     makePrimary,
     save,
     resolve,
-    dismiss,
+    dismissInterrupted,
+    dismissReport,
     loadLocation,
   };
 }

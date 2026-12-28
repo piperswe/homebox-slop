@@ -388,3 +388,44 @@ test("retains the original photo when an upload receives an HTML success respons
   await expect(nextName(page)).toHaveText(`Next: ${base} 2`);
   expect((await savedItem(page)).attachments.filter(a => a.type === "photo")).toEqual([]);
 });
+
+for (const locks of [true, false]) {
+  test(`another tab does not dismiss a running upload with ${locks ? "Web Locks" : "the storage claim"}`, async ({
+    page,
+  }) => {
+    if (!locks) {
+      await page.context().addInitScript(() => {
+        Object.defineProperty(navigator, "locks", { value: undefined, configurable: true });
+      });
+    }
+    const { base } = await startSession(page);
+    const started = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    await page.route("**/api/v1/entities/*/attachments", async route => {
+      if (route.request().method() !== "POST") return route.fallback();
+      started.resolve();
+      await release.promise;
+      return route.fulfill({ status: 500, json: { error: "Fixture upload failed" } });
+    });
+
+    try {
+      await shoot(page, 1);
+      await saveButton(page).click();
+      await started.promise;
+      const other = await page.context().newPage();
+      try {
+        await other.goto("/quick-add");
+        await expect(nextName(other)).toHaveText(`Next: ${base} 2`);
+        await expect(other.getByTestId("quick-add-interrupted")).toHaveCount(0);
+        release.resolve();
+        await expect(page.getByTestId("quick-add-report").getByRole("link", { name: "Download" })).toBeVisible();
+        await expect(other.getByTestId("quick-add-report")).toContainText(`${base} 1 was created`);
+        await expect(other.getByTestId("quick-add-interrupted")).toHaveCount(0);
+      } finally {
+        await other.close();
+      }
+    } finally {
+      release.resolve();
+    }
+  });
+}
