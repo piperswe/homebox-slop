@@ -265,7 +265,7 @@ test("retries installation history and keeps selected inventory visible while se
   await adapterSelect.selectOption(adapter);
   await expect(partSelect).toHaveValue(amplifier);
   await partSelect.selectOption(adapter);
-  await expect(adapterSelect).toHaveValue("");
+  await expect(adapterSelect.locator("option:checked")).toHaveText("Choose…");
   await expect(partSelect).toHaveValue(adapter);
 });
 
