@@ -1,0 +1,43 @@
+frontend/lib/value/model.ts
+  s_63cfe4bc05be83::t_804e22161c5e10 53-59
+frontend/lib/value/model.test.ts
+  s_63cfe4bc05be83::t_f13bbf32a9f3dc 14,17-34
+  s_14d0f693315efd::t_227dd0e977dd63 35
+frontend/test/e2e/value.browser.spec.ts
+  s_63cfe4bc05be83::t_7dff2038cbd3c1 1,147,180-181,204-213
+  s_63cfe4bc05be83::t_f13bbf32a9f3dc 220-237,239-252
+  s_63cfe4bc05be83::t_30ea10e9e95f43 148-154
+  s_63cfe4bc05be83::t_580711ef76eaeb 214,238
+frontend/components/Value/ItemTable.vue
+  s_63cfe4bc05be83::t_8d254b51adde38 3,23,46-47,50-52,55,58-59,62-63
+frontend/lib/api/classes/value.ts
+  s_63cfe4bc05be83::t_8d254b51adde38 5-6
+frontend/pages/value.vue
+  s_63cfe4bc05be83::t_804e22161c5e10 3,24,46,51-53,57-59,63,74-75,85,88-92,109,134-135
+frontend/components/Tag/Chip.vue
+  s_63cfe4bc05be83::t_8d254b51adde38 2-3,11,26-29,52-55,69,72,77-78,80-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6c1c31c0a9ec1c14751644e2f50ec46557060a0e",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
