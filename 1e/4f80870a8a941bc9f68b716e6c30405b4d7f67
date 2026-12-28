@@ -1,0 +1,72 @@
+frontend/components/Garage/ServiceOperationEditor.vue
+  s_ed750839a8a622::t_7ee11f4c2794cc 49,75-83,86-89,98,102-129,199,206-228,232-233,235-265,377,381,476-479,498,567-573
+frontend/lib/api/classes/garage.ts
+  s_ed750839a8a622::t_7ee11f4c2794cc 1320-1327
+  s_ed750839a8a622::t_64889ccca44a1b 1335
+backend/internal/data/repo/repo_garage_coverage.go
+  s_63cfe4bc05be83::t_741228d910f4c5 303-311,322-324
+backend/internal/data/repo/repo_garage_coverage_wheels.go
+  s_63cfe4bc05be83::t_e0018afb81483d 63
+frontend/components/Garage/AppointmentsPanel.vue
+  s_63cfe4bc05be83::t_151ac50064127c 35,92,102-105,151,215,312-316
+frontend/components/Garage/CapturePanel.vue
+  s_63cfe4bc05be83::t_0339aca3a0c80d 2,45-46,53,55,57-63,66-70,75-77,95-99,103-107,126-127,136-148,232,252,259,261,268-272,274,278,284,417,420-424,446-454,480-481
+frontend/components/Garage/OwnershipDocuments.vue
+  s_63cfe4bc05be83::t_9ff6fca00e578e 102,234-236
+frontend/components/Garage/OwnershipExpenseForm.vue
+  s_769f8d9d801a56::t_44c0de29eb7d58 51-54,69,75-76,78-85,96-103,105,107-109,111-126,128-139,143,186-188,190-202,206-207,211-224,256,279-283,285-288,290,295-296,299-300,302-303,315-318,352-357,359,489-490,492,495-497
+frontend/components/Garage/OwnershipProvenance.vue
+  s_63cfe4bc05be83::t_2aaec0b7ec672e 37,56,77-79,81,83-84,86
+frontend/components/Garage/OwnershipWarranties.vue
+  s_63cfe4bc05be83::t_d79eb7b63f26b4 12,21,30-34,42-45,49-51,63-76,82,88-90,127-128,132,134-140,143-150,152-154,156,158-162,165-167,172,209,249,257,267-270,272-283,285-299,306,311,328-334,394,453-461,463-469,500-502,535-537,542-559
+frontend/components/Garage/PartsPanel.vue
+  s_63cfe4bc05be83::t_c7f6762cc1d5af 30-33,43-47,66,77,94-100,115-119,123,126,130,140-141,151-154,156-158,162-171,188-191,194,198-221,228-229,231-250,254-270,282,322-324,328-330,337,339-340,342-345,348-355,368-377,379-382,455-460,463,477,481,491-495,498,504
+frontend/components/Garage/ServicePackageDirectory.vue
+  s_63cfe4bc05be83::t_4a49cb3667843e 33-34,120-122,168-169,173-175
+frontend/components/Garage/ServicePanel.vue
+  s_63cfe4bc05be83::t_2b3a9eb5f50572 31-32,318
+frontend/components/Garage/WheelFitmentForm.vue
+  s_63cfe4bc05be83::t_c4bc7db698b1b9 36,69-95,118-119,138-141,151-152,237-239,241-248,250-266,271-284,286-288,293,498
+frontend/components/Garage/WheelMeasurements.vue
+  s_63cfe4bc05be83::t_2e79b4edcd1f2e 14,40-47
+frontend/components/Garage/WheelsPanel.vue
+  s_63cfe4bc05be83::t_50bdb5bc9a64b0 18,40,46,142,160,169-170,178,203-221,229,234-240,289,339,343,411,456-457,464,489,530
+frontend/composables/use-item-search.ts
+  s_769f8d9d801a56::t_87ccd06c627720 6,28-29,43-53,55
+frontend/locales/nb-NO.json
+  s_63cfe4bc05be83::t_3748e5dd2ca7ff 1108
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_63cfe4bc05be83::t_250ea621c33bb0 236-271
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1e4f80870a8a941bc9f68b716e6c30405b4d7f67",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_769f8d9d801a56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be80-d74c-7a82-bb68-41ef1a2c350d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_ed750839a8a622": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2beab-3e70-7763-ad80-0b6b69b46a2a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
