@@ -125,7 +125,23 @@ func preparePDFPage(ctx context.Context, data []byte, n int) (Page, error) {
 	}
 	page.Text = strings.TrimSpace(string(bytes.ToValidUTF8(text, nil)))
 	if usableText(page.Text) {
-		return page, nil
+		// A usable text layer does not prove the entire page is text. A short
+		// invoice header can sit above a scanned receipt or image-only table.
+		// Inventory only the selected page's images locally, without saving
+		// originals or sending image metadata to the provider.
+		list, err := poppler(ctx, data, MaxPageTextBytes, "pdfimages", "-f", number, "-l", number, "-list", "-")
+		if err != nil {
+			return Page{}, err
+		}
+		// The listing contains a column header and separator, followed by
+		// one row per embedded image (including masks and inline images).
+		lines := strings.Split(strings.TrimSpace(string(list)), "\n")
+		if len(lines) < 2 {
+			return Page{}, ErrPDF
+		}
+		if len(lines) == 2 {
+			return page, nil
+		}
 	}
 	page.Text = ""
 	page.JPEG, err = poppler(ctx, data, MaxRenderedBytes, "pdftoppm", "-f", number, "-l", number, "-scale-to", strconv.Itoa(MaxImageEdge), "-jpeg", "-singlefile", "-")
@@ -163,11 +179,19 @@ func safeJPEG(data []byte) ([]byte, error) {
 		return nil, ErrFile
 	}
 	target := source
-	if edge := max(cfg.Width, cfg.Height); edge > MaxImageEdge {
-		width := max(1, cfg.Width*MaxImageEdge/edge)
-		height := max(1, cfg.Height*MaxImageEdge/edge)
+	width, height := cfg.Width, cfg.Height
+	if edge := max(width, height); edge > MaxImageEdge {
+		width = max(1, width*MaxImageEdge/edge)
+		height = max(1, height*MaxImageEdge/edge)
+	}
+	if format == "png" || width != cfg.Width || height != cfg.Height {
+		// JPEG has no alpha channel. Composite transparent PNG pixels over
+		// white before encoding so dark text is visible; scale directly
+		// into the bounded opaque canvas instead of allocating a second
+		// full-resolution image. Opaque inputs retain their original color.
 		resized := image.NewRGBA(image.Rect(0, 0, width, height))
-		draw.ApproxBiLinear.Scale(resized, resized.Bounds(), source, source.Bounds(), draw.Src, nil)
+		draw.Draw(resized, resized.Bounds(), image.White, image.Point{}, draw.Src)
+		draw.ApproxBiLinear.Scale(resized, resized.Bounds(), source, source.Bounds(), draw.Over, nil)
 		target = resized
 	}
 	if metadata, err := imagemeta.Decode(bytes.NewReader(data)); err == nil {
