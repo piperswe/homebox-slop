@@ -24,6 +24,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcleanupjob"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/migrations"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -124,6 +125,7 @@ func TestGarageAttachmentStorageClaims(t *testing.T) {
 			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 			t.Run("upgrade existing cleanup row", func(t *testing.T) { checkClaimMigration(t, dialect, f) })
 			t.Run("upload and delete serialize by key", func(t *testing.T) { checkScopedBlobClaims(t, f) })
+			t.Run("storage error preserves replacement target", func(t *testing.T) { checkFailedReplacement(t, f) })
 			t.Run("abandoned upload expires", func(t *testing.T) { checkCanceledAttachmentStorage(t, f) })
 			t.Run("merge evidence lookup outside writer", func(t *testing.T) { checkMergeEvidenceLookup(t, f) })
 			t.Run("replacement target deleted during upload", func(t *testing.T) { checkStaleAttachmentTarget(t, f, false) })
@@ -370,4 +372,23 @@ func checkMergeEvidenceLookup(t *testing.T, f garageFixture) {
 	require.Zero(t, n)
 	_, err = f.client.Attachment.Get(ctx, added.ID)
 	require.NoError(t, err)
+}
+
+func checkFailedReplacement(t *testing.T, f garageFixture) {
+	ctx := context.Background()
+	gid, item := claimTestItems(t, ctx, f)
+	original, err := f.repos.Attachments.Create(ctx, item, uploadDocument("original", "keep me"), attachment.TypeManual, false)
+	require.NoError(t, err)
+	dir := t.TempDir()
+	t.Setenv("TMPDIR", dir)
+	store := newClaimBucket(t, f, claimBucket{write: func(context.Context, string) error { return os.ErrPermission }}).Attachments
+	doc := repo.ItemCreateAttachment{Title: "replacement", Content: bytes.NewBufferString("unwritable")}
+	_, err = store.Replace(ctx, gid, item, original.ID, doc, attachment.TypeManual, false)
+	require.ErrorIs(t, err, os.ErrPermission)
+	saved, err := f.client.Attachment.Query().Where(attachment.HasEntityWith(entity.ID(item))).Only(ctx)
+	require.NoError(t, err)
+	require.Equal(t, original.ID, saved.ID)
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	require.Empty(t, entries)
 }
