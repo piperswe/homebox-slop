@@ -925,6 +925,7 @@
                     "select": "Select",
                     "image": "Add image",
                     "image_too_large": "Image must be under {max}",
+                    "image_type_unsupported": "Choose a PNG, JPEG, or GIF image.",
                     "image_failed": "Could not add image",
                     "rectangle": "Rectangle",
                     "line": "Line",

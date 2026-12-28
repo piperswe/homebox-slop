@@ -4,6 +4,14 @@ import type { UserClient } from "../../user";
 import { factories } from "../factories";
 import { sharedUserClient } from "../test-utils";
 
+async function locationFixture(api: UserClient) {
+  const { response, data: types } = await api.entityTypes.getAll();
+  expect(response.status).toBe(200);
+  const type = types.find(entry => entry.isLocation);
+  expect(type).toBeDefined();
+  return factories.location(type!.id);
+}
+
 describe("templates lifecycle (create, update, delete)", () => {
   /**
    * useTemplate sets up a template resource for testing, and returns a function
@@ -151,8 +159,9 @@ describe("templates lifecycle (create, update, delete)", () => {
     const api = await sharedUserClient();
     const NIL_UUID = "00000000-0000-0000-0000-000000000000";
 
-    const { response: locationResponse, data: location } = await api.items.createLocation(factories.location());
+    const { response: locationResponse, data: location } = await api.items.createLocation(await locationFixture(api));
     expect(locationResponse.status).toBe(201);
+    expect(location.entityType?.isLocation).toBe(true);
     const { response: typesResponse, data: entityTypes } = await api.entityTypes.getAll();
     expect(typesResponse.status).toBe(200);
     const itemType = entityTypes.find(type => !type.isLocation);
@@ -266,7 +275,7 @@ describe("templates with location and tags", () => {
     const api = await sharedUserClient();
 
     // First create a location
-    const locationData = factories.location();
+    const locationData = await locationFixture(api);
     const { response: locResponse, data: location } = await api.items.createLocation(locationData);
     expect(locResponse.status).toBe(201);
 
@@ -317,7 +326,7 @@ describe("templates with location and tags", () => {
     const api = await sharedUserClient();
 
     // Create a location
-    const { response: locResponse, data: location } = await api.items.createLocation(factories.location());
+    const { response: locResponse, data: location } = await api.items.createLocation(await locationFixture(api));
     expect(locResponse.status).toBe(201);
 
     // Create template with location
