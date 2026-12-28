@@ -499,6 +499,9 @@ func (_q *ExportQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	if _q.ctx.Unique != nil && *_q.ctx.Unique {
 		selector.Distinct()
 	}
+	if _q.ctx.Unique == nil && _q.path != nil {
+		selector.Distinct()
+	}
 	for _, p := range _q.predicates {
 		p(selector)
 	}

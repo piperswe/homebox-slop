@@ -3,6 +3,9 @@ package ent
 import (
 	"context"
 	"database/sql"
+	"fmt"
+
+	"entgo.io/ent/dialect"
 
 	entsql "entgo.io/ent/dialect/sql"
 )
@@ -10,7 +13,17 @@ import (
 // Sql exposes the underlying database connection in the ent client
 // so that we can use it to perform custom queries.
 func (c *Client) Sql() *sql.DB {
-	return c.driver.(*entsql.Driver).DB()
+	driver := c.driver
+	for {
+		switch d := driver.(type) {
+		case *entsql.Driver:
+			return d.DB()
+		case *dialect.DebugDriver:
+			driver = d.Driver
+		default:
+			panic(fmt.Sprintf("ent: driver %T has no underlying SQL database", driver))
+		}
+	}
 }
 
 // Dialect returns the dialect name of the underlying database driver
