@@ -162,6 +162,9 @@ func (ctrl *V1Controller) handleAttachmentFileMutation(replace bool) errchain.Ha
 			if err != nil {
 				return validate.NewRequestError(err, http.StatusUnprocessableEntity)
 			}
+			if edit.CustomCategoryID.Present && (edit.CustomCategoryID.Value == nil || *edit.CustomCategoryID.Value != id) {
+				return validate.NewRequestError(repo.ErrInvalidAttachmentDetails, http.StatusUnprocessableEntity)
+			}
 			edit.CustomCategoryID = repo.OptionalAttachmentField[uuid.UUID]{Present: true, Value: &id}
 		}
 		attachmentType := r.FormValue("type")
