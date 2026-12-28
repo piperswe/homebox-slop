@@ -54,46 +54,45 @@ func IndexDocuments(ctx context.Context, provider Provider, timeout time.Duratio
 }
 
 type providerDefaults struct {
-	endpoint         string
-	model            string
-	dimensions       int
-	maxBatchSize     int
-	minScore         float64
-	supportsMRL      bool
-	queryInstruction string
+	endpoint     string
+	model        string
+	dimensions   int
+	maxBatchSize int
+	minScore     float64
+	supportsMRL  bool
 }
 
 func defaultsFor(provider, accountID string) (providerDefaults, error) {
 	switch provider {
 	case ProviderOpenRouter:
 		return providerDefaults{
-			endpoint:         "https://openrouter.ai/api/v1/embeddings",
-			model:            "qwen/qwen3-embedding-8b",
-			dimensions:       1024,
-			maxBatchSize:     64,
-			minScore:         0.40,
-			supportsMRL:      true,
-			queryInstruction: qwen3QueryInstruction,
+			endpoint:     "https://openrouter.ai/api/v1/embeddings",
+			model:        "qwen/qwen3-embedding-8b",
+			dimensions:   1024,
+			maxBatchSize: 64,
+			minScore:     0.40,
+			supportsMRL:  true,
 		}, nil
 	case ProviderCloudflare:
+		if !config.ValidCloudflareAccountSegment(accountID) {
+			return providerDefaults{}, fmt.Errorf("invalid Cloudflare account identifier")
+		}
 		return providerDefaults{
-			endpoint:         fmt.Sprintf("https://api.cloudflare.com/client/v4/accounts/%s/ai/v1/embeddings", accountID),
-			model:            "@cf/qwen/qwen3-embedding-0.6b",
-			dimensions:       1024,
-			maxBatchSize:     32,
-			minScore:         0.40,
-			supportsMRL:      false,
-			queryInstruction: qwen3QueryInstruction,
+			endpoint:     fmt.Sprintf("https://api.cloudflare.com/client/v4/accounts/%s/ai/v1/embeddings", url.PathEscape(accountID)),
+			model:        "@cf/qwen/qwen3-embedding-0.6b",
+			dimensions:   1024,
+			maxBatchSize: 32,
+			minScore:     0.40,
+			supportsMRL:  false,
 		}, nil
 	case ProviderOpenAI:
 		return providerDefaults{
-			endpoint:         "https://api.openai.com/v1/embeddings",
-			model:            "text-embedding-3-small",
-			dimensions:       1536,
-			maxBatchSize:     64,
-			minScore:         0.30,
-			supportsMRL:      true,
-			queryInstruction: "",
+			endpoint:     "https://api.openai.com/v1/embeddings",
+			model:        "text-embedding-3-small",
+			dimensions:   1536,
+			maxBatchSize: 64,
+			minScore:     0.30,
+			supportsMRL:  true,
 		}, nil
 	default:
 		return providerDefaults{}, fmt.Errorf("unsupported embedding provider: %q (supported: %s, %s, %s)",
@@ -144,7 +143,7 @@ func NewProvider(cfg config.EmbeddingConf) (Provider, error) {
 	}
 
 	model := defs.model
-	if cfg.RecommendedSearch() && cfg.BaseURL == "" {
+	if cfg.RecommendedSearch() && strings.TrimSpace(cfg.BaseURL) == "" {
 		switch name {
 		case ProviderOpenAI:
 			model = "text-embedding-3-large"
@@ -176,9 +175,9 @@ func NewProvider(cfg config.EmbeddingConf) (Provider, error) {
 	}
 
 	// Only apply the Qwen3 instruction prefix when using a Qwen3 embedding model.
-	queryInstruction := defs.queryInstruction
-	if !strings.Contains(strings.ToLower(model), "qwen3-embedding") {
-		queryInstruction = ""
+	var queryInstruction string
+	if strings.Contains(strings.ToLower(model), "qwen3-embedding") {
+		queryInstruction = qwen3QueryInstruction
 	}
 
 	requestDims := cfg.Dimensions > 0 || (known && supportsMRL && name == ProviderOpenRouter)
@@ -201,7 +200,7 @@ func NewProvider(cfg config.EmbeddingConf) (Provider, error) {
 		sendDataDeny:     name == ProviderOpenRouter,
 		zdr:              cfg.RecommendedSearch() && name == ProviderOpenRouter,
 	})
-	if cfg.RecommendedSearch() && cfg.BaseURL == "" && strings.TrimSpace(cfg.APIKey) == "" {
+	if cfg.RecommendedSearch() && strings.TrimSpace(cfg.BaseURL) == "" && strings.TrimSpace(cfg.APIKey) == "" {
 		return unavailableProvider{Provider: prov}, nil
 	}
 	return prov, nil

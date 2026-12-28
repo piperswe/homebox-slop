@@ -54,8 +54,10 @@ func RunIndexJobs[T any](ctx context.Context, concurrency, count int, work func(
 		workers.Wait()
 		close(results)
 	}()
+	stopped := false
 	for result := range results {
-		if !consume(result) {
+		if !stopped && !consume(result) {
+			stopped = true
 			stop()
 		}
 	}
@@ -69,6 +71,9 @@ func (e *EmbeddingEngine) PhotoIndexConcurrency(local bool) int {
 }
 
 func (e *EmbeddingEngine) writeIndex(ctx context.Context, write func() error) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	select {
 	case e.indexWrites <- struct{}{}:
 		defer func() { <-e.indexWrites }()
@@ -76,6 +81,9 @@ func (e *EmbeddingEngine) writeIndex(ctx context.Context, write func() error) er
 		return ctx.Err()
 	}
 	for _, wait := range []time.Duration{20 * time.Millisecond, 40 * time.Millisecond} {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		err := write()
 		if !data.IsContention(err) {
 			return err
@@ -87,6 +95,9 @@ func (e *EmbeddingEngine) writeIndex(ctx context.Context, write func() error) er
 			return ctx.Err()
 		case <-timer.C:
 		}
+	}
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 	return write()
 }

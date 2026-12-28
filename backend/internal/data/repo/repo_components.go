@@ -160,7 +160,7 @@ func writeComponent(ctx context.Context, tx *ent.Tx, old *ent.GarageComponent, p
 func componentQuery(db *ent.Client, gid uuid.UUID) *ent.GarageComponentQuery {
 	return db.GarageComponent.Query().Where(garagecomponent.HasPartWith(entity.HasGroupWith(group.ID(gid)))).
 		WithPart(func(q *ent.EntityQuery) {
-			q.WithLocation().WithParent(func(q *ent.EntityQuery) { q.WithEntityType() })
+			q.WithLocation(validLocationOverride(gid)).WithParent(func(q *ent.EntityQuery) { q.WithEntityType() })
 		}).WithPriorUsage()
 }
 

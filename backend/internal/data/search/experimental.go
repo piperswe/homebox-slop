@@ -190,7 +190,7 @@ func (e *EmbeddingEngine) experimentalDocs(ctx context.Context, gid uuid.UUID, r
 			}
 			return name
 		}
-		name, manufacturer, model := clean(row.Name), clean(row.Manufacturer), clean(row.ModelNumber)
+		name, manufacturer, model := strings.Join(strings.Fields(clean(row.Name)), " "), clean(row.Manufacturer), clean(row.ModelNumber)
 		identity := []experimentalLine{
 			{labeled: "Name: " + name, value: name},
 			{labeled: "Manufacturer: " + manufacturer, value: manufacturer},
@@ -303,6 +303,9 @@ func fuseRankings(rankings []weightedRanking) []uuid.UUID {
 
 func fuzzyOne(a, b string) bool {
 	x, y := []rune(a), []rune(b)
+	if len(x) > len(y) {
+		x, y = y, x
+	}
 	if len(x) < 4 || len(x) > 40 || len(y) > 41 {
 		return false
 	}
@@ -314,9 +317,6 @@ func fuzzyOne(a, b string) bool {
 			}
 		}
 		return len(diffs) <= 1 || (len(diffs) == 2 && diffs[1] == diffs[0]+1 && x[diffs[0]] == y[diffs[1]] && x[diffs[1]] == y[diffs[0]])
-	}
-	if len(x) > len(y) {
-		x, y = y, x
 	}
 	if len(y)-len(x) != 1 {
 		return false
@@ -769,14 +769,17 @@ func (e *EmbeddingEngine) imageDocumentVectors(ctx context.Context, gid uuid.UUI
 }
 
 func (e *EmbeddingEngine) cacheImageVectors(key string, v [][]float32) {
-	e.imageCacheMu.Lock()
 	size := vectorBytes(v)
 	const maxImageCacheBytes = 128 << 20
+	if size < 0 || size > maxImageCacheBytes {
+		return
+	}
+	e.imageCacheMu.Lock()
 	if old, ok := e.imageCache[key]; ok {
 		e.imageCacheBytes -= vectorBytes(old)
 		delete(e.imageCache, key)
 	}
-	for len(e.imageCache) >= 4096 || e.imageCacheBytes+size > maxImageCacheBytes {
+	for len(e.imageCache) >= 4096 || e.imageCacheBytes > maxImageCacheBytes-size {
 		if len(e.imageCache) == 0 {
 			break
 		}
@@ -786,10 +789,8 @@ func (e *EmbeddingEngine) cacheImageVectors(key string, v [][]float32) {
 			break
 		}
 	}
-	if size <= maxImageCacheBytes {
-		e.imageCache[key] = v
-		e.imageCacheBytes += size
-	}
+	e.imageCache[key] = v
+	e.imageCacheBytes += size
 	e.imageCacheMu.Unlock()
 }
 

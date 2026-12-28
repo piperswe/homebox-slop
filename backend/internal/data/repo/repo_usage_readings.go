@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -308,8 +307,13 @@ func (h meterHistory) plan(ctx context.Context, db *ent.Client, gid uuid.UUID, i
 		if sample.ID == id {
 			p.sample, p.segmentID = sample, physicalSegment
 		}
-		if stored := h.readings[sample.ID]; stored != nil && stored.SegmentID != physicalSegment {
-			return p, ErrUsageSegment
+		if stored := h.readings[sample.ID]; stored != nil {
+			if stored.SegmentID != physicalSegment {
+				return p, ErrUsageSegment
+			}
+			if sample.ID != id && stored.NormalizedValue != sample.Normalized {
+				return p, errUsageStoredHistory
+			}
 		}
 	}
 	if p.segmentID == uuid.Nil {
@@ -472,6 +476,9 @@ func singleUsageReading(ctx context.Context, query *ent.UsageMeterQuery, id uuid
 	if err != nil {
 		return ReadingView{}, err
 	}
+	if err := state.validateStored(history); err != nil {
+		return ReadingView{}, err
+	}
 	for _, sample := range history.Samples {
 		if sample.ID == id {
 			row := state.readings[id]
@@ -541,16 +548,14 @@ func readUsageCorrection(link *ent.UsageCorrectionLink) (ReadingCorrection, erro
 
 func ValidateUsageChange(change UsageReadingChange) error {
 	update := change.Update
-	if change.Source == "" || len(change.Source) > 100 || strings.ContainsRune(change.Source, 0) ||
-		len(update.SourceKey) > 255 || strings.ContainsRune(update.SourceKey, 0) {
+	if !garage.ServiceText(change.Source, 100, true) || !garage.ServiceText(update.SourceKey, 255, false) {
 		return fmt.Errorf("%w: invalid reading source", garage.ErrUsageInput)
 	}
 	if change.ReadingID == uuid.Nil {
 		if update.ExpectedRevision != 0 || update.Reason != "" {
 			return fmt.Errorf("%w: a new reading does not take a revision or correction reason", garage.ErrUsageInput)
 		}
-	} else if update.ExpectedRevision < 1 || strings.TrimSpace(update.Reason) == "" ||
-		len(update.Reason) > 2000 || strings.ContainsRune(update.Reason, 0) || update.SourceKey != "" {
+	} else if update.ExpectedRevision < 1 || !garage.ServiceText(update.Reason, 2000, true) || update.SourceKey != "" {
 		return fmt.Errorf("%w: a correction requires a revision and reason and retains the original source", garage.ErrUsageInput)
 	}
 	return nil

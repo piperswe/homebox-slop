@@ -140,12 +140,9 @@ func (a *app) mountMCPRoutes(r *chi.Mux, oidcInitialized bool) {
 	}
 
 	base := a.conf.Web.AppBase
-	webURL := strings.TrimRight(a.conf.MCP.PublicURL, "/")
-	if webURL == "" {
-		webURL = strings.TrimRight(a.conf.Options.Hostname, "/")
-	}
-	if webURL != "" && !strings.Contains(webURL, "://") {
-		webURL = "https://" + webURL
+	webURL := strings.TrimRight(strings.TrimSpace(a.conf.MCP.PublicURL), "/")
+	if hostname := strings.TrimSpace(a.conf.Options.Hostname); webURL == "" && strings.Contains(hostname, "://") {
+		webURL = strings.TrimRight(hostname, "/")
 	}
 
 	provider := oauth.NewProvider(a.conf.Auth.APIKeyPepper)

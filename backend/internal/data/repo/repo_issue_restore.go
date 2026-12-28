@@ -23,6 +23,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuetransition"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuevisit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageobservation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationproject"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationtask"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
@@ -133,7 +135,10 @@ func ValidateRestoredIssues(ctx context.Context, tx *sql.Tx, dbDialect string, g
 	if err := validateRestoredIssueText(ctx, db, gid); err != nil {
 		return err
 	}
-	return validateRestoredObservations(ctx, db, gid)
+	if err := validateRestoredObservations(ctx, db, gid); err != nil {
+		return err
+	}
+	return validateRestoredRestorationProjects(ctx, db, gid)
 }
 
 func validateRestoredIssueTimeline(ctx context.Context, tx *sql.Tx, dbDialect string, gid uuid.UUID) error {
@@ -200,7 +205,7 @@ func validateRestoredInspections(ctx context.Context, db *ent.Client, gid uuid.U
 	for _, checklist := range checklists {
 		byID[checklist.ID] = checklist
 		if err := errors.Join(
-			garage.IssueText("inspection checklist name", checklist.Name, 200, true),
+			validateRestoredIssueLabel("inspection checklist name", checklist.Name, 200),
 			garage.ValidateInspectionChecks(checklist.Checks),
 		); err != nil {
 			return err
@@ -213,7 +218,7 @@ func validateRestoredInspections(ctx context.Context, db *ent.Client, gid uuid.U
 	results := make(map[uuid.UUID][]garage.InspectionResult, len(inspections))
 	for _, report := range inspections {
 		if err := errors.Join(
-			garage.IssueText("inspection name", report.Name, 200, true),
+			validateRestoredIssueLabel("inspection name", report.Name, 200),
 			garage.IssueText("private inspection notes", report.PrivateNotes, 4000, false),
 		); err != nil {
 			return err
@@ -251,6 +256,13 @@ func validateRestoredInspections(ctx context.Context, db *ent.Client, gid uuid.U
 	return nil
 }
 
+func validateRestoredIssueLabel(name, label string, limit int) error {
+	if strings.TrimSpace(label) != label {
+		return fmt.Errorf("%w: %s must be trimmed", garage.ErrIssueInput, name)
+	}
+	return garage.IssueText(name, label, limit, true)
+}
+
 func validateRestoredIssueText(ctx context.Context, db *ent.Client, gid uuid.UUID) error {
 	scope := garageissue.HasEntityWith(entity.HasGroupWith(group.ID(gid)))
 	issues, err := db.GarageIssue.Query().Where(scope).All(ctx)
@@ -261,7 +273,7 @@ func validateRestoredIssueText(ctx context.Context, db *ent.Client, gid uuid.UUI
 		if !slices.Contains([]string{"low", "moderate", "high", "critical"}, issue.Severity) {
 			return fmt.Errorf("invalid restored issue severity")
 		}
-		if err := errors.Join(garage.IssueText("issue title", issue.Title, 200, true),
+		if err := errors.Join(validateRestoredIssueLabel("issue title", issue.Title, 200),
 			garage.IssueText("issue symptoms", issue.Symptoms, 4000, false)); err != nil {
 			return err
 		}
@@ -271,7 +283,7 @@ func validateRestoredIssueText(ctx context.Context, db *ent.Client, gid uuid.UUI
 		return err
 	}
 	for _, row := range followups {
-		if err := garage.IssueText("follow-up title", row.Title, 200, true); err != nil {
+		if err := validateRestoredIssueLabel("follow-up title", row.Title, 200); err != nil {
 			return err
 		}
 	}
@@ -315,7 +327,7 @@ func validateRestoredObservations(ctx context.Context, db *ent.Client, gid uuid.
 	var needsEvidence []uuid.UUID
 	for _, row := range observations {
 		if err := errors.Join(
-			garage.IssueText("observation source", row.Source, 100, true),
+			validateRestoredIssueLabel("observation source", row.Source, 100),
 			garage.IssueText("observed symptoms", row.Symptoms, 4000, false),
 			garage.IssueText("technician finding", row.Finding, 4000, false),
 			garage.IssueText("private observation notes", row.PrivateNotes, 4000, false),
@@ -336,6 +348,45 @@ func validateRestoredObservations(ctx context.Context, db *ent.Client, gid uuid.
 		}
 		if len(owners) != len(batch) {
 			return fmt.Errorf("invalid empty restored issue observation")
+		}
+	}
+	return nil
+}
+
+func validateRestoredRestorationProjects(ctx context.Context, db *ent.Client, gid uuid.UUID) error {
+	projects, err := db.GarageRestorationProject.Query().
+		Where(garagerestorationproject.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, project := range projects {
+		if err := errors.Join(validateRestoredIssueLabel("project name", project.Name, 200),
+			garage.IssueText("private project notes", project.PrivateNotes, 4000, false), planningMoney(project.BudgetMinor)); err != nil {
+			return err
+		}
+		if !validRestorationStatus(project.Status) || (project.BudgetMinor != nil) != (project.BudgetCurrency != "") {
+			return fmt.Errorf("%w: invalid restored project status, budget currency, or task count", garage.ErrIssueInput)
+		}
+	}
+	scope := garagerestorationproject.HasEntityWith(entity.HasGroupWith(group.ID(gid)))
+	tasks, err := db.GarageRestorationTask.Query().Where(garagerestorationtask.HasProjectWith(scope)).All(ctx)
+	if err != nil {
+		return err
+	}
+	counts := make(map[uuid.UUID]int, len(projects))
+	for _, task := range tasks {
+		counts[task.ProjectID]++
+		if counts[task.ProjectID] > maxRestorationTasks {
+			return fmt.Errorf("%w: too many restored tasks for one project", garage.ErrIssueInput)
+		}
+		in := RestorationTaskInput{Name: task.Name, Position: task.Position, Phase: task.Phase, Status: task.Status,
+			Progress: task.Progress, StorageLabel: task.StorageLabel, PartWanted: task.PartWanted, Sourcing: task.Sourcing,
+			Reversal: task.Reversal, PrivateNotes: task.PrivateNotes, EstimateMinor: task.EstimateMinor, CommitmentMinor: task.CommitmentMinor}
+		if err := validateRestorationTaskValues(in); err != nil {
+			return err
+		}
+		if (task.EstimateMinor != nil || task.CommitmentMinor != nil) != (task.PlanningCurrency != "") {
+			return fmt.Errorf("%w: invalid restored task planning currency", garage.ErrIssueInput)
 		}
 	}
 	return nil

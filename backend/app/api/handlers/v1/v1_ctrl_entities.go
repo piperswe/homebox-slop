@@ -708,6 +708,7 @@ func (ctrl *V1Controller) HandleEntitiesExport() errchain.HandlerFunc {
 		ctx := services.NewContext(spanCtx)
 		span.SetAttributes(attribute.String("group.id", ctx.GID.String()))
 
+		allowSlowResponse(w, r)
 		csvData, err := ctrl.svc.Entities.ExportCSV(spanCtx, ctx.GID, ctrl.appURL(r))
 		if err != nil {
 			recordCtrlSpanError(span, err)
@@ -729,6 +730,7 @@ func (ctrl *V1Controller) HandleEntitiesExport() errchain.HandlerFunc {
 		if err := writer.WriteAll(csvData); err != nil {
 			recordCtrlSpanError(writeSpan, err)
 			log.Err(err).Msg("failed to write CSV export response")
+			return err
 		}
 		return nil
 	}

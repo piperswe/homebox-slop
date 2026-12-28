@@ -151,7 +151,7 @@ func (r *GarageRepository) SaveRestorationTask(ctx context.Context, tx *ent.Tx, 
 	return row.ID, writeIssueEvidence(ctx, tx, gid, issueEvidenceParent{task: &row.ID}, in.Evidence)
 }
 
-func validateRestorationTask(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, in RestorationTaskInput) error {
+func validateRestorationTaskValues(in RestorationTaskInput) error {
 	if err := errors.Join(
 		garage.IssueText("task name", in.Name, 200, true),
 		garage.IssueText("storage label", in.StorageLabel, 200, false),
@@ -166,6 +166,13 @@ func validateRestorationTask(ctx context.Context, db *ent.Client, gid, itemID uu
 	if !validRestorationStatus(in.Status) || !slices.Contains([]string{"teardown", "storage", "sourcing", "work", "reassembly", "verification"}, in.Phase) ||
 		in.Position < 0 || in.Position > 10000 || in.Progress < 0 || in.Progress > 100 || (in.Status == "completed") != (in.Progress == 100) {
 		return fmt.Errorf("%w: invalid task phase, status, order, or progress", garage.ErrIssueInput)
+	}
+	return nil
+}
+
+func validateRestorationTask(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, in RestorationTaskInput) error {
+	if err := validateRestorationTaskValues(in); err != nil {
+		return err
 	}
 	if in.IssueID != nil {
 		if _, err := checkedIssue(ctx, db, gid, itemID, *in.IssueID); err != nil {

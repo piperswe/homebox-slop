@@ -117,10 +117,6 @@ func encodeGojaObjectBounded(w *limitedWriter, obj *goja.Object, depth int, acti
 	}
 
 	keys := obj.Keys()
-	remaining := w.max - w.buf.Len()
-	if len(keys) > remaining/4+1 {
-		return errJSONLimitExceeded
-	}
 	sort.Strings(keys)
 	if err := w.writeByte('{'); err != nil {
 		return err

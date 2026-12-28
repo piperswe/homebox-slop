@@ -235,7 +235,8 @@ func planInstallationUndo(ctx context.Context, db *ent.Client, gid uuid.UUID, ti
 	for _, rev := range action.Edges.Revisions {
 		state := readInstallationState(rev.Edges.Installation, rev)
 		current := states[state.ID]
-		if optionalID(state.AdapterID) != optionalID(current.AdapterID) || optionalID(state.FitLineID) != optionalID(current.FitLineID) ||
+		if current.rowID != state.rowID || current.Revision != state.Revision ||
+			optionalID(state.AdapterID) != optionalID(current.AdapterID) || optionalID(state.FitLineID) != optionalID(current.FitLineID) ||
 			optionalID(state.RemovalLineID) != optionalID(current.RemovalLineID) {
 			return nil, fmt.Errorf("%w: the installation has dependent changes", garage.ErrInstallationConflict)
 		}

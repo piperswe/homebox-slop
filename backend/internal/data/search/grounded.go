@@ -26,7 +26,7 @@ var ErrGroundedIndexIncomplete = errors.New("grounded photo index incomplete")
 var ErrGroundedIndexTooLarge = errors.New("grounded photo index exceeds bounded candidate limit")
 
 func groundedConfigFingerprint(c config.EmbeddingConf) string {
-	fingerprint := fmt.Sprintf("grounded-v2|%s|%s|%d|%d|%t|%d|%s|%s|%t|%g", c.ImageEndpoint, c.ImageModel, c.ImageDimensions, c.GeminiDimensions, c.ImageRegions, c.ImageMaxRegions, c.ImageRegionEndpoint, c.ImageRegionModel, c.ImageAllowRemote, c.ImageTextMinScore)
+	fingerprint := fmt.Sprintf("grounded-v3|%q|%q|%d|%d|%t|%d|%q|%q|%t|%g", c.ImageEndpoint, c.ImageModel, c.ImageDimensions, c.GeminiDimensions, c.ImageRegions, c.ImageMaxRegions, c.ImageRegionEndpoint, c.ImageRegionModel, c.ImageAllowRemote, c.ImageTextMinScore)
 	// Preserve existing cache identities unless the new provider is selected.
 	if c.ImageProvider == config.WorkersAIProvider {
 		fingerprint += "|" + config.WorkersAIImageModel
@@ -124,12 +124,9 @@ func (e *EmbeddingEngine) persistGrounded(ctx context.Context, gid, entityID, at
 // Use the sanitized record Name line, not a user's search query or arbitrary
 // notes, to identify the target object in a scene.
 func groundingName(identity string) string {
-	for _, line := range strings.Split(identity, "\n") {
-		if name, ok := strings.CutPrefix(line, "Name: "); ok {
-			return boundedText(strings.TrimSpace(name), 512)
-		}
-	}
-	return ""
+	line, _, _ := strings.Cut(identity, "\n")
+	name, _ := strings.CutPrefix(line, "Name: ")
+	return boundedText(strings.TrimSpace(name), 512)
 }
 
 // Choose the strongest identity-aligned image region. A crop wins a near tie,
@@ -139,7 +136,7 @@ func groundedRegion(identity []float32, vectors [][]float32, min float32) (int, 
 	best, bestScore := -1, float32(-2)
 	for idx, vec := range vectors {
 		s, err := embed.Dot(identity, vec)
-		if err != nil || s < min {
+		if err != nil || !(s >= min) {
 			continue
 		}
 		if idx > 0 {

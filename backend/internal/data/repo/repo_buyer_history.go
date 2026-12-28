@@ -62,7 +62,7 @@ func (r *GarageRepository) BuyerHistory(ctx context.Context, gid, itemID uuid.UU
 	if err != nil {
 		return out, nil, err
 	}
-	parts, err := buyerPartsEntries(ctx, db, gid, itemID, fields)
+	parts, err := buyerPartsEntries(ctx, db, gid, itemID, fields, today, ownershipSaleDay(item))
 	if err != nil {
 		return out, nil, err
 	}

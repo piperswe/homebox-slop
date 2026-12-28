@@ -12,6 +12,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecompatibilityevidence"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecomponent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagestockmovement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
@@ -25,8 +26,9 @@ var partRestoreChecks = []serviceRestoreCheck{
 	{"installation revision", `SELECT COUNT(*) FROM garage_installation_revisions r
 		JOIN garage_installations i ON i.id = r.installation_id JOIN garage_installation_actions a ON a.id = r.action_id
 		LEFT JOIN equipment_roles ro ON ro.id = r.role_id LEFT JOIN entities adapter ON adapter.id = r.adapter_id
+		LEFT JOIN entity_types adt ON adt.id = adapter.entity_type_entities
 		WHERE i.group_id = ? AND (a.group_id <> i.group_id OR (ro.id IS NOT NULL AND ro.entity_id <> i.host_id)
-		OR (adapter.id IS NOT NULL AND (adapter.group_entities <> i.group_id OR adapter.id IN (i.host_id, i.part_id) OR adapter.quantity <> 1))
+		OR (adapter.id IS NOT NULL AND (adapter.group_entities <> i.group_id OR adapter.id IN (i.host_id, i.part_id) OR adapter.quantity <> 1 OR adt.id IS NULL OR adt.is_location))
 		OR (r.revision > 1 AND NOT EXISTS (SELECT 1 FROM garage_installation_revisions p WHERE p.installation_id = i.id AND p.revision = r.revision - 1))
 		OR (r."current" AND EXISTS (SELECT 1 FROM garage_installation_revisions newer WHERE newer.installation_id = i.id AND newer.revision > r.revision)))`},
 	{"installation undo", `SELECT COUNT(*) FROM garage_installation_actions a LEFT JOIN garage_installation_actions old ON old.id = a.undo_of_id
@@ -44,11 +46,12 @@ var partRestoreChecks = []serviceRestoreCheck{
 		OR (i.id IS NULL AND c.part_id <> COALESCE(v.entity_id,h.entity_id)))`},
 	{"compatibility ownership", `SELECT COUNT(*) FROM garage_compatibility_evidences e JOIN entities part ON part.id = e.part_id
 		JOIN equipment_roles r ON r.id = e.role_id JOIN entities host ON host.id = r.entity_id
-		LEFT JOIN entities adapter ON adapter.id = e.adapter_id WHERE e.group_id = ? AND
-		(part.group_entities <> e.group_id OR host.group_entities <> e.group_id OR part.id = host.id OR part.quantity <> 1
-		OR (adapter.id IS NOT NULL AND adapter.group_entities <> e.group_id)
-		OR (e.source = 'published' AND length(trim(e.reference)) = 0)
-		OR (e.state = 'conditional' AND adapter.id IS NULL AND length(trim(e.constraints)) = 0))`},
+		JOIN entity_types pt ON pt.id = part.entity_type_entities JOIN entity_types ht ON ht.id = host.entity_type_entities
+		LEFT JOIN entities adapter ON adapter.id = e.adapter_id LEFT JOIN entity_types at ON at.id = adapter.entity_type_entities
+		WHERE e.group_id = ? AND (part.group_entities <> e.group_id OR host.group_entities <> e.group_id OR
+		part.id = host.id OR part.quantity <> 1 OR host.quantity <> 1 OR pt.is_location OR ht.is_location
+		OR (adapter.id IS NOT NULL AND (adapter.group_entities <> e.group_id OR adapter.quantity <> 1 OR
+			adapter.id IN (part.id, host.id) OR at.id IS NULL OR at.is_location)))`},
 	{"stock ownership or reversal", `SELECT COUNT(*) FROM garage_stock_movements m JOIN entities e ON e.id = m.item_id
 		JOIN entity_types t ON t.id = e.entity_type_entities LEFT JOIN garage_stock_movements orig ON orig.id = m.reversal_of_id
 		LEFT JOIN service_lines l ON l.id = m.line_id LEFT JOIN service_visits v ON v.id = l.visit_id LEFT JOIN historical_events h ON h.id = l.historical_event_id
@@ -96,6 +99,9 @@ func ValidateRestoredParts(ctx context.Context, tx *sql.Tx, dial string, gid uui
 	if err := validateRestoredComponents(ctx, db, gid); err != nil {
 		return err
 	}
+	if err := validateRestoredCompatibility(ctx, db, gid); err != nil {
+		return err
+	}
 	return validateRestoredStockBalances(ctx, db, gid)
 }
 
@@ -105,9 +111,16 @@ func validateRestoredComponents(ctx context.Context, db *ent.Client, gid uuid.UU
 		return err
 	}
 	for _, row := range rows {
-		provenance := garage.ComponentProvenance{Origin: garage.ComponentOrigin(row.Origin), Confidence: string(row.Confidence),
-			Source: row.Source, OriginalHostID: optionalID(row.OriginalHostID)}
-		if err := provenance.Validate(row.PartID); err != nil {
+		input := ComponentInput{
+			Kind: string(row.Kind), Origin: garage.ComponentOrigin(row.Origin), Confidence: string(row.Confidence), Source: row.Source,
+			OriginalHostID: row.OriginalHostID, DesignatedHostID: row.DesignatedHostID,
+		}
+		for _, prior := range row.Edges.PriorUsage {
+			input.PriorUsage = append(input.PriorUsage, ComponentPriorUsage{
+				Measure: prior.Measure, Value: prior.RawValue, Unit: prior.RawUnit, Dimension: garage.Dimension(prior.Dimension),
+			})
+		}
+		if err := validateComponentInput(row.PartID, input); err != nil {
 			return err
 		}
 		if _, err := serviceItem(ctx, db, gid, row.PartID); err != nil {
@@ -123,10 +136,21 @@ func validateRestoredComponents(ctx context.Context, db *ent.Client, gid uuid.UU
 				return err
 			}
 		}
-		for _, prior := range row.Edges.PriorUsage {
-			if _, err := garage.NormalizeQuantity(prior.RawValue, prior.RawUnit, garage.Dimension(prior.Dimension)); err != nil {
-				return err
-			}
+	}
+	return nil
+}
+
+func validateRestoredCompatibility(ctx context.Context, db *ent.Client, gid uuid.UUID) error {
+	rows, err := db.GarageCompatibilityEvidence.Query().Where(garagecompatibilityevidence.GroupID(gid)).WithRole().All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, row := range rows {
+		value := garage.CompatibilityEvidence{PartID: row.PartID, HostID: row.Edges.Role.EntityID, PositionID: row.RoleID,
+			AdapterID: optionalID(row.AdapterID), State: garage.CompatibilityState(row.State), Source: string(row.Source),
+			Reference: row.Reference, Constraints: row.Constraints}
+		if err := value.Validate(); err != nil {
+			return err
 		}
 	}
 	return nil

@@ -14,6 +14,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecompletion"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduledecision"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointmenttarget"
 )
 
 var ErrScheduleSessionHistory = errors.New("cannot reduce the session count while removed sessions have linked service history")
@@ -92,19 +94,17 @@ func (r *GarageRepository) SaveScheduleContext(ctx context.Context, tx *ent.Tx, 
 		return uuid.Nil, fmt.Errorf("%w: an occurrence cannot change its type or series", garage.ErrServiceInterval)
 	}
 	settings.SeriesID, settings.Occurrence, settings.SeriesDate = row.SeriesID, row.Occurrence, row.SeriesDate
-	if settings.SeriesDate == "" && (settings.RepeatMonths > 0 || settings.RepeatDays > 0) {
+	if settings.SeriesID == nil && settings.RepeatMonths == 0 && settings.RepeatDays == 0 {
+		settings.SeriesDate = ""
+	} else if settings.SeriesDate == "" && (settings.RepeatMonths > 0 || settings.RepeatDays > 0) {
 		settings.SeriesDate = settings.Date
 	}
 	if err := validateScheduleContext(ctx, tx.Client(), gid, itemID, id, settings, now); err != nil {
 		return uuid.Nil, err
 	}
 	if settings.SessionCount < row.SessionCount {
-		linked, err := tx.ScheduleCompletion.Query().Where(schedulecompletion.ContextID(id), schedulecompletion.SessionGT(settings.SessionCount)).Exist(ctx)
-		if err != nil {
+		if err := checkScheduleContextHistory(ctx, tx.Client(), id, settings.SessionCount); err != nil {
 			return uuid.Nil, err
-		}
-		if linked {
-			return uuid.Nil, ErrScheduleSessionHistory
 		}
 	}
 	err = tx.ScheduleContext.UpdateOneID(id).SetName(settings.Name).SetDate(settings.Date).SetFinishDate(settings.FinishDate).SetTimeZone(settings.TimeZone).
@@ -187,6 +187,9 @@ func validateScheduleContext(ctx context.Context, db *ent.Client, gid, itemID, i
 		(settings.SeriesID != nil && settings.RepeatMonths+settings.RepeatDays != 0) {
 		return garage.ErrServiceInterval
 	}
+	if settings.SeriesID == nil && settings.RepeatMonths+settings.RepeatDays > 0 && !garage.ValidServiceDay(settings.SeriesDate) {
+		return garage.ErrServiceInterval
+	}
 	if err := ValidateGarageTimeZone(settings.TimeZone); err != nil {
 		return err
 	}
@@ -205,7 +208,8 @@ func validateScheduleContext(ctx context.Context, db *ent.Client, gid, itemID, i
 }
 
 func validateScheduleStorage(ctx context.Context, db *ent.Client, gid, itemID, id uuid.UUID, settings ScheduleContextSettings) error {
-	if settings.SessionCount != 0 || settings.RepeatMonths+settings.RepeatDays != 0 || settings.Distance != "" || settings.Duration != "" || settings.SeriesID != nil {
+	if settings.SessionCount != 0 || settings.RepeatMonths+settings.RepeatDays != 0 || settings.Distance != "" || settings.DistanceUnit != "" ||
+		settings.Duration != "" || settings.DurationUnit != "" || settings.SeriesID != nil {
 		return garage.ErrServiceInterval
 	}
 	if settings.Cancelled {
@@ -261,5 +265,40 @@ func (r *GarageRepository) DeleteScheduleContext(ctx context.Context, tx *ent.Tx
 	if err := checkServiceRevision(row.Revision, expected); err != nil {
 		return uuid.Nil, err
 	}
+	if err := checkScheduleContextHistory(ctx, tx.Client(), id, -1); err != nil {
+		return uuid.Nil, err
+	}
+	generated, err := scheduleContextsForItem(tx.Client(), gid, itemID).Where(schedulecontext.SeriesID(id)).Exist(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if generated {
+		return uuid.Nil, ErrScheduleSessionHistory
+	}
 	return id, tx.ScheduleContext.DeleteOneID(id).Exec(ctx)
+}
+
+func checkScheduleContextHistory(ctx context.Context, db *ent.Client, id uuid.UUID, remainingSessions int) error {
+	linked, err := db.ScheduleCompletion.Query().Where(schedulecompletion.ContextID(id), schedulecompletion.SessionGT(remainingSessions)).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if linked {
+		return ErrScheduleSessionHistory
+	}
+	target, err := db.ServiceAppointmentTarget.Query().Where(serviceappointmenttarget.ContextID(id), serviceappointmenttarget.SessionGT(remainingSessions)).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if target {
+		return ErrScheduleSessionHistory
+	}
+	decision, err := db.ScheduleDecision.Query().Where(scheduledecision.ContextID(id), scheduledecision.SessionGT(remainingSessions)).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if decision {
+		return ErrScheduleSessionHistory
+	}
+	return nil
 }

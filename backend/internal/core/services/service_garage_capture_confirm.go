@@ -170,6 +170,7 @@ func prepareCaptureDecisions(ctx Context, tx *ent.Tx, draft *ent.CaptureDraft, i
 	seen := make(map[string]bool, len(input))
 	consumed := make(map[int]bool, len(input))
 	var hasDisposition bool
+	var dispositionLastDay string
 	var invoiceReading *garage.UsageObservation
 	var invoiceVisit *repo.ServiceVisitInput
 	for _, decision := range input {
@@ -181,6 +182,14 @@ func prepareCaptureDecisions(ctx Context, tx *ent.Tx, draft *ent.CaptureDraft, i
 			if hasDisposition || payload.ItemUpdatedAt == nil || !payload.ItemUpdatedAt.Equal(d.Disposition.ExpectedUpdatedAt) {
 				return nil, false, ErrCaptureReview
 			}
+			if err := d.Disposition.Validate(); err != nil {
+				return nil, false, err
+			}
+			bounds, err := d.Disposition.Bounds()
+			if err != nil {
+				return nil, false, err
+			}
+			dispositionLastDay = bounds.To
 			hasDisposition = true
 		}
 		if seen[d.key] || (d.Row > 0 && consumed[d.Row]) {
@@ -207,6 +216,9 @@ func prepareCaptureDecisions(ctx Context, tx *ent.Tx, draft *ent.CaptureDraft, i
 			}
 		}
 		planned = append(planned, d)
+	}
+	if err := checkCaptureDispositionChronology(planned, dispositionLastDay); err != nil {
+		return nil, false, err
 	}
 	linkInvoiceReading := invoiceReading != nil && invoiceVisit != nil
 	if linkInvoiceReading && (invoiceVisit.Date != invoiceReading.At.Date || invoiceVisit.Reading != nil) {
@@ -289,6 +301,23 @@ func captureCSVKey(row capture.CSVRow, digest string) string {
 	}
 	id, _ := captureKey([]any{"csv", row.Date, row.Order, row.Value, row.Unit, row.Title, row.Notes})
 	return id
+}
+
+func checkCaptureDispositionChronology(planned []captureDecision, dispositionLastDay string) error {
+	if dispositionLastDay != "" {
+		for _, decision := range planned {
+			if decision.Reading != nil && decision.Reading.At.Date > dispositionLastDay {
+				return fmt.Errorf("%w: the observation follows the known disposition period", garage.ErrUsageInput)
+			}
+			if decision.History != nil && decision.History.DateFrom > dispositionLastDay {
+				return fmt.Errorf("%w: the reported work follows the item's disposition", garage.ErrServiceInput)
+			}
+			if visit := decision.visitInput(); visit != nil && visit.Date > dispositionLastDay {
+				return fmt.Errorf("%w: the visit follows the known disposition period", garage.ErrServiceInput)
+			}
+		}
+	}
+	return nil
 }
 
 func captureDecisionPhase(kind string) int {

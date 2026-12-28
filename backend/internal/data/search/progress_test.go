@@ -19,9 +19,9 @@ func TestEmbeddingProgressCurrentDocumentAndTenant(t *testing.T) {
 	require.NoError(t, err)
 	_, err = db.Entity.Create().SetName("Other item").SetGroup(other).SetEntityType(otherType).Save(ctx)
 	require.NoError(t, err)
-	photo, err := db.Attachment.Create().SetEntity(item).SetType(attachment.TypePhoto).SetTitle("photo").SetPath("one").SetMimeType("image/png").Save(ctx)
+	photo, err := db.Attachment.Create().SetEntity(item).SetType(attachment.TypePhoto).SetTitle("photo").SetPath(g.ID.String() + "/documents/one").SetMimeType("image/png").Save(ctx)
 	require.NoError(t, err)
-	second, err := db.Attachment.Create().SetEntity(item).SetType(attachment.TypePhoto).SetTitle("second").SetPath("two").SetMimeType("image/png").Save(ctx)
+	second, err := db.Attachment.Create().SetEntity(item).SetType(attachment.TypePhoto).SetTitle("second").SetPath(g.ID.String() + "/documents/two").SetMimeType("image/png").Save(ctx)
 	require.NoError(t, err)
 	prov := &fakeEmbedProvider{name: "fake", model: "test", dims: 2, maxBatch: 4, minScore: .3, vecFor: func(string) []float32 { return []float32{1, 0} }}
 	cfg := config.EmbeddingConf{Experimental: true, ImageSearch: true, ImageEndpoint: "http://127.0.0.1:1/embed", ImageModel: "mock", ImageDimensions: 2, ImageCrossModal: true, ImageJoint: true, ImageJointWeight: 1}

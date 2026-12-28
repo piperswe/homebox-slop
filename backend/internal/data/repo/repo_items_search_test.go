@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentref"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 )
 
@@ -224,7 +225,7 @@ func TestPhotoWarmupBudgetsOnlyPhotoPaths(t *testing.T) {
 	jobs, planned := scan.planJobs(rows, 2, 4)
 	require.Equal(t, 2, planned)
 	require.Equal(t, []photoVectorJob{
-		{id: first, paths: []string{firstPath}, budget: 1},
-		{id: second, paths: []string{secondPath}, budget: 1},
+		{id: first, paths: []attachmentref.PhotoPaths{{Primary: firstPath}}, budget: 1},
+		{id: second, paths: []attachmentref.PhotoPaths{{Primary: secondPath}}, budget: 1},
 	}, jobs)
 }

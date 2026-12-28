@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math/big"
 	"strings"
+	"unicode/utf8"
 
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
@@ -62,7 +63,7 @@ func validateRestoredMeter(meter *ent.UsageMeter) error {
 			return errUsageStoredHistory
 		}
 		value, ok := new(big.Rat).SetString(*normalized)
-		if !ok || value.Sign() < 0 || value.RatString() != *normalized {
+		if !ok || value.Sign() < 0 || value.RatString() != *normalized || (settings.Dimension == garage.Cycles && !value.IsInt()) {
 			return errUsageStoredHistory
 		}
 	}
@@ -78,8 +79,14 @@ func validateRestoredMeter(meter *ent.UsageMeter) error {
 		return err
 	}
 	for _, reading := range meter.Edges.Readings {
+		if !garage.ServiceText(reading.Source, 100, true) ||
+			(reading.SourceKey != nil && !garage.ServiceText(*reading.SourceKey, 255, false)) {
+			return errUsageStoredHistory
+		}
 		for _, link := range reading.Edges.CorrectionLinks {
-			if link.Edges.Correction == nil || link.Edges.Correction.EntityID != meter.EntityID {
+			row := link.Edges.Correction
+			if row == nil || row.EntityID != meter.EntityID || !garage.ServiceText(row.ActorLabel, 255, true) ||
+				!garage.ServiceText(row.Reason, 2000, true) || !utf8.ValidString(row.OldValue) || !utf8.ValidString(row.NewValue) {
 				return errUsageStoredHistory
 			}
 			correction, err := readUsageCorrection(link)
@@ -101,7 +108,8 @@ func validateUsageAuditObservation(observation garage.UsageObservation, dimensio
 	if err := observation.At.Validate(lastUsageCalendarDay); err != nil {
 		return err
 	}
-	if _, err := garage.NormalizeQuantity(observation.RawValue, observation.Unit, dimension); err != nil {
+	quantity, err := garage.NormalizeQuantity(observation.RawValue, observation.Unit, dimension)
+	if err != nil {
 		return err
 	}
 	if mode == garage.Trips {
@@ -109,7 +117,12 @@ func validateUsageAuditObservation(observation garage.UsageObservation, dimensio
 			garage.CompareUsagePoints(*observation.TripStart, observation.At) >= 0 {
 			return errUsageStoredHistory
 		}
-		return observation.TripStart.Validate(lastUsageCalendarDay)
+		start := observation.TripStart
+		if start.Date == observation.At.Date && ((start.Time == "") != (observation.At.Time == "") ||
+			(start.Time != "" && observation.At.Time < start.Time)) {
+			return errUsageStoredHistory
+		}
+		return start.Validate(lastUsageCalendarDay)
 	}
 	if observation.TripStart != nil {
 		return errUsageStoredHistory
@@ -121,13 +134,21 @@ func validateUsageAuditObservation(observation garage.UsageObservation, dimensio
 	if err := garage.ValidateMeterUnit(dimension, transition.Unit); err != nil {
 		return err
 	}
+	observed, _ := new(big.Rat).SetString(quantity)
 	switch transition.Kind {
 	case garage.Rollover:
 		if transition.PriorFinal != "" || transition.NewStart != "" {
 			return errUsageStoredHistory
 		}
-		_, err := garage.NormalizeQuantity(transition.Capacity, transition.Unit, dimension)
-		return err
+		capacity, err := garage.NormalizeQuantity(transition.Capacity, transition.Unit, dimension)
+		if err != nil {
+			return err
+		}
+		limit, _ := new(big.Rat).SetString(capacity)
+		if limit.Cmp(observed) <= 0 {
+			return errUsageStoredHistory
+		}
+		return nil
 	case garage.Replacement:
 		if transition.Capacity != "" {
 			return errUsageStoredHistory
@@ -136,8 +157,15 @@ func validateUsageAuditObservation(observation garage.UsageObservation, dimensio
 			if raw == "" {
 				continue
 			}
-			if _, err := garage.NormalizeQuantity(raw, transition.Unit, dimension); err != nil {
+			normalized, err := garage.NormalizeQuantity(raw, transition.Unit, dimension)
+			if err != nil {
 				return err
+			}
+			if raw == transition.NewStart {
+				start, _ := new(big.Rat).SetString(normalized)
+				if start.Cmp(observed) > 0 {
+					return errUsageStoredHistory
+				}
 			}
 		}
 		return nil

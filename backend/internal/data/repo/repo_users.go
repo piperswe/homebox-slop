@@ -544,6 +544,12 @@ func (r *UserRepository) ChangePasswordAndRevokeSessions(ctx context.Context, ui
 	return tx.Commit()
 }
 
+func (r *UserRepository) MembershipGroupIDs(ctx context.Context, uid uuid.UUID) ([]uuid.UUID, error) {
+	var ids []uuid.UUID
+	err := r.db.UserGroup.Query().Where(usergroup.UserID(uid)).Unique(true).Select(usergroup.FieldGroupID).Scan(ctx, &ids)
+	return ids, err
+}
+
 func (r *UserRepository) SetSettings(ctx context.Context, uid uuid.UUID, settings map[string]interface{}) error {
 	ctx, span := entityTracer().Start(ctx, "repo.UserRepository.SetSettings",
 		trace.WithAttributes(

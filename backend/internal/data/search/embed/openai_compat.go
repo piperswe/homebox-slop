@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -147,7 +148,10 @@ func (p *openAICompatProvider) embed(ctx context.Context, client *http.Client, t
 func (p *openAICompatProvider) send(client *http.Client, req *http.Request, count int) ([][]float32, error) {
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("embed(%s): request failed: %w", p.opts.name, err)
+		if errors.Is(err, httputil.ErrNonLocalHTTP) {
+			return nil, httputil.ErrNonLocalHTTP
+		}
+		return nil, inferenceTransportError(fmt.Errorf("embed(%s): request failed", p.opts.name), err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
@@ -178,6 +182,7 @@ func (p *openAICompatProvider) send(client *http.Client, req *http.Request, coun
 	out := make([][]float32, count)
 	seen := make([]bool, count)
 	targetDims := p.opts.dimensions
+	batchDims := 0
 	for _, item := range parsed.Data {
 		if item.Index < 0 || item.Index >= count {
 			return nil, fmt.Errorf("embed(%s): invalid vector index %d", p.opts.name, item.Index)
@@ -188,6 +193,12 @@ func (p *openAICompatProvider) send(client *http.Client, req *http.Request, coun
 		seen[item.Index] = true
 
 		vec := item.Embedding
+		if targetDims == 0 {
+			if len(vec) == 0 || (batchDims != 0 && len(vec) != batchDims) {
+				return nil, fmt.Errorf("embed(%s): inconsistent or empty embedding dimensions", p.opts.name)
+			}
+			batchDims = len(vec)
+		}
 		if targetDims > 0 && len(vec) != targetDims {
 			if len(vec) > targetDims && p.opts.supportsMRL {
 				vec = TruncateAndNormalize(vec, targetDims)

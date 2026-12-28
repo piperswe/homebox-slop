@@ -25,6 +25,7 @@ type robustIntent struct {
 	kind           string
 	colors         []string
 	excludedColors []string
+	disclaimed     []string
 	size           *sizeConstraint
 	large          bool
 }
@@ -263,7 +264,7 @@ func locationQualifier(words []string, start int) (int, bool, bool) {
 func buildRobustIntent(q string, rows []*ent.Entity) robustIntent {
 	query, locs := resolveIntentLocation(q, rows)
 	n := normPhrase(query)
-	i := robustIntent{query: query, terms: informativeTerms(query), locations: locs, large: oneOf(n, "large", "big", "huge")}
+	i := robustIntent{query: query, locations: locs, large: oneOf(n, "large", "big", "huge")}
 	switch {
 	case oneOf(n, "power tools", "power tool", "powered tools", "cordless tools", "electric tools", "cordless drill"):
 		i.kind = "power-tool"
@@ -295,37 +296,80 @@ func buildRobustIntent(q string, rows []*ent.Entity) robustIntent {
 		i.kind = "book"
 	}
 	i.kind = explicitAccessoryKind(i.kind, query)
-	colorTerms := normWords(query)
-	for index, word := range colorTerms {
-		colorTerms[index] = normalTerm(word)
-	}
-	colorQuery := strings.Join(colorTerms, " ")
-	for _, c := range []string{"black", "white", "red", "green", "blue", "purple", "pink", "orange", "yellow", "gray", "silver", "gold", "brown", "clear"} {
-		if oneOf(colorQuery, "not "+c, "without "+c, "excluding "+c, "except "+c) {
-			i.excludedColors = append(i.excludedColors, normalTerm(c))
-		} else if phrase(colorQuery, c) {
-			i.colors = append(i.colors, normalTerm(c))
-		}
-	}
-	if len(i.excludedColors) > 0 {
-		filtered := i.terms[:0]
-		for _, t := range i.terms {
-			excluded := t == "not" || t == "without" || t == "except" || t == "excluding"
-			for _, c := range i.excludedColors {
-				excluded = excluded || t == c
-			}
-			if !excluded {
-				filtered = append(filtered, t)
-			}
-		}
-		i.terms = filtered
-	}
+	i.readQualifiers(query)
 	if m := sizePattern.FindStringSubmatch(q); len(m) > 0 {
 		if value, err := strconv.ParseFloat(m[2], 64); err == nil && value > 0 {
 			i.size = &sizeConstraint{op: strings.ToLower(m[1]), value: value}
 		}
 	}
 	return i
+}
+
+var searchColors = []string{"black", "white", "red", "green", "blue", "purple", "pink", "orange", "yellow", "gray", "silver", "gold", "brown", "clear", "off-white", "blue-green", "gray-blue", "yellow-green"}
+
+func qualifierWords(text string) []string {
+	words := strings.FieldsFunc(textutils.Fold(text), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '-'
+	})
+	result := make([]string, 0, len(words))
+	for _, word := range words {
+		word = strings.Trim(word, "-")
+		if slices.Contains(searchColors, word) {
+			result = append(result, word)
+		} else {
+			result = append(result, normWords(word)...)
+		}
+	}
+	return result
+}
+
+func (i *robustIntent) readQualifiers(query string) {
+	var positive []string
+	negated, colorList := false, false
+	for _, word := range qualifierWords(query) {
+		word = normalTerm(word)
+		switch word {
+		case "without", "not", "no", "except", "excluding":
+			negated, colorList = true, false
+			continue
+		case "with", "plus", "including", "but", "on", "in", "at", "from", "inside":
+			negated, colorList = false, false
+		case "and", "or", "nor", "a", "an", "the", "any":
+			continue
+		case "one", "ones":
+			if negated {
+				negated, colorList = false, false
+				continue
+			}
+		}
+		if slices.Contains(searchColors, word) {
+			if negated {
+				if !slices.Contains(i.excludedColors, word) {
+					i.excludedColors = append(i.excludedColors, word)
+				}
+				colorList = true
+				continue
+			}
+			if !slices.Contains(i.colors, word) {
+				i.colors = append(i.colors, word)
+			}
+		}
+		if negated && (!colorList || slices.Contains([]string{"lens", "case", "bag", "battery", "strap", "mount", "stand", "remote", "nozzle", termCharger}, word)) {
+			i.disclaimed = append(i.disclaimed, word)
+			continue
+		}
+		negated, colorList = false, false
+		positive = append(positive, word)
+	}
+	i.terms = informativeTerms(strings.Join(positive, " "))
+}
+
+func colorTerms(text string) map[string]bool {
+	colors := map[string]bool{}
+	for _, word := range qualifierWords(text) {
+		colors[normalTerm(word)] = true
+	}
+	return colors
 }
 
 // Accessory nouns can be the actual object, rather than incidental device
@@ -603,7 +647,7 @@ func colorEvidence(i robustIntent, row *ent.Entity) float64 {
 	if len(i.colors) == 0 {
 		return 0
 	}
-	name := termSet(row.Name)
+	name := colorTerms(row.Name)
 	count := 0
 	for _, c := range i.colors {
 		if name[c] {
@@ -615,7 +659,7 @@ func colorEvidence(i robustIntent, row *ent.Entity) float64 {
 	}
 	// Only explicit other colors in the name support a contradiction. Do not
 	// infer absent colors from text (the photo can show them).
-	for _, c := range []string{"black", "white", "red", "green", "blue", "purple", "pink", "orange", "yellow", "gray", "silver", "gold", "brown"} {
+	for _, c := range searchColors {
 		if name[c] {
 			return -.35
 		}
@@ -660,7 +704,7 @@ func rankPrior(ids []uuid.UUID) map[uuid.UUID]float64 {
 }
 
 func excludesColor(i robustIntent, row *ent.Entity) bool {
-	colors := termSet(row.Name)
+	colors := colorTerms(row.Name)
 	for _, c := range i.excludedColors {
 		if colors[c] {
 			return true
@@ -735,6 +779,15 @@ func robustRerank(i robustIntent, rows []*ent.Entity, docs map[uuid.UUID]experim
 			continue
 		}
 		score := scoreEvidence(ev, signals) + 1.2*tp[row.ID] + .9*jp[row.ID] + .55*pp[row.ID] + .45*lp[row.ID]
+		if len(i.disclaimed) != 0 {
+			name := termSet(row.Name)
+			for _, term := range i.disclaimed {
+				if name[term] {
+					score -= 3
+					break
+				}
+			}
+		}
 		ranked = append(ranked, rankedScore{row.ID, score})
 	}
 	return descending(ranked)

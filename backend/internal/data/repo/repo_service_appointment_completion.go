@@ -114,7 +114,7 @@ func validateAppointmentCompletion(appointment *ent.ServiceAppointment, in Servi
 		if !intact || !appointmentStatusAvailable(status) || status.State == garage.ScheduleWaiting {
 			return fmt.Errorf("%w: this booked occurrence is unavailable; refresh the appointment", ErrServiceRevision)
 		}
-		if status.Baseline != nil && in.Visit.Date < status.Baseline.Earliest {
+		if status.Baseline != nil && in.Visit.Date <= status.Baseline.Latest {
 			return fmt.Errorf("%w: the performed work predates this service occurrence", garage.ErrServiceInput)
 		}
 		if optionalScheduleID(performed.ExpectedLink) != status.ChecklistLinkID {
@@ -126,6 +126,19 @@ func validateAppointmentCompletion(appointment *ent.ServiceAppointment, in Servi
 		}
 	}
 	return nil
+}
+
+func appointmentOccurrenceStillAvailable(statuses map[garage.ServiceOccurrenceKey]garage.ServicePlanProgress, key garage.ServiceOccurrenceKey) bool {
+	if key.Phase != scheduleConditionMode {
+		return appointmentStatusAvailable(statuses[key])
+	}
+	for occurrence, status := range statuses {
+		occurrence.AnchorID = key.AnchorID
+		if occurrence == key && appointmentStatusAvailable(status) {
+			return true
+		}
+	}
+	return false
 }
 
 func (r *GarageRepository) finishAppointmentTargets(ctx context.Context, tx *ent.Tx, appointment *ent.ServiceAppointment, gid, itemID, visitID uuid.UUID, performed []AppointmentPerformedWork, after map[garage.ServiceOccurrenceKey]garage.ServicePlanProgress, now time.Time) error {
@@ -154,7 +167,7 @@ func (r *GarageRepository) finishAppointmentTargets(ctx context.Context, tx *ent
 				}, now); err != nil {
 					return err
 				}
-			} else if appointmentStatusAvailable(after[key]) {
+			} else if appointmentOccurrenceStillAvailable(after, key) {
 				return fmt.Errorf("%w: the performed line does not advance this occurrence; check the service date and reading", garage.ErrServiceInput)
 			}
 			change.SetOutcome(serviceappointmenttarget.OutcomePerformed).SetPerformedLineID(line.ID)

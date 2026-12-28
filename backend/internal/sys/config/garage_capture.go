@@ -1,6 +1,9 @@
 package config
 
-import "strings"
+import (
+	"net/url"
+	"strings"
+)
 
 const (
 	OpenRouterCaptureProvider = "openrouter"
@@ -97,16 +100,28 @@ func (c GarageCaptureConf) TaskModels(task string) []CaptureModel {
 }
 
 func (c EmbeddingConf) OpenRouterCaptureKey() string {
-	if strings.EqualFold(strings.TrimSpace(c.Provider), OpenRouterCaptureProvider) {
-		switch strings.TrimRight(strings.TrimSpace(c.BaseURL), "/") {
-		case "", "https://openrouter.ai/api/v1", "https://openrouter.ai/api/v1/embeddings":
-			if key := strings.TrimSpace(c.APIKey); key != "" {
-				return key
-			}
+	if strings.EqualFold(strings.TrimSpace(c.Provider), OpenRouterCaptureProvider) && nativeOpenRouterEmbeddingURL(c.BaseURL) {
+		if key := strings.TrimSpace(c.APIKey); key != "" {
+			return key
 		}
 	}
-	if strings.TrimRight(strings.TrimSpace(c.RobustRerankEndpoint), "/") == OpenRouterRerankEndpoint {
-		return strings.TrimSpace(c.RobustRerankAPIKey)
+	effective := c.EffectiveRerank()
+	if strings.TrimRight(strings.TrimSpace(effective.RobustRerankEndpoint), "/") == OpenRouterRerankEndpoint {
+		return strings.TrimSpace(effective.RobustRerankAPIKey)
 	}
 	return ""
+}
+
+func nativeOpenRouterEmbeddingURL(raw string) bool {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return true
+	}
+	u, err := url.Parse(raw)
+	if err != nil || !strings.EqualFold(u.Scheme, "https") || !strings.EqualFold(u.Hostname(), "openrouter.ai") ||
+		(u.Port() != "" && u.Port() != "443") || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
+		return false
+	}
+	path := strings.TrimRight(u.EscapedPath(), "/")
+	return path == "/api/v1" || path == "/api/v1/embeddings"
 }

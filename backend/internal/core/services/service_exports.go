@@ -26,6 +26,7 @@ import (
 	"gocloud.dev/gcerrors"
 	"gocloud.dev/pubsub"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageenergyevent"
@@ -2521,6 +2522,9 @@ func prepareArchiveRow(spec tableSpec, version int, row map[string]any) error {
 		at, err := time.Parse(time.RFC3339Nano, raw)
 		if err != nil {
 			return fmt.Errorf("invalid energy timestamp in %s: %w", column, err)
+		}
+		if at.Nanosecond() != 0 {
+			return fmt.Errorf("%w: energy timestamps must use whole seconds", garage.ErrEnergyInput)
 		}
 		// Use the driver's timestamp representation so SQLite comparisons match live writes.
 		row[column] = at.UTC()

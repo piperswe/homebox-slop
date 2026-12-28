@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -138,7 +139,7 @@ func reviseScheduleDuty(ctx context.Context, tx *ent.Tx, gid, itemID, planID uui
 	if err != nil {
 		return err
 	}
-	rules, err := tx.ScheduleRule.Query().Where(schedulerule.PlanID(planID), schedulerule.Retired(false)).IDs(ctx)
+	rules, err := tx.ScheduleRule.Query().Where(schedulerule.PlanID(planID)).IDs(ctx)
 	if err != nil {
 		return err
 	}
@@ -148,11 +149,8 @@ func reviseScheduleDuty(ctx context.Context, tx *ent.Tx, gid, itemID, planID uui
 	}
 	for _, previous := range rows {
 		def := scheduleDefinitionFromRow(previous)
-		changes := false
-		for _, limit := range def.Limits {
-			changes = changes || limit.Variant == scheduleSevereRepeat || limit.Variant == scheduleSevereInitial
-		}
-		if !changes {
+		if reflect.DeepEqual(def.interval(previous.RuleID, previous.RuleID, !severe, 0),
+			def.interval(previous.RuleID, previous.RuleID, severe, 0)) {
 			continue
 		}
 		slot, err := fixedAdoptionSlot(ctx, tx.Client(), gid, itemID, previous.RuleID, def, severe, today, nil)

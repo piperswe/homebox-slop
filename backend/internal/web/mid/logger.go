@@ -17,7 +17,9 @@ type spy struct {
 }
 
 func (s *spy) WriteHeader(status int) {
-	s.status = status
+	if s.status == 0 && (status >= 200 || status == http.StatusSwitchingProtocols) {
+		s.status = status
+	}
 	s.ResponseWriter.WriteHeader(status)
 }
 
@@ -63,7 +65,11 @@ func Logger(l zerolog.Logger) func(http.Handler) http.Handler {
 			if routeCtx := chi.RouteContext(r.Context()); routeCtx != nil && routeCtx.RoutePattern() != "" {
 				pattern = routeCtx.RoutePattern()
 			}
-			l.Info().Ctx(r.Context()).Str("method", r.Method).Str("path", pattern).Int("status", s.status).Str("rid", reqID).Msg("request finished")
+			status := s.status
+			if status == 0 {
+				status = http.StatusOK
+			}
+			l.Info().Ctx(r.Context()).Str("method", r.Method).Str("path", pattern).Int("status", status).Str("rid", reqID).Msg("request finished")
 		})
 	}
 }

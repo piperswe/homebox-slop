@@ -3,11 +3,15 @@ package embed
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"fmt"
 	"image"
+	"image/jpeg"
 	"image/png"
 	"math"
 	"sort"
+
+	"golang.org/x/image/draw"
 )
 
 // Region is a normalized bounding box in the original image's coordinate space.
@@ -52,6 +56,12 @@ func WithIdentityRegions(provider RegionProvider, identity string) RegionProvide
 	return provider
 }
 
+// CheckPhoto verifies that bytes decode to an image within the provider limits.
+func CheckPhoto(data []byte) error {
+	_, err := decodeBoundedImage(data)
+	return err
+}
+
 func decodeBoundedImage(data []byte) (image.Image, error) {
 	if len(data) == 0 || len(data) > MaxImageBytes {
 		return nil, fmt.Errorf("invalid image size")
@@ -62,6 +72,54 @@ func decodeBoundedImage(data []byte) (image.Image, error) {
 	}
 	im, _, err := image.Decode(bytes.NewReader(data))
 	return im, err
+}
+
+func boundedJPEGDataURI(ctx context.Context, data []byte) (string, error) {
+	const prefix = "data:image/jpeg;base64,"
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	im, err := decodeBoundedImage(data)
+	if err != nil {
+		return "", err
+	}
+	if _, ok := im.(*image.YCbCr); ok && len(data) > 2 && data[0] == 0xff && data[1] == 0xd8 {
+		return prefix + base64.StdEncoding.EncodeToString(data), nil
+	}
+	if opacity, ok := im.(interface{ Opaque() bool }); !ok || !opacity.Opaque() {
+		bounds := im.Bounds()
+		opaque := image.NewRGBA(bounds)
+		draw.Draw(opaque, bounds, image.White, image.Point{}, draw.Src)
+		draw.Draw(opaque, bounds, im, bounds.Min, draw.Over)
+		im = opaque
+	}
+	var encoded bytes.Buffer
+	for _, quality := range []int{85, 70, 60} {
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
+		encoded.Reset()
+		if err := jpeg.Encode(&encoded, im, &jpeg.Options{Quality: quality}); err != nil {
+			return "", err
+		}
+		if encoded.Len() <= MaxImageBytes {
+			return prefix + base64.StdEncoding.EncodeToString(encoded.Bytes()), nil
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	bounds := im.Bounds()
+	reduced := image.NewRGBA(image.Rect(0, 0, max(1, bounds.Dx()/2), max(1, bounds.Dy()/2)))
+	draw.ApproxBiLinear.Scale(reduced, reduced.Bounds(), im, bounds, draw.Src, nil)
+	encoded.Reset()
+	if err := jpeg.Encode(&encoded, reduced, &jpeg.Options{Quality: 85}); err != nil {
+		return "", err
+	}
+	if encoded.Len() > MaxImageBytes {
+		return "", fmt.Errorf("encoded image exceeds limit")
+	}
+	return prefix + base64.StdEncoding.EncodeToString(encoded.Bytes()), nil
 }
 
 // GeometricRegions identifies pixels that differ from the border average as a

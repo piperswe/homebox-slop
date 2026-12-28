@@ -15,6 +15,9 @@ import (
 	"github.com/boombuler/barcode/qr"
 	"github.com/rs/zerolog/log"
 	"golang.org/x/image/draw"
+	"golang.org/x/image/font"
+	"golang.org/x/image/font/basicfont"
+	"golang.org/x/image/math/fixed"
 )
 
 // BarcodeFormat represents supported barcode types
@@ -83,12 +86,48 @@ func GenerateBarcode(format BarcodeFormat, content string, opts BarcodeOptions) 
 		return nil, fmt.Errorf("failed to generate %s barcode: %w", format, err)
 	}
 
+	if opts.IncludeText {
+		return barcodeWithText(bc, format, opts)
+	}
+
 	// Scale to target size
 	if opts.Width > 0 && opts.Height > 0 {
 		return scaleToFit(bc, format, opts.Width, opts.Height)
 	}
 
 	return bc, nil
+}
+
+func barcodeWithText(bc barcode.Barcode, format BarcodeFormat, opts BarcodeOptions) (image.Image, error) {
+	face := basicfont.Face7x13
+	text := bc.Content()
+	fontHeight := face.Metrics().Height.Ceil()
+	width, height := opts.Width, opts.Height
+	if width <= 0 || height <= 0 {
+		width = max(bc.Bounds().Dx(), font.MeasureString(face, text).Ceil())
+		height = bc.Bounds().Dy() + fontHeight
+	}
+	if height <= fontHeight || width < face.Advance {
+		return scaleToFit(bc, format, width, height)
+	}
+	if height > maxRenderPixels/width {
+		return nil, errRenderLimit
+	}
+	bars, err := scaleToFit(bc, format, width, height-fontHeight)
+	if err != nil {
+		return nil, err
+	}
+	result := image.NewRGBA(image.Rect(0, 0, width, height))
+	draw.Draw(result, result.Bounds(), image.White, image.Point{}, draw.Src)
+	draw.Draw(result, image.Rect(0, 0, width, height-fontHeight), bars, bars.Bounds().Min, draw.Src)
+	pen := font.Drawer{Dst: result, Src: image.Black, Face: face}
+	if textWidth := pen.MeasureString(text).Ceil(); textWidth <= width {
+		pen.Dot = fixed.P((width-textWidth)/2, height-fontHeight+face.Metrics().Ascent.Ceil())
+		pen.DrawString(text)
+	} else {
+		return scaleToFit(bc, format, width, height)
+	}
+	return result, nil
 }
 
 // scaleToFit scales a barcode into a width x height box. barcode.Scale only
@@ -138,6 +177,9 @@ func normalizeNumeric(content string, dataLen int) (string, error) {
 		return r
 	}, content)
 
+	if digits == "" {
+		return "", fmt.Errorf("barcode content must contain digits")
+	}
 	for _, r := range digits {
 		if r < '0' || r > '9' {
 			return "", fmt.Errorf("content %q is not numeric", content)

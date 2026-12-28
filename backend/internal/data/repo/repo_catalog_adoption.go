@@ -323,7 +323,12 @@ func buildCatalogActions(ctx context.Context, db *ent.Client, gid uuid.UUID, bef
 	index *catalog.Catalog, in CatalogAdoptionInput, data catalogStatusData, vehicle catalog.Vehicle) ([]catalogAction, error) {
 	actions := make([]catalogAction, 0, len(in.Selections))
 	seen := map[string]bool{}
-	alternatives := map[string]bool{}
+	type alternativeTask struct {
+		operation string
+		name      string
+		role      uuid.UUID
+	}
+	alternatives := map[alternativeTask]bool{}
 	var planRules []ScheduleRuleView
 	for _, plan := range before.Plans {
 		if plan.ID == planID {
@@ -340,13 +345,15 @@ func buildCatalogActions(ctx context.Context, db *ent.Client, gid uuid.UUID, bef
 		if !fits || len(missing) > 0 {
 			return nil, fmt.Errorf("%w: confirm exact vehicle applicability for %s", catalog.ErrInput, selection.Key)
 		}
-		id := optionalScheduleID(selection.RoleID).String()
-		if seen[rule.Operation+id] || (rule.Alternative != "" && alternatives[rule.Alternative+id]) {
+		role := optionalScheduleID(selection.RoleID)
+		id := role.String()
+		alternative := alternativeTask{operation: rule.Operation, name: rule.Alternative, role: role}
+		if seen[rule.Operation+id] || (rule.Alternative != "" && alternatives[alternative]) {
 			return nil, fmt.Errorf("%w: choose one compatible rule per task", catalog.ErrInput)
 		}
 		seen[rule.Operation+id] = true
 		if rule.Alternative != "" {
-			alternatives[rule.Alternative+id] = true
+			alternatives[alternative] = true
 		}
 		observation, err := validateCatalogRole(ctx, db, before.ItemID, rule, selection, data)
 		if err != nil {
@@ -386,7 +393,7 @@ func previousCatalogRule(planRules []ScheduleRuleView, rule catalog.Rule, select
 			return nil, fmt.Errorf("%w: this plan already has an active rule for the selected task", ErrServiceRevision)
 		}
 		if peer.CatalogSource != nil && peer.Target.RoleID == optionalScheduleID(selection.RoleID) &&
-			(peer.CatalogSource.Rule.Key == rule.Key || (!peer.Retired && rule.Alternative != "" && peer.CatalogSource.Rule.Alternative == rule.Alternative)) {
+			(peer.CatalogSource.Rule.Key == rule.Key || (!peer.Retired && peer.Target.Operation == rule.Operation && rule.Alternative != "" && peer.CatalogSource.Rule.Alternative == rule.Alternative)) {
 			return nil, fmt.Errorf("%w: review the existing adopted rule", ErrServiceRevision)
 		}
 	}

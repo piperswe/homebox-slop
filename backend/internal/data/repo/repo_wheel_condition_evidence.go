@@ -173,7 +173,7 @@ func (s wheelConditionSource) lastCornerChange(item uuid.UUID, position string) 
 		if role == nil {
 			return
 		}
-		isNestedTire := spec.Kind == garage.TireKind && role.Position == garage.WheelNestedSlot
+		isNestedTire := spec.Kind != garage.InnerTubeKind && role.Position == garage.WheelNestedSlot
 		if isWheelCornerRole(role) || isNestedTire {
 			if corner, found := s.timeline.positionOf(mount.PartID, item, at, opening); found && corner == position {
 				latest = at

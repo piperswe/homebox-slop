@@ -499,3 +499,54 @@ func TestRobustColorSynonymsAndPlainAccessorySearch(t *testing.T) {
 	require.Equal(t, "tool-case", buildRobustIntent("tool box", nil).kind)
 	require.Equal(t, termCamera, buildRobustIntent("camera with box", nil).kind)
 }
+
+func TestRobustNegatedColorsAndAccessoryRanking(t *testing.T) {
+	for _, test := range []struct {
+		query string
+		want  []string
+	}{
+		{"camera no black", []string{"black"}},
+		{"camera not a black one", []string{"black"}},
+		{"camera without black and red", []string{"black", "red"}},
+		{"camera without off-white", []string{"off-white"}},
+	} {
+		t.Run(test.query, func(t *testing.T) {
+			intent := buildRobustIntent(test.query, nil)
+			require.Equal(t, test.want, intent.excludedColors)
+			require.Empty(t, intent.colors)
+			require.Equal(t, []string{"camera"}, intent.terms)
+		})
+	}
+	camera := &ent.Entity{ID: uuid.New(), Name: "Compact Camera"}
+	bundle := &ent.Entity{ID: uuid.New(), Name: "Canon Camera with Lens"}
+	rows := []*ent.Entity{bundle, camera}
+	for _, query := range []string{"camera without lens", "camera not lens"} {
+		intent := buildRobustIntent(query, rows)
+		eligible := map[uuid.UUID]bool{camera.ID: true, bundle.ID: true}
+		ids := robustRerank(intent, rows, nil, eligible, nil, nil, nil, nil, nil, nil, nil, .3, .3)
+		require.Equal(t, []uuid.UUID{camera.ID, bundle.ID}, ids)
+	}
+}
+
+func TestIndexJobsStopConsumingWhenRequested(t *testing.T) {
+	started := make(chan struct{}, 4)
+	release := make(chan struct{})
+	go func() {
+		for range cap(started) {
+			<-started
+		}
+		close(release)
+	}()
+	consumed := 0
+	RunIndexJobs(t.Context(), cap(started), 10, func(i int) int {
+		if i < cap(started) {
+			started <- struct{}{}
+			<-release
+		}
+		return i
+	}, func(int) bool {
+		consumed++
+		return false
+	})
+	require.Equal(t, 1, consumed)
+}

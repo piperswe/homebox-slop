@@ -263,7 +263,7 @@ func (c EmbeddingConf) GeminiKey() string {
 	if key := strings.TrimSpace(c.ImageAPIKey); key != "" {
 		return key
 	}
-	if strings.EqualFold(c.Provider, "openrouter") && c.BaseURL == "" {
+	if strings.EqualFold(strings.TrimSpace(c.Provider), "openrouter") && strings.TrimSpace(c.BaseURL) == "" {
 		return strings.TrimSpace(c.APIKey)
 	}
 	return ""
@@ -383,7 +383,7 @@ func (c EmbeddingConf) Validate() error {
 	if c.ImageSearch && !c.Experimental {
 		return errors.New("search.embedding.image_search requires experimental mode")
 	}
-	if c.ImageJointWeight < 0 || c.ImageSemanticWeight < 0 || c.ImageTextMinScore < 0 || c.ImageTextMinScore > 1 {
+	if c.ImageJointWeight < 0 || c.ImageSemanticWeight < 0 || !(c.ImageTextMinScore >= 0 && c.ImageTextMinScore <= 1) {
 		return errors.New("image semantic weight must be nonnegative and image text min score in [0,1]")
 	}
 	if c.ImageJoint && (!c.ImageCrossModal || (c.ImageEndpoint == "" && !c.RecommendedSearch())) {
@@ -449,13 +449,20 @@ func (c EmbeddingConf) Validate() error {
 		}
 	}
 
-	if provider == "cloudflare" && strings.TrimSpace(c.AccountID) == "" {
-		return errors.New("search.embedding.account_id is required for cloudflare provider")
+	if provider == "cloudflare" && !ValidCloudflareAccountSegment(strings.TrimSpace(c.AccountID)) {
+		return errors.New("search.embedding.account_id must be a valid Cloudflare account identifier")
 	}
-	if !allowKeyless && strings.TrimSpace(c.APIKey) == "" && (!c.RecommendedSearch() || c.BaseURL != "" || provider == "cloudflare") {
+	if !allowKeyless && strings.TrimSpace(c.APIKey) == "" && (!c.RecommendedSearch() || strings.TrimSpace(c.BaseURL) != "" || provider == "cloudflare") {
 		return fmt.Errorf("search.embedding.api_key is required for %s provider", provider)
 	}
 	return nil
+}
+
+// ValidCloudflareAccountSegment checks that an account identifier occupies exactly one URL path segment.
+func ValidCloudflareAccountSegment(account string) bool {
+	return account != "" && account != "." && account != ".." && !strings.ContainsFunc(account, func(r rune) bool {
+		return (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (r < '0' || r > '9') && r != '-' && r != '_' && r != '.'
+	})
 }
 
 // MeilisearchConf configures the connection to a Meilisearch instance when

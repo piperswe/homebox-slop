@@ -8,9 +8,13 @@ import (
 	"testing"
 )
 
+const testCombustion = "combustion"
+
+const testPowertrainSelector = "powertrain"
+
 func TestBundledCatalogExactApplicability(t *testing.T) {
 	index := BuiltIn()
-	vehicle := Vehicle{Kind: "automobile", Make: "BMW", Model: "M3", Market: "US", Year: 2026, Profile: map[string]string{"trim": "base", "powertrain": "gasoline", "drivetrain": "RWD", propulsionSelector: "combustion"}}
+	vehicle := Vehicle{Kind: "automobile", Make: "BMW", Model: "M3", Market: "US", Year: 2026, Profile: map[string]string{"trim": "base", testPowertrainSelector: "gasoline", "drivetrain": "RWD", propulsionSelector: testCombustion}}
 	matches := index.Match(vehicle, map[string]string{"transmission": "manual"}, Normal)
 	if len(matches) != 3 {
 		t.Fatalf("expected three distinct M3 running-in rules, got %d", len(matches))
@@ -21,7 +25,7 @@ func TestBundledCatalogExactApplicability(t *testing.T) {
 		}
 	}
 	for _, change := range []func(*Vehicle){
-		func(v *Vehicle) { v.Year = 2025 }, func(v *Vehicle) { v.Market = "CA" }, func(v *Vehicle) { v.Profile = map[string]string{"powertrain": "diesel"} },
+		func(v *Vehicle) { v.Year = 2025 }, func(v *Vehicle) { v.Market = "CA" }, func(v *Vehicle) { v.Profile = map[string]string{testPowertrainSelector: "diesel"} },
 	} {
 		other := vehicle
 		change(&other)
@@ -36,7 +40,7 @@ func TestBundledCatalogExactApplicability(t *testing.T) {
 
 func TestBundledCatalogPairedUnitsAndVehicleKinds(t *testing.T) {
 	index := BuiltIn()
-	rebel := Vehicle{Kind: "motorcycle", Make: "Honda", Model: "Rebel 500", Market: "US", Year: 2021, Profile: map[string]string{propulsionSelector: "combustion"}}
+	rebel := Vehicle{Kind: "motorcycle", Make: "Honda", Model: "Rebel 500", Market: "US", Year: 2021, Profile: map[string]string{propulsionSelector: testCombustion}}
 	answers := map[string]string{"engine": "471 cc", "modelCode": "CMX500"}
 	if got := index.Match(rebel, answers, Severe); len(got) != 0 {
 		t.Fatalf("normal-only guidance leaked to severe use: %+v", got)
@@ -72,18 +76,18 @@ func TestBundleValidationRejectsUnknownFieldsAndNamespaces(t *testing.T) {
 
 func TestVolvoApplicabilityUsesConfirmedPowertrainGroup(t *testing.T) {
 	index := BuiltIn()
-	vehicle := Vehicle{Kind: "automobile", Make: "Volvo", Model: "XC40", Market: "US", Year: 2023, Profile: map[string]string{propulsionSelector: "combustion"}}
+	vehicle := Vehicle{Kind: "automobile", Make: "Volvo", Model: "XC40", Market: "US", Year: 2023, Profile: map[string]string{propulsionSelector: testCombustion}}
 	match := index.Match(vehicle, nil, Normal)
-	if len(match) == 0 || !containsLabel(match[0].Missing, "powertrain") {
+	if len(match) == 0 || !containsLabel(match[0].Missing, testPowertrainSelector) {
 		t.Fatalf("ambiguous XC40 matched: %+v", match)
 	}
-	vehicle.Profile["powertrain"] = "internal combustion"
+	vehicle.Profile[testPowertrainSelector] = "internal combustion"
 	match = index.Match(vehicle, nil, Normal)
 	if len(match) == 0 || len(match[0].Missing) != 0 {
 		t.Fatalf("confirmed combustion XC40 failed to match: %+v", match)
 	}
 	for _, profile := range []map[string]string{
-		{propulsionSelector: "electric", "powertrain": "Recharge Pure Electric"}, {propulsionSelector: "combustion", "powertrain": "plug-in hybrid"},
+		{propulsionSelector: "electric", testPowertrainSelector: "Recharge Pure Electric"}, {propulsionSelector: testCombustion, testPowertrainSelector: "plug-in hybrid"},
 	} {
 		vehicle.Profile = profile
 		if got := index.Match(vehicle, nil, Normal); len(got) > 0 {
@@ -111,7 +115,7 @@ func TestReleaseMatchesIndependentReview(t *testing.T) {
 func TestCatalogRuleSnapshotsAreIndependent(t *testing.T) {
 	base := BuiltIn()
 	vehicle := Vehicle{Kind: "automobile", Make: "BMW", Model: "M3", Market: "US", Year: 2026,
-		Profile: map[string]string{"trim": "base", "powertrain": "gasoline", "drivetrain": "RWD", propulsionSelector: "combustion"}}
+		Profile: map[string]string{"trim": "base", testPowertrainSelector: "gasoline", "drivetrain": "RWD", propulsionSelector: testCombustion}}
 	found := base.Match(vehicle, map[string]string{"transmission": "manual"}, Normal)
 	if len(found) == 0 {
 		t.Fatal("no fixture matches")
@@ -148,7 +152,7 @@ func TestCatalogOverlapUsesComponentAndPowertrainSelectors(t *testing.T) {
 	}
 	same.Component = nil
 	same.Powertrains = nil
-	same.Profile = map[string]string{propulsionSelector: "combustion"}
+	same.Profile = map[string]string{propulsionSelector: testCombustion}
 	if overlap(base, same) || overlap(same, base) {
 		t.Fatal("disjoint profile propulsion overlapped")
 	}

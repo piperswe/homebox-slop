@@ -110,7 +110,9 @@ func scheduleSuppression(item ServiceScheduleSnapshot, plan SchedulePlanView, ru
 		return "rule_retired"
 	case !rule.Confirmed:
 		return "interval_needs_confirmation"
-	case rule.EffectiveFrom != "" && item.Today < rule.EffectiveFrom:
+	case (rule.Mode == scheduleConditionMode || rule.Mode == string(garage.ServiceRolling) ||
+		rule.Mode == string(garage.ServiceOnce) || rule.Mode == string(garage.ServiceFixed)) &&
+		rule.EffectiveFrom != "" && item.Today < rule.EffectiveFrom:
 		return "outside_rule_dates"
 	default:
 		return plan.schedule(plan.ID).Suppression(item.Today)
@@ -176,16 +178,20 @@ func (d scheduleData) evaluateScheduleTasks(input garage.ServiceIntervalInputs, 
 				continue
 			}
 			taskInput := input
+			occurrence := garage.ServiceOccurrenceKey{ContextID: c.ID, Phase: row.Mode}
+			taskDay, err := scheduleOccurrenceDay([]*ent.ScheduleContext{c}, occurrence, input.Today, now)
+			if err != nil {
+				return nil, err
+			}
+			if taskInput.Suppression == "" && def.EffectiveFrom != "" && taskDay < def.EffectiveFrom {
+				taskInput.Suppression = "outside_rule_dates"
+			}
 			// Storage follows the collection day, even when an event's checklist uses its own local day.
 			if storage != nil && (phase == garage.ServiceEventPreSession || phase == garage.ServicePreRide) && taskInput.Suppression == "" {
 				taskInput.Suppression = "in_storage"
 			}
 			task := def.task(rule.ID, row.ID, session)
 			status, err := d.evaluateTask(taskInput, task, c, cancelled[optionalScheduleID(c.SeriesID)], now)
-			if err != nil {
-				return nil, err
-			}
-			taskDay, err := scheduleOccurrenceDay([]*ent.ScheduleContext{c}, status.Occurrence, input.Today, now)
 			if err != nil {
 				return nil, err
 			}
