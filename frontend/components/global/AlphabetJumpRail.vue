@@ -11,31 +11,55 @@
   const rail = ref<HTMLElement | null>(null);
   const scrubbing = ref<string | null>(null);
 
-  function letterAt(event: PointerEvent): string {
-    const rect = rail.value!.getBoundingClientRect();
-    const index = Math.floor(((event.clientY - rect.top) / rect.height) * ALPHABET.length);
-    return ALPHABET[Math.max(0, Math.min(ALPHABET.length - 1, index))]!;
-  }
+  let pointerId: number | null = null;
 
-  function move(event: PointerEvent) {
-    const letter = letterAt(event);
-    if (letter === scrubbing.value) return;
-    scrubbing.value = letter;
+  function letterAt(clientY: number): string | null {
+    let nearest: string | null = null;
+    let gap = Infinity;
+    const buttons = rail.value?.querySelectorAll("button");
+    if (!buttons) return null;
+    for (const [index, button] of buttons.entries()) {
+      const { top, bottom } = button.getBoundingClientRect();
+      const letter = ALPHABET[index]!;
+      if (clientY >= top && clientY < bottom) return letter;
+      const distance = Math.min(Math.abs(top - clientY), Math.abs(bottom - clientY));
+      if (distance < gap) {
+        nearest = letter;
+        gap = distance;
+      }
+    }
+    return nearest;
   }
 
   function start(event: PointerEvent) {
-    rail.value!.setPointerCapture(event.pointerId);
-    scrubbing.value = null;
-    move(event);
+    if (!rail.value || event.button !== 0 || pointerId !== null) return;
+    rail.value.setPointerCapture(event.pointerId);
+    pointerId = event.pointerId;
+    scrubbing.value = letterAt(event.clientY);
   }
 
   function drag(event: PointerEvent) {
-    if (scrubbing.value !== null) move(event);
+    if (event.pointerId === pointerId) scrubbing.value = letterAt(event.clientY);
   }
 
-  function finish() {
-    if (scrubbing.value !== null) emit("jump", scrubbing.value);
+  function clear() {
+    pointerId = null;
     scrubbing.value = null;
+  }
+
+  function finish(event: PointerEvent) {
+    if (event.pointerId !== pointerId) return;
+    const letter = letterAt(event.clientY);
+    clear();
+    if (letter !== null) emit("jump", letter);
+  }
+
+  function cancel(event: PointerEvent) {
+    if (event.pointerId === pointerId) clear();
+  }
+
+  function lostCapture(event: PointerEvent) {
+    if (event.target === rail.value) cancel(event);
   }
 
   // Keyboard and assistive technology click without a pointer (detail 0).
@@ -52,7 +76,8 @@
     @pointerdown="start"
     @pointermove="drag"
     @pointerup="finish"
-    @pointercancel="scrubbing = null"
+    @pointercancel="cancel"
+    @lostpointercapture="lostCapture"
   >
     <button
       v-for="letter in ALPHABET"
