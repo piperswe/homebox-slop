@@ -245,12 +245,16 @@ func (r *AttachmentRepo) Suggest(ctx context.Context, gid, userID uuid.UUID, inp
 		}
 	}
 	for _, rule := range []struct{ category, token string }{
-		{"pcb_design", "kicad_pcb"}, {"schematic", "kicad_sch"}, {"driver", "driver"}, {"invoice", "invoice"},
-		{"receipt", "receipt"}, {"firmware", "firmware"}, {"datasheet", "datasheet"}, {string(attachment.TypeManual), string(attachment.TypeManual)},
-		{"warranty", "warranty"}, {"backup", "backup"}, {"screenshot", "screenshot"},
+		{"pcb_design", "kicad_pcb"}, {"schematic", "kicad_sch"}, {string(attachment.TypeDriver), ""}, {string(attachment.TypeInvoice), ""},
+		{string(attachment.TypeReceipt), ""}, {string(attachment.TypeFirmware), ""}, {string(attachment.TypeDatasheet), ""}, {string(attachment.TypeManual), ""},
+		{string(attachment.TypeWarranty), ""}, {string(attachment.TypeBackup), ""}, {string(attachment.TypeScreenshot), ""},
 	} {
-		if strings.Contains(tokenized, suggestionTokens(rule.token)) {
-			add(rule.category, "filename_match", rule.token, "high")
+		token := rule.token
+		if token == "" {
+			token = rule.category
+		}
+		if strings.Contains(tokenized, suggestionTokens(token)) {
+			add(rule.category, "filename_match", token, "high")
 		}
 	}
 	for _, kind := range []struct{ prefix, category string }{{"audio/", "audio"}, {"image/", "photo"}, {"video/", "video"}} {
