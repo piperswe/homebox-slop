@@ -1,6 +1,8 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { setSessionCookies } from "./session";
 
+test.use({ serviceWorkers: "block" });
+
 async function issueCollection(request: APIRequestContext) {
   const email = `issues-${crypto.randomUUID()}@example.com`;
   const password = "Garage issue fixture password";
@@ -98,6 +100,14 @@ test("confirms a failed measured check and retains the linked visit on reopening
   await expect(panel.getByRole("heading", { name: "Wheel runout" })).toBeVisible();
   await panel.getByRole("button", { name: "Other open issue", exact: true }).click();
   await expect(panel.getByRole("heading", { name: "Other open issue" })).toBeVisible();
+  await panel.getByRole("button", { name: "Inspections", exact: true }).click();
+  await page.route(
+    url => url.pathname.startsWith(root + "/issues/"),
+    route => route.fulfill({ status: 503, json: { error: "Issue temporarily unavailable" } }),
+    { times: 1 }
+  );
+  await panel.getByRole("button", { name: "View confirmed issue" }).click();
+  await expect(panel.getByRole("alert")).toHaveText("Issue temporarily unavailable");
   await panel.getByRole("button", { name: "Inspections", exact: true }).click();
   await panel.getByRole("button", { name: "View confirmed issue" }).click();
   await expect(panel.getByRole("heading", { name: "Wheel runout" })).toBeVisible();

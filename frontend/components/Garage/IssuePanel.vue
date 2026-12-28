@@ -26,11 +26,16 @@
   const { locale } = useI18n();
   const api = useUserApi();
   const { run, busy: recordBusy, error } = useGarageRecordScope(props.groupId);
+  const listScope = useGarageRecordScope(props.groupId);
   const attachmentsScope = useGarageRecordScope(props.groupId);
   const metersScope = useGarageRecordScope(props.groupId);
-  const busy = computed(() => recordBusy.value || attachmentsScope.busy.value || metersScope.busy.value);
+  const busy = computed(
+    () => recordBusy.value || listScope.busy.value || attachmentsScope.busy.value || metersScope.busy.value
+  );
   const errors = computed(() => [
-    ...new Set([error.value, attachmentsScope.error.value, metersScope.error.value].filter(Boolean)),
+    ...new Set(
+      [error.value, listScope.error.value, attachmentsScope.error.value, metersScope.error.value].filter(Boolean)
+    ),
   ]);
   const group = props.groupId;
   const item = props.itemId;
@@ -81,7 +86,7 @@
   }
 
   async function load(cursor?: string | null) {
-    const page = await run(signal =>
+    const page = await listScope.run(signal =>
       api.garage.issues(group, item, { cursor: cursor ?? undefined, open: openOnly.value }, signal)
     );
     if (!page) return;
@@ -134,7 +139,7 @@
 
   defineExpose({
     openIssue: async (id: string) => {
-      if (selection.value !== id) await Promise.all([select(id), load()]);
+      if (selection.value !== id || !detail.value) await Promise.all([select(id), load()]);
     },
     refreshObservation: async (issueId: string) => {
       if (selection.value === issueId) await readIssue(issueId);
