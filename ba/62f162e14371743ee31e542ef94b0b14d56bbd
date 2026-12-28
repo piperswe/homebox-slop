@@ -1,0 +1,55 @@
+backend/app/api/handlers/v1/v1_ctrl_wheels.go
+  s_63cfe4bc05be83::t_c345d0da3731f5 5,10,20-25,38-47
+backend/app/api/static/docs/docs.go
+  s_769f8d9d801a56::t_17d3830785fe33 8913-8924
+backend/app/api/static/docs/openapi-3.json
+  s_769f8d9d801a56::t_91a7de5916f408 9640-9655
+backend/app/api/static/docs/openapi-3.yaml
+  s_769f8d9d801a56::t_d5777e805ebf52 5845-5854
+backend/app/api/static/docs/swagger.json
+  s_769f8d9d801a56::t_cb8d2c0ee8873d 8910-8921
+backend/app/api/static/docs/swagger.yaml
+  s_769f8d9d801a56::t_79e12010396c67 18306-18313
+backend/internal/core/services/service_wheels.go
+  s_63cfe4bc05be83::t_a0f55cb1b5cdbf 8,14-18,23
+backend/internal/core/services/service_wheels_test.go
+  s_63cfe4bc05be83::t_5c79ddd2114274 48-83
+backend/internal/data/repo/repo_wheel_views.go
+  s_63cfe4bc05be83::t_a34e0ec23dea12 46,66-72
+docs/public/api/openapi-3.0.json
+  s_769f8d9d801a56::t_2f6a7e1916571b 9640-9655
+docs/public/api/openapi-3.0.yaml
+  s_769f8d9d801a56::t_ea0e5fbb678cc7 5845-5854
+docs/public/api/swagger-2.0.json
+  s_769f8d9d801a56::t_0654af93395dad 8910-8921
+docs/public/api/swagger-2.0.yaml
+  s_769f8d9d801a56::t_5efd2a1cace102 18306-18313
+frontend/components/Garage/WheelFitmentForm.vue
+  s_63cfe4bc05be83::t_2190c4c5ec9261 71-72,142,145,147,165-201,307,402,445,571-581
+frontend/lib/api/classes/garage.ts
+  s_63cfe4bc05be83::t_31d187f6f6ec22 526-533
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ba62f162e14371743ee31e542ef94b0b14d56bbd",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_769f8d9d801a56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be80-d74c-7a82-bb68-41ef1a2c350d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
