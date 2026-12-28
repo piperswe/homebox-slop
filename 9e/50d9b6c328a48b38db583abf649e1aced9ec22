@@ -1,0 +1,19 @@
+backend/internal/data/ent/schema/templates/traversal_select.tmpl
+  s_63cfe4bc05be83::t_89f0ac442f87aa 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9e50d9b6c328a48b38db583abf649e1aced9ec22",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
