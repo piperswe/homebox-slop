@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -120,6 +121,95 @@ func TestValueReport_Locations(t *testing.T) {
 	assert.Nil(t, parents[home])
 	require.NotNil(t, parents[garage])
 	assert.Equal(t, home, *parents[garage])
+}
+
+func TestValueReport_SubItemTotals(t *testing.T) {
+	ctx := context.Background()
+	f, other := newValueFixture(t), newValueFixture(t)
+	parent := f.item("kit", 100)
+	connector := f.create("archived case", f.itemType, parent, uuid.Nil)
+	require.NoError(t, tClient.Entity.UpdateOneID(connector).SetArchived(true).SetEstimatedMarketValue(900).Exec(ctx))
+	part := f.create("part", f.itemType, connector, uuid.Nil)
+	require.NoError(t, tClient.Entity.UpdateOneID(part).
+		SetQuantity(3).SetEstimatedMarketValue(25).SetLocationID(f.location("shelf", uuid.Nil)).Exec(ctx))
+
+	soldOnly := f.item("sold only", 10)
+	sold := f.create("sold", f.itemType, soldOnly, uuid.Nil)
+	require.NoError(t, tClient.Entity.UpdateOneID(sold).
+		SetSoldDate(time.Date(2025, 1, 2, 0, 0, 0, 0, time.UTC)).SetEstimatedMarketValue(600).Exec(ctx))
+
+	unknown := f.create("unknown", f.itemType, uuid.Nil, uuid.Nil)
+	f.create("unknown child", f.itemType, unknown, uuid.Nil)
+	zero := f.create("zero", f.itemType, uuid.Nil, uuid.Nil)
+	zeroChild := f.create("zero child", f.itemType, zero, uuid.Nil)
+	require.NoError(t, tClient.Entity.UpdateOneID(zeroChild).SetEstimatedMarketValue(0).Exec(ctx))
+
+	// Legacy relations bypass the write-time checks. Neither a location nor a
+	// foreign item can connect the kit to another branch.
+	nestedLocation := f.location("nested location", uuid.Nil)
+	require.NoError(t, tClient.Entity.UpdateOneID(nestedLocation).SetParentID(parent).Exec(ctx))
+	locationItem := f.create("located item", f.itemType, nestedLocation, uuid.Nil)
+	require.NoError(t, tClient.Entity.UpdateOneID(locationItem).SetEstimatedMarketValue(5).Exec(ctx))
+	foreign := other.item("foreign", 700)
+	require.NoError(t, tClient.Entity.UpdateOneID(foreign).SetParentID(parent).Exec(ctx))
+	local := f.item("local below foreign", 2)
+	require.NoError(t, tClient.Entity.UpdateOneID(local).SetParentID(foreign).Exec(ctx))
+
+	report, items := f.report()
+	require.NotNil(t, items["kit"].WithSubItems)
+	require.NotNil(t, items["kit"].WithSubItems.Value)
+	assert.InDelta(t, 125, *items["kit"].WithSubItems.Value, 0.001)
+	assert.InDelta(t, 100, *items["kit"].Value, 0.001)
+	assert.Nil(t, items["part"].WithSubItems)
+	assert.Nil(t, items["sold only"].WithSubItems)
+	require.NotNil(t, items["unknown"].WithSubItems)
+	assert.Nil(t, items["unknown"].WithSubItems.Value)
+	require.NotNil(t, items["zero"].WithSubItems)
+	require.NotNil(t, items["zero"].WithSubItems.Value)
+	assert.Zero(t, *items["zero"].WithSubItems.Value)
+	assert.Equal(t, ValueTotals{Total: 142, Household: 142, ItemCount: 9, ValuedCount: 6}, Totals(report.Items, report.Tags))
+
+	require.NoError(t, tRepos.Value.RecordMonthly(ctx, f.gid, time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC)))
+	history := f.history()
+	require.Len(t, history, 1)
+	assert.InDelta(t, 142, history[0].Total, 0.001)
+	assert.Equal(t, 9, history[0].ItemCount)
+}
+
+func TestValueReport_SubItemTotalsWithCycle(t *testing.T) {
+	ctx := context.Background()
+	f := newValueFixture(t)
+	first := f.item("first", 10)
+	second := f.create("second", f.itemType, first, uuid.Nil)
+	branch := f.create("branch", f.itemType, first, uuid.Nil)
+	require.NoError(t, tClient.Entity.UpdateOneID(first).SetParentID(second).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(second).SetEstimatedMarketValue(20).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(branch).SetEstimatedMarketValue(1).Exec(ctx))
+
+	_, items := f.report()
+	for _, name := range []string{"first", "second"} {
+		require.NotNil(t, items[name].WithSubItems, name)
+		require.NotNil(t, items[name].WithSubItems.Value, name)
+		assert.InDelta(t, 31, *items[name].WithSubItems.Value, 0.001, name)
+	}
+	assert.Nil(t, items["branch"].WithSubItems)
+}
+
+func TestValueReport_SubItemTotalsBeyondLocationDepthLimit(t *testing.T) {
+	ctx := context.Background()
+	f := newValueFixture(t)
+	parent := f.item("root", 1)
+	for i := range maxAncestorDepth + 1 {
+		child := f.create(fmt.Sprintf("child %d", i), f.itemType, uuid.Nil, uuid.Nil)
+		require.NoError(t, tClient.Entity.UpdateOneID(child).SetParentID(parent).Exec(ctx))
+		parent = child
+	}
+	require.NoError(t, tClient.Entity.UpdateOneID(parent).SetEstimatedMarketValue(42).Exec(ctx))
+
+	_, items := f.report()
+	require.NotNil(t, items["root"].WithSubItems)
+	require.NotNil(t, items["root"].WithSubItems.Value)
+	assert.InDelta(t, 43, *items["root"].WithSubItems.Value, 0.001)
 }
 
 func TestValueTotals(t *testing.T) {
