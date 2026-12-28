@@ -1,0 +1,120 @@
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_769f8d9d801a56::t_77a409e5b94da8 325-338,340-345,347-353
+  s_769f8d9d801a56::t_53456dde20ac7f 339,346
+frontend/locales/en.json
+  s_769f8d9d801a56::t_1378331ff8ccd2 3144-3148
+  s_769f8d9d801a56::t_0cfd32ddf39f10 3149
+frontend/lib/api/classes/items.ts
+  s_769f8d9d801a56::t_0cfd32ddf39f10 428-429,431
+  s_769f8d9d801a56::t_54b1185dcb6eba 430
+backend/internal/data/repo/repo_item_detail.go
+  s_769f8d9d801a56::t_1378331ff8ccd2 24-40
+frontend/test/e2e/adaptive-coverage.json
+  s_769f8d9d801a56::t_b3433438d17cba 1-431
+frontend/components/Item/CableTests.vue
+  s_769f8d9d801a56::t_0cfd32ddf39f10 23,129-130,172,265
+  s_769f8d9d801a56::t_94c9e1e5bc40e6 131
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_769f8d9d801a56::t_99ff474b408f73 335-337,515,520-525,791-798,800-808
+  s_769f8d9d801a56::t_dcffcd954f3957 799
+backend/internal/data/repo/repo_capture_matches.go
+  s_769f8d9d801a56::t_9745cacd5398d8 13,16,149-153
+frontend/components/Detail/CableFacts.vue
+  s_769f8d9d801a56::t_1378331ff8ccd2 12,64,66
+  s_769f8d9d801a56::t_0cfd32ddf39f10 14-15,21,23,25,85-90
+  s_769f8d9d801a56::t_ea6a4ba59c8343 2,65,93
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_769f8d9d801a56::t_abbc09d56f649d 1,485,491-498,542,544
+  s_769f8d9d801a56::t_3ffa1d060c7ed0 486,543,559
+frontend/components/Item/CablePorts.vue
+  s_769f8d9d801a56::t_0cfd32ddf39f10 16,169,177,190,197,280,328
+backend/internal/core/services/service_garage_capture_test.go
+  s_769f8d9d801a56::t_1f5d516ed7168b 255-261,890-901,903-920
+  s_769f8d9d801a56::t_7fc54302e30dcf 902
+  s_769f8d9d801a56::t_e290fef6f2b433 921
+frontend/pages/item/[id]/index.vue
+  s_769f8d9d801a56::t_99ff474b408f73 2,22-47
+frontend/test/e2e/attachment-previews.browser.spec.ts
+  s_769f8d9d801a56::t_abbc09d56f649d 108,113,165,170
+backend/internal/core/services/service_vehicles.go
+  s_769f8d9d801a56::t_1378331ff8ccd2 100-102
+frontend/lib/item-detail.test.ts
+  s_769f8d9d801a56::t_99ff474b408f73 2,126-133,135
+  s_769f8d9d801a56::t_cc72c992d2af1a 134,136-137
+docs/src/content/docs/en/advanced/garage-operations.mdx
+  s_769f8d9d801a56::t_304db31f853a3f 15-26
+backend/internal/core/services/service_cable_test.go
+  s_769f8d9d801a56::t_77a409e5b94da8 1062
+  s_769f8d9d801a56::t_1378331ff8ccd2 1060-1061,1063-1074,1079-1082
+  s_769f8d9d801a56::t_9745cacd5398d8 637-646
+backend/app/api/handlers/v1/v1_ctrl_cables.go
+  s_769f8d9d801a56::t_9745cacd5398d8 53,63-67
+frontend/pages/item/[id]/index/edit.vue
+  s_769f8d9d801a56::t_1378331ff8ccd2 325
+docs/src/content/docs/en/advanced/cable-library.mdx
+  s_769f8d9d801a56::t_304db31f853a3f 13-25
+frontend/components/Detail/ItemShell.vue
+  s_769f8d9d801a56::t_0cfd32ddf39f10 1423,1461,1467-1473,1475-1478,1642-1646
+  s_769f8d9d801a56::t_a132fe7c872b38 96-97
+  s_769f8d9d801a56::t_1378331ff8ccd2 113,256-258
+  s_769f8d9d801a56::t_1bc725963bc4b3 1474
+  s_769f8d9d801a56::t_626c9d36deff55 1456,1486,1650-1651,1660
+frontend/components/Item/CablePanel.vue
+  s_769f8d9d801a56::t_0cfd32ddf39f10 36
+  s_769f8d9d801a56::t_1819fe70feeaf2 233,465
+frontend/components/Item/WireStock.vue
+  s_769f8d9d801a56::t_0cfd32ddf39f10 21-26,28-31,33-45,56,61,84,89,114-115,142,159
+  s_769f8d9d801a56::t_f4878a2608fa12 32,113,120
+frontend/components/Detail/VehicleOverview.vue
+  s_769f8d9d801a56::t_1378331ff8ccd2 160,165
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_769f8d9d801a56::t_304db31f853a3f 12-32
+frontend/test/adaptive-coverage.test.ts
+  s_769f8d9d801a56::t_abbc09d56f649d 1-20,22-23,25-37,40
+  s_769f8d9d801a56::t_1f5b5d1d831c36 21,24,38-39
+backend/internal/data/repo/repo_cables.go
+  s_769f8d9d801a56::t_9745cacd5398d8 46-52,54,115-166
+  s_769f8d9d801a56::t_ffdd1026a4b43e 167
+frontend/composables/use-cable-detail.ts
+  s_769f8d9d801a56::t_0cfd32ddf39f10 1,6,13-15,17,19,21-24,26-27,31,33
+frontend/lib/item-detail.ts
+  s_769f8d9d801a56::t_99ff474b408f73 166-191
+backend/app/api/static/docs/docs.go
+  s_769f8d9d801a56::t_34932b64f00e7c 2547-2552,20506-20514,20568-20591,26470-26472
+backend/app/api/static/docs/openapi-3.json
+  s_769f8d9d801a56::t_092a35af16b05b 2847-2854,21860-21868,21922-21945,27824-27826
+backend/app/api/static/docs/openapi-3.yaml
+  s_769f8d9d801a56::t_b0769f09686d66 1729-1733,13771-13775,13811-13826,17885-17886
+backend/app/api/static/docs/swagger.json
+  s_769f8d9d801a56::t_0f9da5b6241470 2544-2549,20503-20511,20565-20588,26467-26469
+backend/app/api/static/docs/swagger.yaml
+  s_769f8d9d801a56::t_501f1865ab9cf4 4211-4215,4252-4267,8315-8316,14622-14625
+docs/public/api/openapi-3.0.json
+  s_769f8d9d801a56::t_1aa6706f290108 2847-2854,21860-21868,21922-21945,27824-27826
+docs/public/api/openapi-3.0.yaml
+  s_769f8d9d801a56::t_632a7ea66cd298 1729-1733,13771-13775,13811-13826,17885-17886
+docs/public/api/swagger-2.0.json
+  s_769f8d9d801a56::t_924c25797f142c 2544-2549,20503-20511,20565-20588,26467-26469
+docs/public/api/swagger-2.0.yaml
+  s_769f8d9d801a56::t_d588dc4b97115e 4211-4215,4252-4267,8315-8316,14622-14625
+docs/superpowers/plans/adaptive-item-handoff.md
+  s_769f8d9d801a56::t_8f6f1918130101 76-82
+frontend/components/Detail/VehiclePanels.vue
+  s_769f8d9d801a56::t_4d42cf8f96e98e 133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9b14da1435ededf708380497a6c896e7ee98aca8",
+  "prompts": {},
+  "sessions": {
+    "s_769f8d9d801a56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be80-d74c-7a82-bb68-41ef1a2c350d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
