@@ -14,7 +14,7 @@ import (
 
 // SeedDemoInventory fills missing demo fixtures while preserving edits in
 // installations that preddate the seed marker.
-func (svc *EntityService) SeedDemoInventory(ctx context.Context, uid, preferred uuid.UUID, email string, data io.Reader) error {
+func (svc *EntityService) SeedDemoInventory(ctx context.Context, uid uuid.UUID, email string, data io.Reader) error {
 	var sheet reporting.IOSheet
 	if err := sheet.Read(data); err != nil {
 		return err
@@ -25,7 +25,7 @@ func (svc *EntityService) SeedDemoInventory(ctx context.Context, uid, preferred 
 		}
 	}
 
-	return svc.repo.RunDemoSeed(ctx, uid, preferred, email, func(work *repo.InventoryCSVTransaction, gid uuid.UUID) error {
+	return svc.repo.RunDemoSeed(ctx, uid, email, func(work *repo.InventoryCSVTransaction, gid uuid.UUID) error {
 		if err := retainMissingDemoRows(ctx, work, gid, &sheet); err != nil || len(sheet.Rows) == 0 {
 			return err
 		}

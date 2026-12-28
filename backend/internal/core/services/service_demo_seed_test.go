@@ -20,7 +20,7 @@ func TestDemoSeedTransactionDatabaseParity(t *testing.T) {
 			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 			const email = "demo@example.test"
 			const password = "fixture long demo password"
-			demo, err := f.svc.User.RegisterUser(ctx, UserRegistration{Email: email, Name: "Demo", Password: password})
+			demo, err := f.svc.User.RegisterDemoUser(ctx, email, password)
 			require.NoError(t, err)
 			other, err := f.svc.User.RegisterUser(ctx, UserRegistration{
 				Email: "other@example.test", Name: "Other group", Password: password,
@@ -31,7 +31,7 @@ func TestDemoSeedTransactionDatabaseParity(t *testing.T) {
 
 			gid := demo.DefaultGroupID
 			fixtureFailure := errors.New("abort demo seed")
-			err = f.repos.RunDemoSeed(ctx, demo.ID, uuid.Nil, email, func(work *repo.InventoryCSVTransaction, group uuid.UUID) error {
+			err = f.repos.RunDemoSeed(ctx, demo.ID, email, func(work *repo.InventoryCSVTransaction, group uuid.UUID) error {
 				require.Equal(t, gid, group)
 				_, err := work.Create(ctx, group, repo.EntityCreate{Name: "Rolled-back item", Quantity: 1})
 				require.NoError(t, err)
@@ -50,12 +50,10 @@ func TestDemoSeedTransactionDatabaseParity(t *testing.T) {
 			extra, err := f.repos.Groups.GroupCreate(ctx, "Additional owned group", demo.ID)
 			require.NoError(t, err)
 			require.NotEqual(t, gid, extra.ID)
-			seed := func(preferred uuid.UUID) error {
-				return f.svc.Entities.SeedDemoInventory(ctx, demo.ID, preferred, email, strings.NewReader(sheet))
+			seed := func() error {
+				return f.svc.Entities.SeedDemoInventory(ctx, demo.ID, email, strings.NewReader(sheet))
 			}
-			require.Error(t, seed(uuid.Nil), "do not guess which unmarked group to seed")
-			require.Error(t, seed(other.DefaultGroupID), "verify ownership of any preferred group")
-			require.NoError(t, seed(gid))
+			require.NoError(t, seed())
 			reintroduced, err := f.client.Entity.Query().Where(entity.Name("Edited fixture")).Exist(ctx)
 			require.NoError(t, err)
 			require.False(t, reintroduced)
@@ -66,7 +64,7 @@ func TestDemoSeedTransactionDatabaseParity(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, created.ID, stored.ID)
 			require.NoError(t, f.client.Entity.DeleteOneID(created.ID).Exec(ctx))
-			require.NoError(t, seed(uuid.Nil))
+			require.NoError(t, seed())
 			committed, err = f.client.Entity.Query().Where(entity.Name("New fixture")).Exist(ctx)
 			require.NoError(t, err)
 			require.False(t, committed)

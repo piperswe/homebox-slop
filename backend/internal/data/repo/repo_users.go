@@ -316,9 +316,10 @@ func createUserWithMembershipTx(
 // PersonalCollectionSeed contains the server-defined initial contents of a
 // personal collection, not arbitrary inventory input.
 type PersonalCollectionSeed struct {
-	Name      string
-	Tags      []TagCreate
-	Locations []EntityCreate
+	Name          string
+	Tags          []TagCreate
+	Locations     []EntityCreate
+	DemoInventory bool
 }
 
 func (r *UserRepository) CreatePersonal(ctx context.Context, usr UserCreate, seed PersonalCollectionSeed) (UserOut, error) {
@@ -364,6 +365,11 @@ func (r *UserRepository) createPersonal(ctx context.Context, usr UserCreate, see
 	for _, data := range seed.Locations {
 		if err := tx.Entity.Create().SetGroupID(g.ID).SetName(data.Name).SetDescription(data.Description).
 			SetEntityTypeID(locationTypeID).SetAssetID(int64(data.AssetID)).Exec(ctx); err != nil {
+			return UserOut{}, err
+		}
+	}
+	if seed.DemoInventory {
+		if err := tx.Exec(ctx, "INSERT INTO demo_inventory_seeds (user_id, group_id) VALUES ($1, $2)", id, g.ID); err != nil {
 			return UserOut{}, err
 		}
 	}

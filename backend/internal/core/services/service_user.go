@@ -94,28 +94,17 @@ type (
 	}
 )
 
-// RegisterOption customizes RegisterUser behavior.
-type RegisterOption func(*registerOptions)
-
-type registerOptions struct {
-	skipPasswordValidation bool
+// RegisterUser creates a user and bootstraps their personal collection when no invitation is supplied.
+func (svc *UserService) RegisterUser(ctx context.Context, data UserRegistration) (repo.UserOut, error) {
+	return svc.registerUser(ctx, data, false)
 }
 
-// SkipPasswordValidation bypasses the PasswordMinLength floor for this
-// registration. Reserved for demo seeding, where the operator-supplied
-// HBOX_DEMO_PASSWORD must be accepted as-is regardless of length.
-func SkipPasswordValidation() RegisterOption {
-	return func(o *registerOptions) { o.skipPasswordValidation = true }
+// RegisterDemoUser creates the demo account with a durable seed destination.
+func (svc *UserService) RegisterDemoUser(ctx context.Context, email, password string) (repo.UserOut, error) {
+	return svc.registerUser(ctx, UserRegistration{Name: "Demo", Email: email, Password: password}, true)
 }
 
-// RegisterUser creates a new user and group in the data with the provided data. It also bootstraps the user's group
-// with default Tags and Locations.
-func (svc *UserService) RegisterUser(ctx context.Context, data UserRegistration, opts ...RegisterOption) (repo.UserOut, error) {
-	options := registerOptions{}
-	for _, o := range opts {
-		o(&options)
-	}
-
+func (svc *UserService) registerUser(ctx context.Context, data UserRegistration, demo bool) (repo.UserOut, error) {
 	ctx, span := entityServiceTracer().Start(ctx, "service.UserService.RegisterUser",
 		trace.WithAttributes(
 			attribute.Int("user.name.length", len(data.Name)),
@@ -127,7 +116,7 @@ func (svc *UserService) RegisterUser(ctx context.Context, data UserRegistration,
 
 	// Reject too-short (and empty) passwords before any DB work. The reset and
 	// change-password flows enforce the same floor; registration was the gap.
-	if !options.skipPasswordValidation && !PasswordMeetsMinimumLength(data.Password) {
+	if !demo && !PasswordMeetsMinimumLength(data.Password) {
 		span.SetAttributes(attribute.String("registration.outcome", "password_too_short"))
 		return repo.UserOut{}, ErrorPasswordTooShort
 	}
@@ -150,7 +139,7 @@ func (svc *UserService) RegisterUser(ctx context.Context, data UserRegistration,
 
 	if data.GroupToken == "" {
 		usr, err := svc.repos.Users.CreatePersonal(ctx, usrCreate, repo.PersonalCollectionSeed{
-			Name: repo.PersonalCollectionName(data.Name), Tags: defaultTags(), Locations: defaultLocations(),
+			Name: repo.PersonalCollectionName(data.Name), Tags: defaultTags(), Locations: defaultLocations(), DemoInventory: demo,
 		})
 		if err != nil {
 			recordServiceSpanError(span, err)

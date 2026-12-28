@@ -122,8 +122,11 @@ func TestSetupDemoPreservesEditedAndPartiallyImportedFixtures(t *testing.T) {
 func TestSetupDemoRetriesAfterMarkerWriteFails(t *testing.T) {
 	ctx := t.Context()
 	a := newDemoSeedTestApp(t)
-	demo := registerUnseededDemo(t, a)
-	_, err := a.db.Sql().ExecContext(ctx, `CREATE TRIGGER block_demo_marker BEFORE INSERT ON demo_inventory_seeds
+	demo, err := a.demoUser(ctx)
+	require.NoError(t, err)
+	extra, err := a.repos.Groups.GroupCreate(ctx, "Another owned collection", demo.ID)
+	require.NoError(t, err)
+	_, err = a.db.Sql().ExecContext(ctx, `CREATE TRIGGER block_demo_marker BEFORE UPDATE ON demo_inventory_seeds
 		BEGIN SELECT RAISE(ABORT, 'fixture marker failure'); END;`)
 	require.NoError(t, err)
 	require.ErrorContains(t, a.SetupDemo(), "fixture marker failure")
@@ -132,6 +135,7 @@ func TestSetupDemoRetriesAfterMarkerWriteFails(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, a.SetupDemo())
 	require.Len(t, demoItems(t, a, demo.DefaultGroupID), 6)
+	require.Empty(t, demoItems(t, a, extra.ID))
 }
 
 func TestSetupDemoConcurrentStartupsSeedOnce(t *testing.T) {

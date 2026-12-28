@@ -16,7 +16,7 @@ import (
 
 // RunDemoSeed serializes demo inventory recovery across startups. The inventory
 // writes and the completion marker are visible together, only after commit.
-func (r *AllRepos) RunDemoSeed(ctx context.Context, uid, preferred uuid.UUID, email string, apply func(*InventoryCSVTransaction, uuid.UUID) error) error {
+func (r *AllRepos) RunDemoSeed(ctx context.Context, uid uuid.UUID, email string, apply func(*InventoryCSVTransaction, uuid.UUID) error) error {
 	tx, err := beginStorageMutation(ctx, r.Entities.db)
 	if err != nil {
 		return err
@@ -29,11 +29,13 @@ func (r *AllRepos) RunDemoSeed(ctx context.Context, uid, preferred uuid.UUID, em
 	if err != nil || seeded {
 		return err
 	}
-	ownership := tx.UserGroup.Query().Where(usergroup.UserID(uid), usergroup.RoleEQ(usergroup.RoleOwner))
-	if preferred != uuid.Nil {
-		ownership.Where(usergroup.GroupID(preferred))
-	}
-	owner, err := ownership.Only(ctx)
+	owner, err := tx.UserGroup.Query().Where(usergroup.UserID(uid), usergroup.RoleEQ(usergroup.RoleOwner),
+		func(sel *entsql.Selector) {
+			seeds := entsql.Table("demo_inventory_seeds")
+			record := entsql.Select(seeds.C("user_id")).From(seeds).Where(entsql.EQ(seeds.C("user_id"), uid))
+			matches := record.Clone().Where(entsql.ColumnsEQ(seeds.C("group_id"), sel.C(usergroup.FieldGroupID)))
+			sel.Where(entsql.Or(entsql.NotExists(record), entsql.Exists(matches)))
+		}).Only(ctx)
 	if err != nil {
 		return fmt.Errorf("resolve owned demo seed collection: %w", err)
 	}
@@ -41,7 +43,8 @@ func (r *AllRepos) RunDemoSeed(ctx context.Context, uid, preferred uuid.UUID, em
 	if err := apply(r.inventoryCSVTransaction(tx), gid); err != nil {
 		return err
 	}
-	if err := tx.Exec(ctx, "INSERT INTO demo_inventory_seeds (user_id) VALUES ($1)", uid); err != nil {
+	if err := tx.Exec(ctx, `INSERT INTO demo_inventory_seeds (user_id, group_id, completed) VALUES ($1, $2, true)
+		ON CONFLICT (user_id) DO UPDATE SET completed = true`, uid, gid); err != nil {
 		return err
 	}
 	if err := tx.Commit(); err != nil {
@@ -56,7 +59,7 @@ func demoInventorySeeded(ctx context.Context, tx *ent.Tx, uid uuid.UUID) (bool, 
 	return tx.User.Query().Where(user.ID(uid), func(sel *entsql.Selector) {
 		seeds := entsql.Table("demo_inventory_seeds")
 		sel.Where(entsql.Exists(entsql.Select(seeds.C("user_id")).From(seeds).
-			Where(entsql.ColumnsEQ(seeds.C("user_id"), sel.C(user.FieldID)))))
+			Where(entsql.And(entsql.ColumnsEQ(seeds.C("user_id"), sel.C(user.FieldID)), entsql.IsTrue(seeds.C("completed"))))))
 	}).Exist(ctx)
 }
 

@@ -9,9 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
-	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -66,15 +64,11 @@ func (a *app) SetupDemo() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	user, created, err := a.demoUser(ctx)
+	user, err := a.demoUser(ctx)
 	if err != nil {
 		return fmt.Errorf("load demo user: %w", err)
 	}
-	preferred := uuid.Nil
-	if created {
-		preferred = user.DefaultGroupID
-	}
-	if err := a.services.Entities.SeedDemoInventory(ctx, user.ID, preferred, demoUserEmail, strings.NewReader(demoInventoryCSV)); err != nil {
+	if err := a.services.Entities.SeedDemoInventory(ctx, user.ID, demoUserEmail, strings.NewReader(demoInventoryCSV)); err != nil {
 		return fmt.Errorf("seed demo inventory: %w", err)
 	}
 
@@ -82,22 +76,19 @@ func (a *app) SetupDemo() error {
 	return nil
 }
 
-func (a *app) demoUser(ctx context.Context) (repo.UserOut, bool, error) {
+func (a *app) demoUser(ctx context.Context) (repo.UserOut, error) {
 	existing, err := a.repos.Users.GetOneEmail(ctx, demoUserEmail)
 	if !ent.IsNotFound(err) {
-		return existing, false, err
+		return existing, err
 	}
 
 	demoPassword := os.Getenv(demoPasswordEnv)
 	if demoPassword == "" {
 		demoPassword = demoPasswordDefault
 	}
-	user, err := a.services.User.RegisterUser(ctx, services.UserRegistration{
-		Email: demoUserEmail, Name: "Demo", Password: demoPassword,
-	}, services.SkipPasswordValidation())
+	user, err := a.services.User.RegisterDemoUser(ctx, demoUserEmail, demoPassword)
 	if errors.Is(err, repo.ErrUserEmailConflict) {
-		existing, lookupErr := a.repos.Users.GetOneEmail(ctx, demoUserEmail)
-		return existing, false, lookupErr
+		return a.repos.Users.GetOneEmail(ctx, demoUserEmail)
 	}
-	return user, err == nil, err
+	return user, err
 }
