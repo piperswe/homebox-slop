@@ -59,7 +59,11 @@ test("switches item tabs by keyboard, keeps URL history, and opens old financial
   await expect(overview).toHaveAttribute("aria-selected", "true");
   await page.goForward();
   await expect(attachments).toHaveAttribute("aria-selected", "true");
-  expect(await tabs.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const bar = tabs.locator("..");
+  await expect(bar.getByRole("link", { name: "Maintenance" })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "Edit", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Details", exact: true })).toHaveCount(0);
+  expect(await bar.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 
   await page.goto(`${path}#purchase-details`);
   await expect(tabs.getByRole("tab", { name: "Financial" })).toHaveAttribute("aria-selected", "true");
@@ -93,8 +97,10 @@ test("keeps a cable draft mounted through item tabs and Maintenance", async ({ p
   await expect(page.getByRole("tabpanel")).toHaveCount(0);
   await expect(colors).toBeVisible();
   await expect(colors).toHaveValue("Draft violet");
-  await page.getByRole("link", { name: "Details", exact: true }).click();
-  await equipment.click();
+  await expect(page.locator("#main-content a[aria-current=page]").filter({ hasText: "Maintenance" })).toBeVisible();
+  await page.getByRole("link", { name: "Equipment", exact: true }).press("Enter");
+  await expect(equipment).toBeFocused();
+  await expect(equipment).toHaveAttribute("aria-selected", "true");
   await expect(colors).toHaveValue("Draft violet");
 
   await page.route(

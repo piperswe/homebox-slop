@@ -2,9 +2,20 @@
   import { TabsList, TabsTrigger } from "reka-ui";
   import type { DetailTab } from "~/composables/use-detail-tabs";
 
-  const props = defineProps<{ tabs: DetailTab[]; selected: string; label: string }>();
+  const props = defineProps<{ tabs: DetailTab[]; selected: string; label: string; linkBase?: string }>();
   const emit = defineEmits<{ select: [tab: string] }>();
+  const tabClass =
+    "min-h-10 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm aria-[current=page]:bg-background aria-[current=page]:text-foreground aria-[current=page]:shadow-sm";
+  const bar = useTemplateRef("bar");
   const list = useTemplateRef("list");
+  watch(
+    () => props.linkBase,
+    async (base, previous) => {
+      if (base || !previous || !bar.value?.querySelector("[data-section-link]:focus")) return;
+      await nextTick();
+      bar.value?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
+    }
+  );
   watch(
     () => props.selected,
     async (_, previous) => {
@@ -20,17 +31,31 @@
 </script>
 
 <template>
-  <TabsList ref="list" :aria-label="label" class="flex flex-wrap gap-1 rounded-lg border bg-muted p-1.5">
-    <TabsTrigger
-      v-for="tab in tabs"
-      :key="tab.id"
-      :value="tab.id"
-      class="min-h-10 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
-      @click="emit('select', tab.id)"
-      @keydown.enter="emit('select', tab.id)"
-      @keydown.space="emit('select', tab.id)"
-    >
-      {{ $t(tab.label) }}
-    </TabsTrigger>
-  </TabsList>
+  <div ref="bar" class="flex flex-wrap gap-1 rounded-lg border bg-muted p-1.5">
+    <template v-if="linkBase">
+      <NuxtLink
+        v-for="tab in tabs"
+        :key="tab.id"
+        data-section-link
+        :to="{ path: linkBase, query: tab.id === 'overview' ? {} : { tab: tab.id } }"
+        :class="tabClass"
+      >
+        {{ $t(tab.label) }}
+      </NuxtLink>
+    </template>
+    <TabsList v-else ref="list" :aria-label="label" :class="$slots.default ? 'contents' : 'flex flex-wrap gap-1'">
+      <TabsTrigger
+        v-for="tab in tabs"
+        :key="tab.id"
+        :value="tab.id"
+        :class="tabClass"
+        @click="emit('select', tab.id)"
+        @keydown.enter="emit('select', tab.id)"
+        @keydown.space="emit('select', tab.id)"
+      >
+        {{ $t(tab.label) }}
+      </TabsTrigger>
+    </TabsList>
+    <slot :tab-class="tabClass" />
+  </div>
 </template>
