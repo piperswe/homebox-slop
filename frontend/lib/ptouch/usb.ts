@@ -110,24 +110,18 @@ export async function openLink(device: UsbDeviceLike): Promise<Link> {
       for (;;) {
         const remaining = deadline - Date.now();
         if (remaining <= 0) return null;
-        const transfer = (pending ??= device.transferIn(input, PACKET_SIZE));
-        let result: Awaited<typeof transfer> | null;
-        try {
-          result = await within(transfer, remaining);
-        } catch (error) {
-          if (pending === transfer) pending = undefined;
-          throw error;
-        }
-        if (!result) {
-          // A timed-out transfer cannot be cancelled. Reuse it on the next
-          // read unless it rejects with nobody waiting for it.
+        if (!pending) {
+          const transfer = device.transferIn(input, PACKET_SIZE);
+          pending = transfer;
+          // A transfer can reject after the read has already timed out.
           void transfer.catch(() => {
             if (pending === transfer) pending = undefined;
           });
-          return null;
         }
+        const transfer = pending;
+        const result = await within(transfer, remaining);
+        if (!result) return null;
         if (pending === transfer) pending = undefined;
-        if (Date.now() >= deadline) return null;
         if (result.status !== "ok") throw new Error(`Reading from the printer failed: ${result.status}`);
         const { data } = result;
         if (data?.byteLength) return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);

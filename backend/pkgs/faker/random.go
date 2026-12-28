@@ -38,6 +38,7 @@ func (f *Faker) Bool() bool {
 	return rand.IntN(2) == 1
 }
 
+// Num returns a random integer between the two endpoints, inclusive.
 func (f *Faker) Num(min, max int) int {
 	if min > max {
 		min, max = max, min

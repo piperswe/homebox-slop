@@ -128,6 +128,18 @@ it("does not start another input transfer beyond the deadline", async () => {
   expect(transferIn).toHaveBeenCalledTimes(1);
 });
 
+it("keeps a reply that wins the race at the deadline", async () => {
+  vi.useFakeTimers();
+  const response = Promise.withResolvers<ReturnType<typeof data>>();
+  const link = await openLink(
+    fakeDevice({ transferIn: () => response.promise }),
+  );
+  const result = link.read(5);
+  vi.setSystemTime(Date.now() + 5);
+  response.resolve(data(9));
+  await expect(result).resolves.toEqual(Uint8Array.of(9));
+});
+
 it("rejects a short USB write even with successful transfer status", async () => {
   const link = await openLink(fakeDevice({ transferOut: vi.fn(async () => ({ status: "ok", bytesWritten: 1 })) }));
   await expect(link.write(Uint8Array.of(1, 2))).rejects.toThrow("Incomplete write");

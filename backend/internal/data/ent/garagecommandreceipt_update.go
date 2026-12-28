@@ -122,9 +122,6 @@ func (_u *GarageCommandReceiptUpdate) sqlSave(ctx context.Context) (_node int, e
 	if _, set := _u.mutation.ExpiresAt(); set {
 		return _node, &ValidationError{Name: "expires_at", err: errors.New("immutable GarageCommandReceipt.expires_at field cannot be updated")}
 	}
-	if _u.mutation.GroupCleared() {
-		return _node, &ValidationError{Name: "group", err: errors.New("required GarageCommandReceipt.group edge cannot be cleared")}
-	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{garagecommandreceipt.Label}
@@ -268,9 +265,6 @@ func (_u *GarageCommandReceiptUpdateOne) sqlSave(ctx context.Context) (_node *Ga
 	}
 	if _, set := _u.mutation.ExpiresAt(); set {
 		return _node, &ValidationError{Name: "expires_at", err: errors.New("immutable GarageCommandReceipt.expires_at field cannot be updated")}
-	}
-	if _u.mutation.GroupCleared() {
-		return _node, &ValidationError{Name: "group", err: errors.New("required GarageCommandReceipt.group edge cannot be cleared")}
 	}
 	_node = &GarageCommandReceipt{config: _u.config}
 	_spec.Assign = _node.assignValues

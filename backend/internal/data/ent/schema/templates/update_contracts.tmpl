@@ -16,6 +16,11 @@
                 if _, set := {{ $mutation }}.{{ $field.MutationGet }}(); set{{ if $field.Optional }} || {{ $mutation }}.{{ $field.StructField }}Cleared(){{ end }} {
                     return _node, &ValidationError{Name: "{{ $field.Name }}", err: errors.New("immutable {{ $.Name }}.{{ $field.Name }} field cannot be updated")}
                 }
+                {{- if $field.SupportsMutationAdd }}
+                    if _, added := {{ $mutation }}.{{ $field.MutationAdded }}(); added {
+                        return _node, &ValidationError{Name: "{{ $field.Name }}", err: errors.New("immutable {{ $.Name }}.{{ $field.Name }} field cannot be updated")}
+                    }
+                {{- end }}
                 {{- if $field.SupportsMutationAppend }}
                     if _, appended := {{ $mutation }}.{{ $field.MutationAppended }}(); appended {
                         return _node, &ValidationError{Name: "{{ $field.Name }}", err: errors.New("immutable {{ $.Name }}.{{ $field.Name }} field cannot be updated")}
@@ -23,11 +28,6 @@
                 {{- end }}
             {{- end }}
         {{- end }}
-    {{- end }}
-    {{- if eq $.Name "GarageCommandReceipt" }}
-        if {{ $mutation }}.GroupCleared() {
-            return _node, &ValidationError{Name: "group", err: errors.New("required GarageCommandReceipt.group edge cannot be cleared")}
-        }
     {{- end }}
     {{- if eq $.Name "FederatedCredential" }}
         if {{ $mutation }}.UserCleared() && len({{ $mutation }}.UserIDs()) == 0 {

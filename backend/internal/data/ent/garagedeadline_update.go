@@ -159,10 +159,16 @@ func (_u *GarageDeadlineUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if _, set := _u.mutation.Slot(); set {
 		return _node, &ValidationError{Name: "slot", err: errors.New("immutable GarageDeadline.slot field cannot be updated")}
 	}
+	if _, added := _u.mutation.AddedSlot(); added {
+		return _node, &ValidationError{Name: "slot", err: errors.New("immutable GarageDeadline.slot field cannot be updated")}
+	}
 	if _, set := _u.mutation.Phase(); set {
 		return _node, &ValidationError{Name: "phase", err: errors.New("immutable GarageDeadline.phase field cannot be updated")}
 	}
 	if _, set := _u.mutation.Session(); set {
+		return _node, &ValidationError{Name: "session", err: errors.New("immutable GarageDeadline.session field cannot be updated")}
+	}
+	if _, added := _u.mutation.AddedSession(); added {
 		return _node, &ValidationError{Name: "session", err: errors.New("immutable GarageDeadline.session field cannot be updated")}
 	}
 	if _, set := _u.mutation.OccurrenceKey(); set {
@@ -349,10 +355,16 @@ func (_u *GarageDeadlineUpdateOne) sqlSave(ctx context.Context) (_node *GarageDe
 	if _, set := _u.mutation.Slot(); set {
 		return _node, &ValidationError{Name: "slot", err: errors.New("immutable GarageDeadline.slot field cannot be updated")}
 	}
+	if _, added := _u.mutation.AddedSlot(); added {
+		return _node, &ValidationError{Name: "slot", err: errors.New("immutable GarageDeadline.slot field cannot be updated")}
+	}
 	if _, set := _u.mutation.Phase(); set {
 		return _node, &ValidationError{Name: "phase", err: errors.New("immutable GarageDeadline.phase field cannot be updated")}
 	}
 	if _, set := _u.mutation.Session(); set {
+		return _node, &ValidationError{Name: "session", err: errors.New("immutable GarageDeadline.session field cannot be updated")}
+	}
+	if _, added := _u.mutation.AddedSession(); added {
 		return _node, &ValidationError{Name: "session", err: errors.New("immutable GarageDeadline.session field cannot be updated")}
 	}
 	if _, set := _u.mutation.OccurrenceKey(); set {

@@ -57,6 +57,10 @@ func TestEntUpdateRejectsImmutableOwnership(t *testing.T) {
 		db.GarageConnectorDraft.Update(), db.GarageConnectorDraft.UpdateOneID(id))
 	requireRejectedUpdate(t, "entity", (*ent.GarageDeadlineMutation).ClearEntity,
 		db.GarageDeadline.Update(), db.GarageDeadline.UpdateOneID(id))
+	requireRejectedUpdate(t, "slot", func(m *ent.GarageDeadlineMutation) { m.AddSlot(1) },
+		db.GarageDeadline.Update(), db.GarageDeadline.UpdateOneID(id))
+	requireRejectedUpdate(t, "session", func(m *ent.GarageDeadlineMutation) { m.AddSession(1) },
+		db.GarageDeadline.Update(), db.GarageDeadline.UpdateOneID(id))
 	requireRejectedUpdate(t, "entity", (*ent.GarageCoverageTermMutation).ClearEntity,
 		db.GarageCoverageTerm.Update(), db.GarageCoverageTerm.UpdateOneID(id))
 	requireRejectedUpdate(t, "group", (*ent.GarageCommandReceiptMutation).ClearGroup,

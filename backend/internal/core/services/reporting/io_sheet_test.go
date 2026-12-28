@@ -1,9 +1,11 @@
 package reporting
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/csv"
+	"io"
 	"reflect"
 	"strings"
 	"testing"
@@ -245,7 +247,7 @@ func Test_parseHeaders(t *testing.T) {
 	}
 }
 
-func Test_determineSeparator(t *testing.T) {
+func TestReadCSVHeaderSeparator(t *testing.T) {
 	type args struct {
 		data []byte
 	}
@@ -282,13 +284,13 @@ func Test_determineSeparator(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := determineSeparator(tt.args.data)
+			_, got, err := readCSVHeader(bufio.NewReader(bytes.NewReader(tt.args.data)))
 			if (err != nil) != tt.wantErr {
-				t.Errorf("determineSeparator() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("readCSVHeader() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
 			if got != tt.want {
-				t.Errorf("determineSeparator() = %v, want %v", got, tt.want)
+				t.Errorf("readCSVHeader() = %v, want %v", got, tt.want)
 			}
 		})
 	}
@@ -459,4 +461,11 @@ func TestReadLongMultilineCSVHeader(t *testing.T) {
 	records, err := readRawCsv(strings.NewReader("\"" + header + "\",HB.name\nignored,Widget\n"))
 	require.NoError(t, err)
 	require.Equal(t, [][]string{{header, "HB.name"}, {"ignored", "Widget"}}, records)
+}
+
+func TestReadCSVHeaderRejectsBareQuoteAndBoundsUnclosedQuote(t *testing.T) {
+	_, err := readRawCsv(strings.NewReader("HB.location,12\" pipe\n\t\t\t\n"))
+	require.ErrorIs(t, err, csv.ErrBareQuote)
+	_, err = readRawCsv(io.MultiReader(strings.NewReader("HB.location,\""), strings.NewReader(strings.Repeat("x", maxCSVHeaderBytes))))
+	require.ErrorIs(t, err, errCSVHeaderTooLong)
 }
