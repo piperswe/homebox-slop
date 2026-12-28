@@ -2,8 +2,8 @@
 package validate
 
 import (
+	"reflect"
 	"strconv"
-	"strings"
 
 	"github.com/go-playground/validator/v10"
 )
@@ -17,56 +17,30 @@ func init() { // nolint
 	// Ent's MaxLen checks bytes, unlike the built-in string max tag.
 	if err := validate.RegisterValidation("max_bytes", func(fl validator.FieldLevel) bool {
 		limit, err := strconv.Atoi(fl.Param())
-		return err == nil && len(fl.Field().String()) <= limit
+		if err != nil || limit < 0 {
+			return false
+		}
+		field := fl.Field()
+		switch field.Kind() {
+		case reflect.String:
+			return len(field.String()) <= limit
+		case reflect.Slice, reflect.Array:
+			return field.Type().Elem().Kind() == reflect.Uint8 && field.Len() <= limit
+		default:
+			return false
+		}
 	}); err != nil {
 		panic(err)
 	}
 
-	// Notifier schemes users are allowed to configure. Matching is done on the
-	// normalized (lower-cased) scheme rather than a raw prefix: schemes are
-	// case-insensitive and shoutrrr lower-cases them before routing, so a raw
-	// prefix test disagrees with the service that actually handles the URL.
-	allowedNotifierSchemes := map[string]bool{
-		"bark":          true,
-		"discord":       true,
-		"smtp":          true,
-		"gotify":        true,
-		"googlechat":    true,
-		"homeassistant": true,
-		"ifttt":         true,
-		"join":          true,
-		"mattermost":    true,
-		"matrix":        true,
-		"ntfy":          true,
-		"opsgenie":      true,
-		"pushbullet":    true,
-		"pushover":      true,
-		"rocketchat":    true,
-		"slack":         true,
-		"teams":         true,
-		"telegram":      true,
-		"zulip":         true,
-		"xmpp":          true,
-		"xmpps":         true,
-		"signalgrid":    true,
-		"generic":       true,
-	}
-
+	// Use the same classified service registry and URL syntax as the delivery
+	// policy. A second allowlist drifts when supported services are added.
 	err := validate.RegisterValidation("shoutrrr", func(fl validator.FieldLevel) bool {
-		str := fl.Field().String()
-		if str == "" {
+		if fl.Field().Kind() != reflect.String {
 			return false
 		}
-
-		scheme, _, ok := splitScheme(str)
-		if !ok {
-			return false
-		}
-
-		// shoutrrr routes on the part before the "+" (generic+http -> generic).
-		service, _, _ := strings.Cut(scheme, "+")
-
-		return allowedNotifierSchemes[service]
+		_, _, err := parseNotifierURL(fl.Field().String())
+		return err == nil
 	})
 
 	if err != nil {
