@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"encoding/json"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -103,4 +104,53 @@ func TestGarageNullableNestedRequests(t *testing.T) {
 			t.Fatalf("missing tool %s", test.name)
 		})
 	}
+}
+
+func TestServiceOperationSchemaUsesCatalogLimits(t *testing.T) {
+	for _, tool := range tools.AllTools(&tools.Env{}) {
+		if tool.Name != "vehicles_service_operation_save" {
+			continue
+		}
+		for _, test := range []struct {
+			key   string
+			count int
+			valid bool
+		}{
+			{"choices", 33, true}, {"choices", 40, true}, {"choices", 41, false},
+			{"units", 21, false}, {"positions", 26, false}, {"fields", 26, false},
+		} {
+			t.Run(fmt.Sprintf("%s-%d", test.key, test.count), func(t *testing.T) {
+				definition := map[string]any{
+					"key": "custom.fixture", "label": "Fixture", "component": "engine",
+					"category": "maintenance", "action": "inspection", "effect": "inspected",
+				}
+				values := make([]string, test.count)
+				for index := range values {
+					values[index] = fmt.Sprintf("value-%d", index)
+				}
+				switch test.key {
+				case "positions":
+					definition["positions"] = values
+				case "fields":
+					fields := make([]map[string]any, test.count)
+					for index, value := range values {
+						fields[index] = map[string]any{"id": value, "label": value, "type": "text"}
+					}
+					definition["fields"] = fields
+				default:
+					definition["fields"] = []map[string]any{{"id": "observation", "label": "Observation", "type": "enum", test.key: values}}
+				}
+				raw, err := json.Marshal(map[string]any{"settings": map[string]any{"definition": definition, "requestKey": "limit-test"}})
+				require.NoError(t, err)
+				_, err = parseArguments(tool, raw)
+				if test.valid {
+					require.NoError(t, err)
+				} else {
+					require.ErrorContains(t, err, "maxItems")
+				}
+			})
+		}
+		return
+	}
+	t.Fatal("missing vehicles_service_operation_save tool")
 }

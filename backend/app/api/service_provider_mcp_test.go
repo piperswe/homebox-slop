@@ -188,13 +188,12 @@ func TestGarageProviderOnlyServiceLinkMCP(t *testing.T) {
 	require.JSONEq(t, o.ok(garageGetVisitTool, map[string]any{"id": item, scheduleTestRecord: visit.ID}), o.ok(providerSetTool, link))
 	reconciled := o.ok("vehicles_reconcile_service_history", map[string]any{
 		"id": item, scheduleTestRecord: history.ID, "date": "2023-05-10",
-		testServiceRequestKey: "provider-evidence-reconcile", "expectedRevision": history.Revision,
+		testServiceRequestKey: "provider-evidence-reconcile", testEnergyExpectedRevision: history.Revision,
 	})
 	var reconciledVisit repo.ServiceVisit
 	require.NoError(t, json.Unmarshal([]byte(reconciled), &reconciledVisit))
 	require.NotNil(t, reconciledVisit.Evidence)
 	require.JSONEq(t, reconciled, o.ok(garageGetVisitTool, map[string]any{"id": item, scheduleTestRecord: reconciledVisit.ID}))
-
 }
 
 func TestGarageServiceProviderWorkloadDenied(t *testing.T) {

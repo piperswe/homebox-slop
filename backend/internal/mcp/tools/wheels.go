@@ -165,10 +165,10 @@ func publicTireSets(sets []repo.TireSetView) []mcpTireSet {
 func wheelItemSchema() map[string]any {
 	return schemaObj(map[string]any{
 		serviceRequestKey: propStr("Unique retry key"), serviceExpectedRevision: propInt("Current revision, or zero when registering", intPtr(0), nil),
-		"itemId":    propSafeID("Read-only inventory item UUID"),
-		"name":      propStr("Read-only inventory name"),
-		"revision":  propInt("Read-only revision of this view. Use expectedRevision for edits", intPtr(0), nil),
-		"lifecycle": propStr("Read-only inventory lifecycle"),
+		"itemId":              propSafeID("Read-only inventory item UUID"),
+		"name":                propStr("Read-only inventory name"),
+		attachmentRevisionKey: propInt("Read-only revision of this view. Use expectedRevision for edits", intPtr(0), nil),
+		"lifecycle":           propStr("Read-only inventory lifecycle"),
 		"storage": nullableSchema(schemaObj(map[string]any{
 			"id": propSafeID("Read-only storage location UUID"), "name": propStr("Read-only storage location name"),
 		}, "id", "name")),

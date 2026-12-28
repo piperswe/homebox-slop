@@ -22,12 +22,13 @@ var (
 	serviceInteger  = regexp.MustCompile(`^-?[0-9]{1,12}$`)
 )
 
+const MaxMinorUnits int64 = 1_000_000_000_000
+
 const (
-	MaxMinorUnits                int64 = 1_000_000_000_000
-	MaxServiceFieldUnits               = 20
-	MaxServiceFieldChoices             = 40
-	MaxServiceOperationPositions       = 25
-	MaxServiceOperationFields          = 25
+	MaxServiceFieldUnits         = 20
+	MaxServiceFieldChoices       = 40
+	MaxServiceOperationPositions = 25
+	MaxServiceOperationFields    = 25
 )
 
 type ServiceField struct {

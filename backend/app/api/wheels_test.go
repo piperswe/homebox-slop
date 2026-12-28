@@ -87,7 +87,17 @@ func TestGarageWheelRESTAndMCP(t *testing.T) {
 		require.NotContains(t, roundtrip, key)
 	}
 	storedWheel := request(http.MethodGet, setURL, owner.gid, nil)
-	require.Contains(t, storedWheel.Body.String(), privateNotes)
+	var warranty repo.WheelItemView
+	require.NoError(t, json.Unmarshal(storedWheel.Body.Bytes(), &warranty))
+	require.Equal(t, privateNotes, warranty.WarrantyNotes)
+	require.Equal(t, 36, warranty.WarrantyMonths)
+	require.Equal(t, "10000", warranty.WarrantyDistance)
+	require.Equal(t, "mi", warranty.WarrantyUnit)
+	for _, value := range []string{"", privateNotes} {
+		specification["warrantyNotes"] = value
+		owner.fails(saveWheelSpec, map[string]any{"id": set, "specification": specification}, "validation_error")
+	}
+	delete(specification, "warrantyNotes")
 	const changeURL = "/api/v1/garage/wheel-fitments"
 	command := repo.WheelFitmentInput{RequestKey: "m7-mount", ConfirmWarnings: true, Changes: []repo.WheelFitmentChange{{
 		InstallationChangeInput: repo.InstallationChangeInput{Kind: garage.FitPart, PartID: set, HostID: &vehicle,
