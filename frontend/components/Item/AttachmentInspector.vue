@@ -33,7 +33,7 @@
     thumbnailSrc?: string;
     open?: boolean;
   }>();
-  const emit = defineEmits<{ detected: [format: PreviewFormat] }>();
+  const emit = defineEmits<{ detected: [format: PreviewFormat]; imageDecoded: [] }>();
   const auth = useAuthContext();
   const preferences = useViewPreferences();
   const compact = () => matchMedia("(max-width: 640px), (pointer: coarse)").matches;
@@ -348,6 +348,7 @@
       const preview = await decoder.decode(format, bytes, next);
       signal.throwIfAborted();
       result.value = preview;
+      if (preview.image) emit("imageDecoded");
       page.value = next;
       detected.value = preview.format;
     } catch (error) {

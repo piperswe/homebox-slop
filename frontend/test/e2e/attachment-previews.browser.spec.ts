@@ -332,7 +332,11 @@ test("preserves literal text and renders a long GPX track without an oversized w
     "application/gpx+xml"
   );
   await fixture.upload(
-    fixture.itemId, "raspberry-pi.jpg", "manual", await readFile(fixtureFile("raspberry-pi.jpg")), "image/jpeg"
+    fixture.itemId,
+    "raspberry-pi.jpg",
+    "manual",
+    await readFile(fixtureFile("raspberry-pi.jpg")),
+    "image/jpeg"
   );
   await setSessionCookies(page, fixture.session);
   await page.goto(`/item/${fixture.itemId}`);
@@ -348,5 +352,19 @@ test("preserves literal text and renders a long GPX track without an oversized w
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
   dialog = await openRow(page, "raspberry-pi.jpg", "View Image");
   await dialog.getByRole("button", { name: "Load preview" }).click();
-  await expect(dialog.getByText("rpi_load_raw8()")).toBeVisible();
+  await expect(dialog.getByText("rpi_load_raw8", { exact: true })).toBeVisible();
+  const developed = dialog.getByRole("img", { name: "raspberry-pi.jpg" });
+  await expect(developed).toHaveCount(1);
+  await expect
+    .poll(() =>
+      developed.evaluate((canvas: HTMLCanvasElement) => {
+        const pixels = canvas.getContext("2d");
+        return (
+          canvas.width === 640 &&
+          canvas.height === 480 &&
+          pixels?.getImageData(0, 0, 1, 1).data[0] !== pixels?.getImageData(639, 479, 1, 1).data[0]
+        );
+      })
+    )
+    .toBe(true);
 });

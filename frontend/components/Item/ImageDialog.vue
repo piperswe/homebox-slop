@@ -17,6 +17,7 @@
     title: string;
     fallback: boolean;
     failed: boolean;
+    decoded: boolean;
     itemId: string;
     originalSrc: string;
     originalType?: string;
@@ -26,6 +27,7 @@
     title: "",
     fallback: false,
     failed: false,
+    decoded: false,
     itemId: "",
     originalSrc: "",
   });
@@ -53,6 +55,7 @@
       image.title = params.title ?? "";
       image.fallback = false;
       image.failed = false;
+      image.decoded = false;
       image.attachmentId = params.attachmentId;
       image.itemId = params.itemId;
       if (params.type === "preloaded") {
@@ -91,7 +94,7 @@
       <DialogTitle class="sr-only">{{ image.title || $t("items.photo") }}</DialogTitle>
       <DialogDescription class="sr-only">{{ $t("components.item.attachment_preview.description") }}</DialogDescription>
       <img
-        v-if="activeDialog === DialogID.ItemImage && !image.failed"
+        v-if="activeDialog === DialogID.ItemImage && !image.failed && !image.decoded"
         :key="image.originalSrc"
         :src="image.fallback ? image.thumbnailSrc : image.originalSrc"
         :alt="image.title || $t('items.photo')"
@@ -106,6 +109,7 @@
           :mime-type="image.originalType"
           :kind="image.failed ? 'binary' : 'image'"
           :show-preview="image.failed"
+          @image-decoded="image.decoded = true"
         />
       </div>
       <Button
