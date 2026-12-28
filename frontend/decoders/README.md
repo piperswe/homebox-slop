@@ -14,7 +14,7 @@ From the repository root, install the mise tools and native host dependencies, t
 mise install
 mise bootstrap packages apply
 mise exec -- task wasm:build
-mise exec -- task attachment-decoders:build
+mise exec -- task attachment-decoders:assets
 cd frontend
 mise exec -- pnpm run build
 mise exec -- node decoders/check-assets.mjs .output/public
@@ -24,8 +24,11 @@ The attachment decoder packaging task bundles the workers, assigns hashes and wr
 different native build directory, set `HOMEBOX_DECODER_NATIVE`. For a host with
 a local mirror of the source archives, set `HOMEBOX_DECODER_DOWNLOAD_CACHE`
 to that directory. Every archive is verified against the same checksum. Both desktop and compact builds
-use one WebAssembly memory, a 32 MiB initial allocation and a 512 or 256 MiB maximum. Both are single-threaded and use regular WebAssembly memory. The npm raster artifacts use their published WASM heaps. Input and
-output dimensions, timeouts, and worker termination bound those previews.
+use one WebAssembly memory, a 32 MiB initial allocation and a 512 or 256 MiB maximum. Both are single-threaded and use regular WebAssembly memory. The npm raster artifacts use their published WASM heaps. HEIF and TIFF check
+dimensions before allocating pixel output. JPEG XL and AVIF check output
+dimensions after the packaged decoder returns. Input limits and timeouts
+apply to all four, and HomeBox terminates the worker on close, cancellation
+or timeout.
 
 Container packaging consumes the label WASM in `frontend/lib/ptouch/pkg/`
 and native decoder artifacts in `frontend/.attachment-native/`. Run
@@ -34,7 +37,7 @@ CI image jobs consume the API binary with both packages already embedded.
 
 ## Native source and relinking
 
-`native/build.sh` records every compiler and linker option. Mise verifies the SHA-256 of the immutable Emscripten 6.0.0 compiler archive on Linux and macOS. CMake 4.2.3 is pinned by the same tool configuration. The LibRaw, DNG SDK libjpeg-turbo, GoPro GPR and OCCT downloads are SHA-256 checked. LibreDWG, OCCT import JS and their submodules are pinned by Git object ID.
+`native/build.sh` records every compiler and linker option. Mise verifies the SHA-256 of the immutable Emscripten 6.0.0 compiler archive on Linux and macOS. CMake 4.2.3 is pinned by the same tool configuration. The LibRaw, DNG SDK, libjpeg-turbo, GoPro GPR and OCCT downloads are SHA-256 checked. LibreDWG, OCCT import JS and their submodules are pinned by Git object ID.
 
 | Component | Version | Terms |
 | --- | --- | --- |
@@ -56,7 +59,22 @@ replacement `libraw.a` with the same flags and compiler, and run the two linker 
 from `native/build.sh` using the extracted bridge and supplementary archives.
 Update the decoder manifest by running `build-assets.mjs` with the rebuilt output.
 
-The JavaScript libraries and their licenses are pinned in the frontend lockfile.
+| Frontend dependency | Version | Terms |
+| --- | --- | --- |
+| SheetJS CE | 0.20.3 (locked tarball integrity) | Apache-2.0 |
+| cfb / MSGReader | 1.2.2 / 1.29.0 | Apache-2.0 |
+| PostalMime | 4.3.1 | MIT-0 |
+| zip.js / smol-toml | 2.29.0 / 1.9.1 | BSD-3-Clause |
+| yaml / saxes | 2.9.1 / 6.0.0 | ISC |
+| Three.js / Noble Hashes / UTIF | 0.188.0 / 2.5.1 / 3.1.0 | MIT |
+| ical.js | 2.2.1 | MPL-2.0 |
+| libheif-js | 1.23.7 | LGPL-3.0 |
+| jSquash JPEG XL / AVIF | 1.3.0 / 2.1.1 | Apache-2.0 wrapper packages |
+
+The frontend lockfile records the transitive pins, including Pako for TIFF,
+the RTF and character encoding helpers for MSG, the checksum helpers for CFB,
+and wasm-feature-detect for jSquash. The local decoder distribution includes
+the available license files from the installed packages.
 
 ## Feasibility verification
 
@@ -101,6 +119,14 @@ Support follows LibRaw's pinned decoder table. A camera model in that table
 can still have compression modes that LibRaw does not implement. The public
 fixture set does not cover every raw sensor, enhancement variant, camera
 specific container, HEIF codec, TIFF compression, DWG entity, or Office
-version. The preview supports developed pixels, text and geometry within the
+version. The capability assertion includes Sigma X3F and Raspberry Pi 6by9.
+Representative sensor fixtures for those two families and dedicated enhanced
+or 8-bit SDK-path DNG fixtures remain coverage gaps. The preview supports developed pixels, text and geometry within the
 active memory, input, expansion and rendering limits. Always retain the original
 when a preview has been reduced or reports a partial result.
+
+The packaged libheif decoder can be replaced independently. Use the matching
+[libheif-js distribution sources](https://github.com/catdad-experiments/libheif-js)
+and [libheif source release](https://github.com/strukturag/libheif/releases/tag/v1.23.7)
+to rebuild it. Substitute the rebuilt worker glue and WASM before running
+`build-assets.mjs` to regenerate the asset hashes.

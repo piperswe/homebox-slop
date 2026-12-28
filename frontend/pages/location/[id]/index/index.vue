@@ -4,7 +4,7 @@
   import type { AnyDetail, Details } from "~~/components/global/DetailsSection/types";
   import { filterZeroValues } from "~~/components/global/DetailsSection/types";
   import { groupAttachments } from "~/lib/attachments/groups";
-  import { isTextAttachment, isVideoAttachment } from "~/lib/attachments/media";
+  import { initialAttachmentFormat, isGalleryPhoto } from "~/lib/attachments/preview-formats";
   import MdiMapMarker from "~icons/mdi/map-marker";
   import MdiPlus from "~icons/mdi/plus";
   import MdiPencil from "~icons/mdi/pencil";
@@ -120,6 +120,8 @@
     originalSrc: string;
     attachmentId: string;
     originalType?: string;
+    title: string;
+    format: ReturnType<typeof initialAttachmentFormat>;
   };
 
   const photos = computed<Photo[]>(() => {
@@ -127,16 +129,18 @@
       return [];
     }
     return location.value.attachments.reduce((acc, cur) => {
-      if (cur.type === "photo" && !isVideoAttachment(cur) && !isTextAttachment(cur)) {
+      if (isGalleryPhoto(cur)) {
         const photo: Photo = {
           originalSrc: api.authURL(`/entities/${location.value!.id}/attachments/${cur.id}`),
           originalType: cur.mimeType,
+          title: cur.title,
+          format: initialAttachmentFormat(cur),
           attachmentId: cur.id,
         };
         if (cur.thumbnail) {
           photo.thumbnailSrc = api.authURL(`/entities/${location.value!.id}/attachments/${cur.thumbnail.id}`);
         } else {
-          photo.thumbnailSrc = photo.originalSrc;
+          photo.thumbnailSrc = photo.format === "image" ? photo.originalSrc : undefined;
         }
         acc.push(photo);
       }
@@ -161,11 +165,25 @@
   });
 
   function openImageDialog(img: Photo, entityId: string) {
+    const kind = img.format;
+    if (kind !== "external" && kind !== "image") {
+      openDialog(DialogID.ItemDocument, {
+        params: {
+          itemId: entityId,
+          attachmentId: img.attachmentId,
+          title: img.title,
+          mimeType: img.originalType,
+          kind,
+        },
+      });
+      return;
+    }
     openDialog(DialogID.ItemImage, {
       params: {
         type: "preloaded",
         originalSrc: img.originalSrc,
         originalType: img.originalType,
+        title: img.title,
         thumbnailSrc: img.thumbnailSrc,
         attachmentId: img.attachmentId,
         itemId: entityId,
@@ -243,7 +261,7 @@
   <div>
     <ItemImageDialog />
     <ItemDocumentDialog />
-    <ItemVideoDialog @deleted="removeAttachment" />
+    <ItemVideoDialog />
 
     <div v-if="location">
       <!-- set page title -->
@@ -253,13 +271,14 @@
       <section v-if="photos.length > 0" class="mb-4">
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
           <button
-            v-for="(photo, i) in photos"
-            :key="i"
+            v-for="photo in photos"
+            :key="photo.attachmentId"
+            :aria-label="photo.title"
             class="group relative aspect-1 h-32 overflow-hidden rounded-lg border bg-muted"
             @click="openImageDialog(photo, location.id)"
           >
             <img
-              :src="photo.thumbnailSrc || photo.originalSrc"
+              :src="photo.thumbnailSrc || useAppBase() + 'no-image.jpg'"
               :alt="location.name"
               class="size-full object-cover transition-transform duration-200 group-hover:scale-105"
             />

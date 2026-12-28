@@ -84,3 +84,36 @@ packet = bytes.fromhex("00000000000100000000000208004500001c0000000040110000c000
 index = b'<xar><toc><file id="1"><name>PackageInfo</name><type>file</type><data><size>10</size></data></file></toc></xar>'
 compressed = zlib.compress(index)
 (ROOT / "index.pkg").write_bytes(pack(">4sHHQQI", b"xar!", 28, 1, len(compressed), len(index), 0) + compressed)
+
+
+def pcapng_block(kind, body):
+    length = len(body) + 12
+    return pack("<II", kind, length) + body + pack("<I", length)
+
+
+(ROOT / "packet.pcapng").write_bytes(
+    pcapng_block(0x0A0D0D0A, pack("<IHHq", 0x1A2B3C4D, 1, 0, -1)) +
+    pcapng_block(1, pack("<HHI", 1, 0, 65535)) +
+    pcapng_block(6, pack("<IIIII", 0, 0, 4000, len(packet), len(packet)) + packet + bytes(-len(packet) % 4))
+)
+
+# Printable one-page fixture for the existing PDF viewer.
+commands = b"BT /F1 18 Tf 20 90 Td (HomeBox PDF fixture) Tj ET"
+objects = [
+    b"<< /Type /Catalog /Pages 2 0 R >>",
+    b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 150] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    b"<< /Length " + str(len(commands)).encode() + b" >>\nstream\n" + commands + b"\nendstream",
+    b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+]
+pdf = bytearray(b"%PDF-1.4\n")
+offsets = []
+for index, obj in enumerate(objects, 1):
+    offsets.append(len(pdf))
+    pdf.extend(f"{index} 0 obj\n".encode() + obj + b"\nendobj\n")
+xref = len(pdf)
+pdf.extend(f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode())
+for offset in offsets:
+    pdf.extend(f"{offset:010} 00000 n \n".encode())
+pdf.extend(f"trailer\n<< /Size {len(objects)+1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
+(ROOT / "document.pdf").write_bytes(pdf)

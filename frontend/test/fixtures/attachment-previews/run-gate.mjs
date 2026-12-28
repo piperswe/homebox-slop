@@ -34,9 +34,20 @@ const cases = [
   ["structured", "kml", "route.kml", result => result.paths[0].points.length === 2],
   ["structured", "plist", "values.plist", result => result.sections[0].text.includes("Fixture plist")],
   ["structured", "pcap", "packet.pcap", result => result.sections[0].rows[0].includes("UDP")],
+  ["structured", "pcap", "packet.pcapng", result => result.sections[0].rows[0].includes("UDP")],
   ["structured", "pkg", "index.pkg", result => result.sections[0].rows[0].includes("PackageInfo")],
   ["structured", "ihex", "firmware.hex", result => result.sections[0].rows[0][2] === "01 02 03 04"],
   ["structured", "uf2", "firmware.uf2", result => result.sections[0].rows[0][1] === "0x10000000"],
+  [
+    "structured",
+    "dmg",
+    "metadata.dmg",
+    result => result.sections[0].rows.some(row => row[0] === "UDIF version" && row[1] === "4"),
+  ],
+  ["structured", "msi", "metadata.msi", result => result.sections[0].rows.some(row => row[0] === "Property")],
+  ["structured", "exe", "metadata.exe", result => result.sections[0].rows.some(row => row[1] === "x86-64")],
+  ["structured", "msg", "mail.msg", result => Boolean(result.sections[0].text || result.sections[0].html)],
+  ["tiff", "tiff", "pages.tiff", result => result.pages === 2 && result.image.width === 32],
   ["occt-512", "step", "cube.step", result => result.mesh.indices === 36],
   ["occt-512", "iges", "cube.iges", result => result.mesh.indices === 36],
   ["dwg-512", "dwg", "circle-2018.dwg", result => result.paths.some(path => path.closed && path.points.length >= 24)],
@@ -54,6 +65,17 @@ const cases = [
     result => result.image.width === 64 && result.image.first[0] < result.image.last[0],
   ],
   ["jxl", "jxl", "color-chart.jxl", result => result.image.width === 64 && result.image.bytes === 64 * 48 * 4],
+  [
+    "raw-512",
+    "raw",
+    "small.dng",
+    result =>
+      result.capabilities === 246 &&
+      result.sourceWidth === 128 &&
+      result.sourceHeight === 96 &&
+      result.rawPixels.bytes === 128 * 96 * 3 &&
+      result.rawPixels.last > result.rawPixels.first,
+  ],
 ];
 
 let failure = false;
@@ -64,11 +86,17 @@ await withDecoderBrowser(base.href, async inspect => {
       const input = (await readFile(new URL(fixture, import.meta.url))).toString("base64");
       const result = await inspect(
         worker,
-        { format, input, limits: { pixels: 24e6, expansion: 128 * 1024 ** 2, triangles: 2e6 } },
+        {
+          format,
+          input,
+          limits: { pixels: 24e6, expansion: 128 * 1024 ** 2, triangles: 2e6 },
+          maxPixels: 24e6,
+          memoryMiB: 512,
+        },
         wasm
       );
       assert.equal(result.error, undefined);
-      assert.equal(result.format, format);
+      if (format !== "raw") assert.equal(result.format, format);
       assert.ok(verify(result), `Unexpected preview output: ${JSON.stringify(result).slice(0, 200)}`);
       console.log(`PASS ${fixture}`);
     } catch (error) {

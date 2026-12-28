@@ -326,7 +326,10 @@ export async function mail(format: "eml" | "msg", bytes: Uint8Array<ArrayBuffer>
       ],
     };
   }
-  const message = new MsgReader(bytes.buffer).getFileData();
+  // The published CJS entry wraps the class in a default property. Bundlers
+  // reading the same module as ESM may expose that wrapper as their default.
+  const Reader = typeof MsgReader === "function" ? MsgReader : (Reflect.get(MsgReader, "default") as typeof MsgReader);
+  const message = new Reader(bytes.buffer).getFileData();
   if (message.error) throw new Error(message.error);
   return {
     format,

@@ -135,8 +135,8 @@ tasks:
       - ptouch:build
       - attachment-decoders:build
     cmds:
-      - pnpm install
       - pnpm run build
+      - rm -rf ../backend/app/api/static/public/attachment-decoders
       - cp -r ./.output/public ../backend/app/api/static/
 
   go:test:
@@ -225,10 +225,15 @@ tasks:
       - frontend/.attachment-native/dwg-512.wasm
 
   attachment-decoders:build:
-    desc: Package local attachment decoder assets
-    dir: frontend
+    desc: Build and package local attachment decoders on the host
     deps:
       - attachment-decoders:native
+    cmds:
+      - task: attachment-decoders:assets
+
+  attachment-decoders:assets:
+    desc: Bundle attachment workers with the prebuilt native modules
+    dir: frontend
     cmds:
       - pnpm install --frozen-lockfile
       - node decoders/build-assets.mjs
@@ -255,17 +260,16 @@ tasks:
     desc: Run frontend development server
     dir: frontend
     deps:
-      - ptouch:build
-      - attachment-decoders:build
+      - attachment-decoders:assets
     cmds:
+      - test -s lib/ptouch/pkg/ptouch_wasm_bg.wasm
       - pnpm dev --no-fork
 
   ui:ci:
     desc: Run frontend build in CI mode
     dir: frontend
     deps:
-      - ptouch:build
-      - attachment-decoders:build
+      - attachment-decoders:assets
     cmds:
       - pnpm dev &
     silent: true
@@ -361,6 +365,7 @@ tasks:
       - pnpm exec playwright install chromium
       - pnpm install --frozen-lockfile
       - pnpm run build
+      - rm -rf ../backend/app/api/static/public/attachment-decoders
       - cp -r ./.output/public ../backend/app/api/static/
       - cd ../backend && go build -o ../build/homebox-passkeys-e2e ./app/api
       - ../build/homebox-passkeys-e2e &

@@ -662,7 +662,9 @@ func notFoundHandler(fsys fs.FS, base string) errchain.HandlerFunc {
 			filePath = "/" + strings.TrimPrefix(filePath, base)
 		}
 
-		if strings.HasPrefix(path.Clean(filePath), "/attachment-decoders/") && filePath != path.Clean(filePath) {
+		const decoderAssets = "/attachment-decoders/"
+		cleanPath := path.Clean(filePath)
+		if filePath != cleanPath && (strings.HasPrefix(filePath, decoderAssets) || strings.HasPrefix(cleanPath, decoderAssets)) {
 			http.NotFound(w, r)
 			return nil
 		}

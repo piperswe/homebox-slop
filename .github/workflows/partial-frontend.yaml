@@ -45,6 +45,10 @@ jobs:
         run: pnpm run lint:ci
         working-directory: frontend
 
+      - name: Run attachment preview unit tests
+        run: pnpm exec vitest run lib/attachments
+        working-directory: frontend
+
       - name: Run Typecheck
         run: pnpm run typecheck
         working-directory: frontend

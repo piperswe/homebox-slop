@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -86,7 +86,7 @@ try {
       await writeFile(join(notices, name), await readFile(join(native, name)));
     }
   }
-  for (const packageName of [
+  const previewPackages = [
     "libheif-js",
     "@jsquash/avif",
     "@jsquash/jxl",
@@ -102,12 +102,29 @@ try {
     "yaml",
     "saxes",
     "xlsx",
-  ]) {
-    const dir = join(frontend, "node_modules", packageName);
-    const file = (await readdir(dir)).find(name => /^LICEN[CS]E(?:\.md|\.txt)?$/i.test(name));
-    if (file)
-      await writeFile(join(notices, `${packageName.replaceAll("/", "-")}.txt`), await readFile(join(dir, file)));
+  ];
+  const seen = new Set();
+  async function copyNotices(directory) {
+    const dir = await realpath(directory);
+    if (seen.has(dir)) return;
+    seen.add(dir);
+    const { name, version, dependencies = {} } = JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
+    const file = (await readdir(dir)).find(entry => /^LICEN[CS]E(?:\.md|\.txt)?$/i.test(entry));
+    if (file) {
+      const notice = `${name.replaceAll("/", "-")}-${version}.txt`;
+      await writeFile(join(notices, notice), await readFile(join(dir, file)));
+    }
+    for (const dependency of Object.keys(dependencies)) {
+      for (let parent = dir; parent.startsWith(frontend) && parent !== dirname(parent); parent = dirname(parent)) {
+        const candidate = join(parent, "node_modules", dependency);
+        if (await realpath(candidate).catch(() => false)) {
+          await copyNotices(candidate);
+          break;
+        }
+      }
+    }
   }
+  for (const name of previewPackages) await copyNotices(join(frontend, "node_modules", name));
   const heifNotice = join(frontend, "node_modules/libheif-js/libheif-wasm/LICENSE");
   await writeFile(join(notices, "libheif-wasm.txt"), await readFile(heifNotice));
   await writeFile(join(notices, "README.md"), await readFile(join(frontend, "decoders/README.md")));

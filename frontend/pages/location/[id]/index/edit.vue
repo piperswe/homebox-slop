@@ -9,10 +9,8 @@
   import MdiDelete from "~icons/mdi/delete";
   import MdiPencil from "~icons/mdi/pencil";
   import MdiContentSaveOutline from "~icons/mdi/content-save-outline";
-  import MdiImageOutline from "~icons/mdi/image-outline";
-  import { isTextAttachment } from "~/lib/attachments/media";
-  import { isPdfAttachment } from "~/lib/pdf/is-pdf";
   import ItemDocumentPreviewButton from "~/components/Item/DocumentPreviewButton.vue";
+  import ItemVideoDialog from "~/components/Item/VideoDialog.vue";
   import ItemImageDialog from "~/components/Item/ImageDialog.vue";
   import ItemDocumentDialog from "~/components/Item/DocumentDialog.vue";
   import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -368,6 +366,7 @@
   <div v-if="item" class="pb-8">
     <ItemImageDialog />
     <ItemDocumentDialog />
+    <ItemVideoDialog />
     <Title>{{ $t("global.edit") }}: {{ item.name }}</Title>
     <h1 class="sr-only">{{ $t("global.edit") }}: {{ item.name }}</h1>
     <Dialog :dialog-id="DialogID.AttachmentEdit">
@@ -585,30 +584,6 @@
                 </p>
                 <div class="flex justify-end gap-2">
                   <ItemDocumentPreviewButton :item-id="item.id" :attachment="attachment" variant="outline" />
-                  <Tooltip
-                    v-if="attachment.type === 'photo' && !isPdfAttachment(attachment) && !isTextAttachment(attachment)"
-                  >
-                    <TooltipTrigger as-child>
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        @click="
-                          openDialog(DialogID.ItemImage, {
-                            params: {
-                              type: 'attachment',
-                              itemId: item.id,
-                              attachmentId: attachment.id,
-                              thumbnailId: attachment.thumbnail?.id,
-                              mimeType: attachment.mimeType,
-                            },
-                          })
-                        "
-                      >
-                        <MdiImageOutline />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{{ $t("items.edit.view_image") }}</TooltipContent>
-                  </Tooltip>
                   <Tooltip>
                     <TooltipTrigger as-child>
                       <Button

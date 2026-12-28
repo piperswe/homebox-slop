@@ -81,3 +81,11 @@ frontend/lib/ptouch/pkg/
 
 # Private container-signing material belongs in managed secrets, not source.
 cosign.key
+
+# Generated local attachment preview assets
+/frontend/.attachment-native/
+/frontend/public/attachment-decoders/
+/frontend/public/attachment-decoders.staging-*/
+
+# Static Portable Executable used only by attachment preview tests.
+!/frontend/test/fixtures/attachment-previews/metadata.exe

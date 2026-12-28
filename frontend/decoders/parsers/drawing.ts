@@ -256,67 +256,155 @@ export function excellon(text: string): DecodedPreview {
 }
 
 export function dxf(text: string): DecodedPreview {
-  const source = text.split(/\r?\n/);
+  interface Entity {
+    kind: string;
+    layer: string;
+    name?: string;
+    values: Map<number, number[]>;
+  }
+  const lines = text.split(/\r?\n/);
   const paths: PreviewPath[] = [];
-  let entity = "";
-  let layer = "0";
-  let values = new Map<number, number[]>();
+  const model: Entity[] = [];
+  const blocks = new Map<string, { origin: Point; entities: Entity[] }>();
+  let section = "";
+  let record: Entity | undefined;
+  let block: { origin: Point; entities: Entity[] } | undefined;
   let partial = false;
-  const emit = () => {
-    const get = (code: number, index = 0) => values.get(code)?.[index] ?? 0;
-    const a: Point = [get(10), get(20)];
-    let points: Point[] = [];
-    let closed = false;
-    if (entity === "LINE") points = [a, [get(11), get(21)]];
-    if (entity === "CIRCLE") {
-      points = circle(a, get(40));
-      closed = true;
+  const valueAt = (entity: Entity, code: number, fallback = 0) => entity.values.get(code)?.[0] ?? fallback;
+  const coordinate = (entity: Entity, code = 10): Point => [valueAt(entity, code), valueAt(entity, code + 10)];
+
+  function collect() {
+    if (!record) return;
+    if (section === "ENTITIES") model.push(record);
+    else if (section === "BLOCKS") {
+      if (record.kind === "BLOCK" && record.name) {
+        block = { origin: coordinate(record), entities: [] };
+        blocks.set(record.name, block);
+      } else if (record.kind === "ENDBLK") block = undefined;
+      else block?.entities.push(record);
     }
-    if (entity === "ARC") {
-      const endpoint = (angle: number): Point => [
-        a[0] + get(40) * Math.cos((angle * Math.PI) / 180),
-        a[1] + get(40) * Math.sin((angle * Math.PI) / 180),
-      ];
-      points = arc(a, endpoint(get(50)), endpoint(get(51)), false);
-    }
-    if (entity === "LWPOLYLINE") {
-      points = (values.get(10) ?? []).map((x, index) => [x, get(20, index)]);
-      closed = Boolean(get(70) & 1);
-      if (values.has(42)) partial = true;
-    }
-    if (entity === "SOLID" || entity === "3DFACE") {
-      points = [a, [get(11), get(21)], [get(13), get(23)], [get(12), get(22)]];
-      closed = true;
-    }
-    if (!points.length && entity) partial = true;
-    if (points.length >= 2 && points.every(pair => pair.every(Number.isFinite))) paths.push({ points, layer, closed });
-  };
-  let active = false;
-  for (let index = 0; index + 1 < source.length; index += 2) {
-    const code = Number(source[index]?.trim());
-    const value = source[index + 1]?.trim() ?? "";
-    if (code === 0 && value === "SECTION" && source[index + 3]?.trim() === "ENTITIES") {
-      active = true;
-      continue;
-    }
-    if (!active) continue;
+    record = undefined;
+  }
+
+  let count = 0;
+  for (let index = 0; index + 1 < lines.length; index += 2) {
+    const code = Number(lines[index]?.trim());
+    const value = lines[index + 1]?.trim() ?? "";
     if (code === 0) {
-      emit();
-      if (value === "ENDSEC") break;
-      if (paths.length >= 50_000) {
-        partial = true;
-        break;
+      collect();
+      if (value === "SECTION") section = lines[index + 3]?.trim() ?? "";
+      else if (value === "ENDSEC") section = "";
+      else if (section === "ENTITIES" || section === "BLOCKS") {
+        if (++count > 100_000) throw new Error("DXF entity limit exceeded");
+        record = { kind: value, layer: "0", values: new Map() };
       }
-      entity = value;
-      layer = "0";
-      values = new Map();
-    } else if (code === 8) layer = value;
-    else if (code >= 10 && code <= 79 && values.size < 70) {
-      const list = values.get(code) ?? [];
+    } else if (record && code === 2) record.name = value;
+    else if (record && code === 8) record.layer = value;
+    else if (record && code >= 10 && code <= 79) {
+      const list = record.values.get(code) ?? [];
       if (list.length >= 50_000) throw new Error("DXF entity limit exceeded");
       list.push(Number(value));
-      values.set(code, list);
+      record.values.set(code, list);
     }
   }
+  collect();
+
+  let expanded = 0;
+  function render(entities: Entity[], convert: (value: Point) => Point, parentLayer?: string, depth = 0) {
+    if (depth > 24) throw new Error("DXF block nesting limit exceeded");
+    for (let index = 0; index < entities.length; index++) {
+      if (++expanded > 100_000 || paths.length >= 50_000) throw new Error("DXF geometry limit exceeded");
+      const entity = entities[index]!;
+      const a = coordinate(entity);
+      const get = (code: number, fallback = 0) => valueAt(entity, code, fallback);
+      const layer = entity.layer === "0" ? (parentLayer ?? entity.layer) : entity.layer;
+      let points: Point[] = [];
+      let closed = false;
+      switch (entity.kind) {
+        case "LINE":
+          points = [a, coordinate(entity, 11)];
+          break;
+        case "CIRCLE":
+          points = circle(a, get(40));
+          closed = true;
+          break;
+        case "ARC": {
+          const radius = get(40);
+          const endpoint = (angle: number): Point => [
+            a[0] + radius * Math.cos((angle * Math.PI) / 180),
+            a[1] + radius * Math.sin((angle * Math.PI) / 180),
+          ];
+          points = arc(a, endpoint(get(50)), endpoint(get(51)), false);
+          break;
+        }
+        case "ELLIPSE": {
+          const [x, y] = coordinate(entity, 11);
+          const ratio = get(40);
+          const from = get(41),
+            to = get(42, 2 * Math.PI);
+          closed = Math.abs(to - from) >= 2 * Math.PI - 0.0001;
+          points = Array.from({ length: 49 }, (_, i) => {
+            const angle = from + ((to - from) * i) / 48;
+            return [
+              a[0] + x * Math.cos(angle) - y * ratio * Math.sin(angle),
+              a[1] + y * Math.cos(angle) + x * ratio * Math.sin(angle),
+            ];
+          });
+          break;
+        }
+        case "LWPOLYLINE":
+          points = (entity.values.get(10) ?? []).map((x, i) => [x, entity.values.get(20)?.[i] ?? 0]);
+          closed = Boolean(get(70) & 1);
+          if (entity.values.has(42)) partial = true;
+          break;
+        case "POLYLINE":
+          while (entities[index + 1]?.kind === "VERTEX") {
+            const vertex = entities[++index]!;
+            points.push(coordinate(vertex));
+            if (vertex.values.has(42)) partial = true;
+          }
+          if (entities[index + 1]?.kind === "SEQEND") index++;
+          closed = Boolean(get(70) & 1);
+          break;
+        case "SOLID":
+        case "3DFACE":
+          points = [a, coordinate(entity, 11), coordinate(entity, 13), coordinate(entity, 12)];
+          closed = true;
+          break;
+        case "INSERT": {
+          const shape = entity.name ? blocks.get(entity.name) : undefined;
+          if (!shape) {
+            partial = true;
+            break;
+          }
+          const sx = get(41, 1),
+            sy = get(42, 1);
+          const theta = (get(50) * Math.PI) / 180;
+          const cos = Math.cos(theta),
+            sin = Math.sin(theta);
+          if (get(70, 1) > 1 || get(71, 1) > 1) partial = true;
+          render(
+            shape.entities,
+            ([x, y]) => {
+              const px = (x - shape.origin[0]) * sx,
+                py = (y - shape.origin[1]) * sy;
+              return convert([a[0] + px * cos - py * sin, a[1] + px * sin + py * cos]);
+            },
+            layer,
+            depth + 1
+          );
+          break;
+        }
+        default:
+          partial = true;
+      }
+      if (points.length >= 2) {
+        points = points.map(convert);
+        if (points.every(pair => pair.every(Number.isFinite))) paths.push({ points, layer, closed });
+      }
+    }
+  }
+  render(model, value => value);
+  if (!paths.length) throw new Error("No supported CAD geometry was found");
   return { format: "dxf", paths, partial };
 }

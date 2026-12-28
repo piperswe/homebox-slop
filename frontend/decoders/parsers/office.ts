@@ -37,16 +37,41 @@ export function sheets(bytes: Uint8Array): DecodedPreview {
     bookVBA: false,
     bookFiles: false,
   });
+  let remainingRows = MAX_ROWS;
+  let remainingText = MAX_TEXT;
+  let partial = workbook.SheetNames.length > MAX_PAGES;
   const sections = workbook.SheetNames.slice(0, MAX_PAGES).map(title => {
     const sheet = workbook.Sheets[title]!;
     if (!sheet["!ref"]) return { title, rows: [] };
+    if (!remainingRows || !remainingText) {
+      partial = true;
+      return { title, rows: [] };
+    }
     const range = utils.decode_range(sheet["!ref"]);
-    range.e.r = Math.min(range.e.r, range.s.r + MAX_ROWS - 1);
+    partial ||= range.e.r - range.s.r + 1 > remainingRows || range.e.c - range.s.c >= 80 || Boolean(sheet["!fullref"]);
+    range.e.r = Math.min(range.e.r, range.s.r + remainingRows - 1);
     range.e.c = Math.min(range.e.c, range.s.c + 79);
     const values = utils.sheet_to_json<unknown[]>(sheet, { header: 1, range, raw: false, defval: "" });
-    return { title, rows: values.map(row => row.map(value => String(value).slice(0, 2000))) };
+    const rows: string[][] = [];
+    for (const row of values) {
+      if (!remainingText) {
+        partial = true;
+        break;
+      }
+      rows.push(
+        row.map(value => {
+          const text = String(value);
+          const cell = text.slice(0, Math.min(2000, remainingText));
+          partial ||= cell.length < text.length;
+          remainingText -= cell.length;
+          return cell;
+        })
+      );
+    }
+    remainingRows -= rows.length;
+    return { title, rows };
   });
-  return { format: "sheet", sections, partial: workbook.SheetNames.length > MAX_PAGES };
+  return { format: "sheet", sections, partial };
 }
 
 const view = (data: Uint8Array) => new DataView(data.buffer, data.byteOffset, data.byteLength);

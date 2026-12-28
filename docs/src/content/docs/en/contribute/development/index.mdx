@@ -18,6 +18,9 @@ mise exec -- task wasm:build
 This builds the label printing module and the attachment preview decoders.
 The app build requires no container engine. If you package a container image,
 run the host WebAssembly task first so the Dockerfile can copy its artifacts.
+For devcontainer development, run the same host task before opening or
+rebuilding the devcontainer. Its frontend server uses the artifacts in the
+mounted workspace.
 
 Homebox is split into two parts:
 - Backend

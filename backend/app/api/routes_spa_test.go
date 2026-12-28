@@ -100,6 +100,7 @@ func TestAttachmentDecoderAssets(t *testing.T) {
 			{"decoder-123.js", "text/javascript; charset=utf-8", attachmentWorkerCSP, http.StatusOK},
 			{"decoder-456.wasm", "application/wasm", "", http.StatusOK},
 			{"missing.js", "text/plain; charset=utf-8", "", http.StatusNotFound},
+			{"../index.html", "text/plain; charset=utf-8", "", http.StatusNotFound},
 		} {
 			t.Run(base+asset.name, func(t *testing.T) {
 				w := httptest.NewRecorder()

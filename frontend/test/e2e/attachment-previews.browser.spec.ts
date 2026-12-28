@@ -1,0 +1,288 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { fileURLToPath } from "node:url";
+import { createHash, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { setSessionCookies } from "./session";
+
+async function createFixture(request: APIRequestContext) {
+  const email = `preview-${randomUUID()}@example.com`;
+  const password = "StrongPasswordForPreviewFixtures123!";
+  const registration = await request.post("/api/v1/users/register", {
+    data: { email, name: "Attachment fixtures", password },
+  });
+  expect(registration.ok(), await registration.text()).toBeTruthy();
+  const login = await request.post("/api/v1/users/login", { data: { username: email, password, stayLoggedIn: false } });
+  expect(login.ok(), await login.text()).toBeTruthy();
+  const session = (await login.json()) as { token: string; attachmentToken: string };
+  const headers = { Authorization: session.token };
+  const typesResponse = await request.get("/api/v1/entity-types", { headers });
+  const types = await typesResponse.json();
+  const available = types.items ?? types;
+  const typeId = (location: boolean) =>
+    available.find((type: { isLocation: boolean }) => type.isLocation === location).id;
+  async function entity(location: boolean, parentId?: string) {
+    const created = await request.post("/api/v1/entities", {
+      headers,
+      data: {
+        name: location ? "Preview test location" : "Preview test item",
+        description: "",
+        quantity: 1,
+        tagIds: [],
+        entityTypeId: typeId(location),
+        parentId,
+      },
+    });
+    expect(created.ok(), await created.text()).toBeTruthy();
+    return (await created.json()).id as string;
+  }
+  const locationId = await entity(true);
+  const itemId = await entity(false, locationId);
+  async function upload(id: string, name: string, type: string, buffer: Buffer, mimeType: string) {
+    const uploaded = await request.post(`/api/v1/entities/${id}/attachments`, {
+      headers,
+      multipart: { type, name, file: { name, buffer, mimeType } },
+    });
+    expect(uploaded.ok(), await uploaded.text()).toBeTruthy();
+    const { attachments } = (await uploaded.json()) as { attachments: { title: string; id: string }[] };
+    const match = attachments.find(attachment => attachment.title === name);
+    expect(match).toBeDefined();
+    return match!.id;
+  }
+  return { session, itemId, locationId, headers, upload };
+}
+
+const fixtureFile = (name: string) => new URL(`../fixtures/attachment-previews/${name}`, import.meta.url);
+
+async function openRow(page: Page, name: string, action: string) {
+  const row = page
+    .locator("li")
+    .filter({ hasText: name })
+    .filter({ has: page.getByRole("button", { name: action, exact: true }) });
+  await expect(row).toHaveCount(1);
+  await row.getByRole("button", { name: action, exact: true }).click();
+  return page.getByRole("dialog");
+}
+
+test.describe.configure({ mode: "serial" });
+
+test("renders provenance, generic and warranty images from attachment rows on item and location detail and edit", async ({
+  page,
+  request,
+}) => {
+  const fixture = await createFixture(request);
+  const png = await readFile(fixtureFile("color-chart.png"));
+  const files = [
+    { name: "ownership.png", type: "provenance", mime: "image/png" },
+    { name: "general.PNG", type: "attachment", mime: "application/octet-stream" },
+    { name: "warranty.png", type: "warranty", mime: "image/png" },
+  ];
+  for (const id of [fixture.itemId, fixture.locationId]) {
+    for (const file of files) await fixture.upload(id, file.name, file.type, png, file.mime);
+    await fixture.upload(id, "gallery.png", "photo", png, "image/png");
+  }
+  await setSessionCookies(page, fixture.session);
+  await page.route(/\/api\/v1\/entities\/[^/?]+(?:\?.*)?$/, async route => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const data = await response.json();
+    for (const attachment of data.attachments ?? []) {
+      if (attachment.title === "general.PNG") attachment.mimeType = "application/octet-stream";
+    }
+    await route.fulfill({ response, json: data });
+  });
+
+  for (const [kind, id] of [
+    ["item", fixture.itemId],
+    ["location", fixture.locationId],
+  ]) {
+    for (const suffix of ["", "/edit"]) {
+      await page.goto(`/${kind}/${id}${suffix}`);
+      for (const file of files) {
+        const dialog = await openRow(page, file.name, "View Image");
+        const image = dialog.getByRole("img", { name: file.name });
+        await expect(image).toBeVisible();
+        await expect
+          .poll(() => image.evaluate((element: HTMLImageElement) => [element.naturalWidth, element.naturalHeight]))
+          .toEqual([96, 64]);
+        await expect(dialog.getByRole("link", { name: "Download" })).toBeVisible();
+        await dialog.getByRole("button", { name: "Close", exact: true }).click();
+        await expect(dialog).toHaveCount(0);
+        await expect(page.getByText(file.name, { exact: true })).toBeVisible();
+      }
+    }
+    await page.goto(`/${kind}/${id}`);
+    const gallery = page.getByRole("button", { name: "gallery.png", exact: true });
+    await expect(gallery).toHaveCount(1);
+    await gallery.click();
+    await expect(page.getByRole("dialog").getByRole("img", { name: "gallery.png" })).toBeVisible();
+    await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
+    const entity = await request.get(`/api/v1/entities/${id}`, { headers: fixture.headers });
+    const saved = (await entity.json()).attachments as { title: string; type: string }[];
+    for (const file of files) expect(saved.find(attachment => attachment.title === file.name)?.type).toBe(file.type);
+  }
+});
+
+test("renders real local worker content, blocks outbound HTML and hashes the original on HTTP", async ({
+  page,
+  request,
+}) => {
+  const fixture = await createFixture(request);
+  const html = Buffer.from(
+    '<h1>Local preview</h1><img src="https://preview-external.invalid/track"><form action="https://preview-external.invalid/form"><input></form><a href="https://preview-external.invalid/">Link text</a><script>document.body.remove()</script>'
+  );
+  const email = Buffer.from(
+    "From: Example <test@example.test>\r\nTo: reader@example.test\r\nSubject: Preview message\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nLocal mail body"
+  );
+  await fixture.upload(fixture.itemId, "safe.html", "attachment", html, "text/html");
+  await fixture.upload(fixture.locationId, "message.eml", "manual", email, "message/rfc822");
+  await fixture.upload(
+    fixture.itemId,
+    "document.pdf",
+    "manual",
+    await readFile(fixtureFile("document.pdf")),
+    "application/pdf"
+  );
+  await fixture.upload(fixture.itemId, "plain.txt", "manual", Buffer.from("Plain text remains visible"), "text/plain");
+  await fixture.upload(fixture.itemId, "pages.tiff", "manual", await readFile(fixtureFile("pages.tiff")), "image/tiff");
+  await fixture.upload(fixture.locationId, "clip.mp4", "video", await readFile(fixtureFile("clip.mp4")), "video/mp4");
+  await setSessionCookies(page, fixture.session);
+  const external: string[] = [];
+  page.on("request", request => {
+    if (request.url().includes("preview-external.invalid")) external.push(request.url());
+  });
+  await page.goto(`/item/${fixture.itemId}`);
+  let dialog = await openRow(page, "safe.html", "View attachment");
+  await dialog.getByRole("button", { name: "Load preview" }).click();
+  const frame = dialog.frameLocator("iframe[sandbox]");
+  await expect(frame.getByRole("heading", { name: "Local preview" })).toBeVisible();
+  await expect(frame.locator("a")).not.toHaveAttribute("href", /./);
+  await expect(frame.locator("img, form, script")).toHaveCount(0);
+  expect(external).toEqual([]);
+  await dialog.getByRole("button", { name: "File information" }).click();
+  await dialog.getByRole("button", { name: "Compute SHA-256 for the whole file" }).click();
+  await expect(dialog.getByText(createHash("sha256").update(html).digest("hex"))).toBeVisible();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  dialog = await openRow(page, "plain.txt", "View text file");
+  await expect(dialog.getByText("Plain text remains visible")).toBeVisible();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  dialog = await openRow(page, "document.pdf", "View PDF");
+  await expect(dialog.locator("canvas").first()).toBeVisible();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  dialog = await openRow(page, "pages.tiff", "View Image");
+  await dialog.getByRole("button", { name: "Load preview" }).click();
+  await expect(dialog.getByRole("img", { name: "pages.tiff" })).toBeVisible();
+  await expect(dialog.getByText("1 / 2")).toBeVisible();
+  await dialog.getByRole("button", { name: "Next" }).click();
+  await expect(dialog.getByText("2 / 2")).toBeVisible();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await page.goto(`/location/${fixture.locationId}/edit`);
+  dialog = await openRow(page, "message.eml", "View attachment");
+  await dialog.getByRole("button", { name: "Load preview" }).click();
+  await expect(dialog.getByText("Local mail body")).toBeVisible();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  dialog = await openRow(page, "clip.mp4", "View video");
+  const video = dialog.locator("video");
+  await expect(video).toBeVisible();
+  if (await video.evaluate((element: HTMLVideoElement) => element.canPlayType("video/mp4"))) {
+    await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.videoWidth)).toBe(64);
+  }
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+});
+
+test("announces attachment audio and preserves the original category", async ({ page, request }) => {
+  const fixture = await createFixture(request);
+  const audioFiles = [
+    ["mp3", "audio/mpeg"],
+    ["wav", "audio/wav"],
+    ["flac", "audio/flac"],
+    ["m4a", "audio/mp4"],
+    ["ogg", "audio/ogg"],
+  ];
+  for (const [extension, mime] of audioFiles) {
+    const name = `test-tone.${extension}`;
+    await fixture.upload(fixture.itemId, name, "technical_reference", await readFile(fixtureFile(name)), mime!);
+  }
+  await setSessionCookies(page, fixture.session);
+  await page.goto(`/item/${fixture.itemId}`);
+  for (const [extension, mime] of audioFiles) {
+    const dialog = await openRow(page, `test-tone.${extension}`, "View attachment");
+    await dialog.getByRole("button", { name: "Load preview" }).click();
+    const audio = dialog.locator("audio");
+    await expect(audio).toHaveAttribute("src", /^blob:/);
+    if (await audio.evaluate((element: HTMLAudioElement, type) => element.canPlayType(type!), mime)) {
+      await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.duration)).toBeGreaterThan(0);
+    }
+    if (extension === "wav") await expect(dialog.locator('svg[viewBox="0 0 128 32"]')).toBeVisible();
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  }
+});
+
+test("cancels the active preview, then deletes only the confirmed attachment", async ({ page, request }) => {
+  const fixture = await createFixture(request);
+  const slow = await fixture.upload(
+    fixture.itemId,
+    "slow.json",
+    "attachment",
+    Buffer.from('{"slow":"stale result"}'),
+    "application/json"
+  );
+  const keep = await fixture.upload(
+    fixture.itemId,
+    "keep.json",
+    "attachment",
+    Buffer.from('{"keep":"current result"}'),
+    "application/json"
+  );
+  await setSessionCookies(page, fixture.session);
+  await page.goto(`/item/${fixture.itemId}`);
+  let unblock = () => {};
+  const pause = new Promise<void>(resolve => {
+    unblock = resolve;
+  });
+  const started = page.waitForRequest(
+    request => request.url().includes(`/attachments/${slow}?`) && !request.headers().range
+  );
+  await page.route(
+    url => url.pathname.endsWith(`/attachments/${slow}`),
+    async route => {
+      if (route.request().method() === "GET" && !route.request().headers().range) await pause;
+      await route.continue().catch(() => {});
+    }
+  );
+  let dialog = await openRow(page, "slow.json", "View attachment");
+  await dialog.getByRole("button", { name: "Load preview" }).click();
+  await started;
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  unblock();
+  dialog = await openRow(page, "keep.json", "View attachment");
+  await dialog.getByRole("button", { name: "Load preview" }).click();
+  await expect(dialog.getByText(/current result/)).toBeVisible();
+  await expect(dialog.getByText(/stale result/)).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  const deleted = page.waitForResponse(
+    response =>
+      response.request().method() === "DELETE" && new URL(response.url()).pathname.endsWith(`/attachments/${keep}`)
+  );
+  await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+  expect((await deleted).status()).toBe(204);
+  await expect(page.getByText("keep.json", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("slow.json", { exact: true })).toBeVisible();
+});
+
+test("decodes hard format fixtures with the production worker policy", async ({ baseURL, browserName }) => {
+  test.skip(browserName !== "chromium", "The decoder gate uses the installed Chromium worker runtime");
+  expect(baseURL).toBeDefined();
+  const root = baseURL!.endsWith("/") ? baseURL! : baseURL! + "/";
+  const { stdout } = await promisify(execFile)(process.execPath, [fileURLToPath(fixtureFile("run-gate.mjs")), root], {
+    timeout: 25_000,
+  });
+  expect(stdout).toContain("PASS small.dng");
+  expect(stdout).toContain("PASS circle-2018.dwg");
+  expect(stdout).toContain("PASS basic_test_ppt_file.ppt");
+});

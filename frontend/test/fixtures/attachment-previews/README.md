@@ -17,3 +17,10 @@ The SDK validation also uses the locally downloaded Adobe sample files
 `01_jxl_linear_raw_integer.dng` and `03_jxl_bayer_raw_integer.dng` and GoPro's
 `data/samples/Hero5/GOPR2657.GPR` at revision
 `446c736a38fb14f51343605c0780d347dc602f89`. These large fixtures are not included.
+
+`mail.msg` is Apache POI's `test-data/hsmf/ASCII_UTF-8_CP1252_LCID1031.msg` from the
+same pinned revision. The two-page TIFF contains only generated gradients.
+`metadata.dmg` contains a synthetic text file packaged as UDZO by hdiutil.
+`metadata.msi` is a WiX fixture with a single text-file component.
+`metadata.exe` is a fixed PE32+ header with a single-byte return instruction.
+The five test-tone files are 200 ms synthetic sine waves encoded with FFmpeg.

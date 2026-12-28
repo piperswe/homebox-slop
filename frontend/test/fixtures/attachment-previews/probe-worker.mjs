@@ -48,6 +48,10 @@ export async function withDecoderBrowser(baseURL, run) {
                     last: [...rgba.slice(-4)],
                   };
                 }
+                if (data.rgb) {
+                  data.rawPixels = { bytes: data.rgb.length, first: data.rgb[0], last: data.rgb.at(-1) };
+                  delete data.rgb;
+                }
                 if (data.mesh)
                   data.mesh = { positions: data.mesh.positions.length, indices: data.mesh.indices?.length };
                 resolve(data);

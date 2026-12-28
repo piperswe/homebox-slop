@@ -6,6 +6,7 @@ export async function openArchive(bytes: Uint8Array, maxExpansion: number) {
   const zip = new ZipReader(new Uint8ArrayReader(bytes), { useWebWorkers: false, useCompressionStream: true });
   const entries: FileEntry[] = [];
   const byName = new Map<string, FileEntry>();
+  const verified = new Set<string>();
   let count = 0;
   let expanded = 0;
   let consumed = 0;
@@ -15,7 +16,8 @@ export async function openArchive(bytes: Uint8Array, maxExpansion: number) {
       if (++count > 5000) throw new Error("ZIP entry limit exceeded");
       if (entry.directory) continue;
       const { filename, compressedSize, uncompressedSize } = entry;
-      if (byName.has(filename)) unsafe = true;
+      if (byName.has(filename) || !Number.isSafeInteger(uncompressedSize) || !Number.isSafeInteger(compressedSize))
+        unsafe = true;
       if (uncompressedSize > Math.max(1, compressedSize) * 100 || entry.encrypted) unsafe = true;
       expanded += uncompressedSize;
       entries.push(entry);
@@ -48,6 +50,7 @@ export async function openArchive(bytes: Uint8Array, maxExpansion: number) {
     );
     if (offset !== bound) throw new Error("Incomplete ZIP entry");
     consumed += offset;
+    verified.add(name);
     return data;
   }
 
@@ -99,7 +102,7 @@ export async function openArchive(bytes: Uint8Array, maxExpansion: number) {
     validate: async () => {
       // Validate actual inflation before handing the original package to a decoder
       // with a separate ZIP implementation.
-      for (const entry of entries) await read(entry.filename);
+      for (const entry of entries) if (!verified.has(entry.filename)) await read(entry.filename);
     },
     close: () => zip.close(),
   };

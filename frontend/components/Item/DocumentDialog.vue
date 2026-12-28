@@ -1,10 +1,12 @@
 <script setup lang="ts">
+  import AttachmentInspector from "./AttachmentInspector.vue";
   import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
   import { Button, buttonVariants } from "@/components/ui/button";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID, type DialogParamsMap } from "~/components/ui/dialog-provider/utils";
   import PdfViewer from "~/components/Item/PdfViewer.vue";
   import TextViewer from "~/components/Item/TextViewer.vue";
+  import type { PreviewFormat } from "~/lib/attachments/preview-formats";
   import MdiClose from "~icons/mdi/close";
   import MdiDownload from "~icons/mdi/download";
   import MdiDelete from "~icons/mdi/delete";
@@ -13,6 +15,7 @@
 
   const api = useUserApi();
 
+  const detected = ref<PreviewFormat>("pdf");
   const selected = reactive<DialogParamsMap[DialogID.ItemDocument] & { src: string }>({
     attachmentId: "",
     itemId: "",
@@ -21,9 +24,23 @@
     kind: "pdf",
   });
 
+  const nativePreview = computed(
+    () => selected.kind === detected.value && (selected.kind === "pdf" || selected.kind === "text")
+  );
+
   const { opened, deleteAttachment, deletionPending } = useAttachmentViewerDeletion(
     DialogID.ItemDocument,
     () => selected
+  );
+
+  const auth = useAuthContext();
+  const prefs = useViewPreferences();
+  watch(
+    [() => auth.sessionVersion, () => prefs.value.collectionId],
+    () => {
+      if (activeDialog.value === DialogID.ItemDocument) closeDialog(DialogID.ItemDocument);
+    },
+    { flush: "sync" }
   );
 
   onMounted(() => {
@@ -33,6 +50,8 @@
       selected.itemId = params.itemId;
       selected.title = params.title;
       selected.kind = params.kind;
+      detected.value = params.kind;
+      selected.mimeType = params.mimeType;
       selected.src = api.authURL(`/entities/${params.itemId}/attachments/${params.attachmentId}`);
     });
 
@@ -54,7 +73,9 @@
             $t(
               selected.kind === "pdf"
                 ? "components.item.pdf_viewer.description"
-                : "components.item.text_viewer.description"
+                : selected.kind === "text"
+                  ? "components.item.text_viewer.description"
+                  : "components.item.attachment_preview.description"
             )
           }}
         </DialogDescription>
@@ -80,9 +101,24 @@
           <MdiClose aria-hidden="true" />
         </Button>
       </div>
-      <PdfViewer v-if="selected.kind === 'pdf'" :key="selected.src" :src="selected.src" />
+      <AttachmentInspector
+        v-if="activeDialog === DialogID.ItemDocument && selected.src"
+        :key="selected.src"
+        :source="selected.src"
+        :title="selected.title"
+        :kind="selected.kind"
+        :mime-type="selected.mimeType"
+        :show-preview="!nativePreview"
+        :open="selected.kind === 'binary'"
+        @detected="detected = $event"
+      />
+      <PdfViewer
+        v-if="activeDialog === DialogID.ItemDocument && nativePreview && selected.kind === 'pdf'"
+        :key="selected.src"
+        :src="selected.src"
+      />
       <TextViewer
-        v-else-if="activeDialog === DialogID.ItemDocument && selected.src"
+        v-else-if="activeDialog === DialogID.ItemDocument && nativePreview && selected.kind === 'text'"
         :key="selected.src"
         :src="selected.src"
       />

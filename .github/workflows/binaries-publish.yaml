@@ -21,13 +21,10 @@ jobs:
           install_args: node pnpm rust http:emscripten cmake python task
           cache_save: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: Build label printing WASM
-        run: ./ptouch-wasm/build.sh
-
-      - name: Build attachment decoder WASM
+      - name: Build browser WASM on the runner
         run: |
           mise bootstrap packages apply --yes apt:build-essential apt:autoconf apt:automake apt:libtool apt:texinfo apt:unzip
-          mise exec -- task attachment-decoders:native
+          mise exec -- task wasm:build
 
       - name: Build Frontend
         working-directory: frontend
