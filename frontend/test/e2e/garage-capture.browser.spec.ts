@@ -1,4 +1,4 @@
-import { adaptiveDetail, vehicleTab } from "./garage-fixture";
+import { adaptiveDetail, vehicleTab, setupGarage } from "./garage-fixture";
 import { expect, test } from "../playwright";
 import { setSessionCookies } from "./session";
 import type {
@@ -510,4 +510,85 @@ test("reviews an indexed CSV with an original stored on another item", async ({ 
   expect(index.documents).toHaveLength(1);
   expect(index.documents[0].originalItemId).toBe(owner.id);
   expect(index.documents[0].links.map((link: { kind: string }) => link.kind)).toEqual(["historical_event"]);
+});
+
+test("A08 US26 US27 compares and rejects a similar invoice, links a distinct scan without spend", async ({
+  page,
+  request,
+}) => {
+  const { headers, session } = await setupGarage(request);
+  const { id } = await (
+    await request.post("/api/v1/entities", { headers, data: { name: "Receipt test", quantity: 1 } })
+  ).json();
+  const root = "/api/v1/entities/" + id;
+  const profile = await request.put(root + "/vehicle", {
+    headers,
+    data: { kind: "automobile", requestKey: "receipt-test" },
+  });
+  expect(profile.ok()).toBeTruthy();
+  const draft = {
+    id: crypto.randomUUID(),
+    attachmentId: crypto.randomUUID(),
+    task: "invoice",
+    provider: "fixture",
+    model: "fixture",
+    fields: Object.entries({
+      invoice: "1842",
+      date: "2026-06-15",
+      currency: "USD",
+      total: "65.00",
+      shop: "Original garage",
+    }).map(([kind, value]) => ({ kind, value, page: 1, uncertain: false })),
+    headers: [],
+    warnings: [],
+    csvRows: [],
+    pages: [1],
+    expiresAt: "2099-01-01T00:00:00Z",
+  };
+  const candidate = {
+    id: crypto.randomUUID(),
+    revision: 2,
+    provider: "Original garage",
+    number: "1842",
+    amount: 6500,
+    exponent: 2,
+    date: "2026-06-15",
+    currency: "usd",
+    linked: false,
+  };
+  const other = { ...candidate, id: crypto.randomUUID(), provider: "Different shop", amount: 5999 };
+  await page.route("**" + root + "/capture", r => r.fulfill({ json: [draft] }));
+  await page.route("**" + root + "/capture/" + draft.id, r => r.fulfill({ json: draft }));
+  await page.route("**" + root + "/capture/" + draft.id + "/matches", r => {
+    expect(r.request().postDataJSON()).toMatchObject({ number: "1842", provider: "Original garage" });
+    return r.fulfill({ json: { total: 2, candidates: [candidate, other] } });
+  });
+  const writes: CaptureConfirmation[] = [];
+  await page.route("**" + root + "/capture/" + draft.id + "/confirm", r => {
+    writes.push(r.request().postDataJSON());
+    return r.fulfill({ json: { confirmationId: crypto.randomUUID(), count: 0 } });
+  });
+  await setSessionCookies(page, session);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/garage/" + id + "?tab=imports");
+  await page.getByRole("button", { name: "Capture documents and mileage" }).click();
+  await page.getByRole("button", { name: /Invoice or service evidence/ }).click();
+  const matches = page.getByRole("region", { name: "Possible duplicate invoices" });
+  await expect(matches.getByRole("article")).toHaveCount(2);
+  await expect(matches.getByRole("article").last()).toContainText("59.99");
+  await expect(matches.getByRole("article").last()).toContainText("Check difference");
+  const reuse = matches.getByRole("button", { name: "Use existing invoice" }).first();
+  await expect(reuse).toBeDisabled();
+  await matches.getByRole("checkbox", { name: /These invoices are different/ }).check();
+  await matches.getByRole("checkbox", { name: /These invoices are different/ }).uncheck();
+  expect(writes).toHaveLength(0);
+  await page.getByRole("checkbox", { name: /I checked the original/ }).check();
+  await reuse.click();
+  await expect(page.getByText("Linked to the existing invoice. No new charges.")).toBeVisible();
+  expect(writes).toHaveLength(1);
+  expect(writes[0]).toMatchObject({
+    reviewed: true,
+    decisions: [],
+    reuse: { visitId: candidate.id, revision: 2, attachmentId: draft.attachmentId },
+  });
 });

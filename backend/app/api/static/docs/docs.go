@@ -2974,6 +2974,58 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/entities/{id}/capture/{recordId}/matches": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Compare invoice candidates without creating work or costs",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Draft ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Reviewed invoice fields",
+                        "name": "search",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/services.InvoiceSearch"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.InvoiceCandidates"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/catalog/adopt": {
             "post": {
                 "security": [
@@ -25629,6 +25681,54 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.InvoiceCandidate": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "exponent": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "linked": {
+                    "type": "boolean"
+                },
+                "number": {
+                    "type": "string"
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repo.InvoiceCandidates": {
+            "type": "object",
+            "properties": {
+                "candidates": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.InvoiceCandidate"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
         "repo.InvoiceReceiptInput": {
             "type": "object",
             "properties": {
@@ -31885,6 +31985,15 @@ const docTemplate = `{
                 "requestKey": {
                     "type": "string"
                 },
+                "reuse": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/services.InvoiceReuse"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "reviewed": {
                     "type": "boolean"
                 }
@@ -32273,6 +32382,37 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "id": {
+                    "type": "string"
+                }
+            }
+        },
+        "services.InvoiceReuse": {
+            "type": "object",
+            "properties": {
+                "attachmentId": {
+                    "type": "string"
+                },
+                "number": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "visitId": {
+                    "type": "string"
+                }
+            }
+        },
+        "services.InvoiceSearch": {
+            "type": "object",
+            "properties": {
+                "number": {
+                    "type": "string"
+                },
+                "offset": {
+                    "type": "integer"
+                },
+                "provider": {
                     "type": "string"
                 }
             }

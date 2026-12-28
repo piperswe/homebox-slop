@@ -1432,6 +1432,12 @@
       </TabsContent>
 
       <TabsContent v-if="!hasNested" :value="vehicle ? 'files' : 'attachments'" class="space-y-4">
+        <NuxtLink
+          v-if="vehicle?.canWrite"
+          class="mr-4 inline-flex min-h-10 items-center text-sm underline"
+          :to="itemPath(route.fullPath, itemId, { tab: 'more', section: 'imports' })"
+          >{{ $t("garage.tabs.imports") }}</NuxtLink
+        >
         <NuxtLink class="text-sm underline" to="/attachment-search">{{
           $t("attachment_catalog.browse_attachments")
         }}</NuxtLink>

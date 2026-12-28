@@ -7782,6 +7782,38 @@ definitions:
       voided:
         type: boolean
     type: object
+  repo.InvoiceCandidate:
+    properties:
+      amount:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      currency:
+        type: string
+      date:
+        type: string
+      exponent:
+        type: integer
+      id:
+        type: string
+      linked:
+        type: boolean
+      number:
+        type: string
+      provider:
+        type: string
+      revision:
+        type: integer
+    type: object
+  repo.InvoiceCandidates:
+    properties:
+      candidates:
+        items:
+          $ref: '#/definitions/repo.InvoiceCandidate'
+        type: array
+      total:
+        type: integer
+    type: object
   repo.InvoiceReceiptInput:
     properties:
       answers:
@@ -12030,6 +12062,11 @@ definitions:
         type: array
       requestKey:
         type: string
+      reuse:
+        allOf:
+        - $ref: '#/definitions/services.InvoiceReuse'
+        x-nullable: true
+        x-omitempty: true
       reviewed:
         type: boolean
     type: object
@@ -12289,6 +12326,26 @@ definitions:
   services.GarageOwnershipWrite:
     properties:
       id:
+        type: string
+    type: object
+  services.InvoiceReuse:
+    properties:
+      attachmentId:
+        type: string
+      number:
+        type: string
+      revision:
+        type: integer
+      visitId:
+        type: string
+    type: object
+  services.InvoiceSearch:
+    properties:
+      number:
+        type: string
+      offset:
+        type: integer
+      provider:
         type: string
     type: object
   services.IssueWriteResult:
@@ -14730,6 +14787,39 @@ paths:
       security:
       - Bearer: []
       summary: Confirm selected corrected records from a capture draft
+      tags:
+      - Garage
+  /v1/entities/{id}/capture/{recordId}/matches:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Draft ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Reviewed invoice fields
+        in: body
+        name: search
+        required: true
+        schema:
+          $ref: '#/definitions/services.InvoiceSearch'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.InvoiceCandidates'
+      security:
+      - Bearer: []
+      summary: Compare invoice candidates without creating work or costs
       tags:
       - Garage
   /v1/entities/{id}/capture/csv:

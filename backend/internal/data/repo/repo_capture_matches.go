@@ -1,0 +1,141 @@
+package repo
+
+import (
+	"context"
+	"strings"
+	"time"
+
+	"entgo.io/ent/dialect/sql"
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
+)
+
+type InvoiceCandidate struct {
+	ID       uuid.UUID `json:"id"`
+	Revision int       `json:"revision"`
+	Number   string    `json:"number"`
+	Provider string    `json:"provider"`
+	Date     string    `json:"date"`
+	Currency string    `json:"currency"`
+	Exponent int       `json:"exponent"`
+	Amount   *int64    `json:"amount,omitempty" extensions:"x-nullable,x-omitempty"`
+	Linked   bool      `json:"linked"`
+}
+type InvoiceCandidates struct {
+	Total      int                `json:"total"`
+	Candidates []InvoiceCandidate `json:"candidates"`
+}
+
+func invoiceVisits(db *ent.Client, gid, item uuid.UUID, number string) *ent.ServiceVisitQuery {
+	return db.ServiceVisit.Query().Where(servicevisit.GroupID(gid), servicevisit.EntityID(item), servicevisit.HasEntryWith(maintenanceentry.EntityID(item)), func(s *sql.Selector) {
+		s.Where(sql.P(func(b *sql.Builder) {
+			b.WriteString("LOWER(TRIM(").Ident(s.C(servicevisit.FieldInvoiceNumber)).WriteString(")) = LOWER(").Arg(strings.TrimSpace(number)).WriteString(")")
+		}))
+	})
+}
+func (r *GarageRepository) InvoiceCandidates(ctx context.Context, draft *ent.CaptureDraft, number, shop string, offset int) (InvoiceCandidates, error) {
+	out := InvoiceCandidates{Candidates: []InvoiceCandidate{}}
+	if strings.TrimSpace(number) == "" {
+		return out, nil
+	}
+	query := invoiceVisits(r.db, draft.GroupID, draft.EntityID, number)
+	count, err := query.Clone().Count(ctx)
+	if err != nil {
+		return out, err
+	}
+	out.Total = count
+	if offset >= count {
+		return out, nil
+	}
+	// Bound each page to ten results across the two provider partitions.
+	read := func(q *ent.ServiceVisitQuery, skip, take int) ([]*ent.ServiceVisit, error) {
+		return q.WithEntry().Order(servicevisit.ByEntryField(maintenanceentry.FieldDate, sql.OrderDesc()), ent.Asc(servicevisit.FieldID)).Offset(skip).Limit(take).All(ctx)
+	}
+	var rows []*ent.ServiceVisit
+	if shop = strings.TrimSpace(shop); shop != "" {
+		same := servicevisit.ProviderNameEqualFold(shop)
+		preferred := query.Clone().Where(same)
+		n, err := preferred.Clone().Count(ctx)
+		if err != nil {
+			return out, err
+		}
+		if offset < n {
+			rows, err = read(preferred, offset, 10)
+			if err != nil {
+				return out, err
+			}
+		}
+		offset = max(0, offset-n)
+		query.Where(servicevisit.Not(same))
+	}
+	if len(rows) < 10 {
+		rest, err := read(query, offset, 10-len(rows))
+		if err != nil {
+			return out, err
+		}
+		rows = append(rows, rest...)
+	}
+	ids := make([]uuid.UUID, 0, len(rows))
+	for _, v := range rows {
+		ids = append(ids, v.ID)
+	}
+	links, err := r.db.ServiceEvidence.Query().Where(serviceevidence.VisitIDIn(ids...), serviceevidence.AttachmentID(draft.AttachmentID)).Select(serviceevidence.FieldVisitID).All(ctx)
+	if err != nil {
+		return out, err
+	}
+	linked := map[uuid.UUID]bool{}
+	for _, link := range links {
+		if link.VisitID != nil {
+			linked[*link.VisitID] = true
+		}
+	}
+	for _, v := range rows {
+		if v.Edges.Entry == nil {
+			return out, &ent.NotFoundError{}
+		}
+		c := InvoiceCandidate{ID: v.ID, Revision: v.Revision, Number: v.InvoiceNumber, Provider: v.ProviderName, Date: v.Edges.Entry.Date.Format(time.DateOnly), Amount: v.TotalMinor, Exponent: v.CurrencyExponent, Linked: linked[v.ID]}
+		if v.PriceCurrency != nil {
+			c.Currency = *v.PriceCurrency
+		}
+		out.Candidates = append(out.Candidates, c)
+	}
+	return out, nil
+}
+
+// The same scoped predicates run under the capture writer lock. The visit
+// revision guards changes to cost, provider, date and existing evidence.
+func ReuseCaptureInvoice(ctx context.Context, tx *ent.Tx, draft *ent.CaptureDraft, source CaptureAttachment, id uuid.UUID, revision int, number, key, location string, now time.Time) error {
+	current, err := invoiceVisits(tx.Client(), draft.GroupID, draft.EntityID, number).Where(servicevisit.ID(id), servicevisit.Revision(revision)).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if !current {
+		return ErrCaptureSourceChanged
+	}
+	prior, err := tx.CaptureSource.Query().Where(capturesource.GroupID(draft.GroupID), capturesource.EntityID(draft.EntityID), capturesource.SourceKey(key)).Only(ctx)
+	if err != nil && !ent.IsNotFound(err) {
+		return err
+	}
+	if prior != nil && (prior.ServiceVisitID == nil || *prior.ServiceVisitID != id) {
+		return ErrCaptureAlreadyUsed
+	}
+	doc, err := IndexCaptureOriginal(ctx, tx, draft, source, now)
+	if err != nil {
+		return err
+	}
+	_, err = LinkGarageDocument(ctx, tx, draft.GroupID, draft.EntityID, doc, GarageDocumentTarget{Kind: garageVisitKind, ID: id, ExpectedRevision: revision}, now)
+	if err != nil || prior != nil {
+		return err
+	}
+	// A visit has one provenance source. Subsequent scans are indexed
+	// evidence and must never replace or duplicate that origin.
+	hasOrigin, err := tx.CaptureSource.Query().Where(capturesource.ServiceVisitID(id)).Exist(ctx)
+	if err != nil || hasOrigin {
+		return err
+	}
+	return SaveCaptureSource(ctx, tx, draft, doc, CaptureFact{Kind: captureVisitFact, ID: id, SourceKey: key, Location: location}, now)
+}

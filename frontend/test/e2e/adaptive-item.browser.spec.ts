@@ -448,30 +448,48 @@ test("US17 ordinary meter changes refresh the mounted Maintenance schedule", asy
   await expect(page.getByTestId("service-schedules")).toBeVisible();
 });
 
-test("US25 A07 More pages activity and separates retryable Contents from installed equipment",async({page,request})=>{
- const {headers,session}=await setupGarage(request);
- const {id}=await (await request.post("/api/v1/entities",{headers,data:{name:"Service wagon",quantity:1}})).json();
- const root="/api/v1/entities/"+id;
- const vehicle=await request.put(root+"/vehicle",{headers,data:{kind:"automobile",requestKey:"vehicle"}});
- expect(vehicle.ok()).toBeTruthy();
- const child=await request.post("/api/v1/entities",{headers,data:{name:"First aid kit",quantity:1,parentId:id}});
- expect(child.ok()).toBeTruthy();
- for(let i=0;i<31;i++){
-  const entry=await request.post(root+"/maintenance",{headers,data:{name:"Check "+i,completedDate:"2025-02-28",cost:"1"}});
-  expect(entry.ok()).toBeTruthy();
- }
- await setSessionCookies(page,session);
- await page.route(url=>url.pathname==="/api/v1/entities" && url.search.includes(id),route=>route.fulfill({status:503,json:{}}),{times:1});
- await page.goto("/item/"+id+"?tab=activity");
- const activity=page.getByRole("region",{name:"Recent activity",exact:true});
- await expect(activity.getByRole("listitem")).toHaveCount(30);
- await activity.getByRole("button",{name:"Load more"}).click();
- await expect(activity.getByText(/^Check \d+$/)).toHaveCount(31);
- const more=page.getByRole("navigation",{name:"More",exact:true});
- await more.getByRole("button",{name:"Contents"}).click();
- await expect(page).toHaveURL(/tab=more&section=contents/);
- await page.getByRole("alert").getByRole("button",{name:"Retry"}).click();
- await expect(page.getByRole("link",{name:/First aid kit/}).first()).toBeVisible();
- await page.goBack();
- await expect(activity.getByText(/^Check \d+$/)).toHaveCount(31);
+test("US25 A07 More pages activity and separates retryable Contents from installed equipment", async ({
+  page,
+  request,
+}) => {
+  const { headers, session } = await setupGarage(request);
+  const { id } = await (
+    await request.post("/api/v1/entities", { headers, data: { name: "Service wagon", quantity: 1 } })
+  ).json();
+  const root = "/api/v1/entities/" + id;
+  const vehicle = await request.put(root + "/vehicle", {
+    headers,
+    data: { kind: "automobile", requestKey: "vehicle" },
+  });
+  expect(vehicle.ok()).toBeTruthy();
+  const child = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "First aid kit", quantity: 1, parentId: id },
+  });
+  expect(child.ok()).toBeTruthy();
+  for (let i = 0; i < 31; i++) {
+    const entry = await request.post(root + "/maintenance", {
+      headers,
+      data: { name: "Check " + i, completedDate: "2025-02-28", cost: "1" },
+    });
+    expect(entry.ok()).toBeTruthy();
+  }
+  await setSessionCookies(page, session);
+  await page.route(
+    url => url.pathname === "/api/v1/entities" && url.search.includes(id),
+    route => route.fulfill({ status: 503, json: {} }),
+    { times: 1 }
+  );
+  await page.goto("/item/" + id + "?tab=activity");
+  const activity = page.getByRole("region", { name: "Recent activity", exact: true });
+  await expect(activity.getByRole("listitem")).toHaveCount(30);
+  await activity.getByRole("button", { name: "Load more" }).click();
+  await expect(activity.getByText(/^Check \d+$/)).toHaveCount(31);
+  const more = page.getByRole("navigation", { name: "More", exact: true });
+  await more.getByRole("button", { name: "Contents" }).click();
+  await expect(page).toHaveURL(/tab=more&section=contents/);
+  await page.getByRole("alert").getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByRole("link", { name: /First aid kit/ }).first()).toBeVisible();
+  await page.goBack();
+  await expect(activity.getByText(/^Check \d+$/)).toHaveCount(31);
 });

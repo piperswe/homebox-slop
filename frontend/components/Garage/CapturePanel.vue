@@ -308,7 +308,7 @@
       removeDraft(id);
       const completed = input.decisions.find(decision => decision.appointment)?.appointment?.id;
       appointments.value = appointments.value.filter(appointment => appointment.id !== completed);
-      feedback.value = t("capture.saved", { count: result.data.count });
+      feedback.value = input.reuse ? t("capture.matches.saved") : t("capture.saved", { count: result.data.count });
       emit("changed");
     });
   }

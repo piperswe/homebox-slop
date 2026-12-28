@@ -1414,6 +1414,22 @@
         "api_failure": "Backend API call failed: "
     },
     "capture": {
+        "matches": {
+            "title": "Possible duplicate invoices",
+            "error": "Could not check for existing invoices.",
+            "count": "{count} matches. Compare the original before saving.",
+            "incoming": "Incoming scan",
+            "existing": "Existing work",
+            "check": "Check difference",
+            "missing": "Not supplied",
+            "linked": "This original is already linked. Reusing the invoice closes the draft without adding work or cost.",
+            "link": "Keep this original and link it as evidence. This closes the draft without saving other selections or adding work or cost.",
+            "reuse": "Use existing invoice",
+            "previous": "Previous matches",
+            "next": "Next matches",
+            "reject": "These invoices are different. Continue with my selections.",
+            "saved": "Linked to the existing invoice. No new charges."
+        },
         "title": "Capture documents and mileage",
         "task": "Capture type",
         "invoice": "Invoice or service evidence",

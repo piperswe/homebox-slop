@@ -4133,6 +4133,23 @@ export interface InstallationView {
   voided: boolean;
 }
 
+export interface InvoiceCandidate {
+  amount?: number | null;
+  currency: string;
+  date: Date | string;
+  exponent: number;
+  id: string;
+  linked: boolean;
+  number: string;
+  provider: string;
+  revision: number;
+}
+
+export interface InvoiceCandidates {
+  candidates: InvoiceCandidate[];
+  total: number;
+}
+
 export interface InvoiceReceiptInput {
   answers: Record<string, GarageServiceAnswer>;
   key: string;
@@ -6097,6 +6114,7 @@ export interface CaptureCSVInput {
 export interface CaptureConfirmation {
   decisions: CaptureDecision[];
   requestKey: string;
+  reuse?: InvoiceReuse | null;
   reviewed: boolean;
 }
 
@@ -6206,6 +6224,19 @@ export interface GarageExpenseView {
 
 export interface GarageOwnershipWrite {
   id: string;
+}
+
+export interface InvoiceReuse {
+  attachmentId: string;
+  number: string;
+  revision: number;
+  visitId: string;
+}
+
+export interface InvoiceSearch {
+  number: string;
+  offset: number;
+  provider: string;
 }
 
 export interface IssueWriteResult {

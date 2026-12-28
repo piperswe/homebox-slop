@@ -73,10 +73,16 @@ for (const width of [390, 1280]) {
     await documents.getByRole("combobox", { name: "Category", exact: true }).last().selectOption("registration");
     await documents.getByRole("button", { name: "Save", exact: true }).click();
     await expect(documents.getByRole("heading", { name: "First registration evidence" })).toBeVisible();
-    if(adaptiveDetail){
-      await documents.getByRole("button",{name:"Where used"}).click();
-      await expect(documents.getByRole("link",{name:"Indexed document"})).toHaveAttribute("href",`/item/${item.id}?tab=files`);
-      await expect(documents.getByRole("link",{name:"View original item"})).toHaveAttribute("href",`/item/${item.id}`);
+    if (adaptiveDetail) {
+      await documents.getByRole("button", { name: "Where used" }).click();
+      await expect(documents.getByRole("link", { name: "Indexed document" })).toHaveAttribute(
+        "href",
+        `/item/${item.id}?tab=files`
+      );
+      await expect(documents.getByRole("link", { name: "View original item" })).toHaveAttribute(
+        "href",
+        `/item/${item.id}`
+      );
     }
     const originalURL = await documents.getByRole("link", { name: "Open original" }).getAttribute("href");
     expect(originalURL).toContain("garageEvidence=true");

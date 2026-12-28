@@ -38,6 +38,7 @@ type CaptureDecision struct {
 }
 
 type CaptureConfirmation struct {
+	Reuse      *InvoiceReuse     `json:"reuse,omitempty" extensions:"x-nullable,x-omitempty"`
 	RequestKey string            `json:"requestKey"`
 	Reviewed   bool              `json:"reviewed"`
 	Decisions  []CaptureDecision `json:"decisions"`
@@ -63,7 +64,7 @@ func (d captureDecision) visitInput() *repo.ServiceVisitInput {
 }
 
 func (s *GarageService) ConfirmCapture(ctx Context, itemID, draftID uuid.UUID, in CaptureConfirmation, now time.Time) (CaptureAcceptance, error) {
-	if !in.Reviewed || len(in.Decisions) == 0 || len(in.Decisions) > capture.MaxCSVRows {
+	if !in.Reviewed || (len(in.Decisions) == 0) == (in.Reuse == nil) || len(in.Decisions) > capture.MaxCSVRows {
 		return CaptureAcceptance{}, ErrCaptureReview
 	}
 	bounded, done, err := s.capture.acquire(ctx)
@@ -104,7 +105,11 @@ func (s *GarageService) ConfirmCapture(ctx Context, itemID, draftID uuid.UUID, i
 		if err := repo.CheckCaptureAttachment(ctx, tx.Client(), ctx.GID, itemID, source); err != nil {
 			return uuid.Nil, err
 		}
-		if err := s.applyCapture(ctx, tx, draft, source, in.Decisions, now); err != nil {
+		if in.Reuse != nil {
+			if err := reuseInvoice(ctx, tx, draft, source, *in.Reuse, now); err != nil {
+				return uuid.Nil, err
+			}
+		} else if err := s.applyCapture(ctx, tx, draft, source, in.Decisions, now); err != nil {
 			return uuid.Nil, err
 		}
 		if err := tx.CaptureDraft.DeleteOneID(draft.ID).Exec(ctx); err != nil {
@@ -373,4 +378,45 @@ func (s *GarageService) applyCaptureDecision(ctx Context, tx *ent.Tx, draft *ent
 		return s.repos.Garage.ApplyAppointmentCompletion(ctx, tx, ctx.GID, draft.EntityID, d.Appointment.ID, appointment, exponent, settings, now)
 	}
 	return s.repos.Garage.ApplyServiceVisit(ctx, tx, ctx.GID, draft.EntityID, uuid.Nil, update, exponent, settings, now)
+}
+
+type InvoiceSearch struct {
+	Number   string `json:"number"`
+	Provider string `json:"provider"`
+	Offset   int    `json:"offset"`
+}
+type InvoiceReuse struct {
+	VisitID      uuid.UUID `json:"visitId"`
+	Revision     int       `json:"revision"`
+	Number       string    `json:"number"`
+	AttachmentID uuid.UUID `json:"attachmentId"`
+}
+
+func (s *GarageService) CaptureMatches(ctx Context, itemID, draftID uuid.UUID, in InvoiceSearch, now time.Time) (repo.InvoiceCandidates, error) {
+	if err := s.captureEnabled(ctx); err != nil {
+		return repo.InvoiceCandidates{}, err
+	}
+	draft, err := s.repos.Garage.CaptureDraft(ctx, ctx.GID, itemID, draftID, now)
+	if err != nil {
+		return repo.InvoiceCandidates{}, err
+	}
+	if draft.Task != config.CaptureInvoice || in.Offset < 0 || len(in.Number) > 800 || len(in.Provider) > 1020 || strings.ContainsRune(in.Number+in.Provider, 0) {
+		return repo.InvoiceCandidates{}, ErrCaptureReview
+	}
+	return s.repos.Garage.InvoiceCandidates(ctx, draft, in.Number, in.Provider, in.Offset)
+}
+
+func reuseInvoice(ctx Context, tx *ent.Tx, draft *ent.CaptureDraft, source repo.CaptureAttachment, match InvoiceReuse, now time.Time) error {
+	if draft.Task != config.CaptureInvoice || match.AttachmentID != draft.AttachmentID || match.VisitID == uuid.Nil || match.Revision < 1 || strings.TrimSpace(match.Number) == "" || len(match.Number) > 800 || strings.ContainsRune(match.Number, 0) {
+		return ErrCaptureReview
+	}
+	var payload CaptureDraftPayload
+	if json.Unmarshal([]byte(draft.Payload), &payload) != nil {
+		return ErrCaptureReview
+	}
+	planned, err := planCaptureDecision(draft, payload.Pages, nil, CaptureDecision{Visit: &repo.ServiceVisitInput{}})
+	if err != nil {
+		return err
+	}
+	return repo.ReuseCaptureInvoice(ctx, tx, draft, source, match.VisitID, match.Revision, match.Number, planned.key, planned.location, now)
 }

@@ -3309,6 +3309,62 @@
                 }
             }
         },
+        "/v1/entities/{id}/capture/{recordId}/matches": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Compare invoice candidates without creating work or costs",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Draft ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/services.InvoiceSearch"
+                            }
+                        }
+                    },
+                    "description": "Reviewed invoice fields",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.InvoiceCandidates"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/catalog/adopt": {
             "post": {
                 "security": [
@@ -26977,6 +27033,54 @@
                     }
                 }
             },
+            "repo.InvoiceCandidate": {
+                "type": "object",
+                "properties": {
+                    "amount": {
+                        "type": "integer",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "currency": {
+                        "type": "string"
+                    },
+                    "date": {
+                        "type": "string"
+                    },
+                    "exponent": {
+                        "type": "integer"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "linked": {
+                        "type": "boolean"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "provider": {
+                        "type": "string"
+                    },
+                    "revision": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "repo.InvoiceCandidates": {
+                "type": "object",
+                "properties": {
+                    "candidates": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.InvoiceCandidate"
+                        }
+                    },
+                    "total": {
+                        "type": "integer"
+                    }
+                }
+            },
             "repo.InvoiceReceiptInput": {
                 "type": "object",
                 "properties": {
@@ -33233,6 +33337,15 @@
                     "requestKey": {
                         "type": "string"
                     },
+                    "reuse": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/services.InvoiceReuse"
+                            }
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "reviewed": {
                         "type": "boolean"
                     }
@@ -33621,6 +33734,37 @@
                 "type": "object",
                 "properties": {
                     "id": {
+                        "type": "string"
+                    }
+                }
+            },
+            "services.InvoiceReuse": {
+                "type": "object",
+                "properties": {
+                    "attachmentId": {
+                        "type": "string"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "revision": {
+                        "type": "integer"
+                    },
+                    "visitId": {
+                        "type": "string"
+                    }
+                }
+            },
+            "services.InvoiceSearch": {
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "string"
+                    },
+                    "offset": {
+                        "type": "integer"
+                    },
+                    "provider": {
                         "type": "string"
                     }
                 }

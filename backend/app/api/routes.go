@@ -257,6 +257,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/entities/{id}/capture", chain.ToHandlerFunc(v1Ctrl.HandleRunCapture(), userMW...))
 		r.Post("/entities/{id}/capture/csv", chain.ToHandlerFunc(v1Ctrl.HandleCaptureCSV(), userMW...))
 		r.Post("/entities/{id}/capture/{recordId}/confirm", chain.ToHandlerFunc(v1Ctrl.HandleConfirmCapture(), userMW...))
+		r.Post("/entities/{id}/capture/{recordId}/matches", chain.ToHandlerFunc(v1Ctrl.HandleCaptureMatches(), userMW...))
 		r.Delete("/entities/{id}/capture/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleDismissCapture(), userMW...))
 		r.Get("/entities/{id}/detail-edit", chain.ToHandlerFunc(v1Ctrl.HandleDetailDraft(), userMW...))
 		r.Put("/entities/{id}/detail-edit", chain.ToHandlerFunc(v1Ctrl.HandleDetailEdit(), userMW...))
