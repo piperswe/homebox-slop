@@ -1,6 +1,7 @@
 package hasher
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -63,5 +64,53 @@ func TestHashPassword(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestHashPasswordEncodesActiveParameters(t *testing.T) {
+	if !enabled {
+		t.Skip("password protection disabled")
+	}
+	previous := p
+	changed := *p
+	changed.iterations++
+	p = &changed
+	t.Cleanup(func() { p = previous })
+
+	const password = "password format fixture"
+	encoded, err := HashPassword(password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored, _, _, err := decodeHash(encoded)
+	if err != nil || stored.iterations != changed.iterations {
+		t.Fatal("encoded parameters differ from the parameters used to hash")
+	}
+	if match, _ := CheckPasswordHash(password, encoded); !match {
+		t.Fatal("new credential failed to verify")
+	}
+}
+
+func TestHashPasswordRejectsCorruptStoredCredentials(t *testing.T) {
+	if !enabled {
+		t.Skip("password protection disabled")
+	}
+	const password = "password format fixture"
+	encoded, err := HashPassword(password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, corrupt := range []func([]string){
+		func(fields []string) { fields[1] = "unknown" },
+		func(fields []string) { fields[3] = "m=65536,t=0,p=2" },
+		func(fields []string) { fields[3] = "m=65536,t=3,p=0" },
+		func(fields []string) { fields[4] = "" },
+		func(fields []string) { fields[5] = "" },
+	} {
+		fields := strings.Split(encoded, "$")
+		corrupt(fields)
+		if match, _ := CheckPasswordHash(password, strings.Join(fields, "$")); match {
+			t.Fatal("corrupt stored credential was accepted")
+		}
 	}
 }

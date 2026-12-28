@@ -71,6 +71,12 @@ type (
 		Email string `json:"email"`
 	}
 
+	// UserPatch only replaces explicitly supplied profile fields.
+	UserPatch struct {
+		Name  *string
+		Email *string
+	}
+
 	UserOut struct {
 		CredentialCableScope string      `json:"-"              swaggerignore:"true"`
 		ID                   uuid.UUID   `json:"id"`
@@ -408,6 +414,14 @@ func (r *UserRepository) CreateWithOIDC(ctx context.Context, usr UserCreate, iss
 }
 
 func (r *UserRepository) Update(ctx context.Context, id uuid.UUID, data UserUpdate) error {
+	return r.Patch(ctx, id, UserPatch{Name: &data.Name, Email: &data.Email})
+}
+
+// Patch updates supplied fields together under the collection storage lock.
+func (r *UserRepository) Patch(ctx context.Context, id uuid.UUID, data UserPatch) error {
+	if data.Name == nil && data.Email == nil {
+		return nil
+	}
 	ctx, span := entityTracer().Start(ctx, "repo.UserRepository.Update",
 		trace.WithAttributes(attribute.String("user.id", id.String())))
 	defer span.End()
@@ -419,21 +433,21 @@ func (r *UserRepository) Update(ctx context.Context, id uuid.UUID, data UserUpda
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	email := normalizeEmail(data.Email)
-	exists, err := tx.User.Query().Where(user.IDNEQ(id), user.EmailEqualFold(email)).Exist(ctx)
-	if err != nil {
-		recordSpanError(span, err)
-		return err
+	update := tx.User.Update().Where(user.ID(id)).SetNillableName(data.Name)
+	if data.Email != nil {
+		email := normalizeEmail(*data.Email)
+		exists, err := tx.User.Query().Where(user.IDNEQ(id), user.EmailEqualFold(email)).Exist(ctx)
+		if err != nil {
+			recordSpanError(span, err)
+			return err
+		}
+		if exists {
+			recordSpanError(span, ErrUserEmailConflict)
+			return ErrUserEmailConflict
+		}
+		update.SetEmail(email)
 	}
-	if exists {
-		recordSpanError(span, ErrUserEmailConflict)
-		return ErrUserEmailConflict
-	}
-	_, err = tx.User.Update().
-		Where(user.ID(id)).
-		SetName(data.Name).
-		SetEmail(email).
-		Save(ctx)
+	_, err = update.Save(ctx)
 	if err == nil {
 		err = tx.Commit()
 	}

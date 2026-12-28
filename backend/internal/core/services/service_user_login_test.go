@@ -90,6 +90,7 @@ func TestLoginRejectedPathsPerformPasswordComparison(t *testing.T) {
 			var comparison sdktrace.ReadOnlySpan
 			for _, span := range recorder.Ended() {
 				parents[span.SpanContext().SpanID()] = span.Name()
+				require.NotEqual(t, "hasher.CheckPasswordHash.bcrypt", span.Name())
 				if span.Name() == "hasher.CheckPasswordHash" {
 					require.Nil(t, comparison)
 					comparison = span

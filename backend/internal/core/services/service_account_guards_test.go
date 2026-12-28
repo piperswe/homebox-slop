@@ -117,3 +117,30 @@ func TestUnusableLastPasskeyCanBeRemoved(t *testing.T) {
 	require.False(t, unavailable.Initialized())
 	require.NoError(t, unavailable.Delete(ctx, account.ID, credential.ID, false))
 }
+
+func TestSimultaneousProfilePatchesPreserveOmittedFields(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := resetAtomicityFixture(t, driver)
+			f.client.Sql().SetMaxOpenConns(4)
+			account := resetAtomicityUser(t, f)
+			name, email := "Changed name", "profile-patch@example.invalid"
+			for _, err := range raceResetOperations(t,
+				func(ctx context.Context) error {
+					_, err := f.svc.User.PatchSelf(ctx, account.ID, repo.UserPatch{Name: &name})
+					return err
+				},
+				func(ctx context.Context) error {
+					_, err := f.svc.User.PatchSelf(ctx, account.ID, repo.UserPatch{Email: &email})
+					return err
+				},
+			) {
+				require.NoError(t, err)
+			}
+			saved, err := f.repos.Users.GetOneID(t.Context(), account.ID)
+			require.NoError(t, err)
+			require.Equal(t, name, saved.Name)
+			require.Equal(t, email, saved.Email)
+		})
+	}
+}

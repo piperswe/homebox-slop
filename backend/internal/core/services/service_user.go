@@ -232,11 +232,16 @@ func (svc *UserService) GetFullSessionUser(ctx context.Context, rawToken string)
 }
 
 func (svc *UserService) UpdateSelf(ctx context.Context, id uuid.UUID, data repo.UserUpdate) (repo.UserOut, error) {
+	return svc.PatchSelf(ctx, id, repo.UserPatch{Name: &data.Name, Email: &data.Email})
+}
+
+// PatchSelf applies only the caller's supplied account fields.
+func (svc *UserService) PatchSelf(ctx context.Context, id uuid.UUID, data repo.UserPatch) (repo.UserOut, error) {
 	ctx, span := entityServiceTracer().Start(ctx, "service.UserService.UpdateSelf",
 		trace.WithAttributes(attribute.String("user.id", id.String())))
 	defer span.End()
 
-	err := svc.repos.Users.Update(ctx, id, data)
+	err := svc.repos.Users.Patch(ctx, id, data)
 	if err != nil {
 		recordServiceSpanError(span, err)
 		return repo.UserOut{}, err

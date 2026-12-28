@@ -127,5 +127,9 @@ func Test_Group_PublicContact_SingleCollection(t *testing.T) {
 
 	got, err = repo.PublicContact(ctx, uuid.New(), 12)
 	require.NoError(t, err)
-	assert.Equal(t, PublicContact{Details: "call me"}, got)
+	assert.Equal(t, PublicContact{}, got, "a pair must identify the same entity")
+
+	got, err = repo.PublicContact(ctx, uuid.New(), 0)
+	require.NoError(t, err)
+	assert.Equal(t, PublicContact{Details: "call me"}, got, "the single-collection fallback still handles a lone ID")
 }

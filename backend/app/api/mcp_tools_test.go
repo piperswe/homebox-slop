@@ -643,3 +643,23 @@ func TestMCPItemsListDescription(t *testing.T) {
 	}
 	t.Fatal("items_list not listed")
 }
+
+func TestMCPUserProfilePartialUpdateAndOpenRegistration(t *testing.T) {
+	o := newMCPOwner(t)
+	const email = "new-profile@example.invalid"
+	const name = "New Profile"
+	const password = "valid test password"
+	o.fails("users_register", map[string]any{"name": " \t", keyEmail: email, keyPassword: password}, "name is required")
+	created := o.create("users_register", map[string]any{"name": " " + name + " ", keyEmail: email, keyPassword: password})
+	user, err := o.a.repos.Users.GetOneID(t.Context(), created)
+	require.NoError(t, err)
+	require.Equal(t, name, user.Name)
+
+	o.fails("users_self_update", map[string]any{"name": " \t"}, "name is required")
+	o.ok("users_self_update", map[string]any{"name": " Changed profile "})
+	o.ok("users_self_update", map[string]any{keyEmail: "changed-profile@example.invalid"})
+	user, err = o.a.repos.Users.GetOneID(t.Context(), o.uid)
+	require.NoError(t, err)
+	require.Equal(t, "Changed profile", user.Name)
+	require.Equal(t, "changed-profile@example.invalid", user.Email)
+}
