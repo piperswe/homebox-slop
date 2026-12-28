@@ -296,6 +296,61 @@ test.describe("mobile media", () => {
     await expect(page.getByRole("button", { name: "location-photo.png" })).toBeVisible();
   });
 
+  test("resets built-in and custom upload categories between entities", async ({ page, request }) => {
+    const first = await seed(request);
+    const second = await seed(request);
+    const third = await seed(request);
+    const category = (await api(request, first.token, "post", "/attachment-categories", {
+      name: `Media transition ${first.itemId}`,
+      group: "media",
+    })) as { id: string };
+    await login(page, first);
+    await page.goto(`/item/${first.itemId}/edit`);
+    const picker = page.getByRole("combobox", { name: "Attachment category" });
+    const navigate = async (path: string) => {
+      // Push through the running router so the upload controls can be reused.
+      await page.evaluate(async to => {
+        const root = document.querySelector("#__nuxt") as Element & {
+          __vue_app__?: { config: { globalProperties: { $router: { push(path: string): Promise<unknown> } } } };
+        };
+        await root.__vue_app__!.config.globalProperties.$router.push(to);
+      }, path);
+    };
+
+    await picker.selectOption("driver");
+    await navigate(`/item/${second.itemId}/edit`);
+    await expect(picker).toHaveValue("attachment");
+    const input = page.getByTestId("attach-file-input");
+    await input.setInputFiles({ name: "ordinary.txt", mimeType: "text/plain", buffer: Buffer.from("ordinary") });
+    await expect(page.getByRole("listitem").filter({ hasText: "ordinary.txt" })).toBeVisible();
+    await input.setInputFiles(video("inferred.webm"));
+    await expect(page.getByRole("listitem").filter({ hasText: "inferred.webm" })).toBeVisible();
+    expect(await attachmentsOf(request, second)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ title: "ordinary.txt", type: "attachment" }),
+        expect.objectContaining({ title: "inferred.webm", type: "video" }),
+      ])
+    );
+
+    await picker.selectOption(category.id);
+    await navigate(`/item/${third.itemId}/edit`);
+    await expect(picker).toHaveValue("attachment");
+    await page.getByRole("button", { name: "Record Video" }).click();
+    const dialog = page.getByRole("dialog", { name: "Record or upload video" });
+    await page.getByTestId("record-video-input").setInputFiles(video("recorded.webm"));
+    await dialog.getByRole("button", { name: "Upload", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    expect(await attachmentsOf(request, third)).toEqual([
+      expect.objectContaining({ title: "recorded.webm", type: "video", customCategoryId: null }),
+    ]);
+
+    await navigate(`/item/${first.itemId}?tab=attachments`);
+    await expect(picker).toHaveValue("photo");
+    await picker.selectOption("driver");
+    await navigate(`/item/${second.itemId}?tab=attachments`);
+    await expect(picker).toHaveValue("photo");
+  });
+
   test("deletes a video from the location page's viewer", async ({ page, request }) => {
     const fixture = await seed(request);
     const response = await request.post(`/api/v1/entities/${fixture.locationId}/attachments`, {

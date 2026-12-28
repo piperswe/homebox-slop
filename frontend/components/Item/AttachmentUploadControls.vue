@@ -29,6 +29,7 @@
 
   const explicitCategory = ref(false);
   const category = defineModel<string>({ default: AttachmentTypes.Photo });
+  const defaultCategory = category.value;
   const builtins = new Set<string>(Object.values(AttachmentTypes));
   const selectedBuiltin = computed(() =>
     builtins.has(category.value) ? (category.value as AttachmentTypes) : AttachmentTypes.Attachment
@@ -47,14 +48,12 @@
   watch([() => route.params.id, () => preferences.value.collectionId, () => auth.sessionVersion], () => {
     reviewOperation++;
     pending.value = [];
+    category.value = defaultCategory;
+    explicitCategory.value = false;
+    linkURL.value = "";
+    linkTitle.value = "";
   });
 
-  watch(
-    () => route.params.id,
-    () => {
-      explicitCategory.value = false;
-    }
-  );
   function dropFiles(event: DragEvent) {
     const files = Array.from(event.dataTransfer?.files ?? []);
     if (!files.length) return;
@@ -144,7 +143,7 @@
       params: {
         category: explicitCategory.value ? selectedBuiltin.value : AttachmentTypes.Video,
         form: props.form,
-        customCategoryId: customCategoryId.value,
+        customCategoryId: explicitCategory.value ? customCategoryId.value : undefined,
       },
     });
   }
