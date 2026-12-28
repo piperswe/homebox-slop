@@ -4319,6 +4319,7 @@ export interface ItemDetailContext {
   profile: "ordinary" | "vehicle" | "cable" | "conflict";
   readingStale: boolean;
   readingUnavailable: boolean;
+  workDeferred: boolean;
   workLimited: boolean;
   workUnavailable: boolean;
 }

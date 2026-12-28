@@ -10,8 +10,10 @@ export function useDetailPresentation() {
   );
   const attempt = useState("item-detail-attempt", () => 0);
   const mode = computed(() => {
-    if (readOnly.value) return "legacy";
     const value = result.value;
+    if (value && value.tenant === tenant.value && value.session === session.value && value.mode !== "failed")
+      return value.mode;
+    if (readOnly.value) return "legacy";
     return value && value.tenant === tenant.value && value.session === session.value ? value.mode : "loading";
   });
   return { mode, attempt, result, retry: () => attempt.value++ };

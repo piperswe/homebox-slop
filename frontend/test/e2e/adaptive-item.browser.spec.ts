@@ -22,7 +22,9 @@ test("A01 US01 US05 one vehicle page from Garage and inventory with private reve
   await setSessionCookies(page, session);
   const reads: string[] = [];
   page.on("request", r => {
-    if (r.method() === "GET") reads.push(new URL(r.url()).pathname);
+    const url = new URL(r.url());
+    if (r.method() === "GET" && !(url.pathname === root && url.searchParams.get("inventoryOnly") === "1"))
+      reads.push(url.pathname);
   });
   await page.goto("/garage/" + id + "?qr&x=a%20b&x=a+b");
   await expect(page).toHaveURL(url => url.pathname === "/item/" + id);
@@ -168,7 +170,11 @@ test("A12 US04 edit profile and inventory in one write without loading hidden id
   page.on("request", r => {
     if (!r.url().includes(root)) return;
     if (r.method() === "PUT") writes.push(new URL(r.url()).pathname);
-    if (r.method() === "GET" && (new URL(r.url()).pathname === root || r.url().includes("identifiers=true")))
+    if (
+      r.method() === "GET" &&
+      ((new URL(r.url()).pathname === root && new URL(r.url()).searchParams.get("inventoryOnly") !== "1") ||
+        r.url().includes("identifiers=true"))
+    )
       privateReads.push(r.url());
   });
   await page.goto("/item/" + id + "?tab=usage");
@@ -270,20 +276,46 @@ test("A04 US17 US18 linked fuel and reading appear once in All and in each filte
     },
   });
   expect(fuel.ok(), await fuel.text()).toBeTruthy();
+  const charge = await request.post(root + "/energy", {
+    headers,
+    data: {
+      at: "2026-12-26T20:00:00Z",
+      stream: "charging",
+      energyType: "electricity",
+      basis: "battery",
+      quantity: "20.125",
+      unit: "kWh",
+      price: { amount: "4.50" },
+      requestKey: "charge",
+    },
+  });
+  expect(charge.ok(), await charge.text()).toBeTruthy();
   await setSessionCookies(page, session);
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/item/" + id + "?tab=usage");
   const log = page.getByRole("region", { name: "Usage log", exact: true });
   await expect(log).toContainText("41,820");
   await expect(log).toContainText("42.35");
-  await expect(log.getByRole("listitem")).toHaveCount(1);
+  await expect(log.getByRole("listitem")).toHaveCount(2);
+  await expect(log.getByRole("listitem").filter({ hasText: "41,820" })).toContainText("42.35");
   const filters = page.getByRole("group", { name: "Usage", exact: true });
   await filters.getByRole("button", { name: "Readings" }).click();
   await expect(page.getByRole("region", { name: "Usage", exact: true })).toContainText("41,820");
-  await filters.getByRole("button", { name: "Fuel", exact: true }).click();
+  await expect(log).toBeHidden();
+  const fuelButton = filters.getByRole("button", { name: "Fuel", exact: true });
+  const filtered = page.waitForResponse(
+    r => r.url().includes(root + "/energy?") && new URL(r.url()).searchParams.get("stream") === "fuel" && r.ok()
+  );
+  await fuelButton.click();
+  await filtered;
+  await expect(fuelButton).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("region", { name: "Usage", exact: true })).toBeHidden();
+  await expect(filters.getByRole("button", { name: "Charging", exact: true })).toBeVisible();
+  await expect(page.getByText(/20.125 kWh/)).toBeHidden();
   await expect(page.getByRole("heading", { name: "Fuel and charging" })).toBeVisible();
   await filters.getByRole("button", { name: "All", exact: true }).click();
-  await expect(log.getByRole("listitem")).toHaveCount(1);
+  await expect(log.getByRole("listitem")).toHaveCount(2);
+  await expect(log.getByRole("listitem").filter({ hasText: "41,820" })).toContainText("42.35");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 });
 

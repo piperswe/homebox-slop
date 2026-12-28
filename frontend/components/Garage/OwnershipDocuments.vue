@@ -144,7 +144,7 @@
     attachments.value = [];
     const editing = draft.value;
     try {
-      const res = await api.items.getLive(id, props.tenant);
+      const res = await api.items.garageInventory(id, props.tenant);
       if (!current || draft.value !== editing || (originalItem.value?.id ?? props.itemId) !== id) return;
       if (res.error) {
         error.value = t("garage.ownership.load_failed");

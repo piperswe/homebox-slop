@@ -161,7 +161,9 @@
     if (reset) await openRequestedRecord();
   }
 
+  const retryRecord = ref(false);
   async function openRequestedRecord() {
+    retryRecord.value = false;
     if (!props.acceptRecordLink) {
       confirmedQuery.value = "";
       return;
@@ -182,6 +184,7 @@
     } finally {
       if (confirmedQuery.value === requested) {
         if (!mode.value && !readDetails.value) confirmedQuery.value = "";
+        retryRecord.value = transientFailure;
         if (!transientFailure) emit("recordLinkHandled", appointment ? "appointment" : "visit", appointment || visit);
       }
     }
@@ -227,7 +230,7 @@
         api.garage.serviceProviders(groupId),
         api.garage.equipmentRoles(groupId, itemId),
         readMeters(groupId, itemId),
-        api.items.getLive(itemId),
+        api.items.garageInventory(itemId, groupId),
       ]);
       if (!contextMatches()) return false;
       if (
@@ -285,8 +288,10 @@
       readOnly.value
     )
       return;
-    if (result.error) error.value = t("service_log.load_error");
-    else readDetails.value = result.data;
+    if (result.error) {
+      error.value = t("service_log.load_error");
+      if (result.status === 0 || result.status >= 500) return "retry";
+    } else readDetails.value = result.data;
   }
 
   function reportedAmount(record: ServiceVisit | HistoricalService) {
@@ -297,7 +302,7 @@
     if (!canWrite.value) return openReadOnly(id, true);
     close();
     const request = editorRequest;
-    if (!(await prepare(request)) || request !== editorRequest || !tenant.value || !props.itemId) return;
+    if (!(await prepare(request)) || request !== editorRequest || !tenant.value || !props.itemId) return "retry";
     const groupId = tenant.value;
     const user = session.value;
     const itemId = props.itemId;
@@ -325,8 +330,10 @@
         readOnly.value
       )
         return;
-      if (invoice.error) error.value = t("service_log.load_error");
-      else {
+      if (invoice.error) {
+        error.value = t("service_log.load_error");
+        if (invoice.status === 0 || invoice.status >= 500) return "retry";
+      } else {
         editInvoice.value = invoice.data;
         mode.value = "invoice";
       }
@@ -356,7 +363,7 @@
       error.value = t("garage.appointments.load_error");
       if (result.status === 0 || result.status >= 500) return "retry";
     } else if (result.data.visitId) {
-      await openVisit(result.data.visitId);
+      return openVisit(result.data.visitId);
     } else if (
       result.data.state !== "pending" ||
       !canWrite.value ||
@@ -366,7 +373,7 @@
     } else if ((await prepare(request)) && sameContext()) {
       editAppointment.value = result.data;
       mode.value = "visit";
-    }
+    } else return "retry";
   }
 
   async function openHistory(id: string, redate = false) {
@@ -528,6 +535,9 @@
     <p v-if="readOnly" class="text-sm text-muted-foreground">{{ t("service_log.offline") }}</p>
     <p v-else-if="loading" aria-live="polite" class="text-sm text-muted-foreground">{{ t("service_log.loading") }}</p>
     <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
+    <Button v-if="retryRecord && error" variant="outline" :disabled="busy" @click="openRequestedRecord">{{
+      t("global.retry")
+    }}</Button>
     <template v-if="itemId && history && canWrite && mode">
       <ServiceDirectory
         v-if="mode === 'directory'"

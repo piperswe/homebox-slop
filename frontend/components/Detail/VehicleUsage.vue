@@ -16,14 +16,21 @@
   const streams = computed(() =>
     ["fuel", "charging"].filter(
       stream =>
-        energy.value?.page?.events.some(entry => entry.stream === stream) ||
+        energy.value?.observedStreams.includes(stream) ||
         (stream === "fuel"
           ? ["combustion", "hybrid", "other"]
           : ["electric", "electric_assist", "hybrid", "other"]
         ).includes(props.propulsion)
     )
   );
-  const log = computed(() => vehicleLog(meter.value?.history?.readings ?? [], energy.value?.page?.events ?? []));
+  const log = computed(() =>
+    vehicleLog(
+      meter.value?.history?.readings ?? [],
+      energy.value?.page?.events ?? [],
+      !!meter.value?.history?.nextCursor,
+      !!energy.value?.page?.nextCursor
+    )
+  );
   const busy = computed(() => meter.value?.loading || energy.value?.loading);
   const failed = computed(() => meter.value?.failed || energy.value?.failed);
   const more = computed(() => meter.value?.history?.nextCursor || energy.value?.page?.nextCursor);
@@ -35,7 +42,14 @@
     meter.value?.older();
     energy.value?.older();
   }
-  defineExpose({ refresh: () => energy.value?.refresh() });
+  const period = computed(() => energy.value?.appliedPeriod);
+  watch(period, value => {
+    if (value && section.value !== "readings") section.value = value.stream || "all";
+  });
+  defineExpose({
+    refresh: (includeReadings = false) =>
+      Promise.all([energy.value?.refresh(), includeReadings ? meter.value?.refresh() : undefined]),
+  });
 </script>
 <template>
   <div class="space-y-4">
@@ -56,12 +70,15 @@
         }}
       </Button>
     </div>
+    <p v-if="section !== 'readings' && (period?.from || period?.through)" class="text-sm">
+      {{ $t("detail_tabs.energy_period") }} {{ period.from }} – {{ period.through }}
+    </p>
     <section v-if="section === 'all'" class="rounded-lg border bg-card p-4 sm:p-5" :aria-label="$t('detail_tabs.log')">
       <h2 class="text-lg font-semibold">{{ $t("detail_tabs.log") }}</h2>
       <p v-if="meter?.history" class="text-sm text-muted-foreground">{{ meter.history.meter.name }}</p>
       <p v-if="failed" role="alert">{{ $t("detail_tabs.incomplete") }}</p>
       <p v-else-if="busy" role="status">{{ $t("global.loading") }}</p>
-      <p v-else-if="!log.length" class="text-sm text-muted-foreground">{{ $t("detail_tabs.no_events") }}</p>
+      <p v-else-if="!log.length && !more" class="text-sm text-muted-foreground">{{ $t("detail_tabs.no_events") }}</p>
       <ol class="divide-y">
         <li v-for="row in log" :key="row.id" class="flex flex-wrap items-baseline justify-between gap-2 py-3 text-sm">
           <time :datetime="row.day" class="text-muted-foreground">{{ usageDate(row.day, locale) }} {{ row.time }}</time>

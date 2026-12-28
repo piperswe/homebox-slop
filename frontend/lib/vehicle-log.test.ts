@@ -28,3 +28,21 @@ it("US18 preserves both streams linked to the same observation", () => {
   const charging = { ...fuel, id: "charge" };
   expect(vehicleLog([reading("r", 1)], [fuel, charging]).map(row => row.events)).toEqual([[fuel, charging]]);
 });
+it("A04 orders timed stops around ordered readings, retaining unclocked observations", () => {
+  const early = reading("early", 1);
+  early.at.time = "08:00";
+  const late = { ...fuel, readingId: null, localTime: "18:00" };
+  expect(vehicleLog([early], [late]).map(row => row.id)).toEqual(["energy-stop", "early"]);
+  expect(vehicleLog([reading("later", 2), early], [late]).map(row => row.id)).toEqual([
+    "later",
+    "energy-stop",
+    "early",
+  ]);
+});
+it("A04 holds the overlapping day until both streams finish it", () => {
+  const early = reading("early", 1);
+  const newer = { ...fuel, readingId: null, localDate: "2026-12-27" };
+  expect(vehicleLog([early], [newer, fuel], true, false).map(row => row.id)).toEqual(["energy-stop"]);
+  expect(vehicleLog([early], [fuel], false, true)).toEqual([]);
+  expect(vehicleLog([early], [fuel])).toHaveLength(2);
+});

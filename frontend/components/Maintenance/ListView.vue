@@ -131,12 +131,22 @@
     return (["overdue", "upcoming", "completed"] as const).map(id => ({ id, count: counts[id] }));
   });
 
+  const displayedEntries = computed(() => {
+    if (!props.vehicle) return maintenanceDataList.value;
+    const date = (entry: MaintenanceEntryWithDetails) =>
+      String((isCompleted(entry) ? entry.completedDate : entry.scheduledDate) || "");
+    return [...maintenanceDataList.value].sort((a, b) => {
+      const completed = isCompleted(a);
+      if (completed !== isCompleted(b)) return completed ? 1 : -1;
+      return (completed ? -1 : 1) * date(a).localeCompare(date(b)) || a.id.localeCompare(b.id);
+    });
+  });
   const isCompleted = (entry: MaintenanceEntryWithDetails) => maintenanceUrgency(entry, today.value) === "completed";
   const isOverdue = (entry: MaintenanceEntry) => maintenanceUrgency(entry, today.value) === "overdue";
 
   const stats = computed(() => {
     const count = maintenanceDataList.value.length;
-    const included = maintenanceDataList.value.filter(row => row.countsAsSpend);
+    const included = maintenanceDataList.value.filter(row => row.countsAsSpend && (!props.vehicle || isCompleted(row)));
     const total = included.reduce((sum, row) => sum + parseFloat(row.cost), 0);
     const average = included.length > 0 ? total / included.length : 0;
 
@@ -324,7 +334,7 @@
     </details>
     <div class="container space-y-6" :role="vehicle ? 'list' : undefined">
       <BaseCard
-        v-for="e in maintenanceDataList"
+        v-for="e in displayedEntries"
         :key="e.id"
         :role="vehicle ? 'listitem' : undefined"
         :class="{ 'border-destructive': isOverdue(e) }"
@@ -392,7 +402,12 @@
         </div>
         <ButtonGroup class="flex flex-wrap justify-end p-4">
           <template v-if="e.appointmentId">
-            <Button v-write-guard size="sm" @click="completeEntry(e)">
+            <Button
+              v-write-guard
+              size="sm"
+              :disabled="!!(e.appointmentId && currentItemId && !servicePanel?.ready)"
+              @click="completeEntry(e)"
+            >
               <MdiCheck />
               {{ $t("maintenance.list.complete") }}
             </Button>
@@ -417,6 +432,7 @@
               v-write-guard
               size="sm"
               variant="outline"
+              :disabled="!servicePanel?.ready"
               @click="servicePanel?.enrich(e)"
               >{{ t("service_log.enrich") }}</Button
             >
@@ -436,7 +452,14 @@
               <MdiEdit />
               {{ $t("maintenance.list.edit") }}
             </Button>
-            <Button v-if="!isCompleted(e)" v-write-guard size="sm" variant="outline" @click="completeEntry(e)">
+            <Button
+              v-if="!isCompleted(e)"
+              v-write-guard
+              size="sm"
+              variant="outline"
+              :disabled="!!(e.appointmentId && currentItemId && !servicePanel?.ready)"
+              @click="completeEntry(e)"
+            >
               <MdiCheck />
               {{ $t("maintenance.list.complete") }}
             </Button>

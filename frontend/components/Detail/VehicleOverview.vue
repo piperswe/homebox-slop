@@ -8,6 +8,7 @@
 
   const props = defineProps<{ context: ItemDetailContext; active: boolean }>();
   const { t, te, locale } = useI18n();
+  const { readOnly } = useGarageContext();
   const detail = computed(() => props.context.garage);
   const kind = computed(() => vehicleKindName([], detail.value.kind, t, te));
   defineEmits<{ select: [tab: string] }>();
@@ -23,9 +24,10 @@
     privateLoading.value = false;
     privateError.value = false;
   }
-  watch([() => props.active, () => detail.value], clear, { flush: "sync" });
+  watch([readOnly, () => props.active, () => detail.value], clear, { flush: "sync" });
   onScopeDispose(clear);
   async function reveal() {
+    if (readOnly.value) return;
     clear();
     const current = new AbortController();
     request = current;
@@ -100,6 +102,7 @@
             >
           </span>
           <span v-if="context.workLimited">{{ t("detail_tabs.limited") }}</span>
+          <span v-else-if="!context.nextWork.length && context.workDeferred">{{ t("detail_tabs.deferred") }}</span>
           <span v-else-if="!context.nextWork.length">{{ t("detail_tabs.no_schedule") }}</span>
         </template>
         <span v-if="detail.pendingMaintenance">{{

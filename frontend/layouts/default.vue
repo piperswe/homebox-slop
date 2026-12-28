@@ -622,18 +622,25 @@
   watch(
     [garageTenant, garageSession, readOnly, presentation.attempt],
     async ([tenant, session, offline], _, onCleanup) => {
-      presentation.result.value = null;
-      if (!tenant || !session || offline) return;
+      const prior = presentation.result.value;
+      if (prior?.tenant !== tenant || prior?.session !== session || prior?.mode === "failed")
+        presentation.result.value = null;
+      if (!tenant || !session) return;
       const controller = new AbortController();
       onCleanup(() => controller.abort());
-      const response = await garageSettingsAPI.get(tenant, true, controller.signal).catch(() => null);
+      const response = await garageSettingsAPI.get(tenant, false, controller.signal).catch(() => null);
       if (controller.signal.aborted) return;
       if (!response || response.error || response.data.id !== tenant) {
-        presentation.result.value = { tenant, session, mode: "failed" };
+        if (!presentation.result.value && !offline) presentation.result.value = { tenant, session, mode: "failed" };
         return;
       }
       garageNavigation.setEnabled(tenant, response.data.garage.enabled);
       cableNavigation.setEnabled(tenant, response.data.cablesEnabled);
+      // The cached flags restore navigation only. Rollout mode requires a live response.
+      if (response.fromCache || offline) {
+        presentation.result.value ??= { tenant, session, mode: "legacy" };
+        return;
+      }
       presentation.result.value = {
         tenant,
         session,

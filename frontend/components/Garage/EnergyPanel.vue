@@ -30,6 +30,7 @@
   const sourcesVersion = ref(0);
   const emptyPeriod = { from: "", through: "", stream: "" };
   const requestedPeriod = shallowRef(emptyPeriod);
+  const observedStreams = ref<string[]>([]);
   const appliedPeriod = shallowRef(emptyPeriod);
   const form = ref<InstanceType<typeof EnergyForm>>();
   const removing = ref(false);
@@ -65,6 +66,9 @@
         return false;
       }
       if (cursor && page.value) result.data.events = [...page.value.events, ...result.data.events];
+      observedStreams.value = [
+        ...new Set([...observedStreams.value, ...result.data.events.map(entry => entry.stream)]),
+      ];
       page.value = result.data;
       appliedPeriod.value = period;
     } catch {
@@ -100,6 +104,7 @@
       from.value = "";
       through.value = "";
       stream.value = "";
+      observedStreams.value = [];
       appliedPeriod.value = emptyPeriod;
       requestedPeriod.value = emptyPeriod;
       failedPeriod = undefined;
@@ -137,6 +142,8 @@
     loading,
     failed: computed(() => !!error.value),
     filterStream,
+    appliedPeriod,
+    observedStreams,
     older: () => page.value?.nextCursor && load(page.value.nextCursor),
   });
 

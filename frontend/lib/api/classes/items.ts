@@ -349,11 +349,29 @@ export class ItemsApi extends BaseAPI {
     });
   }
 
+  inventorySnapshot(id: string, tenant: string, signal?: AbortSignal) {
+    return this.http.get<EntityOut>({
+      url: route(`/entities/${id}`, { inventoryOnly: 1 }),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
   async get(id: string) {
     return this.http.get<EntityOut>({ url: route(`/entities/${id}`) });
   }
 
   /** `get` that is never answered from the service worker's cache. */
+  // Garage panels fetch names or attachments, never identifiers. Keep
+  // these live reads separate from the inventory offline snapshot.
+  garageInventory(id: string, tenant: string, signal?: AbortSignal) {
+    return this.http.get<EntityOut>({
+      url: route(`/entities/${id}`, { live: 1, inventoryOnly: 1 }),
+      signal,
+      headers: { "X-Tenant": tenant },
+    });
+  }
+
   getLive(id: string, tenant?: string, signal?: AbortSignal) {
     return this.http.get<EntityOut>({
       url: route(`/entities/${id}`, { live: 1 }),
@@ -441,10 +459,11 @@ export class ItemsApi extends BaseAPI {
     });
   }
 
-  async patch(id: string, item: EntityPatch, signal?: AbortSignal) {
+  async patch(id: string, item: EntityPatch, signal?: AbortSignal, tenant?: string) {
     return this.http.patch<EntityPatch, EntityOut>({
       signal,
-      url: route(`/entities/${id}`),
+      url: route(`/entities/${id}`, tenant ? { inventoryOnly: 1 } : {}),
+      headers: tenant ? { "X-Tenant": tenant } : undefined,
       body: this.dropFields(item),
     });
   }

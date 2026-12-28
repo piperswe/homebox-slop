@@ -13,11 +13,14 @@ export function provideDetailMeters(id: Ref<string>) {
   let scope = new AbortController();
   function invalidate() {
     pages.clear();
+  }
+  function dispose() {
+    invalidate();
     scope.abort();
     scope = new AbortController();
   }
-  watch([tenant, session, readOnly, id], invalidate, { flush: "sync" });
-  onScopeDispose(invalidate);
+  watch([tenant, session, readOnly, id], dispose, { flush: "sync" });
+  onScopeDispose(dispose);
   onPageRefresh(async () => invalidate());
   const read: ReadMeters = async (group, item, cursor, signal) => {
     if (group !== tenant.value || item !== id.value || !session.value || readOnly.value) {

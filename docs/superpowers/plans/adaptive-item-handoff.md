@@ -47,3 +47,9 @@ Use VehiclePanels, MeterPanel, EnergyPanel, WheelsPanel and PartsPanel. Reconcil
 ## M5–M7 · Files, More and Ownership
 
 Move indexed evidence to Files, retain one review queue and distinguish empty Contents from failures. Verify paginated activity, evidence protections and private exports. Recheck disabled history, scopes, capture limits, duplicate review and transient credentials.
+
+### M0–M4 follow-up checks
+
+- Kept a resolved presentation mounted through reconnects, separated the initial detail read from queued writes, and retained the editor's queue barrier. Adaptive reads prime a redacted inventory snapshot only under the current owner and tenant. A background refresh failure preserves the active draft.
+- Usage merges complete days across the two cursors. Only a scope change cancels shared meter requests. Completion and enrichment wait for the editor. A failed service preparation keeps the record link and offers Retry.
+- Three-engine runs of tabs, mobile bulk actions, offline and energy plus adaptive cases passed 77 adaptive and 44 legacy checks, with Firefox mobile emulation skipped in each. The additional wheel journey covering a failed refresh and editor preparation retry passed on all three engines. 155 focused unit checks passed. Rerun the full matrix after remaining integration.

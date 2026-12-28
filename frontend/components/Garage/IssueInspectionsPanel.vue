@@ -113,7 +113,7 @@
       evidence: [],
     };
     attachments.value = [];
-    const original = await attachmentsScope.run(() => api.items.getLive(item, group));
+    const original = await attachmentsScope.run(() => api.items.garageInventory(item, group));
     if (original) attachments.value = original.attachments ?? [];
     await loadVisits();
   }

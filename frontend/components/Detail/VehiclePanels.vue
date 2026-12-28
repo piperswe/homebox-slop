@@ -32,20 +32,20 @@
   const energyPanel = ref<InstanceType<typeof VehicleUsage>>();
   const ownershipPanel = ref<InstanceType<typeof OwnershipCostPanel>>();
 
-  function refreshVehicleService() {
-    emit("refresh");
-    void schedulePanel.value?.refresh();
-    void ownershipPanel.value?.refresh();
-    void energyPanel.value?.refresh();
-  }
-
-  function readingChanged(item: string) {
+  function refreshVehicleService(fromReading = false) {
     invalidateMeters();
     wheels.value?.refreshDistance();
     void parts.value?.refresh().catch(() => undefined);
     void coverage.value?.load();
+    emit("refresh");
+    void schedulePanel.value?.refresh();
+    void ownershipPanel.value?.refresh();
+    void energyPanel.value?.refresh(!fromReading);
+  }
+
+  function readingChanged(item: string) {
     emit("meterChanged", item);
-    refreshVehicleService();
+    refreshVehicleService(true);
   }
 </script>
 <template>
@@ -62,7 +62,7 @@
       :vehicle="!!detail.profile"
       :accept-record-link="acceptRecordLink"
       @record-link-handled="(kind, recordId) => emit('recordLinkHandled', kind, recordId)"
-      @service-changed="refreshVehicleService"
+      @service-changed="refreshVehicleService()"
     />
   </TabsContent>
   <TabsContent v-if="opened.has('issues')" value="issues">

@@ -19,6 +19,16 @@ func TestDetailWorkPriority(t *testing.T) {
 	future.Usage.ProjectedDueDate = "2026-12-28"
 	overdue := progress("brakes", garage.ScheduleOverdue)
 	overdue.Usage.LowerBound = true
+	groups := garage.UpcomingService([]garage.ServicePlanProgress{overdue, future})
+	require.Len(t, groups, 2)
+	groups[0].Reasons[0].Decision = &garage.ServiceOccurrenceDecision{Kind: garage.ServiceSnooze}
+	var mixed, deferred ItemDetailContext
+	mixed.SetUpcoming(ServiceScheduleSnapshot{Upcoming: groups})
+	require.Len(t, mixed.NextWork, 1)
+	require.Equal(t, "inspection", mixed.NextWork[0].Name)
+	deferred.SetUpcoming(ServiceScheduleSnapshot{Upcoming: groups[:1]})
+	require.Empty(t, deferred.NextWork)
+	require.True(t, deferred.WorkDeferred)
 	rows := []garage.ServicePlanProgress{future, overdue, progress("tires", garage.ScheduleOverdue)}
 	var result ItemDetailContext
 	result.SetUpcoming(ServiceScheduleSnapshot{Upcoming: garage.UpcomingService(rows)})

@@ -1,10 +1,9 @@
-import { vehicleTab } from "./garage-fixture";
+import { adaptiveDetail, vehicleTab } from "./garage-fixture";
 import { expect, test } from "../playwright";
 import type { InstallationReadingInput, TireSetsPage, VehicleDetail } from "../../lib/api/types/data-contracts";
 import { setSessionCookies } from "./session";
 
 test.use({ serviceWorkers: "block" });
-
 test("changes a seasonal set and records pressure from the keyboard on a narrow screen", async ({ page, request }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -286,7 +285,31 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   await expect(title).toBeVisible();
   await expect(title).toHaveValue("Unsaved linked inspection");
 
+  if (adaptiveDetail) {
+    await page.route(
+      url => url.pathname === `/api/v1/entities/${car}/detail-context`,
+      route => route.fulfill({ status: 503, json: {} }),
+      { times: 1 }
+    );
+    await pullToRefresh();
+    const retry = page.getByRole("alert").getByRole("button", { name: /retry|try again/i });
+    await expect(retry).toBeVisible();
+    await expect(title).toHaveValue("Unsaved linked inspection");
+    await retry.click();
+    await expect(retry).toBeHidden();
+    await expect(title).toHaveValue("Unsaved linked inspection");
+    await page.route(
+      url => url.pathname === `/api/v1/entities/${car}` && url.searchParams.get("inventoryOnly") === "1",
+      route => route.fulfill({ status: 503, json: {} }),
+      { times: 1 }
+    );
+  }
   await page.goto(`/garage/${car}?visit=${visit.id}`);
+  if (adaptiveDetail) {
+    await expect(service.getByRole("alert")).toBeVisible();
+    await expect(page).toHaveURL(url => url.searchParams.get("visit") === visit.id);
+    await service.getByRole("button", { name: "Retry", exact: true }).click();
+  }
   await expect(title).toHaveValue("Linked tire inspection");
   await expect(page).toHaveURL(url => url.search === "?tab=service");
   await page.getByRole("tab", { name: vehicleTab("Usage & Energy"), exact: true }).click();

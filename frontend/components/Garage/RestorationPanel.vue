@@ -151,7 +151,7 @@
     commitment.value = decimalAmount(row?.commitmentMinor, exponent(taskCurrency.value));
     partQuery.value = "";
     locationQuery.value = "";
-    const original = await run(() => api.items.getLive(item, group));
+    const original = await run(() => api.items.garageInventory(item, group));
     if (original) attachments.value = original.attachments ?? [];
     await Promise.all([loadVisits(), loadIssues(), searchInventory(false), searchInventory(true)]);
   }

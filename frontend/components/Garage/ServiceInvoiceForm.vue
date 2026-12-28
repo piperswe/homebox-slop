@@ -186,7 +186,7 @@
     const ids = [...new Set(allocations.value.map(row => row.item).filter(Boolean))];
     try {
       const result = await garageRequest(
-        Promise.all(ids.map(async id => [id, await api.items.getLive(id, props.groupId, signal)] as const)),
+        Promise.all(ids.map(async id => [id, await api.items.garageInventory(id, props.groupId, signal)] as const)),
         signal
       );
       if (!isCurrent(signal) || !result) return;

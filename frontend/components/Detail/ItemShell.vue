@@ -88,7 +88,9 @@
 
   const [DefineFinancialDetails, FinancialDetails] = createReusableTemplate();
   const props = defineProps<{ adaptive: boolean }>();
-  const { tenant } = useGarageContext();
+  const { tenant, session, readOnly } = useGarageContext();
+  const groupAtMount = tenant.value;
+  const sessionAtMount = session.value;
   const router = useRouter();
   const context = shallowRef<ItemDetailContext>();
   const vehicle = computed(() => (context.value?.profile === "vehicle" ? context.value.garage : undefined));
@@ -143,17 +145,22 @@
     if (!props.adaptive) return api.items.get(id);
     const group = tenant.value;
     if (!group) throw new Error("Missing collection");
-    const response = await api.items.detailContext(id, group, scope.signal);
+    const response = await api.items.detailContext(id, group, scope.signal).catch(() => null);
     if (
       scope.signal.aborted ||
+      !response ||
       response.error ||
       response.data.garage.groupId !== group ||
       response.data.item.id !== id
     ) {
       failed.value = true;
+      if (response && [401, 403, 404].includes(response.status)) context.value = undefined;
       throw new Error(t("items.toast.failed_load_item"));
     }
     context.value = response.data;
+    // Prime only the redacted inventory URL under the ordinary scoped key.
+    if (navigator.serviceWorker?.controller)
+      void api.items.inventorySnapshot(id, group, scope.signal).catch(() => undefined);
     failed.value = false;
     return { ...response, data: { ...response.data.item, serialNumber: response.data.item.serialNumber ?? "" } };
   }
@@ -179,8 +186,14 @@
     { immediate: !props.adaptive }
   );
   // Changes and reloads each replace the whole item, so they must not overlap.
-  const reload = () => itemWrites.run(() => refresh());
-  onMounted(reload);
+  const reload = () =>
+    props.adaptive && item.value && context.value
+      ? reloadItemDetail().catch(() => undefined)
+      : itemWrites.run(() => refresh());
+  // A bulk operation may still be writing when the user opens a result.
+  // Let them navigate immediately. The editor waits for itemWrites.idle()
+  // before reading the authoritative draft, and mutations remain serialized.
+  onMounted(() => (props.adaptive ? refresh() : reload()));
 
   // By route record: the URL may carry a trailing slash or a query.
   const isEditing = computed(() => route.matched.some(record => record.path.endsWith("/edit")));
@@ -221,16 +234,22 @@
   }
 
   async function patchQuantity(id: string, amount: number) {
-    let current = item.value?.id === id ? item.value : undefined;
+    if (tenant.value !== groupAtMount || session.value !== sessionAtMount) return;
+    let current = !scope.signal.aborted && item.value?.id === id ? item.value : undefined;
     if (!current) {
-      const resp = await readItem(id).catch(() => null);
+      const resp = await (
+        props.adaptive && groupAtMount
+          ? api.items.detailContext(id, groupAtMount).then(response => ({ ...response, data: response.data?.item }))
+          : api.items.get(id)
+      ).catch(() => null);
       if (!resp || resp.error) {
         toast.error(t("items.toast.failed_adjust_quantity"));
         return;
       }
-      current = resp.data;
+      current = { ...resp.data, serialNumber: resp.data.serialNumber ?? "" };
     }
 
+    if (tenant.value !== groupAtMount || session.value !== sessionAtMount) return;
     const newQuantity = current.quantity + amount;
     if (newQuantity < 0) {
       toast.error(t("items.toast.quantity_cannot_negative"));
@@ -238,7 +257,14 @@
     }
 
     // A dropped connection rejects rather than returning an error.
-    const resp = await keepingUploads(() => api.items.patch(id, { id, quantity: newQuantity })).catch(() => null);
+    const resp = await keepingUploads(() =>
+      api.items.patch(
+        id,
+        { id, quantity: newQuantity },
+        undefined,
+        props.adaptive ? (groupAtMount ?? undefined) : undefined
+      )
+    ).catch(() => null);
 
     if (!resp || resp.error) {
       toast.error(t("items.toast.failed_adjust_quantity"));
@@ -246,10 +272,17 @@
     }
 
     if (resp.data && item.value?.id === id) {
-      item.value = resp.data;
+      await acceptPatch(id, resp.data);
     }
   }
 
+  async function acceptPatch(id: string, data: EntityOut) {
+    if (scope.signal.aborted || item.value?.id !== id) return;
+    item.value = data;
+    if (!props.adaptive) return;
+    const refreshed = await keepingUploads(() => readItem(id)).catch(() => null);
+    if (refreshed && !refreshed.error && !scope.signal.aborted && item.value?.id === id) item.value = refreshed.data;
+  }
   const archiving = ref(false);
   // The edit form saves its own copy of the item, which would undo a change made behind its back.
   const canArchive = computed(() => !isEditing.value);
@@ -269,9 +302,17 @@
   }
 
   async function patchArchived(id: string, archived: boolean) {
+    if (tenant.value !== groupAtMount || session.value !== sessionAtMount) return;
     // A dropped connection rejects rather than returning an error.
     const patch = (confirmed = false) =>
-      keepingUploads(() => api.items.patch(id, { id, archived, confirmGarageResume: confirmed })).catch(() => null);
+      keepingUploads(() =>
+        api.items.patch(
+          id,
+          { id, archived, confirmGarageResume: confirmed },
+          undefined,
+          props.adaptive ? (groupAtMount ?? undefined) : undefined
+        )
+      ).catch(() => null);
     let resp = await patch();
     if (!archived && (await confirmGarageResume(id, resp))) resp = await patch(true);
     if (!resp || resp.error) {
@@ -280,7 +321,7 @@
     }
 
     if (item.value?.id === id) {
-      item.value = resp.data;
+      await acceptPatch(id, resp.data);
     }
     toast.success(t(archived ? "items.toast.item_archived" : "items.toast.item_restored"));
   }
@@ -811,6 +852,10 @@
   }
   async function selectTab(tab: string | number) {
     if (!props.adaptive) return legacy.selectTab(tab);
+    if (tab === selectedTab.value && target.value.unavailable) {
+      await router.replace(itemPath(route.fullPath, itemId.value, { tab: target.value.tab }));
+      return;
+    }
     if (typeof tab !== "string" || tab === selectedTab.value || !detailTabs.value.some(entry => entry.id === tab))
       return;
     const path = route.fullPath;
@@ -1000,16 +1045,13 @@
 </script>
 
 <template>
-  <DetailStatus
-    v-if="adaptive && (failed || loadError || !item || !context)"
-    :failed="failed || !!loadError"
-    @retry="reload"
-  />
+  <DetailStatus v-if="adaptive && (!item || !context)" :failed="failed || !!loadError" @retry="reload" />
   <BaseContainer v-else-if="context?.profile === 'conflict' && item">
     <h1>{{ item.name }}</h1>
     <p role="alert">{{ $t("detail_tabs.conflict") }}</p>
   </BaseContainer>
   <BaseContainer v-else-if="item">
+    <DetailStatus v-if="adaptive && failed" failed @retry="reload" />
     <!-- set page title -->
     <Title>{{ item.name }}</Title>
 
@@ -1208,7 +1250,7 @@
     </section>
 
     <Button
-      v-if="context?.garage.canWrite && context.garage.canEnable && !hasNested"
+      v-if="!failed && !readOnly && context?.garage.canWrite && context.garage.canEnable && !hasNested"
       v-write-guard
       as-child
       variant="outline"

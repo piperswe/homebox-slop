@@ -84,7 +84,7 @@
   onMounted(async () => {
     const [registry, item, ownership] = await Promise.all([
       api.group.currencies(),
-      api.items.getLive(itemId, groupId),
+      api.items.garageInventory(itemId, groupId),
       api.garage.ownership(groupId, itemId, request.signal),
     ]);
     if (!current() || request.signal.aborted) return;

@@ -199,6 +199,10 @@
   }
 
   watch([tenant, session, readOnly, () => props.itemId], refresh, { immediate: true, flush: "sync" });
+  async function refreshSelection() {
+    if (editMeter.value || recordReading.value) return;
+    await loadList(undefined, meter.value || undefined);
+  }
   onPageRefresh(async () => {
     if (editMeter.value || recordReading.value) return;
     await loadList(undefined, meter.value || undefined);
@@ -227,6 +231,7 @@
   }
   defineExpose({
     panelVisible: show,
+    refresh: refreshSelection,
     history,
     loading: computed(() => listLoading.value || historyLoading.value),
     failed: computed(() => listError.value || historyError.value),

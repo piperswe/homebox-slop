@@ -193,7 +193,7 @@
     meters.value = [];
     const key = observation.value.requestKey;
     const [result, meterList] = await Promise.all([
-      attachmentsScope.run(() => api.items.getLive(item, group)),
+      attachmentsScope.run(() => api.items.garageInventory(item, group)),
       metersScope.run(signal => readMeters(group, item, undefined, signal)),
     ]);
     if (observation.value?.requestKey !== key) return;

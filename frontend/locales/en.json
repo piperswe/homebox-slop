@@ -3118,6 +3118,7 @@
         }
     },
     "detail_tabs": {
+        "energy_period": "Energy date filter",
         "open_meters": "View meters and readings in Usage",
         "all": "All",
         "log": "Usage log",
@@ -3136,6 +3137,7 @@
         "unknown_save": "The save could not be confirmed. Retry the same changes to check the result.",
         "no_reading": "No confirmed reading",
         "next_service": "Next service",
+        "deferred": "Scheduled work is deferred",
         "no_schedule": "No scheduled work",
         "limited": "Open Service to review the full schedule.",
         "remaining": "{amount} {unit} remaining",

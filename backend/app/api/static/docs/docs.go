@@ -26185,6 +26185,9 @@ const docTemplate = `{
                 "readingUnavailable": {
                     "type": "boolean"
                 },
+                "workDeferred": {
+                    "type": "boolean"
+                },
                 "workLimited": {
                     "type": "boolean"
                 },

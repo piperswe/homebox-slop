@@ -165,7 +165,7 @@
       const [available, existing, item, shops, ops, history, bookings] = await Promise.all([
         api.garage.captureOptions(gid, signal),
         api.garage.captureDrafts(gid, props.itemId, signal),
-        api.items.getLive(props.itemId, gid, signal),
+        api.items.garageInventory(props.itemId, gid, signal),
         api.garage.serviceProviders(gid, signal),
         api.garage.serviceOperations(gid, props.itemId, signal),
         api.garage.serviceHistory(gid, props.itemId, { limit: 1 }, signal),

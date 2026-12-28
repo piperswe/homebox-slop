@@ -25,6 +25,7 @@ type ItemDetailContext struct {
 	ReadingStale       bool            `json:"readingStale"`
 	ReadingUnavailable bool            `json:"readingUnavailable"`
 	NextWork           []DetailWork    `json:"nextWork"`
+	WorkDeferred       bool            `json:"workDeferred"`
 	WorkLimited        bool            `json:"workLimited"`
 	WorkUnavailable    bool            `json:"workUnavailable"`
 	Item               DetailInventory `json:"item"`
@@ -127,11 +128,18 @@ func (out *ItemDetailContext) SetUpcoming(snapshot ServiceScheduleSnapshot) {
 	// deadline. Keep equally urgent work together, capped for Overview.
 	first := snapshot.Upcoming[0]
 	for _, group := range snapshot.Upcoming {
+		if len(out.NextWork) == 0 {
+			first = group
+		}
 		if group.State != first.State || group.Actionable != first.Actionable || group.EarliestDue != first.EarliestDue {
 			break
 		}
 		for _, reason := range group.Reasons {
-			if reason.Decision != nil || reason.State != group.State {
+			if reason.Decision != nil {
+				out.WorkDeferred = true
+				continue
+			}
+			if reason.State != group.State {
 				continue
 			}
 			if len(out.NextWork) == 3 {
