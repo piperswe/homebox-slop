@@ -231,7 +231,7 @@ test("inventory rows are ranked before pagination", async ({ page }) => {
       const [label, payload] = message.args();
       return (
         !!payload &&
-        (await label.jsonValue()) === "received event" &&
+        (await label?.jsonValue()) === "received event" &&
         (await payload.jsonValue())?.event === "tag.mutation"
       );
     },
