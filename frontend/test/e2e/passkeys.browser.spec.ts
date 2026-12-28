@@ -33,6 +33,18 @@ test.describe("Passkeys & unified MCP OAuth", () => {
     expect(statusBody.passkeys?.enabled).toBe(true);
     expect(statusBody.passkeys?.initialized).toBe(true);
 
+    // This scenario exercises explicit passkey sign-in. A virtual authenticator
+    // grants presence automatically, so Conditional UI can otherwise complete
+    // before the explicit button click and detach it. Disable only mediation
+    // discovery in this browser fixture; the real explicit WebAuthn ceremony
+    // still uses Chromium CDP's authenticator.
+    await page.addInitScript(() => {
+      Object.defineProperty(PublicKeyCredential, "isConditionalMediationAvailable", {
+        configurable: true,
+        value: async () => false,
+      });
+    });
+
     // Attach Chromium virtual CTAP2 authenticator with resident keys + UV.
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("WebAuthn.enable");
@@ -94,7 +106,9 @@ test.describe("Passkeys & unified MCP OAuth", () => {
     // 7. Invalid MCP OAuth request renders error card without XSS or auto-redirect.
     await page.goto("/?oauth_error=invalid_request");
     await expect(page.getByTestId("oauth-consent-card")).toBeVisible();
-    await expect(page.getByText("Unable to continue")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Authorization link invalid" })).toBeVisible();
+    await expect(page.getByText("This authorization link is invalid or has expired.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Back to Homebox" })).toBeVisible();
 
     // 8. Full unified MCP OAuth flow using passkey sign-in + harmonized consent card.
     const clientRes = await request.post(`${origin}/mcp/oauth/register`, {
