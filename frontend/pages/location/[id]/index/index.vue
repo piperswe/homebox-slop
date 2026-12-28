@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import ItemAttachmentFilters from "~/components/Item/AttachmentFilters.vue";
   import { TabsContent, TabsRoot } from "reka-ui";
   import DetailTabList from "~/components/Detail/TabList.vue";
   import type { DetailTab } from "~/composables/use-detail-tabs";
@@ -6,6 +7,7 @@
   import { toast } from "@/components/ui/sonner";
   import type { AnyDetail, Details } from "~~/components/global/DetailsSection/types";
   import { filterZeroValues } from "~~/components/global/DetailsSection/types";
+  import { attachmentFilename } from "~/lib/attachments/organization";
   import { groupAttachments } from "~/lib/attachments/groups";
   import { initialAttachmentFormat, isGalleryPhoto } from "~/lib/attachments/preview-formats";
   import MdiMapMarker from "~icons/mdi/map-marker";
@@ -119,6 +121,7 @@
 
   // Photos
   type Photo = {
+    filename?: string;
     thumbnailSrc?: string;
     originalSrc: string;
     attachmentId: string;
@@ -139,6 +142,7 @@
           title: cur.title,
           format: initialAttachmentFormat(cur),
           attachmentId: cur.id,
+          filename: attachmentFilename(cur),
         };
         if (cur.thumbnail) {
           photo.thumbnailSrc = api.authURL(`/entities/${location.value!.id}/attachments/${cur.thumbnail.id}`);
@@ -175,6 +179,7 @@
           itemId: entityId,
           attachmentId: img.attachmentId,
           title: img.title,
+          filename: img.filename,
           mimeType: img.originalType,
           kind,
           thumbnailSrc: img.thumbnailSrc,
@@ -188,6 +193,7 @@
         originalSrc: img.originalSrc,
         originalType: img.originalType,
         title: img.title,
+        filename: img.filename,
         thumbnailSrc: img.thumbnailSrc,
         attachmentId: img.attachmentId,
         itemId: entityId,
@@ -196,8 +202,14 @@
   }
 
   // Attachments (non-photo)
-  const nonPhotoAttachments = computed(() => groupAttachments(location.value?.attachments ?? []));
-  const hasNonPhotoAttachments = computed(() => nonPhotoAttachments.value.length > 0);
+  const attachmentMatches = shallowRef<Set<string> | null>(null);
+  const displayedAttachments = computed(() =>
+    (location.value?.attachments ?? []).filter(
+      attachment => !attachmentMatches.value || attachmentMatches.value.has(attachment.id)
+    )
+  );
+  const nonPhotoAttachments = computed(() => groupAttachments(displayedAttachments.value));
+  const hasNonPhotoAttachments = computed(() => groupAttachments(location.value?.attachments ?? []).length > 0);
 
   // Details
 
@@ -432,6 +444,10 @@
           </BaseCard>
         </TabsContent>
         <TabsContent v-if="photos.length || hasNonPhotoAttachments" value="attachments" class="space-y-4">
+          <NuxtLink class="text-sm underline" to="/attachment-search">{{
+            $t("attachment_catalog.browse_attachments")
+          }}</NuxtLink>
+          <ItemAttachmentFilters :entity-id="location.id" @filtered="attachmentMatches = $event" />
           <!-- Photo gallery -->
           <section v-if="photos.length > 0">
             <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
@@ -456,7 +472,7 @@
             <template #title> {{ $t("items.attachments") }} </template>
             <div class="border-t px-4 py-2">
               <div v-for="group in nonPhotoAttachments" :key="group.type" class="mb-3">
-                <h3 class="mb-1 text-sm font-medium">{{ $t(group.label) }}</h3>
+                <h3 class="mb-1 text-sm font-medium">{{ group.name || $t(group.label) }}</h3>
                 <ItemAttachmentsList :attachments="group.attachments" :item-id="location.id" />
               </div>
             </div>

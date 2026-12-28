@@ -1,3 +1,4 @@
+import { attachmentFilename } from "./organization";
 import { isExternalURLAttachment } from "./media";
 
 const extensions = {
@@ -113,10 +114,16 @@ export function attachmentExtension(title = ""): string {
   return title.includes(".") ? title.slice(title.lastIndexOf(".") + 1).toLowerCase() : "";
 }
 
-export function initialAttachmentFormat(attachment: { title?: string; mimeType?: string; path?: string }) {
+export function initialAttachmentFormat(attachment: {
+  title?: string;
+  filename?: string | null;
+  legacyFilename?: string | null;
+  mimeType?: string;
+  path?: string;
+}) {
   if (isExternalURLAttachment(attachment)) return "external";
   const mime = attachment.mimeType?.split(";", 1)[0]?.toLowerCase().trim() ?? "";
-  const extension = byExtension.get(attachmentExtension(attachment.title));
+  const extension = byExtension.get(attachmentExtension(attachmentFilename(attachment)));
   if (extension) return extension;
   if (mime === "application/pdf") return "pdf";
   if (
@@ -246,7 +253,14 @@ export function isPreviewImage(format: ReturnType<typeof initialAttachmentFormat
   );
 }
 
-export function isGalleryPhoto(attachment: { type?: string; title?: string; mimeType?: string; path?: string }) {
+export function isGalleryPhoto(attachment: {
+  type?: string;
+  title?: string;
+  filename?: string | null;
+  legacyFilename?: string | null;
+  mimeType?: string;
+  path?: string;
+}) {
   return attachment.type === "photo" && isPreviewImage(initialAttachmentFormat(attachment));
 }
 

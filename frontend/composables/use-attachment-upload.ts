@@ -1,7 +1,8 @@
 import type { InjectionKey, Ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "@/components/ui/sonner";
-import { newestAttachment, uploadBatch, type UploadBatchResult } from "~/lib/attachments/upload";
+import { uploadBatch, type UploadBatchResult } from "~/lib/attachments/upload";
+import type { AttachmentUploadOutcome } from "~/lib/attachments/organization";
 import type { AttachmentTypes } from "~~/lib/api/types/non-generated";
 import type { EntityOut, ItemAttachment } from "~~/lib/api/types/data-contracts";
 
@@ -29,7 +30,7 @@ const uploaderKey: InjectionKey<AttachmentUploader> = Symbol("attachment-uploade
  * `finished`. Each file is published as soon as the server has it, so nothing is
  * held back that could undo a later delete or rename.
  */
-export function useAttachmentUploader(itemId: Ref<string>) {
+export function useAttachmentUploader(itemId: Ref<string>, entityKind: "item" | "location" = "item") {
   const { t } = useI18n();
   const api = useUserApi();
   const publicApi = usePublicApi();
@@ -55,10 +56,59 @@ export function useAttachmentUploader(itemId: Ref<string>) {
     }
   });
 
+  const confirmDuplicate = useConfirm();
+  const keptBothKeys = new WeakMap<File, string>();
+
+  async function sendWithDuplicateChoice(id: string, file: File, type: AttachmentTypes, customCategoryId?: string) {
+    const details = customCategoryId ? { customCategoryId } : undefined;
+    const previousKey = keptBothKeys.get(file);
+    if (previousKey) {
+      return api.items.attachments.add(id, file, file.name, details ? null : type, undefined, undefined, undefined, {
+        details,
+        deduplicate: false,
+        idempotencyKey: previousKey,
+      });
+    }
+    const result = await api.items.attachments.add(
+      id,
+      file,
+      file.name,
+      details ? null : type,
+      undefined,
+      undefined,
+      undefined,
+      { details }
+    );
+    if (result.status !== 409 || !result.data.attachmentId || !result.data.differences?.length) return result;
+    const existing = result.data.attachmentId;
+    const answer = await confirmDuplicate.open({
+      message: t("attachment_catalog.duplicate_choice", { fields: result.data.differences.join(", ") }),
+      href: `/${entityKind}/${id}/edit#attachment-${existing}`,
+      confirmLabel: t("attachment_catalog.keep_both"),
+      cancelLabel: t("attachment_catalog.keep_existing"),
+      linkLabel: t("attachment_catalog.open_existing"),
+    });
+    if (answer.isCanceled) {
+      const current = await api.items.get(id);
+      if (current.error || !current.data.attachments.some(attachment => attachment.id === existing)) return result;
+      return {
+        ...current,
+        data: { ...current.data, attachmentId: existing, sha256: result.data.sha256, deduplicated: true },
+      };
+    }
+    const key = crypto.randomUUID();
+    keptBothKeys.set(file, key);
+    return api.items.attachments.add(id, file, file.name, details ? null : type, undefined, undefined, undefined, {
+      details,
+      deduplicate: false,
+      idempotencyKey: key,
+    });
+  }
+
   async function upload(
     files: File[] | null,
     category: AttachmentTypes,
-    { form }: { form?: symbol } = {}
+    { form, customCategoryId }: { form?: symbol; customCategoryId?: string } = {}
   ): Promise<UploadBatchResult | "busy" | null> {
     if (!files || files.length === 0) {
       return null;
@@ -76,11 +126,11 @@ export function useAttachmentUploader(itemId: Ref<string>) {
     const id = itemId.value;
     busy.value = true;
     try {
-      const result = await uploadBatch<EntityOut>(files, category, {
-        send: (file, type) => api.items.attachments.add(id, file, file.name, type),
+      const result = await uploadBatch<EntityOut & AttachmentUploadOutcome>(files, category, {
+        send: (file, type) => sendWithDuplicateChoice(id, file, type, customCategoryId),
         maxUploadMB: maxUploadMB.value,
         onStored: entity => {
-          const attachment = newestAttachment(entity.attachments);
+          const attachment = entity.attachments.find(attachment => attachment.id === entity.attachmentId);
           if (attachment) {
             stored.value = { seq: history.length + 1, itemId: id, attachment };
             history.push(stored.value);
@@ -93,8 +143,9 @@ export function useAttachmentUploader(itemId: Ref<string>) {
         toast.error(t(`components.item.upload_controls.failure.${reason}`, { name, limit: maxUploadMB.value ?? 0 }));
       }
 
-      if (result.uploaded > 0) {
-        toast.success(t("items.toast.attachment_uploaded"));
+      if (result.reused) toast.info(t("attachment_catalog.already_attached"));
+      if (result.uploaded > 0 || result.reused) {
+        if (result.uploaded > 0) toast.success(t("items.toast.attachment_uploaded"));
         finished.value = { itemId: id, form };
       }
       return result;
@@ -118,6 +169,28 @@ export function useAttachmentUploader(itemId: Ref<string>) {
 
   const withoutRemoved = (attachments: ItemAttachment[]) => attachments.filter(a => !removedIds.has(a.id));
 
+  async function addLink(url: string, title: string, type: string, customCategoryId?: string) {
+    if (readOnly.value || busy.value) return false;
+    const id = itemId.value;
+    const result = await api.items.attachments.addExternalLink(
+      id,
+      "link",
+      url,
+      title,
+      type,
+      customCategoryId ? { customCategoryId } : undefined
+    );
+    const attachment = !result.error && result.data.attachments.find(entry => entry.id === result.data.attachmentId);
+    if (!attachment) {
+      toast.error(t("items.toast.failed_upload_attachment"));
+      return false;
+    }
+    stored.value = { seq: history.length + 1, itemId: id, attachment };
+    history.push(stored.value);
+    toast.success(t("items.toast.attachment_uploaded"));
+    return true;
+  }
+
   const uploader = {
     busy,
     progress,
@@ -126,6 +199,7 @@ export function useAttachmentUploader(itemId: Ref<string>) {
     removed,
     maxUploadMB,
     upload,
+    addLink,
     remove,
     storedSince,
     withoutRemoved,

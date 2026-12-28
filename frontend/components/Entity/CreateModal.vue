@@ -1042,12 +1042,12 @@
       );
       let uploadError = false;
       for (const photo of photos) {
-        const { error: attachError } = await api.items.attachments.add(
+        const { error: attachError, data: uploaded } = await api.items.attachments.add(
           data.id,
           photo.file,
           photo.photoName,
           AttachmentTypes.Photo,
-          photo.primary
+          photo.primary || undefined
         );
 
         if (attachError) {
@@ -1058,6 +1058,8 @@
             })
           );
           console.error(attachError);
+        } else if (uploaded.deduplicated) {
+          toast.info(t("attachment_catalog.already_attached"));
         }
       }
       if (uploadError) {

@@ -36,22 +36,21 @@
     input.value = "";
     busy.value = true;
     try {
-      const before = new Set(attachments.value.map(a => a.id));
       const result = await api.items.attachments.add(
         props.item.id,
         file,
         file.name,
         file.type.startsWith("image/") ? AttachmentTypes.Photo : AttachmentTypes.Attachment,
-        false
+        undefined
       );
       if (result.error) {
         notice.value = "Upload failed. Check the item before retrying.";
         return;
       }
       attachments.value = result.data.attachments;
-      const added = attachments.value.filter(a => !before.has(a.id));
-      draft.value.attachmentId = added.length === 1 ? added[0]!.id : null;
-      notice.value = added.length === 1 ? "Attachment saved on item." : "Select the uploaded attachment.";
+      draft.value.attachmentId =
+        attachments.value.find(attachment => attachment.id === result.data.attachmentId)?.id ?? null;
+      notice.value = draft.value.attachmentId ? "Attachment saved on item." : "Select the uploaded attachment.";
     } finally {
       busy.value = false;
     }

@@ -4,6 +4,7 @@
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
   import type { ItemAttachment } from "~/lib/api/types/data-contracts";
+  import { attachmentFilename } from "~/lib/attachments/organization";
   import { initialAttachmentFormat, isPreviewImage } from "~/lib/attachments/preview-formats";
   import MdiFileEyeOutline from "~icons/mdi/file-eye-outline";
 
@@ -28,7 +29,7 @@
   function preview() {
     if (kind.value === "external") return;
     const { id: attachmentId, title, mimeType, thumbnail } = props.attachment;
-    const target = { itemId: props.itemId, attachmentId, title };
+    const target = { itemId: props.itemId, attachmentId, title, filename: attachmentFilename(props.attachment) };
     if (kind.value === "image") {
       openDialog(DialogID.ItemImage, {
         params: {

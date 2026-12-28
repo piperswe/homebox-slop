@@ -27,12 +27,22 @@ import type {
   EntityPath,
   EntitySummary,
   EntityUpdate,
+  ItemAttachment,
   ItemAttachmentUpdate,
   MaintenanceEntry,
   MaintenanceEntryCreate,
   MaintenanceEntryWithDetails,
   TreeItem,
 } from "../types/data-contracts";
+import type {
+  AttachmentCatalog,
+  AttachmentDetails,
+  AttachmentEdit,
+  AttachmentPreferences,
+  AttachmentSuggestion,
+  AttachmentUploadOutcome,
+  CustomAttachmentCategory,
+} from "../../attachments/organization";
 import type { AttachmentTypes } from "../types/non-generated";
 import { maintenanceQuery, type MaintenanceFilters } from "./maintenance.ts";
 import type { Requests } from "~~/lib/requests";
@@ -53,6 +63,16 @@ export type ItemsQuery = {
   onlyWithoutPhoto?: boolean;
   onlyWithPhoto?: boolean;
   q?: string;
+  attachmentCategory?: string;
+  attachmentDescription?: string;
+  attachmentDateFrom?: string;
+  attachmentDateTo?: string;
+  attachmentVersion?: string;
+  attachmentVendor?: string;
+  attachmentPlatform?: string;
+  attachmentOS?: string;
+  attachmentOSVersion?: string;
+  attachmentArchitecture?: string;
   fields?: string[];
   /** Ignored by the server; keeps the service worker from answering from its cache. */
   live?: 1;
@@ -79,10 +99,16 @@ export class AttachmentsAPI extends BaseAPI {
     type: AttachmentTypes | null = null,
     primary?: boolean,
     signal?: AbortSignal,
-    tenant?: string
+    tenant?: string,
+    options: { deduplicate?: boolean; title?: string; details?: AttachmentEdit; idempotencyKey?: string } = {}
   ) {
     const formData = new FormData();
-    formData.append("file", file);
+    formData.append("file", file, filename);
+    formData.append("filename", filename);
+    formData.append("deduplicate", String(options.deduplicate ?? true));
+    if (options.title !== undefined) formData.append("title", options.title);
+    if (options.details) formData.append("details", JSON.stringify(options.details));
+    if (options.idempotencyKey) formData.append("idempotencyKey", options.idempotencyKey);
     if (type) {
       formData.append("type", type);
     }
@@ -91,11 +117,63 @@ export class AttachmentsAPI extends BaseAPI {
       formData.append("primary", primary.toString());
     }
 
-    return this.http.post<FormData, EntityOut>({
+    return this.http.post<FormData, EntityOut & AttachmentUploadOutcome>({
       url: route(`/entities/${id}/attachments`),
       data: formData,
       signal,
       headers: tenant ? { "X-Tenant": tenant } : undefined,
+    });
+  }
+
+  catalog(archived = false) {
+    return this.http.get<AttachmentCatalog>({ url: route("/attachment-categories", { archived }) });
+  }
+
+  category(
+    id: string,
+    body: { name?: string; group?: string; expectedRevision?: number },
+    action?: "archive" | "restore"
+  ) {
+    if (!id || action) {
+      const url = !id ? "/attachment-categories" : `/attachment-categories/${id}/${action}`;
+      return this.http.post<typeof body, CustomAttachmentCategory>({ url: route(url), body });
+    }
+    return this.http.patch<typeof body, CustomAttachmentCategory>({ url: route(`/attachment-categories/${id}`), body });
+  }
+
+  preferences() {
+    return this.http.get<AttachmentPreferences>({ url: route("/attachment-preferences") });
+  }
+
+  savePreferences(body: AttachmentPreferences) {
+    return this.http.put<AttachmentPreferences, AttachmentPreferences>({ url: route("/attachment-preferences"), body });
+  }
+
+  suggest(files: { filename?: string; mimeType?: string; entityId?: string }[]) {
+    return this.http.post<typeof files, AttachmentSuggestion[][]>({
+      url: route("/attachment-categories/suggestions"),
+      body: files,
+    });
+  }
+
+  details(id: string, attachmentId: string) {
+    return this.http.get<AttachmentDetails>({ url: route(`/entities/${id}/attachments/${attachmentId}/metadata`) });
+  }
+
+  editDetails(id: string, attachmentId: string, body: AttachmentEdit) {
+    return this.http.patch<AttachmentEdit, AttachmentDetails>({
+      url: route(`/entities/${id}/attachments/${attachmentId}/metadata`),
+      body,
+    });
+  }
+
+  search(filters: Record<string, string | number>, entityId?: string) {
+    return this.http.get<{
+      items: (ItemAttachment & { entityId: string })[];
+      total: number;
+      categories: Record<string, number>;
+    }>({
+      url: route(entityId ? `/entities/${entityId}/attachments` : "/attachments/search", filters),
     });
   }
 
@@ -113,13 +191,20 @@ export class AttachmentsAPI extends BaseAPI {
     });
   }
 
-  addExternalLink(id: string, sourceType: string, externalId: string, title: string, attachmentType?: string) {
+  addExternalLink(
+    id: string,
+    sourceType: string,
+    externalId: string,
+    title: string,
+    attachmentType?: string,
+    details?: AttachmentEdit
+  ) {
     return this.http.post<
-      { source_type: string; external_id: string; title: string; attachment_type?: string },
-      EntityOut
+      { source_type: string; external_id: string; title: string; attachment_type?: string; details?: AttachmentEdit },
+      EntityOut & { attachmentId: string }
     >({
       url: route(`/entities/${id}/attachments/external`),
-      body: { source_type: sourceType, external_id: externalId, title, attachment_type: attachmentType },
+      body: { source_type: sourceType, external_id: externalId, title, attachment_type: attachmentType, details },
     });
   }
 }

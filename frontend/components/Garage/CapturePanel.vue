@@ -208,21 +208,19 @@
     void perform(async (gid, signal) => {
       const size = task.value === "csv" ? 256 * 1024 : 8 * 1024 * 1024;
       if (!selected.size || selected.size > size) throw new Error(t("capture.file_size"));
-      const prior = new Set(attachments.value.map(item => item.id));
       const result = await api.items.attachments.add(
         props.itemId,
         selected,
         selected.name,
         AttachmentTypes.Attachment,
-        false,
+        undefined,
         signal,
         gid
       );
       if (signal.aborted) return;
       if (result.error) throw new Error(fail(result.data));
       attachments.value = result.data.attachments ?? [];
-      const added = candidates.value.filter(item => !prior.has(item.id) && item.title === selected.name);
-      if (added.length === 1) attachmentId.value = added[0]?.id ?? "";
+      attachmentId.value = candidates.value.find(item => item.id === result.data.attachmentId)?.id ?? "";
       file.value = undefined;
       feedback.value = t("capture.uploaded");
     });

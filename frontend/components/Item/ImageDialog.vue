@@ -15,6 +15,7 @@
   const image = reactive<{
     attachmentId: string;
     title: string;
+    filename?: string;
     fallback: boolean;
     failed: boolean;
     decoded: boolean;
@@ -53,6 +54,7 @@
     const cleanup = registerOpenDialogCallback(DialogID.ItemImage, params => {
       opened();
       image.title = params.title ?? "";
+      image.filename = params.filename;
       image.fallback = false;
       image.failed = false;
       image.decoded = false;
@@ -106,6 +108,7 @@
           :key="image.originalSrc"
           :source="image.originalSrc"
           :title="image.title"
+          :filename="image.filename"
           :mime-type="image.originalType"
           :kind="image.failed ? 'binary' : 'image'"
           :show-preview="image.fallback || image.failed"
@@ -126,7 +129,7 @@
       <a
         :class="buttonVariants({ size: 'icon' })"
         :href="image.originalSrc"
-        :download="image.title"
+        :download="image.filename || image.title"
         class="absolute right-11 top-1"
         :aria-label="$t('global.download')"
       >

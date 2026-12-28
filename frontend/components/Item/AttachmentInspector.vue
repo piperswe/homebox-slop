@@ -32,6 +32,7 @@
   const props = defineProps<{
     source: string;
     title: string;
+    filename?: string;
     mimeType?: string;
     kind: PreviewFormat;
     showPreview?: boolean;
@@ -245,7 +246,7 @@
 
   function mediaType(bytes: Uint8Array, media: "image" | "audio" | "video") {
     const header = new TextDecoder().decode(bytes.subarray(0, 16));
-    const file = props.title.split(".").at(-1)?.toLowerCase() ?? "";
+    const file = (props.filename ?? props.title).split(".").at(-1)?.toLowerCase() ?? "";
     if (media === "audio") {
       if (header.startsWith("OggS")) return "audio/ogg";
       if (header.startsWith("fLaC")) return "audio/flac";
@@ -402,6 +403,10 @@
       <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
         <dt>{{ $t("components.item.attachment_preview.name") }}</dt>
         <dd class="break-all">{{ title }}</dd>
+        <template v-if="filename && filename !== title">
+          <dt>{{ $t("attachment_catalog.filename") }}</dt>
+          <dd class="break-all">{{ filename }}</dd>
+        </template>
         <dt>{{ $t("components.item.attachment_preview.type") }}</dt>
         <dd>{{ type || mimeType || "—" }}</dd>
         <dt>{{ $t("components.item.attachment_preview.detected") }}</dt>

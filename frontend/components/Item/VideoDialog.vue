@@ -14,7 +14,14 @@
   const api = useUserApi();
 
   const detected = ref<PreviewFormat | "cfb">("video");
-  const video = reactive({ attachmentId: "", itemId: "", title: "", src: "", failed: false });
+  const video = reactive({
+    attachmentId: "",
+    itemId: "",
+    title: "",
+    filename: undefined as string | undefined,
+    src: "",
+    failed: false,
+  });
 
   const { opened, deleteAttachment, deletionPending } = useAttachmentViewerDeletion(DialogID.ItemVideo, () => video);
   const auth = useAuthContext();
@@ -33,6 +40,7 @@
       video.attachmentId = params.attachmentId;
       video.itemId = params.itemId;
       video.title = params.title;
+      video.filename = params.filename;
       video.src = api.authURL(`/entities/${params.itemId}/attachments/${params.attachmentId}`);
       video.failed = false;
       detected.value = "video";
@@ -65,7 +73,7 @@
         <a
           :class="buttonVariants({ size: 'icon' })"
           :href="video.src"
-          :download="video.title"
+          :download="video.filename || video.title"
           :aria-label="$t('global.download')"
         >
           <MdiDownload aria-hidden="true" />
@@ -79,6 +87,7 @@
         :key="video.src"
         :source="video.src"
         :title="video.title"
+        :filename="video.filename"
         kind="video"
         :show-preview="video.failed || detected !== 'video'"
         @detected="detected = $event"

@@ -324,8 +324,8 @@ test.describe("attachment save failure", () => {
       const fixture = await seed(request);
       const id = kind === "item" ? fixture.itemId : fixture.locationId;
       await upload(request, fixture.token, id, "retry.pdf", makePdf(1));
-      await page.route(`**/api/v1/entities/${id}/attachments/*`, async route => {
-        if (route.request().method() === "PUT") {
+      await page.route(`**/api/v1/entities/${id}/attachments/*/metadata`, async route => {
+        if (route.request().method() === "PATCH") {
           await route.fulfill({ status: 400, json: { error: "Unable to save attachment" } });
         } else {
           await route.continue();
@@ -337,7 +337,7 @@ test.describe("attachment save failure", () => {
       await dialog.getByLabel("Attachment Title").fill("Retry title");
       const failed = page.waitForResponse(
         response =>
-          response.request().method() === "PUT" &&
+          response.request().method() === "PATCH" &&
           new URL(response.url()).pathname.startsWith(`/api/v1/entities/${id}/attachments/`)
       );
       await dialog.getByRole("button", { name: "Update" }).click();
