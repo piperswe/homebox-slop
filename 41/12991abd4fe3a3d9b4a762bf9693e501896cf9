@@ -1,0 +1,41 @@
+frontend/locales/nb-NO.json
+  s_63cfe4bc05be83::t_5e7cce861135b2 3143
+frontend/lib/offline/cache.ts
+  s_63cfe4bc05be83::t_f3f097ced469a2 3-4,6-7,77-82,87,89,91,93-94,106,142-149
+frontend/lib/offline/cache.test.ts
+  s_63cfe4bc05be83::t_83689760e7c2f6 12,68-132
+  s_14d0f693315efd::t_da17a9d39de64a 133
+frontend/test/e2e/offline.browser.spec.ts
+  s_63cfe4bc05be83::t_f2f0b1847be09e 98-100,116
+  s_63cfe4bc05be83::t_74b80c3715c143 92-97,101-115,117-133
+frontend/components/Profile/OfflineData.vue
+  s_63cfe4bc05be83::t_f3f097ced469a2 80-82,85-90,93,95-99,102-105,107-124,136,143-144
+frontend/lib/offline/guard.test.ts
+  s_63cfe4bc05be83::t_83689760e7c2f6 147-162
+frontend/locales/en.json
+  s_63cfe4bc05be83::t_5e7cce861135b2 3213
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4112991abd4fe3a3d9b4a762bf9693e501896cf9",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
