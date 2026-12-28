@@ -1,0 +1,31 @@
+frontend/lib/format-locale.test.ts
+  s_63cfe4bc05be83::t_9584f93c2a66d0 6-12,46-56
+frontend/lib/format-locale.ts
+  s_63cfe4bc05be83::t_50e7c473f5e469 38-82
+frontend/lib/i18n-message.test.ts
+  s_63cfe4bc05be83::t_f3662a1d132fef 1-58
+frontend/lib/i18n-message.ts
+  s_63cfe4bc05be83::t_a2a24446951d5d 1-60
+frontend/plugins/i18n.test.ts
+  s_63cfe4bc05be83::t_ff786f6488e3d2 1-32
+frontend/plugins/i18n.ts
+  s_63cfe4bc05be83::t_4230b2ba4a152f 3-4,7-14,25,27,42,55,60
+frontend/test/e2e/pirate-language.browser.spec.ts
+  s_63cfe4bc05be83::t_d3aef24618ca3f 13-20,22,24-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d21184d97cf723123bb72b4736c466b76612e3ed",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
