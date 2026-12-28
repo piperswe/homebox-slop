@@ -21,7 +21,7 @@ type HomeBox struct {
 }
 
 func NewHomeBox(base, grant string) (HomeBox, error) {
-	if !strings.HasPrefix(grant, "hbg_") || len(grant) != 47 {
+	if !garage.ValidConnectorSecret(grant) {
 		return HomeBox{}, ErrConsent
 	}
 	u, err := url.Parse(base)
