@@ -318,7 +318,7 @@ func (r *MaintenanceEntryRepository) Patch(ctx context.Context, gid, id uuid.UUI
 			update.SetActualCost(*input.ActualCost.Value)
 		}
 	} else if input.Cost != nil && *input.Cost != current.Cost && current.LegacyCostStatus != maintenanceCostSuperseded {
-		if *input.Cost != 0 && maintenanceLegacyRecorded(types.DateFromDBTime(current.Date)) {
+		if *input.Cost != 0 && maintenanceLegacyRecorded(dates.CompletedDate) {
 			update.SetLegacyCostStatus(maintenanceCostHistorical)
 		} else {
 			update.SetLegacyCostStatus(maintenanceCostUnclassified)

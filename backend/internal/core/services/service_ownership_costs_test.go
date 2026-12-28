@@ -133,7 +133,12 @@ func TestOwnershipInventoryMaintenanceSpend(t *testing.T) {
 			}
 			actual := create(repo.MaintenanceEntryCreate{Name: "Actual cost", CompletedDate: completed,
 				MaintenanceCostUpdate: repo.MaintenanceCostUpdate{ActualCost: cost(125)}})
-			historical := create(repo.MaintenanceEntryCreate{Name: "Historical cost", CompletedDate: completed, Cost: 75})
+			scheduled := create(repo.MaintenanceEntryCreate{Name: "Historical cost", ScheduledDate: completed})
+			historical, err := f.repos.MaintEntry.Update(ctx, ctx.GID, scheduled.ID, repo.MaintenanceEntryUpdate{
+				Name: scheduled.Name, CompletedDate: completed, Cost: new(float64(75)),
+			})
+			require.NoError(t, err)
+			require.True(t, historical.LegacyCostEligible)
 			estimate := create(repo.MaintenanceEntryCreate{Name: "Estimate only", CompletedDate: completed,
 				MaintenanceCostUpdate: repo.MaintenanceCostUpdate{EstimatedCost: cost(50)}})
 			create(repo.MaintenanceEntryCreate{Name: "Scheduled work", ScheduledDate: types.DateFromString("2035-06-01"),
