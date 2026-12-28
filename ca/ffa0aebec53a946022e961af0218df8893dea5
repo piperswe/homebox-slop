@@ -1,0 +1,25 @@
+backend/internal/mcp/oauth/oauth_test.go
+  s_63cfe4bc05be83::t_54a3556ad51535 32,54-56,287,301-310,329-339,367-368,372-377
+backend/internal/mcp/oauth/provider.go
+  s_63cfe4bc05be83::t_0ab71bd7f22334 95-100,521-524,536-541,545,550-554,558-560,562-564,566-580,591
+backend/internal/mcp/oauth/provider_integrity_test.go
+  s_63cfe4bc05be83::t_f1d7027c522ef4 34-35,38-39
+backend/internal/mcp/oauth/router.go
+  s_63cfe4bc05be83::t_c7ff465e0b510a 318,409,411-414,416,462-470,586-590
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "caffa0aebec53a946022e961af0218df8893dea5",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
