@@ -5,29 +5,29 @@
     </Label>
 
     <TagsInput
-      v-model="modelValue"
+      v-model="selectedTags"
       class="w-full gap-0 px-0"
-      :display-value="v => props.tags.find(t => t.id === v)?.name ?? 'Loading...'"
+      :display-value="v => (typeof v === 'string' ? catalogById.get(v)?.name : undefined) ?? 'Loading...'"
     >
       <div class="flex flex-wrap items-center gap-2 overflow-hidden px-3">
-        <TagsInputItem v-for="item in modelValue" :key="item" :value="item" class="h-auto overflow-hidden text-wrap">
+        <TagsInputItem v-for="item in selectedTags" :key="item" :value="item" class="h-auto overflow-hidden text-wrap">
           <span
-            v-if="props.tags.find(t => t.id === item)?.color"
+            v-if="catalogById.get(item)?.color"
             class="ml-2 size-4 shrink-0 rounded-full"
-            :style="{ backgroundColor: props.tags.find(t => t.id === item)?.color }"
+            :style="{ backgroundColor: catalogById.get(item)?.color }"
           />
           <TagsInputItemText class="py-0.5" />
           <TagsInputItemDelete />
         </TagsInputItem>
       </div>
 
-      <ComboboxRoot v-model="modelValue" v-model:open="open" class="w-full" :ignore-filter="true">
+      <ComboboxRoot v-model="selectedTags" v-model:open="open" class="w-full" :ignore-filter="true">
         <ComboboxAnchor as-child>
           <ComboboxInput v-model="searchTerm" :placeholder="$t('components.tag.selector.select_tags')" as-child>
             <TagsInputInput
               :id="id"
               class="w-full px-3"
-              :class="modelValue.length > 0 ? 'mt-2' : ''"
+              :class="selectedTags.length > 0 ? 'mt-2' : ''"
               @focus="open = true"
             />
           </ComboboxInput>
@@ -45,25 +45,12 @@
                   v-for="tag in filteredTags"
                   :key="tag.value"
                   :value="tag.value"
-                  @select.prevent="
-                    ev => {
-                      if (typeof ev.detail.value === 'string') {
-                        if (ev.detail.value === 'create-item') {
-                          void createAndAdd(searchTerm);
-                        } else {
-                          if (!modelValue.includes(ev.detail.value)) {
-                            modelValue = [...modelValue, ev.detail.value];
-                          }
-                        }
-                        searchTerm = '';
-                      }
-                    }
-                  "
+                  @select.prevent="chooseTag(tag.value)"
                 >
                   <span
                     class="mr-2 size-4 shrink-0 rounded-full align-middle"
-                    :class="{ border: props.tags.find(t => t.id === tag.value)?.color }"
-                    :style="{ backgroundColor: props.tags.find(t => t.id === tag.value)?.color }"
+                    :class="{ border: catalogById.get(tag.value)?.color }"
+                    :style="{ backgroundColor: catalogById.get(tag.value)?.color }"
                   />
                   <div class="flex flex-col gap-1">
                     <span>{{ tag.label }}</span>
@@ -81,7 +68,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { ComboboxAnchor, ComboboxContent, ComboboxInput, ComboboxPortal, ComboboxRoot } from "reka-ui";
-  import { computed, ref } from "vue";
+  import { computed, onScopeDispose, ref, watch } from "vue";
   import fuzzysort from "fuzzysort";
   import { toast } from "@/components/ui/sonner";
   import { CommandEmpty, CommandGroup, CommandItem, CommandList } from "~/components/ui/command";
@@ -100,8 +87,9 @@
   const id = useId();
 
   const api = useUserApi();
+  const tagStore = useTagStore();
 
-  const emit = defineEmits(["update:modelValue"]);
+  const emit = defineEmits(["update:modelValue", "creating"]);
   const props = defineProps({
     modelValue: {
       type: Array as () => string[],
@@ -116,22 +104,59 @@
       required: false,
       default: undefined,
     },
+    // The catalog is complete for chip labels, breadcrumbs and duplicate
+    // detection. Availability is a separate restriction on selectable IDs.
+    eligibleTagIds: { type: Array as () => string[], default: undefined },
+    excludedTagIds: { type: Array as () => string[], default: undefined },
+    allowCreate: { type: Boolean, default: true },
   });
 
-  const modelValue = useVModel(props, "modelValue", emit);
-
+  const model = useVModel(props, "modelValue", emit);
+  const createdTags = ref<TagOut[]>([]);
+  const catalogById = computed(() => new Map([...createdTags.value, ...props.tags].map(tag => [tag.id, tag])));
+  watch(
+    () => props.tags,
+    tags => {
+      // The returned create response fills the gap until the reactive store
+      // catches up. Once observed there, the store owns later updates/deletions.
+      const known = new Set(tags.map(tag => tag.id));
+      createdTags.value = createdTags.value.filter(tag => !known.has(tag.id));
+    }
+  );
+  const selectable = (id: string) =>
+    catalogById.value.has(id) &&
+    (!props.eligibleTagIds || props.eligibleTagIds.includes(id)) &&
+    !props.excludedTagIds?.includes(id);
+  const selectedTags = computed<string[]>({
+    get: () => model.value ?? [],
+    set: next => {
+      if (!Array.isArray(next)) return;
+      // TagsInput also supports free text; a tag picker only accepts known,
+      // eligible IDs (and retains existing chips until explicitly removed).
+      model.value = [
+        ...new Set(next.filter(id => typeof id === "string" && (selectedTags.value.includes(id) || selectable(id)))),
+      ];
+    },
+  });
   const open = ref(false);
   const searchTerm = ref("");
+  const creating = ref(false);
+  let disposed = false;
+  onScopeDispose(() => {
+    disposed = true;
+  });
 
   const getTagAncestors = (tagId: string): string => {
-    const tag = props.tags.find(t => t.id === tagId);
+    const tag = catalogById.value.get(tagId);
     if (!tag) return "";
 
     const ancestors: string[] = [];
     let currentId: string | null | undefined = tag.parentId;
 
-    while (currentId) {
-      const parent = props.tags.find(t => t.id === currentId);
+    const seen = new Set<string>([tagId]);
+    while (currentId && !seen.has(currentId)) {
+      seen.add(currentId);
+      const parent = catalogById.value.get(currentId);
       if (!parent) break;
       ancestors.unshift(parent.name);
       currentId = parent.parentId;
@@ -140,52 +165,63 @@
     return ancestors.length > 0 ? ancestors.join(" > ") : "";
   };
 
+  const nameExists = (name: string) =>
+    [...catalogById.value.values()].some(tag => tag.name.trim().toLowerCase() === name.trim().toLowerCase());
   const filteredTags = computed(() => {
-    const filtered = fuzzysort
-      .go(searchTerm.value, props.tags, { key: "name", all: true })
-      .map(l => {
-        const ancestors = getTagAncestors(l.obj.id);
-        return {
-          value: l.obj.id,
-          label: l.obj.name,
-          ancestors: ancestors,
-        };
-      })
-      .filter(i => !modelValue.value.includes(i.value));
-
-    // Only show "Create" option if search term is not empty and no exact match exists
-    if (searchTerm.value.trim() !== "") {
-      const trimmedSearchTerm = searchTerm.value.trim();
-      const hasExactMatch = props.tags.some(tag => tag.name.toLowerCase() === trimmedSearchTerm.toLowerCase());
-
-      if (!hasExactMatch) {
-        filtered.push({ value: "create-item", label: `${t("global.create")} ${searchTerm.value}`, ancestors: "" });
-      }
+    const term = searchTerm.value.trim();
+    const candidates = [...catalogById.value.values()].filter(tag => selectable(tag.id));
+    const matches = term
+      ? fuzzysort.go(term, candidates, { key: "name", all: true }).map(result => result.obj)
+      : candidates;
+    const filtered = matches
+      .filter(tag => !selectedTags.value.includes(tag.id))
+      .map(tag => ({
+        value: tag.id,
+        label: tag.name,
+        ancestors: getTagAncestors(tag.id),
+      }));
+    if (props.allowCreate && !creating.value && term && !nameExists(term)) {
+      filtered.push({ value: "create-item", label: `${t("global.create")} ${term}`, ancestors: "" });
     }
-
     return filtered;
   });
 
+  function chooseTag(id: string) {
+    if (id === "create-item") {
+      if (props.allowCreate) void createAndAdd(searchTerm.value.trim());
+    } else if (selectable(id) && !selectedTags.value.includes(id)) {
+      selectedTags.value = [...selectedTags.value, id];
+    }
+    searchTerm.value = "";
+  }
+
   const createAndAdd = async (name: string, color = "") => {
+    // Re-check at activation time, even if a stale option was left open.
+    if (!props.allowCreate || creating.value || !name || nameExists(name)) return;
     if (name.length > 50) {
       toast.error(t("components.tag.create_modal.toast.tag_name_too_long"));
       return;
     }
-    const { error, data } = await api.tags.create({
-      name,
-      color,
-      description: "",
-      icon: "",
-    });
-
-    if (error) {
+    creating.value = true;
+    emit("creating", true);
+    try {
+      const { error, data } = await api.tags.create({ name, color, description: "", icon: "" });
+      if (error || typeof data?.id !== "string" || !data.id || typeof data.name !== "string") {
+        toast.error(t("components.tag.create_modal.toast.create_failed"));
+        return;
+      }
+      toast.success(t("components.tag.create_modal.toast.create_success"));
+      if (!disposed && props.allowCreate) {
+        createdTags.value = [...createdTags.value, data];
+        selectedTags.value = [...selectedTags.value, data.id];
+      }
+      void tagStore.refresh(true).catch(error => console.error("Could not refresh tags", error));
+    } catch {
       toast.error(t("components.tag.create_modal.toast.create_failed"));
-      return;
+    } finally {
+      creating.value = false;
+      if (!disposed) emit("creating", false);
     }
-
-    toast.success(t("components.tag.create_modal.toast.create_success"));
-
-    modelValue.value = [...modelValue.value, data.id];
   };
 
   // TODO: when reka-ui 2 is release use hook to set cursor to end when tag is added with click

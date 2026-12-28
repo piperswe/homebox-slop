@@ -2,8 +2,8 @@ import { BaseAPI, route } from "../base";
 import type { TagCreate, TagOut, TagUpdate } from "../types/data-contracts";
 
 export class TagsApi extends BaseAPI {
-  getAll() {
-    return this.http.get<TagOut[]>({ url: route("/tags") });
+  getAll(live = false, signal?: AbortSignal) {
+    return this.http.get<TagOut[]>({ url: route("/tags", live ? { live: 1 } : {}), signal });
   }
 
   create(body: TagCreate) {

@@ -4,7 +4,7 @@ import { useEntityTypeStore } from "./entityTypes";
 import { useLocationStore } from "./locations";
 import { useTagStore } from "./tags";
 
-type Result = { data: unknown; error: boolean };
+type Result = { data: unknown; error: boolean; fromCache?: boolean };
 
 const pending: ((result: Result) => void)[] = [];
 const request = () => new Promise<Result>(resolve => pending.push(resolve));
@@ -159,4 +159,28 @@ describe.each(resources)("account changes clear %s", (_, useStore, action, field
     await newRead;
     expect(store[field]).toEqual(["second account"]);
   });
+});
+
+test("a live tag catalog request cannot install cached, malformed, or cancelled responses", async () => {
+  setActivePinia(createPinia());
+  pending.length = 0;
+  const store = useTagStore();
+  const first = store.refresh(true);
+  pending[0]!({ data: [{ id: "known" }], error: false });
+  await first;
+  expect(store.tags).toEqual([{ id: "known" }]);
+  const cached = store.refresh(true);
+  pending[1]!({ data: [{ id: "stale" }], error: false, fromCache: true });
+  await cached;
+  expect(store.tags).toEqual([{ id: "known" }]);
+  const malformed = store.refresh(true);
+  pending[2]!({ data: { html: "Gateway" }, error: false });
+  await malformed;
+  expect(store.tags).toEqual([{ id: "known" }]);
+  const controller = new AbortController();
+  const cancelled = store.refresh(true, controller.signal);
+  controller.abort();
+  pending[3]!({ data: [{ id: "departed" }], error: false });
+  await cancelled;
+  expect(store.tags).toEqual([{ id: "known" }]);
 });
