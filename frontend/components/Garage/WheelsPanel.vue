@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { refreshGaragePages } from "~/lib/garage-refresh-pages";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import WheelSpecForm from "~/components/Garage/WheelSpecForm.vue";
@@ -65,7 +66,7 @@
     return group === tenant.value && user === session.value && item === props.itemId && !readOnly.value;
   }
 
-  async function load(appending = false) {
+  async function load(appending = false, preserve = false) {
     controller?.abort();
     const control = new AbortController();
     controller = control;
@@ -77,33 +78,71 @@
       initialLoading.value = true;
       distanceRevision.value++;
     }
-    const [data, spec, definitions] =
-      (await garageRequest(
-        Promise.all([
-          api.garage.tireSets(group, item, appending ? page.value?.nextCursor : undefined, control.signal),
-          !appending && !props.vehicleKind ? api.garage.wheelItem(group, item, control.signal) : null,
-          !appending && !props.layouts ? api.garage.definitions(group, control.signal) : null,
-        ]),
-        control.signal
-      )) ?? [];
-    if (!data || control.signal.aborted || !current(group, user, item)) return;
-    initialLoading.value = false;
-    loadingMore.value = false;
-    if (data.error || data.data.groupId !== group || spec?.error || definitions?.error) {
-      error.value = t("garage_wheels.load_error");
+    const readPage = async (cursor?: string | null) => {
+      const result = await api.garage.tireSets(group, item, cursor, control.signal);
+      if (
+        control.signal.aborted ||
+        !current(group, user, item) ||
+        result.error ||
+        result.fromCache ||
+        result.data.groupId !== group
+      )
+        return;
+      return result.data;
+    };
+    const depth = page.value?.tireSets.length ?? 0;
+    try {
+      const [data, spec, definitions] =
+        (await garageRequest(
+          Promise.all([
+            preserve && !appending
+              ? refreshGaragePages(
+                  readPage,
+                  result => result.nextCursor,
+                  result => result.tireSets.length,
+                  (previous, next) => ({ ...next, tireSets: [...previous.tireSets, ...next.tireSets] }),
+                  depth
+                )
+              : readPage(appending ? page.value?.nextCursor : undefined),
+            !appending && !props.vehicleKind ? api.garage.wheelItem(group, item, control.signal) : null,
+            !appending && !props.layouts ? api.garage.definitions(group, control.signal) : null,
+          ]),
+          control.signal
+        )) ?? [];
+      if (control.signal.aborted || !current(group, user, item)) return;
+      if (!data || spec?.error || definitions?.error) {
+        error.value = t("garage_wheels.load_error");
+        return;
+      }
+      page.value = appending && page.value ? { ...data, tireSets: [...page.value.tireSets, ...data.tireSets] } : data;
+      if (spec) physical.value = spec.data;
+      if (definitions) loadedLayouts.value = definitions.data.options.wheelLayouts;
+      if (!page.value.positions.some(row => row.position === selected.value))
+        selected.value = page.value.positions[0]?.position ?? "";
+    } catch {
+      if (!control.signal.aborted && current(group, user, item)) error.value = t("garage_wheels.load_error");
+    } finally {
+      if (controller === control) {
+        initialLoading.value = false;
+        loadingMore.value = false;
+      }
+    }
+  }
+
+  let pendingRefresh = false;
+  async function refreshSnapshots() {
+    if (editing.value || fitting.value) {
+      pendingRefresh = true;
       return;
     }
-    page.value =
-      appending && page.value ? { ...data.data, tireSets: [...page.value.tireSets, ...data.data.tireSets] } : data.data;
-    if (spec) physical.value = spec.data;
-    if (definitions) loadedLayouts.value = definitions.data.options.wheelLayouts;
-    if (!page.value.positions.some(row => row.position === selected.value))
-      selected.value = page.value.positions[0]?.position ?? "";
+    pendingRefresh = false;
+    await load(false, true);
   }
 
   watch(
     [tenant, session, readOnly, () => props.itemId],
     () => {
+      pendingRefresh = false;
       page.value = undefined;
       physical.value = undefined;
       error.value = "";
@@ -117,7 +156,13 @@
     { immediate: true, flush: "sync" }
   );
   onScopeDispose(() => controller?.abort());
-  onPageRefresh(load);
+  watch([editing, fitting], () => {
+    if (pendingRefresh && !editing.value && !fitting.value) void refreshSnapshots();
+  });
+  onPageRefresh(async () => {
+    await refreshSnapshots();
+    if (error.value) throw new Error(error.value);
+  });
 
   function begin(input: typeof fitting.value) {
     fitting.value = input;
@@ -206,7 +251,7 @@
     emit("changed");
     await load();
   }
-  defineExpose({ panelVisible: isVisible });
+  defineExpose({ panelVisible: isVisible, refreshSnapshots });
 </script>
 
 <template>

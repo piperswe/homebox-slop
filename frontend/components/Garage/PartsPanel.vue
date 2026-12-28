@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { refreshGaragePages } from "~/lib/garage-refresh-pages";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import ComponentDetails from "~/components/Garage/ComponentDetails.vue";
@@ -52,7 +53,7 @@
     do {
       const result = await api.garage.components(group, item, next, signal);
       if (signal?.aborted || !stillCurrent(group, user, item)) return;
-      if (result.error) {
+      if (result.error || result.fromCache) {
         error.value = t("garage_parts.load_error");
         return;
       }
@@ -63,27 +64,59 @@
     componentProfilesLoaded.value = true;
   }
 
-  async function load(next?: string | null, signal?: AbortSignal) {
+  let listRequest: AbortController | undefined;
+  let deferredRefresh = false;
+
+  async function load(next?: string | null, preserve = false) {
+    listRequest?.abort();
+    const request = new AbortController();
+    listRequest = request;
     const [group, user, item] = [tenant.value, session.value, props.itemId];
     if (!group || !user || readOnly.value) return;
+    const { signal } = request;
+    const current = () => !signal.aborted && stillCurrent(group, user, item);
+    const readPage = async (cursor?: string | null) => {
+      const result = await api.garage.installations(group, item, cursor, signal);
+      if (!current() || result.error || result.fromCache) return;
+      return result.data;
+    };
     loading.value = true;
-    const [response] = await Promise.all([
-      api.garage.installations(group, item, next, signal),
-      next ? null : loadComponentProfiles(group, user, item, signal),
-    ]);
-    if (signal?.aborted || !stillCurrent(group, user, item)) return;
-    loading.value = false;
-    if (response.error) {
-      error.value = t("garage_parts.load_error");
-      return;
+    error.value = "";
+    try {
+      const [page] = await Promise.all([
+        preserve && !next
+          ? refreshGaragePages(
+              readPage,
+              result => result.nextCursor,
+              result => result.installations.length,
+              (previous, result) => ({
+                ...result,
+                installations: [...previous.installations, ...result.installations],
+              }),
+              entries.value.length
+            )
+          : readPage(next),
+        next ? null : loadComponentProfiles(group, user, item, signal),
+      ]);
+      if (!current()) return;
+      if (!page) {
+        error.value = t("garage_parts.load_error");
+        return;
+      }
+      entries.value = next ? [...entries.value, ...page.installations] : page.installations;
+      cursor.value = page.nextCursor ?? null;
+    } catch {
+      if (current()) error.value = t("garage_parts.load_error");
+    } finally {
+      if (listRequest === request) loading.value = false;
     }
-    entries.value = next ? [...entries.value, ...response.data.installations] : response.data.installations;
-    cursor.value = response.data.nextCursor ?? null;
   }
 
   watch(
     [tenant, session, () => props.itemId, readOnly],
     async ([group, user, item, offline], _, cleanup) => {
+      listRequest?.abort();
+      deferredRefresh = false;
       entries.value = [];
       components.value = [];
       componentProfilesLoaded.value = false;
@@ -104,15 +137,25 @@
         canWrite.value = result.data.canWrite;
         today.value = result.data.today;
       }
-      await garageRequest(load(null, controller.signal), controller.signal);
+      if (!controller.signal.aborted) await load();
     },
     { immediate: true, flush: "sync" }
   );
 
+  async function refreshSnapshots() {
+    if (draft.value || busy.value) {
+      deferredRefresh = true;
+      return;
+    }
+    deferredRefresh = false;
+    await load(undefined, true);
+  }
+  watch([draft, busy], () => {
+    if (deferredRefresh && !draft.value && !busy.value) void refreshSnapshots();
+  });
+  onScopeDispose(() => listRequest?.abort());
   onPageRefresh(async () => {
-    if (draft.value || busy.value || loading.value) return;
-    error.value = "";
-    await load();
+    await refreshSnapshots();
     if (error.value) throw new Error(error.value);
   });
 
@@ -216,7 +259,7 @@
     }
   }
   const panelVisible = computed(() => props.showEmpty || entries.value.length > 0 || components.value.length > 0);
-  defineExpose({ panelVisible });
+  defineExpose({ panelVisible, refreshSnapshots });
 </script>
 
 <template>

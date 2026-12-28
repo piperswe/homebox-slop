@@ -524,7 +524,16 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
   const preview = page.waitForResponse(response => response.url().endsWith("/visits/preview"));
   await page.getByRole("button", { name: "Preview effects" }).click();
   expect((await preview).ok()).toBeTruthy();
+  const dependencyPaths = ["meters", "tire-sets", "installations", "issues"];
+  const refreshed = dependencyPaths.map(path =>
+    page.waitForResponse(
+      response =>
+        new URL(response.url()).pathname === `/api/v1/entities/${item.id}/${path}` &&
+        response.request().method() === "GET"
+    )
+  );
   await page.getByRole("button", { name: "Save service record" }).click();
+  for (const response of await Promise.all(refreshed)) expect(response.ok()).toBeTruthy();
   await expect(page.getByText("Oil service fixture", { exact: true }).first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 

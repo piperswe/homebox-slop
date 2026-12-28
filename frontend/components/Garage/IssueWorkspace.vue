@@ -17,7 +17,10 @@
     void issuePanel.value?.openIssue(id);
   }
 
-  defineExpose({ refreshObservation: (issueId: string) => issuePanel.value?.refreshObservation(issueId) });
+  defineExpose({
+    refreshObservation: (issueId: string) => issuePanel.value?.refreshObservation(issueId),
+    refreshSnapshots: () => issuePanel.value?.refreshSnapshots(),
+  });
 </script>
 
 <template>
