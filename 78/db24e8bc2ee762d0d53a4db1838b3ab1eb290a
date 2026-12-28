@@ -1,0 +1,28 @@
+frontend/test/e2e/garage.browser.spec.ts
+  s_ce93cb1de730c4::t_9512eb3fab38e3 1118
+  s_63cfe4bc05be83::t_2c4ff9d6d07fdd 1,1093-1117,1119-1150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "78db24e8bc2ee762d0d53a4db1838b3ab1eb290a",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_ce93cb1de730c4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be3f-c585-71f3-a2c5-691c4aa5566d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
