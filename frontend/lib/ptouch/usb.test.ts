@@ -131,9 +131,7 @@ it("does not start another input transfer beyond the deadline", async () => {
 it("keeps a reply that wins the race at the deadline", async () => {
   vi.useFakeTimers();
   const response = Promise.withResolvers<ReturnType<typeof data>>();
-  const link = await openLink(
-    fakeDevice({ transferIn: () => response.promise }),
-  );
+  const link = await openLink(fakeDevice({ transferIn: () => response.promise }));
   const result = link.read(5);
   vi.setSystemTime(Date.now() + 5);
   response.resolve(data(9));
