@@ -50,16 +50,17 @@ type MeterSummary struct {
 }
 
 type MeterList struct {
-	GroupID    uuid.UUID          `json:"groupId"`
-	EntityID   uuid.UUID          `json:"entityId"`
-	CanWrite   bool               `json:"canWrite"`
-	Eligible   bool               `json:"eligible"`
-	Lifecycle  garage.Lifecycle   `json:"lifecycle"`
-	Today      string             `json:"today"`
-	TimeZone   string             `json:"timeZone"`
-	Meters     []MeterSummary     `json:"meters"`
-	Units      []garage.MeterUnit `json:"units"`
-	NextCursor *uuid.UUID         `json:"nextCursor,omitempty" extensions:"x-nullable,x-omitempty"`
+	GroupID         uuid.UUID          `json:"groupId"`
+	EntityID        uuid.UUID          `json:"entityId"`
+	CanWrite        bool               `json:"canWrite"`
+	Eligible        bool               `json:"eligible"`
+	HasPrimaryMeter bool               `json:"hasPrimaryMeter"`
+	Lifecycle       garage.Lifecycle   `json:"lifecycle"`
+	Today           string             `json:"today"`
+	TimeZone        string             `json:"timeZone"`
+	Meters          []MeterSummary     `json:"meters"`
+	Units           []garage.MeterUnit `json:"units"`
+	NextCursor      *uuid.UUID         `json:"nextCursor,omitempty" extensions:"x-nullable,x-omitempty"`
 }
 
 type UsagePage struct {
@@ -158,6 +159,10 @@ func (r *GarageRepository) ListUsageMeters(ctx context.Context, gid, itemID, cur
 	}
 	out.CanWrite = out.Eligible && !stock && collection.GarageEnabled && !paused
 	query := usageMetersForItem(r.db, gid, itemID)
+	out.HasPrimaryMeter, err = query.Clone().Where(usagemeter.IsPrimary(true)).Exist(ctx)
+	if err != nil {
+		return MeterList{}, err
+	}
 	if cursor != uuid.Nil {
 		exists, err := query.Clone().Where(usagemeter.ID(cursor)).Exist(ctx)
 		if err != nil {

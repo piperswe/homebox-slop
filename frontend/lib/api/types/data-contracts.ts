@@ -2334,6 +2334,11 @@ export interface BarcodeProduct {
   search_engine_name: string;
 }
 
+export interface BookingTarget {
+  appointmentId: string;
+  occurrence: GarageServiceOccurrenceKey;
+}
+
 export interface CableBatch {
   citation: string;
   claims: CablesObservation[];
@@ -3544,6 +3549,7 @@ export interface GarageCoverageView {
 export interface GarageDocumentLink {
   id: string;
   kind: string;
+  label: string;
   targetId: string;
 }
 
@@ -4384,6 +4390,7 @@ export interface MeterList {
   eligible: boolean;
   entityId: string;
   groupId: string;
+  hasPrimaryMeter: boolean;
   lifecycle: GarageLifecycle;
   meters: MeterSummary[];
   nextCursor?: string | null;
@@ -4988,6 +4995,7 @@ export interface ServiceAppointmentCompletion {
 }
 
 export interface ServiceAppointmentPage {
+  bookedTargets?: BookingTarget[] | null;
   items: ServiceAppointmentView[];
   nextCursor?: string | null;
 }

@@ -19993,6 +19993,17 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.BookingTarget": {
+            "type": "object",
+            "properties": {
+                "appointmentId": {
+                    "type": "string"
+                },
+                "occurrence": {
+                    "$ref": "#/definitions/garage.ServiceOccurrenceKey"
+                }
+            }
+        },
         "repo.CableBatch": {
             "type": "object",
             "required": [
@@ -23588,6 +23599,10 @@ const docTemplate = `{
                 "kind": {
                     "type": "string"
                 },
+                "label": {
+                    "type": "string",
+                    "x-omitempty": true
+                },
                 "targetId": {
                     "type": "string"
                 }
@@ -26167,6 +26182,9 @@ const docTemplate = `{
                 "groupId": {
                     "type": "string"
                 },
+                "hasPrimaryMeter": {
+                    "type": "boolean"
+                },
                 "lifecycle": {
                     "$ref": "#/definitions/garage.Lifecycle"
                 },
@@ -28062,6 +28080,14 @@ const docTemplate = `{
         "repo.ServiceAppointmentPage": {
             "type": "object",
             "properties": {
+                "bookedTargets": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.BookingTarget"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "items": {
                     "type": "array",
                     "items": {

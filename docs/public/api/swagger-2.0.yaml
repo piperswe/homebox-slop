@@ -4036,6 +4036,13 @@ definitions:
       search_engine_name:
         type: string
     type: object
+  repo.BookingTarget:
+    properties:
+      appointmentId:
+        type: string
+      occurrence:
+        $ref: '#/definitions/garage.ServiceOccurrenceKey'
+    type: object
   repo.CableBatch:
     properties:
       citation:
@@ -6519,6 +6526,9 @@ definitions:
         type: string
       kind:
         type: string
+      label:
+        type: string
+        x-omitempty: true
       targetId:
         type: string
     type: object
@@ -8284,6 +8294,8 @@ definitions:
         type: string
       groupId:
         type: string
+      hasPrimaryMeter:
+        type: boolean
       lifecycle:
         $ref: '#/definitions/garage.Lifecycle'
       meters:
@@ -9547,6 +9559,12 @@ definitions:
     type: object
   repo.ServiceAppointmentPage:
     properties:
+      bookedTargets:
+        items:
+          $ref: '#/definitions/repo.BookingTarget'
+        type: array
+        x-nullable: true
+        x-omitempty: true
       items:
         items:
           $ref: '#/definitions/repo.ServiceAppointmentView'

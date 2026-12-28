@@ -278,10 +278,10 @@ func PlanInstallationUndo(timeline []Installation, original []InstallationRevisi
 }
 
 // SameState compares the recorded relationship and evidence independently of the revision number.
-func (a Installation) SameState(b Installation) bool {
-	return a.ID == b.ID && a.PartID == b.PartID && a.HostID == b.HostID && a.PositionID == b.PositionID &&
-		a.Start == b.Start && (a.End == nil && b.End == nil || a.End != nil && b.End != nil && *a.End == *b.End) &&
-		a.Observed == b.Observed && a.Voided == b.Voided && maps.Equal(a.StartReadings, b.StartReadings) && maps.Equal(a.EndReadings, b.EndReadings)
+func (installed Installation) SameState(b Installation) bool {
+	return installed.ID == b.ID && installed.PartID == b.PartID && installed.HostID == b.HostID && installed.PositionID == b.PositionID &&
+		installed.Start == b.Start && (installed.End == nil && b.End == nil || installed.End != nil && b.End != nil && *installed.End == *b.End) &&
+		installed.Observed == b.Observed && installed.Voided == b.Voided && maps.Equal(installed.StartReadings, b.StartReadings) && maps.Equal(installed.EndReadings, b.EndReadings)
 }
 
 func findInstallation(timeline []Installation, id uuid.UUID) (Installation, bool) {

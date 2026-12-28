@@ -60,9 +60,16 @@ type ServiceAppointmentUpdate struct {
 	ExpectedRevision int                           `json:"expectedRevision"`
 }
 
+// BookingTarget identifies an occurrence reserved by a pending appointment.
+type BookingTarget struct {
+	AppointmentID uuid.UUID                   `json:"appointmentId"`
+	Occurrence    garage.ServiceOccurrenceKey `json:"occurrence"`
+}
+
 type ServiceAppointmentPage struct {
-	Items      []ServiceAppointmentView `json:"items"`
-	NextCursor *uuid.UUID               `json:"nextCursor,omitempty" extensions:"x-nullable,x-omitempty"`
+	BookedTargets []BookingTarget          `json:"bookedTargets,omitempty" extensions:"x-nullable,x-omitempty"`
+	Items         []ServiceAppointmentView `json:"items"`
+	NextCursor    *uuid.UUID               `json:"nextCursor,omitempty"    extensions:"x-nullable,x-omitempty"`
 }
 
 func appointmentsForItem(db *ent.Client, gid, itemID uuid.UUID) *ent.ServiceAppointmentQuery {
@@ -109,6 +116,18 @@ func (r *GarageRepository) ServiceAppointments(ctx context.Context, gid, itemID,
 	snapshot, err := appointmentSchedule(ctx, tx.Client(), collection, item, now, paused, true)
 	if err != nil {
 		return page, err
+	}
+
+	if appointmentID == uuid.Nil && cursor == uuid.Nil {
+		targets, err := pendingAppointmentTargets(tx.Client(), gid, itemID, uuid.Nil).All(ctx)
+		if err != nil {
+			return page, err
+		}
+		for _, target := range targets {
+			if key, intact := appointmentOccurrence(target); intact {
+				page.BookedTargets = append(page.BookedTargets, BookingTarget{AppointmentID: target.AppointmentID, Occurrence: key})
+			}
+		}
 	}
 
 	query := appointmentsForItem(tx.Client(), gid, itemID).WithEntry().WithTargets(appointmentTargets)
@@ -267,10 +286,15 @@ func (r *GarageRepository) ApplyServiceAppointment(ctx context.Context, tx *ent.
 	return appointment.ID, nil
 }
 
+func pendingAppointmentTargets(db *ent.Client, gid, itemID, exclude uuid.UUID) *ent.ServiceAppointmentTargetQuery {
+	return appointmentsForItem(db, gid, itemID).
+		Where(serviceappointment.IDNEQ(exclude), serviceappointment.StateEQ(serviceappointment.StatePending)).
+		QueryTargets().Where(serviceappointmenttarget.OutcomeEQ(serviceappointmenttarget.OutcomePending)).
+		Order(ent.Asc(serviceappointmenttarget.FieldAppointmentID, serviceappointmenttarget.FieldTargetOrder))
+}
+
 func checkOtherAppointments(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, targets map[garage.ServiceOccurrenceKey]bool) error {
-	rows, err := appointmentsForItem(tx.Client(), gid, itemID).
-		Where(serviceappointment.IDNEQ(id), serviceappointment.StateEQ(serviceappointment.StatePending)).
-		QueryTargets().Where(serviceappointmenttarget.OutcomeEQ(serviceappointmenttarget.OutcomePending)).All(ctx)
+	rows, err := pendingAppointmentTargets(tx.Client(), gid, itemID, id).All(ctx)
 	if err != nil {
 		return err
 	}
