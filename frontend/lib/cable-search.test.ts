@@ -20,7 +20,7 @@ it("separates declarations, negatives, unknowns and unrecognized words", () => {
     { comparator: "unknown" },
     { evidence: "marker", property: "power.rating" },
   ]);
-  expect(warnings).toEqual(["purple"]);
+  expect(warnings).toEqual([{ kind: "unrecognized", text: "purple" }]);
   expect(query.rankText).toBe("");
 });
 
@@ -83,7 +83,7 @@ it("resolves location suffixes before connectors and lengths without guessing du
   const scoped = parse('USB-C under location "Desk > HDMI 2m"');
   expect(scoped.query).toMatchObject({ locationId: "a", subtree: true, from: { connector: "usb.c" } });
   expect(scoped.query.minimumMm).toBeUndefined();
-  expect(parse("in HDMI 2m").warnings).toEqual(["Ambiguous location · hdmi 2m"]);
+  expect(parse("in HDMI 2m").warnings).toEqual([{ kind: "ambiguous_location", name: "hdmi 2m" }]);
   expect(parse("in USB-C").query.from.connector).toBe("");
-  expect(parse("in USB-C").warnings).toEqual(["Unknown location · usb-c"]);
+  expect(parse("in USB-C").warnings).toEqual([{ kind: "unknown_location", name: "usb-c" }]);
 });

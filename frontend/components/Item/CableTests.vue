@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { useI18n } from "vue-i18n";
   import type {
     CableDetail,
     CablesCatalog,
@@ -8,7 +9,8 @@
     CableTestInput,
     EntityOut,
   } from "~/lib/api/types/data-contracts";
-  import { blankObservation, describeResult, selectValue } from "~/lib/cable-tests";
+  import { Button, buttonVariants } from "~/components/ui/button";
+  import { blankObservation, selectValue } from "~/lib/cable-tests";
   import { cableUUID } from "~/lib/cable-profile";
   import { AttachmentTypes } from "~/lib/api/types/non-generated";
 
@@ -17,6 +19,8 @@
   const props = defineProps<{ item: EntityOut; detail: CableDetail; catalog: CablesCatalog }>();
   const emit = defineEmits<{ changed: [revision: number] }>();
 
+  const { t } = useI18n();
+  const { observation } = useCableDisplay();
   const api = useUserApi();
   const attachments = ref(props.item.attachments ?? []);
   watch(
@@ -98,16 +102,16 @@
       .join(" · ");
   }
   const summary = computed(() => history.value?.results.filter(r => r.current) ?? []);
-  const groups = ["Claimed", "Marker", "Certified", "Tested"];
+  const groups = ["claimed", "marker", "certified", "tested"];
   function group(r: CableResult) {
-    if (r.source === "marker") return "Marker";
-    if (r.source === "certification") return "Certified";
-    return props.catalog.methods[r.source] ? "Tested" : "Claimed";
+    if (r.source === "marker") return "marker";
+    if (r.source === "certification") return "certified";
+    return props.catalog.methods[r.source] ? "tested" : "claimed";
   }
   async function load() {
     const result = await api.items.cableHistory(props.item.id);
     if (result.error) {
-      notice.value = "Could not load cable history.";
+      notice.value = t("cables.ui.load_history");
       return;
     }
     history.value = result.data;
@@ -198,47 +202,71 @@
   }
 </script>
 <template>
-  <section aria-label="Cable evidence" class="mt-4 border-t pt-3">
-    <h3 class="font-semibold">Capabilities and evidence</h3>
-    <p ref="feedback" role="status" tabindex="-1" class="scroll-mt-24">{{ busy ? "Processing evidence…" : notice }}</p>
+  <section :aria-label="$t('cables.ui.cable_evidence')" class="mt-4 border-t pt-3">
+    <h3 class="font-semibold">{{ $t("cables.ui.capabilities_evidence") }}</h3>
+    <p ref="feedback" role="status" tabindex="-1" class="scroll-mt-24">
+      {{ busy ? $t("cables.ui.processing_evidence") : notice }}
+    </p>
     <template v-if="history">
       <div class="grid gap-2 md:grid-cols-2">
         <div v-for="g in groups" :key="g" class="rounded border p-2">
-          <strong>{{ g }}</strong>
-          <p v-if="!summary.some(r => group(r) === g)">Unknown</p>
+          <strong>{{ $t("cables.values." + g) }}</strong>
+          <p v-if="!summary.some(r => group(r) === g)">{{ $t("cables.values.unknown") }}</p>
           <p v-for="r in summary.filter(r => group(r) === g)" :key="r.id">
-            {{ describeResult(r) }}<span v-if="scopeLabel(r)"> · {{ scopeLabel(r) }}</span>
+            {{ observation(r, catalog.properties) }}<span v-if="scopeLabel(r)"> · {{ scopeLabel(r) }}</span>
           </p>
         </div>
       </div>
-      <template v-if="!draft">
-        <button ref="recordButton" type="button" @click="start()">Record cable test</button>
+      <div v-if="!draft" class="mt-3 space-y-3">
+        <button
+          ref="recordButton"
+          :class="buttonVariants({ variant: 'outline' })"
+          class="min-h-11 border-foreground/70"
+          type="button"
+          @click="start()"
+        >
+          {{ $t("cables.ui.record_test") }}
+        </button>
 
         <LabelTemplatePrintButton :id="item.id" type="item" :name="item.name" variant="outline" />
         <details>
-          <summary>Test history ({{ history.results.length }} observations)</summary>
+          <summary class="cable-disclosure">
+            {{
+              $t("cables.ui.history", { observations: $t("cables.ui.observations", { count: history.results.length }) })
+            }}
+          </summary>
           <article v-for="r in history.results" :key="r.id" class="border-b py-2">
             <p>
-              {{ describeResult(r) }}<span v-if="scopeLabel(r)"> · {{ scopeLabel(r) }}</span>
+              {{ observation(r, catalog.properties) }}<span v-if="scopeLabel(r)"> · {{ scopeLabel(r) }}</span>
             </p>
-            <p v-if="r.supersedesId">Correction of an earlier observation</p>
-            <p>{{ r.observedAt }} · {{ r.operator }} · {{ r.method }} · {{ r.tester }} · {{ r.conditions }}</p>
+            <p v-if="r.supersedesId">{{ $t("cables.ui.correction") }}</p>
+            <p>
+              {{ fmtDate(r.observedAt, "short", "datetime") }} · {{ r.operator }} · {{ r.method }} · {{ r.tester }} ·
+              {{ r.conditions }}
+            </p>
             <p>
               {{ r.citation }} {{ r.notes }} {{ r.rawText }}
               {{ attachments?.find(a => a.id === r.attachmentId)?.title }}
             </p>
-            <button v-if="r.runId && !r.corrected" type="button" @click="start(r)">Correct run</button>
+            <Button
+              v-if="r.runId && !r.corrected"
+              type="button"
+              variant="outline"
+              class="border-foreground/70"
+              @click="start(r)"
+              >{{ $t("cables.ui.correct_run") }}</Button
+            >
           </article>
         </details>
-      </template>
-      <form v-else ref="editor" @submit.prevent="submit">
+      </div>
+      <form v-else ref="editor" data-cable-editor @submit.prevent="submit">
         <fieldset :disabled="busy">
           <template v-if="preview">
             <h4 ref="reviewTitle" tabindex="-1" class="scroll-mt-24">Preview after submission</h4>
             <p>{{ draft.method }} · {{ draft.tester }} · {{ draft.conditions }}</p>
             <p v-if="draft.correctsId">This correction preserves the earlier run in history.</p>
             <p v-for="r in preview.results.filter(r => r.current)" :key="r.id">
-              {{ describeResult(r) }}<span v-if="scopeLabel(r)"> · {{ scopeLabel(r) }}</span>
+              {{ observation(r, catalog.properties) }}<span v-if="scopeLabel(r)"> · {{ scopeLabel(r) }}</span>
             </p>
             <button type="button" @click="revise">Revise</button>
             <button type="submit">Confirm test</button>
@@ -443,7 +471,7 @@
   </section>
 </template>
 <style scoped>
-  label {
+  [data-cable-editor] label {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -451,21 +479,23 @@
     flex-wrap: wrap;
     margin: 0.65rem 0;
   }
-  button,
-  input,
-  textarea,
-  select {
+  [data-cable-editor] :is(button, input:not([type="checkbox"]), textarea, select) {
     min-height: 44px;
     max-width: 100%;
-    border: 1px solid var(--border);
+    border: 1px solid hsl(var(--foreground) / 0.7);
+    background: hsl(var(--background));
     border-radius: 0.375rem;
     padding: 0.5rem;
   }
-  button {
+  [data-cable-editor] :is(button, input, textarea, select):focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+  [data-cable-editor] button {
     margin: 0.5rem 0.5rem 0.5rem 0;
   }
-  button[type="submit"] {
-    background: var(--primary);
-    color: var(--primary-foreground);
+  [data-cable-editor] button[type="submit"] {
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
   }
 </style>

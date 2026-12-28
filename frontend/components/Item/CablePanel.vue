@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import { useI18n } from "vue-i18n";
+  import { Button } from "~/components/ui/button";
   import { proposeProfile } from "~/lib/cable-transfer";
   import CableBatchForm from "./CableBatchForm.vue";
   import CableComponentPicker from "./CableComponentPicker.vue";
@@ -17,6 +19,8 @@
     units,
     millimetres,
   } from "~/lib/cable-profile";
+  const { t } = useI18n();
+  const { optionLabel, length: displayLength } = useCableDisplay();
   const emit = defineEmits<{ refresh: [] }>();
   function refreshItemAndProfile() {
     emit("refresh");
@@ -44,7 +48,7 @@
     if (group.error || !group.data.cablesEnabled) return;
     const [defs, detail] = await Promise.all([api.items.cableCatalog(), api.items.cableProfile(props.item.id)]);
     if (defs.error || (detail.error && detail.status !== 404)) {
-      message.value = "Could not load cable details.";
+      message.value = t("cables.ui.load_details");
       return;
     }
     catalog.value = defs.data;
@@ -132,28 +136,36 @@
   }
 </script>
 <template>
-  <section v-if="ready || message" data-cable class="mt-6 rounded-lg border p-4" aria-label="Cable profile">
+  <section
+    v-if="ready || message"
+    data-cable
+    class="mt-6 space-y-3 rounded-lg bg-card p-4 text-card-foreground shadow"
+    :aria-label="$t('cables.ui.profile')"
+  >
     <h2 id="cable-profile" ref="title" tabindex="-1" class="scroll-mt-24 text-lg font-semibold">
-      Cable profile<span class="sr-only"> for {{ item.name }}</span>
+      <span aria-hidden="true">{{ $t("cables.ui.profile") }}</span><span class="sr-only">{{
+        $t("cables.ui.profile_for", { name: item.name })
+      }}</span>
     </h2>
     <CableScan v-if="ready && !draft" />
     <p role="status">{{ message }}</p>
-    <button v-if="!ready" type="button" @click="load">Reload</button>
+    <Button v-if="!ready" variant="outline" class="border-foreground/70" type="button" @click="load">{{
+      $t("cables.ui.reload")
+    }}</Button>
     <template v-else-if="catalog && !draft">
       <CablePorts v-if="item.quantity === 1" :item-id="item.id" :catalog="catalog" />
-      <div v-if="saved">
+      <div v-if="saved" class="space-y-1">
         <p>
-          {{ saved.profile.kind }} ·
-          {{ saved.profile.lengthMm == null ? "Unknown length" : saved.profile.lengthMm + " mm" }} ·
-          {{ saved.profile.lengthEvidence }}
+          {{ optionLabel(saved.profile.kind) }} · {{ displayLength(saved.profile.lengthMm) }} ·
+          {{ optionLabel(saved.profile.lengthEvidence) }}
         </p>
         <p v-for="e in saved.profile.endpoints" :key="e.id">
-          {{ e.label }} · {{ describe(e.connector) }} · {{ e.termination }} {{ e.subtype }} {{ e.details }}
+          {{ e.label }} · {{ describe(e.connector) }} · {{ optionLabel(e.termination) }} {{ e.subtype }} {{ e.details }}
         </p>
         <p v-for="path in saved.profile.paths" :key="path.id">
           {{ saved.profile.endpoints.find(e => e.id === path.from)?.label }}
           {{ { forward: "→", reverse: "←", both: "↔" }[path.direction] ?? "?" }}
-          {{ saved.profile.endpoints.find(e => e.id === path.to)?.label }} · {{ path.kind }}
+          {{ saved.profile.endpoints.find(e => e.id === path.to)?.label }} · {{ optionLabel(path.kind) }}
           {{ path.protocols?.join(", ") }}
         </p>
         <WireStock
@@ -165,27 +177,24 @@
         <CableTests :item="item" :detail="saved" :catalog="catalog" @changed="saved.revision = $event" />
       </div>
       <div v-else class="space-y-2">
-        <p>{{ item.name }} · Quantity {{ item.quantity }} · Purchase price {{ item.purchasePrice }}</p>
+        <p>{{ $t("cables.ui.item_summary", { name: item.name, count: item.quantity, price: item.purchasePrice }) }}</p>
         <p v-if="suggestion.evidence.length">
           {{
             suggestion.ambiguous
-              ? "Several connector types found. Choose a template."
+              ? $t("cables.ui.ambiguous_template")
               : suggestion.starter === "custom"
-                ? "Only a connector hint was found. Check the other end."
-                : "Possible template · " + suggestion.starter
+                ? $t("cables.ui.hint_template")
+                : $t("cables.ui.possible_template", { name: optionLabel(suggestion.starter) })
           }}
-          {{ suggestion.evidence.join(" / ") }}. Check both ends before saving. These terms establish no capabilities.
+          {{ suggestion.evidence.join(" / ") }}. {{ $t("cables.ui.check_ends") }}
         </p>
         <p>
-          {{
-            item.quantity === 1
-              ? "Adding a profile preserves the item, prices and custom fields."
-              : "Preview the allocation before converting this lot."
-          }}
+          {{ item.quantity === 1 ? $t("cables.ui.profile_preserves") : $t("cables.ui.lot_preview") }}
         </p>
-        <label
-          >Template<select v-model="template">
-            <option v-for="(_, name) in templates" :key="name">{{ name }}</option>
+        <label class="cable-label"
+          >{{ $t("cables.ui.template")
+          }}<select v-model="template" class="cable-field">
+            <option v-for="(_, name) in templates" :key="name" :value="name">{{ optionLabel(name) }}</option>
           </select></label
         >
       </div>
@@ -196,11 +205,11 @@
         :template="template"
         @converted="refreshItemAndProfile"
       />
-      <button v-if="item.quantity === 1" type="button" @click="edit">
-        {{ saved ? "Edit cable profile" : "Add cable profile" }}
-      </button>
+      <Button v-if="item.quantity === 1" type="button" variant="outline" class="border-foreground/70" @click="edit">
+        {{ saved ? $t("cables.ui.edit_profile") : $t("cables.ui.add_profile") }}
+      </Button>
     </template>
-    <form v-else-if="draft && catalog" @submit.prevent="save">
+    <form v-else-if="draft && catalog" data-cable-editor @submit.prevent="save">
       <fieldset :disabled="busy">
         <label
           >Kind<select v-model="draft.kind">
@@ -433,14 +442,14 @@
   [data-cable] :deep(fieldset) {
     min-width: 0;
   }
-  [data-cable] :is(input:not([type="checkbox"]), select, button) {
-    border: 1px solid var(--border, currentColor);
+  [data-cable-editor] :is(input:not([type="checkbox"]), select, button) {
+    border: 1px solid hsl(var(--foreground) / 0.7);
     border-radius: 0.375rem;
     padding: 0.45rem 0.65rem;
-    background: var(--background);
+    background: hsl(var(--background));
     max-width: 100%;
   }
-  [data-cable] label {
+  [data-cable-editor] label {
     display: flex;
     gap: 0.4rem;
     flex-wrap: wrap;
@@ -451,12 +460,12 @@
   [data-cable] fieldset {
     min-width: 0;
   }
-  [data-cable] button {
+  [data-cable-editor] button {
     margin: 0.4rem 0.4rem 0.4rem 0;
     cursor: pointer;
   }
-  [data-cable] button[type="submit"] {
-    background: var(--primary);
-    color: var(--primary-foreground);
+  [data-cable-editor] button[type="submit"] {
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
   }
 </style>
