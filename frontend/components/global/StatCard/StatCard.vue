@@ -5,13 +5,15 @@
     </CardHeader>
     <CardContent class="p-0 text-2xl font-bold">
       <Currency v-if="type === 'currency'" :amount="value" />
-      <template v-if="type === 'number'">{{ value }}</template>
+      <template v-else-if="type === 'percent'">{{ percentFormatter.format(value / 100) }}</template>
+      <template v-else>{{ value }}</template>
     </CardContent>
     <CardFooter v-if="subtitle">{{ subtitle }}</CardFooter>
   </Card>
 </template>
 
 <script setup lang="ts">
+  import { useI18n } from "vue-i18n";
   import Currency from "../Currency.vue";
   import type { StatsFormat } from "./types";
   import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,6 +24,9 @@
     subtitle?: string;
     type?: StatsFormat;
   };
+
+  const { locale } = useI18n();
+  const percentFormatter = computed(() => new Intl.NumberFormat(locale.value, { style: "percent" }));
 
   withDefaults(defineProps<Props>(), {
     type: "number",

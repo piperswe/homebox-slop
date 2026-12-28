@@ -61,3 +61,13 @@ test("currency formatting retains native precision and custom currency labels", 
   }
   assert.equal(formatMoney(1.234567, "credits"), `CREDITS ${new Intl.NumberFormat(undefined, {maximumFractionDigits: 20}).format(1.234567)}`);
 });
+
+test("tool result parsing skips non-JSON and null text blocks", () => {
+  const content = [
+    { type: "text", text: "Processed inventory" },
+    { type: "text", text: "null" },
+    { type: "text", text: "{\"items\":[]}" },
+  ];
+  assert.deepEqual(requireResultData({ content }), { items: [] });
+  assert.deepEqual(requireResultData({ content, structuredContent: { count: 3 } }), { count: 3 });
+});

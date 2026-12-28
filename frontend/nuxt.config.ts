@@ -179,6 +179,7 @@ export default defineNuxtConfig({
       description: "Home Inventory App",
       theme_color: "#5b7f67",
       start_url: "./home",
+      scope: "./",
       icons: [
         {
           src: "pwa-192x192.png",

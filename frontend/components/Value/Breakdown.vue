@@ -17,7 +17,7 @@
 
   const { t } = useI18n();
 
-  const max = computed(() => Math.max(...props.groups.map(g => g.value), 1));
+  const max = computed(() => props.groups.reduce((max, group) => Math.max(max, group.value), 0));
 
   const label = (group: ValueGroup) => {
     if (!group.id) return props.emptyLabel;
