@@ -22,6 +22,7 @@ function loadPrefs(): FeedbackPrefs {
 export function useBoxFeedback(setTorch: (on: boolean) => Promise<void>, hasTorch: Ref<boolean>) {
   const prefs = ref<FeedbackPrefs>(loadPrefs());
   const flash = ref<"match" | "other" | null>(null);
+  const flashSequence = ref(0);
   const audioReady = ref(false);
   // Not in iOS Safari.
   const canVibrate = typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
@@ -91,6 +92,7 @@ export function useBoxFeedback(setTorch: (on: boolean) => Promise<void>, hasTorc
 
   function showFlash(kind: "match" | "other", duration: number) {
     clearTimeout(flashTimer);
+    flashSequence.value++;
     flash.value = kind;
     flashTimer = setTimeout(() => (flash.value = null), duration);
   }
@@ -152,5 +154,5 @@ export function useBoxFeedback(setTorch: (on: boolean) => Promise<void>, hasTorc
     audio = null;
   });
 
-  return { prefs, canVibrate, flash, audioReady, unlockAudio, match, other, test, cancel };
+  return { prefs, canVibrate, flash, flashSequence, audioReady, unlockAudio, match, other, test, cancel };
 }

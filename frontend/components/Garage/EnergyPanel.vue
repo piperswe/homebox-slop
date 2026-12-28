@@ -29,6 +29,7 @@
   const editStream = ref<GarageEnergyStream>();
   const sourcesVersion = ref(0);
   let appliedPeriod = { from: "", through: "", stream: "" };
+  let failedPeriod: typeof appliedPeriod | undefined;
   let request: AbortController | undefined;
 
   function close() {
@@ -39,6 +40,7 @@
   async function load(cursor?: string, requestedPeriod = appliedPeriod) {
     request?.abort();
     error.value = "";
+    failedPeriod = undefined;
     loading.value = false;
     if (!tenant.value || !session.value || readOnly.value) return;
     const ctl = new AbortController();
@@ -54,6 +56,7 @@
       const result = await garageRequest(api.garage.energy(gid, id, filters, ctl.signal), ctl.signal);
       if (!result || !current()) return;
       if (result.error || result.data.groupId !== gid || result.data.entityId !== id) {
+        failedPeriod = requestedPeriod;
         error.value = t("garage.energy.load_error");
         return;
       }
@@ -61,7 +64,10 @@
       page.value = result.data;
       appliedPeriod = requestedPeriod;
     } catch {
-      if (current()) error.value = t("garage.energy.load_error");
+      if (current()) {
+        failedPeriod = requestedPeriod;
+        error.value = t("garage.energy.load_error");
+      }
     } finally {
       if (request === ctl) loading.value = false;
     }
@@ -69,6 +75,10 @@
 
   function applyPeriod() {
     return load(undefined, { from: from.value, through: through.value, stream: stream.value });
+  }
+
+  function retry() {
+    return load(undefined, failedPeriod);
   }
 
   function refresh() {
@@ -163,7 +173,7 @@
     <p v-if="loading" role="status">{{ $t("global.loading") }}</p>
     <div v-if="error" role="alert" class="flex flex-wrap items-center gap-2">
       <p>{{ error }}</p>
-      <Button variant="outline" @click="refresh()">{{ $t("garage.retry") }}</Button>
+      <Button variant="outline" @click="retry()">{{ $t("garage.retry") }}</Button>
     </div>
     <template v-if="page">
       <form class="flex flex-wrap items-end gap-2" @submit.prevent="applyPeriod">

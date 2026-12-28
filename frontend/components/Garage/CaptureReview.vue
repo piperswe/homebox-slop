@@ -58,9 +58,12 @@
   const endDate = ref("");
   const payer = ref("unknown");
   const recordCost = ref(false);
-  const currencyMatches = props.draft.fields
-    ?.filter(entry => entry.kind === "currency")
-    .every(entry => !entry.uncertain && entry.value.trim().toLowerCase() === props.currency.toLowerCase());
+  const capturedCurrencies = props.draft.fields?.filter(entry => entry.kind === "currency") ?? [];
+  const currencyMatches =
+    capturedCurrencies.length > 0 &&
+    capturedCurrencies.every(
+      entry => !entry.uncertain && entry.value.trim().toLowerCase() === props.currency.toLowerCase()
+    );
   const total = ref(currencyMatches ? field("total") : "");
   const operation = ref("");
   const operationQuery = ref("");

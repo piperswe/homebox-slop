@@ -70,14 +70,14 @@
     <section v-for="section in sections" :key="section.title" class="flex flex-col gap-2">
       <h3 class="text-sm font-semibold">{{ $t(section.title) }}</h3>
       <div class="homebox grid grid-cols-1 gap-4 font-sans sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-        <div
+        <button
           v-for="theme in section.themes"
           :key="theme.value"
-          :class="'theme-' + theme.value"
+          type="button"
+          :class="['theme-' + theme.value, { outline: preferences.theme === theme.value }]"
           class="overflow-hidden rounded-lg border outline-2 outline-offset-2"
           :data-theme="theme.value"
-          :data-set-theme="theme.value"
-          data-act-class="outline"
+          :aria-pressed="preferences.theme === theme.value"
           @click="setTheme(theme.value)"
         >
           <div :data-theme="theme.value" class="w-full cursor-pointer bg-background-accent text-foreground">
@@ -101,7 +101,7 @@
               </div>
             </div>
           </div>
-        </div>
+        </button>
       </div>
     </section>
   </div>

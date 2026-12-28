@@ -22,6 +22,7 @@
   });
 
   const report = () => formatCrashReport(props.details, { app: buildId, server: server.value });
+  const diagnosticsURL = useAppBase().replace(/\/?$/, "/") + "diagnostics";
 </script>
 
 <template>
@@ -63,6 +64,6 @@
       </dl>
     </details>
 
-    <NuxtLink to="/diagnostics" class="text-sm underline">{{ $t("diagnostics.title") }}</NuxtLink>
+    <a :href="diagnosticsURL" class="text-sm underline">{{ $t("diagnostics.title") }}</a>
   </section>
 </template>

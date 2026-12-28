@@ -14,6 +14,7 @@ describe("torchSupported", () => {
     expect(torchSupported(track({}))).toBe(false);
     expect(torchSupported(track({ torch: false }))).toBe(false);
     expect(torchSupported(track({ torch: [false] }))).toBe(false);
+    expect(torchSupported(track({ torch: [true] }))).toBe(false);
     expect(torchSupported(track())).toBe(false);
     expect(torchSupported(null)).toBe(false);
   });
