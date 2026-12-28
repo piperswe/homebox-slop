@@ -20882,7 +20882,7 @@ const docTemplate = `{
                     }
                 },
                 "children": {
-                    "description": "Container-specific fields (for entities whose entity_type.is_location = true)",
+                    "description": "Child locations (for entities whose entity_type.is_location = true).",
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/repo.EntitySummary"
@@ -21030,7 +21030,10 @@ const docTemplate = `{
                     "x-omitempty": true
                 },
                 "totalPrice": {
-                    "type": "number"
+                    "description": "Active inventory value for this entity's subtree, when computed.",
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "updatedAt": {
                     "type": "string"

@@ -2,13 +2,11 @@ package search
 
 import (
 	"context"
-	"errors"
 	"runtime"
 	"sync"
 	"time"
 
-	sqlitedriver "modernc.org/sqlite"
-	sqlite "modernc.org/sqlite/lib"
+	"github.com/sysadminsmedia/homebox/backend/internal/data"
 )
 
 // RunIndexJobs runs a bounded number of jobs while consuming their results
@@ -79,8 +77,7 @@ func (e *EmbeddingEngine) writeIndex(ctx context.Context, write func() error) er
 	}
 	for _, wait := range []time.Duration{20 * time.Millisecond, 40 * time.Millisecond} {
 		err := write()
-		var dbErr *sqlitedriver.Error
-		if !errors.As(err, &dbErr) || (dbErr.Code()&255 != sqlite.SQLITE_BUSY && dbErr.Code()&255 != sqlite.SQLITE_LOCKED) {
+		if !data.IsContention(err) {
 			return err
 		}
 		timer := time.NewTimer(wait)

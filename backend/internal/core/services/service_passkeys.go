@@ -24,6 +24,7 @@ var (
 	ErrPasskeysDisabled   = errors.New("passkey authentication is disabled")
 	ErrPasskeysUninit     = errors.New("passkey authentication is not configured; set HBOX_OPTIONS_HOSTNAME or HBOX_AUTH_PASSKEYS_RP_ID")
 	ErrPasskeyAuthFailed  = errors.New("passkey verification failed")
+	ErrPasskeyNameInvalid = errors.New("passkey name must not contain NUL")
 	ErrPasskeyNameTooLong = errors.New("passkey name must be at most 255 characters")
 )
 
@@ -262,6 +263,9 @@ func (s *PasskeyService) FinishRegistration(
 	trimmedName := strings.TrimSpace(name)
 	if trimmedName == "" {
 		trimmedName = defaultPasskeyName
+	}
+	if strings.ContainsRune(trimmedName, 0) {
+		return repo.PasskeyOut{}, ErrPasskeyNameInvalid
 	}
 	if len(trimmedName) > maxPasskeyNameLen {
 		return repo.PasskeyOut{}, ErrPasskeyNameTooLong

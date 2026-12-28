@@ -183,7 +183,8 @@ export function groupByTag(index: Index, items: ValueItem[], tagId: string): Val
   return byValue(groups);
 }
 
-export const barWidth = (value: number, max: number) => `${Math.max(0, (value / max) * 100)}%`;
+export const barWidth = (value: number, max: number) =>
+  max > 0 && Number.isFinite(max) ? `${Math.max(0, (value / max) * 100)}%` : "0%";
 
 export function toCsv(index: Index, items: ValueItem[], baseUrl: string): string {
   const base = baseUrl.replace(/\/+$/, "");

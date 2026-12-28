@@ -37,6 +37,8 @@ func TestGarageServiceOperationLabelsByVehicleKind(t *testing.T) {
 		{"bicycle", "Inspect complete bicycle"},
 	} {
 		t.Run(tc.kind, func(t *testing.T) {
+			o := *o
+			o.t = t
 			item := o.create("items_create", map[string]any{"name": tc.kind + " fixture"})
 			path := "/api/v1/entities/" + item.String()
 			o.serviceRequest(http.MethodPut, path+"/vehicle", repo.VehicleUpdate{Kind: tc.kind, RequestKey: "profile-" + tc.kind}, http.StatusOK)

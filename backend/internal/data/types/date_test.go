@@ -127,3 +127,19 @@ func TestDateFromStringHonoursTheSendersOffset(t *testing.T) {
 		}
 	}
 }
+
+func TestDateJSONEscapesAndZeroInWesternZone(t *testing.T) {
+	var date Date
+	if err := json.Unmarshal([]byte("\"\\u0032\\u0030\\u0032\\u0036-04-19\""), &date); err != nil || date.String() != "2026-04-19" {
+		t.Fatalf("escaped JSON decoded as %q with error %v", date.String(), err)
+	}
+	if err := json.Unmarshal([]byte("\"null\""), &date); err == nil {
+		t.Fatal("accepted a string containing null")
+	}
+	if err := json.Unmarshal([]byte("null"), &date); err != nil || !date.Time().IsZero() {
+		t.Fatalf("JSON null decoded as %q with error %v", date.String(), err)
+	}
+	if got := DateFromTime(time.Time{}.In(time.FixedZone("west", -6*3600))); !got.Time().IsZero() {
+		t.Fatalf("zero date in a western zone became %q", got.String())
+	}
+}

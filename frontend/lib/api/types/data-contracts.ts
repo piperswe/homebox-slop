@@ -2071,7 +2071,7 @@ export interface LabelmakerSheetLayout {
 
 export interface APIKeyCreate {
   cableScope: "none" | "read" | "write";
-  expiresAt?: string | null;
+  expiresAt?: Date | string | null;
   /**
    * @minLength 1
    * @maxLength 255
@@ -2082,7 +2082,7 @@ export interface APIKeyCreate {
 export interface APIKeyCreatedOut {
   cableScope: string;
   createdAt: Date | string;
-  expiresAt?: string | null;
+  expiresAt?: Date | string | null;
   id: string;
   lastUsedAt?: string | null;
   name: string;
@@ -2093,7 +2093,7 @@ export interface APIKeyCreatedOut {
 export interface APIKeyOut {
   cableScope: string;
   createdAt: Date | string;
-  expiresAt?: string | null;
+  expiresAt?: Date | string | null;
   id: string;
   lastUsedAt?: string | null;
   name: string;
@@ -2885,7 +2885,7 @@ export interface EntityOut {
   /** @example "0" */
   assetId: string;
   attachments: ItemAttachment[];
-  /** Container-specific fields (for entities whose entity_type.is_location = true) */
+  /** Child locations (for entities whose entity_type.is_location = true). */
   children: EntitySummary[];
   createdAt: Date | string;
   description: string;
@@ -2935,7 +2935,8 @@ export interface EntityOut {
   syncChildEntityLocations: boolean;
   tags: TagSummary[];
   thumbnailId?: string | null;
-  totalPrice: number;
+  /** Active inventory value for this entity's subtree, when computed. */
+  totalPrice?: number | null;
   updatedAt: Date | string;
   warrantyDetails: string;
   warrantyExpires: Date | string;
@@ -3616,7 +3617,7 @@ export interface Group {
   updatedAt: Date | string;
 }
 
-export interface GroupInvitation {
+export interface RepoGroupInvitation {
   expiresAt: Date | string;
   group: Group;
   id: string;

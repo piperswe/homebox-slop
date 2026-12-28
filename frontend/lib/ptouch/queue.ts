@@ -24,7 +24,7 @@ export interface QueueRun {
 }
 
 export async function runQueue(run: QueueRun): Promise<"done" | "stopped"> {
-  const pending = [...run.groups];
+  const pending = run.groups.map(group => ({ ...group, entries: group.entries.map(entry => ({ ...entry })) }));
   let first = true;
   let ask = false;
   let problem: PtouchError | undefined;
@@ -48,7 +48,7 @@ export async function runQueue(run: QueueRun): Promise<"done" | "stopped"> {
         },
         () => (connected = true)
       );
-      if (result.cancelled) return "stopped";
+      if (result.cancelled || run.signal?.aborted) return "stopped";
     } catch (error) {
       if (!(error instanceof PtouchError)) throw error;
       // A mismatch found on connecting: nothing was sent.

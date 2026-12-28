@@ -3,6 +3,7 @@ package services
 import (
 	"errors"
 	"math/big"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -76,7 +77,7 @@ func (s *GarageService) captureWarnings(ctx Context, prepared preparedCapture, f
 			warnings = append(warnings, "The source currency differs from the collection currency. Check the original before recording a cost.")
 		}
 	}
-	if values["total"] != "" && values["subtotal"] != "" && len(conflicts) == 0 && !captureTotalMatches(values) {
+	if values["total"] != "" && values["subtotal"] != "" && !captureMoneyConflicts(conflicts) && !captureTotalMatches(values) {
 		warnings = append(warnings, "The subtotal, tax, fees and credits do not reconcile with the extracted total.")
 	}
 	if invoice := values["invoice"]; invoice != "" {
@@ -91,13 +92,22 @@ func (s *GarageService) captureWarnings(ctx Context, prepared preparedCapture, f
 	return warnings, nil
 }
 
+var captureMoneyFields = []string{"subtotal", "tax", "fee", "credit"}
+
+func captureMoneyConflicts(conflicts map[string]bool) bool {
+	if conflicts["total"] {
+		return true
+	}
+	return slices.ContainsFunc(captureMoneyFields, func(kind string) bool { return conflicts[kind] })
+}
+
 func captureTotalMatches(values map[string]string) bool {
 	total, err := captureAmount(values["total"])
 	if err != nil {
 		return false
 	}
 	var sum big.Rat
-	for _, kind := range []string{"subtotal", "tax", "fee", "credit"} {
+	for _, kind := range captureMoneyFields {
 		value := values[kind]
 		if value == "" {
 			continue
@@ -114,9 +124,16 @@ func captureTotalMatches(values map[string]string) bool {
 	return total.Cmp(&sum) == 0
 }
 
+var captureMoneyPattern = regexp.MustCompile("^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)$")
+
 func captureAmount(value string) (*big.Rat, error) {
-	if len(value) > 24 || strings.ContainsAny(value, "/eE") {
+	if len(value) > 24 || !captureMoneyPattern.MatchString(value) {
 		return nil, errors.New("invalid extracted money amount")
+	}
+	// A decimal point makes Rat interpret leading zeroes as decimal,
+	// including when the extracted value contains no fractional digits.
+	if !strings.ContainsRune(value, '.') {
+		value += ".0"
 	}
 	amount, ok := new(big.Rat).SetString(value)
 	if !ok {

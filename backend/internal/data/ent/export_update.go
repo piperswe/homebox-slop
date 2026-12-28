@@ -346,6 +346,15 @@ func (_u *ExportUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable Export.created_at field cannot be updated")}
+	}
+	if _, set := _u.mutation.CollectionSlot(); set || _u.mutation.CollectionSlotCleared() {
+		return _node, &ValidationError{Name: "collection_slot", err: errors.New("immutable Export.collection_slot field cannot be updated")}
+	}
+	if _, set := _u.mutation.ConfirmedImportCurrency(); set {
+		return _node, &ValidationError{Name: "confirmed_import_currency", err: errors.New("immutable Export.confirmed_import_currency field cannot be updated")}
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{export.Label}
@@ -711,6 +720,15 @@ func (_u *ExportUpdateOne) sqlSave(ctx context.Context) (_node *Export, err erro
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable Export.created_at field cannot be updated")}
+	}
+	if _, set := _u.mutation.CollectionSlot(); set || _u.mutation.CollectionSlotCleared() {
+		return _node, &ValidationError{Name: "collection_slot", err: errors.New("immutable Export.collection_slot field cannot be updated")}
+	}
+	if _, set := _u.mutation.ConfirmedImportCurrency(); set {
+		return _node, &ValidationError{Name: "confirmed_import_currency", err: errors.New("immutable Export.confirmed_import_currency field cannot be updated")}
 	}
 	_node = &Export{config: _u.config}
 	_spec.Assign = _node.assignValues

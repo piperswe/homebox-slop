@@ -10,14 +10,14 @@
   import { useDialog } from "~/components/ui/dialog-provider";
   import { DialogID } from "@/components/ui/dialog-provider/utils";
   import CopyText from "@/components/global/CopyText.vue";
-  import type { Group, GroupInvitation } from "~~/lib/api/types/data-contracts";
+  import type { GroupInvitation, RepoGroupInvitation } from "~~/lib/api/types/data-contracts";
 
   definePageMeta({
     middleware: ["auth"],
   });
 
-  type Invitation = GroupInvitation & { id: string; group?: Group };
-  type InvitationResult = GroupInvitation & { id: string; group?: Group };
+  type Invitation = GroupInvitation | (RepoGroupInvitation & { token?: never });
+  type InvitationResult = GroupInvitation;
 
   const { t } = useI18n();
 
@@ -59,7 +59,7 @@
         invites.value = [];
         toast.error(msg);
       } else {
-        invites.value = (res.data || []) as Invitation[];
+        invites.value = res.data || [];
         console.log("Loaded invites:", invites.value);
       }
     } catch (e) {

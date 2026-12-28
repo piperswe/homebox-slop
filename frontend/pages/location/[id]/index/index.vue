@@ -74,7 +74,7 @@
     return { ...data, attachments: data.attachments.filter(a => !viewerDeletedIds.has(a.id)) };
   });
 
-  onDataRefresh(
+  const reloadLocation = onDataRefresh(
     location,
     pending,
     async () => {
@@ -255,6 +255,10 @@
     async () => unwrap(await api.items.getAll({ parentIds: [locationId.value] })).items,
     () => locationId.value
   );
+
+  async function refreshContents() {
+    await Promise.allSettled([refreshItemList(), reloadLocation()]);
+  }
 </script>
 
 <template>
@@ -316,13 +320,13 @@
                   <BreadcrumbItem> {{ location.name }} </BreadcrumbItem>
                 </BreadcrumbList>
               </Breadcrumb>
-              <h1 class="flex items-center gap-3 pb-1 text-2xl">
-                {{ location ? location.name : "" }}
-
-                <Badge v-if="location && location.totalPrice" variant="secondary">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1">
+                <h1 class="text-2xl">{{ location.name }}</h1>
+                <Badge v-if="location.totalPrice != null" variant="secondary">
+                  {{ $t("global.value") }}
                   <Currency :amount="location.totalPrice" />
                 </Badge>
-              </h1>
+              </div>
               <div class="flex flex-wrap gap-1 text-xs">
                 <div>
                   {{ $t("global.created") }}
@@ -403,7 +407,7 @@
 
       <!-- Items in this location -->
       <section v-if="location && items">
-        <ItemViewSelectable :items="items" @refresh="refreshItemList" />
+        <ItemViewSelectable :items="items" @refresh="refreshContents" />
       </section>
 
       <!-- Child locations -->

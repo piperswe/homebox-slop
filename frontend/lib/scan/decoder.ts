@@ -78,7 +78,12 @@ function createCanvasCapturer(): (video: HTMLVideoElement) => ImageData | null {
   };
 }
 
-function startWorkerSlot(worker: Worker, startTimeoutMs: number, frameTimeoutMs: number): Promise<WorkerSlot> {
+function startWorkerSlot(
+  worker: Worker,
+  startTimeoutMs: number,
+  frameTimeoutMs: number,
+  signal: AbortSignal
+): Promise<WorkerSlot> {
   return new Promise((resolveReady, rejectReady) => {
     let initialized = false;
     let dead = false;
@@ -97,6 +102,7 @@ function startWorkerSlot(worker: Worker, startTimeoutMs: number, frameTimeoutMs:
       if (dead) return;
       dead = true;
       clearTimeout(startTimer);
+      signal.removeEventListener("abort", abort);
       worker.onmessage = null;
       worker.onerror = null;
       try {
@@ -114,6 +120,7 @@ function startWorkerSlot(worker: Worker, startTimeoutMs: number, frameTimeoutMs:
       if (!initialized) rejectReady(reason);
     };
 
+    const abort = () => kill(signal.reason);
     const startTimer = setTimeout(() => {
       kill(new Error("barcode worker startup timed out"));
     }, startTimeoutMs);
@@ -185,6 +192,7 @@ function startWorkerSlot(worker: Worker, startTimeoutMs: number, frameTimeoutMs:
       const msg = event.data;
       if (msg.type === "ready") {
         clearTimeout(startTimer);
+        signal.removeEventListener("abort", abort);
         initialized = true;
         hasOffscreenCanvas = msg.hasOffscreenCanvas;
         resolveReady(slot);
@@ -199,6 +207,8 @@ function startWorkerSlot(worker: Worker, startTimeoutMs: number, frameTimeoutMs:
         }
       }
     };
+    signal.addEventListener("abort", abort, { once: true });
+    if (signal.aborted) abort();
   });
 }
 
@@ -218,6 +228,7 @@ export function createBarcodeDecoderPool(
 
   let slotPromise: Promise<WorkerSlot> | null = null;
   let activeSlot: WorkerSlot | null = null;
+  let startup: AbortController | null = null;
   let forceImageData = false;
   let queue: Promise<void> = Promise.resolve();
 
@@ -247,11 +258,17 @@ export function createBarcodeDecoderPool(
       return Promise.reject(new BarcodeDecoderFatalError("failed to create barcode worker", { cause }));
     }
 
-    const starting = startWorkerSlot(worker, startTimeoutMs, frameTimeoutMs)
+    const controller = new AbortController();
+    startup = controller;
+    const starting = startWorkerSlot(worker, startTimeoutMs, frameTimeoutMs, controller.signal)
       .then(slot => {
         // Only keep as active if this startup wasn't superseded by shutdown().
         if (slotPromise === starting) activeSlot = slot;
-        else slot.kill(new Error("barcode worker superseded"));
+        else {
+          const error = new Error("barcode worker superseded");
+          slot.kill(error);
+          throw error;
+        }
         return slot;
       })
       .catch(cause => {
@@ -261,6 +278,9 @@ export function createBarcodeDecoderPool(
           activeSlot = null;
         }
         throw new BarcodeDecoderFatalError(cause instanceof Error ? cause.message : String(cause), { cause });
+      })
+      .finally(() => {
+        if (startup === controller) startup = null;
       });
 
     slotPromise = starting;
@@ -268,7 +288,8 @@ export function createBarcodeDecoderPool(
   }
 
   function clearSlot(slot: WorkerSlot) {
-    if (activeSlot === slot) activeSlot = null;
+    if (activeSlot !== slot) return;
+    activeSlot = null;
     slotPromise = null;
   }
 
@@ -351,7 +372,10 @@ export function createBarcodeDecoderPool(
     const slot = activeSlot;
     activeSlot = null;
     slotPromise = null;
-    slot?.kill(new Error("barcode decoder pool shut down"));
+    const reason = new Error("barcode decoder pool shut down");
+    startup?.abort(reason);
+    startup = null;
+    slot?.kill(reason);
   }
 
   return { acquire, shutdown };

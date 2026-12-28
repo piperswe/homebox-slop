@@ -248,6 +248,15 @@ func (_u *GarageValuationPointUpdate) sqlSave(ctx context.Context) (_node int, e
 	if value, ok := _u.mutation.AddedRevision(); ok {
 		_spec.AddField(garagevaluationpoint.FieldRevision, field.TypeInt, value)
 	}
+	if _u.mutation.GroupCleared() || len(_u.mutation.GroupIDs()) > 0 {
+		return _node, &ValidationError{Name: "group", err: errors.New("immutable GarageValuationPoint.group edge cannot be updated")}
+	}
+	if _u.mutation.EntityCleared() || len(_u.mutation.EntityIDs()) > 0 {
+		return _node, &ValidationError{Name: "entity", err: errors.New("immutable GarageValuationPoint.entity edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageValuationPoint.created_at field cannot be updated")}
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{garagevaluationpoint.Label}
@@ -517,6 +526,15 @@ func (_u *GarageValuationPointUpdateOne) sqlSave(ctx context.Context) (_node *Ga
 	}
 	if value, ok := _u.mutation.AddedRevision(); ok {
 		_spec.AddField(garagevaluationpoint.FieldRevision, field.TypeInt, value)
+	}
+	if _u.mutation.GroupCleared() || len(_u.mutation.GroupIDs()) > 0 {
+		return _node, &ValidationError{Name: "group", err: errors.New("immutable GarageValuationPoint.group edge cannot be updated")}
+	}
+	if _u.mutation.EntityCleared() || len(_u.mutation.EntityIDs()) > 0 {
+		return _node, &ValidationError{Name: "entity", err: errors.New("immutable GarageValuationPoint.entity edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageValuationPoint.created_at field cannot be updated")}
 	}
 	_node = &GarageValuationPoint{config: _u.config}
 	_spec.Assign = _node.assignValues

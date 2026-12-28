@@ -113,3 +113,37 @@ func TestAssetID_UnmarshalJSON(t *testing.T) {
 		})
 	}
 }
+
+func TestParseAssetIDNumericFormats(t *testing.T) {
+	for input, want := range map[string]AssetID{
+		"2147483648": 2147483648, "922-3372036854775807": 9223372036854775807,
+		"1000-003": 1000003, "000-000": 0,
+	} {
+		got, ok := ParseAssetIDBytes([]byte(input))
+		if !ok || got != want {
+			t.Errorf("ParseAssetIDBytes(%q) = %d, %t; want %d, true", input, got, ok, want)
+		}
+	}
+	for _, input := range []string{"-123", "123-", "12--3", "+123", "12\"3", "9223372036854775808"} {
+		if _, ok := ParseAssetID(input); ok {
+			t.Errorf("ParseAssetID accepted %q", input)
+		}
+	}
+}
+
+func TestAssetIDJSONNumericAndEmptyValues(t *testing.T) {
+	for input, want := range map[string]AssetID{
+		"2147483648": 2147483648, "\"2147483648\"": 2147483648, "\"\"": 0,
+	} {
+		var got AssetID = 123
+		if err := json.Unmarshal([]byte(input), &got); err != nil || got != want {
+			t.Errorf("json.Unmarshal(%q) = %d, %v; want %d, nil", input, got, err, want)
+		}
+	}
+	for _, input := range []string{"null", "-123", "\"12--3\"", "\"12\\\"3\""} {
+		var got AssetID = 123
+		if err := json.Unmarshal([]byte(input), &got); err == nil || got != 123 {
+			t.Errorf("json.Unmarshal(%q) = %d, %v; want unchanged ID and error", input, got, err)
+		}
+	}
+}

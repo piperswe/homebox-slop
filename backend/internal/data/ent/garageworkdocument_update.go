@@ -98,6 +98,18 @@ func (_u *GarageWorkDocumentUpdate) sqlSave(ctx context.Context) (_node int, err
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(garageworkdocument.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if _u.mutation.IssueCleared() || len(_u.mutation.IssueIDs()) > 0 {
+		return _node, &ValidationError{Name: "issue", err: errors.New("immutable GarageWorkDocument.issue edge cannot be updated")}
+	}
+	if _u.mutation.ProjectCleared() || len(_u.mutation.ProjectIDs()) > 0 {
+		return _node, &ValidationError{Name: "project", err: errors.New("immutable GarageWorkDocument.project edge cannot be updated")}
+	}
+	if _u.mutation.DocumentCleared() || len(_u.mutation.DocumentIDs()) > 0 {
+		return _node, &ValidationError{Name: "document", err: errors.New("immutable GarageWorkDocument.document edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageWorkDocument.created_at field cannot be updated")}
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{garageworkdocument.Label}
@@ -217,6 +229,18 @@ func (_u *GarageWorkDocumentUpdateOne) sqlSave(ctx context.Context) (_node *Gara
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(garageworkdocument.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if _u.mutation.IssueCleared() || len(_u.mutation.IssueIDs()) > 0 {
+		return _node, &ValidationError{Name: "issue", err: errors.New("immutable GarageWorkDocument.issue edge cannot be updated")}
+	}
+	if _u.mutation.ProjectCleared() || len(_u.mutation.ProjectIDs()) > 0 {
+		return _node, &ValidationError{Name: "project", err: errors.New("immutable GarageWorkDocument.project edge cannot be updated")}
+	}
+	if _u.mutation.DocumentCleared() || len(_u.mutation.DocumentIDs()) > 0 {
+		return _node, &ValidationError{Name: "document", err: errors.New("immutable GarageWorkDocument.document edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageWorkDocument.created_at field cannot be updated")}
 	}
 	_node = &GarageWorkDocument{config: _u.config}
 	_spec.Assign = _node.assignValues

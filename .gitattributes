@@ -6,3 +6,4 @@ backend/internal/data/ent/schema/* linguist-generated=false
 
 .github/workflows/*.lock.yml linguist-generated=true merge=ours
 frontend/test/fixtures/attachment-previews/*.pdf binary
+backend/internal/core/maintenance/catalog/release.json text eol=lf

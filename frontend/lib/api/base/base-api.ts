@@ -83,11 +83,7 @@ export class BaseAPI {
   protected dropFields<T>(obj: T, keys: Array<keyof T> = []): T {
     const result = { ...obj };
     [...keys, "createdAt", "updatedAt"].forEach(key => {
-      // @ts-expect-error - TS doesn't know that we're checking for the key above
-      if (hasKey(result, key)) {
-        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-        delete result[key];
-      }
+      Reflect.deleteProperty(result as object, key);
     });
     return result;
   }

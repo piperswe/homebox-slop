@@ -95,8 +95,8 @@ func (r claimBucketReader) Attributes() *driver.ReaderAttributes {
 	return &driver.ReaderAttributes{Size: r.Size(), ModTime: r.ModTime(), ContentType: r.ContentType()}
 }
 
-func (b *claimBucket) NewRangeReader(ctx context.Context, key string, offset, length int64, _ *driver.ReaderOptions) (driver.Reader, error) {
-	r, err := b.store.NewRangeReader(ctx, key, offset, length, nil)
+func (b *claimBucket) NewRangeReader(ctx context.Context, key string, offset, length int64, opts *driver.ReaderOptions) (driver.Reader, error) {
+	r, err := b.store.NewRangeReader(ctx, key, offset, length, &blob.ReaderOptions{BeforeRead: opts.BeforeRead})
 	return claimBucketReader{r}, err
 }
 
@@ -106,16 +106,16 @@ func (b *claimBucket) NewTypedWriter(ctx context.Context, key, mime string, opts
 			return nil, err
 		}
 	}
-	return b.store.NewWriter(ctx, key, &blob.WriterOptions{ContentType: mime, ContentMD5: opts.ContentMD5})
+	return b.store.NewWriter(ctx, key, &blob.WriterOptions{ContentType: mime, ContentMD5: opts.ContentMD5, BeforeWrite: opts.BeforeWrite})
 }
 
-func (b *claimBucket) Delete(ctx context.Context, key string, _ *driver.DeleteOptions) error {
+func (b *claimBucket) Delete(ctx context.Context, key string, opts *driver.DeleteOptions) error {
 	if b.remove != nil {
 		if err := b.remove(ctx, key); err != nil {
 			return err
 		}
 	}
-	return b.store.Delete(ctx, key)
+	return b.store.DeleteWithOptions(ctx, key, &blob.DeleteOptions{BeforeDelete: opts.BeforeDelete})
 }
 
 func TestGarageAttachmentStorageClaims(t *testing.T) {

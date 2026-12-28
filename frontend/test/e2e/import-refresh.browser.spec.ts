@@ -163,3 +163,30 @@ test("slow backup polling still renders terminal completion without overlapping 
   await expect(page.getByRole("link", { name: "Download" })).toHaveCount(1);
   expect(requests).toBe(2);
 });
+
+test("an accepted restore refreshes the backup table without a server event", async ({ page }) => {
+  await registerOwner(page);
+  await page.routeWebSocket(
+    url => url.pathname === "/api/v1/ws/events",
+    () => {}
+  );
+  const pending = {
+    id: "pending-restore",
+    kind: "import",
+    status: "pending",
+    progress: 0,
+    createdAt: "2026-12-26T00:00:00Z",
+  };
+  let uploaded = false;
+  await page.route("**/api/v1/group/exports", route => route.fulfill({ json: { items: uploaded ? [pending] : [] } }));
+  await page.route("**/api/v1/group/import", route => {
+    uploaded = true;
+    return route.fulfill({ status: 202, json: pending });
+  });
+  await page.goto("/collection/tools");
+  await expect(page.getByText("No backups yet.")).toBeVisible();
+  const choose = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Upload & Restore" }).click();
+  await (await choose).setFiles({ name: "fixture.zip", mimeType: "application/zip", buffer: Buffer.alloc(1) });
+  await expect(page.getByRole("row").filter({ hasText: "pending" })).toBeVisible();
+});

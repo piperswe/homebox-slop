@@ -40,10 +40,18 @@ type Catalog struct {
 	Roles        []string            `json:"roles"`
 }
 
+func cloneRegistryMap(source map[string][]string) map[string][]string {
+	result := make(map[string][]string, len(source))
+	for key, values := range source {
+		result[key] = slices.Clone(values)
+	}
+	return result
+}
+
 func Registry() Catalog {
 	return Catalog{
-		Presets:      TestPresets,
-		Methods:      MethodProperties,
+		Presets:      cloneRegistryMap(TestPresets),
+		Methods:      cloneRegistryMap(MethodProperties),
 		Version:      Version,
 		Kinds:        []string{"cable", "extension", "adapter", "dongle", "splitter", "breakout", "harness", "patch_lead", "test_lead", "modular_cable", "contactless_charging_lead", "integrated_power_harness", "bulk_wire_spool", "other"},
 		Terminations: []string{"plug", "receptacle", "wire", "lug", "probe", "captive", "tip_interface", Contactless, "other", "unknown"},

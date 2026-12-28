@@ -53,6 +53,22 @@ describe("data refresh", () => {
     expect(target.value).toBe("new");
   });
 
+  it("serializes overlapping refreshes so the latest response is retained", async () => {
+    const target = { value: "old" };
+    const response = deferred();
+    const load = vi.fn().mockReturnValueOnce(response.promise).mockResolvedValueOnce("latest");
+    const refresh = createDataRefresh(target, load);
+
+    const first = refresh.handler();
+    const second = refresh.handler();
+    await vi.waitFor(() => expect(load).toHaveBeenCalledOnce());
+    response.resolve("first");
+    await Promise.all([first, second]);
+
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(target.value).toBe("latest");
+  });
+
   it("does not undo a reload that replaced the data while it was loading", async () => {
     const target = shallowRef(["entry"]);
     let respond: (value: string[]) => void = () => {};
@@ -70,13 +86,11 @@ describe("data refresh", () => {
     const target = { value: "old" };
     const response = deferred();
     let key = 1;
-    const refresh = createDataRefresh(
-      target,
-      () => response.promise,
-      () => key
-    );
+    const load = vi.fn(() => response.promise);
+    const refresh = createDataRefresh(target, load, () => key);
 
     const running = refresh.handler();
+    await vi.waitFor(() => expect(load).toHaveBeenCalledOnce());
     if (how === "disposed") refresh.dispose();
     else key = 2;
     response.resolve("stale");
@@ -100,7 +114,7 @@ describe("createDataRefresh beside the page's own load", () => {
     const load = vi.fn(async () => "newer");
 
     const pull = createDataRefresh(target, load, () => null, settled).handler();
-    await Promise.resolve();
+    await vi.waitFor(() => expect(finishOwnLoad).toBeTypeOf("function"));
     expect(load).not.toHaveBeenCalled();
 
     finishOwnLoad();

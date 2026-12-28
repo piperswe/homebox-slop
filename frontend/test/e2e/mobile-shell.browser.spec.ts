@@ -160,10 +160,13 @@ test("offline, the banner clears the tab bar and nothing passes for new", async 
 
   await context.setOffline(true);
   const banner = page.getByTestId("offline-banner");
-  await expect(banner).toBeVisible();
-  const bannerBox = (await banner.boundingBox())!;
-  const barBox = (await bar.boundingBox())!;
-  expect(bannerBox.y + bannerBox.height).toBeLessThanOrEqual(barBox.y + 0.5);
+  await expect
+    .poll(async () => {
+      const bannerBox = await banner.boundingBox();
+      const barBox = await bar.boundingBox();
+      return bannerBox && barBox ? bannerBox.y + bannerBox.height - barBox.y : Number.POSITIVE_INFINITY;
+    })
+    .toBeLessThanOrEqual(0.5);
 
   await expect(bar.getByRole("button", { name: "Add" })).toHaveAttribute("aria-disabled", "true");
   await bar.getByRole("button", { name: "Add" }).click({ force: true });

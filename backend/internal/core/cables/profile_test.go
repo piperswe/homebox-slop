@@ -48,3 +48,20 @@ func TestRegistry(t *testing.T) {
 		}
 	}
 }
+
+func TestRegistryMapCopies(t *testing.T) {
+	first, second := Registry(), Registry()
+	for _, mappings := range [][2]map[string][]string{
+		{first.Presets, second.Presets}, {first.Methods, second.Methods},
+	} {
+		for key, values := range mappings[0] {
+			if len(values) > 0 {
+				original := values[0]
+				values[0] = "changed"
+				require.Equal(t, original, mappings[1][key][0])
+			}
+			delete(mappings[0], key)
+			require.Contains(t, mappings[1], key)
+		}
+	}
+}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"time"
 )
 
@@ -24,6 +25,12 @@ func NewTask(name string, interval time.Duration, fn func(context.Context)) *Bac
 }
 
 func (tsk *BackgroundTask) Start(ctx context.Context) error {
+	if tsk.Interval <= 0 {
+		return fmt.Errorf("background task %q requires a positive interval", tsk.name)
+	}
+	if ctx.Err() != nil {
+		return nil
+	}
 	tsk.Fn(ctx)
 
 	timer := time.NewTimer(tsk.Interval)
@@ -33,6 +40,9 @@ func (tsk *BackgroundTask) Start(ctx context.Context) error {
 		case <-ctx.Done():
 			return nil
 		case <-timer.C:
+			if ctx.Err() != nil {
+				return nil
+			}
 			timer.Reset(tsk.Interval)
 			tsk.Fn(ctx)
 		}

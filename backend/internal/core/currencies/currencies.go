@@ -41,9 +41,12 @@ type CollectorFunc func() ([]Currency, error)
 
 func CollectJSON(reader io.Reader) CollectorFunc {
 	return func() ([]Currency, error) {
-		var currencies []Currency
+		var entries []struct {
+			Currency
+			Precision *int `json:"decimals"`
+		}
 		decoder := json.NewDecoder(reader)
-		if err := decoder.Decode(&currencies); err != nil {
+		if err := decoder.Decode(&entries); err != nil {
 			return nil, err
 		}
 		// A configuration file must contain one complete JSON document.
@@ -56,9 +59,17 @@ func CollectJSON(reader io.Reader) CollectorFunc {
 			return nil, err
 		}
 
-		// Clamp decimals during collection to ensure early normalization
-		for i := range currencies {
-			currencies[i].Decimals = clampDecimals(currencies[i].Decimals, currencies[i].Code)
+		if entries == nil {
+			return nil, nil
+		}
+		currencies := make([]Currency, len(entries))
+		for i, entry := range entries {
+			currencies[i] = entry.Currency
+			decimals := 2
+			if entry.Precision != nil {
+				decimals = *entry.Precision
+			}
+			currencies[i].Decimals = clampDecimals(decimals, entry.Code)
 		}
 
 		return currencies, nil

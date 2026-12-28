@@ -26,7 +26,12 @@ function liveEntries<T extends { id: string }>(result: TResponse<{ items: T[] }>
 
 export async function readMoveEntity(api: UserClient, id: string) {
   const entity = liveData(await api.items.getLive(id, undefined, moveRequestSignal()));
-  if (entity?.id !== id || typeof entity.archived !== "boolean" || typeof entity.name !== "string") {
+  if (
+    entity?.id !== id ||
+    typeof entity.archived !== "boolean" ||
+    typeof entity.name !== "string" ||
+    typeof entity.entityType?.isLocation !== "boolean"
+  ) {
     throw new Error("Invalid inventory entity");
   }
   return entity;
@@ -53,7 +58,7 @@ export function bulkMoveLabel(raw: string, format: string, origin: string, base:
 type Resolution = { entity: EntityOut } | { reason: "invalid" | "ambiguous" | "foreign" };
 
 export function validMoveEntity(entity: EntityOut, destination: boolean): boolean {
-  return !entity.archived && Boolean(entity.entityType?.isLocation) === destination;
+  return entity.archived === false && entity.entityType?.isLocation === destination;
 }
 
 export async function resolveMoveLabel(

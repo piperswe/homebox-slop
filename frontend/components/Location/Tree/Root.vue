@@ -45,7 +45,7 @@
       </template>
     </div>
 
-    <ul role="tree" :aria-labelledby="treeId" class="space-y-1">
+    <ul role="tree" :aria-label="$t('global.locations')" class="space-y-1">
       <li v-for="item in locs" :key="item.id" role="treeitem">
         <LocationTreeNode :item="item" :tree-id="treeId" :show-items="props.showItems ?? true" :counts="counts" />
       </li>

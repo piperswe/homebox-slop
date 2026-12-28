@@ -257,6 +257,12 @@ func (_u *GarageReminderRunUpdate) sqlSave(ctx context.Context) (_node int, err 
 	if value, ok := _u.mutation.AddedEvaluatedGeneration(); ok {
 		_spec.AddField(garagereminderrun.FieldEvaluatedGeneration, field.TypeInt64, value)
 	}
+	if _u.mutation.GroupCleared() || len(_u.mutation.GroupIDs()) > 0 {
+		return _node, &ValidationError{Name: "group", err: errors.New("immutable GarageReminderRun.group edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageReminderRun.created_at field cannot be updated")}
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{garagereminderrun.Label}
@@ -535,6 +541,12 @@ func (_u *GarageReminderRunUpdateOne) sqlSave(ctx context.Context) (_node *Garag
 	}
 	if value, ok := _u.mutation.AddedEvaluatedGeneration(); ok {
 		_spec.AddField(garagereminderrun.FieldEvaluatedGeneration, field.TypeInt64, value)
+	}
+	if _u.mutation.GroupCleared() || len(_u.mutation.GroupIDs()) > 0 {
+		return _node, &ValidationError{Name: "group", err: errors.New("immutable GarageReminderRun.group edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageReminderRun.created_at field cannot be updated")}
 	}
 	_node = &GarageReminderRun{config: _u.config}
 	_spec.Assign = _node.assignValues

@@ -2846,6 +2846,7 @@
             "report": {
                 "title": "{name} ble opprettet, men opplastingen av disse bildene ble ikke bekreftet. Sjekk objektet før du legger dem til på nytt.",
                 "unsent": "Disse bildene av {name} ble aldri lastet opp. Last dem ned, og legg dem til på objektets side.",
+                "unsent_reloaded": "Disse bildene av {name} ble aldri lastet opp. Legg dem til på nytt fra originalene.",
                 "download": "Last ned"
             },
             "toast": {

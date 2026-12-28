@@ -3,8 +3,6 @@ package v1
 import (
 	"fmt"
 	"net/http"
-	"strconv"
-	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/hay-kot/httpkit/errchain"
@@ -144,17 +142,9 @@ func (ctrl *V1Controller) HandleGetAssetLabel() errchain.HandlerFunc {
 
 // Accept plain decimal asset IDs and their conventional hyphenated display form.
 func parseLegacyAssetID(raw string) (int64, error) {
-	if raw == "" || strings.HasPrefix(raw, "-") || strings.HasSuffix(raw, "-") || strings.Count(raw, "-") > 1 {
+	assetID, ok := repo.ParseAssetID(raw)
+	if !ok || assetID.Nil() {
 		return 0, fmt.Errorf("invalid asset ID")
 	}
-	for _, ch := range raw {
-		if (ch < '0' || ch > '9') && ch != '-' {
-			return 0, fmt.Errorf("invalid asset ID")
-		}
-	}
-	assetID, err := strconv.ParseInt(strings.ReplaceAll(raw, "-", ""), 10, 64)
-	if err != nil || assetID <= 0 {
-		return 0, fmt.Errorf("invalid asset ID")
-	}
-	return assetID, nil
+	return int64(assetID), nil
 }

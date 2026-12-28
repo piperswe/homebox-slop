@@ -5,6 +5,7 @@ import type {
   GroupAcceptInvitationResponse,
   GroupInvitation,
   GroupInvitationCreate,
+  RepoGroupInvitation,
   GroupUpdate,
   UserSummary,
 } from "../types/data-contracts";
@@ -33,7 +34,7 @@ export class GroupApi extends BaseAPI {
    * Get all invitations for the current group.
    */
   getInvitations() {
-    return this.http.get<GroupInvitation[]>({
+    return this.http.get<RepoGroupInvitation[]>({
       url: route("/groups/invitations"),
     });
   }

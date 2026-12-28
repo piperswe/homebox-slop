@@ -9,13 +9,16 @@ export function extractResultData<T>(result: CallToolResponse | undefined | null
   if (result.structuredContent !== undefined && result.structuredContent !== null) {
     return result.structuredContent as T;
   }
-  const textBlock = result.content?.find(c => c.type === "text" && typeof c.text === "string");
-  if (!textBlock?.text) return null;
-  try {
-    return JSON.parse(textBlock.text) as T;
-  } catch {
-    return null;
+  for (const block of result.content ?? []) {
+    if (block.type !== "text" || !block.text) continue;
+    try {
+      const parsed = JSON.parse(block.text) as T | null;
+      if (parsed !== null) return parsed;
+    } catch {
+      // A tool can include a human-readable message before its JSON result.
+    }
   }
+  return null;
 }
 
 // Both host-pushed results and direct tool calls use the same error contract.

@@ -180,3 +180,30 @@ describe("runQueue", () => {
     expect(log).toEqual([]);
   });
 });
+
+it("keeps later groups independent of queue edits", async () => {
+  const { run, log } = fake(12, { swapTo: [24] });
+  run.groups = [group(12, entry("first")), group(24, entry("later"))];
+  const send = run.print;
+  run.print = async (...args) => {
+    run.groups[1]!.entries[0]!.copies = 2;
+    run.groups[1]!.entries.push(entry("added"));
+    return send(...args);
+  };
+  await expect(runQueue(run)).resolves.toBe("done");
+  expect(log).toContain("print 24: later");
+});
+
+it("reports a stop when the final confirmation aborts", async () => {
+  const { run, confirmed } = fake(24);
+  const abort = new AbortController();
+  run.groups = [group(24, entry("final"))];
+  run.signal = abort.signal;
+  const confirm = run.confirmed;
+  run.confirmed = id => {
+    confirm(id);
+    abort.abort();
+  };
+  await expect(runQueue(run)).resolves.toBe("stopped");
+  expect(confirmed).toEqual(["final"]);
+});
