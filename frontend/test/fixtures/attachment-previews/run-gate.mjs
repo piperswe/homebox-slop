@@ -78,6 +78,38 @@ const cases = [
   ],
 ];
 
+const textCases = [
+  [
+    "markdown",
+    "heading.md",
+    result => result.sections[0].html.includes("<h1>Fixture heading</h1>"),
+    "# Fixture heading",
+  ],
+  ["yaml", "values.yml", result => result.sections[0].text.includes('"count": 42'), "counts:\n  count: 42"],
+  ["toml", "values.toml", result => result.sections[0].text.includes('"fixture": "sample"'), 'fixture = "sample"'],
+  ["ini", "values.ini", result => result.sections[1].rows[0][1] === "sample", "[test]\nfixture=sample"],
+  [
+    "rtf",
+    "document.rtf",
+    result => result.sections[0].text === "Fixture document",
+    String.raw`{\rtf1\ansi Fixture document}`,
+  ],
+  [
+    "ics",
+    "event.ics",
+    result => result.sections[0].title === "Fixture event" && result.sections[0].rows[0][1].includes("2030-01-02"),
+    "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nDTSTART:20300102T030405Z\r\nSUMMARY:Fixture event\r\nEND:VEVENT\r\nEND:VCALENDAR",
+  ],
+  [
+    "vcf",
+    "contact.vcf",
+    result => result.sections[0].title === "Fixture Contact" && result.sections[0].rows[1][1] === "test@example.net",
+    "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Fixture Contact\r\nEMAIL:test@example.net\r\nEND:VCARD",
+  ],
+  ["text", "app.log", result => result.sections[0].text.includes("INFO test fixture"), "INFO test fixture\n"],
+];
+cases.push(...textCases.map(([format, name, verify, source]) => ["structured", format, name, verify, source]));
+
 let failure = false;
 await withDecoderBrowser(base.href, async inspect => {
   const workerBody = await readFile(new URL("security-worker.js", import.meta.url), "utf8");
@@ -93,10 +125,12 @@ await withDecoderBrowser(base.href, async inspect => {
   });
   console.log("PASS worker CSP");
 
-  for (const [key, format, fixture, verify] of cases) {
+  for (const [key, format, fixture, verify, source] of cases) {
     try {
       const { worker, wasm } = manifest[key];
-      const input = (await readFile(new URL(fixture, import.meta.url))).toString("base64");
+      const input = (
+        source === undefined ? await readFile(new URL(fixture, import.meta.url)) : Buffer.from(source)
+      ).toString("base64");
       const result = await inspect(
         worker,
         {
