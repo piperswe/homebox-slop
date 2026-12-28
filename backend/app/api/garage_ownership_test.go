@@ -6,10 +6,12 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/cables"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 )
@@ -116,22 +118,8 @@ const testGarageImportPayer = "payer"
 
 func TestGarageDocumentImportMCP(t *testing.T) {
 	o := newContactOwner(t)
-	enableTestGarage(t, o)
 	item := o.create("items_create", map[string]any{"name": "Imported vehicle"})
-	profile := map[string]any{
-		"kind": "automobile", testServiceRequestKey: "import-profile", testEnergyExpectedRevision: 0,
-		"vin": "", "frameNumber": "", "modelYear": 2017,
-	}
-	o.ok("vehicles_profile_preview", map[string]any{"id": item, appointmentToolInput: profile})
-	o.ok("vehicles_profile_save", map[string]any{"id": item, appointmentToolInput: profile})
-	profile[testServiceRequestKey] = "  import-profile "
-	o.ok("vehicles_profile_save", map[string]any{"id": item, appointmentToolInput: profile})
-	profile["modelYear"] = 2018
-	o.fails("vehicles_profile_save", map[string]any{"id": item, appointmentToolInput: profile}, "conflict")
-	for _, invalid := range []string{"", "   ", "\u2003", "abc\x00def"} {
-		profile[testServiceRequestKey] = invalid
-		o.fails("vehicles_profile_save", map[string]any{"id": item, appointmentToolInput: profile}, "validation_error")
-	}
+	checkGarageImportVehicleErrors(t, o, item)
 
 	var upload struct {
 		Attachment struct {
@@ -156,10 +144,12 @@ func TestGarageDocumentImportMCP(t *testing.T) {
 	require.Len(t, page.Documents, 1)
 	require.Equal(t, id, page.Documents[0].ID)
 	require.Equal(t, upload.Attachment.ID, page.Documents[0].AttachmentID)
+	settings[serviceTestTitleKey] = "Changed payload on original key"
+	o.fails("vehicles_document_save", args, `"code":"conflict"`)
 	settings[serviceTestTitleKey] = "Corrected service packet"
 	settings[testServiceRequestKey] = "document-edit"
 	settings[testEnergyExpectedRevision] = page.Documents[0].Revision
-	args["recordId"] = id
+	args[scheduleTestRecord] = id
 	require.Equal(t, id, o.create("vehicles_document_save", args))
 	settings[testServiceRequestKey] = "stale-edit"
 	_, failed := o.callAs(o.token, "vehicles_document_save", args)
@@ -168,8 +158,8 @@ func TestGarageDocumentImportMCP(t *testing.T) {
 
 	o.ok("vehicles_historical_service_save", map[string]any{"id": item, appointmentToolInput: map[string]any{
 		testServiceRequestKey: "history-1", testEnergyExpectedRevision: 0, serviceTestTitleKey: "Previous owner's service",
-		"precision": "unknown", "provenance": "invoice", "confidence": "verified",
-		testGarageImportPayer: "previous_owner", "costKind": "unknown",
+		"precision": serviceTestUnknownCost, "provenance": "invoice", "confidence": "verified",
+		testGarageImportPayer: "previous_owner", "costKind": serviceTestUnknownCost,
 	}})
 	require.Contains(t, o.ok("vehicles_service_history", map[string]any{"id": item}), "Previous owner's service")
 	o.ok("vehicles_renewal_save", map[string]any{"id": item, appointmentToolInput: map[string]any{
@@ -187,11 +177,11 @@ func checkGarageDocumentLinkRevision(t *testing.T, o *mcpOwner, item, document u
 	claim := o.create("vehicles_provenance_save", map[string]any{"id": item, appointmentToolInput: map[string]any{
 		testServiceRequestKey: "document-provenance-fixture", testEnergyExpectedRevision: 0,
 		"kind": "previous_owner", "subject": "Claimed prior keeper", "source": "Archival notes",
-		"confidence": "reported", "precision": "unknown", "originality": "unknown",
+		"confidence": "reported", "precision": serviceTestUnknownCost, "originality": serviceTestUnknownCost,
 	}})
 	target := map[string]any{"kind": "provenance", "id": claim, testEnergyExpectedRevision: 0}
 	settings := map[string]any{testServiceRequestKey: "document-stale-link", "target": target}
-	args := map[string]any{"id": item, "recordId": document, appointmentToolInput: settings}
+	args := map[string]any{"id": item, scheduleTestRecord: document, appointmentToolInput: settings}
 	o.fails("vehicles_document_link", args, "conflict")
 	var page repo.GarageDocumentPage
 	require.NoError(t, json.Unmarshal([]byte(o.ok("vehicles_documents_list", read)), &page))
@@ -203,4 +193,50 @@ func checkGarageDocumentLinkRevision(t *testing.T, o *mcpOwner, item, document u
 	require.NoError(t, json.Unmarshal([]byte(o.ok("vehicles_documents_list", read)), &page))
 	require.Len(t, page.Documents[0].Links, 1)
 	require.Equal(t, link, page.Documents[0].Links[0].ID)
+}
+
+func checkGarageImportVehicleErrors(t *testing.T, o *mcpOwner, item uuid.UUID) {
+	t.Helper()
+	profile := map[string]any{
+		"kind": "automobile", testServiceRequestKey: "import-profile", testEnergyExpectedRevision: 0,
+		"vin": "", "frameNumber": "", "modelYear": 2017,
+	}
+	args := map[string]any{"id": item, appointmentToolInput: profile}
+	const conflict = `"code":"conflict"`
+	const invalid = `"code":"validation_error"`
+	o.fails("vehicles_profile_save", args, conflict)
+	enableTestGarage(t, o)
+	o.ok("vehicles_profile_preview", args)
+	o.ok("vehicles_profile_save", args)
+	profile[testServiceRequestKey] = "  import-profile "
+	o.ok("vehicles_profile_save", args)
+	profile["modelYear"] = 2018
+	o.fails("vehicles_profile_save", args, conflict)
+	profile[testServiceRequestKey] = "stale-import-profile"
+	o.fails("vehicles_profile_save", args, conflict)
+	o.fails("vehicles_profile_preview", args, conflict)
+	for _, key := range []string{"", "   ", "\u2003", "abc\x00def", "\u2003" + strings.Repeat("x", 253)} {
+		profile[testServiceRequestKey] = key
+		o.fails("vehicles_profile_save", args, invalid)
+	}
+	o.fails("vehicles_valuation_save", map[string]any{"id": item, appointmentToolInput: map[string]any{
+		testServiceRequestKey: "future-valuation", testEnergyExpectedRevision: 0,
+		"date": "2999-01-01", "amountMinor": 1000, "source": "Future appraisal",
+	}}, invalid)
+	cable := o.create("items_create", map[string]any{"name": "Cable profile fixture"})
+	group, err := o.a.repos.Groups.GroupByID(t.Context(), o.gid)
+	require.NoError(t, err)
+	cablesEnabled := true
+	payload, err := json.Marshal(repo.GroupUpdate{Name: group.Name, Currency: group.Currency, CablesEnabled: &cablesEnabled})
+	require.NoError(t, err)
+	result := garageRequest(o, o.token, http.MethodPut, "/groups", "application/json", bytes.NewReader(payload))
+	require.Equal(t, http.StatusOK, result.Code, result.Body.String())
+	o.ok("cables_profile_save", map[string]any{"id": cable, "dryRun": false, "input": map[string]any{
+		testServiceRequestKey: "vehicle-cable-fixture", testEnergyExpectedRevision: 0,
+		"profile": map[string]any{"kind": cables.Spool, "lengthEvidence": cables.Unknown},
+	}})
+	args["id"] = cable
+	profile[testServiceRequestKey] = "cannot-enable-cable"
+	o.fails("vehicles_profile_preview", args, conflict)
+	o.fails("vehicles_profile_save", args, conflict)
 }

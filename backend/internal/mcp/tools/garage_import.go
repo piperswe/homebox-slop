@@ -67,6 +67,7 @@ func garageImportError(err error) error {
 	case errors.Is(err, repo.ErrOwnershipRevision), errors.Is(err, repo.ErrServiceRevision), errors.Is(err, repo.ErrOwnershipConflict),
 		errors.Is(err, repo.ErrGarageRequestConflict), errors.Is(err, repo.ErrServiceReconciled), errors.Is(err, repo.ErrGarageIdentity),
 		errors.Is(err, repo.ErrGarageDisabled), errors.Is(err, repo.ErrGarageEmergencyStop), errors.Is(err, garage.ErrStockConflict),
+		errors.Is(err, repo.ErrCableIdentity),
 		errors.Is(err, repo.ErrVehicleRevision), errors.Is(err, repo.ErrVehicleReview), errors.Is(err, repo.ErrVehicleKind), errors.Is(err, repo.ErrVehicleIneligible):
 		return NewStructuredError(errCodeConflict, err.Error())
 	case errors.Is(err, garage.ErrOwnershipInput), errors.Is(err, garage.ErrServiceInput),

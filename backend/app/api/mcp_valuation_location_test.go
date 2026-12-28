@@ -79,21 +79,21 @@ func TestMCPInventoryQueryCalendarBoundsAndResolvedPlacement(t *testing.T) {
 	bounds["updatedBefore"] = "2025-05-32"
 	o.fails("inventory_query", bounds, "updatedBefore")
 
-	output := query(map[string]any{"q": "Inventory", "view": "full", "selectFields": []string{"id", "locationId", "location", "locationName", "locationPath"}})
+	output := query(map[string]any{"q": "Inventory", "view": "full", "selectFields": []string{"id", keyLocationID, providerLocationKey, "locationName", "locationPath"}})
 	byID := make(map[string]map[string]any, len(output))
 	for _, row := range output {
 		byID[row["id"].(string)] = row
 	}
 	for id, want := range map[uuid.UUID]uuid.UUID{root: root, nested: nested, box: nested, child: nested} {
 		row := byID[id.String()]
-		require.Equal(t, want.String(), row["locationId"])
-		require.Equal(t, row["locationId"], row["location"].(map[string]any)["id"])
-		require.Equal(t, row["locationName"], row["location"].(map[string]any)["name"])
+		require.Equal(t, want.String(), row[keyLocationID])
+		require.Equal(t, row[keyLocationID], row[providerLocationKey].(map[string]any)["id"])
+		require.Equal(t, row["locationName"], row[providerLocationKey].(map[string]any)["name"])
 	}
 	require.Equal(t, "Inventory root fixture / Inventory nested fixture", byID[child.String()]["locationPath"])
-	require.NotContains(t, byID[early.String()], "location")
-	require.NotContains(t, byID[early.String()], "locationId")
-	missing := query(map[string]any{"q": "Inventory", "missingFields": []string{"location"}})
+	require.NotContains(t, byID[early.String()], providerLocationKey)
+	require.NotContains(t, byID[early.String()], keyLocationID)
+	missing := query(map[string]any{"q": "Inventory", "missingFields": []string{providerLocationKey}})
 	require.ElementsMatch(t, []any{early.String(), exact.String(), later.String(), following.String()}, ids(missing))
 }
 

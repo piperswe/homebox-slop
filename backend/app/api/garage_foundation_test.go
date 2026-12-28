@@ -44,6 +44,12 @@ func TestGarageOwnerCurrencyProtection(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "USD", g.Currency)
 	require.NotEqual(t, "Renamed", g.Name)
+
+	o.ok("group_update", map[string]any{"name": "MCP name only"})
+	g, err = o.a.repos.Groups.GroupByID(ctx, o.gid)
+	require.NoError(t, err)
+	require.Equal(t, "MCP name only", g.Name)
+	require.Equal(t, "USD", g.Currency)
 }
 
 func garageRequest(o *mcpOwner, token, method, path, contentType string, body io.Reader) *httptest.ResponseRecorder {

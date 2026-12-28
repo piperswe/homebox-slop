@@ -669,15 +669,16 @@ func TestMCPUserProfilePartialUpdateAndOpenRegistration(t *testing.T) {
 
 func TestMCPGroupPatchAndInvitationBounds(t *testing.T) {
 	o := newMCPOwner(t)
+	const currencyKey = "currency"
 	update := func(args map[string]any) *httptest.ResponseRecorder {
 		return mcpPost(o.r, o.token, map[string]any{
-			keyJSONRPC: "2.0", "id": 1, keyMethod: "tools/call",
-			"params": map[string]any{"name": "group_update", "arguments": args},
+			keyJSONRPC: "2.0", "id": 1, keyMethod: mcpToolsCall,
+			"params": map[string]any{"name": "group_update", mcpArgumentsKey: args},
 		})
 	}
 	start := make(chan struct{})
 	results := make(chan *httptest.ResponseRecorder, 2)
-	for _, args := range []map[string]any{{"name": "Concurrently renamed"}, {"currency": "EUR"}} {
+	for _, args := range []map[string]any{{"name": "Concurrently renamed"}, {currencyKey: "EUR"}} {
 		go func() {
 			<-start
 			results <- update(args)
@@ -694,7 +695,7 @@ func TestMCPGroupPatchAndInvitationBounds(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "Concurrently renamed", group.Name)
 	require.Equal(t, "EUR", group.Currency)
-	o.ok("group_update", map[string]any{"name": nil, "currency": nil})
+	o.ok("group_update", map[string]any{"name": nil, currencyKey: nil})
 	o.fails("group_create", map[string]any{"name": "   "}, "group name cannot be empty")
 	o.fails("group_update", map[string]any{"name": "   "}, "group name cannot be empty")
 	actual, err := o.a.repos.Groups.GroupByID(ctx, o.gid)

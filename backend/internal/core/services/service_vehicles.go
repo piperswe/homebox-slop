@@ -93,6 +93,9 @@ func (s *GarageService) Vehicle(ctx Context, id uuid.UUID, identifiers, requireP
 }
 
 func normalizeVehicle(update *repo.VehicleUpdate, definitions garage.VehicleDefinitions) error {
+	if len(update.RequestKey) > 255 {
+		return errors.Join(ErrVehicleInput, errors.New("requestKey must be at most 255 bytes"))
+	}
 	fields := []*string{&update.Kind, &update.RequestKey, &update.VIN, &update.FrameNumber,
 		&update.Market, &update.Generation, &update.Trim, &update.Powertrain, &update.Drivetrain, &update.PaintCode}
 	for _, field := range fields {
