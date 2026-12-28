@@ -1,0 +1,50 @@
+frontend/components/LabelTemplate/Editor/barcode-sources.ts
+  s_63cfe4bc05be83::t_be5b078ffb81b1 1
+  s_63cfe4bc05be83::t_d410ad831ff626 21,25,31,91-109,112-118,136,151-152,171-172
+frontend/components/LabelTemplate/Editor/Canvas.vue
+  s_63cfe4bc05be83::t_4fdd6084d21e38 208-211,213,224-226,272-275,279-284,337-345,348-359,362,410-412,415,421-423,425,497-500,534,577-582,637,640,658,664,672,675,681-682,695-699,702-724,728-732,834-835
+frontend/components/LabelTemplate/Editor/TextToolbar.vue
+  s_63cfe4bc05be83::t_4fdd6084d21e38 112,119,128-131,170
+  s_63cfe4bc05be83::t_f1f04f57871a4f 172-175,207,209-210
+frontend/components/LabelTemplate/Editor/barcode-sources.test.ts
+  s_63cfe4bc05be83::t_4a8e9414635883 2-32
+  s_63cfe4bc05be83::t_f485fdb3710bb0 1,33-41
+frontend/components/LabelTemplate/Editor/text-frame.ts
+  s_63cfe4bc05be83::t_4fdd6084d21e38 34-35,93-106,110-113
+  s_63cfe4bc05be83::t_7c0e68396a8bad 107-109
+frontend/test/e2e/label-editor.browser.spec.ts
+  s_63cfe4bc05be83::t_be5b078ffb81b1 262-275
+  s_63cfe4bc05be83::t_ce145891977be2 201,207-208,235-261,276-284
+frontend/components/LabelTemplate/CreateModal.vue
+  s_63cfe4bc05be83::t_4e9152e0f7b32f 83-85,150,302-306,308-316,321,324-325,334-336,341-343,347,353-356,360,379,386-387
+frontend/components/LabelTemplate/Editor/BarcodePanel.vue
+  s_63cfe4bc05be83::t_b23cd363316c04 54-56,102,167
+frontend/components/LabelTemplate/Editor/SheetLayoutPanel.vue
+  s_63cfe4bc05be83::t_f685f84e568755 7,44-45,59-60,67-80,85-87,120-121,132-133,144,156,169,181,193,203,224,228
+frontend/composables/use-label-templates.ts
+  s_63cfe4bc05be83::t_20aee6d72329b0 146,151,171
+frontend/lib/label-preset.test.ts
+  s_63cfe4bc05be83::t_e8b89fad8e84dc 32,40
+frontend/lib/label-preset.ts
+  s_63cfe4bc05be83::t_b3e97fb8d36cd2 26,31-32
+frontend/lib/label-template-validation.ts
+  s_63cfe4bc05be83::t_a39044771ed7b0 1-61
+frontend/pages/label-templates/[id]/edit.vue
+  s_63cfe4bc05be83::t_fcd817d1cb0450 37,40,54-59,108-109,125-132,139,150,177,194-201,268,285,325-326,332-345,348-350,356,363-365,369,372,376-391,399-404,410,412-414,421,423,452,456,509,517,527,590
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9bcfde4cb2c3b9c40051992556ffe82057e6c502",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
