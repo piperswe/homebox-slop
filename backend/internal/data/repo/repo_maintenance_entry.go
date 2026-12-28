@@ -289,21 +289,19 @@ func (r *MaintenanceEntryRepository) Patch(ctx context.Context, gid, id uuid.UUI
 	if err := dates.Validate(); err != nil {
 		return MaintenanceEntry{}, err
 	}
-	if input.supplied() {
-		update.SetLegacyCostStatus(maintenanceCostSuperseded)
-		if input.EstimatedCost.Present {
-			if input.EstimatedCost.Value == nil {
-				update.ClearEstimatedCost()
-			} else {
-				update.SetEstimatedCost(*input.EstimatedCost.Value)
-			}
+	if input.EstimatedCost.Present {
+		if input.EstimatedCost.Value == nil {
+			update.ClearEstimatedCost()
+		} else {
+			update.SetEstimatedCost(*input.EstimatedCost.Value)
 		}
-		if input.ActualCost.Present {
-			if input.ActualCost.Value == nil {
-				update.ClearActualCost()
-			} else {
-				update.SetActualCost(*input.ActualCost.Value)
-			}
+	}
+	if input.ActualCost.Present {
+		update.SetLegacyCostStatus(maintenanceCostSuperseded)
+		if input.ActualCost.Value == nil {
+			update.ClearActualCost()
+		} else {
+			update.SetActualCost(*input.ActualCost.Value)
 		}
 	} else if input.Cost != nil && *input.Cost != current.Cost && current.LegacyCostStatus != maintenanceCostSuperseded {
 		if *input.Cost != 0 && maintenanceLegacyRecorded(types.DateFromDBTime(current.Date)) {

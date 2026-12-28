@@ -27,7 +27,7 @@ func TestPostgresSearchFoldUpgradeAndRestore(t *testing.T) {
 			ctx, item := usageFixture(t, prior)
 			scope, originalID = ctx, item.ID
 			client := prior.client
-			tag := client.Tag.Create().SetName("Maße").SetGroupID(scope.GID).SaveX(scope)
+			tag := client.Tag.Create().SetID(uuid.Nil).SetName("Maße").SetGroupID(scope.GID).SaveX(scope)
 			field := client.EntityField.Create().SetName("Custom").SetType("text").
 				SetTextValue("Καφές").SaveX(scope)
 			fieldID = field.ID

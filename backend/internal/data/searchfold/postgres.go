@@ -51,10 +51,10 @@ func repairTable(ctx context.Context, tx *sql.Tx, table string, sources []string
 		setters = append(setters, fmt.Sprintf("%s = $%d", folded, index+2))
 	}
 	setters = append(setters, fmt.Sprintf("%s = $%d", WriteMarker, len(sources)+2))
-	selectBatch := fmt.Sprintf("SELECT id, %s FROM %s WHERE id > $1 AND (%s) ORDER BY id LIMIT 250 FOR UPDATE",
+	selectBatch := fmt.Sprintf("SELECT id, %s FROM %s WHERE ($1::uuid IS NULL OR id > $1) AND (%s) ORDER BY id LIMIT 250 FOR UPDATE",
 		strings.Join(sources, ", "), table, strings.Join(mismatches, " OR "))
 	update := fmt.Sprintf("UPDATE %s SET %s WHERE id = $1", table, strings.Join(setters, ", "))
-	last := uuid.Nil
+	var last uuid.NullUUID
 	repaired := 0
 	for {
 		batch, err := readBatch(ctx, tx, selectBatch, last, len(sources))
@@ -78,7 +78,7 @@ func repairTable(ctx context.Context, tx *sql.Tx, table string, sources []string
 			if _, err := tx.ExecContext(ctx, update, args...); err != nil {
 				return 0, err
 			}
-			last = record.id
+			last = uuid.NullUUID{UUID: record.id, Valid: true}
 		}
 		repaired += len(batch)
 	}
@@ -89,7 +89,7 @@ type sourceRecord struct {
 	values []sql.NullString
 }
 
-func readBatch(ctx context.Context, tx *sql.Tx, query string, last uuid.UUID, fields int) ([]sourceRecord, error) {
+func readBatch(ctx context.Context, tx *sql.Tx, query string, last uuid.NullUUID, fields int) ([]sourceRecord, error) {
 	rows, err := tx.QueryContext(ctx, query, last)
 	if err != nil {
 		return nil, err

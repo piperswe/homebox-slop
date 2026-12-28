@@ -437,7 +437,7 @@ func checkCollectionCurrencyChange(ctx context.Context, tx *ent.Tx, id uuid.UUID
 	maintenancePriced, err := tx.MaintenanceEntry.Query().Where(
 		maintenanceentry.HasEntityWith(entity.HasGroupWith(group.ID(id))),
 		maintenanceentry.Or(maintenanceentry.EstimatedCostNotNil(), maintenanceentry.ActualCostNotNil(),
-			maintenanceentry.And(maintenanceentry.LegacyCostStatus(maintenanceCostHistorical), maintenanceentry.CostNEQ(0))),
+			maintenanceentry.CostNEQ(0)),
 	).Exist(ctx)
 	if err != nil {
 		return err

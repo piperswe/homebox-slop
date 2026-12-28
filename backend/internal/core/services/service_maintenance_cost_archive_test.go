@@ -130,6 +130,38 @@ func TestMaintenanceCostsRespectCopyAndCurrencyBoundaries(t *testing.T) {
 	require.Empty(t, structuredRows)
 }
 
+func TestMaintenanceCostEstimatePreservesLegacyAmounts(t *testing.T) {
+	f := newGarageFixture(t, "sqlite3", "", 0)
+	scope, item := usageFixture(t, f)
+	_, err := f.repos.MaintEntry.Create(scope, scope.GID, item.ID, repo.MaintenanceEntryCreate{
+		Name: "Scheduled legacy estimate", ScheduledDate: types.DateFromString("2035-06-01"), Cost: 50,
+	})
+	require.NoError(t, err)
+	_, err = f.repos.Groups.PatchGroupSettings(scope, scope.GID, repo.GroupSettingsPatch{Currency: new("eur")})
+	require.ErrorIs(t, err, repo.ErrGarageCurrencyLocked)
+	completed, err := f.repos.MaintEntry.Create(scope, scope.GID, item.ID, repo.MaintenanceEntryCreate{
+		Name: "Historical repair", CompletedDate: types.DateFromString("2020-01-01"), Cost: 75,
+	})
+	require.NoError(t, err)
+	update := func(input repo.MaintenanceCostUpdate) repo.MaintenanceEntry {
+		t.Helper()
+		entry, err := f.repos.MaintEntry.Patch(scope, scope.GID, completed.ID, repo.MaintenanceEntryPatch{
+			MaintenanceCostUpdate: input,
+		})
+		require.NoError(t, err)
+		return entry
+	}
+	revised := update(repo.MaintenanceCostUpdate{
+		EstimatedCost: repo.OptionalMaintenanceCost{Present: true, Value: new(float64(50))},
+	})
+	require.True(t, revised.LegacyCostEligible)
+	require.InDelta(t, 75, revised.Cost, 0.001)
+	require.InDelta(t, 50, *revised.EstimatedCost, 0.001)
+	cleared := update(repo.MaintenanceCostUpdate{ActualCost: repo.OptionalMaintenanceCost{Present: true}})
+	require.False(t, cleared.LegacyCostEligible)
+	require.Nil(t, cleared.ActualCost)
+}
+
 func TestMaintenanceCostUpgradeUsesUTCCompletionDate(t *testing.T) {
 	const previousMigration = 20261231000036
 	key := uuid.New()
