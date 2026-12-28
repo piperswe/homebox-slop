@@ -126,7 +126,7 @@ func (r *EntityRepository) Merge(ctx context.Context, gid uuid.UUID, opts Entity
 			return result, err
 		}
 	}
-	if err := disposeMergedSource(ctx, tx, gid, source.ID, opts, len(documents)); err != nil {
+	if err := disposeMergedSource(ctx, tx, gid, source.ID, opts, len(documents), result.MovedChildren); err != nil {
 		return result, err
 	}
 	result.Target, err = r.getOneTx(ctx, tx, entity.ID(target.ID), scope)
@@ -303,7 +303,7 @@ func moveMergedChildren(ctx context.Context, tx *ent.Tx, gid, sourceID, targetID
 	return len(children), nil
 }
 
-func disposeMergedSource(ctx context.Context, tx *ent.Tx, gid, sourceID uuid.UUID, opts EntityMerge, attachments int) error {
+func disposeMergedSource(ctx context.Context, tx *ent.Tx, gid, sourceID uuid.UUID, opts EntityMerge, attachments, movedChildren int) error {
 	switch opts.SourceDisposition {
 	case "archive":
 		update := tx.Entity.UpdateOneID(sourceID).SetArchived(true)
@@ -317,7 +317,7 @@ func disposeMergedSource(ctx context.Context, tx *ent.Tx, gid, sourceID uuid.UUI
 	}
 	// An explicitly kept source can also transfer its monetary values.
 	// Preserve its record, but mark the contribution so spend is not doubled.
-	if opts.CombineValues || (opts.AttachmentMode == "move" && attachments > 0) {
+	if opts.CombineValues || movedChildren > 0 || (opts.AttachmentMode == "move" && attachments > 0) {
 		update := tx.Entity.UpdateOneID(sourceID).SetUpdatedAt(time.Now())
 		if opts.CombineValues {
 			update.SetMergeValuesTransferred(true)

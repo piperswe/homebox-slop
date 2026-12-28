@@ -141,6 +141,9 @@ func createScheduleContext(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUI
 		SetCancelled(settings.Cancelled).SetSessionCount(settings.SessionCount).SetSessionsOpened(settings.SessionsOpened).SetSessionsClosed(settings.SessionsClosed).
 		SetDistance(settings.Distance).SetDistanceUnit(settings.DistanceUnit).SetDuration(settings.Duration).SetDurationUnit(settings.DurationUnit).
 		SetCreatedAt(now).SetUpdatedAt(now).Exec(ctx)
+	if settings.SeriesID != nil && ent.IsConstraintError(err) {
+		return uuid.Nil, ErrServiceRevision
+	}
 	if err == nil {
 		err = checkScheduleBudget(ctx, tx.Client(), gid, itemID)
 	}
@@ -155,6 +158,14 @@ func setGeneratedContext(ctx context.Context, db *ent.Client, gid, itemID uuid.U
 	}
 	if root.Cancelled || root.SeriesDate == "" || settings.Occurrence < 2 || root.RepeatMonths+root.RepeatDays == 0 {
 		return fmt.Errorf("%w: choose an active recurring series and a later occurrence", garage.ErrServiceInterval)
+	}
+	exists, err := scheduleContextsForItem(db, gid, itemID).Where(schedulecontext.SeriesID(root.ID),
+		schedulecontext.Occurrence(settings.Occurrence)).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if exists {
+		return ErrServiceRevision
 	}
 	series := garage.ServiceEventSeries{FirstDate: root.SeriesDate, Repeat: &garage.ServiceCalendarInterval{Months: root.RepeatMonths, Days: root.RepeatDays}}
 	settings.Date, err = series.Date(settings.Occurrence)

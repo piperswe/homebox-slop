@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -17,7 +18,13 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspectionchecklist"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissue"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissueevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuefollowup"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuetransition"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuevisit"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
 
 var restoredIssueChecks = []serviceRestoreCheck{
@@ -82,6 +89,24 @@ var restoredIssueChecks = []serviceRestoreCheck{
 		JOIN garage_documents d ON d.id = l.document_id JOIN attachments a ON a.id = d.attachment_id
 		LEFT JOIN entities owner ON owner.id = a.entity_attachments
 		WHERE e.group_entities = ? AND (d.entity_id <> e.id OR owner.id IS NULL OR owner.group_entities <> e.group_entities OR a.type = 'thumbnail')`},
+	{"issue evidence limit", fmt.Sprintf(`SELECT count(*) FROM (
+		SELECT a.observation_id, a.inspection_id, a.task_id FROM garage_issue_evidences a
+		LEFT JOIN garage_observations o ON o.id = a.observation_id
+		LEFT JOIN garage_issues i ON i.id = o.issue_id
+		LEFT JOIN garage_inspections r ON r.id = a.inspection_id
+		LEFT JOIN garage_restoration_tasks t ON t.id = a.task_id
+		LEFT JOIN garage_restoration_projects p ON p.id = t.project_id
+		JOIN entities e ON e.id = COALESCE(i.entity_id, r.entity_id, p.entity_id)
+		WHERE e.group_entities = ?
+		GROUP BY a.observation_id, a.inspection_id, a.task_id HAVING count(*) > %d
+	) AS excessive_evidence`, maxIssueEvidence)},
+	{"issue or restoration document limit", fmt.Sprintf(`SELECT count(*) FROM (
+		SELECT l.issue_id, l.project_id FROM garage_work_documents l
+		LEFT JOIN garage_issues i ON i.id = l.issue_id LEFT JOIN garage_restoration_projects p ON p.id = l.project_id
+		JOIN entities e ON e.id = COALESCE(i.entity_id, p.entity_id)
+		WHERE e.group_entities = ?
+		GROUP BY l.issue_id, l.project_id HAVING count(*) > %d
+	) AS excessive_work_documents`, maxWorkDocuments)},
 }
 
 func ValidateRestoredIssues(ctx context.Context, tx *sql.Tx, dbDialect string, gid uuid.UUID) error {
@@ -102,7 +127,13 @@ func ValidateRestoredIssues(ctx context.Context, tx *sql.Tx, dbDialect string, g
 		return err
 	}
 	db := ent.NewClient(ent.Driver(entsql.NewDriver(strings.TrimSuffix(dbDialect, "3"), entsql.Conn{ExecQuerier: tx})))
-	return validateRestoredInspections(ctx, db, gid)
+	if err := validateRestoredInspections(ctx, db, gid); err != nil {
+		return err
+	}
+	if err := validateRestoredIssueText(ctx, db, gid); err != nil {
+		return err
+	}
+	return validateRestoredObservations(ctx, db, gid)
 }
 
 func validateRestoredIssueTimeline(ctx context.Context, tx *sql.Tx, dbDialect string, gid uuid.UUID) error {
@@ -165,8 +196,13 @@ func validateRestoredInspections(ctx context.Context, db *ent.Client, gid uuid.U
 	if err != nil {
 		return err
 	}
+	byID := make(map[uuid.UUID]*ent.GarageInspectionChecklist, len(checklists))
 	for _, checklist := range checklists {
-		if err := garage.ValidateInspectionChecks(checklist.Checks); err != nil {
+		byID[checklist.ID] = checklist
+		if err := errors.Join(
+			garage.IssueText("inspection checklist name", checklist.Name, 200, true),
+			garage.ValidateInspectionChecks(checklist.Checks),
+		); err != nil {
 			return err
 		}
 	}
@@ -176,11 +212,22 @@ func validateRestoredInspections(ctx context.Context, db *ent.Client, gid uuid.U
 	}
 	results := make(map[uuid.UUID][]garage.InspectionResult, len(inspections))
 	for _, report := range inspections {
+		if err := errors.Join(
+			garage.IssueText("inspection name", report.Name, 200, true),
+			garage.IssueText("private inspection notes", report.PrivateNotes, 4000, false),
+		); err != nil {
+			return err
+		}
 		checks := make([]garage.InspectionCheck, 0, len(report.Results))
 		answers := make([]garage.InspectionAnswer, 0, len(report.Results))
 		for _, result := range report.Results {
 			checks = append(checks, result.InspectionCheck)
 			answers = append(answers, result.InspectionAnswer)
+		}
+		if checklist := byID[report.ChecklistID]; checklist != nil && report.ChecklistRevision == checklist.Revision {
+			if report.Name != checklist.Name || !slices.Equal(checks, checklist.Checks) {
+				return fmt.Errorf("invalid restored current-revision inspection checklist snapshot")
+			}
 		}
 		if _, err := garage.InspectionResults(checks, answers); err != nil {
 			return err
@@ -199,6 +246,96 @@ func validateRestoredInspections(ctx context.Context, db *ent.Client, gid uuid.U
 		if issue.InspectionCheck == nil || *issue.InspectionCheck < 0 || *issue.InspectionCheck >= len(checks) ||
 			checks[*issue.InspectionCheck].Outcome != "fail" {
 			return fmt.Errorf("%w: issue inspection source must reference a failed check", garage.ErrIssueInput)
+		}
+	}
+	return nil
+}
+
+func validateRestoredIssueText(ctx context.Context, db *ent.Client, gid uuid.UUID) error {
+	scope := garageissue.HasEntityWith(entity.HasGroupWith(group.ID(gid)))
+	issues, err := db.GarageIssue.Query().Where(scope).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, issue := range issues {
+		if !slices.Contains([]string{"low", "moderate", "high", "critical"}, issue.Severity) {
+			return fmt.Errorf("invalid restored issue severity")
+		}
+		if err := errors.Join(garage.IssueText("issue title", issue.Title, 200, true),
+			garage.IssueText("issue symptoms", issue.Symptoms, 4000, false)); err != nil {
+			return err
+		}
+	}
+	followups, err := db.GarageIssueFollowup.Query().Where(garageissuefollowup.HasIssueWith(scope)).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, row := range followups {
+		if err := garage.IssueText("follow-up title", row.Title, 200, true); err != nil {
+			return err
+		}
+	}
+	transitions, err := db.GarageIssueTransition.Query().Where(garageissuetransition.HasIssueWith(scope)).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, row := range transitions {
+		required := row.State == "resolved" || row.State == "reopened"
+		if err := garage.IssueText("transition notes", row.Notes, 4000, required); err != nil {
+			return err
+		}
+	}
+	visits, err := db.GarageIssueVisit.Query().Where(garageissuevisit.HasIssueWith(scope)).
+		WithVisit(func(q *ent.ServiceVisitQuery) { q.WithEntry() }).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, row := range visits {
+		if err := errors.Join(garage.IssueText("repair visit title", row.Title, 255, true),
+			garage.IssueText("repair visit notes", row.Notes, 4000, false)); err != nil {
+			return err
+		}
+		if visit := row.Edges.Visit; visit != nil {
+			if entry := visit.Edges.Entry; entry == nil || entry.Name != row.Title ||
+				types.DateFromDBTime(entry.Date).String() != row.Date {
+				return fmt.Errorf("invalid restored linked repair visit snapshot")
+			}
+		}
+	}
+	return nil
+}
+
+func validateRestoredObservations(ctx context.Context, db *ent.Client, gid uuid.UUID) error {
+	observations, err := db.GarageObservation.Query().
+		Where(garageobservation.HasIssueWith(garageissue.HasEntityWith(entity.HasGroupWith(group.ID(gid))))).
+		All(ctx)
+	if err != nil {
+		return err
+	}
+	var needsEvidence []uuid.UUID
+	for _, row := range observations {
+		if err := errors.Join(
+			garage.IssueText("observation source", row.Source, 100, true),
+			garage.IssueText("observed symptoms", row.Symptoms, 4000, false),
+			garage.IssueText("technician finding", row.Finding, 4000, false),
+			garage.IssueText("private observation notes", row.PrivateNotes, 4000, false),
+		); err != nil {
+			return err
+		}
+		if strings.TrimSpace(row.Symptoms+row.Finding+row.PrivateNotes) == "" && row.ReadingID == nil && len(row.Codes) == 0 {
+			needsEvidence = append(needsEvidence, row.ID)
+		}
+	}
+	// Batch high-volume archives without exceeding SQLite's SQL bind limit.
+	for batch := range slices.Chunk(needsEvidence, 500) {
+		var owners []uuid.UUID
+		err := db.GarageIssueEvidence.Query().Where(garageissueevidence.ObservationIDIn(batch...)).
+			Unique(true).Select(garageissueevidence.FieldObservationID).Scan(ctx, &owners)
+		if err != nil {
+			return err
+		}
+		if len(owners) != len(batch) {
+			return fmt.Errorf("invalid empty restored issue observation")
 		}
 	}
 	return nil

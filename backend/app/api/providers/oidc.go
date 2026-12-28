@@ -506,10 +506,9 @@ func (p *OIDCProvider) startFlow(w http.ResponseWriter, r *http.Request, linkUID
 
 	// Get base URL from request
 	baseURL := p.getBaseURL(r)
-	u, _ := url.Parse(baseURL)
-	domain := u.Hostname()
-	if domain == "" {
-		domain = noPort(r.Host)
+	domain, err := oidcCookieDomain(baseURL, r.Host)
+	if err != nil {
+		return "", err
 	}
 
 	// Store state in session cookie for validation
@@ -599,10 +598,9 @@ func (p *OIDCProvider) HandleLinkCallback(w http.ResponseWriter, r *http.Request
 func (p *OIDCProvider) checkCallback(w http.ResponseWriter, r *http.Request, link bool) (baseURL, nonce, pkceVerifier, validatedState string, err error) {
 	// Helper to clear state cookie using computed domain
 	baseURL = p.getBaseURL(r)
-	u, _ := url.Parse(baseURL)
-	domain := u.Hostname()
-	if domain == "" {
-		domain = noPort(r.Host)
+	domain, err := oidcCookieDomain(baseURL, r.Host)
+	if err != nil {
+		return "", "", "", "", err
 	}
 	clearCookies := func() {
 		http.SetCookie(w, &http.Cookie{
@@ -740,6 +738,17 @@ func generatePKCEChallenge(verifier string) string {
 
 func noPort(host string) string {
 	return strings.Split(host, ":")[0]
+}
+
+func oidcCookieDomain(baseURL, host string) (string, error) {
+	parsed, err := url.Parse(baseURL)
+	if err != nil {
+		return "", fmt.Errorf("invalid OIDC callback origin: %w", err)
+	}
+	if domain := parsed.Hostname(); domain != "" {
+		return domain, nil
+	}
+	return noPort(host), nil
 }
 
 func (p *OIDCProvider) getBaseURL(r *http.Request) string {

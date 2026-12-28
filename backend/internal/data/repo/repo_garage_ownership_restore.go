@@ -41,8 +41,10 @@ var ownershipRestoreChecks = []serviceRestoreCheck{
 	{"provenance item", `SELECT COUNT(*) FROM garage_provenances p
 		JOIN entities e ON e.id = p.entity_id JOIN entity_types t ON t.id = e.entity_type_entities
 		LEFT JOIN entities part ON part.id = p.part_id
+		LEFT JOIN entity_types part_type ON part_type.id = part.entity_type_entities
 		WHERE e.group_entities = ? AND
-		(t.is_location OR e.quantity <> 1 OR (part.id IS NOT NULL AND (part.id = e.id OR part.group_entities <> e.group_entities)))`},
+		(t.is_location OR e.quantity <> 1 OR (part.id IS NOT NULL AND (part.id = e.id OR part.group_entities <> e.group_entities OR
+			part_type.is_location IS NULL OR part_type.is_location OR part.quantity <> 1)))`},
 	{"renewal predecessor or owner", `SELECT COUNT(*) FROM garage_renewal_terms r
 		JOIN entities e ON e.id = r.entity_id JOIN entity_types t ON t.id = e.entity_type_entities
 		LEFT JOIN garage_renewal_terms prev ON prev.id = r.previous_id
@@ -61,9 +63,10 @@ var ownershipRestoreChecks = []serviceRestoreCheck{
 		(prev.id IS NOT NULL AND (prev.entity_id <> c.entity_id OR prev.legacy_linked OR
 			(prev.starts_on <> '' AND c.starts_on <> '' AND prev.starts_on >= c.starts_on))) OR
 		(m.id IS NOT NULL AND (m.entity_id <> c.entity_id OR (c.usage_mode = 'absolute' AND m.mode <> 'counter'))) OR
-		(r.id IS NOT NULL AND (m.id IS NULL OR r.meter_id <> m.id)) OR
+		(r.id IS NOT NULL AND (m.id IS NULL OR r.meter_id <> m.id OR
+			(c.starts_on <> '' AND r.observed_date <> c.starts_on))) OR
 		(c.usage_source = 'mounted' AND mounted.id IS NULL) OR
-		(w.id IS NOT NULL AND (w.item_id <> c.entity_id OR c.legacy_linked OR
+		(w.id IS NOT NULL AND (w.item_id <> c.entity_id OR c.legacy_linked OR c.kind <> 'tire' OR
 			(w.warranty_distance = '' AND w.warranty_months = 0 AND w.warranty_notes = ''))))`},
 }
 
@@ -152,6 +155,14 @@ func validateRestoredWarrantyDetails(ctx context.Context, db *ent.Client, gid uu
 		return fmt.Errorf("invalid restored warranty renewal chain")
 	}
 	for _, row := range rows {
+		if row.LegacyLinked && row.Notes != "" {
+			return fmt.Errorf("invalid restored linked warranty notes")
+		}
+		if row.Kind == legacyCoverageKind && (row.StartsOn != "" || row.DurationMonths != 0 ||
+			row.DurationDays != 0 || row.UsageLimit != "" || row.UsageUnit != "" || row.UsageMode != "" ||
+			row.UsageSource != "" || row.MeterID != nil || row.BaselineReadingID != nil || row.WheelSourceID != nil) {
+			return fmt.Errorf("invalid restored legacy warranty details")
+		}
 		in := garageCoverageFields(row, &ent.Entity{})
 		if row.Kind == legacyCoverageKind && in.Lifetime {
 			// A legacy item can record lifetime and expiry simultaneously.

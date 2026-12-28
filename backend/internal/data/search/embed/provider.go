@@ -243,7 +243,7 @@ func normalizeEmbeddingsURL(raw string) (string, error) {
 }
 
 // Normalize returns an L2-normalized copy of vec. A zero-norm vector is
-// returned unchanged.
+// returned unchanged. Non-finite input yields a zero vector.
 func Normalize(vec []float32) []float32 {
 	out := make([]float32, len(vec))
 	var sum float64
@@ -255,9 +255,12 @@ func Normalize(vec []float32) []float32 {
 		copy(out, vec)
 		return out
 	}
-	inv := float32(1.0 / math.Sqrt(sum))
+	if math.IsNaN(sum) || math.IsInf(sum, 0) {
+		return out
+	}
+	norm := math.Sqrt(sum)
 	for i, v := range vec {
-		out[i] = v * inv
+		out[i] = float32(float64(v) / norm)
 	}
 	return out
 }

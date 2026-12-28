@@ -107,3 +107,53 @@ func TestReleaseMatchesIndependentReview(t *testing.T) {
 		t.Fatalf("catalog bytes differ from the independently approved release: %s", got)
 	}
 }
+
+func TestCatalogRuleSnapshotsAreIndependent(t *testing.T) {
+	base := BuiltIn()
+	vehicle := Vehicle{Kind: "automobile", Make: "BMW", Model: "M3", Market: "US", Year: 2026,
+		Profile: map[string]string{"trim": "base", "powertrain": "gasoline", "drivetrain": "RWD", propulsionSelector: "combustion"}}
+	found := base.Match(vehicle, map[string]string{"transmission": "manual"}, Normal)
+	if len(found) == 0 {
+		t.Fatal("no fixture matches")
+	}
+	key := found[0].Rule.Key
+	match := found[0].Rule
+	match.Applies.Profile["trim"] = "changed"
+	match.Limits[0].Usage[0].Amount = "0"
+	rule, ok := base.Rule(key)
+	if !ok || rule.Applies.Profile["trim"] == "changed" || rule.Limits[0].Usage[0].Amount == "0" {
+		t.Fatal("mutation of match changed catalog storage")
+	}
+	rule.Applies.Years[0] = 1900
+	rule.Limits[0].Usage[0].Amount = "0"
+	again, ok := base.Rule(key)
+	if !ok || again.Applies.Years[0] == 1900 || again.Limits[0].Usage[0].Amount == "0" {
+		t.Fatal("mutation of lookup changed catalog storage")
+	}
+}
+
+func TestCatalogOverlapUsesComponentAndPowertrainSelectors(t *testing.T) {
+	base := Scope{Kind: "automobile", Make: "Example", Model: "Model", Market: "US",
+		Powertrains: []Powertrain{{Propulsion: "hybrid", Label: "Hybrid 2"}},
+		Component:   &Component{Make: "Example", Model: "Unit", Assembly: "motor", Positions: []string{"front"}}}
+	same := cloneRule(Rule{Applies: base}).Applies
+	same.Component.Positions = []string{"front", "rear"}
+	same.Powertrains[0].Label = "HYBRID   2"
+	if !overlap(base, same) {
+		t.Fatal("overlapping selectors failed to match")
+	}
+	same.Component.Positions = []string{"rear"}
+	if overlap(base, same) {
+		t.Fatal("disjoint positions overlapped")
+	}
+	same.Component = nil
+	same.Powertrains = nil
+	same.Profile = map[string]string{propulsionSelector: "combustion"}
+	if overlap(base, same) || overlap(same, base) {
+		t.Fatal("disjoint profile propulsion overlapped")
+	}
+	vehicle := Vehicle{Kind: base.Kind, Make: base.Make, Model: base.Model, Market: base.Market, Profile: same.Profile}
+	if _, compatible := base.Match(vehicle, nil, Normal); compatible {
+		t.Fatal("incompatible supplied propulsion matched despite missing powertrain label")
+	}
+}

@@ -81,7 +81,7 @@ func saveDefinition(ctx context.Context, db *ent.Client, gid uuid.UUID, in Cable
 			if err != nil {
 				return err
 			}
-			if !catalog.HasConnector(in.Mate) || strings.TrimSpace(in.Requirements) == "" {
+			if (in.Mate != in.Key && !catalog.HasConnector(in.Mate)) || strings.TrimSpace(in.Requirements) == "" {
 				return cables.ErrInvalid
 			}
 		}

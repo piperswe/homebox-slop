@@ -67,19 +67,19 @@ func (p *HTTPRegionProvider) send(req *http.Request) ([]Region, error) {
 	if resp.StatusCode != http.StatusOK {
 		return nil, inferenceHTTPError(resp, fmt.Errorf("region provider HTTP %d", resp.StatusCode), false, false)
 	}
-	b, err := io.ReadAll(io.LimitReader(resp.Body, 65536))
+	b, err := io.ReadAll(io.LimitReader(resp.Body, 65536+1))
 	if err != nil {
-		return nil, err
+		return nil, inferenceTransportError(fmt.Errorf("region provider response read failed"), err)
 	}
 	var result struct {
-		Model string   `json:"model"`
-		Boxes []Region `json:"boxes"`
+		Model string    `json:"model"`
+		Boxes *[]Region `json:"boxes"`
 	}
-	if err := json.Unmarshal(b, &result); err != nil || result.Model != t.model || len(result.Boxes) > 128 {
+	if len(b) > 65536 || json.Unmarshal(b, &result) != nil || result.Model != t.model || result.Boxes == nil || len(*result.Boxes) > 128 {
 		return nil, fmt.Errorf("invalid region provider output")
 	}
 	valid := []Region{}
-	for _, r := range result.Boxes {
+	for _, r := range *result.Boxes {
 		if r.Valid() {
 			r.Score = 1 + max(0, min(1, r.Score))
 			valid = append(valid, r)

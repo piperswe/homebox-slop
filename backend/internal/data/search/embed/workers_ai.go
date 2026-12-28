@@ -268,22 +268,22 @@ func (p *WorkersAIImageProvider) embed(ctx context.Context, input map[string]any
 		} `json:"data"`
 	}
 	if err := p.inference.Call(ctx, input, &result); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrImageProvider, err)
 	}
 	if len(result.Data) != 1 || result.Data[0].Index == nil || *result.Data[0].Index != 0 || len(result.Data[0].Embedding) != p.dimensions || (result.Model != "" && result.Model != config.WorkersAIImageModel) {
-		return nil, fmt.Errorf("invalid Workers AI embedding shape")
+		return nil, fmt.Errorf("%w: invalid Workers AI embedding shape", ErrImageProvider)
 	}
 	vec := result.Data[0].Embedding
 	var norm float64
 	for _, v := range vec {
 		f := float64(v)
 		if math.IsNaN(f) || math.IsInf(f, 0) {
-			return nil, fmt.Errorf("invalid Workers AI vector")
+			return nil, fmt.Errorf("%w: invalid Workers AI vector", ErrImageProvider)
 		}
 		norm += f * f
 	}
 	if norm == 0 {
-		return nil, fmt.Errorf("zero Workers AI vector")
+		return nil, fmt.Errorf("%w: zero Workers AI vector", ErrImageProvider)
 	}
 	return Normalize(vec), nil
 }

@@ -202,7 +202,8 @@ func groundedPhotoJobs(gid uuid.UUID, rows []*ent.Entity) ([]groundedPhotoJob, e
 	var jobs []groundedPhotoJob
 	for _, row := range rows {
 		// Use primary plus at most two identity-grounded alternate views.
-		for _, original := range row.Edges.Attachments[:min(3, len(row.Edges.Attachments))] {
+		collected := 0
+		for _, original := range row.Edges.Attachments {
 			a, ok := photoBlobAttachment(gid, original)
 			if !ok {
 				continue
@@ -211,6 +212,10 @@ func groundedPhotoJobs(gid uuid.UUID, rows []*ent.Entity) ([]groundedPhotoJob, e
 				return nil, fmtIndexTooLarge()
 			}
 			jobs = append(jobs, groundedPhotoJob{row.ID, original.ID, a.Path})
+			collected++
+			if collected == 3 {
+				break
+			}
 		}
 	}
 	return jobs, nil

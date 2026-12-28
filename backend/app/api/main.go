@@ -400,10 +400,7 @@ func activationListener(host string) (net.Listener, error) {
 
 	listener, addrType, addrCfg, err := anyhttp.GetListener(host)
 	if err != nil {
-		// A malformed unix/sysd address falls back to binding Web.Host:Web.Port,
-		// matching how this behaved before.
-		log.Debug().Msgf("anyhttp error: %v", err)
-		return nil, nil
+		return nil, fmt.Errorf("open activation listener: %w", err)
 	}
 
 	switch addrType {

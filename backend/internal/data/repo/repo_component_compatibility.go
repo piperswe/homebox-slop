@@ -35,12 +35,13 @@ type CompatibilityPage struct {
 }
 
 func (r *GarageRepository) SaveCompatibility(ctx context.Context, tx *ent.Tx, gid, part, id uuid.UUID, in CompatibilityInput, now time.Time) (uuid.UUID, error) {
-	evidence := garage.CompatibilityEvidence{PartID: part, HostID: in.HostID, PositionID: in.RoleID, AdapterID: optionalID(in.AdapterID),
+	adapterID := optionalID(in.AdapterID)
+	evidence := garage.CompatibilityEvidence{PartID: part, HostID: in.HostID, PositionID: in.RoleID, AdapterID: adapterID,
 		State: in.State, Source: in.Source, Reference: in.Reference, Constraints: in.Constraints}
 	if err := evidence.Validate(); err != nil {
 		return uuid.Nil, err
 	}
-	for _, participant := range []uuid.UUID{part, in.HostID, optionalID(in.AdapterID)} {
+	for _, participant := range []uuid.UUID{part, in.HostID, adapterID} {
 		if participant != uuid.Nil {
 			if _, err := serviceItem(ctx, tx.Client(), gid, participant); err != nil {
 				return uuid.Nil, err
@@ -55,9 +56,13 @@ func (r *GarageRepository) SaveCompatibility(ctx context.Context, tx *ent.Tx, gi
 		if in.ExpectedRevision != 0 || role.Retired {
 			return uuid.Nil, ErrServiceRevision
 		}
-		row, err := tx.GarageCompatibilityEvidence.Create().SetGroupID(gid).SetPartID(part).SetRoleID(in.RoleID).
-			SetNillableAdapterID(in.AdapterID).SetState(garagecompatibilityevidence.State(in.State)).SetSource(garagecompatibilityevidence.Source(in.Source)).
-			SetReference(in.Reference).SetConstraints(in.Constraints).SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
+		create := tx.GarageCompatibilityEvidence.Create().SetGroupID(gid).SetPartID(part).SetRoleID(in.RoleID).
+			SetState(garagecompatibilityevidence.State(in.State)).SetSource(garagecompatibilityevidence.Source(in.Source)).
+			SetReference(in.Reference).SetConstraints(in.Constraints).SetCreatedAt(now).SetUpdatedAt(now)
+		if adapterID != uuid.Nil {
+			create.SetAdapterID(adapterID)
+		}
+		row, err := create.Save(ctx)
 		if err != nil {
 			return uuid.Nil, err
 		}
@@ -73,10 +78,10 @@ func (r *GarageRepository) SaveCompatibility(ctx context.Context, tx *ent.Tx, gi
 	q := tx.GarageCompatibilityEvidence.UpdateOneID(id).SetState(garagecompatibilityevidence.State(in.State)).
 		SetSource(garagecompatibilityevidence.Source(in.Source)).SetReference(in.Reference).SetConstraints(in.Constraints).
 		AddRevision(1).SetUpdatedAt(now)
-	if in.AdapterID == nil {
+	if adapterID == uuid.Nil {
 		q.ClearAdapterID()
 	} else {
-		q.SetAdapterID(*in.AdapterID)
+		q.SetAdapterID(adapterID)
 	}
 	return id, q.Exec(ctx)
 }

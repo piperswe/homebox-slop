@@ -58,10 +58,16 @@ func readStock(ctx context.Context, db *ent.Client, gid, id uuid.UUID) (CableSto
 }
 
 func (r *EntityRepository) CableStock(ctx context.Context, gid, id uuid.UUID) (CableStock, error) {
-	if err := cableEnabled(ctx, r.db, gid, false); err != nil {
+	tx, err := usageReadTx(ctx, r.db)
+	if err != nil {
 		return CableStock{}, err
 	}
-	return readStock(ctx, r.db, gid, id)
+	defer func() { _ = tx.Rollback() }()
+	db := tx.Client()
+	if err := cableEnabled(ctx, db, gid, false); err != nil {
+		return CableStock{}, err
+	}
+	return readStock(ctx, db, gid, id)
 }
 
 func (r *EntityRepository) MeasureCable(ctx context.Context, gid, id uuid.UUID, in CableMeasurement) (CableStock, error) {

@@ -3,6 +3,7 @@ package garage
 import (
 	"errors"
 	"fmt"
+	"math"
 	"time"
 )
 
@@ -55,6 +56,17 @@ func (i ServiceCalendarInterval) validate() error {
 		return fmt.Errorf("%w: enter a positive calendar interval of up to 1200 months and 36600 days", ErrServiceInterval)
 	}
 	return nil
+}
+
+func repeatCalendarInterval(interval ServiceCalendarInterval, repeat int, initial ServiceCalendarInterval) (ServiceCalendarInterval, error) {
+	if repeat < 0 || (repeat != 0 && (interval.Months > (math.MaxInt-initial.Months)/repeat ||
+		interval.Days > (math.MaxInt-initial.Days)/repeat)) {
+		return ServiceCalendarInterval{}, fmt.Errorf("%w: calendar interval exceeds the supported range", ErrServiceInterval)
+	}
+	return ServiceCalendarInterval{
+		Months: initial.Months + repeat*interval.Months,
+		Days:   initial.Days + repeat*interval.Days,
+	}, nil
 }
 
 func (i ServiceCalendarInterval) after(anchor time.Time) (string, error) {

@@ -453,3 +453,49 @@ func TestExplicitObjectAccessories(t *testing.T) {
 		}
 	}
 }
+
+func TestResolveIntentLocationUsesTheQualifiedOccurrence(t *testing.T) {
+	locationType := &ent.EntityType{IsLocation: true}
+	root := &ent.Entity{ID: uuid.New(), Name: "Private root"}
+	place := func(name string) *ent.Entity {
+		return &ent.Entity{ID: uuid.New(), Name: name, Edges: ent.EntityEdges{Parent: root, EntityType: locationType}}
+	}
+	dining, numbered, garage := place("Dining Room"), place("Room 2"), place("Garage")
+	rows := []*ent.Entity{root, dining, numbered, garage}
+	for _, tc := range []struct {
+		query string
+		rest  string
+		want  uuid.UUID
+	}{
+		{"dining room table in dining room", "dining room table", dining.ID},
+		{"camera at the garage", "camera", garage.ID},
+		{"camera inside our room 2", "camera", numbered.ID},
+		{"camera from my room 2", "camera", numbered.ID},
+		{"camera without lens in the dining room", "camera without lens", dining.ID},
+		{"cable excluding the dining room", "cable excluding the dining room", uuid.Nil},
+		{"cable not in room 2", "cable not in room 2", uuid.Nil},
+		{"cable outside the garage", "cable outside the garage", uuid.Nil},
+		{"garage", "garage", uuid.Nil},
+	} {
+		t.Run(tc.query, func(t *testing.T) {
+			query, places := resolveIntentLocation(tc.query, rows)
+			require.Equal(t, tc.rest, query)
+			if tc.want == uuid.Nil {
+				require.Empty(t, places)
+			} else {
+				require.Equal(t, map[uuid.UUID]bool{tc.want: true}, places)
+			}
+		})
+	}
+}
+
+func TestRobustColorSynonymsAndPlainAccessorySearch(t *testing.T) {
+	intent := buildRobustIntent("crimson camera without grey", nil)
+	require.Equal(t, []string{"red"}, intent.colors)
+	require.Equal(t, []string{"gray"}, intent.excludedColors)
+
+	require.Equal(t, "accessory:documentation", buildRobustIntent("manual", nil).kind)
+	require.Equal(t, "accessory:packaging", buildRobustIntent("box", nil).kind)
+	require.Equal(t, "tool-case", buildRobustIntent("tool box", nil).kind)
+	require.Equal(t, termCamera, buildRobustIntent("camera with box", nil).kind)
+}

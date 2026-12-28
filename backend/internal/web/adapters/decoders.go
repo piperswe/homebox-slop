@@ -17,7 +17,11 @@ var queryDecoder = schema.NewDecoder()
 
 func DecodeQuery[T any](r *http.Request) (T, error) {
 	var v T
-	err := queryDecoder.Decode(&v, r.URL.Query())
+	query := r.URL.Query()
+	// Authentication and tenant selection already consume these routing parameters.
+	query.Del("access_token")
+	query.Del("tenant")
+	err := queryDecoder.Decode(&v, query)
 	if err != nil {
 		return v, validate.NewRequestError(errors.Wrap(err, "query decoding error"), http.StatusBadRequest)
 	}
