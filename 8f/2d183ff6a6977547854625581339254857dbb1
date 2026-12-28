@@ -1,0 +1,23 @@
+.github/scripts/install-playwright-deps.sh
+  s_63cfe4bc05be83::t_b35385f8f154fe 8,10
+frontend/composables/use-label-templates.test.ts
+  s_63cfe4bc05be83::t_b4aacced65104d 178,190
+frontend/test/playwright.config.ts
+  s_63cfe4bc05be83::t_b2fcb7920f98ee 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8f2d183ff6a6977547854625581339254857dbb1",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
