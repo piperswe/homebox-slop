@@ -1,0 +1,20 @@
+mcp-apps/src/apps/inventory-explorer/InventoryExplorer.vue
+  h_cb7f8177e9a94f 22,86
+mcp-apps/src/shared/appConfig.ts
+  h_cb7f8177e9a94f 1-33
+mcp-apps/src/shared/useMcpApp.ts
+  h_cb7f8177e9a94f 9,17,33,145-146
+mcp-apps/tests/appConfig.test.ts
+  h_cb7f8177e9a94f 1-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4cafa73bd3adfae40a0794a203ff7d7d648d6574",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

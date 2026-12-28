@@ -1,0 +1,22 @@
+frontend/composables/use-auth-context.test.ts
+  h_cb7f8177e9a94f 67-83
+frontend/composables/use-auth-context.ts
+  h_cb7f8177e9a94f 179
+frontend/pages/index.vue
+  h_cb7f8177e9a94f 30,91,95-111,146-153,175,180-181,188-198,200,216-218,235-241,247,250,271,289-291,293,297,299,318-321,323-331,334-335,344-347,356,361-363,366-367,370,375,380-383,387,393,398-404,406-410,413,417-419,422,424,427,451-461,463-467,469-471,517-525,527,560,566-568,599-600,682,879,1010
+frontend/test/e2e/account-switch.browser.spec.ts
+  h_cb7f8177e9a94f 40-45,58
+frontend/test/e2e/oauth-state-safety.browser.spec.ts
+  h_cb7f8177e9a94f 1-385
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c9d1b92fee92b89a5d3d8e3294b3279a04e8771f",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
