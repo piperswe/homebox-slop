@@ -193,11 +193,17 @@
       cancel();
       inspect.value = Boolean(props.open);
       if (!source) return;
-      active.value = new AbortController();
+      const controller = new AbortController();
+      active.value = controller;
       format = kind;
       imageFallback.value = 0;
-      if (props.showPreview || inspect.value || kind !== "binary") identifying = identify();
-      else identifying = undefined;
+      identifying =
+        props.autoPreview || props.showPreview || inspect.value || kind !== "binary" ? identify() : undefined;
+      if (props.autoPreview) {
+        void identifying?.then(() => {
+          if (!controller.signal.aborted && (detected.value ?? kind) !== "binary") return loadPreview();
+        });
+      }
     },
     { immediate: true, flush: "sync" }
   );
@@ -375,7 +381,13 @@
   <div class="min-h-0 overflow-auto px-1">
     <div class="flex flex-wrap gap-2">
       <Button
-        v-if="(showPreview || needsImageDecoder) && (!autoRaster || imageFallback > 0) && !result && !mediaURL"
+        v-if="
+          !autoPreview &&
+          (showPreview || needsImageDecoder) &&
+          (!autoRaster || imageFallback > 0) &&
+          !result &&
+          !mediaURL
+        "
         variant="outline"
         :disabled="busy"
         @click="loadPreview()"
@@ -386,6 +398,9 @@
         {{ $t("components.item.attachment_preview.inspect") }}
       </Button>
     </div>
+    <p v-if="autoPreview && busy && !result && !mediaURL" role="status" class="my-2 text-sm">
+      {{ $t("components.item.attachment_preview.loading") }}
+    </p>
     <p v-if="problem" role="status" class="my-2 text-sm">
       {{
         $t(
@@ -458,6 +473,15 @@
         </div>
       </div>
       <div class="space-y-1">
+        <Button
+          v-if="autoPreview && detected === 'binary' && !result && !mediaURL"
+          variant="outline"
+          size="sm"
+          :disabled="busy"
+          @click="loadPreview()"
+        >
+          {{ $t("components.item.attachment_preview.load") }}
+        </Button>
         <Button variant="outline" size="sm" :disabled="hashBusy" @click="calculate">{{
           $t("components.item.attachment_preview.hash")
         }}</Button>

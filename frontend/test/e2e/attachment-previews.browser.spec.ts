@@ -255,9 +255,9 @@ test("renders real local worker content, blocks outbound HTML and hashes the ori
   });
   await page.goto(`/item/${fixture.itemId}?tab=attachments`);
   let dialog = await openRow(page, "safe.html", "View attachment");
-  await dialog.getByRole("button", { name: "Load preview" }).click();
   const frame = dialog.frameLocator("iframe[sandbox]");
   await expect(frame.getByRole("heading", { name: "Local preview" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Load preview" })).toHaveCount(0);
   await expect(frame.locator("a")).not.toHaveAttribute("href", /./);
   await expect(frame.locator("img, form, script")).toHaveCount(0);
   expect(external).toEqual([]);
@@ -280,7 +280,6 @@ test("renders real local worker content, blocks outbound HTML and hashes the ori
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await page.goto(`/location/${fixture.locationId}/edit`);
   dialog = await openRow(page, "message.eml", "View attachment");
-  await dialog.getByRole("button", { name: "Load preview" }).click();
   await expect(dialog.getByText("Local mail body")).toBeVisible();
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
   dialog = await openRow(page, "clip.mp4", "View video");
@@ -309,7 +308,6 @@ test("announces attachment audio and preserves the original category", async ({ 
   await page.goto(`/item/${fixture.itemId}?tab=attachments`);
   for (const [extension, mime] of audioFiles) {
     const dialog = await openRow(page, `test-tone.${extension}`, "View attachment");
-    await dialog.getByRole("button", { name: "Load preview" }).click();
     const audio = dialog.locator("audio");
     await expect(audio).toHaveAttribute("src", /^blob:/);
     if (await audio.evaluate((element: HTMLAudioElement, type) => element.canPlayType(type!), mime)) {
@@ -338,29 +336,37 @@ test("cancels the active preview, then deletes only the confirmed attachment", a
   );
   await setSessionCookies(page, fixture.session);
   await page.goto(`/item/${fixture.itemId}?tab=attachments`);
-  let unblock = () => {};
-  const pause = new Promise<void>(resolve => {
-    unblock = resolve;
+  const slowURL = (url: URL) => url.pathname.endsWith(`/attachments/${slow}`);
+  let fullReads = 0;
+  page.on("request", request => {
+    if (slowURL(new URL(request.url())) && request.method() === "GET" && !request.headers().range) fullReads++;
   });
-  const started = page.waitForRequest(
-    request => request.url().includes(`/attachments/${slow}?`) && !request.headers().range
-  );
-  await page.route(
-    url => url.pathname.endsWith(`/attachments/${slow}`),
-    async route => {
-      if (route.request().method() === "GET" && !route.request().headers().range) await pause;
+  for (const pauseRange of [true, false]) {
+    const pause = Promise.withResolvers<void>();
+    const started = page.waitForRequest(
+      request => slowURL(new URL(request.url())) && Boolean(request.headers().range) === pauseRange
+    );
+    await page.route(slowURL, async route => {
+      if (route.request().method() === "GET" && Boolean(route.request().headers().range) === pauseRange)
+        await pause.promise;
       await route.continue().catch(() => {});
+    });
+    try {
+      const dialog = await openRow(page, "slow.json", "View attachment");
+      await started;
+      if (!pauseRange) await expect(dialog.getByRole("status").filter({ hasText: "Loading preview" })).toBeVisible();
+      await dialog.getByRole("button", { name: "Close", exact: true }).click();
+      await expect(dialog).toBeHidden();
+      expect(fullReads).toBe(pauseRange ? 0 : 1);
+    } finally {
+      pause.resolve();
+      await page.unrouteAll({ behavior: "wait" });
     }
-  );
-  let dialog = await openRow(page, "slow.json", "View attachment");
-  await dialog.getByRole("button", { name: "Load preview" }).click();
-  await started;
-  await dialog.getByRole("button", { name: "Close", exact: true }).click();
-  unblock();
-  dialog = await openRow(page, "keep.json", "View attachment");
-  await dialog.getByRole("button", { name: "Load preview" }).click();
+  }
+  const dialog = await openRow(page, "keep.json", "View attachment");
   await expect(dialog.getByText(/current result/)).toBeVisible();
   await expect(dialog.getByText(/stale result/)).toHaveCount(0);
+  expect(fullReads).toBe(1);
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toBeVisible();
@@ -467,7 +473,6 @@ test("preserves literal text and renders a long GPX track without an oversized w
   await expect(dialog.getByText(literal)).toBeVisible();
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
   dialog = await openRow(page, "two-hour-track.gpx", "View attachment");
-  await dialog.getByRole("button", { name: "Load preview" }).click();
   const map = dialog.locator('svg[role="img"]');
   await expect(map.locator("polyline")).toBeVisible();
   await expect(map.locator("path")).toHaveAttribute("vector-effect", "non-scaling-stroke");
@@ -475,7 +480,6 @@ test("preserves literal text and renders a long GPX track without an oversized w
   await expect(dialog.getByText("This preview shows a subset of the file.")).toHaveCount(0);
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
   dialog = await openRow(page, "over-limit.kml", "View attachment");
-  await dialog.getByRole("button", { name: "Load preview" }).click();
   await expect(dialog.locator('svg[role="img"] polyline')).toBeVisible();
   await expect(dialog.getByText("This preview shows a subset of the file.")).toBeVisible();
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
@@ -546,15 +550,13 @@ test("loads only the preview assets needed for the active attachment", async ({ 
 
   assets.length = 0;
   dialog = await openRow(page, "firmware.bin", "View attachment");
-  await expect(dialog.getByText("SHA-256", { exact: false }).first()).toBeVisible();
+  await expect(dialog.getByText("BINARY", { exact: true })).toBeVisible();
   expect(assets).toEqual([]);
   await close(dialog);
 
   async function preview(name: string) {
     assets.length = 0;
-    const dialog = await openRow(page, name, "View attachment");
-    await dialog.getByRole("button", { name: "Load preview" }).click();
-    return dialog;
+    return openRow(page, name, "View attachment");
   }
   function workers() {
     return assets.filter(name => !name.startsWith("preview-") && name !== "manifest.json");
@@ -622,7 +624,6 @@ test("keeps unsaved edits and dialog controls when a preview chunk fails", async
     const input = page.getByRole("textbox", { name: /^Name\b/ });
     await input.fill("Unsaved attachment edit");
     const dialog = await openRow(page, name, action);
-    if (action === "View attachment") await dialog.getByRole("button", { name: "Load preview" }).click();
     await expect(dialog.getByRole("status").filter({ hasText: "Reload HomeBox" })).toBeVisible();
     await expect(dialog.getByRole("link", { name: "Download" })).toBeVisible();
     await dialog.getByRole("button", { name: "File information" }).click();
@@ -634,11 +635,36 @@ test("keeps unsaved edits and dialog controls when a preview chunk fails", async
   }
 });
 
+test("reports an unavailable automatic preview after attachment reads fail", async ({ page, request }) => {
+  const fixture = await createFixture(request);
+  const id = await fixture.upload(
+    fixture.itemId,
+    "unavailable.json",
+    "manual",
+    Buffer.from('{"preview":true}'),
+    "application/json"
+  );
+  await setSessionCookies(page, fixture.session);
+  const ranges: (string | undefined)[] = [];
+  await page.route(
+    url => url.pathname.endsWith(`/attachments/${id}`),
+    route => {
+      ranges.push(route.request().headers().range);
+      return route.fulfill({ status: 503 });
+    }
+  );
+  await page.goto(`/item/${fixture.itemId}?tab=attachments`);
+  const dialog = await openRow(page, "unavailable.json", "View attachment");
+  await expect(dialog.getByRole("status")).toContainText("This preview is unavailable.");
+  expect(ranges).toEqual([expect.stringMatching(/^bytes=0-/), undefined]);
+});
+
 test("makes compound previews reachable behind mismatched PDF and text hints", async ({ page, request }) => {
   const fixture = await createFixture(request);
   const word = await readFile(fixtureFile("simple-list.doc"));
   await fixture.upload(fixture.itemId, "renamed.pdf", "manual", word, "application/pdf");
   await fixture.upload(fixture.itemId, "renamed.txt", "manual", word, "text/plain");
+  await fixture.upload(fixture.itemId, "renamed.bin", "manual", word, "application/octet-stream");
   await fixture.upload(
     fixture.itemId,
     "sheet.pdf",
@@ -657,15 +683,18 @@ test("makes compound previews reachable behind mismatched PDF and text hints", a
   for (const [name, label, content, worker] of [
     ["renamed.pdf", "View PDF", "First item", "office-legacy."],
     ["renamed.txt", "View text file", "First item", "office-legacy."],
+    ["renamed.bin", "View attachment", "First item", "office-legacy."],
     ["sheet.pdf", "View PDF", "replaceMe", "sheet."],
   ] as const) {
     assets.length = 0;
     const dialog = await openRow(page, name, label);
-    const button = dialog.getByRole("button", { name: "Load preview" });
-    await expect(button).toBeVisible();
-    expect(assets).toEqual([]);
-    expect(await takeWorkers()).toEqual([]);
-    await button.click();
+    if (label !== "View attachment") {
+      const button = dialog.getByRole("button", { name: "Load preview" });
+      await expect(button).toBeVisible();
+      expect(assets).toEqual([]);
+      expect(await takeWorkers()).toEqual([]);
+      await button.click();
+    }
     await expect(dialog.getByText(content, { exact: false })).toBeVisible();
     expect(await takeWorkers()).toContainEqual(expect.stringContaining(worker));
     expect(assets).not.toContainEqual(expect.stringMatching(/preview-(?:PdfViewer|TextViewer)/));
@@ -706,11 +735,13 @@ test("routes OpenDocument archives by container when filenames suggest PDF or te
     ] as const) {
       assets.length = 0;
       const dialog = await openRow(page, filename + suffix, label);
-      const button = dialog.getByRole("button", { name: "Load preview" });
-      await expect(button).toBeVisible();
-      expect(assets).toEqual([]);
-      expect(await takeWorkers()).toEqual([]);
-      await button.click();
+      if (label !== "View attachment") {
+        const button = dialog.getByRole("button", { name: "Load preview" });
+        await expect(button).toBeVisible();
+        expect(assets).toEqual([]);
+        expect(await takeWorkers()).toEqual([]);
+        await button.click();
+      }
       if (filename.endsWith(".odt")) {
         await expect(dialog.frameLocator("iframe").getByText(content)).toBeVisible();
       } else {
@@ -815,7 +846,6 @@ test("organizes a driver archive without changing the original bytes", async ({ 
   await expect(page.getByText("Drivers", { exact: true })).toBeVisible();
   await expect(page.getByText(filename, { exact: true })).toBeVisible();
   const dialog = await openRow(page, "Renamed adapter package", "View attachment");
-  await dialog.getByRole("button", { name: "Load preview" }).click();
   await expect(dialog.getByText("first.txt", { exact: false }).first()).toBeVisible();
 
   const other = await createFixture(request);
