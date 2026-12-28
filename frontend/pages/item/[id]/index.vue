@@ -358,6 +358,7 @@
           return {
             type: "link",
             name: field.name,
+            literalName: true,
             text: url.text,
             href: url.url,
           } as AnyDetail;
@@ -365,6 +366,7 @@
 
         return {
           name: field.name,
+          literalName: true,
           text: field.textValue,
         };
       }),

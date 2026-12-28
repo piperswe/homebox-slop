@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 
 test.use({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, hasTouch: true });

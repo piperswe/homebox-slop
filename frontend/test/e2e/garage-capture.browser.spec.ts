@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../playwright";
 import { setSessionCookies } from "./session";
 import type {
   CaptureConfirmation,

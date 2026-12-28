@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, test, type Locator, type Page, type Request } from "@playwright/test";
+import { allowLocaleFallback, expect, test, type Locator, type Page, type Request } from "../playwright";
 import { setSessionCookies } from "./session";
 
 test.use({ serviceWorkers: "block" });
@@ -418,6 +418,7 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
     `/item/${tip}?tab=equipment`
   );
 
+  allowLocaleFallback("nb-NO");
   await page.addInitScript(() => {
     const key = "homebox/preferences/location";
     const preferences = JSON.parse(localStorage.getItem(key) ?? "{}");
@@ -444,6 +445,7 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
   });
   await page.goto(`/item/${id}?tab=equipment`);
   await expect(page.getByRole("region", { name: "Kabelprofil", exact: true })).toContainText("Camera dock");
+  await expect(page.getByRole("tab", { name: "Overview", exact: true })).toBeVisible();
 });
 
 test("Cable Library previews a mixed test and preserves correction history", async ({ page, browserName }) => {
@@ -609,6 +611,7 @@ test("Cable Library restores exact filters and keeps declarations separate from 
   await expect(page.getByText(/No cable matched/)).toBeVisible();
   await expect(item).toHaveCount(0);
 
+  allowLocaleFallback("nb-NO");
   await page.addInitScript(() => {
     const key = "homebox/preferences/location";
     const preferences = JSON.parse(localStorage.getItem(key) ?? "{}");

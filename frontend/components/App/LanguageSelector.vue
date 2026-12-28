@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { computed } from "vue";
+  import { useI18n } from "vue-i18n";
   import * as Locales from "date-fns/locale";
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
   import { Label } from "@/components/ui/label";
@@ -10,7 +11,13 @@
   import { useViewPreferences } from "~~/composables/use-preferences";
 
   const preferences = useViewPreferences();
+  const { t, te } = useI18n();
   const dateFormats = DATE_FORMATS;
+
+  function nativeLanguageName(locale: string) {
+    const key = `languages.${locale}`;
+    return t(key, 1, { locale: te(key, locale) ? locale : "en" });
+  }
 
   const locales = computed(() =>
     Object.values(Locales).map(l => {
@@ -81,7 +88,7 @@
       </SelectTrigger>
       <SelectContent>
         <SelectItem v-for="lang in $i18n.availableLocales" :key="lang" :value="lang">
-          {{ $t(`languages.${lang}`) }} ({{ $t(`languages.${lang}`, 1, { locale: lang }) }})
+          {{ $t(`languages.${lang}`) }} ({{ nativeLanguageName(lang) }})
         </SelectItem>
       </SelectContent>
     </Select>

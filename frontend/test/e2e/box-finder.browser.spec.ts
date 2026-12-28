@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../playwright";
 import type { WriteInputBarcodeFormat } from "zxing-wasm/writer";
 import { renderBarcode, type RasterBarcode } from "./barcode";
 import { expectCameraFrame, expectPlayingCamera } from "./camera-preview";
