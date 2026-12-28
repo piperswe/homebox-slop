@@ -1,0 +1,31 @@
+frontend/lib/value/model.test.ts
+  s_1f2025190560dd::t_4cd81b200bd56a 116-117,119,124-134
+  s_1f2025190560dd::t_d6a5925609c44b 135-136
+frontend/test/e2e/value.browser.spec.ts
+  s_1f2025190560dd::t_4cd81b200bd56a 153-162,177-178,182-185,192-197
+docs/src/content/docs/en/user-guide/value.mdx
+  s_1f2025190560dd::t_c2038c8d8937cb 19
+frontend/pages/value.vue
+  s_1f2025190560dd::t_c2038c8d8937cb 90,253
+frontend/components/Value/ItemTable.vue
+  s_1f2025190560dd::t_c2038c8d8937cb 32,37,42,65,69,74
+frontend/lib/value/model.ts
+  s_1f2025190560dd::t_e8de37c87aac09 116
+  s_1f2025190560dd::t_c2038c8d8937cb 27,117-118,125,127,133,135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0033fced0ebf44791d129fb633197b16c9809932",
+  "prompts": {},
+  "sessions": {
+    "s_1f2025190560dd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bb61-dac1-7de1-a95c-a63278b519a2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
