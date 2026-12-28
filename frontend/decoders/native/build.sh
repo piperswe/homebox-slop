@@ -161,6 +161,9 @@ for memory in 256 512; do
     cmake --build build --parallel "$jobs"
     cp build/Release/occt-import-js.js "$out/occt-$memory.js"
     cp build/Release/occt-import-js.wasm "$out/occt-$memory.wasm"
+    # Keep the objects but force the next heap variant to link, including
+    # when Make sees the regenerated link command in the same timestamp tick.
+    rm build/Release/occt-import-js.js build/Release/occt-import-js.wasm
 done
 
 # Corresponding source and linker inputs are distributed alongside the
