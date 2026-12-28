@@ -38,7 +38,7 @@ func attachmentOrganizationError(w http.ResponseWriter, err error) error {
 	case errors.Is(err, repo.ErrAttachmentRetry):
 		w.Header().Set("Retry-After", "1")
 		return validate.NewRequestError(err, http.StatusServiceUnavailable)
-	case errors.Is(err, repo.ErrAttachmentReceiptUnavailable):
+	case errors.Is(err, repo.ErrAttachmentReceiptUnavailable), errors.Is(err, repo.ErrAttachmentReferenced):
 		return validate.NewRequestError(err, http.StatusConflict)
 	case ent.IsNotFound(err), errors.Is(err, repo.ErrInvalidAttachmentReference):
 		return attachmentNotFound()

@@ -480,7 +480,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				}
 				return map[string]any{
 					"attachmentId": outcome.AttachmentID, "deduplicated": outcome.Deduplicated, "sha256": outcome.SHA256,
-					"differences": outcome.Differences, attTypeAttachment: buildAttachmentInfoFromEnt(ctx, env, bucket, sc.GID, itemID, created),
+					"differences": outcome.Differences, "originalFilenameUnknown": outcome.OriginalFilenameUnknown, attTypeAttachment: buildAttachmentInfoFromEnt(ctx, env, bucket, sc.GID, itemID, created),
 				}, nil
 			},
 		},

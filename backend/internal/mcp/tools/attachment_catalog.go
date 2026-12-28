@@ -30,7 +30,7 @@ func attachmentToolError(err error) error {
 		return NewStructuredError(errCodeValidation, err.Error())
 	case errors.Is(err, repo.ErrAttachmentRetry):
 		return NewStructuredError("retryable", err.Error())
-	case errors.Is(err, repo.ErrAttachmentReceiptUnavailable):
+	case errors.Is(err, repo.ErrAttachmentReceiptUnavailable), errors.Is(err, repo.ErrAttachmentReferenced):
 		return NewStructuredError(errCodeConflict, err.Error())
 	case ent.IsNotFound(err), errors.Is(err, repo.ErrInvalidAttachmentReference):
 		return NewStructuredError(errCodeNotFound, "attachment or category is unavailable")
@@ -141,7 +141,7 @@ func attachmentCatalogTools(env *Env) []ToolDef {
 		},
 		{
 			Name: "attachments_search", Description: "Filter authorized collection attachments and return matching IDs and category counts.", Annotations: read,
-			InputSchema: schemaObj(map[string]any{"query": propStr("Search title, filename or description"), "category": propStr("Built-in key or custom UUID"),
+			InputSchema: schemaObj(map[string]any{"entityId": propSafeID("Optional item or location UUID"), "query": propStr("Search title, filename or description"), "category": propStr("Built-in key or custom UUID"),
 				keyDescription: propStr("Description substring"), "dateFrom": propStr("Earliest date YYYY-MM-DD"), "dateTo": propStr("Latest date YYYY-MM-DD"),
 				"version": propStr("Version"), "vendor": propStr("Vendor"), "platform": propStr("Platform"), "os": propStr("OS family"),
 				"osVersion": propStr("Exact normalized OS version"), "architecture": propStr("Architecture"), "offset": propInt("Results to skip", intPtr(0), nil),
@@ -155,7 +155,14 @@ func attachmentCatalogTools(env *Env) []ToolDef {
 				if err := decodeAttachmentToolArgs(args, &filter); err != nil {
 					return nil, err
 				}
-				result, err := env.Repos.Attachments.Search(ctx, sc.GID, uuid.Nil, filter)
+				var entityID uuid.UUID
+				if raw, ok := getString(args, "entityId"); ok {
+					entityID, err = uuid.Parse(raw)
+					if err != nil || entityID == uuid.Nil {
+						return nil, NewStructuredError(errCodeValidation, "invalid entityId")
+					}
+				}
+				result, err := env.Repos.Attachments.Search(ctx, sc.GID, entityID, filter)
 				return result, attachmentToolError(err)
 			},
 		},

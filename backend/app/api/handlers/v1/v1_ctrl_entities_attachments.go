@@ -227,7 +227,15 @@ func (ctrl *V1Controller) handleAttachmentFileMutation(replace bool) errchain.Ha
 			if err := json.Unmarshal([]byte(r.FormValue("replacement")), &input); err != nil {
 				return validate.NewRequestError(err, http.StatusUnprocessableEntity)
 			}
+			for _, field := range []string{"details", "title", "customCategoryId", "type", "primary", "deduplicate"} {
+				if _, present := r.MultipartForm.Value[field]; present {
+					return validate.NewRequestError(fmt.Errorf("%w: set %s in replacement JSON", repo.ErrInvalidAttachmentDetails, field), http.StatusUnprocessableEntity)
+				}
+			}
 			if attachmentName != "" {
+				if input.Filename != "" && input.Filename != attachmentName {
+					return validate.NewRequestError(repo.ErrInvalidAttachmentDetails, http.StatusUnprocessableEntity)
+				}
 				input.Filename = attachmentName
 			}
 			result, err := ctrl.repo.Attachments.ReplaceOrganized(ctx, ctx.GID, id, attachmentID, input, file)

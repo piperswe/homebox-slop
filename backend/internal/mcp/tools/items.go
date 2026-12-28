@@ -24,21 +24,31 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 			Write:       false,
 			UI:          &ToolUIMeta{ResourceURI: "ui://homebox/inventory-explorer.html"},
 			InputSchema: schemaObj(map[string]any{
-				"q":                propStr("Search query text; prefix asset ID with # for exact lookup"),
-				keyIsLocation:      propBool("List locations (true) instead of items. Defaults to items only."),
-				"parentIds":        propStrArray("Filter by parent location UUIDs", 0),
-				keyTagIDs:          propStrArray("Filter by tag UUIDs", 0),
-				"entityTypeIds":    propStrArray("Filter by entity type UUIDs", 0),
-				"matchAllTags":     propBool("Require all specified tags (AND)"),
-				"negateTags":       propBool("Exclude specified tags"),
-				"onlyWithoutPhoto": propBool("Only entities without a photo"),
-				"onlyWithPhoto":    propBool("Only entities with a photo"),
-				keyIncludeArchived: propBool("Include archived entities"),
-				"sortBy":           propStr("Sort field"),
-				"orderBy":          propStr("Order field"),
-				"orderDirection":   propStr("asc or desc"),
-				"page":             propInt("Page number (1-based)", intPtr(1), nil),
-				"pageSize":         propInt("Items per page (default 50, max 200)", intPtr(1), intPtr(200)),
+				"q":                      propStr("Search query text; prefix asset ID with # for exact lookup"),
+				keyIsLocation:            propBool("List locations (true) instead of items. Defaults to items only."),
+				"parentIds":              propStrArray("Filter by parent location UUIDs", 0),
+				keyTagIDs:                propStrArray("Filter by tag UUIDs", 0),
+				"entityTypeIds":          propStrArray("Filter by entity type UUIDs", 0),
+				"matchAllTags":           propBool("Require all specified tags (AND)"),
+				"negateTags":             propBool("Exclude specified tags"),
+				"onlyWithoutPhoto":       propBool("Only entities without a photo"),
+				"onlyWithPhoto":          propBool("Only entities with a photo"),
+				keyIncludeArchived:       propBool("Include archived entities"),
+				"sortBy":                 propStr("Sort field"),
+				"orderBy":                propStr("Order field"),
+				"orderDirection":         propStr("asc or desc"),
+				"page":                   propInt("Page number (1-based)", intPtr(1), nil),
+				"pageSize":               propInt("Items per page (default 50, max 200)", intPtr(1), intPtr(200)),
+				"attachmentCategory":     propStr("Category key or custom UUID"),
+				"attachmentDescription":  propStr("Description substring"),
+				"attachmentDateFrom":     propStr("Earliest attachment date YYYY-MM-DD"),
+				"attachmentDateTo":       propStr("Latest attachment date YYYY-MM-DD"),
+				"attachmentVersion":      propStr("Attachment version"),
+				"attachmentVendor":       propStr("Attachment vendor"),
+				"attachmentPlatform":     propStr("Compatibility platform"),
+				"attachmentOS":           propStr("Compatibility OS family"),
+				"attachmentOSVersion":    propStr("Exact normalized OS version"),
+				"attachmentArchitecture": propStr("Compatibility architecture"),
 			}),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				sc, err := authContext(ctx)
@@ -104,7 +114,18 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				} else {
 					q.EntityTypeIDs = ids
 				}
-				return env.Repos.Entities.QueryByGroup(ctx, sc.GID, q)
+				q.AttachmentCategory, _ = getString(args, "attachmentCategory")
+				q.AttachmentDescription, _ = getString(args, "attachmentDescription")
+				q.AttachmentDateFrom, _ = getString(args, "attachmentDateFrom")
+				q.AttachmentDateTo, _ = getString(args, "attachmentDateTo")
+				q.AttachmentVersion, _ = getString(args, "attachmentVersion")
+				q.AttachmentVendor, _ = getString(args, "attachmentVendor")
+				q.AttachmentPlatform, _ = getString(args, "attachmentPlatform")
+				q.AttachmentOS, _ = getString(args, "attachmentOS")
+				q.AttachmentOSVersion, _ = getString(args, "attachmentOSVersion")
+				q.AttachmentArchitecture, _ = getString(args, "attachmentArchitecture")
+				result, err := env.Repos.Entities.QueryByGroup(ctx, sc.GID, q)
+				return result, attachmentToolError(err)
 			},
 		},
 		{

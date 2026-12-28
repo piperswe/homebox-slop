@@ -49,7 +49,7 @@ CREATE TABLE attachment_upload_receipts (
     group_id uuid NOT NULL CONSTRAINT attachment_upload_receipts_groups_group REFERENCES "groups"(id) ON DELETE CASCADE,
     entity_id uuid NOT NULL, principal varchar(255) NOT NULL, operation varchar(32) NOT NULL,
     request_key varchar(255) NOT NULL, payload_digest varchar(64) NOT NULL, result_id uuid NOT NULL,
-    deduplicated boolean NOT NULL, expires_at timestamptz NOT NULL
+    deduplicated boolean NOT NULL, differences jsonb, original_filename_unknown boolean NOT NULL DEFAULT false, expires_at timestamptz NOT NULL
 );
 CREATE UNIQUE INDEX attachment_upload_request ON attachment_upload_receipts (group_id, entity_id, principal, operation, request_key);
 CREATE INDEX attachment_upload_expiry ON attachment_upload_receipts (expires_at);

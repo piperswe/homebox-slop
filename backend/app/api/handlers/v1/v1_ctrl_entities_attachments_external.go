@@ -81,6 +81,12 @@ func (ctrl *V1Controller) HandleEntityAttachmentExternalCreate() errchain.Handle
 			}
 		}
 
+		if body.Title.Present && body.Details.Title.Present {
+			return ExternalAttachmentResponse{}, validate.NewRequestError(repo.ErrInvalidAttachmentDetails, http.StatusUnprocessableEntity)
+		}
+		if body.Details.Title.Present {
+			body.Title = body.Details.Title
+		}
 		title := repo.RedactExternalAttachmentURL(body.ExternalID)
 		if body.Title.Present {
 			title = ""

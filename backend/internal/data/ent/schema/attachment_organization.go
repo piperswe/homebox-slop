@@ -93,6 +93,8 @@ func (AttachmentUploadReceipt) Fields() []ent.Field {
 		field.String("payload_digest").NotEmpty().MaxLen(64).Immutable(),
 		field.UUID("result_id", uuid.UUID{}).Immutable(),
 		field.Bool("deduplicated").Immutable(),
+		field.JSON("differences", []string{}).Optional().Immutable(),
+		field.Bool("original_filename_unknown").Default(false).Immutable(),
 		field.Time("expires_at").Immutable(),
 	}
 }

@@ -69,6 +69,16 @@ func (r *AttachmentRepo) ReplaceOrganized(ctx context.Context, gid, entityID, id
 	if old.Revision != *input.ExpectedRevision {
 		return AttachmentReplacementResult{}, &AttachmentConflict{ID: id, Revision: old.Revision}
 	}
+	for key, decision := range input.Decisions {
+		switch key {
+		case "filename", "version", "date", "dateKind", "checksum", "checksumAlgorithm", "releaseDate", "captureDate", "targets":
+		default:
+			return AttachmentReplacementResult{}, fmt.Errorf("%w: unknown replacement field %q", ErrInvalidAttachmentDetails, key)
+		}
+		if decision != "keep" && decision != replacementClear {
+			return AttachmentReplacementResult{}, fmt.Errorf("%w: invalid replacement decision for %q", ErrInvalidAttachmentDetails, key)
+		}
+	}
 	edit := input.Edit
 	cleared, missing := []string{}, []string{}
 	if input.Filename != "" && input.Decisions["filename"] != "" {
@@ -108,7 +118,13 @@ func (r *AttachmentRepo) ReplaceOrganized(ctx context.Context, gid, entityID, id
 	}
 	incoming := map[string]any{}
 	if edit.Metadata.Value != nil {
-		incoming = *edit.Metadata.Value
+		for key, value := range *edit.Metadata.Value {
+			incoming[key] = value
+		}
+	} else if edit.Metadata.Present {
+		for key := range metadata {
+			incoming[key] = nil
+		}
 	}
 	for _, key := range []string{"checksum", "checksumAlgorithm", "releaseDate", "captureDate"} {
 		oldValue, _ := metadata[key].(string)
@@ -125,8 +141,9 @@ func (r *AttachmentRepo) ReplaceOrganized(ctx context.Context, gid, entityID, id
 		if err := replacementString(oldValue, key, &field, input.Decisions, &cleared, &missing); err != nil {
 			return AttachmentReplacementResult{}, err
 		}
-		if field.Present && field.Value == nil {
+		if field.Present && (field.Value == nil || *field.Value == "") {
 			delete(metadata, key)
+			delete(incoming, key)
 		}
 	}
 	for key, value := range incoming {

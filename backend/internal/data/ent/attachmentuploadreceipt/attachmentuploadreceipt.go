@@ -35,6 +35,10 @@ const (
 	FieldResultID = "result_id"
 	// FieldDeduplicated holds the string denoting the deduplicated field in the database.
 	FieldDeduplicated = "deduplicated"
+	// FieldDifferences holds the string denoting the differences field in the database.
+	FieldDifferences = "differences"
+	// FieldOriginalFilenameUnknown holds the string denoting the original_filename_unknown field in the database.
+	FieldOriginalFilenameUnknown = "original_filename_unknown"
 	// FieldExpiresAt holds the string denoting the expires_at field in the database.
 	FieldExpiresAt = "expires_at"
 	// EdgeGroup holds the string denoting the group edge name in mutations.
@@ -63,6 +67,8 @@ var Columns = []string{
 	FieldPayloadDigest,
 	FieldResultID,
 	FieldDeduplicated,
+	FieldDifferences,
+	FieldOriginalFilenameUnknown,
 	FieldExpiresAt,
 }
 
@@ -91,6 +97,8 @@ var (
 	RequestKeyValidator func(string) error
 	// PayloadDigestValidator is a validator for the "payload_digest" field. It is called by the builders before save.
 	PayloadDigestValidator func(string) error
+	// DefaultOriginalFilenameUnknown holds the default value on creation for the "original_filename_unknown" field.
+	DefaultOriginalFilenameUnknown bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -151,6 +159,11 @@ func ByResultID(opts ...sql.OrderTermOption) OrderOption {
 // ByDeduplicated orders the results by the deduplicated field.
 func ByDeduplicated(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDeduplicated, opts...).ToFunc()
+}
+
+// ByOriginalFilenameUnknown orders the results by the original_filename_unknown field.
+func ByOriginalFilenameUnknown(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOriginalFilenameUnknown, opts...).ToFunc()
 }
 
 // ByExpiresAt orders the results by the expires_at field.

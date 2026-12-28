@@ -566,6 +566,10 @@ func init() {
 			return nil
 		}
 	}()
+	// attachmentuploadreceiptDescOriginalFilenameUnknown is the schema descriptor for original_filename_unknown field.
+	attachmentuploadreceiptDescOriginalFilenameUnknown := attachmentuploadreceiptFields[9].Descriptor()
+	// attachmentuploadreceipt.DefaultOriginalFilenameUnknown holds the default value on creation for the original_filename_unknown field.
+	attachmentuploadreceipt.DefaultOriginalFilenameUnknown = attachmentuploadreceiptDescOriginalFilenameUnknown.Default.(bool)
 	// attachmentuploadreceiptDescID is the schema descriptor for id field.
 	attachmentuploadreceiptDescID := attachmentuploadreceiptMixinFields0[0].Descriptor()
 	// attachmentuploadreceipt.DefaultID holds the default value on creation for the id field.

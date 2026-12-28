@@ -98,6 +98,9 @@ func (_u *AttachmentUploadReceiptUpdate) sqlSave(ctx context.Context) (_node int
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(attachmentuploadreceipt.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if _u.mutation.DifferencesCleared() {
+		_spec.ClearField(attachmentuploadreceipt.FieldDifferences, field.TypeJSON)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{attachmentuploadreceipt.Label}
@@ -217,6 +220,9 @@ func (_u *AttachmentUploadReceiptUpdateOne) sqlSave(ctx context.Context) (_node 
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(attachmentuploadreceipt.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if _u.mutation.DifferencesCleared() {
+		_spec.ClearField(attachmentuploadreceipt.FieldDifferences, field.TypeJSON)
 	}
 	_node = &AttachmentUploadReceipt{config: _u.config}
 	_spec.Assign = _node.assignValues

@@ -6273,25 +6273,28 @@ func (m *AttachmentTargetMutation) ResetEdge(name string) error {
 // AttachmentUploadReceiptMutation represents an operation that mutates the AttachmentUploadReceipt nodes in the graph.
 type AttachmentUploadReceiptMutation struct {
 	config
-	op             Op
-	typ            string
-	id             *uuid.UUID
-	created_at     *time.Time
-	updated_at     *time.Time
-	entity_id      *uuid.UUID
-	principal      *string
-	operation      *string
-	request_key    *string
-	payload_digest *string
-	result_id      *uuid.UUID
-	deduplicated   *bool
-	expires_at     *time.Time
-	clearedFields  map[string]struct{}
-	group          *uuid.UUID
-	clearedgroup   bool
-	done           bool
-	oldValue       func(context.Context) (*AttachmentUploadReceipt, error)
-	predicates     []predicate.AttachmentUploadReceipt
+	op                        Op
+	typ                       string
+	id                        *uuid.UUID
+	created_at                *time.Time
+	updated_at                *time.Time
+	entity_id                 *uuid.UUID
+	principal                 *string
+	operation                 *string
+	request_key               *string
+	payload_digest            *string
+	result_id                 *uuid.UUID
+	deduplicated              *bool
+	differences               *[]string
+	appenddifferences         []string
+	original_filename_unknown *bool
+	expires_at                *time.Time
+	clearedFields             map[string]struct{}
+	group                     *uuid.UUID
+	clearedgroup              bool
+	done                      bool
+	oldValue                  func(context.Context) (*AttachmentUploadReceipt, error)
+	predicates                []predicate.AttachmentUploadReceipt
 }
 
 var _ ent.Mutation = (*AttachmentUploadReceiptMutation)(nil)
@@ -6758,6 +6761,107 @@ func (m *AttachmentUploadReceiptMutation) ResetDeduplicated() {
 	m.deduplicated = nil
 }
 
+// SetDifferences sets the "differences" field.
+func (m *AttachmentUploadReceiptMutation) SetDifferences(s []string) {
+	m.differences = &s
+	m.appenddifferences = nil
+}
+
+// Differences returns the value of the "differences" field in the mutation.
+func (m *AttachmentUploadReceiptMutation) Differences() (r []string, exists bool) {
+	v := m.differences
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDifferences returns the old "differences" field's value of the AttachmentUploadReceipt entity.
+// If the AttachmentUploadReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentUploadReceiptMutation) OldDifferences(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDifferences is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDifferences requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDifferences: %w", err)
+	}
+	return oldValue.Differences, nil
+}
+
+// AppendDifferences adds s to the "differences" field.
+func (m *AttachmentUploadReceiptMutation) AppendDifferences(s []string) {
+	m.appenddifferences = append(m.appenddifferences, s...)
+}
+
+// AppendedDifferences returns the list of values that were appended to the "differences" field in this mutation.
+func (m *AttachmentUploadReceiptMutation) AppendedDifferences() ([]string, bool) {
+	if len(m.appenddifferences) == 0 {
+		return nil, false
+	}
+	return m.appenddifferences, true
+}
+
+// ClearDifferences clears the value of the "differences" field.
+func (m *AttachmentUploadReceiptMutation) ClearDifferences() {
+	m.differences = nil
+	m.appenddifferences = nil
+	m.clearedFields[attachmentuploadreceipt.FieldDifferences] = struct{}{}
+}
+
+// DifferencesCleared returns if the "differences" field was cleared in this mutation.
+func (m *AttachmentUploadReceiptMutation) DifferencesCleared() bool {
+	_, ok := m.clearedFields[attachmentuploadreceipt.FieldDifferences]
+	return ok
+}
+
+// ResetDifferences resets all changes to the "differences" field.
+func (m *AttachmentUploadReceiptMutation) ResetDifferences() {
+	m.differences = nil
+	m.appenddifferences = nil
+	delete(m.clearedFields, attachmentuploadreceipt.FieldDifferences)
+}
+
+// SetOriginalFilenameUnknown sets the "original_filename_unknown" field.
+func (m *AttachmentUploadReceiptMutation) SetOriginalFilenameUnknown(b bool) {
+	m.original_filename_unknown = &b
+}
+
+// OriginalFilenameUnknown returns the value of the "original_filename_unknown" field in the mutation.
+func (m *AttachmentUploadReceiptMutation) OriginalFilenameUnknown() (r bool, exists bool) {
+	v := m.original_filename_unknown
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOriginalFilenameUnknown returns the old "original_filename_unknown" field's value of the AttachmentUploadReceipt entity.
+// If the AttachmentUploadReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentUploadReceiptMutation) OldOriginalFilenameUnknown(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOriginalFilenameUnknown is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOriginalFilenameUnknown requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOriginalFilenameUnknown: %w", err)
+	}
+	return oldValue.OriginalFilenameUnknown, nil
+}
+
+// ResetOriginalFilenameUnknown resets all changes to the "original_filename_unknown" field.
+func (m *AttachmentUploadReceiptMutation) ResetOriginalFilenameUnknown() {
+	m.original_filename_unknown = nil
+}
+
 // SetExpiresAt sets the "expires_at" field.
 func (m *AttachmentUploadReceiptMutation) SetExpiresAt(t time.Time) {
 	m.expires_at = &t
@@ -6855,7 +6959,7 @@ func (m *AttachmentUploadReceiptMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AttachmentUploadReceiptMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 13)
 	if m.created_at != nil {
 		fields = append(fields, attachmentuploadreceipt.FieldCreatedAt)
 	}
@@ -6885,6 +6989,12 @@ func (m *AttachmentUploadReceiptMutation) Fields() []string {
 	}
 	if m.deduplicated != nil {
 		fields = append(fields, attachmentuploadreceipt.FieldDeduplicated)
+	}
+	if m.differences != nil {
+		fields = append(fields, attachmentuploadreceipt.FieldDifferences)
+	}
+	if m.original_filename_unknown != nil {
+		fields = append(fields, attachmentuploadreceipt.FieldOriginalFilenameUnknown)
 	}
 	if m.expires_at != nil {
 		fields = append(fields, attachmentuploadreceipt.FieldExpiresAt)
@@ -6917,6 +7027,10 @@ func (m *AttachmentUploadReceiptMutation) Field(name string) (ent.Value, bool) {
 		return m.ResultID()
 	case attachmentuploadreceipt.FieldDeduplicated:
 		return m.Deduplicated()
+	case attachmentuploadreceipt.FieldDifferences:
+		return m.Differences()
+	case attachmentuploadreceipt.FieldOriginalFilenameUnknown:
+		return m.OriginalFilenameUnknown()
 	case attachmentuploadreceipt.FieldExpiresAt:
 		return m.ExpiresAt()
 	}
@@ -6948,6 +7062,10 @@ func (m *AttachmentUploadReceiptMutation) OldField(ctx context.Context, name str
 		return m.OldResultID(ctx)
 	case attachmentuploadreceipt.FieldDeduplicated:
 		return m.OldDeduplicated(ctx)
+	case attachmentuploadreceipt.FieldDifferences:
+		return m.OldDifferences(ctx)
+	case attachmentuploadreceipt.FieldOriginalFilenameUnknown:
+		return m.OldOriginalFilenameUnknown(ctx)
 	case attachmentuploadreceipt.FieldExpiresAt:
 		return m.OldExpiresAt(ctx)
 	}
@@ -7029,6 +7147,20 @@ func (m *AttachmentUploadReceiptMutation) SetField(name string, value ent.Value)
 		}
 		m.SetDeduplicated(v)
 		return nil
+	case attachmentuploadreceipt.FieldDifferences:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDifferences(v)
+		return nil
+	case attachmentuploadreceipt.FieldOriginalFilenameUnknown:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOriginalFilenameUnknown(v)
+		return nil
 	case attachmentuploadreceipt.FieldExpiresAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -7065,7 +7197,11 @@ func (m *AttachmentUploadReceiptMutation) AddField(name string, value ent.Value)
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *AttachmentUploadReceiptMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(attachmentuploadreceipt.FieldDifferences) {
+		fields = append(fields, attachmentuploadreceipt.FieldDifferences)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -7078,6 +7214,11 @@ func (m *AttachmentUploadReceiptMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *AttachmentUploadReceiptMutation) ClearField(name string) error {
+	switch name {
+	case attachmentuploadreceipt.FieldDifferences:
+		m.ClearDifferences()
+		return nil
+	}
 	return fmt.Errorf("unknown AttachmentUploadReceipt nullable field %s", name)
 }
 
@@ -7114,6 +7255,12 @@ func (m *AttachmentUploadReceiptMutation) ResetField(name string) error {
 		return nil
 	case attachmentuploadreceipt.FieldDeduplicated:
 		m.ResetDeduplicated()
+		return nil
+	case attachmentuploadreceipt.FieldDifferences:
+		m.ResetDifferences()
+		return nil
+	case attachmentuploadreceipt.FieldOriginalFilenameUnknown:
+		m.ResetOriginalFilenameUnknown()
 		return nil
 	case attachmentuploadreceipt.FieldExpiresAt:
 		m.ResetExpiresAt()

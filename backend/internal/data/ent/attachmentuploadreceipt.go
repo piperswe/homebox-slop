@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -39,6 +40,10 @@ type AttachmentUploadReceipt struct {
 	ResultID uuid.UUID `json:"result_id,omitempty"`
 	// Deduplicated holds the value of the "deduplicated" field.
 	Deduplicated bool `json:"deduplicated,omitempty"`
+	// Differences holds the value of the "differences" field.
+	Differences []string `json:"differences,omitempty"`
+	// OriginalFilenameUnknown holds the value of the "original_filename_unknown" field.
+	OriginalFilenameUnknown bool `json:"original_filename_unknown,omitempty"`
 	// ExpiresAt holds the value of the "expires_at" field.
 	ExpiresAt time.Time `json:"expires_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -72,7 +77,9 @@ func (*AttachmentUploadReceipt) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case attachmentuploadreceipt.FieldDeduplicated:
+		case attachmentuploadreceipt.FieldDifferences:
+			values[i] = new([]byte)
+		case attachmentuploadreceipt.FieldDeduplicated, attachmentuploadreceipt.FieldOriginalFilenameUnknown:
 			values[i] = new(sql.NullBool)
 		case attachmentuploadreceipt.FieldPrincipal, attachmentuploadreceipt.FieldOperation, attachmentuploadreceipt.FieldRequestKey, attachmentuploadreceipt.FieldPayloadDigest:
 			values[i] = new(sql.NullString)
@@ -161,6 +168,20 @@ func (_m *AttachmentUploadReceipt) assignValues(columns []string, values []any) 
 			} else if value.Valid {
 				_m.Deduplicated = value.Bool
 			}
+		case attachmentuploadreceipt.FieldDifferences:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field differences", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Differences); err != nil {
+					return fmt.Errorf("unmarshal field differences: %w", err)
+				}
+			}
+		case attachmentuploadreceipt.FieldOriginalFilenameUnknown:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field original_filename_unknown", values[i])
+			} else if value.Valid {
+				_m.OriginalFilenameUnknown = value.Bool
+			}
 		case attachmentuploadreceipt.FieldExpiresAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field expires_at", values[i])
@@ -237,6 +258,12 @@ func (_m *AttachmentUploadReceipt) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("deduplicated=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Deduplicated))
+	builder.WriteString(", ")
+	builder.WriteString("differences=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Differences))
+	builder.WriteString(", ")
+	builder.WriteString("original_filename_unknown=")
+	builder.WriteString(fmt.Sprintf("%v", _m.OriginalFilenameUnknown))
 	builder.WriteString(", ")
 	builder.WriteString("expires_at=")
 	builder.WriteString(_m.ExpiresAt.Format(time.ANSIC))

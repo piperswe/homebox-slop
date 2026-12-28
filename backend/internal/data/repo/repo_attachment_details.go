@@ -152,6 +152,13 @@ func setAttachmentTargets(ctx context.Context, tx *ent.Tx, id uuid.UUID, targets
 	return tx.AttachmentTarget.CreateBulk(builders...).Exec(ctx)
 }
 
+func normalizeNewAttachmentCategory(edit AttachmentEdit) AttachmentEdit {
+	if edit.CustomCategoryID.Value != nil && edit.Type.Value != nil && *edit.Type.Value == "" {
+		edit.Type = OptionalAttachmentField[string]{}
+	}
+	return edit
+}
+
 func editedCategory(ctx context.Context, tx *ent.Tx, gid uuid.UUID, existing *ent.Attachment, edit AttachmentEdit, legacy bool) (attachment.Type, *uuid.UUID, error) {
 	typ, custom := existing.Type, existing.CustomCategoryID
 	if edit.Type.Present {

@@ -408,6 +408,9 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 	filename, filenameErr := attachmentcatalog.Filename(doc.Title)
 	defaultTitle := filenameErr == nil
 	if opts != nil {
+		if oldID == uuid.Nil {
+			opts.Edit = normalizeNewAttachmentCategory(opts.Edit)
+		}
 		if err := validateUploadOptions(opts); err != nil {
 			return nil, err
 		}
@@ -530,7 +533,7 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 			if err != nil {
 				return nil, err
 			}
-			*outcome = AttachmentUploadOutcome{AttachmentID: row.ID, SHA256: staged.sha256, Deduplicated: receipt.Deduplicated}
+			*outcome = AttachmentUploadOutcome{AttachmentID: row.ID, SHA256: staged.sha256, Deduplicated: receipt.Deduplicated, Differences: receipt.Differences, OriginalFilenameUnknown: receipt.OriginalFilenameUnknown}
 			return row, tx.Commit()
 		}
 		if opts.Deduplicate {
@@ -550,7 +553,7 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 				}
 				if matched == nil || len(differences) == 0 {
 					matched = row
-					*outcome = AttachmentUploadOutcome{AttachmentID: row.ID, SHA256: staged.sha256, Deduplicated: true, Differences: differences}
+					*outcome = AttachmentUploadOutcome{AttachmentID: row.ID, SHA256: staged.sha256, Deduplicated: true, Differences: differences, OriginalFilenameUnknown: row.Filename == nil}
 				}
 				if len(differences) == 0 {
 					break
@@ -720,6 +723,10 @@ func (r *AttachmentRepo) CreateOrganizedLink(ctx context.Context, gid, entityID 
 			return nil, err
 		}
 		return nil, ErrInvalidAttachmentReference
+	}
+	edit = normalizeNewAttachmentCategory(edit)
+	if edit.CustomCategoryID.Value != nil && attType != attachment.TypeAttachment {
+		return nil, ErrInvalidAttachmentType
 	}
 	attType, custom, err := editedCategory(ctx, tx, owner.ID, &ent.Attachment{Type: attType}, edit, false)
 	if err != nil {

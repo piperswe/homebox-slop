@@ -281,6 +281,8 @@ var (
 		{Name: "payload_digest", Type: field.TypeString, Size: 64},
 		{Name: "result_id", Type: field.TypeUUID},
 		{Name: "deduplicated", Type: field.TypeBool},
+		{Name: "differences", Type: field.TypeJSON, Nullable: true},
+		{Name: "original_filename_unknown", Type: field.TypeBool, Default: false},
 		{Name: "expires_at", Type: field.TypeTime},
 		{Name: "group_id", Type: field.TypeUUID},
 	}
@@ -292,7 +294,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "attachment_upload_receipts_groups_group",
-				Columns:    []*schema.Column{AttachmentUploadReceiptsColumns[11]},
+				Columns:    []*schema.Column{AttachmentUploadReceiptsColumns[13]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -301,12 +303,12 @@ var (
 			{
 				Name:    "attachment_upload_request",
 				Unique:  true,
-				Columns: []*schema.Column{AttachmentUploadReceiptsColumns[11], AttachmentUploadReceiptsColumns[3], AttachmentUploadReceiptsColumns[4], AttachmentUploadReceiptsColumns[5], AttachmentUploadReceiptsColumns[6]},
+				Columns: []*schema.Column{AttachmentUploadReceiptsColumns[13], AttachmentUploadReceiptsColumns[3], AttachmentUploadReceiptsColumns[4], AttachmentUploadReceiptsColumns[5], AttachmentUploadReceiptsColumns[6]},
 			},
 			{
 				Name:    "attachment_upload_expiry",
 				Unique:  false,
-				Columns: []*schema.Column{AttachmentUploadReceiptsColumns[10]},
+				Columns: []*schema.Column{AttachmentUploadReceiptsColumns[12]},
 			},
 		},
 	}

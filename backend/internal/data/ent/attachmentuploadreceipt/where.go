@@ -106,6 +106,11 @@ func Deduplicated(v bool) predicate.AttachmentUploadReceipt {
 	return predicate.AttachmentUploadReceipt(sql.FieldEQ(FieldDeduplicated, v))
 }
 
+// OriginalFilenameUnknown applies equality check predicate on the "original_filename_unknown" field. It's identical to OriginalFilenameUnknownEQ.
+func OriginalFilenameUnknown(v bool) predicate.AttachmentUploadReceipt {
+	return predicate.AttachmentUploadReceipt(sql.FieldEQ(FieldOriginalFilenameUnknown, v))
+}
+
 // ExpiresAt applies equality check predicate on the "expires_at" field. It's identical to ExpiresAtEQ.
 func ExpiresAt(v time.Time) predicate.AttachmentUploadReceipt {
 	return predicate.AttachmentUploadReceipt(sql.FieldEQ(FieldExpiresAt, v))
@@ -559,6 +564,26 @@ func DeduplicatedEQ(v bool) predicate.AttachmentUploadReceipt {
 // DeduplicatedNEQ applies the NEQ predicate on the "deduplicated" field.
 func DeduplicatedNEQ(v bool) predicate.AttachmentUploadReceipt {
 	return predicate.AttachmentUploadReceipt(sql.FieldNEQ(FieldDeduplicated, v))
+}
+
+// DifferencesIsNil applies the IsNil predicate on the "differences" field.
+func DifferencesIsNil() predicate.AttachmentUploadReceipt {
+	return predicate.AttachmentUploadReceipt(sql.FieldIsNull(FieldDifferences))
+}
+
+// DifferencesNotNil applies the NotNil predicate on the "differences" field.
+func DifferencesNotNil() predicate.AttachmentUploadReceipt {
+	return predicate.AttachmentUploadReceipt(sql.FieldNotNull(FieldDifferences))
+}
+
+// OriginalFilenameUnknownEQ applies the EQ predicate on the "original_filename_unknown" field.
+func OriginalFilenameUnknownEQ(v bool) predicate.AttachmentUploadReceipt {
+	return predicate.AttachmentUploadReceipt(sql.FieldEQ(FieldOriginalFilenameUnknown, v))
+}
+
+// OriginalFilenameUnknownNEQ applies the NEQ predicate on the "original_filename_unknown" field.
+func OriginalFilenameUnknownNEQ(v bool) predicate.AttachmentUploadReceipt {
+	return predicate.AttachmentUploadReceipt(sql.FieldNEQ(FieldOriginalFilenameUnknown, v))
 }
 
 // ExpiresAtEQ applies the EQ predicate on the "expires_at" field.

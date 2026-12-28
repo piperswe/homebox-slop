@@ -98,6 +98,26 @@ func (_c *AttachmentUploadReceiptCreate) SetDeduplicated(v bool) *AttachmentUplo
 	return _c
 }
 
+// SetDifferences sets the "differences" field.
+func (_c *AttachmentUploadReceiptCreate) SetDifferences(v []string) *AttachmentUploadReceiptCreate {
+	_c.mutation.SetDifferences(v)
+	return _c
+}
+
+// SetOriginalFilenameUnknown sets the "original_filename_unknown" field.
+func (_c *AttachmentUploadReceiptCreate) SetOriginalFilenameUnknown(v bool) *AttachmentUploadReceiptCreate {
+	_c.mutation.SetOriginalFilenameUnknown(v)
+	return _c
+}
+
+// SetNillableOriginalFilenameUnknown sets the "original_filename_unknown" field if the given value is not nil.
+func (_c *AttachmentUploadReceiptCreate) SetNillableOriginalFilenameUnknown(v *bool) *AttachmentUploadReceiptCreate {
+	if v != nil {
+		_c.SetOriginalFilenameUnknown(*v)
+	}
+	return _c
+}
+
 // SetExpiresAt sets the "expires_at" field.
 func (_c *AttachmentUploadReceiptCreate) SetExpiresAt(v time.Time) *AttachmentUploadReceiptCreate {
 	_c.mutation.SetExpiresAt(v)
@@ -166,6 +186,10 @@ func (_c *AttachmentUploadReceiptCreate) defaults() {
 		v := attachmentuploadreceipt.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.OriginalFilenameUnknown(); !ok {
+		v := attachmentuploadreceipt.DefaultOriginalFilenameUnknown
+		_c.mutation.SetOriginalFilenameUnknown(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := attachmentuploadreceipt.DefaultID()
 		_c.mutation.SetID(v)
@@ -223,6 +247,9 @@ func (_c *AttachmentUploadReceiptCreate) check() error {
 	}
 	if _, ok := _c.mutation.Deduplicated(); !ok {
 		return &ValidationError{Name: "deduplicated", err: errors.New(`ent: missing required field "AttachmentUploadReceipt.deduplicated"`)}
+	}
+	if _, ok := _c.mutation.OriginalFilenameUnknown(); !ok {
+		return &ValidationError{Name: "original_filename_unknown", err: errors.New(`ent: missing required field "AttachmentUploadReceipt.original_filename_unknown"`)}
 	}
 	if _, ok := _c.mutation.ExpiresAt(); !ok {
 		return &ValidationError{Name: "expires_at", err: errors.New(`ent: missing required field "AttachmentUploadReceipt.expires_at"`)}
@@ -300,6 +327,14 @@ func (_c *AttachmentUploadReceiptCreate) createSpec() (*AttachmentUploadReceipt,
 	if value, ok := _c.mutation.Deduplicated(); ok {
 		_spec.SetField(attachmentuploadreceipt.FieldDeduplicated, field.TypeBool, value)
 		_node.Deduplicated = value
+	}
+	if value, ok := _c.mutation.Differences(); ok {
+		_spec.SetField(attachmentuploadreceipt.FieldDifferences, field.TypeJSON, value)
+		_node.Differences = value
+	}
+	if value, ok := _c.mutation.OriginalFilenameUnknown(); ok {
+		_spec.SetField(attachmentuploadreceipt.FieldOriginalFilenameUnknown, field.TypeBool, value)
+		_node.OriginalFilenameUnknown = value
 	}
 	if value, ok := _c.mutation.ExpiresAt(); ok {
 		_spec.SetField(attachmentuploadreceipt.FieldExpiresAt, field.TypeTime, value)

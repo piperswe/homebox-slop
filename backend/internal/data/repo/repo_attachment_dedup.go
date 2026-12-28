@@ -41,10 +41,11 @@ type AttachmentUploadOptions struct {
 }
 
 type AttachmentUploadOutcome struct {
-	AttachmentID uuid.UUID `json:"attachmentId"`
-	SHA256       string    `json:"sha256"`
-	Deduplicated bool      `json:"deduplicated"`
-	Differences  []string  `json:"differences,omitempty"`
+	AttachmentID            uuid.UUID `json:"attachmentId"`
+	SHA256                  string    `json:"sha256"`
+	Deduplicated            bool      `json:"deduplicated"`
+	Differences             []string  `json:"differences,omitempty"`
+	OriginalFilenameUnknown bool      `json:"originalFilenameUnknown,omitempty"`
 }
 
 func (r *AttachmentRepo) Upload(ctx context.Context, gid, itemID uuid.UUID, input ItemCreateAttachment,
@@ -163,11 +164,12 @@ func saveOriginalDigests(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID,
 
 func uploadFingerprint(staged stagedAttachment, opts *AttachmentUploadOptions, typ attachment.Type, primary bool) (string, error) {
 	data, err := json.Marshal(struct {
-		Digest, Filename string
-		Type             attachment.Type
-		Primary          bool
-		Edit             AttachmentEdit
-	}{staged.sha256, opts.Filename, typ, primary, opts.Edit})
+		Digest, Filename              string
+		Type                          attachment.Type
+		Primary                       bool
+		Deduplicate, ExplicitFilename bool
+		Edit                          AttachmentEdit
+	}{staged.sha256, opts.Filename, typ, primary, opts.Deduplicate, opts.ExplicitFilename, opts.Edit})
 	if err != nil {
 		return "", err
 	}
@@ -204,7 +206,8 @@ func saveUploadReceipt(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID, o
 	}
 	return tx.AttachmentUploadReceipt.Create().SetGroupID(gid).SetEntityID(itemID).
 		SetPrincipal(opts.Principal).SetOperation("upload").SetRequestKey(opts.RequestKey).
-		SetPayloadDigest(fingerprint).SetResultID(outcome.AttachmentID).SetDeduplicated(outcome.Deduplicated).
+		SetPayloadDigest(fingerprint).SetResultID(outcome.AttachmentID).SetDeduplicated(outcome.Deduplicated).SetDifferences(outcome.Differences).
+		SetOriginalFilenameUnknown(outcome.OriginalFilenameUnknown).
 		SetExpiresAt(time.Now().Add(24 * time.Hour)).Exec(ctx)
 }
 
