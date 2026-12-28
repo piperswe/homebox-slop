@@ -19,6 +19,8 @@
   import Markdown from "~/components/global/Markdown.vue";
   import LocationSelector from "~/components/Location/Selector.vue";
   import TagSelector from "~/components/Tag/Selector.vue";
+  import { fieldLengthIssue } from "~/components/Form/field-length";
+  import { templateQuantity } from "~/lib/template-input";
   import { useTagStore } from "~/stores/tags";
   import type { EntityOut, TemplateField } from "~~/lib/api/types/data-contracts";
 
@@ -26,7 +28,7 @@
     middleware: ["auth"],
   });
 
-  const { openDialog, closeDialog } = useDialog();
+  const { activeDialog, openDialog, closeDialog } = useDialog();
   const route = useRoute();
   const api = useUserApi();
   const confirm = useConfirm();
@@ -71,6 +73,27 @@
   };
 
   const updating = ref(false);
+  const nuxt = useNuxtApp();
+  const auth = useAuthContext();
+  const { tenant, readOnly } = useGarageContext();
+  let updateRevision = 0;
+  watch(
+    activeDialog,
+    active => {
+      if (active === DialogID.UpdateTemplate) return;
+      updateRevision++;
+      updating.value = false;
+    },
+    { flush: "sync" }
+  );
+  watch(
+    [tenant, () => auth.sessionVersion, templateId],
+    () => {
+      if (activeDialog.value === DialogID.UpdateTemplate) closeDialog(DialogID.UpdateTemplate);
+    },
+    { flush: "sync" }
+  );
+  onBeforeUnmount(() => updateRevision++);
   const updateData = reactive({
     id: "",
     name: "",
@@ -126,30 +149,62 @@
   }
 
   async function update() {
-    updating.value = true;
-
-    // Prepare the data with proper format for API
-    const payload = {
-      ...updateData,
-      fields: updateData.fields.map(field => ({
-        ...field,
-        numberValue: Number(field.numberValue),
-        timeValue: field.timeValue || null,
-      })),
-      defaultLocationId: updateData.defaultLocation?.id ?? null,
-    };
-
-    const { error, data } = await api.templates.update(templateId.value, payload);
-    if (error) {
-      updating.value = false;
-      toast.error(t("components.template.toast.update_failed"));
+    const group = tenant.value;
+    const session = auth.sessionVersion;
+    if (!group || readOnly.value || updating.value || updateData.id !== templateId.value) return;
+    const revision = updateRevision;
+    const id = updateData.id;
+    const current = () =>
+      revision === updateRevision &&
+      activeDialog.value === DialogID.UpdateTemplate &&
+      tenant.value === group &&
+      auth.sessionVersion === session &&
+      templateId.value === id;
+    const quantity = templateQuantity(updateData.defaultQuantity);
+    const name = updateData.name.trim();
+    const fields = updateData.fields.map(field => ({
+      ...field,
+      numberValue: Number(field.numberValue || 0),
+      timeValue: field.timeValue.trim() || null,
+    }));
+    const invalidField = fields.some(
+      field =>
+        !field.name.trim() ||
+        fieldLengthIssue(field.name, 0, 255) ||
+        fieldLengthIssue(field.textValue, 0, 500) ||
+        (field.type === "number" && !Number.isSafeInteger(field.numberValue))
+    );
+    if (!name || fieldLengthIssue(name, 0, 255) || quantity === null || invalidField) {
+      toast.error(t("components.template.toast.invalid_values"));
       return;
     }
-    toast.success(t("components.template.toast.updated"));
-    template.value = data;
-    closeDialog(DialogID.UpdateTemplate);
-    updating.value = false;
-    refresh();
+    const { defaultLocation, ...values } = updateData;
+    const payload = {
+      ...values,
+      name,
+      defaultQuantity: quantity,
+      fields,
+      defaultTagIds: [...values.defaultTagIds],
+      defaultLocationId: defaultLocation?.id ?? null,
+    };
+    updating.value = true;
+    try {
+      const client = await nuxt.runWithContext(() => useUserApi(group));
+      if (!current()) return;
+      const { error, data } = await client.templates.update(id, payload);
+      if (!current()) return;
+      if (error) {
+        toast.error(t("components.template.toast.update_failed"));
+        return;
+      }
+      template.value = data;
+      toast.success(t("components.template.toast.updated"));
+      closeDialog(DialogID.UpdateTemplate);
+    } catch {
+      if (current()) toast.error(t("components.template.toast.update_failed"));
+    } finally {
+      if (current()) updating.value = false;
+    }
   }
 
   const NIL_UUID = "00000000-0000-0000-0000-000000000000";
@@ -195,7 +250,7 @@
               v-model.number="updateData.defaultQuantity"
               :label="$t('global.quantity')"
               type="number"
-              :min="1"
+              :min="0"
               step="any"
             />
             <FormTextField
@@ -302,7 +357,9 @@
         </div>
 
         <DialogFooter>
-          <Button v-write-guard type="submit" :loading="updating">{{ $t("global.update") }}</Button>
+          <Button v-write-guard type="submit" :disabled="updating" :aria-busy="updating">{{
+            $t("global.update")
+          }}</Button>
         </DialogFooter>
       </form>
     </DialogContent>

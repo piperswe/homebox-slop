@@ -39,6 +39,59 @@ test("cancelled template creation starts with empty defaults", async ({ page }) 
   await expect(dialog.locator("#defaultInsured")).toHaveAttribute("aria-checked", "false");
 });
 
+test("template creation validates values and a late result leaves the new form open", async ({ page }) => {
+  const settled = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const submissions: { name: string; defaultQuantity: number }[] = [];
+  await page.route("**/api/v1/templates", async route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const body = route.request().postDataJSON();
+    submissions.push(body);
+    if (submissions.length === 1) {
+      await release.promise;
+      await route.fulfill({ status: 201, json: body }).catch(() => undefined);
+      settled.resolve();
+      return;
+    }
+    return route.fulfill({ status: 400, json: { error: "Check fixture" } });
+  });
+  try {
+    await page.goto("/templates");
+    const create = page.getByRole("main").getByRole("button", { name: "Create", exact: true });
+    await create.click();
+    const dialog = page.getByRole("dialog");
+    const submit = dialog.getByRole("button", { name: "Create", exact: true });
+    const name = dialog.getByLabel("Template Name");
+    const quantity = dialog.getByLabel("Quantity");
+    await expect(dialog.getByRole("combobox", { name: "Default Location" })).toBeVisible();
+    await name.fill(" ");
+    await submit.click();
+    await expect(page.getByText(/enter a template name/i)).toBeVisible();
+    expect(submissions).toHaveLength(0);
+    await name.fill("🧰".repeat(64));
+    await submit.click();
+    expect(submissions).toHaveLength(0);
+    await name.fill("  First submission  ");
+    await quantity.fill("");
+    await submit.click();
+    await expect.poll(() => submissions.length).toBe(1);
+    expect(submissions[0]).toMatchObject({ name: "First submission", defaultQuantity: 1 });
+    await expect(submit).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await create.click();
+    await name.fill("New independent draft");
+    await quantity.fill("0.5");
+    await submit.click();
+    await expect.poll(() => submissions.length).toBe(2);
+    expect(submissions[1]).toMatchObject({ name: "New independent draft", defaultQuantity: 0.5 });
+    release.resolve();
+    await settled.promise;
+    await expect(name).toHaveValue("New independent draft");
+  } finally {
+    release.resolve();
+  }
+});
+
 test("failed notifier creation retains the entered form for retry", async ({ page }) => {
   await page.route("**/api/v1/notifiers", async route => {
     if (route.request().method() === "POST") {
@@ -410,12 +463,10 @@ test("reports a failed clipboard fallback without blaming HTTP on localhost", as
   await expect(failure).not.toContainText("HTTPS is required");
 });
 
-test("cached collection count cannot authorize deletion with live membership", async ({
-  page,
-}) => {
+test("cached collection count cannot authorize deletion with live membership", async ({ page }) => {
   const response = await page.request.get("/api/v1/users/self");
   const { item: user } = await response.json();
-  await page.route("**/api/v1/groups/all", (route) =>
+  await page.route("**/api/v1/groups/all", route =>
     route.fulfill({
       headers: { "X-HB-Cache": "hit" },
       json: [
@@ -425,36 +476,26 @@ test("cached collection count cannot authorize deletion with live membership", a
           name: "Cached collection",
         },
       ],
-    }),
+    })
   );
-  await page.route("**/api/v1/groups/members", (route) =>
+  await page.route("**/api/v1/groups/members", route =>
     route.fulfill({
-      json: [
-        { id: user.id, name: user.name, email: user.email, role: "owner" },
-      ],
-    }),
+      json: [{ id: user.id, name: user.name, email: user.email, role: "owner" }],
+    })
   );
   await page.goto("/collection/members");
-  await expect(
-    page.getByRole("row").filter({ hasText: user.email }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Collection action unavailable" }),
-  ).toBeDisabled();
+  await expect(page.getByRole("row").filter({ hasText: user.email })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Collection action unavailable" })).toBeDisabled();
 });
 
-test("duplicate settings retain the current prefix and preserve trailing spaces in item requests", async ({
-  page,
-}) => {
+test("duplicate settings retain the current prefix and preserve trailing spaces in item requests", async ({ page }) => {
   const created = await page.request.post("/api/v1/entities", {
     data: { name: "Duplicate settings fixture", quantity: 1 },
   });
   expect(created.ok(), await created.text()).toBeTruthy();
   const { id } = await created.json();
   await page.goto("/profile");
-  await page
-    .getByRole("button", { name: "Duplicate Settings", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Duplicate Settings", exact: true }).click();
   const profile = page.getByRole("dialog");
   const profileSwitch = profile.getByRole("switch", {
     name: "Enable Custom Prefix",
@@ -462,23 +503,17 @@ test("duplicate settings retain the current prefix and preserve trailing spaces 
   if (!(await profileSwitch.isChecked())) await profileSwitch.click();
   await profile.getByRole("textbox", { name: "Copy Prefix" }).fill("PROFILE ");
   await profileSwitch.click();
-  await expect(
-    profile.getByRole("textbox", { name: "Copy Prefix" }),
-  ).toBeDisabled();
+  await expect(profile.getByRole("textbox", { name: "Copy Prefix" })).toBeDisabled();
   await profileSwitch.click();
-  await expect(
-    profile.getByRole("textbox", { name: "Copy Prefix" }),
-  ).toHaveValue("PROFILE ");
+  await expect(profile.getByRole("textbox", { name: "Copy Prefix" })).toHaveValue("PROFILE ");
   await page.keyboard.press("Escape");
 
-  await page.route(`**/api/v1/entities/${id}/duplicate`, (route) =>
-    route.fulfill({ status: 400, json: { error: "test stop" } }),
+  await page.route(`**/api/v1/entities/${id}/duplicate`, route =>
+    route.fulfill({ status: 400, json: { error: "test stop" } })
   );
   await page.goto("/item/" + id);
   await page.getByRole("button", { name: "More actions" }).click();
-  await page
-    .getByRole("menuitem", { name: "Duplicate", exact: true })
-    .click({ modifiers: ["Shift"] });
+  await page.getByRole("menuitem", { name: "Duplicate", exact: true }).click({ modifiers: ["Shift"] });
   const draft = page.getByRole("dialog");
   const prefixSwitch = draft.getByRole("switch", {
     name: "Enable Custom Prefix",
@@ -491,9 +526,7 @@ test("duplicate settings retain the current prefix and preserve trailing spaces 
     .click();
   await expect(prefix).toBeFocused();
   await prefix.fill("DUP ");
-  const submitted = page.waitForRequest((request) =>
-    request.url().endsWith("/" + id + "/duplicate"),
-  );
+  const submitted = page.waitForRequest(request => request.url().endsWith("/" + id + "/duplicate"));
   await draft.getByRole("button", { name: "Duplicate", exact: true }).click();
   expect((await submitted).postDataJSON().copyPrefix).toBe("DUP ");
 });
@@ -516,7 +549,10 @@ test("collection recovery preserves a surviving selection made during the reload
       recovering = true;
       await hold;
     }
-    const groups = [{ id: alternate, name: "First survivor" }, { id: survivor, name: "Selected survivor" }];
+    const groups = [
+      { id: alternate, name: "First survivor" },
+      { id: survivor, name: "Selected survivor" },
+    ];
     if (!deleted) groups.unshift({ id: user.defaultGroupId, name: "Initial collection" });
     await route.fulfill({ json: groups });
   });
@@ -541,10 +577,14 @@ test("collection recovery preserves a surviving selection made during the reload
       const key = "homebox/active-collection";
       const oldValue = sessionStorage.getItem(key);
       sessionStorage.setItem(key, tenant);
-      window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: tenant, storageArea: sessionStorage }));
+      window.dispatchEvent(
+        new StorageEvent("storage", { key, oldValue, newValue: tenant, storageArea: sessionStorage })
+      );
     }, survivor);
     release();
-    await expect(page.getByRole("combobox", { name: "Select Collection", exact: true })).toContainText("Selected survivor");
+    await expect(page.getByRole("combobox", { name: "Select Collection", exact: true })).toContainText(
+      "Selected survivor"
+    );
     await expect(page.locator("body")).toHaveAttribute("data-recovery-fixture", "current-document");
   } finally {
     release();
@@ -556,7 +596,9 @@ test("collection recovery preserves a surviving selection made during the reload
 });
 
 test("maintenance uses completed calendar months and preserves rows during a failed refresh", async ({ page }) => {
-  const item = await page.request.post("/api/v1/entities", { data: { name: "Maintenance figures fixture", quantity: 1 } });
+  const item = await page.request.post("/api/v1/entities", {
+    data: { name: "Maintenance figures fixture", quantity: 1 },
+  });
   expect(item.ok()).toBeTruthy();
   const { id } = await item.json();
   const rows = [
@@ -564,13 +606,19 @@ test("maintenance uses completed calendar months and preserves rows during a fai
     { name: "Second January service", completedDate: "2025-01-10", cost: "60" },
     { name: "February service", completedDate: "2025-02-04", cost: "60" },
   ].map((row, index) => ({
-    ...row, id: `fixture-${index}`, itemID: id, countsAsSpend: true,
-    effectiveStatus: "completed", scheduledDate: "", description: "", today: "2025-04-01",
+    ...row,
+    id: `fixture-${index}`,
+    itemID: id,
+    countsAsSpend: true,
+    effectiveStatus: "completed",
+    scheduledDate: "",
+    description: "",
+    today: "2025-04-01",
   }));
   let fail = false;
   await page.route(`**/api/v1/entities/${id}/maintenance?*`, route => {
-    if (fail) return route.fulfill({ status: 503, json: { error: "unavailable" } });
     const status = new URL(route.request().url()).searchParams.get("status");
+    if (fail && status === "both") return route.fulfill({ status: 503, json: { error: "unavailable" } });
     return route.fulfill({ json: status === "scheduled" ? [] : rows });
   });
   await page.goto(`/item/${id}/maintenance`);
@@ -594,9 +642,14 @@ test("insurance coverage follows the mounted collection selection", async ({ pag
   const calls: string[] = [];
   let release = () => {};
   const hold = new Promise<void>(resolve => (release = resolve));
-  await page.route("**/api/v1/groups/all", route => route.fulfill({
-    json: [{ id: user.defaultGroupId, name: "Initial coverage" }, { id: alternate, name: "Current coverage" }],
-  }));
+  await page.route("**/api/v1/groups/all", route =>
+    route.fulfill({
+      json: [
+        { id: user.defaultGroupId, name: "Initial coverage" },
+        { id: alternate, name: "Current coverage" },
+      ],
+    })
+  );
   await page.route("**/api/v1/groups", route =>
     route.request().method() === "POST" ? route.fulfill({ status: 201, json: { id: alternate } }) : route.fallback()
   );
@@ -604,10 +657,23 @@ test("insurance coverage follows the mounted collection selection", async ({ pag
     const scope = route.request().headers()["x-tenant"];
     calls.push(scope ?? "");
     if (scope === user.defaultGroupId) await hold;
-    await route.fulfill({ json: { items: [{
-      id: scope, name: scope === alternate ? "Current coverage fixture" : "Stale coverage fixture",
-      insured: true, quantity: 1, value: 50, lifetimeWarranty: false, warrantyExpires: "",
-    }] } }).catch(() => undefined);
+    await route
+      .fulfill({
+        json: {
+          items: [
+            {
+              id: scope,
+              name: scope === alternate ? "Current coverage fixture" : "Stale coverage fixture",
+              insured: true,
+              quantity: 1,
+              value: 50,
+              lifetimeWarranty: false,
+              warrantyExpires: "",
+            },
+          ],
+        },
+      })
+      .catch(() => undefined);
   });
 
   try {
@@ -621,7 +687,9 @@ test("insurance coverage follows the mounted collection selection", async ({ pag
       const key = "homebox/active-collection";
       const oldValue = sessionStorage.getItem(key);
       sessionStorage.setItem(key, tenant);
-      window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: tenant, storageArea: sessionStorage }));
+      window.dispatchEvent(
+        new StorageEvent("storage", { key, oldValue, newValue: tenant, storageArea: sessionStorage })
+      );
     }, alternate);
     await dialog.getByRole("button", { name: "Create and Add Another" }).click();
     await expect.poll(() => calls).toContain(alternate);
@@ -640,7 +708,9 @@ test("maintenance creation retries only the definitively rejected target", async
   const targets: string[] = [];
   const search = "Maintenance batch retry fixture";
   for (const suffix of ["saved", "rejected", "unknown"]) {
-    const response = await page.request.post("/api/v1/entities", { data: { name: `${search} ${suffix}`, quantity: 1 } });
+    const response = await page.request.post("/api/v1/entities", {
+      data: { name: `${search} ${suffix}`, quantity: 1 },
+    });
     expect(response.ok()).toBeTruthy();
     targets.push((await response.json()).id);
   }
@@ -683,7 +753,9 @@ test("maintenance creation retries only the definitively rejected target", async
 });
 
 test("a dispatched maintenance response cannot close a reopened editor", async ({ page }) => {
-  const response = await page.request.post("/api/v1/entities", { data: { name: "Maintenance invocation fixture", quantity: 1 } });
+  const response = await page.request.post("/api/v1/entities", {
+    data: { name: "Maintenance invocation fixture", quantity: 1 },
+  });
   expect(response.ok()).toBeTruthy();
   const { id } = await response.json();
   const dispatched = Promise.withResolvers<void>();
@@ -715,5 +787,158 @@ test("a dispatched maintenance response cannot close a reopened editor", async (
     await expect(dialog.getByRole("button", { name: "Create", exact: true })).toBeEnabled();
   } finally {
     release.resolve();
+  }
+});
+
+test("maintenance edits preserve stored costs formatted in exponent notation", async ({ page }) => {
+  const response = await page.request.post("/api/v1/entities", {
+    data: { name: "Existing maintenance cost fixture", quantity: 1 },
+  });
+  expect(response.ok()).toBeTruthy();
+  const { id } = await response.json();
+  const created = await page.request.post(`/api/v1/entities/${id}/maintenance`, {
+    data: {
+      name: "Small stored cost",
+      description: "",
+      scheduledDate: "2025-01-01",
+      completedDate: "",
+      cost: "0.0000001",
+    },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const entry = await created.json();
+  expect(entry.cost).toBe("1e-7");
+  await page.goto(`/item/${id}/maintenance`);
+  const row = page.locator("div").filter({ has: page.getByText("Small stored cost", { exact: true }) });
+  await row.getByRole("button", { name: "Edit", exact: true }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Edit Entry" });
+  await expect(dialog.getByLabel("Cost")).toHaveValue("1e-7");
+  await dialog.getByLabel("Entry Name").fill("Renamed small stored cost");
+  await dialog.getByRole("button", { name: "Update", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("Renamed small stored cost", { exact: true })).toBeVisible();
+});
+
+test("template updates preserve typed custom fields and submit numeric quantity once", async ({ page }) => {
+  const response = await page.request.post("/api/v1/templates", {
+    data: {
+      name: "Typed template fixture",
+      defaultQuantity: 1,
+      fields: [
+        { name: "Counter", type: "number", numberValue: 0 },
+        { name: "Confirmed", type: "boolean", booleanValue: false },
+        { name: "Recorded", type: "time", timeValue: "2025-04-02T03:04:05+02:00" },
+        { name: "Description", type: "text", textValue: "typed fixture text" },
+      ],
+    },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const { id } = await response.json();
+  const initial = await (await page.request.get(`/api/v1/templates/${id}`)).json();
+  const held = Promise.withResolvers<void>();
+  const submissions: (typeof initial)[] = [];
+  await page.route(`**/api/v1/templates/${id}`, async route => {
+    if (route.request().method() !== "PUT") return route.fallback();
+    submissions.push(route.request().postDataJSON());
+    await held.promise;
+    await route.continue();
+  });
+
+  try {
+    await page.goto(`/template/${id}`);
+    const numberDefinition = page
+      .locator("dt")
+      .filter({ hasText: /^Counter$/ })
+      .locator("..");
+    await expect(numberDefinition.locator("dd")).toHaveText("0");
+    await expect(
+      page
+        .locator("dt")
+        .filter({ hasText: /^Confirmed$/ })
+        .locator("..")
+        .locator("dd")
+    ).toHaveText("No");
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit Template" });
+    await expect(dialog.getByRole("combobox", { name: "Default Location" })).toBeVisible();
+    await dialog.getByLabel("Quantity").fill("0.25");
+    const submit = dialog.getByRole("button", { name: "Update", exact: true });
+    await submit.click();
+    await expect.poll(() => submissions.length).toBe(1);
+    await expect(submit).toBeDisabled();
+    await submit.evaluate(button => (button as HTMLButtonElement).form?.requestSubmit());
+    expect(submissions).toHaveLength(1);
+    const [patch] = submissions;
+    expect(patch.defaultQuantity).toBe(0.25);
+    for (const key of ["number", "boolean", "time", "text"]) {
+      const original = initial.fields.find((field: { type: string }) => field.type === key);
+      expect(patch.fields.find((field: { type: string }) => field.type === key)).toMatchObject({
+        id: original.id,
+        type: original.type,
+        textValue: original.textValue,
+        numberValue: original.numberValue ?? 0,
+        booleanValue: original.booleanValue ?? false,
+        timeValue: original.timeValue ?? null,
+      });
+    }
+    held.resolve();
+    await expect(dialog).toBeHidden();
+    const stored = await (await page.request.get(`/api/v1/templates/${id}`)).json();
+    expect(stored.defaultQuantity).toBe(0.25);
+    expect(stored.fields).toEqual(initial.fields);
+  } finally {
+    held.resolve();
+    await page.request.delete(`/api/v1/templates/${id}`);
+  }
+});
+
+test("tag search preserves rejected text and selects only real catalog entries", async ({ page }) => {
+  const tag = await page.request.post("/api/v1/tags", {
+    data: { name: "Tag chooser fixture", description: "", color: "", icon: "" },
+  });
+  expect(tag.ok()).toBeTruthy();
+  const { id } = await tag.json();
+  const calls: string[] = [];
+  await page.route("**/api/v1/tags", route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const { name } = route.request().postDataJSON();
+    calls.push(name);
+    if (calls.length === 1) return route.fulfill({ status: 400, json: { error: "Rejected tag" } });
+    return route.fulfill({
+      status: 201,
+      json: { id: crypto.randomUUID(), name, description: "", color: "", icon: "" },
+    });
+  });
+
+  try {
+    await page.goto("/templates");
+    await page.getByRole("main").getByRole("button", { name: "Create", exact: true }).click();
+    const field = page.getByPlaceholder("Select Tags");
+    await field.fill(id);
+    await field.press("Enter");
+    await expect(field).toHaveValue(id);
+    expect(calls).toHaveLength(0);
+    await field.fill("unmatched");
+    await field.press(",");
+    await expect(field).toHaveValue("unmatched,");
+    await field.press("Escape");
+    await expect(page.getByRole("option", { name: "Create unmatched," })).toHaveCount(0);
+    await field.click();
+    await expect(page.getByRole("option", { name: "Create unmatched," })).toBeVisible();
+    await field.fill("  Retry scoped tag  ");
+    await page.getByRole("option", { name: "Create Retry scoped tag" }).click();
+    await expect(page.getByText("Couldn't create tag", { exact: false })).toBeVisible();
+    await expect(field).toHaveValue("  Retry scoped tag  ");
+    await field.click();
+    await page.getByRole("option", { name: "Create Retry scoped tag" }).click();
+    await expect(field).toHaveValue("");
+    await expect(page.getByText("Retry scoped tag", { exact: true })).toBeVisible();
+    expect(calls).toEqual(["Retry scoped tag", "Retry scoped tag"]);
+    await field.fill("Tag chooser fixture");
+    await field.press("ArrowDown");
+    await field.press("Enter");
+    await expect(page.getByText("Tag chooser fixture", { exact: true })).toBeVisible();
+  } finally {
+    await page.request.delete(`/api/v1/tags/${id}`);
   }
 });

@@ -1,5 +1,7 @@
 import type { CoverageItem, GarageWarrantyOverview } from "~~/lib/api/types/data-contracts";
 import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
+import { getLocaleCode } from "./use-formatters";
+import { fmtCurrency } from "./utils";
 
 /** The owned items behind the insurance and warranty overviews. */
 export function useCoverage(includeGarage = false) {
@@ -27,9 +29,16 @@ export function useCoverage(includeGarage = false) {
     const current = () => !signal.aborted && tenant.value === group && session.value === owner && !readOnly.value;
     const api = await nuxt.runWithContext(() => useUserApi(group));
     if (!current()) return "superseded";
-    void nuxt.runWithContext(useFormatCurrency).then(format => {
-      if (current()) money.value = format;
-    }, () => {});
+    if (!includeGarage) {
+      void api.group.get(group, true, signal).then(
+        response => {
+          if (!current() || response.error || response.fromCache || !response.data.currency) return;
+          const { currency } = response.data;
+          money.value = value => fmtCurrency(value, currency, getLocaleCode());
+        },
+        () => {}
+      );
+    }
     refreshToday();
     const [report, structured] = await Promise.allSettled([
       api.coverage.get(group, signal),
@@ -37,13 +46,12 @@ export function useCoverage(includeGarage = false) {
     ]);
     if (!current()) return "superseded";
 
-    const reportData = report.status === "fulfilled" && !report.value.error && !report.value.fromCache
-      ? report.value.data
-      : null;
-    const garageData = structured.status === "fulfilled" && structured.value &&
-      !structured.value.error && !structured.value.fromCache
-      ? structured.value.data
-      : null;
+    const reportData =
+      report.status === "fulfilled" && !report.value.error && !report.value.fromCache ? report.value.data : null;
+    const garageData =
+      structured.status === "fulfilled" && structured.value && !structured.value.error && !structured.value.fromCache
+        ? structured.value.data
+        : null;
     if (reportData) items.value = reportData.items;
     if (garageData) garage.value = garageData;
     failed.value = !reportData || (includeGarage && !garageData);
@@ -63,18 +71,26 @@ export function useCoverage(includeGarage = false) {
     mounted = true;
     reload();
   });
-  watch([tenant, session], () => {
-    cancelReload();
-    items.value = null;
-    garage.value = null;
-    failed.value = false;
-    money.value = value => String(value);
-    reload();
-  }, { flush: "sync" });
-  watch(readOnly, offline => {
-    if (offline) cancelReload();
-    else reload();
-  }, { flush: "sync" });
+  watch(
+    [tenant, session],
+    () => {
+      cancelReload();
+      items.value = null;
+      garage.value = null;
+      failed.value = false;
+      money.value = value => String(value);
+      reload();
+    },
+    { flush: "sync" }
+  );
+  watch(
+    readOnly,
+    offline => {
+      if (offline) cancelReload();
+      else reload();
+    },
+    { flush: "sync" }
+  );
   onPageRefresh(async () => {
     if ((await load()) !== "ok") throw new Error("failed to reload the coverage report");
   });

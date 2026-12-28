@@ -24,7 +24,9 @@
             {{
               hasRetriedTargets
                 ? $t("components.overview.retry")
-                : entry.id ? $t("maintenance.modal.edit_action") : $t("maintenance.modal.new_action")
+                : entry.id
+                  ? $t("maintenance.modal.edit_action")
+                  : $t("maintenance.modal.new_action")
             }}
           </Button>
         </DialogFooter>
@@ -67,7 +69,7 @@
     itemIds: null as string[] | null,
   });
 
-  const canSubmit = computed(() => entry.id ? !unknownCount.value : Boolean(entry.itemIds?.length));
+  const canSubmit = computed(() => (entry.id ? !unknownCount.value : Boolean(entry.itemIds?.length)));
 
   function cancel() {
     invocation?.controller.abort();
@@ -75,33 +77,43 @@
     busy.value = false;
   }
 
-  const scopeCurrent = () =>
-    invocation?.group === tenant.value && invocation?.sessionVersion === auth.sessionVersion;
+  const scopeCurrent = () => invocation?.group === tenant.value && invocation?.sessionVersion === auth.sessionVersion;
 
-  watch(activeDialog, active => {
-    if (active !== DialogID.EditMaintenance) cancel();
-  }, { flush: "sync" });
+  watch(
+    activeDialog,
+    active => {
+      if (active !== DialogID.EditMaintenance) cancel();
+    },
+    { flush: "sync" }
+  );
 
-  watch([tenant, () => auth.sessionVersion], () => {
-    if (activeDialog.value === DialogID.EditMaintenance && !scopeCurrent()) {
-      cancel();
-      closeDialog(DialogID.EditMaintenance);
-    }
-  }, { flush: "sync" });
+  watch(
+    [tenant, () => auth.sessionVersion],
+    () => {
+      if (activeDialog.value === DialogID.EditMaintenance && !scopeCurrent()) {
+        cancel();
+        closeDialog(DialogID.EditMaintenance);
+      }
+    },
+    { flush: "sync" }
+  );
 
   function decimalCost(raw: string) {
     const value = raw.trim();
     if (!value) return "0";
-    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value) || !Number.isFinite(Number(value))) return null;
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value) || !Number.isFinite(Number(value))) return null;
     return value.replace(/^\+/, "");
   }
 
   async function dispatchFormSubmit() {
     const scope = invocation;
     if (!scope || !scopeCurrent() || busy.value || readOnly.value || !canSubmit.value) return;
-    const { group, controller: { signal } } = scope;
-    const current = () => invocation === scope && scopeCurrent() && !signal.aborted &&
-      activeDialog.value === DialogID.EditMaintenance;
+    const {
+      group,
+      controller: { signal },
+    } = scope;
+    const current = () =>
+      invocation === scope && scopeCurrent() && !signal.aborted && activeDialog.value === DialogID.EditMaintenance;
     validationError.value = "";
     const cost = decimalCost(entry.cost);
     if (cost === null) {
@@ -111,15 +123,18 @@
 
     const { id, name, completedDate, scheduledDate, description } = entry;
     const body = { name, completedDate, scheduledDate, description, cost };
-    const ids = id ? [id] : entry.itemIds ?? [];
+    const ids = id ? [id] : (entry.itemIds ?? []);
     busy.value = true;
     try {
       const api = await nuxt.runWithContext(() => useUserApi(group));
       if (!current()) return;
-      const results = await Promise.allSettled(ids.map(target =>
-        id ? api.maintenance.update(target, body, group, signal)
-          : api.items.maintenance.create(target, body, group, signal)
-      ));
+      const results = await Promise.allSettled(
+        ids.map(target =>
+          id
+            ? api.maintenance.update(target, body, group, signal)
+            : api.items.maintenance.create(target, body, group, signal)
+        )
+      );
       if (!current()) return;
 
       const rejected: string[] = [];
@@ -152,9 +167,12 @@
       unknownCount.value = 0;
       validationError.value = "";
       hasRetriedTargets.value = false;
-      if (tenant.value) invocation = {
-        controller: new AbortController(), group: tenant.value, sessionVersion: auth.sessionVersion,
-      };
+      if (tenant.value)
+        invocation = {
+          controller: new AbortController(),
+          group: tenant.value,
+          sessionVersion: auth.sessionVersion,
+        };
       switch (params.type) {
         case "create": {
           entry.id = null;

@@ -1378,3 +1378,55 @@ test("opens one legacy Maintenance editor for an item with children and refreshe
   await expect(dialogs).toHaveCount(1);
   await expect(dialog.getByLabel("Entry Name")).toHaveValue("Edited once");
 });
+
+test("Garage root pulls require live results and preserve vehicles on failure", async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { session, headers } = await serviceSession(request);
+  const vehicle = await serviceFixtureItem(request, headers, "Garage root pull fixture");
+  await setSessionCookies(page, session);
+  await page.goto("/garage");
+  const current = page.getByText("Garage root pull fixture", { exact: true });
+  await expect(current).toBeVisible();
+
+  const pull = () =>
+    page
+      .getByRole("main")
+      .first()
+      .evaluate(main => {
+        window.scrollTo({ top: 0, behavior: "instant" });
+        for (const [type, y] of [
+          ["touchstart", 300],
+          ["touchmove", 530],
+          ["touchend", 530],
+        ] as const) {
+          const event = new Event(type, { bubbles: true });
+          Object.defineProperty(event, "touches", { value: [{ clientX: 195, clientY: y }] });
+          main.dispatchEvent(event);
+        }
+      });
+  let mode = "cached";
+  const attempts: string[] = [];
+  await page.route(
+    url => url.pathname === "/api/v1/garage",
+    route => {
+      attempts.push(route.request().headers()["x-hb-network-only"] ?? "");
+      if (mode === "cached") return route.fulfill({ headers: { "X-HB-Cache": "hit" }, json: { vehicles: [] } });
+      return route.fulfill({ status: 500, json: { error: "Unavailable fixture" } });
+    }
+  );
+  await pull();
+  await expect.poll(() => attempts.length).toBe(1);
+  await expect(page.getByText(/Could not refresh\. Showing/)).toBeVisible();
+  await expect(current).toBeVisible();
+  mode = "failed";
+  await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
+  await pull();
+  await expect.poll(() => attempts.length).toBe(2);
+  await expect(current).toBeVisible();
+  expect(attempts).toEqual(["1", "1"]);
+
+  await page.goto(`/item/${vehicle.id}/edit`);
+  await expect
+    .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY))
+    .toBe("contain");
+});

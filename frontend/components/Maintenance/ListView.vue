@@ -63,6 +63,7 @@
   const { today, refresh: refreshToday } = useToday();
   let pending: AbortController | undefined;
   let scopeRevision = 0;
+  let requestedDay: string | undefined;
 
   async function load(): Promise<boolean> {
     refreshToday();
@@ -71,6 +72,7 @@
     const user = session.value;
     const item = props.currentItemId;
     const day = today.value;
+    requestedDay = day;
     if (!groupId || !user || readOnly.value) {
       loading.value = false;
       return false;
@@ -79,13 +81,18 @@
     pending = controller;
     const { signal } = controller;
     const current = () =>
-      !signal.aborted && groupId === tenant.value && user === session.value &&
-      item === props.currentItemId && day === today.value && !readOnly.value;
+      !signal.aborted &&
+      groupId === tenant.value &&
+      user === session.value &&
+      item === props.currentItemId &&
+      day === today.value &&
+      !readOnly.value;
     const api = await nuxt.runWithContext(() => useUserApi(groupId));
     if (!current()) return false;
     const get = (filters: MaintenanceFilters) => {
       const query = { ...filters, localDate: day };
-      return item ? api.items.maintenance.getLog(item, query, groupId, signal)
+      return item
+        ? api.items.maintenance.getLog(item, query, groupId, signal)
         : api.maintenance.getAll(query, groupId, signal);
     };
 
@@ -99,8 +106,10 @@
       if (!current()) return false;
       const listFresh = !list.error && !list.fromCache;
       const summaryFresh = !summary.error && !summary.fromCache;
-      if (listFresh) maintenanceDataList.value = list.data;
-      if (summaryFresh) allEntries.value = summary.data;
+      if (listFresh && summaryFresh) {
+        maintenanceDataList.value = list.data;
+        allEntries.value = summary.data;
+      }
       loadError.value = !listFresh || !summaryFresh;
       return !loadError.value;
     } catch {
@@ -140,7 +149,10 @@
     },
     { immediate: true, flush: "sync" }
   );
-  watch([maintenanceFilterStatus, applied, today, readOnly], refresh);
+  watch([maintenanceFilterStatus, applied, readOnly], refresh);
+  watch(today, day => {
+    if (day !== requestedDay) refresh();
+  });
   onBeforeUnmount(() => pending?.abort());
   onPageVisible(refresh);
   onPageRefresh(async () => {
@@ -196,8 +208,13 @@
     return {
       api: await nuxt.runWithContext(() => useUserApi(collection)),
       collection,
-      current: () => revision === scopeRevision && !readOnly.value && tenant.value === collection && session.value === owner &&
-        props.currentItemId === item && maintenanceDataList.value.some(row => row.id === entry.id),
+      current: () =>
+        revision === scopeRevision &&
+        !readOnly.value &&
+        tenant.value === collection &&
+        session.value === owner &&
+        props.currentItemId === item &&
+        maintenanceDataList.value.some(row => row.id === entry.id),
     };
   }
 

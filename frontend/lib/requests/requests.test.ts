@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { BackupsAPI } from "../api/classes/backups";
-import { ItemsApi } from "../api/classes/items";
+import { ItemMaintenanceAPI } from "../api/classes/items";
 import { MaintenanceAPI } from "../api/classes/maintenance";
 import { GroupApi } from "../api/classes/group";
 import { configureRequestHooks, Requests, type Exchange } from "./requests";
@@ -126,10 +126,16 @@ describe("tenant headers", () => {
     const scope = new AbortController();
     const groups = new GroupApi(new Requests(""));
     const requests = new Requests("");
-    const update = { name: "Changed maintenance", scheduledDate: "2025-01-01", completedDate: "", description: "", cost: "2.50" };
+    const update = {
+      name: "Changed maintenance",
+      scheduledDate: "2025-01-01",
+      completedDate: "",
+      description: "",
+      cost: "2.50",
+    };
     const writes = [
       groups.update({ name: "Garage", currency: "USD" }, "former", scope.signal),
-      new ItemsApi(requests).maintenance.create("item", update, "former", scope.signal),
+      new ItemMaintenanceAPI(requests).create("item", update, "former", scope.signal),
       new MaintenanceAPI(requests).update("entry", update, "former", scope.signal),
     ];
     const expectations = writes.map(sending => expect(sending).rejects.toMatchObject({ name: "AbortError" }));

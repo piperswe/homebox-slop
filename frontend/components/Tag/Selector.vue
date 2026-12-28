@@ -21,16 +21,26 @@
         </TagsInputItem>
       </div>
 
-      <ComboboxRoot v-model="selectedTags" v-model:open="open" class="w-full" :ignore-filter="true">
+      <ComboboxRoot
+        v-model:open="open"
+        :model-value="selectedTags"
+        class="w-full"
+        multiple
+        :ignore-filter="true"
+        :reset-search-term-on-blur="false"
+        :reset-search-term-on-select="false"
+      >
         <ComboboxAnchor as-child>
-          <ComboboxInput v-model="searchTerm" :placeholder="$t('components.tag.selector.select_tags')" as-child>
-            <TagsInputInput
-              :id="id"
-              class="w-full px-3"
-              :class="selectedTags.length > 0 ? 'mt-2' : ''"
-              @focus="open = true"
-            />
-          </ComboboxInput>
+          <ComboboxInput
+            :id="id"
+            v-model="searchTerm"
+            :placeholder="$t('components.tag.selector.select_tags')"
+            class="min-h-6 w-full flex-1 bg-transparent px-3 text-base focus:outline-none md:text-sm"
+            :class="selectedTags.length > 0 ? 'mt-2' : ''"
+            @focus="open = true"
+            @click="open = true"
+            @keydown.backspace="removeLastWhenEmpty"
+          />
         </ComboboxAnchor>
 
         <ComboboxPortal>
@@ -69,16 +79,11 @@
   import { useI18n } from "vue-i18n";
   import { ComboboxAnchor, ComboboxContent, ComboboxInput, ComboboxPortal, ComboboxRoot } from "reka-ui";
   import { computed, onScopeDispose, ref, watch } from "vue";
+  import { utf8Length } from "~/lib/utils";
   import fuzzysort from "fuzzysort";
   import { toast } from "@/components/ui/sonner";
   import { CommandEmpty, CommandGroup, CommandItem, CommandList } from "~/components/ui/command";
-  import {
-    TagsInput,
-    TagsInputInput,
-    TagsInputItem,
-    TagsInputItemDelete,
-    TagsInputItemText,
-  } from "@/components/ui/tags-input";
+  import { TagsInput, TagsInputItem, TagsInputItemDelete, TagsInputItemText } from "@/components/ui/tags-input";
   import type { TagOut } from "~/lib/api/types/data-contracts";
   import { Label } from "@/components/ui/label";
 
@@ -86,7 +91,9 @@
 
   const id = useId();
 
-  const api = useUserApi();
+  const nuxt = useNuxtApp();
+  const auth = useAuthContext();
+  const { tenant, readOnly } = useGarageContext();
   const tagStore = useTagStore();
 
   const emit = defineEmits(["update:modelValue", "creating"]);
@@ -141,10 +148,27 @@
   const open = ref(false);
   const searchTerm = ref("");
   const creating = ref(false);
-  let disposed = false;
-  onScopeDispose(() => {
-    disposed = true;
-  });
+  let request: AbortController | undefined;
+
+  function clearPending() {
+    request?.abort();
+    request = undefined;
+    if (creating.value) {
+      creating.value = false;
+      emit("creating", false);
+    }
+    createdTags.value = [];
+    searchTerm.value = "";
+    open.value = false;
+  }
+
+  watch([tenant, () => auth.sessionVersion], clearPending, { flush: "sync" });
+  onScopeDispose(clearPending);
+
+  function removeLastWhenEmpty(event: KeyboardEvent) {
+    if (event.isComposing || searchTerm.value || !selectedTags.value.length) return;
+    selectedTags.value = selectedTags.value.slice(0, -1);
+  }
 
   const getTagAncestors = (tagId: string): string => {
     const tag = catalogById.value.get(tagId);
@@ -180,7 +204,7 @@
         label: tag.name,
         ancestors: getTagAncestors(tag.id),
       }));
-    if (props.allowCreate && !creating.value && term && !nameExists(term)) {
+    if (props.allowCreate && !creating.value && term && !catalogById.value.has(term) && !nameExists(term)) {
       filtered.push({ value: "create-item", label: `${t("global.create")} ${term}`, ancestors: "" });
     }
     return filtered;
@@ -188,41 +212,61 @@
 
   function chooseTag(id: string) {
     if (id === "create-item") {
-      if (props.allowCreate) void createAndAdd(searchTerm.value.trim());
+      if (props.allowCreate) void createAndAdd(searchTerm.value);
     } else if (selectable(id) && !selectedTags.value.includes(id)) {
       selectedTags.value = [...selectedTags.value, id];
+      searchTerm.value = "";
     }
-    searchTerm.value = "";
   }
 
-  const createAndAdd = async (name: string, color = "") => {
-    // Re-check at activation time, even if a stale option was left open.
-    if (!props.allowCreate || creating.value || !name || nameExists(name)) return;
-    if (name.length > 50) {
-      toast.error(t("components.tag.create_modal.toast.tag_name_too_long"));
+  async function createAndAdd(search: string) {
+    const group = tenant.value;
+    const session = auth.sessionVersion;
+    const name = search.trim();
+    if (
+      !group ||
+      readOnly.value ||
+      !props.allowCreate ||
+      creating.value ||
+      !name ||
+      catalogById.value.has(name) ||
+      nameExists(name)
+    )
+      return;
+    if (utf8Length(name) > 255) {
+      toast.error(t("components.tag.selector.name_too_long"));
       return;
     }
+    const controller = new AbortController();
+    const current = () =>
+      request === controller && !controller.signal.aborted && group === tenant.value && auth.sessionVersion === session;
+    request = controller;
     creating.value = true;
     emit("creating", true);
     try {
-      const { error, data } = await api.tags.create({ name, color, description: "", icon: "" });
+      const api = await nuxt.runWithContext(() => useUserApi(group));
+      if (!current()) return;
+      const { error, data } = await api.tags.create({ name, color: "", description: "", icon: "" }, controller.signal);
+      if (!current()) return;
       if (error || typeof data?.id !== "string" || !data.id || typeof data.name !== "string") {
         toast.error(t("components.tag.create_modal.toast.create_failed"));
         return;
       }
-      toast.success(t("components.tag.create_modal.toast.create_success"));
-      if (!disposed && props.allowCreate) {
+      if (props.allowCreate) {
         createdTags.value = [...createdTags.value, data];
         selectedTags.value = [...selectedTags.value, data.id];
       }
+      if (searchTerm.value === search) searchTerm.value = "";
+      toast.success(t("components.tag.create_modal.toast.create_success"));
       void tagStore.refresh(true).catch(error => console.error("Could not refresh tags", error));
     } catch {
-      toast.error(t("components.tag.create_modal.toast.create_failed"));
+      if (current()) toast.error(t("components.tag.create_modal.toast.create_failed"));
     } finally {
-      creating.value = false;
-      if (!disposed) emit("creating", false);
+      if (current()) {
+        request = undefined;
+        creating.value = false;
+        emit("creating", false);
+      }
     }
-  };
-
-  // TODO: when reka-ui 2 is release use hook to set cursor to end when tag is added with click
+  }
 </script>

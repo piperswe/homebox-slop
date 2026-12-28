@@ -8,7 +8,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function setup(options: { status?: "online" | "offline" | "unreachable"; owner?: string; clears?: boolean } = {}) {
+function setup(
+  options: {
+    status?: "online" | "offline" | "unreachable";
+    owner?: string;
+    clears?: boolean;
+    manualRefresh?: () => boolean;
+  } = {}
+) {
   let owner: string | null = options.owner ?? null;
   const status = options.status ?? "online";
   const monitor = {
@@ -33,6 +40,7 @@ function setup(options: { status?: "online" | "offline" | "unreachable"; owner?:
       owner: { get: () => owner, set: id => (owner = id) },
       clearCaches,
       networkOnly: () => false,
+      manualRefresh: options.manualRefresh,
       notify,
     })
   );
@@ -48,6 +56,22 @@ function server(handler: (url: string, init: RequestInit) => Response | Promise<
   vi.stubGlobal("fetch", fetcher);
   return fetcher;
 }
+
+test("manual refresh rejects cache hits even if the monitor becomes offline", async () => {
+  let refreshing = true;
+  const fetcher = server(() => json([], { "X-HB-Cache": "hit" }));
+  const { requests } = setup({ status: "offline", manualRefresh: () => refreshing });
+  const read = () => requests.get({ url: "/api/v1/entities" });
+  await expect(read()).resolves.toMatchObject({ error: true, fromCache: true });
+  const freshHeaders = new Headers(fetcher.mock.calls[0]?.[1].headers);
+  expect(freshHeaders.get("X-HB-Network-Only")).toBe("1");
+  expect(freshHeaders.has("X-HB-Offline")).toBe(false);
+  refreshing = false;
+  await expect(read()).resolves.toMatchObject({ error: false, fromCache: true });
+  const offlineHeaders = new Headers(fetcher.mock.calls[1]?.[1].headers);
+  expect(offlineHeaders.has("X-HB-Network-Only")).toBe(false);
+  expect(offlineHeaders.get("X-HB-Offline")).toBe("1");
+});
 
 describe("write guard", () => {
   test.each(["offline", "unreachable"] as const)("sends no write while %s", async status => {

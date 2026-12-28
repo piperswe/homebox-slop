@@ -104,6 +104,21 @@ export function onVerifiedReachability(listener: () => void): () => void {
   };
 }
 
+let manualRefreshes = 0;
+
+export function manualRefreshActive() {
+  return manualRefreshes > 0;
+}
+
+export async function withManualRefresh<T>(refresh: () => Promise<T>): Promise<T> {
+  manualRefreshes++;
+  try {
+    return await refresh();
+  } finally {
+    manualRefreshes--;
+  }
+}
+
 export function useConnectivity() {
   return {
     status,

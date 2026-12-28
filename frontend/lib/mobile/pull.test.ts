@@ -36,6 +36,7 @@ describe("isRefreshableRoute", () => {
     "/maintenance",
     "/item/1",
     "/item/1/maintenance",
+    "/garage",
     "/garage/1",
     "/location/1",
     "/tag/1",

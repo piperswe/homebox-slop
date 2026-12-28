@@ -902,6 +902,7 @@
             "selector": {
                 "clear": "Clear",
                 "no_tags_found": "No tags found",
+                "name_too_long": "Tag name must be 255 UTF-8 bytes or fewer.",
                 "select_tags": "Select Tags"
             }
         },
@@ -953,6 +954,7 @@
             "show_defaults": "Show defaults",
             "toast": {
                 "applied": "Template \"{name}\" applied",
+                "invalid_values": "Enter a template name, a valid quantity, and field values within their limits.",
                 "create_failed": "Failed to create template",
                 "created": "Template created",
                 "delete_failed": "Failed to delete template",

@@ -235,6 +235,7 @@ export class Requests {
 
     if (!current()) return { ...noResponse<T>(false), refused: true };
     const fromCache = response.headers.get("X-HB-Cache") === "hit";
+    const unexpectedCache = isRead && fromCache && headers.has("X-HB-Network-Only");
     const networkError = GATEWAY_STATUSES.includes(response.status);
     if (networkError) {
       hooks?.networkError(method, url);
@@ -245,7 +246,7 @@ export class Requests {
     if (!current()) return { ...noResponse<T>(false), refused: true };
     return {
       status: response.status,
-      error: !response.ok,
+      error: !response.ok || unexpectedCache,
       data,
       response,
       networkError,

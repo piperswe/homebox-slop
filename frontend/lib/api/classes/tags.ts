@@ -6,8 +6,8 @@ export class TagsApi extends BaseAPI {
     return this.http.get<TagOut[]>({ url: route("/tags", live ? { live: 1 } : {}), signal });
   }
 
-  create(body: TagCreate) {
-    return this.http.post<TagCreate, TagOut>({ url: route("/tags"), body });
+  create(body: TagCreate, signal?: AbortSignal) {
+    return this.http.post<TagCreate, TagOut>({ url: route("/tags"), body, signal });
   }
 
   get(id: string) {
