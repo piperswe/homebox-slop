@@ -12,7 +12,7 @@
 
   const props = defineProps<{ detail: VehicleDetail; definitions: GarageVehicleDefinitions }>();
   const emit = defineEmits<{ saved: [detail: VehicleDetail]; cancel: [] }>();
-  const { t } = useI18n();
+  const { t, te } = useI18n();
   const api = useUserApi().garage;
   const { tenant, readOnly } = useGarageContext();
 
@@ -146,7 +146,7 @@
             @change="applyDefaults"
           >
             <option v-for="entry in definitions.kinds" :key="entry.key" :value="entry.key">
-              {{ vehicleKindName(definitions.kinds, entry.key, t) }}
+              {{ vehicleKindName(definitions.kinds, entry.key, t, te) }}
             </option>
           </select>
         </label>

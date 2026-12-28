@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 
 type Field = { name: string; type: string; textValue: string };

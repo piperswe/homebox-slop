@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../playwright";
 import { setSessionCookies } from "./session";
 
 test("legacy Pirate preference and selecting Pirate render the profile and collection", async ({ page, request }) => {
@@ -19,6 +19,7 @@ test("legacy Pirate preference and selecting Pirate render the profile and colle
   await expect(page.getByRole("heading", { name: /Captain the Hoard/ })).toBeVisible();
 
   await page.goto("/profile");
+  await expect(page.getByText("Label Measurement Units", { exact: true })).toBeVisible();
   const language = page.getByRole("combobox", { name: "Language", exact: true });
   await expect(language).toContainText("English (Pirate)");
   await language.click();

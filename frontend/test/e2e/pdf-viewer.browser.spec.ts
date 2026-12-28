@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../playwright";
 import { setSessionCookies } from "./session";
 
 /** A minimal but well-formed PDF with one line of text on each page. */

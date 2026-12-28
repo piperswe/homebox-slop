@@ -215,6 +215,7 @@
       ...(location.value.fields ?? []).map(field => {
         return {
           name: field.name,
+          literalName: true,
           text: field.textValue,
         } as AnyDetail;
       }),
