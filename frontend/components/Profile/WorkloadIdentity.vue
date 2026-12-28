@@ -19,17 +19,25 @@
   import BaseCard from "@/components/Base/Card.vue";
   import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import DateTime from "@/components/global/DateTime.vue";
+  import { utf8Length } from "~/lib/utils";
   import { route } from "~~/lib/api/base";
   import type { FederatedCredentialOut, WorkloadIdentityConfigOut } from "~~/lib/api/types/data-contracts";
 
   const { t } = useI18n();
-  const api = useUserApi();
+  const nuxt = useNuxtApp();
+  const auth = useAuthContext();
   const confirm = useConfirm();
-  const { openDialog, closeDialog } = useDialog();
+  const { activeDialog, openDialog, closeDialog } = useDialog();
 
   const config = ref<WorkloadIdentityConfigOut | null>(null);
   const credentials = ref<FederatedCredentialOut[]>([]);
   const loading = ref(false);
+  const loadFailed = ref(false);
+  const verified = ref(false);
+  const deleting = shallowReactive(new Set<string>());
+  let loadRevision = 0;
+  let dialogRevision = 0;
+  let disposed = false;
 
   const exchangeUrl = computed(() => {
     if (typeof window === "undefined") return route("/users/token-exchange");
@@ -37,26 +45,71 @@
   });
 
   async function load() {
-    const { data: cfg, error: cfgError } = await api.user.workloadIdentityConfig();
-    if (cfgError || !cfg?.enabled) {
-      config.value = cfg ?? null;
-      return;
-    }
-    config.value = cfg;
-
+    if (disposed || !auth.isAuthorized()) return;
+    const revision = ++loadRevision;
+    const session = auth.sessionVersion;
+    const current = () => !disposed && revision === loadRevision && session === auth.sessionVersion;
     loading.value = true;
-    const { data, error } = await api.user.listFederatedCredentials();
-    loading.value = false;
-    if (error) {
-      toast.error(t("profile.workload_identity.toast.failed_load"));
-      return;
+    verified.value = false;
+    loadFailed.value = false;
+    try {
+      const api = await nuxt.runWithContext(() => useUserApi());
+      const status = await api.user.workloadIdentityConfig();
+      if (!current()) return;
+      if (status.error || !status.data) {
+        loadFailed.value = true;
+        return;
+      }
+      config.value = status.data;
+      if (!status.data.enabled) {
+        credentials.value = [];
+        return;
+      }
+
+      const list = await api.user.listFederatedCredentials();
+      if (!current()) return;
+      if (list.error) {
+        loadFailed.value = true;
+        return;
+      }
+      credentials.value = list.data ?? [];
+      verified.value = true;
+    } catch {
+      if (current()) loadFailed.value = true;
+    } finally {
+      if (current()) loading.value = false;
     }
-    credentials.value = data ?? [];
   }
 
-  onMounted(() => {
-    void load();
+  onMounted(() => void load());
+  onBeforeUnmount(() => {
+    disposed = true;
   });
+  watch(
+    activeDialog,
+    active => {
+      if (active !== DialogID.CreateFederatedCredential) {
+        dialogRevision++;
+        form.submitting = false;
+      }
+    },
+    { flush: "sync" }
+  );
+  watch(
+    () => auth.sessionVersion,
+    () => {
+      closeDialog(DialogID.CreateFederatedCredential);
+      loadRevision++;
+      deleting.clear();
+      config.value = null;
+      credentials.value = [];
+      verified.value = false;
+      loading.value = false;
+      loadFailed.value = false;
+      void load();
+    },
+    { flush: "sync" }
+  );
 
   type ConditionRow = { key: string; value: string };
 
@@ -70,17 +123,41 @@
     submitting: false,
   });
 
+  const conditions = computed(() =>
+    form.conditions
+      .map(({ key, value }) => [key.trim(), value] as const)
+      .filter(([key, value]) => key !== "" || value !== "")
+  );
+  const duplicateCondition = computed(
+    () => new Set(conditions.value.map(([key]) => key)).size !== conditions.value.length
+  );
+  const fields = computed(() => ({
+    name: form.name.trim(),
+    issuer: form.issuer,
+    subject: form.subject.trim(),
+    audience: form.audience.trim(),
+  }));
+  const invalidLength = computed(
+    () =>
+      utf8Length(fields.value.name) > 255 ||
+      utf8Length(fields.value.issuer) > 2048 ||
+      utf8Length(fields.value.subject) > 1024 ||
+      utf8Length(fields.value.audience) > 1024 ||
+      conditions.value.length > 16 ||
+      conditions.value.some(([key, value]) => [...key].length > 255 || [...value].length > 1024)
+  );
   const canSubmit = computed(
     () =>
+      verified.value &&
       !form.submitting &&
-      form.name.trim() !== "" &&
-      form.issuer !== "" &&
-      form.subject.trim() !== "" &&
-      form.audience.trim() !== "" &&
-      form.conditions.every(c => (c.key.trim() === "") === (c.value === ""))
+      !invalidLength.value &&
+      !duplicateCondition.value &&
+      Object.values(fields.value).every(Boolean) &&
+      conditions.value.every(([key, value]) => key !== "" && value !== "")
   );
 
   function openCreate() {
+    if (!verified.value || form.submitting) return;
     form.cableScope = "none";
     form.name = "";
     form.issuer = config.value?.allowedIssuers.length === 1 ? config.value.allowedIssuers[0]! : "";
@@ -93,44 +170,70 @@
 
   async function submitCreate() {
     if (!canSubmit.value) return;
+    const session = auth.sessionVersion;
+    const revision = dialogRevision;
+    const sameSession = () => !disposed && auth.sessionVersion === session;
+    const current = () =>
+      sameSession() && revision === dialogRevision && activeDialog.value === DialogID.CreateFederatedCredential;
+    const payload = {
+      ...fields.value,
+      cableScope: form.cableScope,
+      claimConditions: Object.fromEntries(conditions.value),
+    };
     form.submitting = true;
 
-    const claimConditions: Record<string, string> = {};
-    for (const c of form.conditions) {
-      if (c.key.trim() !== "") claimConditions[c.key.trim()] = c.value;
+    try {
+      const api = await nuxt.runWithContext(() => useUserApi());
+      if (!current()) return;
+      const { data, error } = await api.user.createFederatedCredential(payload);
+      if (!sameSession()) return;
+      if (error || !data) {
+        if (current()) toast.error(t("profile.workload_identity.toast.failed_create"));
+        return;
+      }
+      if (current()) {
+        closeDialog(DialogID.CreateFederatedCredential);
+        toast.success(t("profile.workload_identity.toast.created"));
+      }
+      await load();
+    } catch {
+      if (current()) toast.error(t("profile.workload_identity.toast.failed_create"));
+    } finally {
+      if (current()) form.submitting = false;
     }
-
-    const { data, error } = await api.user.createFederatedCredential({
-      cableScope: form.cableScope,
-      name: form.name.trim(),
-      issuer: form.issuer,
-      subject: form.subject.trim(),
-      audience: form.audience.trim(),
-      claimConditions,
-    });
-    form.submitting = false;
-
-    if (error || !data) {
-      toast.error(t("profile.workload_identity.toast.failed_create"));
-      return;
-    }
-
-    closeDialog(DialogID.CreateFederatedCredential);
-    toast.success(t("profile.workload_identity.toast.created"));
-    await load();
   }
 
   async function remove(cred: FederatedCredentialOut) {
-    const result = await confirm.open(t("profile.workload_identity.delete_confirm"));
-    if (result.isCanceled) return;
-
-    const { error } = await api.user.deleteFederatedCredential(cred.id);
-    if (error) {
-      toast.error(t("profile.workload_identity.toast.failed_delete"));
-      return;
+    if (!verified.value || deleting.has(cred.id)) return;
+    const session = auth.sessionVersion;
+    const sameSession = () => !disposed && auth.sessionVersion === session;
+    deleting.add(cred.id);
+    try {
+      const api = await nuxt.runWithContext(() => useUserApi());
+      if (!sameSession()) return;
+      const result = await confirm.open(t("profile.workload_identity.delete_confirm"));
+      if (
+        result.isCanceled ||
+        !sameSession() ||
+        !verified.value ||
+        !credentials.value.some(value => value.id === cred.id)
+      )
+        return;
+      const { error } = await api.user.deleteFederatedCredential(cred.id);
+      if (!sameSession()) return;
+      if (error) {
+        toast.error(t("profile.workload_identity.toast.failed_delete"));
+        return;
+      }
+      loadRevision++;
+      credentials.value = credentials.value.filter(value => value.id !== cred.id);
+      toast.success(t("profile.workload_identity.toast.deleted"));
+      await load();
+    } catch {
+      if (sameSession()) toast.error(t("profile.workload_identity.toast.failed_delete"));
+    } finally {
+      if (sameSession()) deleting.delete(cred.id);
     }
-    toast.success(t("profile.workload_identity.toast.deleted"));
-    await load();
   }
 
   async function copy(text: string) {
@@ -155,8 +258,8 @@
 </script>
 
 <template>
-  <div v-if="config?.enabled">
-    <Dialog :dialog-id="DialogID.CreateFederatedCredential">
+  <div v-if="config?.enabled || loadFailed">
+    <Dialog v-if="config?.enabled" :dialog-id="DialogID.CreateFederatedCredential">
       <DialogContent class="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{{ $t("profile.workload_identity.create") }}</DialogTitle>
@@ -213,13 +316,11 @@
                 v-model="c.key"
                 :placeholder="$t('profile.workload_identity.condition_claim')"
                 :aria-label="$t('profile.workload_identity.condition_claim')"
-                maxlength="255"
               />
               <Input
                 v-model="c.value"
                 :placeholder="$t('profile.workload_identity.condition_value')"
                 :aria-label="$t('profile.workload_identity.condition_value')"
-                maxlength="1024"
               />
               <Button
                 type="button"
@@ -245,6 +346,12 @@
             </div>
           </div>
 
+          <p v-if="duplicateCondition" role="alert" class="text-sm text-destructive">
+            {{ $t("profile.workload_identity.duplicate_condition") }}
+          </p>
+          <p v-if="invalidLength" role="alert" class="text-sm text-destructive">
+            {{ $t("profile.workload_identity.invalid_length") }}
+          </p>
           <DialogFooter>
             <Button v-write-guard :disabled="!canSubmit" type="submit">
               <MdiLoading v-if="form.submitting" class="animate-spin" />
@@ -265,8 +372,14 @@
       </template>
 
       <div class="px-4 pb-4">
+        <p v-if="loadFailed" role="alert" class="mb-3 text-sm text-destructive">
+          {{ $t("profile.workload_identity.toast.failed_load") }}
+          <Button type="button" variant="outline" size="sm" :disabled="loading" @click="load">
+            {{ $t("components.overview.retry") }}
+          </Button>
+        </p>
         <div class="mx-1 divide-y rounded-md border">
-          <p v-if="!loading && credentials.length === 0" class="p-2 text-center text-sm">
+          <p v-if="!loading && !loadFailed && credentials.length === 0" class="p-2 text-center text-sm">
             {{ $t("profile.workload_identity.none") }}
           </p>
           <article v-for="c in credentials" :key="c.id" class="p-2">
@@ -277,6 +390,7 @@
                 variant="destructive"
                 size="icon"
                 :aria-label="$t('global.delete')"
+                :disabled="!verified || deleting.has(c.id)"
                 @click="remove(c)"
               >
                 <MdiDelete />
@@ -338,7 +452,13 @@
         </div>
 
         <div class="mt-4">
-          <Button v-write-guard variant="secondary" size="sm" @click="openCreate">
+          <Button
+            v-write-guard
+            variant="secondary"
+            size="sm"
+            :disabled="!verified || form.submitting"
+            @click="openCreate"
+          >
             {{ $t("profile.workload_identity.create") }}
           </Button>
         </div>

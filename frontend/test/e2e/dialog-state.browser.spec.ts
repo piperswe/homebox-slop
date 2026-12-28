@@ -964,3 +964,79 @@ test("tag search preserves rejected text and selects only real catalog entries",
     await page.request.delete(`/api/v1/tags/${id}`);
   }
 });
+
+test("passkey status failure keeps listed credentials and blocks changes until retry", async ({ page }) => {
+  let failStatus = true;
+  let begins = 0;
+  await page.route("**/api/v1/status", async route => {
+    if (failStatus && new URL(page.url()).pathname === "/profile") {
+      return route.fulfill({ status: 500, json: { error: "Status fixture unavailable" } });
+    }
+    const response = await route.fetch();
+    const body = await response.json();
+    return route.fulfill({ response, json: { ...body, demo: false, passkeys: { enabled: true, initialized: true } } });
+  });
+  await page.route("**/api/v1/users/self/passkeys", route =>
+    route.fulfill({
+      json: [{ id: "passkey-fixture", name: "Existing passkey fixture", createdAt: "2025-05-01T00:00:00Z" }],
+    })
+  );
+  await page.route("**/api/v1/users/self/passkeys/register/begin", route => {
+    begins++;
+    return route.fulfill({ status: 400, json: { error: "Fixture blocks registration" } });
+  });
+  await page.goto("/profile");
+  await expect(page.getByText("Existing passkey fixture")).toBeVisible();
+  const alert = page.getByRole("alert").filter({ hasText: "Could not load passkeys." });
+  await expect(alert).toBeVisible();
+  await expect(page.getByTestId("add-passkey-button")).toBeDisabled();
+  await expect(page.getByTestId("passkey-delete-button")).toBeDisabled();
+
+  failStatus = false;
+  await alert.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByTestId("passkey-delete-button")).toBeEnabled();
+  await page.getByTestId("add-passkey-button").click();
+  await page.getByTestId("passkey-name-input").locator("input").fill("🧰".repeat(64));
+  await page.getByTestId("passkey-submit-button").click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("255 UTF-8 bytes");
+  expect(begins).toBe(0);
+});
+
+test("federated credential form keeps a literal claim key and rejects trimmed duplicate keys", async ({ page }) => {
+  const issuer = "https://fixture-issuer.example.test";
+  const submissions: unknown[] = [];
+  await page.route("**/api/v1/users/self/federated-credentials/config", route =>
+    route.fulfill({ json: { enabled: true, allowedIssuers: [issuer] } })
+  );
+  await page.route("**/api/v1/users/self/federated-credentials", route => {
+    if (route.request().method() === "GET") return route.fulfill({ json: [] });
+    const data = route.request().postDataJSON();
+    submissions.push(data);
+    return route.fulfill({ status: 400, json: { error: "Do not persist fixture" } });
+  });
+  await page.goto("/profile");
+  await page.getByRole("button", { name: "Add federated credential" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add federated credential" });
+  await dialog.getByRole("textbox", { name: /^Name\b/ }).fill("Claim fixture");
+  await dialog.getByRole("textbox", { name: /^Subject\b/ }).fill("fixture subject");
+  const add = dialog.getByRole("button", { name: "Add condition" });
+  await add.click();
+  await add.click();
+  const keys = dialog.getByRole("textbox", { name: "Claim", exact: true });
+  const values = dialog.getByRole("textbox", { name: "Value", exact: true });
+  await keys.nth(0).fill("__proto__");
+  await keys.nth(1).fill(" __proto__ ");
+  await values.nth(0).fill(" exact value ");
+  await values.nth(1).fill("second value");
+  await expect(dialog.getByRole("alert")).toContainText("Enter each claim key only once.");
+  const submit = dialog.locator('button[type="submit"]');
+  await expect(submit).toBeDisabled();
+  expect(submissions).toHaveLength(0);
+  await keys.nth(1).fill("another");
+  await submit.click();
+  await expect.poll(() => submissions.length).toBe(1);
+  const payload = submissions[0] as { claimConditions: Record<string, string> };
+  expect(Object.hasOwn(payload.claimConditions, "__proto__")).toBe(true);
+  expect(payload.claimConditions["__proto__"]).toBe(" exact value ");
+  expect(payload.claimConditions.another).toBe("second value");
+});

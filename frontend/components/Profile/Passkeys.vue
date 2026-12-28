@@ -14,107 +14,178 @@
   import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import DateTime from "@/components/global/DateTime.vue";
   import { createPasskeyCredential, isPasskeyCancelled, isWebAuthnSupported } from "~/lib/webauthn";
+  import { utf8Length } from "~/lib/utils";
   import type { PasskeyOut } from "~~/lib/api/classes/users";
   import type { PasskeyStatus } from "~~/lib/api/public";
 
   const { t } = useI18n();
-  const api = useUserApi();
+  const nuxt = useNuxtApp();
+  const auth = useAuthContext();
   const publicApi = usePublicApi();
   const confirm = useConfirm();
-  const { openDialog, closeDialog } = useDialog();
+  const { activeDialog, openDialog, closeDialog } = useDialog();
 
   const status = ref<PasskeyStatus | null>(null);
+  const statusKnown = ref(false);
   const isDemo = ref(false);
   const passkeys = ref<PasskeyOut[]>([]);
   const loading = ref(false);
+  const loadFailed = ref(false);
   const webAuthnSupported = ref(false);
+  const deleting = shallowReactive(new Set<string>());
+  const form = reactive({ name: "", submitting: false, invalidName: false });
+  let loadRevision = 0;
+  let disposed = false;
+  let registration: AbortController | undefined;
 
-  const showCard = computed(() => Boolean(status.value?.initialized || passkeys.value.length > 0));
+  const showCard = computed(() => loadFailed.value || Boolean(status.value?.initialized || passkeys.value.length > 0));
+  const canDelete = computed(() => statusKnown.value && !isDemo.value);
   const canAddPasskey = computed(() =>
-    Boolean(status.value?.enabled && status.value?.initialized && !isDemo.value && webAuthnSupported.value)
+    Boolean(canDelete.value && status.value?.enabled && status.value.initialized && webAuthnSupported.value)
   );
 
   async function load() {
+    if (disposed || !auth.isAuthorized()) return;
+    const revision = ++loadRevision;
+    const session = auth.sessionVersion;
+    const current = () => !disposed && revision === loadRevision && session === auth.sessionVersion;
     loading.value = true;
-    const [statusRes, listRes] = await Promise.all([publicApi.status(), api.user.listPasskeys()]);
-    loading.value = false;
-
-    if (!statusRes.error && statusRes.data) {
-      status.value = statusRes.data.passkeys ?? null;
-      isDemo.value = Boolean(statusRes.data.demo);
-    }
-
-    if (listRes.error) {
-      if (status.value?.initialized) {
-        toast.error(t("profile.passkeys.toast.failed_load"));
+    statusKnown.value = false;
+    try {
+      const api = await nuxt.runWithContext(() => useUserApi());
+      const [statusResult, listResult] = await Promise.allSettled([publicApi.status(), api.user.listPasskeys()]);
+      if (!current()) return;
+      if (statusResult.status === "fulfilled" && !statusResult.value.error && statusResult.value.data) {
+        statusKnown.value = true;
+        status.value = statusResult.value.data.passkeys ?? null;
+        isDemo.value = Boolean(statusResult.value.data.demo);
       }
-      return;
+      const listOk = listResult.status === "fulfilled" && !listResult.value.error;
+      if (listOk) passkeys.value = listResult.value.data ?? [];
+      loadFailed.value = !statusKnown.value || !listOk;
+    } catch {
+      if (current()) loadFailed.value = true;
+    } finally {
+      if (current()) loading.value = false;
     }
-    passkeys.value = listRes.data ?? [];
   }
 
   onMounted(() => {
     webAuthnSupported.value = isWebAuthnSupported();
     void load();
   });
-
-  const form = reactive({
-    name: "",
-    submitting: false,
+  onBeforeUnmount(() => {
+    disposed = true;
+    registration?.abort();
   });
+  watch(
+    () => auth.sessionVersion,
+    () => {
+      loadRevision++;
+      registration?.abort();
+      closeDialog(DialogID.CreatePasskey);
+      passkeys.value = [];
+      deleting.clear();
+      status.value = null;
+      statusKnown.value = false;
+      loadFailed.value = false;
+      loading.value = false;
+      void load();
+    },
+    { flush: "sync" }
+  );
+  watch(
+    activeDialog,
+    active => {
+      if (active !== DialogID.CreatePasskey) registration?.abort();
+    },
+    { flush: "sync" }
+  );
 
   function openCreate() {
+    if (!canAddPasskey.value || form.submitting) return;
     form.name = "";
-    form.submitting = false;
+    form.invalidName = false;
     openDialog(DialogID.CreatePasskey);
   }
 
   async function submitCreate() {
     if (!canAddPasskey.value || form.submitting) return;
+    const label = form.name.trim() || t("profile.passkeys.default_name");
+    form.invalidName = utf8Length(label) > 255 || label.includes("\0");
+    if (form.invalidName) return;
+
+    const session = auth.sessionVersion;
+    const controller = new AbortController();
+    registration = controller;
+    const sameSession = () => !disposed && session === auth.sessionVersion;
+    const current = () => sameSession() && !controller.signal.aborted && activeDialog.value === DialogID.CreatePasskey;
     form.submitting = true;
     try {
-      const beginRes = await api.user.passkeyRegisterBegin();
-      if (beginRes.error || !beginRes.data) {
+      const api = await nuxt.runWithContext(() => useUserApi());
+      if (!current()) return;
+      const begin = await api.user.passkeyRegisterBegin();
+      if (!current()) return;
+      if (begin.error || !begin.data) {
         toast.error(t("profile.passkeys.toast.failed_create"));
         return;
       }
 
-      const credential = await createPasskeyCredential(beginRes.data.options);
-      const label = form.name.trim() || t("profile.passkeys.default_name");
-      const finishRes = await api.user.passkeyRegisterFinish(beginRes.data.challengeId, label, credential);
-      if (finishRes.error) {
-        toast.error(t("profile.passkeys.toast.failed_create"));
+      const credential = await createPasskeyCredential(begin.data.options, controller.signal);
+      if (!current()) return;
+      const finish = await api.user.passkeyRegisterFinish(begin.data.challengeId, label, credential);
+      if (!sameSession()) return;
+      if (finish.error) {
+        if (current()) toast.error(t("profile.passkeys.toast.failed_create"));
         return;
       }
 
-      closeDialog(DialogID.CreatePasskey);
-      toast.success(t("profile.passkeys.toast.created"));
+      if (current()) {
+        closeDialog(DialogID.CreatePasskey);
+        toast.success(t("profile.passkeys.toast.created"));
+      }
       await load();
-    } catch (err) {
-      if (!isPasskeyCancelled(err)) {
-        toast.error(t("profile.passkeys.toast.failed_create"));
-      }
+    } catch (error) {
+      if (current() && !isPasskeyCancelled(error)) toast.error(t("profile.passkeys.toast.failed_create"));
     } finally {
-      form.submitting = false;
+      if (registration === controller) {
+        registration = undefined;
+        form.submitting = false;
+      }
     }
   }
 
   async function remove(pk: PasskeyOut) {
-    const result = await confirm.open(t("profile.passkeys.delete_confirm"));
-    if (result.isCanceled) return;
+    if (!canDelete.value || deleting.has(pk.id)) return;
+    const session = auth.sessionVersion;
+    const sameSession = () => !disposed && session === auth.sessionVersion;
+    const current = () => sameSession() && canDelete.value && passkeys.value.some(value => value.id === pk.id);
+    deleting.add(pk.id);
+    try {
+      const api = await nuxt.runWithContext(() => useUserApi());
+      if (!current()) return;
+      const result = await confirm.open(t("profile.passkeys.delete_confirm"));
+      if (result.isCanceled || !current()) return;
 
-    const { error, response } = await api.user.deletePasskey(pk.id);
-    if (error) {
-      if (response?.status === 409) {
+      const response = await api.user.deletePasskey(pk.id);
+      if (!sameSession()) return;
+      if (response.status === 404) {
+        await load();
+      } else if (response.status === 409) {
         toast.error(t("profile.passkeys.toast.last_method"));
-      } else {
+      } else if (response.error) {
         toast.error(t("profile.passkeys.toast.failed_delete"));
+      } else {
+        loadRevision++;
+        passkeys.value = passkeys.value.filter(value => value.id !== pk.id);
+        toast.success(t("profile.passkeys.toast.deleted"));
+        await load();
       }
-      return;
+    } catch {
+      if (sameSession()) toast.error(t("profile.passkeys.toast.failed_delete"));
+    } finally {
+      if (sameSession()) deleting.delete(pk.id);
     }
-
-    toast.success(t("profile.passkeys.toast.deleted"));
-    await load();
   }
 </script>
 
@@ -135,6 +206,9 @@
             data-testid="passkey-name-input"
           />
 
+          <p v-if="form.invalidName" role="alert" class="text-sm text-destructive">
+            {{ $t("profile.passkeys.invalid_name") }}
+          </p>
           <DialogFooter>
             <Button
               v-write-guard
@@ -160,8 +234,14 @@
       </template>
 
       <div class="px-4 pb-4">
+        <p v-if="loadFailed" role="alert" class="mb-3 text-sm text-destructive">
+          {{ $t("profile.passkeys.toast.failed_load") }}
+          <Button type="button" variant="outline" size="sm" :disabled="loading" @click="load">
+            {{ $t("components.overview.retry") }}
+          </Button>
+        </p>
         <div class="mx-1 divide-y rounded-md border">
-          <p v-if="!loading && passkeys.length === 0" class="p-2 text-center text-sm">
+          <p v-if="!loading && !loadFailed && passkeys.length === 0" class="p-2 text-center text-sm">
             {{ $t("profile.passkeys.none") }}
           </p>
           <article v-for="pk in passkeys" :key="pk.id" class="p-2" data-testid="passkey-row">
@@ -178,6 +258,7 @@
                 size="icon"
                 :aria-label="$t('global.delete')"
                 data-testid="passkey-delete-button"
+                :disabled="!canDelete || deleting.has(pk.id)"
                 @click="remove(pk)"
               >
                 <MdiDelete />
@@ -211,7 +292,7 @@
             v-write-guard
             variant="secondary"
             size="sm"
-            :disabled="!canAddPasskey"
+            :disabled="!canAddPasskey || form.submitting"
             data-testid="add-passkey-button"
             @click="openCreate"
           >
