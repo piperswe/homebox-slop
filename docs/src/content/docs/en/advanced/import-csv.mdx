@@ -8,8 +8,6 @@ to import any large number of items and provides the most flexibility when it co
 ### Current Limitations
 - Imports only support importing items, locations, and labels
 - Imports and Exports do not support attachments. Attachments must be uploaded after import
-- CSV Exports do not support nested path exports (e.g., Home / Office / Desk) and will only export the Items direct parent (though imports do support nested paths)
-- Cannot specify item-to-item relationships (e.g. `Item A` is a child of `Item B`)
 
 > [!NOTE]
 > The CSV import supports both CSV and TSV files. The only difference is the delimiter used. CSV files use commas as the delimiter,
@@ -34,6 +32,8 @@ items in your database on later imports.
 > [!TIP]
 > Specifying import refs also allows you to update existing items via the CSV import. If you specify an import ref that
 > already exists in the database, we will update the existing item instead of creating a new one.
+
+Standard CSV exports preserve existing import refs and provide stable UUID-derived refs for previously unreferenced records, including locations. Export does not modify your inventory. Keep the exported `HB.id` and `HB.import_ref` together when importing back into the source collection so previously unreferenced records can be matched and assigned their refs by the import. In another collection the exported references identify rows independently of their display names. Standard exports use generated location-link references when any part of a path is ambiguous; previously unreferenced, unambiguous paths remain editable as before. A nonblank location reference is authoritative, so clear it when deliberately changing the location by name instead, or replace it with the intended location reference.
 
 `HB.location`
 
@@ -92,6 +92,6 @@ Repeated custom fields match by name and position in the export. Keep their colu
 
 - With only a location column, nested items keep their parent and inherit its location when it matches.
 - With only a parent reference, a blank keeps the current parent and location. A new item parent retains any separate location. A location parent replaces it.
-- With both columns, a blank parent reference places the item directly in the location. Check exported rows whose parent lacks an import reference before importing them again.
+- With both columns, a blank parent reference places the item directly in the location. Keep the exported parent and location references to preserve distinct identities even when their names are identical.
 
 Saving a parent with child location synchronization enabled can reset separate locations for children outside the file.

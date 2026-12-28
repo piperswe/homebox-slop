@@ -75,7 +75,7 @@ func (_q *GarageCommandReceiptQuery) QueryGroup() *GroupQuery {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecommandreceipt.Table, garagecommandreceipt.FieldID, selector),
 			sqlgraph.To(group.Table, group.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, garagecommandreceipt.GroupTable, garagecommandreceipt.GroupColumn),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagecommandreceipt.GroupTable, garagecommandreceipt.GroupColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil

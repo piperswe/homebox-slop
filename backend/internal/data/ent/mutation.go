@@ -38967,42 +38967,6 @@ func (m *GarageCommandReceiptMutation) ResetUpdatedAt() {
 	m.updated_at = nil
 }
 
-// SetGroupID sets the "group_id" field.
-func (m *GarageCommandReceiptMutation) SetGroupID(u uuid.UUID) {
-	m.group = &u
-}
-
-// GroupID returns the value of the "group_id" field in the mutation.
-func (m *GarageCommandReceiptMutation) GroupID() (r uuid.UUID, exists bool) {
-	v := m.group
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldGroupID returns the old "group_id" field's value of the GarageCommandReceipt entity.
-// If the GarageCommandReceipt object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *GarageCommandReceiptMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldGroupID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
-	}
-	return oldValue.GroupID, nil
-}
-
-// ResetGroupID resets all changes to the "group_id" field.
-func (m *GarageCommandReceiptMutation) ResetGroupID() {
-	m.group = nil
-}
-
 // SetCaller sets the "caller" field.
 func (m *GarageCommandReceiptMutation) SetCaller(s string) {
 	m.caller = &s
@@ -39219,6 +39183,42 @@ func (m *GarageCommandReceiptMutation) ResetExpiresAt() {
 	m.expires_at = nil
 }
 
+// SetGroupID sets the "group_id" field.
+func (m *GarageCommandReceiptMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *GarageCommandReceiptMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the GarageCommandReceipt entity.
+// If the GarageCommandReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageCommandReceiptMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *GarageCommandReceiptMutation) ResetGroupID() {
+	m.group = nil
+}
+
 // ClearGroup clears the "group" edge to the Group entity.
 func (m *GarageCommandReceiptMutation) ClearGroup() {
 	m.clearedgroup = true
@@ -39287,9 +39287,6 @@ func (m *GarageCommandReceiptMutation) Fields() []string {
 	if m.updated_at != nil {
 		fields = append(fields, garagecommandreceipt.FieldUpdatedAt)
 	}
-	if m.group != nil {
-		fields = append(fields, garagecommandreceipt.FieldGroupID)
-	}
 	if m.caller != nil {
 		fields = append(fields, garagecommandreceipt.FieldCaller)
 	}
@@ -39308,6 +39305,9 @@ func (m *GarageCommandReceiptMutation) Fields() []string {
 	if m.expires_at != nil {
 		fields = append(fields, garagecommandreceipt.FieldExpiresAt)
 	}
+	if m.group != nil {
+		fields = append(fields, garagecommandreceipt.FieldGroupID)
+	}
 	return fields
 }
 
@@ -39320,8 +39320,6 @@ func (m *GarageCommandReceiptMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case garagecommandreceipt.FieldUpdatedAt:
 		return m.UpdatedAt()
-	case garagecommandreceipt.FieldGroupID:
-		return m.GroupID()
 	case garagecommandreceipt.FieldCaller:
 		return m.Caller()
 	case garagecommandreceipt.FieldCommand:
@@ -39334,6 +39332,8 @@ func (m *GarageCommandReceiptMutation) Field(name string) (ent.Value, bool) {
 		return m.ResultRef()
 	case garagecommandreceipt.FieldExpiresAt:
 		return m.ExpiresAt()
+	case garagecommandreceipt.FieldGroupID:
+		return m.GroupID()
 	}
 	return nil, false
 }
@@ -39347,8 +39347,6 @@ func (m *GarageCommandReceiptMutation) OldField(ctx context.Context, name string
 		return m.OldCreatedAt(ctx)
 	case garagecommandreceipt.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
-	case garagecommandreceipt.FieldGroupID:
-		return m.OldGroupID(ctx)
 	case garagecommandreceipt.FieldCaller:
 		return m.OldCaller(ctx)
 	case garagecommandreceipt.FieldCommand:
@@ -39361,6 +39359,8 @@ func (m *GarageCommandReceiptMutation) OldField(ctx context.Context, name string
 		return m.OldResultRef(ctx)
 	case garagecommandreceipt.FieldExpiresAt:
 		return m.OldExpiresAt(ctx)
+	case garagecommandreceipt.FieldGroupID:
+		return m.OldGroupID(ctx)
 	}
 	return nil, fmt.Errorf("unknown GarageCommandReceipt field %s", name)
 }
@@ -39383,13 +39383,6 @@ func (m *GarageCommandReceiptMutation) SetField(name string, value ent.Value) er
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
-		return nil
-	case garagecommandreceipt.FieldGroupID:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetGroupID(v)
 		return nil
 	case garagecommandreceipt.FieldCaller:
 		v, ok := value.(string)
@@ -39432,6 +39425,13 @@ func (m *GarageCommandReceiptMutation) SetField(name string, value ent.Value) er
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetExpiresAt(v)
+		return nil
+	case garagecommandreceipt.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
 		return nil
 	}
 	return fmt.Errorf("unknown GarageCommandReceipt field %s", name)
@@ -39488,9 +39488,6 @@ func (m *GarageCommandReceiptMutation) ResetField(name string) error {
 	case garagecommandreceipt.FieldUpdatedAt:
 		m.ResetUpdatedAt()
 		return nil
-	case garagecommandreceipt.FieldGroupID:
-		m.ResetGroupID()
-		return nil
 	case garagecommandreceipt.FieldCaller:
 		m.ResetCaller()
 		return nil
@@ -39508,6 +39505,9 @@ func (m *GarageCommandReceiptMutation) ResetField(name string) error {
 		return nil
 	case garagecommandreceipt.FieldExpiresAt:
 		m.ResetExpiresAt()
+		return nil
+	case garagecommandreceipt.FieldGroupID:
+		m.ResetGroupID()
 		return nil
 	}
 	return fmt.Errorf("unknown GarageCommandReceipt field %s", name)
@@ -82994,56 +82994,53 @@ func (m *GarageWorkDocumentMutation) ResetEdge(name string) error {
 // GroupMutation represents an operation that mutates the Group nodes in the graph.
 type GroupMutation struct {
 	config
-	op                             Op
-	typ                            string
-	id                             *uuid.UUID
-	created_at                     *time.Time
-	updated_at                     *time.Time
-	cables_enabled                 *bool
-	name                           *string
-	currency                       *string
-	contact_message                *string
-	contact_details                *string
-	garage_enabled                 *bool
-	garage_time_zone               *string
-	garage_effects_paused          *bool
-	clearedFields                  map[string]struct{}
-	users                          map[uuid.UUID]struct{}
-	removedusers                   map[uuid.UUID]struct{}
-	clearedusers                   bool
-	entity_types                   map[uuid.UUID]struct{}
-	removedentity_types            map[uuid.UUID]struct{}
-	clearedentity_types            bool
-	entities                       map[uuid.UUID]struct{}
-	removedentities                map[uuid.UUID]struct{}
-	clearedentities                bool
-	tags                           map[uuid.UUID]struct{}
-	removedtags                    map[uuid.UUID]struct{}
-	clearedtags                    bool
-	invitation_tokens              map[uuid.UUID]struct{}
-	removedinvitation_tokens       map[uuid.UUID]struct{}
-	clearedinvitation_tokens       bool
-	notifiers                      map[uuid.UUID]struct{}
-	removednotifiers               map[uuid.UUID]struct{}
-	clearednotifiers               bool
-	entity_templates               map[uuid.UUID]struct{}
-	removedentity_templates        map[uuid.UUID]struct{}
-	clearedentity_templates        bool
-	exports                        map[uuid.UUID]struct{}
-	removedexports                 map[uuid.UUID]struct{}
-	clearedexports                 bool
-	label_templates                map[uuid.UUID]struct{}
-	removedlabel_templates         map[uuid.UUID]struct{}
-	clearedlabel_templates         bool
-	value_snapshots                map[uuid.UUID]struct{}
-	removedvalue_snapshots         map[uuid.UUID]struct{}
-	clearedvalue_snapshots         bool
-	garage_command_receipts        map[uuid.UUID]struct{}
-	removedgarage_command_receipts map[uuid.UUID]struct{}
-	clearedgarage_command_receipts bool
-	done                           bool
-	oldValue                       func(context.Context) (*Group, error)
-	predicates                     []predicate.Group
+	op                       Op
+	typ                      string
+	id                       *uuid.UUID
+	created_at               *time.Time
+	updated_at               *time.Time
+	cables_enabled           *bool
+	name                     *string
+	currency                 *string
+	contact_message          *string
+	contact_details          *string
+	garage_enabled           *bool
+	garage_time_zone         *string
+	garage_effects_paused    *bool
+	clearedFields            map[string]struct{}
+	users                    map[uuid.UUID]struct{}
+	removedusers             map[uuid.UUID]struct{}
+	clearedusers             bool
+	entity_types             map[uuid.UUID]struct{}
+	removedentity_types      map[uuid.UUID]struct{}
+	clearedentity_types      bool
+	entities                 map[uuid.UUID]struct{}
+	removedentities          map[uuid.UUID]struct{}
+	clearedentities          bool
+	tags                     map[uuid.UUID]struct{}
+	removedtags              map[uuid.UUID]struct{}
+	clearedtags              bool
+	invitation_tokens        map[uuid.UUID]struct{}
+	removedinvitation_tokens map[uuid.UUID]struct{}
+	clearedinvitation_tokens bool
+	notifiers                map[uuid.UUID]struct{}
+	removednotifiers         map[uuid.UUID]struct{}
+	clearednotifiers         bool
+	entity_templates         map[uuid.UUID]struct{}
+	removedentity_templates  map[uuid.UUID]struct{}
+	clearedentity_templates  bool
+	exports                  map[uuid.UUID]struct{}
+	removedexports           map[uuid.UUID]struct{}
+	clearedexports           bool
+	label_templates          map[uuid.UUID]struct{}
+	removedlabel_templates   map[uuid.UUID]struct{}
+	clearedlabel_templates   bool
+	value_snapshots          map[uuid.UUID]struct{}
+	removedvalue_snapshots   map[uuid.UUID]struct{}
+	clearedvalue_snapshots   bool
+	done                     bool
+	oldValue                 func(context.Context) (*Group, error)
+	predicates               []predicate.Group
 }
 
 var _ ent.Mutation = (*GroupMutation)(nil)
@@ -84076,60 +84073,6 @@ func (m *GroupMutation) ResetValueSnapshots() {
 	m.removedvalue_snapshots = nil
 }
 
-// AddGarageCommandReceiptIDs adds the "garage_command_receipts" edge to the GarageCommandReceipt entity by ids.
-func (m *GroupMutation) AddGarageCommandReceiptIDs(ids ...uuid.UUID) {
-	if m.garage_command_receipts == nil {
-		m.garage_command_receipts = make(map[uuid.UUID]struct{})
-	}
-	for i := range ids {
-		m.garage_command_receipts[ids[i]] = struct{}{}
-	}
-}
-
-// ClearGarageCommandReceipts clears the "garage_command_receipts" edge to the GarageCommandReceipt entity.
-func (m *GroupMutation) ClearGarageCommandReceipts() {
-	m.clearedgarage_command_receipts = true
-}
-
-// GarageCommandReceiptsCleared reports if the "garage_command_receipts" edge to the GarageCommandReceipt entity was cleared.
-func (m *GroupMutation) GarageCommandReceiptsCleared() bool {
-	return m.clearedgarage_command_receipts
-}
-
-// RemoveGarageCommandReceiptIDs removes the "garage_command_receipts" edge to the GarageCommandReceipt entity by IDs.
-func (m *GroupMutation) RemoveGarageCommandReceiptIDs(ids ...uuid.UUID) {
-	if m.removedgarage_command_receipts == nil {
-		m.removedgarage_command_receipts = make(map[uuid.UUID]struct{})
-	}
-	for i := range ids {
-		delete(m.garage_command_receipts, ids[i])
-		m.removedgarage_command_receipts[ids[i]] = struct{}{}
-	}
-}
-
-// RemovedGarageCommandReceipts returns the removed IDs of the "garage_command_receipts" edge to the GarageCommandReceipt entity.
-func (m *GroupMutation) RemovedGarageCommandReceiptsIDs() (ids []uuid.UUID) {
-	for id := range m.removedgarage_command_receipts {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// GarageCommandReceiptsIDs returns the "garage_command_receipts" edge IDs in the mutation.
-func (m *GroupMutation) GarageCommandReceiptsIDs() (ids []uuid.UUID) {
-	for id := range m.garage_command_receipts {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// ResetGarageCommandReceipts resets all changes to the "garage_command_receipts" edge.
-func (m *GroupMutation) ResetGarageCommandReceipts() {
-	m.garage_command_receipts = nil
-	m.clearedgarage_command_receipts = false
-	m.removedgarage_command_receipts = nil
-}
-
 // Where appends a list predicates to the GroupMutation builder.
 func (m *GroupMutation) Where(ps ...predicate.Group) {
 	m.predicates = append(m.predicates, ps...)
@@ -84431,7 +84374,7 @@ func (m *GroupMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *GroupMutation) AddedEdges() []string {
-	edges := make([]string, 0, 11)
+	edges := make([]string, 0, 10)
 	if m.users != nil {
 		edges = append(edges, group.EdgeUsers)
 	}
@@ -84461,9 +84404,6 @@ func (m *GroupMutation) AddedEdges() []string {
 	}
 	if m.value_snapshots != nil {
 		edges = append(edges, group.EdgeValueSnapshots)
-	}
-	if m.garage_command_receipts != nil {
-		edges = append(edges, group.EdgeGarageCommandReceipts)
 	}
 	return edges
 }
@@ -84532,19 +84472,13 @@ func (m *GroupMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case group.EdgeGarageCommandReceipts:
-		ids := make([]ent.Value, 0, len(m.garage_command_receipts))
-		for id := range m.garage_command_receipts {
-			ids = append(ids, id)
-		}
-		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *GroupMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 11)
+	edges := make([]string, 0, 10)
 	if m.removedusers != nil {
 		edges = append(edges, group.EdgeUsers)
 	}
@@ -84574,9 +84508,6 @@ func (m *GroupMutation) RemovedEdges() []string {
 	}
 	if m.removedvalue_snapshots != nil {
 		edges = append(edges, group.EdgeValueSnapshots)
-	}
-	if m.removedgarage_command_receipts != nil {
-		edges = append(edges, group.EdgeGarageCommandReceipts)
 	}
 	return edges
 }
@@ -84645,19 +84576,13 @@ func (m *GroupMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case group.EdgeGarageCommandReceipts:
-		ids := make([]ent.Value, 0, len(m.removedgarage_command_receipts))
-		for id := range m.removedgarage_command_receipts {
-			ids = append(ids, id)
-		}
-		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *GroupMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 11)
+	edges := make([]string, 0, 10)
 	if m.clearedusers {
 		edges = append(edges, group.EdgeUsers)
 	}
@@ -84688,9 +84613,6 @@ func (m *GroupMutation) ClearedEdges() []string {
 	if m.clearedvalue_snapshots {
 		edges = append(edges, group.EdgeValueSnapshots)
 	}
-	if m.clearedgarage_command_receipts {
-		edges = append(edges, group.EdgeGarageCommandReceipts)
-	}
 	return edges
 }
 
@@ -84718,8 +84640,6 @@ func (m *GroupMutation) EdgeCleared(name string) bool {
 		return m.clearedlabel_templates
 	case group.EdgeValueSnapshots:
 		return m.clearedvalue_snapshots
-	case group.EdgeGarageCommandReceipts:
-		return m.clearedgarage_command_receipts
 	}
 	return false
 }
@@ -84765,9 +84685,6 @@ func (m *GroupMutation) ResetEdge(name string) error {
 		return nil
 	case group.EdgeValueSnapshots:
 		m.ResetValueSnapshots()
-		return nil
-	case group.EdgeGarageCommandReceipts:
-		m.ResetGarageCommandReceipts()
 		return nil
 	}
 	return fmt.Errorf("unknown Group edge %s", name)

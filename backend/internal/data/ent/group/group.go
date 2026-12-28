@@ -55,8 +55,6 @@ const (
 	EdgeLabelTemplates = "label_templates"
 	// EdgeValueSnapshots holds the string denoting the value_snapshots edge name in mutations.
 	EdgeValueSnapshots = "value_snapshots"
-	// EdgeGarageCommandReceipts holds the string denoting the garage_command_receipts edge name in mutations.
-	EdgeGarageCommandReceipts = "garage_command_receipts"
 	// EdgeUserGroups holds the string denoting the user_groups edge name in mutations.
 	EdgeUserGroups = "user_groups"
 	// Table holds the table name of the group in the database.
@@ -129,13 +127,6 @@ const (
 	ValueSnapshotsInverseTable = "value_snapshots"
 	// ValueSnapshotsColumn is the table column denoting the value_snapshots relation/edge.
 	ValueSnapshotsColumn = "group_id"
-	// GarageCommandReceiptsTable is the table that holds the garage_command_receipts relation/edge.
-	GarageCommandReceiptsTable = "garage_command_receipts"
-	// GarageCommandReceiptsInverseTable is the table name for the GarageCommandReceipt entity.
-	// It exists in this package in order to avoid circular dependency with the "garagecommandreceipt" package.
-	GarageCommandReceiptsInverseTable = "garage_command_receipts"
-	// GarageCommandReceiptsColumn is the table column denoting the garage_command_receipts relation/edge.
-	GarageCommandReceiptsColumn = "group_id"
 	// UserGroupsTable is the table that holds the user_groups relation/edge.
 	UserGroupsTable = "user_groups"
 	// UserGroupsInverseTable is the table name for the UserGroup entity.
@@ -399,20 +390,6 @@ func ByValueSnapshots(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
-// ByGarageCommandReceiptsCount orders the results by garage_command_receipts count.
-func ByGarageCommandReceiptsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newGarageCommandReceiptsStep(), opts...)
-	}
-}
-
-// ByGarageCommandReceipts orders the results by garage_command_receipts terms.
-func ByGarageCommandReceipts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newGarageCommandReceiptsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
 // ByUserGroupsCount orders the results by user_groups count.
 func ByUserGroupsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -494,13 +471,6 @@ func newValueSnapshotsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ValueSnapshotsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, ValueSnapshotsTable, ValueSnapshotsColumn),
-	)
-}
-func newGarageCommandReceiptsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(GarageCommandReceiptsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, GarageCommandReceiptsTable, GarageCommandReceiptsColumn),
 	)
 }
 func newUserGroupsStep() *sqlgraph.Step {
