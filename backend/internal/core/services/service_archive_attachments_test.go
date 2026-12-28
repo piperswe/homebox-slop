@@ -128,27 +128,7 @@ func checkArchiveAttachmentReferences(t *testing.T, f garageFixture) {
 	require.Equal(t, "completed", current.Status, current.Error)
 	legacyDst, err := f.repos.Groups.GroupCreate(ctx, "Legacy destination", uuid.Nil)
 	require.NoError(t, err)
-	legacy := rewriteGarageArchive(t, raw, func(name string, data []byte) []byte {
-		for _, spec := range exportTables {
-			if spec.firstVersion > 1 && name == spec.name+".json" {
-				return nil
-			}
-		}
-		if name == manifestFile {
-			var mf Manifest
-			require.NoError(t, json.Unmarshal(data, &mf))
-			mf.SchemaVersion, mf.SourceCurrency, mf.Garage = 1, "", nil
-			for _, spec := range exportTables {
-				if spec.firstVersion > 1 {
-					delete(mf.Counts, spec.name)
-				}
-			}
-			out, err := json.Marshal(mf)
-			require.NoError(t, err)
-			return out
-		}
-		return data
-	})
+	legacy := garageArchiveForVersion(t, raw, 1)
 	missingLegacyFile := rewriteGarageArchive(t, legacy, func(name string, data []byte) []byte {
 		if name == attachmentsDir+original.ID.String() {
 			return nil

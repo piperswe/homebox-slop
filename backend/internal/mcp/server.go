@@ -152,6 +152,13 @@ func requiredOAuthScope(tool tools.ToolDef) string {
 	switch {
 	case tool.Name == "users_self_delete":
 		return ""
+	case strings.HasPrefix(tool.Name, "attachment_preferences_"):
+		if tool.Write {
+			return oauth.ScopeAccountWrite
+		}
+		return oauth.ScopeAccountRead
+	case strings.HasPrefix(tool.Name, "attachment_categories_") && tool.Write:
+		return oauth.ScopeGroupsWrite
 	case strings.HasPrefix(tool.Name, "users_"):
 		if tool.Write {
 			return oauth.ScopeAccountWrite

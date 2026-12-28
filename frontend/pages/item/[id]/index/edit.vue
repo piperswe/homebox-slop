@@ -1,5 +1,7 @@
 <!-- eslint-disable @typescript-eslint/no-explicit-any -->
 <script setup lang="ts">
+  import { attachmentFilename, attachmentCategoryLabel } from "~/lib/attachments/organization";
+  import ItemAttachmentMetadataEditor from "~/components/Item/AttachmentMetadataEditor.vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import type { ItemAttachment, EntityFieldData, EntityOut, EntityUpdate } from "~~/lib/api/types/data-contracts";
@@ -14,11 +16,8 @@
   import { withAdded } from "~/lib/attachments/upload";
   import ItemAttachmentUploadControls from "~/components/Item/AttachmentUploadControls.vue";
   import MdiOpenInNew from "~icons/mdi/open-in-new";
-  import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
   import { Button } from "@/components/ui/button";
   import { useDialog } from "@/components/ui/dialog-provider";
-  import { Checkbox } from "@/components/ui/checkbox";
-  import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
   import { Switch } from "@/components/ui/switch";
   import { Label } from "@/components/ui/label";
@@ -33,7 +32,6 @@
   import TagSelector from "~/components/Tag/Selector.vue";
   import BaseCard from "@/components/Base/Card.vue";
   import { Card } from "~/components/ui/card";
-  import DropZone from "~/components/global/DropZone.vue";
   import PasteImageButton from "~/components/Form/PasteImageButton.vue";
   import EntitySelector from "~/components/Entity/Selector.vue";
   import { useEntityTypeStore } from "~/stores/entityTypes";
@@ -56,7 +54,7 @@
   const confirmGarageResume = useConfirmGarageResume();
   const confirmGarageSale = useConfirmGarageSale();
 
-  const { openDialog, closeDialog, activeDialog, activeAlerts } = useDialog();
+  const { openDialog, activeDialog, activeAlerts } = useDialog();
 
   definePageMeta({
     middleware: ["auth"],
@@ -490,32 +488,12 @@
   ];
 
   // - Attachments
-  const attDropZone = ref<HTMLDivElement>();
-  const { isOverDropZone: attDropZoneActive } = useDropZone(attDropZone);
-
-  const dropPhoto = (files: File[] | null) => uploadAttachment(files, AttachmentTypes.Photo);
-  const dropAttachment = (files: File[] | null) => uploadAttachment(files, AttachmentTypes.Attachment);
-  const dropWarranty = (files: File[] | null) => uploadAttachment(files, AttachmentTypes.Warranty);
-
+  const attachmentCategory = ref<string>(AttachmentTypes.Attachment);
+  const builtinCategories = new Set<string>(Object.values(AttachmentTypes));
   async function pastePhotos(files: File[]) {
     await uploadAttachment(files, AttachmentTypes.Photo);
   }
-
   usePasteImage(pastePhotos, () => !activeDialog.value && activeAlerts.value.length === 0);
-
-  const additionalAttachmentTypes = Object.values(AttachmentTypes).filter(
-    type =>
-      ![
-        AttachmentTypes.Photo,
-        AttachmentTypes.Attachment,
-        AttachmentTypes.Warranty,
-        AttachmentTypes.Manual,
-        AttachmentTypes.Receipt,
-      ].includes(type)
-  );
-
-  const dropManual = (files: File[] | null) => uploadAttachment(files, AttachmentTypes.Manual);
-  const dropReceipt = (files: File[] | null) => uploadAttachment(files, AttachmentTypes.Receipt);
 
   function getDroppedURL(event: DragEvent): string {
     const dt = event.dataTransfer;
@@ -554,7 +532,12 @@
     const dt = event.dataTransfer;
     if (!dt) return;
 
+    const customCategoryId = builtinCategories.has(attachmentCategory.value) ? undefined : attachmentCategory.value;
+    const attachmentType = customCategoryId
+      ? AttachmentTypes.Attachment
+      : (attachmentCategory.value as AttachmentTypes);
     if (dt.files && dt.files.length > 0) {
+      await uploader.upload(Array.from(dt.files), attachmentType, { form: formToken, customCategoryId });
       return;
     }
 
@@ -566,17 +549,14 @@
       return;
     }
 
-    const targetEl = event.target as Element | null;
-    const zoneEl = targetEl?.closest("[data-link-type]");
-    const attachmentType = zoneEl?.getAttribute("data-link-type") || "attachment";
-
     const title = fallbackLinkTitle(droppedURL);
     const { data, error } = await api.items.attachments.addExternalLink(
       itemId.value,
       "link",
       droppedURL,
       title,
-      attachmentType
+      attachmentType,
+      customCategoryId ? { customCategoryId } : undefined
     );
 
     if (error) {
@@ -642,6 +622,8 @@
     });
   }
 
+  const uploadWithChoice = useAttachmentUploadWithChoice();
+
   async function applyLookup(result: { rows: DiffRow[]; barcode: ProductBarcode; image?: string }) {
     item.value = applyDiff(item.value, result.rows, result.barcode);
     if (result.rows.some(r => r.kind === "barcode" && r.selected)) appliedBarcode = result.barcode;
@@ -650,75 +632,26 @@
 
     // Added directly: uploadAttachment would also save the unreviewed form.
     const hasPhoto = item.value.attachments.some(a => a.type === "photo");
-    const { data, error } = await api.items.attachments.add(
+    const { data, error } = await uploadWithChoice(
       item.value.id,
       dataURLtoFile(result.image, "product_view.jpg"),
-      "product_view.jpg",
       AttachmentTypes.Photo,
-      !hasPhoto
+      { primary: hasPhoto ? undefined : true }
     );
     if (error) {
       toast.error(t("items.toast.failed_upload_attachment"));
       return;
     }
     if (item.value?.id === data.id) item.value.attachments = uploader.withoutRemoved(data.attachments);
-    toast.success(t("items.toast.attachment_uploaded"));
+    if (data.deduplicated) toast.info(t("attachment_catalog.already_attached"));
+    else toast.success(t("items.toast.attachment_uploaded"));
   }
 
-  const editState = reactive({
-    loading: false,
-
-    // Values
-    obj: {},
-    id: "",
-    title: "",
-    type: "",
-    primary: false,
-  });
-
-  const attachmentOpts = computed(() =>
-    Object.values(AttachmentTypes).map(value => ({
-      text: t(`items.${value}`),
-      value,
-    }))
-  );
+  const editingAttachment = shallowRef<ItemAttachment>();
 
   function openAttachmentEditDialog(attachment: ItemAttachment) {
-    editState.id = attachment.id;
-    editState.title = attachment.title;
-    editState.type = attachment.type;
-    editState.primary = attachment.primary;
+    editingAttachment.value = attachment;
     openDialog(DialogID.AttachmentEdit);
-
-    editState.obj = attachmentOpts.value.find(o => o.value === attachment.type) || attachmentOpts.value[0]!;
-  }
-
-  async function updateAttachment() {
-    if (editState.loading) return;
-    editState.loading = true;
-    try {
-      const { error, data } = await api.items.attachments.update(itemId.value, editState.id, {
-        title: editState.title,
-        type: editState.type,
-        primary: editState.primary,
-      });
-
-      if (error) {
-        toast.error(t("items.toast.failed_update_attachment"));
-        return;
-      }
-
-      if (item.value?.id === data.id) item.value.attachments = uploader.withoutRemoved(data.attachments);
-      closeDialog(DialogID.AttachmentEdit);
-      editState.id = "";
-      editState.title = "";
-      editState.type = "";
-      toast.success(t("items.toast.attachment_updated"));
-    } catch {
-      toast.error(t("items.toast.failed_update_attachment"));
-    } finally {
-      editState.loading = false;
-    }
   }
 
   function addField() {
@@ -873,48 +806,11 @@
 
 <template>
   <div v-if="item" class="pb-8">
-    <Dialog :dialog-id="DialogID.AttachmentEdit">
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{{ $t("items.edit.edit_attachment_dialog.title") }}</DialogTitle>
-        </DialogHeader>
-
-        <FormTextField v-model="editState.title" :label="$t('items.edit.edit_attachment_dialog.attachment_title')" />
-        <div>
-          <Label for="attachment-type">
-            {{ $t("items.edit.edit_attachment_dialog.attachment_type") }}
-          </Label>
-          <Select v-model:model-value="editState.type">
-            <SelectTrigger id="attachment-type">
-              <SelectValue :placeholder="$t('items.edit.edit_attachment_dialog.select_type')" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="opt in attachmentOpts" :key="opt.value" :value="opt.value">
-                {{ opt.text }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div v-if="editState.type == 'photo'" class="mt-3 flex items-center gap-2">
-          <Checkbox
-            id="primary"
-            v-model="editState.primary"
-            :label="$t('items.edit.edit_attachment_dialog.primary_photo')"
-          />
-          <label class="cursor-pointer text-sm" for="primary">
-            <span class="font-semibold">{{ $t("items.edit.edit_attachment_dialog.primary_photo") }}</span>
-            {{ $t("items.edit.edit_attachment_dialog.primary_photo_sub") }}
-          </label>
-        </div>
-
-        <DialogFooter>
-          <Button v-write-guard :disabled="editState.loading" @click="updateAttachment">
-            <MdiLoading v-if="editState.loading" class="animate-spin" />
-            {{ $t("global.update") }}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ItemAttachmentMetadataEditor
+      :entity-id="itemId"
+      :attachment="editingAttachment"
+      @updated="item.attachments = uploader.withoutRemoved($event)"
+    />
 
     <section class="relative">
       <div
@@ -1092,12 +988,7 @@
           </div>
         </BaseCard>
 
-        <Card
-          ref="attDropZone"
-          class="overflow-visible shadow-xl"
-          @dragover.prevent
-          @drop.prevent="handleAttachmentCardDrop"
-        >
+        <Card class="overflow-visible shadow-xl" @dragover.prevent @drop.prevent="handleAttachmentCardDrop">
           <div class="px-4 py-5 sm:px-6">
             <h3 class="text-lg font-medium leading-6">
               {{ $t("items.attachments") }}
@@ -1107,34 +998,8 @@
             </p>
           </div>
           <div class="border-t p-4">
-            <div v-if="attDropZoneActive" class="grid grid-cols-4 gap-4">
-              <DropZone data-link-type="photo" @drop="dropPhoto">
-                {{ $t("items.photos") }}
-              </DropZone>
-              <DropZone data-link-type="warranty" @drop="dropWarranty">
-                {{ $t("items.warranty") }}
-              </DropZone>
-              <DropZone data-link-type="manual" @drop="dropManual">
-                {{ $t("items.manuals") }}
-              </DropZone>
-              <DropZone data-link-type="attachment" @drop="dropAttachment">
-                {{ $t("items.attachments") }}
-              </DropZone>
-              <DropZone data-link-type="receipt" @drop="dropReceipt">
-                {{ $t("items.receipts") }}
-              </DropZone>
-              <DropZone
-                v-for="type in additionalAttachmentTypes"
-                :key="type"
-                :data-link-type="type"
-                @drop="files => uploadAttachment(files, type)"
-              >
-                {{ $t(`items.${type}`) }}
-              </DropZone>
-            </div>
-            <!-- v-show: dragging over the card must not destroy the chosen category -->
-            <div v-show="!attDropZoneActive" class="flex flex-col items-center gap-2">
-              <ItemAttachmentUploadControls dropzone :form="formToken" />
+            <div class="flex flex-col items-center gap-2">
+              <ItemAttachmentUploadControls v-model="attachmentCategory" dropzone :form="formToken" />
               <div v-write-guard class="contents">
                 <PasteImageButton @paste="pastePhotos" />
               </div>
@@ -1145,15 +1010,21 @@
             <ul role="list" class="divide-y rounded-md border">
               <li
                 v-for="attachment in item.attachments"
+                :id="`attachment-${attachment.id}`"
                 :key="attachment.id"
                 class="flex flex-wrap items-center justify-end gap-2 py-3 pl-3 pr-4 text-sm"
               >
                 <!-- On a phone the name takes its own line, so the buttons never crowd it. -->
                 <p class="min-w-0 basis-full break-words sm:flex-1 sm:basis-0">
                   {{ attachment.title }}
+                  <span
+                    v-if="attachmentFilename(attachment) !== attachment.title"
+                    class="block text-sm text-muted-foreground"
+                    >{{ attachmentFilename(attachment) }}</span
+                  >
                 </p>
                 <p class="mr-auto sm:mr-2">
-                  {{ $t(`items.${attachment.type}`) }}
+                  {{ attachmentCategoryLabel(attachment, $t) }}
                 </p>
                 <div class="flex shrink-0 justify-end gap-2">
                   <ItemDocumentPreviewButton :item-id="item.id" :attachment="attachment" variant="outline" />

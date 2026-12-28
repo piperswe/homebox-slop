@@ -13,6 +13,7 @@ export type UploadFailure = { name: string; reason: UploadFailureReason };
 
 export type UploadBatchResult = {
   uploaded: number;
+  reused?: number;
   failures: UploadFailure[];
   needsRefresh: boolean;
 };
@@ -59,8 +60,10 @@ export async function uploadBatch<E>(
         result.failures.push({ name: file.name, reason: status === 413 ? "rejectedTooLarge" : "failed" });
         continue;
       }
-      result.uploaded++;
-      const id = response?.headers.get("X-Homebox-Attachment-ID")?.trim();
+      const outcome = data as { attachmentId?: string; deduplicated?: boolean };
+      if (outcome.deduplicated) result.reused = (result.reused ?? 0) + 1;
+      else result.uploaded++;
+      const id = outcome.attachmentId ?? response?.headers.get("X-Homebox-Attachment-ID")?.trim();
       if (
         id &&
         /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id) &&

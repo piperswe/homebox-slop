@@ -12,11 +12,23 @@ type APIKey func(*sql.Selector)
 // Attachment is the predicate function for attachment builders.
 type Attachment func(*sql.Selector)
 
+// AttachmentCategory is the predicate function for attachmentcategory builders.
+type AttachmentCategory func(*sql.Selector)
+
 // AttachmentCleanupJob is the predicate function for attachmentcleanupjob builders.
 type AttachmentCleanupJob func(*sql.Selector)
 
 // AttachmentExportPin is the predicate function for attachmentexportpin builders.
 type AttachmentExportPin func(*sql.Selector)
+
+// AttachmentPreference is the predicate function for attachmentpreference builders.
+type AttachmentPreference func(*sql.Selector)
+
+// AttachmentTarget is the predicate function for attachmenttarget builders.
+type AttachmentTarget func(*sql.Selector)
+
+// AttachmentUploadReceipt is the predicate function for attachmentuploadreceipt builders.
+type AttachmentUploadReceipt func(*sql.Selector)
 
 // AuthRoles is the predicate function for authroles builders.
 type AuthRoles func(*sql.Selector)

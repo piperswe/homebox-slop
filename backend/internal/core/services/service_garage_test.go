@@ -636,6 +636,9 @@ func garageArchiveForVersion(t *testing.T, raw []byte, version int) []byte {
 				return nil
 			}
 		}
+		if version < attachmentOrganizationArchiveVersion && name == "attachments.json" {
+			return legacyAttachmentTable(t, data)
+		}
 		if name != manifestFile {
 			return data
 		}
@@ -987,4 +990,18 @@ func TestGarageMergeObservesConcurrentCorrection(t *testing.T) {
 			assert.False(t, got.Archived)
 		})
 	}
+}
+
+func legacyAttachmentTable(t *testing.T, data []byte) []byte {
+	t.Helper()
+	var rows []map[string]any
+	require.NoError(t, json.Unmarshal(data, &rows))
+	for _, row := range rows {
+		for _, column := range attachmentOrganizationColumns {
+			delete(row, column)
+		}
+	}
+	out, err := json.Marshal(rows)
+	require.NoError(t, err)
+	return out
 }

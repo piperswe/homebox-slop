@@ -246,6 +246,8 @@ func legacyImportZip(t *testing.T, ctx context.Context, key string, gid uuid.UUI
 		switch name {
 		case "value_snapshots.json", "garage_corrections.json", "vehicle_profiles.json", "usage_meters.json", "meter_segments.json", "usage_readings.json", "usage_correction_links.json":
 			return
+		case "attachments.json":
+			data = legacyAttachmentTable(t, data)
 		case manifestFile:
 			var manifest Manifest
 			require.NoError(t, json.Unmarshal(data, &manifest))

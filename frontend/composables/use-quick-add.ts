@@ -165,7 +165,7 @@ function listen() {
 }
 
 export type SaveOutcome =
-  | { kind: "saved"; name: string; itemId: string; failed: number }
+  | { kind: "saved"; name: string; itemId: string; failed: number; reused: number }
   | { kind: "uncertain" }
   | { kind: "rejected" }
   | { kind: "unavailable" }
@@ -355,7 +355,7 @@ export function useQuickAdd() {
     }
   }
 
-  async function save(): Promise<SaveOutcome> {
+  async function save(send?: ReturnType<typeof useAttachmentUploadWithChoice>): Promise<SaveOutcome> {
     if (locked.value || s.photos.length === 0) return { kind: "ignored" };
 
     const config: SessionConfig = { ...s.session.config, tagIds: [...s.session.config.tagIds] };
@@ -374,10 +374,28 @@ export function useQuickAdd() {
       if (created.kind !== "saved") return created;
       const { itemId, name } = created;
 
+      let reused = 0;
       const failed = await uploadPhotos(
         itemId,
-        (photo, primary, signal) =>
-          api.items.attachments.add(itemId, photo.file, photo.photoName, AttachmentTypes.Photo, primary, signal),
+        async (photo, primary, signal) => {
+          const result = send
+            ? await send(itemId, photo.file, AttachmentTypes.Photo, {
+                filename: photo.photoName,
+                primary,
+                signal,
+                tenant: collection,
+              })
+            : await api.items.attachments.add(
+                itemId,
+                photo.file,
+                photo.photoName,
+                AttachmentTypes.Photo,
+                primary,
+                signal
+              );
+          if (!result.error && result.data.deduplicated) reused++;
+          return result;
+        },
         photos
       );
 
@@ -391,7 +409,7 @@ export function useQuickAdd() {
       s.lastSaved = { itemId, name };
       await written;
 
-      return { kind: "saved", name, itemId, failed: failed.length };
+      return { kind: "saved", name, itemId, failed: failed.length, reused };
     } finally {
       s.running = null;
       // Another tab may have answered while this save was still winding down.

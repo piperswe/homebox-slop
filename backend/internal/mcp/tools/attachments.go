@@ -9,10 +9,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"slices"
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentcatalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
@@ -25,20 +28,14 @@ const (
 )
 
 // User-facing categories; thumbnail is an internal implementation detail.
-var attachmentTypeValues = []string{
-	attachment.TypePhoto.String(),
-	attachment.TypeManual.String(),
-	attachment.TypeWarranty.String(),
-	attachment.TypeAttachment.String(),
-	attachment.TypeReceipt.String(),
-	attachment.TypeTechnicalReference.String(),
-	attachment.TypeServiceManual.String(),
-	attachment.TypeSafetyRegulatory.String(),
-	attachment.TypeProvenance.String(),
-	attachment.TypeConfiguration.String(),
-	attachment.TypeServiceHistory.String(),
-	attachment.TypeVideo.String(),
-}
+var attachmentTypeValues = func() []string {
+	categories := attachmentcatalog.List()
+	values := make([]string, 0, len(categories))
+	for _, category := range categories {
+		values = append(values, category.ID)
+	}
+	return values
+}()
 
 func (e *Env) maxUploadBytes() int64 {
 	if e.Config.MaxUploadBytes > 0 {
@@ -55,18 +52,26 @@ func (e *Env) maxInlineAttachmentBytes() int64 {
 }
 
 type attachmentInfo struct {
-	ID             string `json:"id"`
-	EntityID       string `json:"entityId"`
-	Title          string `json:"title"`
-	Type           string `json:"type"`
-	MimeType       string `json:"mimeType"`
-	Primary        bool   `json:"primary"`
-	SizeBytes      *int64 `json:"sizeBytes"`
-	IsExternalLink bool   `json:"isExternalLink"`
-	ExternalURL    string `json:"externalUrl,omitempty"`
-	ThumbnailID    string `json:"thumbnailId,omitempty"`
-	CreatedAt      string `json:"createdAt"`
-	UpdatedAt      string `json:"updatedAt"`
+	CustomCategoryName *string                 `json:"customCategoryName,omitempty"`
+	TitleIsDefault     bool                    `json:"titleIsDefault"`
+	SHA256             *string                 `json:"sha256"`
+	Filename           *string                 `json:"filename"`
+	LegacyFilename     *string                 `json:"legacyFilename"`
+	CustomCategoryID   *uuid.UUID              `json:"customCategoryId"`
+	Revision           int                     `json:"revision"`
+	Details            *repo.AttachmentDetails `json:"details,omitempty"`
+	ID                 string                  `json:"id"`
+	EntityID           string                  `json:"entityId"`
+	Title              string                  `json:"title"`
+	Type               string                  `json:"type"`
+	MimeType           string                  `json:"mimeType"`
+	Primary            bool                    `json:"primary"`
+	SizeBytes          *int64                  `json:"sizeBytes"`
+	IsExternalLink     bool                    `json:"isExternalLink"`
+	ExternalURL        string                  `json:"externalUrl,omitempty"`
+	ThumbnailID        string                  `json:"thumbnailId,omitempty"`
+	CreatedAt          string                  `json:"createdAt"`
+	UpdatedAt          string                  `json:"updatedAt"`
 }
 
 func normalizeMIME(raw string) string {
@@ -99,7 +104,8 @@ func statAttachmentSize(ctx context.Context, env *Env, bucket *blob.Bucket, gid 
 func buildAttachmentInfo(ctx context.Context, env *Env, bucket *blob.Bucket, gid, entityID uuid.UUID, a repo.ItemAttachment) attachmentInfo {
 	isLink := repo.IsExternalAttachment(a.MimeType)
 	info := attachmentInfo{
-		ID:             a.ID.String(),
+		ID:       a.ID.String(),
+		Filename: a.Filename, LegacyFilename: a.LegacyFilename, CustomCategoryID: a.CustomCategoryID, Revision: a.Revision,
 		EntityID:       entityID.String(),
 		Title:          a.Title,
 		Type:           a.Type,
@@ -123,17 +129,22 @@ func buildAttachmentInfo(ctx context.Context, env *Env, bucket *blob.Bucket, gid
 }
 
 func buildAttachmentInfoFromEnt(ctx context.Context, env *Env, bucket *blob.Bucket, gid, entityID uuid.UUID, a *ent.Attachment) attachmentInfo {
-	return buildAttachmentInfo(ctx, env, bucket, gid, entityID, repo.ItemAttachment{
-		ID:        a.ID,
-		CreatedAt: a.CreatedAt,
-		UpdatedAt: a.UpdatedAt,
-		Type:      a.Type.String(),
-		Primary:   a.Primary,
-		Path:      a.Path,
-		Title:     a.Title,
-		MimeType:  a.MimeType,
-		Thumbnail: a.Edges.Thumbnail,
-	})
+	info := buildAttachmentInfo(ctx, env, bucket, gid, entityID, repo.ToItemAttachment(a))
+	info.TitleIsDefault, info.SHA256 = a.TitleIsDefault, a.Sha256
+	if a.Size != nil {
+		info.SizeBytes = a.Size
+	}
+	return info
+}
+
+func attachmentMutationInfo(ctx context.Context, env *Env, gid, entityID uuid.UUID, row *ent.Attachment) (attachmentInfo, error) {
+	details, err := env.Repos.Attachments.Details(ctx, gid, entityID, row.ID)
+	if err != nil {
+		return attachmentInfo{}, attachmentToolError(err)
+	}
+	info := buildAttachmentInfoFromEnt(ctx, env, nil, gid, entityID, row)
+	info.Details, info.CustomCategoryName = &details, details.CustomCategoryName
+	return info, nil
 }
 
 func readAttachmentBlob(ctx context.Context, env *Env, gid uuid.UUID, att *ent.Attachment, maxBytes int64) ([]byte, error) {
@@ -238,37 +249,13 @@ func attachmentNotFoundError(id uuid.UUID) error {
 	return NewStructuredError(errCodeNotFound, fmt.Sprintf("attachment %s not found", id))
 }
 
-func updateDeduplicatedAttachment(
-	ctx context.Context, attachments *repo.AttachmentRepo, gid uuid.UUID,
-	item repo.EntityOut, existing *ent.Attachment, requestedType *string, requestedPrimary *bool,
-) (*ent.Attachment, error) {
-	typ := existing.Type
-	if requestedType != nil {
-		typ = attachment.Type(*requestedType)
-	}
-	primary := existing.Primary
-	if requestedPrimary != nil {
-		primary = *requestedPrimary
-	}
-	if typ != attachment.TypePhoto {
-		primary = false
-	} else if existing.Primary && !primary && !slices.ContainsFunc(item.Attachments, func(a repo.ItemAttachment) bool {
-		return a.ID != existing.ID && a.Type == attachment.TypePhoto.String()
-	}) {
-		// The sole photo remains primary even when asked to demote it.
-		primary = true
-	}
-	if typ == existing.Type && primary == existing.Primary {
-		return existing, nil
-	}
-	updated, err := attachments.UpdateMetadata(ctx, gid, item.ID, existing.ID, nil, requestedType, requestedPrimary)
-	if ent.IsNotFound(err) {
-		return nil, attachmentNotFoundError(existing.ID)
-	}
-	return updated, err
-}
-
 func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool registration
+	editSchema := func(extra map[string]any, required ...string) map[string]any {
+		properties := attachmentEditProperties()
+		maps.Copy(properties, extra)
+		return schemaObj(properties, required...)
+	}
+
 	return []ToolDef{
 		{
 			Name:        "attachments_list",
@@ -375,6 +362,13 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 					defer func() { _ = bucket.Close() }()
 				}
 				meta := buildAttachmentInfoFromEnt(ctx, env, bucket, sc.GID, entityID, att)
+				if att.Type != attachment.TypeThumbnail && entityID != uuid.Nil {
+					details, err := env.Repos.Attachments.Details(ctx, sc.GID, entityID, att.ID)
+					if err != nil {
+						return nil, attachmentToolError(err)
+					}
+					meta.Details = &details
+				}
 
 				if mode == "metadata_only" || meta.IsExternalLink {
 					return map[string]any{
@@ -439,15 +433,16 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 		},
 		{
 			Name:        "attachments_upload",
-			Description: "Upload a photo, receipt, manual, or other document via base64. Reuses identical content on an item by default and applies explicitly requested type and primary status to the existing attachment.",
+			Description: "Upload a photo, receipt, manual, or other document via base64. Reuses identical content on an item by default and reports metadata differences without overwriting the existing attachment.",
 			Write:       true,
 			Annotations: &ToolAnnotations{Idempotent: true},
-			InputSchema: schemaObj(map[string]any{
+			InputSchema: editSchema(map[string]any{
 				keyItemID:           propSafeID("Item or location UUID"),
 				"filename":          propStr("Original filename to preserve"),
 				"contentBase64":     propStr("File bytes encoded as base64 (or a data: URI)"),
 				"type":              propEnum("Attachment category (default attachment)", attachmentTypeValues...),
-				"primary":           propBool("Set or clear primary status for a photo, keeping at least one primary when photos exist"),
+				"primary":           propBool("Set as primary photo (only applies when type=photo)"),
+				"idempotencyKey":    propStr("Stable retry key for this upload"),
 				"deduplicate":       propBool("Reuse an existing attachment on this item with identical content hash (default true)"),
 				"expectedSizeBytes": propInt("Optional integrity check: exact decoded byte length", intPtr(0), nil),
 				"expectedSha256":    propStr("Optional integrity check: expected lowercase/uppercase hex SHA-256"),
@@ -466,12 +461,19 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				if filename == "" {
 					return nil, NewStructuredError(errCodeValidation, "filename is required")
 				}
-				rawType, hasType := getString(args, "type")
+				rawType, _ := getString(args, "type")
 				attType, err := parseAttachmentType(rawType)
 				if err != nil {
 					return nil, err
 				}
-				primary, hasPrimary := getBool(args, "primary")
+				primary, _ := getBool(args, "primary")
+				var edit repo.AttachmentEdit
+				if err := decodeAttachmentToolArgs(args, &edit); err != nil {
+					return nil, err
+				}
+				if rawType == "" && edit.CustomCategoryID.Value == nil {
+					attType = repo.InferUploadAttachmentType(filename)
+				}
 				dedup := true
 				if b, ok := getBool(args, "deduplicate"); ok {
 					dedup = b
@@ -485,62 +487,25 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 					return nil, err
 				}
 				// Verify entity belongs to caller's group.
-				item, err := env.Repos.Entities.GetOneByGroup(ctx, sc.GID, itemID)
-				if err != nil {
+				if _, err := env.Repos.Entities.GetOneByGroup(ctx, sc.GID, itemID); err != nil {
 					return nil, NewStructuredError(errCodeNotFound, fmt.Sprintf("item %s not found", itemID))
 				}
 
-				sum := sha256.Sum256(data)
-				shaHex := hex.EncodeToString(sum[:])
-
-				if dedup {
-					relPath, _ := env.Repos.Attachments.ComputeContentPath(sc.GID, data)
-					existing, fErr := env.Repos.Attachments.FindByEntityAndPath(ctx, sc.GID, itemID, relPath)
-					if fErr != nil {
-						return nil, fErr
-					}
-					if existing != nil {
-						var requestedType *string
-						var requestedPrimary *bool
-						if hasType {
-							typ := attType.String()
-							requestedType = &typ
-						}
-						if hasPrimary {
-							requestedPrimary = &primary
-						}
-						existing, err = updateDeduplicatedAttachment(ctx, env.Repos.Attachments, sc.GID, item, existing, requestedType, requestedPrimary)
-						if err != nil {
-							return nil, err
-						}
-						bucket, bErr := blob.OpenBucket(ctx, env.Repos.Attachments.GetConnString())
-						if bErr == nil {
-							defer func() { _ = bucket.Close() }()
-						}
-						return map[string]any{
-							"deduplicated":    true,
-							"sha256":          shaHex,
-							attTypeAttachment: buildAttachmentInfoFromEnt(ctx, env, bucket, sc.GID, itemID, existing),
-						}, nil
-					}
+				key, _ := getString(args, "idempotencyKey")
+				created, outcome, err := env.Repos.Attachments.Upload(ctx, sc.GID, itemID, repo.ItemCreateAttachment{
+					Title: filename, Content: bytes.NewReader(data),
+				}, attType, primary, repo.AttachmentUploadOptions{Deduplicate: dedup, Principal: services.AttachmentUploadPrincipal(sc), RequestKey: key,
+					Filename: filename, ExplicitFilename: true, Edit: edit})
+				if err != nil {
+					return nil, attachmentToolError(err)
 				}
-
-				created, err := env.Repos.Attachments.Create(ctx, itemID, repo.ItemCreateAttachment{
-					Title:   filename,
-					Content: bytes.NewReader(data),
-				}, attType, primary)
+				info, err := attachmentMutationInfo(ctx, env, sc.GID, itemID, created)
 				if err != nil {
 					return nil, err
 				}
-
-				bucket, bErr := blob.OpenBucket(ctx, env.Repos.Attachments.GetConnString())
-				if bErr == nil {
-					defer func() { _ = bucket.Close() }()
-				}
 				return map[string]any{
-					"deduplicated":    false,
-					"sha256":          shaHex,
-					attTypeAttachment: buildAttachmentInfoFromEnt(ctx, env, bucket, sc.GID, itemID, created),
+					"attachmentId": outcome.AttachmentID, "deduplicated": outcome.Deduplicated, "sha256": outcome.SHA256,
+					"differences": outcome.Differences, "originalFilenameUnknown": outcome.OriginalFilenameUnknown, attTypeAttachment: info,
 				}, nil
 			},
 		},
@@ -549,7 +514,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 			Description: "Attach an external http:// or https:// documentation or receipt link to an item.",
 			Write:       true,
 			Annotations: &ToolAnnotations{OpenWorld: false},
-			InputSchema: schemaObj(map[string]any{
+			InputSchema: editSchema(map[string]any{
 				keyItemID: propSafeID("Item or location UUID"),
 				"url":     propStr("External http:// or https:// URL"),
 				"title":   propStr("Display title for the link"),
@@ -579,7 +544,19 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				if err != nil {
 					return nil, err
 				}
-				entOut, err := env.Services.Entities.AttachmentAddExternalLink(sc, itemID, "link", u.String(), title, attType)
+				var edit repo.AttachmentEdit
+				if err := decodeAttachmentToolArgs(args, &edit); err != nil {
+					return nil, err
+				}
+				row, err := env.Repos.Attachments.CreateOrganizedLink(ctx, sc.GID, itemID, u.String(), title, repo.MimeTypeLinkURL, attType, edit)
+				if err != nil {
+					return nil, attachmentToolError(err)
+				}
+				entOut, err := env.Repos.Entities.GetOneByGroup(ctx, sc.GID, itemID)
+				if err != nil {
+					return nil, attachmentToolError(err)
+				}
+				info, err := attachmentMutationInfo(ctx, env, sc.GID, itemID, row)
 				if err != nil {
 					return nil, err
 				}
@@ -587,8 +564,10 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 					keyItemID:         itemID.String(),
 					"url":             u.String(),
 					"title":           title,
-					"type":            attType.String(),
+					"type":            row.Type.String(),
+					"attachmentId":    row.ID,
 					"attachmentCount": len(entOut.Attachments),
+					attTypeAttachment: info,
 				}, nil
 			},
 		},
@@ -597,10 +576,10 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 			Description: "Partially update an attachment's title, category (type), or primary-photo status without resetting omitted fields.",
 			Write:       true,
 			Annotations: &ToolAnnotations{Idempotent: true},
-			InputSchema: schemaObj(map[string]any{
+			InputSchema: editSchema(map[string]any{
 				keyItemID: propSafeID("Item or location UUID"),
 				"id":      propSafeID("Attachment UUID"),
-				"title":   propStr("New title / filename"),
+				"title":   propNullableStr("New display title, or null to restore the filename"),
 				"type":    propEnum("New attachment category", attachmentTypeValues...),
 				"primary": propBool("Set primary photo status (only applies when type is photo)"),
 			}, keyItemID, "id"),
@@ -617,34 +596,21 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				if err != nil {
 					return nil, NewStructuredError(errCodeValidation, err.Error())
 				}
-				var titlePtr *string
-				if t, ok := getString(args, "title"); ok {
-					titlePtr = &t
+				var edit repo.AttachmentEdit
+				if err := decodeAttachmentToolArgs(args, &edit); err != nil {
+					return nil, err
 				}
-				var typePtr *string
-				if rawType, ok := getString(args, "type"); ok {
-					parsed, err := parseAttachmentType(rawType)
-					if err != nil {
-						return nil, err
-					}
-					s := parsed.String()
-					typePtr = &s
+				updated, err := env.Repos.Attachments.EditDetails(ctx, sc.GID, itemID, attID, edit)
+				if err != nil {
+					return nil, attachmentToolError(err)
 				}
-				var primaryPtr *bool
-				if p, ok := getBool(args, "primary"); ok {
-					primaryPtr = &p
-				}
-				updated, err := env.Repos.Attachments.UpdateMetadata(ctx, sc.GID, itemID, attID, titlePtr, typePtr, primaryPtr)
+
+				info, err := attachmentMutationInfo(ctx, env, sc.GID, itemID, updated)
 				if err != nil {
 					return nil, err
 				}
-
-				bucket, bErr := blob.OpenBucket(ctx, env.Repos.Attachments.GetConnString())
-				if bErr == nil {
-					defer func() { _ = bucket.Close() }()
-				}
 				return map[string]any{
-					attTypeAttachment: buildAttachmentInfoFromEnt(ctx, env, bucket, sc.GID, itemID, updated),
+					attTypeAttachment: info,
 				}, nil
 			},
 		},
@@ -653,14 +619,15 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 			Description: "Explicitly replace an individual attachment's file bytes (preserving omitted metadata). Replaces the attachment in a single transaction.",
 			Write:       true,
 			Annotations: &ToolAnnotations{Destructive: true},
-			InputSchema: schemaObj(map[string]any{
+			InputSchema: editSchema(map[string]any{
 				keyItemID:           propSafeID("Item or location UUID"),
 				"id":                propSafeID("Existing attachment UUID to replace"),
 				"contentBase64":     propStr("Replacement file bytes encoded as base64 (or a data: URI)"),
-				"filename":          propStr("Optional new filename (defaults to existing title)"),
+				"filename":          propStr("New original filename, or provide a filename decision"),
 				"type":              propEnum("Optional new attachment category (defaults to existing type)", attachmentTypeValues...),
 				"primary":           propBool("Optional new primary photo status (defaults to existing)"),
 				"expectedSizeBytes": propInt("Optional integrity check: exact decoded byte length", intPtr(0), nil),
+				"decisions":         map[string]any{"type": schemaTypeObject, keyDescription: "Per-field keep or clear decisions"},
 				"expectedSha256":    propStr("Optional integrity check: expected hex SHA-256"),
 			}, keyItemID, "id", "contentBase64"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
@@ -693,40 +660,22 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 					return nil, err
 				}
 
-				filename := oldAtt.Title
-				if f, ok := getString(args, "filename"); ok && strings.TrimSpace(f) != "" {
-					filename = strings.TrimSpace(f)
-				}
-				attType := oldAtt.Type
-				if rawType, ok := getString(args, "type"); ok && rawType != "" {
-					attType, err = parseAttachmentType(rawType)
-					if err != nil {
-						return nil, err
-					}
-				}
-				primary := oldAtt.Primary
-				if p, ok := getBool(args, "primary"); ok {
-					primary = p
-				}
-
-				newAtt, err := env.Repos.Attachments.Replace(ctx, sc.GID, itemID, oldID, repo.ItemCreateAttachment{
-					Title:   filename,
-					Content: bytes.NewReader(data),
-				}, attType, primary)
-				if err != nil {
+				var input repo.AttachmentReplacement
+				if err := decodeAttachmentToolArgs(args, &input); err != nil {
 					return nil, err
 				}
-
-				sum := sha256.Sum256(data)
-				bucket, bErr := blob.OpenBucket(ctx, env.Repos.Attachments.GetConnString())
-				if bErr == nil {
-					defer func() { _ = bucket.Close() }()
+				if err := decodeAttachmentToolArgs(args, &input.Edit); err != nil {
+					return nil, err
 				}
-				return map[string]any{
-					"replacedId":      oldID.String(),
-					"sha256":          hex.EncodeToString(sum[:]),
-					attTypeAttachment: buildAttachmentInfoFromEnt(ctx, env, bucket, sc.GID, itemID, newAtt),
-				}, nil
+				if input.ExpectedRevision == nil {
+					input.ExpectedRevision = &oldAtt.Revision
+				}
+				result, err := env.Repos.Attachments.ReplaceOrganized(ctx, sc.GID, itemID, oldID, input, bytes.NewReader(data))
+				if err != nil {
+					return nil, attachmentToolError(err)
+				}
+				return map[string]any{"replacedId": result.ReplacedID, "sha256": result.Attachment.SHA256,
+					"clearedFields": result.ClearedFields, attTypeAttachment: result.Attachment}, nil
 			},
 		},
 		{

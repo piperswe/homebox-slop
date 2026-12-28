@@ -724,3 +724,101 @@ test("routes OpenDocument archives by container when filenames suggest PDF or te
     }
   }
 });
+
+test("organizes a driver archive without changing the original bytes", async ({ page, request }) => {
+  const fixture = await createFixture(request);
+  const driver = await readFile(fixtureFile("listing.zip"));
+  const filename = "Install_Win11_10075.zip";
+  const title = "Network driver for Windows 11";
+  const root = `/api/v1/entities/${fixture.itemId}/attachments`;
+  const metadata = {
+    version: "01.02b",
+    date: "2026-12-04",
+    dateKind: "released",
+    description: "Vendor network adapter driver",
+    metadata: { vendor: "Example", sourceUrl: "https://example.org/drivers" },
+    targets: [
+      { platform: "pc", os: "windows", osVersion: "11", architecture: "x64" },
+      { platform: "pc", os: "windows", osVersion: "11", architecture: "arm64" },
+    ],
+  };
+  const upload = () =>
+    request.post(root, {
+      headers: fixture.headers,
+      multipart: {
+        type: "driver",
+        title,
+        name: "legacy-name.dat",
+        filename,
+        deduplicate: "true",
+        details: JSON.stringify(metadata),
+        file: { name: "unstable-part.tmp", buffer: driver, mimeType: "application/zip" },
+      },
+    });
+  const first = await upload();
+  expect(first.status(), await first.text()).toBe(201);
+  const outcome = await first.json();
+  const id: string = outcome.attachmentId;
+  expect(outcome).toMatchObject({ deduplicated: false, sha256: createHash("sha256").update(driver).digest("hex") });
+  const duplicate = await upload();
+  expect(duplicate.status(), await duplicate.text()).toBe(200);
+  expect(await duplicate.json()).toMatchObject({ attachmentId: id, deduplicated: true });
+
+  const detail = await request.get(`${root}/${id}/metadata`, { headers: fixture.headers });
+  const original = await detail.json();
+  expect(original).toMatchObject({ filename, title, type: "driver", version: "01.02b", size: driver.length });
+  expect(original.targets).toHaveLength(2);
+  const searchable = await request.get("/api/v1/attachments/search?category=driver&os=windows&architecture=aarch64", {
+    headers: fixture.headers,
+  });
+  expect((await searchable.json()).items.map((item: { id: string }) => item.id)).toContain(id);
+  const noMatch = await request.get("/api/v1/attachments/search?category=driver&os=linux&architecture=arm64", {
+    headers: fixture.headers,
+  });
+  expect((await noMatch.json()).items).toEqual([]);
+
+  const invalidLink = await request.post(`${root}/external`, {
+    headers: fixture.headers,
+    data: { source_type: "link", external_id: "https://example.org", title: "Invalid", attachment_type: "thumbnail" },
+  });
+  expect(invalidLink.status()).toBe(422);
+  const entitySearch = await request.get("/api/v1/entities?attachmentCategory=driver&attachmentArchitecture=arm64", {
+    headers: fixture.headers,
+  });
+  expect(entitySearch.ok(), await entitySearch.text()).toBeTruthy();
+  expect(JSON.stringify(await entitySearch.json())).toContain(id);
+
+  const reference = await request.patch(`${root}/${id}/metadata`, {
+    headers: fixture.headers,
+    data: { expectedRevision: original.revision, type: "technical_reference" },
+  });
+  expect(reference.ok(), await reference.text()).toBeTruthy();
+  const reclassified = await reference.json();
+  const back = await request.patch(`${root}/${id}/metadata`, {
+    headers: fixture.headers,
+    data: { expectedRevision: reclassified.revision, type: "driver" },
+  });
+  expect(back.ok(), await back.text()).toBeTruthy();
+  const restoredCategory = await back.json();
+  const rename = await request.patch(`${root}/${id}/metadata`, {
+    headers: fixture.headers,
+    data: { expectedRevision: restoredCategory.revision, title: "Renamed adapter package" },
+  });
+  expect(rename.ok(), await rename.text()).toBeTruthy();
+  const downloaded = await request.get(`${root}/${id}`, { headers: fixture.headers });
+  expect(downloaded.ok(), await downloaded.text()).toBeTruthy();
+  expect(downloaded.headers()["content-disposition"]).toMatch(new RegExp(`^attachment;.*${filename}`));
+  expect(await downloaded.body()).toEqual(driver);
+
+  await setSessionCookies(page, fixture.session);
+  await page.goto(`/item/${fixture.itemId}?tab=attachments`);
+  await expect(page.getByText("Drivers", { exact: true })).toBeVisible();
+  await expect(page.getByText(filename, { exact: true })).toBeVisible();
+  const dialog = await openRow(page, "Renamed adapter package", "View attachment");
+  await dialog.getByRole("button", { name: "Load preview" }).click();
+  await expect(dialog.getByText("first.txt", { exact: false }).first()).toBeVisible();
+
+  const other = await createFixture(request);
+  const inaccessible = await request.get(`${root}/${id}/metadata`, { headers: other.headers });
+  expect(inaccessible.status()).toBe(404);
+});

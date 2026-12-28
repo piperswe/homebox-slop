@@ -28,20 +28,21 @@ type EntityMerge struct {
 }
 
 type EntityMergePreview struct {
-	DryRun               bool      `json:"dryRun"`
-	SourceID             uuid.UUID `json:"sourceId"`
-	TargetID             uuid.UUID `json:"targetId"`
-	NewTargetQuantity    float64   `json:"newTargetQuantity"`
-	CombineValues        bool      `json:"combineValues"`
-	NewTargetPurchase    float64   `json:"newTargetPurchase"`
-	NewTargetMarketValue *float64  `json:"newTargetMarketValue"`
-	NewTargetSoldPrice   float64   `json:"newTargetSoldPrice"`
-	AttachmentMode       string    `json:"attachmentMode"`
-	MergeCustomFields    string    `json:"mergeCustomFields"`
-	MoveChildren         bool      `json:"moveChildren"`
-	SourceDisposition    string    `json:"sourceDisposition"`
-	SourceAttachments    int       `json:"sourceAttachments"`
-	SourceFields         int       `json:"sourceFields"`
+	DryRun               bool                      `json:"dryRun"`
+	SourceID             uuid.UUID                 `json:"sourceId"`
+	TargetID             uuid.UUID                 `json:"targetId"`
+	NewTargetQuantity    float64                   `json:"newTargetQuantity"`
+	CombineValues        bool                      `json:"combineValues"`
+	NewTargetPurchase    float64                   `json:"newTargetPurchase"`
+	NewTargetMarketValue *float64                  `json:"newTargetMarketValue"`
+	NewTargetSoldPrice   float64                   `json:"newTargetSoldPrice"`
+	AttachmentMode       string                    `json:"attachmentMode"`
+	MergeCustomFields    string                    `json:"mergeCustomFields"`
+	MoveChildren         bool                      `json:"moveChildren"`
+	SourceDisposition    string                    `json:"sourceDisposition"`
+	SourceAttachments    int                       `json:"sourceAttachments"`
+	AttachmentDecisions  []MergeAttachmentDecision `json:"attachmentDecisions,omitempty"`
+	SourceFields         int                       `json:"sourceFields"`
 }
 
 type EntityMergeResult struct {
@@ -93,6 +94,12 @@ func (r *EntityRepository) Merge(ctx context.Context, gid uuid.UUID, opts Entity
 		QueryAttachments().WithThumbnail(WithThumbnailRelationships).Order(ent.Desc(attachment.FieldPrimary), ent.Asc(attachment.FieldID)).All(ctx)
 	if err != nil {
 		return result, err
+	}
+	if opts.AttachmentMode == "copy" || opts.AttachmentMode == "move" {
+		result.Preview.AttachmentDecisions, err = previewAttachmentCopies(ctx, tx, target.ID, documents)
+		if err != nil {
+			return result, err
+		}
 	}
 	if opts.DryRun {
 		if opts.AttachmentMode == "move" || opts.SourceDisposition == "delete" {
@@ -331,7 +338,7 @@ func disposeMergedSource(ctx context.Context, tx *ent.Tx, gid, sourceID uuid.UUI
 // their own identity and thumbnail edge. No object write needs to be undone if
 // a later inventory update or a restrictive document link rejects the merge.
 type mergeEvidence struct {
-	original, thumbnail string
+	original, thumbnail, identity string
 }
 
 // Check storage outside the writer. The final transaction rechecks the
@@ -347,9 +354,13 @@ func (r *AttachmentRepo) prepareMergeAttachments(ctx context.Context, gid uuid.U
 		return nil, err
 	}
 
+	keys, err := attachmentTargetKeys(ctx, r.db.AttachmentTarget, files, targetFiles)
+	if err != nil {
+		return nil, err
+	}
 	existing := make(map[string]bool, len(targetFiles))
 	for _, file := range targetFiles {
-		existing[file.Path] = true
+		existing[attachmentCopyIdentity(file, keys[file.ID])] = true
 	}
 	prepared := make(map[uuid.UUID]mergeEvidence)
 	var bucket *blob.Bucket
@@ -359,10 +370,11 @@ func (r *AttachmentRepo) prepareMergeAttachments(ctx context.Context, gid uuid.U
 		}
 	}()
 	for _, file := range files {
-		if file.Type == attachment.TypeThumbnail || existing[file.Path] {
+		if file.Type == attachment.TypeThumbnail || existing[attachmentCopyIdentity(file, keys[file.ID])] {
 			continue
 		}
 		evidence, err := r.mergeEvidence(gid, file)
+		evidence.identity = attachmentCopyIdentity(file, keys[file.ID])
 		if err != nil {
 			return nil, err
 		}
@@ -378,7 +390,7 @@ func (r *AttachmentRepo) prepareMergeAttachments(ctx context.Context, gid uuid.U
 			}
 		}
 		prepared[file.ID] = evidence
-		existing[file.Path] = true
+		existing[attachmentCopyIdentity(file, keys[file.ID])] = true
 	}
 	return prepared, nil
 }
@@ -388,26 +400,30 @@ func (r *AttachmentRepo) copyMergeAttachments(ctx context.Context, tx *ent.Tx, g
 	if err != nil {
 		return 0, err
 	}
+	keys, err := attachmentTargetKeys(ctx, tx.AttachmentTarget, originals, targetFiles)
+	if err != nil {
+		return 0, err
+	}
 	existing := make(map[string]bool, len(targetFiles))
 	hasPhoto := false
 	for _, file := range targetFiles {
-		existing[file.Path] = true
+		existing[attachmentCopyIdentity(file, keys[file.ID])] = true
 		hasPhoto = hasPhoto || file.Type == attachment.TypePhoto
 	}
 	count := 0
 	for _, file := range originals {
-		if file.Type == attachment.TypeThumbnail || existing[file.Path] {
+		if file.Type == attachment.TypeThumbnail || existing[attachmentCopyIdentity(file, keys[file.ID])] {
 			continue
 		}
 		evidence, err := r.mergeEvidence(gid, file)
+		evidence.identity = attachmentCopyIdentity(file, keys[file.ID])
 		if err != nil {
 			return 0, err
 		}
 		if checked, ok := prepared[file.ID]; !ok || checked != evidence {
 			return 0, errors.New("attachment evidence changed during the merge; retry the operation")
 		}
-		b := tx.Attachment.Create().SetEntityID(targetID).SetType(file.Type).
-			SetPath(file.Path).SetTitle(file.Title).SetMimeType(file.MimeType)
+		b := attachmentCopyBuilder(tx, targetID, file)
 		if file.Type == attachment.TypePhoto {
 			b.SetPrimary(!hasPhoto)
 			hasPhoto = true
@@ -420,10 +436,14 @@ func (r *AttachmentRepo) copyMergeAttachments(ctx context.Context, tx *ent.Tx, g
 			}
 			b.SetThumbnailID(cloned.ID)
 		}
-		if err := b.Exec(ctx); err != nil {
+		saved, err := b.Save(ctx)
+		if err != nil {
 			return 0, err
 		}
-		existing[file.Path] = true
+		if err := cloneAttachmentTargets(ctx, tx, file.ID, saved.ID); err != nil {
+			return 0, err
+		}
+		existing[attachmentCopyIdentity(file, keys[file.ID])] = true
 		count++
 	}
 	return count, nil

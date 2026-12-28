@@ -22,6 +22,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentcatalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -68,22 +69,30 @@ func (r *AttachmentRepo) publishAttachmentMutation(gid uuid.UUID) {
 
 type (
 	ItemAttachment struct {
-		ID        uuid.UUID       `json:"id"`
-		CreatedAt time.Time       `json:"createdAt"`
-		UpdatedAt time.Time       `json:"updatedAt"`
-		Type      string          `json:"type"`
-		Primary   bool            `json:"primary"`
-		Path      string          `json:"path"`
-		Title     string          `json:"title"`
-		MimeType  string          `json:"mimeType,omitempty"`
-		Thumbnail *ent.Attachment `json:"thumbnail,omitempty"`
+		CustomCategoryName *string         `json:"customCategoryName"  extensions:"x-nullable"`
+		CustomCategoryID   *uuid.UUID      `json:"customCategoryId"    extensions:"x-nullable"`
+		Filename           *string         `json:"filename"            extensions:"x-nullable"`
+		LegacyFilename     *string         `json:"legacyFilename"      extensions:"x-nullable"`
+		Size               *int64          `json:"size"                extensions:"x-nullable"`
+		Revision           int             `json:"revision"`
+		ID                 uuid.UUID       `json:"id"`
+		CreatedAt          time.Time       `json:"createdAt"`
+		UpdatedAt          time.Time       `json:"updatedAt"`
+		Type               string          `json:"type"`
+		Primary            bool            `json:"primary"`
+		Path               string          `json:"path"`
+		Title              string          `json:"title"`
+		MimeType           string          `json:"mimeType,omitempty"`
+		Thumbnail          *ent.Attachment `json:"thumbnail,omitempty"`
 	}
 
 	ItemAttachmentUpdate struct {
-		ID      uuid.UUID `json:"-"`
-		Type    string    `json:"type"`
-		Title   string    `json:"title"`
-		Primary bool      `json:"primary"`
+		ID               uuid.UUID                          `json:"-"`
+		Type             string                             `json:"type"`
+		Title            string                             `json:"title"`
+		Primary          bool                               `json:"primary"`
+		CustomCategoryID OptionalAttachmentField[uuid.UUID] `json:"customCategoryId,omitzero"  extensions:"x-nullable" swaggertype:"primitive,string"`
+		ExpectedRevision *int                               `json:"expectedRevision,omitempty"`
 	}
 
 	ItemCreateAttachment struct {
@@ -112,16 +121,32 @@ func isExternalLink(mimeType string) bool {
 }
 
 func ToItemAttachment(attachment *ent.Attachment) ItemAttachment {
+	var categoryName *string
+	if category := attachment.Edges.CustomCategory; category != nil {
+		categoryName = &category.Name
+	}
+	var legacyFilename *string
+	if attachment.LegacyFilename != nil {
+		if name, err := attachmentcatalog.Filename(*attachment.LegacyFilename); err == nil {
+			legacyFilename = &name
+		}
+	}
 	return ItemAttachment{
-		ID:        attachment.ID,
-		CreatedAt: attachment.CreatedAt,
-		UpdatedAt: attachment.UpdatedAt,
-		Type:      attachment.Type.String(),
-		Primary:   attachment.Primary,
-		Path:      attachment.Path,
-		Title:     attachment.Title,
-		MimeType:  attachment.MimeType,
-		Thumbnail: attachment.Edges.Thumbnail,
+		ID:                 attachment.ID,
+		CustomCategoryID:   attachment.CustomCategoryID,
+		CustomCategoryName: categoryName,
+		Filename:           attachment.Filename,
+		LegacyFilename:     legacyFilename,
+		Revision:           attachment.Revision,
+		Size:               attachment.Size,
+		CreatedAt:          attachment.CreatedAt,
+		UpdatedAt:          attachment.UpdatedAt,
+		Type:               attachment.Type.String(),
+		Primary:            attachment.Primary,
+		Path:               attachment.Path,
+		Title:              attachment.Title,
+		MimeType:           attachment.MimeType,
+		Thumbnail:          attachment.Edges.Thumbnail,
 	}
 }
 
@@ -268,17 +293,15 @@ func (r *AttachmentRepo) ComputeContentPath(gid uuid.UUID, content []byte) (stri
 	return r.path(gid, hashHex), hashHex
 }
 
-// FindByEntityAndPath returns the earliest original with the specified stored
-// relative path on this collection's entity, or nil if none exists.
+// FindByEntityAndPath returns an existing attachment row on the specified entity
+// and group whose stored relative path matches relPath, or nil if none exists.
 func (r *AttachmentRepo) FindByEntityAndPath(ctx context.Context, gid, entityID uuid.UUID, relPath string) (*ent.Attachment, error) {
 	att, err := r.db.Attachment.Query().
 		Where(
 			attachment.Path(relPath),
-			attachment.TypeNEQ(attachment.TypeThumbnail),
 			attachment.HasEntityWith(entity.ID(entityID), entity.HasGroupWith(group.ID(gid))),
 		).
-		Order(ent.Asc(attachment.FieldCreatedAt), ent.Asc(attachment.FieldID)).
-		WithThumbnail(WithThumbnailRelationships).
+		WithThumbnail().
 		First(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
@@ -318,8 +341,9 @@ func validateAttachmentType(typ attachment.Type) error {
 // ensurePrimaryPhoto preserves the existing primary unless a preferred photo
 // is explicitly selected. If there is no primary, choose a deterministic
 // fallback, avoiding the explicitly demoted photo when alternatives exist.
+// Reconciled photos get a new revision so older full edits cannot undo the choice.
 // All callers must hold the attachment storage transaction lock.
-func ensurePrimaryPhoto(ctx context.Context, tx *ent.Tx, itemID, preferred, avoid uuid.UUID) (bool, error) {
+func ensurePrimaryPhoto(ctx context.Context, tx *ent.Tx, itemID, preferred, avoid, alreadyRevised uuid.UUID) (bool, error) {
 	photos, err := tx.Attachment.Query().
 		Where(attachment.HasEntityWith(entity.ID(itemID)), attachment.TypeEQ(attachment.TypePhoto)).
 		Order(ent.Desc(attachment.FieldPrimary), ent.Asc(attachment.FieldCreatedAt), ent.Asc(attachment.FieldID)).
@@ -340,7 +364,11 @@ func ensurePrimaryPhoto(ctx context.Context, tx *ent.Tx, itemID, preferred, avoi
 	changed := false
 	for _, photo := range photos {
 		if photo.Primary != (photo.ID == selected) {
-			if err := tx.Attachment.UpdateOneID(photo.ID).SetPrimary(photo.ID == selected).Exec(ctx); err != nil {
+			update := tx.Attachment.UpdateOneID(photo.ID).SetPrimary(photo.ID == selected)
+			if photo.ID != alreadyRevised {
+				update.AddRevision(1)
+			}
+			if err := update.Exec(ctx); err != nil {
 				return false, err
 			}
 			changed = true
@@ -352,66 +380,19 @@ func ensurePrimaryPhoto(ctx context.Context, tx *ent.Tx, itemID, preferred, avoi
 // UpdateMetadata partially updates an attachment's title, type, and/or primary
 // status within the given group and entity, leaving nil fields unchanged.
 func (r *AttachmentRepo) UpdateMetadata(ctx context.Context, gid, entityID, id uuid.UUID, title *string, typ *string, primary *bool) (*ent.Attachment, error) {
-	tx, err := beginStorageMutation(ctx, r.db)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tx.Rollback() }()
+	return r.editDetails(ctx, gid, entityID, id, AttachmentEdit{
+		Title:   OptionalAttachmentField[string]{Present: title != nil, Value: title},
+		Type:    OptionalAttachmentField[string]{Present: typ != nil, Value: typ},
+		Primary: primary,
+	}, true)
+}
 
-	existing, err := tx.Attachment.Query().
-		Where(
-			attachment.ID(id),
-			attachment.TypeNEQ(attachment.TypeThumbnail),
-			attachment.HasEntityWith(entity.ID(entityID), entity.HasGroupWith(group.ID(gid))),
-		).
-		Only(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	nextType := existing.Type
-	if typ != nil {
-		nextType = attachment.Type(*typ)
-	}
-	if err := validateAttachmentType(nextType); err != nil {
-		return nil, err
-	}
-	nextPrimary := existing.Primary
-	if primary != nil {
-		nextPrimary = *primary
-	}
-	if nextType != attachment.TypePhoto {
-		nextPrimary = false
-	}
-
-	upd := tx.Attachment.UpdateOneID(id).
-		SetType(nextType).
-		SetPrimary(nextPrimary)
-	if title != nil {
-		upd.SetTitle(*title)
-	}
-	if _, err := upd.Save(ctx); err != nil {
-		return nil, err
-	}
-
-	var preferred, avoid uuid.UUID
-	if nextPrimary {
-		preferred = id
-	} else if primary != nil && !*primary {
-		avoid = id
-	}
-	if _, err := ensurePrimaryPhoto(ctx, tx, entityID, preferred, avoid); err != nil {
-		return nil, err
-	}
-
-	if err := touchAttachmentOwner(ctx, tx, entityID); err != nil {
-		return nil, err
-	}
-	if err := tx.Commit(); err != nil {
-		return nil, err
-	}
-	r.publishAttachmentMutation(gid)
-	return r.GetForEntity(ctx, gid, entityID, id)
+func (r *AttachmentRepo) UpdateLegacyMetadata(ctx context.Context, gid, entityID uuid.UUID, data ItemAttachmentUpdate) (*ent.Attachment, error) {
+	return r.editDetails(ctx, gid, entityID, data.ID, AttachmentEdit{
+		Title:   OptionalAttachmentField[string]{Present: true, Value: &data.Title},
+		Type:    OptionalAttachmentField[string]{Present: true, Value: &data.Type},
+		Primary: &data.Primary, CustomCategoryID: data.CustomCategoryID, ExpectedRevision: data.ExpectedRevision,
+	}, true)
 }
 
 func (r *AttachmentRepo) GetConnString() string {
@@ -424,16 +405,17 @@ func (r *AttachmentRepo) GetConnString() string {
 }
 
 func (r *AttachmentRepo) Create(ctx context.Context, itemID uuid.UUID, doc ItemCreateAttachment, typ attachment.Type, primary bool) (*ent.Attachment, error) {
-	return r.writeAttachment(ctx, uuid.Nil, itemID, uuid.Nil, doc, typ, primary)
+	return r.writeAttachment(ctx, uuid.Nil, itemID, uuid.Nil, doc, typ, primary, nil, nil)
 }
 
 // Replace switches the file and attachment row together. A restrictive
 // document FK rejects removal of the original before any upload takes place.
 func (r *AttachmentRepo) Replace(ctx context.Context, gid, itemID, oldID uuid.UUID, doc ItemCreateAttachment, typ attachment.Type, primary bool) (*ent.Attachment, error) {
-	return r.writeAttachment(ctx, gid, itemID, oldID, doc, typ, primary)
+	return r.writeAttachment(ctx, gid, itemID, oldID, doc, typ, primary, nil, nil)
 }
 
-func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID uuid.UUID, doc ItemCreateAttachment, typ attachment.Type, primary bool) (*ent.Attachment, error) {
+//nolint:gocyclo // Coordinate staged bytes, deduplication, and replacement under the storage transaction lock.
+func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID uuid.UUID, doc ItemCreateAttachment, typ attachment.Type, primary bool, opts *AttachmentUploadOptions, outcome *AttachmentUploadOutcome) (*ent.Attachment, error) {
 	ctx, span := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.writeAttachment")
 	defer span.End()
 
@@ -444,10 +426,39 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 	if err != nil {
 		return nil, err
 	}
-	if oldID != uuid.Nil {
-		if initialGroup.ID != gid {
-			return nil, errors.New("replacement item belongs to a different collection")
+	if gid != uuid.Nil && initialGroup.ID != gid {
+		return nil, ErrInvalidAttachmentReference
+	}
+	filename, filenameErr := attachmentcatalog.Filename(doc.Title)
+	defaultTitle := filenameErr == nil
+	if opts != nil {
+		if oldID == uuid.Nil {
+			opts.Edit = normalizeNewAttachmentCategory(opts.Edit)
 		}
+		if err := validateUploadOptions(opts); err != nil {
+			return nil, err
+		}
+		filename, filenameErr = attachmentcatalog.Filename(opts.Filename)
+		if filenameErr != nil && (opts.replacementBase == nil || opts.Filename != "") {
+			return nil, fmt.Errorf("%w: %w", ErrInvalidAttachmentDetails, filenameErr)
+		}
+		opts.Filename = filename
+		doc.Title = strings.TrimSpace(attachmentText("", opts.Edit.Title))
+		defaultTitle = doc.Title == ""
+		if defaultTitle {
+			doc.Title = filename
+			if doc.Title == "" && opts.legacyFilename != nil {
+				doc.Title, _ = attachmentcatalog.Filename(*opts.legacyFilename)
+			}
+			if doc.Title == "" {
+				doc.Title = "attachment"
+			}
+		}
+		if !attachmentcatalog.ValidText(doc.Title, 255) {
+			return nil, ErrInvalidAttachmentDetails
+		}
+	}
+	if oldID != uuid.Nil {
 		if err := r.checkReplacementRemovable(ctx, gid, itemID, oldID); err != nil {
 			return nil, err
 		}
@@ -463,9 +474,51 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 		}
 	}()
 
-	tx, err := beginStorageMutation(ctx, r.db)
-	if err != nil {
-		return nil, err
+	var hashes map[uuid.UUID]originalDigest
+	var fingerprint string
+	if opts != nil && opts.RequestKey != "" {
+		fingerprint, err = uploadFingerprint(staged, opts, typ, primary)
+		if err != nil {
+			return nil, err
+		}
+		row, err := r.replayUploadBeforeMatching(ctx, gid, itemID, opts, fingerprint, staged.sha256, outcome)
+		if err != nil || row != nil {
+			return row, err
+		}
+	}
+	var tx *ent.Tx
+	for attempt := 0; attempt < 3; attempt++ {
+		var partial bool
+		if opts != nil && opts.Deduplicate {
+			hashes, err = r.digestOriginals(ctx, gid, itemID, staged.size)
+			partial = errors.Is(err, ErrAttachmentRetry) && len(hashes) > 0
+			if err != nil && !partial {
+				return nil, err
+			}
+		}
+		tx, err = beginStorageMutation(ctx, r.db)
+		if err != nil {
+			return nil, err
+		}
+		if opts == nil || !opts.Deduplicate {
+			break
+		}
+		err = saveOriginalDigests(ctx, tx, gid, itemID, staged.size, hashes, partial)
+		if err == nil && partial {
+			// Commit immutable digest progress so a retry can continue a bounded scan.
+			if err := tx.Commit(); err != nil {
+				_ = tx.Rollback()
+				return nil, err
+			}
+			return nil, ErrAttachmentRetry
+		}
+		if err == nil {
+			break
+		}
+		_ = tx.Rollback()
+		if !errors.Is(err, ErrAttachmentRetry) || attempt == 2 {
+			return nil, err
+		}
 	}
 	defer func() { _ = tx.Rollback() }()
 	itemGroup, err := tx.Entity.Query().Where(entity.ID(itemID)).QueryGroup().Only(ctx)
@@ -476,21 +529,115 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 		return nil, ErrInvalidAttachmentReference
 	}
 	if oldID != uuid.Nil {
+		if opts != nil && opts.replacementBase != nil {
+			current, err := checkReplacementRevision(ctx, tx, gid, itemID, oldID, opts.replacementBase.Revision)
+			if err != nil {
+				return nil, err
+			}
+			if opts.Edit.Primary == nil {
+				primary = current.Primary
+			}
+		}
 		if err := removeReplacementTarget(ctx, tx, gid, itemID, oldID); err != nil {
 			return nil, err
 		}
 	}
 
-	bldr := tx.Attachment.Create().SetType(typ).SetEntityID(itemID).SetTitle(doc.Title)
+	var category *uuid.UUID
+	if opts != nil {
+		receipt, err := uploadReceipt(ctx, tx, gid, itemID, opts)
+		if err != nil {
+			return nil, err
+		}
+		if receipt != nil {
+			row, err := replayAttachmentUpload(ctx, tx.Attachment, gid, itemID, receipt, fingerprint, staged.sha256, outcome)
+			if err != nil {
+				return nil, err
+			}
+			return row, tx.Commit()
+		}
+
+		base := opts.replacementBase
+		if base == nil {
+			base = &ent.Attachment{Type: typ}
+		}
+		typ, category, err = editedCategory(ctx, tx, gid, base, opts.Edit, false)
+		if err != nil {
+			return nil, err
+		}
+
+		if opts.Deduplicate {
+			rows, err := tx.Attachment.Query().Where(comparableAttachment(gid, itemID, staged.size),
+				attachment.Sha256EQ(staged.sha256)).Order(ent.Asc(attachment.FieldID)).All(ctx)
+			if err != nil {
+				return nil, err
+			}
+			var matched *ent.Attachment
+			for _, row := range rows {
+				if IsExternalAttachment(row.MimeType) {
+					continue
+				}
+				differences, err := uploadDifferences(ctx, tx, row, opts, category, typ, primary)
+				if err != nil {
+					return nil, err
+				}
+				if matched == nil || len(differences) == 0 {
+					matched = row
+					*outcome = AttachmentUploadOutcome{AttachmentID: row.ID, SHA256: staged.sha256, Deduplicated: true, Differences: differences, OriginalFilenameUnknown: row.Filename == nil}
+				}
+				if len(differences) == 0 {
+					break
+				}
+			}
+			if matched != nil {
+				if err := saveUploadReceipt(ctx, tx, gid, itemID, opts, fingerprint, *outcome); err != nil {
+					return nil, err
+				}
+				return matched, tx.Commit()
+			}
+		}
+	}
+	bldr := tx.Attachment.Create().SetType(typ).SetEntityID(itemID).SetTitle(doc.Title).
+		SetTitleIsDefault(defaultTitle).SetSha256(staged.sha256).SetSize(staged.size)
+	if filenameErr == nil {
+		bldr.SetFilename(filename)
+	}
+	if category != nil {
+		bldr.SetCustomCategoryID(*category)
+	}
+	if opts != nil {
+		edit := opts.Edit
+		bldr.SetNillableLegacyFilename(opts.legacyFilename)
+		bldr.SetDescription(attachmentText("", edit.Description)).SetDocumentDate(attachmentText("", edit.Date)).
+			SetDateKind(attachmentText("", edit.DateKind)).SetVersion(attachmentText("", edit.Version))
+		if edit.Metadata.Value != nil {
+			metadata, err := attachmentcatalog.ValidateMetadata(*edit.Metadata.Value)
+			if err != nil {
+				return nil, err
+			}
+			bldr.SetMetadata(metadata)
+		}
+	}
 	saved, err := bldr.SetMimeType(staged.ContentType).SetPath(staged.Path).Save(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if opts != nil {
+		if opts.Edit.Targets.Value != nil {
+			if err := setAttachmentTargets(ctx, tx, saved.ID, *opts.Edit.Targets.Value); err != nil {
+				return nil, err
+			}
+		}
+		*outcome = AttachmentUploadOutcome{AttachmentID: saved.ID, SHA256: staged.sha256}
+		if err := saveUploadReceipt(ctx, tx, gid, itemID, opts, fingerprint, *outcome); err != nil {
+			return nil, err
+		}
 	}
 	var preferred uuid.UUID
 	if typ == attachment.TypePhoto && primary {
 		preferred = saved.ID
 	}
-	if _, err := ensurePrimaryPhoto(ctx, tx, itemID, preferred, uuid.Nil); err != nil {
+	if _, err := ensurePrimaryPhoto(ctx, tx, itemID, preferred, uuid.Nil, saved.ID); err != nil {
 		return nil, err
 	}
 	// Return the primary value chosen in this transaction, including fallback.
@@ -554,7 +701,7 @@ func (r *AttachmentRepo) enqueueThumbnail(ctx context.Context, gid uuid.UUID, sa
 		Body: []byte(fmt.Sprintf("attachment_created:%s", saved.ID)),
 		Metadata: map[string]string{
 			"group_id": gid.String(), "attachment_id": saved.ID.String(),
-			"title": saved.Title, "path": saved.Path,
+			"title": EffectiveAttachmentFilename(saved), "path": saved.Path,
 		},
 	})
 }
@@ -579,6 +726,10 @@ func touchAttachmentOwner(ctx context.Context, tx *ent.Tx, itemID uuid.UUID) err
 }
 
 func (r *AttachmentRepo) CreateExternalLink(ctx context.Context, entityID uuid.UUID, externalID string, title string, mimeType string, attType attachment.Type) (*ent.Attachment, error) {
+	return r.CreateOrganizedLink(ctx, uuid.Nil, entityID, externalID, title, mimeType, attType, AttachmentEdit{})
+}
+
+func (r *AttachmentRepo) CreateOrganizedLink(ctx context.Context, gid, entityID uuid.UUID, externalID, title, mimeType string, attType attachment.Type, edit AttachmentEdit) (*ent.Attachment, error) {
 	ctx, span := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.CreateExternalLink")
 	defer span.End()
 
@@ -587,7 +738,7 @@ func (r *AttachmentRepo) CreateExternalLink(ctx context.Context, entityID uuid.U
 	}
 
 	u, ok := ParseExternalAttachmentURL(externalID)
-	if !ok || !IsExternalAttachment(mimeType) || attType == attachment.TypeThumbnail {
+	if !ok || !IsExternalAttachment(mimeType) {
 		return nil, ErrInvalidAttachmentReference
 	}
 
@@ -596,23 +747,55 @@ func (r *AttachmentRepo) CreateExternalLink(ctx context.Context, entityID uuid.U
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	att, err := tx.Attachment.Create().
-		SetID(uuid.New()).
-		SetCreatedAt(time.Now()).
-		SetUpdatedAt(time.Now()).
-		SetType(attType).
-		SetEntityID(entityID).
-		SetTitle(title).
-		SetPath(u.String()).
-		SetMimeType(MimeTypeLinkURL).
-		SetPrimary(false).
-		Save(ctx)
+	owner, err := tx.Entity.Query().Where(entity.ID(entityID)).QueryGroup().Only(ctx)
+	if err != nil || (gid != uuid.Nil && owner.ID != gid) {
+		if err != nil {
+			return nil, err
+		}
+		return nil, ErrInvalidAttachmentReference
+	}
+	if err := validateAttachmentType(attType); err != nil {
+		return nil, err
+	}
+	edit = normalizeNewAttachmentCategory(edit)
+	if edit.CustomCategoryID.Value != nil && attType != attachment.TypeAttachment {
+		return nil, ErrInvalidAttachmentType
+	}
+	attType, custom, err := editedCategory(ctx, tx, owner.ID, &ent.Attachment{Type: attType}, edit, false)
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(title) == "" || !attachmentcatalog.ValidText(title, 255) {
+		return nil, fmt.Errorf("%w: external links require a title", ErrInvalidAttachmentDetails)
+	}
+	if err := validateUploadOptions(&AttachmentUploadOptions{Edit: edit}); err != nil {
+		return nil, err
+	}
+	bldr := tx.Attachment.Create().SetType(attType).SetEntityID(entityID).SetTitle(title).
+		SetPath(u.String()).SetMimeType(MimeTypeLinkURL).SetPrimary(false).
+		SetDescription(attachmentText("", edit.Description)).SetDocumentDate(attachmentText("", edit.Date)).
+		SetDateKind(attachmentText("", edit.DateKind)).SetVersion(attachmentText("", edit.Version)).
+		SetNillableCustomCategoryID(custom)
+	if edit.Metadata.Value != nil {
+		metadata, err := attachmentcatalog.ValidateMetadata(*edit.Metadata.Value)
+		if err != nil {
+			return nil, err
+		}
+		bldr.SetMetadata(metadata)
+	}
+	att, err := bldr.Save(ctx)
 	if err != nil {
 		return nil, err
 	}
 
+	if edit.Targets.Value != nil {
+		if err := setAttachmentTargets(ctx, tx, att.ID, *edit.Targets.Value); err != nil {
+			return nil, err
+		}
+	}
+
 	if attType == attachment.TypePhoto {
-		if _, err := ensurePrimaryPhoto(ctx, tx, entityID, uuid.Nil, uuid.Nil); err != nil {
+		if _, err := ensurePrimaryPhoto(ctx, tx, entityID, uuid.Nil, uuid.Nil, att.ID); err != nil {
 			return nil, err
 		}
 		att, err = tx.Attachment.Get(ctx, att.ID)
@@ -672,7 +855,7 @@ func (r *AttachmentRepo) deleteScoped(ctx context.Context, gid, entityID, id uui
 	if err := deleteAttachmentRows(ctx, tx, gid, []*ent.Attachment{doc}); err != nil {
 		return err
 	}
-	if _, err := ensurePrimaryPhoto(ctx, tx, doc.Edges.Entity.ID, uuid.Nil, uuid.Nil); err != nil {
+	if _, err := ensurePrimaryPhoto(ctx, tx, doc.Edges.Entity.ID, uuid.Nil, uuid.Nil, uuid.Nil); err != nil {
 		return err
 	}
 	if err := touchAttachmentOwner(ctx, tx, doc.Edges.Entity.ID); err != nil {
@@ -931,7 +1114,7 @@ func (r *AttachmentRepo) CreateMissingThumbnails(ctx context.Context, groupId uu
 			Metadata: map[string]string{
 				"group_id":      groupId.String(),
 				"attachment_id": attachment.ID.String(),
-				"title":         attachment.Title,
+				"title":         EffectiveAttachmentFilename(attachment),
 				"path":          attachment.Path,
 			},
 		})

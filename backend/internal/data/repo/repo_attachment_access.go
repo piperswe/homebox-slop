@@ -83,7 +83,7 @@ func (r *AttachmentRepo) getScoped(ctx context.Context, gid, entityID, id uuid.U
 		owner = append(owner, entity.ID(entityID))
 	}
 	originals := r.db.Attachment.Query().Where(attachment.HasEntityWith(owner...), attachment.TypeNEQ(attachment.TypeThumbnail)).
-		WithEntity().WithThumbnail(WithThumbnailRelationships)
+		WithEntity().WithThumbnail(WithThumbnailRelationships).WithCustomCategory()
 	found, err := originals.Clone().Where(attachment.ID(id)).Only(ctx)
 	if !ent.IsNotFound(err) {
 		return found, err

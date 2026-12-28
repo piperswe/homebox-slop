@@ -45,7 +45,7 @@ func (svc *EntityService) AttachmentUpdate(ctx Context, gid uuid.UUID, entityID 
 	ctx.Context = spanCtx
 
 	updateCtx, updateSpan := entityServiceTracer().Start(spanCtx, "service.EntityService.AttachmentUpdate.update")
-	_, err := svc.repo.Attachments.UpdateMetadata(updateCtx, gid, entityID, data.ID, &data.Title, &data.Type, &data.Primary)
+	_, err := svc.repo.Attachments.UpdateLegacyMetadata(updateCtx, gid, entityID, *data)
 	if err != nil {
 		recordServiceSpanError(updateSpan, err)
 		updateSpan.End()
@@ -65,12 +65,6 @@ func (svc *EntityService) AttachmentUpdate(ctx Context, gid uuid.UUID, entityID 
 // Table and Entities table. The file provided via the reader is stored on the file system based on the provided
 // relative path during construction of the service.
 func (svc *EntityService) AttachmentAdd(ctx Context, entityID uuid.UUID, filename string, attachmentType attachment.Type, primary bool, file io.Reader) (repo.EntityOut, error) {
-	out, _, err := svc.AttachmentAddWithID(ctx, entityID, filename, attachmentType, primary, file)
-	return out, err
-}
-
-// AttachmentAddWithID returns the updated entity and the ID of the attachment created by this upload.
-func (svc *EntityService) AttachmentAddWithID(ctx Context, entityID uuid.UUID, filename string, attachmentType attachment.Type, primary bool, file io.Reader) (repo.EntityOut, uuid.UUID, error) {
 	spanCtx, span := entityServiceTracer().Start(ctx.Context, "service.EntityService.AttachmentAdd",
 		trace.WithAttributes(
 			attribute.String("group.id", ctx.GID.String()),
@@ -88,18 +82,18 @@ func (svc *EntityService) AttachmentAddWithID(ctx Context, entityID uuid.UUID, f
 		recordServiceSpanError(verifySpan, err)
 		verifySpan.End()
 		recordServiceSpanError(span, err)
-		return repo.EntityOut{}, uuid.Nil, err
+		return repo.EntityOut{}, err
 	}
 	verifySpan.End()
 
 	createCtx, createSpan := entityServiceTracer().Start(spanCtx, "service.EntityService.AttachmentAdd.create")
-	created, err := svc.repo.Attachments.Create(createCtx, entityID, repo.ItemCreateAttachment{Title: filename, Content: file}, attachmentType, primary)
+	_, err = svc.repo.Attachments.Create(createCtx, entityID, repo.ItemCreateAttachment{Title: filename, Content: file}, attachmentType, primary)
 	if err != nil {
 		recordServiceSpanError(createSpan, err)
 		createSpan.End()
 		recordServiceSpanError(span, err)
 		log.Err(err).Msg("failed to create attachment")
-		return repo.EntityOut{}, uuid.Nil, err
+		return repo.EntityOut{}, err
 	}
 	createSpan.End()
 
@@ -107,7 +101,7 @@ func (svc *EntityService) AttachmentAddWithID(ctx Context, entityID uuid.UUID, f
 	if err != nil {
 		recordServiceSpanError(span, err)
 	}
-	return out, created.ID, err
+	return out, err
 }
 
 func (svc *EntityService) AttachmentAddExternalLink(ctx Context, entityID uuid.UUID, sourceType, externalID, title string, attType attachment.Type) (repo.EntityOut, error) {
@@ -175,4 +169,21 @@ func (svc *EntityService) AttachmentDeleteForEntity(ctx context.Context, gid, en
 	}
 
 	return nil
+}
+
+type AttachmentUploadResponse struct {
+	repo.EntityOut
+	repo.AttachmentUploadOutcome
+}
+
+func (svc *EntityService) AttachmentUpload(ctx Context, entityID uuid.UUID, filename string, typ attachment.Type,
+	primary bool, content io.Reader, options repo.AttachmentUploadOptions,
+) (AttachmentUploadResponse, error) {
+	_, outcome, err := svc.repo.Attachments.Upload(ctx, ctx.GID, entityID,
+		repo.ItemCreateAttachment{Title: filename, Content: content}, typ, primary, options)
+	if err != nil {
+		return AttachmentUploadResponse{}, err
+	}
+	entity, err := svc.repo.Entities.GetOneByGroup(ctx, ctx.GID, entityID)
+	return AttachmentUploadResponse{EntityOut: entity, AttachmentUploadOutcome: outcome}, err
 }

@@ -222,7 +222,6 @@ func serviceArgs(ctx context.Context, args map[string]any) (services.Context, uu
 const requiredKey = "required"
 
 func customServiceOperationSchema() map[string]any {
-	const fieldsKey = "fields"
 	field := schemaObj(map[string]any{
 		"id": propStr("Stable field key"), "label": propStr("Field label"),
 		"type":  propEnum("Field type", "text", "date", "boolean", "enum", "number", "integer"),

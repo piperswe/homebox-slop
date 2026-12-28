@@ -33,6 +33,18 @@ func (f AttachmentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AttachmentMutation", m)
 }
 
+// The AttachmentCategoryFunc type is an adapter to allow the use of ordinary
+// function as AttachmentCategory mutator.
+type AttachmentCategoryFunc func(context.Context, *ent.AttachmentCategoryMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AttachmentCategoryFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AttachmentCategoryMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AttachmentCategoryMutation", m)
+}
+
 // The AttachmentCleanupJobFunc type is an adapter to allow the use of ordinary
 // function as AttachmentCleanupJob mutator.
 type AttachmentCleanupJobFunc func(context.Context, *ent.AttachmentCleanupJobMutation) (ent.Value, error)
@@ -55,6 +67,42 @@ func (f AttachmentExportPinFunc) Mutate(ctx context.Context, m ent.Mutation) (en
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AttachmentExportPinMutation", m)
+}
+
+// The AttachmentPreferenceFunc type is an adapter to allow the use of ordinary
+// function as AttachmentPreference mutator.
+type AttachmentPreferenceFunc func(context.Context, *ent.AttachmentPreferenceMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AttachmentPreferenceFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AttachmentPreferenceMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AttachmentPreferenceMutation", m)
+}
+
+// The AttachmentTargetFunc type is an adapter to allow the use of ordinary
+// function as AttachmentTarget mutator.
+type AttachmentTargetFunc func(context.Context, *ent.AttachmentTargetMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AttachmentTargetFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AttachmentTargetMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AttachmentTargetMutation", m)
+}
+
+// The AttachmentUploadReceiptFunc type is an adapter to allow the use of ordinary
+// function as AttachmentUploadReceipt mutator.
+type AttachmentUploadReceiptFunc func(context.Context, *ent.AttachmentUploadReceiptMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AttachmentUploadReceiptFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AttachmentUploadReceiptMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AttachmentUploadReceiptMutation", m)
 }
 
 // The AuthRolesFunc type is an adapter to allow the use of ordinary

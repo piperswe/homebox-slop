@@ -154,53 +154,31 @@ export async function createItem(
  */
 export async function uploadPhotos(
   itemId: string,
-  upload: (photo: DraftPhoto, primary: boolean, signal: AbortSignal) => Promise<Reply>,
+  upload: (photo: DraftPhoto, primary: boolean | undefined, signal: AbortSignal) => Promise<Reply>,
   photos: DraftPhoto[],
   timeoutMs = UPLOAD_TIMEOUT_MS
 ): Promise<DraftPhoto[]> {
   const failed: DraftPhoto[] = [];
-  let needsPrimary = true;
-  const known = new Set<string>();
-  const unconfirmedTitles = new Set<string>();
-
   for (const photo of [...photos].sort((a, b) => Number(b.primary) - Number(a.primary))) {
-    // Match the server's sanitized title rather than the browser's path.
-    const title = photo.photoName.split("/").filter(Boolean).at(-1)?.replaceAll("..", "").replaceAll("\\", "") ?? "";
     let confirmed = false;
     try {
-      const reply = await abortAfter(timeoutMs, signal => upload(photo, needsPrimary, signal));
-      // Attachment creation returns the updated target entity as HTTP 201. A
-      // 2xx proxy HTML page, an empty response, a different entity or an old
-      // attachment ID is not evidence that this photo was stored.
-      if (
+      const reply = await abortAfter(timeoutMs, signal => upload(photo, photo.primary || undefined, signal));
+      const data = reply.data;
+      confirmed =
         !reply.error &&
-        reply.status === 201 &&
-        isRecord(reply.data) &&
-        reply.data.id === itemId &&
-        Array.isArray(reply.data.attachments)
-      ) {
-        const matches = reply.data.attachments.filter(
-          (attachment): attachment is Record<string, unknown> =>
-            isRecord(attachment) && typeof attachment.id === "string" && !!attachment.id
+        isRecord(data) &&
+        data.id === itemId &&
+        typeof data.attachmentId === "string" &&
+        typeof data.deduplicated === "boolean" &&
+        Array.isArray(data.attachments) &&
+        data.attachments.some(
+          attachment => isRecord(attachment) && attachment.id === data.attachmentId && attachment.type === "photo"
         );
-        confirmed =
-          !unconfirmedTitles.has(title) &&
-          matches.some(
-            attachment =>
-              attachment.title === title && attachment.type === "photo" && !known.has(attachment.id as string)
-          );
-        for (const attachment of matches) known.add(attachment.id as string);
-      }
     } catch {
-      // Keep the original even when it is unclear whether the server stored it.
+      // Keep the original when the server's upload outcome is unknown.
     }
-    if (confirmed) needsPrimary = false;
-    else {
-      failed.push(photo);
-      unconfirmedTitles.add(title);
-    }
+    if (!confirmed) failed.push(photo);
   }
-
   return failed;
 }
 

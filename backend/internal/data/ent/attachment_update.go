@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcategory"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
@@ -46,6 +47,239 @@ func (_u *AttachmentUpdate) SetType(v attachment.Type) *AttachmentUpdate {
 func (_u *AttachmentUpdate) SetNillableType(v *attachment.Type) *AttachmentUpdate {
 	if v != nil {
 		_u.SetType(*v)
+	}
+	return _u
+}
+
+// SetCustomCategoryID sets the "custom_category_id" field.
+func (_u *AttachmentUpdate) SetCustomCategoryID(v uuid.UUID) *AttachmentUpdate {
+	_u.mutation.SetCustomCategoryID(v)
+	return _u
+}
+
+// SetNillableCustomCategoryID sets the "custom_category_id" field if the given value is not nil.
+func (_u *AttachmentUpdate) SetNillableCustomCategoryID(v *uuid.UUID) *AttachmentUpdate {
+	if v != nil {
+		_u.SetCustomCategoryID(*v)
+	}
+	return _u
+}
+
+// ClearCustomCategoryID clears the value of the "custom_category_id" field.
+func (_u *AttachmentUpdate) ClearCustomCategoryID() *AttachmentUpdate {
+	_u.mutation.ClearCustomCategoryID()
+	return _u
+}
+
+// SetFilename sets the "filename" field.
+func (_u *AttachmentUpdate) SetFilename(v string) *AttachmentUpdate {
+	_u.mutation.SetFilename(v)
+	return _u
+}
+
+// SetNillableFilename sets the "filename" field if the given value is not nil.
+func (_u *AttachmentUpdate) SetNillableFilename(v *string) *AttachmentUpdate {
+	if v != nil {
+		_u.SetFilename(*v)
+	}
+	return _u
+}
+
+// ClearFilename clears the value of the "filename" field.
+func (_u *AttachmentUpdate) ClearFilename() *AttachmentUpdate {
+	_u.mutation.ClearFilename()
+	return _u
+}
+
+// SetLegacyFilename sets the "legacy_filename" field.
+func (_u *AttachmentUpdate) SetLegacyFilename(v string) *AttachmentUpdate {
+	_u.mutation.SetLegacyFilename(v)
+	return _u
+}
+
+// SetNillableLegacyFilename sets the "legacy_filename" field if the given value is not nil.
+func (_u *AttachmentUpdate) SetNillableLegacyFilename(v *string) *AttachmentUpdate {
+	if v != nil {
+		_u.SetLegacyFilename(*v)
+	}
+	return _u
+}
+
+// ClearLegacyFilename clears the value of the "legacy_filename" field.
+func (_u *AttachmentUpdate) ClearLegacyFilename() *AttachmentUpdate {
+	_u.mutation.ClearLegacyFilename()
+	return _u
+}
+
+// SetTitleIsDefault sets the "title_is_default" field.
+func (_u *AttachmentUpdate) SetTitleIsDefault(v bool) *AttachmentUpdate {
+	_u.mutation.SetTitleIsDefault(v)
+	return _u
+}
+
+// SetNillableTitleIsDefault sets the "title_is_default" field if the given value is not nil.
+func (_u *AttachmentUpdate) SetNillableTitleIsDefault(v *bool) *AttachmentUpdate {
+	if v != nil {
+		_u.SetTitleIsDefault(*v)
+	}
+	return _u
+}
+
+// SetSha256 sets the "sha256" field.
+func (_u *AttachmentUpdate) SetSha256(v string) *AttachmentUpdate {
+	_u.mutation.SetSha256(v)
+	return _u
+}
+
+// SetNillableSha256 sets the "sha256" field if the given value is not nil.
+func (_u *AttachmentUpdate) SetNillableSha256(v *string) *AttachmentUpdate {
+	if v != nil {
+		_u.SetSha256(*v)
+	}
+	return _u
+}
+
+// ClearSha256 clears the value of the "sha256" field.
+func (_u *AttachmentUpdate) ClearSha256() *AttachmentUpdate {
+	_u.mutation.ClearSha256()
+	return _u
+}
+
+// SetSize sets the "size" field.
+func (_u *AttachmentUpdate) SetSize(v int64) *AttachmentUpdate {
+	_u.mutation.ResetSize()
+	_u.mutation.SetSize(v)
+	return _u
+}
+
+// SetNillableSize sets the "size" field if the given value is not nil.
+func (_u *AttachmentUpdate) SetNillableSize(v *int64) *AttachmentUpdate {
+	if v != nil {
+		_u.SetSize(*v)
+	}
+	return _u
+}
+
+// AddSize adds value to the "size" field.
+func (_u *AttachmentUpdate) AddSize(v int64) *AttachmentUpdate {
+	_u.mutation.AddSize(v)
+	return _u
+}
+
+// ClearSize clears the value of the "size" field.
+func (_u *AttachmentUpdate) ClearSize() *AttachmentUpdate {
+	_u.mutation.ClearSize()
+	return _u
+}
+
+// SetRevision sets the "revision" field.
+func (_u *AttachmentUpdate) SetRevision(v int) *AttachmentUpdate {
+	_u.mutation.ResetRevision()
+	_u.mutation.SetRevision(v)
+	return _u
+}
+
+// SetNillableRevision sets the "revision" field if the given value is not nil.
+func (_u *AttachmentUpdate) SetNillableRevision(v *int) *AttachmentUpdate {
+	if v != nil {
+		_u.SetRevision(*v)
+	}
+	return _u
+}
+
+// AddRevision adds value to the "revision" field.
+func (_u *AttachmentUpdate) AddRevision(v int) *AttachmentUpdate {
+	_u.mutation.AddRevision(v)
+	return _u
+}
+
+// SetDescription sets the "description" field.
+func (_u *AttachmentUpdate) SetDescription(v string) *AttachmentUpdate {
+	_u.mutation.SetDescription(v)
+	return _u
+}
+
+// SetNillableDescription sets the "description" field if the given value is not nil.
+func (_u *AttachmentUpdate) SetNillableDescription(v *string) *AttachmentUpdate {
+	if v != nil {
+		_u.SetDescription(*v)
+	}
+	return _u
+}
+
+// SetDocumentDate sets the "document_date" field.
+func (_u *AttachmentUpdate) SetDocumentDate(v string) *AttachmentUpdate {
+	_u.mutation.SetDocumentDate(v)
+	return _u
+}
+
+// SetNillableDocumentDate sets the "document_date" field if the given value is not nil.
+func (_u *AttachmentUpdate) SetNillableDocumentDate(v *string) *AttachmentUpdate {
+	if v != nil {
+		_u.SetDocumentDate(*v)
+	}
+	return _u
+}
+
+// SetDateKind sets the "date_kind" field.
+func (_u *AttachmentUpdate) SetDateKind(v string) *AttachmentUpdate {
+	_u.mutation.SetDateKind(v)
+	return _u
+}
+
+// SetNillableDateKind sets the "date_kind" field if the given value is not nil.
+func (_u *AttachmentUpdate) SetNillableDateKind(v *string) *AttachmentUpdate {
+	if v != nil {
+		_u.SetDateKind(*v)
+	}
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *AttachmentUpdate) SetVersion(v string) *AttachmentUpdate {
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *AttachmentUpdate) SetNillableVersion(v *string) *AttachmentUpdate {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// SetMetadataVersion sets the "metadata_version" field.
+func (_u *AttachmentUpdate) SetMetadataVersion(v int) *AttachmentUpdate {
+	_u.mutation.ResetMetadataVersion()
+	_u.mutation.SetMetadataVersion(v)
+	return _u
+}
+
+// SetNillableMetadataVersion sets the "metadata_version" field if the given value is not nil.
+func (_u *AttachmentUpdate) SetNillableMetadataVersion(v *int) *AttachmentUpdate {
+	if v != nil {
+		_u.SetMetadataVersion(*v)
+	}
+	return _u
+}
+
+// AddMetadataVersion adds value to the "metadata_version" field.
+func (_u *AttachmentUpdate) AddMetadataVersion(v int) *AttachmentUpdate {
+	_u.mutation.AddMetadataVersion(v)
+	return _u
+}
+
+// SetMetadata sets the "metadata" field.
+func (_u *AttachmentUpdate) SetMetadata(v string) *AttachmentUpdate {
+	_u.mutation.SetMetadata(v)
+	return _u
+}
+
+// SetNillableMetadata sets the "metadata" field if the given value is not nil.
+func (_u *AttachmentUpdate) SetNillableMetadata(v *string) *AttachmentUpdate {
+	if v != nil {
+		_u.SetMetadata(*v)
 	}
 	return _u
 }
@@ -125,6 +359,11 @@ func (_u *AttachmentUpdate) SetEntity(v *Entity) *AttachmentUpdate {
 	return _u.SetEntityID(v.ID)
 }
 
+// SetCustomCategory sets the "custom_category" edge to the AttachmentCategory entity.
+func (_u *AttachmentUpdate) SetCustomCategory(v *AttachmentCategory) *AttachmentUpdate {
+	return _u.SetCustomCategoryID(v.ID)
+}
+
 // SetThumbnailID sets the "thumbnail" edge to the Attachment entity by ID.
 func (_u *AttachmentUpdate) SetThumbnailID(id uuid.UUID) *AttachmentUpdate {
 	_u.mutation.SetThumbnailID(id)
@@ -152,6 +391,12 @@ func (_u *AttachmentUpdate) Mutation() *AttachmentMutation {
 // ClearEntity clears the "entity" edge to the Entity entity.
 func (_u *AttachmentUpdate) ClearEntity() *AttachmentUpdate {
 	_u.mutation.ClearEntity()
+	return _u
+}
+
+// ClearCustomCategory clears the "custom_category" edge to the AttachmentCategory entity.
+func (_u *AttachmentUpdate) ClearCustomCategory() *AttachmentUpdate {
+	_u.mutation.ClearCustomCategory()
 	return _u
 }
 
@@ -204,6 +449,41 @@ func (_u *AttachmentUpdate) check() error {
 			return &ValidationError{Name: "type", err: fmt.Errorf(`ent: validator failed for field "Attachment.type": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Sha256(); ok {
+		if err := attachment.Sha256Validator(v); err != nil {
+			return &ValidationError{Name: "sha256", err: fmt.Errorf(`ent: validator failed for field "Attachment.sha256": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Size(); ok {
+		if err := attachment.SizeValidator(v); err != nil {
+			return &ValidationError{Name: "size", err: fmt.Errorf(`ent: validator failed for field "Attachment.size": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Revision(); ok {
+		if err := attachment.RevisionValidator(v); err != nil {
+			return &ValidationError{Name: "revision", err: fmt.Errorf(`ent: validator failed for field "Attachment.revision": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Description(); ok {
+		if err := attachment.DescriptionValidator(v); err != nil {
+			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Attachment.description": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DocumentDate(); ok {
+		if err := attachment.DocumentDateValidator(v); err != nil {
+			return &ValidationError{Name: "document_date", err: fmt.Errorf(`ent: validator failed for field "Attachment.document_date": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DateKind(); ok {
+		if err := attachment.DateKindValidator(v); err != nil {
+			return &ValidationError{Name: "date_kind", err: fmt.Errorf(`ent: validator failed for field "Attachment.date_kind": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Version(); ok {
+		if err := attachment.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`ent: validator failed for field "Attachment.version": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -224,6 +504,63 @@ func (_u *AttachmentUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	}
 	if value, ok := _u.mutation.GetType(); ok {
 		_spec.SetField(attachment.FieldType, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.Filename(); ok {
+		_spec.SetField(attachment.FieldFilename, field.TypeString, value)
+	}
+	if _u.mutation.FilenameCleared() {
+		_spec.ClearField(attachment.FieldFilename, field.TypeString)
+	}
+	if value, ok := _u.mutation.LegacyFilename(); ok {
+		_spec.SetField(attachment.FieldLegacyFilename, field.TypeString, value)
+	}
+	if _u.mutation.LegacyFilenameCleared() {
+		_spec.ClearField(attachment.FieldLegacyFilename, field.TypeString)
+	}
+	if value, ok := _u.mutation.TitleIsDefault(); ok {
+		_spec.SetField(attachment.FieldTitleIsDefault, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.Sha256(); ok {
+		_spec.SetField(attachment.FieldSha256, field.TypeString, value)
+	}
+	if _u.mutation.Sha256Cleared() {
+		_spec.ClearField(attachment.FieldSha256, field.TypeString)
+	}
+	if value, ok := _u.mutation.Size(); ok {
+		_spec.SetField(attachment.FieldSize, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedSize(); ok {
+		_spec.AddField(attachment.FieldSize, field.TypeInt64, value)
+	}
+	if _u.mutation.SizeCleared() {
+		_spec.ClearField(attachment.FieldSize, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.Revision(); ok {
+		_spec.SetField(attachment.FieldRevision, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRevision(); ok {
+		_spec.AddField(attachment.FieldRevision, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Description(); ok {
+		_spec.SetField(attachment.FieldDescription, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DocumentDate(); ok {
+		_spec.SetField(attachment.FieldDocumentDate, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DateKind(); ok {
+		_spec.SetField(attachment.FieldDateKind, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(attachment.FieldVersion, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.MetadataVersion(); ok {
+		_spec.SetField(attachment.FieldMetadataVersion, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedMetadataVersion(); ok {
+		_spec.AddField(attachment.FieldMetadataVersion, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Metadata(); ok {
+		_spec.SetField(attachment.FieldMetadata, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Primary(); ok {
 		_spec.SetField(attachment.FieldPrimary, field.TypeBool, value)
@@ -259,6 +596,35 @@ func (_u *AttachmentUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(entity.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CustomCategoryCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   attachment.CustomCategoryTable,
+			Columns: []string{attachment.CustomCategoryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(attachmentcategory.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CustomCategoryIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   attachment.CustomCategoryTable,
+			Columns: []string{attachment.CustomCategoryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(attachmentcategory.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -331,6 +697,239 @@ func (_u *AttachmentUpdateOne) SetType(v attachment.Type) *AttachmentUpdateOne {
 func (_u *AttachmentUpdateOne) SetNillableType(v *attachment.Type) *AttachmentUpdateOne {
 	if v != nil {
 		_u.SetType(*v)
+	}
+	return _u
+}
+
+// SetCustomCategoryID sets the "custom_category_id" field.
+func (_u *AttachmentUpdateOne) SetCustomCategoryID(v uuid.UUID) *AttachmentUpdateOne {
+	_u.mutation.SetCustomCategoryID(v)
+	return _u
+}
+
+// SetNillableCustomCategoryID sets the "custom_category_id" field if the given value is not nil.
+func (_u *AttachmentUpdateOne) SetNillableCustomCategoryID(v *uuid.UUID) *AttachmentUpdateOne {
+	if v != nil {
+		_u.SetCustomCategoryID(*v)
+	}
+	return _u
+}
+
+// ClearCustomCategoryID clears the value of the "custom_category_id" field.
+func (_u *AttachmentUpdateOne) ClearCustomCategoryID() *AttachmentUpdateOne {
+	_u.mutation.ClearCustomCategoryID()
+	return _u
+}
+
+// SetFilename sets the "filename" field.
+func (_u *AttachmentUpdateOne) SetFilename(v string) *AttachmentUpdateOne {
+	_u.mutation.SetFilename(v)
+	return _u
+}
+
+// SetNillableFilename sets the "filename" field if the given value is not nil.
+func (_u *AttachmentUpdateOne) SetNillableFilename(v *string) *AttachmentUpdateOne {
+	if v != nil {
+		_u.SetFilename(*v)
+	}
+	return _u
+}
+
+// ClearFilename clears the value of the "filename" field.
+func (_u *AttachmentUpdateOne) ClearFilename() *AttachmentUpdateOne {
+	_u.mutation.ClearFilename()
+	return _u
+}
+
+// SetLegacyFilename sets the "legacy_filename" field.
+func (_u *AttachmentUpdateOne) SetLegacyFilename(v string) *AttachmentUpdateOne {
+	_u.mutation.SetLegacyFilename(v)
+	return _u
+}
+
+// SetNillableLegacyFilename sets the "legacy_filename" field if the given value is not nil.
+func (_u *AttachmentUpdateOne) SetNillableLegacyFilename(v *string) *AttachmentUpdateOne {
+	if v != nil {
+		_u.SetLegacyFilename(*v)
+	}
+	return _u
+}
+
+// ClearLegacyFilename clears the value of the "legacy_filename" field.
+func (_u *AttachmentUpdateOne) ClearLegacyFilename() *AttachmentUpdateOne {
+	_u.mutation.ClearLegacyFilename()
+	return _u
+}
+
+// SetTitleIsDefault sets the "title_is_default" field.
+func (_u *AttachmentUpdateOne) SetTitleIsDefault(v bool) *AttachmentUpdateOne {
+	_u.mutation.SetTitleIsDefault(v)
+	return _u
+}
+
+// SetNillableTitleIsDefault sets the "title_is_default" field if the given value is not nil.
+func (_u *AttachmentUpdateOne) SetNillableTitleIsDefault(v *bool) *AttachmentUpdateOne {
+	if v != nil {
+		_u.SetTitleIsDefault(*v)
+	}
+	return _u
+}
+
+// SetSha256 sets the "sha256" field.
+func (_u *AttachmentUpdateOne) SetSha256(v string) *AttachmentUpdateOne {
+	_u.mutation.SetSha256(v)
+	return _u
+}
+
+// SetNillableSha256 sets the "sha256" field if the given value is not nil.
+func (_u *AttachmentUpdateOne) SetNillableSha256(v *string) *AttachmentUpdateOne {
+	if v != nil {
+		_u.SetSha256(*v)
+	}
+	return _u
+}
+
+// ClearSha256 clears the value of the "sha256" field.
+func (_u *AttachmentUpdateOne) ClearSha256() *AttachmentUpdateOne {
+	_u.mutation.ClearSha256()
+	return _u
+}
+
+// SetSize sets the "size" field.
+func (_u *AttachmentUpdateOne) SetSize(v int64) *AttachmentUpdateOne {
+	_u.mutation.ResetSize()
+	_u.mutation.SetSize(v)
+	return _u
+}
+
+// SetNillableSize sets the "size" field if the given value is not nil.
+func (_u *AttachmentUpdateOne) SetNillableSize(v *int64) *AttachmentUpdateOne {
+	if v != nil {
+		_u.SetSize(*v)
+	}
+	return _u
+}
+
+// AddSize adds value to the "size" field.
+func (_u *AttachmentUpdateOne) AddSize(v int64) *AttachmentUpdateOne {
+	_u.mutation.AddSize(v)
+	return _u
+}
+
+// ClearSize clears the value of the "size" field.
+func (_u *AttachmentUpdateOne) ClearSize() *AttachmentUpdateOne {
+	_u.mutation.ClearSize()
+	return _u
+}
+
+// SetRevision sets the "revision" field.
+func (_u *AttachmentUpdateOne) SetRevision(v int) *AttachmentUpdateOne {
+	_u.mutation.ResetRevision()
+	_u.mutation.SetRevision(v)
+	return _u
+}
+
+// SetNillableRevision sets the "revision" field if the given value is not nil.
+func (_u *AttachmentUpdateOne) SetNillableRevision(v *int) *AttachmentUpdateOne {
+	if v != nil {
+		_u.SetRevision(*v)
+	}
+	return _u
+}
+
+// AddRevision adds value to the "revision" field.
+func (_u *AttachmentUpdateOne) AddRevision(v int) *AttachmentUpdateOne {
+	_u.mutation.AddRevision(v)
+	return _u
+}
+
+// SetDescription sets the "description" field.
+func (_u *AttachmentUpdateOne) SetDescription(v string) *AttachmentUpdateOne {
+	_u.mutation.SetDescription(v)
+	return _u
+}
+
+// SetNillableDescription sets the "description" field if the given value is not nil.
+func (_u *AttachmentUpdateOne) SetNillableDescription(v *string) *AttachmentUpdateOne {
+	if v != nil {
+		_u.SetDescription(*v)
+	}
+	return _u
+}
+
+// SetDocumentDate sets the "document_date" field.
+func (_u *AttachmentUpdateOne) SetDocumentDate(v string) *AttachmentUpdateOne {
+	_u.mutation.SetDocumentDate(v)
+	return _u
+}
+
+// SetNillableDocumentDate sets the "document_date" field if the given value is not nil.
+func (_u *AttachmentUpdateOne) SetNillableDocumentDate(v *string) *AttachmentUpdateOne {
+	if v != nil {
+		_u.SetDocumentDate(*v)
+	}
+	return _u
+}
+
+// SetDateKind sets the "date_kind" field.
+func (_u *AttachmentUpdateOne) SetDateKind(v string) *AttachmentUpdateOne {
+	_u.mutation.SetDateKind(v)
+	return _u
+}
+
+// SetNillableDateKind sets the "date_kind" field if the given value is not nil.
+func (_u *AttachmentUpdateOne) SetNillableDateKind(v *string) *AttachmentUpdateOne {
+	if v != nil {
+		_u.SetDateKind(*v)
+	}
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *AttachmentUpdateOne) SetVersion(v string) *AttachmentUpdateOne {
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *AttachmentUpdateOne) SetNillableVersion(v *string) *AttachmentUpdateOne {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// SetMetadataVersion sets the "metadata_version" field.
+func (_u *AttachmentUpdateOne) SetMetadataVersion(v int) *AttachmentUpdateOne {
+	_u.mutation.ResetMetadataVersion()
+	_u.mutation.SetMetadataVersion(v)
+	return _u
+}
+
+// SetNillableMetadataVersion sets the "metadata_version" field if the given value is not nil.
+func (_u *AttachmentUpdateOne) SetNillableMetadataVersion(v *int) *AttachmentUpdateOne {
+	if v != nil {
+		_u.SetMetadataVersion(*v)
+	}
+	return _u
+}
+
+// AddMetadataVersion adds value to the "metadata_version" field.
+func (_u *AttachmentUpdateOne) AddMetadataVersion(v int) *AttachmentUpdateOne {
+	_u.mutation.AddMetadataVersion(v)
+	return _u
+}
+
+// SetMetadata sets the "metadata" field.
+func (_u *AttachmentUpdateOne) SetMetadata(v string) *AttachmentUpdateOne {
+	_u.mutation.SetMetadata(v)
+	return _u
+}
+
+// SetNillableMetadata sets the "metadata" field if the given value is not nil.
+func (_u *AttachmentUpdateOne) SetNillableMetadata(v *string) *AttachmentUpdateOne {
+	if v != nil {
+		_u.SetMetadata(*v)
 	}
 	return _u
 }
@@ -410,6 +1009,11 @@ func (_u *AttachmentUpdateOne) SetEntity(v *Entity) *AttachmentUpdateOne {
 	return _u.SetEntityID(v.ID)
 }
 
+// SetCustomCategory sets the "custom_category" edge to the AttachmentCategory entity.
+func (_u *AttachmentUpdateOne) SetCustomCategory(v *AttachmentCategory) *AttachmentUpdateOne {
+	return _u.SetCustomCategoryID(v.ID)
+}
+
 // SetThumbnailID sets the "thumbnail" edge to the Attachment entity by ID.
 func (_u *AttachmentUpdateOne) SetThumbnailID(id uuid.UUID) *AttachmentUpdateOne {
 	_u.mutation.SetThumbnailID(id)
@@ -437,6 +1041,12 @@ func (_u *AttachmentUpdateOne) Mutation() *AttachmentMutation {
 // ClearEntity clears the "entity" edge to the Entity entity.
 func (_u *AttachmentUpdateOne) ClearEntity() *AttachmentUpdateOne {
 	_u.mutation.ClearEntity()
+	return _u
+}
+
+// ClearCustomCategory clears the "custom_category" edge to the AttachmentCategory entity.
+func (_u *AttachmentUpdateOne) ClearCustomCategory() *AttachmentUpdateOne {
+	_u.mutation.ClearCustomCategory()
 	return _u
 }
 
@@ -502,6 +1112,41 @@ func (_u *AttachmentUpdateOne) check() error {
 			return &ValidationError{Name: "type", err: fmt.Errorf(`ent: validator failed for field "Attachment.type": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Sha256(); ok {
+		if err := attachment.Sha256Validator(v); err != nil {
+			return &ValidationError{Name: "sha256", err: fmt.Errorf(`ent: validator failed for field "Attachment.sha256": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Size(); ok {
+		if err := attachment.SizeValidator(v); err != nil {
+			return &ValidationError{Name: "size", err: fmt.Errorf(`ent: validator failed for field "Attachment.size": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Revision(); ok {
+		if err := attachment.RevisionValidator(v); err != nil {
+			return &ValidationError{Name: "revision", err: fmt.Errorf(`ent: validator failed for field "Attachment.revision": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Description(); ok {
+		if err := attachment.DescriptionValidator(v); err != nil {
+			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Attachment.description": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DocumentDate(); ok {
+		if err := attachment.DocumentDateValidator(v); err != nil {
+			return &ValidationError{Name: "document_date", err: fmt.Errorf(`ent: validator failed for field "Attachment.document_date": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DateKind(); ok {
+		if err := attachment.DateKindValidator(v); err != nil {
+			return &ValidationError{Name: "date_kind", err: fmt.Errorf(`ent: validator failed for field "Attachment.date_kind": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Version(); ok {
+		if err := attachment.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`ent: validator failed for field "Attachment.version": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -540,6 +1185,63 @@ func (_u *AttachmentUpdateOne) sqlSave(ctx context.Context) (_node *Attachment, 
 	if value, ok := _u.mutation.GetType(); ok {
 		_spec.SetField(attachment.FieldType, field.TypeEnum, value)
 	}
+	if value, ok := _u.mutation.Filename(); ok {
+		_spec.SetField(attachment.FieldFilename, field.TypeString, value)
+	}
+	if _u.mutation.FilenameCleared() {
+		_spec.ClearField(attachment.FieldFilename, field.TypeString)
+	}
+	if value, ok := _u.mutation.LegacyFilename(); ok {
+		_spec.SetField(attachment.FieldLegacyFilename, field.TypeString, value)
+	}
+	if _u.mutation.LegacyFilenameCleared() {
+		_spec.ClearField(attachment.FieldLegacyFilename, field.TypeString)
+	}
+	if value, ok := _u.mutation.TitleIsDefault(); ok {
+		_spec.SetField(attachment.FieldTitleIsDefault, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.Sha256(); ok {
+		_spec.SetField(attachment.FieldSha256, field.TypeString, value)
+	}
+	if _u.mutation.Sha256Cleared() {
+		_spec.ClearField(attachment.FieldSha256, field.TypeString)
+	}
+	if value, ok := _u.mutation.Size(); ok {
+		_spec.SetField(attachment.FieldSize, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedSize(); ok {
+		_spec.AddField(attachment.FieldSize, field.TypeInt64, value)
+	}
+	if _u.mutation.SizeCleared() {
+		_spec.ClearField(attachment.FieldSize, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.Revision(); ok {
+		_spec.SetField(attachment.FieldRevision, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRevision(); ok {
+		_spec.AddField(attachment.FieldRevision, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Description(); ok {
+		_spec.SetField(attachment.FieldDescription, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DocumentDate(); ok {
+		_spec.SetField(attachment.FieldDocumentDate, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DateKind(); ok {
+		_spec.SetField(attachment.FieldDateKind, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(attachment.FieldVersion, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.MetadataVersion(); ok {
+		_spec.SetField(attachment.FieldMetadataVersion, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedMetadataVersion(); ok {
+		_spec.AddField(attachment.FieldMetadataVersion, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Metadata(); ok {
+		_spec.SetField(attachment.FieldMetadata, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.Primary(); ok {
 		_spec.SetField(attachment.FieldPrimary, field.TypeBool, value)
 	}
@@ -574,6 +1276,35 @@ func (_u *AttachmentUpdateOne) sqlSave(ctx context.Context) (_node *Attachment, 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(entity.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CustomCategoryCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   attachment.CustomCategoryTable,
+			Columns: []string{attachment.CustomCategoryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(attachmentcategory.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CustomCategoryIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   attachment.CustomCategoryTable,
+			Columns: []string{attachment.CustomCategoryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(attachmentcategory.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

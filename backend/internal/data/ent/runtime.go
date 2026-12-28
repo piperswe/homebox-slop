@@ -8,8 +8,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/apikey"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcategory"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcleanupjob"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentpreference"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmenttarget"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentuploadreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableassertion"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablechannel"
@@ -182,26 +186,159 @@ func init() {
 	attachment.DefaultUpdatedAt = attachmentDescUpdatedAt.Default.(func() time.Time)
 	// attachment.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	attachment.UpdateDefaultUpdatedAt = attachmentDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// attachmentDescTitleIsDefault is the schema descriptor for title_is_default field.
+	attachmentDescTitleIsDefault := attachmentFields[4].Descriptor()
+	// attachment.DefaultTitleIsDefault holds the default value on creation for the title_is_default field.
+	attachment.DefaultTitleIsDefault = attachmentDescTitleIsDefault.Default.(bool)
+	// attachmentDescSha256 is the schema descriptor for sha256 field.
+	attachmentDescSha256 := attachmentFields[5].Descriptor()
+	// attachment.Sha256Validator is a validator for the "sha256" field. It is called by the builders before save.
+	attachment.Sha256Validator = attachmentDescSha256.Validators[0].(func(string) error)
+	// attachmentDescSize is the schema descriptor for size field.
+	attachmentDescSize := attachmentFields[6].Descriptor()
+	// attachment.SizeValidator is a validator for the "size" field. It is called by the builders before save.
+	attachment.SizeValidator = attachmentDescSize.Validators[0].(func(int64) error)
+	// attachmentDescRevision is the schema descriptor for revision field.
+	attachmentDescRevision := attachmentFields[7].Descriptor()
+	// attachment.DefaultRevision holds the default value on creation for the revision field.
+	attachment.DefaultRevision = attachmentDescRevision.Default.(int)
+	// attachment.RevisionValidator is a validator for the "revision" field. It is called by the builders before save.
+	attachment.RevisionValidator = attachmentDescRevision.Validators[0].(func(int) error)
+	// attachmentDescDescription is the schema descriptor for description field.
+	attachmentDescDescription := attachmentFields[8].Descriptor()
+	// attachment.DefaultDescription holds the default value on creation for the description field.
+	attachment.DefaultDescription = attachmentDescDescription.Default.(string)
+	// attachment.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
+	attachment.DescriptionValidator = attachmentDescDescription.Validators[0].(func(string) error)
+	// attachmentDescDocumentDate is the schema descriptor for document_date field.
+	attachmentDescDocumentDate := attachmentFields[9].Descriptor()
+	// attachment.DefaultDocumentDate holds the default value on creation for the document_date field.
+	attachment.DefaultDocumentDate = attachmentDescDocumentDate.Default.(string)
+	// attachment.DocumentDateValidator is a validator for the "document_date" field. It is called by the builders before save.
+	attachment.DocumentDateValidator = attachmentDescDocumentDate.Validators[0].(func(string) error)
+	// attachmentDescDateKind is the schema descriptor for date_kind field.
+	attachmentDescDateKind := attachmentFields[10].Descriptor()
+	// attachment.DefaultDateKind holds the default value on creation for the date_kind field.
+	attachment.DefaultDateKind = attachmentDescDateKind.Default.(string)
+	// attachment.DateKindValidator is a validator for the "date_kind" field. It is called by the builders before save.
+	attachment.DateKindValidator = attachmentDescDateKind.Validators[0].(func(string) error)
+	// attachmentDescVersion is the schema descriptor for version field.
+	attachmentDescVersion := attachmentFields[11].Descriptor()
+	// attachment.DefaultVersion holds the default value on creation for the version field.
+	attachment.DefaultVersion = attachmentDescVersion.Default.(string)
+	// attachment.VersionValidator is a validator for the "version" field. It is called by the builders before save.
+	attachment.VersionValidator = attachmentDescVersion.Validators[0].(func(string) error)
+	// attachmentDescMetadataVersion is the schema descriptor for metadata_version field.
+	attachmentDescMetadataVersion := attachmentFields[12].Descriptor()
+	// attachment.DefaultMetadataVersion holds the default value on creation for the metadata_version field.
+	attachment.DefaultMetadataVersion = attachmentDescMetadataVersion.Default.(int)
+	// attachmentDescMetadata is the schema descriptor for metadata field.
+	attachmentDescMetadata := attachmentFields[13].Descriptor()
+	// attachment.DefaultMetadata holds the default value on creation for the metadata field.
+	attachment.DefaultMetadata = attachmentDescMetadata.Default.(string)
 	// attachmentDescPrimary is the schema descriptor for primary field.
-	attachmentDescPrimary := attachmentFields[1].Descriptor()
+	attachmentDescPrimary := attachmentFields[14].Descriptor()
 	// attachment.DefaultPrimary holds the default value on creation for the primary field.
 	attachment.DefaultPrimary = attachmentDescPrimary.Default.(bool)
 	// attachmentDescTitle is the schema descriptor for title field.
-	attachmentDescTitle := attachmentFields[2].Descriptor()
+	attachmentDescTitle := attachmentFields[15].Descriptor()
 	// attachment.DefaultTitle holds the default value on creation for the title field.
 	attachment.DefaultTitle = attachmentDescTitle.Default.(string)
 	// attachmentDescPath is the schema descriptor for path field.
-	attachmentDescPath := attachmentFields[3].Descriptor()
+	attachmentDescPath := attachmentFields[16].Descriptor()
 	// attachment.DefaultPath holds the default value on creation for the path field.
 	attachment.DefaultPath = attachmentDescPath.Default.(string)
 	// attachmentDescMimeType is the schema descriptor for mime_type field.
-	attachmentDescMimeType := attachmentFields[4].Descriptor()
+	attachmentDescMimeType := attachmentFields[17].Descriptor()
 	// attachment.DefaultMimeType holds the default value on creation for the mime_type field.
 	attachment.DefaultMimeType = attachmentDescMimeType.Default.(string)
 	// attachmentDescID is the schema descriptor for id field.
 	attachmentDescID := attachmentMixinFields0[0].Descriptor()
 	// attachment.DefaultID holds the default value on creation for the id field.
 	attachment.DefaultID = attachmentDescID.Default.(func() uuid.UUID)
+	attachmentcategoryMixin := schema.AttachmentCategory{}.Mixin()
+	attachmentcategoryMixinFields0 := attachmentcategoryMixin[0].Fields()
+	_ = attachmentcategoryMixinFields0
+	attachmentcategoryFields := schema.AttachmentCategory{}.Fields()
+	_ = attachmentcategoryFields
+	// attachmentcategoryDescCreatedAt is the schema descriptor for created_at field.
+	attachmentcategoryDescCreatedAt := attachmentcategoryMixinFields0[1].Descriptor()
+	// attachmentcategory.DefaultCreatedAt holds the default value on creation for the created_at field.
+	attachmentcategory.DefaultCreatedAt = attachmentcategoryDescCreatedAt.Default.(func() time.Time)
+	// attachmentcategoryDescUpdatedAt is the schema descriptor for updated_at field.
+	attachmentcategoryDescUpdatedAt := attachmentcategoryMixinFields0[2].Descriptor()
+	// attachmentcategory.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	attachmentcategory.DefaultUpdatedAt = attachmentcategoryDescUpdatedAt.Default.(func() time.Time)
+	// attachmentcategory.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	attachmentcategory.UpdateDefaultUpdatedAt = attachmentcategoryDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// attachmentcategoryDescName is the schema descriptor for name field.
+	attachmentcategoryDescName := attachmentcategoryFields[1].Descriptor()
+	// attachmentcategory.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	attachmentcategory.NameValidator = func() func(string) error {
+		validators := attachmentcategoryDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// attachmentcategoryDescNameKey is the schema descriptor for name_key field.
+	attachmentcategoryDescNameKey := attachmentcategoryFields[2].Descriptor()
+	// attachmentcategory.NameKeyValidator is a validator for the "name_key" field. It is called by the builders before save.
+	attachmentcategory.NameKeyValidator = func() func(string) error {
+		validators := attachmentcategoryDescNameKey.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name_key string) error {
+			for _, fn := range fns {
+				if err := fn(name_key); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// attachmentcategoryDescCatalogGroup is the schema descriptor for catalog_group field.
+	attachmentcategoryDescCatalogGroup := attachmentcategoryFields[3].Descriptor()
+	// attachmentcategory.CatalogGroupValidator is a validator for the "catalog_group" field. It is called by the builders before save.
+	attachmentcategory.CatalogGroupValidator = func() func(string) error {
+		validators := attachmentcategoryDescCatalogGroup.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(catalog_group string) error {
+			for _, fn := range fns {
+				if err := fn(catalog_group); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// attachmentcategoryDescArchived is the schema descriptor for archived field.
+	attachmentcategoryDescArchived := attachmentcategoryFields[4].Descriptor()
+	// attachmentcategory.DefaultArchived holds the default value on creation for the archived field.
+	attachmentcategory.DefaultArchived = attachmentcategoryDescArchived.Default.(bool)
+	// attachmentcategoryDescRevision is the schema descriptor for revision field.
+	attachmentcategoryDescRevision := attachmentcategoryFields[5].Descriptor()
+	// attachmentcategory.DefaultRevision holds the default value on creation for the revision field.
+	attachmentcategory.DefaultRevision = attachmentcategoryDescRevision.Default.(int)
+	// attachmentcategory.RevisionValidator is a validator for the "revision" field. It is called by the builders before save.
+	attachmentcategory.RevisionValidator = attachmentcategoryDescRevision.Validators[0].(func(int) error)
+	// attachmentcategoryDescID is the schema descriptor for id field.
+	attachmentcategoryDescID := attachmentcategoryMixinFields0[0].Descriptor()
+	// attachmentcategory.DefaultID holds the default value on creation for the id field.
+	attachmentcategory.DefaultID = attachmentcategoryDescID.Default.(func() uuid.UUID)
 	attachmentcleanupjobMixin := schema.AttachmentCleanupJob{}.Mixin()
 	attachmentcleanupjobMixinFields0 := attachmentcleanupjobMixin[0].Fields()
 	_ = attachmentcleanupjobMixinFields0
@@ -244,6 +381,199 @@ func init() {
 	attachmentexportpinDescID := attachmentexportpinMixinFields0[0].Descriptor()
 	// attachmentexportpin.DefaultID holds the default value on creation for the id field.
 	attachmentexportpin.DefaultID = attachmentexportpinDescID.Default.(func() uuid.UUID)
+	attachmentpreferenceMixin := schema.AttachmentPreference{}.Mixin()
+	attachmentpreferenceMixinFields0 := attachmentpreferenceMixin[0].Fields()
+	_ = attachmentpreferenceMixinFields0
+	attachmentpreferenceFields := schema.AttachmentPreference{}.Fields()
+	_ = attachmentpreferenceFields
+	// attachmentpreferenceDescCreatedAt is the schema descriptor for created_at field.
+	attachmentpreferenceDescCreatedAt := attachmentpreferenceMixinFields0[1].Descriptor()
+	// attachmentpreference.DefaultCreatedAt holds the default value on creation for the created_at field.
+	attachmentpreference.DefaultCreatedAt = attachmentpreferenceDescCreatedAt.Default.(func() time.Time)
+	// attachmentpreferenceDescUpdatedAt is the schema descriptor for updated_at field.
+	attachmentpreferenceDescUpdatedAt := attachmentpreferenceMixinFields0[2].Descriptor()
+	// attachmentpreference.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	attachmentpreference.DefaultUpdatedAt = attachmentpreferenceDescUpdatedAt.Default.(func() time.Time)
+	// attachmentpreference.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	attachmentpreference.UpdateDefaultUpdatedAt = attachmentpreferenceDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// attachmentpreferenceDescRevision is the schema descriptor for revision field.
+	attachmentpreferenceDescRevision := attachmentpreferenceFields[2].Descriptor()
+	// attachmentpreference.DefaultRevision holds the default value on creation for the revision field.
+	attachmentpreference.DefaultRevision = attachmentpreferenceDescRevision.Default.(int)
+	// attachmentpreference.RevisionValidator is a validator for the "revision" field. It is called by the builders before save.
+	attachmentpreference.RevisionValidator = attachmentpreferenceDescRevision.Validators[0].(func(int) error)
+	// attachmentpreferenceDescFavorites is the schema descriptor for favorites field.
+	attachmentpreferenceDescFavorites := attachmentpreferenceFields[3].Descriptor()
+	// attachmentpreference.DefaultFavorites holds the default value on creation for the favorites field.
+	attachmentpreference.DefaultFavorites = attachmentpreferenceDescFavorites.Default.(string)
+	// attachmentpreferenceDescHidden is the schema descriptor for hidden field.
+	attachmentpreferenceDescHidden := attachmentpreferenceFields[4].Descriptor()
+	// attachmentpreference.DefaultHidden holds the default value on creation for the hidden field.
+	attachmentpreference.DefaultHidden = attachmentpreferenceDescHidden.Default.(string)
+	// attachmentpreferenceDescID is the schema descriptor for id field.
+	attachmentpreferenceDescID := attachmentpreferenceMixinFields0[0].Descriptor()
+	// attachmentpreference.DefaultID holds the default value on creation for the id field.
+	attachmentpreference.DefaultID = attachmentpreferenceDescID.Default.(func() uuid.UUID)
+	attachmenttargetMixin := schema.AttachmentTarget{}.Mixin()
+	attachmenttargetMixinFields0 := attachmenttargetMixin[0].Fields()
+	_ = attachmenttargetMixinFields0
+	attachmenttargetFields := schema.AttachmentTarget{}.Fields()
+	_ = attachmenttargetFields
+	// attachmenttargetDescCreatedAt is the schema descriptor for created_at field.
+	attachmenttargetDescCreatedAt := attachmenttargetMixinFields0[1].Descriptor()
+	// attachmenttarget.DefaultCreatedAt holds the default value on creation for the created_at field.
+	attachmenttarget.DefaultCreatedAt = attachmenttargetDescCreatedAt.Default.(func() time.Time)
+	// attachmenttargetDescUpdatedAt is the schema descriptor for updated_at field.
+	attachmenttargetDescUpdatedAt := attachmenttargetMixinFields0[2].Descriptor()
+	// attachmenttarget.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	attachmenttarget.DefaultUpdatedAt = attachmenttargetDescUpdatedAt.Default.(func() time.Time)
+	// attachmenttarget.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	attachmenttarget.UpdateDefaultUpdatedAt = attachmenttargetDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// attachmenttargetDescTargetKey is the schema descriptor for target_key field.
+	attachmenttargetDescTargetKey := attachmenttargetFields[1].Descriptor()
+	// attachmenttarget.TargetKeyValidator is a validator for the "target_key" field. It is called by the builders before save.
+	attachmenttarget.TargetKeyValidator = func() func(string) error {
+		validators := attachmenttargetDescTargetKey.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(target_key string) error {
+			for _, fn := range fns {
+				if err := fn(target_key); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// attachmenttargetDescPlatform is the schema descriptor for platform field.
+	attachmenttargetDescPlatform := attachmenttargetFields[2].Descriptor()
+	// attachmenttarget.DefaultPlatform holds the default value on creation for the platform field.
+	attachmenttarget.DefaultPlatform = attachmenttargetDescPlatform.Default.(string)
+	// attachmenttarget.PlatformValidator is a validator for the "platform" field. It is called by the builders before save.
+	attachmenttarget.PlatformValidator = attachmenttargetDescPlatform.Validators[0].(func(string) error)
+	// attachmenttargetDescOs is the schema descriptor for os field.
+	attachmenttargetDescOs := attachmenttargetFields[3].Descriptor()
+	// attachmenttarget.DefaultOs holds the default value on creation for the os field.
+	attachmenttarget.DefaultOs = attachmenttargetDescOs.Default.(string)
+	// attachmenttarget.OsValidator is a validator for the "os" field. It is called by the builders before save.
+	attachmenttarget.OsValidator = attachmenttargetDescOs.Validators[0].(func(string) error)
+	// attachmenttargetDescArchitecture is the schema descriptor for architecture field.
+	attachmenttargetDescArchitecture := attachmenttargetFields[4].Descriptor()
+	// attachmenttarget.DefaultArchitecture holds the default value on creation for the architecture field.
+	attachmenttarget.DefaultArchitecture = attachmenttargetDescArchitecture.Default.(string)
+	// attachmenttarget.ArchitectureValidator is a validator for the "architecture" field. It is called by the builders before save.
+	attachmenttarget.ArchitectureValidator = attachmenttargetDescArchitecture.Validators[0].(func(string) error)
+	// attachmenttargetDescOsVersion is the schema descriptor for os_version field.
+	attachmenttargetDescOsVersion := attachmenttargetFields[5].Descriptor()
+	// attachmenttarget.DefaultOsVersion holds the default value on creation for the os_version field.
+	attachmenttarget.DefaultOsVersion = attachmenttargetDescOsVersion.Default.(string)
+	// attachmenttarget.OsVersionValidator is a validator for the "os_version" field. It is called by the builders before save.
+	attachmenttarget.OsVersionValidator = attachmenttargetDescOsVersion.Validators[0].(func(string) error)
+	// attachmenttargetDescDetail is the schema descriptor for detail field.
+	attachmenttargetDescDetail := attachmenttargetFields[6].Descriptor()
+	// attachmenttarget.DefaultDetail holds the default value on creation for the detail field.
+	attachmenttarget.DefaultDetail = attachmenttargetDescDetail.Default.(string)
+	// attachmenttargetDescID is the schema descriptor for id field.
+	attachmenttargetDescID := attachmenttargetMixinFields0[0].Descriptor()
+	// attachmenttarget.DefaultID holds the default value on creation for the id field.
+	attachmenttarget.DefaultID = attachmenttargetDescID.Default.(func() uuid.UUID)
+	attachmentuploadreceiptMixin := schema.AttachmentUploadReceipt{}.Mixin()
+	attachmentuploadreceiptMixinFields0 := attachmentuploadreceiptMixin[0].Fields()
+	_ = attachmentuploadreceiptMixinFields0
+	attachmentuploadreceiptFields := schema.AttachmentUploadReceipt{}.Fields()
+	_ = attachmentuploadreceiptFields
+	// attachmentuploadreceiptDescCreatedAt is the schema descriptor for created_at field.
+	attachmentuploadreceiptDescCreatedAt := attachmentuploadreceiptMixinFields0[1].Descriptor()
+	// attachmentuploadreceipt.DefaultCreatedAt holds the default value on creation for the created_at field.
+	attachmentuploadreceipt.DefaultCreatedAt = attachmentuploadreceiptDescCreatedAt.Default.(func() time.Time)
+	// attachmentuploadreceiptDescUpdatedAt is the schema descriptor for updated_at field.
+	attachmentuploadreceiptDescUpdatedAt := attachmentuploadreceiptMixinFields0[2].Descriptor()
+	// attachmentuploadreceipt.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	attachmentuploadreceipt.DefaultUpdatedAt = attachmentuploadreceiptDescUpdatedAt.Default.(func() time.Time)
+	// attachmentuploadreceipt.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	attachmentuploadreceipt.UpdateDefaultUpdatedAt = attachmentuploadreceiptDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// attachmentuploadreceiptDescPrincipal is the schema descriptor for principal field.
+	attachmentuploadreceiptDescPrincipal := attachmentuploadreceiptFields[2].Descriptor()
+	// attachmentuploadreceipt.PrincipalValidator is a validator for the "principal" field. It is called by the builders before save.
+	attachmentuploadreceipt.PrincipalValidator = func() func(string) error {
+		validators := attachmentuploadreceiptDescPrincipal.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(principal string) error {
+			for _, fn := range fns {
+				if err := fn(principal); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// attachmentuploadreceiptDescOperation is the schema descriptor for operation field.
+	attachmentuploadreceiptDescOperation := attachmentuploadreceiptFields[3].Descriptor()
+	// attachmentuploadreceipt.OperationValidator is a validator for the "operation" field. It is called by the builders before save.
+	attachmentuploadreceipt.OperationValidator = func() func(string) error {
+		validators := attachmentuploadreceiptDescOperation.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(operation string) error {
+			for _, fn := range fns {
+				if err := fn(operation); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// attachmentuploadreceiptDescRequestKey is the schema descriptor for request_key field.
+	attachmentuploadreceiptDescRequestKey := attachmentuploadreceiptFields[4].Descriptor()
+	// attachmentuploadreceipt.RequestKeyValidator is a validator for the "request_key" field. It is called by the builders before save.
+	attachmentuploadreceipt.RequestKeyValidator = func() func(string) error {
+		validators := attachmentuploadreceiptDescRequestKey.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(request_key string) error {
+			for _, fn := range fns {
+				if err := fn(request_key); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// attachmentuploadreceiptDescPayloadDigest is the schema descriptor for payload_digest field.
+	attachmentuploadreceiptDescPayloadDigest := attachmentuploadreceiptFields[5].Descriptor()
+	// attachmentuploadreceipt.PayloadDigestValidator is a validator for the "payload_digest" field. It is called by the builders before save.
+	attachmentuploadreceipt.PayloadDigestValidator = func() func(string) error {
+		validators := attachmentuploadreceiptDescPayloadDigest.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(payload_digest string) error {
+			for _, fn := range fns {
+				if err := fn(payload_digest); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// attachmentuploadreceiptDescOriginalFilenameUnknown is the schema descriptor for original_filename_unknown field.
+	attachmentuploadreceiptDescOriginalFilenameUnknown := attachmentuploadreceiptFields[9].Descriptor()
+	// attachmentuploadreceipt.DefaultOriginalFilenameUnknown holds the default value on creation for the original_filename_unknown field.
+	attachmentuploadreceipt.DefaultOriginalFilenameUnknown = attachmentuploadreceiptDescOriginalFilenameUnknown.Default.(bool)
+	// attachmentuploadreceiptDescID is the schema descriptor for id field.
+	attachmentuploadreceiptDescID := attachmentuploadreceiptMixinFields0[0].Descriptor()
+	// attachmentuploadreceipt.DefaultID holds the default value on creation for the id field.
+	attachmentuploadreceipt.DefaultID = attachmentuploadreceiptDescID.Default.(func() uuid.UUID)
 	authrolesFields := schema.AuthRoles{}.Fields()
 	_ = authrolesFields
 	authtokensMixin := schema.AuthTokens{}.Mixin()
