@@ -1,0 +1,63 @@
+backend/internal/data/repo/repo_wheel_additive_test.go
+  s_63cfe4bc05be83::t_f340b157c837ff 65,99-101,129,139
+  s_63cfe4bc05be83::t_952d554443e955 6,10-11,13,58-64,66-98,102-128,130-138,140-145
+backend/internal/data/repo/repo_wheel_views.go
+  s_63cfe4bc05be83::t_241266153e7784 253
+  s_63cfe4bc05be83::t_602cb2f728cfb2 245-246,252,254-259
+backend/internal/core/garage/wheel_warnings.go
+  s_63cfe4bc05be83::t_d80e8b7cd62c10 1-34
+backend/internal/core/services/service_exports.go
+  s_63cfe4bc05be83::t_c923f229d62986 40-41,2454-2458
+backend/internal/core/services/service_exports_parts.go
+  s_63cfe4bc05be83::t_62ded4e0805291 7,10,81-100
+backend/internal/core/services/service_wheels.go
+  s_63cfe4bc05be83::t_852f948cffd112 68,70,76
+backend/internal/core/services/service_wheels_test.go
+  s_63cfe4bc05be83::t_302e1b36a2045a 6,13,15,41-42,489-622,644-652,671-682
+backend/internal/data/ent/garageinstallationaction/garageinstallationaction.go
+  s_63cfe4bc05be83::t_18794ffd3bdef7 32-33,78,153-157
+backend/internal/data/ent/garageinstallationaction/where.go
+  s_63cfe4bc05be83::t_61fb2bfd84c684 94-98,424-498
+backend/internal/data/ent/schema/garage_installation.go
+  s_63cfe4bc05be83::t_8d85073c0546e9 55
+backend/internal/data/migrations/postgres/20261231000035_wheel_fitment_warnings.sql
+  s_63cfe4bc05be83::t_21c0547c3eb2bf 1-5
+backend/internal/data/migrations/sqlite3/20261231000035_wheel_fitment_warnings.sql
+  s_63cfe4bc05be83::t_46de0fadacc2b2 1-5
+backend/internal/data/repo/repo_installation_evidence.go
+  s_63cfe4bc05be83::t_69cb03d65a6195 6,22,25-27,47,123,159-162,166-167,203,228,233
+backend/internal/data/repo/repo_installation_views.go
+  s_63cfe4bc05be83::t_798a7a659e0e66 184
+backend/internal/data/repo/repo_installations.go
+  s_63cfe4bc05be83::t_6358f9a82c6812 40-44,287,290,295-296
+backend/internal/data/repo/repo_parts_restore.go
+  s_63cfe4bc05be83::t_b536203cce2848 93
+backend/internal/data/repo/repo_service_component_targets.go
+  s_63cfe4bc05be83::t_ba568401788778 105,113,145,171,180,213
+backend/internal/data/repo/repo_service_history.go
+  s_63cfe4bc05be83::t_efc550e2a82136 98-99,231
+backend/internal/data/repo/repo_service_visit.go
+  s_63cfe4bc05be83::t_741ccac9f5c368 128,130-131
+backend/internal/data/repo/repo_wheel_commands.go
+  s_63cfe4bc05be83::t_32ac63b8c4400f 5,55-60,97,127,129,141,150,152,156,159,164,300-301,307,311-314,318-320,324-357
+backend/internal/data/repo/repo_wheel_service.go
+  s_63cfe4bc05be83::t_04c10729535f01 7-8,46,50-64,67,72,79,82,94
+backend/internal/data/ent/migrate/schema.go
+  s_63cfe4bc05be83::t_f306084f7dd6c3 3123,3135,3141,3150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b9a79a8d9723b9d1bb89d4d1ee15f585b72277b3",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
