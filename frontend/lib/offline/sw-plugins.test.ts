@@ -112,8 +112,13 @@ describe("service worker plugins", () => {
     test("keeps seven days by default, and nothing when the server is demanded", async () => {
       retention();
       expect(await plugins.fromCache({ cachedResponse: stored(8) })).toBeNull();
-      const event = Object.assign(new Event("fetch"), { request: req(api, { "X-HB-Network-Only": "1" }) });
-      expect(await plugins.fromCache({ cachedResponse: stored(0), event })).toBeNull();
+      const scoped = (headers: Record<string, string>) =>
+        plugins.fromCache({
+          cachedResponse: stored(0),
+          event: Object.assign(new Event("fetch"), { request: req(api, { "X-HB-Owner": "u1", ...headers }) }),
+        });
+      expect((await scoped({}))?.headers.get("X-HB-Cache")).toBe("hit");
+      expect(await scoped({ "X-HB-Network-Only": "1" })).toBeNull();
     });
   });
 });

@@ -1404,29 +1404,40 @@ test("Garage root pulls require live results and preserve vehicles on failure", 
           main.dispatchEvent(event);
         }
       });
-  let mode = "cached";
+  let mode = "live";
   const attempts: string[] = [];
   await page.route(
     url => url.pathname === "/api/v1/garage",
     route => {
       attempts.push(route.request().headers()["x-hb-network-only"] ?? "");
+      if (mode === "live") return route.continue();
       if (mode === "cached") return route.fulfill({ headers: { "X-HB-Cache": "hit" }, json: { vehicles: [] } });
       return route.fulfill({ status: 500, json: { error: "Unavailable fixture" } });
     }
   );
+  await serviceFixtureItem(request, headers, "Garage root fresh vehicle");
+  const fresh = page.getByText("Garage root fresh vehicle", { exact: true });
+  await expect(fresh).toHaveCount(0);
   await pull();
-  await expect.poll(() => attempts.length).toBe(1);
+  await expect(fresh).toBeVisible();
+  await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
+  mode = "cached";
+  await pull();
+  await expect.poll(() => attempts.length).toBe(2);
   await expect(page.getByText(/Could not refresh\. Showing/)).toBeVisible();
   await expect(current).toBeVisible();
   mode = "failed";
   await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
   await pull();
-  await expect.poll(() => attempts.length).toBe(2);
+  await expect.poll(() => attempts.length).toBe(3);
   await expect(current).toBeVisible();
-  expect(attempts).toEqual(["1", "1"]);
+  expect(attempts).toEqual(["1", "1", "1"]);
 
   await page.goto(`/item/${vehicle.id}/edit`);
   await expect
     .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY))
     .toBe("contain");
+  await pull();
+  await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
+  expect(attempts).toHaveLength(3);
 });

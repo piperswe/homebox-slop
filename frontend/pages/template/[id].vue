@@ -19,6 +19,7 @@
   import Markdown from "~/components/global/Markdown.vue";
   import LocationSelector from "~/components/Location/Selector.vue";
   import TagSelector from "~/components/Tag/Selector.vue";
+  import { parseDateOnly } from "~/lib/datelib/dateOnly";
   import { fieldLengthIssue } from "~/components/Form/field-length";
   import { templateQuantity } from "~/lib/template-input";
   import { useTagStore } from "~/stores/tags";
@@ -146,6 +147,17 @@
       })),
     });
     openDialog(DialogID.UpdateTemplate);
+  }
+
+  function fieldCalendarDay(value?: string | null) {
+    const day = value?.slice(0, 10) ?? "";
+    return parseDateOnly(day) ? day : "";
+  }
+
+  function setFieldCalendarDay(field: EditableTemplateField, value: string | number | null) {
+    const day = typeof value === "string" ? value : "";
+    if (day === fieldCalendarDay(field.timeValue)) return;
+    field.timeValue = parseDateOnly(day) ? `${day}T00:00:00Z` : "";
   }
 
   async function update() {
@@ -328,10 +340,11 @@
             </div>
             <FormTextField
               v-else-if="field.type === 'time'"
-              v-model="field.timeValue"
-              placeholder="YYYY-MM-DDTHH:MM:SSZ"
+              type="date"
+              :model-value="fieldCalendarDay(field.timeValue)"
               :label="$t('components.template.form.default_value')"
               class="flex-1"
+              @update:model-value="value => setFieldCalendarDay(field, value)"
             />
             <FormTextField
               v-else
@@ -472,7 +485,13 @@
                 {{ field.booleanValue ? $t("global.yes") : $t("global.no") }}
               </dd>
               <dd v-else-if="field.type === 'time'">
-                {{ field.timeValue || "—" }}
+                <DateTime
+                  v-if="fieldCalendarDay(field.timeValue)"
+                  :date="fieldCalendarDay(field.timeValue)"
+                  format="human"
+                  datetime-type="date"
+                />
+                <template v-else>—</template>
               </dd>
               <dd v-else>{{ field.textValue || "—" }}</dd>
             </div>

@@ -39,6 +39,7 @@
             :class="selectedTags.length > 0 ? 'mt-2' : ''"
             @focus="open = true"
             @click="open = true"
+            @keydown.enter.prevent
             @keydown.backspace="removeLastWhenEmpty"
           />
         </ComboboxAnchor>

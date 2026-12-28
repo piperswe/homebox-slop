@@ -886,6 +886,19 @@ test("template updates preserve typed custom fields and submit numeric quantity 
     const stored = await (await page.request.get(`/api/v1/templates/${id}`)).json();
     expect(stored.defaultQuantity).toBe(0.25);
     expect(stored.fields).toEqual(initial.fields);
+
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await dialog.locator('input[type="date"]').fill("2025-04-03");
+    await dialog.getByRole("spinbutton", { name: "Default Value" }).fill("");
+    await dialog.getByRole("switch", { name: "Default Value" }).click();
+    await submit.click();
+    await expect(dialog).toBeHidden();
+    const changed = await (await page.request.get(`/api/v1/templates/${id}`)).json();
+    expect(changed.fields.find((field: { type: string }) => field.type === "time").timeValue).toBe(
+      "2025-04-03T00:00:00Z"
+    );
+    expect(changed.fields.find((field: { type: string }) => field.type === "number").numberValue).toBe(0);
+    expect(changed.fields.find((field: { type: string }) => field.type === "boolean").booleanValue).toBe(true);
   } finally {
     held.resolve();
     await page.request.delete(`/api/v1/templates/${id}`);
@@ -899,6 +912,12 @@ test("tag search preserves rejected text and selects only real catalog entries",
   expect(tag.ok()).toBeTruthy();
   const { id } = await tag.json();
   const calls: string[] = [];
+  let templatePosts = 0;
+  await page.route("**/api/v1/templates", route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    templatePosts++;
+    return route.fulfill({ status: 400, json: { error: "Unexpected template submission" } });
+  });
   await page.route("**/api/v1/tags", route => {
     if (route.request().method() !== "POST") return route.fallback();
     const { name } = route.request().postDataJSON();
@@ -913,11 +932,13 @@ test("tag search preserves rejected text and selects only real catalog entries",
   try {
     await page.goto("/templates");
     await page.getByRole("main").getByRole("button", { name: "Create", exact: true }).click();
+    await page.getByRole("dialog").getByLabel("Template Name").fill("This template must stay a draft");
     const field = page.getByPlaceholder("Select Tags");
     await field.fill(id);
     await field.press("Enter");
     await expect(field).toHaveValue(id);
     expect(calls).toHaveLength(0);
+    expect(templatePosts).toBe(0);
     await field.fill("unmatched");
     await field.press(",");
     await expect(field).toHaveValue("unmatched,");
@@ -934,6 +955,7 @@ test("tag search preserves rejected text and selects only real catalog entries",
     await expect(field).toHaveValue("");
     await expect(page.getByText("Retry scoped tag", { exact: true })).toBeVisible();
     expect(calls).toEqual(["Retry scoped tag", "Retry scoped tag"]);
+    expect(templatePosts).toBe(0);
     await field.fill("Tag chooser fixture");
     await field.press("ArrowDown");
     await field.press("Enter");
