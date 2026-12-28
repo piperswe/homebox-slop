@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 
 async function createFixture(request: APIRequestContext) {
@@ -64,6 +64,26 @@ async function openRow(page: Page, name: string, action: string) {
   await expect(row).toHaveCount(1);
   await row.getByRole("button", { name: action, exact: true }).click();
   return page.getByRole("dialog");
+}
+
+type PreviewWorkerWindow = Window & { __previewWorkerPaths: string[] };
+
+async function trackPreviewWorkers(page: Page) {
+  await page.addInitScript(() => {
+    const paths: string[] = [];
+    (window as unknown as PreviewWorkerWindow).__previewWorkerPaths = paths;
+    // Playwright request events can miss worker scripts served from cache.
+    window.Worker = new Proxy(window.Worker, {
+      construct(Worker, args, newTarget) {
+        const worker = Reflect.construct(Worker, args, newTarget);
+        const path = new URL(String(args[0]), document.baseURI).pathname;
+        if (path.includes("/attachment-decoders/")) paths.push(path);
+        return worker;
+      },
+    });
+  });
+
+  return () => page.evaluate(() => (window as unknown as PreviewWorkerWindow).__previewWorkerPaths.splice(0));
 }
 
 test.describe.configure({ mode: "serial" });
@@ -160,6 +180,18 @@ test.describe("renamed raster originals", () => {
       await route.fulfill({ response, json: data });
     });
 
+    // Simulate an unsupported native image codec even on platforms whose
+    // WebKit can display TIFF. The inspector still fetches the real original.
+    const originals = new Set(entries.map(({ original }) => original));
+    await page.route("**/attachments/*", route => {
+      const id = new URL(route.request().url()).pathname.split("/").at(-1);
+      if (id && originals.has(id) && route.request().resourceType() === "image") {
+        return route.fulfill({ status: 415, body: "" });
+      }
+      return route.continue();
+    });
+
+    const takeWorkers = await trackPreviewWorkers(page);
     const decoderRequests: string[] = [];
     page.on("request", request => {
       if (new URL(request.url()).pathname.includes("/attachment-decoders/")) decoderRequests.push(request.url());
@@ -181,8 +213,10 @@ test.describe("renamed raster originals", () => {
       const load = dialog.getByRole("button", { name: "Load preview" });
       await expect(load).toBeVisible();
       expect(decoderRequests).toEqual([]);
+      expect(await takeWorkers()).toEqual([]);
       await load.click();
       await expect(dialog.locator("canvas")).toBeVisible();
+      expect(await takeWorkers()).toEqual([expect.stringMatching(/\/tiff\./)]);
       await expect(dialog.locator("img")).toHaveCount(0);
       await expect(dialog.getByText("1 / 2")).toBeVisible();
       await dialog.getByRole("button", { name: "Next" }).click();
@@ -613,6 +647,7 @@ test("makes compound previews reachable behind mismatched PDF and text hints", a
     "application/pdf"
   );
   await setSessionCookies(page, fixture.session);
+  const takeWorkers = await trackPreviewWorkers(page);
   const assets: string[] = [];
   page.context().on("request", request => {
     const path = new URL(request.url()).pathname;
@@ -629,9 +664,10 @@ test("makes compound previews reachable behind mismatched PDF and text hints", a
     const button = dialog.getByRole("button", { name: "Load preview" });
     await expect(button).toBeVisible();
     expect(assets).toEqual([]);
+    expect(await takeWorkers()).toEqual([]);
     await button.click();
     await expect(dialog.getByText(content, { exact: false })).toBeVisible();
-    expect(assets).toContainEqual(expect.stringContaining(worker));
+    expect(await takeWorkers()).toContainEqual(expect.stringContaining(worker));
     expect(assets).not.toContainEqual(expect.stringMatching(/preview-(?:PdfViewer|TextViewer)/));
     await dialog.getByRole("button", { name: "Close", exact: true }).click();
   }
@@ -655,6 +691,7 @@ test("routes OpenDocument archives by container when filenames suggest PDF or te
       await fixture.upload(fixture.itemId, filename + suffix, "manual", data, mime!);
   }
   await setSessionCookies(page, fixture.session);
+  const takeWorkers = await trackPreviewWorkers(page);
   const assets: string[] = [];
   page.context().on("request", request => {
     const path = new URL(request.url()).pathname;
@@ -672,14 +709,16 @@ test("routes OpenDocument archives by container when filenames suggest PDF or te
       const button = dialog.getByRole("button", { name: "Load preview" });
       await expect(button).toBeVisible();
       expect(assets).toEqual([]);
+      expect(await takeWorkers()).toEqual([]);
       await button.click();
       if (filename.endsWith(".odt")) {
         await expect(dialog.frameLocator("iframe").getByText(content)).toBeVisible();
       } else {
         await expect(dialog.getByText(content, { exact: true })).toBeVisible();
       }
-      expect(assets).toContainEqual(expect.stringContaining(`/${worker}.`));
-      expect(assets.some(path => /\/zip\./.test(path))).toBe(Boolean(suffix));
+      const workers = await takeWorkers();
+      expect(workers).toContainEqual(expect.stringContaining(`/${worker}.`));
+      expect(workers.some(path => /\/zip\./.test(path))).toBe(Boolean(suffix));
       expect(assets).not.toContainEqual(expect.stringMatching(/preview-(?:PdfViewer|TextViewer)/));
       await dialog.getByRole("button", { name: "Close", exact: true }).click();
     }
