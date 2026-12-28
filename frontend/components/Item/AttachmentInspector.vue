@@ -569,7 +569,11 @@
         <output v-if="hashed" class="block break-all font-mono">{{ hashed }}</output>
       </div>
     </div>
-    <AttachmentEmbeddedMetadata v-if="metadata" :metadata="metadata" :open="['deb', 'rpm', 'exe', 'msi', 'pkg'].includes(detected ?? kind)" />
+    <AttachmentEmbeddedMetadata
+      v-if="metadata"
+      :metadata="metadata"
+      :open="['deb', 'rpm', 'exe', 'msi', 'pkg'].includes(detected ?? kind)"
+    />
     <div v-if="mediaURL" class="my-2 space-y-2">
       <img
         v-if="mediaKind === 'image'"

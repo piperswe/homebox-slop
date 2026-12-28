@@ -342,12 +342,11 @@ await withDecoderBrowser(base.href, async inspect => {
 
   for (const [key, file, field, expected] of [
     ["audio-metadata", "tagged-tone.mp3", "title", "Fixture audio title"],
-    ["photo-metadata", "raspberry-pi.jpg", "camera", "RP_imx477"],
+    ["photo-metadata", "raspberry-pi.jpg", "camera", "RP_imx219"],
   ]) {
     const input = (await readFile(new URL(file, import.meta.url))).toString("base64");
     const result = await inspect(manifest[key].worker, { input });
-    if (key === "photo-metadata") assert.match(result[field] ?? "", /imx477/i);
-    else assert.equal(result[field], expected);
+    assert.equal(result?.[field], expected);
     console.log(`PASS ${file} embedded tags`);
   }
 

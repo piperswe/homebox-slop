@@ -276,7 +276,7 @@ export async function macPackage(bytes: Uint8Array<ArrayBuffer>, expansion: numb
   const root = parseXML(text.decode(xml));
   const rows: string[][] = [];
   const toc = [...descendants(root, "toc")][0];
-  const heap = offset + length;
+  const heap = header + length;
   const metadata = await (async () => {
     try {
       if (!toc) return;
