@@ -1,0 +1,51 @@
+frontend/components/Garage/ProfileForm.vue
+  s_63cfe4bc05be83::t_7a27b6eab3949a 12-13,19,69,71-89,108-125,127-134,138-139,146-147,158-159,161-164,169-170,172,209-212,249-252,256-259
+frontend/pages/garage/index.vue
+  s_63cfe4bc05be83::t_dd3aaac07d6169 16,28-31,42-49,52,57,82-83,91-92,96,109,120-121,124,137-138,155-159,172,178,190-192,195,198-214,281,286,293-295,297,299,320,322,343,346
+  s_63cfe4bc05be83::t_8f318ecd5eb03b 298
+frontend/composables/use-garage-record-scope.ts
+  s_63cfe4bc05be83::t_d6fd5f3e855b5f 1,5,14,16,45
+  s_63cfe4bc05be83::t_6e396abc89cc3e 46-50
+frontend/components/Garage/WorkDocumentLinks.vue
+  s_63cfe4bc05be83::t_d6fd5f3e855b5f 16-17,20-23,30-56,58-64,67,82-84,89,91,97-101,105
+frontend/components/Garage/ScheduleConditionForm.vue
+  s_63cfe4bc05be83::t_91ca794eca7deb 8,12-20,37-38,42
+frontend/components/Garage/ScheduleContextForm.vue
+  s_63cfe4bc05be83::t_a9dc712291456b 8,13-35,64,66,73-78,81-82,99-104,108-113,119-124,128-133,137-142
+frontend/components/Garage/SchedulePanel.vue
+  s_63cfe4bc05be83::t_a59d61ebe0136f 31-32,488-509,517-524,631-668,686-690
+frontend/components/Garage/ScheduleRuleForm.vue
+  s_63cfe4bc05be83::t_7db3826b7a7124 14-19,53-57,59-63,65-69,72,76,81-86,107,175-180,191-197,200-206,210-215,263-268,272-277,343-350
+frontend/components/Garage/ServiceEditor.vue
+  s_63cfe4bc05be83::t_49f433397d9996 219-222
+frontend/components/Garage/ServicePartsFields.vue
+  s_63cfe4bc05be83::t_2d99ee7709d34b 20-21,24-27,54-84,86-93,95-96,98-116,118,122-128,131-132,134-153,210-217,277-282,284,296-301,304-306
+frontend/components/Garage/WheelMeasurements.vue
+  s_63cfe4bc05be83::t_efec77d5573fca 30-40,73,81-84,100,137,152-165,168-184
+frontend/lib/api/classes/garage.ts
+  s_63cfe4bc05be83::t_5bdd90803288ce 550-556,560-566
+frontend/lib/garage-schedules.ts
+  s_63cfe4bc05be83::t_65639b2afc18f8 107-112
+frontend/lib/garage-service.ts
+  s_63cfe4bc05be83::t_cdc9b609a0ebcc 118
+frontend/test/e2e/garage-issues.browser.spec.ts
+  s_63cfe4bc05be83::t_49bbf3645f16d3 430-439,442-443
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_63cfe4bc05be83::t_bd4969efdc5c53 172-189,193-195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d7b4bd708c22913682e3390832b7be7c13964114",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
