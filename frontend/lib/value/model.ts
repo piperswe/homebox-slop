@@ -19,6 +19,14 @@ export type ValueGroup = {
   color?: string;
 };
 
+type SortableValue = Pick<ValueItem, "name" | "value" | "asOf">;
+
+export type InventoryRow = SortableValue & {
+  key: string;
+  item: ValueItem;
+  includesSubItems: boolean;
+};
+
 export type Index = {
   items: ValueItem[];
   locations: Map<string, ValueLocation>;
@@ -64,14 +72,15 @@ export function buildIndex(report: ValueReport): Index {
 
 const isVehicle = (index: Index, item: ValueItem) => item.tagIds.some(t => index.vehicleTags.has(t));
 
-const hasValue = (item: ValueItem): item is ValueItem & { value: number } => typeof item.value === "number";
+const hasValue = <T extends Pick<ValueItem, "value">>(item: T): item is T & { value: number } =>
+  typeof item.value === "number";
 
 function searchText(index: Index, item: ValueItem): string {
   const tagNames = item.tagIds.flatMap(t => index.tagChain(t).map(a => index.tags.get(a)!.name));
   return [item.name, index.locationPath(item.locationId), ...tagNames].join(" ").toLowerCase();
 }
 
-function compare(sort: Filters["sort"]): (a: ValueItem, b: ValueItem) => number {
+function compare(sort: Filters["sort"]): (a: SortableValue, b: SortableValue) => number {
   switch (sort) {
     case "name":
       return (a, b) => a.name.localeCompare(b.name);
@@ -99,6 +108,33 @@ export function filterItems(index: Index, filters: Filters): ValueItem[] {
         (!q || searchText(index, item).includes(q))
     )
     .sort(compare(filters.sort));
+}
+
+// Expand only for display. Totals and CSV use the matching item records.
+export function inventoryRows(items: ValueItem[], sort: Filters["sort"]): InventoryRow[] {
+  return items
+    .flatMap(item => {
+      const own: InventoryRow = {
+        key: `${item.id}:own`,
+        item,
+        name: item.name,
+        value: item.value,
+        asOf: item.asOf,
+        includesSubItems: false,
+      };
+      if (!item.withSubItems) return [own];
+      return [
+        own,
+        {
+          ...own,
+          key: `${item.id}:with-sub-items`,
+          value: item.withSubItems.value,
+          asOf: "",
+          includesSubItems: true,
+        },
+      ];
+    })
+    .sort(compare(sort));
 }
 
 export function summarize(index: Index, items: ValueItem[]) {
