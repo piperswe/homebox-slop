@@ -1,6 +1,21 @@
 import { BaseAPI, route } from "../base";
 import type { GroupStatistics, TotalsByOrganizer, ValueOverTime } from "../types/data-contracts";
 
+export interface IndexWorkerProgress {
+  state: "idle" | "queued" | "working" | "backing_off" | "blocked";
+  failure?:
+    | "provider_access"
+    | "rate_limited"
+    | "provider_unavailable"
+    | "provider_rejected"
+    | "timeout"
+    | "index_limit"
+    | "index_error";
+  lastAttemptAt?: string;
+  lastSuccessAt?: string;
+  nextRetryAt?: string;
+}
+
 export interface IndexCounts {
   enabled: boolean;
   total: number;
@@ -8,6 +23,7 @@ export interface IndexCounts {
   stale: number;
   noSignal: number;
   ready: boolean;
+  worker?: IndexWorkerProgress;
 }
 
 export interface SearchIndexProgress {

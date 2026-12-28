@@ -19841,6 +19841,8 @@ components:
           type: integer
         total:
           type: integer
+        worker:
+          $ref: "#/components/schemas/search.IndexWorkerProgress"
     search.IndexProgress:
       type: object
       properties:
@@ -19852,6 +19854,33 @@ components:
           $ref: "#/components/schemas/search.IndexCounts"
         text:
           $ref: "#/components/schemas/search.IndexCounts"
+    search.IndexWorkerProgress:
+      type: object
+      properties:
+        failure:
+          type: string
+          enum:
+            - provider_access
+            - rate_limited
+            - provider_unavailable
+            - provider_rejected
+            - timeout
+            - index_limit
+            - index_error
+        lastAttemptAt:
+          type: string
+        lastSuccessAt:
+          type: string
+        nextRetryAt:
+          type: string
+        state:
+          type: string
+          enum:
+            - idle
+            - queued
+            - working
+            - backing_off
+            - blocked
     services.CaptureAcceptance:
       type: object
       properties:
