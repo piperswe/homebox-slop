@@ -3415,10 +3415,12 @@
             "edit_action": "Update",
             "edit_title": "Edit Entry",
             "entry_name": "Entry Name",
+            "invalid_cost": "Enter a valid decimal cost.",
             "new_action": "Create",
             "new_title": "New Entry",
             "notes": "Notes",
-            "scheduled_date": "Scheduled Date"
+            "scheduled_date": "Scheduled Date",
+            "unknown_outcome": "Could not confirm whether {count} maintenance changes were saved. Check the maintenance list before trying again."
         },
         "monthly_average": "Monthly Average",
         "toast": {

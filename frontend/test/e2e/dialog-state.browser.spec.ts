@@ -281,6 +281,33 @@ test("used and expired collection invites hide and the one-time warning follows 
   expect(tokenWasLogged).toBe(false);
 });
 
+test("a live invitation refresh retires an omitted local token", async ({ page }) => {
+  const token = "fixture-omitted-invite";
+  let cache = true;
+  let finished = 0;
+  await page.route("**/api/v1/groups/invitations", route => {
+    if (route.request().method() === "POST") {
+      return route.fulfill({ status: 201, json: { id: "omitted", token, uses: 1, expiresAt: null } });
+    }
+    finished++;
+    return route.fulfill({ headers: cache ? { "X-HB-Cache": "hit" } : {}, json: [] });
+  });
+  await page.goto("/collection/invites");
+  await page.getByRole("button", { name: "Create Invite", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Create", exact: true }).click();
+  const displayedToken = page.getByText(token, { exact: true });
+  await expect(displayedToken).toBeVisible();
+  const beforeRefresh = finished;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect.poll(() => finished).toBeGreaterThan(beforeRefresh);
+  await expect(page.getByRole("button", { name: "Create Invite", exact: true })).toBeEnabled();
+  await expect(displayedToken).toBeVisible();
+  cache = false;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(displayedToken).toHaveCount(0);
+  await expect(page.getByText("No invites", { exact: true })).toBeVisible();
+});
+
 test("collection search reports no match and Enter selects the filtered collection", async ({ page }) => {
   const collectionName = `Selector Fixture ${Date.now()}`;
   const created = await page.request.post("/api/v1/groups", { data: { name: collectionName } });
@@ -469,4 +496,224 @@ test("duplicate settings retain the current prefix and preserve trailing spaces 
   );
   await draft.getByRole("button", { name: "Duplicate", exact: true }).click();
   expect((await submitted).postDataJSON().copyPrefix).toBe("DUP ");
+});
+
+test("collection recovery preserves a surviving selection made during the reload", async ({ page }) => {
+  const { item: user } = await (await page.request.get("/api/v1/users/self")).json();
+  const create = async (name: string) => {
+    const response = await page.request.post("/api/v1/groups", { data: { name } });
+    expect(response.ok()).toBeTruthy();
+    return (await response.json()).id as string;
+  };
+  const survivor = await create("Selected survivor");
+  const alternate = await create("First survivor");
+  let release = () => {};
+  const hold = new Promise<void>(resolve => (release = resolve));
+  let deleted = false;
+  let recovering = false;
+  await page.route("**/api/v1/groups/all", async route => {
+    if (deleted) {
+      recovering = true;
+      await hold;
+    }
+    const groups = [{ id: alternate, name: "First survivor" }, { id: survivor, name: "Selected survivor" }];
+    if (!deleted) groups.unshift({ id: user.defaultGroupId, name: "Initial collection" });
+    await route.fulfill({ json: groups });
+  });
+  await page.route("**/api/v1/groups/members", route =>
+    route.fulfill({ json: [{ id: user.id, name: user.name, email: user.email, role: "owner" }] })
+  );
+  await page.route("**/api/v1/groups", async route => {
+    if (route.request().method() !== "DELETE") return route.fallback();
+    deleted = true;
+    return route.fulfill({ status: 204 });
+  });
+
+  try {
+    await page.goto("/collection/members");
+    const action = page.getByRole("button", { name: "Delete Collection" });
+    await expect(action).toBeEnabled();
+    await page.evaluate(() => (document.body.dataset.recoveryFixture = "current-document"));
+    await action.click();
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect.poll(() => recovering).toBe(true);
+    await page.evaluate(tenant => {
+      const key = "homebox/active-collection";
+      const oldValue = sessionStorage.getItem(key);
+      sessionStorage.setItem(key, tenant);
+      window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: tenant, storageArea: sessionStorage }));
+    }, survivor);
+    release();
+    await expect(page.getByRole("combobox", { name: "Select Collection", exact: true })).toContainText("Selected survivor");
+    await expect(page.locator("body")).toHaveAttribute("data-recovery-fixture", "current-document");
+  } finally {
+    release();
+    for (const collection of [survivor, alternate]) {
+      const response = await page.request.delete("/api/v1/groups", { headers: { "X-Tenant": collection } });
+      expect(response.ok()).toBeTruthy();
+    }
+  }
+});
+
+test("maintenance uses completed calendar months and preserves rows during a failed refresh", async ({ page }) => {
+  const item = await page.request.post("/api/v1/entities", { data: { name: "Maintenance figures fixture", quantity: 1 } });
+  expect(item.ok()).toBeTruthy();
+  const { id } = await item.json();
+  const rows = [
+    { name: "First January service", completedDate: "2025-01-03", cost: "60" },
+    { name: "Second January service", completedDate: "2025-01-10", cost: "60" },
+    { name: "February service", completedDate: "2025-02-04", cost: "60" },
+  ].map((row, index) => ({
+    ...row, id: `fixture-${index}`, itemID: id, countsAsSpend: true,
+    effectiveStatus: "completed", scheduledDate: "", description: "", today: "2025-04-01",
+  }));
+  let fail = false;
+  await page.route(`**/api/v1/entities/${id}/maintenance?*`, route => {
+    if (fail) return route.fulfill({ status: 503, json: { error: "unavailable" } });
+    const status = new URL(route.request().url()).searchParams.get("status");
+    return route.fulfill({ json: status === "scheduled" ? [] : rows });
+  });
+  await page.goto(`/item/${id}/maintenance`);
+  await expect(page.getByTestId("maintenance-urgency-completed")).toContainText("3");
+  await expect(page.getByText(/create your first entry/i)).toHaveCount(0);
+  await page.getByRole("button", { name: "Completed", exact: true }).click();
+  await expect(page.getByText("First January service")).toBeVisible();
+  await expect(page.getByText("Monthly Average", { exact: true }).locator("../..")).toContainText("90");
+  fail = true;
+  await page.getByRole("button", { name: "Scheduled", exact: true }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByTestId("maintenance-urgency-completed")).toHaveCount(0);
+  await expect(page.getByText("First January service")).toBeVisible();
+});
+
+test("insurance coverage follows the mounted collection selection", async ({ page }) => {
+  const { item: user } = await (await page.request.get("/api/v1/users/self")).json();
+  const created = await page.request.post("/api/v1/groups", { data: { name: "Current coverage" } });
+  expect(created.ok()).toBeTruthy();
+  const { id: alternate } = await created.json();
+  const calls: string[] = [];
+  let release = () => {};
+  const hold = new Promise<void>(resolve => (release = resolve));
+  await page.route("**/api/v1/groups/all", route => route.fulfill({
+    json: [{ id: user.defaultGroupId, name: "Initial coverage" }, { id: alternate, name: "Current coverage" }],
+  }));
+  await page.route("**/api/v1/groups", route =>
+    route.request().method() === "POST" ? route.fulfill({ status: 201, json: { id: alternate } }) : route.fallback()
+  );
+  await page.route("**/api/v1/coverage", async route => {
+    const scope = route.request().headers()["x-tenant"];
+    calls.push(scope ?? "");
+    if (scope === user.defaultGroupId) await hold;
+    await route.fulfill({ json: { items: [{
+      id: scope, name: scope === alternate ? "Current coverage fixture" : "Stale coverage fixture",
+      insured: true, quantity: 1, value: 50, lifetimeWarranty: false, warrantyExpires: "",
+    }] } }).catch(() => undefined);
+  });
+
+  try {
+    await page.goto("/insurance");
+    await expect.poll(() => calls).toContain(user.defaultGroupId);
+    await page.getByRole("combobox", { name: "Select Collection", exact: true }).click();
+    await page.getByRole("button", { name: "Create New Collection" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Collection Name").fill("Reload coverage collections");
+    await page.evaluate(tenant => {
+      const key = "homebox/active-collection";
+      const oldValue = sessionStorage.getItem(key);
+      sessionStorage.setItem(key, tenant);
+      window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: tenant, storageArea: sessionStorage }));
+    }, alternate);
+    await dialog.getByRole("button", { name: "Create and Add Another" }).click();
+    await expect.poll(() => calls).toContain(alternate);
+    await page.keyboard.press("Escape");
+    await expect(page.getByText("Current coverage fixture")).toBeVisible();
+    release();
+    await expect(page.getByText("Stale coverage fixture")).toHaveCount(0);
+  } finally {
+    release();
+    const response = await page.request.delete("/api/v1/groups", { headers: { "X-Tenant": alternate } });
+    expect(response.ok()).toBeTruthy();
+  }
+});
+
+test("maintenance creation retries only the definitively rejected target", async ({ page }) => {
+  const targets: string[] = [];
+  const search = "Maintenance batch retry fixture";
+  for (const suffix of ["saved", "rejected", "unknown"]) {
+    const response = await page.request.post("/api/v1/entities", { data: { name: `${search} ${suffix}`, quantity: 1 } });
+    expect(response.ok()).toBeTruthy();
+    targets.push((await response.json()).id);
+  }
+  const [saved, rejected, unknown] = targets;
+  const writes: string[] = [];
+  await page.route(/\/api\/v1\/entities\/[^/]+\/maintenance$/, route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const id = new URL(route.request().url()).pathname.split("/").at(-2)!;
+    expect(route.request().headers()["x-tenant"]).toBeTruthy();
+    const attempts = writes.filter(target => target === id).length;
+    writes.push(id);
+    if (id === unknown) return route.fulfill({ status: 500, json: { error: "Could not confirm" } });
+    if (id === rejected && attempts === 0) return route.fulfill({ status: 400, json: { error: "Please retry" } });
+    return route.fulfill({ status: 201, json: { id: crypto.randomUUID() } });
+  });
+  await page.goto("/search?q=" + encodeURIComponent(search));
+  await page.getByRole("button", { name: "Table", exact: true }).click();
+  const table = page.getByRole("table");
+  const selections = table.getByRole("checkbox", { name: "Select Row" });
+  await expect(selections).toHaveCount(3);
+  for (const checkbox of await selections.all()) await checkbox.click();
+  await table.getByRole("row").first().getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("menuitem", { name: "Create Maintenance Entry for Selected Items" }).click();
+  const dialog = page.getByRole("dialog", { name: "New Entry" });
+  await dialog.getByLabel("Entry Name").fill("Maintenance retry test");
+  await dialog.getByLabel("Cost").fill("2 invalid");
+  await dialog.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText("valid decimal");
+  expect(writes).toHaveLength(0);
+  await dialog.getByLabel("Cost").fill(" 2.50 ");
+  await dialog.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText("Could not confirm");
+  expect(writes.toSorted()).toEqual([saved, rejected, unknown].toSorted());
+  await dialog.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect.poll(() => writes.length).toBe(4);
+  expect(writes.at(-1)).toBe(rejected);
+  await expect(dialog.getByRole("button", { name: "Retry", exact: true })).toBeDisabled();
+  await expect(dialog.getByRole("alert")).toContainText("Could not confirm");
+  await expect(dialog).toBeVisible();
+});
+
+test("a dispatched maintenance response cannot close a reopened editor", async ({ page }) => {
+  const response = await page.request.post("/api/v1/entities", { data: { name: "Maintenance invocation fixture", quantity: 1 } });
+  expect(response.ok()).toBeTruthy();
+  const { id } = await response.json();
+  const dispatched = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const answered = Promise.withResolvers<void>();
+  await page.route(`**/api/v1/entities/${id}/maintenance`, async route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    dispatched.resolve();
+    await release.promise;
+    await route.fulfill({ status: 201, json: { id: crypto.randomUUID() } }).catch(() => undefined);
+    answered.resolve();
+  });
+
+  try {
+    await page.goto(`/item/${id}/maintenance`);
+    const add = page.getByRole("button", { name: "New", exact: true });
+    await add.click();
+    const dialog = page.getByRole("dialog", { name: "New Entry" });
+    await dialog.getByLabel("Entry Name").fill("First invocation");
+    await dialog.getByRole("button", { name: "Create", exact: true }).click();
+    await dispatched.promise;
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await add.click();
+    await dialog.getByLabel("Entry Name").fill("Second invocation");
+    release.resolve();
+    await answered.promise;
+    await expect(dialog.getByLabel("Entry Name")).toHaveValue("Second invocation");
+    await expect(dialog.getByRole("button", { name: "Create", exact: true })).toBeEnabled();
+  } finally {
+    release.resolve();
+  }
 });

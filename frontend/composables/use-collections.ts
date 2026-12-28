@@ -59,6 +59,7 @@ export const useCollections = () => {
       // Account endpoints must still work if our previous tenant was removed.
       const api = useUserApi(null);
       const prefs = useViewPreferences();
+      const requestPreference = prefs.value.collectionId ?? null;
 
       console.debug("[useCollections] Fetching current user");
       const { data: userResp, error: userError, fromCache: cachedUser } = await api.user.self();
@@ -97,6 +98,7 @@ export const useCollections = () => {
       }
 
       const prefId = prefs.value.collectionId ?? null;
+      if (prefId !== requestPreference) selectionRevision.value++;
       console.debug("[useCollections] Selection preference:", { prefId });
 
       if (prefId && collections.value.find(c => c.id === prefId)) {

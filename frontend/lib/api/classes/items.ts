@@ -254,16 +254,19 @@ export class FieldsAPI extends BaseAPI {
 }
 
 export class ItemMaintenanceAPI extends BaseAPI {
-  getLog(itemId: string, filters: MaintenanceFilters = {}, tenant?: string) {
+  getLog(itemId: string, filters: MaintenanceFilters = {}, tenant?: string, signal?: AbortSignal) {
     return this.http.get<MaintenanceEntryWithDetails[]>({
       url: route(`/entities/${itemId}/maintenance`, maintenanceQuery(filters)),
+      signal,
       headers: tenant ? { "X-Tenant": tenant } : undefined,
     });
   }
 
-  create(itemId: string, data: MaintenanceEntryCreate) {
+  create(itemId: string, data: MaintenanceEntryCreate, tenant?: string, signal?: AbortSignal) {
     return this.http.post<MaintenanceEntryCreate, MaintenanceEntry>({
       url: route(`/entities/${itemId}/maintenance`),
+      headers: tenant ? { "X-Tenant": tenant } : undefined,
+      signal,
       body: data,
     });
   }

@@ -25,12 +25,13 @@
   import { useDialog } from "@/components/ui/dialog-provider";
   import { toDateOnlyString } from "~/lib/datelib/dateOnly";
   import { formattedServiceAmount } from "~/lib/garage-service";
+  import { dateOrEmpty } from "~~/lib/overview/dates";
   import { maintenanceUrgency, urgencyCounts } from "~~/lib/overview/maintenance";
   import { DialogID } from "../ui/dialog-provider/utils";
 
   const maintenanceFilterStatus = ref(MaintenanceFilterStatus.MaintenanceFilterStatusScheduled);
 
-  const api = useUserApi();
+  const nuxt = useNuxtApp();
   const { t } = useI18n();
   const confirm = useConfirm();
   const { openDialog } = useDialog();
@@ -56,49 +57,75 @@
   });
   const applied = ref<MaintenanceFilters>({});
   const maintenanceDataList = ref<MaintenanceEntryWithDetails[]>([]);
-  const allEntries = ref<MaintenanceEntryWithDetails[]>([]);
+  const allEntries = shallowRef<MaintenanceEntryWithDetails[] | null>(null);
   const loadError = ref(false);
+  const loading = ref(false);
   const { today, refresh: refreshToday } = useToday();
-  let refreshId = 0;
+  let pending: AbortController | undefined;
+  let scopeRevision = 0;
 
-  async function refresh() {
+  async function load(): Promise<boolean> {
     refreshToday();
-    const token = ++refreshId;
+    pending?.abort();
     const groupId = tenant.value;
     const user = session.value;
     const item = props.currentItemId;
-    if (!groupId || !user || readOnly.value) return;
+    const day = today.value;
+    if (!groupId || !user || readOnly.value) {
+      loading.value = false;
+      return false;
+    }
+    const controller = new AbortController();
+    pending = controller;
+    const { signal } = controller;
+    const current = () =>
+      !signal.aborted && groupId === tenant.value && user === session.value &&
+      item === props.currentItemId && day === today.value && !readOnly.value;
+    const api = await nuxt.runWithContext(() => useUserApi(groupId));
+    if (!current()) return false;
     const get = (filters: MaintenanceFilters) => {
-      const query = { ...filters, localDate: today.value };
-      return item ? api.items.maintenance.getLog(item, query, groupId) : api.maintenance.getAll(query, groupId);
+      const query = { ...filters, localDate: day };
+      return item ? api.items.maintenance.getLog(item, query, groupId, signal)
+        : api.maintenance.getAll(query, groupId, signal);
     };
-    const [list, summary] = await Promise.all([
-      get({ ...applied.value, status: maintenanceFilterStatus.value }),
-      get({ status: MaintenanceFilterStatus.MaintenanceFilterStatusBoth }),
-    ]);
-    if (
-      token !== refreshId ||
-      groupId !== tenant.value ||
-      user !== session.value ||
-      item !== props.currentItemId ||
-      readOnly.value
-    )
-      return;
-    loadError.value = list.error || summary.error;
-    maintenanceDataList.value = list.error ? [] : list.data;
-    allEntries.value = summary.error ? [] : summary.data;
+
+    loading.value = true;
+    allEntries.value = null;
+    try {
+      const [list, summary] = await Promise.all([
+        get({ ...applied.value, status: maintenanceFilterStatus.value }),
+        get({ status: MaintenanceFilterStatus.MaintenanceFilterStatusBoth }),
+      ]);
+      if (!current()) return false;
+      const listFresh = !list.error && !list.fromCache;
+      const summaryFresh = !summary.error && !summary.fromCache;
+      if (listFresh) maintenanceDataList.value = list.data;
+      if (summaryFresh) allEntries.value = summary.data;
+      loadError.value = !listFresh || !summaryFresh;
+      return !loadError.value;
+    } catch {
+      if (current()) loadError.value = true;
+      return false;
+    } finally {
+      if (current()) loading.value = false;
+    }
+  }
+
+  function refresh() {
+    void load();
   }
 
   function serviceChanged() {
     emit("serviceChanged");
-    void refresh();
+    refresh();
   }
 
   watch(
-    [tenant, session, readOnly, () => props.currentItemId],
+    [tenant, session, () => props.currentItemId],
     () => {
+      scopeRevision++;
       maintenanceDataList.value = [];
-      allEntries.value = [];
+      allEntries.value = null;
       applied.value = {};
       Object.assign(draftFilters, {
         operation: "",
@@ -109,15 +136,19 @@
         mileageMax: "",
       });
       loadError.value = false;
-      void refresh();
+      refresh();
     },
     { immediate: true, flush: "sync" }
   );
-  watch([maintenanceFilterStatus, applied], () => void refresh());
+  watch([maintenanceFilterStatus, applied, today, readOnly], refresh);
+  onBeforeUnmount(() => pending?.abort());
   onPageVisible(refresh);
-  onPageRefresh(refresh);
+  onPageRefresh(async () => {
+    if (!(await load())) throw new Error("failed to reload maintenance");
+  });
 
   const urgencyCards = computed(() => {
+    if (!allEntries.value || loading.value || loadError.value || readOnly.value) return [];
     const counts = urgencyCounts(allEntries.value, today.value);
     return (["overdue", "upcoming", "completed"] as const).map(id => ({ id, count: counts[id] }));
   });
@@ -129,7 +160,10 @@
     const count = maintenanceDataList.value.length;
     const included = maintenanceDataList.value.filter(row => row.countsAsSpend);
     const total = included.reduce((sum, row) => sum + parseFloat(row.cost), 0);
-    const average = included.length > 0 ? total / included.length : 0;
+    const completed = included.filter(row => isCompleted(row) && dateOrEmpty(row.completedDate));
+    const months = new Set(completed.map(row => dateOrEmpty(row.completedDate).slice(0, 7)));
+    const completedSpend = completed.reduce((sum, row) => sum + parseFloat(row.cost), 0);
+    const average = months.size ? completedSpend / months.size : 0;
 
     return [
       {
@@ -153,49 +187,57 @@
     ];
   });
 
-  async function deleteEntry(id: string) {
-    const collectionId = tenant.value;
-    const result = await confirm.open(t("maintenance.modal.delete_confirmation"));
-    if (result.isCanceled) {
-      return;
-    }
-
-    const { error } = await api.maintenance.delete(id, collectionId ?? undefined);
-
-    if (error) {
-      toast.error(t("maintenance.toast.failed_to_delete"));
-      return;
-    }
-    refresh();
+  async function startWrite(entry: MaintenanceEntryWithDetails) {
+    const collection = tenant.value;
+    const owner = session.value;
+    const item = props.currentItemId;
+    if (!collection || !owner || readOnly.value) return;
+    const revision = scopeRevision;
+    return {
+      api: await nuxt.runWithContext(() => useUserApi(collection)),
+      collection,
+      current: () => revision === scopeRevision && !readOnly.value && tenant.value === collection && session.value === owner &&
+        props.currentItemId === item && maintenanceDataList.value.some(row => row.id === entry.id),
+    };
   }
 
-  async function completeEntry(maintenanceEntry: MaintenanceEntryWithDetails) {
-    if (maintenanceEntry.appointmentId) {
-      if (props.currentItemId) await servicePanel.value?.openAppointment(maintenanceEntry.appointmentId);
+  async function deleteEntry(entry: MaintenanceEntryWithDetails) {
+    const action = await startWrite(entry);
+    if (!action?.current()) return;
+    const result = await confirm.open(t("maintenance.modal.delete_confirmation"));
+    if (result.isCanceled || !action.current()) return;
+    const { error, refused } = await action.api.maintenance.delete(entry.id, action.collection);
+    if (!action.current() || refused) return;
+    if (error) toast.error(t("maintenance.toast.failed_to_delete"));
+    else refresh();
+  }
+
+  async function completeEntry(entry: MaintenanceEntryWithDetails) {
+    const action = await startWrite(entry);
+    if (!action?.current()) return;
+    if (entry.appointmentId) {
+      if (props.currentItemId) await servicePanel.value?.openAppointment(entry.appointmentId);
       else
         await navigateTo({
-          path: `/item/${maintenanceEntry.itemID}/maintenance`,
-          query: { appointment: maintenanceEntry.appointmentId },
+          path: `/item/${entry.itemID}/maintenance`,
+          query: { appointment: entry.appointmentId },
         });
       return;
     }
-    const { error } = await api.maintenance.update(
-      maintenanceEntry.id,
+    const { error, refused } = await action.api.maintenance.update(
+      entry.id,
       {
-        name: maintenanceEntry.name,
-        // Local YYYY-MM-DD — using a Date object would JSON-stringify to UTC and
-        // shift the day for users east of UTC.
-        completedDate: maintenanceEntry.today || toDateOnlyString(new Date()),
-        scheduledDate: (maintenanceEntry.scheduledDate as string) ?? "",
-        description: maintenanceEntry.description,
-        cost: maintenanceEntry.cost,
+        name: entry.name,
+        completedDate: entry.today || toDateOnlyString(new Date()),
+        scheduledDate: (entry.scheduledDate as string) ?? "",
+        description: entry.description,
+        cost: entry.cost,
       },
-      tenant.value ?? undefined
+      action.collection
     );
-    if (error) {
-      toast.error(t("maintenance.toast.failed_to_update"));
-    }
-    refresh();
+    if (!action.current() || refused) return;
+    if (error) toast.error(t("maintenance.toast.failed_to_update"));
+    else refresh();
   }
 </script>
 
@@ -438,14 +480,14 @@
               <MdiContentDuplicate />
               {{ $t("maintenance.list.duplicate") }}
             </Button>
-            <Button v-write-guard size="sm" variant="destructive" @click="deleteEntry(e.id)">
+            <Button v-write-guard size="sm" variant="destructive" @click="deleteEntry(e)">
               <MdiDelete />
               {{ $t("maintenance.list.delete") }}
             </Button>
           </template>
         </ButtonGroup>
       </BaseCard>
-      <div v-if="props.currentItemId" class="hidden first:block">
+      <div v-if="props.currentItemId && !readOnly && !loading && !loadError && allEntries?.length === 0">
         <button
           v-write-guard
           type="button"

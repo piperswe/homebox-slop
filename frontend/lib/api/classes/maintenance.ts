@@ -18,9 +18,10 @@ export interface MaintenanceFilters {
 }
 
 export class MaintenanceAPI extends BaseAPI {
-  getAll(filters: MaintenanceFilters, tenant?: string) {
+  getAll(filters: MaintenanceFilters, tenant?: string, signal?: AbortSignal) {
     return this.http.get<MaintenanceEntryWithDetails[]>({
       url: route("/maintenance", maintenanceQuery(filters)),
+      signal,
       headers: tenant ? { "X-Tenant": tenant } : undefined,
     });
   }
@@ -32,11 +33,12 @@ export class MaintenanceAPI extends BaseAPI {
     });
   }
 
-  update(id: string, data: MaintenanceEntryUpdate, tenant?: string) {
+  update(id: string, data: MaintenanceEntryUpdate, tenant?: string, signal?: AbortSignal) {
     return this.http.put<MaintenanceEntryUpdate, MaintenanceEntry>({
       url: route("/maintenance/" + id),
       headers: tenant ? { "X-Tenant": tenant } : undefined,
       body: data,
+      signal,
     });
   }
 }

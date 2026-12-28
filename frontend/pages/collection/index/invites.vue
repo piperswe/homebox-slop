@@ -64,7 +64,10 @@
     },
     { immediate: true }
   );
-  useEventListener(window, "focus", updateClock);
+  useEventListener(window, "focus", () => {
+    updateClock();
+    if (!loading.value && selectedId.value) void loadInvites();
+  });
 
   function requestError(res: { data: unknown; status: number }) {
     return collectionRequestError(res, t("errors.api_failure"));

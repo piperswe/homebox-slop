@@ -1,71 +1,92 @@
-import { useDebounceFn } from "@vueuse/core";
 import type { CoverageItem, GarageWarrantyOverview } from "~~/lib/api/types/data-contracts";
 import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
 
 /** The owned items behind the insurance and warranty overviews. */
 export function useCoverage(includeGarage = false) {
-  const api = useUserApi();
+  const nuxt = useNuxtApp();
+  const { tenant, session, readOnly } = useGarageContext();
   const items = shallowRef<CoverageItem[] | null>(null);
   const failed = ref(false);
   const money = shallowRef<(value: number) => string>(value => String(value));
   const { today, refresh: refreshToday } = useToday();
   const garage = shallowRef<GarageWarrantyOverview | null>(null);
-  const garageContext = includeGarage ? useGarageContext() : null;
 
-  let latest = 0;
   let active: AbortController | undefined;
+  let pendingReload: ReturnType<typeof setTimeout> | undefined;
+  let mounted = false;
 
-  /** Says how this attempt went; "superseded" when a newer one took over. */
   async function load(): Promise<"ok" | "failed" | "superseded"> {
-    const attempt = ++latest;
-    const tenant = garageContext?.tenant.value;
-    const session = garageContext?.session.value;
+    const group = tenant.value;
+    const owner = session.value;
+    if (!mounted || !group || !owner || readOnly.value) return "failed";
+
     active?.abort();
-    active = new AbortController();
-    const signal = active.signal;
-    // Not awaited: a failure to format must not stop the list. It is asked for
-    // on every load so that a retry picks up the currency too.
-    useFormatCurrency().then(
-      format => (money.value = format),
-      () => {}
-    );
+    const controller = new AbortController();
+    active = controller;
+    const { signal } = controller;
+    const current = () => !signal.aborted && tenant.value === group && session.value === owner && !readOnly.value;
+    const api = await nuxt.runWithContext(() => useUserApi(group));
+    if (!current()) return "superseded";
+    void nuxt.runWithContext(useFormatCurrency).then(format => {
+      if (current()) money.value = format;
+    }, () => {});
     refreshToday();
-    try {
-      const [report, structured] = await Promise.all([
-        api.coverage.get(tenant ?? undefined, signal),
-        tenant && session && !garageContext?.readOnly.value ? api.coverage.warranties(tenant, signal) : undefined,
-      ]);
-      // A slow earlier load must not overwrite a newer one.
-      if (attempt !== latest) return "superseded";
-      failed.value = !!report.error || !!structured?.error;
-      if (!report.error) items.value = report.data.items;
-      if (structured && !structured.error) garage.value = structured.data;
-      return failed.value ? "failed" : "ok";
-    } catch {
-      // The request itself rejects when the server cannot be reached.
-      if (attempt !== latest) return "superseded";
-      failed.value = true;
-      return "failed";
-    }
+    const [report, structured] = await Promise.allSettled([
+      api.coverage.get(group, signal),
+      includeGarage ? api.coverage.warranties(group, signal) : undefined,
+    ]);
+    if (!current()) return "superseded";
+
+    const reportData = report.status === "fulfilled" && !report.value.error && !report.value.fromCache
+      ? report.value.data
+      : null;
+    const garageData = structured.status === "fulfilled" && structured.value &&
+      !structured.value.error && !structured.value.fromCache
+      ? structured.value.data
+      : null;
+    if (reportData) items.value = reportData.items;
+    if (garageData) garage.value = garageData;
+    failed.value = !reportData || (includeGarage && !garageData);
+    return failed.value ? "failed" : "ok";
   }
 
-  onMounted(load);
-  onPageRefresh(async () => {
-    if ((await load()) === "failed") throw new Error("failed to reload the coverage report");
-  });
-  onPageVisible(load);
-  // A bulk edit sends many events; one reload after them is enough.
-  onServerEvent(ServerEvent.EntityMutation, useDebounceFn(load, 2000));
-  if (garageContext) {
-    watch([garageContext.tenant, garageContext.session, garageContext.readOnly], () => {
-      garage.value = null;
-      items.value = null;
-      void load();
-    });
-  }
-  onBeforeUnmount(() => {
-    ++latest;
+  function cancelReload() {
+    clearTimeout(pendingReload);
     active?.abort();
+  }
+
+  function reload() {
+    void load();
+  }
+
+  onMounted(() => {
+    mounted = true;
+    reload();
+  });
+  watch([tenant, session], () => {
+    cancelReload();
+    items.value = null;
+    garage.value = null;
+    failed.value = false;
+    money.value = value => String(value);
+    reload();
+  }, { flush: "sync" });
+  watch(readOnly, offline => {
+    if (offline) cancelReload();
+    else reload();
+  }, { flush: "sync" });
+  onPageRefresh(async () => {
+    if ((await load()) !== "ok") throw new Error("failed to reload the coverage report");
+  });
+  onPageVisible(reload);
+  onServerEvent(ServerEvent.EntityMutation, () => {
+    if (!mounted || readOnly.value) return;
+    clearTimeout(pendingReload);
+    pendingReload = setTimeout(reload, 2000);
+  });
+  onBeforeUnmount(() => {
+    mounted = false;
+    cancelReload();
   });
 
   return { items, failed, money, today, load, garage };

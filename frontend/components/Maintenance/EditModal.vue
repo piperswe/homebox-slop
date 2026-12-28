@@ -14,10 +14,18 @@
         <FormTextArea v-model="entry.description" :label="$t('maintenance.modal.notes')" />
         <FormTextField v-model="entry.cost" autofocus :label="$t('maintenance.modal.cost')" />
 
+        <p v-if="validationError" role="alert" class="text-sm text-destructive">{{ validationError }}</p>
+        <p v-if="unknownCount" role="alert" class="text-sm text-destructive">
+          {{ $t("maintenance.modal.unknown_outcome", { count: unknownCount }) }}
+        </p>
         <DialogFooter>
-          <Button v-write-guard type="submit">
+          <Button v-write-guard type="submit" :disabled="busy || !canSubmit">
             <MdiPost />
-            {{ entry.id ? $t("maintenance.modal.edit_action") : $t("maintenance.modal.new_action") }}
+            {{
+              hasRetriedTargets
+                ? $t("components.overview.retry")
+                : entry.id ? $t("maintenance.modal.edit_action") : $t("maintenance.modal.new_action")
+            }}
           </Button>
         </DialogFooter>
       </form>
@@ -37,10 +45,17 @@
   import FormTextArea from "~/components/Form/TextArea.vue";
   import Button from "@/components/ui/button/Button.vue";
 
-  const { closeDialog, registerOpenDialogCallback } = useDialog();
+  const { activeDialog, closeDialog, registerOpenDialogCallback } = useDialog();
 
   const { t } = useI18n();
-  const api = useUserApi();
+  const nuxt = useNuxtApp();
+  const auth = useAuthContext();
+  const { tenant, readOnly } = useGarageContext();
+  const busy = ref(false);
+  const unknownCount = ref(0);
+  const validationError = ref("");
+  const hasRetriedTargets = ref(false);
+  let invocation: { controller: AbortController; group: string; sessionVersion: number } | undefined;
 
   const entry = reactive({
     id: null as string | null,
@@ -52,73 +67,106 @@
     itemIds: null as string[] | null,
   });
 
+  const canSubmit = computed(() => entry.id ? !unknownCount.value : Boolean(entry.itemIds?.length));
+
+  function cancel() {
+    invocation?.controller.abort();
+    invocation = undefined;
+    busy.value = false;
+  }
+
+  const scopeCurrent = () =>
+    invocation?.group === tenant.value && invocation?.sessionVersion === auth.sessionVersion;
+
+  watch(activeDialog, active => {
+    if (active !== DialogID.EditMaintenance) cancel();
+  }, { flush: "sync" });
+
+  watch([tenant, () => auth.sessionVersion], () => {
+    if (activeDialog.value === DialogID.EditMaintenance && !scopeCurrent()) {
+      cancel();
+      closeDialog(DialogID.EditMaintenance);
+    }
+  }, { flush: "sync" });
+
+  function decimalCost(raw: string) {
+    const value = raw.trim();
+    if (!value) return "0";
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value) || !Number.isFinite(Number(value))) return null;
+    return value.replace(/^\+/, "");
+  }
+
   async function dispatchFormSubmit() {
-    if (entry.id) {
-      await editEntry();
+    const scope = invocation;
+    if (!scope || !scopeCurrent() || busy.value || readOnly.value || !canSubmit.value) return;
+    const { group, controller: { signal } } = scope;
+    const current = () => invocation === scope && scopeCurrent() && !signal.aborted &&
+      activeDialog.value === DialogID.EditMaintenance;
+    validationError.value = "";
+    const cost = decimalCost(entry.cost);
+    if (cost === null) {
+      validationError.value = t("maintenance.modal.invalid_cost");
       return;
     }
 
-    await createEntry();
-  }
+    const { id, name, completedDate, scheduledDate, description } = entry;
+    const body = { name, completedDate, scheduledDate, description, cost };
+    const ids = id ? [id] : entry.itemIds ?? [];
+    busy.value = true;
+    try {
+      const api = await nuxt.runWithContext(() => useUserApi(group));
+      if (!current()) return;
+      const results = await Promise.allSettled(ids.map(target =>
+        id ? api.maintenance.update(target, body, group, signal)
+          : api.items.maintenance.create(target, body, group, signal)
+      ));
+      if (!current()) return;
 
-  async function createEntry() {
-    if (!entry.itemIds) {
-      return;
-    }
-
-    await Promise.allSettled(
-      entry.itemIds.map(async itemId => {
-        const { error } = await api.items.maintenance.create(itemId, {
-          name: entry.name,
-          completedDate: entry.completedDate,
-          scheduledDate: entry.scheduledDate,
-          description: entry.description,
-          cost: parseFloat(entry.cost) ? entry.cost : "0",
-        });
-
-        if (error) {
-          toast.error(t("maintenance.toast.failed_to_create"));
-          return;
+      const rejected: string[] = [];
+      results.forEach((result, index) => {
+        if (result.status === "fulfilled") {
+          const response = result.value;
+          if (!response.error) return;
+          if (response.status >= 400 && response.status < 500 && response.status !== 408) {
+            const target = ids[index];
+            if (target) rejected.push(target);
+            return;
+          }
         }
-      })
-    );
-
-    closeDialog(DialogID.EditMaintenance, true);
-  }
-
-  async function editEntry() {
-    if (!entry.id) {
-      return;
+        unknownCount.value++;
+      });
+      if (!id) entry.itemIds = rejected;
+      if (rejected.length) {
+        hasRetriedTargets.value = true;
+        toast.error(t(id ? "maintenance.toast.failed_to_update" : "maintenance.toast.failed_to_create"));
+      }
+      if (!rejected.length && !unknownCount.value) closeDialog(DialogID.EditMaintenance, true);
+    } finally {
+      if (current()) busy.value = false;
     }
-
-    const { error } = await api.maintenance.update(entry.id, {
-      name: entry.name,
-      completedDate: entry.completedDate,
-      scheduledDate: entry.scheduledDate,
-      description: entry.description,
-      cost: parseFloat(entry.cost) ? entry.cost : "0",
-    });
-
-    if (error) {
-      toast.error(t("maintenance.toast.failed_to_update"));
-      return;
-    }
-
-    closeDialog(DialogID.EditMaintenance, true);
   }
 
   onMounted(() => {
     const cleanup = registerOpenDialogCallback(DialogID.EditMaintenance, params => {
+      cancel();
+      unknownCount.value = 0;
+      validationError.value = "";
+      hasRetriedTargets.value = false;
+      if (tenant.value) invocation = {
+        controller: new AbortController(), group: tenant.value, sessionVersion: auth.sessionVersion,
+      };
       switch (params.type) {
-        case "create":
+        case "create": {
           entry.id = null;
           entry.name = "";
           entry.completedDate = "";
           entry.scheduledDate = "";
           entry.description = "";
           entry.cost = "";
-          entry.itemIds = typeof params.itemId === "string" ? [params.itemId] : params.itemId;
+          const items = typeof params.itemId === "string" ? [params.itemId] : params.itemId;
+          entry.itemIds = [...new Set(items.filter(id => id.trim() !== ""))];
           break;
+        }
         case "update":
           entry.id = params.maintenanceEntry.id;
           entry.name = params.maintenanceEntry.name;
@@ -143,5 +191,6 @@
     });
 
     onUnmounted(cleanup);
+    onBeforeUnmount(cancel);
   });
 </script>
