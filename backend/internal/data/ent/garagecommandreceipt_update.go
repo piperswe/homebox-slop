@@ -98,6 +98,33 @@ func (_u *GarageCommandReceiptUpdate) sqlSave(ctx context.Context) (_node int, e
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(garagecommandreceipt.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if _u.mutation.GroupCleared() || len(_u.mutation.GroupIDs()) > 0 {
+		return _node, &ValidationError{Name: "group", err: errors.New("immutable GarageCommandReceipt.group edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageCommandReceipt.created_at field cannot be updated")}
+	}
+	if _, set := _u.mutation.Caller(); set {
+		return _node, &ValidationError{Name: "caller", err: errors.New("immutable GarageCommandReceipt.caller field cannot be updated")}
+	}
+	if _, set := _u.mutation.Command(); set {
+		return _node, &ValidationError{Name: "command", err: errors.New("immutable GarageCommandReceipt.command field cannot be updated")}
+	}
+	if _, set := _u.mutation.RequestKey(); set {
+		return _node, &ValidationError{Name: "request_key", err: errors.New("immutable GarageCommandReceipt.request_key field cannot be updated")}
+	}
+	if _, set := _u.mutation.PayloadDigest(); set {
+		return _node, &ValidationError{Name: "payload_digest", err: errors.New("immutable GarageCommandReceipt.payload_digest field cannot be updated")}
+	}
+	if _, set := _u.mutation.ResultRef(); set {
+		return _node, &ValidationError{Name: "result_ref", err: errors.New("immutable GarageCommandReceipt.result_ref field cannot be updated")}
+	}
+	if _, set := _u.mutation.ExpiresAt(); set {
+		return _node, &ValidationError{Name: "expires_at", err: errors.New("immutable GarageCommandReceipt.expires_at field cannot be updated")}
+	}
+	if _u.mutation.GroupCleared() {
+		return _node, &ValidationError{Name: "group", err: errors.New("required GarageCommandReceipt.group edge cannot be cleared")}
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{garagecommandreceipt.Label}
@@ -217,6 +244,33 @@ func (_u *GarageCommandReceiptUpdateOne) sqlSave(ctx context.Context) (_node *Ga
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(garagecommandreceipt.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if _u.mutation.GroupCleared() || len(_u.mutation.GroupIDs()) > 0 {
+		return _node, &ValidationError{Name: "group", err: errors.New("immutable GarageCommandReceipt.group edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageCommandReceipt.created_at field cannot be updated")}
+	}
+	if _, set := _u.mutation.Caller(); set {
+		return _node, &ValidationError{Name: "caller", err: errors.New("immutable GarageCommandReceipt.caller field cannot be updated")}
+	}
+	if _, set := _u.mutation.Command(); set {
+		return _node, &ValidationError{Name: "command", err: errors.New("immutable GarageCommandReceipt.command field cannot be updated")}
+	}
+	if _, set := _u.mutation.RequestKey(); set {
+		return _node, &ValidationError{Name: "request_key", err: errors.New("immutable GarageCommandReceipt.request_key field cannot be updated")}
+	}
+	if _, set := _u.mutation.PayloadDigest(); set {
+		return _node, &ValidationError{Name: "payload_digest", err: errors.New("immutable GarageCommandReceipt.payload_digest field cannot be updated")}
+	}
+	if _, set := _u.mutation.ResultRef(); set {
+		return _node, &ValidationError{Name: "result_ref", err: errors.New("immutable GarageCommandReceipt.result_ref field cannot be updated")}
+	}
+	if _, set := _u.mutation.ExpiresAt(); set {
+		return _node, &ValidationError{Name: "expires_at", err: errors.New("immutable GarageCommandReceipt.expires_at field cannot be updated")}
+	}
+	if _u.mutation.GroupCleared() {
+		return _node, &ValidationError{Name: "group", err: errors.New("required GarageCommandReceipt.group edge cannot be cleared")}
 	}
 	_node = &GarageCommandReceipt{config: _u.config}
 	_spec.Assign = _node.assignValues

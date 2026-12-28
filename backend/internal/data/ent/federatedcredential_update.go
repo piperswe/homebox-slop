@@ -385,6 +385,12 @@ func (_u *FederatedCredentialUpdate) sqlSave(ctx context.Context) (_node int, er
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) == 0 {
+		return _node, &ValidationError{Name: "user", err: errors.New("required FederatedCredential.user edge cannot be cleared")}
+	}
+	if _u.mutation.TokensCleared() || len(_u.mutation.RemovedTokensIDs()) > 0 {
+		return _node, &ValidationError{Name: "tokens", err: errors.New("federated tokens must retain their credential")}
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{federatedcredential.Label}
@@ -788,6 +794,12 @@ func (_u *FederatedCredentialUpdateOne) sqlSave(ctx context.Context) (_node *Fed
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) == 0 {
+		return _node, &ValidationError{Name: "user", err: errors.New("required FederatedCredential.user edge cannot be cleared")}
+	}
+	if _u.mutation.TokensCleared() || len(_u.mutation.RemovedTokensIDs()) > 0 {
+		return _node, &ValidationError{Name: "tokens", err: errors.New("federated tokens must retain their credential")}
 	}
 	_node = &FederatedCredential{config: _u.config}
 	_spec.Assign = _node.assignValues

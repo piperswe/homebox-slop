@@ -481,6 +481,18 @@ func (_u *GarageWheelMeasurementUpdate) sqlSave(ctx context.Context) (_node int,
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.GroupCleared() || len(_u.mutation.GroupIDs()) > 0 {
+		return _node, &ValidationError{Name: "group", err: errors.New("immutable GarageWheelMeasurement.group edge cannot be updated")}
+	}
+	if _u.mutation.ItemCleared() || len(_u.mutation.ItemIDs()) > 0 {
+		return _node, &ValidationError{Name: "item", err: errors.New("immutable GarageWheelMeasurement.item edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageWheelMeasurement.created_at field cannot be updated")}
+	}
+	if _, set := _u.mutation.Kind(); set {
+		return _node, &ValidationError{Name: "kind", err: errors.New("immutable GarageWheelMeasurement.kind field cannot be updated")}
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{garagewheelmeasurement.Label}
@@ -979,6 +991,18 @@ func (_u *GarageWheelMeasurementUpdateOne) sqlSave(ctx context.Context) (_node *
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.GroupCleared() || len(_u.mutation.GroupIDs()) > 0 {
+		return _node, &ValidationError{Name: "group", err: errors.New("immutable GarageWheelMeasurement.group edge cannot be updated")}
+	}
+	if _u.mutation.ItemCleared() || len(_u.mutation.ItemIDs()) > 0 {
+		return _node, &ValidationError{Name: "item", err: errors.New("immutable GarageWheelMeasurement.item edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageWheelMeasurement.created_at field cannot be updated")}
+	}
+	if _, set := _u.mutation.Kind(); set {
+		return _node, &ValidationError{Name: "kind", err: errors.New("immutable GarageWheelMeasurement.kind field cannot be updated")}
 	}
 	_node = &GarageWheelMeasurement{config: _u.config}
 	_spec.Assign = _node.assignValues

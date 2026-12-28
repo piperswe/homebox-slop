@@ -123,6 +123,36 @@ func (_u *GarageConnectorDraftUpdate) sqlSave(ctx context.Context) (_node int, e
 	if value, ok := _u.mutation.State(); ok {
 		_spec.SetField(garageconnectordraft.FieldState, field.TypeEnum, value)
 	}
+	if _u.mutation.GrantCleared() || len(_u.mutation.GrantIDs()) > 0 {
+		return _node, &ValidationError{Name: "grant", err: errors.New("immutable GarageConnectorDraft.grant edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageConnectorDraft.created_at field cannot be updated")}
+	}
+	if _, set := _u.mutation.Fingerprint(); set {
+		return _node, &ValidationError{Name: "fingerprint", err: errors.New("immutable GarageConnectorDraft.fingerprint field cannot be updated")}
+	}
+	if _, set := _u.mutation.ObservedAt(); set {
+		return _node, &ValidationError{Name: "observed_at", err: errors.New("immutable GarageConnectorDraft.observed_at field cannot be updated")}
+	}
+	if _, set := _u.mutation.ExpiresAt(); set {
+		return _node, &ValidationError{Name: "expires_at", err: errors.New("immutable GarageConnectorDraft.expires_at field cannot be updated")}
+	}
+	if _, set := _u.mutation.Value(); set {
+		return _node, &ValidationError{Name: "value", err: errors.New("immutable GarageConnectorDraft.value field cannot be updated")}
+	}
+	if _, set := _u.mutation.Unit(); set {
+		return _node, &ValidationError{Name: "unit", err: errors.New("immutable GarageConnectorDraft.unit field cannot be updated")}
+	}
+	if _, set := _u.mutation.Codes(); set || _u.mutation.CodesCleared() {
+		return _node, &ValidationError{Name: "codes", err: errors.New("immutable GarageConnectorDraft.codes field cannot be updated")}
+	}
+	if _, appended := _u.mutation.AppendedCodes(); appended {
+		return _node, &ValidationError{Name: "codes", err: errors.New("immutable GarageConnectorDraft.codes field cannot be updated")}
+	}
+	if _, set := _u.mutation.Reason(); set {
+		return _node, &ValidationError{Name: "reason", err: errors.New("immutable GarageConnectorDraft.reason field cannot be updated")}
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{garageconnectordraft.Label}
@@ -267,6 +297,36 @@ func (_u *GarageConnectorDraftUpdateOne) sqlSave(ctx context.Context) (_node *Ga
 	}
 	if value, ok := _u.mutation.State(); ok {
 		_spec.SetField(garageconnectordraft.FieldState, field.TypeEnum, value)
+	}
+	if _u.mutation.GrantCleared() || len(_u.mutation.GrantIDs()) > 0 {
+		return _node, &ValidationError{Name: "grant", err: errors.New("immutable GarageConnectorDraft.grant edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageConnectorDraft.created_at field cannot be updated")}
+	}
+	if _, set := _u.mutation.Fingerprint(); set {
+		return _node, &ValidationError{Name: "fingerprint", err: errors.New("immutable GarageConnectorDraft.fingerprint field cannot be updated")}
+	}
+	if _, set := _u.mutation.ObservedAt(); set {
+		return _node, &ValidationError{Name: "observed_at", err: errors.New("immutable GarageConnectorDraft.observed_at field cannot be updated")}
+	}
+	if _, set := _u.mutation.ExpiresAt(); set {
+		return _node, &ValidationError{Name: "expires_at", err: errors.New("immutable GarageConnectorDraft.expires_at field cannot be updated")}
+	}
+	if _, set := _u.mutation.Value(); set {
+		return _node, &ValidationError{Name: "value", err: errors.New("immutable GarageConnectorDraft.value field cannot be updated")}
+	}
+	if _, set := _u.mutation.Unit(); set {
+		return _node, &ValidationError{Name: "unit", err: errors.New("immutable GarageConnectorDraft.unit field cannot be updated")}
+	}
+	if _, set := _u.mutation.Codes(); set || _u.mutation.CodesCleared() {
+		return _node, &ValidationError{Name: "codes", err: errors.New("immutable GarageConnectorDraft.codes field cannot be updated")}
+	}
+	if _, appended := _u.mutation.AppendedCodes(); appended {
+		return _node, &ValidationError{Name: "codes", err: errors.New("immutable GarageConnectorDraft.codes field cannot be updated")}
+	}
+	if _, set := _u.mutation.Reason(); set {
+		return _node, &ValidationError{Name: "reason", err: errors.New("immutable GarageConnectorDraft.reason field cannot be updated")}
 	}
 	_node = &GarageConnectorDraft{config: _u.config}
 	_spec.Assign = _node.assignValues

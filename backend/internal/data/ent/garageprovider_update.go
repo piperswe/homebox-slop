@@ -247,6 +247,12 @@ func (_u *GarageProviderUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if value, ok := _u.mutation.AddedRevision(); ok {
 		_spec.AddField(garageprovider.FieldRevision, field.TypeInt, value)
 	}
+	if _u.mutation.GroupCleared() || len(_u.mutation.GroupIDs()) > 0 {
+		return _node, &ValidationError{Name: "group", err: errors.New("immutable GarageProvider.group edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageProvider.created_at field cannot be updated")}
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{garageprovider.Label}
@@ -515,6 +521,12 @@ func (_u *GarageProviderUpdateOne) sqlSave(ctx context.Context) (_node *GaragePr
 	}
 	if value, ok := _u.mutation.AddedRevision(); ok {
 		_spec.AddField(garageprovider.FieldRevision, field.TypeInt, value)
+	}
+	if _u.mutation.GroupCleared() || len(_u.mutation.GroupIDs()) > 0 {
+		return _node, &ValidationError{Name: "group", err: errors.New("immutable GarageProvider.group edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageProvider.created_at field cannot be updated")}
 	}
 	_node = &GarageProvider{config: _u.config}
 	_spec.Assign = _node.assignValues
