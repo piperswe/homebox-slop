@@ -13,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/rs/zerolog/log"
 	"github.com/sysadminsmedia/homebox/backend/internal/web/mid"
+	"github.com/sysadminsmedia/homebox/backend/pkgs/httputil"
 )
 
 const (
@@ -91,8 +92,8 @@ func ResourcePath(appBase string) string {
 
 // ProtectedResourceMetadataURL returns the RFC 9728 metadata URL for the MCP endpoint.
 func ProtectedResourceMetadataURL(origin, appBase string) string {
-	origin = strings.TrimRight(origin, "/")
-	if origin == "" {
+	origin, ok := httputil.NormalizeOrigin(origin)
+	if !ok {
 		return ""
 	}
 	return origin + "/.well-known/oauth-protected-resource" + ResourcePath(appBase)
@@ -181,6 +182,16 @@ func MountRoutes(r chi.Router, opts RouterOptions) { //nolint:gocyclo // declara
 	originFor := func(req *http.Request) string {
 		return RequestOrigin(req, opts.BaseURL, opts.IsSecure)
 	}
+	requireOrigin := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			if originFor(req) == "" {
+				setNoStoreHeaders(w)
+				writeJSON(w, http.StatusBadRequest, OAuthError{Code: errCodeInvalidRequest, Description: "Request origin is unavailable"})
+				return
+			}
+			next.ServeHTTP(w, req)
+		})
+	}
 
 	secureCookies := func(req *http.Request) bool {
 		return isSecureRequest(req, opts) || strings.HasPrefix(originFor(req), "https://")
@@ -216,11 +227,11 @@ func MountRoutes(r chi.Router, opts RouterOptions) { //nolint:gocyclo // declara
 			"scopes_supported":      SupportedScopes(),
 		})
 	}
-	r.Get("/.well-known/oauth-protected-resource", prmHandler)
-	r.Get("/.well-known/oauth-protected-resource"+resourcePath, prmHandler)
+	r.With(requireOrigin).Get("/.well-known/oauth-protected-resource", prmHandler)
+	r.With(requireOrigin).Get("/.well-known/oauth-protected-resource"+resourcePath, prmHandler)
 
 	// RFC 8414 Authorization Server Metadata
-	r.Get("/.well-known/oauth-authorization-server", func(w http.ResponseWriter, req *http.Request) {
+	r.With(requireOrigin).Get("/.well-known/oauth-authorization-server", func(w http.ResponseWriter, req *http.Request) {
 		origin := originFor(req)
 		writeJSON(w, http.StatusOK, map[string]any{
 			"issuer":                                origin,
@@ -249,7 +260,8 @@ func MountRoutes(r chi.Router, opts RouterOptions) { //nolint:gocyclo // declara
 		})
 
 		// RFC 7591 Dynamic Client Registration
-		or.Post("/register", func(w http.ResponseWriter, req *http.Request) {
+		routes := or.With(requireOrigin)
+		routes.Post("/register", func(w http.ResponseWriter, req *http.Request) {
 			if !regLimiter.Allow(clientIP(req)) {
 				writeJSON(w, http.StatusTooManyRequests, OAuthError{Code: "too_many_requests"})
 				return
@@ -274,7 +286,7 @@ func MountRoutes(r chi.Router, opts RouterOptions) { //nolint:gocyclo // declara
 		})
 
 		// Authorization Endpoint -> redirects to regular Homebox SPA login/consent screen
-		or.Get("/authorize", func(w http.ResponseWriter, req *http.Request) {
+		routes.Get("/authorize", func(w http.ResponseWriter, req *http.Request) {
 			if !authLimiter.Allow(clientIP(req)) {
 				writeJSON(w, http.StatusTooManyRequests, OAuthError{Code: "too_many_requests"})
 				return
@@ -318,7 +330,7 @@ func MountRoutes(r chi.Router, opts RouterOptions) { //nolint:gocyclo // declara
 			}
 
 			expectedResource := originFor(req) + resourcePath
-			if requested := q.Get("resource"); requested != "" && requested != expectedResource {
+			if requested := q.Get("resource"); requested != "" && canonicalResource(requested) != expectedResource {
 				writeJSON(w, http.StatusBadRequest, OAuthError{Code: "invalid_target", Description: "Unknown resource"})
 				return
 			}
@@ -355,7 +367,7 @@ func MountRoutes(r chi.Router, opts RouterOptions) { //nolint:gocyclo // declara
 		})
 
 		// Metadata endpoint for the regular Homebox SPA login / consent screen.
-		or.Get("/request", func(w http.ResponseWriter, req *http.Request) {
+		routes.Get("/request", func(w http.ResponseWriter, req *http.Request) {
 			setNoStoreHeaders(w)
 			handle := req.URL.Query().Get("request")
 			pending, expiresAt, ok := opts.Provider.PeekPendingRequest(handle)
@@ -405,7 +417,7 @@ func MountRoutes(r chi.Router, opts RouterOptions) { //nolint:gocyclo // declara
 		})
 
 		// Explicit account-bound consent submission.
-		or.Post("/consent", func(w http.ResponseWriter, req *http.Request) {
+		routes.Post("/consent", func(w http.ResponseWriter, req *http.Request) {
 			setNoStoreHeaders(w)
 			if !mid.CheckSameOrigin(w, req, originFor, true) {
 				return
@@ -478,7 +490,7 @@ func MountRoutes(r chi.Router, opts RouterOptions) { //nolint:gocyclo // declara
 		})
 
 		// Explicit deny / cancel submission.
-		or.Post("/deny", func(w http.ResponseWriter, req *http.Request) {
+		routes.Post("/deny", func(w http.ResponseWriter, req *http.Request) {
 			setNoStoreHeaders(w)
 			if !mid.CheckSameOrigin(w, req, originFor, true) {
 				return
@@ -520,7 +532,7 @@ func MountRoutes(r chi.Router, opts RouterOptions) { //nolint:gocyclo // declara
 		})
 
 		// Start OIDC login via Homebox's existing /api/v1/users/login/oidc endpoint.
-		or.Get("/oidc", func(w http.ResponseWriter, req *http.Request) {
+		routes.Get("/oidc", func(w http.ResponseWriter, req *http.Request) {
 			if !opts.OIDCEnabled {
 				redirectToError(w, req, "oidc_disabled")
 				return
@@ -539,7 +551,7 @@ func MountRoutes(r chi.Router, opts RouterOptions) { //nolint:gocyclo // declara
 
 		// Return from OIDC login after HandleOIDCCallback validated state-paired
 		// intent and established the Homebox session cookie.
-		or.Get("/oidc/complete", func(w http.ResponseWriter, req *http.Request) {
+		routes.Get("/oidc/complete", func(w http.ResponseWriter, req *http.Request) {
 			handle := req.URL.Query().Get("request")
 			pending, _, ok := opts.Provider.PeekPendingRequest(handle)
 			if !ok || !bindingMatches(req, pending) {
@@ -558,7 +570,7 @@ func MountRoutes(r chi.Router, opts RouterOptions) { //nolint:gocyclo // declara
 		})
 
 		// Token Endpoint
-		or.Post("/token", func(w http.ResponseWriter, req *http.Request) {
+		routes.Post("/token", func(w http.ResponseWriter, req *http.Request) {
 			w.Header().Set("Cache-Control", "no-store")
 			req.Body = http.MaxBytesReader(w, req.Body, 64*1024)
 			if err := req.ParseForm(); err != nil {

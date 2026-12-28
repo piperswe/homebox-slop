@@ -575,7 +575,8 @@ func (p *Provider) ExchangeAuthorizationCode(client *ClientInfo, code, codeVerif
 		p.mu.Unlock()
 		return nil, &OAuthError{Code: errCodeInvalidGrant, Description: "redirect_uri does not match the authorization request", Status: 400}
 	}
-	if requestedResource != "" && requestedResource != entry.Resource {
+	resource := canonicalResource(entry.Resource)
+	if resource == "" || (requestedResource != "" && canonicalResource(requestedResource) != resource) {
 		p.mu.Unlock()
 		return nil, &OAuthError{Code: errCodeInvalidGrant, Description: "Unknown resource", Status: 400}
 	}
@@ -586,7 +587,7 @@ func (p *Provider) ExchangeAuthorizationCode(client *ClientInfo, code, codeVerif
 	delete(p.codes, code)
 	p.mu.Unlock()
 
-	resp := p.issueTokens(p.clientHash(client.ClientID), entry.Resource, entry.hbToken, entry.Scopes)
+	resp := p.issueTokens(p.clientHash(client.ClientID), resource, entry.hbToken, entry.Scopes)
 	return &resp, nil
 }
 
@@ -602,13 +603,14 @@ func (p *Provider) openRefreshToken(client *ClientInfo, refreshToken, requestedR
 	}
 	gc, _ := grant["client"].(string)
 	gr, _ := grant["resource"].(string)
+	gr = canonicalResource(gr)
 	hb, _ := grant["hb"].(string)
 	rawScope, _ := grant["scope"].(string)
 	scopes, validScopes := parseTokenScopes(rawScope)
 	if gc != p.clientHash(client.ClientID) || hb == "" || gr == "" || !validScopes {
 		return nil, &OAuthError{Code: errCodeInvalidGrant, Description: "Invalid or expired refresh token", Status: 400}
 	}
-	if requestedResource != "" && requestedResource != gr {
+	if requestedResource != "" && canonicalResource(requestedResource) != gr {
 		return nil, &OAuthError{Code: errCodeInvalidGrant, Description: "Unknown resource", Status: 400}
 	}
 	return &refreshGrant{clientHash: gc, resource: gr, hbToken: hb, scopes: scopes}, nil
@@ -635,7 +637,7 @@ func (p *Provider) ExchangeRefreshToken(client *ClientInfo, refreshToken, reques
 }
 
 // VerifyAccessToken decrypts and validates a bearer OAuth access token.
-// If expectedResource is non-empty, the token's resource claim must match it.
+// The token's resource claim must match a valid expected resource.
 func (p *Provider) VerifyAccessToken(token, expectedResource string) (*AuthInfo, error) {
 	grant, ok := Open(TokenAccess, token, p.Key)
 	if !ok {
@@ -648,7 +650,7 @@ func (p *Provider) VerifyAccessToken(token, expectedResource string) (*AuthInfo,
 	if hb == "" || gr == "" || !validScopes {
 		return nil, &OAuthError{Code: "invalid_token", Description: "Invalid or expired access token", Status: 401}
 	}
-	if expectedResource != "" && gr != expectedResource {
+	if expected := canonicalResource(expectedResource); expected == "" || canonicalResource(gr) != expected {
 		return nil, &OAuthError{Code: "invalid_token", Description: "Invalid or expired access token", Status: 401}
 	}
 	cid, _ := grant["client"].(string)

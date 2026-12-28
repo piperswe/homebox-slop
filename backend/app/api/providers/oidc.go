@@ -192,6 +192,11 @@ func (p *OIDCProvider) AuthenticateWithBaseURL(baseURL, expectedNonce, pkceVerif
 // nonce, enforces the email-verification and group policies, and returns the
 // identity the provider vouched for.
 func (p *OIDCProvider) verifyCallback(baseURL, expectedNonce, pkceVerifier string, r *http.Request) (services.OIDCIdentity, error) {
+	if origin, ok := httputil.NormalizeOrigin(baseURL); ok {
+		baseURL = origin
+	} else {
+		return services.OIDCIdentity{}, fmt.Errorf("OIDC request origin is unavailable")
+	}
 	code := r.URL.Query().Get("code")
 	if code == "" {
 		return services.OIDCIdentity{}, fmt.Errorf("missing authorization code")
@@ -521,6 +526,9 @@ func (p *OIDCProvider) startFlow(w http.ResponseWriter, r *http.Request, linkUID
 
 	// Get base URL from request
 	baseURL := p.getBaseURL(r)
+	if baseURL == "" {
+		return "", fmt.Errorf("OIDC request origin is unavailable")
+	}
 	domain, err := oidcCookieDomain(baseURL, r.Host)
 	if err != nil {
 		return "", err
@@ -613,6 +621,9 @@ func (p *OIDCProvider) HandleLinkCallback(w http.ResponseWriter, r *http.Request
 func (p *OIDCProvider) checkCallback(w http.ResponseWriter, r *http.Request, link bool) (baseURL, nonce, pkceVerifier, validatedState string, err error) {
 	// Helper to clear state cookie using computed domain
 	baseURL = p.getBaseURL(r)
+	if baseURL == "" {
+		return "", "", "", "", fmt.Errorf("OIDC request origin is unavailable")
+	}
 	domain, err := oidcCookieDomain(baseURL, r.Host)
 	if err != nil {
 		return "", "", "", "", err

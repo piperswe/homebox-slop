@@ -474,6 +474,13 @@ func BuildHTTPHandler(opts ServerOptions) http.Handler {
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := oauth.RequestOrigin(r, opts.BaseURL, opts.IsSecure)
+		if origin == "" {
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Cache-Control", "no-store")
+			w.WriteHeader(http.StatusBadRequest)
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": "invalid_request"})
+			return
+		}
 		expectedResource := origin + resourcePath
 		metadataURL := oauth.ProtectedResourceMetadataURL(origin, opts.AppBase)
 

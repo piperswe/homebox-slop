@@ -3,8 +3,11 @@ package httputil
 import (
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
+	"strconv"
 	"strings"
+	"unicode"
 )
 
 const (
@@ -43,17 +46,24 @@ func NormalizeOrigin(raw string) (string, bool) {
 	if scheme != schemeHTTP && scheme != schemeHTTPS {
 		return "", false
 	}
-	if u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+	if u.Opaque != "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || strings.Contains(trimmed, "#") {
 		return "", false
 	}
-	if u.Path != "" && u.Path != "/" {
+	if u.EscapedPath() != "" && u.EscapedPath() != "/" {
 		return "", false
 	}
-	hostname := strings.ToLower(u.Hostname())
+	hostname := originHostname(u)
 	if hostname == "" {
 		return "", false
 	}
 	port := u.Port()
+	if port != "" {
+		number, err := strconv.ParseUint(port, 10, 16)
+		if err != nil || number == 0 {
+			return "", false
+		}
+		port = strconv.FormatUint(number, 10)
+	}
 	if (scheme == schemeHTTPS && port == "443") || (scheme == schemeHTTP && port == "80") {
 		port = ""
 	}
@@ -69,30 +79,62 @@ func NormalizeOrigin(raw string) (string, bool) {
 	return scheme + "://" + host, true
 }
 
+func originHostname(u *url.URL) string {
+	hostname := strings.ToLower(u.Hostname())
+	switch {
+	case hostname == "" || strings.HasSuffix(u.Host, ":"):
+		return ""
+	case strings.HasPrefix(u.Host, "["):
+		address, err := netip.ParseAddr(hostname)
+		if err != nil || !address.Is6() || address.Zone() != "" {
+			return ""
+		}
+		return address.String()
+	case strings.HasPrefix(hostname, ".") || strings.Contains(hostname, ".."):
+		return ""
+	}
+	if strings.IndexFunc(hostname, func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '-' && r != '_' && r != '.'
+	}) >= 0 {
+		return ""
+	}
+	return hostname
+}
+
+// OriginFromHost validates an HTTP Host value before forming an origin.
+func OriginFromHost(scheme, host string) string {
+	host = strings.TrimSpace(host)
+	if host == "" || strings.ContainsAny(host, "/?#@\\ \t\r\n") {
+		return ""
+	}
+	origin, _ := NormalizeOrigin(scheme + "://" + host)
+	return origin
+}
+
+// ConfiguredOriginURL adds the request scheme to a bare configured hostname.
+// Callers validate the result before use so malformed configuration can fail closed.
+func ConfiguredOriginURL(r *http.Request, hostname string, trustProxy bool) string {
+	host := strings.TrimSpace(hostname)
+	if host != "" && !strings.Contains(host, "://") {
+		host = GetScheme(r, trustProxy) + "://" + host
+	}
+	return host
+}
+
 // CanonicalRequestOrigin returns the trusted normalized origin for r.
 // When configuredHostname is set, it takes precedence (using GetScheme if it
 // omits a scheme). Otherwise it uses GetScheme(r, trustProxy) + "://" + r.Host.
 // X-Forwarded-Host is never trusted.
 func CanonicalRequestOrigin(r *http.Request, configuredHostname string, trustProxy bool) string {
-	host := strings.TrimSpace(configuredHostname)
+	host := ConfiguredOriginURL(r, configuredHostname, trustProxy)
 	if host != "" {
-		host = strings.TrimRight(host, "/")
-		if !strings.Contains(host, "://") {
-			host = GetScheme(r, trustProxy) + "://" + host
-		}
-		if norm, ok := NormalizeOrigin(host); ok {
-			return norm
-		}
-		return host
+		origin, _ := NormalizeOrigin(host)
+		return origin
 	}
-	if r == nil || strings.TrimSpace(r.Host) == "" {
+	if r == nil {
 		return ""
 	}
-	candidate := GetScheme(r, trustProxy) + "://" + strings.TrimSpace(r.Host)
-	if norm, ok := NormalizeOrigin(candidate); ok {
-		return norm
-	}
-	return ""
+	return OriginFromHost(GetScheme(r, trustProxy), r.Host)
 }
 
 // IsSecureRequest reports whether auth cookies set for r should carry the
