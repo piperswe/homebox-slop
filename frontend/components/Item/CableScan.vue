@@ -1,7 +1,10 @@
 <script setup lang="ts">
+  import { useI18n } from "vue-i18n";
+  import { Button } from "~/components/ui/button";
   import { useDialog } from "~/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
   import { resolveMoveLabel } from "~/lib/scan/bulk-move";
+  const { t } = useI18n();
   const { openDialog } = useDialog();
   const prefs = useViewPreferences();
   const auth = useAuthContext();
@@ -35,13 +38,13 @@
       );
       if (ticket !== generation) return;
       if ("reason" in result || result.entity.quantity !== 1) {
-        error.value = "No unique single item found in this collection.";
+        error.value = t("cables.ui.scan_no_match");
         return;
       }
       code.value = "";
       await navigateTo("/item/" + result.entity.id + "#cable-profile");
     } catch {
-      if (ticket === generation) error.value = "Unable to check the item. Try again online.";
+      if (ticket === generation) error.value = t("cables.ui.scan_error");
     } finally {
       if (ticket === generation) {
         busy.value = false;
@@ -65,33 +68,25 @@
   }
 </script>
 <template>
-  <form class="flex flex-wrap items-center gap-2" @submit.prevent="resolve(code, 'qr_code')">
-    <button type="button" :disabled="busy" @click="scan">Scan next item</button>
-    <label class="min-w-0 max-w-full"
-      >Asset ID or Homebox QR link<input
+  <form class="grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]" @submit.prevent="resolve(code, 'qr_code')">
+    <label class="cable-label"
+      >{{ $t("cables.ui.scan_code")
+      }}<input
         ref="scanInput"
         v-model="code"
+        class="cable-field min-h-11"
         required
         :readonly="busy"
         :aria-invalid="!!error"
         :aria-describedby="feedbackId"
         @input="error = ''"
     /></label>
-    <button type="submit" :disabled="busy">Find item</button>
-    <p :id="feedbackId" role="status">{{ busy ? "Looking up item…" : error }}</p>
+    <Button type="button" variant="outline" class="min-h-11 border-foreground/70" :disabled="busy" @click="scan">{{
+      $t("cables.ui.scan_next")
+    }}</Button>
+    <Button type="submit" class="min-h-11" :disabled="busy">{{ $t("cables.ui.find_item") }}</Button>
+    <p :id="feedbackId" role="status" class="text-sm sm:col-span-3">
+      {{ busy ? $t("cables.ui.looking_up") : error }}
+    </p>
   </form>
 </template>
-
-<style scoped>
-  input,
-  button {
-    max-width: 100%;
-    min-height: 44px;
-    padding: 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: 0.375rem;
-  }
-  input {
-    display: block;
-  }
-</style>

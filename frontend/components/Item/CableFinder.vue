@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import { useI18n } from "vue-i18n";
+  import { Button } from "~/components/ui/button";
   import CableComponentPicker from "./CableComponentPicker.vue";
   import type {
     CableQuery,
@@ -7,9 +9,38 @@
     CablesSuggestions,
     DevicePort,
   } from "~/lib/api/types/data-contracts";
+  const { t } = useI18n();
+  const { optionLabel, propertyLabel, length } = useCableDisplay();
   const props = defineProps<{ catalog: CablesCatalog; query: CableQuery }>();
   const api = useUserApi();
   const route = useRoute();
+  const reasonKeys = new Map([
+    ["Documented connector and path match", "connector_match"],
+    ["Requested capabilities verified on each selected path", "verified_match"],
+    ["Length unknown", "unknown_length"],
+    ["Unknown connector", "unknown_connector"],
+    ["Target device not specified", "target_unspecified"],
+    ["Unconfirmed keyed geometry", "keying_unconfirmed"],
+    ["Unknown termination", "unknown_termination"],
+    ["Receiver fit not established", "receiver_fit"],
+    ["Termination requires manual fit check", "manual_fit"],
+    ["Module host acceptance unknown", "module_acceptance"],
+    ["Dimensions or pinout unknown", "unknown_dimensions"],
+    ["Polarity unknown", "unknown_polarity"],
+    ["Cable polarity unknown", "unknown_cable_polarity"],
+    ["No confirmed mating rule", "mating_rule"],
+    ["Direction unknown", "unknown_direction"],
+    ["Path type unknown", "unknown_path"],
+    ["Coupling not documented", "undocumented_coupling"],
+    ["Specify a module protocol", "module_protocol"],
+    ["Protocol continuity unknown", "protocol_continuity"],
+    ["Output voltage unknown", "unknown_voltage"],
+    ["Converter limits or operating conditions unknown", "unknown_converter_limits"],
+  ]);
+  function reasonLabel(reason: string) {
+    const key = reasonKeys.get(reason);
+    return key ? t("cables.ui." + key) : propertyLabel(reason, props.catalog.properties);
+  }
   const keys = ["source", "destination"] as const;
   type Side = (typeof keys)[number];
   const socket = (): CablesSocket => ({
@@ -58,7 +89,7 @@
         const res = await api.items.cableConnections(id);
         if (!current) return;
         if (res.error) {
-          message.value = "Could not load ports.";
+          message.value = t("cables.ui.load_ports");
           return;
         }
         ports[side] = res.data.ports.filter(p => !res.data.links.some(l => l.portId === p.id && !l.disconnectedAt));
@@ -103,116 +134,127 @@
       });
       if (ticket !== generation) return;
       if (res.error) {
-        message.value =
-          res.status === 409 ? "A selected port is in use." : "Could not evaluate these ports and filters.";
+        message.value = res.status === 409 ? t("cables.ui.port_in_use") : t("cables.ui.evaluate_ports");
         return;
       }
       results.value = res.data;
-      if (!res.data.routes.length)
-        message.value = "No available route meets these requirements. Check direction, connector fit and evidence.";
+      if (!res.data.routes.length) message.value = t("cables.ui.no_route");
     } finally {
       if (ticket === generation) busy.value = false;
     }
   }
 </script>
 <template>
-  <details class="rounded-lg border p-4" :open="open" @toggle="open = ($event.target as HTMLDetailsElement).open">
-    <summary>Compatibility finder</summary>
-    <form v-if="open" class="space-y-3" @submit.prevent="find">
-      <p>
-        Use available inventory with the minimum length, protocol, signals, evidence requirements and unknown setting
-        from the library filters below. A match does not certify electrical safety.
+  <details
+    class="rounded-lg bg-card p-4 text-card-foreground shadow sm:p-5"
+    :open="open"
+    @toggle="open = ($event.target as HTMLDetailsElement).open"
+  >
+    <summary class="cable-disclosure text-lg">{{ $t("cables.ui.finder") }}</summary>
+    <form v-if="open" class="mt-4 space-y-4 border-t pt-4" @submit.prevent="find">
+      <p class="text-sm text-muted-foreground">
+        {{ $t("cables.ui.finder_help") }}
       </p>
       <div class="grid gap-4 md:grid-cols-2">
-        <fieldset v-for="side in keys" :key="side" class="grid gap-2">
-          <legend class="font-semibold">{{ side === "source" ? "Source" : "Destination" }}</legend>
-          <label><input v-model="deviceMode[side]" type="checkbox" /> Use a saved {{ side }} port</label>
+        <fieldset v-for="side in keys" :key="side" class="grid min-w-0 gap-2 rounded-md border p-3">
+          <legend class="font-semibold">{{ $t("cables.ui." + side) }}</legend>
+          <label class="cable-label"
+            ><input v-model="deviceMode[side]" class="cable-field" type="checkbox" />
+            {{ $t("cables.ui.saved_" + side) }}</label
+          >
           <template v-if="deviceMode[side]">
             <CableComponentPicker
               v-model="sockets[side].deviceId"
               item-id=""
-              :label="side + ' device'"
+              :label="$t('cables.ui.' + side + '_device')"
               snapshot=""
               required
             />
-            <label
-              >{{ side }} port<select v-model="sockets[side].portId" required>
-                <option :value="null">Choose an available port</option>
+            <label class="cable-label"
+              >{{ $t("cables.ui." + side + "_port")
+              }}<select v-model="sockets[side].portId" class="cable-field" required>
+                <option :value="null">{{ $t("cables.ui.choose_port") }}</option>
                 <option v-for="p in ports[side]" :key="p.id" :value="p.id">
-                  {{ p.label || "Unspecified" }} · {{ connector(p.connector) }} · {{ p.role }}
+                  {{ p.label || $t("cables.ui.unspecified") }} · {{ connector(p.connector) }} ·
+                  {{ optionLabel(p.role) }}
                 </option>
               </select></label
             >
           </template>
           <template v-else>
-            <label
-              >{{ side }} connector<select v-model="sockets[side].connector">
+            <label class="cable-label"
+              >{{ $t("cables.ui." + side + "_connector")
+              }}<select v-model="sockets[side].connector" class="cable-field">
                 <option v-for="c in catalog.connectors" :key="c.key" :value="c.key">{{ c.label }}</option>
               </select></label
             >
-            <label
-              >{{ side }} termination<select v-model="sockets[side].termination">
-                <option v-for="t in catalog.terminations" :key="t">{{ t }}</option>
+            <label class="cable-label"
+              >{{ $t("cables.ui." + side + "_termination")
+              }}<select v-model="sockets[side].termination" class="cable-field">
+                <option v-for="termination in catalog.terminations" :key="termination" :value="termination">
+                  {{ optionLabel(termination) }}
+                </option>
               </select></label
             >
-            <label>Keying or dimensions<input v-model.trim="sockets[side].subtype" /></label>
-            <label
-              >Polarity<select v-model="sockets[side].polarity">
-                <option value="">Unknown</option>
-                <option value="positive">Positive</option>
-                <option value="negative">Negative</option>
+            <label class="cable-label"
+              >{{ $t("cables.ui.keying") }}<input v-model.trim="sockets[side].subtype" class="cable-field"
+            /></label>
+            <label class="cable-label"
+              >{{ $t("cables.ui.polarity")
+              }}<select v-model="sockets[side].polarity" class="cable-field">
+                <option value="">{{ optionLabel("unknown") }}</option>
+                <option value="positive">{{ optionLabel("positive") }}</option>
+                <option value="negative">{{ optionLabel("negative") }}</option>
               </select></label
             >
           </template>
         </fieldset>
       </div>
-      <div class="flex flex-wrap items-end gap-2">
-        <label
-          >Additional items<select v-model.number="intermediates">
-            <option :value="0">Single cable</option>
-            <option :value="1">Up to two items</option>
-            <option :value="2">Up to three items</option>
+      <div class="grid items-end gap-2 sm:grid-cols-3 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
+        <label class="cable-label"
+          >{{ $t("cables.ui.additional")
+          }}<select v-model.number="intermediates" class="cable-field">
+            <option :value="0">{{ $t("cables.ui.single_cable") }}</option>
+            <option :value="1">{{ $t("cables.ui.two_items") }}</option>
+            <option :value="2">{{ $t("cables.ui.three_items") }}</option>
           </select></label
         >
-        <label>Input (mV)<input v-model.number="input" type="number" min="1" /></label>
-        <label>Output (mV)<input v-model.number="output" type="number" min="1" /></label>
-        <button type="submit" :disabled="busy || missingPort">Find compatible cables</button>
+        <label class="cable-label"
+          >{{ $t("cables.ui.input") }}<input v-model.number="input" class="cable-field" type="number" min="1"
+        /></label>
+        <label class="cable-label"
+          >{{ $t("cables.ui.output") }}<input v-model.number="output" class="cable-field" type="number" min="1"
+        /></label>
+        <Button type="submit" :disabled="busy || missingPort">{{ $t("cables.ui.find_compatible") }}</Button>
       </div>
-      <p role="status">{{ busy ? "Checking available paths…" : message }}</p>
-      <p v-if="results?.truncated">Candidate limit reached. Some paths were not evaluated.</p>
+      <p role="status">{{ busy ? $t("cables.ui.checking_paths") : message }}</p>
+      <p v-if="results?.truncated">{{ $t("cables.ui.truncated") }}</p>
       <section v-for="confidence in ['verified', 'claimed', 'unknown']" :key="confidence">
         <h3 v-if="results?.routes.some(r => r.confidence === confidence)" class="font-semibold">
-          {{
-            confidence === "verified"
-              ? "Verified requirements"
-              : confidence === "claimed"
-                ? "Documented or claimed"
-                : "Unknown or insufficient evidence"
-          }}
+          {{ $t("cables.ui.confidence_" + confidence) }}
         </h3>
         <article
           v-for="(result, i) in results?.routes.filter(r => r.confidence === confidence)"
           :key="i"
-          class="my-2 rounded border p-3"
+          class="my-2 break-words rounded border p-3"
         >
           <ol class="list-inside list-decimal">
             <li v-for="leg in result.segments" :key="leg.id">
               <NuxtLink :to="'/item/' + leg.id" class="underline">{{ leg.name }}</NuxtLink> · {{ leg.from.label }} ({{
                 connector(leg.from.connector)
-              }}) → {{ leg.to.label }} ({{ connector(leg.to.connector) }}) ·
-              {{ leg.lengthMm == null ? "Unknown length" : leg.lengthMm + " mm" }} ·
-              {{ leg.location || "Location unknown" }}
+              }}) → {{ leg.to.label }} ({{ connector(leg.to.connector) }}) · {{ length(leg.lengthMm) }} ·
+              {{ leg.location || $t("cables.ui.no_location") }}
               <span v-if="leg.configuration">
-                · Configuration {{ leg.configuration.label }}
+                · {{ $t("cables.ui.configuration", { name: leg.configuration.label }) }}
                 <template v-for="tip in leg.configuration.tips" :key="tip.interfaceId">
                   <NuxtLink v-if="tip.itemId" :to="'/item/' + tip.itemId" class="underline">
-                    · Required tip {{ tip.snapshot }}</NuxtLink
+                    · {{ $t("cables.ui.required_tip") }} · {{ tip.snapshot }}</NuxtLink
                   >
                 </template></span
               >
             </li>
           </ol>
-          <p>{{ result.reasons.join(" · ") }}</p>
+          <p>{{ result.reasons.map(reasonLabel).join(" · ") }}</p>
         </article>
       </section>
     </form>
