@@ -23,8 +23,6 @@ type GarageCommandReceipt struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
-	// GroupID holds the value of the "group_id" field.
-	GroupID uuid.UUID `json:"group_id,omitempty"`
 	// Caller holds the value of the "caller" field.
 	Caller string `json:"caller,omitempty"`
 	// Command holds the value of the "command" field.
@@ -37,6 +35,8 @@ type GarageCommandReceipt struct {
 	ResultRef string `json:"result_ref,omitempty"`
 	// ExpiresAt holds the value of the "expires_at" field.
 	ExpiresAt time.Time `json:"expires_at,omitempty"`
+	// GroupID holds the value of the "group_id" field.
+	GroupID uuid.UUID `json:"group_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the GarageCommandReceiptQuery when eager-loading is set.
 	Edges        GarageCommandReceiptEdges `json:"edges"`
@@ -107,12 +107,6 @@ func (_m *GarageCommandReceipt) assignValues(columns []string, values []any) err
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
-		case garagecommandreceipt.FieldGroupID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field group_id", values[i])
-			} else if value != nil {
-				_m.GroupID = *value
-			}
 		case garagecommandreceipt.FieldCaller:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field caller", values[i])
@@ -148,6 +142,12 @@ func (_m *GarageCommandReceipt) assignValues(columns []string, values []any) err
 				return fmt.Errorf("unexpected type %T for field expires_at", values[i])
 			} else if value.Valid {
 				_m.ExpiresAt = value.Time
+			}
+		case garagecommandreceipt.FieldGroupID:
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field group_id", values[i])
+			} else if value != nil {
+				_m.GroupID = *value
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -196,9 +196,6 @@ func (_m *GarageCommandReceipt) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
-	builder.WriteString("group_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.GroupID))
-	builder.WriteString(", ")
 	builder.WriteString("caller=")
 	builder.WriteString(_m.Caller)
 	builder.WriteString(", ")
@@ -216,6 +213,9 @@ func (_m *GarageCommandReceipt) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("expires_at=")
 	builder.WriteString(_m.ExpiresAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("group_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.GroupID))
 	builder.WriteByte(')')
 	return builder.String()
 }

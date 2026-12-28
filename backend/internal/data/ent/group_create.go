@@ -15,7 +15,6 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/export"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/labeltemplate"
@@ -326,21 +325,6 @@ func (_c *GroupCreate) AddValueSnapshots(v ...*ValueSnapshot) *GroupCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddValueSnapshotIDs(ids...)
-}
-
-// AddGarageCommandReceiptIDs adds the "garage_command_receipts" edge to the GarageCommandReceipt entity by IDs.
-func (_c *GroupCreate) AddGarageCommandReceiptIDs(ids ...uuid.UUID) *GroupCreate {
-	_c.mutation.AddGarageCommandReceiptIDs(ids...)
-	return _c
-}
-
-// AddGarageCommandReceipts adds the "garage_command_receipts" edges to the GarageCommandReceipt entity.
-func (_c *GroupCreate) AddGarageCommandReceipts(v ...*GarageCommandReceipt) *GroupCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddGarageCommandReceiptIDs(ids...)
 }
 
 // Mutation returns the GroupMutation object of the builder.
@@ -680,22 +664,6 @@ func (_c *GroupCreate) createSpec() (*Group, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(valuesnapshot.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.GarageCommandReceiptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   group.GarageCommandReceiptsTable,
-			Columns: []string{group.GarageCommandReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(garagecommandreceipt.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
