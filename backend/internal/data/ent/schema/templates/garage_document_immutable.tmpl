@@ -1,0 +1,17 @@
+{{/* Ent v0.14.6 exposes low-level immutable edge mutation setters even
+     though SQL update builders omit those edges. Reject document ownership
+     changes before calling sqlgraph.UpdateNode(s), including mixed metadata
+     edits. Use the supported SQL UpdateSpec extension rather than replacing
+     the complete generated update template or changing global runtime init. */}}
+{{ define "dialect/sql/update/spec/garage_document_immutable" -}}
+{{- if eq $.Name "GarageDocument" }}
+    {{ $mutation := print $.Scope.Receiver ".mutation" }}
+    {{- range $edge := $.Edges }}
+        {{- if $edge.Immutable }}
+            if {{ $mutation }}.{{ $edge.StructField }}Cleared() || len({{ $mutation }}.{{ $edge.StructField }}IDs()) > 0 {
+                return _node, &ValidationError{Name: "{{ $edge.Name }}", err: errors.New("immutable GarageDocument.{{ $edge.Name }} ownership edge cannot be updated")}
+            }
+        {{- end }}
+    {{- end }}
+{{- end -}}
+{{- end }}
