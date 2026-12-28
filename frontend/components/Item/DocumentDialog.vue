@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { definePreviewViewer } from "~/lib/attachments/async-viewer";
   import AttachmentInspector from "./AttachmentInspector.vue";
   import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
   import { Button, buttonVariants } from "@/components/ui/button";
@@ -8,8 +9,8 @@
   import MdiClose from "~icons/mdi/close";
   import MdiDownload from "~icons/mdi/download";
   import MdiDelete from "~icons/mdi/delete";
-  const PdfViewer = defineAsyncComponent(() => import("./PdfViewer.vue"));
-  const TextViewer = defineAsyncComponent(() => import("./TextViewer.vue"));
+  const PdfViewer = definePreviewViewer(() => import("./PdfViewer.vue"));
+  const TextViewer = definePreviewViewer(() => import("./TextViewer.vue"));
 
   const { activeDialog, closeDialog, registerOpenDialogCallback } = useDialog();
 

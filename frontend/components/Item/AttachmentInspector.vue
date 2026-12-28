@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { definePreviewViewer } from "~/lib/attachments/async-viewer";
   import { Button } from "~/components/ui/button";
   import {
     ATTACHMENT_HEAD_BYTES,
@@ -20,8 +21,8 @@
     attachmentPreviewLimits,
   } from "~/lib/attachments/decoder-client";
   import type { DecodedPreview } from "~/decoders/parsers/types";
-  const PdfViewer = defineAsyncComponent(() => import("./PdfViewer.vue"));
-  const DecodedAttachment = defineAsyncComponent(() => import("./DecodedAttachment.vue"));
+  const PdfViewer = definePreviewViewer(() => import("./PdfViewer.vue"));
+  const DecodedAttachment = definePreviewViewer(() => import("./DecodedAttachment.vue"));
 
   const props = defineProps<{
     source: string;

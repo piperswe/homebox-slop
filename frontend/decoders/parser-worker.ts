@@ -25,7 +25,15 @@ async function decode(
   if (PARSER === "compound") return compoundRoute(bytes, hint);
   if (PARSER === "zip") return zipRoute(bytes, limits);
   if (PARSER === "glb") return glb(bytes, limits.triangles);
-  if (PARSER === "3mf") return withArchive(bytes, limits, archive => manufacturingModel(archive, limits.triangles));
+  if (PARSER === "3mf")
+    return withArchive(bytes, limits, async archive => {
+      const format = await archive.classify();
+      return format === "3mf"
+        ? manufacturingModel(archive, limits.triangles)
+        : format === "zip"
+          ? archive.list()
+          : { redirect: format };
+    });
   if (PARSER === "obj") return obj(bytes, limits.triangles);
   if (PARSER === "stl") return stl(bytes, limits.triangles);
   if (PARSER === "office-legacy") {

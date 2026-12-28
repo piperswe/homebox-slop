@@ -246,6 +246,20 @@ await withDecoderBrowser(base.href, async inspect => {
     wasm: false,
   });
   console.log("PASS worker CSP");
+  const renamed = await readFile(new URL("office.odt", import.meta.url));
+  const classified = await inspect(manifest["3mf"].worker, {
+    format: "3mf",
+    input: renamed.toString("base64"),
+    limits: { expansion: 48 * 1024 ** 2, triangles: 500000 },
+  });
+  assert.deepEqual(classified, { redirect: "odt" });
+  const limited = await inspect(manifest["3mf"].worker, {
+    format: "3mf",
+    input: (await readFile(new URL("triangle.3mf", import.meta.url))).toString("base64"),
+    limits: { expansion: 64, triangles: 500000 },
+  });
+  assert.equal(limited.format, "zip");
+  console.log("PASS 3MF archive routing");
 
   for (const [key, format, fixture, verify, source, maxPixels = 24e6, resultFormat = format] of cases) {
     try {

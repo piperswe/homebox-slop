@@ -1,8 +1,9 @@
 <script setup lang="ts">
+  import { definePreviewViewer } from "~/lib/attachments/async-viewer";
   import { Button } from "~/components/ui/button";
   import type { DecodedPreview } from "~/decoders/parsers/types";
-  const AttachmentMarkup = defineAsyncComponent(() => import("./AttachmentMarkup.vue"));
-  const AttachmentMesh = defineAsyncComponent(() => import("./AttachmentMesh.vue"));
+  const AttachmentMarkup = definePreviewViewer(() => import("./AttachmentMarkup.vue"));
+  const AttachmentMesh = definePreviewViewer(() => import("./AttachmentMesh.vue"));
 
   const props = defineProps<{ result: DecodedPreview; title: string }>();
   const section = ref(0);

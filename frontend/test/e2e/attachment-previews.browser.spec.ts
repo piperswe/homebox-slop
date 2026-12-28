@@ -498,3 +498,39 @@ test("loads only the preview assets needed for the active attachment", async ({ 
   expect(workers()).toContainEqual(expect.stringMatching(/^libraw-512\.[a-f0-9]+\.wasm$/));
   await close(dialog);
 });
+
+test("keeps unsaved edits and dialog controls when a preview chunk fails", async ({ page, request, browserName }) => {
+  test.skip(browserName !== "chromium", "Simulates missing production viewer chunks");
+  test.setTimeout(60_000);
+  const fixture = await createFixture(request);
+  const files = [
+    ["notes.txt", "text/plain", Buffer.from("notes"), "View text file", "TextViewer"],
+    ["manual.pdf", "application/pdf", await readFile(fixtureFile("document.pdf")), "View PDF", "PdfViewer"],
+    ["values.json", "application/json", Buffer.from('{"test":true}'), "View attachment", "DecodedAttachment"],
+    ["notes.md", "text/markdown", Buffer.from("# Notes"), "View attachment", "AttachmentMarkup"],
+    ["part.obj", "model/obj", await readFile(fixtureFile("triangle.obj")), "View attachment", "AttachmentMesh"],
+  ] as const;
+  for (const [name, mime, data] of files) await fixture.upload(fixture.itemId, name, "manual", data, mime);
+
+  for (const [name, , , action, chunk] of files) {
+    await page.route(new RegExp(`/preview-${chunk}-[^/]+\\.js$`), route =>
+      chunk === "PdfViewer"
+        ? route.fulfill({ contentType: "text/html", body: "<!doctype html><title>HomeBox</title>" })
+        : route.abort()
+    );
+    await setSessionCookies(page, fixture.session);
+    await page.goto(`/item/${fixture.itemId}/edit`);
+    const input = page.getByRole("textbox", { name: /^Name\b/ });
+    await input.fill("Unsaved attachment edit");
+    const dialog = await openRow(page, name, action);
+    if (action === "View attachment") await dialog.getByRole("button", { name: "Load preview" }).click();
+    await expect(dialog.getByRole("status").filter({ hasText: "Reload HomeBox" })).toBeVisible();
+    await expect(dialog.getByRole("link", { name: "Download" })).toBeVisible();
+    await dialog.getByRole("button", { name: "File information" }).click();
+    await expect(dialog.getByText("SHA-256", { exact: false }).first()).toBeVisible();
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(input).toHaveValue("Unsaved attachment edit");
+    await input.fill("Preview test item");
+    await page.unroute(new RegExp(`/preview-${chunk}-[^/]+\\.js$`));
+  }
+});

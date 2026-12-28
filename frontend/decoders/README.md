@@ -152,3 +152,7 @@ and JavaScript for a worker load when that decoder is needed. WASM is requested
 only for its matching worker. Native HEIF, AVIF or JXL display leaves the fallback
 unloaded unless the original image fails. The build checks the actual inputs
 retained in each worker bundle and checks the production precache.
+
+If a lazy viewer chunk is missing or the browser is offline, the dialog shows
+the reload message in the preview area. The original download, file inspector
+and close controls remain available, and the edit page keeps unsaved values.
