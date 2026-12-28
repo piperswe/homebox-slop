@@ -150,7 +150,16 @@ test("inventory rows are ranked before pagination", async ({ page }) => {
     tags: [],
     items: [
       { id: "case", name: "Carry case", value: 50, withSubItems: { value: 75 }, asOf: "", tagIds: [], quantity: 1 },
-      ...Array.from({ length: 24 }, (_, i) => ({
+      {
+        id: "toolbox",
+        name: "Toolbox",
+        value: 60,
+        withSubItems: { value: 60 },
+        asOf: "2026-01-15",
+        tagIds: [],
+        quantity: 3,
+      },
+      ...Array.from({ length: 23 }, (_, i) => ({
         id: `item-${i}`,
         name: `Item ${i}`,
         value: 60,
@@ -165,15 +174,27 @@ test("inventory rows are ranked before pagination", async ({ page }) => {
 
   const own = page.getByRole("row", { name: /Carry case.*Item only/ });
   const inclusive = page.getByRole("row", { name: /Carry case.*Including sub-items/ });
+  const toolbox = page.getByRole("row", { name: /Toolbox/ });
+  const hint = page.getByText(/Including sub-items adds estimates/);
   await expect(page.getByText("Page 1 of 2")).toBeVisible();
   await expect(inclusive).toBeVisible();
   await expect(own).toHaveCount(0);
+  await expect(toolbox).toHaveCount(1);
+  await expect(toolbox.getByRole("cell").nth(3)).toHaveText("3");
+  await expect(toolbox).toContainText("Jan 15, 2026");
+  await expect(toolbox).not.toContainText(/Item only|Including sub-items/);
   await expect(page.getByText(/Filtered value:.*1,490.*25 records/)).toBeVisible();
 
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByText("Page 2 of 2")).toBeVisible();
   await expect(own).toBeVisible();
   await expect(inclusive).toHaveCount(0);
+  await expect(own.locator("..").getByRole("row")).toHaveCount(1);
+  await expect(hint).toBeVisible();
+
+  await page.getByPlaceholder("Search items").fill("Toolbox");
+  await expect(toolbox).toBeVisible();
+  await expect(hint).toBeHidden();
 });
 
 // Read-only, so it shares the demo account.

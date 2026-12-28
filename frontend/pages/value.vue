@@ -87,6 +87,7 @@
   const filtered = computed(() => (index.value ? summarize(index.value, shown.value) : null));
 
   const rankedRows = computed(() => inventoryRows(shown.value, filters.sort));
+  const hasSubItemRows = computed(() => rankedRows.value.some(row => row.kind === "with-sub-items"));
   const pages = computed(() => Math.max(1, Math.ceil(rankedRows.value.length / PAGE_SIZE)));
   const current = computed(() => Math.min(page.value, pages.value));
   const rows = computed(() => rankedRows.value.slice((current.value - 1) * PAGE_SIZE, current.value * PAGE_SIZE));
@@ -249,7 +250,7 @@
 
             <p v-if="shown.length === 0" class="text-sm">{{ $t("value.no_match") }}</p>
             <template v-else>
-              <p v-if="shown.some(item => item.withSubItems)" class="mb-2 text-sm text-muted-foreground">
+              <p v-if="hasSubItemRows" class="mb-2 text-sm text-muted-foreground">
                 {{ $t("value.table.sub_items_hint") }}
               </p>
               <ValueItemTable :index="index" :rows="rows" :money="money" @tag="filters.tagId = $event" />
