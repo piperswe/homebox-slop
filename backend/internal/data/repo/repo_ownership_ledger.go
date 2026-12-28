@@ -274,7 +274,7 @@ func serviceCostEvent(cost garage.ServiceCost, exponent int, key garage.CostEven
 		categories[line.ID] = category
 		work = append(work, garage.CostPortion{Category: category})
 	}
-	fallback := garage.ServiceCostPortions(nil, work)[0].Category
+	fallback := garage.ServiceCostFallback(work)
 	for _, line := range lines {
 		category := categories[line.ID]
 		if garage.IsReceiptDetail(line.OperationKey) {
