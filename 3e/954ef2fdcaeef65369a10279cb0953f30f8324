@@ -1,0 +1,22 @@
+frontend/test/e2e/box-finder.browser.spec.ts
+  s_63cfe4bc05be83::t_6fb7bdab931642 432,447,450-451,462,465-466,476,485-532
+  s_63cfe4bc05be83::t_5cb31e059b1c0a 396-397,415-416,430-431,433-446,448-449,452-461,463-464,467-475,477-484
+frontend/pages/box-finder.vue
+  s_63cfe4bc05be83::t_053dfe478f70c7 68,110-114,162-163,182,205-211,226,235-236,259-260,268-269,279-280,310-324
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3e954ef2fdcaeef65369a10279cb0953f30f8324",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
