@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -363,8 +364,7 @@ func decodeHash(encodedHash string) (out *params, salt, hash []byte, err error) 
 		return nil, nil, nil, errors.New("unsupported Argon2id hash format")
 	}
 
-	var version int
-	_, err = fmt.Sscanf(vals[2], "v=%d", &version)
+	version, err := parseHashParameter(vals[2], "v=", 32)
 	if err != nil {
 		return nil, nil, nil, errors.New("invalid version segment")
 	}
@@ -372,11 +372,18 @@ func decodeHash(encodedHash string) (out *params, salt, hash []byte, err error) 
 		return nil, nil, nil, fmt.Errorf("unsupported argon2 version: got %d, want %d", version, argon2.Version)
 	}
 
-	out = &params{}
-	_, err = fmt.Sscanf(vals[3], "m=%d,t=%d,p=%d", &out.memory, &out.iterations, &out.parallelism)
-	if err != nil {
+	fields := strings.Split(vals[3], ",")
+	if len(fields) != 3 {
 		return nil, nil, nil, errors.New("invalid params segment")
 	}
+	memory, memoryErr := parseHashParameter(fields[0], "m=", 32)
+	iterations, iterationErr := parseHashParameter(fields[1], "t=", 32)
+	parallelism, parallelismErr := parseHashParameter(fields[2], "p=", 8)
+	if memoryErr != nil || iterationErr != nil || parallelismErr != nil {
+		return nil, nil, nil, errors.New("invalid params segment")
+	}
+
+	out = &params{memory: uint32(memory), iterations: uint32(iterations), parallelism: uint8(parallelism)}
 
 	if out.memory == 0 || out.iterations == 0 || out.parallelism == 0 {
 		return nil, nil, nil, errors.New("invalid Argon2id parameters")
@@ -398,6 +405,14 @@ func decodeHash(encodedHash string) (out *params, salt, hash []byte, err error) 
 	out.keyLength = uint32(len(hash))
 
 	return out, salt, hash, nil
+}
+
+func parseHashParameter(field, prefix string, bits int) (uint64, error) {
+	value, found := strings.CutPrefix(field, prefix)
+	if !found {
+		return 0, errors.New("missing Argon2id parameter prefix")
+	}
+	return strconv.ParseUint(value, 10, bits)
 }
 
 // hashPrefix returns the algorithm prefix of an encoded hash if recognizable, without

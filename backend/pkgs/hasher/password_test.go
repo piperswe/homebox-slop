@@ -114,3 +114,16 @@ func TestHashPasswordRejectsCorruptStoredCredentials(t *testing.T) {
 		}
 	}
 }
+
+func TestDecodeHashRejectsTrailingHeaderData(t *testing.T) {
+	for _, header := range []string{
+		"v=19extra$m=8,t=1,p=1",
+		"v=19$m=8,t=1,p=1extra",
+	} {
+		t.Run(header, func(t *testing.T) {
+			if _, _, _, err := decodeHash("$argon2id$" + header + "$YQ$Yg"); err == nil {
+				t.Fatal("accepted trailing header data")
+			}
+		})
+	}
+}
