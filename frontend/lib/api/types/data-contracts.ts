@@ -2885,7 +2885,7 @@ export interface EntityOut {
   /** @example "0" */
   assetId: string;
   attachments: ItemAttachment[];
-  /** Container-specific fields (for entities whose entity_type.is_location = true) */
+  /** Child locations (for entities whose entity_type.is_location = true). */
   children: EntitySummary[];
   createdAt: Date | string;
   description: string;
@@ -2935,7 +2935,8 @@ export interface EntityOut {
   syncChildEntityLocations: boolean;
   tags: TagSummary[];
   thumbnailId?: string | null;
-  totalPrice: number;
+  /** Active inventory value for this entity's subtree, when computed. */
+  totalPrice?: number | null;
   updatedAt: Date | string;
   warrantyDetails: string;
   warrantyExpires: Date | string;

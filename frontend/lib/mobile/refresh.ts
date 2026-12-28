@@ -1,3 +1,5 @@
+import { createSerialQueue } from "../serial-queue";
+
 /**
  * Reloads one piece of a page. It assigns new data only on success, keeps what is
  * on screen otherwise, and throws to report the failure.
@@ -38,16 +40,21 @@ export function createDataRefresh<T>(
   settled: () => Promise<unknown> = async () => {}
 ) {
   let disposed = false;
+  const queue = createSerialQueue();
 
   return {
-    async handler() {
-      const before = key();
-      await settled();
-      const shown = target.value;
-      const value = await load();
-      if (!disposed && key() === before && target.value === shown) {
-        target.value = value;
-      }
+    handler() {
+      return queue.run(async () => {
+        if (disposed) return;
+        const before = key();
+        await settled();
+        if (disposed || key() !== before) return;
+        const shown = target.value;
+        const value = await load();
+        if (!disposed && key() === before && target.value === shown) {
+          target.value = value;
+        }
+      });
     },
     dispose() {
       disposed = true;

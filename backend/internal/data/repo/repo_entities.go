@@ -275,9 +275,10 @@ type (
 		Attachments []ItemAttachment  `json:"attachments"`
 		Fields      []EntityFieldData `json:"fields"`
 
-		// Container-specific fields (for entities whose entity_type.is_location = true)
-		Children   []EntitySummary `json:"children,omitempty"`
-		TotalPrice float64         `json:"totalPrice,omitempty"`
+		// Child locations (for entities whose entity_type.is_location = true).
+		Children []EntitySummary `json:"children,omitempty"`
+		// Active inventory value for this entity's subtree, when computed.
+		TotalPrice *float64 `json:"totalPrice,omitempty" extensions:"x-nullable,x-omitempty"`
 	}
 
 	// EntityOutCount is used for container listing with child count.
@@ -777,6 +778,15 @@ func (r *EntityRepository) GetOneByGroup(ctx context.Context, gid, id uuid.UUID)
 	if err != nil {
 		recordSpanError(span, err)
 		return out, err
+	}
+
+	if out.EntityType != nil {
+		total, err := r.entitySubtreeValue(ctx, gid, id, out.EntityType.IsLocation)
+		if err != nil {
+			recordSpanError(span, err)
+		} else {
+			out.TotalPrice = &total
+		}
 	}
 
 	// Child locations need the same item count the location list returns,

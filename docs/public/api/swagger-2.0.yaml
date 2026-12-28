@@ -5213,8 +5213,8 @@ definitions:
           $ref: '#/definitions/repo.ItemAttachment'
         type: array
       children:
-        description: Container-specific fields (for entities whose entity_type.is_location
-          = true)
+        description: Child locations (for entities whose entity_type.is_location =
+          true).
         items:
           $ref: '#/definitions/repo.EntitySummary'
         type: array
@@ -5321,7 +5321,10 @@ definitions:
         x-nullable: true
         x-omitempty: true
       totalPrice:
+        description: Active inventory value for this entity's subtree, when computed.
         type: number
+        x-nullable: true
+        x-omitempty: true
       updatedAt:
         type: string
       warrantyDetails:
