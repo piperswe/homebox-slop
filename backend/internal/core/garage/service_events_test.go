@@ -166,3 +166,49 @@ func TestServiceStorageSuspendsRidingPromptsOnly(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, ScheduleCompleted, got.State)
 }
+
+func TestReviewOrderedReportsSameVisit(t *testing.T) {
+	rule := ServiceConditionRule{ID: uuid.New(), RevisionID: uuid.New(), Target: ServiceTarget{Operation: "brakes", Effect: testInspectEffect}, Signal: "ordered_pad_measurement", Comparison: ServiceConditionMinimum, Threshold: "2", Unit: "mm"}
+	const day = "2026-12-01"
+	first := ServiceConditionObservation{ID: uuid.New(), Target: rule.Target, Signal: rule.Signal, At: serviceDate(day), Value: "1", Unit: "mm", Verified: true}
+	first.At.Visit, first.At.Order = uuid.New(), 1
+	later := first
+	later.ID, later.At.Order, later.Value = uuid.New(), 2, "6"
+	tests := []struct {
+		name   string
+		change func(*ServiceConditionObservation, *ServiceConditionObservation)
+		state  ScheduleState
+	}{
+		{"explicit order", func(_, _ *ServiceConditionObservation) {}, ScheduleUpcoming},
+		{"matching time order", func(a, b *ServiceConditionObservation) { a.At.LocalTime = "09:00"; b.At.LocalTime = "09:01" }, ScheduleUpcoming},
+		{"same minute distinct order", func(a, b *ServiceConditionObservation) { a.At.LocalTime = "09:00"; b.At.LocalTime = "09:00" }, ScheduleUpcoming},
+		{"equal order", func(a, b *ServiceConditionObservation) { b.At.Order = a.At.Order }, ScheduleReview},
+		{"no order", func(a, b *ServiceConditionObservation) { a.At.Order, b.At.Order = 0, 0 }, ScheduleReview},
+		{"missing one order", func(a, _ *ServiceConditionObservation) { a.At.Order = 0 }, ScheduleReview},
+		{"different order scope", func(a, b *ServiceConditionObservation) { a.At.OrderMeter, b.At.OrderMeter = uuid.New(), uuid.New() }, ScheduleReview},
+		{"contradictory timestamp", func(a, b *ServiceConditionObservation) { a.At.LocalTime = "10:00"; b.At.LocalTime = "09:00" }, ScheduleReview},
+		{"contradictory visit date", func(a, _ *ServiceConditionObservation) {
+			a.At.Dates = ServiceDateRange{Earliest: "2026-12-02", Latest: "2026-12-02"}
+		}, ScheduleReview},
+		{"unverified later observation", func(_, b *ServiceConditionObservation) { b.Verified = false }, ScheduleReview},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			a, b := first, later
+			tc.change(&a, &b)
+			for _, rows := range [][]ServiceConditionObservation{{a, b}, {b, a}} {
+				out, err := EvaluateServiceCondition(rule, ServiceIntervalInputs{Today: testToday}, rows)
+				require.NoError(t, err)
+				require.Equal(t, tc.state, out.State)
+				if tc.state == ScheduleReview {
+					require.Equal(t, []string{"uncertain_measurement_chronology"}, out.Reasons)
+					require.Nil(t, out.Observation)
+				} else {
+					require.NotNil(t, out.Observation)
+					require.Equal(t, later.ID, out.Observation.ID)
+					require.Equal(t, later.ID, out.Occurrence.ContextID)
+				}
+			}
+		})
+	}
+}
