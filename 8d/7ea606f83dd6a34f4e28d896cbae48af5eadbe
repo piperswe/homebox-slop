@@ -1,0 +1,31 @@
+frontend/components/App/ScannerModal.vue
+  s_63cfe4bc05be83::t_139c7f4d4544f8 299,447
+frontend/components/Garage/WheelsPanel.vue
+  s_63cfe4bc05be83::t_a643a31057e91c 70,482-488
+frontend/composables/use-box-camera.test.ts
+  s_63cfe4bc05be83::t_c8883673d6f9e3 99-107
+frontend/composables/use-box-camera.ts
+  s_63cfe4bc05be83::t_82a5b570345413 95,97
+frontend/composables/use-quick-add.test.ts
+  s_63cfe4bc05be83::t_b8ae708d3e6288 116-130
+frontend/composables/use-quick-add.ts
+  s_63cfe4bc05be83::t_1722f50d7832d6 452
+frontend/pages/quick-add.vue
+  s_63cfe4bc05be83::t_44feef9b489a59 20-21,38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8d7ea606f83dd6a34f4e28d896cbae48af5eadbe",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
