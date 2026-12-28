@@ -6,8 +6,10 @@ import (
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
+	"errors"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schema/mixins"
+	"math"
 )
 
 // EntityTemplate holds the schema definition for the EntityTemplate entity.
@@ -40,7 +42,13 @@ func (EntityTemplate) Fields() []ent.Field {
 		// ------------------------------------
 		// Default values for item fields
 		field.Float("default_quantity").
-			Default(1),
+			Default(1).
+			Validate(func(quantity float64) error {
+				if quantity < 0 || math.IsNaN(quantity) || math.IsInf(quantity, 0) {
+					return errors.New("default quantity must be a finite non-negative number")
+				}
+				return nil
+			}),
 		field.Bool("default_insured").
 			Default(false),
 

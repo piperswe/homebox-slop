@@ -303,12 +303,12 @@ func (CableReceipt) Mixin() []ent.Mixin { return []ent.Mixin{mixins.BaseMixin{}}
 func (CableReceipt) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("group_id", uuid.UUID{}).Immutable(),
-		field.String("caller"),
-		field.String("command"),
-		field.String("request_key"),
-		field.String("digest"),
-		field.String("result_ref"),
-		field.Time("expires_at"),
+		field.String("caller").Immutable(),
+		field.String("command").Immutable(),
+		field.String("request_key").Immutable(),
+		field.String("digest").Immutable(),
+		field.String("result_ref").Immutable(),
+		field.Time("expires_at").Immutable(),
 	}
 }
 

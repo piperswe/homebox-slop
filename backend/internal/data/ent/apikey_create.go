@@ -196,6 +196,11 @@ func (_c *APIKeyCreate) check() error {
 	if _, ok := _c.mutation.CableScope(); !ok {
 		return &ValidationError{Name: "cable_scope", err: errors.New(`ent: missing required field "APIKey.cable_scope"`)}
 	}
+	if v, ok := _c.mutation.CableScope(); ok {
+		if err := apikey.CableScopeValidator(v); err != nil {
+			return &ValidationError{Name: "cable_scope", err: fmt.Errorf(`ent: validator failed for field "APIKey.cable_scope": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Name(); !ok {
 		return &ValidationError{Name: "name", err: errors.New(`ent: missing required field "APIKey.name"`)}
 	}

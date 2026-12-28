@@ -139,6 +139,8 @@ var (
 	NotesValidator func(string) error
 	// DefaultDefaultQuantity holds the default value on creation for the "default_quantity" field.
 	DefaultDefaultQuantity float64
+	// DefaultQuantityValidator is a validator for the "default_quantity" field. It is called by the builders before save.
+	DefaultQuantityValidator func(float64) error
 	// DefaultDefaultInsured holds the default value on creation for the "default_insured" field.
 	DefaultDefaultInsured bool
 	// DefaultNameValidator is a validator for the "default_name" field. It is called by the builders before save.

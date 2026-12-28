@@ -3,6 +3,7 @@ package schema
 import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -13,6 +14,12 @@ import (
 type GarageConnectorGrant struct{ ent.Schema }
 
 func (GarageConnectorGrant) Mixin() []ent.Mixin { return []ent.Mixin{mixins.BaseMixin{}} }
+
+func (GarageConnectorGrant) Annotations() []schema.Annotation {
+	return []schema.Annotation{entsql.Checks(map[string]string{
+		"garage_connector_grants_rate_count_check": "rate_count BETWEEN 0 AND 12",
+	})}
+}
 
 func (GarageConnectorGrant) Fields() []ent.Field {
 	return []ent.Field{
@@ -28,7 +35,7 @@ func (GarageConnectorGrant) Fields() []ent.Field {
 		field.Time("last_sync_at").Optional().Nillable(),
 		field.Time("source_clock").Optional().Nillable(),
 		field.Time("rate_window").Optional().Nillable(),
-		field.Int("rate_count").Default(0).NonNegative(),
+		field.Int("rate_count").Default(0).NonNegative().Max(12),
 	}
 }
 

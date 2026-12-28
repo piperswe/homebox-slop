@@ -407,6 +407,11 @@ func (_c *EntityTemplateCreate) check() error {
 	if _, ok := _c.mutation.DefaultQuantity(); !ok {
 		return &ValidationError{Name: "default_quantity", err: errors.New(`ent: missing required field "EntityTemplate.default_quantity"`)}
 	}
+	if v, ok := _c.mutation.DefaultQuantity(); ok {
+		if err := entitytemplate.DefaultQuantityValidator(v); err != nil {
+			return &ValidationError{Name: "default_quantity", err: fmt.Errorf(`ent: validator failed for field "EntityTemplate.default_quantity": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.DefaultInsured(); !ok {
 		return &ValidationError{Name: "default_insured", err: errors.New(`ent: missing required field "EntityTemplate.default_insured"`)}
 	}

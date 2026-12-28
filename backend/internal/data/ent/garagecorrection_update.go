@@ -11,10 +11,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/user"
 )
 
 // GarageCorrectionUpdate is the builder for updating GarageCorrection entities.
@@ -36,40 +34,9 @@ func (_u *GarageCorrectionUpdate) SetUpdatedAt(v time.Time) *GarageCorrectionUpd
 	return _u
 }
 
-// SetActorID sets the "actor_id" field.
-func (_u *GarageCorrectionUpdate) SetActorID(v uuid.UUID) *GarageCorrectionUpdate {
-	_u.mutation.SetActorID(v)
-	return _u
-}
-
-// SetNillableActorID sets the "actor_id" field if the given value is not nil.
-func (_u *GarageCorrectionUpdate) SetNillableActorID(v *uuid.UUID) *GarageCorrectionUpdate {
-	if v != nil {
-		_u.SetActorID(*v)
-	}
-	return _u
-}
-
-// ClearActorID clears the value of the "actor_id" field.
-func (_u *GarageCorrectionUpdate) ClearActorID() *GarageCorrectionUpdate {
-	_u.mutation.ClearActorID()
-	return _u
-}
-
-// SetActor sets the "actor" edge to the User entity.
-func (_u *GarageCorrectionUpdate) SetActor(v *User) *GarageCorrectionUpdate {
-	return _u.SetActorID(v.ID)
-}
-
 // Mutation returns the GarageCorrectionMutation object of the builder.
 func (_u *GarageCorrectionUpdate) Mutation() *GarageCorrectionMutation {
 	return _u.mutation
-}
-
-// ClearActor clears the "actor" edge to the User entity.
-func (_u *GarageCorrectionUpdate) ClearActor() *GarageCorrectionUpdate {
-	_u.mutation.ClearActor()
-	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -131,34 +98,29 @@ func (_u *GarageCorrectionUpdate) sqlSave(ctx context.Context) (_node int, err e
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(garagecorrection.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if _u.mutation.ActorCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   garagecorrection.ActorTable,
-			Columns: []string{garagecorrection.ActorColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	if _u.mutation.EntityCleared() || len(_u.mutation.EntityIDs()) > 0 {
+		return _node, &ValidationError{Name: "entity", err: errors.New("immutable GarageCorrection.entity edge cannot be updated")}
 	}
-	if nodes := _u.mutation.ActorIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   garagecorrection.ActorTable,
-			Columns: []string{garagecorrection.ActorColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	if _u.mutation.ActorCleared() || len(_u.mutation.ActorIDs()) > 0 {
+		return _node, &ValidationError{Name: "actor", err: errors.New("immutable GarageCorrection.actor edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageCorrection.created_at field cannot be updated")}
+	}
+	if _, set := _u.mutation.ActorLabel(); set {
+		return _node, &ValidationError{Name: "actor_label", err: errors.New("immutable GarageCorrection.actor_label field cannot be updated")}
+	}
+	if _, set := _u.mutation.Historical(); set {
+		return _node, &ValidationError{Name: "historical", err: errors.New("immutable GarageCorrection.historical field cannot be updated")}
+	}
+	if _, set := _u.mutation.Reason(); set {
+		return _node, &ValidationError{Name: "reason", err: errors.New("immutable GarageCorrection.reason field cannot be updated")}
+	}
+	if _, set := _u.mutation.OldValue(); set {
+		return _node, &ValidationError{Name: "old_value", err: errors.New("immutable GarageCorrection.old_value field cannot be updated")}
+	}
+	if _, set := _u.mutation.NewValue(); set {
+		return _node, &ValidationError{Name: "new_value", err: errors.New("immutable GarageCorrection.new_value field cannot be updated")}
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -186,40 +148,9 @@ func (_u *GarageCorrectionUpdateOne) SetUpdatedAt(v time.Time) *GarageCorrection
 	return _u
 }
 
-// SetActorID sets the "actor_id" field.
-func (_u *GarageCorrectionUpdateOne) SetActorID(v uuid.UUID) *GarageCorrectionUpdateOne {
-	_u.mutation.SetActorID(v)
-	return _u
-}
-
-// SetNillableActorID sets the "actor_id" field if the given value is not nil.
-func (_u *GarageCorrectionUpdateOne) SetNillableActorID(v *uuid.UUID) *GarageCorrectionUpdateOne {
-	if v != nil {
-		_u.SetActorID(*v)
-	}
-	return _u
-}
-
-// ClearActorID clears the value of the "actor_id" field.
-func (_u *GarageCorrectionUpdateOne) ClearActorID() *GarageCorrectionUpdateOne {
-	_u.mutation.ClearActorID()
-	return _u
-}
-
-// SetActor sets the "actor" edge to the User entity.
-func (_u *GarageCorrectionUpdateOne) SetActor(v *User) *GarageCorrectionUpdateOne {
-	return _u.SetActorID(v.ID)
-}
-
 // Mutation returns the GarageCorrectionMutation object of the builder.
 func (_u *GarageCorrectionUpdateOne) Mutation() *GarageCorrectionMutation {
 	return _u.mutation
-}
-
-// ClearActor clears the "actor" edge to the User entity.
-func (_u *GarageCorrectionUpdateOne) ClearActor() *GarageCorrectionUpdateOne {
-	_u.mutation.ClearActor()
-	return _u
 }
 
 // Where appends a list predicates to the GarageCorrectionUpdate builder.
@@ -311,34 +242,29 @@ func (_u *GarageCorrectionUpdateOne) sqlSave(ctx context.Context) (_node *Garage
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(garagecorrection.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if _u.mutation.ActorCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   garagecorrection.ActorTable,
-			Columns: []string{garagecorrection.ActorColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	if _u.mutation.EntityCleared() || len(_u.mutation.EntityIDs()) > 0 {
+		return _node, &ValidationError{Name: "entity", err: errors.New("immutable GarageCorrection.entity edge cannot be updated")}
 	}
-	if nodes := _u.mutation.ActorIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   garagecorrection.ActorTable,
-			Columns: []string{garagecorrection.ActorColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	if _u.mutation.ActorCleared() || len(_u.mutation.ActorIDs()) > 0 {
+		return _node, &ValidationError{Name: "actor", err: errors.New("immutable GarageCorrection.actor edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageCorrection.created_at field cannot be updated")}
+	}
+	if _, set := _u.mutation.ActorLabel(); set {
+		return _node, &ValidationError{Name: "actor_label", err: errors.New("immutable GarageCorrection.actor_label field cannot be updated")}
+	}
+	if _, set := _u.mutation.Historical(); set {
+		return _node, &ValidationError{Name: "historical", err: errors.New("immutable GarageCorrection.historical field cannot be updated")}
+	}
+	if _, set := _u.mutation.Reason(); set {
+		return _node, &ValidationError{Name: "reason", err: errors.New("immutable GarageCorrection.reason field cannot be updated")}
+	}
+	if _, set := _u.mutation.OldValue(); set {
+		return _node, &ValidationError{Name: "old_value", err: errors.New("immutable GarageCorrection.old_value field cannot be updated")}
+	}
+	if _, set := _u.mutation.NewValue(); set {
+		return _node, &ValidationError{Name: "new_value", err: errors.New("immutable GarageCorrection.new_value field cannot be updated")}
 	}
 	_node = &GarageCorrection{config: _u.config}
 	_spec.Assign = _node.assignValues

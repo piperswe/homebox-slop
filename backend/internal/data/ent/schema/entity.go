@@ -3,6 +3,7 @@ package schema
 import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -34,6 +35,15 @@ func (Entity) Indexes() []ent.Index {
 }
 
 // Fields of the Entity.
+func (Entity) Annotations() []schema.Annotation {
+	return []schema.Annotation{entsql.Checks(map[string]string{
+		"entities_garage_disposition_kind_check":      "garage_disposition_kind IN ('', 'sale', 'gift', 'other', 'unknown')",
+		"entities_garage_disposition_precision_check": "garage_disposition_precision IN ('', 'day', 'month', 'year', 'unknown')",
+		"entities_garage_disposition_date_check":      "((garage_disposition_precision IN ('', 'unknown') AND garage_disposition_date = '') OR (substr(garage_disposition_date, 1, 4) BETWEEN '0100' AND '9999' AND length(garage_disposition_date) = CASE garage_disposition_precision WHEN 'day' THEN 10 WHEN 'month' THEN 7 WHEN 'year' THEN 4 END))",
+		"entities_garage_disposition_notes_check":     "length(garage_disposition_notes) <= 1000 AND ((garage_disposition_kind = '' AND garage_disposition_precision = '' AND garage_disposition_notes = '') OR (garage_disposition_kind <> '' AND garage_disposition_precision <> '' AND ((garage_disposition_kind = 'sale' AND garage_disposition_precision = 'day' AND sold_date IS NOT NULL) OR ((garage_disposition_kind <> 'sale' OR garage_disposition_precision <> 'day') AND sold_date IS NULL))))",
+	})}
+}
+
 func (Entity) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("import_ref").

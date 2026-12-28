@@ -433,12 +433,25 @@ func (_q *GarageCommandReceiptQuery) loadGroup(ctx context.Context, query *Group
 }
 
 func (_q *GarageCommandReceiptQuery) sqlCount(ctx context.Context) (int, error) {
-	_spec := _q.querySpec()
-	_spec.Node.Columns = _q.ctx.Fields
-	if len(_q.ctx.Fields) > 0 {
-		_spec.Unique = _q.ctx.Unique != nil && *_q.ctx.Unique
+	q := _q.Clone()
+	if len(q.ctx.Fields) > 0 && (q.ctx.Unique == nil || !*q.ctx.Unique) {
+		q.ctx.Fields = nil
 	}
-	return sqlgraph.CountNodes(ctx, _q.driver, _spec)
+	inner := q.sqlQuery(ctx)
+	if err := inner.Err(); err != nil {
+		return 0, err
+	}
+	outer := sql.Dialect(q.driver.Dialect()).Select(sql.Count("*")).From(inner.As("counted"))
+	query, args := outer.Query()
+	if err := outer.Err(); err != nil {
+		return 0, err
+	}
+	rows := &sql.Rows{}
+	if err := q.driver.Query(ctx, query, args, rows); err != nil {
+		return 0, err
+	}
+	defer rows.Close()
+	return sql.ScanInt(rows)
 }
 
 func (_q *GarageCommandReceiptQuery) querySpec() *sqlgraph.QuerySpec {
