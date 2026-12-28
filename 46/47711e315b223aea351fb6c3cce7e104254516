@@ -1,0 +1,19 @@
+frontend/components/Item/AttachmentInspector.vue
+  s_1516813cfd21bf::t_60e0f5ffec807d 40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4647711e315b223aea351fb6c3cce7e104254516",
+  "prompts": {},
+  "sessions": {
+    "s_1516813cfd21bf": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bdf5-434a-79c2-9654-5ef2755eef51",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
