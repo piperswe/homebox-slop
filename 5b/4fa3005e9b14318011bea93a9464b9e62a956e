@@ -1,0 +1,27 @@
+backend/app/api/handlers/v1/v1_ctrl_tags.go
+  s_63cfe4bc05be83::t_bda1939aaeafcc 75
+backend/app/api/request_validation_test.go
+  s_63cfe4bc05be83::t_68def931f7775e 171-204
+backend/internal/data/repo/repo_tags.go
+  s_63cfe4bc05be83::t_2f47bb876a9042 143-145,147,149-153,162,437,555,564-567
+backend/internal/data/repo/repo_tags_test.go
+  s_63cfe4bc05be83::t_140ad21aa73154 340-367
+backend/internal/mcp/tools/tags.go
+  s_63cfe4bc05be83::t_2ae1ec6fff192a 5-6,129-131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5b4fa3005e9b14318011bea93a9464b9e62a956e",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
