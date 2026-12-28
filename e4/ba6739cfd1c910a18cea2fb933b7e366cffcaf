@@ -1,0 +1,21 @@
+frontend/components/Garage/ServicePackageDirectory.vue
+  s_63cfe4bc05be83::t_8a2b97c1c0ee44 34,123,166-174,181-185,200
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_63cfe4bc05be83::t_ff6ef8f53c429a 900-954
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e4ba6739cfd1c910a18cea2fb933b7e366cffcaf",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
