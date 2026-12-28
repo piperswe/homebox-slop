@@ -198,12 +198,14 @@ test.describe("label template editor", () => {
       await page.getByRole("button", { name: "Add Text", exact: true }).click();
       await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
       // Exercise the app's actual client-side router, without a document reload.
-      await page.evaluate(async id => {
+      const navigation = page.evaluate(async id => {
         const root = document.getElementById("__nuxt") as HTMLElement & {
           __vue_app__: { config: { globalProperties: { $router: { push: (path: string) => Promise<unknown> } } } };
         };
         await root.__vue_app__.config.globalProperties.$router.push(`/label-templates/${id}/edit`);
       }, second);
+      await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+      await navigation;
       await expect(page).toHaveURL(`/label-templates/${second}/edit`);
       await page.getByRole("tab", { name: /Layers/ }).click();
       await expect(page.getByRole("complementary", { name: "Inspector" }).getByRole("listitem")).toHaveCount(0);
@@ -228,6 +230,56 @@ test.describe("label template editor", () => {
       headers: { Authorization: token },
     });
     expect((await fetched.json()).height).toBe(15.24);
+  });
+
+  test("save preserves the canvas and edits made while the request is pending", async ({ page }) => {
+    const canvas = await page.locator("canvas.lower-canvas").elementHandle();
+    const name = page.getByRole("textbox", { name: "Template name", exact: true });
+    await name.fill("Fixture first save");
+    await page.getByRole("button", { name: "Add Text", exact: true }).click();
+
+    const started = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    await page.route(`**/api/v1/label-templates/${templateId}`, async route => {
+      if (route.request().method() !== "PUT") return route.continue();
+      started.resolve();
+      await release.promise;
+      await route.continue();
+    });
+    try {
+      const saved = page.waitForResponse(
+        response => response.request().method() === "PUT" && response.url().endsWith(`/label-templates/${templateId}`)
+      );
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await started.promise;
+      await name.fill("Fixture newer draft");
+      release.resolve();
+      expect((await saved).ok()).toBeTruthy();
+      await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
+      await expect(name).toHaveValue("Fixture newer draft");
+      await expect(page.getByText("Unsaved changes", { exact: true })).toBeVisible();
+      expect(await canvas?.evaluate(element => element.isConnected)).toBeTruthy();
+      await page.getByRole("link", { name: "Back to label templates" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
+      await expect(page).toHaveURL(`/label-templates/${templateId}/edit`);
+      await expect(name).toHaveValue("Fixture newer draft");
+    } finally {
+      release.resolve();
+    }
+  });
+
+  test("sanitized fixed barcode input reflects its saved value", async ({ page }) => {
+    await page.getByRole("button", { name: "Add Barcode", exact: true }).click();
+    await page.getByRole("menuitem", { name: /EAN-13/ }).hover();
+    await expect(page.getByRole("menuitem", { name: "Asset ID" })).toBeVisible();
+    await page.getByRole("menuitem", { name: /Fixed value/ }).click();
+    const value = page.locator("#barcode-fixed-value");
+    await value.fill("123");
+    await value.press("Tab");
+    await expect(value).toHaveValue("123");
+    await value.fill("12a3");
+    await value.press("Tab");
+    await expect(value).toHaveValue("123");
   });
 
   test("tool rail menus open next to their buttons", async ({ page }) => {

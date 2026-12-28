@@ -31,6 +31,8 @@ interface TextboxInternals {
   graphemeSplit(text: string): string[];
 }
 
+const frameWidthControls = new WeakSet<Textbox>();
+
 const originalTextHeight = Symbol.for("homebox.fabric.originalTextHeight");
 type FrameSupportPrototype = TextboxInternals & { [originalTextHeight]?: TextboxInternals["calcTextHeight"] };
 
@@ -88,6 +90,27 @@ export function installTextFrameSupport() {
  * those handles would do nothing there.
  */
 export function applyTextFrame(obj: FrameTextbox) {
+  if (!frameWidthControls.has(obj)) {
+    frameWidthControls.add(obj);
+    for (const handle of [obj.controls.ml, obj.controls.mr]) {
+      if (!handle) continue;
+      const resize = handle.actionHandler;
+      if (!resize) continue;
+      handle.actionHandler = (event, transform, x, y) => {
+        if (!isTextFrame(obj)) return resize(event, transform, x, y);
+        const data = obj.data;
+        obj.data = { ...data, fixedWidth: null };
+        try {
+          const changed = resize(event, transform, x, y);
+          obj.data.fixedWidth = changed ? obj.width : data?.fixedWidth;
+          return changed;
+        } catch (error) {
+          obj.data = data;
+          throw error;
+        }
+      };
+    }
+  }
   const frame = isTextFrame(obj);
   obj.setControlsVisibility({ mt: frame, mb: frame });
   obj.initDimensions();

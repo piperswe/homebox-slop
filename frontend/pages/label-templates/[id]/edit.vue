@@ -34,9 +34,10 @@
     withLabelBorder,
     type LabelBorder,
   } from "~/components/LabelTemplate/Editor/label-border";
+  import { validLabelTemplate, validSheetGeometry } from "~/lib/label-template-validation";
   import { changePreset } from "~/lib/label-preset";
   import { readAutoLength, withAutoLength } from "~/components/LabelTemplate/auto-length";
-  import type { EntitySummary, LabelmakerSheetLayout } from "~/lib/api/types/data-contracts";
+  import type { EntitySummary, LabelmakerSheetLayout, LabelTemplateOut } from "~/lib/api/types/data-contracts";
 
   definePageMeta({
     middleware: ["auth"],
@@ -50,7 +51,12 @@
     title: computed(() => `HomeBox | ${t("components.label_template.editor.title")}`),
   });
 
-  const { template, pending, refresh, scopeKey } = useLabelTemplate(templateId);
+  const { template, pending, scopeKey } = useLabelTemplate(templateId);
+  const savedTemplate = shallowRef<LabelTemplateOut | null>(null);
+  const confirm = useConfirm();
+  const { readOnly } = useConnectivity();
+  let active = true;
+  onBeforeUnmount(() => (active = false));
   const { update } = useLabelTemplateActions();
   const { presets } = useLabelPresets();
   const { title: presetTitle } = useLabelPresetLookup();
@@ -99,9 +105,8 @@
   const offsetY = ref(0);
   const selectedPreset = computed(() => presets.value?.find(p => p.key === settings.preset) ?? null);
 
-  function loadFromTemplate() {
-    const tpl = template.value;
-    if (!tpl || tpl.id !== templateId.value) return;
+  function loadFromTemplate(tpl: LabelTemplateOut) {
+    savedTemplate.value = tpl;
     settings.name = tpl.name;
     settings.description = tpl.description ?? "";
     settings.width = tpl.width;
@@ -117,14 +122,21 @@
     offsetY.value = tpl.offsetY ?? 0;
   }
 
-  watch(template, loadFromTemplate, { immediate: true });
+  watch(scopeKey, () => (savedTemplate.value = null), { flush: "sync" });
+  watch(
+    [template, scopeKey],
+    ([tpl]) => {
+      if (!savedTemplate.value && tpl?.id === templateId.value) loadFromTemplate(tpl);
+    },
+    { immediate: true }
+  );
 
   // A custom layout is measured for one sheet; picking another preset drops it
   // so the new preset's layout applies.
   watch(
     () => settings.preset,
     preset => {
-      const tpl = template.value;
+      const tpl = savedTemplate.value;
       const saved = {
         preset: tpl?.preset || "",
         width: tpl?.width ?? settings.width,
@@ -135,7 +147,7 @@
       const change = changePreset(preset, saved, presets.value ?? []);
       Object.assign(settings, change.settings);
       autoLength.value = change.autoLength;
-      if (change.dropSheetLayout) sheetLayout.value = null;
+      sheetLayout.value = change.dropSheetLayout ? null : tpl?.sheetLayout ? { ...tpl.sheetLayout } : null;
     }
   );
 
@@ -162,7 +174,7 @@
   }
 
   const isDirty = computed(() => {
-    const tpl = template.value;
+    const tpl = savedTemplate.value;
     if (!tpl) return false;
     const settingsChanged =
       settings.name !== tpl.name ||
@@ -178,6 +190,14 @@
     const canvasChanged = stableStringify(localCanvasData.value) !== stableStringify(tpl.canvasData ?? {});
     return settingsChanged || canvasChanged;
   });
+
+  async function confirmDiscard() {
+    if (!isDirty.value) return true;
+    return !(await confirm.open(t("components.label_template.editor.confirm_discard"))).isCanceled;
+  }
+
+  onBeforeRouteLeave(confirmDiscard);
+  onBeforeRouteUpdate((to, from) => (to.params.id === from.params.id ? true : confirmDiscard()));
 
   useEventListener(window, "beforeunload", (e: BeforeUnloadEvent) => {
     if (isDirty.value) e.preventDefault();
@@ -245,7 +265,7 @@
   }
 
   function handleCanvasUpdate(data: Record<string, unknown>) {
-    if (template.value?.id !== templateId.value) return;
+    if (savedTemplate.value?.id !== templateId.value) return;
     // Fabric serialises only its own objects; keep the label-level settings with them.
     localCanvasData.value = withAutoLength(withLabelBorder(data, border), autoLength.value);
     nextTick(() => refreshLayers());
@@ -262,29 +282,7 @@
   const quickFields = ["name", "asset_id", "location", "location_path", "serial_number", "tags", "current_date"];
 
   function handleInsertField(fieldName: string) {
-    const canvas = canvasRef.value?.getCanvas();
-    if (!canvas) return;
-
-    const activeObject = canvas.getActiveObject();
-    if (!activeObject || activeObject.type?.toLowerCase() !== "textbox") return;
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const textbox = activeObject as any;
-    const placeholder = `{{${fieldName}}}`;
-
-    if (textbox.isEditing) {
-      const selectionStart = textbox.selectionStart || 0;
-      const selectionEnd = textbox.selectionEnd || 0;
-      const currentText = textbox.text || "";
-      textbox.set("text", currentText.substring(0, selectionStart) + placeholder + currentText.substring(selectionEnd));
-      textbox.selectionStart = selectionStart + placeholder.length;
-      textbox.selectionEnd = selectionStart + placeholder.length;
-    } else {
-      textbox.set("text", (textbox.text || "") + placeholder);
-    }
-
-    canvas.renderAll();
-    canvasRef.value?.updateSelectedObject({});
+    canvasRef.value?.insertField(fieldName);
   }
 
   function handleAlign(target: AlignTarget) {
@@ -324,41 +322,73 @@
   // Save / test print
   // ---------------------------------------------------------------------------
   async function handleSave(): Promise<boolean> {
-    if (!template.value) return false;
+    if (!savedTemplate.value || !canvasReady.value || isSaving.value || readOnly.value) return false;
+    canvasRef.value?.commitTextEditing();
     if (!settings.name.trim()) {
       toast.error(t("components.label_template.validation.name_required"));
       return false;
     }
 
+    const outputFormat = (savedTemplate.value.outputFormat as "png" | "pdf") || "png";
+    if (!validLabelTemplate({ ...settings, outputFormat })) {
+      toast.error(t("components.label_template.validation.invalid_settings"));
+      return false;
+    }
+    if (!validSheetGeometry(sheetLayout.value, offsetX.value, offsetY.value)) {
+      toast.error(t("components.label_template.editor.sheet.invalid"));
+      return false;
+    }
+
+    const id = templateId.value;
+    const scope = scopeKey.value;
+    const current = () => active && scope === scopeKey.value && id === templateId.value;
+    settings.name = settings.name.trim();
     isSaving.value = true;
     try {
-      await update(templateId.value, {
-        id: templateId.value,
-        name: settings.name.trim(),
+      const saved = await update(id, {
+        id,
+        name: settings.name,
         description: settings.description,
         width: settings.width,
         height: settings.height,
         preset: settings.preset || "",
         isShared: settings.isShared,
-        outputFormat: (template.value.outputFormat as "png" | "pdf") || "png",
+        outputFormat,
         dpi: settings.dpi,
         canvasData: localCanvasData.value,
         sheetLayout: sheetLayout.value,
         offsetX: offsetX.value,
         offsetY: offsetY.value,
       });
+      if (!current()) return false;
+      if (!saved || saved.id !== id) throw new Error("Missing saved label template");
+      savedTemplate.value = saved;
       toast.success(t("components.label_template.toast.updated"));
-      await refresh();
       return true;
     } catch {
-      toast.error(t("components.label_template.toast.update_failed"));
+      if (current()) toast.error(t("components.label_template.toast.update_failed"));
       return false;
     } finally {
-      isSaving.value = false;
+      if (current()) isSaving.value = false;
     }
   }
 
-  const canTestPrint = computed(() => !!previewItem.value && labelPrinting.value);
+  const canvasReady = ref(false);
+  watch(scopeKey, () => {
+    canvasReady.value = false;
+    isSaving.value = false;
+    isTestPrinting.value = false;
+    selectedObject.value = null;
+  });
+
+  function onCanvasReady() {
+    canvasReady.value = true;
+    refreshLayers();
+  }
+
+  const canTestPrint = computed(
+    () => !!previewItem.value && labelPrinting.value && !readOnly.value && canvasReady.value
+  );
   const testPrintHint = computed(() => {
     if (!labelPrinting.value) return t("components.label_template.editor.toast.test_print_needs_server");
     if (!previewItem.value) return t("components.label_template.editor.toast.test_print_needs_item");
@@ -366,24 +396,31 @@
   });
 
   async function handleTestPrint() {
-    if (!previewItem.value || !labelPrinting.value) return;
+    const preview = previewItem.value?.id;
+    if (!preview || !canTestPrint.value || isSaving.value || isTestPrinting.value) return;
+    const id = templateId.value;
+    const scope = scopeKey.value;
+    const current = () => active && scope === scopeKey.value && id === templateId.value;
+    canvasRef.value?.commitTextEditing();
     isTestPrinting.value = true;
     try {
       // The printer renders the saved template, so persist pending edits first.
       if (isDirty.value) {
         const ok = await handleSave();
-        if (!ok) return;
+        if (!ok || isDirty.value) return;
       }
-      const result = await printLabels(templateId.value, [previewItem.value.id], 1);
+      if (!current() || readOnly.value || previewItem.value?.id !== preview) return;
+      const result = await printLabels(id, [preview], 1);
+      if (!current()) return;
       if (result?.success) {
         toast.success(result.message || t("components.label_template.editor.toast.test_print_sent"));
       } else {
         toast.error(result?.message || t("components.label_template.editor.toast.test_print_failed"));
       }
     } catch {
-      toast.error(t("components.label_template.editor.toast.test_print_failed"));
+      if (current()) toast.error(t("components.label_template.editor.toast.test_print_failed"));
     } finally {
-      isTestPrinting.value = false;
+      if (current()) isTestPrinting.value = false;
     }
   }
 
@@ -412,11 +449,11 @@
 
 <template>
   <BaseContainer class="max-w-none">
-    <div v-if="pending" class="flex items-center justify-center py-12">
+    <div v-if="pending && !savedTemplate" class="flex items-center justify-center py-12">
       <div class="text-muted-foreground">{{ $t("global.loading") }}</div>
     </div>
 
-    <template v-else-if="template && template.id === templateId">
+    <template v-else-if="savedTemplate && savedTemplate.id === templateId">
       <!-- Header -->
       <h1 class="sr-only">{{ settings.name }}</h1>
       <div class="mb-3 flex flex-wrap items-center gap-3 rounded-lg border bg-card px-3 py-2">
@@ -469,7 +506,7 @@
             variant="outline"
             size="sm"
             class="h-9"
-            :disabled="!canTestPrint || isTestPrinting"
+            :disabled="!canTestPrint || isTestPrinting || isSaving"
             :title="testPrintHint"
             @click="handleTestPrint"
           >
@@ -477,7 +514,7 @@
             <MdiPrinterPos v-else class="mr-2 size-4" />
             {{ $t("components.label_template.editor.header.test_print") }}
           </Button>
-          <Button v-write-guard :disabled="isSaving" class="h-9" @click="handleSave">
+          <Button v-write-guard :disabled="isSaving || !canvasReady" class="h-9" @click="handleSave">
             <MdiContentSave class="mr-2 size-4" />
             {{ $t("global.save") }}
           </Button>
@@ -487,7 +524,7 @@
       <div class="flex flex-col gap-3 lg:flex-row lg:items-start">
         <!-- Tool rail -->
         <LabelTemplateEditorToolRail
-          :has-selection="!!selectedObject"
+          :has-selection="selectionCount > 0"
           :selection-count="selectionCount"
           :can-undo="canUndo"
           :can-redo="canRedo"
@@ -550,7 +587,7 @@
                 :ruler-unit="unit === 'mm' ? 'metric' : 'imperial'"
                 @update:canvas-data="handleCanvasUpdate"
                 @selection-changed="handleSelectionChanged"
-                @loaded="refreshLayers"
+                @loaded="onCanvasReady"
                 @load-error="toast.error(t('components.template.toast.load_failed'))"
               />
 
