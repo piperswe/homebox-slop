@@ -93,6 +93,8 @@ describe("cached data", () => {
     try {
       await entered.promise;
       latest = saveRetention(30, storage);
+      await new Promise<void>(resolve => setTimeout(resolve, 0));
+      expect(storage.open).toHaveBeenCalledTimes(1);
       expect(writes).toEqual(["1"]);
     } finally {
       release.resolve();
