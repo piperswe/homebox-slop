@@ -31,3 +31,32 @@ func TestCanonicalResourcePreservesExactEscapedPath(t *testing.T) {
 		require.Empty(t, canonicalResource(raw), raw)
 	}
 }
+
+func TestLegacyOAuthResourceClaimsUseCanonicalOrigin(t *testing.T) {
+	const resource = "https://example.test/mcp"
+	const legacyResource = "HTTPS://Example.Test:0443/mcp"
+	provider := NewProvider("synthetic-test-pepper-at-least-32-bytes-long")
+	client, err := provider.RegisterClient(ClientMetadata{RedirectURIs: []string{testCallbackURI}})
+	require.NoError(t, err)
+	clientHash := provider.clientHash(client.ClientID)
+	legacy := provider.issueTokens(clientHash, legacyResource, "synthetic-session", []string{ScopeInventoryRead})
+
+	info, err := provider.VerifyAccessToken(legacy.AccessToken, resource)
+	require.NoError(t, err)
+	require.Equal(t, legacyResource, info.Resource)
+	for _, requested := range []string{"", resource} {
+		pair, err := provider.ExchangeRefreshToken(client, legacy.RefreshToken, requested)
+		require.NoError(t, err)
+		info, err := provider.VerifyAccessToken(pair.AccessToken, resource)
+		require.NoError(t, err)
+		require.Equal(t, resource, info.Resource)
+	}
+
+	for _, invalid := range []string{"/mcp", resource + "?", "https://user@example.test/mcp"} {
+		pair := provider.issueTokens(clientHash, invalid, "synthetic-session", []string{ScopeInventoryRead})
+		_, err := provider.VerifyAccessToken(pair.AccessToken, resource)
+		require.Error(t, err)
+		_, err = provider.ExchangeRefreshToken(client, pair.RefreshToken, "")
+		require.Error(t, err)
+	}
+}

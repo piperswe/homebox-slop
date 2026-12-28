@@ -47,7 +47,7 @@ func TestLegacyNotifiersSkipRemovedMembers(t *testing.T) {
 			_, err = f.repos.Groups.RemoveMember(sc, sc.GID, member.ID, sc.UID)
 			require.NoError(t, err)
 			_, err = f.repos.Notifiers.Update(sc, member.ID, stale.ID, repo.NotifierUpdate{
-				Name: "Must remain unchanged", IsActive: true, URL: new("generic+" + sink.URL + "/changed"),
+				Name: "Must remain unchanged", IsActive: false, URL: new("generic+" + sink.URL + "/changed"),
 			})
 			require.True(t, ent.IsNotFound(err), "%v", err)
 
@@ -89,6 +89,10 @@ func TestLegacyNotifiersSkipRemovedMembers(t *testing.T) {
 			activeURLs := make(map[uuid.UUID]string, len(active))
 			for _, destination := range active {
 				activeURLs[destination.ID] = destination.URL
+				if destination.ID == stale.ID {
+					require.Equal(t, stale.Name, destination.Name)
+					require.True(t, destination.IsActive)
+				}
 			}
 			require.Equal(t, map[uuid.UUID]string{owner.ID: owner.URL, stale.ID: stale.URL}, activeURLs)
 			allowed, err = store.CanSend(sc, scope)

@@ -117,4 +117,7 @@ func TestOIDCRejectsUnavailableConfiguredOrigin(t *testing.T) {
 	require.Error(t, err)
 	require.Equal(t, [4]string{}, [4]string{baseURL, nonce, verifier, state})
 	require.Empty(t, callback.Result().Cookies())
+	identity, err := p.verifyCallback("https://", "nonce", "verifier", req)
+	require.ErrorContains(t, err, "origin is unavailable")
+	require.Empty(t, identity)
 }

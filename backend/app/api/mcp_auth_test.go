@@ -366,7 +366,19 @@ func TestMCPUnavailableOriginRejectsKnownEndpoints(t *testing.T) {
 			router.ServeHTTP(rec, req)
 			require.Equal(t, http.StatusBadRequest, rec.Code, endpoint.path)
 			require.Contains(t, rec.Body.String(), "invalid_request")
+			require.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
 			require.Empty(t, rec.Header().Get("WWW-Authenticate"))
 		}
+	}
+	for _, endpoint := range []struct {
+		path   string
+		status int
+	}{
+		{"/mcp/oauth/unknown", http.StatusNotFound},
+		{"/mcp/oauth/token", http.StatusMethodNotAllowed},
+	} {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, endpoint.path, nil))
+		require.Equal(t, endpoint.status, rec.Code)
 	}
 }
