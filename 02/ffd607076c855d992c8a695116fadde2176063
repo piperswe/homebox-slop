@@ -1,0 +1,27 @@
+backend/pkgs/labelmaker/template_renderer.go
+  s_63cfe4bc05be83::t_72a2a4387cdd73 561-562,627-639,660,803-804,830-834,836,870-871,896,899
+frontend/test/e2e/label-editor.browser.spec.ts
+  s_63cfe4bc05be83::t_cd7a5b75514a2b 253-347
+backend/pkgs/labelmaker/template_renderer_frame_test.go
+  s_63cfe4bc05be83::t_72a2a4387cdd73 87-120
+backend/pkgs/labelmaker/auto_length.go
+  s_63cfe4bc05be83::t_72a2a4387cdd73 168
+frontend/components/LabelTemplate/Editor/TransformPanel.vue
+  s_63cfe4bc05be83::t_1c8676b0a58f6b 43-45,64-66,81-83,94-97,180
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "02ffd607076c855d992c8a695116fadde2176063",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
