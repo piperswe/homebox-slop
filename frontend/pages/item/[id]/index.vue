@@ -46,11 +46,11 @@
   import { DialogID } from "~/components/ui/dialog-provider/utils";
   import BaseContainer from "@/components/Base/Container.vue";
   import ItemImageDialog from "~/components/Item/ImageDialog.vue";
-  import ItemPdfDialog from "~/components/Item/PdfDialog.vue";
+  import ItemDocumentDialog from "~/components/Item/DocumentDialog.vue";
   import ItemVideoDialog from "~/components/Item/VideoDialog.vue";
   import ItemVideoUploadDialog from "~/components/Item/VideoUploadDialog.vue";
   import ItemAttachmentUploadControls from "~/components/Item/AttachmentUploadControls.vue";
-  import { isVideoAttachment } from "~/lib/attachments/media";
+  import { isTextAttachment, isVideoAttachment } from "~/lib/attachments/media";
   import { withAdded } from "~/lib/attachments/upload";
   import ItemDuplicateSettings from "~/components/Item/DuplicateSettings.vue";
   import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -255,7 +255,7 @@
     }
     return (
       item.value.attachments.reduce((acc, cur) => {
-        if (cur.type === "photo" && !isVideoAttachment(cur)) {
+        if (cur.type === "photo" && !isVideoAttachment(cur) && !isTextAttachment(cur)) {
           const photo: Photo = {
             originalSrc: api.authURL(`/entities/${item.value!.id}/attachments/${cur.id}`),
             originalType: cur.mimeType,
@@ -808,7 +808,7 @@
     <Title>{{ item.name }}</Title>
 
     <ItemImageDialog />
-    <ItemPdfDialog />
+    <ItemDocumentDialog />
     <ItemVideoDialog @deleted="onVideoDeleted" />
     <ItemVideoUploadDialog />
     <Dialog :dialog-id="DialogID.DuplicateTemporarySettings">

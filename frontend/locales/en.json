@@ -384,6 +384,13 @@
                 "search_placeholder": "Type to search…",
                 "searching": "Searching…"
             },
+            "text_viewer": {
+                "description": "Contents of the attached text file",
+                "empty": "This text file is empty.",
+                "loading": "Loading text preview…",
+                "load_failed": "This text file could not be displayed. You can still download it.",
+                "truncated": "Showing the first 256 KiB. Download the file to read the rest."
+            },
             "upload_controls": {
                 "add_photo": "Add Photo",
                 "attach_file": "Attach File",
@@ -2502,6 +2509,7 @@
             "open_link": "Open link in a new tab",
             "view_image": "View Image",
             "view_pdf": "View PDF",
+            "view_text": "View text file",
             "lookup_barcode": "Scan / Lookup Product Barcode",
             "lookup_applied": "Applied. Save the item to keep the changes.",
             "view_video": "View video"

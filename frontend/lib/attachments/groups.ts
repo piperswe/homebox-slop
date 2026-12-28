@@ -1,6 +1,6 @@
 import type { ItemAttachment } from "../api/types/data-contracts";
 import { AttachmentTypes } from "../api/types/non-generated";
-import { isVideoAttachment } from "./media";
+import { isTextAttachment, isVideoAttachment } from "./media";
 
 const groups = [
   { type: AttachmentTypes.Manual, label: "items.manuals" },
@@ -20,7 +20,7 @@ export function groupAttachments(attachments: ItemAttachment[]) {
   const result = groups.map(group => ({ ...group, attachments: [] as ItemAttachment[] }));
   for (const attachment of attachments) {
     if (attachment.type === "thumbnail") continue;
-    if (attachment.type === "photo" && !isVideoAttachment(attachment)) continue;
+    if (attachment.type === "photo" && !isVideoAttachment(attachment) && !isTextAttachment(attachment)) continue;
     const group =
       result.find(g => g.type === attachment.type) ?? result.find(g => g.type === AttachmentTypes.Attachment)!;
     group.attachments.push(attachment);

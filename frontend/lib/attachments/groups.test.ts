@@ -23,3 +23,11 @@ test("keeps old videos and unknown categories visible without treating them as p
   const groups = groupAttachments([legacyVideo, unknown]);
   expect(groups).toMatchObject([{ type: AttachmentTypes.Attachment, attachments: [legacyVideo, unknown] }]);
 });
+
+test("lists text categorized as a photo while leaving SVG photos in the gallery", () => {
+  const text = { ...attachment("photo", "text/plain; charset=utf-8"), id: "text", title: "workshop.txt" };
+  const svg = { ...attachment("photo", "text/plain; charset=utf-8"), id: "svg", title: "logo.SVG" };
+  expect(groupAttachments([text, svg])).toEqual([
+    { type: AttachmentTypes.Attachment, label: "items.attachments", attachments: [text] },
+  ]);
+});

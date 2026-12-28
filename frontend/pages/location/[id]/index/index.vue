@@ -4,7 +4,7 @@
   import type { AnyDetail, Details } from "~~/components/global/DetailsSection/types";
   import { filterZeroValues } from "~~/components/global/DetailsSection/types";
   import { groupAttachments } from "~/lib/attachments/groups";
-  import { isVideoAttachment } from "~/lib/attachments/media";
+  import { isTextAttachment, isVideoAttachment } from "~/lib/attachments/media";
   import MdiMapMarker from "~icons/mdi/map-marker";
   import MdiPlus from "~icons/mdi/plus";
   import MdiPencil from "~icons/mdi/pencil";
@@ -34,7 +34,7 @@
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
   import ItemAttachmentsList from "~/components/Item/AttachmentsList.vue";
   import ItemImageDialog from "~/components/Item/ImageDialog.vue";
-  import ItemPdfDialog from "~/components/Item/PdfDialog.vue";
+  import ItemDocumentDialog from "~/components/Item/DocumentDialog.vue";
   import ItemVideoDialog from "~/components/Item/VideoDialog.vue";
   import LocationCard from "~/components/Location/Card.vue";
   import TagChip from "~/components/Tag/Chip.vue";
@@ -127,7 +127,7 @@
       return [];
     }
     return location.value.attachments.reduce((acc, cur) => {
-      if (cur.type === "photo" && !isVideoAttachment(cur)) {
+      if (cur.type === "photo" && !isVideoAttachment(cur) && !isTextAttachment(cur)) {
         const photo: Photo = {
           originalSrc: api.authURL(`/entities/${location.value!.id}/attachments/${cur.id}`),
           originalType: cur.mimeType,
@@ -242,7 +242,7 @@
 <template>
   <div>
     <ItemImageDialog />
-    <ItemPdfDialog />
+    <ItemDocumentDialog />
     <ItemVideoDialog @deleted="removeAttachment" />
 
     <div v-if="location">
