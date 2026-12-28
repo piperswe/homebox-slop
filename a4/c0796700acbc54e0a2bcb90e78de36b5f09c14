@@ -1,0 +1,19 @@
+frontend/test/e2e/search-index-progress.browser.spec.ts
+  s_d165075b80c29f::t_7cbd77a1332a51 75-198
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a4c0796700acbc54e0a2bcb90e78de36b5f09c14",
+  "prompts": {},
+  "sessions": {
+    "s_d165075b80c29f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba98-eeec-7bf3-8837-9d23ca7f3d0d",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

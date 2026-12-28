@@ -1,0 +1,83 @@
+backend/app/api/search_progress_test.go
+  s_6a530cdfaa14e8::t_5bfdfab9ee0324 8,10,30-36,43-46,58-69,75-78
+backend/internal/data/search/embed/admission.go
+  s_7448655adb4d08::t_ad113b39e75a95 161-179,181-183
+backend/internal/data/search/embed/provider.go
+  s_7448655adb4d08::t_39036eaddad9c7 9,215-216,218,221
+backend/internal/data/search/progress.go
+  s_7448655adb4d08::t_370d4d72e78066 24-30,102,105
+backend/internal/data/search/worker_progress.go
+  s_14d0f693315efd::t_05f377ff45f977 1-130
+backend/internal/data/search/worker_progress_test.go
+  s_14d0f693315efd::t_47998e3892c1ea 1-236
+backend/app/api/static/docs/docs.go
+  s_14d0f693315efd::t_36ecc4d344c1ae 29364-29366,29387-29422
+backend/app/api/static/docs/openapi-3.json
+  s_14d0f693315efd::t_fff2495f440c6d 30554-30556,30577-30612
+backend/app/api/static/docs/openapi-3.yaml
+  s_14d0f693315efd::t_bf344cc196cff3 19809-19810,19822-19848
+backend/app/api/static/docs/swagger.json
+  s_14d0f693315efd::t_8515de30ee2920 29361-29363,29384-29419
+backend/app/api/static/docs/swagger.yaml
+  s_14d0f693315efd::t_8abda61f1a6a8f 11019-11020,11033-11059
+backend/internal/data/search/embedding.go
+  s_7448655adb4d08::t_62abd6b1415543 145-147,161-162,345,383,743,749,757-761,800,805,921,932,946,957,989
+docs/public/api/openapi-3.0.json
+  s_14d0f693315efd::t_a2eb9cfdaf6d4c 30554-30556,30577-30612
+docs/public/api/openapi-3.0.yaml
+  s_14d0f693315efd::t_b30c78ba38a9c2 19809-19810,19822-19848
+docs/public/api/swagger-2.0.json
+  s_14d0f693315efd::t_b53376f7befa90 29361-29363,29384-29419
+docs/public/api/swagger-2.0.yaml
+  s_14d0f693315efd::t_4406cbcf11ccba 11019-11020,11033-11059
+frontend/lib/api/classes/stats.ts
+  s_14d0f693315efd::t_f2a4f7ea624f8b 4-18,26
+frontend/locales/en.json
+  s_cfb812f022ff3f::t_b95c028ce77441 3628,3632-3648
+frontend/locales/nb-NO.json
+  s_cfb812f022ff3f::t_173d3296d783b7 3610,3614-3630
+frontend/pages/reports/search-index.vue
+  s_cfb812f022ff3f::t_71545859040572 72,143-167
+frontend/test/e2e/search-index-progress.browser.spec.ts
+  s_14d0f693315efd::t_66f1b5a8578b99 1-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5138e4b8931d5214bc1f79094ced64821e3d55e7",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_6a530cdfaa14e8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "038a5768-4896-486a-85c2-3f5e6569cb98",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_7448655adb4d08": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bb0f-f4f5-7ee3-878d-76b216ddeaf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_cfb812f022ff3f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "795a3135-ea94-43d7-aad1-c39a5be2d72c",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
