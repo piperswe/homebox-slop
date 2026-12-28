@@ -185,8 +185,12 @@ func (d scheduleData) evaluateScheduleTasks(input garage.ServiceIntervalInputs, 
 			if err != nil {
 				return nil, err
 			}
+			taskDay, err := scheduleOccurrenceDay([]*ent.ScheduleContext{c}, status.Occurrence, input.Today, now)
+			if err != nil {
+				return nil, err
+			}
 			statuses = append(statuses, garage.ServicePlanProgress{
-				PlanID: plan.ID, ServiceIntervalProgress: status.ServiceIntervalProgress, Window: status.Window,
+				PlanID: plan.ID, ServiceIntervalProgress: status.ServiceIntervalProgress, Window: status.Window, CompletionToday: &taskDay,
 				CompletionID: status.CompletionID, ChecklistLinkID: status.ChecklistLinkID,
 			})
 		}
