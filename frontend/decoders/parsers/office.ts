@@ -232,11 +232,15 @@ function* paragraphsIn(node: XMLNode): Generator<XMLNode> {
 
 function paragraphs(node: XMLNode, word = false) {
   let text = "";
+  let separator = "";
   for (const paragraph of paragraphsIn(node)) {
-    text += paragraphText(paragraph, word).slice(0, MAX_TEXT - text.length) + "\n";
-    if (text.length >= MAX_TEXT) break;
+    const next = separator + paragraphText(paragraph, word);
+    const remaining = MAX_TEXT - text.length;
+    if (next.length > remaining) return { text: (text + next.slice(0, remaining)).trimEnd(), partial: true };
+    text += next;
+    separator = "\n";
   }
-  return text.trimEnd();
+  return { text: text.trimEnd(), partial: false };
 }
 
 function officeMarkup(root: XMLNode, word: boolean): { html: string; partial: boolean } {
@@ -257,7 +261,7 @@ function officeMarkup(root: XMLNode, word: boolean): { html: string; partial: bo
   let partial = false;
   const escapes: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\n": "<br>", "\t": "&emsp;" };
   function render(node: XMLNode): string {
-    if (++blocks > 20_000 || used >= MAX_TEXT) {
+    if (++blocks > 20_000) {
       partial = true;
       return "";
     }
@@ -288,19 +292,30 @@ export async function officeArchive(archive: PreviewArchive, format: string): Pr
     const root = parseXML(await archive.text(format === "docx" ? "word/document.xml" : "content.xml"));
     const word = format === "docx";
     const { html, partial } = officeMarkup(root, word);
-    return { format, sections: [{ title: format.toUpperCase(), text: paragraphs(root, word), html }], partial };
+    const extracted = paragraphs(root, word);
+    return {
+      format,
+      sections: [{ title: format.toUpperCase(), text: extracted.text, html }],
+      partial: partial || extracted.partial,
+    };
   }
   if (format === "odp") {
     const root = parseXML(await archive.text("content.xml"));
     const sections = [];
+    let partial = false;
     for (const slide of descendants(root, "page")) {
-      if (sections.length === MAX_PAGES) break;
+      if (sections.length === MAX_PAGES) {
+        partial = true;
+        break;
+      }
+      const extracted = paragraphs(slide);
+      partial ||= extracted.partial;
       sections.push({
         title: slide.attrs["draw:name"] || String(sections.length + 1),
-        text: paragraphs(slide),
+        text: extracted.text,
       });
     }
-    return { format, sections, partial: sections.length === MAX_PAGES };
+    return { format, sections, partial };
   }
   const presentation = parseXML(await archive.text("ppt/presentation.xml"));
   const relationships = parseXML(await archive.text("ppt/_rels/presentation.xml.rels"));
@@ -310,15 +325,21 @@ export async function officeArchive(archive: PreviewArchive, format: string): Pr
       .map(node => [node.attrs.Id, node.attrs.Target])
   );
   const sections = [];
+  let partial = false;
   for (const slide of descendants(presentation, "sldId")) {
-    if (sections.length === MAX_PAGES) break;
     const target = targets.get(slide.attrs["r:id"]);
     if (!target || !/^(?:\/ppt\/)?slides\/[\w.-]+\.xml$/.test(target)) continue;
+    if (sections.length === MAX_PAGES) {
+      partial = true;
+      break;
+    }
     const root = parseXML(await archive.text(target.startsWith("/") ? target.slice(1) : "ppt/" + target));
+    const extracted = paragraphs(root, true);
+    partial ||= extracted.partial;
     sections.push({
       title: String(sections.length + 1),
-      text: paragraphs(root, true),
+      text: extracted.text,
     });
   }
-  return { format, sections, partial: sections.length === MAX_PAGES };
+  return { format, sections, partial };
 }

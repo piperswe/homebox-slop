@@ -18,6 +18,7 @@ it.each(["body", "html", "recipients", "attachments", "combined"] as const)(
         text: body,
         html,
         headers: [],
+        headerLines: [],
         to: [{ name: "Readers", group: Array.from({ length: recipientCount - 1 }, () => address) }],
         cc: [address],
         attachments: Array.from({ length: attachmentCount }, () => ({
@@ -25,9 +26,8 @@ it.each(["body", "html", "recipients", "attachments", "combined"] as const)(
           mimeType: "text/plain",
           disposition: "attachment" as const,
           content: new ArrayBuffer(0),
-          encoding: "base64",
         })),
-      } as Parameters<typeof previewEml>[0]);
+      });
       const msg = previewMsg({
         dataType: "msg",
         body,
@@ -91,5 +91,14 @@ it.each([
   const bytes = new TextEncoder().encode(`To: ${header}\r\nSubject: Example\r\n\r\nBody`);
   const result = await eml(bytes);
   expect(result.sections?.[0]?.rows).toContainEqual(["To", expected]);
+  expect(result.partial).toBe(false);
+});
+
+it("shows a name-only sender and omits empty recipients", async () => {
+  const bytes = new TextEncoder().encode("From: Jane Doe\r\nTo: <>, Team: <>, bob@example.net;\r\nCc: <>\r\n\r\nBody");
+  const result = await eml(bytes);
+  expect(result.sections?.[0]?.rows).toContainEqual(["From", "Jane Doe"]);
+  expect(result.sections?.[0]?.rows).toContainEqual(["To", "bob@example.net"]);
+  expect(result.sections?.[0]?.rows?.some(([label]) => label === "Cc")).toBe(false);
   expect(result.partial).toBe(false);
 });

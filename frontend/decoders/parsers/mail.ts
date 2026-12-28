@@ -14,16 +14,17 @@ const MAX_MAIL_ENTRIES = 50;
 
 export function previewEml(email: Awaited<ReturnType<PostalMime["parse"]>>): DecodedPreview {
   const recipients = [email.to, email.cc, email.bcc].map(addresses =>
-    addresses?.flatMap(address => address.group ?? [address])
+    addresses
+      ?.flatMap(address => address.group ?? [address])
+      .map(address => address.address || address.name)
+      .filter(Boolean)
   );
   let remaining = MAX_MAIL_ENTRIES;
   const recipientRows = recipients.flatMap((addresses, index) => {
     if (!addresses?.length) return [];
     const selected = addresses.slice(0, remaining);
     remaining -= selected.length;
-    return selected.length
-      ? [[["To", "Cc", "Bcc"][index]!, selected.map(address => address.address || address.name).join(", ")]]
-      : [];
+    return selected.length ? [[["To", "Cc", "Bcc"][index]!, selected.join(", ")]] : [];
   });
   return {
     format: "eml",
@@ -36,7 +37,7 @@ export function previewEml(email: Awaited<ReturnType<PostalMime["parse"]>>): Dec
       {
         title: email.subject ?? "EML",
         rows: [
-          ["From", email.from?.address ?? ""],
+          ["From", email.from?.address || email.from?.name || ""],
           ...recipientRows,
           ["Date", email.date ?? ""],
           ...email.attachments.slice(0, MAX_MAIL_ENTRIES).map(part => ["Attachment", part.filename ?? part.mimeType]),
