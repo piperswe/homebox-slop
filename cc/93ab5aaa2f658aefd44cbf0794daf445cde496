@@ -1,0 +1,23 @@
+frontend/decoders/raster-worker.ts
+  s_14d0f693315efd::t_bb12af3b6edfaa 35-36,39,41,59,62,92-97
+frontend/test/fixtures/attachment-previews/README.md
+  s_14d0f693315efd::t_a03e8a47880f0d 40-43
+frontend/test/fixtures/attachment-previews/run-gate.mjs
+  s_14d0f693315efd::t_fc4dd9a3660274 264-293
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cc93ab5aaa2f658aefd44cbf0794daf445cde496",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
