@@ -770,7 +770,7 @@ func TestIsGroupReadyForImport_BlocksUserCreatedRows(t *testing.T) {
 	})
 
 	t.Run("notifier blocks", func(t *testing.T) {
-		g, err := tRepos.Groups.GroupCreate(ctx, "ready-not-"+fk.Str(4), uuid.Nil)
+		g, err := tRepos.Groups.GroupCreate(ctx, "ready-not-"+fk.Str(4), tUser.ID)
 		require.NoError(t, err)
 		_, err = tRepos.Notifiers.Create(ctx, g.ID, tUser.ID, repo.NotifierCreate{
 			Name:     "n",
@@ -1031,7 +1031,7 @@ func TestRejectUnmappedFKColumns(t *testing.T) {
 func TestExportOmitsNotifierURLs(t *testing.T) {
 	ctx := context.Background()
 
-	g, err := tRepos.Groups.GroupCreate(ctx, "export-notifier-"+fk.Str(4), uuid.Nil)
+	g, err := tRepos.Groups.GroupCreate(ctx, "export-notifier-"+fk.Str(4), tUser.ID)
 	require.NoError(t, err)
 
 	const secretURL = "smtp://user:s3cret-pass@mail.example:25/?fromAddress=a@example.com&toAddresses=b@example.com"
