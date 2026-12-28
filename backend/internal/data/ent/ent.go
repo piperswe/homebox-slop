@@ -14,8 +14,12 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/apikey"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcategory"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcleanupjob"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentpreference"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmenttarget"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentuploadreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableassertion"
@@ -186,8 +190,12 @@ func checkColumn(t, c string) error {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
 			apikey.Table:                      apikey.ValidColumn,
 			attachment.Table:                  attachment.ValidColumn,
+			attachmentcategory.Table:          attachmentcategory.ValidColumn,
 			attachmentcleanupjob.Table:        attachmentcleanupjob.ValidColumn,
 			attachmentexportpin.Table:         attachmentexportpin.ValidColumn,
+			attachmentpreference.Table:        attachmentpreference.ValidColumn,
+			attachmenttarget.Table:            attachmenttarget.ValidColumn,
+			attachmentuploadreceipt.Table:     attachmentuploadreceipt.ValidColumn,
 			authroles.Table:                   authroles.ValidColumn,
 			authtokens.Table:                  authtokens.ValidColumn,
 			cableassertion.Table:              cableassertion.ValidColumn,

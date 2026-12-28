@@ -15,8 +15,12 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/apikey"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcategory"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcleanupjob"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentpreference"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmenttarget"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentuploadreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableassertion"
@@ -140,8 +144,12 @@ const (
 	// Node types.
 	TypeAPIKey                      = "APIKey"
 	TypeAttachment                  = "Attachment"
+	TypeAttachmentCategory          = "AttachmentCategory"
 	TypeAttachmentCleanupJob        = "AttachmentCleanupJob"
 	TypeAttachmentExportPin         = "AttachmentExportPin"
+	TypeAttachmentPreference        = "AttachmentPreference"
+	TypeAttachmentTarget            = "AttachmentTarget"
+	TypeAttachmentUploadReceipt     = "AttachmentUploadReceipt"
 	TypeAuthRoles                   = "AuthRoles"
 	TypeAuthTokens                  = "AuthTokens"
 	TypeCableAssertion              = "CableAssertion"
@@ -1060,24 +1068,41 @@ func (m *APIKeyMutation) ResetEdge(name string) error {
 // AttachmentMutation represents an operation that mutates the Attachment nodes in the graph.
 type AttachmentMutation struct {
 	config
-	op               Op
-	typ              string
-	id               *uuid.UUID
-	created_at       *time.Time
-	updated_at       *time.Time
-	_type            *attachment.Type
-	primary          *bool
-	title            *string
-	_path            *string
-	mime_type        *string
-	clearedFields    map[string]struct{}
-	entity           *uuid.UUID
-	clearedentity    bool
-	thumbnail        *uuid.UUID
-	clearedthumbnail bool
-	done             bool
-	oldValue         func(context.Context) (*Attachment, error)
-	predicates       []predicate.Attachment
+	op                     Op
+	typ                    string
+	id                     *uuid.UUID
+	created_at             *time.Time
+	updated_at             *time.Time
+	_type                  *attachment.Type
+	filename               *string
+	legacy_filename        *string
+	title_is_default       *bool
+	sha256                 *string
+	size                   *int64
+	addsize                *int64
+	revision               *int
+	addrevision            *int
+	description            *string
+	document_date          *string
+	date_kind              *string
+	version                *string
+	metadata_version       *int
+	addmetadata_version    *int
+	metadata               *string
+	primary                *bool
+	title                  *string
+	_path                  *string
+	mime_type              *string
+	clearedFields          map[string]struct{}
+	entity                 *uuid.UUID
+	clearedentity          bool
+	custom_category        *uuid.UUID
+	clearedcustom_category bool
+	thumbnail              *uuid.UUID
+	clearedthumbnail       bool
+	done                   bool
+	oldValue               func(context.Context) (*Attachment, error)
+	predicates             []predicate.Attachment
 }
 
 var _ ent.Mutation = (*AttachmentMutation)(nil)
@@ -1292,6 +1317,600 @@ func (m *AttachmentMutation) ResetType() {
 	m._type = nil
 }
 
+// SetCustomCategoryID sets the "custom_category_id" field.
+func (m *AttachmentMutation) SetCustomCategoryID(u uuid.UUID) {
+	m.custom_category = &u
+}
+
+// CustomCategoryID returns the value of the "custom_category_id" field in the mutation.
+func (m *AttachmentMutation) CustomCategoryID() (r uuid.UUID, exists bool) {
+	v := m.custom_category
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCustomCategoryID returns the old "custom_category_id" field's value of the Attachment entity.
+// If the Attachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentMutation) OldCustomCategoryID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCustomCategoryID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCustomCategoryID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCustomCategoryID: %w", err)
+	}
+	return oldValue.CustomCategoryID, nil
+}
+
+// ClearCustomCategoryID clears the value of the "custom_category_id" field.
+func (m *AttachmentMutation) ClearCustomCategoryID() {
+	m.custom_category = nil
+	m.clearedFields[attachment.FieldCustomCategoryID] = struct{}{}
+}
+
+// CustomCategoryIDCleared returns if the "custom_category_id" field was cleared in this mutation.
+func (m *AttachmentMutation) CustomCategoryIDCleared() bool {
+	_, ok := m.clearedFields[attachment.FieldCustomCategoryID]
+	return ok
+}
+
+// ResetCustomCategoryID resets all changes to the "custom_category_id" field.
+func (m *AttachmentMutation) ResetCustomCategoryID() {
+	m.custom_category = nil
+	delete(m.clearedFields, attachment.FieldCustomCategoryID)
+}
+
+// SetFilename sets the "filename" field.
+func (m *AttachmentMutation) SetFilename(s string) {
+	m.filename = &s
+}
+
+// Filename returns the value of the "filename" field in the mutation.
+func (m *AttachmentMutation) Filename() (r string, exists bool) {
+	v := m.filename
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFilename returns the old "filename" field's value of the Attachment entity.
+// If the Attachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentMutation) OldFilename(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFilename is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFilename requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFilename: %w", err)
+	}
+	return oldValue.Filename, nil
+}
+
+// ClearFilename clears the value of the "filename" field.
+func (m *AttachmentMutation) ClearFilename() {
+	m.filename = nil
+	m.clearedFields[attachment.FieldFilename] = struct{}{}
+}
+
+// FilenameCleared returns if the "filename" field was cleared in this mutation.
+func (m *AttachmentMutation) FilenameCleared() bool {
+	_, ok := m.clearedFields[attachment.FieldFilename]
+	return ok
+}
+
+// ResetFilename resets all changes to the "filename" field.
+func (m *AttachmentMutation) ResetFilename() {
+	m.filename = nil
+	delete(m.clearedFields, attachment.FieldFilename)
+}
+
+// SetLegacyFilename sets the "legacy_filename" field.
+func (m *AttachmentMutation) SetLegacyFilename(s string) {
+	m.legacy_filename = &s
+}
+
+// LegacyFilename returns the value of the "legacy_filename" field in the mutation.
+func (m *AttachmentMutation) LegacyFilename() (r string, exists bool) {
+	v := m.legacy_filename
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLegacyFilename returns the old "legacy_filename" field's value of the Attachment entity.
+// If the Attachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentMutation) OldLegacyFilename(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLegacyFilename is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLegacyFilename requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLegacyFilename: %w", err)
+	}
+	return oldValue.LegacyFilename, nil
+}
+
+// ClearLegacyFilename clears the value of the "legacy_filename" field.
+func (m *AttachmentMutation) ClearLegacyFilename() {
+	m.legacy_filename = nil
+	m.clearedFields[attachment.FieldLegacyFilename] = struct{}{}
+}
+
+// LegacyFilenameCleared returns if the "legacy_filename" field was cleared in this mutation.
+func (m *AttachmentMutation) LegacyFilenameCleared() bool {
+	_, ok := m.clearedFields[attachment.FieldLegacyFilename]
+	return ok
+}
+
+// ResetLegacyFilename resets all changes to the "legacy_filename" field.
+func (m *AttachmentMutation) ResetLegacyFilename() {
+	m.legacy_filename = nil
+	delete(m.clearedFields, attachment.FieldLegacyFilename)
+}
+
+// SetTitleIsDefault sets the "title_is_default" field.
+func (m *AttachmentMutation) SetTitleIsDefault(b bool) {
+	m.title_is_default = &b
+}
+
+// TitleIsDefault returns the value of the "title_is_default" field in the mutation.
+func (m *AttachmentMutation) TitleIsDefault() (r bool, exists bool) {
+	v := m.title_is_default
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTitleIsDefault returns the old "title_is_default" field's value of the Attachment entity.
+// If the Attachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentMutation) OldTitleIsDefault(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTitleIsDefault is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTitleIsDefault requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTitleIsDefault: %w", err)
+	}
+	return oldValue.TitleIsDefault, nil
+}
+
+// ResetTitleIsDefault resets all changes to the "title_is_default" field.
+func (m *AttachmentMutation) ResetTitleIsDefault() {
+	m.title_is_default = nil
+}
+
+// SetSha256 sets the "sha256" field.
+func (m *AttachmentMutation) SetSha256(s string) {
+	m.sha256 = &s
+}
+
+// Sha256 returns the value of the "sha256" field in the mutation.
+func (m *AttachmentMutation) Sha256() (r string, exists bool) {
+	v := m.sha256
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSha256 returns the old "sha256" field's value of the Attachment entity.
+// If the Attachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentMutation) OldSha256(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSha256 is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSha256 requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSha256: %w", err)
+	}
+	return oldValue.Sha256, nil
+}
+
+// ClearSha256 clears the value of the "sha256" field.
+func (m *AttachmentMutation) ClearSha256() {
+	m.sha256 = nil
+	m.clearedFields[attachment.FieldSha256] = struct{}{}
+}
+
+// Sha256Cleared returns if the "sha256" field was cleared in this mutation.
+func (m *AttachmentMutation) Sha256Cleared() bool {
+	_, ok := m.clearedFields[attachment.FieldSha256]
+	return ok
+}
+
+// ResetSha256 resets all changes to the "sha256" field.
+func (m *AttachmentMutation) ResetSha256() {
+	m.sha256 = nil
+	delete(m.clearedFields, attachment.FieldSha256)
+}
+
+// SetSize sets the "size" field.
+func (m *AttachmentMutation) SetSize(i int64) {
+	m.size = &i
+	m.addsize = nil
+}
+
+// Size returns the value of the "size" field in the mutation.
+func (m *AttachmentMutation) Size() (r int64, exists bool) {
+	v := m.size
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSize returns the old "size" field's value of the Attachment entity.
+// If the Attachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentMutation) OldSize(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSize is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSize requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSize: %w", err)
+	}
+	return oldValue.Size, nil
+}
+
+// AddSize adds i to the "size" field.
+func (m *AttachmentMutation) AddSize(i int64) {
+	if m.addsize != nil {
+		*m.addsize += i
+	} else {
+		m.addsize = &i
+	}
+}
+
+// AddedSize returns the value that was added to the "size" field in this mutation.
+func (m *AttachmentMutation) AddedSize() (r int64, exists bool) {
+	v := m.addsize
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearSize clears the value of the "size" field.
+func (m *AttachmentMutation) ClearSize() {
+	m.size = nil
+	m.addsize = nil
+	m.clearedFields[attachment.FieldSize] = struct{}{}
+}
+
+// SizeCleared returns if the "size" field was cleared in this mutation.
+func (m *AttachmentMutation) SizeCleared() bool {
+	_, ok := m.clearedFields[attachment.FieldSize]
+	return ok
+}
+
+// ResetSize resets all changes to the "size" field.
+func (m *AttachmentMutation) ResetSize() {
+	m.size = nil
+	m.addsize = nil
+	delete(m.clearedFields, attachment.FieldSize)
+}
+
+// SetRevision sets the "revision" field.
+func (m *AttachmentMutation) SetRevision(i int) {
+	m.revision = &i
+	m.addrevision = nil
+}
+
+// Revision returns the value of the "revision" field in the mutation.
+func (m *AttachmentMutation) Revision() (r int, exists bool) {
+	v := m.revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevision returns the old "revision" field's value of the Attachment entity.
+// If the Attachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentMutation) OldRevision(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevision: %w", err)
+	}
+	return oldValue.Revision, nil
+}
+
+// AddRevision adds i to the "revision" field.
+func (m *AttachmentMutation) AddRevision(i int) {
+	if m.addrevision != nil {
+		*m.addrevision += i
+	} else {
+		m.addrevision = &i
+	}
+}
+
+// AddedRevision returns the value that was added to the "revision" field in this mutation.
+func (m *AttachmentMutation) AddedRevision() (r int, exists bool) {
+	v := m.addrevision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRevision resets all changes to the "revision" field.
+func (m *AttachmentMutation) ResetRevision() {
+	m.revision = nil
+	m.addrevision = nil
+}
+
+// SetDescription sets the "description" field.
+func (m *AttachmentMutation) SetDescription(s string) {
+	m.description = &s
+}
+
+// Description returns the value of the "description" field in the mutation.
+func (m *AttachmentMutation) Description() (r string, exists bool) {
+	v := m.description
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDescription returns the old "description" field's value of the Attachment entity.
+// If the Attachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentMutation) OldDescription(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDescription is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDescription requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDescription: %w", err)
+	}
+	return oldValue.Description, nil
+}
+
+// ResetDescription resets all changes to the "description" field.
+func (m *AttachmentMutation) ResetDescription() {
+	m.description = nil
+}
+
+// SetDocumentDate sets the "document_date" field.
+func (m *AttachmentMutation) SetDocumentDate(s string) {
+	m.document_date = &s
+}
+
+// DocumentDate returns the value of the "document_date" field in the mutation.
+func (m *AttachmentMutation) DocumentDate() (r string, exists bool) {
+	v := m.document_date
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDocumentDate returns the old "document_date" field's value of the Attachment entity.
+// If the Attachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentMutation) OldDocumentDate(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDocumentDate is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDocumentDate requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDocumentDate: %w", err)
+	}
+	return oldValue.DocumentDate, nil
+}
+
+// ResetDocumentDate resets all changes to the "document_date" field.
+func (m *AttachmentMutation) ResetDocumentDate() {
+	m.document_date = nil
+}
+
+// SetDateKind sets the "date_kind" field.
+func (m *AttachmentMutation) SetDateKind(s string) {
+	m.date_kind = &s
+}
+
+// DateKind returns the value of the "date_kind" field in the mutation.
+func (m *AttachmentMutation) DateKind() (r string, exists bool) {
+	v := m.date_kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDateKind returns the old "date_kind" field's value of the Attachment entity.
+// If the Attachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentMutation) OldDateKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDateKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDateKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDateKind: %w", err)
+	}
+	return oldValue.DateKind, nil
+}
+
+// ResetDateKind resets all changes to the "date_kind" field.
+func (m *AttachmentMutation) ResetDateKind() {
+	m.date_kind = nil
+}
+
+// SetVersion sets the "version" field.
+func (m *AttachmentMutation) SetVersion(s string) {
+	m.version = &s
+}
+
+// Version returns the value of the "version" field in the mutation.
+func (m *AttachmentMutation) Version() (r string, exists bool) {
+	v := m.version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVersion returns the old "version" field's value of the Attachment entity.
+// If the Attachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentMutation) OldVersion(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVersion: %w", err)
+	}
+	return oldValue.Version, nil
+}
+
+// ResetVersion resets all changes to the "version" field.
+func (m *AttachmentMutation) ResetVersion() {
+	m.version = nil
+}
+
+// SetMetadataVersion sets the "metadata_version" field.
+func (m *AttachmentMutation) SetMetadataVersion(i int) {
+	m.metadata_version = &i
+	m.addmetadata_version = nil
+}
+
+// MetadataVersion returns the value of the "metadata_version" field in the mutation.
+func (m *AttachmentMutation) MetadataVersion() (r int, exists bool) {
+	v := m.metadata_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMetadataVersion returns the old "metadata_version" field's value of the Attachment entity.
+// If the Attachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentMutation) OldMetadataVersion(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMetadataVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMetadataVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMetadataVersion: %w", err)
+	}
+	return oldValue.MetadataVersion, nil
+}
+
+// AddMetadataVersion adds i to the "metadata_version" field.
+func (m *AttachmentMutation) AddMetadataVersion(i int) {
+	if m.addmetadata_version != nil {
+		*m.addmetadata_version += i
+	} else {
+		m.addmetadata_version = &i
+	}
+}
+
+// AddedMetadataVersion returns the value that was added to the "metadata_version" field in this mutation.
+func (m *AttachmentMutation) AddedMetadataVersion() (r int, exists bool) {
+	v := m.addmetadata_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetMetadataVersion resets all changes to the "metadata_version" field.
+func (m *AttachmentMutation) ResetMetadataVersion() {
+	m.metadata_version = nil
+	m.addmetadata_version = nil
+}
+
+// SetMetadata sets the "metadata" field.
+func (m *AttachmentMutation) SetMetadata(s string) {
+	m.metadata = &s
+}
+
+// Metadata returns the value of the "metadata" field in the mutation.
+func (m *AttachmentMutation) Metadata() (r string, exists bool) {
+	v := m.metadata
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMetadata returns the old "metadata" field's value of the Attachment entity.
+// If the Attachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentMutation) OldMetadata(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMetadata is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMetadata requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMetadata: %w", err)
+	}
+	return oldValue.Metadata, nil
+}
+
+// ResetMetadata resets all changes to the "metadata" field.
+func (m *AttachmentMutation) ResetMetadata() {
+	m.metadata = nil
+}
+
 // SetPrimary sets the "primary" field.
 func (m *AttachmentMutation) SetPrimary(b bool) {
 	m.primary = &b
@@ -1475,6 +2094,33 @@ func (m *AttachmentMutation) ResetEntity() {
 	m.clearedentity = false
 }
 
+// ClearCustomCategory clears the "custom_category" edge to the AttachmentCategory entity.
+func (m *AttachmentMutation) ClearCustomCategory() {
+	m.clearedcustom_category = true
+	m.clearedFields[attachment.FieldCustomCategoryID] = struct{}{}
+}
+
+// CustomCategoryCleared reports if the "custom_category" edge to the AttachmentCategory entity was cleared.
+func (m *AttachmentMutation) CustomCategoryCleared() bool {
+	return m.CustomCategoryIDCleared() || m.clearedcustom_category
+}
+
+// CustomCategoryIDs returns the "custom_category" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CustomCategoryID instead. It exists only for internal usage by the builders.
+func (m *AttachmentMutation) CustomCategoryIDs() (ids []uuid.UUID) {
+	if id := m.custom_category; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCustomCategory resets all changes to the "custom_category" edge.
+func (m *AttachmentMutation) ResetCustomCategory() {
+	m.custom_category = nil
+	m.clearedcustom_category = false
+}
+
 // SetThumbnailID sets the "thumbnail" edge to the Attachment entity by id.
 func (m *AttachmentMutation) SetThumbnailID(id uuid.UUID) {
 	m.thumbnail = &id
@@ -1548,7 +2194,7 @@ func (m *AttachmentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AttachmentMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 20)
 	if m.created_at != nil {
 		fields = append(fields, attachment.FieldCreatedAt)
 	}
@@ -1557,6 +2203,45 @@ func (m *AttachmentMutation) Fields() []string {
 	}
 	if m._type != nil {
 		fields = append(fields, attachment.FieldType)
+	}
+	if m.custom_category != nil {
+		fields = append(fields, attachment.FieldCustomCategoryID)
+	}
+	if m.filename != nil {
+		fields = append(fields, attachment.FieldFilename)
+	}
+	if m.legacy_filename != nil {
+		fields = append(fields, attachment.FieldLegacyFilename)
+	}
+	if m.title_is_default != nil {
+		fields = append(fields, attachment.FieldTitleIsDefault)
+	}
+	if m.sha256 != nil {
+		fields = append(fields, attachment.FieldSha256)
+	}
+	if m.size != nil {
+		fields = append(fields, attachment.FieldSize)
+	}
+	if m.revision != nil {
+		fields = append(fields, attachment.FieldRevision)
+	}
+	if m.description != nil {
+		fields = append(fields, attachment.FieldDescription)
+	}
+	if m.document_date != nil {
+		fields = append(fields, attachment.FieldDocumentDate)
+	}
+	if m.date_kind != nil {
+		fields = append(fields, attachment.FieldDateKind)
+	}
+	if m.version != nil {
+		fields = append(fields, attachment.FieldVersion)
+	}
+	if m.metadata_version != nil {
+		fields = append(fields, attachment.FieldMetadataVersion)
+	}
+	if m.metadata != nil {
+		fields = append(fields, attachment.FieldMetadata)
 	}
 	if m.primary != nil {
 		fields = append(fields, attachment.FieldPrimary)
@@ -1584,6 +2269,32 @@ func (m *AttachmentMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedAt()
 	case attachment.FieldType:
 		return m.GetType()
+	case attachment.FieldCustomCategoryID:
+		return m.CustomCategoryID()
+	case attachment.FieldFilename:
+		return m.Filename()
+	case attachment.FieldLegacyFilename:
+		return m.LegacyFilename()
+	case attachment.FieldTitleIsDefault:
+		return m.TitleIsDefault()
+	case attachment.FieldSha256:
+		return m.Sha256()
+	case attachment.FieldSize:
+		return m.Size()
+	case attachment.FieldRevision:
+		return m.Revision()
+	case attachment.FieldDescription:
+		return m.Description()
+	case attachment.FieldDocumentDate:
+		return m.DocumentDate()
+	case attachment.FieldDateKind:
+		return m.DateKind()
+	case attachment.FieldVersion:
+		return m.Version()
+	case attachment.FieldMetadataVersion:
+		return m.MetadataVersion()
+	case attachment.FieldMetadata:
+		return m.Metadata()
 	case attachment.FieldPrimary:
 		return m.Primary()
 	case attachment.FieldTitle:
@@ -1607,6 +2318,32 @@ func (m *AttachmentMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldUpdatedAt(ctx)
 	case attachment.FieldType:
 		return m.OldType(ctx)
+	case attachment.FieldCustomCategoryID:
+		return m.OldCustomCategoryID(ctx)
+	case attachment.FieldFilename:
+		return m.OldFilename(ctx)
+	case attachment.FieldLegacyFilename:
+		return m.OldLegacyFilename(ctx)
+	case attachment.FieldTitleIsDefault:
+		return m.OldTitleIsDefault(ctx)
+	case attachment.FieldSha256:
+		return m.OldSha256(ctx)
+	case attachment.FieldSize:
+		return m.OldSize(ctx)
+	case attachment.FieldRevision:
+		return m.OldRevision(ctx)
+	case attachment.FieldDescription:
+		return m.OldDescription(ctx)
+	case attachment.FieldDocumentDate:
+		return m.OldDocumentDate(ctx)
+	case attachment.FieldDateKind:
+		return m.OldDateKind(ctx)
+	case attachment.FieldVersion:
+		return m.OldVersion(ctx)
+	case attachment.FieldMetadataVersion:
+		return m.OldMetadataVersion(ctx)
+	case attachment.FieldMetadata:
+		return m.OldMetadata(ctx)
 	case attachment.FieldPrimary:
 		return m.OldPrimary(ctx)
 	case attachment.FieldTitle:
@@ -1645,6 +2382,97 @@ func (m *AttachmentMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetType(v)
 		return nil
+	case attachment.FieldCustomCategoryID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCustomCategoryID(v)
+		return nil
+	case attachment.FieldFilename:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFilename(v)
+		return nil
+	case attachment.FieldLegacyFilename:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLegacyFilename(v)
+		return nil
+	case attachment.FieldTitleIsDefault:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTitleIsDefault(v)
+		return nil
+	case attachment.FieldSha256:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSha256(v)
+		return nil
+	case attachment.FieldSize:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSize(v)
+		return nil
+	case attachment.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevision(v)
+		return nil
+	case attachment.FieldDescription:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDescription(v)
+		return nil
+	case attachment.FieldDocumentDate:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDocumentDate(v)
+		return nil
+	case attachment.FieldDateKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDateKind(v)
+		return nil
+	case attachment.FieldVersion:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVersion(v)
+		return nil
+	case attachment.FieldMetadataVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMetadataVersion(v)
+		return nil
+	case attachment.FieldMetadata:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMetadata(v)
+		return nil
 	case attachment.FieldPrimary:
 		v, ok := value.(bool)
 		if !ok {
@@ -1680,13 +2508,31 @@ func (m *AttachmentMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *AttachmentMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addsize != nil {
+		fields = append(fields, attachment.FieldSize)
+	}
+	if m.addrevision != nil {
+		fields = append(fields, attachment.FieldRevision)
+	}
+	if m.addmetadata_version != nil {
+		fields = append(fields, attachment.FieldMetadataVersion)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *AttachmentMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case attachment.FieldSize:
+		return m.AddedSize()
+	case attachment.FieldRevision:
+		return m.AddedRevision()
+	case attachment.FieldMetadataVersion:
+		return m.AddedMetadataVersion()
+	}
 	return nil, false
 }
 
@@ -1695,6 +2541,27 @@ func (m *AttachmentMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *AttachmentMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case attachment.FieldSize:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSize(v)
+		return nil
+	case attachment.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRevision(v)
+		return nil
+	case attachment.FieldMetadataVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddMetadataVersion(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Attachment numeric field %s", name)
 }
@@ -1702,7 +2569,23 @@ func (m *AttachmentMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *AttachmentMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(attachment.FieldCustomCategoryID) {
+		fields = append(fields, attachment.FieldCustomCategoryID)
+	}
+	if m.FieldCleared(attachment.FieldFilename) {
+		fields = append(fields, attachment.FieldFilename)
+	}
+	if m.FieldCleared(attachment.FieldLegacyFilename) {
+		fields = append(fields, attachment.FieldLegacyFilename)
+	}
+	if m.FieldCleared(attachment.FieldSha256) {
+		fields = append(fields, attachment.FieldSha256)
+	}
+	if m.FieldCleared(attachment.FieldSize) {
+		fields = append(fields, attachment.FieldSize)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -1715,6 +2598,23 @@ func (m *AttachmentMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *AttachmentMutation) ClearField(name string) error {
+	switch name {
+	case attachment.FieldCustomCategoryID:
+		m.ClearCustomCategoryID()
+		return nil
+	case attachment.FieldFilename:
+		m.ClearFilename()
+		return nil
+	case attachment.FieldLegacyFilename:
+		m.ClearLegacyFilename()
+		return nil
+	case attachment.FieldSha256:
+		m.ClearSha256()
+		return nil
+	case attachment.FieldSize:
+		m.ClearSize()
+		return nil
+	}
 	return fmt.Errorf("unknown Attachment nullable field %s", name)
 }
 
@@ -1730,6 +2630,45 @@ func (m *AttachmentMutation) ResetField(name string) error {
 		return nil
 	case attachment.FieldType:
 		m.ResetType()
+		return nil
+	case attachment.FieldCustomCategoryID:
+		m.ResetCustomCategoryID()
+		return nil
+	case attachment.FieldFilename:
+		m.ResetFilename()
+		return nil
+	case attachment.FieldLegacyFilename:
+		m.ResetLegacyFilename()
+		return nil
+	case attachment.FieldTitleIsDefault:
+		m.ResetTitleIsDefault()
+		return nil
+	case attachment.FieldSha256:
+		m.ResetSha256()
+		return nil
+	case attachment.FieldSize:
+		m.ResetSize()
+		return nil
+	case attachment.FieldRevision:
+		m.ResetRevision()
+		return nil
+	case attachment.FieldDescription:
+		m.ResetDescription()
+		return nil
+	case attachment.FieldDocumentDate:
+		m.ResetDocumentDate()
+		return nil
+	case attachment.FieldDateKind:
+		m.ResetDateKind()
+		return nil
+	case attachment.FieldVersion:
+		m.ResetVersion()
+		return nil
+	case attachment.FieldMetadataVersion:
+		m.ResetMetadataVersion()
+		return nil
+	case attachment.FieldMetadata:
+		m.ResetMetadata()
 		return nil
 	case attachment.FieldPrimary:
 		m.ResetPrimary()
@@ -1749,9 +2688,12 @@ func (m *AttachmentMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *AttachmentMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.entity != nil {
 		edges = append(edges, attachment.EdgeEntity)
+	}
+	if m.custom_category != nil {
+		edges = append(edges, attachment.EdgeCustomCategory)
 	}
 	if m.thumbnail != nil {
 		edges = append(edges, attachment.EdgeThumbnail)
@@ -1767,6 +2709,10 @@ func (m *AttachmentMutation) AddedIDs(name string) []ent.Value {
 		if id := m.entity; id != nil {
 			return []ent.Value{*id}
 		}
+	case attachment.EdgeCustomCategory:
+		if id := m.custom_category; id != nil {
+			return []ent.Value{*id}
+		}
 	case attachment.EdgeThumbnail:
 		if id := m.thumbnail; id != nil {
 			return []ent.Value{*id}
@@ -1777,7 +2723,7 @@ func (m *AttachmentMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *AttachmentMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	return edges
 }
 
@@ -1789,9 +2735,12 @@ func (m *AttachmentMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *AttachmentMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.clearedentity {
 		edges = append(edges, attachment.EdgeEntity)
+	}
+	if m.clearedcustom_category {
+		edges = append(edges, attachment.EdgeCustomCategory)
 	}
 	if m.clearedthumbnail {
 		edges = append(edges, attachment.EdgeThumbnail)
@@ -1805,6 +2754,8 @@ func (m *AttachmentMutation) EdgeCleared(name string) bool {
 	switch name {
 	case attachment.EdgeEntity:
 		return m.clearedentity
+	case attachment.EdgeCustomCategory:
+		return m.clearedcustom_category
 	case attachment.EdgeThumbnail:
 		return m.clearedthumbnail
 	}
@@ -1817,6 +2768,9 @@ func (m *AttachmentMutation) ClearEdge(name string) error {
 	switch name {
 	case attachment.EdgeEntity:
 		m.ClearEntity()
+		return nil
+	case attachment.EdgeCustomCategory:
+		m.ClearCustomCategory()
 		return nil
 	case attachment.EdgeThumbnail:
 		m.ClearThumbnail()
@@ -1832,11 +2786,814 @@ func (m *AttachmentMutation) ResetEdge(name string) error {
 	case attachment.EdgeEntity:
 		m.ResetEntity()
 		return nil
+	case attachment.EdgeCustomCategory:
+		m.ResetCustomCategory()
+		return nil
 	case attachment.EdgeThumbnail:
 		m.ResetThumbnail()
 		return nil
 	}
 	return fmt.Errorf("unknown Attachment edge %s", name)
+}
+
+// AttachmentCategoryMutation represents an operation that mutates the AttachmentCategory nodes in the graph.
+type AttachmentCategoryMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *uuid.UUID
+	created_at    *time.Time
+	updated_at    *time.Time
+	name          *string
+	name_key      *string
+	catalog_group *string
+	archived      *bool
+	revision      *int
+	addrevision   *int
+	clearedFields map[string]struct{}
+	group         *uuid.UUID
+	clearedgroup  bool
+	done          bool
+	oldValue      func(context.Context) (*AttachmentCategory, error)
+	predicates    []predicate.AttachmentCategory
+}
+
+var _ ent.Mutation = (*AttachmentCategoryMutation)(nil)
+
+// attachmentcategoryOption allows management of the mutation configuration using functional options.
+type attachmentcategoryOption func(*AttachmentCategoryMutation)
+
+// newAttachmentCategoryMutation creates new mutation for the AttachmentCategory entity.
+func newAttachmentCategoryMutation(c config, op Op, opts ...attachmentcategoryOption) *AttachmentCategoryMutation {
+	m := &AttachmentCategoryMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeAttachmentCategory,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withAttachmentCategoryID sets the ID field of the mutation.
+func withAttachmentCategoryID(id uuid.UUID) attachmentcategoryOption {
+	return func(m *AttachmentCategoryMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *AttachmentCategory
+		)
+		m.oldValue = func(ctx context.Context) (*AttachmentCategory, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().AttachmentCategory.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withAttachmentCategory sets the old AttachmentCategory of the mutation.
+func withAttachmentCategory(node *AttachmentCategory) attachmentcategoryOption {
+	return func(m *AttachmentCategoryMutation) {
+		m.oldValue = func(context.Context) (*AttachmentCategory, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m AttachmentCategoryMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m AttachmentCategoryMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of AttachmentCategory entities.
+func (m *AttachmentCategoryMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *AttachmentCategoryMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *AttachmentCategoryMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().AttachmentCategory.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *AttachmentCategoryMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *AttachmentCategoryMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the AttachmentCategory entity.
+// If the AttachmentCategory object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentCategoryMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *AttachmentCategoryMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *AttachmentCategoryMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *AttachmentCategoryMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the AttachmentCategory entity.
+// If the AttachmentCategory object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentCategoryMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *AttachmentCategoryMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *AttachmentCategoryMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *AttachmentCategoryMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the AttachmentCategory entity.
+// If the AttachmentCategory object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentCategoryMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *AttachmentCategoryMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetName sets the "name" field.
+func (m *AttachmentCategoryMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *AttachmentCategoryMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the AttachmentCategory entity.
+// If the AttachmentCategory object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentCategoryMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *AttachmentCategoryMutation) ResetName() {
+	m.name = nil
+}
+
+// SetNameKey sets the "name_key" field.
+func (m *AttachmentCategoryMutation) SetNameKey(s string) {
+	m.name_key = &s
+}
+
+// NameKey returns the value of the "name_key" field in the mutation.
+func (m *AttachmentCategoryMutation) NameKey() (r string, exists bool) {
+	v := m.name_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNameKey returns the old "name_key" field's value of the AttachmentCategory entity.
+// If the AttachmentCategory object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentCategoryMutation) OldNameKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNameKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNameKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNameKey: %w", err)
+	}
+	return oldValue.NameKey, nil
+}
+
+// ResetNameKey resets all changes to the "name_key" field.
+func (m *AttachmentCategoryMutation) ResetNameKey() {
+	m.name_key = nil
+}
+
+// SetCatalogGroup sets the "catalog_group" field.
+func (m *AttachmentCategoryMutation) SetCatalogGroup(s string) {
+	m.catalog_group = &s
+}
+
+// CatalogGroup returns the value of the "catalog_group" field in the mutation.
+func (m *AttachmentCategoryMutation) CatalogGroup() (r string, exists bool) {
+	v := m.catalog_group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCatalogGroup returns the old "catalog_group" field's value of the AttachmentCategory entity.
+// If the AttachmentCategory object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentCategoryMutation) OldCatalogGroup(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCatalogGroup is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCatalogGroup requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCatalogGroup: %w", err)
+	}
+	return oldValue.CatalogGroup, nil
+}
+
+// ResetCatalogGroup resets all changes to the "catalog_group" field.
+func (m *AttachmentCategoryMutation) ResetCatalogGroup() {
+	m.catalog_group = nil
+}
+
+// SetArchived sets the "archived" field.
+func (m *AttachmentCategoryMutation) SetArchived(b bool) {
+	m.archived = &b
+}
+
+// Archived returns the value of the "archived" field in the mutation.
+func (m *AttachmentCategoryMutation) Archived() (r bool, exists bool) {
+	v := m.archived
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldArchived returns the old "archived" field's value of the AttachmentCategory entity.
+// If the AttachmentCategory object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentCategoryMutation) OldArchived(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldArchived is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldArchived requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldArchived: %w", err)
+	}
+	return oldValue.Archived, nil
+}
+
+// ResetArchived resets all changes to the "archived" field.
+func (m *AttachmentCategoryMutation) ResetArchived() {
+	m.archived = nil
+}
+
+// SetRevision sets the "revision" field.
+func (m *AttachmentCategoryMutation) SetRevision(i int) {
+	m.revision = &i
+	m.addrevision = nil
+}
+
+// Revision returns the value of the "revision" field in the mutation.
+func (m *AttachmentCategoryMutation) Revision() (r int, exists bool) {
+	v := m.revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevision returns the old "revision" field's value of the AttachmentCategory entity.
+// If the AttachmentCategory object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentCategoryMutation) OldRevision(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevision: %w", err)
+	}
+	return oldValue.Revision, nil
+}
+
+// AddRevision adds i to the "revision" field.
+func (m *AttachmentCategoryMutation) AddRevision(i int) {
+	if m.addrevision != nil {
+		*m.addrevision += i
+	} else {
+		m.addrevision = &i
+	}
+}
+
+// AddedRevision returns the value that was added to the "revision" field in this mutation.
+func (m *AttachmentCategoryMutation) AddedRevision() (r int, exists bool) {
+	v := m.addrevision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRevision resets all changes to the "revision" field.
+func (m *AttachmentCategoryMutation) ResetRevision() {
+	m.revision = nil
+	m.addrevision = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *AttachmentCategoryMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[attachmentcategory.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *AttachmentCategoryMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *AttachmentCategoryMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *AttachmentCategoryMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// Where appends a list predicates to the AttachmentCategoryMutation builder.
+func (m *AttachmentCategoryMutation) Where(ps ...predicate.AttachmentCategory) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the AttachmentCategoryMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *AttachmentCategoryMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.AttachmentCategory, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *AttachmentCategoryMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *AttachmentCategoryMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (AttachmentCategory).
+func (m *AttachmentCategoryMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *AttachmentCategoryMutation) Fields() []string {
+	fields := make([]string, 0, 8)
+	if m.created_at != nil {
+		fields = append(fields, attachmentcategory.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, attachmentcategory.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, attachmentcategory.FieldGroupID)
+	}
+	if m.name != nil {
+		fields = append(fields, attachmentcategory.FieldName)
+	}
+	if m.name_key != nil {
+		fields = append(fields, attachmentcategory.FieldNameKey)
+	}
+	if m.catalog_group != nil {
+		fields = append(fields, attachmentcategory.FieldCatalogGroup)
+	}
+	if m.archived != nil {
+		fields = append(fields, attachmentcategory.FieldArchived)
+	}
+	if m.revision != nil {
+		fields = append(fields, attachmentcategory.FieldRevision)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *AttachmentCategoryMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case attachmentcategory.FieldCreatedAt:
+		return m.CreatedAt()
+	case attachmentcategory.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case attachmentcategory.FieldGroupID:
+		return m.GroupID()
+	case attachmentcategory.FieldName:
+		return m.Name()
+	case attachmentcategory.FieldNameKey:
+		return m.NameKey()
+	case attachmentcategory.FieldCatalogGroup:
+		return m.CatalogGroup()
+	case attachmentcategory.FieldArchived:
+		return m.Archived()
+	case attachmentcategory.FieldRevision:
+		return m.Revision()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *AttachmentCategoryMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case attachmentcategory.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case attachmentcategory.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case attachmentcategory.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case attachmentcategory.FieldName:
+		return m.OldName(ctx)
+	case attachmentcategory.FieldNameKey:
+		return m.OldNameKey(ctx)
+	case attachmentcategory.FieldCatalogGroup:
+		return m.OldCatalogGroup(ctx)
+	case attachmentcategory.FieldArchived:
+		return m.OldArchived(ctx)
+	case attachmentcategory.FieldRevision:
+		return m.OldRevision(ctx)
+	}
+	return nil, fmt.Errorf("unknown AttachmentCategory field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AttachmentCategoryMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case attachmentcategory.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case attachmentcategory.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case attachmentcategory.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case attachmentcategory.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case attachmentcategory.FieldNameKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNameKey(v)
+		return nil
+	case attachmentcategory.FieldCatalogGroup:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCatalogGroup(v)
+		return nil
+	case attachmentcategory.FieldArchived:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetArchived(v)
+		return nil
+	case attachmentcategory.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AttachmentCategory field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *AttachmentCategoryMutation) AddedFields() []string {
+	var fields []string
+	if m.addrevision != nil {
+		fields = append(fields, attachmentcategory.FieldRevision)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *AttachmentCategoryMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case attachmentcategory.FieldRevision:
+		return m.AddedRevision()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AttachmentCategoryMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case attachmentcategory.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AttachmentCategory numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *AttachmentCategoryMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *AttachmentCategoryMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *AttachmentCategoryMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown AttachmentCategory nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *AttachmentCategoryMutation) ResetField(name string) error {
+	switch name {
+	case attachmentcategory.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case attachmentcategory.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case attachmentcategory.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case attachmentcategory.FieldName:
+		m.ResetName()
+		return nil
+	case attachmentcategory.FieldNameKey:
+		m.ResetNameKey()
+		return nil
+	case attachmentcategory.FieldCatalogGroup:
+		m.ResetCatalogGroup()
+		return nil
+	case attachmentcategory.FieldArchived:
+		m.ResetArchived()
+		return nil
+	case attachmentcategory.FieldRevision:
+		m.ResetRevision()
+		return nil
+	}
+	return fmt.Errorf("unknown AttachmentCategory field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *AttachmentCategoryMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.group != nil {
+		edges = append(edges, attachmentcategory.EdgeGroup)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *AttachmentCategoryMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case attachmentcategory.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *AttachmentCategoryMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *AttachmentCategoryMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *AttachmentCategoryMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedgroup {
+		edges = append(edges, attachmentcategory.EdgeGroup)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *AttachmentCategoryMutation) EdgeCleared(name string) bool {
+	switch name {
+	case attachmentcategory.EdgeGroup:
+		return m.clearedgroup
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *AttachmentCategoryMutation) ClearEdge(name string) error {
+	switch name {
+	case attachmentcategory.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	}
+	return fmt.Errorf("unknown AttachmentCategory unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *AttachmentCategoryMutation) ResetEdge(name string) error {
+	switch name {
+	case attachmentcategory.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	}
+	return fmt.Errorf("unknown AttachmentCategory edge %s", name)
 }
 
 // AttachmentCleanupJobMutation represents an operation that mutates the AttachmentCleanupJob nodes in the graph.
@@ -2901,6 +4658,2542 @@ func (m *AttachmentExportPinMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *AttachmentExportPinMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown AttachmentExportPin edge %s", name)
+}
+
+// AttachmentPreferenceMutation represents an operation that mutates the AttachmentPreference nodes in the graph.
+type AttachmentPreferenceMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *uuid.UUID
+	created_at    *time.Time
+	updated_at    *time.Time
+	revision      *int
+	addrevision   *int
+	favorites     *string
+	hidden        *string
+	clearedFields map[string]struct{}
+	group         *uuid.UUID
+	clearedgroup  bool
+	user          *uuid.UUID
+	cleareduser   bool
+	done          bool
+	oldValue      func(context.Context) (*AttachmentPreference, error)
+	predicates    []predicate.AttachmentPreference
+}
+
+var _ ent.Mutation = (*AttachmentPreferenceMutation)(nil)
+
+// attachmentpreferenceOption allows management of the mutation configuration using functional options.
+type attachmentpreferenceOption func(*AttachmentPreferenceMutation)
+
+// newAttachmentPreferenceMutation creates new mutation for the AttachmentPreference entity.
+func newAttachmentPreferenceMutation(c config, op Op, opts ...attachmentpreferenceOption) *AttachmentPreferenceMutation {
+	m := &AttachmentPreferenceMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeAttachmentPreference,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withAttachmentPreferenceID sets the ID field of the mutation.
+func withAttachmentPreferenceID(id uuid.UUID) attachmentpreferenceOption {
+	return func(m *AttachmentPreferenceMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *AttachmentPreference
+		)
+		m.oldValue = func(ctx context.Context) (*AttachmentPreference, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().AttachmentPreference.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withAttachmentPreference sets the old AttachmentPreference of the mutation.
+func withAttachmentPreference(node *AttachmentPreference) attachmentpreferenceOption {
+	return func(m *AttachmentPreferenceMutation) {
+		m.oldValue = func(context.Context) (*AttachmentPreference, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m AttachmentPreferenceMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m AttachmentPreferenceMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of AttachmentPreference entities.
+func (m *AttachmentPreferenceMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *AttachmentPreferenceMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *AttachmentPreferenceMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().AttachmentPreference.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *AttachmentPreferenceMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *AttachmentPreferenceMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the AttachmentPreference entity.
+// If the AttachmentPreference object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentPreferenceMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *AttachmentPreferenceMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *AttachmentPreferenceMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *AttachmentPreferenceMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the AttachmentPreference entity.
+// If the AttachmentPreference object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentPreferenceMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *AttachmentPreferenceMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *AttachmentPreferenceMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *AttachmentPreferenceMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the AttachmentPreference entity.
+// If the AttachmentPreference object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentPreferenceMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *AttachmentPreferenceMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *AttachmentPreferenceMutation) SetUserID(u uuid.UUID) {
+	m.user = &u
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *AttachmentPreferenceMutation) UserID() (r uuid.UUID, exists bool) {
+	v := m.user
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the AttachmentPreference entity.
+// If the AttachmentPreference object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentPreferenceMutation) OldUserID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *AttachmentPreferenceMutation) ResetUserID() {
+	m.user = nil
+}
+
+// SetRevision sets the "revision" field.
+func (m *AttachmentPreferenceMutation) SetRevision(i int) {
+	m.revision = &i
+	m.addrevision = nil
+}
+
+// Revision returns the value of the "revision" field in the mutation.
+func (m *AttachmentPreferenceMutation) Revision() (r int, exists bool) {
+	v := m.revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevision returns the old "revision" field's value of the AttachmentPreference entity.
+// If the AttachmentPreference object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentPreferenceMutation) OldRevision(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevision: %w", err)
+	}
+	return oldValue.Revision, nil
+}
+
+// AddRevision adds i to the "revision" field.
+func (m *AttachmentPreferenceMutation) AddRevision(i int) {
+	if m.addrevision != nil {
+		*m.addrevision += i
+	} else {
+		m.addrevision = &i
+	}
+}
+
+// AddedRevision returns the value that was added to the "revision" field in this mutation.
+func (m *AttachmentPreferenceMutation) AddedRevision() (r int, exists bool) {
+	v := m.addrevision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRevision resets all changes to the "revision" field.
+func (m *AttachmentPreferenceMutation) ResetRevision() {
+	m.revision = nil
+	m.addrevision = nil
+}
+
+// SetFavorites sets the "favorites" field.
+func (m *AttachmentPreferenceMutation) SetFavorites(s string) {
+	m.favorites = &s
+}
+
+// Favorites returns the value of the "favorites" field in the mutation.
+func (m *AttachmentPreferenceMutation) Favorites() (r string, exists bool) {
+	v := m.favorites
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFavorites returns the old "favorites" field's value of the AttachmentPreference entity.
+// If the AttachmentPreference object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentPreferenceMutation) OldFavorites(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFavorites is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFavorites requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFavorites: %w", err)
+	}
+	return oldValue.Favorites, nil
+}
+
+// ResetFavorites resets all changes to the "favorites" field.
+func (m *AttachmentPreferenceMutation) ResetFavorites() {
+	m.favorites = nil
+}
+
+// SetHidden sets the "hidden" field.
+func (m *AttachmentPreferenceMutation) SetHidden(s string) {
+	m.hidden = &s
+}
+
+// Hidden returns the value of the "hidden" field in the mutation.
+func (m *AttachmentPreferenceMutation) Hidden() (r string, exists bool) {
+	v := m.hidden
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHidden returns the old "hidden" field's value of the AttachmentPreference entity.
+// If the AttachmentPreference object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentPreferenceMutation) OldHidden(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHidden is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHidden requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHidden: %w", err)
+	}
+	return oldValue.Hidden, nil
+}
+
+// ResetHidden resets all changes to the "hidden" field.
+func (m *AttachmentPreferenceMutation) ResetHidden() {
+	m.hidden = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *AttachmentPreferenceMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[attachmentpreference.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *AttachmentPreferenceMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *AttachmentPreferenceMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *AttachmentPreferenceMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *AttachmentPreferenceMutation) ClearUser() {
+	m.cleareduser = true
+	m.clearedFields[attachmentpreference.FieldUserID] = struct{}{}
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *AttachmentPreferenceMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *AttachmentPreferenceMutation) UserIDs() (ids []uuid.UUID) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *AttachmentPreferenceMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// Where appends a list predicates to the AttachmentPreferenceMutation builder.
+func (m *AttachmentPreferenceMutation) Where(ps ...predicate.AttachmentPreference) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the AttachmentPreferenceMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *AttachmentPreferenceMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.AttachmentPreference, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *AttachmentPreferenceMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *AttachmentPreferenceMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (AttachmentPreference).
+func (m *AttachmentPreferenceMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *AttachmentPreferenceMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.created_at != nil {
+		fields = append(fields, attachmentpreference.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, attachmentpreference.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, attachmentpreference.FieldGroupID)
+	}
+	if m.user != nil {
+		fields = append(fields, attachmentpreference.FieldUserID)
+	}
+	if m.revision != nil {
+		fields = append(fields, attachmentpreference.FieldRevision)
+	}
+	if m.favorites != nil {
+		fields = append(fields, attachmentpreference.FieldFavorites)
+	}
+	if m.hidden != nil {
+		fields = append(fields, attachmentpreference.FieldHidden)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *AttachmentPreferenceMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case attachmentpreference.FieldCreatedAt:
+		return m.CreatedAt()
+	case attachmentpreference.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case attachmentpreference.FieldGroupID:
+		return m.GroupID()
+	case attachmentpreference.FieldUserID:
+		return m.UserID()
+	case attachmentpreference.FieldRevision:
+		return m.Revision()
+	case attachmentpreference.FieldFavorites:
+		return m.Favorites()
+	case attachmentpreference.FieldHidden:
+		return m.Hidden()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *AttachmentPreferenceMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case attachmentpreference.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case attachmentpreference.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case attachmentpreference.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case attachmentpreference.FieldUserID:
+		return m.OldUserID(ctx)
+	case attachmentpreference.FieldRevision:
+		return m.OldRevision(ctx)
+	case attachmentpreference.FieldFavorites:
+		return m.OldFavorites(ctx)
+	case attachmentpreference.FieldHidden:
+		return m.OldHidden(ctx)
+	}
+	return nil, fmt.Errorf("unknown AttachmentPreference field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AttachmentPreferenceMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case attachmentpreference.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case attachmentpreference.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case attachmentpreference.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case attachmentpreference.FieldUserID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case attachmentpreference.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevision(v)
+		return nil
+	case attachmentpreference.FieldFavorites:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFavorites(v)
+		return nil
+	case attachmentpreference.FieldHidden:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHidden(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AttachmentPreference field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *AttachmentPreferenceMutation) AddedFields() []string {
+	var fields []string
+	if m.addrevision != nil {
+		fields = append(fields, attachmentpreference.FieldRevision)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *AttachmentPreferenceMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case attachmentpreference.FieldRevision:
+		return m.AddedRevision()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AttachmentPreferenceMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case attachmentpreference.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AttachmentPreference numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *AttachmentPreferenceMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *AttachmentPreferenceMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *AttachmentPreferenceMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown AttachmentPreference nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *AttachmentPreferenceMutation) ResetField(name string) error {
+	switch name {
+	case attachmentpreference.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case attachmentpreference.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case attachmentpreference.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case attachmentpreference.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case attachmentpreference.FieldRevision:
+		m.ResetRevision()
+		return nil
+	case attachmentpreference.FieldFavorites:
+		m.ResetFavorites()
+		return nil
+	case attachmentpreference.FieldHidden:
+		m.ResetHidden()
+		return nil
+	}
+	return fmt.Errorf("unknown AttachmentPreference field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *AttachmentPreferenceMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.group != nil {
+		edges = append(edges, attachmentpreference.EdgeGroup)
+	}
+	if m.user != nil {
+		edges = append(edges, attachmentpreference.EdgeUser)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *AttachmentPreferenceMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case attachmentpreference.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case attachmentpreference.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *AttachmentPreferenceMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *AttachmentPreferenceMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *AttachmentPreferenceMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedgroup {
+		edges = append(edges, attachmentpreference.EdgeGroup)
+	}
+	if m.cleareduser {
+		edges = append(edges, attachmentpreference.EdgeUser)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *AttachmentPreferenceMutation) EdgeCleared(name string) bool {
+	switch name {
+	case attachmentpreference.EdgeGroup:
+		return m.clearedgroup
+	case attachmentpreference.EdgeUser:
+		return m.cleareduser
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *AttachmentPreferenceMutation) ClearEdge(name string) error {
+	switch name {
+	case attachmentpreference.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case attachmentpreference.EdgeUser:
+		m.ClearUser()
+		return nil
+	}
+	return fmt.Errorf("unknown AttachmentPreference unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *AttachmentPreferenceMutation) ResetEdge(name string) error {
+	switch name {
+	case attachmentpreference.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case attachmentpreference.EdgeUser:
+		m.ResetUser()
+		return nil
+	}
+	return fmt.Errorf("unknown AttachmentPreference edge %s", name)
+}
+
+// AttachmentTargetMutation represents an operation that mutates the AttachmentTarget nodes in the graph.
+type AttachmentTargetMutation struct {
+	config
+	op                Op
+	typ               string
+	id                *uuid.UUID
+	created_at        *time.Time
+	updated_at        *time.Time
+	target_key        *string
+	platform          *string
+	os                *string
+	architecture      *string
+	os_version        *string
+	detail            *string
+	clearedFields     map[string]struct{}
+	attachment        *uuid.UUID
+	clearedattachment bool
+	done              bool
+	oldValue          func(context.Context) (*AttachmentTarget, error)
+	predicates        []predicate.AttachmentTarget
+}
+
+var _ ent.Mutation = (*AttachmentTargetMutation)(nil)
+
+// attachmenttargetOption allows management of the mutation configuration using functional options.
+type attachmenttargetOption func(*AttachmentTargetMutation)
+
+// newAttachmentTargetMutation creates new mutation for the AttachmentTarget entity.
+func newAttachmentTargetMutation(c config, op Op, opts ...attachmenttargetOption) *AttachmentTargetMutation {
+	m := &AttachmentTargetMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeAttachmentTarget,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withAttachmentTargetID sets the ID field of the mutation.
+func withAttachmentTargetID(id uuid.UUID) attachmenttargetOption {
+	return func(m *AttachmentTargetMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *AttachmentTarget
+		)
+		m.oldValue = func(ctx context.Context) (*AttachmentTarget, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().AttachmentTarget.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withAttachmentTarget sets the old AttachmentTarget of the mutation.
+func withAttachmentTarget(node *AttachmentTarget) attachmenttargetOption {
+	return func(m *AttachmentTargetMutation) {
+		m.oldValue = func(context.Context) (*AttachmentTarget, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m AttachmentTargetMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m AttachmentTargetMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of AttachmentTarget entities.
+func (m *AttachmentTargetMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *AttachmentTargetMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *AttachmentTargetMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().AttachmentTarget.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *AttachmentTargetMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *AttachmentTargetMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the AttachmentTarget entity.
+// If the AttachmentTarget object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentTargetMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *AttachmentTargetMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *AttachmentTargetMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *AttachmentTargetMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the AttachmentTarget entity.
+// If the AttachmentTarget object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentTargetMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *AttachmentTargetMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetAttachmentID sets the "attachment_id" field.
+func (m *AttachmentTargetMutation) SetAttachmentID(u uuid.UUID) {
+	m.attachment = &u
+}
+
+// AttachmentID returns the value of the "attachment_id" field in the mutation.
+func (m *AttachmentTargetMutation) AttachmentID() (r uuid.UUID, exists bool) {
+	v := m.attachment
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAttachmentID returns the old "attachment_id" field's value of the AttachmentTarget entity.
+// If the AttachmentTarget object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentTargetMutation) OldAttachmentID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAttachmentID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAttachmentID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAttachmentID: %w", err)
+	}
+	return oldValue.AttachmentID, nil
+}
+
+// ResetAttachmentID resets all changes to the "attachment_id" field.
+func (m *AttachmentTargetMutation) ResetAttachmentID() {
+	m.attachment = nil
+}
+
+// SetTargetKey sets the "target_key" field.
+func (m *AttachmentTargetMutation) SetTargetKey(s string) {
+	m.target_key = &s
+}
+
+// TargetKey returns the value of the "target_key" field in the mutation.
+func (m *AttachmentTargetMutation) TargetKey() (r string, exists bool) {
+	v := m.target_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTargetKey returns the old "target_key" field's value of the AttachmentTarget entity.
+// If the AttachmentTarget object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentTargetMutation) OldTargetKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTargetKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTargetKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTargetKey: %w", err)
+	}
+	return oldValue.TargetKey, nil
+}
+
+// ResetTargetKey resets all changes to the "target_key" field.
+func (m *AttachmentTargetMutation) ResetTargetKey() {
+	m.target_key = nil
+}
+
+// SetPlatform sets the "platform" field.
+func (m *AttachmentTargetMutation) SetPlatform(s string) {
+	m.platform = &s
+}
+
+// Platform returns the value of the "platform" field in the mutation.
+func (m *AttachmentTargetMutation) Platform() (r string, exists bool) {
+	v := m.platform
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPlatform returns the old "platform" field's value of the AttachmentTarget entity.
+// If the AttachmentTarget object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentTargetMutation) OldPlatform(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPlatform is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPlatform requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPlatform: %w", err)
+	}
+	return oldValue.Platform, nil
+}
+
+// ResetPlatform resets all changes to the "platform" field.
+func (m *AttachmentTargetMutation) ResetPlatform() {
+	m.platform = nil
+}
+
+// SetOs sets the "os" field.
+func (m *AttachmentTargetMutation) SetOs(s string) {
+	m.os = &s
+}
+
+// Os returns the value of the "os" field in the mutation.
+func (m *AttachmentTargetMutation) Os() (r string, exists bool) {
+	v := m.os
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOs returns the old "os" field's value of the AttachmentTarget entity.
+// If the AttachmentTarget object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentTargetMutation) OldOs(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOs: %w", err)
+	}
+	return oldValue.Os, nil
+}
+
+// ResetOs resets all changes to the "os" field.
+func (m *AttachmentTargetMutation) ResetOs() {
+	m.os = nil
+}
+
+// SetArchitecture sets the "architecture" field.
+func (m *AttachmentTargetMutation) SetArchitecture(s string) {
+	m.architecture = &s
+}
+
+// Architecture returns the value of the "architecture" field in the mutation.
+func (m *AttachmentTargetMutation) Architecture() (r string, exists bool) {
+	v := m.architecture
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldArchitecture returns the old "architecture" field's value of the AttachmentTarget entity.
+// If the AttachmentTarget object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentTargetMutation) OldArchitecture(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldArchitecture is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldArchitecture requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldArchitecture: %w", err)
+	}
+	return oldValue.Architecture, nil
+}
+
+// ResetArchitecture resets all changes to the "architecture" field.
+func (m *AttachmentTargetMutation) ResetArchitecture() {
+	m.architecture = nil
+}
+
+// SetOsVersion sets the "os_version" field.
+func (m *AttachmentTargetMutation) SetOsVersion(s string) {
+	m.os_version = &s
+}
+
+// OsVersion returns the value of the "os_version" field in the mutation.
+func (m *AttachmentTargetMutation) OsVersion() (r string, exists bool) {
+	v := m.os_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOsVersion returns the old "os_version" field's value of the AttachmentTarget entity.
+// If the AttachmentTarget object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentTargetMutation) OldOsVersion(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOsVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOsVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOsVersion: %w", err)
+	}
+	return oldValue.OsVersion, nil
+}
+
+// ResetOsVersion resets all changes to the "os_version" field.
+func (m *AttachmentTargetMutation) ResetOsVersion() {
+	m.os_version = nil
+}
+
+// SetDetail sets the "detail" field.
+func (m *AttachmentTargetMutation) SetDetail(s string) {
+	m.detail = &s
+}
+
+// Detail returns the value of the "detail" field in the mutation.
+func (m *AttachmentTargetMutation) Detail() (r string, exists bool) {
+	v := m.detail
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDetail returns the old "detail" field's value of the AttachmentTarget entity.
+// If the AttachmentTarget object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentTargetMutation) OldDetail(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDetail is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDetail requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDetail: %w", err)
+	}
+	return oldValue.Detail, nil
+}
+
+// ResetDetail resets all changes to the "detail" field.
+func (m *AttachmentTargetMutation) ResetDetail() {
+	m.detail = nil
+}
+
+// ClearAttachment clears the "attachment" edge to the Attachment entity.
+func (m *AttachmentTargetMutation) ClearAttachment() {
+	m.clearedattachment = true
+	m.clearedFields[attachmenttarget.FieldAttachmentID] = struct{}{}
+}
+
+// AttachmentCleared reports if the "attachment" edge to the Attachment entity was cleared.
+func (m *AttachmentTargetMutation) AttachmentCleared() bool {
+	return m.clearedattachment
+}
+
+// AttachmentIDs returns the "attachment" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AttachmentID instead. It exists only for internal usage by the builders.
+func (m *AttachmentTargetMutation) AttachmentIDs() (ids []uuid.UUID) {
+	if id := m.attachment; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAttachment resets all changes to the "attachment" edge.
+func (m *AttachmentTargetMutation) ResetAttachment() {
+	m.attachment = nil
+	m.clearedattachment = false
+}
+
+// Where appends a list predicates to the AttachmentTargetMutation builder.
+func (m *AttachmentTargetMutation) Where(ps ...predicate.AttachmentTarget) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the AttachmentTargetMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *AttachmentTargetMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.AttachmentTarget, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *AttachmentTargetMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *AttachmentTargetMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (AttachmentTarget).
+func (m *AttachmentTargetMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *AttachmentTargetMutation) Fields() []string {
+	fields := make([]string, 0, 9)
+	if m.created_at != nil {
+		fields = append(fields, attachmenttarget.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, attachmenttarget.FieldUpdatedAt)
+	}
+	if m.attachment != nil {
+		fields = append(fields, attachmenttarget.FieldAttachmentID)
+	}
+	if m.target_key != nil {
+		fields = append(fields, attachmenttarget.FieldTargetKey)
+	}
+	if m.platform != nil {
+		fields = append(fields, attachmenttarget.FieldPlatform)
+	}
+	if m.os != nil {
+		fields = append(fields, attachmenttarget.FieldOs)
+	}
+	if m.architecture != nil {
+		fields = append(fields, attachmenttarget.FieldArchitecture)
+	}
+	if m.os_version != nil {
+		fields = append(fields, attachmenttarget.FieldOsVersion)
+	}
+	if m.detail != nil {
+		fields = append(fields, attachmenttarget.FieldDetail)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *AttachmentTargetMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case attachmenttarget.FieldCreatedAt:
+		return m.CreatedAt()
+	case attachmenttarget.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case attachmenttarget.FieldAttachmentID:
+		return m.AttachmentID()
+	case attachmenttarget.FieldTargetKey:
+		return m.TargetKey()
+	case attachmenttarget.FieldPlatform:
+		return m.Platform()
+	case attachmenttarget.FieldOs:
+		return m.Os()
+	case attachmenttarget.FieldArchitecture:
+		return m.Architecture()
+	case attachmenttarget.FieldOsVersion:
+		return m.OsVersion()
+	case attachmenttarget.FieldDetail:
+		return m.Detail()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *AttachmentTargetMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case attachmenttarget.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case attachmenttarget.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case attachmenttarget.FieldAttachmentID:
+		return m.OldAttachmentID(ctx)
+	case attachmenttarget.FieldTargetKey:
+		return m.OldTargetKey(ctx)
+	case attachmenttarget.FieldPlatform:
+		return m.OldPlatform(ctx)
+	case attachmenttarget.FieldOs:
+		return m.OldOs(ctx)
+	case attachmenttarget.FieldArchitecture:
+		return m.OldArchitecture(ctx)
+	case attachmenttarget.FieldOsVersion:
+		return m.OldOsVersion(ctx)
+	case attachmenttarget.FieldDetail:
+		return m.OldDetail(ctx)
+	}
+	return nil, fmt.Errorf("unknown AttachmentTarget field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AttachmentTargetMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case attachmenttarget.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case attachmenttarget.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case attachmenttarget.FieldAttachmentID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAttachmentID(v)
+		return nil
+	case attachmenttarget.FieldTargetKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTargetKey(v)
+		return nil
+	case attachmenttarget.FieldPlatform:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPlatform(v)
+		return nil
+	case attachmenttarget.FieldOs:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOs(v)
+		return nil
+	case attachmenttarget.FieldArchitecture:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetArchitecture(v)
+		return nil
+	case attachmenttarget.FieldOsVersion:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOsVersion(v)
+		return nil
+	case attachmenttarget.FieldDetail:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDetail(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AttachmentTarget field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *AttachmentTargetMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *AttachmentTargetMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AttachmentTargetMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown AttachmentTarget numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *AttachmentTargetMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *AttachmentTargetMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *AttachmentTargetMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown AttachmentTarget nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *AttachmentTargetMutation) ResetField(name string) error {
+	switch name {
+	case attachmenttarget.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case attachmenttarget.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case attachmenttarget.FieldAttachmentID:
+		m.ResetAttachmentID()
+		return nil
+	case attachmenttarget.FieldTargetKey:
+		m.ResetTargetKey()
+		return nil
+	case attachmenttarget.FieldPlatform:
+		m.ResetPlatform()
+		return nil
+	case attachmenttarget.FieldOs:
+		m.ResetOs()
+		return nil
+	case attachmenttarget.FieldArchitecture:
+		m.ResetArchitecture()
+		return nil
+	case attachmenttarget.FieldOsVersion:
+		m.ResetOsVersion()
+		return nil
+	case attachmenttarget.FieldDetail:
+		m.ResetDetail()
+		return nil
+	}
+	return fmt.Errorf("unknown AttachmentTarget field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *AttachmentTargetMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.attachment != nil {
+		edges = append(edges, attachmenttarget.EdgeAttachment)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *AttachmentTargetMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case attachmenttarget.EdgeAttachment:
+		if id := m.attachment; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *AttachmentTargetMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *AttachmentTargetMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *AttachmentTargetMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedattachment {
+		edges = append(edges, attachmenttarget.EdgeAttachment)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *AttachmentTargetMutation) EdgeCleared(name string) bool {
+	switch name {
+	case attachmenttarget.EdgeAttachment:
+		return m.clearedattachment
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *AttachmentTargetMutation) ClearEdge(name string) error {
+	switch name {
+	case attachmenttarget.EdgeAttachment:
+		m.ClearAttachment()
+		return nil
+	}
+	return fmt.Errorf("unknown AttachmentTarget unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *AttachmentTargetMutation) ResetEdge(name string) error {
+	switch name {
+	case attachmenttarget.EdgeAttachment:
+		m.ResetAttachment()
+		return nil
+	}
+	return fmt.Errorf("unknown AttachmentTarget edge %s", name)
+}
+
+// AttachmentUploadReceiptMutation represents an operation that mutates the AttachmentUploadReceipt nodes in the graph.
+type AttachmentUploadReceiptMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	entity_id      *uuid.UUID
+	principal      *string
+	operation      *string
+	request_key    *string
+	payload_digest *string
+	result_id      *uuid.UUID
+	deduplicated   *bool
+	expires_at     *time.Time
+	clearedFields  map[string]struct{}
+	group          *uuid.UUID
+	clearedgroup   bool
+	done           bool
+	oldValue       func(context.Context) (*AttachmentUploadReceipt, error)
+	predicates     []predicate.AttachmentUploadReceipt
+}
+
+var _ ent.Mutation = (*AttachmentUploadReceiptMutation)(nil)
+
+// attachmentuploadreceiptOption allows management of the mutation configuration using functional options.
+type attachmentuploadreceiptOption func(*AttachmentUploadReceiptMutation)
+
+// newAttachmentUploadReceiptMutation creates new mutation for the AttachmentUploadReceipt entity.
+func newAttachmentUploadReceiptMutation(c config, op Op, opts ...attachmentuploadreceiptOption) *AttachmentUploadReceiptMutation {
+	m := &AttachmentUploadReceiptMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeAttachmentUploadReceipt,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withAttachmentUploadReceiptID sets the ID field of the mutation.
+func withAttachmentUploadReceiptID(id uuid.UUID) attachmentuploadreceiptOption {
+	return func(m *AttachmentUploadReceiptMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *AttachmentUploadReceipt
+		)
+		m.oldValue = func(ctx context.Context) (*AttachmentUploadReceipt, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().AttachmentUploadReceipt.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withAttachmentUploadReceipt sets the old AttachmentUploadReceipt of the mutation.
+func withAttachmentUploadReceipt(node *AttachmentUploadReceipt) attachmentuploadreceiptOption {
+	return func(m *AttachmentUploadReceiptMutation) {
+		m.oldValue = func(context.Context) (*AttachmentUploadReceipt, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m AttachmentUploadReceiptMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m AttachmentUploadReceiptMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of AttachmentUploadReceipt entities.
+func (m *AttachmentUploadReceiptMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *AttachmentUploadReceiptMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *AttachmentUploadReceiptMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().AttachmentUploadReceipt.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *AttachmentUploadReceiptMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *AttachmentUploadReceiptMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the AttachmentUploadReceipt entity.
+// If the AttachmentUploadReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentUploadReceiptMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *AttachmentUploadReceiptMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *AttachmentUploadReceiptMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *AttachmentUploadReceiptMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the AttachmentUploadReceipt entity.
+// If the AttachmentUploadReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentUploadReceiptMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *AttachmentUploadReceiptMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *AttachmentUploadReceiptMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *AttachmentUploadReceiptMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the AttachmentUploadReceipt entity.
+// If the AttachmentUploadReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentUploadReceiptMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *AttachmentUploadReceiptMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetEntityID sets the "entity_id" field.
+func (m *AttachmentUploadReceiptMutation) SetEntityID(u uuid.UUID) {
+	m.entity_id = &u
+}
+
+// EntityID returns the value of the "entity_id" field in the mutation.
+func (m *AttachmentUploadReceiptMutation) EntityID() (r uuid.UUID, exists bool) {
+	v := m.entity_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEntityID returns the old "entity_id" field's value of the AttachmentUploadReceipt entity.
+// If the AttachmentUploadReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentUploadReceiptMutation) OldEntityID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEntityID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEntityID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEntityID: %w", err)
+	}
+	return oldValue.EntityID, nil
+}
+
+// ResetEntityID resets all changes to the "entity_id" field.
+func (m *AttachmentUploadReceiptMutation) ResetEntityID() {
+	m.entity_id = nil
+}
+
+// SetPrincipal sets the "principal" field.
+func (m *AttachmentUploadReceiptMutation) SetPrincipal(s string) {
+	m.principal = &s
+}
+
+// Principal returns the value of the "principal" field in the mutation.
+func (m *AttachmentUploadReceiptMutation) Principal() (r string, exists bool) {
+	v := m.principal
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPrincipal returns the old "principal" field's value of the AttachmentUploadReceipt entity.
+// If the AttachmentUploadReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentUploadReceiptMutation) OldPrincipal(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPrincipal is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPrincipal requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPrincipal: %w", err)
+	}
+	return oldValue.Principal, nil
+}
+
+// ResetPrincipal resets all changes to the "principal" field.
+func (m *AttachmentUploadReceiptMutation) ResetPrincipal() {
+	m.principal = nil
+}
+
+// SetOperation sets the "operation" field.
+func (m *AttachmentUploadReceiptMutation) SetOperation(s string) {
+	m.operation = &s
+}
+
+// Operation returns the value of the "operation" field in the mutation.
+func (m *AttachmentUploadReceiptMutation) Operation() (r string, exists bool) {
+	v := m.operation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOperation returns the old "operation" field's value of the AttachmentUploadReceipt entity.
+// If the AttachmentUploadReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentUploadReceiptMutation) OldOperation(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOperation is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOperation requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOperation: %w", err)
+	}
+	return oldValue.Operation, nil
+}
+
+// ResetOperation resets all changes to the "operation" field.
+func (m *AttachmentUploadReceiptMutation) ResetOperation() {
+	m.operation = nil
+}
+
+// SetRequestKey sets the "request_key" field.
+func (m *AttachmentUploadReceiptMutation) SetRequestKey(s string) {
+	m.request_key = &s
+}
+
+// RequestKey returns the value of the "request_key" field in the mutation.
+func (m *AttachmentUploadReceiptMutation) RequestKey() (r string, exists bool) {
+	v := m.request_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequestKey returns the old "request_key" field's value of the AttachmentUploadReceipt entity.
+// If the AttachmentUploadReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentUploadReceiptMutation) OldRequestKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequestKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequestKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequestKey: %w", err)
+	}
+	return oldValue.RequestKey, nil
+}
+
+// ResetRequestKey resets all changes to the "request_key" field.
+func (m *AttachmentUploadReceiptMutation) ResetRequestKey() {
+	m.request_key = nil
+}
+
+// SetPayloadDigest sets the "payload_digest" field.
+func (m *AttachmentUploadReceiptMutation) SetPayloadDigest(s string) {
+	m.payload_digest = &s
+}
+
+// PayloadDigest returns the value of the "payload_digest" field in the mutation.
+func (m *AttachmentUploadReceiptMutation) PayloadDigest() (r string, exists bool) {
+	v := m.payload_digest
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPayloadDigest returns the old "payload_digest" field's value of the AttachmentUploadReceipt entity.
+// If the AttachmentUploadReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentUploadReceiptMutation) OldPayloadDigest(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPayloadDigest is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPayloadDigest requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPayloadDigest: %w", err)
+	}
+	return oldValue.PayloadDigest, nil
+}
+
+// ResetPayloadDigest resets all changes to the "payload_digest" field.
+func (m *AttachmentUploadReceiptMutation) ResetPayloadDigest() {
+	m.payload_digest = nil
+}
+
+// SetResultID sets the "result_id" field.
+func (m *AttachmentUploadReceiptMutation) SetResultID(u uuid.UUID) {
+	m.result_id = &u
+}
+
+// ResultID returns the value of the "result_id" field in the mutation.
+func (m *AttachmentUploadReceiptMutation) ResultID() (r uuid.UUID, exists bool) {
+	v := m.result_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResultID returns the old "result_id" field's value of the AttachmentUploadReceipt entity.
+// If the AttachmentUploadReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentUploadReceiptMutation) OldResultID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResultID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResultID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResultID: %w", err)
+	}
+	return oldValue.ResultID, nil
+}
+
+// ResetResultID resets all changes to the "result_id" field.
+func (m *AttachmentUploadReceiptMutation) ResetResultID() {
+	m.result_id = nil
+}
+
+// SetDeduplicated sets the "deduplicated" field.
+func (m *AttachmentUploadReceiptMutation) SetDeduplicated(b bool) {
+	m.deduplicated = &b
+}
+
+// Deduplicated returns the value of the "deduplicated" field in the mutation.
+func (m *AttachmentUploadReceiptMutation) Deduplicated() (r bool, exists bool) {
+	v := m.deduplicated
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeduplicated returns the old "deduplicated" field's value of the AttachmentUploadReceipt entity.
+// If the AttachmentUploadReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentUploadReceiptMutation) OldDeduplicated(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeduplicated is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeduplicated requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeduplicated: %w", err)
+	}
+	return oldValue.Deduplicated, nil
+}
+
+// ResetDeduplicated resets all changes to the "deduplicated" field.
+func (m *AttachmentUploadReceiptMutation) ResetDeduplicated() {
+	m.deduplicated = nil
+}
+
+// SetExpiresAt sets the "expires_at" field.
+func (m *AttachmentUploadReceiptMutation) SetExpiresAt(t time.Time) {
+	m.expires_at = &t
+}
+
+// ExpiresAt returns the value of the "expires_at" field in the mutation.
+func (m *AttachmentUploadReceiptMutation) ExpiresAt() (r time.Time, exists bool) {
+	v := m.expires_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExpiresAt returns the old "expires_at" field's value of the AttachmentUploadReceipt entity.
+// If the AttachmentUploadReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentUploadReceiptMutation) OldExpiresAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExpiresAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExpiresAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExpiresAt: %w", err)
+	}
+	return oldValue.ExpiresAt, nil
+}
+
+// ResetExpiresAt resets all changes to the "expires_at" field.
+func (m *AttachmentUploadReceiptMutation) ResetExpiresAt() {
+	m.expires_at = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *AttachmentUploadReceiptMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[attachmentuploadreceipt.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *AttachmentUploadReceiptMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *AttachmentUploadReceiptMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *AttachmentUploadReceiptMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// Where appends a list predicates to the AttachmentUploadReceiptMutation builder.
+func (m *AttachmentUploadReceiptMutation) Where(ps ...predicate.AttachmentUploadReceipt) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the AttachmentUploadReceiptMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *AttachmentUploadReceiptMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.AttachmentUploadReceipt, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *AttachmentUploadReceiptMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *AttachmentUploadReceiptMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (AttachmentUploadReceipt).
+func (m *AttachmentUploadReceiptMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *AttachmentUploadReceiptMutation) Fields() []string {
+	fields := make([]string, 0, 11)
+	if m.created_at != nil {
+		fields = append(fields, attachmentuploadreceipt.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, attachmentuploadreceipt.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, attachmentuploadreceipt.FieldGroupID)
+	}
+	if m.entity_id != nil {
+		fields = append(fields, attachmentuploadreceipt.FieldEntityID)
+	}
+	if m.principal != nil {
+		fields = append(fields, attachmentuploadreceipt.FieldPrincipal)
+	}
+	if m.operation != nil {
+		fields = append(fields, attachmentuploadreceipt.FieldOperation)
+	}
+	if m.request_key != nil {
+		fields = append(fields, attachmentuploadreceipt.FieldRequestKey)
+	}
+	if m.payload_digest != nil {
+		fields = append(fields, attachmentuploadreceipt.FieldPayloadDigest)
+	}
+	if m.result_id != nil {
+		fields = append(fields, attachmentuploadreceipt.FieldResultID)
+	}
+	if m.deduplicated != nil {
+		fields = append(fields, attachmentuploadreceipt.FieldDeduplicated)
+	}
+	if m.expires_at != nil {
+		fields = append(fields, attachmentuploadreceipt.FieldExpiresAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *AttachmentUploadReceiptMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case attachmentuploadreceipt.FieldCreatedAt:
+		return m.CreatedAt()
+	case attachmentuploadreceipt.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case attachmentuploadreceipt.FieldGroupID:
+		return m.GroupID()
+	case attachmentuploadreceipt.FieldEntityID:
+		return m.EntityID()
+	case attachmentuploadreceipt.FieldPrincipal:
+		return m.Principal()
+	case attachmentuploadreceipt.FieldOperation:
+		return m.Operation()
+	case attachmentuploadreceipt.FieldRequestKey:
+		return m.RequestKey()
+	case attachmentuploadreceipt.FieldPayloadDigest:
+		return m.PayloadDigest()
+	case attachmentuploadreceipt.FieldResultID:
+		return m.ResultID()
+	case attachmentuploadreceipt.FieldDeduplicated:
+		return m.Deduplicated()
+	case attachmentuploadreceipt.FieldExpiresAt:
+		return m.ExpiresAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *AttachmentUploadReceiptMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case attachmentuploadreceipt.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case attachmentuploadreceipt.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case attachmentuploadreceipt.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case attachmentuploadreceipt.FieldEntityID:
+		return m.OldEntityID(ctx)
+	case attachmentuploadreceipt.FieldPrincipal:
+		return m.OldPrincipal(ctx)
+	case attachmentuploadreceipt.FieldOperation:
+		return m.OldOperation(ctx)
+	case attachmentuploadreceipt.FieldRequestKey:
+		return m.OldRequestKey(ctx)
+	case attachmentuploadreceipt.FieldPayloadDigest:
+		return m.OldPayloadDigest(ctx)
+	case attachmentuploadreceipt.FieldResultID:
+		return m.OldResultID(ctx)
+	case attachmentuploadreceipt.FieldDeduplicated:
+		return m.OldDeduplicated(ctx)
+	case attachmentuploadreceipt.FieldExpiresAt:
+		return m.OldExpiresAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown AttachmentUploadReceipt field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AttachmentUploadReceiptMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case attachmentuploadreceipt.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case attachmentuploadreceipt.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case attachmentuploadreceipt.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case attachmentuploadreceipt.FieldEntityID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEntityID(v)
+		return nil
+	case attachmentuploadreceipt.FieldPrincipal:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPrincipal(v)
+		return nil
+	case attachmentuploadreceipt.FieldOperation:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOperation(v)
+		return nil
+	case attachmentuploadreceipt.FieldRequestKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequestKey(v)
+		return nil
+	case attachmentuploadreceipt.FieldPayloadDigest:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPayloadDigest(v)
+		return nil
+	case attachmentuploadreceipt.FieldResultID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResultID(v)
+		return nil
+	case attachmentuploadreceipt.FieldDeduplicated:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeduplicated(v)
+		return nil
+	case attachmentuploadreceipt.FieldExpiresAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExpiresAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AttachmentUploadReceipt field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *AttachmentUploadReceiptMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *AttachmentUploadReceiptMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AttachmentUploadReceiptMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown AttachmentUploadReceipt numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *AttachmentUploadReceiptMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *AttachmentUploadReceiptMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *AttachmentUploadReceiptMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown AttachmentUploadReceipt nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *AttachmentUploadReceiptMutation) ResetField(name string) error {
+	switch name {
+	case attachmentuploadreceipt.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case attachmentuploadreceipt.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case attachmentuploadreceipt.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case attachmentuploadreceipt.FieldEntityID:
+		m.ResetEntityID()
+		return nil
+	case attachmentuploadreceipt.FieldPrincipal:
+		m.ResetPrincipal()
+		return nil
+	case attachmentuploadreceipt.FieldOperation:
+		m.ResetOperation()
+		return nil
+	case attachmentuploadreceipt.FieldRequestKey:
+		m.ResetRequestKey()
+		return nil
+	case attachmentuploadreceipt.FieldPayloadDigest:
+		m.ResetPayloadDigest()
+		return nil
+	case attachmentuploadreceipt.FieldResultID:
+		m.ResetResultID()
+		return nil
+	case attachmentuploadreceipt.FieldDeduplicated:
+		m.ResetDeduplicated()
+		return nil
+	case attachmentuploadreceipt.FieldExpiresAt:
+		m.ResetExpiresAt()
+		return nil
+	}
+	return fmt.Errorf("unknown AttachmentUploadReceipt field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *AttachmentUploadReceiptMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.group != nil {
+		edges = append(edges, attachmentuploadreceipt.EdgeGroup)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *AttachmentUploadReceiptMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case attachmentuploadreceipt.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *AttachmentUploadReceiptMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *AttachmentUploadReceiptMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *AttachmentUploadReceiptMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedgroup {
+		edges = append(edges, attachmentuploadreceipt.EdgeGroup)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *AttachmentUploadReceiptMutation) EdgeCleared(name string) bool {
+	switch name {
+	case attachmentuploadreceipt.EdgeGroup:
+		return m.clearedgroup
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *AttachmentUploadReceiptMutation) ClearEdge(name string) error {
+	switch name {
+	case attachmentuploadreceipt.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	}
+	return fmt.Errorf("unknown AttachmentUploadReceipt unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *AttachmentUploadReceiptMutation) ResetEdge(name string) error {
+	switch name {
+	case attachmentuploadreceipt.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	}
+	return fmt.Errorf("unknown AttachmentUploadReceipt edge %s", name)
 }
 
 // AuthRolesMutation represents an operation that mutates the AuthRoles nodes in the graph.

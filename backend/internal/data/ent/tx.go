@@ -16,10 +16,18 @@ type Tx struct {
 	APIKey *APIKeyClient
 	// Attachment is the client for interacting with the Attachment builders.
 	Attachment *AttachmentClient
+	// AttachmentCategory is the client for interacting with the AttachmentCategory builders.
+	AttachmentCategory *AttachmentCategoryClient
 	// AttachmentCleanupJob is the client for interacting with the AttachmentCleanupJob builders.
 	AttachmentCleanupJob *AttachmentCleanupJobClient
 	// AttachmentExportPin is the client for interacting with the AttachmentExportPin builders.
 	AttachmentExportPin *AttachmentExportPinClient
+	// AttachmentPreference is the client for interacting with the AttachmentPreference builders.
+	AttachmentPreference *AttachmentPreferenceClient
+	// AttachmentTarget is the client for interacting with the AttachmentTarget builders.
+	AttachmentTarget *AttachmentTargetClient
+	// AttachmentUploadReceipt is the client for interacting with the AttachmentUploadReceipt builders.
+	AttachmentUploadReceipt *AttachmentUploadReceiptClient
 	// AuthRoles is the client for interacting with the AuthRoles builders.
 	AuthRoles *AuthRolesClient
 	// AuthTokens is the client for interacting with the AuthTokens builders.
@@ -369,8 +377,12 @@ func (tx *Tx) Client() *Client {
 func (tx *Tx) init() {
 	tx.APIKey = NewAPIKeyClient(tx.config)
 	tx.Attachment = NewAttachmentClient(tx.config)
+	tx.AttachmentCategory = NewAttachmentCategoryClient(tx.config)
 	tx.AttachmentCleanupJob = NewAttachmentCleanupJobClient(tx.config)
 	tx.AttachmentExportPin = NewAttachmentExportPinClient(tx.config)
+	tx.AttachmentPreference = NewAttachmentPreferenceClient(tx.config)
+	tx.AttachmentTarget = NewAttachmentTargetClient(tx.config)
+	tx.AttachmentUploadReceipt = NewAttachmentUploadReceiptClient(tx.config)
 	tx.AuthRoles = NewAuthRolesClient(tx.config)
 	tx.AuthTokens = NewAuthTokensClient(tx.config)
 	tx.CableAssertion = NewCableAssertionClient(tx.config)

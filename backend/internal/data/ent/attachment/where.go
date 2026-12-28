@@ -66,6 +66,71 @@ func UpdatedAt(v time.Time) predicate.Attachment {
 	return predicate.Attachment(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// CustomCategoryID applies equality check predicate on the "custom_category_id" field. It's identical to CustomCategoryIDEQ.
+func CustomCategoryID(v uuid.UUID) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldCustomCategoryID, v))
+}
+
+// Filename applies equality check predicate on the "filename" field. It's identical to FilenameEQ.
+func Filename(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldFilename, v))
+}
+
+// LegacyFilename applies equality check predicate on the "legacy_filename" field. It's identical to LegacyFilenameEQ.
+func LegacyFilename(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldLegacyFilename, v))
+}
+
+// TitleIsDefault applies equality check predicate on the "title_is_default" field. It's identical to TitleIsDefaultEQ.
+func TitleIsDefault(v bool) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldTitleIsDefault, v))
+}
+
+// Sha256 applies equality check predicate on the "sha256" field. It's identical to Sha256EQ.
+func Sha256(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldSha256, v))
+}
+
+// Size applies equality check predicate on the "size" field. It's identical to SizeEQ.
+func Size(v int64) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldSize, v))
+}
+
+// Revision applies equality check predicate on the "revision" field. It's identical to RevisionEQ.
+func Revision(v int) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldRevision, v))
+}
+
+// Description applies equality check predicate on the "description" field. It's identical to DescriptionEQ.
+func Description(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldDescription, v))
+}
+
+// DocumentDate applies equality check predicate on the "document_date" field. It's identical to DocumentDateEQ.
+func DocumentDate(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldDocumentDate, v))
+}
+
+// DateKind applies equality check predicate on the "date_kind" field. It's identical to DateKindEQ.
+func DateKind(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldDateKind, v))
+}
+
+// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
+func Version(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldVersion, v))
+}
+
+// MetadataVersion applies equality check predicate on the "metadata_version" field. It's identical to MetadataVersionEQ.
+func MetadataVersion(v int) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldMetadataVersion, v))
+}
+
+// Metadata applies equality check predicate on the "metadata" field. It's identical to MetadataEQ.
+func Metadata(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldMetadata, v))
+}
+
 // Primary applies equality check predicate on the "primary" field. It's identical to PrimaryEQ.
 func Primary(v bool) predicate.Attachment {
 	return predicate.Attachment(sql.FieldEQ(FieldPrimary, v))
@@ -184,6 +249,726 @@ func TypeIn(vs ...Type) predicate.Attachment {
 // TypeNotIn applies the NotIn predicate on the "type" field.
 func TypeNotIn(vs ...Type) predicate.Attachment {
 	return predicate.Attachment(sql.FieldNotIn(FieldType, vs...))
+}
+
+// CustomCategoryIDEQ applies the EQ predicate on the "custom_category_id" field.
+func CustomCategoryIDEQ(v uuid.UUID) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldCustomCategoryID, v))
+}
+
+// CustomCategoryIDNEQ applies the NEQ predicate on the "custom_category_id" field.
+func CustomCategoryIDNEQ(v uuid.UUID) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNEQ(FieldCustomCategoryID, v))
+}
+
+// CustomCategoryIDIn applies the In predicate on the "custom_category_id" field.
+func CustomCategoryIDIn(vs ...uuid.UUID) predicate.Attachment {
+	return predicate.Attachment(sql.FieldIn(FieldCustomCategoryID, vs...))
+}
+
+// CustomCategoryIDNotIn applies the NotIn predicate on the "custom_category_id" field.
+func CustomCategoryIDNotIn(vs ...uuid.UUID) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNotIn(FieldCustomCategoryID, vs...))
+}
+
+// CustomCategoryIDIsNil applies the IsNil predicate on the "custom_category_id" field.
+func CustomCategoryIDIsNil() predicate.Attachment {
+	return predicate.Attachment(sql.FieldIsNull(FieldCustomCategoryID))
+}
+
+// CustomCategoryIDNotNil applies the NotNil predicate on the "custom_category_id" field.
+func CustomCategoryIDNotNil() predicate.Attachment {
+	return predicate.Attachment(sql.FieldNotNull(FieldCustomCategoryID))
+}
+
+// FilenameEQ applies the EQ predicate on the "filename" field.
+func FilenameEQ(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldFilename, v))
+}
+
+// FilenameNEQ applies the NEQ predicate on the "filename" field.
+func FilenameNEQ(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNEQ(FieldFilename, v))
+}
+
+// FilenameIn applies the In predicate on the "filename" field.
+func FilenameIn(vs ...string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldIn(FieldFilename, vs...))
+}
+
+// FilenameNotIn applies the NotIn predicate on the "filename" field.
+func FilenameNotIn(vs ...string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNotIn(FieldFilename, vs...))
+}
+
+// FilenameGT applies the GT predicate on the "filename" field.
+func FilenameGT(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGT(FieldFilename, v))
+}
+
+// FilenameGTE applies the GTE predicate on the "filename" field.
+func FilenameGTE(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGTE(FieldFilename, v))
+}
+
+// FilenameLT applies the LT predicate on the "filename" field.
+func FilenameLT(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLT(FieldFilename, v))
+}
+
+// FilenameLTE applies the LTE predicate on the "filename" field.
+func FilenameLTE(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLTE(FieldFilename, v))
+}
+
+// FilenameContains applies the Contains predicate on the "filename" field.
+func FilenameContains(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldContains(FieldFilename, v))
+}
+
+// FilenameHasPrefix applies the HasPrefix predicate on the "filename" field.
+func FilenameHasPrefix(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldHasPrefix(FieldFilename, v))
+}
+
+// FilenameHasSuffix applies the HasSuffix predicate on the "filename" field.
+func FilenameHasSuffix(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldHasSuffix(FieldFilename, v))
+}
+
+// FilenameIsNil applies the IsNil predicate on the "filename" field.
+func FilenameIsNil() predicate.Attachment {
+	return predicate.Attachment(sql.FieldIsNull(FieldFilename))
+}
+
+// FilenameNotNil applies the NotNil predicate on the "filename" field.
+func FilenameNotNil() predicate.Attachment {
+	return predicate.Attachment(sql.FieldNotNull(FieldFilename))
+}
+
+// FilenameEqualFold applies the EqualFold predicate on the "filename" field.
+func FilenameEqualFold(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEqualFold(FieldFilename, v))
+}
+
+// FilenameContainsFold applies the ContainsFold predicate on the "filename" field.
+func FilenameContainsFold(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldContainsFold(FieldFilename, v))
+}
+
+// LegacyFilenameEQ applies the EQ predicate on the "legacy_filename" field.
+func LegacyFilenameEQ(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldLegacyFilename, v))
+}
+
+// LegacyFilenameNEQ applies the NEQ predicate on the "legacy_filename" field.
+func LegacyFilenameNEQ(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNEQ(FieldLegacyFilename, v))
+}
+
+// LegacyFilenameIn applies the In predicate on the "legacy_filename" field.
+func LegacyFilenameIn(vs ...string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldIn(FieldLegacyFilename, vs...))
+}
+
+// LegacyFilenameNotIn applies the NotIn predicate on the "legacy_filename" field.
+func LegacyFilenameNotIn(vs ...string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNotIn(FieldLegacyFilename, vs...))
+}
+
+// LegacyFilenameGT applies the GT predicate on the "legacy_filename" field.
+func LegacyFilenameGT(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGT(FieldLegacyFilename, v))
+}
+
+// LegacyFilenameGTE applies the GTE predicate on the "legacy_filename" field.
+func LegacyFilenameGTE(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGTE(FieldLegacyFilename, v))
+}
+
+// LegacyFilenameLT applies the LT predicate on the "legacy_filename" field.
+func LegacyFilenameLT(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLT(FieldLegacyFilename, v))
+}
+
+// LegacyFilenameLTE applies the LTE predicate on the "legacy_filename" field.
+func LegacyFilenameLTE(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLTE(FieldLegacyFilename, v))
+}
+
+// LegacyFilenameContains applies the Contains predicate on the "legacy_filename" field.
+func LegacyFilenameContains(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldContains(FieldLegacyFilename, v))
+}
+
+// LegacyFilenameHasPrefix applies the HasPrefix predicate on the "legacy_filename" field.
+func LegacyFilenameHasPrefix(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldHasPrefix(FieldLegacyFilename, v))
+}
+
+// LegacyFilenameHasSuffix applies the HasSuffix predicate on the "legacy_filename" field.
+func LegacyFilenameHasSuffix(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldHasSuffix(FieldLegacyFilename, v))
+}
+
+// LegacyFilenameIsNil applies the IsNil predicate on the "legacy_filename" field.
+func LegacyFilenameIsNil() predicate.Attachment {
+	return predicate.Attachment(sql.FieldIsNull(FieldLegacyFilename))
+}
+
+// LegacyFilenameNotNil applies the NotNil predicate on the "legacy_filename" field.
+func LegacyFilenameNotNil() predicate.Attachment {
+	return predicate.Attachment(sql.FieldNotNull(FieldLegacyFilename))
+}
+
+// LegacyFilenameEqualFold applies the EqualFold predicate on the "legacy_filename" field.
+func LegacyFilenameEqualFold(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEqualFold(FieldLegacyFilename, v))
+}
+
+// LegacyFilenameContainsFold applies the ContainsFold predicate on the "legacy_filename" field.
+func LegacyFilenameContainsFold(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldContainsFold(FieldLegacyFilename, v))
+}
+
+// TitleIsDefaultEQ applies the EQ predicate on the "title_is_default" field.
+func TitleIsDefaultEQ(v bool) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldTitleIsDefault, v))
+}
+
+// TitleIsDefaultNEQ applies the NEQ predicate on the "title_is_default" field.
+func TitleIsDefaultNEQ(v bool) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNEQ(FieldTitleIsDefault, v))
+}
+
+// Sha256EQ applies the EQ predicate on the "sha256" field.
+func Sha256EQ(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldSha256, v))
+}
+
+// Sha256NEQ applies the NEQ predicate on the "sha256" field.
+func Sha256NEQ(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNEQ(FieldSha256, v))
+}
+
+// Sha256In applies the In predicate on the "sha256" field.
+func Sha256In(vs ...string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldIn(FieldSha256, vs...))
+}
+
+// Sha256NotIn applies the NotIn predicate on the "sha256" field.
+func Sha256NotIn(vs ...string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNotIn(FieldSha256, vs...))
+}
+
+// Sha256GT applies the GT predicate on the "sha256" field.
+func Sha256GT(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGT(FieldSha256, v))
+}
+
+// Sha256GTE applies the GTE predicate on the "sha256" field.
+func Sha256GTE(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGTE(FieldSha256, v))
+}
+
+// Sha256LT applies the LT predicate on the "sha256" field.
+func Sha256LT(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLT(FieldSha256, v))
+}
+
+// Sha256LTE applies the LTE predicate on the "sha256" field.
+func Sha256LTE(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLTE(FieldSha256, v))
+}
+
+// Sha256Contains applies the Contains predicate on the "sha256" field.
+func Sha256Contains(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldContains(FieldSha256, v))
+}
+
+// Sha256HasPrefix applies the HasPrefix predicate on the "sha256" field.
+func Sha256HasPrefix(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldHasPrefix(FieldSha256, v))
+}
+
+// Sha256HasSuffix applies the HasSuffix predicate on the "sha256" field.
+func Sha256HasSuffix(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldHasSuffix(FieldSha256, v))
+}
+
+// Sha256IsNil applies the IsNil predicate on the "sha256" field.
+func Sha256IsNil() predicate.Attachment {
+	return predicate.Attachment(sql.FieldIsNull(FieldSha256))
+}
+
+// Sha256NotNil applies the NotNil predicate on the "sha256" field.
+func Sha256NotNil() predicate.Attachment {
+	return predicate.Attachment(sql.FieldNotNull(FieldSha256))
+}
+
+// Sha256EqualFold applies the EqualFold predicate on the "sha256" field.
+func Sha256EqualFold(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEqualFold(FieldSha256, v))
+}
+
+// Sha256ContainsFold applies the ContainsFold predicate on the "sha256" field.
+func Sha256ContainsFold(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldContainsFold(FieldSha256, v))
+}
+
+// SizeEQ applies the EQ predicate on the "size" field.
+func SizeEQ(v int64) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldSize, v))
+}
+
+// SizeNEQ applies the NEQ predicate on the "size" field.
+func SizeNEQ(v int64) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNEQ(FieldSize, v))
+}
+
+// SizeIn applies the In predicate on the "size" field.
+func SizeIn(vs ...int64) predicate.Attachment {
+	return predicate.Attachment(sql.FieldIn(FieldSize, vs...))
+}
+
+// SizeNotIn applies the NotIn predicate on the "size" field.
+func SizeNotIn(vs ...int64) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNotIn(FieldSize, vs...))
+}
+
+// SizeGT applies the GT predicate on the "size" field.
+func SizeGT(v int64) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGT(FieldSize, v))
+}
+
+// SizeGTE applies the GTE predicate on the "size" field.
+func SizeGTE(v int64) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGTE(FieldSize, v))
+}
+
+// SizeLT applies the LT predicate on the "size" field.
+func SizeLT(v int64) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLT(FieldSize, v))
+}
+
+// SizeLTE applies the LTE predicate on the "size" field.
+func SizeLTE(v int64) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLTE(FieldSize, v))
+}
+
+// SizeIsNil applies the IsNil predicate on the "size" field.
+func SizeIsNil() predicate.Attachment {
+	return predicate.Attachment(sql.FieldIsNull(FieldSize))
+}
+
+// SizeNotNil applies the NotNil predicate on the "size" field.
+func SizeNotNil() predicate.Attachment {
+	return predicate.Attachment(sql.FieldNotNull(FieldSize))
+}
+
+// RevisionEQ applies the EQ predicate on the "revision" field.
+func RevisionEQ(v int) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldRevision, v))
+}
+
+// RevisionNEQ applies the NEQ predicate on the "revision" field.
+func RevisionNEQ(v int) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNEQ(FieldRevision, v))
+}
+
+// RevisionIn applies the In predicate on the "revision" field.
+func RevisionIn(vs ...int) predicate.Attachment {
+	return predicate.Attachment(sql.FieldIn(FieldRevision, vs...))
+}
+
+// RevisionNotIn applies the NotIn predicate on the "revision" field.
+func RevisionNotIn(vs ...int) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNotIn(FieldRevision, vs...))
+}
+
+// RevisionGT applies the GT predicate on the "revision" field.
+func RevisionGT(v int) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGT(FieldRevision, v))
+}
+
+// RevisionGTE applies the GTE predicate on the "revision" field.
+func RevisionGTE(v int) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGTE(FieldRevision, v))
+}
+
+// RevisionLT applies the LT predicate on the "revision" field.
+func RevisionLT(v int) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLT(FieldRevision, v))
+}
+
+// RevisionLTE applies the LTE predicate on the "revision" field.
+func RevisionLTE(v int) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLTE(FieldRevision, v))
+}
+
+// DescriptionEQ applies the EQ predicate on the "description" field.
+func DescriptionEQ(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldDescription, v))
+}
+
+// DescriptionNEQ applies the NEQ predicate on the "description" field.
+func DescriptionNEQ(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNEQ(FieldDescription, v))
+}
+
+// DescriptionIn applies the In predicate on the "description" field.
+func DescriptionIn(vs ...string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldIn(FieldDescription, vs...))
+}
+
+// DescriptionNotIn applies the NotIn predicate on the "description" field.
+func DescriptionNotIn(vs ...string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNotIn(FieldDescription, vs...))
+}
+
+// DescriptionGT applies the GT predicate on the "description" field.
+func DescriptionGT(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGT(FieldDescription, v))
+}
+
+// DescriptionGTE applies the GTE predicate on the "description" field.
+func DescriptionGTE(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGTE(FieldDescription, v))
+}
+
+// DescriptionLT applies the LT predicate on the "description" field.
+func DescriptionLT(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLT(FieldDescription, v))
+}
+
+// DescriptionLTE applies the LTE predicate on the "description" field.
+func DescriptionLTE(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLTE(FieldDescription, v))
+}
+
+// DescriptionContains applies the Contains predicate on the "description" field.
+func DescriptionContains(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldContains(FieldDescription, v))
+}
+
+// DescriptionHasPrefix applies the HasPrefix predicate on the "description" field.
+func DescriptionHasPrefix(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldHasPrefix(FieldDescription, v))
+}
+
+// DescriptionHasSuffix applies the HasSuffix predicate on the "description" field.
+func DescriptionHasSuffix(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldHasSuffix(FieldDescription, v))
+}
+
+// DescriptionEqualFold applies the EqualFold predicate on the "description" field.
+func DescriptionEqualFold(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEqualFold(FieldDescription, v))
+}
+
+// DescriptionContainsFold applies the ContainsFold predicate on the "description" field.
+func DescriptionContainsFold(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldContainsFold(FieldDescription, v))
+}
+
+// DocumentDateEQ applies the EQ predicate on the "document_date" field.
+func DocumentDateEQ(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldDocumentDate, v))
+}
+
+// DocumentDateNEQ applies the NEQ predicate on the "document_date" field.
+func DocumentDateNEQ(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNEQ(FieldDocumentDate, v))
+}
+
+// DocumentDateIn applies the In predicate on the "document_date" field.
+func DocumentDateIn(vs ...string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldIn(FieldDocumentDate, vs...))
+}
+
+// DocumentDateNotIn applies the NotIn predicate on the "document_date" field.
+func DocumentDateNotIn(vs ...string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNotIn(FieldDocumentDate, vs...))
+}
+
+// DocumentDateGT applies the GT predicate on the "document_date" field.
+func DocumentDateGT(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGT(FieldDocumentDate, v))
+}
+
+// DocumentDateGTE applies the GTE predicate on the "document_date" field.
+func DocumentDateGTE(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGTE(FieldDocumentDate, v))
+}
+
+// DocumentDateLT applies the LT predicate on the "document_date" field.
+func DocumentDateLT(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLT(FieldDocumentDate, v))
+}
+
+// DocumentDateLTE applies the LTE predicate on the "document_date" field.
+func DocumentDateLTE(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLTE(FieldDocumentDate, v))
+}
+
+// DocumentDateContains applies the Contains predicate on the "document_date" field.
+func DocumentDateContains(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldContains(FieldDocumentDate, v))
+}
+
+// DocumentDateHasPrefix applies the HasPrefix predicate on the "document_date" field.
+func DocumentDateHasPrefix(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldHasPrefix(FieldDocumentDate, v))
+}
+
+// DocumentDateHasSuffix applies the HasSuffix predicate on the "document_date" field.
+func DocumentDateHasSuffix(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldHasSuffix(FieldDocumentDate, v))
+}
+
+// DocumentDateEqualFold applies the EqualFold predicate on the "document_date" field.
+func DocumentDateEqualFold(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEqualFold(FieldDocumentDate, v))
+}
+
+// DocumentDateContainsFold applies the ContainsFold predicate on the "document_date" field.
+func DocumentDateContainsFold(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldContainsFold(FieldDocumentDate, v))
+}
+
+// DateKindEQ applies the EQ predicate on the "date_kind" field.
+func DateKindEQ(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldDateKind, v))
+}
+
+// DateKindNEQ applies the NEQ predicate on the "date_kind" field.
+func DateKindNEQ(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNEQ(FieldDateKind, v))
+}
+
+// DateKindIn applies the In predicate on the "date_kind" field.
+func DateKindIn(vs ...string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldIn(FieldDateKind, vs...))
+}
+
+// DateKindNotIn applies the NotIn predicate on the "date_kind" field.
+func DateKindNotIn(vs ...string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNotIn(FieldDateKind, vs...))
+}
+
+// DateKindGT applies the GT predicate on the "date_kind" field.
+func DateKindGT(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGT(FieldDateKind, v))
+}
+
+// DateKindGTE applies the GTE predicate on the "date_kind" field.
+func DateKindGTE(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGTE(FieldDateKind, v))
+}
+
+// DateKindLT applies the LT predicate on the "date_kind" field.
+func DateKindLT(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLT(FieldDateKind, v))
+}
+
+// DateKindLTE applies the LTE predicate on the "date_kind" field.
+func DateKindLTE(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLTE(FieldDateKind, v))
+}
+
+// DateKindContains applies the Contains predicate on the "date_kind" field.
+func DateKindContains(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldContains(FieldDateKind, v))
+}
+
+// DateKindHasPrefix applies the HasPrefix predicate on the "date_kind" field.
+func DateKindHasPrefix(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldHasPrefix(FieldDateKind, v))
+}
+
+// DateKindHasSuffix applies the HasSuffix predicate on the "date_kind" field.
+func DateKindHasSuffix(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldHasSuffix(FieldDateKind, v))
+}
+
+// DateKindEqualFold applies the EqualFold predicate on the "date_kind" field.
+func DateKindEqualFold(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEqualFold(FieldDateKind, v))
+}
+
+// DateKindContainsFold applies the ContainsFold predicate on the "date_kind" field.
+func DateKindContainsFold(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldContainsFold(FieldDateKind, v))
+}
+
+// VersionEQ applies the EQ predicate on the "version" field.
+func VersionEQ(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldVersion, v))
+}
+
+// VersionNEQ applies the NEQ predicate on the "version" field.
+func VersionNEQ(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNEQ(FieldVersion, v))
+}
+
+// VersionIn applies the In predicate on the "version" field.
+func VersionIn(vs ...string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldIn(FieldVersion, vs...))
+}
+
+// VersionNotIn applies the NotIn predicate on the "version" field.
+func VersionNotIn(vs ...string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNotIn(FieldVersion, vs...))
+}
+
+// VersionGT applies the GT predicate on the "version" field.
+func VersionGT(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGT(FieldVersion, v))
+}
+
+// VersionGTE applies the GTE predicate on the "version" field.
+func VersionGTE(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGTE(FieldVersion, v))
+}
+
+// VersionLT applies the LT predicate on the "version" field.
+func VersionLT(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLT(FieldVersion, v))
+}
+
+// VersionLTE applies the LTE predicate on the "version" field.
+func VersionLTE(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLTE(FieldVersion, v))
+}
+
+// VersionContains applies the Contains predicate on the "version" field.
+func VersionContains(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldContains(FieldVersion, v))
+}
+
+// VersionHasPrefix applies the HasPrefix predicate on the "version" field.
+func VersionHasPrefix(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldHasPrefix(FieldVersion, v))
+}
+
+// VersionHasSuffix applies the HasSuffix predicate on the "version" field.
+func VersionHasSuffix(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldHasSuffix(FieldVersion, v))
+}
+
+// VersionEqualFold applies the EqualFold predicate on the "version" field.
+func VersionEqualFold(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEqualFold(FieldVersion, v))
+}
+
+// VersionContainsFold applies the ContainsFold predicate on the "version" field.
+func VersionContainsFold(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldContainsFold(FieldVersion, v))
+}
+
+// MetadataVersionEQ applies the EQ predicate on the "metadata_version" field.
+func MetadataVersionEQ(v int) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldMetadataVersion, v))
+}
+
+// MetadataVersionNEQ applies the NEQ predicate on the "metadata_version" field.
+func MetadataVersionNEQ(v int) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNEQ(FieldMetadataVersion, v))
+}
+
+// MetadataVersionIn applies the In predicate on the "metadata_version" field.
+func MetadataVersionIn(vs ...int) predicate.Attachment {
+	return predicate.Attachment(sql.FieldIn(FieldMetadataVersion, vs...))
+}
+
+// MetadataVersionNotIn applies the NotIn predicate on the "metadata_version" field.
+func MetadataVersionNotIn(vs ...int) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNotIn(FieldMetadataVersion, vs...))
+}
+
+// MetadataVersionGT applies the GT predicate on the "metadata_version" field.
+func MetadataVersionGT(v int) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGT(FieldMetadataVersion, v))
+}
+
+// MetadataVersionGTE applies the GTE predicate on the "metadata_version" field.
+func MetadataVersionGTE(v int) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGTE(FieldMetadataVersion, v))
+}
+
+// MetadataVersionLT applies the LT predicate on the "metadata_version" field.
+func MetadataVersionLT(v int) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLT(FieldMetadataVersion, v))
+}
+
+// MetadataVersionLTE applies the LTE predicate on the "metadata_version" field.
+func MetadataVersionLTE(v int) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLTE(FieldMetadataVersion, v))
+}
+
+// MetadataEQ applies the EQ predicate on the "metadata" field.
+func MetadataEQ(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEQ(FieldMetadata, v))
+}
+
+// MetadataNEQ applies the NEQ predicate on the "metadata" field.
+func MetadataNEQ(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNEQ(FieldMetadata, v))
+}
+
+// MetadataIn applies the In predicate on the "metadata" field.
+func MetadataIn(vs ...string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldIn(FieldMetadata, vs...))
+}
+
+// MetadataNotIn applies the NotIn predicate on the "metadata" field.
+func MetadataNotIn(vs ...string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldNotIn(FieldMetadata, vs...))
+}
+
+// MetadataGT applies the GT predicate on the "metadata" field.
+func MetadataGT(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGT(FieldMetadata, v))
+}
+
+// MetadataGTE applies the GTE predicate on the "metadata" field.
+func MetadataGTE(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldGTE(FieldMetadata, v))
+}
+
+// MetadataLT applies the LT predicate on the "metadata" field.
+func MetadataLT(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLT(FieldMetadata, v))
+}
+
+// MetadataLTE applies the LTE predicate on the "metadata" field.
+func MetadataLTE(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldLTE(FieldMetadata, v))
+}
+
+// MetadataContains applies the Contains predicate on the "metadata" field.
+func MetadataContains(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldContains(FieldMetadata, v))
+}
+
+// MetadataHasPrefix applies the HasPrefix predicate on the "metadata" field.
+func MetadataHasPrefix(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldHasPrefix(FieldMetadata, v))
+}
+
+// MetadataHasSuffix applies the HasSuffix predicate on the "metadata" field.
+func MetadataHasSuffix(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldHasSuffix(FieldMetadata, v))
+}
+
+// MetadataEqualFold applies the EqualFold predicate on the "metadata" field.
+func MetadataEqualFold(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldEqualFold(FieldMetadata, v))
+}
+
+// MetadataContainsFold applies the ContainsFold predicate on the "metadata" field.
+func MetadataContainsFold(v string) predicate.Attachment {
+	return predicate.Attachment(sql.FieldContainsFold(FieldMetadata, v))
 }
 
 // PrimaryEQ applies the EQ predicate on the "primary" field.
@@ -406,6 +1191,29 @@ func HasEntity() predicate.Attachment {
 func HasEntityWith(preds ...predicate.Entity) predicate.Attachment {
 	return predicate.Attachment(func(s *sql.Selector) {
 		step := newEntityStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasCustomCategory applies the HasEdge predicate on the "custom_category" edge.
+func HasCustomCategory() predicate.Attachment {
+	return predicate.Attachment(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, CustomCategoryTable, CustomCategoryColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCustomCategoryWith applies the HasEdge predicate on the "custom_category" edge with a given conditions (other predicates).
+func HasCustomCategoryWith(preds ...predicate.AttachmentCategory) predicate.Attachment {
+	return predicate.Attachment(func(s *sql.Selector) {
+		step := newCustomCategoryStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
