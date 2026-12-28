@@ -161,3 +161,25 @@ func TestCatalogOverlapUsesComponentAndPowertrainSelectors(t *testing.T) {
 		t.Fatal("incompatible supplied propulsion matched despite missing powertrain label")
 	}
 }
+
+func TestHoldProjectionMatchesRuntimeLabelNormalization(t *testing.T) {
+	// These synthetic pairs also exercise the frozen release projection's
+	// Python normalization, including Go's Unicode Fields/simple lowercase.
+	for _, tc := range []struct {
+		left, right string
+		equal       bool
+	}{
+		{"Fixture ABC", "fixture abc", true}, {"  FIXTURE\t abc  ", "Fixture ABC", true},
+		{"ΟΣ", "οσ", true}, {"İ", "i", true}, {"X\u00a0Y", "x y", true}, {"X\x1cY", "x y", false},
+		{"Straße", "STRASSE", false}, {"motor oil", "motoroil", false}, {"A", "B", false},
+	} {
+		if got := EqualLabel(tc.left, tc.right); got != tc.equal {
+			t.Fatalf("runtime label equality %q / %q: got %t, want %t", tc.left, tc.right, got, tc.equal)
+		}
+	}
+	scope := Scope{Kind: "motorcycle", Make: "Fixture Make", Model: "Synthetic Model", Market: "US", Years: []int{2025}, Confirm: map[string]string{"modelCode": "Fixture ABC"}}
+	vehicle := Vehicle{Kind: scope.Kind, Make: "fixture make", Model: "SYNTHETIC   model", Market: "U.S.", Year: 2025}
+	if missing, compatible := scope.Match(vehicle, map[string]string{"modelCode": "  FIXTURE\t abc  "}, Normal); !compatible || len(missing) != 0 {
+		t.Fatalf("runtime did not match normalized fixture: %v %t", missing, compatible)
+	}
+}
