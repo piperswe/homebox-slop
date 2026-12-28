@@ -6,6 +6,7 @@ import {
   applyHostFonts,
   type McpUiHostContext,
 } from "@modelcontextprotocol/ext-apps";
+import { defaultAppConfig, normalizeAppConfig } from "./appConfig";
 import type { AppConfig } from "./types";
 
 import { requireResultData, type CallToolResponse } from "./result";
@@ -13,6 +14,7 @@ import { requireResultData, type CallToolResponse } from "./result";
 export function useMcpApp<TResult = unknown>(appName: string) {
   const app = shallowRef<App | null>(null);
   const connected = ref(false);
+  const config = ref<AppConfig>(defaultAppConfig());
   const toolInput = ref<Record<string, unknown> | null>(null);
   const toolResult = ref<TResult | null>(null);
   const remotePending = ref(false);
@@ -28,6 +30,7 @@ export function useMcpApp<TResult = unknown>(appName: string) {
     linkRequest++;
     app.value = null;
     connected.value = false;
+    config.value = defaultAppConfig();
     remotePending.value = false;
     return instance;
   }
@@ -41,14 +44,6 @@ export function useMcpApp<TResult = unknown>(appName: string) {
   }
 
   onBeforeUnmount(() => close(reset()));
-
-  const config = ref<AppConfig>({
-    readonly: true,
-    webUrl: "",
-    appBase: "/",
-    tenantId: "",
-    currency: "USD",
-  });
 
   function applyHostContext(ctx: McpUiHostContext | undefined) {
     if (!ctx) return;
@@ -147,8 +142,8 @@ export function useMcpApp<TResult = unknown>(appName: string) {
       applyHostContext(instance.getHostContext?.());
 
       try {
-        const result = await callTool<AppConfig>("app_config_get");
-        if (current()) config.value = result;
+        const result = await callTool("app_config_get");
+        if (current()) config.value = normalizeAppConfig(result);
       } catch {
         // Keep safe defaults (readonly: true) if config tool is unavailable.
       }
