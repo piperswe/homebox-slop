@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import type { ValueReport } from "../../lib/api/types/data-contracts";
 
 // Playwright cannot intercept a request a service worker makes, and the outage
 // test has to.
@@ -103,17 +104,27 @@ test("the Value page shows sub-item totals and follows the vehicle checkbox", as
   const dinghy = await createValuedItem(page, "Old Dinghy", 4321, [tagId]);
   const motor = await createValuedItem(page, "Outboard motor", 200, [], dinghy);
   await createValuedItem(page, "Propeller", 30, [], motor);
+  await createValuedItem(page, "Sailboat", 4400, []);
   await page.reload();
   const itemOnly = page.getByRole("row", { name: /Old Dinghy.*Item only/ });
   const includingSubItems = page.getByRole("row", { name: /Old Dinghy.*Including sub-items/ });
   await expect(itemOnly).toContainText("4,321");
   await expect(includingSubItems).toContainText("4,551");
-  await expect(itemOnly.locator("xpath=following-sibling::tr[1]")).toContainText("Including sub-items");
+  const ranked = page
+    .getByRole("table")
+    .filter({ has: itemOnly })
+    .locator("tbody tr")
+    .filter({ hasText: /Old Dinghy|Sailboat/ });
+  await expect(ranked).toHaveText([/Old Dinghy.*Including sub-items/, /Sailboat/, /Old Dinghy.*Item only/]);
   await expect(page.getByRole("row", { name: /Outboard motor.*Including sub-items/ })).toContainText("230");
   await expect(page.getByRole("row", { name: /Propeller/ })).toHaveCount(1);
-  await expect(card(page, "total")).toContainText("4,551");
-  await expect(card(page, "household")).toContainText("4,551");
-  await expect(card(page, "vehicles")).not.toContainText("4,551");
+  await expect(card(page, "total")).toContainText("8,951");
+  await expect(card(page, "household")).toContainText("8,951");
+  await expect(card(page, "vehicles")).not.toContainText("8,951");
+
+  await page.getByRole("combobox", { name: "Sort" }).click();
+  await page.getByRole("option", { name: "Value: low to high" }).click();
+  await expect(ranked).toHaveText([/Old Dinghy.*Item only/, /Sailboat/, /Old Dinghy.*Including sub-items/]);
 
   await page.getByPlaceholder("Search items").fill("Old Dinghy");
   await expect(page.getByRole("row", { name: /Outboard motor|Propeller/ })).toHaveCount(0);
@@ -128,7 +139,41 @@ test("the Value page shows sub-item totals and follows the vehicle checkbox", as
 
   await page.goto("/value");
   await expect(card(page, "vehicles")).toContainText("4,321");
-  await expect(card(page, "household")).toContainText("230");
+  await expect(card(page, "household")).toContainText("4,630");
+});
+
+test("inventory rows are ranked before pagination", async ({ page }) => {
+  await login(page, "demo@example.com", process.env.E2E_PASSWORD || "demodemo");
+  const report: ValueReport = {
+    history: [],
+    locations: [],
+    tags: [],
+    items: [
+      { id: "case", name: "Carry case", value: 50, withSubItems: { value: 75 }, asOf: "", tagIds: [], quantity: 1 },
+      ...Array.from({ length: 24 }, (_, i) => ({
+        id: `item-${i}`,
+        name: `Item ${i}`,
+        value: 60,
+        asOf: "",
+        tagIds: [],
+        quantity: 1,
+      })),
+    ],
+  };
+  await page.route("**/api/v1/value", route => route.fulfill({ json: report }));
+  await page.goto("/value");
+
+  const own = page.getByRole("row", { name: /Carry case.*Item only/ });
+  const inclusive = page.getByRole("row", { name: /Carry case.*Including sub-items/ });
+  await expect(page.getByText("Page 1 of 2")).toBeVisible();
+  await expect(inclusive).toBeVisible();
+  await expect(own).toHaveCount(0);
+  await expect(page.getByText(/Filtered value:.*1,490.*25 records/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByText("Page 2 of 2")).toBeVisible();
+  await expect(own).toBeVisible();
+  await expect(inclusive).toHaveCount(0);
 });
 
 // Read-only, so it shares the demo account.

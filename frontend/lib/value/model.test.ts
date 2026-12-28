@@ -7,6 +7,7 @@ import {
   filterItems,
   groupByLocation,
   groupByTag,
+  inventoryRows,
   summarize,
   toCsv,
   treeOptions,
@@ -96,6 +97,50 @@ describe("filterItems", () => {
     expect(names({ sort: "asc" })).toEqual(["Gift", "Jack", "Drill", "Truck", "Box"]);
     expect(names({ sort: "name" })).toEqual(["Box", "Drill", "Gift", "Jack", "Truck"]);
     expect(names({ sort: "date" }).slice(0, 2)).toEqual(["Drill", "Truck"]);
+  });
+});
+
+describe("inventoryRows", () => {
+  test.each(["asc", "desc"] as const)("ranks both estimates independently in %s order", sort => {
+    const items = [
+      item("B", 50, { withSubItems: { value: 75 } }),
+      item("A", 100),
+      item("Between", 60),
+      item("C", 25),
+      item("Unknown own", undefined, { withSubItems: { value: 10 } }),
+      item("Unknown both", undefined, { withSubItems: { value: null } }),
+      item("Zero", 0, { withSubItems: { value: 0 } }),
+    ];
+    const ranked = ["A:own", "B:with-sub-items", "Between:own", "B:own", "C:own", "Unknown own:with-sub-items"];
+    if (sort === "asc") ranked.reverse();
+    const zero = ["Zero:own", "Zero:with-sub-items"];
+    const unknown = ["Unknown own:own", "Unknown both:own", "Unknown both:with-sub-items"];
+    expect(inventoryRows(items, sort).map(row => row.key)).toEqual(
+      sort === "asc" ? [...zero, ...ranked, ...unknown] : [...ranked, ...zero, ...unknown]
+    );
+    expect(items.map(i => i.id)).toEqual(["B", "A", "Between", "C", "Unknown own", "Unknown both", "Zero"]);
+  });
+
+  test("keeps like-named pairs together and sorts inclusive rows as undated", () => {
+    const items = [
+      item("two", 2, { name: "Kit", asOf: "2026-02-01", withSubItems: { value: 4 } }),
+      item("one", 1, { name: "Kit", asOf: "2026-01-01", withSubItems: { value: 3 } }),
+      item("spare", 1, { name: "Anchor", asOf: "2026-03-01" }),
+    ];
+    expect(inventoryRows(items, "name").map(row => row.key)).toEqual([
+      "spare:own",
+      "two:own",
+      "two:with-sub-items",
+      "one:own",
+      "one:with-sub-items",
+    ]);
+    expect(inventoryRows(items, "date").map(row => [row.key, row.asOf])).toEqual([
+      ["spare:own", "2026-03-01"],
+      ["two:own", "2026-02-01"],
+      ["one:own", "2026-01-01"],
+      ["two:with-sub-items", ""],
+      ["one:with-sub-items", ""],
+    ]);
   });
 });
 

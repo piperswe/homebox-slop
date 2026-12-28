@@ -17,6 +17,7 @@
     filterItems,
     groupByLocation,
     groupByTag,
+    inventoryRows,
     summarize,
     toCsv,
     treeOptions,
@@ -85,9 +86,10 @@
   const all = computed(() => (index.value ? summarize(index.value, index.value.items) : null));
   const filtered = computed(() => (index.value ? summarize(index.value, shown.value) : null));
 
-  const pages = computed(() => Math.max(1, Math.ceil(shown.value.length / PAGE_SIZE)));
+  const rankedRows = computed(() => inventoryRows(shown.value, filters.sort));
+  const pages = computed(() => Math.max(1, Math.ceil(rankedRows.value.length / PAGE_SIZE)));
   const current = computed(() => Math.min(page.value, pages.value));
-  const rows = computed(() => shown.value.slice((current.value - 1) * PAGE_SIZE, current.value * PAGE_SIZE));
+  const rows = computed(() => rankedRows.value.slice((current.value - 1) * PAGE_SIZE, current.value * PAGE_SIZE));
   watch(filters, () => (page.value = 1));
 
   // Drop a filter whose location or tag has since been deleted.
@@ -246,7 +248,12 @@
             </p>
 
             <p v-if="shown.length === 0" class="text-sm">{{ $t("value.no_match") }}</p>
-            <ValueItemTable v-else :index="index" :items="rows" :money="money" @tag="filters.tagId = $event" />
+            <template v-else>
+              <p v-if="shown.some(item => item.withSubItems)" class="mb-2 text-sm text-muted-foreground">
+                {{ $t("value.table.sub_items_hint") }}
+              </p>
+              <ValueItemTable :index="index" :rows="rows" :money="money" @tag="filters.tagId = $event" />
+            </template>
 
             <div v-if="pages > 1" class="mt-3 flex items-center justify-end gap-2 text-sm">
               <span class="mr-auto">{{ $t("value.page_of", { page: current, pages }) }}</span>
