@@ -84,3 +84,37 @@ func TestTextFrameRotatedStaysInsideItsRotatedBox(t *testing.T) {
 	assert.GreaterOrEqual(t, ink.Min.X, 120-24-4)
 	assert.LessOrEqual(t, ink.Max.X, 120+4)
 }
+
+func TestScaledTextFrameKeepsLocalLayoutWhenGrouped(t *testing.T) {
+	r := newLimitsRenderer(t)
+	// A narrow frame with more than one visible line exposes the difference
+	// between transforming its ink and using the scaled font for line breaks.
+	settings := map[string]interface{}{
+		frameKeyText: frameLongText, frameKeyFont: 16.0, "fill": black, keyOriginX: topLeft, keyOriginY: "top",
+		"data": map[string]interface{}{frameKeyWrap: true, frameKeyWidth: 62.0, frameKeyHeight: 26.0},
+	}
+	local := whiteLabel(360, 240)
+	require.NoError(t, r.renderElement(local, parseCanvasElement(canvasObject("textbox", 20, 10, 62, 26, settings)), nil, 96))
+	nativeBounds, visible := inkBounds(local)
+	require.True(t, visible)
+
+	settings["scaleX"], settings["scaleY"] = 2.0, 3.0
+	scaled := whiteLabel(360, 240)
+	require.NoError(t, r.renderElement(scaled, parseCanvasElement(canvasObject("textbox", 20, 10, 62, 26, settings)), nil, 96))
+	scaledBounds, visible := inkBounds(scaled)
+	require.True(t, visible)
+	require.Equal(t, 2*nativeBounds.Dx(), scaledBounds.Dx())
+	require.Equal(t, 3*nativeBounds.Dy(), scaledBounds.Dy())
+	require.LessOrEqual(t, scaledBounds.Max.X, 20+2*62)
+	require.LessOrEqual(t, scaledBounds.Max.Y, 10+3*26)
+
+	settings["angle"] = 90.0
+	standalone := whiteLabel(360, 240)
+	require.NoError(t, r.renderElement(standalone, parseCanvasElement(canvasObject("textbox", 100, 20, 62, 26, settings)), nil, 96))
+	group := parseCanvasElement(canvasObject("group", 100, 20, 80, 40, map[string]interface{}{
+		keyOriginX: topLeft, keyOriginY: "top", "objects": []interface{}{canvasObject("textbox", -40, -20, 62, 26, settings)},
+	}))
+	grouped := whiteLabel(360, 240)
+	require.NoError(t, r.renderElement(grouped, group, nil, 96))
+	require.Equal(t, standalone.Pix, grouped.Pix)
+}

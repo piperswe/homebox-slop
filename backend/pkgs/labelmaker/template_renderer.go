@@ -558,7 +558,8 @@ type textRenderContext struct {
 	lines                []string
 	fontSize             float64
 	scaledFontSize       float64
-	scaleY               float64
+	frameScaleX          float64
+	frameScaleY          float64
 	font                 *truetype.Font
 	face                 font.Face
 	textColor            color.Color
@@ -619,15 +620,22 @@ func (r *TemplateRenderer) prepareTextRender(elem CanvasElement, text string, dp
 		ctx.fontSize = 16
 	}
 
-	// Scale with default
-	ctx.scaleY = elem.ScaleY
-	if ctx.scaleY <= 0 {
-		ctx.scaleY = 1
-	}
-
 	// Autofit configuration. An unbounded box has no frame to fit.
 	if !elem.unbounded {
 		ctx.autofit = getAutofitConfig(elem)
+	}
+	fontScale := elem.ScaleY
+	if fontScale <= 0 {
+		fontScale = 1
+	}
+	ctx.frameScaleX, ctx.frameScaleY = 1, 1
+	if ctx.autofit.frame {
+		// Wrap, align, and clip in Fabric's local frame before scaling its ink.
+		ctx.frameScaleX, ctx.frameScaleY = math.Abs(elem.ScaleX), fontScale
+		if ctx.frameScaleX == 0 {
+			ctx.frameScaleX = 1
+		}
+		fontScale = 1
 	}
 	if ctx.autofit.fixedWidth <= 0 && elem.Width > 0 {
 		ctx.autofit.fixedWidth = elem.Width
@@ -649,7 +657,7 @@ func (r *TemplateRenderer) prepareTextRender(elem CanvasElement, text string, dp
 	}
 
 	// Scale font size for DPI
-	ctx.scaledFontSize = scaleSize(ctx.fontSize*ctx.scaleY, dpi)
+	ctx.scaledFontSize = scaleSize(ctx.fontSize*fontScale, dpi)
 
 	// Create font face
 	ctx.face = truetype.NewFace(ctx.font, &truetype.Options{
@@ -792,8 +800,8 @@ func (r *TemplateRenderer) renderTextDirect(img *image.RGBA, elem CanvasElement,
 	return nil
 }
 
-// renderTextRotated renders rotated text by drawing to a temp image, rotating, and compositing
-func (r *TemplateRenderer) renderTextRotated(img *image.RGBA, elem CanvasElement, ctx textRenderContext, dpi int) error {
+// renderTextTransformed rasterizes the text in local coordinates and composites its frame.
+func (r *TemplateRenderer) renderTextTransformed(img *image.RGBA, elem CanvasElement, ctx textRenderContext, dpi int) error {
 	// Create temporary image - use container width if alignment matters
 	margin := 2
 	leftExtent := min(0, calculateAlignedX(ctx.textAlign, ctx.scaledContainerWidth, ctx.textWidth, 0))
@@ -819,11 +827,13 @@ func (r *TemplateRenderer) renderTextRotated(img *image.RGBA, elem CanvasElement
 	// before either buffer is allocated.
 	theta := math.Abs(elem.Angle * math.Pi / 180)
 	sinA, cosA := math.Abs(math.Sin(theta)), math.Abs(math.Cos(theta))
-	rotW := float64(tempWidth)*cosA + float64(tempHeight)*sinA
-	rotH := float64(tempWidth)*sinA + float64(tempHeight)*cosA
-	if tempWidth <= 0 || tempHeight <= 0 ||
+	scaledWidth := float64(tempWidth) * ctx.frameScaleX
+	scaledHeight := float64(tempHeight) * ctx.frameScaleY
+	rotW := scaledWidth*cosA + scaledHeight*sinA
+	rotH := scaledWidth*sinA + scaledHeight*cosA
+	if tempWidth <= 0 || tempHeight <= 0 || !(rotW > 0 && rotW <= maxRenderCoordPixels && rotH > 0 && rotH <= maxRenderCoordPixels) ||
 		float64(tempWidth)*float64(tempHeight) > maxRenderPixels || rotW*rotH > maxRenderPixels {
-		return fmt.Errorf("%w: rotated text %dx%d px", errRenderLimit, tempWidth, tempHeight)
+		return fmt.Errorf("%w: transformed text %dx%d px", errRenderLimit, tempWidth, tempHeight)
 	}
 	if err := elem.work.spend(float64(tempWidth)*float64(tempHeight) + rotW*rotH); err != nil {
 		return err
@@ -857,7 +867,8 @@ func (r *TemplateRenderer) renderTextRotated(img *image.RGBA, elem CanvasElement
 
 	// Source margin belongs outside the object frame. Transform about
 	// the actual top-left point instead of the temporary raster corner.
-	return drawTransformed(img, tempImg, float64(scaleCoord(elem.Left, dpi)), float64(scaleCoord(elem.Top, dpi)), float64(baseX), float64(margin), elem.Angle, elem.work)
+	return drawScaledTransformed(img, tempImg, float64(scaleCoord(elem.Left, dpi)), float64(scaleCoord(elem.Top, dpi)),
+		float64(baseX), float64(margin), elem.Angle, ctx.frameScaleX, ctx.frameScaleY, elem.work)
 }
 
 // renderText renders a text element
@@ -882,11 +893,10 @@ func (r *TemplateRenderer) renderResolvedText(img *image.RGBA, elem CanvasElemen
 	}
 	defer func() { _ = ctx.face.Close() }()
 
-	// Dispatch to appropriate renderer based on rotation
-	if elem.Angle == 0 {
+	if elem.Angle == 0 && ctx.frameScaleX == 1 && ctx.frameScaleY == 1 {
 		return r.renderTextDirect(img, elem, ctx, dpi)
 	}
-	return r.renderTextRotated(img, elem, ctx, dpi)
+	return r.renderTextTransformed(img, elem, ctx, dpi)
 }
 
 // measureTextWidth calculates the width of text in pixels

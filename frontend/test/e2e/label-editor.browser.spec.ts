@@ -250,3 +250,98 @@ test.describe("label template editor", () => {
     await expect(layers.first()).toContainText(/QR/i);
   });
 });
+
+test("scaled text dimensions and decimal rotations survive an editor save and reopen", async ({ page }) => {
+  await login(page);
+  const token = await apiToken(page);
+  const templateId = await createTemplate(page, token, {
+    version: "6.0.0",
+    objects: [
+      {
+        type: "Textbox",
+        text: "Scaled text",
+        left: 35,
+        top: 20,
+        width: 100,
+        height: 20,
+        scaleX: 2,
+        scaleY: 3,
+        angle: 0,
+        fontSize: 18,
+        fontFamily: "Arial",
+        originX: "left",
+        originY: "top",
+        data: { wrap: true, fixedWidth: 100, fixedHeight: 20 },
+      },
+    ],
+  });
+  const url = `/label-templates/${templateId}/edit`;
+  const transform = async () => {
+    await page
+      .getByRole("group", { name: "Units", exact: true })
+      .getByRole("button", { name: "mm", exact: true })
+      .click();
+    await page.getByRole("tab", { name: /Layers/ }).click();
+    await page.getByRole("complementary", { name: "Inspector" }).getByRole("listitem").click();
+    await page.getByRole("tab", { name: "Element", exact: true }).click();
+  };
+  const change = async (field: ReturnType<Page["locator"]>, value: string) => {
+    await field.fill(value);
+    await field.press("Tab");
+  };
+  const save = async () => {
+    const saving = page.waitForResponse(
+      response => response.url().endsWith(`/label-templates/${templateId}`) && response.request().method() === "PUT"
+    );
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    const response = await saving;
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return response.request().postDataJSON().canvasData.objects[0];
+  };
+  const width = page.locator("#tp-width");
+  const height = page.locator("#tp-height");
+  const angle = page.locator("#tp-angle");
+  try {
+    await page.goto(url);
+    await transform();
+    await change(width, "26.5");
+    await change(height, "7.9");
+    await change(angle, "1e2");
+    await expect(angle).toHaveValue("100");
+    const saved = await save();
+    expect(saved).toMatchObject({
+      width: 50,
+      scaleX: 2,
+      scaleY: 3,
+      fontSize: 18,
+      angle: 100,
+      data: { fixedWidth: 50, fixedHeight: 10 },
+    });
+
+    await page.goto(url);
+    await transform();
+    await expect(width).toHaveValue("26.5");
+    await expect(height).toHaveValue("7.9");
+    await expect(angle).toHaveValue("100");
+    await change(width, "0.1");
+    await change(height, "0.1");
+    await change(angle, "-0.25");
+    const minimum = await save();
+    expect(minimum).toMatchObject({
+      width: 1,
+      scaleX: 2,
+      scaleY: 3,
+      fontSize: 18,
+      angle: 359.75,
+      data: { fixedWidth: 1, fixedHeight: 1 },
+    });
+
+    await page.goto(url);
+    await transform();
+    await expect(width).toHaveValue("0.5");
+    await expect(height).toHaveValue("0.8");
+    await expect(angle).toHaveValue("359.75");
+  } finally {
+    await page.request.delete(`/api/v1/label-templates/${templateId}`, { headers: { Authorization: token } });
+  }
+});
