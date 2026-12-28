@@ -113,8 +113,10 @@ test("reports a failed clipboard fallback without blaming HTTP on localhost", as
   });
 
   await page.goto("/item/" + id);
-  const details = page.locator("section").filter({ has: page.getByText("Details", { exact: true }) });
-  const button = details.getByRole("button", { name: "Copy to clipboard", exact: true }).first();
+  const overview = page.getByRole("tabpanel").filter({
+    has: page.getByRole("heading", { name: "Details", exact: true }),
+  });
+  const button = overview.getByRole("button", { name: "Copy to clipboard", exact: true }).first();
   await button.click();
   await expect(button.locator("[data-copied]")).toHaveAttribute("data-copied", "true");
   await button.click();
