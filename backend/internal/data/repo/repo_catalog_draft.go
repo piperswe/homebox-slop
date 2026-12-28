@@ -29,20 +29,8 @@ func catalogScheduleDraft(ctx context.Context, db *ent.Client, gid, itemID uuid.
 			def.Name = label
 		}
 	}
-	if previous != nil {
-		if previous.Target != def.Target || previous.Mode != rule.Mode || previous.OperationRevision != rule.OperationRevision {
-			return ScheduleRuleUpdate{}, fmt.Errorf("%w: the source changed the task or trigger type; review it as a separate rule", catalog.ErrInput)
-		}
-		if in.Baseline != (garage.ServiceDateRange{}) && in.Baseline != previous.Baseline || in.BaselinePhase != "" && in.BaselinePhase != previous.BaselinePhase {
-			return ScheduleRuleUpdate{}, fmt.Errorf("%w: an update preserves the existing starting evidence", catalog.ErrInput)
-		}
-		if strings.TrimSpace(in.Name) == "" {
-			def.Name = previous.Name
-		}
-		def.Baseline, def.BaselineOrder, def.BaselinePhase = previous.Baseline, previous.BaselineOrder, previous.BaselinePhase
-		def.EligibleFrom, def.EffectiveFrom = previous.EligibleFrom, previous.EffectiveFrom
-		def.FixedEarlyDays, def.FixedEarlyUsage = previous.FixedEarlyDays, previous.FixedEarlyUsage
-		def.RidingOnly = previous.RidingOnly
+	if err := preserveCatalogDraftSettings(&def, in, previous); err != nil {
+		return ScheduleRuleUpdate{}, err
 	}
 	if condition := rule.Condition; condition != nil {
 		def.ConditionSignal, def.ConditionCompare = condition.Signal, condition.Comparison
@@ -83,6 +71,9 @@ func catalogScheduleDraft(ctx context.Context, db *ent.Client, gid, itemID uuid.
 		}
 		def.Limits = append(def.Limits, settings)
 	}
+	if err := preserveCatalogFixedEarlyUsage(&def, previous); err != nil {
+		return ScheduleRuleUpdate{}, err
+	}
 	preserveCatalogSource(&def, &snapshot, nil)
 	return ScheduleRuleUpdate{ScheduleRuleDefinition: def, ExpectedRevision: in.ExpectedRevision}, nil
 }
@@ -94,6 +85,26 @@ func catalogStoredBaseline(limits []ScheduleLimitSettings, variant string) strin
 		}
 	}
 	return ""
+}
+
+func preserveCatalogDraftSettings(def *ScheduleRuleDefinition, in CatalogSelection, previous *ScheduleRuleView) error {
+	if previous == nil {
+		return nil
+	}
+	if previous.Target != def.Target || previous.Mode != def.Mode || previous.OperationRevision != def.OperationRevision {
+		return fmt.Errorf("%w: the source changed the task or trigger type; review it as a separate rule", catalog.ErrInput)
+	}
+	if in.Baseline != (garage.ServiceDateRange{}) && in.Baseline != previous.Baseline || in.BaselinePhase != "" && in.BaselinePhase != previous.BaselinePhase {
+		return fmt.Errorf("%w: an update preserves the existing starting evidence", catalog.ErrInput)
+	}
+	if strings.TrimSpace(in.Name) == "" {
+		def.Name = previous.Name
+	}
+	def.Baseline, def.BaselineOrder, def.BaselinePhase = previous.Baseline, previous.BaselineOrder, previous.BaselinePhase
+	def.EligibleFrom, def.EffectiveFrom = previous.EligibleFrom, previous.EffectiveFrom
+	def.FixedEarlyDays, def.FixedEarlyUsage = previous.FixedEarlyDays, previous.FixedEarlyUsage
+	def.RidingOnly = previous.RidingOnly
+	return nil
 }
 
 func catalogScheduleLimit(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, limit catalog.Limit, choice CatalogLimitChoice, old *ScheduleLimitSettings, exactBaseline string) (ScheduleLimitSettings, error) {

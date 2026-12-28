@@ -138,3 +138,33 @@ func TestUserEmailConflictResponse(t *testing.T) {
 		require.NotContains(t, rec.Body.String(), "constraint")
 	}
 }
+
+// A legacy mixed-case row predates canonicalized writes. Both public write
+// paths must reject a case-variant collision without invalidating its login.
+func TestLegacyMixedCaseEmailConflictResponse(t *testing.T) {
+	for _, method := range []string{http.MethodPost, http.MethodPut} {
+		t.Run(method, func(t *testing.T) {
+			o := newMCPOwner(t)
+			ctx := t.Context()
+			const mixed = "MiXeD@ExAmPlE.invalid"
+			const password = "ordinary synthetic fixture password"
+			legacy, err := o.a.services.User.RegisterUser(ctx, services.UserRegistration{Name: "Legacy", Email: strings.ToLower(mixed), Password: password})
+			require.NoError(t, err)
+			require.NoError(t, o.a.db.User.UpdateOneID(legacy.ID).SetEmail(mixed).Exec(ctx))
+			var rec *httptest.ResponseRecorder
+			if method == http.MethodPost {
+				rec = o.rest(method, "/users/register", "", services.UserRegistration{Name: "Duplicate", Email: strings.ToLower(mixed), Password: password})
+			} else {
+				rec = o.rest(method, "/users/self", o.token, repo.UserUpdate{Name: "Owner", Email: strings.ToLower(mixed)})
+			}
+			require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+			require.Contains(t, rec.Body.String(), repo.ErrUserEmailConflict.Error())
+			require.NotContains(t, rec.Body.String(), "users.email")
+			for _, email := range []string{mixed, strings.ToLower(mixed)} {
+				tokens, err := o.a.services.User.Login(ctx, email, password, false)
+				require.NoError(t, err)
+				require.NotEmpty(t, tokens.Raw)
+			}
+		})
+	}
+}

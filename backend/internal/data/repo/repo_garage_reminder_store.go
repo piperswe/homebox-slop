@@ -14,10 +14,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/notifier"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointmenttarget"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usergroup"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
 
@@ -92,30 +90,25 @@ func (s GarageReminderStore) Claim(ctx context.Context, scope reminders.Scope, s
 	return dispatch, nil
 }
 
-// CanSend rechecks the destination, collection and item before delivery.
+// CanSend rechecks the current collection, item and active destination's
+// membership after claiming, before a queued dispatch reaches the notifier.
 func (s GarageReminderStore) CanSend(ctx context.Context, scope reminders.Scope) (bool, error) {
 	if s.emergencyStop {
 		return false, nil
 	}
-	destination, err := currentReminderDestination(ctx, s.db, scope)
-	if err != nil || destination == nil {
-		return false, err
-	}
-	return s.db.Entity.Query().Where(entity.ID(scope.ItemID), entity.HasGroupWith(
+	active, err := s.db.Entity.Query().Where(entity.ID(scope.ItemID), entity.HasGroupWith(
 		group.ID(scope.GroupID), group.GarageEnabled(true), group.GarageEffectsPaused(false)),
 		vehicleActivePredicate()).Exist(ctx)
+	if err != nil || !active {
+		return false, err
+	}
+	destination, err := currentReminderDestination(ctx, s.db, scope)
+	return destination != nil, err
 }
 
 func currentReminderDestination(ctx context.Context, db *ent.Client, scope reminders.Scope) (*ent.Notifier, error) {
-	destination, err := db.Notifier.Query().Where(notifier.ID(scope.DestinationID), notifier.GroupID(scope.GroupID), notifier.IsActive(true)).Only(ctx)
-	if err != nil {
-		return nil, ent.MaskNotFound(err)
-	}
-	member, err := db.UserGroup.Query().Where(usergroup.GroupID(scope.GroupID), usergroup.UserID(destination.UserID)).Exist(ctx)
-	if err != nil || !member {
-		return nil, err
-	}
-	return destination, nil
+	destination, err := activeNotifierDestination(ctx, db, scope.GroupID, scope.DestinationID)
+	return destination, ent.MaskNotFound(err)
 }
 
 func pendingReminderAppointments(ctx context.Context, db *ent.Client, gid uuid.UUID, itemIDs []uuid.UUID) ([]*ent.ServiceAppointment, error) {
