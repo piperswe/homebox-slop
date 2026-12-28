@@ -7,24 +7,49 @@
   const props = defineProps<{
     label: string;
     text: () => string;
+    source?: readonly unknown[];
   }>();
 
   const copied = ref(false);
-  const manual = ref(false);
-  // Computed, not a snapshot: clearing the log or running again must change what is shown.
-  const manualText = computed(() => (manual.value ? props.text() : ""));
+  const manualText = ref("");
+  const generationFailed = ref(false);
   const field = ref<HTMLTextAreaElement | null>(null);
+  let attempt = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  function reset() {
+    attempt++;
+    clearTimeout(timer);
+    copied.value = false;
+    manualText.value = "";
+    generationFailed.value = false;
+  }
+
+  watch(() => props.source, reset, { flush: "sync" });
+  onBeforeUnmount(reset);
 
   async function copy() {
+    reset();
+    const current = attempt;
+    let text: string;
     try {
-      await navigator.clipboard.writeText(props.text());
-      manual.value = false;
-      copied.value = true;
-      setTimeout(() => (copied.value = false), 2000);
+      text = props.text();
     } catch {
-      // No clipboard over plain HTTP, as on many home networks: offer the text instead.
-      manual.value = true;
+      generationFailed.value = true;
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      if (current !== attempt) return;
+      copied.value = true;
+      timer = setTimeout(() => {
+        if (current === attempt) copied.value = false;
+      }, 2000);
+    } catch {
+      if (current !== attempt) return;
+      manualText.value = text;
       await nextTick();
+      if (current !== attempt) return;
       field.value?.focus();
       field.value?.select();
     }
@@ -37,7 +62,8 @@
       <MdiContentCopy class="mr-2" aria-hidden="true" />
       <span aria-live="polite">{{ copied ? $t("diagnostics.copied") : label }}</span>
     </Button>
-    <label v-if="manual" class="block w-full basis-full text-left text-sm font-normal">
+    <p v-if="generationFailed" role="alert">{{ $t("diagnostics.report_generation_failed") }}</p>
+    <label v-if="manualText" class="block w-full basis-full text-left text-sm font-normal">
       {{ $t("diagnostics.copy_manually") }}
       <textarea
         ref="field"

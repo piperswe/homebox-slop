@@ -1,6 +1,6 @@
 import { onScopeDispose } from "vue";
 import { toast } from "@/components/ui/sonner";
-import { onReconnect } from "./use-connectivity";
+import { onVerifiedReachability } from "./use-connectivity";
 
 /**
  * For pages whose load failed. When that was because the server is out of reach,
@@ -11,12 +11,16 @@ import { onReconnect } from "./use-connectivity";
 export function useUnavailableOffline(refetch: () => unknown) {
   const { $i18nGlobal } = useNuxtApp();
   let stop: (() => void) | null = null;
-  onScopeDispose(() => stop?.());
+  let disposed = false;
+  onScopeDispose(() => {
+    disposed = true;
+    stop?.();
+  });
 
   return (result: { networkError?: boolean }) => {
-    if (!result.networkError) return false;
+    if (disposed || !result.networkError) return false;
     toast.error($i18nGlobal.t("offline.not_cached"), { id: "offline-not-cached" });
-    stop ??= onReconnect(() => {
+    stop ??= onVerifiedReachability(() => {
       stop?.();
       stop = null;
       void refetch();

@@ -1061,6 +1061,7 @@
     "diagnostics": {
         "back": "Back to HomeBox",
         "copied": "Copied",
+        "report_generation_failed": "Could not generate the report.",
         "copy_manually": "Copying is not available here. Select and copy this text:",
         "copy_report": "Copy diagnostic report",
         "fail": "Fail",

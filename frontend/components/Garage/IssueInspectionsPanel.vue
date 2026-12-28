@@ -19,7 +19,13 @@
   const emit = defineEmits<{ issue: [id: string] }>();
   const { locale } = useI18n();
   const api = useUserApi();
-  const { run, error, busy } = useGarageRecordScope(props.groupId);
+  const { run, error, busy: recordBusy } = useGarageRecordScope(props.groupId);
+  const attachmentsScope = useGarageRecordScope(props.groupId);
+  const visitsScope = useGarageRecordScope(props.groupId);
+  const busy = computed(() => recordBusy.value || attachmentsScope.busy.value || visitsScope.busy.value);
+  const errors = computed(() => [
+    ...new Set([error.value, attachmentsScope.error.value, visitsScope.error.value].filter(Boolean)),
+  ]);
   const group = props.groupId;
   const item = props.itemId;
   const data = shallowRef<IssueInspectionsPage>();
@@ -70,6 +76,8 @@
     inspection.value = undefined;
     proposal.value = undefined;
     error.value = "";
+    attachmentsScope.error.value = "";
+    visitsScope.error.value = "";
   }
 
   function edit(row?: IssueChecklistView) {
@@ -84,7 +92,9 @@
   }
 
   async function loadVisits(cursor?: string) {
-    const page = await run(signal => api.garage.serviceHistory(group, item, cursor ? { cursor } : {}, signal));
+    const page = await visitsScope.run(signal =>
+      api.garage.serviceHistory(group, item, cursor ? { cursor } : {}, signal)
+    );
     if (!page) return;
     visits.value = [...(cursor ? visits.value : []), ...page.visits];
     moreVisits.value = page.nextVisit ?? undefined;
@@ -102,7 +112,8 @@
       answers: row.checks.map(() => ({ outcome: "not_checked", value: "" })),
       evidence: [],
     };
-    const original = await run(() => api.items.getLive(item, group));
+    attachments.value = [];
+    const original = await attachmentsScope.run(() => api.items.getLive(item, group));
     if (original) attachments.value = original.attachments ?? [];
     await loadVisits();
   }
@@ -160,7 +171,7 @@
         $t("garage.issues.new_checklist")
       }}</Button>
     </div>
-    <p v-if="error" role="alert">{{ error }}</p>
+    <p v-for="message in errors" :key="message" role="alert">{{ message }}</p>
     <p v-if="busy" role="status">{{ $t("global.loading") }}</p>
     <p v-if="data && !data.checklists.length" class="text-sm text-muted-foreground">
       {{ $t("garage.issues.no_checklists") }}
@@ -281,6 +292,7 @@
         </label>
         <IssueEvidencePicker
           v-model="inspection.evidence"
+          :record-key="inspection.requestKey"
           :group-id="group"
           :item-id="item"
           :attachments="attachments"

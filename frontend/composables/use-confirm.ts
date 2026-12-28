@@ -9,6 +9,8 @@ type Store = UseConfirmDialogReturn<any, boolean, boolean> & {
   open: (text: string | { message: string; href?: string }) => Promise<UseConfirmDialogRevealResult<boolean, boolean>>;
 };
 
+let pending: Promise<unknown> = Promise.resolve();
+
 const store: Partial<Store> = {
   text: ref("Are you sure you want to delete this item? "),
   href: ref(""),
@@ -26,11 +28,18 @@ export function useConfirm(): Store {
   if (!store.setup) {
     store.setup = true;
 
-    const { isRevealed, reveal, confirm, cancel } = useConfirmDialog<any, boolean, boolean>();
+    const { isRevealed, reveal, confirm, cancel, onReveal, onConfirm, onCancel } = useConfirmDialog<
+      any,
+      boolean,
+      boolean
+    >();
     store.isRevealed = isRevealed;
     store.reveal = reveal;
     store.confirm = confirm;
     store.cancel = cancel;
+    store.onReveal = onReveal;
+    store.onConfirm = onConfirm;
+    store.onCancel = onCancel;
   }
 
   async function openDialog(
@@ -58,6 +67,10 @@ export function useConfirm(): Store {
 
   return {
     ...(store as Store),
-    open: openDialog,
+    open(message) {
+      const result = pending.then(() => openDialog(message));
+      pending = result.catch(() => undefined);
+      return result;
+    },
   };
 }

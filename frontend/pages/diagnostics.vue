@@ -48,6 +48,7 @@
     });
 
   const entries = computed(() => apiLog.entries.value);
+  const reportSource = computed(() => [results.value, entries.value]);
   const loggingEnabled = computed({
     get: () => apiLog.enabled.value,
     set: value => apiLog.setEnabled(value),
@@ -77,7 +78,7 @@
             <MdiLoading v-if="running" class="mr-2 animate-spin" aria-hidden="true" />
             {{ running ? $t("diagnostics.running") : $t("diagnostics.run") }}
           </Button>
-          <CopyReportButton :label="$t('diagnostics.copy_report')" :text="report" />
+          <CopyReportButton :label="$t('diagnostics.copy_report')" :text="report" :source="reportSource" />
         </div>
         <p class="text-sm text-muted-foreground">{{ $t("diagnostics.report_note") }}</p>
 

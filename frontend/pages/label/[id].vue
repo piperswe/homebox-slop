@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  definePageMeta({ middleware: ["auth"] });
   // Backwards compatibility redirect from /label/:id to /tag/:id
   const route = useRoute();
   const tagId = route.params.id as string;

@@ -28,8 +28,12 @@
   const editing = ref<EnergyEventView>();
   const editStream = ref<GarageEnergyStream>();
   const sourcesVersion = ref(0);
-  let appliedPeriod = { from: "", through: "", stream: "" };
-  let failedPeriod: typeof appliedPeriod | undefined;
+  const emptyPeriod = { from: "", through: "", stream: "" };
+  const requestedPeriod = shallowRef(emptyPeriod);
+  const appliedPeriod = shallowRef(emptyPeriod);
+  const form = ref<InstanceType<typeof EnergyForm>>();
+  const removing = ref(false);
+  let failedPeriod: typeof emptyPeriod | undefined;
   let request: AbortController | undefined;
 
   function close() {
@@ -37,18 +41,18 @@
     editStream.value = undefined;
   }
 
-  async function load(cursor?: string, requestedPeriod = appliedPeriod) {
+  async function load(cursor?: string, period = cursor ? appliedPeriod.value : requestedPeriod.value) {
     request?.abort();
     error.value = "";
     failedPeriod = undefined;
     loading.value = false;
-    if (!tenant.value || !session.value || readOnly.value) return;
+    if (!tenant.value || !session.value || readOnly.value) return true;
     const ctl = new AbortController();
     const gid = tenant.value;
     const id = props.itemId;
     request = ctl;
     loading.value = true;
-    const filters: Record<string, QueryValue> = { ...requestedPeriod };
+    const filters: Record<string, QueryValue> = { ...period };
     if (showStations.value) filters.includeStations = true;
     if (cursor) filters.cursor = cursor;
     const current = () => !ctl.signal.aborted && gid === tenant.value && id === props.itemId;
@@ -56,17 +60,18 @@
       const result = await garageRequest(api.garage.energy(gid, id, filters, ctl.signal), ctl.signal);
       if (!result || !current()) return;
       if (result.error || result.data.groupId !== gid || result.data.entityId !== id) {
-        failedPeriod = requestedPeriod;
+        failedPeriod = period;
         error.value = t("garage.energy.load_error");
-        return;
+        return false;
       }
       if (cursor && page.value) result.data.events = [...page.value.events, ...result.data.events];
       page.value = result.data;
-      appliedPeriod = requestedPeriod;
+      appliedPeriod.value = period;
     } catch {
       if (current()) {
-        failedPeriod = requestedPeriod;
+        failedPeriod = period;
         error.value = t("garage.energy.load_error");
+        return false;
       }
     } finally {
       if (request === ctl) loading.value = false;
@@ -74,7 +79,8 @@
   }
 
   function applyPeriod() {
-    return load(undefined, { from: from.value, through: through.value, stream: stream.value });
+    requestedPeriod.value = { from: from.value, through: through.value, stream: stream.value };
+    return load();
   }
 
   function retry() {
@@ -94,7 +100,10 @@
       from.value = "";
       through.value = "";
       stream.value = "";
-      appliedPeriod = { from: "", through: "", stream: "" };
+      appliedPeriod.value = emptyPeriod;
+      requestedPeriod.value = emptyPeriod;
+      failedPeriod = undefined;
+      removing.value = false;
       showStations.value = false;
       display.value = "";
       void load();
@@ -102,6 +111,10 @@
     { immediate: true, flush: "sync" }
   );
   watch(showStations, () => void load(), { flush: "sync" });
+  onPageRefresh(async () => {
+    if (editStream.value || removing.value) return;
+    if ((await refresh()) === false) throw new Error(t("garage.energy.load_error"));
+  });
   onScopeDispose(() => request?.abort());
   defineExpose({ refresh });
 
@@ -133,6 +146,7 @@
   }
 
   function edit(record: EnergyEventView) {
+    if (editStream.value || removing.value || form.value?.busy) return;
     editing.value = record;
     editStream.value = record.stream;
   }
@@ -144,24 +158,35 @@
   }
 
   async function remove(record: EnergyEventView) {
-    if (!page.value?.canWrite || readOnly.value) return;
+    if (
+      !page.value?.canWrite ||
+      readOnly.value ||
+      removing.value ||
+      form.value?.busy ||
+      (editStream.value && editing.value?.id !== record.id)
+    )
+      return;
     const gid = page.value.groupId;
     const id = props.itemId;
     const currentSession = session.value;
     const current = () =>
       tenant.value === gid && session.value === currentSession && props.itemId === id && !readOnly.value;
-    const answer = await confirm.open(t("garage.energy.remove_confirm"));
-    if (answer.isCanceled || !current()) return;
+    removing.value = true;
     try {
+      const answer = await confirm.open(t("garage.energy.remove_confirm"));
+      if (answer.isCanceled || !current() || form.value?.busy) return;
       const result = await api.garage.deleteEnergy(gid, id, record.id, record.revision, crypto.randomUUID());
       if (!current()) return;
       if (result.error) error.value = t("garage.energy.save_error");
       else {
+        if (editing.value?.id === record.id) close();
         emit("changed");
         await refresh();
       }
     } catch {
       if (current()) error.value = t("garage.energy.save_error");
+    } finally {
+      if (current()) removing.value = false;
     }
   }
 </script>
@@ -221,15 +246,19 @@
         </label>
       </div>
       <div v-if="page.canWrite && !editStream" class="flex flex-wrap gap-2">
-        <Button variant="outline" @click="editStream = GarageEnergyStream.Fuel">{{
+        <Button variant="outline" :disabled="removing || !!editStream" @click="editStream = GarageEnergyStream.Fuel">{{
           $t("garage.energy.new_fuel")
         }}</Button>
-        <Button variant="outline" @click="editStream = GarageEnergyStream.Charging">{{
-          $t("garage.energy.new_charge")
-        }}</Button>
+        <Button
+          variant="outline"
+          :disabled="removing || !!editStream"
+          @click="editStream = GarageEnergyStream.Charging"
+          >{{ $t("garage.energy.new_charge") }}</Button
+        >
       </div>
       <EnergyForm
         v-if="page.canWrite && editStream"
+        ref="form"
         :key="editing?.id ?? editStream"
         :page="page"
         :stream="editStream"
@@ -312,13 +341,25 @@
               <p v-if="showStations && record.station" class="break-words">{{ record.station }}</p>
             </div>
             <div v-if="page.canWrite" class="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" @click="edit(record)">{{ $t("garage.energy.edit") }}</Button>
-              <Button size="sm" variant="ghost" @click="remove(record)">{{ $t("garage.energy.remove") }}</Button>
+              <Button
+                size="sm"
+                variant="outline"
+                :disabled="removing || !!editStream || form?.busy"
+                @click="edit(record)"
+                >{{ $t("garage.energy.edit") }}</Button
+              >
+              <Button
+                size="sm"
+                variant="ghost"
+                :disabled="removing || form?.busy || (!!editStream && editing?.id !== record.id)"
+                @click="remove(record)"
+                >{{ $t("garage.energy.remove") }}</Button
+              >
             </div>
           </li>
         </ul>
         <Button
-          v-if="page.nextCursor"
+          v-if="page.nextCursor && requestedPeriod === appliedPeriod"
           variant="outline"
           :disabled="loading"
           @click="load(page.nextCursor ?? undefined)"

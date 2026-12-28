@@ -1,5 +1,5 @@
 <template>
-  <BaseModal :dialog-id="DialogID.CreateTemplate" :title="$t('components.template.create_modal.title')">
+  <BaseModal hide-footer :dialog-id="DialogID.CreateTemplate" :title="$t('components.template.create_modal.title')">
     <form class="flex min-w-0 flex-col gap-2" @submit.prevent="create()">
       <FormTextField
         v-model="form.name"

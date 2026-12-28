@@ -2,21 +2,26 @@ import { ref, type Ref } from "vue";
 
 type TreeState = Record<string, boolean>;
 
-const store: Record<string, Ref<TreeState>> = {};
+const store = new Map<string, Ref<TreeState>>();
+
+let nextTreeKey = 0;
 
 export function newTreeKey(): string {
-  return Math.random().toString(36).substring(2);
+  let key: string = globalThis.crypto?.randomUUID?.() ?? "";
+  while (!key || store.has(key) || showItemsStore.has(key)) key = `location-tree-${++nextTreeKey}`;
+  return key;
 }
 
 export function useTreeState(key: string): Ref<TreeState> {
-  if (!store[key]) {
-    store[key] = ref({});
+  let state = store.get(key);
+  if (!state) {
+    state = ref({});
+    store.set(key, state);
   }
-
-  return store[key];
+  return state;
 }
 
-const showItemsStore: Record<string, Ref<boolean>> = {};
+const showItemsStore = new Map<string, Ref<boolean>>();
 
 /**
  * Whether a location tree lists items as well as locations.
@@ -28,9 +33,10 @@ const showItemsStore: Record<string, Ref<boolean>> = {};
  * (#1577).
  */
 export function useShowItems(key: string): Ref<boolean> {
-  if (!showItemsStore[key]) {
-    showItemsStore[key] = ref(true);
+  let state = showItemsStore.get(key);
+  if (!state) {
+    state = ref(true);
+    showItemsStore.set(key, state);
   }
-
-  return showItemsStore[key];
+  return state;
 }

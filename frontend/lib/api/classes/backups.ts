@@ -31,9 +31,11 @@ export class BackupsAPI extends BaseAPI {
   }
 
   /** Fetch a single export job. */
-  get(id: string) {
+  get(id: string, collectionId?: string, signal?: AbortSignal) {
     return this.http.get<ExportOut>({
       url: route(`/group/exports/${id}`),
+      headers: collectionId ? { "X-Tenant": collectionId } : undefined,
+      signal,
     });
   }
 
