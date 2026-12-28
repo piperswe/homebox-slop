@@ -1,0 +1,65 @@
+backend/internal/core/services/service_ent_bulk_hooks_test.go
+  s_63cfe4bc05be83::t_6959737a1c4944 185-210
+backend/internal/data/ent/apikey/apikey.go
+  s_14d0f693315efd::t_18d2829fc35302 79-80
+backend/internal/data/ent/entitytemplate/entitytemplate.go
+  s_14d0f693315efd::t_33389b424147cf 142-143
+backend/internal/data/ent/migrate/schema.go
+  s_14d0f693315efd::t_8e2d8a4872a561 17,5930-5933,6017-6023,6041-6046,6049-6053,6057-6060,6143-6147
+backend/internal/data/ent/schema/api_key.go
+  s_63cfe4bc05be83::t_6f78909a5e274e 5-6,28-33,36
+backend/internal/data/ent/schema/cable.go
+  s_63cfe4bc05be83::t_33a4d167016e8d 306-311
+backend/internal/data/ent/schema/entity.go
+  s_63cfe4bc05be83::t_a5df500894cf3b 6,38-46
+backend/internal/data/ent/schema/entity_template.go
+  s_63cfe4bc05be83::t_029ba989524888 9,12,45-51
+backend/internal/data/ent/schema/garage_component.go
+  s_63cfe4bc05be83::t_c86698f05e3a82 6,18-25
+backend/internal/data/ent/schema/garage_connector_draft.go
+  s_63cfe4bc05be83::t_2d7d292fa6378e 6,18-24,28
+backend/internal/data/ent/schema/garage_connector_grant.go
+  s_63cfe4bc05be83::t_db7b5a36801952 6,18-23,38
+backend/internal/data/ent/schema/garage_correction.go
+  s_63cfe4bc05be83::t_33be587f498866 21,34
+backend/internal/data/ent/schema/garage_inspections.go
+  s_63cfe4bc05be83::t_4150d57d33991c 73-79
+backend/internal/data/ent/schema/templates/create_bulk.tmpl
+  s_63cfe4bc05be83::t_499356d372c3e6 28-41,69-73,75,135-143,150
+backend/internal/data/ent/schema/templates/query_eager.tmpl
+  s_63cfe4bc05be83::t_4949b838fb5a7f 341-361,381
+backend/internal/data/ent/schema/templates/update_contracts.tmpl
+  s_63cfe4bc05be83::t_bac9112c145306 6
+backend/internal/data/migrations/postgres/20261231000031_drop_redundant_token_indexes.sql
+  s_63cfe4bc05be83::t_b301ead670a2be 1-7
+backend/internal/data/migrations/sqlite3/20261231000031_drop_redundant_token_indexes.sql
+  s_63cfe4bc05be83::t_e8fd8f29840f6f 1-7
+backend/internal/data/repo/ent_query_contract_test.go
+  s_63cfe4bc05be83::t_7e38098d59fd9c 18,106-135
+backend/internal/data/repo/repo_entity_templates.go
+  s_63cfe4bc05be83::t_8186e16133ee6a 305-309,372-376
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "13216475988e6bd0a4cbcfe2c56336ec373c2d6b",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
