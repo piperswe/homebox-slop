@@ -25,21 +25,11 @@ func ownershipSaleDay(item *ent.Entity) string {
 	return ""
 }
 
-func retainedOwnershipParts(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, saleDay string) ([]*ent.GarageComponent, error) {
-	parts, err := db.GarageComponent.Query().Where(
-		garagecomponent.Or(garagecomponent.OriginalHostID(itemID), garagecomponent.DesignatedHostID(itemID)),
-		garagecomponent.HasPartWith(entity.HasGroupWith(group.ID(gid)),
-			entity.Not(vehicleDispositionPredicate())),
-	).WithPart().Order(ent.Asc(garagecomponent.FieldID)).All(ctx)
-	if err != nil || len(parts) == 0 {
-		return parts, err
-	}
-	active := []predicate.GarageInstallationRevision{garageinstallationrevision.Current(true), garageinstallationrevision.Voided(false)}
-	if saleDay == "" {
-		active = append(active, garageinstallationrevision.EndDate(""))
-	} else {
-		active = append(active, garageinstallationrevision.StartDateLTE(saleDay),
-			garageinstallationrevision.Or(garageinstallationrevision.EndDate(""), garageinstallationrevision.EndDateGT(saleDay)))
+func retainedOwnershipParts(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, day string, factoryOnly bool) ([]*ent.GarageComponent, error) {
+	active := []predicate.GarageInstallationRevision{
+		garageinstallationrevision.Current(true), garageinstallationrevision.Voided(false),
+		garageinstallationrevision.StartDateLTE(day),
+		garageinstallationrevision.Or(garageinstallationrevision.EndDate(""), garageinstallationrevision.EndDateGT(day)),
 	}
 	current, err := db.GarageInstallation.Query().Where(garageinstallation.GroupID(gid), garageinstallation.HostID(itemID),
 		garageinstallation.HasRevisionsWith(active...),
@@ -48,24 +38,23 @@ func retainedOwnershipParts(ctx context.Context, db *ent.Client, gid, itemID uui
 		return nil, err
 	}
 	roots := make([]uuid.UUID, 0, len(current))
-	for _, i := range current {
-		roots = append(roots, i.PartID)
+	for _, row := range current {
+		roots = append(roots, row.PartID)
 	}
-	included, err := includedAssemblyParts(ctx, db, gid, saleDay, roots)
+	included, err := includedAssemblyParts(ctx, db, gid, day, roots)
 	if err != nil {
 		return nil, err
 	}
-	mounted := make(map[uuid.UUID]bool, len(included))
-	for _, id := range included {
-		mounted[id] = true
+	query := db.GarageComponent.Query().Where(
+		garagecomponent.Or(garagecomponent.OriginalHostID(itemID), garagecomponent.DesignatedHostID(itemID)),
+		garagecomponent.HasPartWith(entity.HasGroupWith(group.ID(gid)), entity.Not(vehicleDispositionPredicate())),
+		garagecomponent.PartIDNotIn(included...),
+	)
+	if factoryOnly {
+		query.Where(garagecomponent.OriginalHostID(itemID), garagecomponent.OriginEQ(garagecomponent.OriginFactory)).
+			Limit(buyerHistoryMaxRows + 1)
 	}
-	out := make([]*ent.GarageComponent, 0, len(parts))
-	for _, part := range parts {
-		if !mounted[part.PartID] {
-			out = append(out, part)
-		}
-	}
-	return out, nil
+	return query.WithPart().Order(ent.Asc(garagecomponent.FieldID)).All(ctx)
 }
 
 func buyerPartsEntries(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, fields garage.BuyerHistorySelection, today, saleDay string) ([]garage.BuyerHistoryEntry, error) {
@@ -109,15 +98,20 @@ func buyerPartsEntries(ctx context.Context, db *ent.Client, gid, itemID uuid.UUI
 		}
 	}
 	if fields.RetainedParts {
-		rows, err := retainedOwnershipParts(ctx, db, gid, itemID, saleDay)
+		day := today
+		if saleDay != "" {
+			day = saleDay
+		}
+		rows, err := retainedOwnershipParts(ctx, db, gid, itemID, day, true)
 		if err != nil {
 			return nil, err
 		}
+		if len(rows) > buyerHistoryMaxRows || (len(rows) == buyerHistoryMaxRows && len(entries) != 0) {
+			return nil, errBuyerHistoryRetainedLimit
+		}
 		for _, row := range rows {
-			if row.OriginalHostID != nil && *row.OriginalHostID == itemID && row.Origin == garagecomponent.OriginFactory {
-				entries = append(entries, garage.BuyerHistoryEntry{Kind: "retained_part", Title: row.Edges.Part.Name,
-					Operations: []string{"Original component retained"}, Provenance: string(row.Confidence)})
-			}
+			entries = append(entries, garage.BuyerHistoryEntry{Kind: "retained_part", Title: row.Edges.Part.Name,
+				Operations: []string{"Original component retained"}, Provenance: string(row.Confidence)})
 		}
 	}
 	return entries, nil

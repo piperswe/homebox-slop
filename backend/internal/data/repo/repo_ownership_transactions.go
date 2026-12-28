@@ -75,7 +75,11 @@ func readSaleChecklist(ctx context.Context, db *ent.Client, gid, itemID uuid.UUI
 	if err != nil {
 		return GarageSaleChecklist{}, err
 	}
-	parts, err := retainedOwnershipParts(ctx, db, gid, itemID, ownershipSaleDay(item))
+	day := today
+	if saleDay := ownershipSaleDay(item); saleDay != "" {
+		day = saleDay
+	}
+	parts, err := retainedOwnershipParts(ctx, db, gid, itemID, day, false)
 	return GarageSaleChecklist{ItemID: itemID, UpdatedAt: item.UpdatedAt, PendingMaintenance: pending,
 		OpenIssues: issues, RetainedParts: len(parts), Sold: garage.HasInventoryDate(item.SoldDate),
 		Disposed: dispositionFields(item) != nil}, err

@@ -58,14 +58,8 @@ func validateRestoredMeter(meter *ent.UsageMeter) error {
 	if err := ValidateMeterSettings(MeterUpdate{MeterSettings: settings}); err != nil {
 		return err
 	}
-	if normalized := meter.AnnualOverride; normalized != nil {
-		if len(*normalized) > 80 {
-			return errUsageStoredHistory
-		}
-		value, ok := new(big.Rat).SetString(*normalized)
-		if !ok || value.Sign() < 0 || value.RatString() != *normalized || (settings.Dimension == garage.Cycles && !value.IsInt()) {
-			return errUsageStoredHistory
-		}
+	if normalized := meter.AnnualOverride; normalized != nil && !validRestoredAnnualUsage(*normalized, settings.Dimension) {
+		return errUsageStoredHistory
 	}
 	state, err := unpackMeterHistory(meter)
 	if err != nil {
@@ -86,7 +80,7 @@ func validateRestoredMeter(meter *ent.UsageMeter) error {
 		for _, link := range reading.Edges.CorrectionLinks {
 			row := link.Edges.Correction
 			if row == nil || row.EntityID != meter.EntityID || !garage.ServiceText(row.ActorLabel, 255, true) ||
-				!garage.ServiceText(row.Reason, 2000, true) || !utf8.ValidString(row.OldValue) || !utf8.ValidString(row.NewValue) {
+				!garage.ServiceText(row.Reason, 2000, true) || !validRestoredUsageAuditJSON(row.OldValue) || !validRestoredUsageAuditJSON(row.NewValue) {
 				return errUsageStoredHistory
 			}
 			correction, err := readUsageCorrection(link)
@@ -104,6 +98,32 @@ func validateRestoredMeter(meter *ent.UsageMeter) error {
 	return nil
 }
 
+func validRestoredAnnualUsage(raw string, dimension garage.Dimension) bool {
+	if len(raw) > 80 || !validRestoredScheduleQuantity(raw) {
+		return false
+	}
+	// The saved unit may have changed since the override was entered.
+	for _, unit := range garage.MeterUnits() {
+		if unit.Dimension != dimension {
+			continue
+		}
+		display, err := garage.DisplayQuantity(raw, unit.Key, dimension)
+		if err != nil {
+			continue
+		}
+		normalized, err := garage.NormalizeQuantity(display, unit.Key, dimension)
+		if err == nil && normalized == raw {
+			return true
+		}
+	}
+	return false
+}
+
+func validRestoredUsageAuditJSON(raw string) bool {
+	const maxCorrectionValueBytes = 16384
+	return len(raw) <= maxCorrectionValueBytes && utf8.ValidString(raw)
+}
+
 func validateUsageAuditObservation(observation garage.UsageObservation, dimension garage.Dimension, mode garage.MeterMode) error {
 	if err := observation.At.Validate(lastUsageCalendarDay); err != nil {
 		return err
@@ -118,8 +138,7 @@ func validateUsageAuditObservation(observation garage.UsageObservation, dimensio
 			return errUsageStoredHistory
 		}
 		start := observation.TripStart
-		if start.Date == observation.At.Date && ((start.Time == "") != (observation.At.Time == "") ||
-			(start.Time != "" && observation.At.Time < start.Time)) {
+		if start.Date == observation.At.Date && start.Time != "" && observation.At.Time != "" && observation.At.Time < start.Time {
 			return errUsageStoredHistory
 		}
 		return start.Validate(lastUsageCalendarDay)

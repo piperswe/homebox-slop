@@ -17,6 +17,8 @@ import (
 
 const buyerHistoryMaxRows = 1500
 
+var errBuyerHistoryRetainedLimit = fmt.Errorf("%w: exclude retained parts to export the remaining buyer history", garage.ErrOwnershipCost)
+
 var errBuyerHistoryRowLimit = fmt.Errorf("%w: choose a shorter date range for the buyer history", garage.ErrOwnershipCost)
 
 func (r *GarageRepository) BuyerHistory(ctx context.Context, gid, itemID uuid.UUID, fields garage.BuyerHistorySelection, now time.Time) (garage.BuyerHistoryInput, []*ent.Attachment, error) {
@@ -78,6 +80,15 @@ func (r *GarageRepository) BuyerHistory(ctx context.Context, gid, itemID uuid.UU
 		}
 	}
 	if len(out.Entries)+len(parts)+len(provenance)+len(projects) > buyerHistoryMaxRows {
+		retained := 0
+		for _, entry := range parts {
+			if entry.Kind == "retained_part" {
+				retained++
+			}
+		}
+		if retained >= buyerHistoryMaxRows {
+			return out, nil, errBuyerHistoryRetainedLimit
+		}
 		return out, nil, errBuyerHistoryRowLimit
 	}
 	out.Entries = append(out.Entries, parts...)
