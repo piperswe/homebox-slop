@@ -215,15 +215,43 @@ def related_sources(row):
     return []
 
 
+# Match the runtime catalog's strings.Fields + strings.ToLower semantics.
+# Python split treats four additional C0 control characters as whitespace;
+# Python lower on a whole string also applies contextual Greek casing and
+# expands capital dotted I. Go uses Unicode White_Space and simple rune lower.
+GO_FIELDS = re.compile(r"[^\t\n\v\f\r \x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+")
+
+
+def normalized_label(value):
+    return " ".join("".join("i" if char == "İ" else char.lower() for char in field)
+                    for field in GO_FIELDS.findall(value))
+
+
+def market_key(value):
+    key = normalized_label(value)
+    return "us" if key in ("u.s.", "usa", "united states") else key
+
+
 def comparable_scope(row):
-    return row["kind"], row["make"], row["model"], row["market"], row.get("normalized_operation_id")
+    # Kind and operation keys are exact identifiers; only human-facing identity
+    # and market labels use runtime normalization.
+    return (row["kind"], normalized_label(row["make"]), normalized_label(row["model"]),
+            market_key(row["market"]), row.get("normalized_operation_id"))
+
+
+def selectors_equal(left, right):
+    if isinstance(left, str) and isinstance(right, str):
+        return normalized_label(left) == normalized_label(right)
+    # Frozen selectors also contain numbers and booleans; do not stringify or
+    # otherwise change the comparison of those structural values.
+    return left == right
 
 
 def scope_overlap(left, right):
     if not set(left["years"]).intersection(right["years"]):
         return False
     other = right["selectors"]
-    return all(key not in other or value == other[key] for key, value in left["selectors"].items())
+    return all(key not in other or selectors_equal(value, other[key]) for key, value in left["selectors"].items())
 
 
 
