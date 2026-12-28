@@ -10,6 +10,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"io"
+	"math"
 	"strings"
 	"time"
 )
@@ -151,11 +152,20 @@ func validateClaims(tokenType TokenType, data map[string]any) (map[string]any, b
 	if TokenType(t) != tokenType {
 		return nil, false
 	}
-	if expVal, ok := data["exp"]; ok && expVal != nil {
-		expFloat, ok := expVal.(float64)
-		if !ok || int64(expFloat) <= time.Now().Unix() {
+	// Registered client identifiers are intentionally long lived; issued access
+	// and refresh credentials must always carry a finite expiration.
+	expVal := data["exp"]
+	if expVal == nil {
+		if tokenType == TokenAccess || tokenType == TokenRefresh {
 			return nil, false
 		}
+		return data, true
+	}
+	expFloat, ok := expVal.(float64)
+	// Issuers use Unix seconds. Check range before integer conversion (an
+	// out-of-range float conversion is implementation-dependent).
+	if !ok || expFloat >= 1<<63 || expFloat <= float64(time.Now().Unix()) || math.Trunc(expFloat) != expFloat {
+		return nil, false
 	}
 	return data, true
 }
