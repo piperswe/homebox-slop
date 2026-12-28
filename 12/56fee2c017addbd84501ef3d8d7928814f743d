@@ -1,0 +1,43 @@
+backend/app/api/garage_ownership_test.go
+  s_63cfe4bc05be83::t_d2f116ae53205c 127,129-134,180,184-206
+backend/app/api/mcp_tools_test.go
+  s_63cfe4bc05be83::t_4778f7a10b832c 7,669-716
+backend/app/api/mcp_valuation_location_test.go
+  s_63cfe4bc05be83::t_ee4cffb51570aa 6,43-116
+backend/internal/core/services/service_group.go
+  s_fee0d37a002c10::t_7c504bc7efa164 42-46,51,55,69,121-123
+backend/internal/data/repo/repo_group.go
+  s_fee0d37a002c10::t_a719d1d12f5552 403-418,420-424,439-443
+backend/internal/mcp/tools/garage_import.go
+  s_63cfe4bc05be83::t_4c04e0ce1dbac3 28,56-62,67-70,72-73,173,258,297-298,317-318
+backend/internal/mcp/tools/group.go
+  s_fee0d37a002c10::t_f9555ad9f97e7a 74,76,82,101
+backend/internal/mcp/tools/inventory.go
+  s_63cfe4bc05be83::t_10a8a3ab71fcad 156,207-213,215-218,294-316,449,761
+backend/internal/mcp/tools/time_parse.go
+  s_63cfe4bc05be83::t_eed9d326b3874e 43-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1256fee2c017addbd84501ef3d8d7928814f743d",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_fee0d37a002c10": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be37-13e4-70e0-9737-a075937f3a55",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
