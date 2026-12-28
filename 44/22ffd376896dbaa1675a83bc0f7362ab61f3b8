@@ -1,0 +1,35 @@
+frontend/components/Garage/ServiceOperationEditor.vue
+  s_63cfe4bc05be83::t_781be057476862 75,94,126-130,183-184,332-337
+  s_63cfe4bc05be83::t_ee7b8e03baf34d 338
+frontend/locales/en.json
+  s_63cfe4bc05be83::t_781be057476862 5786
+backend/internal/data/repo/repo_service_packages.go
+  s_63cfe4bc05be83::t_317f3c7fe7c18f 135
+  s_63cfe4bc05be83::t_781be057476862 100,111-114,132,136-137,147-162,196
+frontend/test/e2e/garage-ownership.browser.spec.ts
+  s_63cfe4bc05be83::t_e56e4e7b881600 617
+  s_63cfe4bc05be83::t_f482323845de3a 584-616,618-619
+frontend/components/Garage/OwnershipDocuments.vue
+  s_63cfe4bc05be83::t_781be057476862 223,237,249-256,262-271,290,389-397
+  s_63cfe4bc05be83::t_34c6c8f5411be6 635
+backend/internal/core/services/service_maintenance_garage_test.go
+  s_63cfe4bc05be83::t_d29e58ba711e9d 31-32,63-108,115
+backend/internal/core/services/service_schedules_test.go
+  s_63cfe4bc05be83::t_d58dbc63c670d5 683-684,689,692
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4422ffd376896dbaa1675a83bc0f7362ab61f3b8",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
