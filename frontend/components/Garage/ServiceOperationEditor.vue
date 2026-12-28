@@ -72,6 +72,7 @@
   );
   const loading = ref(false);
   const loadError = ref(false);
+  const vehicleLookupFailed = ref(false);
   const answerError = ref<string>();
   const answerRequests = new Map<string, AbortController>();
   let scope = 0;
@@ -90,6 +91,7 @@
       loadedOperations.value = [];
       loadedRoles.value = [];
       loadError.value = false;
+      vehicleLookupFailed.value = false;
       loading.value = false;
       packages.value = [];
       receipts.value = [];
@@ -121,7 +123,11 @@
         if (rolesResult && !rolesResult.error) loadedRoles.value = rolesResult.data;
         if (!receiptResult.error) receipts.value = receiptResult.data;
         if (!packageResult.error) packages.value = packageResult.data;
-        if (vehicleResult && !vehicleResult.error) vehicleKind.value = vehicleResult.data.kind ?? "";
+        if (vehicleResult && !vehicleResult.error && !vehicleResult.fromCache) {
+          vehicleKind.value = vehicleResult.data.kind ?? "";
+        } else {
+          vehicleLookupFailed.value = true;
+        }
       } catch {
         if (active()) loadError.value = true;
       } finally {
@@ -174,9 +180,8 @@
   function addPackage() {
     const additions = packageSteps.value.flatMap(({ step, operation }) => {
       if (!operation) return [];
-      const matchingRoles = roles.value.filter(
-        role => !role.retired && role.component === operation.component && role.position === step.position
-      );
+      const line = newServiceLineDraft(operation);
+      const matchingRoles = roleOptions(line).filter(role => role.position === step.position);
       const role = step.position && matchingRoles.length === 1 ? matchingRoles[0]?.id : "";
       return Array.from({ length: step.quantity }, (_, index) => ({
         ...newServiceLineDraft(operation, index === 0 ? role : ""),
@@ -323,6 +328,13 @@
     </div>
     <p v-if="loading" role="status" class="text-sm text-muted-foreground">
       {{ t("service_log.loading") }}
+    </p>
+    <p
+      v-if="vehicleLookupFailed && packages.some(item => !item.retired && item.kinds?.length)"
+      role="status"
+      class="text-sm text-muted-foreground"
+    >
+      {{ t("service_log.package_vehicle_unavailable") }}
     </p>
     <p v-if="loadError" role="alert" class="text-sm text-destructive">
       {{ t("service_log.load_error") }}

@@ -581,4 +581,40 @@ test("refreshes document rows for external mutations and pull to refresh while p
   await expect(choice).toHaveValue(warrantyValue);
   await linkForm.getByRole("button", { name: "Save", exact: true }).click();
   await expect(article.getByRole("listitem")).toContainText("Fixture warranty");
+  const secondOriginal = await request.post(`${root}/attachments`, {
+    headers,
+    multipart: {
+      name: "unrelated-original.txt",
+      file: {
+        name: "unrelated-original.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("An unrelated original"),
+      },
+    },
+  });
+  expect(secondOriginal.ok(), await secondOriginal.text()).toBeTruthy();
+  const secondAttachmentId = (await secondOriginal.json()).attachments.find(
+    (row: { title: string }) => row.title === "unrelated-original.txt"
+  ).id;
+  const secondDoc = await request.post(documents, {
+    headers,
+    data: {
+      title: "Unrelated document",
+      category: "invoice",
+      attachmentId: secondAttachmentId,
+      requestKey: crypto.randomUUID(),
+    },
+  });
+  expect(secondDoc.ok(), await secondDoc.text()).toBeTruthy();
+  muteEntityMutation = false;
+  await page.reload();
+  const edited = panel.getByRole("article").filter({ has: page.getByRole("heading", { name: "Unrelated document" }) });
+  const linked = panel.getByRole("article").filter({
+    has: page.getByRole("heading", { name: "Document updated before pull to refresh" }),
+  });
+  await edited.getByRole("button", { name: "Edit", exact: true }).click();
+  await panel.getByLabel("Document title").fill("Unrelated unsaved title");
+  await linked.getByRole("button", { name: "Remove link", exact: true }).click();
+  await expect(linked.getByText("Fixture warranty")).toHaveCount(0);
+  await expect(panel.getByLabel("Document title")).toHaveValue("Unrelated unsaved title");
 });

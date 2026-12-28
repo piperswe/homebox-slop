@@ -97,7 +97,7 @@ func (r *GarageRepository) ServicePackage(ctx context.Context, gid, id uuid.UUID
 	return mapServicePackage(row)
 }
 
-func validateServicePackage(ctx context.Context, db *ent.Client, gid uuid.UUID, name string, def ServicePackageDefinition, restoring bool) error {
+func validateServicePackage(ctx context.Context, db *ent.Client, gid uuid.UUID, name string, def ServicePackageDefinition, restoring bool, previous []ServicePackageStep) error {
 	if !garage.ServiceText(name, 200, true) || len(def.Steps) == 0 || len(def.Steps) > 25 || len(def.Kinds) > 3 {
 		return fmt.Errorf("%w: enter a package name and between 1 and 25 steps", garage.ErrServiceInput)
 	}
@@ -107,6 +107,10 @@ func validateServicePackage(ctx context.Context, db *ent.Client, gid uuid.UUID, 
 			return garage.ErrServiceInput
 		}
 		kinds[kind] = true
+	}
+	retained := make(map[ServicePackageStep]int, len(previous))
+	for _, step := range previous {
+		retained[step]++
 	}
 	total := 0
 	for _, step := range def.Steps {
@@ -125,8 +129,11 @@ func validateServicePackage(ctx context.Context, db *ent.Client, gid uuid.UUID, 
 		if err != nil && !ent.IsNotFound(err) {
 			return err
 		}
-		if revision == nil || (!restoring && revision.Retired) {
+		if revision == nil || (!restoring && revision.Retired && retained[step] == 0) {
 			return fmt.Errorf("%w: package operation is unavailable", garage.ErrServiceInput)
+		}
+		if retained[step] > 0 {
+			retained[step]--
 		}
 	}
 	if total > 100 {
@@ -137,7 +144,22 @@ func validateServicePackage(ctx context.Context, db *ent.Client, gid uuid.UUID, 
 
 func (r *GarageRepository) SaveServicePackage(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, input ServicePackageInput) (uuid.UUID, error) {
 	input.Name = strings.TrimSpace(input.Name)
-	if err := validateServicePackage(ctx, tx.Client(), gid, input.Name, input.ServicePackageDefinition, false); err != nil {
+	var previous []ServicePackageStep
+	if id != uuid.Nil {
+		row, err := packageQuery(tx.Client(), gid).Where(servicepackage.ID(id), servicepackage.Revision(input.ExpectedRevision)).Only(ctx)
+		if ent.IsNotFound(err) {
+			return uuid.Nil, ErrServiceRevision
+		}
+		if err != nil {
+			return uuid.Nil, err
+		}
+		pkg, err := mapServicePackage(row)
+		if err != nil {
+			return uuid.Nil, err
+		}
+		previous = pkg.Steps
+	}
+	if err := validateServicePackage(ctx, tx.Client(), gid, input.Name, input.ServicePackageDefinition, false, previous); err != nil {
 		return uuid.Nil, err
 	}
 	raw, err := json.Marshal(input.ServicePackageDefinition)
@@ -171,7 +193,7 @@ func validateRestoredPackages(ctx context.Context, db *ent.Client, gid uuid.UUID
 		if err != nil {
 			return err
 		}
-		if err := validateServicePackage(ctx, db, gid, mapped.Name, mapped.ServicePackageDefinition, true); err != nil {
+		if err := validateServicePackage(ctx, db, gid, mapped.Name, mapped.ServicePackageDefinition, true, nil); err != nil {
 			return err
 		}
 	}

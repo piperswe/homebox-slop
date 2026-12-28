@@ -220,7 +220,7 @@
     { flush: "sync" }
   );
 
-  async function change(run: () => Promise<{ error: boolean }>) {
+  async function change(run: () => Promise<{ error: boolean }>, afterSave?: () => void) {
     if (!props.ownership.canWrite || pending.value) return;
     error.value = "";
     pending.value = true;
@@ -234,8 +234,7 @@
       page?.abort();
       pendingPage = undefined;
       loading.value = false;
-      draft.value = undefined;
-      closeLinks();
+      afterSave?.();
       emit("changed");
     } catch {
       if (current) error.value = t("garage.ownership.write_failed");
@@ -247,17 +246,29 @@
   function save() {
     if (!draft.value) return;
     const input = { ...draft.value };
-    void change(() => api.garage.saveOwnership(props.tenant, props.itemId, "documents", documentId.value, input));
+    const editing = draft.value;
+    const id = documentId.value;
+    void change(
+      () => api.garage.saveOwnership(props.tenant, props.itemId, "documents", id, input),
+      () => {
+        if (draft.value === editing) draft.value = undefined;
+      }
+    );
   }
 
   async function remove(row: GarageDocumentView) {
     const answer = await confirm.open({ message: t("garage.ownership.confirm_remove_document") });
     if (answer.isCanceled || !current) return;
-    void change(() =>
-      api.garage.removeDocument(props.tenant, props.itemId, row.id, {
-        expectedRevision: row.revision,
-        requestKey: crypto.randomUUID(),
-      })
+    void change(
+      () =>
+        api.garage.removeDocument(props.tenant, props.itemId, row.id, {
+          expectedRevision: row.revision,
+          requestKey: crypto.randomUUID(),
+        }),
+      () => {
+        if (documentId.value === row.id) draft.value = undefined;
+        if (linker.value === row.id) closeLinks();
+      }
     );
   }
 
@@ -276,10 +287,9 @@
   }
 
   async function openLinks(row: GarageDocumentView) {
-    if (pending.value) return;
+    if (pending.value || draft.value) return;
     closeLinks();
     error.value = "";
-    draft.value = undefined;
     linker.value = row.id;
     linkedTitle.value = row.title;
     eventTargets.value = [];
@@ -376,11 +386,15 @@
     const id = linker.value;
     const choice = choices.value.find(row => targetKey(row.target.kind, row.target.id) === target.value);
     if (!choice || !id) return;
-    void change(() =>
-      api.garage.linkDocument(props.tenant, props.itemId, id, {
-        target: choice.target,
-        requestKey: crypto.randomUUID(),
-      })
+    void change(
+      () =>
+        api.garage.linkDocument(props.tenant, props.itemId, id, {
+          target: choice.target,
+          requestKey: crypto.randomUUID(),
+        }),
+      () => {
+        if (linker.value === id) closeLinks();
+      }
     );
   }
 
@@ -618,7 +632,7 @@
         </Button>
         <template v-if="ownership.canWrite">
           <Button type="button" variant="outline" size="sm" @click="begin(row)">{{ $t("global.edit") }}</Button>
-          <Button type="button" variant="outline" size="sm" @click="openLinks(row)">{{
+          <Button type="button" variant="outline" size="sm" :disabled="pending || !!draft" @click="openLinks(row)">{{
             $t("garage.ownership.link_document")
           }}</Button>
           <Button type="button" variant="ghost" size="sm" :disabled="pending" @click="remove(row)">{{

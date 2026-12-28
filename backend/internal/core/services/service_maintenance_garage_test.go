@@ -28,6 +28,8 @@ const testInvoiceSource = "invoice"
 const meterMigrationID = 20261231000006
 const testServiceActual = "actual"
 
+const customOperationProperty = "custom"
+
 func TestServiceVisitDatabaseParity(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(dialect, func(t *testing.T) {
@@ -58,13 +60,59 @@ func TestServiceVisitDatabaseParity(t *testing.T) {
 	}
 }
 
+func TestServicePackageKeepsExistingRetiredSteps(t *testing.T) {
+	f := newGarageFixture(t, config.DriverSqlite3, "", 0)
+	sc, _ := usageFixture(t, f)
+	service := f.svc.Garage
+	def := garage.OperationDefinition{
+		Key: "custom.retired-package-step", Revision: 1, Label: "Imported operation",
+		Component: customOperationProperty, Category: customOperationProperty, Action: customOperationProperty, Effect: customOperationProperty,
+	}
+	command := func(revision int) repo.ServiceCommand {
+		return repo.ServiceCommand{RequestKey: uuid.NewString(), ExpectedRevision: revision}
+	}
+	operation, err := service.SaveServiceOperation(sc, repo.OperationUpdate{
+		ServiceCommand: command(0), Definition: def,
+	}, usageTestNow)
+	require.NoError(t, err)
+	step := repo.ServicePackageStep{Operation: def.Key, Quantity: 1}
+	input := repo.ServicePackageInput{
+		ServiceCommand: command(0), Name: "Original work",
+		ServicePackageDefinition: repo.ServicePackageDefinition{Steps: []repo.ServicePackageStep{step}},
+	}
+	pkg, err := service.SaveServicePackage(sc, uuid.Nil, input, usageTestNow)
+	require.NoError(t, err)
+	_, err = service.SaveServiceOperation(sc, repo.OperationUpdate{
+		ServiceCommand: command(operation.Revision), Definition: def, Retired: true,
+	}, usageTestNow)
+	require.NoError(t, err)
+
+	input.Name = "Renamed original work"
+	input.ServiceCommand = command(pkg.Revision)
+	id := uuid.MustParse(pkg.ID)
+	renamed, err := service.SaveServicePackage(sc, id, input, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, input.Name, renamed.Name)
+	require.Equal(t, []repo.ServicePackageStep{step}, renamed.Steps)
+
+	input.ServiceCommand = command(renamed.Revision)
+	input.Steps = append(input.Steps, step)
+	_, err = service.SaveServicePackage(sc, id, input, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrServiceInput)
+
+	input.ServiceCommand = command(0)
+	input.Steps = []repo.ServicePackageStep{step}
+	_, err = service.SaveServicePackage(sc, uuid.Nil, input, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrServiceInput)
+}
+
 func checkServiceOperationDefinitionSize(t *testing.T, f garageFixture, sc Context, item repo.EntityOut) {
 	t.Helper()
 	const maxBytes = 32_768
 	g := f.svc.Garage
 	def := garage.OperationDefinition{
 		Key: "custom.definition-limit", Revision: 1, Label: "Definition limit",
-		Component: "custom", Category: "custom", Action: "custom", Effect: "custom",
+		Component: customOperationProperty, Category: customOperationProperty, Action: customOperationProperty, Effect: customOperationProperty,
 	}
 	large := def
 	for i := range 5 {

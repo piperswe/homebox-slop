@@ -5783,6 +5783,7 @@
         "new_package": "New service package",
         "save_package": "Save service package",
         "add_package": "Add proposed operations",
+        "package_vehicle_unavailable": "Packages for a specific vehicle type are unavailable because the vehicle could not be loaded.",
         "package_line_limit": "This package would exceed the 100-line limit. Remove some lines first.",
         "package_vehicle_kinds": "Limit to vehicle types",
         "package_kind": {"automobile": "Automobile", "motorcycle": "Motorcycle", "bicycle": "Bicycle"},

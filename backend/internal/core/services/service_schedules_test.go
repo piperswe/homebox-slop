@@ -680,12 +680,16 @@ func TestOEMServiceTargetsKeepIndependentBaselines(t *testing.T) {
 			recirculation := visit("2026-07-01", targets[11])
 			snapshot, err = g.ServiceSchedules(ctx, item.ID, usageTestNow)
 			require.NoError(t, err)
+			require.Len(t, snapshot.Statuses, len(targets))
+			matchedRecirculation := false
 			for _, status := range snapshot.Statuses {
 				if status.Target.Operation == targets[11] {
 					require.NotNil(t, status.BaselineSource)
 					require.Equal(t, recirculation.ID, status.BaselineSource.RecordID)
+					matchedRecirculation = true
 				}
 			}
+			require.True(t, matchedRecirculation)
 		})
 	}
 }
