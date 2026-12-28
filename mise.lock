@@ -138,6 +138,7 @@ provenance = "github-attestations"
 version = "6.0.0"
 backend = "http:emscripten"
 specifiers = ["6.0.0"]
+unsupported_platforms = ["windows-x64"]
 
 [tools."http:emscripten".options]
 strip_components = "1"
@@ -146,7 +147,15 @@ strip_components = "1"
 checksum = "sha256:88348221e50491cdc2765c5a76da7dcc51ff885ec86d10b2cd264426981e84fd"
 url = "https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/772bb4648be4a897ca062d6adc65bc70223d2703/wasm-binaries-arm64.tar.xz"
 
+[tools."http:emscripten"."platforms.linux-arm64-musl"]
+checksum = "sha256:88348221e50491cdc2765c5a76da7dcc51ff885ec86d10b2cd264426981e84fd"
+url = "https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/772bb4648be4a897ca062d6adc65bc70223d2703/wasm-binaries-arm64.tar.xz"
+
 [tools."http:emscripten"."platforms.linux-x64"]
+checksum = "sha256:b5ed0963521f1d35b8967f20b1776327980bcfd5133166b40e018f27f2380e89"
+url = "https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/772bb4648be4a897ca062d6adc65bc70223d2703/wasm-binaries.tar.xz"
+
+[tools."http:emscripten"."platforms.linux-x64-musl"]
 checksum = "sha256:b5ed0963521f1d35b8967f20b1776327980bcfd5133166b40e018f27f2380e89"
 url = "https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/772bb4648be4a897ca062d6adc65bc70223d2703/wasm-binaries.tar.xz"
 
