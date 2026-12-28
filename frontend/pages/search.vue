@@ -33,6 +33,7 @@
     parseSavedSearchQuery,
     readSearchRoute,
     searchRouteDefaults,
+    attachmentSearchDefaults,
     type SearchRouteState,
   } from "~/lib/search-route";
 
@@ -141,6 +142,12 @@
   // Keep form refs independent from router scheduling; navigation restores
   // every filter from a complete URL snapshot before a search is issued.
   const queryParamDefaultValues: Record<string, string | string[] | number | boolean> = searchRouteDefaults;
+  const attachmentFilters = shallowRef(readAttachmentFilters(initialRoute));
+  function readAttachmentFilters(state: SearchRouteState) {
+    return Object.fromEntries(
+      Object.keys(attachmentSearchDefaults).map(key => [key, state[key as keyof typeof attachmentSearchDefaults]])
+    ) as typeof attachmentSearchDefaults;
+  }
   const page = ref(initialRoute.page);
   const query = ref(initialRoute.q);
   const includeArchived = ref(initialRoute.archived);
@@ -165,6 +172,7 @@
   const internalNavigation = new Set<string>();
 
   function applyRouteState(state: SearchRouteState) {
+    attachmentFilters.value = readAttachmentFilters(state);
     page.value = state.page;
     query.value = state.q;
     includeArchived.value = state.archived;
@@ -437,21 +445,21 @@
     return fieldTuples.value.filter(t => t[0] && t[1]).map(t => `${t[0]}=${t[1]}`);
   }
 
-  const attachmentFilters = shallowRef<ItemsQuery>({});
   const attachmentFilterVersion = ref(0);
 
   function filterEntitiesByAttachment(fields: Record<string, string>) {
     attachmentFilters.value = {
-      attachmentCategory: fields.category,
-      attachmentDescription: fields.description,
-      attachmentDateFrom: fields.dateFrom,
-      attachmentDateTo: fields.dateTo,
-      attachmentVersion: fields.version,
-      attachmentVendor: fields.vendor,
-      attachmentPlatform: fields.platform,
-      attachmentOS: fields.os,
-      attachmentOSVersion: fields.osVersion,
-      attachmentArchitecture: fields.architecture,
+      attachmentQuery: fields.query ?? "",
+      attachmentCategory: fields.category ?? "",
+      attachmentDescription: fields.description ?? "",
+      attachmentDateFrom: fields.dateFrom ?? "",
+      attachmentDateTo: fields.dateTo ?? "",
+      attachmentVersion: fields.version ?? "",
+      attachmentVendor: fields.vendor ?? "",
+      attachmentPlatform: fields.platform ?? "",
+      attachmentOS: fields.os ?? "",
+      attachmentOSVersion: fields.osVersion ?? "",
+      attachmentArchitecture: fields.architecture ?? "",
     };
     page.value = 1;
     void search();
@@ -524,6 +532,7 @@
     requestedKey = key;
 
     const push_query: Record<string, string | string[] | number | boolean | undefined> = {
+      ...attachmentFilters.value,
       archived: includeArchived.value,
       fieldSelector: fieldSelector.value,
       negateTags: negateTags.value,
@@ -792,7 +801,7 @@
   }
 
   function clearFilters() {
-    attachmentFilters.value = {};
+    attachmentFilters.value = { ...attachmentSearchDefaults };
     attachmentFilterVersion.value++;
     dropImage();
     query.value = "";
@@ -1236,7 +1245,28 @@
       <NuxtLink class="text-sm underline" to="/attachment-search">{{
         $t("attachment_catalog.browse_attachments")
       }}</NuxtLink>
-      <ItemAttachmentFilters :key="attachmentFilterVersion" @applied="filterEntitiesByAttachment" />
+      <ItemAttachmentFilters
+        :key="attachmentFilterVersion"
+        :entity-search="attachmentFilters"
+        @applied="filterEntitiesByAttachment"
+      />
+    </div>
+    <div class="mb-2 flex flex-wrap gap-2">
+      <template v-for="(value, key) in attachmentFilters" :key="key">
+        <Button
+          v-if="value"
+          type="button"
+          size="sm"
+          variant="outline"
+          @click="
+            attachmentFilters = { ...attachmentFilters, [key]: '' };
+            page = 1;
+            search();
+          "
+        >
+          {{ $t(`attachment_catalog.entity_filters.${key}`) }}: {{ value }} ×
+        </Button>
+      </template>
     </div>
     <SearchActiveFilters :chips="chips" @remove="removeFilter" @clear="clearAll()" />
 

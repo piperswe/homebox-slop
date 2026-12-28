@@ -379,7 +379,12 @@ export function useQuickAdd() {
         itemId,
         async (photo, primary, signal) => {
           const result = send
-            ? await send(itemId, photo.file, AttachmentTypes.Photo, { filename: photo.photoName, primary, signal })
+            ? await send(itemId, photo.file, AttachmentTypes.Photo, {
+                filename: photo.photoName,
+                primary,
+                signal,
+                tenant: collection,
+              })
             : await api.items.attachments.add(
                 itemId,
                 photo.file,

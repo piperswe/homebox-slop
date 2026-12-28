@@ -1,5 +1,12 @@
 {
   "attachment_catalog": {
+    "entity_filters": {
+      "attachmentQuery": "Attachment text", "attachmentCategory": "Attachment category", "attachmentDescription": "Attachment description",
+      "attachmentDateFrom": "Attachment date from", "attachmentDateTo": "Attachment date to", "attachmentVersion": "Attachment version",
+      "attachmentVendor": "Attachment vendor", "attachmentPlatform": "Attachment platform", "attachmentOS": "Attachment OS",
+      "attachmentOSVersion": "Attachment OS version", "attachmentArchitecture": "Attachment architecture"
+    },
+    "no_matches": "No attachments match these filters.",
     "groups": {
       "general": "General",
       "purchase": "Purchase and ownership",
@@ -237,6 +244,7 @@
     "open_link": "Open link",
     "archived": "Archived",
     "replace_file": "Replace file",
+    "replacement_conflict": "This attachment could not be replaced because it is in use or its replacement details conflict.",
     "replacement_file": "New file",
     "replace_info": "The replacement creates a new attachment. Choose which details to carry over.",
     "choose_replacement_action": "Choose an action",

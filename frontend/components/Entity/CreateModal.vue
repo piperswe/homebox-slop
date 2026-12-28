@@ -1050,6 +1050,7 @@
           AttachmentTypes.Photo,
           {
             filename: photo.photoName,
+            kind: isLocation ? "location" : "item",
             primary: photo.primary || undefined,
           }
         );

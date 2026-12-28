@@ -213,6 +213,7 @@
     )
   );
   const nonPhotoAttachments = computed(() => groupAttachments(displayedAttachments.value));
+  const hasPhotos = computed(() => (location.value?.attachments ?? []).some(isGalleryPhoto));
   const hasNonPhotoAttachments = computed(() => groupAttachments(location.value?.attachments ?? []).length > 0);
 
   // Details
@@ -286,7 +287,7 @@
   const detailTabs = computed(() => {
     const result: DetailTab[] = [{ id: "contents", label: "detail_tabs.contents" }];
     if (locationDetails.value.length) result.push({ id: "details", label: "global.details" });
-    if (photos.value.length || hasNonPhotoAttachments.value) {
+    if (hasPhotos.value || hasNonPhotoAttachments.value) {
       result.push({ id: "attachments", label: "items.attachments" });
     }
     return result;
@@ -447,7 +448,7 @@
             <DetailsSection :details="locationDetails"> </DetailsSection>
           </BaseCard>
         </TabsContent>
-        <TabsContent v-if="photos.length || hasNonPhotoAttachments" value="attachments" class="space-y-4">
+        <TabsContent v-if="hasPhotos || hasNonPhotoAttachments" value="attachments" class="space-y-4">
           <NuxtLink class="text-sm underline" to="/attachment-search">{{
             $t("attachment_catalog.browse_attachments")
           }}</NuxtLink>
@@ -472,7 +473,8 @@
           </section>
 
           <!-- Attachments (non-photo) -->
-          <BaseCard v-if="hasNonPhotoAttachments">
+          <p v-if="!photos.length && !nonPhotoAttachments.length">{{ $t("attachment_catalog.no_matches") }}</p>
+          <BaseCard v-if="nonPhotoAttachments.length">
             <template #title> {{ $t("items.attachments") }} </template>
             <div class="border-t px-4 py-2">
               <div v-for="group in nonPhotoAttachments" :key="group.type" class="mb-3">

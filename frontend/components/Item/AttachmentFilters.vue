@@ -1,11 +1,12 @@
 <script setup lang="ts">
+  import type { attachmentSearchDefaults } from "~/lib/search-route";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
   import { Label } from "~/components/ui/label";
   import type { AttachmentCatalog } from "~/lib/attachments/organization";
 
-  const props = defineProps<{ entityId?: string }>();
+  const props = defineProps<{ entityId?: string; entitySearch?: typeof attachmentSearchDefaults }>();
   const emit = defineEmits<{ filtered: [ids: Set<string> | null]; applied: [fields: Record<string, string>] }>();
   const api = useUserApi();
   const { t } = useI18n();
@@ -22,6 +23,26 @@
     osVersion: "",
     architecture: "",
   });
+  watch(
+    () => props.entitySearch,
+    state => {
+      if (!state) return;
+      Object.assign(fields, {
+        query: state.attachmentQuery,
+        category: state.attachmentCategory,
+        description: state.attachmentDescription,
+        dateFrom: state.attachmentDateFrom,
+        dateTo: state.attachmentDateTo,
+        version: state.attachmentVersion,
+        vendor: state.attachmentVendor,
+        platform: state.attachmentPlatform,
+        os: state.attachmentOS,
+        osVersion: state.attachmentOSVersion,
+        architecture: state.attachmentArchitecture,
+      });
+    },
+    { immediate: true }
+  );
   const auth = useAuthContext();
   const prefs = useViewPreferences();
   let scope = 0;

@@ -1,3 +1,4 @@
+import { cableUUID } from "~/lib/cable-profile";
 import type { InjectionKey, Ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "@/components/ui/sonner";
@@ -22,6 +23,13 @@ export type FinishedBatch = {
 export type AttachmentUploader = ReturnType<typeof useAttachmentUploader>;
 
 const uploaderKey: InjectionKey<AttachmentUploader> = Symbol("attachment-uploader");
+
+function uploadRetryResolved(result: { error: unknown; status: number; data?: AttachmentUploadOutcome }) {
+  return (
+    (!result.error && typeof result.data?.attachmentId === "string") ||
+    (result.status >= 400 && result.status < 500 && ![408, 425, 429].includes(result.status))
+  );
+}
 
 export function useAttachmentUploadWithChoice(entityKind: "item" | "location" = "item") {
   const { t } = useI18n();
@@ -64,19 +72,23 @@ export function useAttachmentUploadWithChoice(entityKind: "item" | "location" = 
       signal,
       tenant,
       filename = file.name,
+      kind = entityKind,
     }: {
       customCategoryId?: string;
       primary?: boolean;
       signal?: AbortSignal;
       tenant?: string;
       filename?: string;
+      kind?: "item" | "location";
     } = {}
   ) {
     if (filename !== file.name) file = new File([file], filename, { type: file.type, lastModified: file.lastModified });
     const session = auth.sessionVersion;
     const collection = preferences.value.collectionId;
     const isCurrent = () =>
-      !signal?.aborted && session === auth.sessionVersion && collection === preferences.value.collectionId;
+      !signal?.aborted &&
+      session === auth.sessionVersion &&
+      (tenant !== undefined || collection === preferences.value.collectionId);
     const details = customCategoryId ? { customCategoryId } : undefined;
     for (const [key, entry] of keptBothKeys) {
       if (entry.expires <= Date.now()) keptBothKeys.delete(key);
@@ -100,7 +112,7 @@ export function useAttachmentUploadWithChoice(entityKind: "item" | "location" = 
             idempotencyKey: previous.key,
           }
         );
-        if (!result.error) keptBothKeys.delete(retryIndex);
+        if (uploadRetryResolved(result)) keptBothKeys.delete(retryIndex);
         return result;
       }
     }
@@ -121,7 +133,7 @@ export function useAttachmentUploadWithChoice(entityKind: "item" | "location" = 
       message: differs
         ? t("attachment_catalog.duplicate_choice", { fields: result.data.differences?.join(", ") })
         : t("attachment_catalog.already_attached"),
-      href: `${base.replace(/\/$/, "")}/${entityKind}/${id}/edit#attachment-${existing}`,
+      href: `${base.replace(/\/$/, "")}/${kind}/${id}/edit#attachment-${existing}`,
       confirmLabel: t("attachment_catalog.keep_both"),
       cancelLabel: t("attachment_catalog.keep_existing"),
       linkLabel: t("attachment_catalog.open_existing"),
@@ -136,7 +148,7 @@ export function useAttachmentUploadWithChoice(entityKind: "item" | "location" = 
         data: { ...current.data, attachmentId: existing, sha256: result.data.sha256, deduplicated: true },
       };
     }
-    const key = crypto.randomUUID();
+    const key = cableUUID();
     retryIndex ??= await fileRetryKey(id, file, type, customCategoryId, primary, tenant);
     if (!isCurrent()) return result;
     keptBothKeys.set(retryIndex, { key, expires: Date.now() + 24 * 60 * 60 * 1000 });
@@ -145,7 +157,7 @@ export function useAttachmentUploadWithChoice(entityKind: "item" | "location" = 
       deduplicate: false,
       idempotencyKey: key,
     });
-    if (!kept.error) keptBothKeys.delete(retryIndex);
+    if (uploadRetryResolved(kept)) keptBothKeys.delete(retryIndex);
     return kept;
   }
 

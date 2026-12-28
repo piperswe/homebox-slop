@@ -39,7 +39,7 @@
   const targets = ref<AttachmentTarget[]>([]);
   const replacing = ref(false);
   const replacementFile = shallowRef<File>();
-  const decisions = reactive<Record<string, "keep" | "clear">>({});
+  const decisions = reactive<Record<string, "keep" | "clear" | "">>({});
   const replacementFields = computed(() => {
     const value = baseline.value;
     if (!value) return [];
@@ -132,12 +132,21 @@
       const result = await api.items.attachments.replace(entity, attachment.id, file, {
         filename: file.name,
         expectedRevision: attachment.revision,
-        decisions: { ...decisions },
+        decisions: Object.fromEntries(
+          Object.entries(decisions).filter((entry): entry is [string, "keep" | "clear"] => !!entry[1])
+        ),
       });
       if (ticket !== operation) return;
       if (result.error) {
-        conflict.value = result.status === 409;
-        error.value = t(conflict.value ? "attachment_catalog.save_conflict" : "items.toast.failed_update_attachment");
+        const current = (result.data as { revision?: number } | undefined)?.revision;
+        conflict.value = result.status === 409 && current !== undefined && current !== attachment.revision;
+        error.value = t(
+          conflict.value
+            ? "attachment_catalog.save_conflict"
+            : result.status === 409
+              ? "attachment_catalog.replacement_conflict"
+              : "items.toast.failed_update_attachment"
+        );
         return;
       }
       const response = await api.items.getLive(entity);
@@ -352,7 +361,10 @@
             type="button"
             variant="outline"
             :disabled="busy"
-            @click="replacing = true"
+            @click="
+              replacementFields.forEach(key => (decisions[key] ??= ''));
+              replacing = true;
+            "
             >{{ $t("attachment_catalog.replace_file") }}</Button
           >
           <Button v-write-guard :disabled="busy" @click="save">{{ $t("global.update") }}</Button>

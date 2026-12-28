@@ -26,6 +26,7 @@
   const uploader = useInjectedAttachmentUploader();
   const { busy, progress } = uploader;
 
+  const explicitCategory = ref(false);
   const category = defineModel<string>({ default: AttachmentTypes.Photo });
   const builtins = new Set<string>(Object.values(AttachmentTypes));
   const selectedBuiltin = computed(() =>
@@ -52,7 +53,10 @@
     if (!files.length) return;
     event.preventDefault();
     event.stopPropagation();
-    void uploader.upload(files, selectedBuiltin.value, { form: props.form, customCategoryId: customCategoryId.value });
+    void uploader.upload(files, inferredCategory(files, selectedBuiltin.value), {
+      form: props.form,
+      customCategoryId: customCategoryId.value,
+    });
   }
 
   async function review(event: Event) {
@@ -104,12 +108,23 @@
   }
   const fileInput = ref<HTMLInputElement>();
 
+  function inferredCategory(files: File[], type: AttachmentTypes) {
+    if (
+      !explicitCategory.value &&
+      !customCategoryId.value &&
+      files.length &&
+      files.every(file => file.type.startsWith("video/") || /\.(mp4|mov|webm|m4v|ogv)$/i.test(file.name))
+    )
+      return AttachmentTypes.Video;
+    return type;
+  }
+
   function onFiles(event: Event, type: AttachmentTypes, custom?: string) {
     const input = event.target as HTMLInputElement;
     const files = Array.from(input.files ?? []);
     // Cleared so that picking the same file again still fires change.
     input.value = "";
-    uploader.upload(files, type, { form: props.form, customCategoryId: custom });
+    uploader.upload(files, inferredCategory(files, type), { form: props.form, customCategoryId: custom });
   }
 
   const linkURL = ref("");
@@ -124,7 +139,7 @@
   function recordVideo() {
     openDialog(DialogID.ItemVideoUpload, {
       params: {
-        category: selectedBuiltin.value === AttachmentTypes.Photo ? AttachmentTypes.Video : selectedBuiltin.value,
+        category: explicitCategory.value ? selectedBuiltin.value : AttachmentTypes.Video,
         form: props.form,
         customCategoryId: customCategoryId.value,
       },
@@ -156,6 +171,7 @@
 
     <ItemAttachmentCategoryPicker
       v-model="category"
+      @update:model-value="explicitCategory = true"
       @catalog="
         categoryNames = new Map([
           ...$event.builtins.map(row => [row.id, t(`attachment_catalog.labels.${row.id}`)] as const),

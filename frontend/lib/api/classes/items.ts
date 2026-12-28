@@ -64,6 +64,7 @@ export type ItemsQuery = {
   onlyWithoutPhoto?: boolean;
   onlyWithPhoto?: boolean;
   q?: string;
+  attachmentQuery?: string;
   attachmentCategory?: string;
   attachmentDescription?: string;
   attachmentDateFrom?: string;
@@ -150,8 +151,8 @@ export class AttachmentsAPI extends BaseAPI {
     return this.http.put<AttachmentPreferences, AttachmentPreferences>({ url: route("/attachment-preferences"), body });
   }
 
-  resetPreferences() {
-    return this.http.delete<AttachmentPreferences>({ url: route("/attachment-preferences") });
+  resetPreferences(revision: number) {
+    return this.http.delete<AttachmentPreferences>({ url: route("/attachment-preferences", { revision }) });
   }
 
   replace(

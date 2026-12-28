@@ -245,6 +245,38 @@ test.describe("mobile media", () => {
     await expect(page.getByRole("listitem").filter({ hasText: "updated-receipt.txt" })).toContainText("Receipt");
   });
 
+  test("keeps both conflicting uploads without randomUUID and restores attachment search", async ({
+    page,
+    request,
+  }) => {
+    const fixture = await seed(request);
+    await login(page, fixture);
+    await page.goto(`/item/${fixture.itemId}/edit`);
+    const input = page.getByTestId("attach-file-input");
+    await input.setInputFiles({
+      name: "first-unique-document.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("same content"),
+    });
+    await expect(page.getByRole("listitem").filter({ hasText: "first-unique-document.txt" })).toHaveCount(1);
+    await input.setInputFiles({
+      name: "second-unique-document.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("same content"),
+    });
+    await page.evaluate(() => Object.defineProperty(crypto, "randomUUID", { value: undefined, configurable: true }));
+    await page.getByRole("button", { name: "Keep both" }).click();
+    await expect(page.getByRole("listitem").filter({ hasText: "second-unique-document.txt" })).toHaveCount(1);
+    expect((await attachmentsOf(request, fixture)).map(a => a.title)).toEqual(
+      expect.arrayContaining(["first-unique-document.txt", "second-unique-document.txt"])
+    );
+
+    await page.goto("/search?attachmentQuery=second-unique-document.txt");
+    await expect(page.getByRole("button", { name: /Attachment text: second-unique-document.txt/ })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("button", { name: /Attachment text: second-unique-document.txt/ })).toBeVisible();
+  });
+
   test("deletes a video from the location page's viewer", async ({ page, request }) => {
     const fixture = await seed(request);
     const response = await request.post(`/api/v1/entities/${fixture.locationId}/attachments`, {

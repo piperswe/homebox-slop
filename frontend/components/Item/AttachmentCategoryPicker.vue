@@ -99,7 +99,7 @@
     const ticket = refreshID;
     error.value = false;
     const result = reset
-      ? await api.items.attachments.resetPreferences()
+      ? await api.items.attachments.resetPreferences(preferences.value.revision)
       : await api.items.attachments.savePreferences({
           favorites,
           hidden,

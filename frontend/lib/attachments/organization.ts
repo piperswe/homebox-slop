@@ -67,6 +67,7 @@ export type AttachmentUploadOutcome = {
   sha256: string;
   deduplicated: boolean;
   differences?: string[];
+  originalFilenameUnknown?: boolean;
 };
 
 export const attachmentFilename = (attachment: {
