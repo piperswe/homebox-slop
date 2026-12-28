@@ -1,0 +1,38 @@
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_63cfe4bc05be83::t_13f893431495fd 367-376,433,621
+frontend/test/e2e/garage-ownership-costs.browser.spec.ts
+  s_63cfe4bc05be83::t_13f893431495fd 590
+frontend/test/e2e/value.browser.spec.ts
+  s_63cfe4bc05be83::t_1ca2b31e897dbf 232-236
+  s_63cfe4bc05be83::t_69e5095319770d 230-231,237
+frontend/components/LabelTemplate/Editor/Ruler.vue
+  s_63cfe4bc05be83::t_5ee8376d72efda 69-73,106,108-109
+frontend/components/LabelTemplate/Editor/ruler-ticks.test.ts
+  s_63cfe4bc05be83::t_8128cd4d54ab0f 26,28
+frontend/components/LabelTemplate/Editor/ruler-ticks.ts
+  s_63cfe4bc05be83::t_dfa4b7ea5db7b1 33-34,38
+frontend/test/e2e/label-editor.browser.spec.ts
+  s_63cfe4bc05be83::t_83e43c97a1bca0 4-6,102-108,114,153-159,167-171
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_63cfe4bc05be83::t_6383a1c3443fe2 457-468,470,493,495,500,503,505
+frontend/test/e2e/oauth-state-safety.browser.spec.ts
+  s_63cfe4bc05be83::t_035cf8051acf79 477
+frontend/test/e2e/paste-image.browser.spec.ts
+  s_63cfe4bc05be83::t_e9d58acaa99f92 250
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b61cb69439ac64a261506484fa21bf1896c74781",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
