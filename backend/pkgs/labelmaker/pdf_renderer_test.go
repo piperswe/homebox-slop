@@ -3,6 +3,7 @@ package labelmaker
 import (
 	"bytes"
 	"compress/zlib"
+	"image/color"
 	"image/png"
 	"io"
 	"math"
@@ -163,8 +164,8 @@ func TestPresetSheetKeepsStockPitchAndRotatesSavedArtwork(t *testing.T) {
 		}
 	}
 	require.Positive(t, dark, "the asymmetric artwork must visibly render")
-	first, _, _, _ := sheet.At(50, 50).RGBA()
-	require.EqualValues(t, 0xffff, first, "the first stock slot stays blank")
+	first := color.NRGBAModel.Convert(sheet.At(50, 50))
+	require.Equal(t, color.NRGBA{R: 255, G: 255, B: 255, A: 255}, first, "the first stock slot stays blank")
 
 	options := DefaultPDFOptions()
 	options.SkipLabels = 1
@@ -208,4 +209,21 @@ func pdfDrawingCommands(t *testing.T, pdf []byte) string {
 	}
 	t.Fatal("no image drawing commands in generated PDF")
 	return ""
+}
+
+func TestRotatedPresetFootprintFitsAFullPage(t *testing.T) {
+	renderer, err := NewTemplateRenderer()
+	require.NoError(t, err)
+	artwork := &TemplateData{Width: 40, Height: 25, DPI: sheetDPI}
+	layout := (SheetLayout{PageWidth: 25, PageHeight: 40, Columns: 1, Rows: 1}).WithStockSize(25, 40)
+	entities := []*EntityData{{}}
+	_, err = renderer.RenderToSheet(artwork, entities, &layout)
+	require.NoError(t, err)
+	_, err = renderer.RenderToPDFWithSheetLayout(artwork, entities, DefaultPDFOptions(), &layout)
+	require.NoError(t, err)
+	artwork.Width += 0.0005
+	_, err = renderer.RenderToSheet(artwork, entities, &layout)
+	require.ErrorIs(t, err, ErrSheetArtworkFit)
+	_, err = renderer.RenderToPDFWithSheetLayout(artwork, entities, DefaultPDFOptions(), &layout)
+	require.ErrorIs(t, err, ErrSheetArtworkFit)
 }

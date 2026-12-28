@@ -113,12 +113,10 @@ func resolveSheetArtwork(template *TemplateData, layout *SheetLayout) (sheetArtw
 		return artwork, nil
 	}
 	artwork.cellWidth, artwork.cellHeight = layout.stockWidth, layout.stockHeight
-	const tolerance = 0.001
-	same := func(a, b float64) bool { return math.Abs(a-b) < tolerance }
-	if same(template.Width, layout.stockWidth) && same(template.Height, layout.stockHeight) {
+	if template.Width == layout.stockWidth && template.Height == layout.stockHeight {
 		return artwork, nil
 	}
-	if same(template.Width, layout.stockHeight) && same(template.Height, layout.stockWidth) {
+	if template.Width == layout.stockHeight && template.Height == layout.stockWidth {
 		artwork.width, artwork.height, artwork.clockwise = template.Height, template.Width, true
 		return artwork, nil
 	}
@@ -518,8 +516,12 @@ func (r *TemplateRenderer) renderSheetWithBudget(template *TemplateData, items [
 	if err != nil {
 		return nil, err
 	}
-	if labelWidthPx > sheetWidthPx || labelHeightPx > sheetHeightPx {
-		return nil, fmt.Errorf("sheet label size %gx%g mm does not fit page size %gx%g mm", template.Width, template.Height, layout.PageWidth, layout.PageHeight)
+	placedWidth, placedHeight := labelWidthPx, labelHeightPx
+	if artwork.clockwise {
+		placedWidth, placedHeight = placedHeight, placedWidth
+	}
+	if placedWidth > sheetWidthPx || placedHeight > sheetHeightPx {
+		return nil, fmt.Errorf("sheet label size %gx%g mm does not fit page size %gx%g mm", artwork.width, artwork.height, layout.PageWidth, layout.PageHeight)
 	}
 
 	if err := work.spend(2 * float64(sheetWidthPx) * float64(sheetHeightPx)); err != nil {
