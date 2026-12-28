@@ -2214,17 +2214,24 @@ func (existing EntityOut) AsUpdate() (EntityUpdate, error) {
 }
 
 func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, data EntityUpdate) (EntityOut, error) {
-	return r.updateByGroup(ctx, gid, data, nil)
+	return r.updateByGroup(ctx, gid, data, nil, false)
 }
 
 // UpdateByGroupVersioned commits a read-modify-write only if the exact version
 // read by the caller is still current. The precondition and mutation share a
 // transaction, so validation failures never consume the version.
 func (r *EntityRepository) UpdateByGroupVersioned(ctx context.Context, gid uuid.UUID, data EntityUpdate, expected time.Time) (EntityOut, error) {
-	return r.updateByGroup(ctx, gid, data, &expected)
+	return r.updateByGroup(ctx, gid, data, &expected, false)
 }
 
-func (r *EntityRepository) updateByGroup(ctx context.Context, gid uuid.UUID, data EntityUpdate, expected *time.Time) (EntityOut, error) {
+// PreviewUpdateByGroupVersioned validates the same transaction as a committed
+// update, rolling back all changes and publishing no mutation event.
+func (r *EntityRepository) PreviewUpdateByGroupVersioned(ctx context.Context, gid uuid.UUID, data EntityUpdate, expected time.Time) error {
+	_, err := r.updateByGroup(ctx, gid, data, &expected, true)
+	return err
+}
+
+func (r *EntityRepository) updateByGroup(ctx context.Context, gid uuid.UUID, data EntityUpdate, expected *time.Time, preview bool) (EntityOut, error) {
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return EntityOut{}, err
@@ -2243,11 +2250,25 @@ func (r *EntityRepository) updateByGroup(ctx context.Context, gid uuid.UUID, dat
 			return EntityOut{}, err
 		}
 	}
+	if preview {
+		return EntityOut{}, tx.Rollback()
+	}
 	if err := tx.Commit(); err != nil {
 		return EntityOut{}, err
 	}
 	r.publishMutationEvent(gid)
 	return r.GetOneByGroup(ctx, gid, data.ID)
+}
+
+// ErrInvalidEntityUpdateReference identifies a missing or out-of-group field
+// reference during an update. It is paired with the underlying not-found error.
+var ErrInvalidEntityUpdateReference = errors.New("item update contains an invalid collection reference")
+
+func entityUpdateReferenceError(err error) error {
+	if ent.IsNotFound(err) {
+		return errors.Join(ErrInvalidEntityUpdateReference, err)
+	}
+	return err
 }
 
 func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data EntityUpdate) error { //nolint:gocyclo // updates all entity fields, edges, and custom fields
@@ -2297,15 +2318,15 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 	// mutates the row.
 	if err := assertEntityInGroup(ctx, db.Entity, gid, data.ParentID); err != nil {
 		recordSpanError(span, err)
-		return err
+		return entityUpdateReferenceError(err)
 	}
 	if err := assertEntityTypeInGroup(ctx, db.EntityType, gid, data.EntityTypeID); err != nil {
 		recordSpanError(span, err)
-		return err
+		return entityUpdateReferenceError(err)
 	}
 	if err := assertTagsInGroup(ctx, db.Tag, gid, data.TagIDs); err != nil {
 		recordSpanError(span, err)
-		return err
+		return entityUpdateReferenceError(err)
 	}
 
 	if err := validateGarageShape(ctx, db, gid, data.ID, &data.Quantity, data.EntityTypeID); err != nil {
