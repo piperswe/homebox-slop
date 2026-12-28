@@ -377,6 +377,7 @@ test("finds and completes an older pending booking from invoice review", async (
     expect(completion.performed.map(work => work.lineIndex)).toEqual([0, 1, 2]);
     expect(completion.visit.lines.map(line => line.roleId ?? null)).toEqual([null, ...roles.map(role => role.id)]);
     expect(completion.visit.lines.map(line => line.amountMinor ?? null)).toEqual([12500, null, null]);
+    expect(completion.visit.totalMinor).toBe(12500);
     const visit = await save<{ id: string }>("post", `${root}/appointments/${id}/complete`, completion);
     await route.fulfill({ json: { confirmationId: visit.id, count: 1 } });
   });
@@ -409,6 +410,9 @@ test("finds and completes an older pending booking from invoice review", async (
   await review.getByRole("checkbox", { name: "Role inspection 2" }).check();
   await review.getByRole("combobox", { name: "Operation suggestion", exact: true }).selectOption("vehicle.inspect");
   await review.getByRole("checkbox", { name: "Record the actual cost" }).check();
+  const total = review.getByRole("textbox", { name: /^Total in / });
+  await expect(total).toHaveValue("");
+  await total.fill("125.00");
   await review.getByRole("textbox", { name: "Operation amount in collection currency" }).fill("125.00");
   await review.getByRole("checkbox", { name: "I checked the original, selected item and corrected entries." }).check();
   await review.getByRole("button", { name: "Confirm selected records" }).click();
