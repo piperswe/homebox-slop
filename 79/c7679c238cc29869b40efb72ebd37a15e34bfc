@@ -1,0 +1,23 @@
+frontend/components/Entity/CreateModal.vue
+  s_63cfe4bc05be83::t_f37dee8ea9d069 71,218,370-373,414-418,431,434,447,494-495,512-526,528,538,555,567,572-573,590,595,683-684,705-709,723-730,744,798-799,846,859,866-867,880,887-888,898-899,901-902,956-958,968-969,971-1019,1021-1029,1031-1033,1036-1046,1050-1062,1064-1074,1079-1092,1094-1098,1100,1102,1117
+frontend/components/Form/photo-uploader.ts
+  s_63cfe4bc05be83::t_58b3fe9c25af7c 108,113
+frontend/test/e2e/paste-image.browser.spec.ts
+  s_63cfe4bc05be83::t_99c814054621d6 526,546-555,557
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "79c7679c238cc29869b40efb72ebd37a15e34bfc",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
