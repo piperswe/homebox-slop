@@ -20,6 +20,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/notifier"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/user"
@@ -420,6 +421,33 @@ func (r *GroupRepository) GroupUpdate(ctx context.Context, id uuid.UUID, data Gr
 	return r.PatchGroupSettings(ctx, id, data.AsPatch())
 }
 
+// Item-backed transactions and maintenance entries do not have the currency
+// foreign key used by other priced records. Check under the storage write lock.
+func checkCollectionCurrencyChange(ctx context.Context, tx *ent.Tx, id uuid.UUID) error {
+	priced, err := tx.Entity.Query().Where(entity.HasGroupWith(group.ID(id)), entity.HasVehicleProfile(),
+		entity.Or(entity.PurchasePriceGT(0), entity.GaragePurchasePriceKnown(true),
+			entity.And(vehicleDispositionPredicate(),
+				entity.Or(entity.SoldPriceGT(0), entity.GarageSalePriceKnown(true))))).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if priced {
+		return ErrGarageCurrencyLocked
+	}
+	maintenancePriced, err := tx.MaintenanceEntry.Query().Where(
+		maintenanceentry.HasEntityWith(entity.HasGroupWith(group.ID(id))),
+		maintenanceentry.Or(maintenanceentry.EstimatedCostNotNil(), maintenanceentry.ActualCostNotNil(),
+			maintenanceentry.And(maintenanceentry.LegacyCostStatus(maintenanceCostHistorical), maintenanceentry.CostNEQ(0))),
+	).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if maintenancePriced {
+		return ErrGarageCurrencyLocked
+	}
+	return nil
+}
+
 // PatchGroupSettings validates and writes changes under the collection storage lock.
 func (r *GroupRepository) PatchGroupSettings(ctx context.Context, id uuid.UUID, data GroupSettingsPatch) (Group, error) {
 	tx, err := beginStorageMutation(ctx, r.db)
@@ -442,18 +470,8 @@ func (r *GroupRepository) PatchGroupSettings(ctx context.Context, id uuid.UUID, 
 	}
 	q := tx.Group.UpdateOneID(id).SetNillableName(data.Name).SetNillableCablesEnabled(data.CablesEnabled)
 	if currency != current.Currency {
-		// Item-backed Garage transactions do not have the currency foreign key
-		// used by other priced records. Check under the same storage lock as
-		// ownership writes so their amounts cannot be silently relabeled.
-		priced, err := tx.Entity.Query().Where(entity.HasGroupWith(group.ID(id)), entity.HasVehicleProfile(),
-			entity.Or(entity.PurchasePriceGT(0), entity.GaragePurchasePriceKnown(true),
-				entity.And(vehicleDispositionPredicate(),
-					entity.Or(entity.SoldPriceGT(0), entity.GarageSalePriceKnown(true))))).Exist(ctx)
-		if err != nil {
+		if err := checkCollectionCurrencyChange(ctx, tx, id); err != nil {
 			return Group{}, err
-		}
-		if priced {
-			return Group{}, ErrGarageCurrencyLocked
 		}
 		q.SetCurrency(currency)
 	}

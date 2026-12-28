@@ -6,7 +6,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hay-kot/httpkit/errchain"
-	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
@@ -57,19 +56,16 @@ func (ctrl *V1Controller) HandleMaintenanceEntryUpdate() errchain.HandlerFunc {
 //	@Summary	Complete Maintenance Entry
 //	@Tags		Maintenance
 //	@Produce	json
-//	@Param		id		path		string						true	"Maintenance ID"
-//	@Param		payload	body		repo.MaintenanceCompletion	true	"Completion date"
-//	@Success	200		{object}	repo.MaintenanceCompletion
+//	@Param		id			path		string						true	"Maintenance ID"
+//	@Param		payload		body		repo.MaintenanceCompletion	true	"Completion date"
+//	@Param		timeZone	query		string						false	"Local time zone when the collection calendar is disabled"
+//	@Success	200			{object}	repo.MaintenanceCompletion
 //	@Router		/v1/maintenance/{id}/complete [POST]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleMaintenanceEntryComplete() errchain.HandlerFunc {
 	fn := func(r *http.Request, entryID uuid.UUID, body repo.MaintenanceCompletion) (repo.MaintenanceCompletion, error) {
 		auth := services.NewContext(r.Context())
-		day := body.CompletedDate.String()
-		if !garage.ValidServiceDay(day) {
-			return body, validate.NewRequestError(errors.New("completedDate must be a valid calendar date"), http.StatusBadRequest)
-		}
-		date, changed, err := ctrl.repo.MaintEntry.Complete(auth, auth.GID, entryID, body.CompletedDate)
+		date, changed, err := ctrl.repo.MaintEntry.CompleteLocal(auth, auth.GID, entryID, body.CompletedDate, r.URL.Query().Get("timeZone"))
 		if err != nil {
 			return body, serviceError(err)
 		}

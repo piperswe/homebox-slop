@@ -244,7 +244,8 @@
     const { error, refused } = await action.api.maintenance.complete(
       entry.id,
       { completedDate: entry.today || toDateOnlyString(new Date()) },
-      action.collection
+      action.collection,
+      entry.timeZone ? undefined : Intl.DateTimeFormat().resolvedOptions().timeZone
     );
     if (!action.current() || refused) return;
     if (error) toast.error(t("maintenance.toast.failed_to_update"));
@@ -481,7 +482,13 @@
               <MdiEdit />
               {{ $t("maintenance.list.edit") }}
             </Button>
-            <Button v-if="!isCompleted(e)" v-write-guard size="sm" variant="outline" @click="completeEntry(e)">
+            <Button
+              v-if="!dateOrEmpty(e.completedDate)"
+              v-write-guard
+              size="sm"
+              variant="outline"
+              @click="completeEntry(e)"
+            >
               <MdiCheck />
               {{ $t("maintenance.list.complete") }}
             </Button>

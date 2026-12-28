@@ -187,7 +187,12 @@ func (r *MaintenanceEntryRepository) Create(ctx context.Context, gid, itemID uui
 	// entry against it. Without this check, a caller in group A could POST a
 	// maintenance entry to any item UUID guessed in group B; the entry would
 	// then surface in B's maintenance log with no audit trail.
-	owned, err := r.db.Entity.Query().
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return MaintenanceEntry{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	owned, err := tx.Entity.Query().
 		Where(entity.ID(itemID), entity.HasGroupWith(group.ID(gid))).
 		Exist(ctx)
 	if err != nil {
@@ -204,7 +209,7 @@ func (r *MaintenanceEntryRepository) Create(ctx context.Context, gid, itemID uui
 	case input.Cost != 0 && maintenanceLegacyRecorded(input.CompletedDate):
 		legacyStatus = maintenanceCostHistorical
 	}
-	item, err := r.db.MaintenanceEntry.Create().
+	item, err := tx.MaintenanceEntry.Create().
 		SetEntityID(itemID).
 		SetDate(input.CompletedDate.Time()).
 		SetScheduledDate(input.ScheduledDate.Time()).
@@ -216,7 +221,10 @@ func (r *MaintenanceEntryRepository) Create(ctx context.Context, gid, itemID uui
 		SetLegacyCostStatus(legacyStatus).
 		Save(ctx)
 
-	return mapMaintenanceEntryErr(item, err)
+	if err != nil {
+		return MaintenanceEntry{}, err
+	}
+	return mapMaintenanceEntryErr(item, tx.Commit())
 }
 
 func (r *MaintenanceEntryRepository) Update(ctx context.Context, gid uuid.UUID, id uuid.UUID, input MaintenanceEntryUpdate) (MaintenanceEntry, error) {
@@ -340,6 +348,28 @@ func (r *MaintenanceEntryRepository) Delete(ctx context.Context, gid uuid.UUID, 
 		return err
 	}
 	return tx.Commit()
+}
+
+// CompleteLocal validates the day using the collection calendar or the caller's local calendar.
+func (r *MaintenanceEntryRepository) CompleteLocal(ctx context.Context, gid, id uuid.UUID, date types.Date, localZone string) (types.Date, bool, error) {
+	g, err := r.db.Group.Get(ctx, gid)
+	if err != nil {
+		return types.Date{}, false, err
+	}
+	settings := GarageSettings{Enabled: g.GarageEnabled, TimeZone: g.GarageTimeZone}
+	zone := localZone
+	if settings.UsesCollectionCalendar() {
+		zone = settings.TimeZone
+	}
+	if zone == "" {
+		zone = time.UTC.String()
+	}
+	today, err := serviceDay(zone, time.Now())
+	day := date.String()
+	if err != nil || !garage.ValidServiceDay(day) || day > today {
+		return types.Date{}, false, validate.NewRequestError(errors.New("completedDate must be a valid date no later than today"), http.StatusBadRequest)
+	}
+	return r.Complete(ctx, gid, id, date)
 }
 
 // Complete sets only the completion date, conditional on ownership and an empty

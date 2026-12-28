@@ -20595,6 +20595,10 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/repo.MaintenanceCompletion'
+      - description: Local time zone when the collection calendar is disabled
+        in: query
+        name: timeZone
+        type: string
       produces:
       - application/json
       responses:

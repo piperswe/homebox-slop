@@ -5,6 +5,9 @@ import (
 	"os"
 	"testing"
 
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
@@ -91,4 +94,63 @@ func TestMaintenanceCostArchiveDatabaseParity(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestMaintenanceCostsRespectCopyAndCurrencyBoundaries(t *testing.T) {
+	f := newGarageFixture(t, "sqlite3", "", 0)
+	scope, item := usageFixture(t, f)
+	const day = "2026-02-09"
+	dated := types.DateFromString(day)
+	legacy, err := f.repos.MaintEntry.Create(scope, scope.GID, item.ID, repo.MaintenanceEntryCreate{
+		Name: "Actual inspection", CompletedDate: dated, MaintenanceCostUpdate: repo.MaintenanceCostUpdate{
+			ActualCost: repo.OptionalMaintenanceCost{Present: true, Value: new(float64(0))},
+		},
+	})
+	require.NoError(t, err)
+	_, err = f.repos.Groups.PatchGroupSettings(scope, scope.GID, repo.GroupSettingsPatch{Currency: new("eur")})
+	require.ErrorIs(t, err, repo.ErrGarageCurrencyLocked)
+	plain, err := f.repos.Entities.Duplicate(scope, scope.GID, item.ID, repo.DuplicateOptions{CopyMaintenance: true})
+	require.NoError(t, err)
+	plainRows, err := f.repos.MaintEntry.GetMaintenanceByItemID(scope, scope.GID, plain.ID, repo.MaintenanceFilters{})
+	require.NoError(t, err)
+	require.Len(t, plainRows, 1)
+	require.NotNil(t, plainRows[0].ActualCost)
+	require.Zero(t, *plainRows[0].ActualCost)
+
+	_, err = f.svc.Garage.SaveServiceVisit(scope, item.ID, uuid.Nil, repo.ServiceVisitInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "enrich-maintenance-price"},
+		LegacyEntryID:  &legacy.ID, Title: "Structured inspection", Date: day, ConfirmLegacyDate: true,
+		ServiceCost: garage.ServiceCost{Payer: "current_owner", CostKind: "actual", Currency: "usd", TotalMinor: new(int64(10000))},
+	}, false, usageTestNow)
+	require.NoError(t, err)
+	structured, err := f.repos.Entities.Duplicate(scope, scope.GID, item.ID, repo.DuplicateOptions{CopyMaintenance: true})
+	require.NoError(t, err)
+	structuredRows, err := f.repos.MaintEntry.GetMaintenanceByItemID(scope, scope.GID, structured.ID, repo.MaintenanceFilters{})
+	require.NoError(t, err)
+	require.Empty(t, structuredRows)
+}
+
+func TestMaintenanceCostUpgradeUsesUTCCompletionDate(t *testing.T) {
+	const previousMigration = 20261231000036
+	key := uuid.New()
+	f := newGarageFixtureFrom(t, "postgres", os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), previousMigration,
+		func(prior garageFixture) {
+			scope, item := usageFixture(t, prior)
+			db := prior.client.Sql()
+			db.SetMaxOpenConns(1)
+			_, err := db.ExecContext(scope, "SET TIME ZONE 'America/Los_Angeles'")
+			require.NoError(t, err)
+			_, err = db.ExecContext(scope, `INSERT INTO maintenance_entries
+				(id, entity_id, name, date, cost, created_at, updated_at)
+				VALUES ($1, $2, $3, date_trunc('day', CURRENT_TIMESTAMP AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' + interval '24 hours', 50, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+				key, item.ID, "Future legacy entry in a western time zone")
+			require.NoError(t, err)
+		})
+	var status string
+	var legacy float64
+	err := f.client.Sql().QueryRowContext(t.Context(),
+		"SELECT legacy_cost_status, cost FROM maintenance_entries WHERE id = $1", key).Scan(&status, &legacy)
+	require.NoError(t, err)
+	require.Equal(t, "unclassified", status)
+	require.InDelta(t, 50, legacy, 0.001)
 }

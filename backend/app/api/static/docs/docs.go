@@ -12458,6 +12458,12 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/repo.MaintenanceCompletion"
                         }
+                    },
+                    {
+                        "type": "string",
+                        "description": "Local time zone when the collection calendar is disabled",
+                        "name": "timeZone",
+                        "in": "query"
                     }
                 ],
                 "responses": {

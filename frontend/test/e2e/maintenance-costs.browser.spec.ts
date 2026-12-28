@@ -39,7 +39,9 @@ test("keeps maintenance estimates out of spend even after completing the work", 
   await expect(total).toContainText("75");
   await expect(card.getByText(/Estimated cost.*50/)).toBeVisible();
   const completed = page.waitForResponse(
-    result => result.request().method() === "POST" && result.url().endsWith(`/maintenance/${plan.id}/complete`)
+    result =>
+      result.request().method() === "POST" &&
+      new URL(result.url()).pathname.endsWith(`/maintenance/${plan.id}/complete`)
   );
   await card.getByRole("button", { name: "Complete", exact: true }).click();
   expect((await completed).ok()).toBeTruthy();

@@ -34,9 +34,9 @@ export class MaintenanceAPI extends BaseAPI {
     });
   }
 
-  complete(id: string, body: MaintenanceCompletion, tenant?: string) {
+  complete(id: string, body: MaintenanceCompletion, tenant?: string, timeZone?: string) {
     return this.http.post<MaintenanceCompletion, MaintenanceCompletion>({
-      url: route(`/maintenance/${id}/complete`),
+      url: route(`/maintenance/${id}/complete`, timeZone ? { timeZone } : {}),
       headers: tenant ? { "X-Tenant": tenant } : undefined,
       body,
     });
