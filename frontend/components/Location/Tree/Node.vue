@@ -64,7 +64,7 @@
       :class="{
         'cursor-pointer hover:bg-accent hover:text-accent-foreground': hasChildren,
       }"
-      @click="openRef = !openRef"
+      @click="hasChildren && (openRef = !openRef)"
     >
       <div
         class="mr-1 flex items-center justify-center rounded p-0.5"

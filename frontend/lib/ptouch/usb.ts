@@ -22,7 +22,7 @@ export interface UsbDeviceLike {
   claimInterface(interfaceNumber: number): Promise<void>;
   releaseInterface(interfaceNumber: number): Promise<void>;
   transferIn(endpoint: number, length: number): Promise<{ status?: string; data?: DataView }>;
-  transferOut(endpoint: number, data: Uint8Array): Promise<{ status?: string }>;
+  transferOut(endpoint: number, data: Uint8Array): Promise<{ status?: string; bytesWritten: number }>;
 }
 
 interface UsbLike {
@@ -34,6 +34,7 @@ const PT_D610BT = { vendorId: 0x04f9, productId: 0x20e1 };
 const PACKET_SIZE = 64;
 const EMPTY_READ_DELAY_MS = 10;
 const WRITE_TIMEOUT_MS = 30_000;
+const CLOSE_TIMEOUT_MS = 1000;
 
 function usbApi(): UsbLike | undefined {
   return (globalThis.navigator as (Navigator & { usb?: UsbLike }) | undefined)?.usb;
@@ -86,7 +87,10 @@ export async function openLink(device: UsbDeviceLike): Promise<Link> {
   try {
     claimed = await claim(device);
   } catch (error) {
-    await device.close().catch(() => {});
+    await within(
+      device.close().catch(() => {}),
+      CLOSE_TIMEOUT_MS
+    );
     throw error;
   }
   const { interfaceNumber, input, output } = claimed;
@@ -99,33 +103,50 @@ export async function openLink(device: UsbDeviceLike): Promise<Link> {
       const result = await within(device.transferOut(output, data), WRITE_TIMEOUT_MS);
       if (!result) throw new Error("Writing to the printer timed out");
       if (result.status !== "ok") throw new Error(`Writing to the printer failed: ${result.status}`);
+      if (result.bytesWritten !== data.byteLength) throw new Error("Incomplete write to the printer");
     },
     async read(timeoutMs) {
       const deadline = Date.now() + timeoutMs;
       for (;;) {
-        if (!pending) {
-          pending = device.transferIn(input, PACKET_SIZE);
-          // Closing the device rejects a transfer nobody is waiting for.
-          pending.catch(() => {});
+        const remaining = deadline - Date.now();
+        if (remaining <= 0) return null;
+        const transfer = (pending ??= device.transferIn(input, PACKET_SIZE));
+        let result: Awaited<typeof transfer> | null;
+        try {
+          result = await within(transfer, remaining);
+        } catch (error) {
+          if (pending === transfer) pending = undefined;
+          throw error;
         }
-        const result = await within(pending, deadline - Date.now());
-        if (!result) return null;
-        pending = undefined;
+        if (!result) {
+          // A timed-out transfer cannot be cancelled. Reuse it on the next
+          // read unless it rejects with nobody waiting for it.
+          void transfer.catch(() => {
+            if (pending === transfer) pending = undefined;
+          });
+          return null;
+        }
+        if (pending === transfer) pending = undefined;
+        if (Date.now() >= deadline) return null;
         if (result.status !== "ok") throw new Error(`Reading from the printer failed: ${result.status}`);
         const { data } = result;
         if (data?.byteLength) return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
         // The printer answers with nothing until it has something to say.
-        if (Date.now() >= deadline) return null;
-        await new Promise(resolve => setTimeout(resolve, EMPTY_READ_DELAY_MS));
+        const delay = Math.min(EMPTY_READ_DELAY_MS, deadline - Date.now());
+        if (delay <= 0) return null;
+        await new Promise(resolve => setTimeout(resolve, delay));
       }
     },
     async close() {
       // Release may fail on an unplugged printer; still close.
       await within(
         device.releaseInterface(interfaceNumber).catch(() => {}),
-        1000
+        CLOSE_TIMEOUT_MS
       );
-      await device.close().catch(() => {});
+      await within(
+        device.close().catch(() => {}),
+        CLOSE_TIMEOUT_MS
+      );
     },
   };
 }

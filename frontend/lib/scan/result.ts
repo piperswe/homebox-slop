@@ -40,22 +40,28 @@ export function hasBarcodeArea({ cornerPoints }: BarcodeGeometry): boolean {
 /** ZXing can return duplicates and phantom rMQR strips around damaged square QR symbols. */
 export function mapUnreadableResults(results: ReadResult[]): BarcodeGeometry[] {
   const candidates = results
-    .filter(result => !result.isValid && result.format !== "RMQRCode")
-    .map(result => readGeometry(result.position))
+    .filter(result => !result.isValid)
+    .map(result => ({ format: result.format, geometry: readGeometry(result.position) }))
     // Small error candidates commonly come from sensor noise. Thin linear codes
     // can still have good positions, so judge the longest side.
-    .filter(({ boundingBox }) => Math.max(boundingBox.width, boundingBox.height) >= 64)
-    .filter(hasBarcodeArea)
-    .sort((a, b) => boxArea(b.boundingBox) - boxArea(a.boundingBox));
+    .filter(({ geometry: { boundingBox } }) => Math.max(boundingBox.width, boundingBox.height) >= 64)
+    .filter(({ geometry }) => hasBarcodeArea(geometry))
+    .sort(
+      (a, b) =>
+        Number(a.format === "RMQRCode") - Number(b.format === "RMQRCode") ||
+        boxArea(b.geometry.boundingBox) - boxArea(a.geometry.boundingBox)
+    );
   const boxes: BarcodeGeometry[] = [];
-  for (const candidate of candidates) {
-    const box = candidate.boundingBox;
+  for (const { format, geometry } of candidates) {
+    const box = geometry.boundingBox;
     const overlaps = boxes.some(({ boundingBox: other }) => {
       const width = Math.min(box.x + box.width, other.x + other.width) - Math.max(box.x, other.x);
       const height = Math.min(box.y + box.height, other.y + other.height) - Math.max(box.y, other.y);
-      return Math.max(0, width) * Math.max(0, height) >= 0.7 * boxArea(box);
+      const overlap = Math.max(0, width) * Math.max(0, height);
+      if (format === "RMQRCode") return overlap >= 0.2 * Math.min(boxArea(other), boxArea(box));
+      return overlap >= 0.7 * boxArea(box);
     });
-    if (!overlaps) boxes.push(candidate);
+    if (!overlaps) boxes.push(geometry);
   }
   return boxes;
 }

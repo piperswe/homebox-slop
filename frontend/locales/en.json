@@ -2856,6 +2856,7 @@
             "report": {
                 "title": "{name} was created, but these photos could not be confirmed. Check the item before adding them again.",
                 "unsent": "These photos of {name} were never uploaded. Download them, then add them on the item’s page.",
+                "unsent_reloaded": "These photos of {name} were never uploaded. Add them again from the originals.",
                 "download": "Download"
             },
             "toast": {

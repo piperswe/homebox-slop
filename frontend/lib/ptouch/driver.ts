@@ -140,7 +140,15 @@ export async function printBatch(batch: Batch): Promise<{ printed: number; cance
     }
     for (const [index, label] of labels.entries()) {
       if (signal?.aborted) return await cancel();
-      const image = await label();
+      let image: LabelImage;
+      try {
+        image = await label();
+      } catch (error) {
+        await finish().catch(() => {});
+        const failure = new PtouchError("printer", error instanceof Error ? error.message : String(error));
+        failure.cause = error;
+        throw failure;
+      }
       if (signal?.aborted) return await cancel();
       const last = index === labels.length - 1;
       await drive(link, session, session.print(image.rgba, image.width, image.height, tapeMm, last, clock()));

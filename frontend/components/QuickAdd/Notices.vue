@@ -45,7 +45,12 @@
       data-testid="quick-add-report"
     >
       <p class="[overflow-wrap:anywhere]">
-        {{ $t(`pages.quick_add.report.${report.itemId ? "title" : "unsent"}`, { name: report.name }) }}
+        {{
+          $t(
+            `pages.quick_add.report.${report.itemId ? "title" : state.failedPhotos[report.saveId]?.length ? "unsent" : "unsent_reloaded"}`,
+            { name: report.name }
+          )
+        }}
       </p>
       <ul class="flex flex-col gap-2">
         <template v-if="state.failedPhotos[report.saveId]">
