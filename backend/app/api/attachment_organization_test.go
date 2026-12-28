@@ -30,6 +30,8 @@ import (
 const attachmentTestGroupKey = "group"
 const attachmentTestSoftwareGroup = "software"
 
+const testAttachmentThumbnail = "thumbnail"
+
 func TestRESTAttachmentOrganization(t *testing.T) {
 	o := newContactOwner(t)
 	item := o.item("USB adapter", uuid.Nil)
@@ -71,7 +73,7 @@ func TestRESTAttachmentOrganization(t *testing.T) {
 	require.Equal(t, http.StatusUnprocessableEntity, request(http.MethodPost, root+"/external",
 		`{"source_type":"link","external_id":"https://example.org/manual","title":"Manual","attachment_type":"driver","details":{"customCategoryId":"`+categoryID+`"}}`).Code)
 
-	for _, invalid := range []string{"bogus", "thumbnail"} {
+	for _, invalid := range []string{"bogus", testAttachmentThumbnail} {
 		require.Equal(t, http.StatusUnprocessableEntity, request(http.MethodPost, root+"/external",
 			`{"source_type":"link","external_id":"https://example.org/manual","title":"Manual","attachment_type":"`+invalid+`","details":{"type":"manual"}}`).Code)
 	}
@@ -294,7 +296,7 @@ func TestMCPAttachmentMutationContract(t *testing.T) {
 	require.Contains(t, first, "differences")
 	require.JSONEq(t, first, o.ok("attachments_upload", args))
 	raw, denied := o.callAs(o.token, "attachments_add_link", map[string]any{
-		testKeyItemID: id, "url": "https://example.org/manual", "type": "thumbnail", serviceTestTitleKey: "Manual",
+		testKeyItemID: id, "url": "https://example.org/manual", "type": testAttachmentThumbnail, serviceTestTitleKey: "Manual",
 	})
 	require.True(t, denied, raw)
 	raw, denied = o.callAs(o.token, "attachments_update", map[string]any{

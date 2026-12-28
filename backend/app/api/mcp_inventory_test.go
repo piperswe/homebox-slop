@@ -284,7 +284,7 @@ func TestMCP_AttachmentThumbnailsAndDedupMetadata(t *testing.T) {
 	listArgs["includeThumbnails"] = true
 	require.NoError(t, json.Unmarshal([]byte(o.ok("attachments_list", listArgs)), &listing))
 	require.Len(t, listing.Attachments, 2)
-	require.Contains(t, listing.Attachments, info{ID: thumbID, EntityID: id.String(), Type: "thumbnail"})
+	require.Contains(t, listing.Attachments, info{ID: thumbID, EntityID: id.String(), Type: testAttachmentThumbnail})
 	o.fails("attachments_delete", map[string]any{"id": thumbID}, "not_found")
 	o.fails("attachments_delete", map[string]any{"id": thumbID, testKeyItemID: id}, "not_found")
 

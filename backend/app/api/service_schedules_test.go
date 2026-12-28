@@ -231,6 +231,27 @@ func TestScheduleRuleLimitValidationRESTAndMCP(t *testing.T) {
 	validEdit := in
 	validEdit.ExpectedRevision, validEdit.RequestKey = 1, "valid-limit-preview-edit"
 	require.Contains(t, o.ok("vehicles_service_rule_preview", mcpArgs(validEdit, true)), "severe_subsequent")
+	browser := newMCPBrowser(t, o.r)
+	reader := browser.tokens(browser.consent(o.token, oauth.ScopeInventoryRead)).AccessToken
+	beforePreview := do(http.MethodGet, root, nil, http.StatusOK)
+	reminderRunsBefore, err := o.a.db.GarageReminderRun.Query().Count(t.Context())
+	require.NoError(t, err)
+	previewArgs := mcpArgs(validEdit, true)
+	rawSettings, err := json.Marshal(validEdit)
+	require.NoError(t, err)
+	var keyless map[string]any
+	require.NoError(t, json.Unmarshal(rawSettings, &keyless))
+	delete(keyless, testServiceRequestKey)
+	previewArgs[testScheduleSettings] = keyless
+	asReader, failed := o.callAs(reader, "vehicles_service_rule_preview", previewArgs)
+	require.False(t, failed, asReader)
+	require.Contains(t, asReader, "severe_subsequent")
+	_, denied := o.callRaw(reader, "vehicles_service_rule_save", mcpArgs(validEdit, true))
+	require.Contains(t, denied, "error")
+	require.JSONEq(t, string(beforePreview), string(do(http.MethodGet, root, nil, http.StatusOK)))
+	reminderRunsAfter, err := o.a.db.GarageReminderRun.Query().Count(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, reminderRunsBefore, reminderRunsAfter)
 	stored := do(http.MethodGet, root, nil, http.StatusOK)
 
 	for _, tc := range []struct {

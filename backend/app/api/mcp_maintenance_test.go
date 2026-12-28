@@ -105,5 +105,7 @@ func TestMCPMaintenanceReadOnly(t *testing.T) {
 		list := mcpPost(r, token, mcpListTools).Body.String()
 		require.Contains(t, list, maintenanceQuery)
 		require.NotContains(t, list, maintenanceComplete)
+		require.Contains(t, list, "vehicles_service_rule_preview")
+		require.NotContains(t, list, "vehicles_service_rule_save")
 	}
 }

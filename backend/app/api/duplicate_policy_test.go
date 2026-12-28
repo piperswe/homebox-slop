@@ -97,5 +97,5 @@ func TestDuplicateRetainsIndependentThumbnailAndWarrantyReminder(t *testing.T) {
 	require.Len(t, copied.Attachments, 1)
 	require.NotNil(t, copied.ThumbnailId)
 	require.NotEqual(t, thumb.ID, *copied.ThumbnailId)
-	require.Contains(t, o.ok("attachments_get", map[string]any{"id": copied.Attachments[0].ID, "itemId": copyID, "mode": "thumbnail", testDuplicateEncodingKey: testDuplicateAttachmentEncoding}), "c3ludGhldGljIHRodW1ibmFpbA==")
+	require.Contains(t, o.ok("attachments_get", map[string]any{"id": copied.Attachments[0].ID, "itemId": copyID, "mode": testAttachmentThumbnail, testDuplicateEncodingKey: testDuplicateAttachmentEncoding}), "c3ludGhldGljIHRodW1ibmFpbA==")
 }

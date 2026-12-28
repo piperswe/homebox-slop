@@ -198,9 +198,7 @@ func serviceTools(env *Env) []ToolDef {
 					}
 					in.Reading = &repo.VisitReading{ReadingID: &reading}
 				}
-				out, err := env.Services.Garage.ReconcileHistoricalService(auth, item, record, in, time.Now())
-				out.Evidence = nil
-				return out, err
+				return env.Services.Garage.ReconcileHistoricalService(auth, item, record, in, time.Now())
 			},
 		},
 	}
@@ -225,15 +223,15 @@ func customServiceOperationSchema() map[string]any {
 	field := schemaObj(map[string]any{
 		"id": propStr("Stable field key"), "label": propStr("Field label"),
 		"type":  propEnum("Field type", "text", "date", "boolean", "enum", "number", "integer"),
-		"units": propStrArray("Accepted unit keys", 32), "choices": propStrArray("Accepted enum values", 32),
+		"units": propStrArray("Accepted unit keys", garage.MaxServiceFieldUnits), "choices": propStrArray("Accepted enum values", garage.MaxServiceFieldChoices),
 		requiredKey: propBool("Require an answer"),
 	}, "id", "label", "type")
 	definition := schemaObj(map[string]any{
 		"key": propStr("Stable key beginning with custom."), "label": propStr("Operation label"),
 		"component": propStr("Component key"), "category": propStr("Operation category"),
 		"action": propStr("Action key"), "effect": propStr("Completion effect key"),
-		"kinds": propStrArray("Vehicle kinds used for suggestions", 3), "positions": propStrArray("Allowed positions", 32),
-		fieldsKey: map[string]any{"type": schemaTypeArray, keyItems: field},
+		"kinds": propStrArray("Vehicle kinds used for suggestions", 3), "positions": propStrArray("Allowed positions", garage.MaxServiceOperationPositions),
+		fieldsKey: map[string]any{"type": schemaTypeArray, keyItems: field, keyMaxItems: garage.MaxServiceOperationFields},
 	}, "key", "label", "component", "category", "action", "effect")
 	return scheduleWriteSchema(map[string]any{"definition": definition, "retired": propBool("Retire the operation without deleting history")}, "definition")
 }

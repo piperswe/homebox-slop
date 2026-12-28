@@ -66,7 +66,7 @@ func usageTools(env *Env) []ToolDef {
 					"displayUnit":           propStr("Unit key"),
 					"primary":               propBool("Set this distance counter as the primary odometer"),
 					"priorKnown":            propBool("Existing counter reliably measures this item's lifetime since new"),
-					"annualUse":             propStr("Annual use in display units, empty to clear, omitted to keep"),
+					"annualUse":             propNullableStr("Annual use in display units, empty to clear, omitted to keep"),
 					"requestKey":            propStr("Unique retry key for this command"),
 					serviceExpectedRevision: propInt("Current meter revision when editing, zero for a new meter", intPtr(0), nil),
 				}, "name", "dimension", "mode", "displayUnit", "requestKey"),
@@ -169,9 +169,14 @@ func decodeUsagePayload[T any](args map[string]any, key string) (T, error) {
 func usagePointSchema() map[string]any {
 	return schemaObj(map[string]any{
 		"date":  propStr("Local observation date in YYYY-MM-DD form"),
-		"time":  propStr("Optional local time in HH:MM form"),
+		"time":  propNullableStr("Optional local time in HH:MM form"),
 		"order": propInt("Explicit order on the observation date", intPtr(1), intPtr(1_000_000)),
 	}, "date", "order")
+}
+
+func nullableSchema(schema map[string]any) map[string]any {
+	schema["type"] = []string{schema["type"].(string), "null"}
+	return schema
 }
 
 const (
@@ -210,14 +215,14 @@ func readingTool(env *Env, name, description string, odometer bool) ToolDef {
 		"rawValue":   propStr("Exact observed decimal as a string, including any leading zeroes"),
 		"unit":       propStr("Unit key, such as mi, km, h, min, cycles, L or gal_us"),
 		"requestKey": propStr("Unique retry key; required unless preview is true"),
-		"sourceKey":  propStr("Optional permanent source key for deduplication"),
-		"transition": schemaObj(map[string]any{
+		"sourceKey":  propNullableStr("Optional permanent source key for deduplication"),
+		"transition": nullableSchema(schemaObj(map[string]any{
 			"kind":       propStr("Confirm rollover or replacement"),
 			"unit":       propStr("Unit of the additional counter values"),
-			"capacity":   propStr("Exclusive rollover capacity, such as 100000 for a five-digit counter"),
-			"priorFinal": propStr("Optional final reading on the old counter during replacement"),
-			"newStart":   propStr("Optional initial reading on the new counter during replacement"),
-		}, "kind", "unit"),
+			"capacity":   propNullableStr("Exclusive rollover capacity, such as 100000 for a five-digit counter"),
+			"priorFinal": propNullableStr("Optional final reading on the old counter during replacement"),
+			"newStart":   propNullableStr("Optional initial reading on the new counter during replacement"),
+		}, "kind", "unit")),
 	}
 	props := map[string]any{
 		"id":      propSafeID("Homebox item UUID"),
@@ -228,9 +233,9 @@ func readingTool(env *Env, name, description string, odometer bool) ToolDef {
 	if !odometer {
 		props["meterId"] = propSafeID("Meter UUID")
 		props["readingId"] = propSafeID("Existing reading UUID when correcting")
-		observation["tripStart"] = usagePointSchema()
-		observation[serviceExpectedRevision] = propInt("Reading revision when correcting", intPtr(1), nil)
-		observation["reason"] = propStr("Reason for the correction")
+		observation["tripStart"] = nullableSchema(usagePointSchema())
+		observation[serviceExpectedRevision] = propInt("Current reading revision when correcting or zero when recording", intPtr(0), nil)
+		observation["reason"] = propNullableStr("Reason for the correction")
 		required = append(required, "meterId")
 	}
 	return ToolDef{

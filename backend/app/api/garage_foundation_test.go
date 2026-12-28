@@ -272,7 +272,7 @@ func TestGarageSelectedAttachmentDownload(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, o.a.db.Attachment.UpdateOneID(original.ID).SetThumbnailID(thumb.ID).Exec(ctx))
 
-	mode := map[string]any{"id": original.ID, "itemId": item, "mode": "thumbnail", "encoding": "base64"}
+	mode := map[string]any{"id": original.ID, "itemId": item, "mode": testAttachmentThumbnail, "encoding": "base64"}
 	require.Contains(t, o.ok("attachments_get", mode), "c3ludGhldGljIHRodW1ibmFpbA==")
 	download := func(owner, id uuid.UUID) *httptest.ResponseRecorder {
 		return garageRequest(o, o.token, http.MethodGet, "/entities/"+owner.String()+"/attachments/"+id.String(), "", nil)
