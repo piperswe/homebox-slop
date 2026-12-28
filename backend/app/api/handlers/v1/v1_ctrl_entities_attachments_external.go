@@ -44,6 +44,9 @@ type ExternalAttachmentResponse struct {
 //	@Success		201		{object}	ExternalAttachmentResponse
 //	@Failure		400		{object}	validate.ErrorResponse
 //	@Failure		404		{object}	validate.ErrorResponse
+//
+//	@Failure		422		{object}	validate.ErrorResponse
+//
 //	@Router			/v1/entities/{id}/attachments/external [POST]
 //	@Security		Bearer
 func (ctrl *V1Controller) HandleEntityAttachmentExternalCreate() errchain.HandlerFunc {

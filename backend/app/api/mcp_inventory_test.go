@@ -718,3 +718,28 @@ func TestMCP_GarageSettingsKeepInventoryResponse(t *testing.T) {
 	o.ok("group_update", map[string]any{"garageEnabled": false})
 	assert.JSONEq(t, before, o.ok("items_list", query))
 }
+
+const (
+	testAttachmentCategoryFilter = "category"
+	testAttachmentSearchLimit    = "limit"
+)
+
+func TestMCPAttachmentOrganizationSearch(t *testing.T) {
+	o := newMCPOwner(t)
+	var item, neighbor map[string]any
+	require.NoError(t, json.Unmarshal([]byte(o.ok("items_create", map[string]any{"name": "Driver host"})), &item))
+	require.NoError(t, json.Unmarshal([]byte(o.ok("items_create", map[string]any{"name": "Neighbor"})), &neighbor))
+	var upload map[string]any
+	require.NoError(t, json.Unmarshal([]byte(o.ok("attachments_upload", map[string]any{
+		testKeyItemID: item["id"], testKeyFilename: "driver.pdf", testKeyContentBase64: base64.StdEncoding.EncodeToString(makeTestPDF("driver")),
+		"type": "driver", "targets": []map[string]any{{"os": "windows", "architecture": "aarch64"}},
+	})), &upload))
+	created := upload["attachmentId"].(string)
+	filtered := o.ok("items_list", map[string]any{"attachmentCategory": "driver", "attachmentOS": "windows", "attachmentArchitecture": "arm64"})
+	require.Contains(t, filtered, created)
+	require.Contains(t, filtered, "matchingAttachmentIds")
+	require.NotContains(t, filtered, neighbor["id"].(string))
+	require.NotContains(t, o.ok("items_list", map[string]any{"attachmentOS": "linux", "attachmentArchitecture": "arm64"}), created)
+	require.Contains(t, o.ok("attachments_search", map[string]any{"entityId": item["id"], testAttachmentCategoryFilter: "driver", testAttachmentSearchLimit: 1}), created)
+	require.NotContains(t, o.ok("attachments_search", map[string]any{"entityId": neighbor["id"], testAttachmentCategoryFilter: "driver"}), created)
+}

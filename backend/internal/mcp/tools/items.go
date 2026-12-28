@@ -784,7 +784,7 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				}
 				disposition, _ := getString(args, "sourceDisposition")
 				if disposition == "" {
-					disposition = "archive"
+					disposition = attachmentArchiveAction
 				}
 				confirmDel, _ := getBool(args, "confirmDeleteSource")
 				if disposition == "delete" && !confirmDel {

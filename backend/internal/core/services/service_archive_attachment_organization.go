@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -16,6 +17,11 @@ import (
 var attachmentOrganizationColumns = []string{"custom_category_id", "filename", "legacy_filename", "title_is_default", "sha256", "size",
 	"revision", "description", "document_date", "date_kind", "version", "metadata_version", "metadata"}
 
+func validArchiveAttachmentRevision(value any) bool {
+	revision, err := strconv.ParseInt(fmt.Sprint(value), 10, 64)
+	return err == nil && revision >= 1
+}
+
 //nolint:gocyclo // Validate the archive schema and its related records before any blob staging.
 func validateAttachmentOrganizationArchive(spool string, manifest Manifest, rows []map[string]any) error {
 	categories := make(map[string]bool)
@@ -25,11 +31,13 @@ func validateAttachmentOrganizationArchive(spool string, manifest Manifest, rows
 	if current {
 		err := forEachRestoreRow(spool, "attachment_categories", nil, func(row map[string]any) error {
 			id, err := normalizeImportUUID(row["id"])
-			if err != nil || categories[id] || fmt.Sprint(row["group_id"]) != manifest.GroupID.String() {
+			if err != nil || categories[id] || row["group_id"] != manifest.GroupID.String() || !validArchiveAttachmentRevision(row["revision"]) {
 				return fmt.Errorf("invalid attachment category scope or ID")
 			}
-			key, err := attachmentcatalog.NameKey(fmt.Sprint(row["name"]), fmt.Sprint(row["catalog_group"]))
-			if err != nil || key != row["name_key"] || categoryNames[key] {
+			name, nameOK := row["name"].(string)
+			catalogGroup, groupOK := row["catalog_group"].(string)
+			key, err := attachmentcatalog.NameKey(name, catalogGroup)
+			if !nameOK || !groupOK || err != nil || key != row["name_key"] || categoryNames[key] {
 				return fmt.Errorf("invalid or duplicate attachment category name")
 			}
 			categories[id], categoryNames[key] = true, true
@@ -61,6 +69,9 @@ func validateAttachmentOrganizationArchive(spool string, manifest Manifest, rows
 			}
 			continue
 		}
+		if !validArchiveAttachmentRevision(row["revision"]) {
+			return fmt.Errorf("invalid archive attachment revision")
+		}
 		if _, ok := attachmentcatalog.Get(typ); !ok && typ != string(attachment.TypeThumbnail) {
 			return fmt.Errorf("invalid attachment category %q", typ)
 		}
@@ -75,11 +86,17 @@ func validateAttachmentOrganizationArchive(spool string, manifest Manifest, rows
 				if repo.IsExternalAttachment(mime) {
 					return fmt.Errorf("external attachment cannot have a filename")
 				}
-				if key == "filename" {
-					name, err := attachmentcatalog.Filename(fmt.Sprint(value))
-					if err != nil || name != value {
-						return fmt.Errorf("invalid archive filename")
-					}
+				raw, ok := value.(string)
+				name, err := attachmentcatalog.Filename(raw)
+				if !ok || err != nil || (key == "filename" && name != raw) {
+					return fmt.Errorf("invalid archive filename")
+				}
+			}
+		}
+		for _, field := range []string{"description", "document_date", "date_kind", "version", "metadata", "title"} {
+			if value, exists := row[field]; exists {
+				if _, ok := value.(string); !ok {
+					return fmt.Errorf("invalid archive attachment %s", field)
 				}
 			}
 		}
@@ -95,8 +112,8 @@ func validateAttachmentOrganizationArchive(spool string, manifest Manifest, rows
 		}
 		fields := map[string]any{}
 		if raw := text("metadata"); raw != "" {
-			if err := json.Unmarshal([]byte(raw), &fields); err != nil {
-				return err
+			if err := json.Unmarshal([]byte(raw), &fields); err != nil || fields == nil {
+				return fmt.Errorf("invalid archive attachment metadata")
 			}
 		}
 		if _, err := attachmentcatalog.ValidateMetadata(fields); err != nil {

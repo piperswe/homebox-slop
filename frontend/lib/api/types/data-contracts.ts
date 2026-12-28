@@ -2204,6 +2204,14 @@ export interface AttachmentCategoryEdit {
   name: string;
 }
 
+export interface AttachmentCategoryView {
+  archived: boolean;
+  group: string;
+  id: string;
+  name: string;
+  revision: number;
+}
+
 export interface AttachmentConflict {
   fields: string[];
   id: string;
@@ -2212,22 +2220,22 @@ export interface AttachmentConflict {
 
 export interface AttachmentDetails {
   createdAt: Date | string;
-  customCategoryId: string;
+  customCategoryId?: string | null;
   customCategoryName: string;
   date: Date | string;
   dateKind: string;
   description: string;
-  filename: string;
+  filename?: string | null;
   id: string;
-  legacyFilename: string;
+  legacyFilename?: string | null;
   metadata: Record<string, any>;
   metadataVersion: number;
   mimeType: string;
   path: string;
   primary: boolean;
   revision: number;
-  sha256: string;
-  size: number;
+  sha256?: string | null;
+  size?: number | null;
   targets: AttachmentcatalogTarget[];
   thumbnail: EntAttachment;
   title: string;
@@ -2265,17 +2273,17 @@ export interface AttachmentReplacementResult {
 
 export interface AttachmentSearchHit {
   createdAt: Date | string;
-  customCategoryId: string;
+  customCategoryId?: string | null;
   customCategoryName: string;
   entityId: string;
-  filename: string;
+  filename?: string | null;
   id: string;
-  legacyFilename: string;
+  legacyFilename?: string | null;
   mimeType: string;
   path: string;
   primary: boolean;
   revision: number;
-  size: number;
+  size?: number | null;
   thumbnail: EntAttachment;
   title: string;
   type: string;
@@ -2305,6 +2313,7 @@ export interface AttachmentUploadOutcome {
   attachmentId: string;
   deduplicated: boolean;
   differences: string[];
+  originalFilenameUnknown: boolean;
   sha256: string;
 }
 
@@ -4173,16 +4182,16 @@ export interface IssueVisitInput {
 
 export interface ItemAttachment {
   createdAt: Date | string;
-  customCategoryId: string;
+  customCategoryId?: string | null;
   customCategoryName: string;
-  filename: string;
+  filename?: string | null;
   id: string;
-  legacyFilename: string;
+  legacyFilename?: string | null;
   mimeType: string;
   path: string;
   primary: boolean;
   revision: number;
-  size: number;
+  size?: number | null;
   thumbnail: EntAttachment;
   title: string;
   type: string;
@@ -5891,6 +5900,7 @@ export interface AttachmentUploadResponse {
   /** Extras */
   notes: string;
   notifyWarrantyExpiration: boolean;
+  originalFilenameUnknown: boolean;
   parent?: EntitySummary | null;
   /** Purchase */
   purchaseDate: Date | string;
@@ -6099,7 +6109,7 @@ export interface AttachmentCatalogResponse {
   architectures: string[];
   builtins: AttachmentcatalogCategory[];
   canManage: boolean;
-  custom: EntAttachmentCategory[];
+  custom: AttachmentCategoryView[];
   dateKinds: string[];
   groups: string[];
   operatingSystems: string[];

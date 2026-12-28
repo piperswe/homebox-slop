@@ -6,17 +6,30 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentcatalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 )
 
 const (
-	fieldsKey             = "fields"
-	attachmentPrimaryKey  = "primary"
-	attachmentFilenameKey = "filename"
-	attachmentRevisionKey = "revision"
+	attachmentArchiveAction = "archive"
+	fieldsKey               = "fields"
+	attachmentPrimaryKey    = "primary"
+	attachmentFilenameKey   = "filename"
+	attachmentRevisionKey   = "revision"
 )
+
+func attachmentObjectList() map[string]any {
+	return map[string]any{"type": schemaTypeArray, keyItems: schemaObj(nil)}
+}
+
+func attachmentCategoryOutput() map[string]any {
+	return schemaObj(map[string]any{
+		"id": propStr("Category key"), "name": propStr("Category name"), "group": propStr("Catalog group"),
+		"archived": propBool("Whether assignments are disabled"), attachmentRevisionKey: propInt("Current revision", nil, nil),
+	}, "id", "group")
+}
 
 func attachmentToolError(err error) error {
 	if err == nil {
@@ -61,16 +74,18 @@ func attachmentEditProperties() map[string]any {
 		"dateKind":           propNullableStr("Date kind"),
 		"version":            propNullableStr("Vendor version text"),
 		"metadata":           map[string]any{"type": []string{schemaTypeObject, "null"}, keyDescription: "Typed attachment profile values; null fields clear"},
-		"targets":            map[string]any{"type": []string{schemaTypeArray, "null"}, "maxItems": 64, "items": map[string]any{"type": schemaTypeObject}},
+		"targets":            map[string]any{"type": []string{schemaTypeArray, "null"}, "maxItems": 64, keyItems: map[string]any{"type": schemaTypeObject}},
 		"expectedRevision":   propInt("Current attachment revision", intPtr(1), nil),
 	}
 }
 
+//nolint:gocyclo // Register related catalog, search, and preferences tools with their authorization checks.
 func attachmentCatalogTools(env *Env) []ToolDef {
 	read := &ToolAnnotations{ReadOnly: true, Idempotent: true}
 	defs := []ToolDef{
 		{
-			Name: "attachment_categories_list", Description: "List attachment categories, groups, and metadata field definitions.", Annotations: read,
+			OutputSchema: schemaObj(map[string]any{"builtins": attachmentObjectList(), "custom": attachmentObjectList(), "canManage": propBool("Whether the caller can manage categories")}, "builtins", "custom", "canManage"),
+			Name:         "attachment_categories_list", Description: "List attachment categories, groups, and metadata field definitions.", Annotations: read,
 			InputSchema: schemaObj(map[string]any{"archived": propBool("Include archived custom categories")}),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				sc, err := authContext(ctx)
@@ -79,14 +94,24 @@ func attachmentCatalogTools(env *Env) []ToolDef {
 				}
 				archived, _ := getBool(args, "archived")
 				custom, err := env.Repos.Attachments.Categories(ctx, sc.GID, archived)
-				_, ownerErr := requireGroupOwner(ctx, env)
-				return map[string]any{"canManage": ownerErr == nil, "builtins": attachmentcatalog.List(), "groups": attachmentcatalog.Groups, "custom": custom,
+				if err != nil {
+					return nil, attachmentToolError(err)
+				}
+				canManage := false
+				if !services.IsWorkloadIdentityAuth(ctx) && sc.UID != uuid.Nil {
+					canManage, err = env.Repos.Groups.IsOwnerOf(ctx, sc.UID, sc.GID)
+					if err != nil {
+						return nil, err
+					}
+				}
+				return map[string]any{"canManage": canManage, "builtins": attachmentcatalog.List(), "groups": attachmentcatalog.Groups, "custom": repo.ViewAttachmentCategories(custom),
 					"profiles": attachmentcatalog.Profiles, "platforms": attachmentcatalog.Platforms, "operatingSystems": attachmentcatalog.OperatingSystems,
 					"architectures": attachmentcatalog.Architectures, "dateKinds": attachmentcatalog.DateKinds}, attachmentToolError(err)
 			},
 		},
 		{
-			Name: "attachment_categories_get", Description: "Read a built-in category or a custom category in the active collection.", Annotations: read,
+			OutputSchema: attachmentCategoryOutput(),
+			Name:         "attachment_categories_get", Description: "Read a built-in category or a custom category in the active collection.", Annotations: read,
 			InputSchema: schemaObj(map[string]any{"id": propStr("Built-in key or custom UUID")}, "id"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				sc, err := authContext(ctx)
@@ -102,12 +127,13 @@ func attachmentCatalogTools(env *Env) []ToolDef {
 					return nil, NewStructuredError(errCodeValidation, err.Error())
 				}
 				result, err := env.Repos.Attachments.Category(ctx, sc.GID, id)
-				return result, attachmentToolError(err)
+				return repo.ViewAttachmentCategory(result), attachmentToolError(err)
 			},
 		},
 		{
-			Name: "attachment_categories_suggest", Description: "Rank categories from file names, MIME hints and optional authorized item context.", Annotations: read,
-			InputSchema: schemaObj(map[string]any{"files": map[string]any{"type": schemaTypeArray, "minItems": 1, "maxItems": 64, "items": schemaObj(map[string]any{
+			OutputSchema: schemaObj(map[string]any{"suggestions": map[string]any{"type": schemaTypeArray, keyItems: attachmentObjectList()}}, "suggestions"),
+			Name:         "attachment_categories_suggest", Description: "Rank categories from file names, MIME hints and optional authorized item context.", Annotations: read,
+			InputSchema: schemaObj(map[string]any{"files": map[string]any{"type": schemaTypeArray, "minItems": 1, "maxItems": 64, keyItems: schemaObj(map[string]any{
 				attachmentFilenameKey: propStr("Original filename"), "mimeType": propStr("Declared MIME type"), "entityId": propSafeID("Optional item or location UUID"),
 			})}}, "files"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
@@ -136,11 +162,12 @@ func attachmentCatalogTools(env *Env) []ToolDef {
 					}
 					out = append(out, rows)
 				}
-				return out, nil
+				return map[string]any{"suggestions": out}, nil
 			},
 		},
 		{
-			Name: "attachments_search", Description: "Filter authorized collection attachments and return matching IDs and category counts.", Annotations: read,
+			OutputSchema: schemaObj(map[string]any{keyItems: attachmentObjectList(), "total": propInt("Matching attachments", nil, nil), "categories": schemaObj(nil)}, keyItems, "total", "categories"),
+			Name:         "attachments_search", Description: "Filter authorized collection attachments and return matching IDs and category counts.", Annotations: read,
 			InputSchema: schemaObj(map[string]any{"entityId": propSafeID("Optional item or location UUID"), "query": propStr("Search title, filename or description"), "category": propStr("Built-in key or custom UUID"),
 				keyDescription: propStr("Description substring"), "dateFrom": propStr("Earliest date YYYY-MM-DD"), "dateTo": propStr("Latest date YYYY-MM-DD"),
 				"version": propStr("Version"), "vendor": propStr("Vendor"), "platform": propStr("Platform"), "os": propStr("OS family"),
@@ -167,7 +194,7 @@ func attachmentCatalogTools(env *Env) []ToolDef {
 			},
 		},
 	}
-	for _, operation := range []string{"create", "update", "archive", "restore"} {
+	for _, operation := range []string{"create", "update", attachmentArchiveAction, "restore"} {
 		properties := map[string]any{"name": propStr("Custom category name"), "group": propEnum("Catalog group", attachmentcatalog.Groups...)}
 		required := []string{"name", "group"}
 		if operation != "create" {
@@ -175,8 +202,13 @@ func attachmentCatalogTools(env *Env) []ToolDef {
 			properties["expectedRevision"] = propInt("Current category revision", intPtr(1), nil)
 			required = []string{"id", "expectedRevision"}
 		}
+		if operation == attachmentArchiveAction || operation == "restore" {
+			delete(properties, "name")
+			delete(properties, "group")
+		}
 		defs = append(defs, ToolDef{
-			Name: "attachment_categories_" + operation, Description: "Manage a collection custom attachment category.", Write: true,
+			OutputSchema: attachmentCategoryOutput(),
+			Name:         "attachment_categories_" + operation, Description: "Manage a collection custom attachment category.", Write: true,
 			InputSchema: schemaObj(properties, required...),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				sc, err := requireGroupOwner(ctx, env)
@@ -194,12 +226,15 @@ func attachmentCatalogTools(env *Env) []ToolDef {
 						return nil, NewStructuredError(errCodeValidation, err.Error())
 					}
 				}
-				if operation == "archive" || operation == "restore" {
-					archive := operation == "archive"
+				if operation == attachmentArchiveAction || operation == "restore" {
+					if edit.Name != nil || edit.Group != nil {
+						return nil, attachmentToolError(repo.ErrInvalidAttachmentDetails)
+					}
+					archive := operation == attachmentArchiveAction
 					edit.Archived = &archive
 				}
 				result, err := env.Repos.Attachments.EditCategory(ctx, sc.GID, id, edit)
-				return result, attachmentToolError(err)
+				return repo.ViewAttachmentCategory(result), attachmentToolError(err)
 			},
 		})
 	}
@@ -216,6 +251,10 @@ func attachmentCatalogTools(env *Env) []ToolDef {
 			required = append(required, "favorites", "hidden")
 		}
 		defs = append(defs, ToolDef{
+			OutputSchema: schemaObj(map[string]any{
+				"favorites": propStrArray("Ordered favorite category IDs", 1024), "hidden": propStrArray("Hidden category IDs", 1024),
+				attachmentRevisionKey: propInt("Current preference revision", nil, nil),
+			}, "favorites", "hidden", attachmentRevisionKey),
 			Name: "attachment_preferences_" + operation, Description: "Manage your own attachment picker preferences for the active collection.", Write: operation != "get",
 			InputSchema: schemaObj(properties, required...),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {

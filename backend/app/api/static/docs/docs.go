@@ -274,10 +274,10 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "200": {
-                        "description": "OK",
+                    "201": {
+                        "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/ent.AttachmentCategory"
+                            "$ref": "#/definitions/repo.AttachmentCategoryView"
                         }
                     }
                 }
@@ -399,7 +399,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ent.AttachmentCategory"
+                            "$ref": "#/definitions/repo.AttachmentCategoryView"
                         }
                     }
                 }
@@ -443,7 +443,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ent.AttachmentCategory"
+                            "$ref": "#/definitions/repo.AttachmentCategoryView"
                         }
                     }
                 }
@@ -487,7 +487,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ent.AttachmentCategory"
+                            "$ref": "#/definitions/repo.AttachmentCategoryView"
                         }
                     }
                 }
@@ -505,16 +505,6 @@ const docTemplate = `{
                 ],
                 "tags": [
                     "Attachments"
-                ],
-                "parameters": [
-                    {
-                        "description": "Ordered favorites, hidden categories and current revision",
-                        "name": "body",
-                        "in": "body",
-                        "schema": {
-                            "$ref": "#/definitions/repo.AttachmentPreferences"
-                        }
-                    }
                 ],
                 "responses": {
                     "200": {
@@ -1070,6 +1060,12 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/repo.EntityListResult"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
                         }
                     }
                 }
@@ -1914,6 +1910,12 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "description": "Custom category UUID",
+                        "name": "customCategoryId",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
                         "description": "JSON attachment metadata",
                         "name": "details",
                         "in": "formData"
@@ -2004,6 +2006,12 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
                         "schema": {
                             "$ref": "#/definitions/validate.ErrorResponse"
                         }
@@ -2152,9 +2160,6 @@ const docTemplate = `{
                         "Bearer": []
                     }
                 ],
-                "consumes": [
-                    "application/json"
-                ],
                 "produces": [
                     "application/json"
                 ],
@@ -2175,14 +2180,6 @@ const docTemplate = `{
                         "name": "attachment_id",
                         "in": "path",
                         "required": true
-                    },
-                    {
-                        "description": "Partial metadata changes and current revision",
-                        "name": "body",
-                        "in": "body",
-                        "schema": {
-                            "$ref": "#/definitions/repo.AttachmentEdit"
-                        }
                     }
                 ],
                 "responses": {
@@ -2190,12 +2187,6 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/repo.AttachmentDetails"
-                        }
-                    },
-                    "409": {
-                        "description": "Conflict",
-                        "schema": {
-                            "$ref": "#/definitions/repo.AttachmentConflict"
                         }
                     }
                 }
@@ -19584,6 +19575,26 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.AttachmentCategoryView": {
+            "type": "object",
+            "properties": {
+                "archived": {
+                    "type": "boolean"
+                },
+                "group": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                }
+            }
+        },
         "repo.AttachmentConflict": {
             "type": "object",
             "properties": {
@@ -19608,7 +19619,8 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "customCategoryId": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true
                 },
                 "customCategoryName": {
                     "type": "string"
@@ -19623,13 +19635,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "filename": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true
                 },
                 "id": {
                     "type": "string"
                 },
                 "legacyFilename": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true
                 },
                 "metadata": {
                     "type": "object",
@@ -19651,10 +19665,12 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "sha256": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true
                 },
                 "size": {
-                    "type": "integer"
+                    "type": "integer",
+                    "x-nullable": true
                 },
                 "targets": {
                     "type": "array",
@@ -19776,7 +19792,8 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "customCategoryId": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true
                 },
                 "customCategoryName": {
                     "type": "string"
@@ -19785,13 +19802,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "filename": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true
                 },
                 "id": {
                     "type": "string"
                 },
                 "legacyFilename": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true
                 },
                 "mimeType": {
                     "type": "string"
@@ -19806,7 +19825,8 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "size": {
-                    "type": "integer"
+                    "type": "integer",
+                    "x-nullable": true
                 },
                 "thumbnail": {
                     "$ref": "#/definitions/ent.Attachment"
@@ -19887,6 +19907,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "originalFilenameUnknown": {
+                    "type": "boolean"
                 },
                 "sha256": {
                     "type": "string"
@@ -25573,19 +25596,22 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "customCategoryId": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true
                 },
                 "customCategoryName": {
                     "type": "string"
                 },
                 "filename": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true
                 },
                 "id": {
                     "type": "string"
                 },
                 "legacyFilename": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true
                 },
                 "mimeType": {
                     "type": "string"
@@ -25600,7 +25626,8 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "size": {
-                    "type": "integer"
+                    "type": "integer",
+                    "x-nullable": true
                 },
                 "thumbnail": {
                     "$ref": "#/definitions/ent.Attachment"
@@ -31000,6 +31027,9 @@ const docTemplate = `{
                 "notifyWarrantyExpiration": {
                     "type": "boolean"
                 },
+                "originalFilenameUnknown": {
+                    "type": "boolean"
+                },
                 "parent": {
                     "allOf": [
                         {
@@ -31696,7 +31726,7 @@ const docTemplate = `{
                 "custom": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/ent.AttachmentCategory"
+                        "$ref": "#/definitions/repo.AttachmentCategoryView"
                     }
                 },
                 "dateKinds": {

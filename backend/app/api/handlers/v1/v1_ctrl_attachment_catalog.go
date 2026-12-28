@@ -2,6 +2,7 @@ package v1
 
 import (
 	"errors"
+	"io"
 	"net/http"
 	"strconv"
 
@@ -17,15 +18,15 @@ import (
 )
 
 type AttachmentCatalogResponse struct {
-	CanManage        bool                         `json:"canManage"`
-	Builtins         []attachmentcatalog.Category `json:"builtins"`
-	Groups           []string                     `json:"groups"`
-	Custom           []*ent.AttachmentCategory    `json:"custom"`
-	Profiles         []attachmentcatalog.Profile  `json:"profiles"`
-	DateKinds        []string                     `json:"dateKinds"`
-	Platforms        []string                     `json:"platforms"`
-	OperatingSystems []string                     `json:"operatingSystems"`
-	Architectures    []string                     `json:"architectures"`
+	CanManage        bool                          `json:"canManage"`
+	Builtins         []attachmentcatalog.Category  `json:"builtins"`
+	Groups           []string                      `json:"groups"`
+	Custom           []repo.AttachmentCategoryView `json:"custom"`
+	Profiles         []attachmentcatalog.Profile   `json:"profiles"`
+	DateKinds        []string                      `json:"dateKinds"`
+	Platforms        []string                      `json:"platforms"`
+	OperatingSystems []string                      `json:"operatingSystems"`
+	Architectures    []string                      `json:"architectures"`
 }
 
 func attachmentOrganizationError(w http.ResponseWriter, err error) error {
@@ -70,7 +71,7 @@ func (ctrl *V1Controller) HandleAttachmentCatalog() errchain.HandlerFunc {
 			}
 		}
 		return server.JSON(w, http.StatusOK, AttachmentCatalogResponse{
-			CanManage: canManage, Builtins: attachmentcatalog.List(), Groups: attachmentcatalog.Groups, Custom: custom,
+			CanManage: canManage, Builtins: attachmentcatalog.List(), Groups: attachmentcatalog.Groups, Custom: repo.ViewAttachmentCategories(custom),
 			Profiles: attachmentcatalog.Profiles, DateKinds: attachmentcatalog.DateKinds, Platforms: attachmentcatalog.Platforms,
 			OperatingSystems: attachmentcatalog.OperatingSystems, Architectures: attachmentcatalog.Architectures,
 		})
@@ -83,7 +84,6 @@ func (ctrl *V1Controller) HandleAttachmentCatalog() errchain.HandlerFunc {
 //	@Produce	json
 //	@Param		body	body		repo.AttachmentPreferences	false	"Ordered favorites, hidden categories and current revision"
 //	@Success	200		{object}	repo.AttachmentPreferences
-//	@Router		/v1/attachment-preferences [get]
 //	@Router		/v1/attachment-preferences [put]
 //	@Router		/v1/attachment-preferences [delete]
 //	@Security	Bearer
@@ -99,7 +99,14 @@ func (ctrl *V1Controller) HandleAttachmentPreferences() errchain.HandlerFunc {
 		}
 		var data repo.AttachmentPreferences
 		if err := server.Decode(r, &data); err != nil {
-			return validate.NewRequestError(err, http.StatusBadRequest)
+			if r.Method != http.MethodDelete || !errors.Is(err, io.EOF) {
+				return validate.NewRequestError(err, http.StatusBadRequest)
+			}
+			current, err := ctrl.repo.Attachments.Preferences(ctx, ctx.GID, ctx.UID)
+			if err != nil {
+				return attachmentOrganizationError(w, err)
+			}
+			data.Revision = current.Revision
 		}
 		if r.Method == http.MethodDelete {
 			data.Favorites, data.Hidden = nil, nil
@@ -150,7 +157,7 @@ func (ctrl *V1Controller) HandleAttachmentSuggestions() errchain.HandlerFunc {
 //	@Accept		json
 //	@Produce	json
 //	@Param		body	body		repo.AttachmentCategoryEdit	true	"Category name and group"
-//	@Success	200		{object}	ent.AttachmentCategory
+//	@Success	201		{object}	repo.AttachmentCategoryView
 //	@Router		/v1/attachment-categories [post]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleAttachmentCategoryCreate() errchain.HandlerFunc {
@@ -164,7 +171,7 @@ func (ctrl *V1Controller) HandleAttachmentCategoryCreate() errchain.HandlerFunc 
 //	@Produce	json
 //	@Param		id		path		string						true	"Category ID"
 //	@Param		body	body		repo.AttachmentCategoryEdit	true	"Category changes and current revision"
-//	@Success	200		{object}	ent.AttachmentCategory
+//	@Success	200		{object}	repo.AttachmentCategoryView
 //	@Router		/v1/attachment-categories/{id} [patch]
 //	@Router		/v1/attachment-categories/{id}/archive [post]
 //	@Router		/v1/attachment-categories/{id}/restore [post]
@@ -184,12 +191,19 @@ func (ctrl *V1Controller) HandleAttachmentCategory(archived *bool, existing bool
 		if err := server.Decode(r, &data); err != nil {
 			return validate.NewRequestError(err, http.StatusBadRequest)
 		}
+		if archived != nil && (data.Name != nil || data.Group != nil) {
+			return validate.NewRequestError(repo.ErrInvalidAttachmentDetails, http.StatusUnprocessableEntity)
+		}
 		data.Archived = archived
 		result, err := ctrl.repo.Attachments.EditCategory(ctx, ctx.GID, id, data)
 		if err != nil {
 			return attachmentOrganizationError(w, err)
 		}
-		return server.JSON(w, http.StatusOK, result)
+		status := http.StatusOK
+		if !existing {
+			status = http.StatusCreated
+		}
+		return server.JSON(w, status, repo.ViewAttachmentCategory(result))
 	}
 }
 
@@ -203,7 +217,6 @@ func (ctrl *V1Controller) HandleAttachmentCategory(archived *bool, existing bool
 //	@Param		body			body		repo.AttachmentEdit	false	"Partial metadata changes and current revision"
 //	@Success	200				{object}	repo.AttachmentDetails
 //	@Failure	409				{object}	repo.AttachmentConflict
-//	@Router		/v1/entities/{id}/attachments/{attachment_id}/metadata [get]
 //	@Router		/v1/entities/{id}/attachments/{attachment_id}/metadata [patch]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleAttachmentDetails() errchain.HandlerFunc {
@@ -319,6 +332,30 @@ func (ctrl *V1Controller) HandleAttachmentCategoryGet() errchain.HandlerFunc {
 		if err != nil {
 			return attachmentOrganizationError(w, err)
 		}
-		return server.JSON(w, http.StatusOK, category)
+		return server.JSON(w, http.StatusOK, repo.ViewAttachmentCategory(category))
 	}
+}
+
+// HandleAttachmentPreferencesGet documents the read-only picker preferences operation.
+//
+//	@Tags		Attachments
+//	@Produce	json
+//	@Success	200	{object}	repo.AttachmentPreferences
+//	@Router		/v1/attachment-preferences [get]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleAttachmentPreferencesGet() errchain.HandlerFunc {
+	return ctrl.HandleAttachmentPreferences()
+}
+
+// HandleAttachmentDetailsGet documents the read-only attachment metadata operation.
+//
+//	@Tags		Attachments
+//	@Produce	json
+//	@Param		id				path		string	true	"Entity ID"
+//	@Param		attachment_id	path		string	true	"Attachment ID"
+//	@Success	200				{object}	repo.AttachmentDetails
+//	@Router		/v1/entities/{id}/attachments/{attachment_id}/metadata [get]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleAttachmentDetailsGet() errchain.HandlerFunc {
+	return ctrl.HandleAttachmentDetails()
 }

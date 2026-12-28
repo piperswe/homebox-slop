@@ -276,12 +276,12 @@
                     "required": true
                 },
                 "responses": {
-                    "200": {
-                        "description": "OK",
+                    "201": {
+                        "description": "Created",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ent.AttachmentCategory"
+                                    "$ref": "#/components/schemas/repo.AttachmentCategoryView"
                                 }
                             }
                         }
@@ -398,7 +398,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ent.AttachmentCategory"
+                                    "$ref": "#/components/schemas/repo.AttachmentCategoryView"
                                 }
                             }
                         }
@@ -436,7 +436,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ent.AttachmentCategory"
+                                    "$ref": "#/components/schemas/repo.AttachmentCategoryView"
                                 }
                             }
                         }
@@ -474,7 +474,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ent.AttachmentCategory"
+                                    "$ref": "#/components/schemas/repo.AttachmentCategoryView"
                                 }
                             }
                         }
@@ -492,9 +492,6 @@
                 "tags": [
                     "Attachments"
                 ],
-                "requestBody": {
-                    "$ref": "#/components/requestBodies/repo.AttachmentPreferences"
-                },
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -1111,6 +1108,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/repo.EntityListResult"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/validate.ErrorResponse"
                                 }
                             }
                         }
@@ -2052,6 +2059,10 @@
                                         "description": "Retry key for this upload",
                                         "type": "string"
                                     },
+                                    "customCategoryId": {
+                                        "description": "Custom category UUID",
+                                        "type": "string"
+                                    },
                                     "details": {
                                         "description": "JSON attachment metadata",
                                         "type": "string"
@@ -2176,6 +2187,16 @@
                     },
                     "404": {
                         "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/validate.ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2383,9 +2404,6 @@
                         }
                     }
                 ],
-                "requestBody": {
-                    "$ref": "#/components/requestBodies/repo.AttachmentEdit"
-                },
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -2393,16 +2411,6 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/repo.AttachmentDetails"
-                                }
-                            }
-                        }
-                    },
-                    "409": {
-                        "description": "Conflict",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/repo.AttachmentConflict"
                                 }
                             }
                         }
@@ -2439,7 +2447,14 @@
                     }
                 ],
                 "requestBody": {
-                    "$ref": "#/components/requestBodies/repo.AttachmentEdit"
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/repo.AttachmentEdit"
+                            }
+                        }
+                    },
+                    "description": "Partial metadata changes and current revision"
                 },
                 "responses": {
                     "200": {
@@ -15321,16 +15336,6 @@
                 "description": "Actual service and performed targets",
                 "required": true
             },
-            "repo.AttachmentEdit": {
-                "content": {
-                    "application/json": {
-                        "schema": {
-                            "$ref": "#/components/schemas/repo.AttachmentEdit"
-                        }
-                    }
-                },
-                "description": "Partial metadata changes and current revision"
-            },
             "repo.GarageDocumentUpdate": {
                 "content": {
                     "application/json": {
@@ -20878,6 +20883,26 @@
                     }
                 }
             },
+            "repo.AttachmentCategoryView": {
+                "type": "object",
+                "properties": {
+                    "archived": {
+                        "type": "boolean"
+                    },
+                    "group": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "revision": {
+                        "type": "integer"
+                    }
+                }
+            },
             "repo.AttachmentConflict": {
                 "type": "object",
                 "properties": {
@@ -20902,7 +20927,8 @@
                         "type": "string"
                     },
                     "customCategoryId": {
-                        "type": "string"
+                        "type": "string",
+                        "nullable": true
                     },
                     "customCategoryName": {
                         "type": "string"
@@ -20917,13 +20943,15 @@
                         "type": "string"
                     },
                     "filename": {
-                        "type": "string"
+                        "type": "string",
+                        "nullable": true
                     },
                     "id": {
                         "type": "string"
                     },
                     "legacyFilename": {
-                        "type": "string"
+                        "type": "string",
+                        "nullable": true
                     },
                     "metadata": {
                         "type": "object",
@@ -20945,10 +20973,12 @@
                         "type": "integer"
                     },
                     "sha256": {
-                        "type": "string"
+                        "type": "string",
+                        "nullable": true
                     },
                     "size": {
-                        "type": "integer"
+                        "type": "integer",
+                        "nullable": true
                     },
                     "targets": {
                         "type": "array",
@@ -21070,7 +21100,8 @@
                         "type": "string"
                     },
                     "customCategoryId": {
-                        "type": "string"
+                        "type": "string",
+                        "nullable": true
                     },
                     "customCategoryName": {
                         "type": "string"
@@ -21079,13 +21110,15 @@
                         "type": "string"
                     },
                     "filename": {
-                        "type": "string"
+                        "type": "string",
+                        "nullable": true
                     },
                     "id": {
                         "type": "string"
                     },
                     "legacyFilename": {
-                        "type": "string"
+                        "type": "string",
+                        "nullable": true
                     },
                     "mimeType": {
                         "type": "string"
@@ -21100,7 +21133,8 @@
                         "type": "integer"
                     },
                     "size": {
-                        "type": "integer"
+                        "type": "integer",
+                        "nullable": true
                     },
                     "thumbnail": {
                         "$ref": "#/components/schemas/ent.Attachment"
@@ -21181,6 +21215,9 @@
                         "items": {
                             "type": "string"
                         }
+                    },
+                    "originalFilenameUnknown": {
+                        "type": "boolean"
                     },
                     "sha256": {
                         "type": "string"
@@ -26867,19 +26904,22 @@
                         "type": "string"
                     },
                     "customCategoryId": {
-                        "type": "string"
+                        "type": "string",
+                        "nullable": true
                     },
                     "customCategoryName": {
                         "type": "string"
                     },
                     "filename": {
-                        "type": "string"
+                        "type": "string",
+                        "nullable": true
                     },
                     "id": {
                         "type": "string"
                     },
                     "legacyFilename": {
-                        "type": "string"
+                        "type": "string",
+                        "nullable": true
                     },
                     "mimeType": {
                         "type": "string"
@@ -26894,7 +26934,8 @@
                         "type": "integer"
                     },
                     "size": {
-                        "type": "integer"
+                        "type": "integer",
+                        "nullable": true
                     },
                     "thumbnail": {
                         "$ref": "#/components/schemas/ent.Attachment"
@@ -32294,6 +32335,9 @@
                     "notifyWarrantyExpiration": {
                         "type": "boolean"
                     },
+                    "originalFilenameUnknown": {
+                        "type": "boolean"
+                    },
                     "parent": {
                         "allOf": [
                             {
@@ -32990,7 +33034,7 @@
                     "custom": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/ent.AttachmentCategory"
+                            "$ref": "#/components/schemas/repo.AttachmentCategoryView"
                         }
                     },
                     "dateKinds": {

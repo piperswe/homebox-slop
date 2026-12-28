@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentcatalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
@@ -58,7 +59,9 @@ func (r *AttachmentRepo) Upload(ctx context.Context, gid, itemID uuid.UUID, inpu
 
 func comparableAttachment(gid, itemID uuid.UUID, size int64) predicate.Attachment {
 	return attachment.And(attachment.TypeNEQ(attachment.TypeThumbnail),
-		attachment.MimeTypeNEQ(MimeTypeLinkURL),
+		func(selector *sql.Selector) {
+			selector.Where(sql.ExprP("LOWER(TRIM("+selector.C(attachment.FieldMimeType)+")) NOT LIKE ?", MimeTypeLinkURL+"%"))
+		},
 		attachment.HasEntityWith(entity.ID(itemID), entity.HasGroupWith(group.ID(gid))),
 		attachment.Or(attachment.SizeIsNil(), attachment.SizeEQ(size)))
 }
@@ -177,25 +180,51 @@ func uploadFingerprint(staged stagedAttachment, opts *AttachmentUploadOptions, t
 	return hex.EncodeToString(sum[:]), nil
 }
 
-func uploadReceipt(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID, opts *AttachmentUploadOptions, fingerprint string) (*ent.AttachmentUploadReceipt, error) {
-	if opts.RequestKey == "" {
-		return nil, nil
+func replayAttachmentUpload(ctx context.Context, client *ent.AttachmentClient, gid, itemID uuid.UUID, receipt *ent.AttachmentUploadReceipt, fingerprint, digest string, outcome *AttachmentUploadOutcome) (*ent.Attachment, error) {
+	if receipt.PayloadDigest != fingerprint {
+		return nil, &AttachmentConflict{ID: receipt.ResultID, Fields: []string{"requestKey"}}
 	}
-	row, err := tx.AttachmentUploadReceipt.Query().Where(
+	row, err := client.Query().Where(attachmentInEntity(gid, itemID, receipt.ResultID)...).Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, ErrAttachmentReceiptUnavailable
+	}
+	if err != nil {
+		return nil, err
+	}
+	*outcome = AttachmentUploadOutcome{AttachmentID: row.ID, SHA256: digest, Deduplicated: receipt.Deduplicated,
+		Differences: receipt.Differences, OriginalFilenameUnknown: receipt.OriginalFilenameUnknown}
+	return row, nil
+}
+
+func findUploadReceipt(ctx context.Context, client *ent.AttachmentUploadReceiptClient, gid, itemID uuid.UUID, opts *AttachmentUploadOptions) (*ent.AttachmentUploadReceipt, error) {
+	row, err := client.Query().Where(
 		attachmentuploadreceipt.GroupID(gid), attachmentuploadreceipt.EntityID(itemID),
 		attachmentuploadreceipt.Principal(opts.Principal), attachmentuploadreceipt.Operation("upload"),
 		attachmentuploadreceipt.RequestKey(opts.RequestKey)).Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil, nil
 	}
-	if err != nil {
+	return row, err
+}
+
+func (r *AttachmentRepo) replayUploadBeforeMatching(ctx context.Context, gid, itemID uuid.UUID, opts *AttachmentUploadOptions, fingerprint, digest string, outcome *AttachmentUploadOutcome) (*ent.Attachment, error) {
+	receipt, err := findUploadReceipt(ctx, r.db.AttachmentUploadReceipt, gid, itemID, opts)
+	if err != nil || receipt == nil || !receipt.ExpiresAt.After(time.Now()) {
+		return nil, err
+	}
+	return replayAttachmentUpload(ctx, r.db.Attachment, gid, itemID, receipt, fingerprint, digest, outcome)
+}
+
+func uploadReceipt(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID, opts *AttachmentUploadOptions) (*ent.AttachmentUploadReceipt, error) {
+	if opts.RequestKey == "" {
+		return nil, nil
+	}
+	row, err := findUploadReceipt(ctx, tx.AttachmentUploadReceipt, gid, itemID, opts)
+	if err != nil || row == nil {
 		return nil, err
 	}
 	if !row.ExpiresAt.After(time.Now()) {
 		return nil, tx.AttachmentUploadReceipt.DeleteOne(row).Exec(ctx)
-	}
-	if row.PayloadDigest != fingerprint {
-		return nil, &AttachmentConflict{ID: row.ResultID, Fields: []string{"requestKey"}}
 	}
 	return row, nil
 }
@@ -219,9 +248,9 @@ func uploadDifferences(ctx context.Context, tx *ent.Tx, row *ent.Attachment, opt
 		differs bool
 	}{
 		{"filename", opts.ExplicitFilename && row.Filename != nil && *row.Filename != opts.Filename},
-		{"title", edit.Title.Present && attachmentText(row.Title, edit.Title) != row.Title},
+		{"title", strings.TrimSpace(attachmentText("", edit.Title)) != "" && strings.TrimSpace(attachmentText("", edit.Title)) != row.Title},
 		{"category", (edit.Type.Present || edit.CustomCategoryID.Present) && (row.Type != typ || !reflect.DeepEqual(row.CustomCategoryID, category))},
-		{"primary", edit.Primary != nil && row.Primary != primary},
+		{"primary", edit.Primary != nil && row.Primary != (primary && typ == attachment.TypePhoto)},
 		{"description", attachmentText(row.Description, edit.Description) != row.Description},
 		{"date", attachmentText(row.DocumentDate, edit.Date) != row.DocumentDate},
 		{"dateKind", attachmentText(row.DateKind, edit.DateKind) != row.DateKind},
@@ -312,4 +341,10 @@ func InferUploadAttachmentType(filename string) attachment.Type {
 	default:
 		return attachment.TypeAttachment
 	}
+}
+
+// PurgeUploadReceipts removes expired attachment upload retry records.
+func (r *AttachmentRepo) PurgeUploadReceipts(ctx context.Context, now time.Time) error {
+	_, err := r.db.AttachmentUploadReceipt.Delete().Where(attachmentuploadreceipt.ExpiresAtLTE(now)).Exec(ctx)
+	return err
 }

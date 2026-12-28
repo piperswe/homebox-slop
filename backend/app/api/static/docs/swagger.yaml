@@ -3771,6 +3771,19 @@ definitions:
       name:
         type: string
     type: object
+  repo.AttachmentCategoryView:
+    properties:
+      archived:
+        type: boolean
+      group:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      revision:
+        type: integer
+    type: object
   repo.AttachmentConflict:
     properties:
       fields:
@@ -3788,6 +3801,7 @@ definitions:
         type: string
       customCategoryId:
         type: string
+        x-nullable: true
       customCategoryName:
         type: string
       date:
@@ -3798,10 +3812,12 @@ definitions:
         type: string
       filename:
         type: string
+        x-nullable: true
       id:
         type: string
       legacyFilename:
         type: string
+        x-nullable: true
       metadata:
         additionalProperties: {}
         type: object
@@ -3817,8 +3833,10 @@ definitions:
         type: integer
       sha256:
         type: string
+        x-nullable: true
       size:
         type: integer
+        x-nullable: true
       targets:
         items:
           $ref: '#/definitions/attachmentcatalog.Target'
@@ -3902,16 +3920,19 @@ definitions:
         type: string
       customCategoryId:
         type: string
+        x-nullable: true
       customCategoryName:
         type: string
       entityId:
         type: string
       filename:
         type: string
+        x-nullable: true
       id:
         type: string
       legacyFilename:
         type: string
+        x-nullable: true
       mimeType:
         type: string
       path:
@@ -3922,6 +3943,7 @@ definitions:
         type: integer
       size:
         type: integer
+        x-nullable: true
       thumbnail:
         $ref: '#/definitions/ent.Attachment'
       title:
@@ -3974,6 +3996,8 @@ definitions:
         items:
           type: string
         type: array
+      originalFilenameUnknown:
+        type: boolean
       sha256:
         type: string
     type: object
@@ -7882,14 +7906,17 @@ definitions:
         type: string
       customCategoryId:
         type: string
+        x-nullable: true
       customCategoryName:
         type: string
       filename:
         type: string
+        x-nullable: true
       id:
         type: string
       legacyFilename:
         type: string
+        x-nullable: true
       mimeType:
         type: string
       path:
@@ -7900,6 +7927,7 @@ definitions:
         type: integer
       size:
         type: integer
+        x-nullable: true
       thumbnail:
         $ref: '#/definitions/ent.Attachment'
       title:
@@ -11563,6 +11591,8 @@ definitions:
         type: string
       notifyWarrantyExpiration:
         type: boolean
+      originalFilenameUnknown:
+        type: boolean
       parent:
         allOf:
         - $ref: '#/definitions/repo.EntitySummary'
@@ -12030,7 +12060,7 @@ definitions:
         type: boolean
       custom:
         items:
-          $ref: '#/definitions/ent.AttachmentCategory'
+          $ref: '#/definitions/repo.AttachmentCategoryView'
         type: array
       dateKinds:
         items:
@@ -12755,10 +12785,10 @@ paths:
       produces:
       - application/json
       responses:
-        "200":
-          description: OK
+        "201":
+          description: Created
           schema:
-            $ref: '#/definitions/ent.AttachmentCategory'
+            $ref: '#/definitions/repo.AttachmentCategoryView'
       security:
       - Bearer: []
       tags:
@@ -12804,7 +12834,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ent.AttachmentCategory'
+            $ref: '#/definitions/repo.AttachmentCategoryView'
       security:
       - Bearer: []
       tags:
@@ -12831,7 +12861,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ent.AttachmentCategory'
+            $ref: '#/definitions/repo.AttachmentCategoryView'
       security:
       - Bearer: []
       tags:
@@ -12858,7 +12888,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ent.AttachmentCategory'
+            $ref: '#/definitions/repo.AttachmentCategoryView'
       security:
       - Bearer: []
       tags:
@@ -12911,12 +12941,6 @@ paths:
       tags:
       - Attachments
     get:
-      parameters:
-      - description: Ordered favorites, hidden categories and current revision
-        in: body
-        name: body
-        schema:
-          $ref: '#/definitions/repo.AttachmentPreferences'
       produces:
       - application/json
       responses:
@@ -13257,6 +13281,10 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/repo.EntityListResult'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Query All Entities
@@ -13693,6 +13721,10 @@ paths:
         in: formData
         name: idempotencyKey
         type: string
+      - description: Custom category UUID
+        in: formData
+        name: customCategoryId
+        type: string
       - description: JSON attachment metadata
         in: formData
         name: details
@@ -13812,8 +13844,6 @@ paths:
       - Entities Attachments
   /v1/entities/{id}/attachments/{attachment_id}/metadata:
     get:
-      consumes:
-      - application/json
       parameters:
       - description: Entity ID
         in: path
@@ -13825,11 +13855,6 @@ paths:
         name: attachment_id
         required: true
         type: string
-      - description: Partial metadata changes and current revision
-        in: body
-        name: body
-        schema:
-          $ref: '#/definitions/repo.AttachmentEdit'
       produces:
       - application/json
       responses:
@@ -13837,10 +13862,6 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/repo.AttachmentDetails'
-        "409":
-          description: Conflict
-          schema:
-            $ref: '#/definitions/repo.AttachmentConflict'
       security:
       - Bearer: []
       tags:
@@ -13950,6 +13971,10 @@ paths:
             $ref: '#/definitions/validate.ErrorResponse'
         "404":
           description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
           schema:
             $ref: '#/definitions/validate.ErrorResponse'
       security:

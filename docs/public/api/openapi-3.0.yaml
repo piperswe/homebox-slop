@@ -162,12 +162,12 @@ paths:
         description: Category name and group
         required: true
       responses:
-        "200":
-          description: OK
+        "201":
+          description: Created
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ent.AttachmentCategory"
+                $ref: "#/components/schemas/repo.AttachmentCategoryView"
   /v1/attachment-categories/suggestions:
     post:
       security:
@@ -235,7 +235,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ent.AttachmentCategory"
+                $ref: "#/components/schemas/repo.AttachmentCategoryView"
   "/v1/attachment-categories/{id}/archive":
     post:
       security:
@@ -257,7 +257,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ent.AttachmentCategory"
+                $ref: "#/components/schemas/repo.AttachmentCategoryView"
   "/v1/attachment-categories/{id}/restore":
     post:
       security:
@@ -279,15 +279,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ent.AttachmentCategory"
+                $ref: "#/components/schemas/repo.AttachmentCategoryView"
   /v1/attachment-preferences:
     get:
       security:
         - Bearer: []
       tags:
         - Attachments
-      requestBody:
-        $ref: "#/components/requestBodies/repo.AttachmentPreferences"
       responses:
         "200":
           description: OK
@@ -669,6 +667,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.EntityListResult"
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
     post:
       security:
         - Bearer: []
@@ -1249,6 +1253,9 @@ paths:
                 idempotencyKey:
                   description: Retry key for this upload
                   type: string
+                customCategoryId:
+                  description: Custom category UUID
+                  type: string
                 details:
                   description: JSON attachment metadata
                   type: string
@@ -1324,6 +1331,12 @@ paths:
                 $ref: "#/components/schemas/validate.ErrorResponse"
         "404":
           description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
+        "422":
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -1448,8 +1461,6 @@ paths:
           required: true
           schema:
             type: string
-      requestBody:
-        $ref: "#/components/requestBodies/repo.AttachmentEdit"
       responses:
         "200":
           description: OK
@@ -1457,12 +1468,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.AttachmentDetails"
-        "409":
-          description: Conflict
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/repo.AttachmentConflict"
     patch:
       security:
         - Bearer: []
@@ -1482,7 +1487,11 @@ paths:
           schema:
             type: string
       requestBody:
-        $ref: "#/components/requestBodies/repo.AttachmentEdit"
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.AttachmentEdit"
+        description: Partial metadata changes and current revision
       responses:
         "200":
           description: OK
@@ -9256,12 +9265,6 @@ components:
             $ref: "#/components/schemas/repo.ServiceAppointmentCompletion"
       description: Actual service and performed targets
       required: true
-    repo.AttachmentEdit:
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/repo.AttachmentEdit"
-      description: Partial metadata changes and current revision
     repo.GarageDocumentUpdate:
       content:
         application/json:
@@ -13133,6 +13136,19 @@ components:
           type: string
         name:
           type: string
+    repo.AttachmentCategoryView:
+      type: object
+      properties:
+        archived:
+          type: boolean
+        group:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        revision:
+          type: integer
     repo.AttachmentConflict:
       type: object
       properties:
@@ -13151,6 +13167,7 @@ components:
           type: string
         customCategoryId:
           type: string
+          nullable: true
         customCategoryName:
           type: string
         date:
@@ -13161,10 +13178,12 @@ components:
           type: string
         filename:
           type: string
+          nullable: true
         id:
           type: string
         legacyFilename:
           type: string
+          nullable: true
         metadata:
           type: object
           additionalProperties: {}
@@ -13180,8 +13199,10 @@ components:
           type: integer
         sha256:
           type: string
+          nullable: true
         size:
           type: integer
+          nullable: true
         targets:
           type: array
           items:
@@ -13265,16 +13286,19 @@ components:
           type: string
         customCategoryId:
           type: string
+          nullable: true
         customCategoryName:
           type: string
         entityId:
           type: string
         filename:
           type: string
+          nullable: true
         id:
           type: string
         legacyFilename:
           type: string
+          nullable: true
         mimeType:
           type: string
         path:
@@ -13285,6 +13309,7 @@ components:
           type: integer
         size:
           type: integer
+          nullable: true
         thumbnail:
           $ref: "#/components/schemas/ent.Attachment"
         title:
@@ -13337,6 +13362,8 @@ components:
           type: array
           items:
             type: string
+        originalFilenameUnknown:
+          type: boolean
         sha256:
           type: string
     repo.BarcodeProduct:
@@ -17253,14 +17280,17 @@ components:
           type: string
         customCategoryId:
           type: string
+          nullable: true
         customCategoryName:
           type: string
         filename:
           type: string
+          nullable: true
         id:
           type: string
         legacyFilename:
           type: string
+          nullable: true
         mimeType:
           type: string
         path:
@@ -17271,6 +17301,7 @@ components:
           type: integer
         size:
           type: integer
+          nullable: true
         thumbnail:
           $ref: "#/components/schemas/ent.Attachment"
         title:
@@ -20939,6 +20970,8 @@ components:
           type: string
         notifyWarrantyExpiration:
           type: boolean
+        originalFilenameUnknown:
+          type: boolean
         parent:
           allOf:
             - $ref: "#/components/schemas/repo.EntitySummary"
@@ -21406,7 +21439,7 @@ components:
         custom:
           type: array
           items:
-            $ref: "#/components/schemas/ent.AttachmentCategory"
+            $ref: "#/components/schemas/repo.AttachmentCategoryView"
         dateKinds:
           type: array
           items:

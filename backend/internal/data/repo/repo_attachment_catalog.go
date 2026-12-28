@@ -161,6 +161,9 @@ func (r *AttachmentRepo) SetPreferences(ctx context.Context, gid, userID uuid.UU
 	}
 	favorites, _ := json.Marshal(append([]string{}, pref.Favorites...))
 	hidden, _ := json.Marshal(append([]string{}, pref.Hidden...))
+	if row == nil && len(pref.Favorites) == 0 && len(pref.Hidden) == 0 {
+		return current, nil
+	}
 	if row == nil {
 		row, err = tx.AttachmentPreference.Create().SetGroupID(gid).SetUserID(userID).
 			SetFavorites(string(favorites)).SetHidden(string(hidden)).Save(ctx)
@@ -174,6 +177,29 @@ func (r *AttachmentRepo) SetPreferences(ctx context.Context, gid, userID uuid.UU
 		return AttachmentPreferences{}, err
 	}
 	return decodeAttachmentPreferences(row, nil)
+}
+
+type AttachmentCategoryView struct {
+	ID       uuid.UUID `json:"id"`
+	Name     string    `json:"name"`
+	Group    string    `json:"group"`
+	Archived bool      `json:"archived"`
+	Revision int       `json:"revision"`
+}
+
+func ViewAttachmentCategory(row *ent.AttachmentCategory) AttachmentCategoryView {
+	if row == nil {
+		return AttachmentCategoryView{}
+	}
+	return AttachmentCategoryView{ID: row.ID, Name: row.Name, Group: row.CatalogGroup, Archived: row.Archived, Revision: row.Revision}
+}
+
+func ViewAttachmentCategories(rows []*ent.AttachmentCategory) []AttachmentCategoryView {
+	views := make([]AttachmentCategoryView, 0, len(rows))
+	for _, row := range rows {
+		views = append(views, ViewAttachmentCategory(row))
+	}
+	return views
 }
 
 func (r *AttachmentRepo) Category(ctx context.Context, gid, id uuid.UUID) (*ent.AttachmentCategory, error) {

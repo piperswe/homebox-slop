@@ -202,13 +202,13 @@ func (r *AttachmentRepo) ReplaceOrganized(ctx context.Context, gid, entityID, id
 	return AttachmentReplacementResult{ReplacedID: id, Attachment: details, ClearedFields: cleared}, err
 }
 
-func checkReplacementRevision(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, expected int) error {
+func checkReplacementRevision(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, expected int) (*ent.Attachment, error) {
 	current, err := tx.Attachment.Query().Where(attachmentInEntity(gid, itemID, id)...).Only(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if current.Revision != expected {
-		return &AttachmentConflict{ID: id, Revision: current.Revision}
+		return nil, &AttachmentConflict{ID: id, Revision: current.Revision}
 	}
-	return nil
+	return current, nil
 }

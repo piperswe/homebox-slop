@@ -70,10 +70,10 @@ func (r *AttachmentRepo) publishAttachmentMutation(gid uuid.UUID) {
 type (
 	ItemAttachment struct {
 		CustomCategoryName *string         `json:"customCategoryName"`
-		CustomCategoryID   *uuid.UUID      `json:"customCategoryId"`
-		Filename           *string         `json:"filename"`
-		LegacyFilename     *string         `json:"legacyFilename"`
-		Size               *int64          `json:"size"`
+		CustomCategoryID   *uuid.UUID      `json:"customCategoryId"    extensions:"x-nullable"`
+		Filename           *string         `json:"filename"            extensions:"x-nullable"`
+		LegacyFilename     *string         `json:"legacyFilename"      extensions:"x-nullable"`
+		Size               *int64          `json:"size"                extensions:"x-nullable"`
 		Revision           int             `json:"revision"`
 		ID                 uuid.UUID       `json:"id"`
 		CreatedAt          time.Time       `json:"createdAt"`
@@ -457,6 +457,10 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 		if err != nil {
 			return nil, err
 		}
+		row, err := r.replayUploadBeforeMatching(ctx, gid, itemID, opts, fingerprint, staged.sha256, outcome)
+		if err != nil || row != nil {
+			return row, err
+		}
 	}
 	var tx *ent.Tx
 	for attempt := 0; attempt < 3; attempt++ {
@@ -502,8 +506,12 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 	}
 	if oldID != uuid.Nil {
 		if opts != nil && opts.replacementBase != nil {
-			if err := checkReplacementRevision(ctx, tx, gid, itemID, oldID, opts.replacementBase.Revision); err != nil {
+			current, err := checkReplacementRevision(ctx, tx, gid, itemID, oldID, opts.replacementBase.Revision)
+			if err != nil {
 				return nil, err
+			}
+			if opts.Edit.Primary == nil {
+				primary = current.Primary
 			}
 		}
 		if err := removeReplacementTarget(ctx, tx, gid, itemID, oldID); err != nil {
@@ -513,6 +521,18 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 
 	var category *uuid.UUID
 	if opts != nil {
+		receipt, err := uploadReceipt(ctx, tx, gid, itemID, opts)
+		if err != nil {
+			return nil, err
+		}
+		if receipt != nil {
+			row, err := replayAttachmentUpload(ctx, tx.Attachment, gid, itemID, receipt, fingerprint, staged.sha256, outcome)
+			if err != nil {
+				return nil, err
+			}
+			return row, tx.Commit()
+		}
+
 		base := opts.replacementBase
 		if base == nil {
 			base = &ent.Attachment{Type: typ}
@@ -521,21 +541,7 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 		if err != nil {
 			return nil, err
 		}
-		receipt, err := uploadReceipt(ctx, tx, gid, itemID, opts, fingerprint)
-		if err != nil {
-			return nil, err
-		}
-		if receipt != nil {
-			row, err := tx.Attachment.Query().Where(attachmentInEntity(gid, itemID, receipt.ResultID)...).Only(ctx)
-			if ent.IsNotFound(err) {
-				return nil, ErrAttachmentReceiptUnavailable
-			}
-			if err != nil {
-				return nil, err
-			}
-			*outcome = AttachmentUploadOutcome{AttachmentID: row.ID, SHA256: staged.sha256, Deduplicated: receipt.Deduplicated, Differences: receipt.Differences, OriginalFilenameUnknown: receipt.OriginalFilenameUnknown}
-			return row, tx.Commit()
-		}
+
 		if opts.Deduplicate {
 			rows, err := tx.Attachment.Query().Where(comparableAttachment(gid, itemID, staged.size),
 				attachment.Sha256EQ(staged.sha256)).Order(ent.Asc(attachment.FieldID)).All(ctx)

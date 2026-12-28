@@ -3,10 +3,10 @@ package v1
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"mime"
 	"net/http"
-	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -30,14 +30,6 @@ import (
 	_ "gocloud.dev/blob/s3blob"
 )
 
-func sanitizeAttachmentName(name string) string {
-	name = filepath.Base(name)
-	name = strings.ReplaceAll(name, "..", "")
-	name = strings.ReplaceAll(name, "/", "")
-	name = strings.ReplaceAll(name, "\\", "")
-	return name
-}
-
 // HandleEntityAttachmentCreate godoc
 //
 //	@Summary	Create Entity Attachment
@@ -49,19 +41,21 @@ func sanitizeAttachmentName(name string) string {
 //	@Param		type	formData	string	false	"Type of file"
 //	@Param		primary	formData	bool	false	"Is this the primary attachment"
 //	@Param		name	formData	string	false	"name of the file including extension"
-//	@Success	201		{object}	repo.EntityOut
 //	@Failure	422		{object}	validate.ErrorResponse
 //	@Failure	404		{object}	validate.ErrorResponse
 //	@Router		/v1/entities/{id}/attachments [POST]
 //
-//	@Param		filename		formData	string	false	"Original filename; takes precedence over name"
-//	@Param		title			formData	string	false	"Separate display title"
-//	@Param		deduplicate		formData	bool	false	"Reuse an identical attachment on this entity; defaults to false"
-//	@Param		idempotencyKey	formData	string	false	"Retry key for this upload"
-//	@Param		details			formData	string	false	"JSON attachment metadata"
-//	@Success	200				{object}	services.AttachmentUploadResponse
-//	@Success	201				{object}	services.AttachmentUploadResponse
-//	@Failure	409				{object}	repo.AttachmentUploadOutcome
+//	@Param		filename			formData	string	false	"Original filename; takes precedence over name"
+//	@Param		title				formData	string	false	"Separate display title"
+//	@Param		deduplicate			formData	bool	false	"Reuse an identical attachment on this entity; defaults to false"
+//	@Param		idempotencyKey		formData	string	false	"Retry key for this upload"
+//
+//	@Param		customCategoryId	formData	string	false	"Custom category UUID"
+//
+//	@Param		details				formData	string	false	"JSON attachment metadata"
+//	@Success	200					{object}	services.AttachmentUploadResponse
+//	@Success	201					{object}	services.AttachmentUploadResponse
+//	@Failure	409					{object}	repo.AttachmentUploadOutcome
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
 	return ctrl.handleAttachmentFileMutation(false)
@@ -245,7 +239,7 @@ func (ctrl *V1Controller) handleAttachmentFileMutation(replace bool) errchain.Ha
 			return server.JSON(w, http.StatusCreated, result)
 		}
 		item, err := ctrl.svc.Entities.AttachmentUpload(ctx, id, attachmentName, attachment.Type(attachmentType), primary, file,
-			repo.AttachmentUploadOptions{Deduplicate: deduplicate, Principal: ctx.UID.String(),
+			repo.AttachmentUploadOptions{Deduplicate: deduplicate, Principal: services.AttachmentUploadPrincipal(ctx),
 				RequestKey: r.FormValue("idempotencyKey"), Filename: attachmentName, ExplicitFilename: explicitFilename, Edit: edit})
 		if err != nil {
 			recordCtrlSpanError(span, err)

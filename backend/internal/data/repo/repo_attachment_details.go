@@ -64,7 +64,7 @@ var ErrInvalidAttachmentDetails = errors.New("invalid attachment details")
 type AttachmentDetails struct {
 	ItemAttachment
 	TitleIsDefault  bool                       `json:"titleIsDefault"`
-	SHA256          *string                    `json:"sha256"`
+	SHA256          *string                    `json:"sha256"          extensions:"x-nullable"`
 	Description     string                     `json:"description"`
 	Date            string                     `json:"date"`
 	DateKind        string                     `json:"dateKind"`
@@ -216,7 +216,7 @@ func (r *AttachmentRepo) editDetails(ctx context.Context, gid, entityID, id uuid
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	existing, err := tx.Attachment.Query().Where(attachmentInEntity(gid, entityID, id)...).Only(ctx)
+	existing, err := tx.Attachment.Query().Where(attachmentInEntity(gid, entityID, id)...).WithEntity().WithThumbnail(WithThumbnailRelationships).WithCustomCategory().Only(ctx)
 	if err != nil {
 		return nil, err
 	}

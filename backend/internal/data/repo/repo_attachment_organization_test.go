@@ -61,6 +61,19 @@ func TestAttachmentOrganizationLifecycle(t *testing.T) {
 	require.Equal(t, first.ID, cached.ID)
 	require.Equal(t, first.Revision, cached.Revision)
 
+	conflictOptions := opts
+	conflictOptions.RequestKey, conflictOptions.Principal = uuid.NewString(), "test-principal"
+	conflictOptions.Edit.Title = selectedField("A different title")
+	_, conflictResult, err := store.Upload(ctx, tGroup.ID, item.ID, input(), attachment.TypeDriver, false, conflictOptions)
+	require.NoError(t, err)
+	require.Contains(t, conflictResult.Differences, "title")
+	_, conflictReplay, err := store.Upload(ctx, tGroup.ID, item.ID, input(), attachment.TypeDriver, false, conflictOptions)
+	require.NoError(t, err)
+	require.Equal(t, conflictResult, conflictReplay)
+	conflictOptions.Deduplicate = false
+	_, _, err = store.Upload(ctx, tGroup.ID, item.ID, input(), attachment.TypeDriver, false, conflictOptions)
+	require.ErrorAs(t, err, new(*AttachmentConflict))
+
 	hits, err := store.Search(ctx, tGroup.ID, item.ID, AttachmentSearch{Category: "driver", OS: "windows", Architecture: "aarch64", Vendor: "example"})
 	require.NoError(t, err)
 	require.Len(t, hits.Items, 1)

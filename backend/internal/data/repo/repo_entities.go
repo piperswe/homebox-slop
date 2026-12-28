@@ -20,6 +20,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentuploadreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
@@ -2197,6 +2198,10 @@ func (r *EntityRepository) WipeInventory(ctx context.Context, gid uuid.UUID, wip
 	defer func() { _ = tx.Rollback() }()
 
 	if _, err := tx.GarageCommandReceipt.Delete().Where(garagecommandreceipt.GroupID(gid)).Exec(ctx); err != nil {
+		return 0, err
+	}
+
+	if _, err := tx.AttachmentUploadReceipt.Delete().Where(attachmentuploadreceipt.GroupID(gid)).Exec(ctx); err != nil {
 		return 0, err
 	}
 

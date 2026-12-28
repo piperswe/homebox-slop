@@ -437,7 +437,7 @@ func (s *ExportService) isGroupReadyForImport(ctx context.Context, db sqlQuerier
 		{"SELECT count(*) FROM maintenance_entries WHERE entity_id IN (SELECT id FROM entities WHERE group_entities = ?)", 0},
 	}
 	for _, spec := range exportTables {
-		if spec.firstVersion > 1 && spec.name != "attachment_categories" {
+		if spec.firstVersion > 1 {
 			checks = append(checks, readinessCheck{
 				"SELECT count(*) FROM " + quoteIdent(s.dialect, spec.name) + " WHERE " + spec.scope, 0,
 			})

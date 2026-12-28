@@ -23,6 +23,17 @@ func TestAttachmentOrganizationArchive(t *testing.T) {
 			name, catalogGroup := "Vendor reference links", "software"
 			cat, err := f.repos.Attachments.EditCategory(ctx, ctx.GID, uuid.Nil, repo.AttachmentCategoryEdit{Name: &name, Group: &catalogGroup})
 			require.NoError(t, err)
+			destination, err := f.repos.Groups.GroupCreate(ctx, "Category-only destination", ctx.UID)
+			require.NoError(t, err)
+			ready, err := f.svc.Exports.isGroupReadyForImport(ctx, f.svc.Exports.db.Sql(), destination.ID)
+			require.NoError(t, err)
+			require.True(t, ready)
+			_, err = f.repos.Attachments.EditCategory(ctx, destination.ID, uuid.Nil, repo.AttachmentCategoryEdit{Name: &name, Group: &catalogGroup})
+			require.NoError(t, err)
+			ready, err = f.svc.Exports.isGroupReadyForImport(ctx, f.svc.Exports.db.Sql(), destination.ID)
+			require.NoError(t, err)
+			require.False(t, ready)
+
 			_, err = f.repos.Attachments.CreateOrganizedLink(ctx, ctx.GID, item.ID, "https://example.org/downloads", "Vendor download page",
 				repo.MimeTypeLinkURL, attachment.TypeAttachment, repo.AttachmentEdit{
 					CustomCategoryID: repo.OptionalAttachmentField[uuid.UUID]{Present: true, Value: &cat.ID},
