@@ -1,0 +1,41 @@
+backend/internal/data/migrations/postgres/20261231000033_token_multiple_roles.sql
+  s_63cfe4bc05be83::t_fe00b0b1a41a11 1-9
+backend/internal/data/migrations/sqlite3/20261231000033_token_multiple_roles.sql
+  s_63cfe4bc05be83::t_fe00b0b1a41a11 1-9
+backend/internal/core/services/service_attachment_session_test.go
+  s_63cfe4bc05be83::t_a8e44421dc3340 25-33,44-45
+backend/internal/data/ent/authroles/authroles.go
+  s_63cfe4bc05be83::t_cf2ded1c9d8c90 17-18,37,86-90,106
+backend/internal/data/ent/schema/auth_roles.go
+  s_63cfe4bc05be83::t_75ffe49ea50e52 7-8,19,35,39-44
+backend/internal/data/migrations/token_roles_test.go
+  s_63cfe4bc05be83::t_4ff70e8da565d4 1-53
+backend/internal/data/repo/repo_tokens.go
+  s_63cfe4bc05be83::t_2d0708da4d1cc0 176
+backend/internal/data/repo/repo_tokens_test.go
+  s_63cfe4bc05be83::t_93e729980dc62c 10-12,138-165
+backend/internal/data/ent/authroles/where.go
+  s_63cfe4bc05be83::t_4f65dd99888ebb 8,57-91,117
+backend/internal/data/ent/authtokens/authtokens.go
+  s_63cfe4bc05be83::t_5cd1190bb0ff14 121-122,124-131,145
+backend/internal/data/ent/authtokens/where.go
+  s_63cfe4bc05be83::t_706576bc377adf 267
+backend/internal/data/ent/migrate/schema.go
+  s_63cfe4bc05be83::t_741b61fe9db8f1 319,334-340
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4cfe22b714a941178c9e1235d661100fe9f6a1a4",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
