@@ -1,20 +1,30 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-type DeferFunction<TArgs extends any[], TReturn> = (...args: TArgs) => TReturn;
+function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
+  return (
+    ((typeof value === "object" && value !== null) || typeof value === "function") &&
+    "then" in value &&
+    typeof value.then === "function"
+  );
+}
 
-// useDefer is a function that takes a function and returns a function that
-// calls the original function and then calls the onComplete function.
-export function useDefer<TArgs extends any[], TReturn>(
-  onComplete: (...args: TArgs) => void,
-  func: DeferFunction<TArgs, TReturn>
-): DeferFunction<TArgs, TReturn> {
+/** Runs the completion callback after the wrapped operation succeeds. */
+export function useDefer<TArgs extends unknown[], TResult>(
+  onComplete: (...args: TArgs) => void | PromiseLike<void>,
+  func: (...args: TArgs) => TResult
+): (...args: TArgs) => TResult {
   return (...args: TArgs) => {
-    let result: TReturn;
-    try {
-      result = func(...args);
-    } finally {
-      onComplete(...args);
+    const result = func(...args);
+    const complete = () => {
+      try {
+        void Promise.resolve(onComplete(...args)).catch(error => console.error(error));
+      } catch (error) {
+        console.error(error);
+      }
+    };
+    if (isPromiseLike(result)) {
+      void Promise.resolve(result).then(complete, () => {});
+    } else {
+      complete();
     }
-
     return result;
   };
 }

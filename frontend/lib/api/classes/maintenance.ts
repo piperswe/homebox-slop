@@ -25,13 +25,17 @@ export class MaintenanceAPI extends BaseAPI {
     });
   }
 
-  delete(id: string) {
-    return this.http.delete<void>({ url: route(`/maintenance/${id}`) });
+  delete(id: string, tenant?: string) {
+    return this.http.delete<void>({
+      url: route("/maintenance/" + id),
+      headers: tenant ? { "X-Tenant": tenant } : undefined,
+    });
   }
 
-  update(id: string, data: MaintenanceEntryUpdate) {
+  update(id: string, data: MaintenanceEntryUpdate, tenant?: string) {
     return this.http.put<MaintenanceEntryUpdate, MaintenanceEntry>({
-      url: route(`/maintenance/${id}`),
+      url: route("/maintenance/" + id),
+      headers: tenant ? { "X-Tenant": tenant } : undefined,
       body: data,
     });
   }

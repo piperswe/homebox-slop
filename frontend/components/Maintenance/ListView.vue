@@ -154,12 +154,13 @@
   });
 
   async function deleteEntry(id: string) {
+    const collectionId = tenant.value;
     const result = await confirm.open(t("maintenance.modal.delete_confirmation"));
     if (result.isCanceled) {
       return;
     }
 
-    const { error } = await api.maintenance.delete(id);
+    const { error } = await api.maintenance.delete(id, collectionId ?? undefined);
 
     if (error) {
       toast.error(t("maintenance.toast.failed_to_delete"));
@@ -178,15 +179,19 @@
         });
       return;
     }
-    const { error } = await api.maintenance.update(maintenanceEntry.id, {
-      name: maintenanceEntry.name,
-      // Local YYYY-MM-DD — using a Date object would JSON-stringify to UTC and
-      // shift the day for users east of UTC.
-      completedDate: maintenanceEntry.today || toDateOnlyString(new Date()),
-      scheduledDate: (maintenanceEntry.scheduledDate as string) ?? "",
-      description: maintenanceEntry.description,
-      cost: maintenanceEntry.cost,
-    });
+    const { error } = await api.maintenance.update(
+      maintenanceEntry.id,
+      {
+        name: maintenanceEntry.name,
+        // Local YYYY-MM-DD — using a Date object would JSON-stringify to UTC and
+        // shift the day for users east of UTC.
+        completedDate: maintenanceEntry.today || toDateOnlyString(new Date()),
+        scheduledDate: (maintenanceEntry.scheduledDate as string) ?? "",
+        description: maintenanceEntry.description,
+        cost: maintenanceEntry.cost,
+      },
+      tenant.value ?? undefined
+    );
     if (error) {
       toast.error(t("maintenance.toast.failed_to_update"));
     }

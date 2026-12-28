@@ -32,6 +32,15 @@
   const priorKnown = ref(props.meter?.priorKnown ?? false);
   const annual = ref(props.meter?.annualUse ?? "");
   const annualChanged = ref(false);
+  watch(
+    display,
+    () => {
+      if (!annualChanged.value) return;
+      annual.value = "";
+      annualChanged.value = false;
+    },
+    { flush: "sync" }
+  );
   const saving = ref(false);
   const error = ref("");
   const units = computed(() => props.data.units.filter(unit => unit.dimension === dimension.value));

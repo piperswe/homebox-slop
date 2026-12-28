@@ -7,6 +7,7 @@
           variant="outline"
           class="relative"
           :aria-label="tooltip || $t('components.global.copy_text.copy')"
+          :disabled="copying"
           @click="copyText"
         >
           <div
@@ -41,7 +42,7 @@
       <AlertDialogHeader>
         <AlertDialogTitle class="space-y-2">
           {{ $t("components.global.copy_text.failed_to_copy") }}
-          {{ isNotHttps ? $t("components.global.copy_text.https_required") : "" }}
+          {{ insecureContext ? $t("components.global.copy_text.https_required") : "" }}
         </AlertDialogTitle>
         <AlertDialogDescription class="text-sm">
           {{ $t("components.global.copy_text.learn_more") }}
@@ -92,14 +93,56 @@
     },
   });
 
-  const { copy, copied } = useClipboard({ source: props.text, copiedDuring: 1000 });
+  const copied = ref(false);
   const copyError = ref(false);
-  const isNotHttps = window.location.protocol !== "https:";
+  const copying = ref(false);
+  const insecureContext = ref(false);
+  const { start: clearCopied, stop: stopCopiedTimer } = useTimeoutFn(() => (copied.value = false), 1000, {
+    immediate: false,
+  });
+
+  function copyWithSelection(text: string): boolean {
+    const field = document.createElement("textarea");
+    const focused = document.activeElement;
+    field.value = text;
+    field.readOnly = true;
+    field.style.cssText = "position:fixed;left:-9999px";
+    document.body.append(field);
+    try {
+      field.select();
+      return document.execCommand("copy");
+    } finally {
+      field.remove();
+      if (focused instanceof HTMLElement) focused.focus();
+    }
+  }
 
   async function copyText() {
-    await copy(props.text);
-    if (!copied.value) {
-      console.error(`Failed to copy to clipboard${isNotHttps ? " likely because protocol is not https" : ""}`);
+    if (copying.value) return;
+    copying.value = true;
+    stopCopiedTimer();
+    copied.value = false;
+    copyError.value = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(props.text);
+          copied.value = true;
+        } catch {
+          copied.value = copyWithSelection(props.text);
+        }
+      } else {
+        copied.value = copyWithSelection(props.text);
+      }
+    } catch {
+      copied.value = false;
+    } finally {
+      copying.value = false;
+    }
+    if (copied.value) {
+      clearCopied();
+    } else {
+      insecureContext.value = !window.isSecureContext;
       copyError.value = true;
     }
   }

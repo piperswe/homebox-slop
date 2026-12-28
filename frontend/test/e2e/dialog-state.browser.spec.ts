@@ -93,3 +93,32 @@ test("cancelled entity type creation starts empty", async ({ page }) => {
   await create.click();
   await expect(name).toHaveValue("");
 });
+
+test("reports a failed clipboard fallback without blaming HTTP on localhost", async ({ page }) => {
+  const created = await page.request.post("/api/v1/entities", {
+    data: { name: "Clipboard fixture", quantity: 1 },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const { id } = await created.json();
+  await page.addInitScript(() => {
+    let attempts = 0;
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        async writeText() {
+          if (++attempts > 1) throw new Error("Clipboard unavailable");
+        },
+      },
+    });
+    document.execCommand = () => false;
+  });
+
+  await page.goto("/item/" + id);
+  const details = page.locator("section").filter({ has: page.getByText("Details", { exact: true }) });
+  const button = details.getByRole("button", { name: "Copy to clipboard", exact: true }).first();
+  await button.click();
+  await expect(button.locator("[data-copied]")).toHaveAttribute("data-copied", "true");
+  await button.click();
+  const failure = page.getByRole("alertdialog");
+  await expect(failure).toContainText("Failed to copy text to clipboard");
+  await expect(failure).not.toContainText("HTTPS is required");
+});

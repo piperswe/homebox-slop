@@ -5,6 +5,7 @@ import { factories } from "./factories";
 
 const cache = {
   token: "",
+  attachmentToken: "",
 };
 
 /*
@@ -13,7 +14,7 @@ const cache = {
  */
 export async function sharedUserClient(): Promise<UserClient> {
   if (cache.token) {
-    return factories.client.user(cache.token);
+    return factories.client.user(cache.token, cache.attachmentToken);
   }
   const testUser = {
     email: faker.internet.email(),
@@ -23,13 +24,6 @@ export async function sharedUserClient(): Promise<UserClient> {
   };
 
   const api = factories.client.public();
-  const { response: tryLoginResp, data } = await api.login(testUser.email, testUser.password);
-
-  if (tryLoginResp.status === 200) {
-    cache.token = data.token;
-    return factories.client.user(cache.token);
-  }
-
   const { response: registerResp } = await api.register(testUser);
   expect(registerResp.status).toBe(204);
 
@@ -37,7 +31,8 @@ export async function sharedUserClient(): Promise<UserClient> {
   expect(loginResp.status).toBe(200);
 
   cache.token = loginData.token;
-  return factories.client.user(loginData.token);
+  cache.attachmentToken = loginData.attachmentToken;
+  return factories.client.user(cache.token, cache.attachmentToken);
 }
 
 beforeAll(async () => {
