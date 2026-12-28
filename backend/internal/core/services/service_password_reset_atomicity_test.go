@@ -1,6 +1,8 @@
 package services
 
 import (
+	"context"
+	"errors"
 	"os"
 	"testing"
 	"time"
@@ -133,6 +135,145 @@ func TestResetPasswordDoesNotReportSuccessWhenSessionRevocationFails(t *testing.
 				_, err := f.repos.PasswordResetTokens.GetValidByHash(ctx, hasher.HashToken(raw))
 				require.True(t, ent.IsNotFound(err))
 			}
+		})
+	}
+}
+
+// Start both operations from the same barrier against separate DB connections.
+// A bounded context turns lock-order regressions into deterministic failures.
+func raceResetOperations(t *testing.T, first, second func(context.Context) error) [2]error {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	start := make(chan struct{})
+	result := [2]chan error{make(chan error, 1), make(chan error, 1)}
+	go func() { <-start; result[0] <- first(ctx) }()
+	go func() { <-start; result[1] <- second(ctx) }()
+	close(start)
+	var errs [2]error
+	for i, ch := range result {
+		select {
+		case errs[i] = <-ch:
+		case <-ctx.Done():
+			t.Fatal("credential race did not finish before its deadline")
+		}
+	}
+	return errs
+}
+
+func TestPasswordResetTwoLinksRace(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := resetAtomicityFixture(t, driver)
+			f.client.Sql().SetMaxOpenConns(4)
+			ctx := t.Context()
+			usr := resetAtomicityUser(t, f)
+			_, first := resetAtomicityToken(t, f, usr.ID)
+			_, second := resetAtomicityToken(t, f, usr.ID)
+			passwords := [2]string{"fixture-first-new-password", "fixture-second-new-password"}
+			outcomes := raceResetOperations(t,
+				func(ctx context.Context) error { return f.svc.User.ResetPassword(ctx, first, passwords[0]) },
+				func(ctx context.Context) error { return f.svc.User.ResetPassword(ctx, second, passwords[1]) },
+			)
+			winner := 0
+			if outcomes[0] != nil {
+				winner = 1
+			}
+			require.NoError(t, outcomes[winner])
+			require.ErrorIs(t, outcomes[1-winner], ErrorPasswordResetInvalid)
+			after, err := f.repos.Users.GetOneID(ctx, usr.ID)
+			require.NoError(t, err)
+			match, _ := hasher.CheckPasswordHashCtx(ctx, passwords[winner], after.PasswordHash)
+			require.True(t, match)
+			for _, raw := range []string{first, second} {
+				_, err := f.repos.PasswordResetTokens.GetValidByHash(ctx, hasher.HashToken(raw))
+				require.True(t, ent.IsNotFound(err))
+			}
+		})
+	}
+}
+
+func TestPasswordResetSerializesStaleSessionIssuance(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := resetAtomicityFixture(t, driver)
+			f.client.Sql().SetMaxOpenConns(4)
+			for _, kind := range []string{"password", "rehash", "refresh", "grant"} {
+				t.Run(kind, func(t *testing.T) {
+					ctx := t.Context()
+					usr := resetAtomicityUser(t, f)
+					_, token := resetAtomicityToken(t, f, usr.ID)
+					session, err := f.svc.User.createSessionToken(ctx, usr.ID, false)
+					require.NoError(t, err)
+					rehashed, err := hasher.HashPassword(resetFixturePassword)
+					require.NoError(t, err)
+					issue := func(ctx context.Context) error {
+						switch kind {
+						case "password":
+							_, err := f.svc.User.Login(ctx, usr.Email, resetFixturePassword, false)
+							return err
+						case "rehash":
+							_, err := f.svc.User.createSessionPair(ctx, usr.ID, false, "", &passwordLoginCheck{usr.PasswordHash, rehashed})
+							return err
+						case "refresh":
+							_, err := f.svc.User.RenewToken(ctx, session.Raw)
+							return err
+						default:
+							raw := hasher.GenerateTokenCtx(ctx)
+							return f.repos.AuthTokens.CreateGrantSession(ctx, repo.UserAuthTokenCreate{
+								UserID: usr.ID, TokenHash: raw.Hash, ExpiresAt: time.Now().Add(time.Hour),
+							}, hasher.HashToken(session.Raw))
+						}
+					}
+					outcomes := raceResetOperations(t,
+						func(ctx context.Context) error { return f.svc.User.ResetPassword(ctx, token, resetFixtureNewPassword) },
+						issue,
+					)
+					require.NoError(t, outcomes[0], "reset must succeed without deadlock")
+					if outcomes[1] != nil {
+						require.True(t, errors.Is(outcomes[1], repo.ErrPasswordChangedSinceAuthentication) ||
+							errors.Is(outcomes[1], ErrorInvalidToken) || errors.Is(outcomes[1], ErrorInvalidLogin) ||
+							ent.IsNotFound(outcomes[1]), "unexpected issuance error: %v", outcomes[1])
+					}
+					require.Zero(t, resetAtomicitySessions(t, f, usr.ID), "no stale or pre-reset session can survive the reset")
+					require.Error(t, issue(ctx), "a stale verification must not mint another session after reset")
+					_, err = f.svc.User.createSessionPair(ctx, usr.ID, false, "", &passwordLoginCheck{verifiedHash: usr.PasswordHash})
+					require.ErrorIs(t, err, repo.ErrPasswordChangedSinceAuthentication)
+					require.Zero(t, resetAtomicitySessions(t, f, usr.ID))
+					_, err = f.svc.User.Login(ctx, usr.Email, resetFixturePassword, false)
+					require.ErrorIs(t, err, ErrorInvalidLogin)
+					fresh, err := f.svc.User.Login(ctx, usr.Email, resetFixtureNewPassword, false)
+					require.NoError(t, err)
+					_, err = f.svc.User.GetFullSessionUser(ctx, fresh.Raw)
+					require.NoError(t, err)
+					require.Equal(t, 2, resetAtomicitySessions(t, f, usr.ID))
+				})
+			}
+		})
+	}
+}
+
+func TestGrantSessionRechecksFullParentAndOwner(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := resetAtomicityFixture(t, driver)
+			ctx := t.Context()
+			owner := resetAtomicityUser(t, f)
+			other := resetAtomicityUser(t, f)
+			session, err := f.svc.User.createSessionToken(ctx, owner.ID, false)
+			require.NoError(t, err)
+			create := func(uid uuid.UUID, parent string) error {
+				raw := hasher.GenerateTokenCtx(ctx)
+				return f.repos.AuthTokens.CreateGrantSession(ctx, repo.UserAuthTokenCreate{
+					UserID: uid, TokenHash: raw.Hash, ExpiresAt: time.Now().Add(time.Hour),
+				}, hasher.HashToken(parent))
+			}
+			require.True(t, ent.IsNotFound(create(other.ID, session.Raw)))
+			require.True(t, ent.IsNotFound(create(owner.ID, session.AttachmentToken)))
+			require.Zero(t, resetAtomicitySessions(t, f, other.ID))
+			require.Equal(t, 2, resetAtomicitySessions(t, f, owner.ID))
+			require.NoError(t, create(owner.ID, session.Raw))
+			require.Equal(t, 3, resetAtomicitySessions(t, f, owner.ID))
 		})
 	}
 }
