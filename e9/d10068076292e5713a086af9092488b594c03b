@@ -1,0 +1,42 @@
+frontend/pages/item/[id]/index/edit.vue
+  s_15cdea2663ec2d::t_b3f2c6c4cf5ae9 3
+  s_15cdea2663ec2d::t_5c593d7bf14625 4,1006
+backend/app/api/recurring.go
+  s_15cdea2663ec2d::t_5c593d7bf14625 118-134
+frontend/pages/location/[id]/index/edit.vue
+  s_15cdea2663ec2d::t_5c593d7bf14625 4,475
+  s_15cdea2663ec2d::t_b3f2c6c4cf5ae9 3
+frontend/lib/format-bytes.ts
+  s_15cdea2663ec2d::t_5c593d7bf14625 1-11
+backend/internal/data/repo/repo_attachment_size_test.go
+  s_15cdea2663ec2d::t_d462a2ddba88d2 1-83
+frontend/lib/offline/cache.ts
+  s_15cdea2663ec2d::t_5c593d7bf14625 116
+frontend/components/Item/AttachmentFileDetails.vue
+  s_15cdea2663ec2d::t_5c593d7bf14625 1-36
+frontend/components/Item/AttachmentsList.vue
+  s_15cdea2663ec2d::t_b3f2c6c4cf5ae9 78
+  s_15cdea2663ec2d::t_5c593d7bf14625 44
+frontend/pages/attachment-search.vue
+  s_15cdea2663ec2d::t_b3f2c6c4cf5ae9 2
+  s_15cdea2663ec2d::t_5c593d7bf14625 157
+backend/internal/data/repo/repo_attachment_size.go
+  s_15cdea2663ec2d::t_5c593d7bf14625 1-64,66-115
+  s_15cdea2663ec2d::t_3528e67f46fe8e 65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e9d10068076292e5713a086af9092488b594c03b",
+  "prompts": {},
+  "sessions": {
+    "s_15cdea2663ec2d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be8d-7c09-7b43-8c98-9f6639b400a0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
