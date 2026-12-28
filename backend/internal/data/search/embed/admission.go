@@ -183,7 +183,7 @@ func inferenceHTTPError(resp *http.Response, cause error, daily, hard bool) erro
 	}
 	now := time.Now()
 	at := retryAfter(resp.Header.Get("Retry-After"), now)
-	if resp.StatusCode != http.StatusTooManyRequests && (resp.StatusCode != http.StatusServiceUnavailable || at.IsZero()) {
+	if !daily && !hard && resp.StatusCode != http.StatusTooManyRequests && (resp.StatusCode != http.StatusServiceUnavailable || at.IsZero()) {
 		return cause
 	}
 	if daily {
@@ -253,9 +253,13 @@ func (l *InferenceLimits) admit(ctx context.Context, settings inferenceContext, 
 		now := time.Now()
 		var blocked *inferenceDelay
 		var waiting *inferenceDelay
+		hardUntil := state.hardUntil
+		if quota := l.quota[domain.account]; quota.After(hardUntil) {
+			hardUntil = quota
+		}
 		switch {
-		case now.Before(l.quota[domain.account]):
-			blocked = &inferenceDelay{cause: cause, at: l.quota[domain.account], rateLimit: true, hard: true, suppressed: true}
+		case now.Before(hardUntil):
+			blocked = &inferenceDelay{cause: cause, at: hardUntil, rateLimit: true, hard: true, suppressed: true}
 		case !settings.background:
 			epoch := state.epoch
 			if epoch > 0 && now.Before(state.until) {
@@ -263,8 +267,6 @@ func (l *InferenceLimits) admit(ctx context.Context, settings inferenceContext, 
 			}
 			l.mu.Unlock()
 			return epoch, nil
-		case now.Before(state.hardUntil):
-			blocked = &inferenceDelay{cause: cause, at: state.hardUntil, rateLimit: true, hard: true, suppressed: true}
 		case now.Before(state.until):
 			blocked = &inferenceDelay{cause: cause, at: state.until, rateLimit: state.rateLimited, suppressed: true}
 		case state.active < state.limit:
@@ -350,6 +352,10 @@ func (l *InferenceLimits) finish(background bool, domain inferenceDomain, epoch 
 			if result.at.After(state.hardUntil) {
 				state.hardUntil = result.at
 			}
+			result.at = state.hardUntil
+			if quota := l.quota[domain.account]; quota.After(result.at) {
+				result.at = quota
+			}
 			return &result
 		}
 		if delay.dailyQuota && domain.account != "" && delay.at.After(l.quota[domain.account]) {
@@ -361,7 +367,14 @@ func (l *InferenceLimits) finish(background bool, domain inferenceDomain, epoch 
 				}
 			}
 		}
-		return err
+		result := *delay
+		if quota := l.quota[domain.account]; quota.After(result.at) {
+			result.at = quota
+		}
+		if state.hardUntil.After(result.at) {
+			result.at = state.hardUntil
+		}
+		return &result
 	}
 	return state.throttle(epoch, delay, time.Now())
 }
