@@ -11,7 +11,12 @@
     type ServiceRole,
   } from "~/lib/api/types/data-contracts";
   import { searchServiceOperations } from "~/lib/garage-service";
-  import { changeScheduleLimitMeter, scheduleLimitDraft, wholeItemRole } from "~/lib/garage-schedules";
+  import {
+    changeScheduleLimitMeter,
+    initialScheduleLimit,
+    scheduleLimitDraft,
+    wholeItemRole,
+  } from "~/lib/garage-schedules";
 
   const props = defineProps<{
     operations: ServiceOperation[];
@@ -45,30 +50,37 @@
     "storage_prep",
     "storage_return",
   ];
-  const variants = ["initial", "subsequent", "severe_initial", "severe_subsequent"];
+  const variants = computed(() =>
+    ["initial", "subsequent", "severe_initial", "severe_subsequent"].filter(
+      variant => draft.value.mode !== "once" || !initialScheduleLimit(variant)
+    )
+  );
   const isInterval = computed(() => ["rolling", "once", "fixed"].includes(draft.value.mode));
-  const selectableRoles = computed(() => {
-    const operation = props.operations.find(op => op.key === draft.value.target.operation);
-    return props.roles.filter(
-      role =>
-        role.id === draft.value.target.roleId ||
-        (!role.retired &&
-          role.component === operation?.component &&
-          (!role.position || !operation.positions?.length || operation.positions.includes(role.position)))
+  function roleMatches(role: ServiceRole, operation: ServiceOperation | undefined): boolean {
+    return (
+      !role.retired &&
+      role.component === operation?.component &&
+      (!role.position || !operation?.positions?.length || operation.positions.includes(role.position))
     );
-  });
+  }
+
+  const selectableRoles = computed(() =>
+    props.roles.filter(role => role.id === draft.value.target.roleId || roleMatches(role, selectedOperation.value))
+  );
 
   function operationChanged() {
-    const operation = props.operations.find(op => op.key === draft.value.target.operation);
+    const operation = selectedOperation.value;
     if (!operation) return;
     draft.value.operationRevision = operation.revision;
     draft.value.target.effect = operation.effect;
-    if (
-      !selectableRoles.value.some(
-        role => role.id === draft.value.target.roleId && role.component === operation.component
-      )
-    ) {
+    if (!props.roles.some(role => role.id === draft.value.target.roleId && roleMatches(role, operation))) {
       draft.value.target.roleId = wholeItemRole;
+    }
+  }
+
+  function triggerChanged() {
+    if (draft.value.mode === "once") {
+      draft.value.limits = draft.value.limits.filter(limit => !initialScheduleLimit(limit.variant));
     }
   }
 
@@ -92,7 +104,7 @@
       /></label>
       <label class="grid gap-1"
         >{{ t("garage.schedules.trigger") }}
-        <select v-model="draft.mode" class="h-9 rounded-md border bg-background px-2">
+        <select v-model="draft.mode" class="h-9 rounded-md border bg-background px-2" @change="triggerChanged">
           <option v-for="mode in modes" :key="mode" :value="mode">{{ t(`garage.schedules.mode.${mode}`) }}</option>
         </select>
       </label>
@@ -160,7 +172,12 @@
             </select>
           </label>
           <label v-if="draft.mode === 'fixed'" class="grid gap-1"
-            >{{ t("garage.schedules.early_days") }}<Input v-model.number="draft.fixedEarlyDays" type="number" min="0"
+            >{{ t("garage.schedules.early_days")
+            }}<Input
+              :model-value="draft.fixedEarlyDays"
+              type="number"
+              min="0"
+              @update:model-value="draft.fixedEarlyDays = Number($event)"
           /></label>
           <label v-if="draft.mode === 'fixed'" class="grid gap-1"
             >{{ t("garage.schedules.early_usage") }}<Input v-model="draft.fixedEarlyUsage" inputmode="decimal"
@@ -171,14 +188,31 @@
         <legend class="px-1 text-sm font-medium">{{ t(`garage.schedules.variant.${limit.variant}`) }}</legend>
         <div class="grid gap-2 sm:grid-cols-3">
           <label class="grid gap-1"
-            >{{ t("garage.schedules.months") }}<Input v-model.number="limit.months" type="number" min="0" max="1200"
+            >{{ t("garage.schedules.months")
+            }}<Input
+              :model-value="limit.months"
+              type="number"
+              min="0"
+              max="1200"
+              @update:model-value="limit.months = Number($event)"
           /></label>
           <label class="grid gap-1"
-            >{{ t("garage.schedules.days") }}<Input v-model.number="limit.days" type="number" min="0" max="36600"
+            >{{ t("garage.schedules.days")
+            }}<Input
+              :model-value="limit.days"
+              type="number"
+              min="0"
+              max="36600"
+              @update:model-value="limit.days = Number($event)"
           /></label>
           <label class="grid gap-1"
             >{{ t("garage.schedules.lead_days")
-            }}<Input v-model.number="limit.leadDays" type="number" min="0" max="36600"
+            }}<Input
+              :model-value="limit.leadDays"
+              type="number"
+              min="0"
+              max="36600"
+              @update:model-value="limit.leadDays = Number($event)"
           /></label>
           <label class="grid gap-1"
             >{{ t("garage.schedules.meter") }}
@@ -226,11 +260,21 @@
           <div class="mt-2 grid gap-2 sm:grid-cols-2">
             <label class="grid gap-1"
               >{{ t("garage.schedules.months")
-              }}<Input v-model.number="limit.sourceMonths" type="number" min="0" max="1200"
+              }}<Input
+                :model-value="limit.sourceMonths"
+                type="number"
+                min="0"
+                max="1200"
+                @update:model-value="limit.sourceMonths = Number($event)"
             /></label>
             <label class="grid gap-1"
               >{{ t("garage.schedules.days")
-              }}<Input v-model.number="limit.sourceDays" type="number" min="0" max="36600"
+              }}<Input
+                :model-value="limit.sourceDays"
+                type="number"
+                min="0"
+                max="36600"
+                @update:model-value="limit.sourceDays = Number($event)"
             /></label>
             <label v-if="limit.meterId" class="grid gap-1"
               >{{ t("garage.schedules.threshold") }}<Input v-model="limit.sourceAmount" inputmode="decimal"
@@ -296,7 +340,14 @@
       v-else-if="['preparation', 'post_event', 'storage_prep', 'storage_return'].includes(draft.mode)"
       class="grid gap-1 sm:max-w-64"
     >
-      {{ t("garage.schedules.task_days") }}<Input v-model.number="draft.taskDays" type="number" min="0" max="36600" />
+      {{ t("garage.schedules.task_days")
+      }}<Input
+        :model-value="draft.taskDays"
+        type="number"
+        min="0"
+        max="36600"
+        @update:model-value="draft.taskDays = Number($event)"
+      />
     </label>
     <div class="grid gap-2 sm:grid-cols-2">
       <label class="grid gap-1"

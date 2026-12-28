@@ -427,8 +427,20 @@ test("reuses an indexed document across an issue and a restoration project", asy
   const original = await request.get(projectURL, { headers });
   expect(await original.text()).toBe("Workshop original");
   expect(original.headers()["cache-control"]).toBe("private, no-store");
+  const unlinks: string[] = [];
+  await page.route(`**${root}/restoration-projects/*/documents/*/unlink`, async route => {
+    unlinks.push(route.request().postDataJSON().requestKey);
+    if (unlinks.length === 1) return route.fulfill({ status: 503, json: { error: "Fixture failure" } });
+    await route.continue();
+  });
+  const unlinkAction = panel.getByRole("button", { name: "Unlink document", exact: true });
+  await unlinkAction.click();
+  await expect.poll(() => unlinks.length).toBe(1);
+  await expect(unlinkAction).toBeEnabled();
   await panel.getByRole("button", { name: "Unlink document", exact: true }).click();
   await expect(panel.getByRole("link", { name: "Workshop measurements", exact: true })).toHaveCount(0);
+  expect(unlinks).toHaveLength(2);
+  expect(unlinks[0]).toBe(unlinks[1]);
   await panel.getByRole("button", { name: "Issues", exact: true }).click();
   await panel.getByRole("button", { name: /Issue with document/ }).click();
   await expect(panel.getByRole("link", { name: "Workshop measurements", exact: true })).toHaveAttribute(

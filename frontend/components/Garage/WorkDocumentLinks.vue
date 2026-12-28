@@ -13,23 +13,60 @@
   }>();
   const emit = defineEmits<{ changed: [] }>();
   const api = useUserApi();
-  const { run, busy, error } = useGarageRecordScope(props.groupId);
+  const { run, busy, error } = useGarageRecordScope(() => props.groupId);
+  const { tenant, session, readOnly } = useGarageContext();
   const show = ref(false);
   const search = ref("");
+  const submittedSearch = ref("");
+  let searchRequest = 0;
+  let generation = 0;
+  const unlinkKeys = new Map<string, string>();
   const cursor = ref<string>();
   const selected = ref("");
   const linkKey = ref("");
   const docs = shallowRef<GarageDocumentView[]>([]);
   const options = computed(() => docs.value.filter(doc => !props.links.some(link => link.documentId === doc.id)));
 
+  watch(options, next => {
+    if (!next.some(doc => doc.id === selected.value)) {
+      selected.value = "";
+      linkKey.value = "";
+    }
+  });
+  watch(
+    () => props.links,
+    links => {
+      for (const id of unlinkKeys.keys()) if (!links.some(link => link.id === id)) unlinkKeys.delete(id);
+    }
+  );
+  watch(
+    [tenant, session, readOnly, () => props.groupId, () => props.itemId, () => props.owner, () => props.ownerId],
+    () => {
+      generation++;
+      show.value = false;
+      docs.value = [];
+      cursor.value = undefined;
+      selected.value = "";
+      linkKey.value = "";
+      unlinkKeys.clear();
+    },
+    { flush: "sync" }
+  );
+  onScopeDispose(() => generation++);
+
   async function load(after?: string) {
-    const title = search.value.trim();
+    const ticket = ++searchRequest;
+    const scope = generation;
+    if (!after) {
+      submittedSearch.value = search.value.trim();
+      cursor.value = undefined;
+    }
+    const title = submittedSearch.value;
     const query = { ...(after ? { cursor: after } : {}), ...(title ? { search: title } : {}) };
     const result = await run(signal => api.garage.documents(props.groupId, props.itemId, query, signal));
-    if (!result || result.itemId !== props.itemId) return;
+    if (!result || scope !== generation || ticket !== searchRequest || result.itemId !== props.itemId) return;
     docs.value = [...(after ? docs.value : []), ...result.documents];
     cursor.value = result.nextCursor ?? undefined;
-    if (!options.value.some(doc => doc.id === selected.value)) selected.value = "";
   }
 
   async function open() {
@@ -42,24 +79,30 @@
   }
 
   async function link() {
-    if (!props.canWrite || !selected.value || !linkKey.value) return;
+    if (!props.canWrite || busy.value || !linkKey.value || !options.value.some(doc => doc.id === selected.value))
+      return;
+    const scope = generation;
     const body = { requestKey: linkKey.value, documentId: selected.value };
     const result = await run(signal =>
       api.garage.linkWorkDocument(props.groupId, props.itemId, props.owner, props.ownerId, body, signal)
     );
-    if (!result) return;
+    if (!result || scope !== generation) return;
     selected.value = "";
+    linkKey.value = "";
     show.value = false;
     emit("changed");
   }
 
   async function unlink(id: string) {
-    if (!props.canWrite) return;
-    const body = { requestKey: crypto.randomUUID() };
+    if (!props.canWrite || busy.value || !props.links.some(link => link.id === id)) return;
+    const scope = generation;
+    const requestKey = unlinkKeys.get(id) ?? crypto.randomUUID();
+    unlinkKeys.set(id, requestKey);
+    const body = { requestKey };
     const result = await run(signal =>
       api.garage.unlinkWorkDocument(props.groupId, props.itemId, props.owner, props.ownerId, id, body, signal)
     );
-    if (result) emit("changed");
+    if (result && scope === generation) emit("changed");
   }
 </script>
 

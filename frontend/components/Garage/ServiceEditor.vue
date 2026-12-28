@@ -216,6 +216,10 @@
   async function submit(check = false) {
     if (!current.value || busy.value) return;
     error.value = "";
+    if (lines.value.some(line => line.partSelectionInvalid)) {
+      error.value = t("garage_parts.choose_valid_part");
+      return;
+    }
     busy.value = true;
     try {
       const total =

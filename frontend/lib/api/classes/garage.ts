@@ -547,12 +547,23 @@ export class GarageAPI extends BaseAPI {
     });
   }
 
-  saveWheelMeasurement(tenant: string, id: string, body: WheelMeasurementInput, recordId?: string) {
+  saveWheelMeasurement(
+    tenant: string,
+    id: string,
+    body: WheelMeasurementInput,
+    recordId?: string,
+    signal?: AbortSignal
+  ) {
     const path = `/entities/${id}/wheel-measurements`;
     const headers = { "X-Tenant": tenant };
     return recordId
-      ? this.http.put<WheelMeasurementInput, WheelMeasurementView>({ url: route(`${path}/${recordId}`), headers, body })
-      : this.http.post<WheelMeasurementInput, WheelMeasurementView>({ url: route(path), headers, body });
+      ? this.http.put<WheelMeasurementInput, WheelMeasurementView>({
+          url: route(`${path}/${recordId}`),
+          headers,
+          body,
+          signal,
+        })
+      : this.http.post<WheelMeasurementInput, WheelMeasurementView>({ url: route(path), headers, body, signal });
   }
 
   changeWheelFitment(tenant: string, body: WheelFitmentInput, preview: boolean, signal?: AbortSignal) {

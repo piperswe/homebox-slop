@@ -1,7 +1,8 @@
+import type { MaybeRefOrGetter } from "vue";
 import { useI18n } from "vue-i18n";
 import type { TResponse } from "~/lib/requests";
 
-export function useGarageRecordScope(groupId: string) {
+export function useGarageRecordScope(groupId: MaybeRefOrGetter<string>) {
   const { tenant, session, readOnly } = useGarageContext();
   const { t } = useI18n();
   let controller = new AbortController();
@@ -10,9 +11,9 @@ export function useGarageRecordScope(groupId: string) {
   const pending = ref(0);
   const busy = computed(() => pending.value > 0);
   const error = ref("");
-  const active = () => !disposed && !!session.value && tenant.value === groupId && !readOnly.value;
+  const active = () => !disposed && !!session.value && tenant.value === toValue(groupId) && !readOnly.value;
   watch(
-    [tenant, session, readOnly],
+    [tenant, session, readOnly, () => toValue(groupId)],
     () => {
       controller.abort();
       controller = new AbortController();
@@ -41,7 +42,12 @@ export function useGarageRecordScope(groupId: string) {
         if (ticket === latest) error.value = response?.error || t("garage.issues.request_error");
         return;
       }
-      if (result.data && typeof result.data === "object" && "groupId" in result.data && result.data.groupId !== groupId)
+      if (
+        result.data &&
+        typeof result.data === "object" &&
+        "groupId" in result.data &&
+        result.data.groupId !== toValue(groupId)
+      )
         return;
       return result.data;
     } catch {

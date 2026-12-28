@@ -115,6 +115,7 @@ export type ServiceLineDraft = {
   discount: string;
   stock?: ServiceStockUse[];
   partActions?: ServicePartAction[];
+  partSelectionInvalid?: boolean;
   physicalTarget?: ServiceComponentTarget;
 };
 
