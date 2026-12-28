@@ -35,6 +35,9 @@
           @change="!draft.visitId && (draft.afterService = false)"
         >
           <option :value="undefined">{{ t("garage.schedules.no_visit") }}</option>
+          <option v-if="draft.visitId && !visits.some(visit => visit.id === draft.visitId)" :value="draft.visitId">
+            {{ t("garage.schedules.linked_visit_unloaded", { id: draft.visitId }) }}
+          </option>
           <option v-for="visit in visits" :key="visit.id" :value="visit.id">
             {{ visit.date }} · {{ visit.title }}
           </option>

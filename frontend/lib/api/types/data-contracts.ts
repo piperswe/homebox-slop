@@ -1840,6 +1840,7 @@ export interface GarageServicePlanProgress {
   calendar: GarageServiceCalendarProgress;
   checklistLinkId: string;
   completionId: string;
+  completionToday?: string | null;
   condition: GarageServiceConditionObservation;
   conditionAgeDays: GarageServiceDayRange;
   conditionThreshold: string;
@@ -4990,6 +4991,7 @@ export interface ServiceScheduleSnapshot {
   itemId: string;
   lifecycle: GarageLifecycle;
   plans: SchedulePlanView[];
+  previewRuleId?: string | null;
   projectionLimited: boolean;
   statuses: GarageServicePlanProgress[];
   timeZone: string;
