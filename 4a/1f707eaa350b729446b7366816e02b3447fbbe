@@ -1,0 +1,57 @@
+frontend/components/App/ErrorReport.vue
+  s_63cfe4bc05be83::t_95005e42fd29ad 25,67
+frontend/components/App/ScannerModal.vue
+  s_63cfe4bc05be83::t_01cfbde5fdca31 212-215,217-219,224,227-239,242,248
+frontend/components/BoxFinder/FlashOverlay.vue
+  s_63cfe4bc05be83::t_8bbd0eb5c3c8d0 4,16
+frontend/components/Garage/EnergyPanel.vue
+  s_63cfe4bc05be83::t_e6bd053f442ec4 32,43,59,67-70,80-83,176
+frontend/components/Garage/FitmentReadings.vue
+  s_63cfe4bc05be83::t_5aa591e1db1cc9 16-26,33,47,63,76,129-131
+frontend/components/Item/PdfViewer.vue
+  s_63cfe4bc05be83::t_215fc1ea563971 35-42,47,51-52,54,57,61,66,75
+frontend/components/Item/VideoUploadDialog.vue
+  s_63cfe4bc05be83::t_f1edddd51b7709 29,47,78-81,85-87,92-96,207,215
+frontend/components/Location/Tree/live-tree.ts
+  s_63cfe4bc05be83::t_8564b6456bb93e 23-30,38-52
+frontend/composables/use-box-feedback.ts
+  s_63cfe4bc05be83::t_f85e2a39da0fec 25,95,157
+frontend/composables/use-quick-add-fields.ts
+  s_63cfe4bc05be83::t_f9862c839915e8 49-50
+frontend/lib/box-finder/sightings.ts
+  s_63cfe4bc05be83::t_f9025e7d2a492d 28,34-40,44-45
+frontend/lib/camera/scan-session.ts
+  s_63cfe4bc05be83::t_99560064431762 112-113
+frontend/lib/camera/torch.test.ts
+  s_63cfe4bc05be83::t_ca2512da0d1b1a 17
+frontend/lib/camera/torch.ts
+  s_63cfe4bc05be83::t_d0b42e97f2e683 5
+frontend/lib/pdf/load.ts
+  s_63cfe4bc05be83::t_20c99359667835 23,25-60
+frontend/pages/box-finder.vue
+  s_63cfe4bc05be83::t_dbe8f3e83d23aa 11
+frontend/components/App/ThemePicker.vue
+  s_63cfe4bc05be83::t_372a657a93e7a6 73,76-77,80,104
+frontend/components/Form/PasteImageButton.vue
+  s_63cfe4bc05be83::t_66df7ee0232142 2-9,16,32-33,35-36,44-45
+frontend/components/Garage/CaptureReview.vue
+  s_63cfe4bc05be83::t_7f72beebe208f9 61-66
+frontend/components/LabelTemplate/Editor/label-border.ts
+  s_63cfe4bc05be83::t_759179ddb61484 34-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4a1f707eaa350b729446b7366816e02b3447fbbe",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

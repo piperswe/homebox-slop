@@ -1,0 +1,86 @@
+backend/app/api/handlers/v1/v1_ctrl_ownership_costs.go
+  s_63cfe4bc05be83::t_eabedf22f23cbc 287
+backend/app/api/handlers/v1/v1_ctrl_assets.go
+  s_63cfe4bc05be83::t_cc605123681904 4,34-40
+  s_63cfe4bc05be83::t_a2e267d7f7bc64 41-43
+backend/app/api/handlers/v1/v1_ctrl_user.go
+  s_63cfe4bc05be83::t_eabedf22f23cbc 7,15,18,43,47,66-75,129,133,136-139,146-149
+backend/app/api/handlers/v1/v1_ctrl_service_visits.go
+  s_63cfe4bc05be83::t_eabedf22f23cbc 67-72,569-570,578
+backend/internal/web/adapters/decoders.go
+  s_63cfe4bc05be83::t_eabedf22f23cbc 4-5,22,37-67,71,73
+backend/app/api/handlers/v1/v1_ctrl_entity_types.go
+  s_63cfe4bc05be83::t_cc605123681904 80,87-89
+backend/internal/core/services/service_user.go
+  s_63cfe4bc05be83::t_eabedf22f23cbc 162,165
+backend/app/api/handlers/v1/v1_ctrl_garage_connectors.go
+  s_63cfe4bc05be83::t_cc605123681904 54-61,72,75,91-93
+backend/app/api/handlers/v1/v1_ctrl_entity_templates.go
+  s_63cfe4bc05be83::t_cc605123681904 107-110
+backend/app/api/handlers/v1/helpers.go
+  s_63cfe4bc05be83::t_cc605123681904 216
+backend/internal/data/repo/repo_entity_types.go
+  s_63cfe4bc05be83::t_cc605123681904 5,18-19,27,30,36,39,126-132,148-160,292-294
+backend/internal/data/repo/repo_maintenance_entry.go
+  s_63cfe4bc05be83::t_eabedf22f23cbc 6,15,28-29,35,43-44,50
+backend/app/api/asset_ids_test.go
+  s_63cfe4bc05be83::t_80e4c5832c3f63 54-58
+backend/app/api/garage_connectors_test.go
+  s_63cfe4bc05be83::t_6564907d6a3ff5 90-91
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  s_63cfe4bc05be83::t_abe63dda27183b 23,626-629,644-647
+backend/app/api/handlers/v1/v1_ctrl_maint_entry.go
+  s_63cfe4bc05be83::t_2190bdecd7e9ad 46-47
+backend/app/api/handlers/v1/v1_ctrl_product_search.go
+  s_63cfe4bc05be83::t_5f0997ba934a4d 344-349,389-391,396-397,414-416,427-437,769-771,839-840,846-849,959-960,970,973,977,982,986,995,1004-1005,1030-1032
+backend/app/api/handlers/v1/v1_ctrl_product_search_test.go
+  s_63cfe4bc05be83::t_24dab625f23e82 596-647
+backend/app/api/handlers/v1/v1_ctrl_tags.go
+  s_63cfe4bc05be83::t_aaaac6854e2bdb 4,11,15-25,55-56,113-114
+backend/app/api/request_validation_test.go
+  s_63cfe4bc05be83::t_0816dc0a2bd506 1-74
+backend/app/api/static/docs/docs.go
+  s_63cfe4bc05be83::t_84fd501ea46322 8902-8907,21508-21510,21574-21576,24515-24517,27669,27672,27786,27789,30051
+backend/app/api/static/docs/openapi-3.json
+  s_63cfe4bc05be83::t_bb7f4d3a142b79 9561-9570,22702-22704,22768-22770,25709-25711,28863,28866,28980,28983,31245
+backend/app/api/static/docs/openapi-3.yaml
+  s_63cfe4bc05be83::t_f3a102e990793d 5794-5799,14450-14451,14496-14497,16527-16528
+backend/app/api/static/docs/swagger.json
+  s_63cfe4bc05be83::t_9f0f6e5dca7fba 8899-8904,21505-21507,21571-21573,24512-24514,27666,27669,27783,27786,30048
+backend/app/api/static/docs/swagger.yaml
+  s_63cfe4bc05be83::t_3d492a951a3bb6 5675-5676,5723-5724,7746-7747,17424-17427
+backend/internal/core/services/reporting/import.go
+  s_63cfe4bc05be83::t_849e33f5ea57bf 8,23,49,57,85,87,99-103
+backend/internal/core/services/reporting/io_sheet.go
+  s_63cfe4bc05be83::t_6230bb7e3e3a51 143,149,156,178,188,206,215
+backend/internal/data/repo/repo_entity_types_color_test.go
+  s_63cfe4bc05be83::t_3aab04bcc753d0 64-78
+backend/internal/data/repo/repo_tags.go
+  s_63cfe4bc05be83::t_8f84d3c758a59f 5-6,19-25,39,41-43,52-55,312-313,316-317,319,343-344,347-348,350,403,408,417,452-459,468,473,482,499,537
+backend/internal/data/repo/repo_users.go
+  s_63cfe4bc05be83::t_35f90a04dc813f 5,9,20-38,272,414
+docs/public/api/openapi-3.0.json
+  s_63cfe4bc05be83::t_07eff40f267d05 9561-9570,22702-22704,22768-22770,25709-25711,28863,28866,28980,28983,31245
+docs/public/api/openapi-3.0.yaml
+  s_63cfe4bc05be83::t_13af18af7ac9aa 5794-5799,14450-14451,14496-14497,16527-16528
+docs/public/api/swagger-2.0.json
+  s_63cfe4bc05be83::t_46692aed1ea475 8899-8904,21505-21507,21571-21573,24512-24514,27666,27669,27783,27786,30048
+docs/public/api/swagger-2.0.yaml
+  s_63cfe4bc05be83::t_12c7fe447a8529 5675-5676,5723-5724,7746-7747,17424-17427
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "92894bec14a90e5d449e525d7b278dbaed2459c4",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

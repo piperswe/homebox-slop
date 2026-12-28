@@ -1,0 +1,93 @@
+frontend/lib/api/classes/assets.ts
+  s_63cfe4bc05be83::t_63f48e415e982c 6,10-11
+frontend/components/App/CopyReportButton.vue
+  s_63cfe4bc05be83::t_29e7699e6f7a74 10,14-15,17-29,32-40,42-43,45-47,49-50,52,65-66
+frontend/components/App/ErrorReport.vue
+  s_63cfe4bc05be83::t_7d506e876ead69 25,37
+frontend/components/Entity/CreateModal.vue
+  s_63cfe4bc05be83::t_e08c44663408ce 185,196,213,222,931,1021,1029
+frontend/components/Entity/Selector.vue
+  s_63cfe4bc05be83::t_b5893e7ac7f2db 11
+frontend/components/Garage/EnergyForm.vue
+  s_93eba7114ca65c::t_dd504e6f845102 51,336-338
+frontend/components/Garage/EnergyPanel.vue
+  s_93eba7114ca65c::t_15211ee578dc2b 31-36,44,49,55,63,65,69,72,74,82-83,103-106,114-117,149,161-168,174,176-177,182,188-189,249,252-257,261,344-357,362
+frontend/components/Garage/IssueEvidencePicker.vue
+  s_63cfe4bc05be83::t_3e42f27ab1adc7 2,9,18-27,31-36,67,72
+frontend/components/Garage/IssueInspectionsPanel.vue
+  s_93eba7114ca65c::t_cfca4816dbc2c6 22-28,79-80,95-97,115-116,174,295
+frontend/components/Garage/IssuePanel.vue
+  s_63cfe4bc05be83::t_82d1715e8ee9f0 55,105-109,135-136,297,301,576
+frontend/components/Garage/RestorationPanel.vue
+  s_63cfe4bc05be83::t_b6bb593efd9bbf 504
+frontend/components/LabelTemplate/CreateModal.vue
+  s_63cfe4bc05be83::t_78aafa29e4c0f8 2-6
+frontend/components/Location/Tree/tree-state.ts
+  s_63cfe4bc05be83::t_9ff2bfa9d46f24 5-7,10-12,16-19,21,24,36-39,41
+frontend/components/Tag/Tree/tree-state.ts
+  s_63cfe4bc05be83::t_47c74eaffb51a3 1,5,8-11,13
+frontend/components/Template/CreateModal.vue
+  s_63cfe4bc05be83::t_c0df272290e6ef 2
+frontend/composables/use-confirm.ts
+  s_14d0f693315efd::t_409fbf70f6d996 12-13,31-35,40-42,70-74
+frontend/composables/use-connectivity.ts
+  s_63cfe4bc05be83::t_340714f1f5fc48 11,93-106
+frontend/composables/use-unavailable-offline.ts
+  s_63cfe4bc05be83::t_14469bd182d6b6 3,14-18,21,23
+frontend/lib/api/classes/backups.ts
+  s_63cfe4bc05be83::t_254637b4ca5983 34,37-38
+frontend/lib/api/classes/stats.ts
+  s_63cfe4bc05be83::t_020959880745ab 47,50
+frontend/lib/offline/monitor.ts
+  s_63cfe4bc05be83::t_c97f0c56fed6ae 16,63,65
+frontend/lib/pdf/is-pdf.ts
+  s_63cfe4bc05be83::t_bd910fa63bfd19 1-2,4-9
+frontend/locales/en.json
+  s_63cfe4bc05be83::t_d839aa26cf675c 1064
+frontend/pages/collection/index/entity-types.vue
+  s_63cfe4bc05be83::t_7bdf30d6b1d214 260
+frontend/pages/diagnostics.vue
+  s_63cfe4bc05be83::t_6dbb6e302e588d 51,81
+frontend/pages/label/[id].vue
+  s_63cfe4bc05be83::t_bdd7d0011c9526 2
+frontend/pages/no-collections.vue
+  s_63cfe4bc05be83::t_f789e7f7f6fd89 13-30,36
+frontend/pages/reports/search-index.vue
+  s_63cfe4bc05be83::t_466c71d359210c 15,31
+frontend/plugins/connectivity.client.ts
+  s_63cfe4bc05be83::t_8a9e6a086d1a94 20,26-42,54,59-60,62,101,111-112
+frontend/plugins/otel.client.ts
+  s_63cfe4bc05be83::t_e195a8b82e2311 20-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d8d0b1e6af389f6177107dcf1112207b05dc5a52",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_93eba7114ca65c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2badb-72e3-7fb1-9120-8c597acbd1e9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

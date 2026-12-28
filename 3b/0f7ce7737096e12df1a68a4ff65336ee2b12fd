@@ -1,0 +1,149 @@
+frontend/decoders/parsers/archive.ts
+  s_14d0f693315efd::t_5ec0ef45e0ae10 9,19-20,53,105
+.gitignore
+  s_14d0f693315efd::t_9f1ed017ed89b7 89-91
+  s_14d0f693315efd::t_b34d60a2316870 84-88
+backend/app/api/routes.go
+  s_14d0f693315efd::t_2bf9b008d93af8 665-667
+frontend/decoders/parsers/drawing.ts
+  s_14d0f693315efd::t_9b98ec4f3bf52b 259-265,267-271,273-284,286-292,294-299,301-304,307-319,321-333,336-346,348-349,351-381,383-404,407-408
+  s_14d0f693315efd::t_3e38fb9697a769 320
+  s_14d0f693315efd::t_5ad25c851e994f 334-335
+  s_14d0f693315efd::t_d3d3aa7c33b9a1 347
+  s_14d0f693315efd::t_3f8a06876dddbc 350
+  s_14d0f693315efd::t_3476ed275e1bc1 382
+frontend/test/fixtures/attachment-previews/run-gate.mjs
+  s_14d0f693315efd::t_b4a9efe2e4a330 37
+  s_14d0f693315efd::t_9f1ed017ed89b7 41-50
+  s_14d0f693315efd::t_163187a5ac06be 68-78,89-95,99
+frontend/pages/item/[id]/index.vue
+  s_14d0f693315efd::t_8e31802069f629 1090-1095
+  s_14d0f693315efd::t_0bef4eaabb5210 53,246-247,260,264-265,271,562-568,574,818
+  s_14d0f693315efd::t_dd7faf9765dc0c 1096-1101
+frontend/components/Item/VideoDialog.vue
+  s_14d0f693315efd::t_65d96f744dcbec 2,77
+  s_14d0f693315efd::t_dd7faf9765dc0c 19-22,24-29,32,60,78-82,85
+  s_14d0f693315efd::t_1b41c4173c9677 7,16,38,83-84,89
+  s_14d0f693315efd::t_9f1ed017ed89b7 23
+frontend/components/Item/DocumentPreviewButton.vue
+  s_14d0f693315efd::t_0bef4eaabb5210 7,17-25,29-45,50
+frontend/components/Item/AttachmentMesh.vue
+  s_14d0f693315efd::t_6610dbca7de96e 1-91
+frontend/decoders/parsers/structured.ts
+  s_14d0f693315efd::t_65323f585605d5 329-332
+frontend/test/e2e/attachment-previews.browser.spec.ts
+  s_14d0f693315efd::t_2bf9b008d93af8 49-51
+  s_14d0f693315efd::t_ff50c6620b1740 4-47,52-85,97-116,122-140,151-167,181-184,193
+  s_14d0f693315efd::t_85c44046291e81 206
+  s_14d0f693315efd::t_9f1ed017ed89b7 86-96
+  s_14d0f693315efd::t_8e31802069f629 117-121
+  s_14d0f693315efd::t_8890f0fca11c5c 175,180,191,194-205,207-288
+  s_14d0f693315efd::t_b4a9efe2e4a330 141-150,168-173,185-186,192
+  s_14d0f693315efd::t_29a3a8e818b798 1-3,48,174,176-179,187-190
+Taskfile.yml
+  s_14d0f693315efd::t_5ec0ef45e0ae10 139,228,231-236,263,265,272,368
+frontend/decoders/README.md
+  s_14d0f693315efd::t_0eba608d773f20 17,40,62-77,122-124
+  s_14d0f693315efd::t_b4a9efe2e4a330 27-31,127-132
+frontend/components/Item/ImageDialog.vue
+  s_14d0f693315efd::t_65d96f744dcbec 2,102
+  s_14d0f693315efd::t_9f1ed017ed89b7 38
+  s_14d0f693315efd::t_dd7faf9765dc0c 3,11,17-19,26-28,35-37,39-49,53-55,88,91-101,103-108,110,125
+frontend/lib/attachments/groups.test.ts
+  s_14d0f693315efd::t_ff50c6620b1740 13
+frontend/test/fixtures/attachment-previews/make-packages.py
+  s_14d0f693315efd::t_b4a9efe2e4a330 87-119
+frontend/lib/attachments/groups.ts
+  s_14d0f693315efd::t_0bef4eaabb5210 3,23
+frontend/components/ui/dialog-provider/utils.ts
+  s_14d0f693315efd::t_0bef4eaabb5210 1,88,90
+frontend/locales/en.json
+  s_14d0f693315efd::t_8890f0fca11c5c 369-370
+  s_14d0f693315efd::t_6610dbca7de96e 357-368,371-381
+frontend/test/fixtures/attachment-previews/probe-worker.mjs
+  s_14d0f693315efd::t_163187a5ac06be 51-54
+docs/src/content/docs/en/user-guide/items.mdx
+  s_14d0f693315efd::t_9f1ed017ed89b7 53-68
+frontend/composables/use-attachment-viewer-deletion.ts
+  s_14d0f693315efd::t_dd7faf9765dc0c 26
+frontend/lib/attachments/decoder-client.ts
+  s_14d0f693315efd::t_4c773b0231881b 1,3-105,107-145
+  s_14d0f693315efd::t_6010187e14f338 2,106
+frontend/test/fixtures/attachment-previews/README.md
+  s_14d0f693315efd::t_9f1ed017ed89b7 20-26
+frontend/components/Item/DecodedAttachment.vue
+  s_14d0f693315efd::t_65d96f744dcbec 141
+  s_14d0f693315efd::t_6610dbca7de96e 1-140,142-218
+backend/app/api/routes_spa_test.go
+  s_14d0f693315efd::t_2bf9b008d93af8 103
+frontend/components/Item/AttachmentsList.vue
+  s_14d0f693315efd::t_0bef4eaabb5210 75,81
+frontend/lib/attachments/preview-formats.ts
+  s_14d0f693315efd::t_6010187e14f338 251-303
+  s_14d0f693315efd::t_1b41c4173c9677 123-134,141,151-176,197,199,202,216-223
+frontend/pages/location/[id]/index/index.vue
+  s_14d0f693315efd::t_8e31802069f629 274-276
+  s_14d0f693315efd::t_0bef4eaabb5210 7,123-124,132,136-137,143,168-180,186,264,281
+frontend/lib/attachments/preview-containers.ts
+  s_14d0f693315efd::t_c8cbe993d751c1 1-22,29-100
+  s_14d0f693315efd::t_6fc85d3ea586dc 23-28
+frontend/decoders/parsers/office.ts
+  s_14d0f693315efd::t_5ec0ef45e0ae10 40-42,46-49,51-52,55-72,74
+frontend/decoders/check-assets.mjs
+  s_14d0f693315efd::t_8637524f32317b 24-51,59-61
+frontend/pages/location/[id]/index/edit.vue
+  s_14d0f693315efd::t_0bef4eaabb5210 13,369
+frontend/components/Item/DocumentDialog.vue
+  s_14d0f693315efd::t_65d96f744dcbec 2,104
+  s_14d0f693315efd::t_dd7faf9765dc0c 36-38,40-45,54,76-78,105-110,112-115,117-119
+  s_14d0f693315efd::t_9f1ed017ed89b7 39
+  s_14d0f693315efd::t_1b41c4173c9677 9,18,53
+  s_14d0f693315efd::t_b4a9efe2e4a330 27-30,111,116
+  s_14d0f693315efd::t_aef9e0115b1b6d 121
+frontend/lib/attachments/preview-formats.test.ts
+  s_14d0f693315efd::t_ff50c6620b1740 2,4-78,95-109,117
+  s_14d0f693315efd::t_6010187e14f338 1,3,110-116
+  s_14d0f693315efd::t_1b41c4173c9677 79-94
+frontend/components/Item/AttachmentInspector.vue
+  s_14d0f693315efd::t_6010187e14f338 292
+  s_14d0f693315efd::t_9f1ed017ed89b7 157
+  s_14d0f693315efd::t_8890f0fca11c5c 34,83,176,347-360
+  s_14d0f693315efd::t_65d96f744dcbec 2-3,390,414
+  s_14d0f693315efd::t_56ad0e64599186 1,4-24,26-33,35-82,84-136,138-144,147-150,153-156,158-175,177-219,226-229,244,249-265,268-288,293-346,361-389,391-393,395-413,415-417
+  s_14d0f693315efd::t_1b41c4173c9677 25,137,289-291
+  s_14d0f693315efd::t_b4a9efe2e4a330 145-146,151-152
+  s_14d0f693315efd::t_0eba608d773f20 220-225,230-243,245-248,266-267,394
+frontend/lib/attachments/preview-bytes.ts
+  s_14d0f693315efd::t_8890f0fca11c5c 17,24-27
+  s_14d0f693315efd::t_a2926e0e7fa136 1-16,18-23,28-145
+.gitattributes
+  s_14d0f693315efd::t_d598bd51d0caad 7-8
+.github/workflows/binaries-publish.yaml
+  s_14d0f693315efd::t_e15067665eff47 24,27
+.github/workflows/partial-frontend.yaml
+  s_14d0f693315efd::t_b93ac9a4313629 48-51
+.github/workflows/partial-wasm-build.yaml
+  s_14d0f693315efd::t_89fbe773318a71 16,23
+docs/src/content/docs/en/contribute/development/index.mdx
+  s_14d0f693315efd::t_9a42d3a3abb345 21-23
+frontend/decoders/build-assets.mjs
+  s_14d0f693315efd::t_f9e21190492ec4 2,89,105-125,127
+frontend/lib/attachments/preview-bytes.test.ts
+  s_14d0f693315efd::t_dc2ba4a1fe314b 1-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3b0f7ce7737096e12df1a68a4ff65336ee2b12fd",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

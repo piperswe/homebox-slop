@@ -1,0 +1,43 @@
+frontend/composables/use-defer.test.ts
+  s_63cfe4bc05be83::t_1159bf175ded36 1-63
+frontend/components/Garage/MeterForm.vue
+  s_63cfe4bc05be83::t_1c70b1bf17fad6 35-43
+frontend/components/Garage/ServiceEditor.vue
+  s_63cfe4bc05be83::t_3a2db0ad74cc44 116-119
+frontend/components/Maintenance/ListView.vue
+  s_63cfe4bc05be83::t_8a852aab5bb2a8 157,163,182-194
+frontend/components/global/CopyText.vue
+  s_63cfe4bc05be83::t_d93952e5dd97bf 10,45,96,98-118,121-145
+frontend/composables/use-defer.ts
+  s_63cfe4bc05be83::t_474f273b5fc5de 1-7,9-13,15-26
+frontend/composables/use-serial-entity-save.ts
+  s_63cfe4bc05be83::t_cef14d2bd83b7c 2,16
+frontend/lib/api/__test__/factories/index.ts
+  s_63cfe4bc05be83::t_6c8d389df9c91b 90,93
+frontend/lib/api/__test__/test-utils.ts
+  s_63cfe4bc05be83::t_2d58395f81e7cb 8,17,34-35
+frontend/lib/api/classes/maintenance.ts
+  s_63cfe4bc05be83::t_bad96b70e21102 28-32,35,37-38
+frontend/lib/diagnostics/probe.ts
+  s_63cfe4bc05be83::t_269ad51a84ad75 109,117-119,122
+frontend/test/e2e/dialog-state.browser.spec.ts
+  s_63cfe4bc05be83::t_52cba3172469e2 96-124
+frontend/test/e2e/session.ts
+  s_63cfe4bc05be83::t_e64538782a9da6 10-12,16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1767e3a3cb8cab388680e333640d3daae56982dc",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
