@@ -493,3 +493,89 @@ test("a failed sync-child save rolls back and the next save reaches the original
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   expect((await f.read(f.a)).syncChildEntityLocations).toBe(true);
 });
+
+test("location attachment metadata retries the refresh without repeating a committed update", async ({ page }) => {
+  const f = await fixture(page);
+  const entity = entityPath(f.location);
+  const uploaded = await page.request.post(`${entity}/attachments`, {
+    multipart: {
+      name: "Location metadata fixture",
+      file: { name: "location-metadata.txt", mimeType: "text/plain", buffer: Buffer.from("Synthetic location note") },
+    },
+  });
+  expect(uploaded.ok()).toBeTruthy();
+  const attachment = (await uploaded.json()).attachments[0];
+  const metadata = `${entity}/attachments/${attachment.id}/metadata`;
+  let writes = 0;
+  let failedLoad = false;
+  let failedRefresh = false;
+  await page.route(`**${metadata}`, async route => {
+    if (route.request().method() === "PATCH") writes++;
+    if (route.request().method() === "GET" && !failedLoad) {
+      failedLoad = true;
+      await route.abort("failed");
+    } else {
+      await route.continue();
+    }
+  });
+  await page.route(
+    url => url.pathname === entity,
+    async route => {
+      if (writes && !failedRefresh && route.request().method() === "GET") {
+        failedRefresh = true;
+        await route.abort("failed");
+      } else {
+        await route.continue();
+      }
+    }
+  );
+
+  await page.goto(`/location/${f.location}/edit`);
+  await page.locator(`#attachment-${attachment.id}`).getByRole("button", { name: "Edit", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Attachment Edit" });
+  await expect(dialog.getByRole("alert")).toContainText("Could not load attachment details");
+  await dialog.getByRole("button", { name: /Reload/ }).click();
+  await dialog.getByRole("textbox", { name: "Attachment Title" }).fill("Updated metadata title");
+  await dialog.getByRole("button", { name: "Update", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText("Changes were saved");
+  await dialog.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(`#attachment-${attachment.id}`)).toContainText("Updated metadata title");
+  expect(writes).toBe(1);
+  const stored = await page.request.get(metadata);
+  expect((await stored.json()).title).toBe("Updated metadata title");
+});
+
+test("location deletion only navigates after a 204 response", async ({ page }) => {
+  const f = await fixture(page);
+  const types = await (await page.request.get("/api/v1/entity-types")).json();
+  const created = await page.request.post("/api/v1/entities", {
+    data: {
+      name: "Empty disposable location",
+      entityTypeId: types.find((type: { isLocation: boolean }) => type.isLocation).id,
+      quantity: 1,
+    },
+  });
+  expect(created.ok()).toBeTruthy();
+  const { id } = await created.json();
+  let attempts = 0;
+  await page.route(`**${entityPath(id)}`, async route => {
+    if (route.request().method() !== "DELETE") return route.continue();
+    attempts++;
+    if (attempts === 1) return route.fulfill({ status: 200, contentType: "text/html", body: "<html></html>" });
+    await route.continue();
+  });
+  const path = `/location/${id}`;
+  await page.goto(path);
+  const deleteLocation = () => page.getByRole("button", { name: "Delete", exact: true }).click();
+  await deleteLocation();
+  await confirm(page).click();
+  await expect.poll(() => attempts).toBe(1);
+  await expect(page).toHaveURL(path);
+  await expect(page.getByText("Failed to delete location", { exact: false }).first()).toBeVisible();
+  await deleteLocation();
+  await confirm(page).click();
+  await expect(page).toHaveURL("/locations");
+  expect((await page.request.get(entityPath(id))).status()).toBe(404);
+  expect((await page.request.get(entityPath(f.location))).status()).toBe(200);
+});

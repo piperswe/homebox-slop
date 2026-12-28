@@ -6,6 +6,8 @@
       "attachmentVendor": "Attachment vendor", "attachmentPlatform": "Attachment platform", "attachmentOS": "Attachment OS",
       "attachmentOSVersion": "Attachment OS version", "attachmentArchitecture": "Attachment architecture"
     },
+    "load_failed": "Could not load attachment details.",
+    "refresh_after_save_failed": "Changes were saved, but the attachment list could not be refreshed.",
     "no_matches": "No attachments match these filters.",
     "groups": {
       "general": "General",
@@ -1016,6 +1018,7 @@
                 "sheet_labels": "Sheet Labels",
                 "continuous_labels": "Continuous Rolls",
                 "die_cut_labels": "Die-Cut Labels",
+                "tape_hint": "Tape height and resolution are fixed. Set the minimum label length.",
                 "continuous_hint": "Width is fixed by media. Set your desired label length.",
                 "die_cut_hint": "Dimensions are fixed by the selected label size.",
                 "two_color": "Black/Red",
@@ -1036,6 +1039,7 @@
                 "auto_length_description": "The label grows to fit its text. The width is the minimum length."
             },
             "validation": {
+                "invalid_settings": "Check the template name, description, dimensions, resolution, and output format.",
                 "name_required": "Template name is required"
             },
             "toast": {
@@ -1061,6 +1065,7 @@
                 "import_failed": "Failed to import label template"
             },
             "editor": {
+                "confirm_discard": "Discard the unsaved changes to this label template?",
                 "title": "Edit Label Template",
                 "toolbar": {
                     "add_text": "Add Text",
@@ -1097,6 +1102,8 @@
                     "content": "Content Source"
                 },
                 "barcode_sources": {
+                    "location_name": "Location name",
+                    "page_url": "Entity page URL",
                     "item_url": "Item URL",
                     "location_url": "Location URL",
                     "asset_url": "Asset URL",
@@ -1206,6 +1213,7 @@
                 "design": "Design",
                 "inspector": "Inspector",
                 "sheet": {
+                    "invalid": "Check the sheet dimensions, row and column counts, margins, gaps, and print offsets.",
                     "columns": "Columns",
                     "custom_hint": "Custom layout for this template. Reset to go back to the preset's measurements.",
                     "disabled_hint": "Turn on to print several labels per page in PDFs, using your sheet's measurements.",
@@ -3376,6 +3384,7 @@
     "languages.en@pirate": "English (Pirate)",
     "languages.sr-RS": "Serbian (Serbia)",
     "locations": {
+        "list_value": "Listed inventory value",
         "child_locations": "Child Locations",
         "collapse_tree": "Collapse Tree",
         "expand_tree": "Expand Tree",
@@ -3793,6 +3802,8 @@
             "account_deleted": "Your account has been deleted.",
             "api_key_created": "API key created.",
             "api_key_deleted": "API key revoked.",
+            "failed_api_key_load": "Could not load API keys.",
+            "api_key_invalid_expiry": "Select a valid expiration date.",
             "failed_api_key_create": "Failed to create API key.",
             "failed_api_key_delete": "Failed to revoke API key.",
             "failed_change_password": "Failed to change password.",
@@ -3941,6 +3952,8 @@
         "unsupported": "AR scanning is not supported in this browser"
     },
     "tags": {
+        "name_required": "Enter a tag name.",
+        "ancestors": "Parent tags",
         "no_results": "No Tags Found",
         "tag_delete_confirm": "Are you sure you want to delete this tag? This action cannot be undone.",
         "toast": {
@@ -4306,6 +4319,9 @@
         }
     },
     "garage_parts": {
+      "inventory_load_failed": "Could not load inventory items.",
+      "history_load_failed": "Could not load installation history.",
+      "choose_valid_part": "Choose an eligible part for every installation change.",
       "title": "Components",
       "parts_and_supplies": "Parts and supplies",
       "find_inventory": "Search inventory",
