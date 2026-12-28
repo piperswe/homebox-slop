@@ -12,6 +12,10 @@ Please follow these guidelines when contributing:
 - Keep the GitHub issue status current for every issue you work on. Set it to **In progress** when work starts and **In review** when the pull request opens. Return it to **In progress** if you resume implementation.
 - After merge, verify that each resolved issue is closed as **Done**. Leave unresolved issues open with their actual status. Use the issue status field shown on GitHub and verify each change.
 
+## UI Changes
+- When developing new UIs, take screenshots and review them to verify the UI looks as intended.
+- Include screenshots of the new or updated UI in every pull request that adds or changes a UI.
+
 ## Required Before Each Commit
 - Generate Swagger Files: `task swag --force`
 - Generate JS API Client: `task typescript-types --force`
