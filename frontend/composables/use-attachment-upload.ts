@@ -156,11 +156,20 @@ export function useAttachmentUploadWithChoice(entityKind: "item" | "location" = 
     retryIndex ??= await fileRetryKey(id, file, type, customCategoryId, primary, requestTenant);
     if (!isCurrent()) return result;
     keptBothKeys.set(retryIndex, { key, expires: Date.now() + 24 * 60 * 60 * 1000 });
-    const kept = await api.items.attachments.add(id, file, file.name, details ? null : type, primary, signal, tenant, {
-      details,
-      deduplicate: false,
-      idempotencyKey: key,
-    });
+    const kept = await api.items.attachments.add(
+      id,
+      file,
+      file.name,
+      details ? null : type,
+      primary,
+      signal,
+      requestTenant,
+      {
+        details,
+        deduplicate: false,
+        idempotencyKey: key,
+      }
+    );
     if (uploadRetryResolved(kept)) keptBothKeys.delete(retryIndex);
     return kept;
   }

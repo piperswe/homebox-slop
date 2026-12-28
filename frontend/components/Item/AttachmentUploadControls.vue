@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { isVideoFile } from "~/lib/attachments/media";
   import { useI18n } from "vue-i18n";
   import ItemAttachmentCategoryPicker from "~/components/Item/AttachmentCategoryPicker.vue";
   import type { AttachmentSuggestion } from "~/lib/attachments/organization";
@@ -48,6 +49,12 @@
     pending.value = [];
   });
 
+  watch(
+    () => route.params.id,
+    () => {
+      explicitCategory.value = false;
+    }
+  );
   function dropFiles(event: DragEvent) {
     const files = Array.from(event.dataTransfer?.files ?? []);
     if (!files.length) return;
@@ -109,13 +116,9 @@
   const fileInput = ref<HTMLInputElement>();
 
   function inferredCategory(files: File[], type: AttachmentTypes) {
-    if (
-      !explicitCategory.value &&
-      !customCategoryId.value &&
-      files.length &&
-      files.every(file => file.type.startsWith("video/") || /\.(mp4|mov|webm|m4v|ogv)$/i.test(file.name))
-    )
+    if (!explicitCategory.value && !customCategoryId.value && files.length && files.every(isVideoFile)) {
       return AttachmentTypes.Video;
+    }
     return type;
   }
 
