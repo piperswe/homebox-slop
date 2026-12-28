@@ -19,7 +19,7 @@ func (a *app) setupLogger() {
 	}
 
 	level, err := zerolog.ParseLevel(a.conf.Log.Level)
-	if err != nil {
+	if err != nil || level == zerolog.NoLevel {
 		log.Error().Err(err).Str("level", a.conf.Log.Level).Msg("invalid log level, falling back to info")
 		zerolog.SetGlobalLevel(zerolog.InfoLevel)
 	} else {

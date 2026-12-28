@@ -163,7 +163,7 @@ func writeInvoiceDetails(ctx context.Context, tx *ent.Tx, invoice uuid.UUID, inp
 		if err != nil {
 			return err
 		}
-		answers, err := json.Marshal(line.Answers)
+		answers, err := json.Marshal(serviceAnswers(line.Answers))
 		if err != nil {
 			return err
 		}
@@ -199,6 +199,7 @@ func readInvoiceDetails(ctx context.Context, db *ent.Client, invoice uuid.UUID) 
 		if err := json.Unmarshal([]byte(row.Answers), &line.Answers); err != nil {
 			return nil, err
 		}
+		line.Answers = serviceAnswers(line.Answers)
 		if err := detail.ValidateReceipt(line.Answers, garage.ServiceBreakdown{}); err != nil {
 			return nil, err
 		}

@@ -231,11 +231,35 @@ func saveRestorationTask(ctx context.Context, tx *ent.Tx, gid, projectID, id uui
 		SetStatus(in.Status).SetProgress(in.Progress).SetStorageLabel(in.StorageLabel).SetPartWanted(in.PartWanted).
 		SetSourcing(in.Sourcing).SetReversal(in.Reversal).SetPrivateNotes(in.PrivateNotes).SetPlanningCurrency(currency).
 		AddRevision(1).SetUpdatedAt(now)
-	write.ClearIssueID().SetNillableIssueID(in.IssueID)
-	write.ClearVisitID().SetNillableVisitID(in.VisitID)
-	write.ClearPartID().SetNillablePartID(in.PartID)
-	write.ClearLocationID().SetNillableLocationID(in.LocationID)
-	write.ClearEstimateMinor().SetNillableEstimateMinor(in.EstimateMinor)
-	write.ClearCommitmentMinor().SetNillableCommitmentMinor(in.CommitmentMinor)
+	if in.IssueID == nil {
+		write.ClearIssueID()
+	} else {
+		write.SetIssueID(*in.IssueID)
+	}
+	if in.VisitID == nil {
+		write.ClearVisitID()
+	} else {
+		write.SetVisitID(*in.VisitID)
+	}
+	if in.PartID == nil {
+		write.ClearPartID()
+	} else {
+		write.SetPartID(*in.PartID)
+	}
+	if in.LocationID == nil {
+		write.ClearLocationID()
+	} else {
+		write.SetLocationID(*in.LocationID)
+	}
+	if in.EstimateMinor == nil {
+		write.ClearEstimateMinor()
+	} else {
+		write.SetEstimateMinor(*in.EstimateMinor)
+	}
+	if in.CommitmentMinor == nil {
+		write.ClearCommitmentMinor()
+	} else {
+		write.SetCommitmentMinor(*in.CommitmentMinor)
+	}
 	return write.Save(ctx)
 }

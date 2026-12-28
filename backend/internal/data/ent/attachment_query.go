@@ -302,8 +302,9 @@ func (_q *AttachmentQuery) Clone() *AttachmentQuery {
 		withEntity:    _q.withEntity.Clone(),
 		withThumbnail: _q.withThumbnail.Clone(),
 		// clone intermediate query.
-		sql:  _q.sql.Clone(),
-		path: _q.path,
+		sql:     _q.sql.Clone(),
+		path:    _q.path,
+		withFKs: _q.withFKs,
 	}
 }
 
@@ -681,6 +682,9 @@ func (_s *AttachmentSelect) sqlScan(ctx context.Context, root *AttachmentQuery, 
 	}
 	rows := &sql.Rows{}
 	query, args := selector.Query()
+	if err := selector.Err(); err != nil {
+		return err
+	}
 	if err := _s.driver.Query(ctx, query, args, rows); err != nil {
 		return err
 	}

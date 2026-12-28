@@ -51,6 +51,9 @@ func elmExchange(ctx context.Context, port io.Writer, input *bufio.Reader, comma
 		}
 		b, err := input.ReadByte()
 		if err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return "", ctxErr
+			}
 			return "", ErrSourceConnect
 		}
 		if b == '>' {

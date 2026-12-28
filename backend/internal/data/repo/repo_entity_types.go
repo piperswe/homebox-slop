@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -14,6 +15,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 )
 
+var ErrEntityTypeInUse = errors.New("entity type is in use")
+
 type EntityTypeRepository struct {
 	db  *ent.Client
 	bus *eventbus.EventBus
@@ -21,19 +24,19 @@ type EntityTypeRepository struct {
 
 type (
 	EntityTypeCreate struct {
-		Name              string     `json:"name"`
+		Name              string     `json:"name"                        validate:"required,max_bytes=255"`
 		IsLocation        bool       `json:"isLocation"`
 		Color             *string    `json:"color,omitempty"             extensions:"x-nullable,x-omitempty"`
-		Icon              *string    `json:"icon,omitempty"              extensions:"x-nullable,x-omitempty"`
+		Icon              *string    `json:"icon,omitempty"              validate:"omitempty,max_bytes=255"  extensions:"x-nullable,x-omitempty"`
 		DefaultTemplateID *uuid.UUID `json:"defaultTemplateId,omitempty"`
 	}
 
 	EntityTypeUpdate struct {
 		ID                uuid.UUID  `json:"id"`
-		Name              string     `json:"name"`
+		Name              string     `json:"name"                        validate:"required,max_bytes=255"`
 		IsLocation        bool       `json:"isLocation"`
 		Color             *string    `json:"color,omitempty"             extensions:"x-nullable,x-omitempty"`
-		Icon              *string    `json:"icon,omitempty"              extensions:"x-nullable,x-omitempty"`
+		Icon              *string    `json:"icon,omitempty"              validate:"omitempty,max_bytes=255"  extensions:"x-nullable,x-omitempty"`
 		DefaultTemplateID *uuid.UUID `json:"defaultTemplateId,omitempty"`
 	}
 
@@ -120,7 +123,13 @@ func (r *EntityTypeRepository) Create(ctx context.Context, gid uuid.UUID, data E
 		}
 	}
 
-	q := r.db.EntityType.Create().
+	tx, err := r.db.Tx(ctx)
+	if err != nil {
+		return EntityTypeSummary{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	q := tx.EntityType.Create().
 		SetName(data.Name).
 		SetIsLocation(data.IsLocation).
 		SetNillableColor(normalizedColor).
@@ -133,6 +142,19 @@ func (r *EntityTypeRepository) Create(ctx context.Context, gid uuid.UUID, data E
 
 	et, err := q.Save(ctx)
 	if err != nil {
+		return EntityTypeSummary{}, err
+	}
+
+	if data.DefaultTemplateID != nil && *data.DefaultTemplateID != uuid.Nil {
+		et, err = tx.EntityType.Query().
+			Where(entitytype.ID(et.ID), entitytype.HasGroupWith(group.ID(gid))).
+			WithDefaultTemplate().
+			Only(ctx)
+		if err != nil {
+			return EntityTypeSummary{}, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
 		return EntityTypeSummary{}, err
 	}
 
@@ -267,6 +289,9 @@ func (r *EntityTypeRepository) Delete(ctx context.Context, gid uuid.UUID, id uui
 			entitytype.ID(id),
 			entitytype.HasGroupWith(group.ID(gid)),
 		).Exec(ctx)
+	if ent.IsConstraintError(err) {
+		return ErrEntityTypeInUse
+	}
 	if err != nil {
 		return err
 	}

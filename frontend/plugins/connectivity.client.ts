@@ -17,11 +17,29 @@ import {
   offlineSession,
   onReconnect,
   publishStatus,
+  publishConfirmedOnline,
   staleData,
 } from "~~/composables/use-connectivity";
 import { emitServerEvent, ServerEvent } from "~~/composables/use-server-events";
 
 const UNREACHABLE_KEY = "hb.offline.unreachable";
+
+function readSessionFlag(key: string): string | null {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeSessionFlag(key: string, value: string | null) {
+  try {
+    if (value === null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, value);
+  } catch {
+    // Current state is held by this page when browser storage is unavailable.
+  }
+}
 export const NETWORK_ONLY_KEY = "hb.offline.network-only-until";
 
 export default defineNuxtPlugin({
@@ -33,14 +51,15 @@ export default defineNuxtPlugin({
     const statusUrl = `${base}api/v1/status`;
     const t = (key: string) => (nuxtApp.$i18nGlobal as { t: (k: string) => string }).t(key);
 
+    let networkOnlyUntil = Number(readSessionFlag(NETWORK_ONLY_KEY));
     const monitor = createMonitor({
       probe: () => probeServer(window.fetch.bind(window), statusUrl),
       browserOnline: () => navigator.onLine,
       visible: () => document.visibilityState === "visible",
-      startUnreachable: sessionStorage.getItem(UNREACHABLE_KEY) === "1",
+      startUnreachable: readSessionFlag(UNREACHABLE_KEY) === "1",
+      onConfirmedOnline: publishConfirmedOnline,
       onChange(status, previous) {
-        if (status === "online") sessionStorage.removeItem(UNREACHABLE_KEY);
-        else sessionStorage.setItem(UNREACHABLE_KEY, "1");
+        writeSessionFlag(UNREACHABLE_KEY, status === "online" ? null : "1");
         publishStatus(status, previous);
       },
     });
@@ -79,7 +98,7 @@ export default defineNuxtPlugin({
         clearCaches: () => clearInventoryCaches(),
         session: offlineSession,
         adopted: () => void nuxtApp.runWithContext(download),
-        networkOnly: () => Number(sessionStorage.getItem(NETWORK_ONLY_KEY)) > Date.now(),
+        networkOnly: () => networkOnlyUntil > Date.now(),
         notify(kind) {
           if (kind === "stale") {
             toast.error(t("offline.stale_data"), {
@@ -89,7 +108,8 @@ export default defineNuxtPlugin({
                 label: t("offline.reload"),
                 onClick: () => {
                   // Wait for the server itself, however slow, not the cache.
-                  sessionStorage.setItem(NETWORK_ONLY_KEY, String(Date.now() + 60_000));
+                  networkOnlyUntil = Date.now() + 60_000;
+                  writeSessionFlag(NETWORK_ONLY_KEY, String(networkOnlyUntil));
                   window.location.reload();
                 },
               },

@@ -39,7 +39,10 @@ type BMW struct {
 
 func NewBMW(budget *BMWBudget) BMW {
 	client := adapterHTTPClient()
-	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport := &http.Transport{Proxy: http.ProxyFromEnvironment}
+	if defaults, ok := http.DefaultTransport.(*http.Transport); ok && defaults != nil {
+		transport = defaults.Clone()
+	}
 	// Use one HTTP/1 connection per attempt so the transport will not retry an
 	// idempotent GET beneath the per-request budget.
 	transport.DisableKeepAlives = true
@@ -126,7 +129,9 @@ func (b BMW) get(ctx context.Context, path, token string, out any) error {
 	case http.StatusUnauthorized, http.StatusForbidden:
 		return ErrConsent
 	case http.StatusTooManyRequests:
-		return b.budget.throttle(ctx, res.Header.Get("Retry-After"), b.now())
+		persist, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		return b.budget.throttle(persist, res.Header.Get("Retry-After"), b.now())
 	default:
 		return fmt.Errorf("source returned HTTP %d", res.StatusCode)
 	}

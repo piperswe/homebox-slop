@@ -32,28 +32,38 @@
   let opened: OpenPdf | undefined;
   let closed = false;
 
+  function dispose() {
+    const current = opened;
+    opened = undefined;
+    return current?.destroy().catch(error => {
+      console.debug("[pdf] failed to dispose the viewer", error);
+    });
+  }
+
   onMounted(async () => {
     try {
       opened = await openPdf(props.src, runtimeConfig.app.baseURL);
       if (closed) {
-        await opened.destroy();
+        await dispose();
         return;
       }
 
-      opened.task.onPassword = () => {
+      const current = opened;
+      current.task.onPassword = () => {
         failure.value = "password_protected";
-        opened?.destroy();
+        void dispose();
       };
 
-      const document = await opened.task.promise;
+      const document = await current.task.promise;
       const { width, height } = (await document.getPage(1)).getViewport({
         scale: 1,
       });
-      if (closed) return;
+      if (closed || opened !== current) return;
 
       firstPageRatio.value = height / width;
       pdf.value = document;
     } catch (error) {
+      void dispose();
       if (closed || failure.value) return;
       console.error("failed to open PDF", error);
       failure.value = "load_failed";
@@ -62,7 +72,7 @@
 
   onBeforeUnmount(() => {
     closed = true;
-    opened?.destroy();
+    void dispose();
   });
 </script>
 

@@ -787,7 +787,7 @@ func withInterceptors[V Value](ctx context.Context, q Query, qr Querier, inters 
 	}
 	vt, ok := rv.(V)
 	if !ok {
-		return v, fmt.Errorf("unexpected type %T returned from %T. expected type: %T", vt, q, v)
+		return v, fmt.Errorf("unexpected type %T returned from %T. expected type: %T", rv, q, v)
 	}
 	return vt, nil
 }
@@ -817,7 +817,7 @@ func scanWithInterceptors[Q1 ent.Query, Q2 interface {
 		return err
 	}
 	switch rv2 := reflect.ValueOf(vv); {
-	case rv.IsNil(), rv2.IsNil(), rv.Kind() != reflect.Pointer:
+	case rv.Kind() != reflect.Pointer, rv.IsNil(), nilReflectValue(rv2):
 	case rv.Type() == rv2.Type():
 		rv.Elem().Set(rv2.Elem())
 	case rv.Elem().Type() == rv2.Type():

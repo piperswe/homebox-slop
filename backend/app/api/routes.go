@@ -657,6 +657,10 @@ func notFoundHandler(fsys fs.FS, base string) errchain.HandlerFunc {
 			err = tryRead(fsys, "static/public", filePath, w)
 		}
 		if err != nil {
+			if strings.HasPrefix(path.Clean(filePath), "/_nuxt/") {
+				http.NotFound(w, r)
+				return nil
+			}
 			// SPA fallback: serve patched index.html
 			if indexHTML == nil {
 				http.Error(w, "index.html not available", http.StatusInternalServerError)

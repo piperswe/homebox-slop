@@ -132,6 +132,9 @@ func (r *GarageRepository) ApplyDisposition(ctx context.Context, tx *ent.Tx, gid
 		}
 		update.ClearSoldDate()
 	}
+	if in.Kind != garage.DispositionSale {
+		update.SetSoldTo("").SetSoldNotes("")
+	}
 	if err := disconnectCables(ctx, tx.Client(), gid, itemID, nil); err != nil {
 		return uuid.Nil, err
 	}
@@ -157,6 +160,7 @@ func (r *GarageRepository) ClearDisposition(ctx context.Context, tx *ent.Tx, gid
 	}
 	err = tx.Entity.UpdateOneID(itemID).SetGarageDispositionKind("").SetGarageDispositionPrecision("").
 		SetGarageDispositionDate("").SetGarageDispositionNotes("").ClearSoldDate().SetSoldPrice(0).
+		SetSoldTo("").SetSoldNotes("").
 		SetGarageSalePriceKnown(false).Exec(ctx)
 	if err != nil {
 		return uuid.Nil, err

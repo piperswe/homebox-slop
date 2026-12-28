@@ -333,7 +333,7 @@ func resolveScheduleTarget(ctx context.Context, db *ent.Client, gid, itemID uuid
 		role := rule.Target.RoleID
 		roleID = &role
 	}
-	return roleID, customID, checkServiceRole(ctx, db, itemID, definition, roleID, nil)
+	return roleID, customID, checkServiceRole(ctx, db, itemID, definition, roleID, nil, nil)
 }
 
 func optionalScheduleID(value *uuid.UUID) uuid.UUID {

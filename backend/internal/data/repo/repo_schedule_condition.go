@@ -57,7 +57,7 @@ func (view ScheduleConditionView) observation() garage.ServiceConditionObservati
 func scheduleConditionView(row *ent.ScheduleConditionReport) ScheduleConditionView {
 	return ScheduleConditionView{ID: row.ID, Revision: row.Revision, ScheduleConditionSettings: ScheduleConditionSettings{
 		RoleID: row.RoleID, VisitID: row.VisitID, Signal: row.Signal, Date: row.Date, Order: row.DayOrder, Value: row.Value, Unit: row.Unit,
-		Method: row.Method, Source: row.Source, IndicatedDue: row.IndicatedDue, AfterService: row.AfterService, Verified: row.Verified,
+		Method: row.Method, Source: row.Source, IndicatedDue: row.IndicatedDue, AfterService: row.AfterService && row.VisitID != nil, Verified: row.Verified,
 	}}
 }
 

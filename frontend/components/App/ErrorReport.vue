@@ -22,6 +22,8 @@
   });
 
   const report = () => formatCrashReport(props.details, { app: buildId, server: server.value });
+  const reportSource = computed(() => [props.details, server.value]);
+  const diagnosticsURL = useAppBase().replace(/\/?$/, "/") + "diagnostics";
 </script>
 
 <template>
@@ -32,7 +34,7 @@
     <div class="flex flex-wrap justify-center gap-2">
       <Button type="button" @click="emit('retry')">{{ $t("components.app.error_boundary.retry") }}</Button>
       <Button type="button" variant="secondary" @click="emit('home')">{{ $t("global.return_home") }}</Button>
-      <CopyReportButton :label="$t('components.app.error_boundary.copy')" :text="report" />
+      <CopyReportButton :label="$t('components.app.error_boundary.copy')" :text="report" :source="reportSource" />
     </div>
 
     <details class="rounded-md border bg-background p-3 text-left text-sm">
@@ -63,6 +65,6 @@
       </dl>
     </details>
 
-    <NuxtLink to="/diagnostics" class="text-sm underline">{{ $t("diagnostics.title") }}</NuxtLink>
+    <a :href="diagnosticsURL" class="text-sm underline">{{ $t("diagnostics.title") }}</a>
   </section>
 </template>

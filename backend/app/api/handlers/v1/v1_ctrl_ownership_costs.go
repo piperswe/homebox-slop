@@ -284,7 +284,7 @@ func (ctrl *V1Controller) HandleBuyerHistoryDownload() errchain.HandlerFunc {
 		}
 		in, err := adapters.DecodeBody[services.GarageBuyerDownload](r)
 		if err != nil {
-			return err
+			return serviceError(err)
 		}
 		content, name, mime, err := ctrl.svc.Garage.GarageBuyerExport(services.NewContext(r.Context()), item, in, time.Now())
 		if err != nil {

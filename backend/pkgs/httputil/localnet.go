@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"syscall"
 	"time"
@@ -20,7 +21,8 @@ func RejectNonLocalNetwork(isLocal func(net.IP) bool) func(string, string, sysca
 		if err != nil {
 			return err
 		}
-		if ip := net.ParseIP(host); ip == nil || !isLocal(ip) {
+		ip, err := netip.ParseAddr(host)
+		if err != nil || !isLocal(net.IP(ip.AsSlice())) {
 			return fmt.Errorf("refusing insecure http connection to non-local address %s: use https", host)
 		}
 		return nil

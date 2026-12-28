@@ -323,7 +323,7 @@ func explicitAccessoryKind(kind, query string) string {
 	target := kind
 	for _, word := range normWords(head) {
 		term := normalTerm(word)
-		if allowed[term] && oneOf(term, "lens", "case", "bag", "battery", "strap", "mount", "stand", "remote", "nozzle") {
+		if allowed[term] && oneOf(term, "lens", "case", "bag", "battery", "strap", "mount", "stand", "remote", "nozzle", termCharger) {
 			target = "accessory:" + term
 		}
 	}
@@ -361,7 +361,7 @@ func suffixHasAccessory(suffix string, rule objectClass) bool {
 	terms := termSet(suffix)
 	for _, neg := range rule.negative {
 		for word := range termSet(neg) {
-			if terms[word] && oneOf(word, "lens", "case", "bag", "battery", "strap", "mount", "stand", "remote", "nozzle") {
+			if terms[word] && oneOf(word, "lens", "case", "bag", "battery", "strap", "mount", "stand", "remote", "nozzle", termCharger) {
 				return true
 			}
 		}
@@ -418,7 +418,7 @@ type objectClass struct {
 var objectClasses = map[string]objectClass{
 	"tv":              {[]string{"television", "tv", "oled tv", "crt tv"}, []string{"tv console", "tv stand", "receiver", "streaming", "remote", termCable, "monitor", "carton", "player"}, -1},
 	"tool-case":       {[]string{"tool chest", "tool case", "toolbox", "tool box", "packout", "modular cases"}, nil, -1},
-	"power-tool":      {[]string{"cordless", "electric", "drill", "impact driver", "angle grinder", "power saw", "blower", "lawn mower", "pressure washer", "yard tool", "chainsaw", "rotary tool", "power tool"}, []string{termCharger, "battery pack", "manual", "screwdriver", "hand truck", "tool chest", "loppers", "rake", "sawhorses"}, -1},
+	"power-tool":      {[]string{"cordless", "electric", "drill", "impact driver", "angle grinder", "power saw", "blower", "lawn mower", "pressure washer", "yard tool", "chainsaw", "rotary tool", "power tool"}, []string{termCharger, "case", "battery pack", "manual", "screwdriver", "hand truck", "tool chest", "loppers", "rake", "sawhorses"}, -1},
 	kindCameraCharger: {[]string{"camera battery charger", "camera charger"}, []string{"battery charger", termCharger, "charging cable"}, -.65},
 	"filament-dryer":  {[]string{"filament dryer", "filament dehydrator", "dry box", "drybox"}, nil, -1},
 	"storage":         {[]string{"nas", "diskstation", "storage server", "network storage"}, []string{"switch", "router", "network device", "access point"}, -1},
@@ -441,7 +441,7 @@ func kindEvidence(kind string, row *ent.Entity) float64 {
 	// Exceptions encode explicit target type rather than any incidental mention.
 	switch kind {
 	case "tv":
-		if !oneOf(n, "oled", "crt", "television") && oneOf(normPhrase(row.Description), "streaming media player", "streaming and media player", "media streamer", "streaming device", "av receiver") {
+		if !oneOf(n, "oled", "crt", "television", "tv") && oneOf(normPhrase(row.Description), "streaming media player", "streaming and media player", "media streamer", "streaming device", "av receiver") {
 			return -1
 		}
 	case "power-tool":
@@ -466,14 +466,8 @@ func kindEvidence(kind string, row *ent.Entity) float64 {
 				return 1
 			}
 		}
-	case kindPowerSupply, "storage":
-		if oneOf(n, objectClasses[kind].positive...) {
-			return 1
-		}
-		if kind == "storage" && oneOf(normPhrase(row.Description), "router", "network switch", "network gateway", "firewall") {
-			return -1
-		}
 	}
+
 	rule, ok := objectClasses[kind]
 	if !ok {
 		return 0
@@ -489,13 +483,23 @@ func kindEvidence(kind string, row *ent.Entity) float64 {
 	if oneOf(n, rule.positive...) {
 		return 1
 	}
+	if kind == "storage" && oneOf(normPhrase(row.Description), "router", "network switch", "network gateway", "firewall") {
+		return -1
+	}
 	return 0
 }
 
 func deviceBundle(kind, name string, rule objectClass) bool {
 	head := accessoryHead(name)
-	return hasAccessoryModifier(kind, name) && oneOf(head, rule.positive...) &&
-		explicitAccessoryKind(kind, head) == kind && !oneOf(head, rule.negative...)
+	if oneOf(head, "mount", "stand") || !oneOf(head, rule.positive...) ||
+		explicitAccessoryKind(kind, head) != kind || oneOf(head, rule.negative...) {
+		return false
+	}
+	if kind == kindPowerSupply || kind == "storage" {
+		suffix := strings.TrimSpace(strings.TrimPrefix(normPhrase(name), head))
+		return strings.HasPrefix(suffix, "with ") && oneOf(suffix, rule.negative...)
+	}
+	return hasAccessoryModifier(kind, name)
 }
 
 // Do not confuse a product with its empty packaging or documentation.

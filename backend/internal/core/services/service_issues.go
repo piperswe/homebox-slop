@@ -117,6 +117,7 @@ func (s *GarageService) SaveIssueFollowup(ctx Context, itemID, parentID, id uuid
 }
 
 func (s *GarageService) SaveIssueChecklist(ctx Context, itemID, id uuid.UUID, in repo.IssueChecklistInput, now time.Time) (IssueWriteResult, error) {
+	in = in.Normalized()
 	payload := issueResourceWrite[repo.IssueChecklistInput]{ItemID: itemID, RecordID: id, Input: in}
 	result, err := s.usageCommand(ctx, now, "m9_SaveIssueChecklist", in.RequestKey, payload, func(tx *ent.Tx) (uuid.UUID, error) {
 		return s.repos.Garage.SaveIssueChecklist(ctx, tx, ctx.GID, itemID, id, in, now)

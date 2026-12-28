@@ -74,11 +74,24 @@ var foldPool = sync.Pool{
 		// combining marks, e.g. "İ" -> "i" + U+0307), and recompose.
 		return transform.Chain(
 			norm.NFD, runes.Remove(runes.In(unicode.Mn)), norm.NFC,
-			cases.Fold(),
+			cases.Fold(), runes.Map(foldCherokee),
 			norm.NFD, runes.Remove(runes.In(unicode.Mn)),
 			norm.NFC,
 		)
 	},
+}
+
+// Unicode's canonical folds for Cherokee use uppercase. The x/text tables
+// can produce the lowercase form for these pairs, so normalize that form.
+func foldCherokee(r rune) rune {
+	switch {
+	case r >= '\uAB70' && r <= '\uABBF':
+		return r - '\uAB70' + '\u13A0'
+	case r >= '\u13F8' && r <= '\u13FD':
+		return r - '\u13F8' + '\u13F0'
+	default:
+		return r
+	}
 }
 
 func isASCII(s string) bool {

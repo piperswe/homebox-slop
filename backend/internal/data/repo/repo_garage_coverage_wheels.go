@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/reminders"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
@@ -70,7 +71,7 @@ func (r *GarageRepository) AdoptGarageWheelWarranty(ctx context.Context, tx *ent
 }
 
 func garageMountedWarrantyEvidence(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, today string, in GarageCoverageFields) (garage.WarrantyUsage, error) {
-	if in.StartsOn == "" || in.StartsOn > today {
+	if in.StartsOn == "" || in.StartsOn > today || today < "1800-01-01" {
 		return garage.WarrantyUsage{}, nil
 	}
 	collection, err := db.Group.Get(ctx, gid)
@@ -81,12 +82,13 @@ func garageMountedWarrantyEvidence(ctx context.Context, db *ent.Client, gid, ite
 	if err != nil {
 		return garage.WarrantyUsage{}, err
 	}
-	date, err := time.ParseInLocation(time.DateOnly, today, zone)
+	date, err := time.Parse(time.DateOnly, today)
 	if err != nil {
 		return garage.WarrantyUsage{}, err
 	}
-	cutoff := date.AddDate(0, 0, 1).Add(-time.Nanosecond)
-	start := garage.UsagePoint{Date: in.StartsOn, Time: "00:00", Order: 1}
+	midday := time.Date(date.Year(), date.Month(), date.Day(), 12, 0, 0, 0, zone)
+	cutoff := reminders.NextCalendarDay(midday, zone).Add(-time.Nanosecond)
+	start := garage.UsagePoint{Date: max(in.StartsOn, "1800-01-01"), Time: "00:00", Order: 1}
 	mounted, err := componentUsageInSnapshot(ctx, db, gid, itemID, garage.Distance, "", in.UsageUnit, cutoff,
 		garage.MountedUsageOptions{From: &start})
 	if err != nil {

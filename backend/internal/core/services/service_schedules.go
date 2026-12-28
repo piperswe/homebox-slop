@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -45,6 +46,7 @@ func recordGarageProjectionFailure(ctx context.Context, err error) {
 }
 
 func (s *GarageService) SaveSchedulePlan(ctx Context, itemID, id uuid.UUID, in repo.SchedulePlanUpdate, now time.Time) (ScheduleWriteResult, error) {
+	in.Name = strings.TrimSpace(in.Name)
 	payload := scheduleResourceWrite[repo.SchedulePlanUpdate]{ItemID: itemID, ID: id, Input: in}
 	newID, err := s.usageCommand(ctx, now, "schedule_plan_save", in.RequestKey, payload, func(tx *ent.Tx) (uuid.UUID, error) {
 		return s.repos.Garage.SaveSchedulePlan(ctx, tx, ctx.GID, itemID, id, in, now)
@@ -53,6 +55,7 @@ func (s *GarageService) SaveSchedulePlan(ctx Context, itemID, id uuid.UUID, in r
 }
 
 func (s *GarageService) CloneSchedulePlan(ctx Context, itemID, id uuid.UUID, in repo.SchedulePlanClone, now time.Time) (ScheduleWriteResult, error) {
+	in.Name = strings.TrimSpace(in.Name)
 	payload := scheduleResourceWrite[repo.SchedulePlanClone]{ItemID: itemID, ID: id, Input: in}
 	newID, err := s.usageCommand(ctx, now, "schedule_plan_clone", in.RequestKey, payload, func(tx *ent.Tx) (uuid.UUID, error) {
 		return s.repos.Garage.CloneSchedulePlan(ctx, tx, ctx.GID, itemID, id, in, now)

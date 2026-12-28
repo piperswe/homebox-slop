@@ -48,21 +48,24 @@ func Errors(log zerolog.Logger) errchain.ErrorHandler {
 
 					var fieldErrors validate.FieldErrors
 					errors.As(err, &fieldErrors) // nolint
-					resp.Error = "Validation Error"
-					resp.Fields = map[string]string{}
-
-					for _, fieldError := range fieldErrors {
-						resp.Fields[fieldError.Field] = fieldError.Error
-					}
+					resp = fieldErrorResponse(fieldErrors)
 				case validate.IsRequestError(err):
 					var requestError *validate.RequestError
 					errors.As(err, &requestError) // nolint
-					resp.Error = requestError.Error()
 
 					if requestError.Status == 0 {
 						code = http.StatusBadRequest
 					} else {
 						code = requestError.Status
+					}
+					var fieldErrors validate.FieldErrors
+					switch {
+					case code == http.StatusInternalServerError:
+						resp.Error = "Unknown Error"
+					case errors.As(requestError.Err, &fieldErrors):
+						resp = fieldErrorResponse(fieldErrors)
+					default:
+						resp.Error = requestError.Error()
 					}
 				case ent.IsNotFound(err):
 					resp.Error = "Not Found"
@@ -78,4 +81,12 @@ func Errors(log zerolog.Logger) errchain.ErrorHandler {
 			}
 		})
 	}
+}
+
+func fieldErrorResponse(fields validate.FieldErrors) ErrorResponse {
+	resp := ErrorResponse{Error: "Validation Error", Fields: make(map[string]string, len(fields))}
+	for _, field := range fields {
+		resp.Fields[field.Field] = field.Error
+	}
+	return resp
 }

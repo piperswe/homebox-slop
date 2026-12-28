@@ -3,6 +3,7 @@ package v1
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"mime"
 	"net/http"
 	"strings"
@@ -61,8 +62,12 @@ func parseTokenExchangeRequest(r *http.Request) (TokenExchangeRequest, error) {
 	var in TokenExchangeRequest
 	mediaType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if mediaType == "application/json" {
-		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		decoder := json.NewDecoder(r.Body)
+		if err := decoder.Decode(&in); err != nil {
 			return in, err
+		}
+		if err := decoder.Decode(new(any)); !errors.Is(err, io.EOF) {
+			return in, errors.New("request body must contain one JSON value")
 		}
 		return in, nil
 	}

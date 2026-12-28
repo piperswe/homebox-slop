@@ -31,6 +31,19 @@ func ParseExternalAttachmentURL(raw string) (*url.URL, bool) {
 	return u, true
 }
 
+// RedactExternalAttachmentURL returns the URL suitable for diagnostic attributes and display.
+func RedactExternalAttachmentURL(raw string) string {
+	u, ok := ParseExternalAttachmentURL(raw)
+	if !ok {
+		return ""
+	}
+	u.RawQuery = ""
+	u.ForceQuery = false
+	u.Fragment = ""
+	u.RawFragment = ""
+	return u.String()
+}
+
 // LocalAttachmentPath accepts collection-owned document keys, including legacy
 // Windows separators. An external reference is never a storage key.
 func LocalAttachmentPath(gid uuid.UUID, relativePath, mimeType string) (string, error) {

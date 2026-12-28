@@ -19,7 +19,7 @@ import { createRequestTracker, inventoryInputDefaults, withPendingItem } from "@
 import { buildHomeboxItemUrl, cn, formatMoney } from "@/shared/cn";
 import type { EntityQueryResult, InventoryItem } from "@/shared/types";
 
-const { config, toolInput, toolResult, remotePending, error, callTool, openLink } =
+const { config, toolInput, toolResult, remotePending, error, clearTransportError, callTool, openLink } =
   useMcpApp<EntityQueryResult>("homebox-inventory-explorer");
 
 const items = ref<InventoryItem[]>([]);
@@ -86,22 +86,20 @@ const currency = computed(() => config.value.currency || "USD");
 const canEdit = computed(() => !config.value.readonly);
 const totalPages = computed(() => (isAssetLookup.value ? 1 : Math.max(1, Math.ceil(total.value / pageSize.value))));
 
-async function fetchItems(nextPage = page.value) {
+async function fetchItems(nextPage = page.value, nextIncludeArchived = includeArchived.value) {
   const request = fetchRequests.start();
   loading.value = true;
-  error.value = null;
+  clearTransportError();
   localError.value = null;
-  isAssetLookup.value = false;
-  page.value = nextPage;
   try {
     // Preserve original items_list filters (tagIds, parentIds, isLocation, entityTypeIds, sort, etc.)
     const preserved = { ...baseArgs.value };
     delete preserved.id;
     const args: Record<string, unknown> = {
       ...preserved,
-      page: page.value,
+      page: nextPage,
       pageSize: pageSize.value,
-      includeArchived: includeArchived.value,
+      includeArchived: nextIncludeArchived,
     };
     const trimmed = query.value.trim();
     if (trimmed) {
@@ -109,9 +107,12 @@ async function fetchItems(nextPage = page.value) {
     } else {
       delete args.q;
     }
-    baseArgs.value = args;
     const res = await callTool<EntityQueryResult>("items_list", args);
     if (!fetchRequests.isCurrent(request)) return;
+    baseArgs.value = args;
+    isAssetLookup.value = false;
+    includeArchived.value = nextIncludeArchived;
+    page.value = nextPage;
     items.value = res.items ?? [];
     total.value = res.total ?? items.value.length;
     if (typeof res.page === "number" && res.page > 0) page.value = res.page;
@@ -209,10 +210,8 @@ function itemValue(item: InventoryItem) {
             )
           "
           title="Include archived items"
-          @click="
-            includeArchived = !includeArchived;
-            fetchItems(1);
-          "
+          :disabled="loading"
+          @click="fetchItems(1, !includeArchived)"
         >
           <Archive class="h-3.5 w-3.5" />
           <span class="hidden sm:inline">Archived</span>
@@ -435,14 +434,14 @@ function itemValue(item: InventoryItem) {
     </div>
 
     <!-- Pagination -->
-    <footer v-if="totalPages > 1" class="flex items-center justify-between text-xs text-muted-foreground">
+    <footer v-if="!isAssetLookup && (totalPages > 1 || (total > 0 && page > 1))" class="flex items-center justify-between text-xs text-muted-foreground">
       <span>Page {{ page }} of {{ totalPages }}</span>
       <div class="flex items-center gap-1">
         <button
           type="button"
           :disabled="page <= 1 || loading"
           class="inline-flex h-7 items-center gap-1 rounded-md border bg-card px-2 hover:bg-muted disabled:opacity-40"
-          @click="fetchItems(page - 1)"
+          @click="fetchItems(Math.min(page - 1, totalPages))"
         >
           <ChevronLeft class="h-3.5 w-3.5" />
           Prev

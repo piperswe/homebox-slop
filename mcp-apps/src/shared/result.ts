@@ -24,7 +24,9 @@ export function extractResultData<T>(result: CallToolResponse | undefined | null
 // Both host-pushed results and direct tool calls use the same error contract.
 export function requireResultData<T>(result: CallToolResponse | undefined | null, name = "Tool"): T {
   if (result?.isError) {
-    const message = result.content?.find(c => c.type === "text" && c.text)?.text;
+    const text = result.content?.find(c => c.type === "text" && c.text)?.text;
+    const structured = extractResultData<{ error?: unknown }>(result);
+    const message = typeof structured?.error === "string" && structured.error.trim() ? structured.error : text;
     throw new Error(message || `${name} failed`);
   }
   const data = extractResultData<T>(result);

@@ -20,6 +20,7 @@ func TestGarageReminderIntegrity(t *testing.T) {
 			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 			t.Run("first suppression", func(t *testing.T) { checkFirstSuppression(t, f) })
 			t.Run("failed startup pass", func(t *testing.T) { checkFailedReminderRun(t, f) })
+			t.Run("evaluation generations", func(t *testing.T) { checkReminderRunGenerations(t, f) })
 			t.Run("collection warranty calendar", func(t *testing.T) { checkCollectionWarrantyCalendar(t, f) })
 		})
 	}
@@ -91,6 +92,42 @@ func checkFailedReminderRun(t *testing.T, f garageFixture) {
 	run, err = store.RunState(sc, sc.GID)
 	require.NoError(t, err)
 	require.NotNil(t, run.NextCalendarAt)
+}
+
+func checkReminderRunGenerations(t *testing.T, f garageFixture) {
+	t.Helper()
+	sc, _ := usageFixture(t, f)
+	store := f.repos.Garage.ReminderStore(false)
+	now := usageTestNow
+	tomorrow := now.AddDate(0, 0, 1)
+
+	require.NoError(t, store.RecordRun(sc, sc.GID, 5, now, tomorrow, false))
+	state, err := store.RunState(sc, sc.GID)
+	require.NoError(t, err)
+	require.EqualValues(t, 5, state.EvaluatedGeneration)
+	require.EqualValues(t, 5, state.DesiredGeneration)
+	require.NotNil(t, state.NextCalendarAt)
+
+	require.NoError(t, f.client.GarageReminderRun.UpdateOneID(state.ID).SetDesiredGeneration(7).Exec(sc))
+	require.NoError(t, store.RecordRun(sc, sc.GID, 6, now.Add(time.Minute), time.Time{}, false))
+	require.NoError(t, store.RecordRun(sc, sc.GID, 5, now.Add(2*time.Minute), tomorrow, false))
+	require.NoError(t, store.RecordRun(sc, sc.GID, 7, now.Add(3*time.Minute), tomorrow, true))
+	state, err = store.RunState(sc, sc.GID)
+	require.NoError(t, err)
+	require.EqualValues(t, 6, state.EvaluatedGeneration)
+	require.Nil(t, state.NextCalendarAt)
+	require.NotNil(t, state.LastEvaluatedAt)
+	require.True(t, now.Add(time.Minute).Equal(*state.LastEvaluatedAt))
+	require.NotNil(t, state.LastFailureAt)
+
+	other, _ := usageFixture(t, f)
+	require.NoError(t, store.RecordRun(other, other.GID, 7, now, tomorrow, true))
+	state, err = store.RunState(other, other.GID)
+	require.NoError(t, err)
+	require.Zero(t, state.EvaluatedGeneration)
+	require.Nil(t, state.LastEvaluatedAt)
+	require.Nil(t, state.NextCalendarAt)
+	require.NotNil(t, state.LastFailureAt)
 }
 
 func checkCollectionWarrantyCalendar(t *testing.T, f garageFixture) {

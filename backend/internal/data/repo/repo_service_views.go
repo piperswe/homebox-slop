@@ -81,9 +81,10 @@ func visitRelations(ctx context.Context, db *ent.Client, out ServiceVisit, inclu
 	if history != nil {
 		out.SourceHistoryID = &history.ID
 	}
-	if includeEvidence {
-		out.Evidence, err = readServiceEvidence(ctx, db, serviceParent{visit: &out.ID})
+	if !includeEvidence {
+		return out, nil
 	}
+	out.Evidence, err = readServiceEvidence(ctx, db, serviceParent{visit: &out.ID})
 	return out, err
 }
 

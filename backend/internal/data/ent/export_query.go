@@ -499,6 +499,9 @@ func (_q *ExportQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	if _q.ctx.Unique != nil && *_q.ctx.Unique {
 		selector.Distinct()
 	}
+	if _q.ctx.Unique == nil && _q.path != nil {
+		selector.Distinct()
+	}
 	for _, p := range _q.predicates {
 		p(selector)
 	}
@@ -599,6 +602,9 @@ func (_s *ExportSelect) sqlScan(ctx context.Context, root *ExportQuery, v any) e
 	}
 	rows := &sql.Rows{}
 	query, args := selector.Query()
+	if err := selector.Err(); err != nil {
+		return err
+	}
 	if err := _s.driver.Query(ctx, query, args, rows); err != nil {
 		return err
 	}

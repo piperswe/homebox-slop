@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"errors"
+	"net/http"
 	"time"
 
 	"github.com/google/uuid"
@@ -11,6 +12,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 )
 
 // MaintenanceEntryRepository is a repository for maintenance entries that are
@@ -23,14 +25,14 @@ type MaintenanceEntryRepository struct {
 type MaintenanceEntryCreate struct {
 	CompletedDate types.Date `json:"completedDate"`
 	ScheduledDate types.Date `json:"scheduledDate"`
-	Name          string     `json:"name"          validate:"required"`
-	Description   string     `json:"description"`
+	Name          string     `json:"name"          validate:"required,max_bytes=255"`
+	Description   string     `json:"description"   validate:"max_bytes=2500"`
 	Cost          float64    `json:"cost,string"`
 }
 
 func (mc MaintenanceEntryCreate) Validate() error {
 	if mc.CompletedDate.Time().IsZero() && mc.ScheduledDate.Time().IsZero() {
-		return errors.New("either completedDate or scheduledDate must be set")
+		return validate.NewRequestError(errors.New("either completedDate or scheduledDate must be set"), http.StatusBadRequest)
 	}
 	return nil
 }
@@ -38,14 +40,14 @@ func (mc MaintenanceEntryCreate) Validate() error {
 type MaintenanceEntryUpdate struct {
 	CompletedDate types.Date `json:"completedDate"`
 	ScheduledDate types.Date `json:"scheduledDate"`
-	Name          string     `json:"name"`
-	Description   string     `json:"description"`
+	Name          string     `json:"name"          validate:"required,max_bytes=255"`
+	Description   string     `json:"description"   validate:"max_bytes=2500"`
 	Cost          float64    `json:"cost,string"`
 }
 
 func (mu MaintenanceEntryUpdate) Validate() error {
 	if mu.CompletedDate.Time().IsZero() && mu.ScheduledDate.Time().IsZero() {
-		return errors.New("either completedDate or scheduledDate must be set")
+		return validate.NewRequestError(errors.New("either completedDate or scheduledDate must be set"), http.StatusBadRequest)
 	}
 	return nil
 }
@@ -188,6 +190,9 @@ func (r *MaintenanceEntryRepository) Delete(ctx context.Context, gid uuid.UUID, 
 // Complete sets only the completion date, conditional on ownership and an empty
 // date. A false result returns the date already recorded by another writer.
 func (r *MaintenanceEntryRepository) Complete(ctx context.Context, gid, id uuid.UUID, date types.Date) (types.Date, bool, error) {
+	if date.Time().IsZero() {
+		return types.Date{}, false, validate.NewRequestError(errors.New("completion date is required"), http.StatusBadRequest)
+	}
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return types.Date{}, false, err

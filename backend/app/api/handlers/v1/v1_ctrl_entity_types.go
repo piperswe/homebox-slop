@@ -77,12 +77,16 @@ func (ctrl *V1Controller) HandleEntityTypeUpdate() errchain.HandlerFunc {
 //	@Produce	json
 //	@Param		id	path	string	true	"Entity Type ID"
 //	@Success	204
+//	@Failure	409	{object}	validate.ErrorResponse
 //	@Router		/v1/entity-types/{id} [DELETE]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleEntityTypeDelete() errchain.HandlerFunc {
 	fn := func(r *http.Request, ID uuid.UUID) (any, error) {
 		auth := services.NewContext(r.Context())
 		err := ctrl.repo.EntityTypes.Delete(r.Context(), auth.GID, ID)
+		if conflict := inventoryConflict(err); conflict != nil {
+			return nil, conflict
+		}
 		return nil, err
 	}
 

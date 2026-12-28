@@ -61,3 +61,18 @@ func TestEntityTypeRepository_ColorAndIcon(t *testing.T) {
 		require.Error(t, err)
 	})
 }
+
+func TestEntityTypeCreateReturnsTemplateAndRejectsDeleteWhileUsed(t *testing.T) {
+	ctx := t.Context()
+	g := useEmptyTestGroup(t)
+	tmpl, err := tRepos.EntityTemplates.Create(ctx, g.ID, templateFactory())
+	require.NoError(t, err)
+	et, err := tRepos.EntityTypes.Create(ctx, g.ID, EntityTypeCreate{Name: "Custom", DefaultTemplateID: &tmpl.ID})
+	require.NoError(t, err)
+	require.NotNil(t, et.DefaultTemplate)
+	assert.Equal(t, tmpl.ID, et.DefaultTemplate.ID)
+	assert.Equal(t, tmpl.ID, lo.FromPtr(et.DefaultTemplateID))
+	_, err = tRepos.Entities.Create(ctx, g.ID, EntityCreate{Name: "Uses type", EntityTypeID: et.ID})
+	require.NoError(t, err)
+	require.ErrorIs(t, tRepos.EntityTypes.Delete(ctx, g.ID, et.ID), ErrEntityTypeInUse)
+}

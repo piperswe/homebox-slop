@@ -593,6 +593,58 @@ func TestLookupDiscogsRequiresToken(t *testing.T) {
 // TestFetchImageBase64_BlocksInternalDestinations guards against SSRF through the
 // barcode image fetch: image URLs come from third-party product data, and a
 // redirect or a rebinding hostname must not let the server reach loopback.
+func TestBarcodespiderNotFoundAndBlankProviderTokens(t *testing.T) {
+	const query = "/?productEAN=036000291452&providers=barcodespider.com"
+	res, hosts := runProductSearch(t, config.BarcodeAPIConf{TokenBarcodespider: "  "}, query, stubProductResponses)
+	if len(hosts) != 0 || res.Header().Get(productLookupStatusHeader) != lookupNotConfigured {
+		t.Fatalf("blank token: requests=%v, headers=%v", hosts, res.Header())
+	}
+	res, hosts = runProductSearch(t, config.BarcodeAPIConf{TokenBarcodespider: " token "}, query,
+		func(string) (int, string) {
+			return http.StatusOK, "{\"item_response\":{\"code\":404},\"item_attributes\":{}}"
+		})
+	if len(hosts) != 1 || res.Code != http.StatusNoContent {
+		t.Fatalf("not found: requests=%v, status=%d, body=%s", hosts, res.Code, res.Body)
+	}
+}
+
+func TestBarcodeProvidersPropagateCancellation(t *testing.T) {
+	originalClient := barcodeHTTPClient
+	t.Cleanup(func() { barcodeHTTPClient = originalClient })
+	barcodeHTTPClient = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		if err := r.Context().Err(); err != nil {
+			return nil, err
+		}
+		return nil, errors.New("request context lost")
+	})}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	const code = "036000291452"
+	_, upcErr := lookupUPCItemDB(ctx, code)
+	_, spiderErr := lookupBarcodespider(ctx, "token", code)
+	_, factsErr := lookupOpenFacts(ctx, "", openFactsSources[0], code)
+	if err := errors.Join(upcErr, spiderErr, factsErr); err == nil ||
+		!errors.Is(upcErr, context.Canceled) || !errors.Is(spiderErr, context.Canceled) || !errors.Is(factsErr, context.Canceled) {
+		t.Fatalf("providers did not preserve cancellation: %v", err)
+	}
+}
+
+func TestFetchImageBase64RejectsOversizedBody(t *testing.T) {
+	originalClient := barcodeImageHTTPClient
+	t.Cleanup(func() { barcodeImageHTTPClient = originalClient })
+	barcodeImageHTTPClient = &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+		body := strings.NewReader("\x89PNG\r\n\x1a\n" + strings.Repeat("x", 8*1024*1024))
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": {"image/png"}},
+			Body:       io.NopCloser(body),
+		}, nil
+	})}
+	if image, err := fetchImageBase64(t.Context(), "https://images.example.com/example.png"); err == nil || image != "" {
+		t.Fatalf("expected oversized image rejection, got %d bytes and error %v", len(image), err)
+	}
+}
+
 func TestFetchImageBase64_BlocksInternalDestinations(t *testing.T) {
 	var hits atomic.Int32
 	internal := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

@@ -5672,6 +5672,8 @@ definitions:
         type: boolean
       name:
         type: string
+    required:
+    - name
     type: object
   repo.EntityTypeSummary:
     properties:
@@ -5718,6 +5720,8 @@ definitions:
         type: boolean
       name:
         type: string
+    required:
+    - name
     type: object
   repo.EntityUpdate:
     properties:
@@ -7739,6 +7743,8 @@ definitions:
         type: string
       scheduledDate:
         type: string
+    required:
+    - name
     type: object
   repo.MaintenanceEntryWithDetails:
     properties:
@@ -9853,13 +9859,10 @@ definitions:
       color:
         type: string
       description:
-        maxLength: 1000
         type: string
       icon:
-        maxLength: 255
         type: string
       name:
-        maxLength: 255
         minLength: 1
         type: string
       parentId:
@@ -9939,10 +9942,8 @@ definitions:
       color:
         type: string
       description:
-        maxLength: 1000
         type: string
       icon:
-        maxLength: 255
         type: string
       id:
         type: string
@@ -9951,7 +9952,6 @@ definitions:
         type: boolean
         x-nullable: true
       name:
-        maxLength: 255
         minLength: 1
         type: string
       parentId:
@@ -11465,7 +11465,6 @@ definitions:
   v1.EntityTemplateCreateItemRequest:
     properties:
       description:
-        maxLength: 1000
         type: string
       entityTypeId:
         description: |-
@@ -11483,17 +11482,14 @@ definitions:
         x-nullable: true
         x-omitempty: true
       manufacturer:
-        maxLength: 255
         type: string
         x-nullable: true
         x-omitempty: true
       modelNumber:
-        maxLength: 255
         type: string
         x-nullable: true
         x-omitempty: true
       name:
-        maxLength: 255
         minLength: 1
         type: string
       parentId:
@@ -12535,6 +12531,10 @@ paths:
           description: Created
           schema:
             $ref: '#/definitions/repo.EntityOut'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
@@ -12656,6 +12656,10 @@ paths:
             $ref: '#/definitions/repo.EntityOut'
         "400":
           description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
           schema:
             $ref: '#/definitions/validate.ErrorResponse'
       security:
@@ -15893,6 +15897,10 @@ paths:
             items:
               $ref: '#/definitions/repo.EntityPath'
             type: array
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Get the full path of an entity
@@ -17425,6 +17433,10 @@ paths:
       responses:
         "204":
           description: No Content
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Delete Entity Type

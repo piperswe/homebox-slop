@@ -47,6 +47,7 @@ func sanitizeAttachmentName(name string) string {
 //	@Param		name	formData	string	true	"name of the file including extension"
 //	@Success	201		{object}	repo.EntityOut
 //	@Failure	422		{object}	validate.ErrorResponse
+//	@Failure	404		{object}	validate.ErrorResponse
 //	@Router		/v1/entities/{id}/attachments [POST]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
@@ -86,7 +87,7 @@ func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
 		if file != nil {
 			defer func() { _ = file.Close() }()
 		}
-		attachmentName := r.FormValue("name")
+		attachmentName := strings.TrimSpace(sanitizeAttachmentName(r.FormValue("name")))
 		if attachmentName == "" {
 			log.Debug().Msg("failed to get name from form")
 			errs = errs.Append("name", "name is required")
@@ -97,8 +98,6 @@ func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
 			span.SetAttributes(attribute.String("response.status", "validation_error"))
 			return server.JSON(w, http.StatusUnprocessableEntity, errs)
 		}
-
-		attachmentName = sanitizeAttachmentName(attachmentName)
 
 		attachmentType := r.FormValue("type")
 		if attachmentType == "" {
@@ -147,6 +146,9 @@ func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
 		if err != nil {
 			recordCtrlSpanError(span, err)
 			log.Err(err).Msg("failed to add attachment")
+			if ent.IsNotFound(err) || errors.Is(err, repo.ErrInvalidAttachmentReference) {
+				return attachmentNotFound()
+			}
 			if errors.Is(err, repo.ErrInvalidAttachmentType) {
 				return validate.NewRequestError(err, http.StatusUnprocessableEntity)
 			}
@@ -241,7 +243,7 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 			recordCtrlSpanError(getSpan, err)
 			recordCtrlSpanError(span, err)
 			if ent.IsNotFound(err) || errors.Is(err, repo.ErrInvalidAttachmentReference) {
-				return validate.NewRequestError(errors.New("attachment unavailable"), http.StatusNotFound)
+				return attachmentNotFound()
 			}
 			log.Err(err).Msg("failed to get attachment path")
 			return validate.NewRequestError(err, http.StatusInternalServerError)
@@ -267,7 +269,7 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 
 		key, err := ctrl.repo.Attachments.AttachmentBlobKey(ctx.GID, doc.Path, doc.MimeType)
 		if err != nil {
-			return validate.NewRequestError(errors.New("attachment unavailable"), http.StatusNotFound)
+			return attachmentNotFound()
 		}
 
 		bucketCtx, bucketSpan := startEntityCtrlSpan(getCtx, "controller.V1.handleEntityAttachmentsHandler.openBucket")
@@ -281,6 +283,12 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 			return validate.NewRequestError(err, http.StatusInternalServerError)
 		}
 		bucketSpan.End()
+		defer func(bucket *blob.Bucket) {
+			err := bucket.Close()
+			if err != nil {
+				log.Err(err).Msg("failed to close bucket")
+			}
+		}(bucket)
 
 		readerCtx, readerSpan := startEntityCtrlSpan(getCtx, "controller.V1.handleEntityAttachmentsHandler.openReader")
 		file, err := bucket.NewReader(readerCtx, key, nil)
@@ -300,12 +308,6 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 				log.Err(err).Msg("failed to close file")
 			}
 		}(file)
-		defer func(bucket *blob.Bucket) {
-			err := bucket.Close()
-			if err != nil {
-				log.Err(err).Msg("failed to close bucket")
-			}
-		}(bucket)
 
 		// Attachments are user-supplied and can be arbitrarily large (videos,
 		// scanned manuals). Without this the default 10s write timeout truncates
@@ -321,6 +323,8 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 		// system MIME table that a minimal container may not have.
 		if videoType := videoContentType(doc.MimeType, doc.Title); videoType != "" {
 			w.Header().Set("Content-Type", videoType)
+		} else if disposition == "inline" {
+			w.Header().Set("Content-Type", doc.MimeType)
 		}
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
@@ -341,7 +345,7 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 		if err != nil {
 			recordCtrlSpanError(span, err)
 			if ent.IsNotFound(err) || errors.Is(err, repo.ErrInvalidAttachmentReference) {
-				return validate.NewRequestError(errors.New("attachment unavailable"), http.StatusNotFound)
+				return attachmentNotFound()
 			}
 			if errors.Is(err, repo.ErrInvalidAttachmentType) {
 				return validate.NewRequestError(err, http.StatusUnprocessableEntity)
@@ -372,7 +376,7 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 		if err != nil {
 			recordCtrlSpanError(span, err)
 			if ent.IsNotFound(err) || errors.Is(err, repo.ErrInvalidAttachmentReference) {
-				return validate.NewRequestError(errors.New("attachment unavailable"), http.StatusNotFound)
+				return attachmentNotFound()
 			}
 			if errors.Is(err, repo.ErrInvalidAttachmentType) {
 				return validate.NewRequestError(err, http.StatusUnprocessableEntity)
@@ -389,6 +393,10 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 
 // FormatMediaType encodes filenames according to RFC 2231/5987 (not
 // form/query encoding, which represents spaces as literal plus signs).
+func attachmentNotFound() error {
+	return validate.NewRequestError(errors.New("attachment unavailable"), http.StatusNotFound)
+}
+
 func attachmentContentDisposition(disposition, title string) string {
 	return mime.FormatMediaType(disposition, map[string]string{"filename": title})
 }

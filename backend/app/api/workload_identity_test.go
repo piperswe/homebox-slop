@@ -44,6 +44,8 @@ type workloadIdentityTest struct {
 	exchange http.HandlerFunc
 }
 
+const testWorkloadAudience = "homebox"
+
 func newWorkloadIdentityTest(t *testing.T) *workloadIdentityTest {
 	t.Helper()
 	hasher.SetAPIKeyPepper([]byte("test-api-key-pepper"))
@@ -62,7 +64,7 @@ func newWorkloadIdentityTest(t *testing.T) *workloadIdentityTest {
 		Name:     "ci",
 		Issuer:   idp.Issuer(),
 		Subject:  "workload",
-		Audience: "homebox",
+		Audience: testWorkloadAudience,
 	})
 	require.NoError(t, err)
 
@@ -257,7 +259,7 @@ func TestFederatedCredentialInvalidNormalizedFields(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			before, err := w.app.services.WorkloadIdentity.ListCredentials(context.Background(), usr.ID)
 			require.NoError(t, err)
-			body := map[string]any{"name": "ci", "issuer": w.idp.Issuer(), "subject": "workload", "audience": "homebox"}
+			body := map[string]any{"name": "ci", "issuer": w.idp.Issuer(), "subject": "workload", "audience": testWorkloadAudience}
 			for k, v := range tc.change {
 				body[k] = v
 			}
@@ -281,7 +283,7 @@ func TestTokenExchangeExactClaimAndRequiredSubject(t *testing.T) {
 	usr, err := w.app.services.User.GetSelf(context.Background(), w.session)
 	require.NoError(t, err)
 	cred, err := w.app.services.WorkloadIdentity.CreateCredential(context.Background(), usr.ID, repo.FederatedCredentialCreate{
-		Name: "numeric", Issuer: w.idp.Issuer(), Subject: "*", Audience: "homebox", ClaimConditions: map[string]string{"run_id": "9007199254740993"},
+		Name: "numeric", Issuer: w.idp.Issuer(), Subject: "*", Audience: testWorkloadAudience, ClaimConditions: map[string]string{"run_id": "9007199254740993"},
 	})
 	require.NoError(t, err)
 	for _, tc := range []struct {

@@ -8,6 +8,8 @@ import (
 	"time"
 	_ "time/tzdata" // Use IANA zones even in minimal containers.
 
+	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -139,7 +141,13 @@ func (r *GarageRepository) Command(ctx context.Context, gid uuid.UUID, emergency
 }
 
 func (r *GarageRepository) PurgeReceipts(ctx context.Context, now time.Time) error {
-	_, err := r.db.GarageCommandReceipt.Delete().Where(garagecommandreceipt.ExpiresAtLTE(now)).Exec(ctx)
+	_, err := r.db.GarageCommandReceipt.Delete().Where(func(s *sql.Selector) {
+		if s.Dialect() == dialect.Postgres {
+			garagecommandreceipt.ExpiresAtLTE(now)(s)
+			return
+		}
+		whereSQLiteInstantLTE(s, garagecommandreceipt.FieldExpiresAt, now)
+	}).Exec(ctx)
 	return err
 }
 
@@ -211,8 +219,11 @@ func garageHistoryCount(ctx context.Context, db *ent.Client, gid uuid.UUID, enti
 		return 0, err
 	}
 	ownership, err := countOwnershipHistory(ctx, db, gid, entityIDs)
+	if err != nil {
+		return 0, err
+	}
 	return ownership + corrections + profiles + meters + service.ServiceVisits + service.HistoricalServices + service.EquipmentRoles +
-		schedules.SchedulePlans + schedules.ScheduleContexts + schedules.ScheduleConditions + schedules.ServiceAppointments + terms.total() + parts + issues.total(), err
+		schedules.SchedulePlans + schedules.ScheduleContexts + schedules.ScheduleConditions + schedules.ServiceAppointments + terms.total() + parts + issues.total(), nil
 }
 
 // ValidateGarageShape prevents a history-bearing item from losing its identity.
@@ -239,10 +250,13 @@ func validateGarageShape(ctx context.Context, db *ent.Client, gid, id uuid.UUID,
 		return err
 	}
 	count, err := garageHistoryCount(ctx, db, gid, id)
+	if err != nil {
+		return err
+	}
 	if count > 0 {
 		return ErrGarageIdentity
 	}
-	return err
+	return nil
 }
 
 // HasGarageHistory checks a caller-visible item. Tagged candidates remain

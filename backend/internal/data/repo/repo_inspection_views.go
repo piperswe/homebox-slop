@@ -129,7 +129,7 @@ func inspectionViews(ctx context.Context, db *ent.Client, reports []*ent.GarageI
 	}
 	for _, row := range reports {
 		view := IssueInspectionView{ID: row.ID, Name: row.Name, Date: row.Date, VisitID: row.VisitID,
-			PrivateNotes: row.PrivateNotes, Evidence: evidence[row.ID], Results: make([]IssueInspectionResult, len(row.Results))}
+			PrivateNotes: row.PrivateNotes, Evidence: append([]EvidenceLink{}, evidence[row.ID]...), Results: make([]IssueInspectionResult, len(row.Results))}
 		for i, result := range row.Results {
 			view.Results[i].InspectionResult = result
 			if id, ok := confirmedByCheck[proposedCheck{row.ID, i}]; ok {
@@ -262,7 +262,7 @@ func (r *GarageRepository) RestorationProject(ctx context.Context, gid, itemID, 
 			VisitID: row.VisitID, PartID: row.PartID, LocationID: row.LocationID, StorageLabel: row.StorageLabel,
 			PartWanted: row.PartWanted, Sourcing: row.Sourcing, Reversal: row.Reversal, PrivateNotes: row.PrivateNotes,
 			EstimateMinor: row.EstimateMinor, CommitmentMinor: row.CommitmentMinor, PlanningCurrency: row.PlanningCurrency,
-			Evidence: evidence[row.ID]})
+			Evidence: append([]EvidenceLink{}, evidence[row.ID]...)})
 	}
 	return out, nil
 }

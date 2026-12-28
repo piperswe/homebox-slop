@@ -51,6 +51,14 @@ func connectorError(err error) error {
 	}
 }
 
+func connectorBodyError(err error) error {
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		return validate.NewRequestError(garage.ErrConnectorInput, http.StatusRequestEntityTooLarge)
+	}
+	return connectorError(garage.ErrConnectorInput)
+}
+
 func readConnectorBody[T any](w http.ResponseWriter, r *http.Request) (T, error) {
 	var body T
 	contentType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
@@ -61,10 +69,10 @@ func readConnectorBody[T any](w http.ResponseWriter, r *http.Request) (T, error)
 	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, maximumBodyBytes))
 	d.DisallowUnknownFields()
 	if err := d.Decode(&body); err != nil {
-		return body, connectorError(garage.ErrConnectorInput)
+		return body, connectorBodyError(err)
 	}
 	if err := d.Decode(new(any)); err != io.EOF {
-		return body, connectorError(garage.ErrConnectorInput)
+		return body, connectorBodyError(err)
 	}
 	return body, nil
 }
@@ -80,6 +88,9 @@ func readConnectorBody[T any](w http.ResponseWriter, r *http.Request) (T, error)
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleGarageConnectors() errchain.HandlerFunc {
 	return privateGarageResponse(adapters.CommandID("id", func(r *http.Request, itemID uuid.UUID) (repo.ConnectorView, error) {
+		if itemID == uuid.Nil {
+			return repo.ConnectorView{}, &ent.NotFoundError{}
+		}
 		view, err := ctrl.svc.Garage.Connectors(services.NewContext(r.Context()), itemID, time.Now())
 		return view, connectorError(err)
 	}, http.StatusOK))
@@ -182,12 +193,16 @@ func (ctrl *V1Controller) HandleGarageConnectorDraftDismiss() errchain.HandlerFu
 func (ctrl *V1Controller) connectorEndpoint(handler func(http.ResponseWriter, *http.Request, services.Context, []byte, time.Time) error) errchain.HandlerFunc {
 	return privateGarageResponse(func(w http.ResponseWriter, r *http.Request) error {
 		auth := r.Header.Values("Authorization")
-		if len(auth) != 1 || !strings.HasPrefix(auth[0], "Bearer ") {
+		if len(auth) != 1 {
+			return connectorError(repo.ErrConnectorUnauthorized)
+		}
+		scheme, token, ok := strings.Cut(auth[0], " ")
+		if !ok || !strings.EqualFold(scheme, "Bearer") || strings.TrimSpace(token) == "" {
 			return connectorError(repo.ErrConnectorUnauthorized)
 		}
 		ctx := services.NewContext(r.Context())
 		now := time.Now()
-		digest, err := ctrl.svc.Garage.AuthorizeConnectorRequest(ctx, strings.TrimPrefix(auth[0], "Bearer "), now)
+		digest, err := ctrl.svc.Garage.AuthorizeConnectorRequest(ctx, token, now)
 		if err != nil {
 			if errors.Is(err, repo.ErrConnectorLimit) {
 				w.Header().Set("Retry-After", "60")

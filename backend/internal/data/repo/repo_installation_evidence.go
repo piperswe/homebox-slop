@@ -91,14 +91,15 @@ func validateFitmentIdentity(ctx context.Context, db *ent.Client, gid uuid.UUID,
 		ids = append(ids, *state.AdapterID)
 	}
 	isNewFit := old.ID == uuid.Nil || garage.CompareUsagePoints(old.Start, state.Start) != 0
+	reopens := old.End != nil && state.End == nil
 	for _, id := range ids {
 		item, err := serviceItem(ctx, db, gid, id)
 		if err != nil {
 			return err
 		}
-		if ((item.Archived || item.GarageDispositionKind != "") && isNewFit && state.End == nil) ||
-			(dispositionLastDay(item) != "" && (state.Start.Date > dispositionLastDay(item) ||
-				(item.GarageDispositionKind != "" && state.End != nil && state.End.Date > dispositionLastDay(item)))) {
+		lastDay := dispositionLastDay(item)
+		if ((item.Archived || dispositionFields(item) != nil) && (isNewFit || reopens) && state.End == nil) ||
+			(lastDay != "" && (state.Start.Date > lastDay || (state.End != nil && state.End.Date > lastDay))) {
 			return fmt.Errorf("%w: fit the part while the item is available", garage.ErrInstallationConflict)
 		}
 	}
@@ -107,7 +108,7 @@ func validateFitmentIdentity(ctx context.Context, db *ent.Client, gid uuid.UUID,
 		if err != nil {
 			return err
 		}
-		if role.Retired && (isNewFit || optionalID(old.RoleID) != role.ID) {
+		if role.Retired && (old.ID == uuid.Nil || optionalID(old.RoleID) != role.ID) {
 			return fmt.Errorf("%w: select an active equipment role for a new fit", garage.ErrInstallationConflict)
 		}
 	}

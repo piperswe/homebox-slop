@@ -26,6 +26,7 @@
   // clip straight from the camera may exist nowhere else.
   const file = shallowRef<File | null>(null);
   const previewSrc = ref("");
+  const previewVideo = ref<HTMLVideoElement>();
   const duration = ref<number | null>(null);
   const metadataPending = ref(false);
   const options = shallowReactive<{ category: AttachmentTypes; form?: symbol }>({
@@ -43,6 +44,7 @@
 
   function stopWaiting() {
     clearTimeout(metadataTimer);
+    metadataTimer = undefined;
     metadataPending.value = false;
   }
 
@@ -73,13 +75,23 @@
     previewSrc.value = URL.createObjectURL(picked);
     metadataPending.value = true;
     // Mobile Safari can put off loading until the video is tapped.
-    metadataTimer = setTimeout(stopWaiting, METADATA_TIMEOUT_MS);
+    const source = previewSrc.value;
+    metadataTimer = setTimeout(() => {
+      if (source === previewSrc.value) stopWaiting();
+    }, METADATA_TIMEOUT_MS);
   }
 
   function onMetadata(event: Event) {
-    const seconds = (event.target as HTMLVideoElement).duration;
+    const target = previewVideo.value;
+    if (!target || target !== event.currentTarget || target.getAttribute("src") !== previewSrc.value) return;
+    const seconds = target.duration;
     duration.value = Number.isFinite(seconds) ? seconds : null;
     stopWaiting();
+  }
+
+  function onMetadataError(event: Event) {
+    const target = previewVideo.value;
+    if (target && target === event.currentTarget && target.getAttribute("src") === previewSrc.value) stopWaiting();
   }
 
   async function upload() {
@@ -192,6 +204,7 @@
         <p class="text-sm text-foreground/70">{{ $t("components.item.video_upload.discard_to_replace") }}</p>
         <!-- eslint-disable-next-line vuejs-accessibility/media-has-caption -->
         <video
+          ref="previewVideo"
           :key="previewSrc"
           :src="previewSrc"
           class="max-h-[40svh] w-full rounded bg-black"
@@ -199,7 +212,7 @@
           playsinline
           preload="metadata"
           @loadedmetadata="onMetadata"
-          @error="stopWaiting"
+          @error="onMetadataError"
         />
         <p class="break-all text-sm">
           {{ file.name }} — {{ sizeMB }} MB<template v-if="duration !== null"

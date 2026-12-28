@@ -278,8 +278,9 @@ func (_q *GroupInvitationTokenQuery) Clone() *GroupInvitationTokenQuery {
 		predicates: append([]predicate.GroupInvitationToken{}, _q.predicates...),
 		withGroup:  _q.withGroup.Clone(),
 		// clone intermediate query.
-		sql:  _q.sql.Clone(),
-		path: _q.path,
+		sql:     _q.sql.Clone(),
+		path:    _q.path,
+		withFKs: _q.withFKs,
 	}
 }
 
@@ -607,6 +608,9 @@ func (_s *GroupInvitationTokenSelect) sqlScan(ctx context.Context, root *GroupIn
 	}
 	rows := &sql.Rows{}
 	query, args := selector.Query()
+	if err := selector.Err(); err != nil {
+		return err
+	}
 	if err := _s.driver.Query(ctx, query, args, rows); err != nil {
 		return err
 	}

@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/csv"
 	"errors"
+	"fmt"
 	"io"
 	"strings"
 
@@ -19,6 +20,7 @@ const (
 )
 
 var (
+	ErrInvalidCSV             = errors.New("invalid CSV import")
 	errCSVHeaderTooLong       = errors.New("CSV/TSV header exceeds 1 MiB")
 	ErrNoHomeboxHeaders       = errors.New("no headers found")
 	ErrMissingRequiredHeaders = errors.New("missing required headers `" + HeaderHBLocation + "` or `" + HeaderHBName + "`")
@@ -44,7 +46,7 @@ func readCSVHeader(input *bufio.Reader) ([]byte, rune, error) {
 			return nil, 0, err
 		}
 		if len(header) == maxCSVHeaderBytes {
-			return nil, 0, errCSVHeaderTooLong
+			return nil, 0, fmt.Errorf("%w: %w", ErrInvalidCSV, errCSVHeaderTooLong)
 		}
 		header = append(header, b)
 		if quoted {
@@ -52,7 +54,7 @@ func readCSVHeader(input *bufio.Reader) ([]byte, rune, error) {
 				next, _ := input.Peek(1)
 				if len(next) == 1 && next[0] == '"' {
 					if len(header) == maxCSVHeaderBytes {
-						return nil, 0, errCSVHeaderTooLong
+						return nil, 0, fmt.Errorf("%w: %w", ErrInvalidCSV, errCSVHeaderTooLong)
 					}
 					_, _ = input.Discard(1)
 					header = append(header, '"')
@@ -80,9 +82,9 @@ func readCSVHeader(input *bufio.Reader) ([]byte, rune, error) {
 	case commas > tabs:
 		return header, ',', nil
 	case commas == 0:
-		return nil, 0, errors.New("could not determine separator")
+		return nil, 0, fmt.Errorf("%w: could not determine separator", ErrInvalidCSV)
 	default:
-		return nil, 0, errors.New("ambiguous CSV/TSV separators in header")
+		return nil, 0, fmt.Errorf("%w: ambiguous CSV/TSV separators in header", ErrInvalidCSV)
 	}
 }
 
@@ -94,7 +96,11 @@ func readRawCsv(r io.Reader) ([][]string, error) {
 	}
 	reader := csv.NewReader(io.MultiReader(bytes.NewReader(header), input))
 	reader.Comma = sep
-	return reader.ReadAll()
+	rows, err := reader.ReadAll()
+	if errors.Is(err, csv.ErrBareQuote) || errors.Is(err, csv.ErrQuote) || errors.Is(err, csv.ErrFieldCount) {
+		return nil, fmt.Errorf("%w: %w", ErrInvalidCSV, err)
+	}
+	return rows, err
 }
 
 // parseHeaders parses the homebox headers from the CSV file and returns a map of the headers

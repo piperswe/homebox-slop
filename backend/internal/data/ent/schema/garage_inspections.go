@@ -3,6 +3,7 @@ package schema
 import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -18,6 +19,12 @@ type GarageIssueEvidence struct{ ent.Schema }
 func (GarageInspectionChecklist) Mixin() []ent.Mixin { return []ent.Mixin{mixins.BaseMixin{}} }
 func (GarageInspection) Mixin() []ent.Mixin          { return []ent.Mixin{mixins.BaseMixin{}} }
 func (GarageIssueEvidence) Mixin() []ent.Mixin       { return []ent.Mixin{mixins.BaseMixin{}} }
+
+func (GarageInspectionChecklist) Annotations() []schema.Annotation {
+	return []schema.Annotation{entsql.Checks(map[string]string{
+		"garage_inspection_checklists_revision_check": "revision > 0",
+	})}
+}
 
 func (GarageInspectionChecklist) Fields() []ent.Field {
 	return []ent.Field{

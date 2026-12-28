@@ -209,31 +209,42 @@
     bulk.begin();
   }
 
+  let desiredTorch = false;
+  let torchRequests = Promise.resolve();
+  let torchGeneration = 0;
+
   const resetTorch = () => {
+    torchGeneration++;
+    desiredTorch = false;
     torchAvailable.value = false;
     torchOn.value = false;
   };
 
-  const applyTorch = async (on: boolean) => {
+  const applyTorch = (on: boolean) => {
     const track = videoTrack(video.value);
     if (!track) return resetTorch();
-    try {
-      await setTorch(track, on);
-      // The camera may have been switched or closed in the meantime.
-      if (videoTrack(video.value) === track) torchOn.value = on;
-    } catch (err) {
-      console.warn("failed to set the torch", err);
-      if (videoTrack(video.value) === track) resetTorch();
-    }
+    desiredTorch = on;
+    const generation = torchGeneration;
+    const current = () => torchGeneration === generation && videoTrack(video.value) === track;
+    torchRequests = torchRequests.then(async () => {
+      if (!current()) return;
+      try {
+        await setTorch(track, on);
+        if (current()) torchOn.value = on;
+      } catch (err) {
+        console.warn("failed to set the torch", err);
+        if (current()) resetTorch();
+      }
+    });
   };
 
-  const toggleTorch = () => applyTorch(!torchOn.value);
+  const toggleTorch = () => applyTorch(!desiredTorch);
 
   // A hidden page can lose the torch, so come back with it off.
   const visibility = useDocumentVisibility();
   watch(visibility, state => {
     if (state === "hidden") scanFrame.value = null;
-    if (state === "visible" && torchOn.value) void applyTorch(false);
+    if (state === "visible" && desiredTorch) void applyTorch(false);
   });
 
   let permissionGeneration = 0;
