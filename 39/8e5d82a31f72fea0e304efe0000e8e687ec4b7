@@ -1,0 +1,65 @@
+backend/internal/data/attachmentcatalog/metadata.go
+  s_14d0f693315efd::t_7d3fab9ccf07ba 1-193
+backend/internal/data/attachmentcatalog/catalog.go
+  s_14d0f693315efd::t_229db6e7b4af1f 1-85
+backend/internal/data/attachmentcatalog/catalog_test.go
+  s_14d0f693315efd::t_7712ea3ff6c9f2 1-63
+backend/internal/data/ent/attachmenttarget/where.go
+  s_14d0f693315efd::t_c9ad88c8a09a1f 1-630
+backend/internal/data/ent/hook/hook.go
+  s_63cfe4bc05be83::t_78e7c0efa7249d 36-47,72-107
+backend/internal/data/ent/schema/attachment.go
+  s_14d0f693315efd::t_e8a2c253b12dde 5,8-10,28-41,55-56,61-68
+backend/internal/data/ent/schema/attachment_organization.go
+  s_14d0f693315efd::t_fa55b52cae6eeb 1-108
+backend/internal/data/migrations/postgres/20261231000032_attachment_organization.sql
+  s_14d0f693315efd::t_a0804cf05ccb5d 1-77
+backend/internal/data/migrations/sqlite3/20261231000032_attachment_organization.sql
+  s_14d0f693315efd::t_0fa558b94d25ff 1-77
+backend/internal/data/ent/attachment/attachment.go
+  s_63cfe4bc05be83::t_42ee2ab22a3a2d 25-50,61-62,74-80,93-105,141-170,191-241,251,281-345,373-379,393-399
+backend/internal/data/ent/attachment/where.go
+  s_14d0f693315efd::t_e3981e4f2866a0 69-133,254-973,1202-1224
+backend/internal/data/ent/attachmentcategory/attachmentcategory.go
+  s_63cfe4bc05be83::t_ac4b4280d2e861 1-153
+backend/internal/data/ent/attachmentcategory/where.go
+  s_14d0f693315efd::t_41d13aa8fab156 1-480
+backend/internal/data/ent/attachmentpreference/attachmentpreference.go
+  s_14d0f693315efd::t_6ad80a6d88dbbf 1-164
+backend/internal/data/ent/attachmentpreference/where.go
+  s_63cfe4bc05be83::t_f67fcdb212d38a 1-443
+backend/internal/data/ent/attachmenttarget/attachmenttarget.go
+  s_14d0f693315efd::t_b7082c1347cf9b 1-169
+backend/internal/data/ent/attachmentuploadreceipt/attachmentuploadreceipt.go
+  s_14d0f693315efd::t_e714cb310302ac 1-173
+backend/internal/data/ent/attachmentuploadreceipt/where.go
+  s_14d0f693315efd::t_5428df6bb21f68 1-640
+backend/internal/data/ent/migrate/schema.go
+  s_14d0f693315efd::t_80b0c4a8caf421 50-62,67,77-82,85,91,96-145,195-312,6001,6004-6006,6125-6132
+backend/internal/data/ent/predicate/predicate.go
+  s_14d0f693315efd::t_0fdc99db77099f 15-17,24-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "398e5d82a31f72fea0e304efe0000e8e687ec4b7",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
