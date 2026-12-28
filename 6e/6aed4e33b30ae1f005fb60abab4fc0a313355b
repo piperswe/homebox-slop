@@ -1,0 +1,21 @@
+backend/app/api/mcp_maintenance_test.go
+  s_63cfe4bc05be83::t_4250e69f1a1afa 28,181
+backend/internal/mcp/oauth/provider.go
+  s_63cfe4bc05be83::t_12d5c970195239 126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6e6aed4e33b30ae1f005fb60abab4fc0a313355b",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
