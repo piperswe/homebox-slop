@@ -1,8 +1,10 @@
 /**
  * The page's side of the offline cache. Every function is safe without
- * CacheStorage, which browsers only offer over HTTPS (or on localhost), and none
- * of them rejects: a broken cache must not break signing in or out.
+ * CacheStorage, which browsers only offer over HTTPS (or on localhost).
+ * Explicit refresh callers handle errors so they can report failed downloads.
  */
+import { createSerialQueue } from "../serial-queue";
+
 export const API_CACHE = "hb-api-v1";
 export const IMAGE_CACHE = "hb-images-v1";
 export const CONFIG_CACHE = "hb-offline-config";
@@ -72,16 +74,24 @@ export async function clearInventoryCaches(storage = cacheStorage()): Promise<bo
   }
 }
 
-export async function pruneCaches(days: number, storage = cacheStorage(), now = Date.now()): Promise<number> {
+export async function pruneCaches(
+  days: number,
+  storage = cacheStorage(),
+  now = Date.now(),
+  isCurrent = () => true
+): Promise<number> {
   if (!storage) return 0;
   let removed = 0;
   try {
     for (const name of [API_CACHE, IMAGE_CACHE]) {
+      if (!isCurrent()) return removed;
       const cache = await storage.open(name);
+      if (!isCurrent()) return removed;
       for (const request of await cache.keys()) {
+        if (!isCurrent()) return removed;
         const date = Date.parse((await cache.match(request))?.headers.get("Date") ?? "");
-        if (date && now - date > days * 86_400_000) {
-          await cache.delete(request);
+        if (!isCurrent()) return removed;
+        if (date && now - date > days * 86_400_000 && (await cache.delete(request))) {
           removed += 1;
         }
       }
@@ -93,6 +103,7 @@ export async function pruneCaches(days: number, storage = cacheStorage(), now = 
 }
 
 const RETENTION_PREFERENCE = "hb.offline.retention-days";
+const retentionWrites = createSerialQueue();
 
 /** A device setting, so deliberately not one of the synced preferences. */
 export function loadRetention(): number {
@@ -128,12 +139,14 @@ export function formatBytes(bytes: number): string {
 /** Tells the service worker how old cached data may be. */
 export async function storeRetention(days: number, storage = cacheStorage()): Promise<void> {
   if (!storage) return;
-  try {
-    const cache = await storage.open(CONFIG_CACHE);
-    await cache.put(RETENTION_KEY, new Response(String(days)));
-  } catch (e) {
-    console.warn("failed to store the retention preference", e);
-  }
+  await retentionWrites.run(async () => {
+    try {
+      const cache = await storage.open(CONFIG_CACHE);
+      await cache.put(RETENTION_KEY, new Response(String(days)));
+    } catch (e) {
+      console.warn("failed to store the retention preference", e);
+    }
+  });
 }
 
 export type RefreshResult = {

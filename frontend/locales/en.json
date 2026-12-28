@@ -3210,6 +3210,7 @@
             "refresh": "Refresh cached data",
             "refreshed": "Cached data refreshed.",
             "refresh_partial": "{failed} of {total} could not be refreshed.",
+            "refresh_failed": "Couldn't refresh the cached data.",
             "clear": "Clear cached inventory data",
             "clear_confirm": "Remove all cached inventory data from this device? You stay signed in and keep your preferences.",
             "cleared": "Cached inventory data cleared.",

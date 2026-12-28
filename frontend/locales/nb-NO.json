@@ -3140,6 +3140,7 @@
             "refresh": "Oppdater mellomlagrede data",
             "refreshed": "Mellomlagrede data er oppdatert.",
             "refresh_partial": "Kunne ikke oppdatere {failed} av {total}.",
+            "refresh_failed": "Kunne ikke oppdatere mellomlagrede data.",
             "clear": "Slett mellomlagrede inventardata",
             "clear_confirm": "Vil du fjerne alle mellomlagrede inventardata fra denne enheten? Du forblir logget inn og beholder innstillingene dine.",
             "cleared": "Mellomlagrede inventardata er slettet.",

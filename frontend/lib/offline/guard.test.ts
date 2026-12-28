@@ -144,6 +144,22 @@ describe("write guard", () => {
 });
 
 describe("a session that has ended", () => {
+  test.each(["rejected fetch", "gateway response"])("ignores a late %s from a departed session", async failure => {
+    const { requests, monitor, endSession } = setup();
+    const reply = Promise.withResolvers<Response>();
+    server(() => reply.promise);
+    const pending = requests.get({ url: "/api/v1/tags" });
+    endSession();
+    if (failure === "rejected fetch") reply.reject(new TypeError("connection dropped"));
+    else reply.resolve(json({}, {}, 502));
+
+    expect(await pending).toMatchObject({ refused: true, networkError: false });
+    expect(monitor.reportFailure).not.toHaveBeenCalled();
+    expect(monitor.reportSuccess).not.toHaveBeenCalled();
+    expect(await requests.get({ url: "/api/v1/tags" })).toMatchObject({ networkError: true });
+    expect(monitor.reportFailure).toHaveBeenCalledOnce();
+  });
+
   test("has its late answers kept from the interceptors", async () => {
     const { requests, endSession } = setup();
     const interceptor = vi.fn();
