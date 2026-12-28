@@ -1,0 +1,25 @@
+backend/internal/data/ent/migrate/schema.go
+  s_63cfe4bc05be83::t_3a07964aa12024 458-462,584-588,737-741,1068-1072
+backend/internal/data/ent/schema/cable.go
+  s_63cfe4bc05be83::t_4826c60ea0b9a7 226,368,387,512,527,568
+backend/internal/data/migrations/postgres/20261231000036_cable_collection_scope.sql
+  s_63cfe4bc05be83::t_609f9efc9a3310 1-52
+backend/internal/data/migrations/sqlite3/20261231000036_cable_collection_scope.sql
+  s_63cfe4bc05be83::t_09a1dae7f4932a 1-154
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cabe7e8ad694ff90d029995a63f91c7d9f41a488",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
