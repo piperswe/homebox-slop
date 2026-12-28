@@ -9,7 +9,6 @@ import (
 // =================================================================================================
 
 type BillOfMaterialsEntry struct {
-	PurchaseDate         string   `csv:"Purchase Date"`
 	Name                 string   `csv:"Name"`
 	Description          string   `csv:"Description"`
 	Manufacturer         string   `csv:"Manufacturer"`
@@ -19,6 +18,7 @@ type BillOfMaterialsEntry struct {
 	Price                float64  `csv:"Price"`
 	EstimatedMarketValue *float64 `csv:"Estimated Market Value"`
 	TotalPrice           float64  `csv:"Total Price"`
+	PurchaseDate         string   `csv:"Purchase Date"`
 }
 
 // BillOfMaterialsCSV returns a byte slice of the Bill of Materials for a given GID in CSV format
@@ -35,7 +35,6 @@ func BillOfMaterialsCSV(entities []repo.EntityOut) ([]byte, error) {
 			effectiveValue = *entity.EstimatedMarketValue
 		}
 		return BillOfMaterialsEntry{
-			PurchaseDate:         entity.PurchaseDate.String(),
 			Name:                 neutralizeCSVCell(entity.Name),
 			Description:          neutralizeCSVCell(entity.Description),
 			Manufacturer:         neutralizeCSVCell(entity.Manufacturer),
@@ -45,6 +44,7 @@ func BillOfMaterialsCSV(entities []repo.EntityOut) ([]byte, error) {
 			Price:                entity.PurchasePrice,
 			EstimatedMarketValue: entity.EstimatedMarketValue,
 			TotalPrice:           effectiveValue,
+			PurchaseDate:         entity.PurchaseDate.String(),
 		}
 	})))
 }
