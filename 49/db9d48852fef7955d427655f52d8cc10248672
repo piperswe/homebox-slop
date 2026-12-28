@@ -1,0 +1,23 @@
+backend/app/api/workload_identity_test.go
+  s_63cfe4bc05be83::t_90d8ca47431291 195-218
+backend/internal/core/services/service_workload_identity.go
+  s_63cfe4bc05be83::t_ebb529637218b5 224-226,240-249
+backend/internal/sys/testidp/testidp.go
+  s_63cfe4bc05be83::t_d67deac6959786 23-26,41-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "49db9d48852fef7955d427655f52d8cc10248672",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
