@@ -60,6 +60,20 @@ func TestMeilisearchExactFacets(t *testing.T) {
 	otherTags, err := engine.SearchTags(ctx, foreign.ID, "")
 	require.NoError(t, err)
 	require.Empty(t, otherTags)
+
+	for _, name := range []string{"Finish 50% gloss", "Finish 50a gloss", "Finish A_B gloss", "Finish AxB gloss", `Finish A\B gloss`} {
+		db.Entity.Create().SetName(name).SetGroup(local).SetEntityType(localType).
+			AddTag(newTag(name)).AddFields(newField(name)).SaveX(ctx)
+	}
+	for _, query := range []string{"50%", "A_B", `A\B`} {
+		expected := "Finish " + query + " gloss"
+		tags, err := engine.SearchTags(ctx, local.ID, query)
+		require.NoError(t, err)
+		require.Equal(t, []TagFacet{{Name: expected, Count: 1}}, tags)
+		values, err := engine.SearchFieldValues(ctx, local.ID, "Finish", query)
+		require.NoError(t, err)
+		require.Equal(t, []FieldFacet{{Value: expected, Count: 1}}, values)
+	}
 }
 
 func TestMeilisearchDocumentPreservesDifferentValuesForOneField(t *testing.T) {
