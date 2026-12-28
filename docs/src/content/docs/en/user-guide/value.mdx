@@ -10,9 +10,15 @@ The **Value** page, in the sidebar, shows what your collection would likely sell
 - Purchase price is not used. An item with no estimate is listed but not counted as zero.
 - Archived and sold items are left out.
 
-The Home page's total is calculated differently: it falls back to purchase price and includes sold items.
+The Home page's total falls back to purchase price and includes sold items. The **Value** shown on an individual item's page also falls back to purchase price when an estimate is missing.
 
 Homebox does not research prices. Enter estimates on each item, or set them with the API or the MCP tools.
+
+## Inventory detail
+
+Items with active sub-items have an **Item only** row and an **Including sub-items** row. The second row adds all known estimates from the item and its active descendants, including descendants hidden by the current filters.
+
+Value sorting, filtered totals, record counts, and CSV exports use each matching item's own record once.
 
 ## Vehicles
 

@@ -171,6 +171,7 @@ test("toCsv quotes, neutralizes formulas in text and links under a sub-path", ()
         locationId: "shelf",
         tagIds: ["tools"],
         asOf: "2026-03-01",
+        withSubItems: { value: 999 },
       }),
       item("id2", undefined, { name: "@x" }),
     ],
