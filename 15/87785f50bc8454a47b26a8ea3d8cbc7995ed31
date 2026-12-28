@@ -1,0 +1,37 @@
+frontend/test/fixtures/attachment-previews/run-gate.mjs
+  s_15cdea2663ec2d::t_96153ed07717bf 80
+frontend/decoders/parsers/deb.ts
+  s_15cdea2663ec2d::t_da09439ab8d841 68-69
+  s_15cdea2663ec2d::t_96153ed07717bf 9-10,106
+frontend/lib/pdf/load.ts
+  s_15cdea2663ec2d::t_96153ed07717bf 5,41
+frontend/lib/attachments/package-preview.test.ts
+  s_15cdea2663ec2d::t_da09439ab8d841 13-25
+frontend/test/e2e/attachment-previews.browser.spec.ts
+  s_15cdea2663ec2d::t_96153ed07717bf 865,904-905
+docs/src/content/docs/en/user-guide/items.mdx
+  s_15cdea2663ec2d::t_96153ed07717bf 85-86
+frontend/test/fixtures/attachment-previews/README.md
+  s_15cdea2663ec2d::t_96153ed07717bf 47,50-51
+frontend/test/fixtures/attachment-previews/make-packages.py
+  s_15cdea2663ec2d::t_96153ed07717bf 121-146
+frontend/components/Item/PdfViewer.vue
+  s_15cdea2663ec2d::t_96153ed07717bf 72-74,81-82,86,90-95
+  s_15cdea2663ec2d::t_da09439ab8d841 75-80,83-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1587785f50bc8454a47b26a8ea3d8cbc7995ed31",
+  "prompts": {},
+  "sessions": {
+    "s_15cdea2663ec2d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be8d-7c09-7b43-8c98-9f6639b400a0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
