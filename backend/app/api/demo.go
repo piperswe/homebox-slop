@@ -12,6 +12,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
@@ -51,8 +52,7 @@ func (a *app) ensureProductionDemoPassword(ctx context.Context) error {
 	return err
 }
 
-func (a *app) SetupDemo() error {
-	csvText := `HB.import_ref,HB.location,HB.tags,HB.quantity,HB.name,HB.description,HB.insured,HB.serial_number,HB.model_number,HB.manufacturer,HB.notes,HB.purchase_from,HB.purchase_price,HB.purchase_date,HB.lifetime_warranty,HB.warranty_expires,HB.warranty_details,HB.sold_to,HB.sold_price,HB.sold_date,HB.sold_notes
+const demoInventoryCSV = `HB.import_ref,HB.location,HB.tags,HB.quantity,HB.name,HB.description,HB.insured,HB.serial_number,HB.model_number,HB.manufacturer,HB.notes,HB.purchase_from,HB.purchase_price,HB.purchase_date,HB.lifetime_warranty,HB.warranty_expires,HB.warranty_details,HB.sold_to,HB.sold_price,HB.sold_date,HB.sold_notes
 ,Garage,IOT;Home Assistant; Z-Wave,1,Zooz Universal Relay ZEN17,"Zooz 700 Series Z-Wave Universal Relay ZEN17 for Awnings, Garage Doors, Sprinklers, and More | 2 NO-C-NC Relays (20A, 10A) | Signal Repeater | Hub Required (Compatible with SmartThings and Hubitat)",,,ZEN17,Zooz,,Amazon,39.95,10/13/2021,,,,,,,
 ,Living Room,IOT;Home Assistant; Z-Wave,1,Zooz Motion Sensor,"Zooz Z-Wave Plus S2 Motion Sensor ZSE18 with Magnetic Mount, Works with Vera and SmartThings",,,ZSE18,Zooz,,Amazon,29.95,10/15/2021,,,,,,,
 ,Office,IOT; Home Assistant; Z-Wave,1,Zooz 110v Power Switch,"Zooz Z-Wave Plus Power Switch ZEN15 for 110V AC Units, Sump Pumps, Humidifiers, and More",,,ZEN15,Zooz,,Amazon,39.95,10/13/2021,,,,,,,
@@ -61,59 +61,37 @@ func (a *app) SetupDemo() error {
 ,Kitchen,IOT;Home Assistant; Z-Wave,1,Smart Rocker Light Dimmer,"UltraPro Z-Wave Smart Rocker Light Dimmer with QuickFit and SimpleWire, 3-Way Ready, Compatible with Alexa, Google Assistant, ZWave Hub Required, Repeater/Range Extender, White Paddle Only, 39351",,,39351,Honeywell,,Amazon,65.98,09/30/2020,,,,,,,
 `
 
+func (a *app) SetupDemo() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
+
+	user, err := a.demoUser(ctx)
+	if err != nil {
+		return fmt.Errorf("load demo user: %w", err)
+	}
+	if err := a.services.Entities.SeedDemoInventory(ctx, user.ID, demoUserEmail, strings.NewReader(demoInventoryCSV)); err != nil {
+		return fmt.Errorf("seed demo inventory: %w", err)
+	}
+
+	log.Info().Msg("Demo setup complete")
+	return nil
+}
+
+func (a *app) demoUser(ctx context.Context) (repo.UserOut, error) {
+	existing, err := a.repos.Users.GetOneEmail(ctx, demoUserEmail)
+	if !ent.IsNotFound(err) {
+		return existing, err
+	}
 
 	demoPassword := os.Getenv(demoPasswordEnv)
 	if demoPassword == "" {
 		demoPassword = demoPasswordDefault
 	}
-
-	registration := services.UserRegistration{
-		Email:    demoUserEmail,
-		Name:     "Demo",
-		Password: demoPassword,
+	user, err := a.services.User.RegisterUser(ctx, services.UserRegistration{
+		Email: demoUserEmail, Name: "Demo", Password: demoPassword,
+	}, services.SkipPasswordValidation())
+	if errors.Is(err, repo.ErrUserEmailConflict) {
+		return a.repos.Users.GetOneEmail(ctx, demoUserEmail)
 	}
-
-	// If demo user already exists, skip all demo seeding tasks
-	if a.services.User.ExistsByEmail(ctx, registration.Email) {
-		log.Info().Msg("Demo user already exists; skipping demo seeding")
-		return nil
-	}
-
-	// Otherwise, register the demo user. Skip PasswordMinLength so operators
-	// can use any HBOX_DEMO_PASSWORD; public registration still enforces it.
-	log.Debug().Msg("Registering demo user")
-	_, err := a.services.User.RegisterUser(ctx, registration, services.SkipPasswordValidation())
-	if err != nil {
-		if ent.IsConstraintError(err) {
-			// Concurrent creation race: treat as exists and skip
-			log.Info().Msg("Demo user concurrently created; skipping seeding")
-			return nil
-		}
-		log.Err(err).Msg("Failed to register demo user")
-		return errors.New("failed to setup demo")
-	}
-
-	// Login the demo user to get a token
-	token, err := a.services.User.Login(ctx, registration.Email, registration.Password, false)
-	if err != nil {
-		log.Err(err).Msg("Failed to login demo user")
-		return errors.New("failed to setup demo")
-	}
-	self, err := a.services.User.GetSelf(ctx, token.Raw)
-	if err != nil {
-		log.Err(err).Msg("Failed to get self")
-		return errors.New("failed to setup demo")
-	}
-
-	_, err = a.services.Entities.CsvImport(ctx, self.DefaultGroupID, strings.NewReader(csvText))
-	if err != nil {
-		log.Err(err).Msg("Failed to import CSV")
-		return errors.New("failed to setup demo")
-	}
-
-	log.Info().Msg("Demo setup complete")
-
-	return nil
+	return user, err
 }

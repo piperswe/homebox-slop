@@ -68,6 +68,20 @@ func (s *IOSheet) HasQuantity(index int) bool {
 	return index >= 0 && index < len(s.quantityProvided) && s.quantityProvided[index]
 }
 
+// RetainRows keeps parsed rows and their parallel cell metadata together.
+func (s *IOSheet) RetainRows(keep func(int) bool) {
+	n := 0
+	for i := range s.Rows {
+		if keep(i) {
+			s.Rows[n], s.cells[n], s.quantityProvided[n] = s.Rows[i], s.cells[i], s.quantityProvided[i]
+			n++
+		}
+	}
+	s.Rows = s.Rows[:n]
+	s.cells = s.cells[:n]
+	s.quantityProvided = s.quantityProvided[:n]
+}
+
 func (s *IOSheet) indexHeaders() {
 	s.index = make(map[string][]int, len(s.headers))
 	s.custom = s.custom[:0]

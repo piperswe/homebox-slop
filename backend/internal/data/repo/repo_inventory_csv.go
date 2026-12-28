@@ -28,11 +28,7 @@ func (r *AllRepos) RunInventoryCSVTransaction(ctx context.Context, gid uuid.UUID
 		return 0, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	entities := *r.Entities
-	entities.db, entities.bus = tx.Client(), nil
-	tags := *r.Tags
-	tags.db, tags.bus = tx.Client(), nil
-	count, err := apply(&InventoryCSVTransaction{EntityRepository: &entities, Tags: &tags, tx: tx})
+	count, err := apply(r.inventoryCSVTransaction(tx))
 	if err != nil {
 		return 0, err
 	}
@@ -42,6 +38,14 @@ func (r *AllRepos) RunInventoryCSVTransaction(ctx context.Context, gid uuid.UUID
 	r.Entities.publishMutationEvent(gid)
 	r.Tags.publishMutationEvent(gid)
 	return count, nil
+}
+
+func (r *AllRepos) inventoryCSVTransaction(tx *ent.Tx) *InventoryCSVTransaction {
+	entities := *r.Entities
+	entities.db, entities.bus = tx.Client(), nil
+	tags := *r.Tags
+	tags.db, tags.bus = tx.Client(), nil
+	return &InventoryCSVTransaction{EntityRepository: &entities, Tags: &tags, tx: tx}
 }
 
 func (r *InventoryCSVTransaction) Create(ctx context.Context, gid uuid.UUID, data EntityCreate) (EntityOut, error) {
