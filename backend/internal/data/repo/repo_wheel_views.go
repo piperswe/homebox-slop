@@ -242,6 +242,7 @@ func buildTireSetViews(ctx context.Context, db *ent.Client, timeline wheelTimeli
 	return sets, nil
 }
 
+// WheelFitment loads a wheel-specific action and allows older actions only on verified replay.
 func (r *GarageRepository) WheelFitment(ctx context.Context, gid, id uuid.UUID, verifiedReplay bool) (WheelFitmentView, error) {
 	db := r.db
 	out := WheelFitmentView{Warnings: []string{}}

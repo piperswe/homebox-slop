@@ -5,6 +5,7 @@ import (
 	"fmt"
 )
 
+// Warning codes shown for a computed wheel fitment.
 const (
 	WheelWarningIncompatible   = "recorded_incompatibility"
 	WheelWarningConditional    = "recorded_fit_conditions"

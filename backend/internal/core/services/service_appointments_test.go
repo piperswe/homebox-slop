@@ -490,7 +490,16 @@ func TestGarageReminderSendHonorsCancellation(t *testing.T) {
 
 func TestGarageFirstEnableUsesServerZone(t *testing.T) {
 	t.Setenv("TZ", "America/New_York")
-	f := newGarageFixture(t, config.DriverSqlite3, "", 0)
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			verifyGarageZoneSettings(t, f)
+		})
+	}
+}
+
+func verifyGarageZoneSettings(t *testing.T, f garageFixture) {
+	t.Helper()
 	ctx := t.Context()
 	for _, test := range []struct {
 		name     string
@@ -515,6 +524,8 @@ func TestGarageFirstEnableUsesServerZone(t *testing.T) {
 			require.Equal(t, test.want, save(true, test.explicit).Garage.TimeZone)
 			require.Equal(t, test.want, save(false, nil).Garage.TimeZone)
 			require.Equal(t, test.want, save(true, nil).Garage.TimeZone)
+			require.Equal(t, "Pacific/Chatham", save(false, new("Pacific/Chatham")).Garage.TimeZone)
+			require.Equal(t, "America/New_York", save(true, new(repo.InitialGarageTimeZone())).Garage.TimeZone)
 		})
 	}
 }
