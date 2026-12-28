@@ -1,0 +1,21 @@
+backend/app/api/attachment_organization_test.go
+  s_14d0f693315efd::t_6dcead4523f8a1 24,121,130-134,139-143,189-198,222,258,268,322-387
+backend/app/api/handlers/v1/v1_ctrl_entities_attachments.go
+  s_14d0f693315efd::t_267751f56358af 165-167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2e80b7cb51baaf71bee6dc5ade9b039b6fb87e06",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
