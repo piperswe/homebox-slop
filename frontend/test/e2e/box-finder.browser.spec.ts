@@ -446,6 +446,19 @@ test("rejects an invalid URL and accepts a canonical asset submitted by the pick
   await expect(page.getByText("Nothing is recorded in this container.")).toHaveCount(0);
 });
 
+test("preserves exact asset IDs above the JavaScript safe integer range", async ({ page }) => {
+  await page.addInitScript(installCamera);
+  await login(page);
+  await page.route("**/api/v1/assets/9007199254740992?*", route => route.fulfill({ json: { items: [] } }));
+  await page.goto("/box-finder");
+  await page.getByRole("textbox", { name: /asset/i }).fill("900-7199254740992");
+  const lookup = page.waitForRequest("**/api/v1/assets/9007199254740992?*");
+  await page.getByRole("button", { name: "Find", exact: true }).click();
+  await lookup;
+  await expect(page).toHaveURL(/asset=9007199254740992$/);
+  await expect(page.getByTestId("box-finder-status")).toContainText("Scanning for the label text");
+});
+
 test("matches a failed location lookup by ID and never presents unknown contents", async ({ page }) => {
   await page.addInitScript(installCamera);
   const headers = await login(page);

@@ -131,7 +131,7 @@
   import { originOptions, resolveTarget, targetFromRef } from "~~/lib/box-finder/resolve";
   import type { ResolvedTarget, TargetRef } from "~~/lib/box-finder/resolve";
   import { SightingTracker } from "~~/lib/box-finder/sightings";
-  import { assetIdFromInput, matchesTarget } from "~~/lib/box-finder/target";
+  import { assetIdFromInput, assetIdFromQuery, matchesTarget } from "~~/lib/box-finder/target";
   import MdiArrowLeft from "~icons/mdi/arrow-left";
   import MdiCameraFlip from "~icons/mdi/camera-flip";
   import MdiClose from "~icons/mdi/close";
@@ -206,8 +206,8 @@
     if (location) return [{ type: "entity", id: location.toLowerCase() }];
     const asset = param("asset");
     if (asset) {
-      const digits = /^[1-9]\d*$/.test(asset) ? asset : assetIdFromInput(asset);
-      return digits && Number.isSafeInteger(Number(digits)) ? [{ type: "asset", assetId: digits }] : [];
+      const digits = assetIdFromQuery(asset);
+      return digits ? [{ type: "asset", assetId: digits }] : [];
     }
     // Old links with a numeric code may still resolve as native asset IDs.
     if (param("code") && assetIdFromInput(param("code"))) return [{ type: "asset", assetId: param("code") }];

@@ -161,7 +161,9 @@ test("both template pickers preserve the selected option across empty searches a
       await expect(search).toBeVisible();
       await search.clear();
       await expect(chosen).toHaveAttribute("aria-selected", "true");
-      const separator = page.locator('[role="listbox"]').locator(':scope > [aria-hidden="true"]');
+      const separator = page
+        .locator('[role="listbox"]')
+        .locator(':scope > [role="presentation"] > [aria-hidden="true"]');
       await expect(separator).toHaveCount(1);
       await clear.click();
       await expect(search).toBeHidden();
