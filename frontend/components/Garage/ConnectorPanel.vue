@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
+  import { isConnectorGrantActive as isActive, sameActiveConnectorIssuance } from "~/lib/garage-connector-state";
   import {
     GarageConnectorSource,
     type ConnectorGrantView,
@@ -18,7 +19,8 @@
   const primary = ref<MeterSummary>();
   const source = ref(GarageConnectorSource.ConnectorBMW);
   const rotation = ref<ConnectorGrantView>();
-  const secret = ref("");
+  const secret = shallowRef<{ text: string; grant: ConnectorGrantView }>();
+  let secretTimer: ReturnType<typeof setTimeout> | undefined;
   const consent = ref(false);
   const allowReadings = ref(true);
   const allowSummary = ref(false);
@@ -26,12 +28,14 @@
   const busy = ref(false);
   const error = ref(false);
   const loadFailed = ref(false);
+  const meterLookupFailed = ref(false);
   const configuring = ref(false);
   const review = ref<{ draftId: string; issueId: string; requestKey: string; confirmed: boolean }>();
   const issues = shallowRef<IssuePage>();
   const observationSaved = ref(false);
   let scope = new AbortController();
   let viewRequest = 0;
+  let actionRevision = 0;
 
   const sourceName = (key: GarageConnectorSource) => t(`garage.connectors.sources.${key}`);
   const bmwGrant = computed(() =>
@@ -44,6 +48,9 @@
   const canIssue = computed(
     () =>
       props.canConnect &&
+      !!tenant.value &&
+      !!session.value &&
+      !readOnly.value &&
       consent.value &&
       (!requiresMeter.value || (!!primary.value && (allowReadings.value || allowSummary.value)))
   );
@@ -56,21 +63,112 @@
     }).format(new Date(value));
   }
 
-  function isActive(grant: ConnectorGrantView) {
-    return !grant.revokedAt && new Date(grant.expiresAt).valueOf() > Date.now();
+  function clearSecret() {
+    clearTimeout(secretTimer);
+    secretTimer = undefined;
+    secret.value = undefined;
+  }
+
+  function rememberSecret(text: string, grant: ConnectorGrantView) {
+    clearSecret();
+    if (!props.canConnect || !isActive(grant)) return;
+    secret.value = { text, grant };
+    function expire() {
+      const remaining = new Date(grant.expiresAt).valueOf() - Date.now();
+      if (remaining <= 0) clearSecret();
+      else secretTimer = setTimeout(expire, Math.min(remaining, 2_147_483_647));
+    }
+    expire();
+  }
+
+  function clearConfigure() {
+    configuring.value = false;
+    primary.value = undefined;
+    rotation.value = undefined;
+    consent.value = false;
+    meterLookupFailed.value = false;
+  }
+
+  function clearReview() {
+    review.value = undefined;
+    issues.value = undefined;
+  }
+
+  function clearPrivateState() {
+    clearSecret();
+    clearConfigure();
+    clearReview();
+    observationSaved.value = false;
+    source.value = GarageConnectorSource.ConnectorBMW;
+    allowReadings.value = true;
+    allowSummary.value = false;
+    days.value = 7;
+  }
+
+  function resetScope() {
+    scope.abort();
+    scope = new AbortController();
+    ++viewRequest;
+    ++actionRevision;
+    view.value = undefined;
+    clearPrivateState();
+    busy.value = false;
+    error.value = false;
+    loadFailed.value = false;
+  }
+
+  function cancelConfigure() {
+    ++actionRevision;
+    clearConfigure();
+    error.value = false;
+  }
+
+  function cancelReview() {
+    ++actionRevision;
+    clearReview();
+    error.value = false;
+  }
+
+  function beginAction() {
+    ++actionRevision;
+    busy.value = true;
+    error.value = false;
+  }
+
+  // An aborted request belonged to an old scope, so it must not update any
+  // state. Authorization errors also discard transient private material even
+  // if the current read-only view is still visible.
+  function failedAction(result: { error: boolean; status: number } | undefined, signal: AbortSignal) {
+    if (signal.aborted) return true;
+    if (result && !result.error) return false;
+    if (result?.status === 401 || result?.status === 403) clearPrivateState();
+    error.value = true;
+    busy.value = false;
+    return true;
   }
 
   async function refresh(groupId: string, itemId: string, signal: AbortSignal) {
     const request = ++viewRequest;
+    const observedAction = actionRevision;
     const result = await garageRequest(api.garage.connectors(groupId, itemId, signal), signal).catch(() => undefined);
     if (signal.aborted || viewRequest !== request) return true;
+    if (result?.status === 403) {
+      // This panel is intentionally not available. Abort any other old-scope
+      // action; a later successful refresh must not resurrect its secret/editor.
+      resetScope();
+      return true;
+    }
     if (!result || result.error) {
-      loadFailed.value = result?.status !== 403;
-      if (!loadFailed.value) view.value = undefined;
-      return !loadFailed.value;
+      if (result?.status === 401) resetScope();
+      loadFailed.value = true;
+      return false;
     }
     loadFailed.value = false;
+    if (actionRevision === observedAction) error.value = false;
     view.value = result.data;
+    const issued = secret.value?.grant;
+    if (issued && !result.data.grants.some(grant => sameActiveConnectorIssuance(grant, issued))) clearSecret();
+    if (review.value && !result.data.drafts.some(draft => draft.id === review.value?.draftId)) clearReview();
     return true;
   }
 
@@ -80,54 +178,49 @@
   }
 
   watch(
-    [tenant, session, readOnly, () => props.itemId],
+    [tenant, session, readOnly, () => props.itemId, () => props.canConnect],
     () => {
-      scope.abort();
-      scope = new AbortController();
-      view.value = undefined;
-      primary.value = undefined;
-      rotation.value = undefined;
-      secret.value = "";
-      configuring.value = false;
-      review.value = undefined;
-      issues.value = undefined;
-      observationSaved.value = false;
-      busy.value = false;
-      error.value = false;
-      loadFailed.value = false;
+      resetScope();
       void refreshCurrentView();
     },
     { immediate: true, flush: "sync" }
   );
-  onScopeDispose(() => scope.abort());
+  onScopeDispose(() => {
+    scope.abort();
+    clearPrivateState();
+  });
   onPageRefresh(async () => {
     if (!(await refreshCurrentView())) throw new Error(t("garage.connectors.error"));
   });
 
   async function configure(nextSource: GarageConnectorSource, grant?: ConnectorGrantView) {
-    if (!tenant.value || !props.canConnect || busy.value) return;
+    if (!tenant.value || !session.value || readOnly.value || !props.canConnect || busy.value) return;
     const groupId = tenant.value;
     const itemId = props.itemId;
     const signal = scope.signal;
     rotation.value = grant;
     primary.value = undefined;
-    secret.value = "";
+    clearSecret();
+    meterLookupFailed.value = false;
     consent.value = false;
     source.value = nextSource;
     allowReadings.value = requiresMeter.value && (grant?.allowReadings ?? true);
     allowSummary.value = requiresMeter.value && (grant?.allowSummary ?? false);
     configuring.value = true;
-    review.value = undefined;
+    clearReview();
     observationSaved.value = false;
+    ++actionRevision;
     error.value = false;
     if (!requiresMeter.value) return;
     busy.value = true;
     let cursor: string | null | undefined;
     do {
-      const result = await garageRequest(api.garage.meters(groupId, itemId, cursor, signal), signal);
-      if (!result) return;
-      if (result.error) {
-        error.value = true;
+      const result = await garageRequest(api.garage.meters(groupId, itemId, cursor, signal), signal).catch(
+        () => undefined
+      );
+      if (signal.aborted) return;
+      if (!result || result.error) {
+        meterLookupFailed.value = true;
         break;
       }
       primary.value = result.data.meters.find(meter => meter.primary && (!grant || meter.id === grant.meterId));
@@ -141,8 +234,7 @@
     const groupId = tenant.value;
     const itemId = props.itemId;
     const signal = scope.signal;
-    busy.value = true;
-    error.value = false;
+    beginAction();
     const result = await garageRequest(
       api.garage.issueConnector(
         groupId,
@@ -159,60 +251,59 @@
         signal
       ),
       signal
-    );
-    if (!result) return;
-    error.value = result.error;
-    if (!result.error) {
-      secret.value = result.data.secret;
-      configuring.value = false;
-      await refresh(groupId, itemId, signal);
-    }
+    ).catch(() => undefined);
+    if (failedAction(result, signal) || !result) return;
+    rememberSecret(result.data.secret, result.data.grant);
+    clearConfigure();
+    await refresh(groupId, itemId, signal);
     if (!signal.aborted) busy.value = false;
   }
 
   async function remove(id: string, draft: boolean) {
-    if (!tenant.value || busy.value) return;
+    if (!tenant.value || !session.value || readOnly.value || busy.value) return;
     const groupId = tenant.value;
     const itemId = props.itemId;
     const signal = scope.signal;
-    busy.value = true;
-    error.value = false;
-    secret.value = "";
+    beginAction();
     const result = await garageRequest(
       draft
         ? api.garage.dismissConnectorDraft(groupId, itemId, id, signal)
         : api.garage.disconnectConnector(groupId, itemId, id, signal),
       signal
-    );
-    if (!result) return;
-    error.value = result.error;
-    if (!result.error) {
-      if (review.value?.draftId === id) review.value = undefined;
-      await refresh(groupId, itemId, signal);
-    }
+    ).catch(() => undefined);
+    if (failedAction(result, signal)) return;
+    if (!draft && secret.value?.grant.id === id) clearSecret();
+    if (draft && review.value?.draftId === id) clearReview();
+    await refresh(groupId, itemId, signal);
     if (!signal.aborted) busy.value = false;
   }
 
   async function reviewCodes(draftId: string) {
-    if (!tenant.value || !props.canConnect || busy.value) return;
-    configuring.value = false;
+    if (!tenant.value || !session.value || readOnly.value || !props.canConnect || busy.value) return;
+    clearConfigure();
     observationSaved.value = false;
-    review.value = { draftId, issueId: "", requestKey: crypto.randomUUID(), confirmed: false };
+    review.value = {
+      draftId,
+      issueId: "",
+      requestKey: crypto.randomUUID(),
+      confirmed: false,
+    };
     issues.value = undefined;
     await loadIssues();
   }
 
   async function loadIssues(cursor?: string | null) {
-    if (!tenant.value || !review.value || busy.value) return;
+    if (!tenant.value || !session.value || readOnly.value || !review.value || busy.value) return;
     const groupId = tenant.value;
     const signal = scope.signal;
-    busy.value = true;
-    error.value = false;
-    const result = await garageRequest(api.garage.issues(groupId, props.itemId, { cursor }, signal), signal);
-    if (!result) return;
+    beginAction();
+    const result = await garageRequest(api.garage.issues(groupId, props.itemId, { cursor }, signal), signal).catch(
+      () => undefined
+    );
+    if (failedAction(result, signal) || !result) return;
     busy.value = false;
-    error.value = result.error || result.data.groupId !== groupId;
-    if (!result.error && result.data.groupId === groupId) {
+    error.value = result.data.groupId !== groupId;
+    if (result.data.groupId === groupId) {
       issues.value = {
         ...result.data,
         issues: [...(cursor ? (issues.value?.issues ?? []) : []), ...result.data.issues],
@@ -227,25 +318,30 @@
   }
 
   async function confirmCodes() {
-    if (!tenant.value || !props.canConnect || !review.value?.confirmed || !review.value.issueId || busy.value) return;
+    if (
+      !tenant.value ||
+      !session.value ||
+      readOnly.value ||
+      !props.canConnect ||
+      !review.value?.confirmed ||
+      !review.value.issueId ||
+      busy.value
+    )
+      return;
     const groupId = tenant.value;
     const itemId = props.itemId;
     const signal = scope.signal;
     const { draftId, ...approval } = review.value;
-    busy.value = true;
-    error.value = false;
+    beginAction();
     const result = await garageRequest(
       api.garage.confirmConnectorDraft(groupId, itemId, draftId, approval, signal),
       signal
-    );
-    if (!result) return;
-    error.value = result.error;
-    if (!result.error) {
-      review.value = undefined;
-      observationSaved.value = true;
-      emit("observationConfirmed", approval.issueId);
-      await refresh(groupId, itemId, signal);
-    }
+    ).catch(() => undefined);
+    if (failedAction(result, signal)) return;
+    clearReview();
+    observationSaved.value = true;
+    emit("observationConfirmed", approval.issueId);
+    await refresh(groupId, itemId, signal);
     if (!signal.aborted) busy.value = false;
   }
 </script>
@@ -257,7 +353,9 @@
     :aria-label="t('garage.connectors.title')"
   >
     <h2 class="text-lg font-semibold">{{ t("garage.connectors.title") }}</h2>
-    <p v-if="error || loadFailed" role="alert" class="text-sm text-destructive">{{ t("garage.connectors.error") }}</p>
+    <p v-if="error || loadFailed || meterLookupFailed" role="alert" class="text-sm text-destructive">
+      {{ t("garage.connectors.error") }}
+    </p>
     <Button v-if="loadFailed" variant="outline" @click="refreshCurrentView">{{ t("garage.retry") }}</Button>
     <ul v-if="view?.grants.length" class="space-y-3">
       <li v-for="grant in view.grants" :key="grant.id" class="space-y-2 rounded-md border p-3">
@@ -314,7 +412,9 @@
         {{ t(requiresMeter ? "garage.connectors.bmw_requirements" : "garage.connectors.obd_requirements") }}
       </p>
       <p v-if="requiresMeter && busy && !primary" role="status">{{ t("global.loading") }}</p>
-      <p v-else-if="requiresMeter && !primary" role="status">{{ t("garage.connectors.meter_required") }}</p>
+      <p v-else-if="requiresMeter && !primary && !meterLookupFailed" role="status">
+        {{ t("garage.connectors.meter_required") }}
+      </p>
       <template v-if="requiresMeter && primary">
         <p class="text-sm">{{ t("garage.connectors.meter_target", { name: primary.name }) }}</p>
         <label class="flex items-start gap-2 text-sm">
@@ -342,7 +442,7 @@
       </template>
       <div class="flex flex-wrap gap-2">
         <Button type="submit" :disabled="!canIssue || busy">{{ t("garage.connectors.issue") }}</Button>
-        <Button type="button" variant="outline" :disabled="busy" @click="configuring = false">{{
+        <Button type="button" variant="outline" :disabled="busy" @click="cancelConfigure">{{
           t("global.cancel")
         }}</Button>
       </div>
@@ -351,13 +451,13 @@
       <label class="block text-sm font-medium">
         {{ t("garage.connectors.one_time_secret") }}
         <input
-          :value="secret"
+          :value="secret.text"
           readonly
           spellcheck="false"
           class="mt-1 block w-full rounded border bg-background p-2 font-mono"
         />
       </label>
-      <Button variant="outline" @click="secret = ''">{{ t("garage.connectors.hide_secret") }}</Button>
+      <Button variant="outline" @click="clearSecret">{{ t("garage.connectors.hide_secret") }}</Button>
     </div>
 
     <p v-if="view && observationSaved" role="status" class="text-sm">{{ t("garage.connectors.observation_saved") }}</p>
@@ -411,7 +511,7 @@
               <Button type="submit" :disabled="busy || !review.issueId || !review.confirmed">{{
                 t("garage.connectors.confirm_codes")
               }}</Button>
-              <Button type="button" variant="outline" :disabled="busy" @click="review = undefined">{{
+              <Button type="button" variant="outline" :disabled="busy" @click="cancelReview">{{
                 t("global.cancel")
               }}</Button>
             </div>

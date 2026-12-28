@@ -32,7 +32,7 @@ func (GarageExpense) Fields() []ent.Field {
 		field.String("conversion_source").MaxLen(255).Default(""),
 		field.UUID("attachment_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("credit_visit_id", uuid.UUID{}).Optional().Nillable(),
-		field.UUID("purchase_item_id", uuid.UUID{}).Optional().Nillable().Unique(),
+		field.UUID("purchase_item_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("renewal_term_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("coverage_term_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("project_id", uuid.UUID{}).Optional().Nillable(),
@@ -68,6 +68,8 @@ func (GarageExpense) Indexes() []ent.Index {
 		index.Fields("entity_id", "date", "id"),
 		index.Fields("attachment_id"),
 		index.Fields("credit_visit_id"),
+		// Match the production UNIQUE constraint while allowing multiple NULLs.
+		index.Fields("purchase_item_id").Unique(),
 		index.Fields("renewal_term_id"),
 		index.Fields("coverage_term_id"),
 		index.Fields("project_id"),

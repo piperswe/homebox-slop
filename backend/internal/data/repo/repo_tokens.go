@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -166,11 +167,54 @@ func createTokenTx(ctx context.Context, tx *ent.Tx, createToken UserAuthTokenCre
 // live session and its attachment credential are removed in the same
 // transaction; if issuance fails, both old credentials remain valid.
 func (r *TokenRepository) CreateSessionPair(ctx context.Context, session, attachment UserAuthTokenCreate, priorHash, priorAttachmentHash []byte) error {
+	return r.createSessionPair(ctx, session, attachment, priorHash, priorAttachmentHash, nil)
+}
+
+// ErrPasswordChangedSinceAuthentication indicates the password verified by a
+// login request was concurrently rotated before session issuance.
+var ErrPasswordChangedSinceAuthentication = errors.New("password changed before session issuance")
+
+type passwordSessionCheck struct {
+	verifiedHash    string
+	replacementHash string
+}
+
+// CreatePasswordSessionPair rechecks the verified password under the same user
+// lock as reset. Optional rehashing and credential issuance commit together,
+// so an old password verification cannot overwrite a newer reset.
+func (r *TokenRepository) CreatePasswordSessionPair(ctx context.Context, session, attachment UserAuthTokenCreate, verifiedHash, replacementHash string) error {
+	if verifiedHash == "" {
+		return ErrPasswordChangedSinceAuthentication
+	}
+	return r.createSessionPair(ctx, session, attachment, nil, nil, &passwordSessionCheck{verifiedHash, replacementHash})
+}
+
+func (r *TokenRepository) createSessionPair(ctx context.Context, session, attachment UserAuthTokenCreate, priorHash, priorAttachmentHash []byte, password *passwordSessionCheck) error {
 	tx, err := r.db.Tx(ctx)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
+	// Match password-reset lock order, including refresh (which deletes the
+	// previous token before issuing new ones).
+	if err := lockAuthUser(ctx, tx, r.db.Dialect(), session.UserID); err != nil {
+		return err
+	}
+	if password != nil {
+		usr, err := tx.User.Get(ctx, session.UserID)
+		if err != nil {
+			return err
+		}
+		if usr.Password == nil || *usr.Password != password.verifiedHash {
+			return ErrPasswordChangedSinceAuthentication
+		}
+		if password.replacementHash != "" {
+			if err := tx.User.UpdateOneID(session.UserID).SetPassword(password.replacementHash).Exec(ctx); err != nil {
+				return err
+			}
+		}
+	}
+
 	if priorHash != nil {
 		removed, err := tx.AuthTokens.Delete().Where(
 			authtokens.Token(priorHash), authtokens.ExpiresAtGTE(time.Now()),
@@ -191,6 +235,35 @@ func (r *TokenRepository) CreateSessionPair(ctx context.Context, session, attach
 		return err
 	}
 	if _, err := createTokenTx(ctx, tx, attachment, authroles.RoleAttachments); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// CreateGrantSession issues a delegated session only while its full parent
+// session is still valid. Serialize with password reset so a stale parent
+// authorization cannot mint a new surviving grant.
+func (r *TokenRepository) CreateGrantSession(ctx context.Context, grant UserAuthTokenCreate, parentHash []byte) error {
+	tx, err := r.db.Tx(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := lockAuthUser(ctx, tx, r.db.Dialect(), grant.UserID); err != nil {
+		return err
+	}
+	live, err := tx.AuthTokens.Query().Where(
+		authtokens.Token(parentHash), authtokens.ExpiresAtGTE(time.Now()),
+		authtokens.HasRolesWith(authroles.RoleEQ(authroles.RoleUser)),
+		authtokens.HasUserWith(user.ID(grant.UserID)),
+	).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if !live {
+		return &ent.NotFoundError{}
+	}
+	if _, err := createTokenTx(ctx, tx, grant, authroles.RoleUser); err != nil {
 		return err
 	}
 	return tx.Commit()

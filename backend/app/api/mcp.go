@@ -13,7 +13,6 @@ import (
 	v1 "github.com/sysadminsmedia/homebox/backend/app/api/handlers/v1"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/mcp"
 	"github.com/sysadminsmedia/homebox/backend/internal/mcp/oauth"
@@ -32,11 +31,11 @@ func (h homeboxOAuthAuthenticator) NewGrantSession(ctx context.Context, cookieTo
 		return "", err
 	}
 	token := hasher.GenerateToken()
-	_, err = h.app.repos.AuthTokens.CreateToken(ctx, repo.UserAuthTokenCreate{
+	err = h.app.repos.AuthTokens.CreateGrantSession(ctx, repo.UserAuthTokenCreate{
 		UserID:    usr.ID,
 		TokenHash: token.Hash,
 		ExpiresAt: time.Now().Add(oauth.GrantSessionTTL),
-	}, authroles.RoleUser)
+	}, hasher.HashToken(cookieToken))
 	if err != nil {
 		return "", err
 	}

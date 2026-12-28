@@ -11,9 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
@@ -36,34 +34,9 @@ func (_u *GarageCommandReceiptUpdate) SetUpdatedAt(v time.Time) *GarageCommandRe
 	return _u
 }
 
-// SetGroupID sets the "group_id" field.
-func (_u *GarageCommandReceiptUpdate) SetGroupID(v uuid.UUID) *GarageCommandReceiptUpdate {
-	_u.mutation.SetGroupID(v)
-	return _u
-}
-
-// SetNillableGroupID sets the "group_id" field if the given value is not nil.
-func (_u *GarageCommandReceiptUpdate) SetNillableGroupID(v *uuid.UUID) *GarageCommandReceiptUpdate {
-	if v != nil {
-		_u.SetGroupID(*v)
-	}
-	return _u
-}
-
-// SetGroup sets the "group" edge to the Group entity.
-func (_u *GarageCommandReceiptUpdate) SetGroup(v *Group) *GarageCommandReceiptUpdate {
-	return _u.SetGroupID(v.ID)
-}
-
 // Mutation returns the GarageCommandReceiptMutation object of the builder.
 func (_u *GarageCommandReceiptUpdate) Mutation() *GarageCommandReceiptMutation {
 	return _u.mutation
-}
-
-// ClearGroup clears the "group" edge to the Group entity.
-func (_u *GarageCommandReceiptUpdate) ClearGroup() *GarageCommandReceiptUpdate {
-	_u.mutation.ClearGroup()
-	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -125,35 +98,6 @@ func (_u *GarageCommandReceiptUpdate) sqlSave(ctx context.Context) (_node int, e
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(garagecommandreceipt.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if _u.mutation.GroupCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   garagecommandreceipt.GroupTable,
-			Columns: []string{garagecommandreceipt.GroupColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(group.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.GroupIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   garagecommandreceipt.GroupTable,
-			Columns: []string{garagecommandreceipt.GroupColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(group.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{garagecommandreceipt.Label}
@@ -180,34 +124,9 @@ func (_u *GarageCommandReceiptUpdateOne) SetUpdatedAt(v time.Time) *GarageComman
 	return _u
 }
 
-// SetGroupID sets the "group_id" field.
-func (_u *GarageCommandReceiptUpdateOne) SetGroupID(v uuid.UUID) *GarageCommandReceiptUpdateOne {
-	_u.mutation.SetGroupID(v)
-	return _u
-}
-
-// SetNillableGroupID sets the "group_id" field if the given value is not nil.
-func (_u *GarageCommandReceiptUpdateOne) SetNillableGroupID(v *uuid.UUID) *GarageCommandReceiptUpdateOne {
-	if v != nil {
-		_u.SetGroupID(*v)
-	}
-	return _u
-}
-
-// SetGroup sets the "group" edge to the Group entity.
-func (_u *GarageCommandReceiptUpdateOne) SetGroup(v *Group) *GarageCommandReceiptUpdateOne {
-	return _u.SetGroupID(v.ID)
-}
-
 // Mutation returns the GarageCommandReceiptMutation object of the builder.
 func (_u *GarageCommandReceiptUpdateOne) Mutation() *GarageCommandReceiptMutation {
 	return _u.mutation
-}
-
-// ClearGroup clears the "group" edge to the Group entity.
-func (_u *GarageCommandReceiptUpdateOne) ClearGroup() *GarageCommandReceiptUpdateOne {
-	_u.mutation.ClearGroup()
-	return _u
 }
 
 // Where appends a list predicates to the GarageCommandReceiptUpdate builder.
@@ -298,35 +217,6 @@ func (_u *GarageCommandReceiptUpdateOne) sqlSave(ctx context.Context) (_node *Ga
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(garagecommandreceipt.FieldUpdatedAt, field.TypeTime, value)
-	}
-	if _u.mutation.GroupCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   garagecommandreceipt.GroupTable,
-			Columns: []string{garagecommandreceipt.GroupColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(group.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.GroupIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   garagecommandreceipt.GroupTable,
-			Columns: []string{garagecommandreceipt.GroupColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(group.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &GarageCommandReceipt{config: _u.config}
 	_spec.Assign = _node.assignValues

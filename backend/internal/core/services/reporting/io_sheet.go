@@ -365,6 +365,8 @@ func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid 
 	entitiesByID := lo.SliceToMap(entities, func(item repo.EntityOut) (uuid.UUID, repo.EntityOut) {
 		return item.ID, item
 	})
+	refs := csvExportRefs(entities)
+	locationRefs := csvLocationLinkRefs(entities, refs)
 	inheritedMemo := make(map[uuid.UUID]uuid.UUID, len(entities))
 	pathCache := map[uuid.UUID]LocationString{}
 
@@ -375,7 +377,7 @@ func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid 
 		var parentImportRef, locationImportRef string
 		if item.Parent != nil {
 			if parent, ok := entitiesByID[item.Parent.ID]; ok && parent.EntityType != nil && !parent.EntityType.IsLocation {
-				parentImportRef = parent.ImportRef
+				parentImportRef = refs[parent.ID]
 			}
 		}
 		locationID, err := resolvePhysicalLocationID(ctx, entitiesByID, item, inheritedMemo)
@@ -384,7 +386,7 @@ func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid 
 		}
 		if locationID != uuid.Nil {
 			if location, ok := entitiesByID[locationID]; ok {
-				locationImportRef = location.ImportRef
+				locationImportRef = locationRefs[location.ID]
 			}
 			if cached, ok := pathCache[locationID]; ok {
 				locString = cached
@@ -430,7 +432,7 @@ func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid 
 			Location: locString,
 			TagStr:   tagString,
 
-			ImportRef:         item.ImportRef,
+			ImportRef:         refs[item.ID],
 			ParentImportRef:   parentImportRef,
 			LocationImportRef: locationImportRef,
 			AssetID:           item.AssetID,

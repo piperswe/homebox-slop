@@ -166,7 +166,8 @@ func (r *GarageRepository) PreviewScheduleRule(ctx context.Context, gid, itemID,
 	if !collection.GarageEnabled {
 		return ServiceScheduleSnapshot{}, ErrGarageDisabled
 	}
-	if _, err := r.SaveScheduleRule(ctx, tx, gid, itemID, planID, id, in, now); err != nil {
+	previewID, err := r.SaveScheduleRule(ctx, tx, gid, itemID, planID, id, in, now)
+	if err != nil {
 		return ServiceScheduleSnapshot{}, err
 	}
 	item, err := serviceItem(ctx, tx.Client(), gid, itemID)
@@ -184,7 +185,12 @@ func (r *GarageRepository) PreviewScheduleRule(ctx context.Context, gid, itemID,
 	if data.limited[itemID] {
 		return ServiceScheduleSnapshot{}, ErrScheduleProjectionLimit
 	}
-	return data.snapshot(item, collection, today, now, false)
+	snapshot, err := data.snapshot(item, collection, today, now, false)
+	if err != nil {
+		return ServiceScheduleSnapshot{}, err
+	}
+	snapshot.PreviewRuleID = &previewID
+	return snapshot, nil
 }
 
 func scheduleRuleInPlan(ctx context.Context, db *ent.Client, planID, ruleID uuid.UUID) (*ent.ScheduleRule, error) {

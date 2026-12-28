@@ -17775,6 +17775,11 @@ const docTemplate = `{
                 "completionId": {
                     "type": "string"
                 },
+                "completionToday": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "condition": {
                     "$ref": "#/definitions/garage.ServiceConditionObservation"
                 },
@@ -27343,6 +27348,11 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/repo.SchedulePlanView"
                     }
+                },
+                "previewRuleId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "projectionLimited": {
                     "type": "boolean"

@@ -66,11 +66,6 @@ func UpdatedAt(v time.Time) predicate.GarageCommandReceipt {
 	return predicate.GarageCommandReceipt(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
-// GroupID applies equality check predicate on the "group_id" field. It's identical to GroupIDEQ.
-func GroupID(v uuid.UUID) predicate.GarageCommandReceipt {
-	return predicate.GarageCommandReceipt(sql.FieldEQ(FieldGroupID, v))
-}
-
 // Caller applies equality check predicate on the "caller" field. It's identical to CallerEQ.
 func Caller(v string) predicate.GarageCommandReceipt {
 	return predicate.GarageCommandReceipt(sql.FieldEQ(FieldCaller, v))
@@ -99,6 +94,11 @@ func ResultRef(v string) predicate.GarageCommandReceipt {
 // ExpiresAt applies equality check predicate on the "expires_at" field. It's identical to ExpiresAtEQ.
 func ExpiresAt(v time.Time) predicate.GarageCommandReceipt {
 	return predicate.GarageCommandReceipt(sql.FieldEQ(FieldExpiresAt, v))
+}
+
+// GroupID applies equality check predicate on the "group_id" field. It's identical to GroupIDEQ.
+func GroupID(v uuid.UUID) predicate.GarageCommandReceipt {
+	return predicate.GarageCommandReceipt(sql.FieldEQ(FieldGroupID, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -179,26 +179,6 @@ func UpdatedAtLT(v time.Time) predicate.GarageCommandReceipt {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.GarageCommandReceipt {
 	return predicate.GarageCommandReceipt(sql.FieldLTE(FieldUpdatedAt, v))
-}
-
-// GroupIDEQ applies the EQ predicate on the "group_id" field.
-func GroupIDEQ(v uuid.UUID) predicate.GarageCommandReceipt {
-	return predicate.GarageCommandReceipt(sql.FieldEQ(FieldGroupID, v))
-}
-
-// GroupIDNEQ applies the NEQ predicate on the "group_id" field.
-func GroupIDNEQ(v uuid.UUID) predicate.GarageCommandReceipt {
-	return predicate.GarageCommandReceipt(sql.FieldNEQ(FieldGroupID, v))
-}
-
-// GroupIDIn applies the In predicate on the "group_id" field.
-func GroupIDIn(vs ...uuid.UUID) predicate.GarageCommandReceipt {
-	return predicate.GarageCommandReceipt(sql.FieldIn(FieldGroupID, vs...))
-}
-
-// GroupIDNotIn applies the NotIn predicate on the "group_id" field.
-func GroupIDNotIn(vs ...uuid.UUID) predicate.GarageCommandReceipt {
-	return predicate.GarageCommandReceipt(sql.FieldNotIn(FieldGroupID, vs...))
 }
 
 // CallerEQ applies the EQ predicate on the "caller" field.
@@ -566,12 +546,32 @@ func ExpiresAtLTE(v time.Time) predicate.GarageCommandReceipt {
 	return predicate.GarageCommandReceipt(sql.FieldLTE(FieldExpiresAt, v))
 }
 
+// GroupIDEQ applies the EQ predicate on the "group_id" field.
+func GroupIDEQ(v uuid.UUID) predicate.GarageCommandReceipt {
+	return predicate.GarageCommandReceipt(sql.FieldEQ(FieldGroupID, v))
+}
+
+// GroupIDNEQ applies the NEQ predicate on the "group_id" field.
+func GroupIDNEQ(v uuid.UUID) predicate.GarageCommandReceipt {
+	return predicate.GarageCommandReceipt(sql.FieldNEQ(FieldGroupID, v))
+}
+
+// GroupIDIn applies the In predicate on the "group_id" field.
+func GroupIDIn(vs ...uuid.UUID) predicate.GarageCommandReceipt {
+	return predicate.GarageCommandReceipt(sql.FieldIn(FieldGroupID, vs...))
+}
+
+// GroupIDNotIn applies the NotIn predicate on the "group_id" field.
+func GroupIDNotIn(vs ...uuid.UUID) predicate.GarageCommandReceipt {
+	return predicate.GarageCommandReceipt(sql.FieldNotIn(FieldGroupID, vs...))
+}
+
 // HasGroup applies the HasEdge predicate on the "group" edge.
 func HasGroup() predicate.GarageCommandReceipt {
 	return predicate.GarageCommandReceipt(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, GroupTable, GroupColumn),
+			sqlgraph.Edge(sqlgraph.M2O, false, GroupTable, GroupColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})

@@ -102,3 +102,53 @@ func TestLegacyDateCleanupInPostgresSessionTimeZone(t *testing.T) {
 	require.NoError(t, err)
 	require.Zero(t, count)
 }
+
+// The HTTP and MCP report share this half-open bounds parser. Exercise the
+// resulting real SQL on both engines, including PostgreSQL session time zones.
+func TestStatisticsCalendarDateRangeDatabaseBoundaries(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			ctx := t.Context()
+			db := f.client.Sql()
+			if driver == config.DriverPostgres {
+				db.SetMaxOpenConns(1)
+				_, err := db.ExecContext(ctx, "SET TIME ZONE 'America/Los_Angeles'")
+				require.NoError(t, err)
+			}
+			g, err := f.repos.Groups.GroupCreate(ctx, "Calendar statistics fixture", uuid.Nil)
+			require.NoError(t, err)
+			typ, err := f.repos.EntityTypes.GetDefault(ctx, g.ID, false)
+			require.NoError(t, err)
+			start, end, err := repo.PurchasePriceRange("2026-03-31", "2026-03-31", time.Now(), false)
+			require.NoError(t, err)
+			for _, row := range []struct {
+				at    time.Time
+				price float64
+			}{
+				{start.Add(-time.Hour), 10},
+				{start, 20},
+				{end.Add(-time.Hour), 30},
+				{end, 40},
+			} {
+				item, err := f.repos.Entities.Create(ctx, g.ID, repo.EntityCreate{Name: "Calendar statistics fixture item", EntityTypeID: typ.ID})
+				require.NoError(t, err)
+				// The SQLite-compatible driver format stores UTC wall-clock
+				// timestamps without offsets. PostgreSQL uses typed instants.
+				at := row.at.UTC()
+				if driver == config.DriverPostgres {
+					at = at.In(time.FixedZone("fixture", -6*3600))
+				}
+				_, err = db.ExecContext(ctx, "UPDATE entities SET created_at=$1, purchase_price=$2 WHERE id=$3", at, row.price, item.ID)
+				require.NoError(t, err)
+			}
+			stats, err := f.repos.Groups.StatsPurchasePrice(ctx, g.ID, start, end)
+			require.NoError(t, err)
+			require.InDelta(t, 10.0, stats.PriceAtStart, 1e-9)
+			require.InDelta(t, 60.0, stats.PriceAtEnd, 1e-9)
+			require.Len(t, stats.Entries, 2)
+			require.InDelta(t, 20.0, stats.Entries[0].Value, 1e-9)
+			require.InDelta(t, 30.0, stats.Entries[1].Value, 1e-9)
+		})
+	}
+}

@@ -12,6 +12,8 @@ import (
 
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
@@ -21,6 +23,7 @@ const maxGroundedEntries = 4096
 const maxGroundedVectorBytes = 64 << 10
 
 var ErrGroundedIndexIncomplete = errors.New("grounded photo index incomplete")
+var ErrGroundedIndexTooLarge = errors.New("grounded photo index exceeds bounded candidate limit")
 
 func groundedConfigFingerprint(c config.EmbeddingConf) string {
 	fingerprint := fmt.Sprintf("grounded-v2|%s|%s|%d|%d|%t|%d|%s|%s|%t|%g", c.ImageEndpoint, c.ImageModel, c.ImageDimensions, c.GeminiDimensions, c.ImageRegions, c.ImageMaxRegions, c.ImageRegionEndpoint, c.ImageRegionModel, c.ImageAllowRemote, c.ImageTextMinScore)
@@ -84,12 +87,19 @@ func (e *EmbeddingEngine) persistGrounded(ctx context.Context, gid, entityID, at
 	if encoded == nil {
 		encoded = []byte{}
 	}
+	// Guard against entities or attachments deleted mid-embed using INSERT ... SELECT ... WHERE EXISTS
+	// (avoids failing with a foreign-key violation).
 	var b entsql.Builder
 	b.SetDialect(e.dialect)
 	b.WriteString("INSERT INTO ").Ident(groundedTable).
-		WriteString(" (group_id, entity_id, attachment_id, cache_key, vector, updated_at) VALUES (").
+		WriteString(" (group_id, entity_id, attachment_id, cache_key, vector, updated_at) SELECT ").
 		Arg(gid).WriteString(", ").Arg(entityID).WriteString(", ").Arg(attachmentID).WriteString(", ").
-		Arg(key).WriteString(", ").Arg(encoded).WriteString(", ").Arg(time.Now().UTC()).WriteString(")").
+		Arg(key).WriteString(", ").Arg(encoded).WriteString(", ").Arg(time.Now().UTC()).
+		WriteString(" WHERE EXISTS (SELECT 1 FROM ").Ident(entity.Table).
+		WriteString(" WHERE ").Ident(entity.FieldID).WriteString(" = ").Arg(entityID).
+		WriteString(") AND EXISTS (SELECT 1 FROM ").Ident(attachment.Table).
+		WriteString(" WHERE ").Ident(attachment.FieldID).WriteString(" = ").Arg(attachmentID).
+		WriteString(")").
 		WriteString(" ON CONFLICT (group_id, cache_key) DO UPDATE SET vector=excluded.vector, updated_at=excluded.updated_at")
 	q, args := b.Query()
 	if _, err := e.db.Sql().ExecContext(ctx, q, args...); err != nil {

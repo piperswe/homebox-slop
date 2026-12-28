@@ -30,14 +30,17 @@ const (
 	embeddingTable       = "entity_embeddings"
 	embeddingDocFormat   = "v1"
 	embeddingQueryCache  = 256
-	embeddingMinBackoff  = 15 * time.Second
-	embeddingMaxBackoff  = 5 * time.Minute
 	embeddingFallbackCap = 1000
 )
 
-// embeddingReindexDebounce coalesces bursts of mutation events. Variable so
-// tests can shorten it.
-var embeddingReindexDebounce = 2 * time.Second
+// Backoff and debounce durations. Variables so tests can shorten them.
+var (
+	embeddingReindexDebounce = 2 * time.Second
+	photoReindexDebounce     = 30 * time.Second
+	embeddingMinBackoff      = 15 * time.Second
+	embeddingMaxBackoff      = 5 * time.Minute
+	photoMaxBackoff          = time.Hour
+)
 
 type cachedVector struct {
 	id     uuid.UUID
@@ -117,13 +120,84 @@ type EmbeddingEngine struct {
 	cbGen        uint64
 
 	// Serialized background index worker state.
-	workMu        sync.Mutex
-	pendingAll    bool
-	pendingGroups map[uuid.UUID]struct{}
-	wakeCh        chan struct{}
-	ctx           context.Context
-	cancel        context.CancelFunc
-	wg            sync.WaitGroup
+	startWorker        bool
+	textWorker         *indexWorkerState
+	photoWorker        *indexWorkerState
+	textInitialDone    chan struct{}
+	textInitialOnce    sync.Once
+	photoWorkerStarted bool
+	photoIndexer       func(context.Context, uuid.UUID) error
+	ctx                context.Context
+	cancel             context.CancelFunc
+	wg                 sync.WaitGroup
+}
+
+type groupRetryState struct {
+	backoff     time.Duration
+	nextRetryAt time.Time
+}
+
+type indexWorkerState struct {
+	debounce       time.Duration
+	maxBackoff     time.Duration
+	mu             sync.Mutex
+	pendingAll     bool
+	pendingGroups  map[uuid.UUID]struct{}
+	groupRetries   map[uuid.UUID]groupRetryState
+	tooLargeLogged map[uuid.UUID]struct{}
+	globalRetryAt  time.Time
+	globalBackoff  time.Duration
+	wakeCh         chan struct{}
+}
+
+func newIndexWorkerState(debounce, maxBackoff time.Duration) *indexWorkerState {
+	return &indexWorkerState{
+		debounce:       debounce,
+		maxBackoff:     maxBackoff,
+		pendingGroups:  map[uuid.UUID]struct{}{},
+		groupRetries:   map[uuid.UUID]groupRetryState{},
+		tooLargeLogged: map[uuid.UUID]struct{}{},
+		globalBackoff:  embeddingMinBackoff,
+		wakeCh:         make(chan struct{}, 1),
+	}
+}
+
+func (w *indexWorkerState) signal() {
+	select {
+	case w.wakeCh <- struct{}{}:
+	default:
+	}
+}
+
+func (w *indexWorkerState) schedule(gid uuid.UUID) {
+	now := time.Now()
+	w.mu.Lock()
+	delete(w.tooLargeLogged, gid)
+	w.pendingGroups[gid] = struct{}{}
+	// Pull a failing group's backoff forward on new mutations so later uploads
+	// or edits are not delayed up to maxBackoff by an unrelated bad entry.
+	if r, ok := w.groupRetries[gid]; ok {
+		capAt := now.Add(embeddingMinBackoff)
+		if r.nextRetryAt.After(capAt) {
+			r.nextRetryAt = capAt
+			w.groupRetries[gid] = r
+		}
+	}
+	w.mu.Unlock()
+	w.signal()
+}
+
+type indexAllResult struct {
+	enumFailed  bool
+	rateLimited bool
+	err         error
+	failed      []groupFailure
+	unreached   []uuid.UUID
+}
+
+type groupFailure struct {
+	gid uuid.UUID
+	err error
 }
 
 // NewEmbeddingEngine constructs an EmbeddingEngine using cfg, starts a single
@@ -199,8 +273,10 @@ func newEmbeddingEngineWithProvider(prov embed.Provider, cfg config.EmbeddingCon
 		circuitCooldown:     cooldown,
 		cache:               map[uuid.UUID]*cachedGroup{},
 		qcache:              newQueryLRUCache(embeddingQueryCache),
-		pendingGroups:       map[uuid.UUID]struct{}{},
-		wakeCh:              make(chan struct{}, 1),
+		startWorker:         startWorker,
+		textWorker:          newIndexWorkerState(embeddingReindexDebounce, embeddingMaxBackoff),
+		photoWorker:         newIndexWorkerState(photoReindexDebounce, photoMaxBackoff),
+		textInitialDone:     make(chan struct{}),
 		ctx:                 ctx,
 		cancel:              cancel,
 	}
@@ -247,15 +323,62 @@ func newEmbeddingEngineWithProvider(prov embed.Provider, cfg config.EmbeddingCon
 		}
 		bus.Subscribe(eventbus.EventEntityMutation, onMutation)
 		bus.Subscribe(eventbus.EventTagMutation, onMutation)
+		bus.Subscribe(eventbus.EventAttachmentMutation, func(data any) {
+			if event, ok := data.(eventbus.GroupMutationEvent); ok {
+				e.schedulePhotoGroup(event.GID)
+			}
+		})
 	}
 
 	if startWorker {
-		e.pendingAll = true
+		e.textWorker.pendingAll = true
 		e.wg.Add(1)
-		go e.runWorker()
+		go e.runIndexLoop(
+			e.textWorker,
+			nil,
+			func() { e.textInitialOnce.Do(func() { close(e.textInitialDone) }) },
+			e.reindexAllDetailed,
+			e.ReindexGroup,
+			"embedding search",
+		)
+	} else {
+		e.textInitialOnce.Do(func() { close(e.textInitialDone) })
 	}
 
 	return e
+}
+
+// SetPhotoIndexer registers the repository callback used by the continuous
+// grounded photo indexing worker. Registration does not start the worker; call
+// StartPhotoWorker after startup storage migrations complete.
+func (e *EmbeddingEngine) SetPhotoIndexer(fn func(context.Context, uuid.UUID) error) {
+	e.imageWarmMu.Lock()
+	defer e.imageWarmMu.Unlock()
+	e.photoIndexer = fn
+}
+
+// StartPhotoWorker starts the continuous grounded photo indexing worker once.
+// It is a no-op if Close has been called, the worker is already running, no
+// photo indexer is registered, or grounded visual search is disabled.
+func (e *EmbeddingEngine) StartPhotoWorker() {
+	e.imageWarmMu.Lock()
+	defer e.imageWarmMu.Unlock()
+	if e.closed || e.photoWorkerStarted || e.photoIndexer == nil || !e.robust || !e.CrossModalEnabled() {
+		return
+	}
+	e.photoWorkerStarted = true
+	e.photoWorker.mu.Lock()
+	e.photoWorker.pendingAll = true
+	e.photoWorker.mu.Unlock()
+	e.wg.Add(1)
+	go e.runIndexLoop(
+		e.photoWorker,
+		e.textInitialDone,
+		nil,
+		e.reindexAllPhotosDetailed,
+		e.reindexGroupPhotos,
+		"grounded photo indexing",
+	)
 }
 
 // Close stops the background indexing worker and waits for it to exit.
@@ -492,28 +615,224 @@ func (e *EmbeddingEngine) findExactMatches(ctx context.Context, gid uuid.UUID, q
 
 // --- Indexing worker ---------------------------------------------------------
 
-func (e *EmbeddingEngine) scheduleGroup(gid uuid.UUID) {
-	e.workMu.Lock()
-	e.pendingGroups[gid] = struct{}{}
-	e.workMu.Unlock()
-	e.signalWorker()
+func (e *EmbeddingEngine) hasPhotoIndexer() bool {
+	e.imageWarmMu.Lock()
+	defer e.imageWarmMu.Unlock()
+	return e.photoIndexer != nil
 }
 
-func (e *EmbeddingEngine) signalWorker() {
-	select {
-	case e.wakeCh <- struct{}{}:
-	default:
+func (e *EmbeddingEngine) scheduleGroup(gid uuid.UUID) {
+	e.textWorker.schedule(gid)
+	e.schedulePhotoGroup(gid)
+}
+
+func (e *EmbeddingEngine) schedulePhotoGroup(gid uuid.UUID) {
+	if !e.hasPhotoIndexer() || !e.robust || !e.CrossModalEnabled() {
+		return
+	}
+	e.photoWorker.schedule(gid)
+}
+
+func (e *EmbeddingEngine) nextDueTimer(w *indexWorkerState) (*time.Timer, <-chan time.Time) {
+	now := time.Now()
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	var earliest time.Time
+	if !w.globalRetryAt.IsZero() && now.Before(w.globalRetryAt) {
+		earliest = w.globalRetryAt
+	} else {
+		for gid := range w.pendingGroups {
+			r, ok := w.groupRetries[gid]
+			if !ok || r.nextRetryAt.IsZero() || !now.Before(r.nextRetryAt) {
+				earliest = now
+				break
+			}
+			if earliest.IsZero() || r.nextRetryAt.Before(earliest) {
+				earliest = r.nextRetryAt
+			}
+		}
+	}
+	if earliest.IsZero() {
+		return nil, nil
+	}
+	wait := time.Until(earliest)
+	if wait < 0 {
+		wait = 0
+	}
+	t := time.NewTimer(wait)
+	return t, t.C
+}
+
+func (e *EmbeddingEngine) applyWorkerRateLimit(w *indexWorkerState, err error) time.Time {
+	now := time.Now()
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	backoff := w.globalBackoff
+	if backoff <= 0 {
+		backoff = embeddingMinBackoff
+	}
+	retryAt := now.Add(backoff)
+	if at := embed.RetryAt(err); at.After(retryAt) {
+		retryAt = at
+	}
+	if retryAt.After(w.globalRetryAt) {
+		w.globalRetryAt = retryAt
+	}
+	nextBackoff := backoff * 2
+	if nextBackoff > w.maxBackoff {
+		nextBackoff = w.maxBackoff
+	}
+	w.globalBackoff = nextBackoff
+	return w.globalRetryAt
+}
+
+func (e *EmbeddingEngine) recordGroupFailure(w *indexWorkerState, gid uuid.UUID, err error, label string) {
+	if errors.Is(err, ErrGroundedIndexTooLarge) {
+		w.mu.Lock()
+		_, logged := w.tooLargeLogged[gid]
+		w.tooLargeLogged[gid] = struct{}{}
+		w.mu.Unlock()
+		if !logged {
+			log.Warn().Err(err).Str("group_id", gid.String()).Msg(label + ": skipping oversized group until it changes")
+		}
+		return
+	}
+	if indexRateLimited(err) {
+		retryAt := e.applyWorkerRateLimit(w, err)
+		w.mu.Lock()
+		w.pendingGroups[gid] = struct{}{}
+		w.mu.Unlock()
+		log.Info().Str("group_id", gid.String()).Time("retry_at", retryAt).Msg(label + ": rate limited, scheduled retry")
+		return
+	}
+	now := time.Now()
+	w.mu.Lock()
+	r := w.groupRetries[gid]
+	backoff := r.backoff
+	if backoff <= 0 {
+		backoff = embeddingMinBackoff
+	}
+	retryAt := now.Add(backoff)
+	if at := embed.RetryAt(err); at.After(retryAt) {
+		retryAt = at
+	}
+	nextBackoff := backoff * 2
+	if nextBackoff > w.maxBackoff {
+		nextBackoff = w.maxBackoff
+	}
+	w.groupRetries[gid] = groupRetryState{backoff: nextBackoff, nextRetryAt: retryAt}
+	w.pendingGroups[gid] = struct{}{}
+	w.mu.Unlock()
+	log.Warn().Err(err).Str("group_id", gid.String()).Time("retry_at", retryAt).Msg(label + ": group indexing failed")
+}
+
+func (e *EmbeddingEngine) claimDueWork(w *indexWorkerState) (blocked, doAll bool, due []uuid.UUID) {
+	now := time.Now()
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if !w.globalRetryAt.IsZero() && now.Before(w.globalRetryAt) {
+		return true, false, nil
+	}
+	if w.pendingAll {
+		w.pendingAll = false
+		return false, true, nil
+	}
+	for gid := range w.pendingGroups {
+		if r, ok := w.groupRetries[gid]; !ok || r.nextRetryAt.IsZero() || !now.Before(r.nextRetryAt) {
+			due = append(due, gid)
+			delete(w.pendingGroups, gid)
+		}
+	}
+	return false, false, due
+}
+
+func (e *EmbeddingEngine) handleIndexAllResult(w *indexWorkerState, res indexAllResult, label string) {
+	if res.enumFailed {
+		retryAt := e.applyWorkerRateLimit(w, res.err)
+		w.mu.Lock()
+		w.pendingAll = true
+		w.mu.Unlock()
+		log.Warn().Err(res.err).Time("retry_at", retryAt).Msg(label + ": initial group enumeration failed; retrying")
+		return
+	}
+	if res.rateLimited {
+		retryAt := e.applyWorkerRateLimit(w, res.err)
+		log.Info().Time("retry_at", retryAt).Msg(label + ": rate limited during full pass; scheduled retry")
+	} else if len(res.failed) == 0 {
+		w.mu.Lock()
+		w.globalRetryAt = time.Time{}
+		w.globalBackoff = embeddingMinBackoff
+		w.mu.Unlock()
+	}
+	if len(res.unreached) > 0 {
+		w.mu.Lock()
+		for _, gid := range res.unreached {
+			w.pendingGroups[gid] = struct{}{}
+		}
+		w.mu.Unlock()
+	}
+	for _, gf := range res.failed {
+		e.recordGroupFailure(w, gf.gid, gf.err, label)
 	}
 }
 
-func (e *EmbeddingEngine) runWorker() {
+func (e *EmbeddingEngine) processDueGroups(w *indexWorkerState, due []uuid.UUID, indexGroup func(context.Context, uuid.UUID) error, label string) {
+	anySucceeded := false
+	rateLimited := false
+	for _, gid := range due {
+		if e.ctx.Err() != nil {
+			return
+		}
+		if rateLimited {
+			w.mu.Lock()
+			w.pendingGroups[gid] = struct{}{}
+			w.mu.Unlock()
+			continue
+		}
+		if err := indexGroup(e.ctx, gid); err != nil {
+			if e.ctx.Err() != nil {
+				return
+			}
+			if indexRateLimited(err) {
+				rateLimited = true
+			}
+			e.recordGroupFailure(w, gid, err, label)
+			continue
+		}
+		anySucceeded = true
+		w.mu.Lock()
+		delete(w.groupRetries, gid)
+		delete(w.tooLargeLogged, gid)
+		w.mu.Unlock()
+	}
+	if anySucceeded && !rateLimited {
+		w.mu.Lock()
+		w.globalRetryAt = time.Time{}
+		w.globalBackoff = embeddingMinBackoff
+		w.mu.Unlock()
+	}
+}
+
+func (e *EmbeddingEngine) runIndexLoop(
+	w *indexWorkerState,
+	startWait <-chan struct{},
+	onInitialDone func(),
+	indexAll func(context.Context) indexAllResult,
+	indexGroup func(context.Context, uuid.UUID) error,
+	label string,
+) {
 	defer e.wg.Done()
 
-	backoff := embeddingMinBackoff
-	var nextRetryAt time.Time
+	if startWait != nil {
+		select {
+		case <-e.ctx.Done():
+			return
+		case <-startWait:
+		}
+	}
+
 	var retryTimer *time.Timer
 	var retryCh <-chan time.Time
-
 	stopRetry := func() {
 		if retryTimer != nil {
 			if !retryTimer.Stop() {
@@ -528,24 +847,30 @@ func (e *EmbeddingEngine) runWorker() {
 	}
 	defer stopRetry()
 
+	rearm := func() {
+		stopRetry()
+		retryTimer, retryCh = e.nextDueTimer(w)
+	}
+
 	// Kick off immediately for startup indexing.
-	e.signalWorker()
+	w.signal()
 
 	for {
 		select {
 		case <-e.ctx.Done():
 			return
-		case <-e.wakeCh:
-			// Respect retry backoff even when new mutations arrive.
-			if !nextRetryAt.IsZero() && time.Now().Before(nextRetryAt) {
+		case <-w.wakeCh:
+			w.mu.Lock()
+			doAll := w.pendingAll
+			debounce := w.debounce
+			globalWait := !w.globalRetryAt.IsZero() && time.Now().Before(w.globalRetryAt)
+			w.mu.Unlock()
+			if globalWait {
+				rearm()
 				continue
 			}
-			// Debounce bursts of mutations unless this is the initial full pass.
-			e.workMu.Lock()
-			doAll := e.pendingAll
-			e.workMu.Unlock()
-			if !doAll {
-				timer := time.NewTimer(embeddingReindexDebounce)
+			if !doAll && debounce > 0 {
+				timer := time.NewTimer(debounce)
 				select {
 				case <-e.ctx.Done():
 					timer.Stop()
@@ -556,84 +881,100 @@ func (e *EmbeddingEngine) runWorker() {
 		case <-retryCh:
 			retryTimer = nil
 			retryCh = nil
-			nextRetryAt = time.Time{}
 		}
 
-		e.workMu.Lock()
-		doAll := e.pendingAll
-		e.pendingAll = false
-		gids := make([]uuid.UUID, 0, len(e.pendingGroups))
-		for gid := range e.pendingGroups {
-			gids = append(gids, gid)
+		blocked, doAll, due := e.claimDueWork(w)
+		if blocked {
+			rearm()
+			continue
 		}
-		e.pendingGroups = map[uuid.UUID]struct{}{}
-		e.workMu.Unlock()
-
-		var failed bool
-		var retryAt time.Time
 		if doAll {
-			if err := e.ReindexAll(e.ctx); err != nil {
-				retryAt = embed.RetryAt(err)
-				log.Warn().Err(err).Msg("embedding search: initial reindex failed; falling back to database search until retry succeeds")
-				e.workMu.Lock()
-				e.pendingAll = true
-				e.workMu.Unlock()
-				failed = true
+			res := indexAll(e.ctx)
+			if onInitialDone != nil {
+				onInitialDone()
 			}
-		} else {
-			for _, gid := range gids {
-				if err := e.ReindexGroup(e.ctx, gid); err != nil {
-					if at := embed.RetryAt(err); at.After(retryAt) {
-						retryAt = at
-					}
-					log.Warn().Err(err).Str("group_id", gid.String()).Msg("embedding search: group reindex failed")
-					e.workMu.Lock()
-					e.pendingGroups[gid] = struct{}{}
-					e.workMu.Unlock()
-					failed = true
-				}
+			if e.ctx.Err() != nil {
+				return
 			}
+			e.handleIndexAllResult(w, res, label)
+			rearm()
+			continue
 		}
+		e.processDueGroups(w, due, indexGroup, label)
+		rearm()
+	}
+}
 
-		if failed {
-			stopRetry()
-			nextRetryAt = time.Now().Add(backoff)
-			if retryAt.After(nextRetryAt) {
-				nextRetryAt = retryAt
+func (e *EmbeddingEngine) reindexAllDetailed(ctx context.Context) indexAllResult {
+	groups, err := e.db.Group.Query().Order(ent.Asc(group.FieldID)).IDs(ctx)
+	if err != nil {
+		return indexAllResult{enumFailed: true, err: fmt.Errorf("embedding reindex: loading groups: %w", err)}
+	}
+	var res indexAllResult
+	for i, gid := range groups {
+		if ctx.Err() != nil {
+			res.unreached = append(res.unreached, groups[i:]...)
+			return res
+		}
+		err := e.ReindexGroup(ctx, gid)
+		if err != nil {
+			res.err = preferIndexError(res.err, err)
+			res.failed = append(res.failed, groupFailure{gid: gid, err: err})
+			if indexRateLimited(err) {
+				res.rateLimited = true
+				res.unreached = append(res.unreached, groups[i+1:]...)
+				break
 			}
-			log.Info().Time("retry_at", nextRetryAt).Msg("embedding search: scheduled reindex retry")
-			retryTimer = time.NewTimer(time.Until(nextRetryAt))
-			retryCh = retryTimer.C
-			backoff *= 2
-			if backoff > embeddingMaxBackoff {
-				backoff = embeddingMaxBackoff
-			}
-		} else {
-			stopRetry()
-			nextRetryAt = time.Time{}
-			backoff = embeddingMinBackoff
 		}
 	}
+	return res
+}
+
+func (e *EmbeddingEngine) reindexAllPhotosDetailed(ctx context.Context) indexAllResult {
+	groups, err := e.db.Group.Query().Order(ent.Asc(group.FieldID)).IDs(ctx)
+	if err != nil {
+		return indexAllResult{enumFailed: true, err: fmt.Errorf("photo indexing: loading groups: %w", err)}
+	}
+	var res indexAllResult
+	for i, gid := range groups {
+		if ctx.Err() != nil {
+			res.unreached = append(res.unreached, groups[i:]...)
+			return res
+		}
+		err := e.reindexGroupPhotos(ctx, gid)
+		if err != nil {
+			res.err = preferIndexError(res.err, err)
+			res.failed = append(res.failed, groupFailure{gid: gid, err: err})
+			if indexRateLimited(err) {
+				res.rateLimited = true
+				res.unreached = append(res.unreached, groups[i+1:]...)
+				break
+			}
+		}
+	}
+	return res
+}
+
+func (e *EmbeddingEngine) reindexGroupPhotos(ctx context.Context, gid uuid.UUID) error {
+	e.imageWarmMu.Lock()
+	fn := e.photoIndexer
+	e.imageWarmMu.Unlock()
+	if fn == nil || !e.robust || !e.CrossModalEnabled() {
+		return nil
+	}
+	select {
+	case e.imageSlots <- struct{}{}:
+		defer func() { <-e.imageSlots }()
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	return fn(e.inference.Context(ctx, true), gid)
 }
 
 // ReindexAll embeds all changed/missing entities across every group.
 func (e *EmbeddingEngine) ReindexAll(ctx context.Context) error {
-	groups, err := e.db.Group.Query().Order(ent.Asc(group.FieldID)).IDs(ctx)
-	if err != nil {
-		return fmt.Errorf("embedding reindex: loading groups: %w", err)
-	}
-	var firstErr error
-	for _, gid := range groups {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		err := e.ReindexGroup(ctx, gid)
-		firstErr = preferIndexError(firstErr, err)
-		if indexRateLimited(err) {
-			break
-		}
-	}
-	return firstErr
+	res := e.reindexAllDetailed(ctx)
+	return res.err
 }
 
 // ReindexGroup embeds changed/missing entities for a single group and refreshes
