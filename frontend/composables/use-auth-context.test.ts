@@ -64,6 +64,23 @@ test("the original auth watcher sees replacement cookies after logout and login 
   expect(doubles.resetCollections).toHaveBeenCalledTimes(3);
   expect(doubles.startOfflineSession).toHaveBeenCalledTimes(2);
   expect(doubles.endOfflineSession).toHaveBeenCalledTimes(1);
+
+  // A stopped Conditional UI ceremony must not reset the current account when
+  // an already settled finish response arrives after its AbortSignal.
+  const controller = new AbortController();
+  const finish = vi.fn(async () => {
+    controller.abort();
+    return { error: false };
+  });
+  await auth.loginWithPasskey(
+    { passkeyLoginFinish: finish } as unknown as PublicApi,
+    "fixture-challenge",
+    {} as Parameters<PublicApi["passkeyLoginFinish"]>[1],
+    false,
+    controller.signal
+  );
+  expect(auth.sessionVersion).toBe(3);
+  expect(doubles.startOfflineSession).toHaveBeenCalledTimes(2);
   stop();
   vi.unstubAllGlobals();
 });

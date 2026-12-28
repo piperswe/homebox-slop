@@ -19,7 +19,7 @@ import { createRequestTracker, inventoryInputDefaults, withPendingItem } from "@
 import { buildHomeboxItemUrl, cn, formatMoney } from "@/shared/cn";
 import type { EntityQueryResult, InventoryItem } from "@/shared/types";
 
-const { config, toolInput, toolResult, remotePending, error, clearTransportError, callTool, openLink } =
+const { config, connected, toolInput, toolResult, remotePending, error, clearTransportError, callTool, openLink } =
   useMcpApp<EntityQueryResult>("homebox-inventory-explorer");
 
 const items = ref<InventoryItem[]>([]);
@@ -83,7 +83,7 @@ watch(
 );
 
 const currency = computed(() => config.value.currency || "USD");
-const canEdit = computed(() => !config.value.readonly);
+const canEdit = computed(() => connected.value && config.value.readonly === false);
 const totalPages = computed(() => (isAssetLookup.value ? 1 : Math.max(1, Math.ceil(total.value / pageSize.value))));
 
 async function fetchItems(nextPage = page.value, nextIncludeArchived = includeArchived.value) {

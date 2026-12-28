@@ -176,7 +176,7 @@ class AuthContext implements IAuthContext {
   ) {
     const r = await api.passkeyLoginFinish(challengeId, credential, stayLoggedIn, signal);
 
-    if (!r.error) {
+    if (!r.error && !signal?.aborted) {
       this.startSession();
     }
 

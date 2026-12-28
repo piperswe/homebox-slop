@@ -27,6 +27,7 @@
   import { contactTarget } from "~/lib/contact-target";
   import { endOfflineSession } from "~/composables/use-connectivity";
   import { PUBLIC_AUTH_STATUS_KEY } from "~/composables/use-auth-context";
+  import { apiLog } from "~/lib/diagnostics/api-log";
   import type { OAuthRequestMeta } from "~/lib/api/public";
   import {
     getPasskeyCredential,
@@ -87,10 +88,27 @@
   const oauthMeta = ref<OAuthRequestMeta | null>(null);
   const oauthBusy = ref(false);
   const oauthGeneration = ref(0);
+  let pageDisposed = false;
 
   // Persistent flag preventing OIDC auto-redirect after errors or deliberate
   // account switching even after mode returns to "login".
-  const suppressOidcAutoRedirect = ref(initialOAuthError || initialOidcError);
+  const switchIntentKey = "homebox:oauth-switch-account";
+  function hasSwitchIntent(handle: string) {
+    try {
+      return Boolean(handle && sessionStorage.getItem(switchIntentKey) === handle);
+    } catch {
+      return false;
+    }
+  }
+  function rememberSwitchIntent(handle: string) {
+    try {
+      if (handle) sessionStorage.setItem(switchIntentKey, handle);
+      else sessionStorage.removeItem(switchIntentKey);
+    } catch {
+      // The current page still suppresses automatic redirects if storage is blocked.
+    }
+  }
+  const suppressOidcAutoRedirect = ref(initialOAuthError || initialOidcError || hasSwitchIntent(initialOAuthHandle));
 
   // Serializes all session-producing submissions (password, explicit passkey,
   // and Conditional UI finish) so competing Set-Cookie responses cannot race.
@@ -125,11 +143,14 @@
 
   const redirectTo = useState<string | null>("authRedirect");
 
-  const { data: contact, status: contactStatus } = useAsyncData(async () => {
-    if (hasOAuthContext.value) return null;
-    const { data, error } = await api.contact(contactTarget(redirectTo.value));
-    return error ? null : data;
-  });
+  const { data: contact, status: contactStatus } = useAsyncData(
+    async () => {
+      if (hasOAuthContext.value) return null;
+      const { data, error } = await api.contact(contactTarget(redirectTo.value));
+      return error ? null : data;
+    },
+    { watch: [hasOAuthContext, redirectTo] }
+  );
 
   const hasContact = computed(
     () =>
@@ -151,18 +172,32 @@
   let conditionalAbort: AbortController | null = null;
   let conditionalGen = 0;
   let conditionalRetries = 0;
+  let conditionalRetryTimer: ReturnType<typeof setTimeout> | undefined;
   const maxConditionalRetries = 2;
 
   function stopConditionalUI() {
     conditionalGen++;
+    clearTimeout(conditionalRetryTimer);
+    conditionalRetryTimer = undefined;
     if (conditionalAbort) {
       conditionalAbort.abort();
       conditionalAbort = null;
     }
   }
 
-  async function startConditionalUI() {
+  function scheduleConditionalRetry(myGen: number) {
+    if (myGen !== conditionalGen || conditionalRetries >= maxConditionalRetries) return;
+    conditionalRetries++;
+    conditionalRetryTimer = setTimeout(() => {
+      if (myGen === conditionalGen && pageMode.value === "login" && !registerForm.value) {
+        void startConditionalUI(false);
+      }
+    }, 1000 * conditionalRetries);
+  }
+
+  async function startConditionalUI(resetRetries = true) {
     stopConditionalUI();
+    if (resetRetries) conditionalRetries = 0;
     if (registerForm.value || pageMode.value !== "login" || authCommitInFlight.value || !canUsePasskeys.value) {
       return;
     }
@@ -178,7 +213,9 @@
 
     try {
       const beginRes = await api.passkeyLoginBegin(controller.signal);
-      if (myGen !== conditionalGen || controller.signal.aborted || beginRes.error || !beginRes.data) {
+      if (myGen !== conditionalGen || controller.signal.aborted) return;
+      if (beginRes.error || !beginRes.data) {
+        if (beginRes.networkError || beginRes.status >= 500) scheduleConditionalRetry(myGen);
         return;
       }
 
@@ -195,15 +232,22 @@
       passkeyLoading.value = true;
       let finishRes: Awaited<ReturnType<typeof ctx.loginWithPasskey>>;
       try {
-        finishRes = await ctx.loginWithPasskey(api, beginRes.data.challengeId, credential, remember.value);
+        finishRes = await ctx.loginWithPasskey(
+          api,
+          beginRes.data.challengeId,
+          credential,
+          remember.value,
+          controller.signal
+        );
       } finally {
         authCommitInFlight.value = false;
         passkeyLoading.value = false;
       }
 
+      if (myGen !== conditionalGen || controller.signal.aborted) return;
       if (finishRes.error) {
         toast.error(t("index.toast.passkey_failed"), { classes: { title: "login-error" } });
-        void startConditionalUI();
+        scheduleConditionalRetry(myGen);
         return;
       }
 
@@ -224,14 +268,7 @@
       if (isPasskeyCancelled(err) && pageMode.value !== "login") {
         return;
       }
-      if (conditionalRetries < maxConditionalRetries) {
-        conditionalRetries++;
-        setTimeout(() => {
-          if (myGen === conditionalGen && pageMode.value === "login" && !registerForm.value) {
-            void startConditionalUI();
-          }
-        }, 1000 * conditionalRetries);
-      }
+      scheduleConditionalRetry(myGen);
     } finally {
       if (conditionalAbort === controller) {
         conditionalAbort = null;
@@ -249,16 +286,17 @@
 
   async function loadOAuthRequest(handle: string, preserveSuppression = false) {
     const myGen = ++oauthGeneration.value;
-    if (!preserveSuppression) {
-      suppressOidcAutoRedirect.value = false;
-    }
+    if (!preserveSuppression) suppressOidcAutoRedirect.value = hasSwitchIntent(handle);
+    oauthBusy.value = false;
+    stopConditionalUI();
     pageMode.value = "loading";
+    registerForm.value = false;
     oauthErrorMessage.value = "";
 
     const { data, error } = await api.oauthRequest(handle);
-    if (myGen !== oauthGeneration.value) return;
+    if (!isCurrentOAuth(myGen, handle)) return;
 
-    if (error || !data) {
+    if (error || !data || (data.sessionEmail && !data.consentNonce)) {
       oauthMeta.value = null;
       oauthErrorMessage.value = t("index.oauth.invalid_body");
       suppressOidcAutoRedirect.value = true;
@@ -277,25 +315,36 @@
     }
   }
 
+  function isCurrentOAuth(generation: number, handle: string) {
+    return generation === oauthGeneration.value && handle === oauthHandle.value;
+  }
+
   async function handleOAuthApprove(selectedScopes?: string[]) {
-    if (!oauthHandle.value || !oauthMeta.value?.consentNonce || oauthBusy.value) return;
+    const handle = oauthHandle.value;
+    const generation = oauthGeneration.value;
+    if (!handle || oauthBusy.value) return;
+    const nonce = oauthMeta.value?.consentNonce;
+    if (!nonce) {
+      toast.error(t("index.oauth.toast.consent_failed"));
+      await loadOAuthRequest(handle, true);
+      return;
+    }
     oauthBusy.value = true;
     try {
-      const { data, error, response } = await api.oauthConsent(
-        oauthHandle.value,
-        oauthMeta.value.consentNonce,
-        selectedScopes
-      );
+      const { data, error, response, networkError } = await api.oauthConsent(handle, nonce, selectedScopes);
+      if (!isCurrentOAuth(generation, handle)) return;
       if (error || !data?.redirectUrl) {
         if (response?.status === 409) {
           toast.error(t("index.oauth.toast.account_mismatch"));
-          await loadOAuthRequest(oauthHandle.value, true);
         } else if (response?.status === 401) {
           toast.error(t("index.oauth.toast.session_expired"));
-          await loadOAuthRequest(oauthHandle.value, true);
         } else {
           toast.error(t("index.oauth.toast.consent_failed"));
         }
+        // A consumed/expired request cannot be approved again. Re-read the
+        // current request after a definite HTTP rejection, but keep retryable
+        // transport failures on the existing card.
+        if (!networkError && response?.status >= 400) await loadOAuthRequest(handle, true);
         return;
       }
       if (!isSafeOAuthRedirect(data.redirectUrl)) {
@@ -304,60 +353,78 @@
       }
       window.location.assign(data.redirectUrl);
     } finally {
-      oauthBusy.value = false;
+      if (isCurrentOAuth(generation, handle)) oauthBusy.value = false;
     }
   }
 
   async function handleOAuthDeny() {
-    if (!oauthHandle.value || oauthBusy.value) return;
+    const handle = oauthHandle.value;
+    const generation = oauthGeneration.value;
+    if (!handle || oauthBusy.value) return;
     oauthBusy.value = true;
     try {
-      const { data, error } = await api.oauthDeny(oauthHandle.value);
+      const { data, error, response, networkError } = await api.oauthDeny(handle);
+      if (!isCurrentOAuth(generation, handle)) return;
       if (error || !data?.redirectUrl || !isSafeOAuthRedirect(data.redirectUrl)) {
         toast.error(t("index.oauth.toast.deny_failed"));
+        if (!networkError && response?.status >= 400) await loadOAuthRequest(handle, true);
         return;
       }
       window.location.assign(data.redirectUrl);
     } finally {
-      oauthBusy.value = false;
+      if (isCurrentOAuth(generation, handle)) oauthBusy.value = false;
     }
   }
 
   async function handleOAuthSwitchAccount() {
-    if (!oauthHandle.value || oauthBusy.value || authCommitInFlight.value) return;
+    const handle = oauthHandle.value;
+    const generation = oauthGeneration.value;
+    const session = ctx.sessionVersion;
+    if (!handle || oauthBusy.value || authCommitInFlight.value) return;
     oauthBusy.value = true;
     const previousMode = pageMode.value;
     suppressOidcAutoRedirect.value = true;
+    rememberSwitchIntent(handle);
     pageMode.value = "switching";
     stopConditionalUI();
     try {
-      // The server session outlives a logout that never reached it, so keep this one.
-      // A 401 means there is none left to end.
       const { error, status } = await api.logout();
       if (error && status !== 401) {
+        if (!isCurrentOAuth(generation, handle)) return;
         pageMode.value = previousMode;
         toast.error(t("index.oauth.toast.switch_failed"), { id: "oauth-switch" });
         return;
       }
-      ctx.invalidateSession();
+      if (ctx.sessionVersion !== session) return;
+      const cleared = ctx.invalidateSession();
+      apiLog.clear();
+      await cleared;
+      // A successful logout changes global authentication, but its delayed
+      // completion must not replace a newer account or an unmounted page.
+      if (ctx.sessionVersion !== session + 1 || pageDisposed) return;
       const prefs = useViewPreferences();
-      if (prefs.value.collectionId) {
-        prefs.value.collectionId = null;
+      if (prefs.value.collectionId) prefs.value.collectionId = null;
+      if (isCurrentOAuth(generation, handle)) {
+        await loadOAuthRequest(handle, true);
+      } else if (oauthHandle.value) {
+        await loadOAuthRequest(oauthHandle.value);
       }
-      await loadOAuthRequest(oauthHandle.value, true);
     } finally {
-      oauthBusy.value = false;
+      if (isCurrentOAuth(generation, handle)) oauthBusy.value = false;
     }
   }
 
-  function backToHome() {
+  async function backToHome() {
+    oauthGeneration.value++;
+    oauthBusy.value = false;
     oauthErrorMessage.value = "";
     oauthMeta.value = null;
+    if (hasSwitchIntent(oauthHandle.value)) rememberSwitchIntent("");
     if (ctx.isAuthorized()) {
-      navigateTo("/home");
+      await navigateTo("/home");
       return;
     }
-    router.replace({ query: {} });
+    await router.replace({ query: {} });
     pageMode.value = "login";
     void startConditionalUI();
   }
@@ -381,12 +448,27 @@
     }
   });
 
+  function showOAuthError(code: string) {
+    oauthGeneration.value++;
+    oauthBusy.value = false;
+    oauthMeta.value = null;
+    stopConditionalUI();
+    suppressOidcAutoRedirect.value = true;
+    shownErrorMessage.value = true;
+    oauthErrorMessage.value = mapOAuthError(code);
+    pageMode.value = "error";
+  }
+
   watch(
-    () => route.query.oauth_request,
-    newHandle => {
-      if (typeof newHandle === "string" && newHandle !== "") {
+    () => [route.query.oauth_request, route.query.oauth_error] as const,
+    ([newHandle, error]) => {
+      if (typeof error === "string" && error) {
+        showOAuthError(error);
+      } else if (typeof newHandle === "string" && newHandle) {
         void loadOAuthRequest(newHandle);
-      } else if (!route.query.oauth_error) {
+      } else {
+        oauthGeneration.value++;
+        oauthBusy.value = false;
         oauthMeta.value = null;
         pageMode.value = "login";
         void startConditionalUI();
@@ -432,7 +514,17 @@
     },
   });
 
+  const canRegisterAccount = computed(() =>
+    Boolean(
+      status.value && status.value.oidc?.allowLocal !== false && (status.value.allowRegistration || groupToken.value)
+    )
+  );
+  watch([status, groupToken], ([st, token]) => {
+    if (st && (st.oidc?.allowLocal === false || (!st.allowRegistration && !token))) registerForm.value = false;
+  });
+
   async function registerUser() {
+    if (!canRegisterAccount.value || !canRegister.value || loading.value) return;
     loading.value = true;
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -465,19 +557,15 @@
   onMounted(() => {
     webAuthnSupported.value = isWebAuthnSupported();
 
-    if (groupToken.value !== "") {
+    if (groupToken.value !== "" && status.value?.oidc?.allowLocal !== false) {
       registerForm.value = true;
     }
 
     const oauthErrParam = route.query.oauth_error;
     if (typeof oauthErrParam === "string" && oauthErrParam !== "") {
-      suppressOidcAutoRedirect.value = true;
-      shownErrorMessage.value = true;
-      oauthErrorMessage.value = mapOAuthError(oauthErrParam);
-      pageMode.value = "error";
-      const newQuery = { ...route.query };
-      delete newQuery.oauth_error;
-      router.replace({ query: newQuery });
+      showOAuthError(oauthErrParam);
+      // Keep the explicit OAuth error in the URL until the user dismisses it.
+      // Removing it would re-run auth middleware and redirect a signed-in user.
       return;
     }
 
@@ -508,6 +596,8 @@
   });
 
   onBeforeUnmount(() => {
+    pageDisposed = true;
+    oauthGeneration.value++;
     stopConditionalUI();
   });
 
@@ -589,6 +679,7 @@
     suppressOidcAutoRedirect.value = false;
     const base = useAppBase();
     if (oauthHandle.value) {
+      if (hasSwitchIntent(oauthHandle.value)) rememberSwitchIntent("");
       window.location.href = `${base}mcp/oauth/oidc?request=${encodeURIComponent(oauthHandle.value)}`;
       return;
     }
@@ -785,7 +876,7 @@
                     class="w-full"
                     type="submit"
                     :class="loading ? 'loading' : ''"
-                    :disabled="loading || !canRegister"
+                    :disabled="loading || !canRegister || !canRegisterAccount"
                   >
                     {{ $t("index.register") }}
                   </Button>
@@ -916,7 +1007,7 @@
           </Transition>
           <div v-if="pageMode === 'login'" class="mt-6 text-center">
             <Button
-              v-if="status && status.allowRegistration && status?.oidc?.allowLocal !== false && !oauthMeta"
+              v-if="registerForm || (canRegisterAccount && !oauthMeta)"
               class="group"
               variant="link"
               data-testid="register-button"
