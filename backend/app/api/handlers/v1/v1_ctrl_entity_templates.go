@@ -104,10 +104,10 @@ func (ctrl *V1Controller) HandleEntityTemplatesDelete() errchain.HandlerFunc {
 }
 
 type EntityTemplateCreateItemRequest struct {
-	Name         string                 `json:"name"             validate:"required,min=1,max=255"`
-	Description  string                 `json:"description"      validate:"max=1000"`
-	Manufacturer string                 `json:"manufacturer"     validate:"max=255"                  extensions:"x-nullable,x-omitempty"`
-	ModelNumber  string                 `json:"modelNumber"      validate:"max=255"                  extensions:"x-nullable,x-omitempty"`
+	Name         string                 `json:"name"             validate:"required,min=1,max_bytes=255"`
+	Description  string                 `json:"description"      validate:"max_bytes=1000"`
+	Manufacturer string                 `json:"manufacturer"     validate:"max_bytes=255"                  extensions:"x-nullable,x-omitempty"`
+	ModelNumber  string                 `json:"modelNumber"      validate:"max_bytes=255"                  extensions:"x-nullable,x-omitempty"`
 	Fields       []repo.EntityFieldData `json:"fields,omitempty" validate:"dive"                     extensions:"x-nullable,x-omitempty"`
 	ParentID     uuid.UUID              `json:"parentId"         validate:"required"`
 	LocationID   uuid.UUID              `json:"locationId"       extensions:"x-nullable,x-omitempty"`

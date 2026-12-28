@@ -2,9 +2,11 @@ package repo
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/samber/lo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
@@ -14,6 +16,25 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 )
+
+var ErrUserEmailConflict = errors.New("this email address is already in use")
+
+func userWriteError(err error) error {
+	if !ent.IsConstraintError(err) {
+		return err
+	}
+	var postgres *pgconn.PgError
+	if errors.As(err, &postgres) && postgres.Code == "23505" &&
+		(postgres.ConstraintName == "users_email_key" || postgres.ConstraintName == "user_email") {
+		return errors.Join(ErrUserEmailConflict, err)
+	}
+	var sqlite interface{ Code() int }
+	const sqliteUniqueConstraint = 2067
+	if errors.As(err, &sqlite) && sqlite.Code() == sqliteUniqueConstraint && strings.Contains(err.Error(), "UNIQUE constraint failed: users.email") {
+		return errors.Join(ErrUserEmailConflict, err)
+	}
+	return err
+}
 
 type UserRepository struct {
 	db *ent.Client
@@ -248,7 +269,7 @@ func createUserWithMembershipTx(
 
 	entUser, err := q.Save(ctx)
 	if err != nil {
-		return uuid.Nil, err
+		return uuid.Nil, userWriteError(err)
 	}
 
 	if _, err := tx.UserGroup.Create().
@@ -390,7 +411,7 @@ func (r *UserRepository) Update(ctx context.Context, id uuid.UUID, data UserUpda
 
 	_, err := q.Save(ctx)
 	recordSpanError(span, err)
-	return err
+	return userWriteError(err)
 }
 
 func (r *UserRepository) UpdateDefaultGroup(ctx context.Context, id uuid.UUID, groupID uuid.UUID) error {

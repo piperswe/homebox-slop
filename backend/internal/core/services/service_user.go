@@ -159,10 +159,10 @@ func (svc *UserService) RegisterUser(ctx context.Context, data UserRegistration,
 		return repo.UserOut{}, err
 	}
 	if token.ExpiresAt.Before(time.Now()) {
-		return repo.UserOut{}, errors.New("invitation expired")
+		return repo.UserOut{}, repo.ErrInvitationExpired
 	}
 	if token.Uses <= 0 {
-		return repo.UserOut{}, errors.New("invitation used up")
+		return repo.UserOut{}, repo.ErrInvitationUsed
 	}
 	usrCreate.DefaultGroupID = token.Group.ID
 	// Claim one invitation use atomically and refund if creation fails.

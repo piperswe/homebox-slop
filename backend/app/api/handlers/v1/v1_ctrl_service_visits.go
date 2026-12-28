@@ -64,6 +64,12 @@ func serviceEndpoint[T, R any](path string, write bool, status int, call func(se
 	if write {
 		return privateGarageResponse(adapters.Action(handler, status))
 	}
+	var input T
+	if _, empty := any(input).(struct{}); empty {
+		return privateGarageResponse(adapters.Command(func(r *http.Request) (R, error) {
+			return handler(r, input)
+		}, status))
+	}
 	return privateGarageResponse(adapters.Query(handler, status))
 }
 
@@ -560,8 +566,8 @@ func (ctrl *V1Controller) HandleDeleteServiceInvoice() errchain.HandlerFunc {
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleServiceAnswerSuggestion() errchain.HandlerFunc {
 	type filters struct {
-		Operation string `schema:"operation"`
-		Revision  int    `schema:"revision"`
+		Operation string `schema:"operation" validate:"required"`
+		Revision  int    `schema:"revision" validate:"required,min=1"`
 		RoleID    string `schema:"roleId"`
 	}
 	return privateGarageResponse(adapters.QueryID("id", func(r *http.Request, id uuid.UUID, input filters) (repo.ServiceAnswerSuggestion, error) {
@@ -569,7 +575,7 @@ func (ctrl *V1Controller) HandleServiceAnswerSuggestion() errchain.HandlerFunc {
 		if input.RoleID != "" {
 			var err error
 			role, err = uuid.Parse(input.RoleID)
-			if err != nil {
+			if err != nil || role == uuid.Nil {
 				return repo.ServiceAnswerSuggestion{}, serviceError(garage.ErrServiceInput)
 			}
 		}

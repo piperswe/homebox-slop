@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/hay-kot/httpkit/errchain"
@@ -11,8 +12,10 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
+	"github.com/sysadminsmedia/homebox/backend/internal/web/adapters"
 	"go.opentelemetry.io/otel/attribute"
 )
 
@@ -37,11 +40,11 @@ func (ctrl *V1Controller) HandleUserRegistration() errchain.HandlerFunc {
 
 		regData := services.UserRegistration{}
 
-		if err := server.Decode(r, &regData); err != nil {
+		if err := adapters.DecodeJSON(r, &regData); err != nil {
 			recordCtrlSpanError(span, err)
 			span.SetAttributes(attribute.String("registration.outcome", "decode_failed"))
 			log.Err(err).Msg("failed to decode user registration data")
-			return validate.NewRequestError(err, http.StatusInternalServerError)
+			return err
 		}
 		span.SetAttributes(
 			attribute.Int("user.name.length", len(regData.Name)),
@@ -60,7 +63,16 @@ func (ctrl *V1Controller) HandleUserRegistration() errchain.HandlerFunc {
 			recordCtrlSpanError(span, err)
 			span.SetAttributes(attribute.String("registration.outcome", "register_failed"))
 			log.Err(err).Msg("failed to register user")
-			return validate.NewRequestError(err, http.StatusInternalServerError)
+			switch {
+			case errors.Is(err, services.ErrorPasswordTooShort):
+				return validate.NewRequestError(err, http.StatusBadRequest)
+			case regData.GroupToken != "" && (ent.IsNotFound(err) || errors.Is(err, repo.ErrInvitationExpired) || errors.Is(err, repo.ErrInvitationUsed)):
+				return validate.NewRequestError(errors.New("invalid or expired invitation"), http.StatusBadRequest)
+			case errors.Is(err, repo.ErrUserEmailConflict):
+				return validate.NewRequestError(err, http.StatusConflict)
+			default:
+				return err
+			}
 		}
 		span.SetAttributes(
 			attribute.String("registration.outcome", "success"),
@@ -114,20 +126,27 @@ func (ctrl *V1Controller) HandleUserSelfUpdate() errchain.HandlerFunc {
 		defer span.End()
 
 		updateData := repo.UserUpdate{}
-		if err := server.Decode(r, &updateData); err != nil {
+		if err := adapters.DecodeJSON(r, &updateData); err != nil {
 			recordCtrlSpanError(span, err)
 			span.SetAttributes(attribute.String("update.outcome", "decode_failed"))
 			log.Err(err).Msg("failed to decode user update data")
-			return validate.NewRequestError(err, http.StatusBadRequest)
+			return err
 		}
 
+		if strings.TrimSpace(updateData.Name) == "" || strings.TrimSpace(updateData.Email) == "" ||
+			len(updateData.Name) > 255 || len(updateData.Email) > 255 {
+			return validate.NewRequestError(errors.New("name and email must contain between 1 and 255 bytes"), http.StatusBadRequest)
+		}
 		actor := services.UseUserCtx(spanCtx)
 		span.SetAttributes(attribute.String("user.id", actor.ID.String()))
 		newData, err := ctrl.svc.User.UpdateSelf(spanCtx, actor.ID, updateData)
 		if err != nil {
 			recordCtrlSpanError(span, err)
 			span.SetAttributes(attribute.String("update.outcome", "service_failed"))
-			return validate.NewRequestError(err, http.StatusInternalServerError)
+			if errors.Is(err, repo.ErrUserEmailConflict) {
+				return validate.NewRequestError(err, http.StatusConflict)
+			}
+			return err
 		}
 		span.SetAttributes(attribute.String("update.outcome", "success"))
 

@@ -87,6 +87,8 @@ func TestGarageConnectorRESTAuthorization(t *testing.T) {
 	f := newConnectorFixture(t)
 	o := f.owner
 	path := f.path + "/connectors"
+	zeroPath := "/api/v1/entities/" + uuid.Nil.String() + "/connectors"
+	require.Equal(t, http.StatusNotFound, f.request(http.MethodGet, zeroPath, o.token, o.gid.String(), nil).Code)
 	_, member := o.member("connector-member@example.test")
 	apiKey, err := o.a.services.User.CreateAPIKey(t.Context(), o.uid, repo.APIKeyCreate{Name: "Unrelated static key"})
 	require.NoError(t, err)

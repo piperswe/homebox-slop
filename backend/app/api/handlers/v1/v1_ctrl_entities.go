@@ -20,6 +20,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/samber/lo"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
@@ -622,7 +623,10 @@ func (ctrl *V1Controller) HandleEntitiesImport() errchain.HandlerFunc {
 			parseSpan.End()
 			recordCtrlSpanError(span, err)
 			log.Err(err).Msg("failed to get file from form")
-			return validate.NewRequestError(err, http.StatusInternalServerError)
+			if errors.Is(err, http.ErrMissingFile) {
+				return validate.NewRequestError(err, http.StatusBadRequest)
+			}
+			return err
 		}
 		parseSpan.End()
 		defer func() { _ = file.Close() }()
@@ -637,7 +641,10 @@ func (ctrl *V1Controller) HandleEntitiesImport() errchain.HandlerFunc {
 			if conflict := inventoryConflict(err); conflict != nil {
 				return conflict
 			}
-			return validate.NewRequestError(err, http.StatusInternalServerError)
+			if errors.Is(err, reporting.ErrInvalidCSV) {
+				return validate.NewRequestError(err, http.StatusBadRequest)
+			}
+			return err
 		}
 		span.SetAttributes(attribute.Int("rows.imported.count", count))
 

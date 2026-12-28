@@ -8899,6 +8899,12 @@ const docTemplate = `{
                 "responses": {
                     "204": {
                         "description": "No Content"
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
                     }
                 }
             }
@@ -21499,6 +21505,9 @@ const docTemplate = `{
         },
         "repo.EntityTypeCreate": {
             "type": "object",
+            "required": [
+                "name"
+            ],
             "properties": {
                 "color": {
                     "type": "string",
@@ -21562,6 +21571,9 @@ const docTemplate = `{
         },
         "repo.EntityTypeUpdate": {
             "type": "object",
+            "required": [
+                "name"
+            ],
             "properties": {
                 "color": {
                     "type": "string",
@@ -24500,6 +24512,9 @@ const docTemplate = `{
         },
         "repo.MaintenanceEntryUpdate": {
             "type": "object",
+            "required": [
+                "name"
+            ],
             "properties": {
                 "completedDate": {
                     "type": "string"
@@ -27651,16 +27666,13 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "description": {
-                    "type": "string",
-                    "maxLength": 1000
+                    "type": "string"
                 },
                 "icon": {
-                    "type": "string",
-                    "maxLength": 255
+                    "type": "string"
                 },
                 "name": {
                     "type": "string",
-                    "maxLength": 255,
                     "minLength": 1
                 },
                 "parentId": {
@@ -27771,12 +27783,10 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "description": {
-                    "type": "string",
-                    "maxLength": 1000
+                    "type": "string"
                 },
                 "icon": {
-                    "type": "string",
-                    "maxLength": 255
+                    "type": "string"
                 },
                 "id": {
                     "type": "string"
@@ -27788,7 +27798,6 @@ const docTemplate = `{
                 },
                 "name": {
                     "type": "string",
-                    "maxLength": 255,
                     "minLength": 1
                 },
                 "parentId": {
@@ -30039,8 +30048,7 @@ const docTemplate = `{
             ],
             "properties": {
                 "description": {
-                    "type": "string",
-                    "maxLength": 1000
+                    "type": "string"
                 },
                 "entityTypeId": {
                     "description": "EntityTypeID is the entity type selected by the user. When set it takes\nprecedence; when empty the repository falls back to the group's default.",
@@ -30061,19 +30069,16 @@ const docTemplate = `{
                 },
                 "manufacturer": {
                     "type": "string",
-                    "maxLength": 255,
                     "x-nullable": true,
                     "x-omitempty": true
                 },
                 "modelNumber": {
                     "type": "string",
-                    "maxLength": 255,
                     "x-nullable": true,
                     "x-omitempty": true
                 },
                 "name": {
                     "type": "string",
-                    "maxLength": 255,
                     "minLength": 1
                 },
                 "parentId": {

@@ -140,20 +140,20 @@ func (s *IOSheet) Read(data io.Reader) error {
 	}
 
 	if len(sheet) < 2 {
-		return fmt.Errorf("sheet must have at least 1 row of data (header + 1)")
+		return fmt.Errorf("%w: sheet must have at least 1 row of data (header + 1)", ErrInvalidCSV)
 	}
 
 	s.headers = sheet[0]
 	s.indexHeaders()
 	if err := s.validateImportHeaders(); err != nil {
-		return err
+		return fmt.Errorf("%w: %w", ErrInvalidCSV, err)
 	}
 	s.Rows = make([]ExportCSVRow, len(sheet)-1)
 	s.cells = make([][]ExportItemFields, len(s.Rows))
 
 	for i, row := range sheet[1:] {
 		if len(row) != len(s.headers) {
-			return fmt.Errorf("row has %d columns, expected %d", len(row), len(s.headers))
+			return fmt.Errorf("%w: row has %d columns, expected %d", ErrInvalidCSV, len(row), len(s.headers))
 		}
 
 		rowData := ExportCSVRow{}
@@ -175,7 +175,7 @@ func (s *IOSheet) Read(data io.Reader) error {
 			val := row[col]
 			v, err := parseCSVField(field, val)
 			if err != nil {
-				return err
+				return fmt.Errorf("%w: %w", ErrInvalidCSV, err)
 			}
 			log.Debug().
 				Str("tag", tag).
@@ -185,7 +185,7 @@ func (s *IOSheet) Read(data io.Reader) error {
 
 			// Nil values are not allowed except for pointer fields (e.g. optional floats).
 			if v == nil && field.Type.Kind() != reflect.Pointer {
-				return fmt.Errorf("could not convert %q to %s", val, field.Type)
+				return fmt.Errorf("%w: could not convert %q to %s", ErrInvalidCSV, val, field.Type)
 			}
 
 			ptrField := reflect.ValueOf(&rowData).Elem().Field(i)
@@ -203,7 +203,7 @@ func (s *IOSheet) Read(data io.Reader) error {
 			}
 		}
 		if rowData.EntityKind != "" && rowData.EntityKind != "item" && rowData.EntityKind != "location" {
-			return fmt.Errorf("invalid HB.entity_kind %q", rowData.EntityKind)
+			return fmt.Errorf("%w: invalid HB.entity_kind %q", ErrInvalidCSV, rowData.EntityKind)
 		}
 		for _, col := range s.custom {
 			header := s.headers[col]
@@ -212,7 +212,7 @@ func (s *IOSheet) Read(data io.Reader) error {
 				var ok bool
 				f.Type, f.Name, ok = strings.Cut(strings.TrimPrefix(header, typedFieldHeaderPrefix), ".")
 				if !ok || f.Name == "" || (f.Type != "number" && f.Type != "boolean" && f.Type != "time") {
-					return fmt.Errorf("invalid typed custom field header %q", header)
+					return fmt.Errorf("%w: invalid typed custom field header %q", ErrInvalidCSV, header)
 				}
 			}
 			s.cells[i] = append(s.cells[i], f)

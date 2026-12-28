@@ -5791,6 +5791,12 @@ paths:
       responses:
         "204":
           description: No Content
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
   /v1/garage:
     get:
       security:
@@ -14441,6 +14447,8 @@ components:
           maxLength: 1000
     repo.EntityTypeCreate:
       type: object
+      required:
+        - name
       properties:
         color:
           type: string
@@ -14485,6 +14493,8 @@ components:
           type: string
     repo.EntityTypeUpdate:
       type: object
+      required:
+        - name
       properties:
         color:
           type: string
@@ -16514,6 +16524,8 @@ components:
           type: string
     repo.MaintenanceEntryUpdate:
       type: object
+      required:
+        - name
       properties:
         completedDate:
           type: string
@@ -18644,13 +18656,10 @@ components:
           type: string
         description:
           type: string
-          maxLength: 1000
         icon:
           type: string
-          maxLength: 255
         name:
           type: string
-          maxLength: 255
           minLength: 1
         parentId:
           type: string
@@ -18730,10 +18739,8 @@ components:
           type: string
         description:
           type: string
-          maxLength: 1000
         icon:
           type: string
-          maxLength: 255
         id:
           type: string
         isVehicle:
@@ -18742,7 +18749,6 @@ components:
           nullable: true
         name:
           type: string
-          maxLength: 255
           minLength: 1
         parentId:
           type: string
@@ -20258,7 +20264,6 @@ components:
       properties:
         description:
           type: string
-          maxLength: 1000
         entityTypeId:
           description: >-
             EntityTypeID is the entity type selected by the user. When set it
@@ -20278,17 +20283,14 @@ components:
           nullable: true
         manufacturer:
           type: string
-          maxLength: 255
           x-omitempty: true
           nullable: true
         modelNumber:
           type: string
-          maxLength: 255
           x-omitempty: true
           nullable: true
         name:
           type: string
-          maxLength: 255
           minLength: 1
         parentId:
           type: string
