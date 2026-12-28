@@ -19,6 +19,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
 
+const verifiedHistoricalService = "verified"
+
 func loadScheduleMeters(ctx context.Context, db *ent.Client, gid uuid.UUID, itemIDs []uuid.UUID, meterIDs map[uuid.UUID]bool, today string) (map[uuid.UUID]garage.ServiceMeterHistory, error) {
 	meters := make(map[uuid.UUID]garage.ServiceMeterHistory, len(meterIDs))
 	if len(meterIDs) == 0 {
@@ -127,7 +129,7 @@ type historicalMeterKey struct {
 func loadHistoricalScheduleMeters(ctx context.Context, db *ent.Client, lines []*ent.ServiceLine, meters map[uuid.UUID]garage.ServiceMeterHistory) (map[historicalMeterKey]uuid.UUID, error) {
 	if len(meters) == 0 || !slices.ContainsFunc(lines, func(line *ent.ServiceLine) bool {
 		history := line.Edges.HistoricalEvent
-		return history != nil && history.Confidence == "verified" && history.ReportedReading != ""
+		return history != nil && history.Confidence == verifiedHistoricalService && history.ReportedReading != ""
 	}) {
 		return nil, nil
 	}
@@ -172,7 +174,7 @@ func scheduleServiceEvidence(line *ent.ServiceLine) (uuid.UUID, garage.ServiceCo
 	}
 	if history := line.Edges.HistoricalEvent; history != nil {
 		completion.At = garage.ServicePoint{Dates: garage.ServiceDateRange{Earliest: history.DateFrom, Latest: history.DateTo}, Visit: history.ID}
-		completion.Verified = history.Confidence == "verified"
+		completion.Verified = history.Confidence == verifiedHistoricalService
 		return history.EntityID, completion
 	}
 	return uuid.Nil, completion

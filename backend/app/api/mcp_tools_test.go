@@ -673,7 +673,7 @@ func TestMCPGroupPatchAndInvitationBounds(t *testing.T) {
 	update := func(args map[string]any) *httptest.ResponseRecorder {
 		return mcpPost(o.r, o.token, map[string]any{
 			keyJSONRPC: "2.0", "id": 1, keyMethod: mcpToolsCall,
-			"params": map[string]any{"name": "group_update", mcpArgumentsKey: args},
+			mcpParamsKey: map[string]any{"name": "group_update", mcpArgumentsKey: args},
 		})
 	}
 	start := make(chan struct{})

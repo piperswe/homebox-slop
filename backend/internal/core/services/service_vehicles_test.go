@@ -383,7 +383,7 @@ func checkVehicleCandidateEligibility(t *testing.T, f garageFixture) {
 		detail, err := g.Vehicle(sc, id, false, false)
 		require.NoError(t, err)
 		require.Equal(t, index >= 3, detail.CanEnable)
-		update := repo.VehicleUpdate{Kind: "automobile", RequestKey: "vehicle-candidate-" + id.String()}
+		update := repo.VehicleUpdate{Kind: catalogAutomobile, RequestKey: "vehicle-candidate-" + id.String()}
 		_, previewErr := g.PreviewVehicle(sc, id, update)
 		_, saveErr := g.SaveVehicle(sc, id, update, usageTestNow)
 		switch id {

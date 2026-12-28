@@ -719,10 +719,10 @@ func checkHistoricalServiceUsageBaseline(t *testing.T, f garageFixture) {
 	}, usageTestNow)
 	require.NoError(t, err)
 
-	dates := garage.HistoricalDate{Precision: "month", DateFrom: "2026-09-01", DateTo: "2026-09-30"}
+	dates := garage.HistoricalDate{Precision: releaseHistoricalPrecision, DateFrom: "2026-09-01", DateTo: "2026-09-30"}
 	in := repo.HistoricalServiceInput{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "historical-oil-work"}, Title: "Archived engine-oil record",
-		HistoricalDate: dates, Provenance: "service_book", Confidence: verifiedServiceEvidence,
+		HistoricalDate: dates, Provenance: "maintenance record", Confidence: verifiedServiceEvidence,
 		ReportedReading: "6000", ReadingUnit: "min",
 		ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost},
 		Lines:       []repo.ServiceLineInput{serviceLine(scheduleOil, nil)},
@@ -755,7 +755,9 @@ func checkHistoricalServiceUsageBaseline(t *testing.T, f garageFixture) {
 	save("historical-mismatch", func(in *repo.HistoricalServiceInput) { in.ReadingUnit = "km" })
 	status = get()
 	require.True(t, status.Usage == nil || status.Usage.Elapsed == "", "%+v", status.Usage)
-	save("historical-unverified", func(in *repo.HistoricalServiceInput) { in.ReadingUnit, in.Confidence = "min", "reported" })
+	save("historical-unverified", func(in *repo.HistoricalServiceInput) {
+		in.ReadingUnit, in.Confidence = "min", captureReportedConfidence
+	})
 	status = get()
 	require.True(t, status.Usage == nil || status.Usage.Elapsed == "", "%+v", status.Usage)
 	save("historical-undated", func(in *repo.HistoricalServiceInput) {
