@@ -1,0 +1,24 @@
+frontend/components/Garage/IssuePanel.vue
+  s_63cfe4bc05be83::t_79fef5d28af142 29,32-34,38
+  s_63cfe4bc05be83::t_2f2332f5e928d8 36-37,89,142
+frontend/test/e2e/garage-issues.browser.spec.ts
+  s_63cfe4bc05be83::t_b33c67838ff189 104,108-109,111
+  s_63cfe4bc05be83::t_79fef5d28af142 107
+  s_63cfe4bc05be83::t_f98b68f706894a 4-5,105-106,110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "017366b0c3c812a3e51ec2680fc0f7a2b5c35f32",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
