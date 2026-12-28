@@ -1,0 +1,27 @@
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_63cfe4bc05be83::t_1c23d6fafa050d 1407,1413,1418-1420,1422-1426,1432,1434,1440-1442
+frontend/test/e2e/dialog-state.browser.spec.ts
+  s_63cfe4bc05be83::t_1c23d6fafa050d 889-901,915-920,935,941,958
+frontend/components/Tag/Selector.vue
+  s_63cfe4bc05be83::t_7d7dea3238542c 42
+frontend/lib/offline/sw-plugins.test.ts
+  s_63cfe4bc05be83::t_62703f6ce49877 115-121
+frontend/pages/template/[id].vue
+  s_63cfe4bc05be83::t_1ab97c7caba516 22,152-162,343-344,347,488-494
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9366bf84329750f0ee84a9901c3e00963a6ee2d3",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
