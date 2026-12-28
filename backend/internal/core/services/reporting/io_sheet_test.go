@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/csv"
 	"reflect"
+	"strings"
 	"testing"
 
 	_ "embed"
@@ -208,10 +209,10 @@ func Test_parseHeaders(t *testing.T) {
 		},
 		{
 			name:       "field headers only",
-			rawHeaders: []string{"HB.location", "HB.name", "HB.field.1", headerHBField2, headerHBField3},
+			rawHeaders: []string{"HB.location", HeaderHBName, "HB.field.1", headerHBField2, headerHBField3},
 			wantHbHeaders: map[string]int{
 				"HB.location":  0,
-				"HB.name":      1,
+				HeaderHBName:   1,
 				"HB.field.1":   2,
 				headerHBField2: 3,
 				headerHBField3: 4,
@@ -220,9 +221,9 @@ func Test_parseHeaders(t *testing.T) {
 		},
 		{
 			name:       "mixed headers",
-			rawHeaders: []string{"Header 1", "HB.name", "Header 2", headerHBField2, "Header 3", headerHBField3, "HB.location"},
+			rawHeaders: []string{"Header 1", HeaderHBName, "Header 2", headerHBField2, "Header 3", headerHBField3, "HB.location"},
 			wantHbHeaders: map[string]int{
-				"HB.name":      1,
+				HeaderHBName:   1,
 				headerHBField2: 3,
 				headerHBField3: 5,
 				"HB.location":  6,
@@ -451,4 +452,11 @@ func TestSheet_ReadItemsCanceledWithoutParent(t *testing.T) {
 	cancel()
 	var sheet IOSheet
 	require.ErrorIs(t, sheet.ReadItems(ctx, []repo.EntityOut{{}}, uuid.Nil, nil, ""), context.Canceled)
+}
+
+func TestReadLongMultilineCSVHeader(t *testing.T) {
+	header := strings.Repeat("a", 6000) + "\nquoted, text"
+	records, err := readRawCsv(strings.NewReader("\"" + header + "\",HB.name\nignored,Widget\n"))
+	require.NoError(t, err)
+	require.Equal(t, [][]string{{header, "HB.name"}, {"ignored", "Widget"}}, records)
 }

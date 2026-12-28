@@ -230,11 +230,13 @@ func TestLogin_RememberCookieMatchesStayLoggedInAndCSRF(t *testing.T) {
 	recFalse := httptest.NewRecorder()
 	router.ServeHTTP(recFalse, reqFalse)
 	require.Equal(t, http.StatusOK, recFalse.Code)
+	var rememberFalse []string
 	for _, c := range recFalse.Result().Cookies() {
 		if c.Name == "hb.auth.remember" {
-			assert.Equal(t, "false", c.Value)
+			rememberFalse = append(rememberFalse, c.Value)
 		}
 	}
+	assert.Equal(t, []string{"false"}, rememberFalse)
 
 	// stayLoggedIn=true sets hb.auth.remember=true.
 	reqTrue := httptest.NewRequest(http.MethodPost, "/api/v1/users/login", strings.NewReader(`{"username":"auth-test@example.com","password":"correct horse battery staple","stayLoggedIn":true}`))
@@ -242,11 +244,13 @@ func TestLogin_RememberCookieMatchesStayLoggedInAndCSRF(t *testing.T) {
 	recTrue := httptest.NewRecorder()
 	router.ServeHTTP(recTrue, reqTrue)
 	require.Equal(t, http.StatusOK, recTrue.Code)
+	var rememberTrue []string
 	for _, c := range recTrue.Result().Cookies() {
 		if c.Name == "hb.auth.remember" {
-			assert.Equal(t, "true", c.Value)
+			rememberTrue = append(rememberTrue, c.Value)
 		}
 	}
+	assert.Equal(t, []string{"true"}, rememberTrue)
 }
 
 func TestMCPOAuthDeletedLoginReturnsJSON404UnderSubpath(t *testing.T) {

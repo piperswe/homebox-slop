@@ -86,7 +86,9 @@ func TestMaintenanceEntryRepository_GetLog(t *testing.T) {
 }
 
 func TestMaintenanceEntryRepository_GetAllMaintenance_FutureCompletedDate(t *testing.T) {
-	item := useEntities(t, 1)[0]
+	group := useEmptyTestGroup(t)
+	item, err := tRepos.Entities.Create(t.Context(), group.ID, EntityCreate{Name: "maintenance fixture", Quantity: 1})
+	require.NoError(t, err)
 	day := time.Date(2025, 6, 15, 12, 0, 0, 0, time.UTC)
 
 	past := MaintenanceEntryCreate{
@@ -103,24 +105,24 @@ func TestMaintenanceEntryRepository_GetAllMaintenance_FutureCompletedDate(t *tes
 	}
 
 	for _, entry := range []MaintenanceEntryCreate{past, future} {
-		created, err := tRepos.MaintEntry.Create(context.Background(), tGroup.ID, item.ID, entry)
+		created, err := tRepos.MaintEntry.Create(context.Background(), group.ID, item.ID, entry)
 		require.NoError(t, err)
 		t.Cleanup(func() {
-			require.NoError(t, tRepos.MaintEntry.Delete(context.Background(), tGroup.ID, created.ID))
+			require.NoError(t, tRepos.MaintEntry.Delete(context.Background(), group.ID, created.ID))
 		})
 	}
 
-	completed, err := tRepos.MaintEntry.GetAllMaintenance(context.Background(), tGroup.ID, MaintenanceFilters{Status: MaintenanceFilterStatusCompleted, LocalDate: day.Format(time.DateOnly)})
+	completed, err := tRepos.MaintEntry.GetAllMaintenance(context.Background(), group.ID, MaintenanceFilters{Status: MaintenanceFilterStatusCompleted, LocalDate: day.Format(time.DateOnly)})
 	require.NoError(t, err)
 	require.Len(t, completed, 1)
 	assert.Equal(t, "Past maintenance", completed[0].Name)
 
-	scheduled, err := tRepos.MaintEntry.GetAllMaintenance(context.Background(), tGroup.ID, MaintenanceFilters{Status: MaintenanceFilterStatusScheduled, LocalDate: day.Format(time.DateOnly)})
+	scheduled, err := tRepos.MaintEntry.GetAllMaintenance(context.Background(), group.ID, MaintenanceFilters{Status: MaintenanceFilterStatusScheduled, LocalDate: day.Format(time.DateOnly)})
 	require.NoError(t, err)
 	require.Len(t, scheduled, 1)
 	assert.Equal(t, "Future maintenance", scheduled[0].Name)
 
-	all, err := tRepos.MaintEntry.GetAllMaintenance(context.Background(), tGroup.ID, MaintenanceFilters{LocalDate: day.Format(time.DateOnly)})
+	all, err := tRepos.MaintEntry.GetAllMaintenance(context.Background(), group.ID, MaintenanceFilters{LocalDate: day.Format(time.DateOnly)})
 	require.NoError(t, err)
 	assert.Len(t, all, 2)
 }

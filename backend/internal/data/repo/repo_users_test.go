@@ -60,48 +60,25 @@ func TestUserRepo_GetOneId(t *testing.T) {
 }
 
 func TestUserRepo_GetAll(t *testing.T) {
-	// Setup
-	toCreate := []UserCreate{
-		userFactory(),
-		userFactory(),
-		userFactory(),
-		userFactory(),
+	ctx := t.Context()
+	created := make(map[uuid.UUID]UserOut)
+	for range 4 {
+		user, err := tRepos.Users.Create(ctx, userFactory())
+		require.NoError(t, err)
+		created[user.ID] = user
+		t.Cleanup(func() { require.NoError(t, tRepos.Users.Delete(context.Background(), user.ID)) })
 	}
-
-	ctx := context.Background()
-
-	created := []UserOut{}
-
-	for _, usr := range toCreate {
-		usrOut, _ := tRepos.Users.Create(ctx, usr)
-		created = append(created, usrOut)
-	}
-
-	// Validate
 	allUsers, err := tRepos.Users.GetAll(ctx)
-
 	require.NoError(t, err)
-	assert.Len(t, allUsers, len(created))
-
-	for _, usr := range created {
-		for _, usr2 := range allUsers {
-			if usr.ID == usr2.ID {
-				assert.Equal(t, usr.Email, usr2.Email)
-
-				// Check groups are loaded
-				assert.NotEqual(t, uuid.Nil, usr2.DefaultGroupID)
-				assert.NotEmpty(t, usr2.GroupIDs)
-			}
+	for _, user := range allUsers {
+		if want, ok := created[user.ID]; ok {
+			assert.Equal(t, want.Email, user.Email)
+			assert.NotEqual(t, uuid.Nil, user.DefaultGroupID)
+			assert.NotEmpty(t, user.GroupIDs)
+			delete(created, user.ID)
 		}
 	}
-
-	for _, usr := range created {
-		_ = tRepos.Users.Delete(ctx, usr.ID)
-	}
-
-	// Cleanup
-	err = tRepos.Users.DeleteAll(ctx)
-	require.NoError(t, err)
+	require.Empty(t, created, "all fixture users should be returned")
 }
 
 func TestUserRepo_Update(t *testing.T) {

@@ -26,15 +26,20 @@ func Test_Group_Create_WithUser(t *testing.T) {
 	// Create a test user first
 	user, err := tRepos.Users.Create(context.Background(), UserCreate{
 		Name:           "test_user",
-		Email:          "test_group_user@example.com",
+		Email:          uuid.NewString() + "@example.invalid",
 		Password:       new("password123"),
 		DefaultGroupID: tGroup.ID,
 	})
 	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, tRepos.Users.Delete(context.Background(), user.ID)) })
 
 	// Create a group with the user
 	g, err := tRepos.Groups.GroupCreate(context.Background(), "test_group_with_user", user.ID)
 	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, err := tRepos.Groups.GroupDelete(context.Background(), g.ID)
+		require.NoError(t, err)
+	})
 	assert.Equal(t, "test_group_with_user", g.Name)
 
 	// Verify the user is a member of the group

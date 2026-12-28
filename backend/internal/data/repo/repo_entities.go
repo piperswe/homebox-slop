@@ -410,7 +410,7 @@ func (ft FieldTime) MarshalJSON() ([]byte, error) {
 	if ft.IsZero() {
 		return []byte("null"), nil
 	}
-	return []byte(`"` + ft.UTC().Format(time.RFC3339) + `"`), nil
+	return []byte(`"` + ft.UTC().Format(time.RFC3339Nano) + `"`), nil
 }
 
 // PrintableValue returns the stored value of the field in a stable form used by

@@ -87,3 +87,10 @@ func TestDefaultGBPUsesUnitedKingdom(t *testing.T) {
 	}
 	t.Fatal("GBP missing from the default currencies")
 }
+
+func TestCollectJSONDefaultsOmittedPrecision(t *testing.T) {
+	currencies, err := CollectJSON(strings.NewReader("[{\"code\":\"USD\"},{\"code\":\"JPY\",\"decimals\":0}]"))()
+	require.NoError(t, err)
+	require.Equal(t, 2, currencies[0].Decimals)
+	require.Zero(t, currencies[1].Decimals)
+}

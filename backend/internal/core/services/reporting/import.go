@@ -1,6 +1,7 @@
 package reporting
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/csv"
 	"errors"
@@ -68,34 +69,32 @@ func determineSeparator(data []byte) (rune, error) {
 	}
 }
 
-// separatorDetectionBufferSize is the buffer size for reading CSV headers
-// to detect the separator (comma vs tab)
-const separatorDetectionBufferSize = 4096
-
-// readRawCsv reads a CSV file and returns the raw data as a 2D string array
-// It determines the separator used in the CSV file and returns an error if
-// it could not be determined
+// readRawCsv detects the delimiter in the full first record, then replays
+// that record to encoding/csv along with the rest of the buffered input.
 func readRawCsv(r io.Reader) ([][]string, error) {
-	// Buffer for reading the first line to detect separator
-	// We read up to 4KB which should be more than enough for any header row
-	firstLineBuffer := make([]byte, separatorDetectionBufferSize)
-	n, err := io.ReadFull(r, firstLineBuffer)
-	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF) {
-		return nil, err
+	input := bufio.NewReader(r)
+	var header []byte
+	quoted := false
+	for {
+		line, err := input.ReadBytes('\n')
+		header = append(header, line...)
+		if bytes.Count(line, []byte{'"'})%2 != 0 {
+			quoted = !quoted
+		}
+		if err != nil && !errors.Is(err, io.EOF) {
+			return nil, err
+		}
+		if !quoted || errors.Is(err, io.EOF) {
+			break
+		}
 	}
-	firstLineBuffer = bytes.TrimPrefix(firstLineBuffer[:n], []byte{0xef, 0xbb, 0xbf})
-
-	// Determine separator from first line
-	sep, err := determineSeparator(firstLineBuffer)
+	header = bytes.TrimPrefix(header, []byte{0xef, 0xbb, 0xbf})
+	sep, err := determineSeparator(header)
 	if err != nil {
 		return nil, err
 	}
-
-	// Create a multi-reader combining what we already read and the rest
-	combinedReader := io.MultiReader(bytes.NewReader(firstLineBuffer), r)
-	reader := csv.NewReader(combinedReader)
+	reader := csv.NewReader(io.MultiReader(bytes.NewReader(header), input))
 	reader.Comma = sep
-
 	return reader.ReadAll()
 }
 

@@ -115,7 +115,7 @@ func mapPasskeyError(w http.ResponseWriter, err error) error {
 		return validate.NewRequestError(err, http.StatusServiceUnavailable)
 	case errors.Is(err, repo.ErrPasskeyChallengeInvalid), errors.Is(err, services.ErrPasskeyAuthFailed):
 		return validate.NewUnauthorizedError()
-	case errors.Is(err, services.ErrPasskeyNameTooLong):
+	case errors.Is(err, services.ErrPasskeyNameTooLong), errors.Is(err, services.ErrPasskeyNameInvalid):
 		return validate.NewRequestError(err, http.StatusBadRequest)
 	case errors.Is(err, repo.ErrPasskeyLastSignInMethod):
 		return validate.NewRequestError(err, http.StatusConflict)

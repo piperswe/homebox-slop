@@ -28,7 +28,7 @@ func (s *GarageService) Vehicles(ctx Context, q repo.VehicleQuery, candidates, s
 	if q.Lifecycle != "" && !q.Lifecycle.Valid() {
 		return repo.VehiclePage{}, errors.Join(ErrVehicleInput, errors.New("invalid vehicle lifecycle"))
 	}
-	if len(q.Search) > 255 || len(q.Kind) > 64 || q.Limit < 0 || q.Limit > 100 {
+	if len(q.Search) > 255 || len(q.Kind) > 64 || strings.ContainsRune(q.Search, 0) || strings.ContainsRune(q.Kind, 0) || q.Limit < 0 || q.Limit > 100 {
 		return repo.VehiclePage{}, errors.Join(ErrVehicleInput, errors.New("invalid vehicle list filters"))
 	}
 	g, err := s.repos.Groups.GroupByID(ctx, ctx.GID)

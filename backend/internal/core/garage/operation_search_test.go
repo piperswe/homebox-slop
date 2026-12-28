@@ -242,3 +242,8 @@ func TestGarageSearchAliasesAndEquipment(t *testing.T) {
 		}
 	}
 }
+
+func TestOperationSearchFoldsGreekFinalSigma(t *testing.T) {
+	require.True(t, SearchOperation(OperationDefinition{Label: "ΟΣ"}, nil, "ος"))
+	require.True(t, SearchOperation(OperationDefinition{Label: "ος"}, nil, "ΟΣ"))
+}

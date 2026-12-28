@@ -146,7 +146,7 @@ func setupDatabaseURL(cfg *config.Config) (string, error) {
 			port = "5432"
 		}
 		databaseURL = postgresParameter("host", cfg.Database.Host) + " " + postgresParameter("port", port) +
-			" " + postgresParameter("dbname", cfg.Database.Database) + " " + postgresParameter("sslmode", cfg.Database.SslMode)
+			" " + postgresParameter("dbname", cfg.Database.Database) + " " + postgresParameter("sslmode", strings.ToLower(strings.TrimSpace(cfg.Database.SslMode)))
 		if cfg.Database.Username != "" {
 			databaseURL += " " + postgresParameter("user", cfg.Database.Username)
 		}

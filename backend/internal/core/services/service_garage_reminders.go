@@ -106,8 +106,11 @@ func (svc *BackgroundService) sweepGarageCollection(ctx context.Context, store r
 			cursor = next
 		}
 	}
+	if err := ctx.Err(); err != nil {
+		return errors.Join(append(failures, err)...)
+	}
 	var nextCalendar time.Time
-	if evaluated && ctx.Err() == nil {
+	if evaluated {
 		next, err := nextGarageReminderCalendar(now, zones)
 		if err != nil {
 			failures = append(failures, err)
