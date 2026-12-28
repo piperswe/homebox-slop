@@ -113,12 +113,25 @@ describe("inventoryRows", () => {
     ];
     const ranked = ["A:own", "B:with-sub-items", "Between:own", "B:own", "C:own", "Unknown own:with-sub-items"];
     if (sort === "asc") ranked.reverse();
-    const zero = ["Zero:own", "Zero:with-sub-items"];
-    const unknown = ["Unknown own:own", "Unknown both:own", "Unknown both:with-sub-items"];
+    const zero = "Zero:own";
+    const unknown = ["Unknown own:own", "Unknown both:own"];
     expect(inventoryRows(items, sort).map(row => row.key)).toEqual(
-      sort === "asc" ? [...zero, ...ranked, ...unknown] : [...ranked, ...zero, ...unknown]
+      sort === "asc" ? [zero, ...ranked, ...unknown] : [...ranked, zero, ...unknown]
     );
     expect(items.map(i => i.id)).toEqual(["B", "A", "Between", "C", "Unknown own", "Unknown both", "Zero"]);
+  });
+
+  test.each([
+    { own: 50, inclusive: 50, kinds: ["single"] },
+    { own: 0, inclusive: -0, kinds: ["single"] },
+    { own: undefined, inclusive: null, kinds: ["single"] },
+    { own: undefined, inclusive: 0, kinds: ["item-only", "with-sub-items"] },
+    { own: 50, inclusive: 40, kinds: ["item-only", "with-sub-items"] },
+    { own: 50, inclusive: 75, kinds: ["item-only", "with-sub-items"] },
+  ])("projects $own and $inclusive as $kinds", ({ own, inclusive, kinds }) => {
+    const rows = inventoryRows([item("Kit", own, { asOf: "2026-01-01", withSubItems: { value: inclusive } })], "date");
+    expect(rows.map(row => row.kind)).toEqual(kinds);
+    expect(rows[0]).toMatchObject({ key: "Kit:own", value: own, asOf: "2026-01-01" });
   });
 
   test("keeps like-named pairs together and sorts inclusive rows as undated", () => {

@@ -29,17 +29,17 @@
         </TableRow>
       </TableHeader>
       <TableBody>
-        <TableRow v-for="{ key, item, value, asOf, includesSubItems } in rows" :key="key">
+        <TableRow v-for="{ key, item, value, asOf, kind } in rows" :key="key">
           <TableCell class="font-medium">
             <div>
               <NuxtLink :to="`/item/${item.id}`" class="hover:underline">{{ item.name }}</NuxtLink>
               <span
-                v-if="includesSubItems"
+                v-if="kind === 'with-sub-items'"
                 class="mt-0.5 block w-fit rounded bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground"
               >
                 {{ $t("value.table.with_sub_items") }}
               </span>
-              <span v-else-if="item.withSubItems" class="mt-0.5 block text-xs font-normal text-muted-foreground">
+              <span v-else-if="kind === 'item-only'" class="mt-0.5 block text-xs font-normal text-muted-foreground">
                 {{ $t("value.table.item_only") }}
               </span>
             </div>
@@ -62,16 +62,16 @@
             </div>
           </TableCell>
           <TableCell>
-            <span v-if="!includesSubItems" class="w-full text-right">{{ item.quantity }}</span>
+            <span v-if="kind !== 'with-sub-items'" class="w-full text-right">{{ item.quantity }}</span>
           </TableCell>
           <!-- A blank estimate is not zero. -->
           <TableCell class="whitespace-nowrap tabular-nums">
-            <span class="w-full text-right" :class="{ 'font-semibold': includesSubItems }">
+            <span class="w-full text-right" :class="{ 'font-semibold': kind === 'with-sub-items' }">
               {{ value != null ? money(value) : "—" }}
             </span>
           </TableCell>
           <TableCell class="whitespace-nowrap">
-            <span v-if="!includesSubItems">{{ (asOf && fmtDate(asOf, "long")) || "—" }}</span>
+            <span v-if="kind !== 'with-sub-items'">{{ (asOf && fmtDate(asOf, "long")) || "—" }}</span>
           </TableCell>
         </TableRow>
       </TableBody>
