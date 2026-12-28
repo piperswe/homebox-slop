@@ -17,6 +17,7 @@
     /** printed on the label and used for the file name */
     name?: string;
     assetId?: string;
+    url?: string;
   }>();
 
   const { t } = useI18n();
@@ -58,7 +59,7 @@
 
   watch(open, isOpen => {
     if (isOpen) {
-      pageUrl.value = window.location.href;
+      pageUrl.value = props.url ?? window.location.href;
       source.value = "page";
     }
   });
