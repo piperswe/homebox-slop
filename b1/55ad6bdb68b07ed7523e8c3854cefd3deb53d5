@@ -1,0 +1,32 @@
+frontend/components/Garage/OwnershipDocuments.vue
+  s_63cfe4bc05be83::t_4b8aa06f6870d2 583-586
+  s_63cfe4bc05be83::t_524d37b555bf9b 44,51-53,66-68,100-114,124-133,148,157,162,166-167,169,171-185,187-190,192,197,213-220,398-409,416,451-456,501-510
+frontend/components/Garage/OwnershipPanel.vue
+  s_63cfe4bc05be83::t_c5fcc7d4a6d5ef 35-38,40-43,49,53-60,62-69,71-81,83-85,91-101,103
+frontend/components/Garage/OwnershipTransactionForm.vue
+  s_63cfe4bc05be83::t_3ebb79c7d412ef 29-35,70-73,78-95,98-113,120-123,150-155,165-170,172-173,212,277,280-285,334,339
+frontend/composables/use-garage-context.test.ts
+  s_63cfe4bc05be83::t_3e682664ef94d7 98-103,105-109,111
+frontend/composables/use-garage-context.ts
+  s_63cfe4bc05be83::t_9a4efe5cfe8253 82-88,96-98,104-105,116-132,134-141,143-165
+frontend/pages/item/[id]/index/edit.vue
+  s_63cfe4bc05be83::t_14c37f98d8de4c 293-298
+frontend/test/e2e/garage-ownership.browser.spec.ts
+  s_63cfe4bc05be83::t_62c1979b45a0d0 293-298,301-304
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b155ad6bdb68b07ed7523e8c3854cefd3deb53d5",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
