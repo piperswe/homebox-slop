@@ -1,0 +1,27 @@
+frontend/components/LabelTemplate/Editor/Ruler.vue
+  s_63cfe4bc05be83::t_1cedb129d52183 9-23,25-26,28-44,62-67,69-70,80-85
+  s_63cfe4bc05be83::t_d5e654c3201e8c 2,4-5,86-91,102-107,109-110,120-126
+frontend/test/e2e/label-editor.browser.spec.ts
+  s_63cfe4bc05be83::t_e5291312c32b3d 89-114
+frontend/components/LabelTemplate/Editor/ruler-ticks.test.ts
+  s_63cfe4bc05be83::t_e5291312c32b3d 1-22
+frontend/components/LabelTemplate/Editor/ruler-ticks.ts
+  s_63cfe4bc05be83::t_1cedb129d52183 1-25
+  s_63cfe4bc05be83::t_c83d29dcc35b3f 26-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2a31a2d4b81916ac4751f421b1ec0c0649f3fc07",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
