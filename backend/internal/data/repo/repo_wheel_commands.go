@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -295,6 +296,7 @@ func (r *GarageRepository) wheelOdometers(ctx context.Context, tx *ent.Tx, gid u
 		}
 	}
 	result := make(map[uuid.UUID]InstallationReadingInput, len(in.Odometers))
+	plans := make([]visitReadingPlan, 0, len(in.Odometers))
 	for _, odometer := range in.Odometers {
 		date, exists := used[odometer.HostID]
 		_, duplicate := result[odometer.HostID]
@@ -308,15 +310,23 @@ func (r *GarageRepository) wheelOdometers(ctx context.Context, tx *ent.Tx, gid u
 		if err != nil {
 			return nil, err
 		}
+		plan, err := planVisitReading(ctx, tx.Client(), gid, odometer.HostID, date, &odometer.VisitReading, now)
+		if err != nil {
+			if errors.Is(err, garage.ErrUsageInput) || errors.Is(err, garage.ErrServiceInput) {
+				return nil, fmt.Errorf("%w: %w", garage.ErrInstallationInput, err)
+			}
+			return nil, err
+		}
+		plans = append(plans, plan)
 		result[odometer.HostID] = InstallationReadingInput{MeterID: meterID}
 	}
-	for _, odometer := range in.Odometers {
-		id, err := visitReading(ctx, r, tx, gid, odometer.HostID, used[odometer.HostID], &odometer.VisitReading, now)
+	for i, odometer := range in.Odometers {
+		id, err := plans[i].record(ctx, tx, now)
 		if err != nil {
 			return nil, err
 		}
 		reading := result[odometer.HostID]
-		reading.ReadingID = *id
+		reading.ReadingID = id
 		result[odometer.HostID] = reading
 	}
 	return result, nil

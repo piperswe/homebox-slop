@@ -218,7 +218,7 @@ func (r *GarageRepository) planVisit(ctx context.Context, tx *ent.Tx, gid, itemI
 	if err != nil {
 		return w, err
 	}
-	w.readingID, err = visitReading(ctx, r, tx, gid, itemID, in.Date, in.Reading, now)
+	w.readingID, err = visitReading(ctx, tx, gid, itemID, in.Date, in.Reading, now)
 	return w, err
 }
 

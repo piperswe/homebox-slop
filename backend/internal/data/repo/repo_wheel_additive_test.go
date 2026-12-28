@@ -90,6 +90,10 @@ func TestWheelServiceRoleMatchesChangeoverCoverage(t *testing.T) {
 	require.False(t, wheelServiceRoleMatches(line, "rear_left", true, false))
 	require.True(t, wheelServiceRoleMatches(line, "rear_left", true, true))
 	require.False(t, wheelServiceRoleMatches(line, garage.WheelNestedSlot, true, false))
+	for _, invalid := range []string{"assembly:front_left,garbage", "assembly:front_left,front_left", "assembly:front_left,rear_right,front"} {
+		line.Edges.Role.Position = invalid
+		require.False(t, wheelServiceRoleMatches(line, "front_left", true, false))
+	}
 	require.True(t, wheelWholeAssemblyLine("inner_tube.replace"))
 }
 
@@ -112,7 +116,7 @@ func TestWheelOdometersPreflightAllHostsBeforeRecording(t *testing.T) {
 	require.NoError(t, err)
 	measurement := VisitReading{MeterID: &duration, Observation: &garage.UsageObservation{At: at, RawValue: "4", Unit: "h"}}
 	// Ordinary service visits can still record a non-distance counter.
-	durationReading, err := visitReading(ctx, tRepos.Garage, tx, tGroup.ID, hosts[1].ID, at.Date, &measurement, now)
+	durationReading, err := visitReading(ctx, tx, tGroup.ID, hosts[1].ID, at.Date, &measurement, now)
 	require.NoError(t, err)
 	require.NotNil(t, durationReading)
 
@@ -137,6 +141,16 @@ func TestWheelOdometersPreflightAllHostsBeforeRecording(t *testing.T) {
 		require.NoError(t, err)
 		require.False(t, wroteDistance)
 	}
+	otherDistance, err := tRepos.Garage.SaveUsageMeter(ctx, tx, tGroup.ID, hosts[1].ID, uuid.Nil,
+		MeterUpdate{MeterSettings: MeterSettings{Dimension: garage.Distance, Mode: garage.Counter, Name: "Second distance", DisplayUnit: "km"}}, now)
+	require.NoError(t, err)
+	in.Odometers[1].VisitReading = VisitReading{MeterID: &otherDistance,
+		Observation: &garage.UsageObservation{At: garage.UsagePoint{Date: at.Date}, RawValue: "8", Unit: "km"}}
+	_, err = tRepos.Garage.wheelOdometers(ctx, tx, tGroup.ID, in, now)
+	require.ErrorIs(t, err, garage.ErrInstallationInput)
+	wroteDistance, err := tx.UsageReading.Query().Where(usagereading.MeterID(distance)).Exist(ctx)
+	require.NoError(t, err)
+	require.False(t, wroteDistance)
 	in.Odometers = in.Odometers[:1]
 	got, err := tRepos.Garage.wheelOdometers(ctx, tx, tGroup.ID, in, now)
 	require.NoError(t, err)

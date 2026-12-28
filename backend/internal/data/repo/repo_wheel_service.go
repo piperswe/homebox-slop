@@ -62,7 +62,31 @@ func wheelServiceRoleMatches(line *ent.ServiceLine, position string, explicitPar
 		return true
 	}
 	coverage, ok := strings.CutPrefix(role.Position, garage.WheelSetSlot+":")
-	return ok && knownWheelPosition(position) && slices.Contains(strings.Split(coverage, ","), position)
+	if !ok {
+		return false
+	}
+	positions := strings.Split(coverage, ",")
+	if !slices.Contains(positions, position) {
+		return false
+	}
+	for _, layout := range garage.Definitions().Options.WheelLayouts {
+		if validCoverageForLayout(positions, layout.Positions) {
+			return true
+		}
+	}
+	return false
+}
+
+func validCoverageForLayout(positions, layout []string) bool {
+	if len(positions) > len(layout) {
+		return false
+	}
+	for i, position := range positions {
+		if !slices.Contains(layout, position) || slices.Contains(positions[:i], position) {
+			return false
+		}
+	}
+	return true
 }
 
 func (t wheelTimeline) supportsWheelBoundary(host, part uuid.UUID, at garage.UsagePoint, opening bool, line *ent.ServiceLine, legacyCoverage bool) bool {

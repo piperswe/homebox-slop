@@ -639,6 +639,16 @@ func garageArchiveForVersion(t *testing.T, raw []byte, version int) []byte {
 		if version < attachmentOrganizationArchiveVersion && name == "attachments.json" {
 			return legacyAttachmentTable(t, data)
 		}
+		if version < wheelWarningsArchiveVersion && name == partsActions+".json" {
+			var rows []map[string]any
+			require.NoError(t, json.Unmarshal(data, &rows))
+			for _, row := range rows {
+				delete(row, "wheel_warnings")
+			}
+			out, err := json.Marshal(rows)
+			require.NoError(t, err)
+			return out
+		}
 		if name != manifestFile {
 			return data
 		}
