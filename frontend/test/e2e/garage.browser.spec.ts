@@ -734,7 +734,7 @@ test.describe("usage forecasts", () => {
     await expect(usage.getByText("45 mi", { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 
-    await page.goto(`/item/${id}`);
+    await page.goto(`/item/${id}?tab=equipment`);
     const latest = usage.getByRole("listitem").filter({ hasText: "Counter rolled over" });
     await latest.getByRole("button", { name: "Correct reading" }).click();
     await usage.getByLabel("Value shown on the counter").fill("00027");

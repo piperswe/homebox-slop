@@ -224,6 +224,7 @@
   function sourceLabel(source: string) {
     return t(`garage.usage.sources.${source}`, source);
   }
+  defineExpose({ panelVisible: show });
 </script>
 
 <template>

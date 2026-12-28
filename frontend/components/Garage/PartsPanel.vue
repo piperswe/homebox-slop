@@ -215,14 +215,12 @@
       busy.value = false;
     }
   }
+  const panelVisible = computed(() => props.showEmpty || entries.value.length > 0 || components.value.length > 0);
+  defineExpose({ panelVisible });
 </script>
 
 <template>
-  <section
-    v-if="showEmpty || entries.length || components.length"
-    :aria-labelledby="heading"
-    class="space-y-3 rounded-lg border bg-card p-4 sm:p-5"
-  >
+  <section v-if="panelVisible" :aria-labelledby="heading" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 :id="heading" class="text-lg font-semibold">{{ t("garage_parts.title") }}</h2>
       <Button v-if="canWrite && !draft" type="button" variant="outline" @click="edit(FitAction.FitPart)">{{

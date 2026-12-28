@@ -206,6 +206,7 @@
     emit("changed");
     await load();
   }
+  defineExpose({ panelVisible: isVisible });
 </script>
 
 <template>

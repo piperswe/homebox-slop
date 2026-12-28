@@ -237,7 +237,7 @@ test("pages both service record types without discarding a selected link", async
   );
 
   await setSessionCookies(page, session);
-  await page.goto(`/item/${item.id}`);
+  await page.goto(`/item/${item.id}?tab=ownership`);
   const panel = page.locator("#garage-ownership");
   const article = panel.getByRole("article").filter({ hasText: "Older service evidence" });
   const linkEvidence = article.getByRole("button", { name: "Link evidence" });

@@ -42,27 +42,48 @@
   const template = ref<keyof typeof templates>(suggestion.value.starter);
   const connectors = computed(() => catalog.value?.connectors ?? []);
   const describe = (key: string) => connectors.value.find(c => c.key === key)?.label ?? key;
-  async function load() {
+  const panelVisible = ref(false);
+  const loading = ref(false);
+  defineExpose({ panelVisible });
+  function showLoadFailure() {
+    panelVisible.value = true;
     ready.value = false;
-    const group = await api.group.get(undefined, true);
-    if (group.error || !group.data.cablesEnabled) return;
-    const [defs, detail] = await Promise.all([api.items.cableCatalog(), api.items.cableProfile(props.item.id)]);
-    if (defs.error || (detail.error && detail.status !== 404)) {
-      message.value = t("cables.ui.load_details");
-      return;
-    }
-    catalog.value = defs.data;
-    saved.value = detail.error ? undefined : detail.data;
-    ready.value = true;
-    message.value = "";
+    message.value = t("cables.ui.load_details");
   }
-  const route = useRoute();
-  const title = ref<HTMLElement>();
-  onMounted(async () => {
-    await load();
-    await nextTick();
-    if (route.hash === "#cable-profile") title.value?.focus();
-  });
+  async function load() {
+    let enabled = panelVisible.value;
+    loading.value = true;
+    ready.value = false;
+    try {
+      const group = await api.group.get(undefined, true);
+      if (group.error) {
+        if (enabled) showLoadFailure();
+        return;
+      }
+      if (!group.data.cablesEnabled) {
+        ready.value = false;
+        panelVisible.value = false;
+        message.value = "";
+        return;
+      }
+      enabled = true;
+      const [defs, detail] = await Promise.all([api.items.cableCatalog(), api.items.cableProfile(props.item.id)]);
+      if (defs.error || (detail.error && detail.status !== 404)) {
+        showLoadFailure();
+        return;
+      }
+      panelVisible.value = true;
+      catalog.value = defs.data;
+      saved.value = detail.error ? undefined : detail.data;
+      ready.value = true;
+      message.value = "";
+    } catch {
+      if (enabled) showLoadFailure();
+    } finally {
+      loading.value = false;
+    }
+  }
+  onMounted(load);
   function edit() {
     draft.value = saved.value ? structuredClone(toRaw(saved.value.profile)) : newProfile(template.value);
     length.value = draft.value.lengthMm ?? "";
@@ -137,22 +158,22 @@
 </script>
 <template>
   <section
-    v-if="ready || message"
+    v-if="panelVisible"
     data-cable
     class="mt-6 space-y-3 rounded-lg bg-card p-4 text-card-foreground shadow"
     :aria-label="$t('cables.ui.profile')"
   >
-    <h2 id="cable-profile" ref="title" tabindex="-1" class="scroll-mt-24 text-lg font-semibold">
+    <h2 id="cable-profile" tabindex="-1" class="scroll-mt-24 text-lg font-semibold">
       <span aria-hidden="true">{{ $t("cables.ui.profile") }}</span><span class="sr-only">{{
         $t("cables.ui.profile_for", { name: item.name })
       }}</span>
     </h2>
     <CableScan v-if="ready && !draft" />
-    <p role="status">{{ message }}</p>
-    <Button v-if="!ready" variant="outline" class="border-foreground/70" type="button" @click="load">{{
+    <p role="status">{{ loading ? $t("global.loading") : message }}</p>
+    <Button v-if="!ready && !loading" variant="outline" class="border-foreground/70" type="button" @click="load">{{
       $t("cables.ui.reload")
     }}</Button>
-    <template v-else-if="catalog && !draft">
+    <template v-else-if="ready && catalog && !draft">
       <CablePorts v-if="item.quantity === 1" :item-id="item.id" :catalog="catalog" />
       <div v-if="saved" class="space-y-1">
         <p>
@@ -209,7 +230,7 @@
         {{ saved ? $t("cables.ui.edit_profile") : $t("cables.ui.add_profile") }}
       </Button>
     </template>
-    <form v-else-if="draft && catalog" data-cable-editor @submit.prevent="save">
+    <form v-else-if="ready && draft && catalog" data-cable-editor @submit.prevent="save">
       <fieldset :disabled="busy">
         <label
           >Kind<select v-model="draft.kind">
