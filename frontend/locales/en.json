@@ -3807,10 +3807,13 @@
         "table": {
             "as_of": "As of",
             "item": "Item",
+            "item_only": "Item only",
             "location": "Location",
             "quantity": "Qty",
+            "sub_items_hint": "Including sub-items uses estimates from all active nested items, even those hidden by filters. Value sorting and filtered totals use each item’s own estimate.",
             "tags": "Tags",
-            "value": "Est. value"
+            "value": "Est. value",
+            "with_sub_items": "Including sub-items"
         },
         "tag_hint": "Parent tags include child tags. An item with several tags appears under each, so rows can add up to more than the total.",
         "untagged": "Untagged"

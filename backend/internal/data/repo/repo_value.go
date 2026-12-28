@@ -21,15 +21,23 @@ type ValueRepository struct {
 
 type (
 	// ValueItem is an item that is neither archived nor sold. Value covers the
-	// whole record, and is nil when the item has no estimate.
+	// whole record, and is nil when the item has no estimate. WithSubItems is
+	// present when the item has at least one active descendant.
 	ValueItem struct {
-		ID         uuid.UUID   `json:"id"`
-		Name       string      `json:"name"`
-		Quantity   float64     `json:"quantity"`
-		Value      *float64    `json:"value"                extensions:"x-nullable"`
-		AsOf       types.Date  `json:"asOf"`
-		LocationID *uuid.UUID  `json:"locationId,omitempty" extensions:"x-nullable,x-omitempty"`
-		TagIDs     []uuid.UUID `json:"tagIds"`
+		ID           uuid.UUID          `json:"id"`
+		Name         string             `json:"name"`
+		Quantity     float64            `json:"quantity"`
+		Value        *float64           `json:"value"                  extensions:"x-nullable"`
+		AsOf         types.Date         `json:"asOf"`
+		LocationID   *uuid.UUID         `json:"locationId,omitempty"   extensions:"x-nullable,x-omitempty"`
+		TagIDs       []uuid.UUID        `json:"tagIds"`
+		WithSubItems *ValueSubItemTotal `json:"withSubItems,omitempty" extensions:"x-nullable,x-omitempty"`
+	}
+
+	// ValueSubItemTotal sums known estimates for the item and all its active
+	// descendants. Value is nil if none of those records has an estimate.
+	ValueSubItemTotal struct {
+		Value *float64 `json:"value" extensions:"x-nullable"`
 	}
 
 	ValueLocation struct {
@@ -129,9 +137,6 @@ func (r *ValueRepository) inventory(ctx context.Context, gid uuid.UUID) (ValueRe
 	for _, e := range entities {
 		byID[e.ID] = e
 	}
-	isLocation := func(e *ent.Entity) bool {
-		return e.Edges.EntityType != nil && e.Edges.EntityType.IsLocation
-	}
 	// The same walk as nearestLocationAncestor, over the loaded entities.
 	ancestorLocation := func(e *ent.Entity) *uuid.UUID {
 		parent := e.Edges.Parent
@@ -140,7 +145,7 @@ func (r *ValueRepository) inventory(ctx context.Context, gid uuid.UUID) (ValueRe
 			if !ok {
 				return nil
 			}
-			if isLocation(cur) {
+			if isValueLocation(cur) {
 				return &cur.ID
 			}
 			parent = cur.Edges.Parent
@@ -149,7 +154,7 @@ func (r *ValueRepository) inventory(ctx context.Context, gid uuid.UUID) (ValueRe
 	}
 
 	for _, e := range entities {
-		if isLocation(e) {
+		if isValueLocation(e) {
 			report.Locations = append(report.Locations, ValueLocation{ID: e.ID, ParentID: ancestorLocation(e), Name: e.Name})
 			continue
 		}
@@ -169,7 +174,7 @@ func (r *ValueRepository) inventory(ctx context.Context, gid uuid.UUID) (ValueRe
 		// is still a location in this collection.
 		item.LocationID = ancestorLocation(e)
 		if l := e.Edges.Location; l != nil {
-			if target, ok := byID[l.ID]; ok && isLocation(target) {
+			if target, ok := byID[l.ID]; ok && isValueLocation(target) {
 				item.LocationID = &target.ID
 			}
 		}
@@ -178,7 +183,53 @@ func (r *ValueRepository) inventory(ctx context.Context, gid uuid.UUID) (ValueRe
 		}
 		report.Items = append(report.Items, item)
 	}
+	addValueSubItemTotals(report.Items, byID)
 	return report, nil
+}
+
+func isValueLocation(e *ent.Entity) bool {
+	return e.Edges.EntityType != nil && e.Edges.EntityType.IsLocation
+}
+
+func (total *ValueSubItemTotal) add(value *float64) {
+	if value == nil {
+		return
+	}
+	if total.Value == nil {
+		total.Value = new(float64)
+	}
+	*total.Value += *value
+}
+
+func addValueSubItemTotals(items []ValueItem, byID map[uuid.UUID]*ent.Entity) {
+	totals := make(map[uuid.UUID]*ValueSubItemTotal)
+	for _, item := range items {
+		// Walk through inactive items as well. Only the active records in items
+		// contribute estimates. Follow structural parents even when a child has
+		// a location override, and stop at locations or legacy cycles.
+		seen := map[uuid.UUID]bool{item.ID: true}
+		for parent := byID[item.ID].Edges.Parent; parent != nil; {
+			ancestor := byID[parent.ID]
+			if ancestor == nil || isValueLocation(ancestor) || seen[ancestor.ID] {
+				break
+			}
+			seen[ancestor.ID] = true
+			total := totals[ancestor.ID]
+			if total == nil {
+				total = &ValueSubItemTotal{}
+				totals[ancestor.ID] = total
+			}
+			total.add(item.Value)
+			parent = ancestor.Edges.Parent
+		}
+	}
+	for i := range items {
+		item := &items[i]
+		if total := totals[item.ID]; total != nil {
+			total.add(item.Value)
+			item.WithSubItems = total
+		}
+	}
 }
 
 // Totals sums items the way the Value page's summary cards do.
