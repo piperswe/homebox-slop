@@ -11027,6 +11027,8 @@ definitions:
         type: integer
       total:
         type: integer
+      worker:
+        $ref: '#/definitions/search.IndexWorkerProgress'
     type: object
   search.IndexProgress:
     properties:
@@ -11038,6 +11040,33 @@ definitions:
         $ref: '#/definitions/search.IndexCounts'
       text:
         $ref: '#/definitions/search.IndexCounts'
+    type: object
+  search.IndexWorkerProgress:
+    properties:
+      failure:
+        enum:
+        - provider_access
+        - rate_limited
+        - provider_unavailable
+        - provider_rejected
+        - timeout
+        - index_limit
+        - index_error
+        type: string
+      lastAttemptAt:
+        type: string
+      lastSuccessAt:
+        type: string
+      nextRetryAt:
+        type: string
+      state:
+        enum:
+        - idle
+        - queued
+        - working
+        - backing_off
+        - blocked
+        type: string
     type: object
   services.CaptureAcceptance:
     properties:

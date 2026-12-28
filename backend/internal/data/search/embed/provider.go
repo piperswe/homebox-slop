@@ -6,6 +6,7 @@ package embed
 import (
 	"context"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"math"
 	"net/url"
@@ -210,11 +211,13 @@ func NewProvider(cfg config.EmbeddingConf) (Provider, error) {
 // recommended text provider lacks credentials; lexical and visual search remain.
 type unavailableProvider struct{ Provider }
 
+var ErrCredentialsUnavailable = errors.New("text embedding credentials unavailable")
+
 func (p unavailableProvider) EmbedQuery(context.Context, string) ([]float32, error) {
-	return nil, fmt.Errorf("text embedding credentials unavailable")
+	return nil, ErrCredentialsUnavailable
 }
 func (p unavailableProvider) EmbedDocuments(context.Context, []string) ([][]float32, error) {
-	return nil, fmt.Errorf("text embedding credentials unavailable")
+	return nil, ErrCredentialsUnavailable
 }
 
 // normalizeEmbeddingsURL turns a base URL (e.g. https://example.com/v1 or an

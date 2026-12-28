@@ -2740,10 +2740,7 @@ func validateEntityPatch(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, dat
 	if err := validateGarageShape(ctx, db, gid, id, data.Quantity, data.EntityTypeID); err != nil {
 		return err
 	}
-	if err := validateLocationPatch(ctx, db, gid, id, data); err != nil {
-		return err
-	}
-	return prepareGarageResume(ctx, tx, gid, id, data.Archived, nil, data.ConfirmGarageResume)
+	return nil
 }
 
 func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data EntityPatch) error {
@@ -2800,6 +2797,15 @@ func patchEntityInTx(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, data En
 		recordSpanError(span, err)
 		return err
 	}
+	placement, err := resolvePatchPlacement(ctx, tx.Client(), gid, id, data)
+	if err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+	if err := prepareGarageResume(ctx, tx, gid, id, data.Archived, nil, data.ConfirmGarageResume); err != nil {
+		recordSpanError(span, err)
+		return err
+	}
 
 	q := tx.Entity.Update().
 		Where(
@@ -2820,60 +2826,13 @@ func patchEntityInTx(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, data En
 		q.SetQuantity(*data.Quantity)
 	}
 
-	switch {
-	case data.LocationID != uuid.Nil:
-		// Validate against the parent we'll end up with, not the one we were
-		// handed — a location-only patch doesn't carry a parent.
-		parentID := data.ParentID
-		if parentID == uuid.Nil {
-			current, err := tx.Entity.Query().
-				Where(entity.ID(id), entity.HasGroupWith(group.ID(gid))).
-				QueryParent().
-				OnlyID(ctx)
-			if err != nil && !ent.IsNotFound(err) {
-				recordSpanError(span, err)
-				return err
-			}
-			if err == nil {
-				parentID = current
-			}
+	if data.LocationID != uuid.Nil || data.ParentID != uuid.Nil {
+		if placement.parent != uuid.Nil {
+			q.SetParentID(placement.parent)
 		}
-
-		resolvedParent, override, err := resolveMove(ctx, tx.Entity, gid, id, parentID, data.LocationID)
-		if err != nil {
-			recordSpanError(span, err)
-			return err
-		}
-		if resolvedParent != uuid.Nil {
-			q.SetParentID(resolvedParent)
-		}
-		if override != uuid.Nil {
-			q.SetLocationID(override)
+		if placement.override != uuid.Nil {
+			q.SetLocationID(placement.override)
 		} else {
-			q.ClearLocation()
-		}
-
-	case data.ParentID != uuid.Nil:
-		if err := assertNoPlacementLoop(ctx, tx.Entity, gid, id, data.ParentID, uuid.Nil); err != nil {
-			recordSpanError(span, err)
-			return err
-		}
-		q.SetParentID(data.ParentID)
-
-		// Moving under a location makes any override redundant, and leaving it
-		// breaks the invariant the read paths rely on.
-		parentIsLocation, err := tx.Entity.Query().
-			Where(
-				entity.ID(data.ParentID),
-				entity.HasGroupWith(group.ID(gid)),
-				entity.HasEntityTypeWith(entitytype.IsLocation(true)),
-			).
-			Exist(ctx)
-		if err != nil {
-			recordSpanError(span, err)
-			return err
-		}
-		if parentIsLocation {
 			q.ClearLocation()
 		}
 	}
@@ -2892,7 +2851,7 @@ func patchEntityInTx(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, data En
 	}
 
 	_, execSpan := entityTracer().Start(ctx, "repo.EntityRepository.Patch.exec")
-	err := q.Exec(ctx)
+	err = q.Exec(ctx)
 	if err != nil {
 		recordSpanError(execSpan, err)
 		execSpan.End()

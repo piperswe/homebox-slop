@@ -268,37 +268,55 @@ func validateLocationTypeRemoval(ctx context.Context, db *ent.Client, gid uuid.U
 	return nil
 }
 
-// PATCH omits fields rather than clearing them, so validate the resulting
-// placement, not merely the request values.
-func validateLocationPatch(ctx context.Context, db *ent.Client, gid, id uuid.UUID, patch EntityPatch) error {
+// PATCH omits unset fields rather than clearing them. Resolve the final
+// placement once inside the write transaction so validation and persistence
+// use the same normalized pair, matching items_update's move semantics.
+type patchPlacement struct {
+	parent, override uuid.UUID
+}
+
+func resolvePatchPlacement(ctx context.Context, db *ent.Client, gid, id uuid.UUID, patch EntityPatch) (patchPlacement, error) {
 	if patch.ParentID == uuid.Nil && patch.LocationID == uuid.Nil && patch.EntityTypeID == uuid.Nil {
-		return nil
+		return patchPlacement{}, nil
 	}
 	current, err := db.Entity.Query().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid))).
-		WithParent().WithLocation().Only(ctx)
+		WithParent(func(q *ent.EntityQuery) { q.WithEntityType() }).WithLocation().Only(ctx)
 	if err != nil {
-		return err
+		return patchPlacement{}, err
 	}
 	parent, override := entityEdgeID(current.Edges.Parent), entityEdgeID(current.Edges.Location)
 	if patch.ParentID != uuid.Nil {
 		parent = patch.ParentID
 	}
-	if patch.LocationID != uuid.Nil {
+	switch {
+	case patch.LocationID != uuid.Nil:
+		// A location-only move of an item directly in a location replaces
+		// that parent. A nested item retains containment with an override.
+		// Explicitly supplied parent/location pairs still must agree.
+		if patch.ParentID == uuid.Nil && current.Edges.Parent != nil &&
+			current.Edges.Parent.Edges.EntityType != nil && current.Edges.Parent.Edges.EntityType.IsLocation {
+			parent = uuid.Nil
+		}
 		parent, override, err = resolveMove(ctx, db.Entity, gid, id, parent, patch.LocationID)
 		if err != nil {
-			return err
+			return patchPlacement{}, err
 		}
-	} else if patch.ParentID != uuid.Nil {
-		parentIsLocation, err := db.Entity.Query().Where(entity.ID(parent), entity.HasGroupWith(group.ID(gid)),
-			entity.HasEntityTypeWith(entitytype.IsLocation(true))).Exist(ctx)
-		if err != nil {
-			return err
-		}
-		if parentIsLocation {
+	case patch.ParentID != uuid.Nil:
+		// An actual parent move follows the new container; reapplying the
+		// same item parent preserves the existing explicit location.
+		if parent != entityEdgeID(current.Edges.Parent) {
+			override = uuid.Nil
+		} else if current.Edges.Parent.Edges.EntityType != nil && current.Edges.Parent.Edges.EntityType.IsLocation {
 			override = uuid.Nil
 		}
+		if err := assertNoPlacementLoop(ctx, db.Entity, gid, id, parent, override); err != nil {
+			return patchPlacement{}, err
+		}
 	}
-	return validateLocationPlacement(ctx, db, gid, id, patch.EntityTypeID, parent, override)
+	if err := validateLocationPlacement(ctx, db, gid, id, patch.EntityTypeID, parent, override); err != nil {
+		return patchPlacement{}, err
+	}
+	return patchPlacement{parent: parent, override: override}, nil
 }
 
 func validLocationOverride(gid uuid.UUID) func(*ent.EntityQuery) {
