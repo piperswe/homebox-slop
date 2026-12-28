@@ -386,7 +386,7 @@ test("decodes hard format fixtures with the production worker policy", async ({ 
   expect(baseURL).toBeDefined();
   const root = baseURL!.endsWith("/") ? baseURL! : baseURL! + "/";
   const { stdout } = await promisify(execFile)(process.execPath, [fileURLToPath(fixtureFile("run-gate.mjs")), root], {
-    timeout: 25_000,
+    timeout: 35_000,
   });
   expect(stdout).toContain("PASS small.dng");
   expect(stdout).toContain("PASS circle-2018.dwg");
@@ -594,7 +594,8 @@ test("loads only the preview assets needed for the active attachment", async ({ 
   dialog = await openRow(page, "sensor.dng", "View Image");
   await dialog.getByRole("button", { name: "Load preview" }).click();
   await expect(dialog.locator("canvas")).toBeVisible();
-  expect(workers()).toHaveLength(2);
+  await expect.poll(() => workers()).toHaveLength(3);
+  expect(workers()).toContainEqual(expect.stringMatching(/^photo-metadata\.[a-f0-9]+\.js$/));
   expect(workers()).toContainEqual(expect.stringMatching(/^libraw-512\.[a-f0-9]+\.js$/));
   expect(workers()).toContainEqual(expect.stringMatching(/^libraw-512\.[a-f0-9]+\.wasm$/));
   await close(dialog);
@@ -851,4 +852,38 @@ test("organizes a driver archive without changing the original bytes", async ({ 
   const other = await createFixture(request);
   const inaccessible = await request.get(`${root}/${id}/metadata`, { headers: other.headers });
   expect(inaccessible.status()).toBe(404);
+});
+
+test("shows embedded metadata and file sizes in the attachment list", async ({ page, request }, testInfo) => {
+  const fixture = await createFixture(request);
+  const pdf = await readFile(fixtureFile("document.pdf"));
+  const deb = await readFile(fixtureFile("fixture-xz.deb"));
+  const upload = await fixture.upload(
+    fixture.itemId,
+    "fixture-xz.deb",
+    "driver",
+    deb,
+    "application/vnd.debian.binary-package"
+  );
+  await fixture.upload(fixture.itemId, "document.pdf", "manual", pdf, "application/pdf");
+  await setSessionCookies(page, fixture.session);
+  await page.goto(`/item/${fixture.itemId}?tab=attachments`);
+  const row = page.locator(`#attachment-${upload}`);
+  await expect(row).toContainText(`${deb.length} B`);
+  await expect(row).toContainText("fixture-xz.deb");
+  await row.screenshot({ path: testInfo.outputPath("attachment-file-size.png") });
+
+  await row.getByRole("button", { name: "View attachment", exact: true }).click();
+  let dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("homebox-metadata-fixture", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("2.3-1", { exact: true })).toBeVisible();
+  await dialog.screenshot({ path: testInfo.outputPath("deb-embedded-metadata.png") });
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(row).toContainText(`${deb.length} B`);
+  await row.screenshot({ path: testInfo.outputPath("attachment-file-size-mobile.png") });
+
+  dialog = await openRow(page, "document.pdf", "View PDF");
+  await dialog.getByText("Embedded metadata", { exact: true }).click();
+  await expect(dialog.getByText("Fixture PDF author", { exact: true })).toBeVisible();
 });

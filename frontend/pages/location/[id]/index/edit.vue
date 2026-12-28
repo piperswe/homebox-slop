@@ -471,7 +471,7 @@
                 class="grid grid-cols-6 justify-between py-3 pl-3 pr-4 text-sm"
               >
                 <p class="col-span-4 my-auto">
-                  {{ attachment.title }}
+                  <span>{{ attachment.title }}</span>
                   <ItemAttachmentFileDetails :attachment="attachment" />
                 </p>
                 <p class="my-auto">

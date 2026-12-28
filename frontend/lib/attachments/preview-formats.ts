@@ -49,6 +49,8 @@ const extensions = {
   pcap: ["pcap", "pcapng"],
   exe: ["exe"],
   msi: ["msi"],
+  deb: ["deb"],
+  rpm: ["rpm"],
   dmg: ["dmg"],
   pkg: ["pkg"],
   binary: ["bin"],
@@ -126,6 +128,8 @@ export function initialAttachmentFormat(attachment: {
   const extension = byExtension.get(attachmentExtension(attachmentFilename(attachment)));
   if (extension) return extension;
   if (mime === "application/pdf") return "pdf";
+  if (mime === "application/vnd.debian.binary-package" || mime === "application/x-deb") return "deb";
+  if (mime === "application/x-rpm") return "rpm";
   if (
     [
       "image/png",
@@ -194,6 +198,8 @@ export function detectAttachmentSignature(
   if (bytes.startsWith("bplist00")) return "plist";
   if (bytes.startsWith("glTF")) return "glb";
   if (bytes.startsWith("xar!")) return "pkg";
+  if (bytes.startsWith("!<arch>\n") && bytes.slice(8, 24).trim().replace(/\/$/, "") === "debian-binary") return "deb";
+  if (head[0] === 0xed && head[1] === 0xab && head[2] === 0xee && head[3] === 0xdb) return "rpm";
   if (tail.length >= 512 && ascii(tail.subarray(tail.length - 512, tail.length - 508)) === "koly") return "dmg";
   if (bytes.startsWith("MZ")) return "exe";
   if (/^AC10\d\d/.test(bytes)) return "dwg";

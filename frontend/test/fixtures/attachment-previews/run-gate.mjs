@@ -10,19 +10,35 @@ const cases = [
   ["structured", "doc", "simple-list.doc", result => result.sections[0].text.includes("First item")],
   ["structured", "sheet", "Simple.xls", result => result.sections[0].rows[0][0] === "replaceMe"],
   ["structured", "ppt", "basic_test_ppt_file.ppt", result => result.sections[1].text.includes("page two")],
-  ["structured", "docx", "office.docx", result => result.sections[0].text === "Fixture paragraph"],
-  ["structured", "odt", "office.odt", result => result.sections[0].text === "Fixture paragraph"],
+  [
+    "structured",
+    "docx",
+    "office.docx",
+    result => result.sections[0].text === "Fixture paragraph" && Boolean(result.metadata?.title),
+  ],
+  [
+    "structured",
+    "odt",
+    "office.odt",
+    result => result.sections[0].text === "Fixture paragraph" && Boolean(result.metadata?.title),
+  ],
   ["structured", "sheet", "cells.xlsx", result => result.sections[0].rows[0][0] === "Fixture cell"],
   ["structured", "sheet", "cells.ods", result => result.sections[1].rows[0][0] === "Second sheet"],
   ["structured", "pptx", "office.pptx", result => result.sections[0].text === "Fixture slide"],
   ["structured", "odp", "office.odp", result => result.sections[0].text === "Page body"],
-  ["structured", "epub", "book.epub", result => result.sections[0].html.includes("Chapter one")],
+  [
+    "structured",
+    "epub",
+    "book.epub",
+    result =>
+      result.sections[0].html.includes("Chapter one") && result.metadata?.publisher === "Fixture EPUB publisher",
+  ],
   ["structured", "zip", "listing.zip", result => result.sections[0].rows.some(row => row[0] === "folder/first.txt")],
   [
     "structured",
     "pcb",
     "board.kicad_pcb",
-    result => result.paths.some(path => path.layer === "Edge.Cuts" && path.closed),
+    result => result.paths.some(path => path.layer === "Edge.Cuts" && path.closed) && result.metadata?.revision === "C",
   ],
   ["structured", "schematic", "wires.kicad_sch", result => result.paths.length === 2],
   ["structured", "gerber", "plot.gbr", result => result.paths.length === 2],
@@ -30,13 +46,24 @@ const cases = [
   ["structured", "stl", "triangle.stl", result => result.mesh.indices === 3],
   ["structured", "obj", "triangle.obj", result => result.mesh.indices === 3],
   ["structured", "glb", "triangle.glb", result => result.mesh.indices === 3],
-  ["structured", "3mf", "triangle.3mf", result => result.mesh.indices === 3],
+  [
+    "structured",
+    "3mf",
+    "triangle.3mf",
+    result => result.mesh.indices === 3 && result.metadata?.author === "Fixture 3MF designer",
+  ],
   ["structured", "gpx", "route.gpx", result => result.paths[0].points.length === 2],
   ["structured", "kml", "route.kml", result => result.paths[0].points.length === 2],
   ["structured", "plist", "values.plist", result => result.sections[0].text.includes("Fixture plist")],
   ["structured", "pcap", "packet.pcap", result => result.sections[0].rows[0].includes("UDP")],
   ["structured", "pcap", "packet.pcapng", result => result.sections[0].rows[0].includes("UDP")],
-  ["structured", "pkg", "index.pkg", result => result.sections[0].rows[0].includes("PackageInfo")],
+  [
+    "structured",
+    "pkg",
+    "index.pkg",
+    result =>
+      result.sections[0].rows[0].includes("PackageInfo") && result.metadata?.identifier === "invalid.example.fixture",
+  ],
   ["structured", "ihex", "firmware.hex", result => result.sections[0].rows[0][2] === "01 02 03 04"],
   ["structured", "uf2", "firmware.uf2", result => result.sections[0].rows[0][1] === "0x10000000"],
   [
@@ -47,6 +74,16 @@ const cases = [
   ],
   ["structured", "msi", "metadata.msi", result => result.sections[0].rows.some(row => row[0] === "Property")],
   ["structured", "exe", "metadata.exe", result => result.sections[0].rows.some(row => row[1] === "x86-64")],
+  ["structured", "exe", "version-pe32.exe", result => result.metadata?.fileVersion === "1.2.3.4"],
+  ["structured", "exe", "version-pe64.exe", result => result.metadata?.title === "Fixture Windows app"],
+  ["structured", "msi", "version.msi", result => result.metadata?.company === "Fixture installer vendor"],
+  ...["gzip", "none", "xz", "zstd"].map(compression => [
+    "deb",
+    "deb",
+    `fixture-${compression}.deb`,
+    result => result.metadata?.title === "homebox-metadata-fixture",
+  ]),
+  ["rpm", "rpm", "metadata.rpm", result => result.metadata?.version === "2:3.4-7"],
   ["structured", "msg", "mail.msg", result => Boolean(result.sections[0].text || result.sections[0].html)],
   ["tiff", "tiff", "pages.tiff", result => result.pages === 2 && result.image.width === 32],
   ["occt-512", "step", "cube.step", result => result.mesh.indices === 36],
@@ -301,6 +338,17 @@ await withDecoderBrowser(base.href, async inspect => {
     assert.equal(result.sections[0].text.length, boundary);
     assert.equal(result.partial, Boolean(extra));
     console.log(`PASS MIME body boundary +${extra}`);
+  }
+
+  for (const [key, file, field, expected] of [
+    ["audio-metadata", "tagged-tone.mp3", "title", "Fixture audio title"],
+    ["photo-metadata", "raspberry-pi.jpg", "camera", "RP_imx477"],
+  ]) {
+    const input = (await readFile(new URL(file, import.meta.url))).toString("base64");
+    const result = await inspect(manifest[key].worker, { input });
+    if (key === "photo-metadata") assert.match(result[field] ?? "", /imx477/i);
+    else assert.equal(result[field], expected);
+    console.log(`PASS ${file} embedded tags`);
   }
 
   for (const [key, format, fixture, verify, source, maxPixels = 24e6, resultFormat = format] of cases) {

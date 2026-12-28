@@ -175,3 +175,12 @@ retained in each worker bundle and checks the production precache.
 If a lazy viewer chunk is missing or the browser is offline, the dialog shows
 the reload message in the preview area. The original download, file inspector
 and close controls remain available, and the edit page keeps unsaved values.
+
+## Embedded metadata
+
+The separate photo and tagged-audio workers use ExifReader (MPL-2.0) and
+music-metadata (MIT), respectively. Debian control archive preview uses
+fzstd (MIT) and xz-decompress (MIT). The latter packages its decoder WASM
+inside the worker script and uses the existing worker WASM policy. RPM reads
+only header records. The media workers return selected tags and omit GPS
+and cover images.

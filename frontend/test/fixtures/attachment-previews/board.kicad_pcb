@@ -1,4 +1,5 @@
 (kicad_pcb
+  (title_block (title "Fixture PCB title") (company "Fixture circuit lab") (rev "C"))
  (version 20240108)
  (generator "pcbnew")
  (general (thickness 1.6))

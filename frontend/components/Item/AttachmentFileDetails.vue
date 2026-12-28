@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { useI18n } from "vue-i18n";
   import { formatBytes } from "~/lib/format-bytes";
   import { isExternalURLAttachment } from "~/lib/attachments/media";
   import { attachmentFilename } from "~/lib/attachments/organization";

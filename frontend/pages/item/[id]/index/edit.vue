@@ -1002,7 +1002,7 @@
               >
                 <!-- On a phone the name takes its own line, so the buttons never crowd it. -->
                 <p class="min-w-0 basis-full break-words sm:flex-1 sm:basis-0">
-                  {{ attachment.title }}
+                  <span>{{ attachment.title }}</span>
                   <ItemAttachmentFileDetails :attachment="attachment" />
                 </p>
                 <p class="mr-auto sm:mr-2">
