@@ -1,0 +1,40 @@
+backend/internal/data/repo/repo_group_contact_test.go
+  s_63cfe4bc05be83::t_c6e6bca8e812b0 130-134
+backend/internal/data/repo/repo_users.go
+  s_63cfe4bc05be83::t_c6e6bca8e812b0 450
+  s_63cfe4bc05be83::t_076e0bc795a692 74-79,417-424,436-448
+backend/app/api/mcp_tools_test.go
+  s_63cfe4bc05be83::t_fb793dba3b290f 646-665
+backend/app/api/public_contact_test.go
+  s_63cfe4bc05be83::t_54e15addf8b231 92-109
+backend/internal/core/services/service_account_guards_test.go
+  s_63cfe4bc05be83::t_d2b1def9cfd94a 120-146
+backend/internal/core/services/service_user.go
+  s_63cfe4bc05be83::t_f21370c4471c46 235-239,244
+backend/internal/core/services/service_user_login_test.go
+  s_63cfe4bc05be83::t_8ff132005d07f4 93
+backend/internal/data/repo/repo_group_contact.go
+  s_63cfe4bc05be83::t_bd4559e2e9e4b3 19-20,29,31-32
+backend/internal/mcp/tools/users.go
+  s_63cfe4bc05be83::t_82b8c5726b27c4 6,44,46-50,53,55,112,119,140-143
+backend/pkgs/hasher/password.go
+  s_63cfe4bc05be83::t_91a5ab3a33c207 126,248-258,362-365,369,378-382,395-397
+backend/pkgs/hasher/password_test.go
+  s_63cfe4bc05be83::t_62e013b4cc5239 4,69-116
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8835a67e9f67f0977ba3744618062781f7ba671b",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
