@@ -1,0 +1,65 @@
+backend/internal/data/repo/repo_item_attachments.go
+  s_14d0f693315efd::t_5e9c748ac28188 333,354-358,627,785,838
+  s_14d0f693315efd::t_3c1fd4efc9b9c4 128-133,139
+backend/app/api/attachment_organization_test.go
+  s_14d0f693315efd::t_1b6919a7a71a96 29-31,185-187,197,233,258
+  s_14d0f693315efd::t_b5961874a0aef2 16,18-19,22,25,117-140,183,244-254
+  s_14d0f693315efd::t_28aa7ed81472bf 166-173,184,255
+backend/app/api/mcp_test.go
+  s_14d0f693315efd::t_1b6919a7a71a96 421
+  s_14d0f693315efd::t_db037b798d4fdc 273,317-318,366,389,403-420
+backend/internal/data/repo/repo_attachment_details.go
+  s_14d0f693315efd::t_5e9c748ac28188 263-270,352
+backend/internal/data/repo/repo_entities.go
+  s_14d0f693315efd::t_5e9c748ac28188 3122
+backend/app/api/handlers/v1/v1_ctrl_entities_attachments.go
+  s_14d0f693315efd::t_c36381bb311ded 169-171
+backend/app/tools/typegen/main.go
+  s_14d0f693315efd::t_44d627ec7d0cc4 211-212
+backend/app/tools/typegen/main_test.go
+  s_14d0f693315efd::t_f36be6c7d51af6 49-56
+backend/internal/core/services/service_archive_attachment_organization.go
+  s_14d0f693315efd::t_4fb02a1e21f54b 68-71
+backend/internal/core/services/service_archive_attachment_organization_test.go
+  s_14d0f693315efd::t_a5cb5a39440456 116-117,123-127
+backend/internal/data/repo/repo_attachment_organization_test.go
+  s_14d0f693315efd::t_20574aba1b25c1 264-274,310-349
+backend/internal/data/repo/repo_attachment_replacement.go
+  s_14d0f693315efd::t_1c66e5f938d390 8,166-168,198
+backend/app/api/handlers/v1/v1_ctrl_attachment_catalog.go
+  s_14d0f693315efd::t_4520566225845e 312-316
+backend/app/api/static/docs/docs.go
+  s_14d0f693315efd::t_32c4825060fc8b 31792-31793,31799-31800,31806-31807,31810-31811,31814-31815
+backend/app/api/static/docs/openapi-3.json
+  s_14d0f693315efd::t_2b1cb1d129150c 33116-33117,33123-33124,33130-33131,33134-33135,33138-33139
+backend/app/api/static/docs/openapi-3.yaml
+  s_14d0f693315efd::t_ce6e248fc9a3a9 21494,21499,21504,21507,21510
+backend/app/api/static/docs/swagger.json
+  s_14d0f693315efd::t_8175e21e87bf7d 31789-31790,31796-31797,31803-31804,31807-31808,31811-31812
+backend/app/api/static/docs/swagger.yaml
+  s_14d0f693315efd::t_8940cdc1d8fe7e 12095,12100,12105,12108,12111
+docs/public/api/openapi-3.0.json
+  s_14d0f693315efd::t_18e0d4e30960df 33116-33117,33123-33124,33130-33131,33134-33135,33138-33139
+docs/public/api/openapi-3.0.yaml
+  s_14d0f693315efd::t_e2e17a51202a0b 21494,21499,21504,21507,21510
+docs/public/api/swagger-2.0.json
+  s_14d0f693315efd::t_ec16175e8cd398 31789-31790,31796-31797,31803-31804,31807-31808,31811-31812
+docs/public/api/swagger-2.0.yaml
+  s_14d0f693315efd::t_85cbcb7fc615d2 12095,12100,12105,12108,12111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8995c096f5b39ccca121ac833ad00ff766765885",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
