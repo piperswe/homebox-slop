@@ -1,0 +1,27 @@
+backend/internal/mcp/tools/wheels.go
+  s_63cfe4bc05be83::t_fc24ded2eeb22c 168-171
+backend/internal/core/garage/service_catalog.go
+  s_63cfe4bc05be83::t_fc24ded2eeb22c 25-26,28-31
+backend/app/api/service_provider_mcp_test.go
+  s_63cfe4bc05be83::t_fc24ded2eeb22c 191
+backend/app/api/wheels_test.go
+  s_63cfe4bc05be83::t_d0f5319a94d812 90-100
+backend/internal/mcp/garage_request_schema_test.go
+  s_63cfe4bc05be83::t_9fb8661024d867 5,108-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "13d7ab289de4ebdb09bb3a6525c6897d82e15f57",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
