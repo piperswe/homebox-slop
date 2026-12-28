@@ -69,6 +69,7 @@
     clearInterval(timer);
   });
 
+  const formatTime = (time: string) => new Date(time).toLocaleString();
   const processed = (counts: IndexCounts) => counts.indexed + counts.noSignal;
   const percent = (counts: IndexCounts) => (counts.total ? (processed(counts) / counts.total) * 100 : 100);
   const sections = computed(() =>
@@ -138,6 +139,31 @@
               <Badge :variant="section.counts.ready ? 'default' : 'secondary'">
                 {{ $t(section.counts.ready ? "search_index.ready" : "search_index.pending") }}
               </Badge>
+            </div>
+            <div v-if="section.counts.worker" class="flex flex-col gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-sm">{{ $t("search_index.worker") }}</span>
+                <Badge :variant="section.counts.worker.state === 'blocked' ? 'destructive' : 'secondary'">
+                  {{ $t("search_index.worker_" + section.counts.worker.state) }}
+                </Badge>
+              </div>
+              <p v-if="section.counts.worker.failure" role="status" class="text-sm text-destructive">
+                {{ $t("search_index.failure_" + section.counts.worker.failure) }}
+              </p>
+              <p v-else-if="section.counts.worker.state === 'backing_off'" class="text-sm text-muted-foreground">
+                {{ $t("search_index.shared_backoff") }}
+              </p>
+              <ul class="flex flex-col gap-1 text-sm text-muted-foreground">
+                <li v-if="section.counts.worker.lastAttemptAt">
+                  {{ $t("search_index.last_attempt", { time: formatTime(section.counts.worker.lastAttemptAt) }) }}
+                </li>
+                <li v-if="section.counts.worker.lastSuccessAt">
+                  {{ $t("search_index.last_success", { time: formatTime(section.counts.worker.lastSuccessAt) }) }}
+                </li>
+                <li v-if="section.counts.worker.nextRetryAt">
+                  {{ $t("search_index.next_retry", { time: formatTime(section.counts.worker.nextRetryAt) }) }}
+                </li>
+              </ul>
             </div>
             <progress
               class="h-3 w-full accent-primary"

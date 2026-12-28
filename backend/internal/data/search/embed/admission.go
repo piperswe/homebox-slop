@@ -158,7 +158,29 @@ func dailyQuotaReached(body []byte) bool {
 	return false
 }
 
+// providerHTTPError retains only the status code and the existing sanitized
+// cause. Callers can classify a failure without inspecting arbitrary strings.
+type providerHTTPError struct {
+	status int
+	cause  error
+}
+
+func (e *providerHTTPError) Error() string { return e.cause.Error() }
+func (e *providerHTTPError) Unwrap() error { return e.cause }
+
+// ProviderHTTPStatus returns a typed HTTP response status, not a parsed error message.
+func ProviderHTTPStatus(err error) int {
+	var failure *providerHTTPError
+	if errors.As(err, &failure) {
+		return failure.status
+	}
+	return 0
+}
+
 func inferenceHTTPError(resp *http.Response, cause error, daily, hard bool) error {
+	if resp.StatusCode >= 400 && resp.StatusCode <= 599 {
+		cause = &providerHTTPError{status: resp.StatusCode, cause: cause}
+	}
 	now := time.Now()
 	at := retryAfter(resp.Header.Get("Retry-After"), now)
 	if resp.StatusCode != http.StatusTooManyRequests && (resp.StatusCode != http.StatusServiceUnavailable || at.IsZero()) {

@@ -21,12 +21,13 @@ type IndexProgress struct {
 }
 
 type IndexCounts struct {
-	Enabled  bool `json:"enabled"`
-	Total    int  `json:"total"`
-	Indexed  int  `json:"indexed"`
-	Stale    int  `json:"stale"`
-	NoSignal int  `json:"noSignal"`
-	Ready    bool `json:"ready"`
+	Enabled  bool                 `json:"enabled"`
+	Total    int                  `json:"total"`
+	Indexed  int                  `json:"indexed"`
+	Stale    int                  `json:"stale"`
+	NoSignal int                  `json:"noSignal"`
+	Ready    bool                 `json:"ready"`
+	Worker   *IndexWorkerProgress `json:"worker,omitempty"`
 }
 
 type indexDocument struct {
@@ -98,8 +99,10 @@ func (e *EmbeddingEngine) Progress(ctx context.Context, gid uuid.UUID) (IndexPro
 	cached := e.cache[gid]
 	out.Text.Ready = out.Text.Indexed == out.Text.Total && cached != nil && cached.ready
 	e.cacheMu.RUnlock()
+	out.Text.Worker = e.textWorker.progress(gid, !out.Text.Ready)
 	if out.Photos.Enabled {
 		out.Photos, err = e.photoProgress(ctx, gid, rows, docs)
+		out.Photos.Worker = e.photoWorker.progress(gid, !out.Photos.Ready)
 	}
 	return out, err
 }
