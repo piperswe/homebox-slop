@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { effectScope, shallowRef } from "vue";
-import { useBarcodeDetector } from "./use-barcode-detector";
+import { solveHomography, useBarcodeDetector, type Point2D } from "./use-barcode-detector";
 
 const { acquireBarcodeDecoder } = vi.hoisted(() => ({ acquireBarcodeDecoder: vi.fn() }));
 vi.mock("~~/lib/scan/decoder", () => ({
@@ -78,4 +78,35 @@ test("a failed AR camera switch releases the new track and decoder before retry"
     camera.stopCamera();
     scope.stop();
   }
+});
+
+const source: [Point2D, Point2D, Point2D, Point2D] = [
+  { x: 0, y: 0 },
+  { x: 250, y: 0 },
+  { x: 250, y: 82 },
+  { x: 0, y: 82 },
+];
+
+test("perspective projection maps all four corners of a non-square card", () => {
+  const target: typeof source = [
+    { x: 92, y: 146 },
+    { x: 290, y: 160 },
+    { x: 274, y: 231 },
+    { x: 101, y: 218 },
+  ];
+  const matrix = solveHomography(source, target);
+  expect(matrix).not.toBeNull();
+  const [a, b, c, d, e, f, g, h] = matrix as [number, number, number, number, number, number, number, number];
+  for (const [{ x, y }, destination] of source.map((point, i) => [point, target[i]!] as const)) {
+    const z = g * x + h * y + 1;
+    expect((a * x + b * y + c) / z).toBeCloseTo(destination.x);
+    expect((d * x + e * y + f) / z).toBeCloseTo(destination.y);
+  }
+});
+
+test("invalid quadrilaterals have no perspective transform", () => {
+  expect(solveHomography(source, [source[0], source[2], source[1], source[3]])).toBeNull();
+  expect(solveHomography(source, [source[0], source[1], source[1], source[3]])).toBeNull();
+  expect(solveHomography(source, [20, 60, 120, 140].map(x => ({ x, y: 30 })) as typeof source)).toBeNull();
+  expect(solveHomography(source, [source[0], { x: Infinity, y: 0 }, source[2], source[3]])).toBeNull();
 });

@@ -157,10 +157,31 @@ function computePose(corners: Point2D[]): Pose3D {
   return { centerX, centerY, rotateZ, rotateX, rotateY, scale };
 }
 
+function isConvexQuad(points: readonly Point2D[]): boolean {
+  let orientation = 0;
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i]!;
+    const b = points[(i + 1) % points.length]!;
+    const c = points[(i + 2) % points.length]!;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const nextX = c.x - b.x;
+    const nextY = c.y - b.y;
+    const cross = dx * nextY - dy * nextX;
+    const edgeProduct = Math.hypot(dx, dy) * Math.hypot(nextX, nextY);
+    if (!Number.isFinite(cross) || Math.abs(cross) <= 1e-8 * edgeProduct) return false;
+    const sign = Math.sign(cross);
+    if (orientation && sign !== orientation) return false;
+    orientation = sign;
+  }
+  return true;
+}
+
 export function solveHomography(
   src: [Point2D, Point2D, Point2D, Point2D],
   dst: [Point2D, Point2D, Point2D, Point2D]
-): number[] {
+): number[] | null {
+  if (!isConvexQuad(src) || !isConvexQuad(dst)) return null;
   const aug: number[][] = [];
   for (let i = 0; i < 4; i++) {
     const { x, y } = src[i]!;
@@ -177,7 +198,7 @@ export function solveHomography(
     }
     [aug[col], aug[maxRow]] = [aug[maxRow]!, aug[col]!];
     const pivot = aug[col]![col]!;
-    if (Math.abs(pivot) < 1e-10) return [1, 0, 0, 0, 1, 0, 0, 0, 1];
+    if (!Number.isFinite(pivot) || Math.abs(pivot) < 1e-10) return null;
     for (let row = col + 1; row < n; row++) {
       const factor = aug[row]![col]! / pivot;
       for (let j = col; j <= n; j++) {
@@ -195,6 +216,10 @@ export function solveHomography(
     h[i] /= aug[i]![i]!;
   }
 
+  if (!h.every(Number.isFinite)) return null;
+  // A valid projection has no pole inside the card.
+  const denominators = src.map(({ x, y }) => h[6]! * x + h[7]! * y + 1);
+  if (!denominators.every(d => d > 1e-8) && !denominators.every(d => d < -1e-8)) return null;
   return [...h, 1];
 }
 

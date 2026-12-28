@@ -543,3 +543,146 @@ test("a stale lookup cannot resolve or clear a newer target lookup", async ({ pa
     secondRelease.resolve();
   }
 });
+
+test("AR Scanner shows the total of priced inventory nested inside a location", async ({ page }) => {
+  await page.addInitScript(installCamera);
+  const headers = await login(page);
+  const { locationId, locationName, itemId } = await inventory(page, headers);
+  const parent = await (await page.request.get(`/api/v1/entities/${itemId}`, { headers })).json();
+  const childInput = { name: "Priced AR fixture", quantity: 1, parentId: itemId, entityTypeId: parent.entityType.id };
+  const created = await page.request.post("/api/v1/entities", {
+    headers,
+    data: childInput,
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const child = await created.json();
+  const priced = await page.request.put(`/api/v1/entities/${child.id}`, {
+    headers,
+    data: { ...childInput, id: child.id, purchasePrice: 123.45 },
+  });
+  expect(priced.ok(), await priced.text()).toBeTruthy();
+  const detail = await page.request.get(`/api/v1/entities/${locationId}`, { headers });
+  expect(detail.ok()).toBeTruthy();
+  expect((await detail.json()).totalPrice).toBe(123.45);
+
+  await page.goto("/scanner-ar");
+  await show(page, `${new URL(page.url()).origin}/location/${locationId}`);
+  await expect(page.getByText(locationName, { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("$123.45", { exact: true })).toBeVisible();
+});
+
+test("AR Scanner maps the card border box to perspective corners and falls back below a collinear scan", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 480 });
+  await page.addInitScript(installCamera);
+  const headers = await login(page);
+  const { locationId, locationName } = await inventory(page, headers);
+  const perspective = [
+    { x: 185, y: 100 },
+    { x: 420, y: 115 },
+    { x: 395, y: 275 },
+    { x: 200, y: 263 },
+  ];
+  const collinear = [
+    { x: 110, y: 100 },
+    { x: 410, y: 100 },
+    { x: 375, y: 100 },
+    { x: 145, y: 100 },
+  ];
+  await page.addInitScript(
+    ({ perspective, collinear, locationId }) => {
+      const NativeWorker = window.Worker;
+      window.Worker = class extends NativeWorker {
+        constructor(url: string | URL, options?: WorkerOptions) {
+          if (!String(url).includes("barcode-detector")) {
+            super(url, options);
+            return;
+          }
+          const corners = sessionStorage.getItem("ar-test-collinear") ? collinear : perspective;
+          const minX = Math.min(...corners.map(point => point.x));
+          const minY = Math.min(...corners.map(point => point.y));
+          const frame = {
+            width: 640,
+            height: 480,
+            unreadable: [],
+            barcodes: [
+              {
+                format: "QRCode",
+                rawValue: `${location.origin}/location/${locationId}`,
+                cornerPoints: corners,
+                boundingBox: {
+                  x: minX,
+                  y: minY,
+                  width: Math.max(...corners.map(point => point.x)) - minX,
+                  height: Math.max(...corners.map(point => point.y)) - minY,
+                },
+              },
+            ],
+          };
+          const script = new Blob(
+            [
+              `
+          self.postMessage({ type: "ready", hasOffscreenCanvas: false });
+          self.onmessage = ({ data }) => {
+            if (data.type === "detect") self.postMessage({ type: "result", id: data.id, frame: ${JSON.stringify(frame)} });
+          };
+        `,
+            ],
+            { type: "text/javascript" }
+          );
+          super(URL.createObjectURL(script), options);
+        }
+      };
+    },
+    { perspective, collinear, locationId }
+  );
+  const card = page.locator("div[style*='transform-origin']").filter({
+    has: page.getByText(locationName, { exact: true }),
+  });
+  await page.goto("/scanner-ar");
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(card).toHaveCSS("transform", /^matrix3d\(/);
+  const geometry = await card.evaluate(element => {
+    const node = element as HTMLElement;
+    const m = new DOMMatrix(getComputedStyle(node).transform);
+    const points = [
+      [0, 0],
+      [node.offsetWidth, 0],
+      [node.offsetWidth, node.offsetHeight],
+      [0, node.offsetHeight],
+    ].map(([x, y]) => {
+      const p = m.transformPoint(new DOMPoint(x, y));
+      return { x: p.x / p.w, y: p.y / p.w };
+    });
+    const box = node.getBoundingClientRect();
+    return {
+      points,
+      aspect: node.offsetHeight / node.offsetWidth,
+      box: { x: box.x, y: box.y, right: box.right, bottom: box.bottom },
+    };
+  });
+  const edgePoint = (side: number, distance: number) => {
+    const top = perspective[side === 0 ? 0 : 1]!;
+    const bottom = perspective[side === 0 ? 3 : 2]!;
+    const dx = bottom.x - top.x;
+    const dy = bottom.y - top.y;
+    const factor = 8 / Math.hypot(dx, dy) + distance;
+    return { x: bottom.x + dx * factor, y: bottom.y + dy * factor };
+  };
+  const expected = [edgePoint(0, 0), edgePoint(1, 0), edgePoint(1, geometry.aspect), edgePoint(0, geometry.aspect)];
+  for (const [i, point] of expected.entries()) {
+    expect(Math.abs(geometry.points[i]!.x - point.x)).toBeLessThan(0.5);
+    expect(Math.abs(geometry.points[i]!.y - point.y)).toBeLessThan(0.5);
+  }
+  expect(geometry.box.x).toBeCloseTo(Math.min(...geometry.points.map(point => point.x)), 1);
+  expect(geometry.box.bottom).toBeCloseTo(Math.max(...geometry.points.map(point => point.y)), 1);
+
+  await page.evaluate(() => sessionStorage.setItem("ar-test-collinear", "yes"));
+  await page.reload();
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(card).toHaveCSS("transform", /^matrix\(/);
+  const flat = (await card.boundingBox())!;
+  expect(flat.x + flat.width / 2).toBeCloseTo(260, 1);
+  expect(flat.y).toBeCloseTo(108, 1);
+});
