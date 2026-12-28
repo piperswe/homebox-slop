@@ -5,7 +5,7 @@
   import { Button, buttonVariants } from "@/components/ui/button";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID, type DialogParamsMap } from "~/components/ui/dialog-provider/utils";
-  import type { PreviewFormat } from "~/lib/attachments/preview-formats";
+  import { isPreviewImage, type PreviewFormat } from "~/lib/attachments/preview-formats";
   import MdiClose from "~icons/mdi/close";
   import MdiDownload from "~icons/mdi/download";
   import MdiDelete from "~icons/mdi/delete";
@@ -29,6 +29,9 @@
 
   const nativePreview = computed(
     () => selected.kind === detected.value && (selected.kind === "pdf" || selected.kind === "text")
+  );
+  const autoPreview = computed(
+    () => selected.kind !== "pdf" && selected.kind !== "text" && !isPreviewImage(selected.kind)
   );
 
   const { opened, deleteAttachment, deletionPending } = useAttachmentViewerDeletion(
@@ -120,6 +123,7 @@
         :mime-type="selected.mimeType"
         :thumbnail-src="selected.thumbnailSrc"
         :auto-raster="['heif', 'avif', 'jxl'].includes(selected.kind)"
+        :auto-preview="autoPreview"
         :show-preview="detected !== undefined && !nativePreview"
         :open="selected.kind === 'binary'"
         @detected="detected = $event"
