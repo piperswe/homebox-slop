@@ -44,6 +44,7 @@
   const preferences = useViewPreferences();
   const compact = () => matchMedia("(max-width: 640px), (pointer: coarse)").matches;
   const detected = ref<string>();
+  const needsImageDecoder = computed(() => ["raw", "tiff", "heif", "jxl", "avif"].includes(detected.value ?? ""));
   const type = ref("");
   const size = ref<number>();
   const rows = shallowRef<string[]>([]);
@@ -372,7 +373,7 @@
   <div class="min-h-0 overflow-auto px-1">
     <div class="flex flex-wrap gap-2">
       <Button
-        v-if="(showPreview || detected === 'raw') && (!autoRaster || imageFallback > 0) && !result && !mediaURL"
+        v-if="(showPreview || needsImageDecoder) && (!autoRaster || imageFallback > 0) && !result && !mediaURL"
         variant="outline"
         :disabled="busy"
         @click="loadPreview()"

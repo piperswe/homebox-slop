@@ -108,7 +108,7 @@
           :title="image.title"
           :mime-type="image.originalType"
           :kind="image.failed ? 'binary' : 'image'"
-          :show-preview="image.failed"
+          :show-preview="image.fallback || image.failed"
           @image-decoded="image.decoded = true"
         />
       </div>

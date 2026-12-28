@@ -126,6 +126,71 @@ test("renders provenance, generic and warranty images from attachment rows on it
   }
 });
 
+test("decodes a renamed multipage TIFF after falling back to its thumbnail", async ({ page, request }) => {
+  const fixture = await createFixture(request);
+  const title = "renamed.jpg";
+  const original = await fixture.upload(
+    fixture.itemId,
+    title,
+    "manual",
+    await readFile(fixtureFile("pages.tiff")),
+    "image/tiff"
+  );
+  const thumbnail = await fixture.upload(
+    fixture.itemId,
+    "fallback.png",
+    "manual",
+    await readFile(fixtureFile("color-chart.png")),
+    "image/png"
+  );
+  await setSessionCookies(page, fixture.session);
+  let gallery = false;
+  await page.route(/\/api\/v1\/entities\/[^/?]+(?:\?.*)?$/, async route => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const data = await response.json();
+    for (const attachment of data.attachments ?? []) {
+      if (attachment.id === original) {
+        Object.assign(attachment, {
+          type: gallery ? "photo" : "manual",
+          mimeType: "image/jpeg",
+          thumbnail: { id: thumbnail },
+        });
+      }
+    }
+    await route.fulfill({ response, json: data });
+  });
+
+  const decoderRequests: string[] = [];
+  page.on("request", request => {
+    if (new URL(request.url()).pathname.includes("/attachment-decoders/")) decoderRequests.push(request.url());
+  });
+  for (gallery of [false, true]) {
+    decoderRequests.length = 0;
+    await page.goto(`/item/${fixture.itemId}`);
+    if (gallery) await page.getByRole("button", { name: title, exact: true }).click();
+    else await openRow(page, title, "View Image");
+    const dialog = page.getByRole("dialog");
+    const image = dialog.getByRole("img", { name: title });
+    await expect(image).toHaveAttribute("src", new RegExp(`/attachments/${thumbnail}(?:\\?|$)`));
+    await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(96);
+    await expect(dialog.getByRole("link", { name: "Download" })).toHaveAttribute(
+      "href",
+      new RegExp(`/attachments/${original}(?:\\?|$)`)
+    );
+    const load = dialog.getByRole("button", { name: "Load preview" });
+    await expect(load).toBeVisible();
+    expect(decoderRequests).toEqual([]);
+    await load.click();
+    await expect(dialog.locator("canvas")).toBeVisible();
+    await expect(dialog.locator("img")).toHaveCount(0);
+    await expect(dialog.getByText("1 / 2")).toBeVisible();
+    await dialog.getByRole("button", { name: "Next" }).click();
+    await expect(dialog.getByText("2 / 2")).toBeVisible();
+  }
+});
+
 test("renders real local worker content, blocks outbound HTML and hashes the original on HTTP", async ({
   page,
   request,
