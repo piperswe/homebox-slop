@@ -98,3 +98,19 @@ export function isoMediaType(bytes: Uint8Array): "video" | "audio" | undefined {
     }
   return media & 2 ? "video" : media & 1 ? "audio" : undefined;
 }
+
+/** Keep a format hint only if the detected ZIP container could hold that format. */
+export function zipPreviewFormat(hint: PreviewFormat): PreviewFormat {
+  switch (hint) {
+    case "sheet":
+    case "docx":
+    case "odt":
+    case "pptx":
+    case "odp":
+    case "epub":
+    case "3mf":
+      return hint;
+    default:
+      return "zip";
+  }
+}

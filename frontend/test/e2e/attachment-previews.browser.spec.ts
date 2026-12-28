@@ -571,3 +571,52 @@ test("makes compound previews reachable behind mismatched PDF and text hints", a
     await dialog.getByRole("button", { name: "Close", exact: true }).click();
   }
 });
+
+test("routes OpenDocument archives by container when filenames suggest PDF or text", async ({ page, request }) => {
+  test.setTimeout(60_000);
+  const fixture = await createFixture(request);
+  const documents = [
+    ["office.odt", "Fixture paragraph", "office"],
+    ["cells.ods", "Fixture cell", "sheet"],
+    ["office.odp", "Page body", "office"],
+  ] as const;
+  for (const [filename] of documents) {
+    const data = await readFile(fixtureFile(filename));
+    for (const [suffix, mime] of [
+      [".pdf", "application/pdf"],
+      [".txt", "text/plain"],
+      ["", "application/octet-stream"],
+    ])
+      await fixture.upload(fixture.itemId, filename + suffix, "manual", data, mime!);
+  }
+  await setSessionCookies(page, fixture.session);
+  const assets: string[] = [];
+  page.context().on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (path.includes("/attachment-decoders/") || /preview-(?:PdfViewer|TextViewer)/.test(path)) assets.push(path);
+  });
+  await page.goto(`/item/${fixture.itemId}`);
+  for (const [filename, content, worker] of documents) {
+    for (const [suffix, label] of [
+      [".pdf", "View PDF"],
+      [".txt", "View text file"],
+      ["", "View attachment"],
+    ] as const) {
+      assets.length = 0;
+      const dialog = await openRow(page, filename + suffix, label);
+      const button = dialog.getByRole("button", { name: "Load preview" });
+      await expect(button).toBeVisible();
+      expect(assets).toEqual([]);
+      await button.click();
+      if (filename.endsWith(".odt")) {
+        await expect(dialog.frameLocator("iframe").getByText(content)).toBeVisible();
+      } else {
+        await expect(dialog.getByText(content, { exact: true })).toBeVisible();
+      }
+      expect(assets).toContainEqual(expect.stringContaining(`/${worker}.`));
+      expect(assets.some(path => /\/zip\./.test(path))).toBe(Boolean(suffix));
+      expect(assets).not.toContainEqual(expect.stringMatching(/preview-(?:PdfViewer|TextViewer)/));
+      await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    }
+  }
+});

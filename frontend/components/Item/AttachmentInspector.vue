@@ -8,7 +8,12 @@
     readAttachment,
     readAttachmentRange,
   } from "~/lib/attachments/preview-bytes";
-  import { classifyZipDirectory, isoMediaType, zipDirectory } from "~/lib/attachments/preview-containers";
+  import {
+    classifyZipDirectory,
+    isoMediaType,
+    zipDirectory,
+    zipPreviewFormat,
+  } from "~/lib/attachments/preview-containers";
   import {
     broadcomTrailerLengths,
     detectAttachmentSignature,
@@ -124,7 +129,7 @@
       leading = prefix.bytes;
       dump(leading.subarray(0, HEX_WINDOW), 0);
       const found = detectAttachmentSignature(leading, prefix.total === leading.length ? leading : undefined);
-      const signature = props.kind === "text" && found !== "cfb" ? undefined : found;
+      const signature = props.kind === "text" && found !== "cfb" && found !== "zip-container" ? undefined : found;
       let tail;
       if (
         prefix.total !== undefined &&
@@ -156,8 +161,7 @@
         }
       } else if (signature === "zip-container") {
         const directory = await zipDirectory(props.source, signal, tail ?? prefix);
-        if (directory) format = classifyZipDirectory(directory) ?? (props.kind === "binary" ? "zip" : props.kind);
-        else format = "zip";
+        format = (directory && classifyZipDirectory(directory)) ?? zipPreviewFormat(props.kind);
       } else if (signature === "cfb") {
         format = props.kind;
       } else if (signature === "bmff") {
@@ -330,11 +334,11 @@
           : await readAttachment(props.source, signal, limits.input));
       signal.throwIfAborted();
       const signature = detectAttachmentSignature(bytes.subarray(0, ATTACHMENT_HEAD_BYTES), bytes.subarray(-512));
-      if (props.kind === "text" && signature !== "cfb") format = "text";
+      if (props.kind === "text" && signature !== "cfb" && signature !== "zip-container") format = "text";
       else if (isRaspberryPiRawJpeg(bytes) || (props.kind === "raw" && signature === "image")) format = "raw";
       else if (signature === "bmff") format = isoMediaType(bytes) ?? format;
       else if (signature === "zip-container") {
-        if (!["sheet", "docx", "odt", "pptx", "odp", "epub", "3mf"].includes(format)) format = "zip";
+        format = zipPreviewFormat(format);
       } else if (signature === "cfb") {
         if (!["doc", "sheet", "ppt", "msg", "msi"].includes(format)) format = "doc";
       } else if (signature) format = signature === "tiff" && props.kind === "raw" ? "raw" : signature;
