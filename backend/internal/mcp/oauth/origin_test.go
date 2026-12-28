@@ -81,7 +81,11 @@ func TestOAuthCallbackRetainsRegisteredURIBytes(t *testing.T) {
 			require.Equal(t, raw+separator+params.Encode(), got)
 		}
 	}
-	for _, raw := range []string{callback + " ", callback + "?display=hello world", "https://example.test:65536/cb"} {
+	for _, raw := range []string{
+		callback + " ", callback + "?display=hello world", "https://example.test:65536/cb",
+		"https://example.test]/cb", "https://[example.test]/cb", "https://::1/cb",
+	} {
 		require.Error(t, validateRedirectURI(raw))
 	}
+	require.NoError(t, validateRedirectURI("http://[::1]:5173/callback"))
 }

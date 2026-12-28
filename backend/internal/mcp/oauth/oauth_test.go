@@ -363,6 +363,8 @@ func TestRouterConsentScopeSelection(t *testing.T) {
 	require.Equal(t, http.StatusOK, tokRec.Code, tokRec.Body.String())
 	var tok TokenResponse
 	require.NoError(t, json.Unmarshal(tokRec.Body.Bytes(), &tok))
+	require.Contains(t, tokRec.Body.String(), `"refresh_token":`)
+	require.NotEmpty(t, tok.RefreshToken)
 	expected := strings.Join([]string{ScopeInventoryDelete, ScopeAccountWrite, ScopeGroupsDelete, ScopeNotifiersDelete}, " ")
 	require.Equal(t, expected, tok.Scope)
 
@@ -374,5 +376,7 @@ func TestRouterConsentScopeSelection(t *testing.T) {
 	require.Equal(t, http.StatusOK, refRec.Code, refRec.Body.String())
 	var refTok TokenResponse
 	require.NoError(t, json.Unmarshal(refRec.Body.Bytes(), &refTok))
+	require.Contains(t, refRec.Body.String(), `"refresh_token":`)
+	require.NotEmpty(t, refTok.RefreshToken)
 	require.Equal(t, expected, refTok.Scope)
 }

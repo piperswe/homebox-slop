@@ -13,6 +13,7 @@ import (
 
 const (
 	keyDescription       = "description"
+	dayKey               = "scheduledDate"
 	keyCompletedDate     = "completedDate"
 	maintenanceQuery     = "maintenance_query"
 	maintenanceComplete  = "items_maintenance_complete"
@@ -118,7 +119,6 @@ func TestMCPMaintenancePatchKeepsEntryIdentityAndStatus(t *testing.T) {
 	item := o.item("Maintenance patch fixture", uuid.Nil)
 	const (
 		update = maintenanceUpdate
-		dayKey = "scheduledDate"
 		cost   = "cost"
 		name   = "name"
 	)

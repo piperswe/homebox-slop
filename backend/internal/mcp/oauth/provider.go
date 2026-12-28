@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strconv"
@@ -255,6 +256,18 @@ func validateRedirectURI(uri string) error {
 	}
 	if !validRedirectCharacters(uri) || strings.HasSuffix(u.Host, ":") {
 		return invalidClientMetadata("redirect_uri contains invalid characters")
+	}
+	if strings.ContainsAny(u.Host, "[]:") {
+		// A colon in the hostname is only valid inside an IPv6 literal.
+		host := u.Hostname()
+		if strings.HasPrefix(u.Host, "[") {
+			ip, parseErr := netip.ParseAddr(host)
+			if parseErr != nil || !ip.Is6() {
+				return invalidClientMetadata("redirect_uri has an invalid IP literal")
+			}
+		} else if strings.ContainsAny(host, "[]:") {
+			return invalidClientMetadata("redirect_uri has an invalid host")
+		}
 	}
 	if port := u.Port(); port != "" {
 		number, err := strconv.ParseUint(port, 10, 16)
