@@ -16,7 +16,7 @@
 
   const api = useUserApi();
 
-  const detected = ref<PreviewFormat>("pdf");
+  const detected = ref<PreviewFormat | "cfb">();
   const selected = reactive<DialogParamsMap[DialogID.ItemDocument] & { src: string }>({
     attachmentId: "",
     itemId: "",
@@ -51,7 +51,7 @@
       selected.itemId = params.itemId;
       selected.title = params.title;
       selected.kind = params.kind;
-      detected.value = params.kind;
+      detected.value = undefined;
       selected.mimeType = params.mimeType;
       selected.thumbnailSrc =
         params.thumbnailSrc ??
@@ -114,7 +114,7 @@
         :mime-type="selected.mimeType"
         :thumbnail-src="selected.thumbnailSrc"
         :auto-raster="['heif', 'avif', 'jxl'].includes(selected.kind)"
-        :show-preview="!nativePreview"
+        :show-preview="detected !== undefined && !nativePreview"
         :open="selected.kind === 'binary'"
         @detected="detected = $event"
       />

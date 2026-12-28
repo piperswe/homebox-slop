@@ -34,7 +34,7 @@
     thumbnailSrc?: string;
     open?: boolean;
   }>();
-  const emit = defineEmits<{ detected: [format: PreviewFormat]; imageDecoded: [] }>();
+  const emit = defineEmits<{ detected: [format: PreviewFormat | "cfb"]; imageDecoded: [] }>();
   const auth = useAuthContext();
   const preferences = useViewPreferences();
   const compact = () => matchMedia("(max-width: 640px), (pointer: coarse)").matches;
@@ -123,10 +123,8 @@
       type.value = prefix.mimeType;
       leading = prefix.bytes;
       dump(leading.subarray(0, HEX_WINDOW), 0);
-      const signature =
-        props.kind === "text"
-          ? undefined
-          : detectAttachmentSignature(leading, prefix.total === leading.length ? leading : undefined);
+      const found = detectAttachmentSignature(leading, prefix.total === leading.length ? leading : undefined);
+      const signature = props.kind === "text" && found !== "cfb" ? undefined : found;
       let tail;
       if (
         prefix.total !== undefined &&
@@ -172,9 +170,12 @@
       }
       signal.throwIfAborted();
       detected.value = signature === "cfb" ? "CFB" : format;
-      if (signature && signature !== "cfb") emit("detected", format);
+      emit("detected", signature === "cfb" ? "cfb" : format);
     } catch {
-      if (generation === validity) infoProblem.value = true;
+      if (generation === validity) {
+        infoProblem.value = true;
+        emit("detected", props.kind);
+      }
     }
   }
 
@@ -329,7 +330,7 @@
           : await readAttachment(props.source, signal, limits.input));
       signal.throwIfAborted();
       const signature = detectAttachmentSignature(bytes.subarray(0, ATTACHMENT_HEAD_BYTES), bytes.subarray(-512));
-      if (props.kind === "text") format = "text";
+      if (props.kind === "text" && signature !== "cfb") format = "text";
       else if (isRaspberryPiRawJpeg(bytes) || (props.kind === "raw" && signature === "image")) format = "raw";
       else if (signature === "bmff") format = isoMediaType(bytes) ?? format;
       else if (signature === "zip-container") {

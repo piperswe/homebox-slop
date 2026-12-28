@@ -534,3 +534,40 @@ test("keeps unsaved edits and dialog controls when a preview chunk fails", async
     await page.unroute(new RegExp(`/preview-${chunk}-[^/]+\\.js$`));
   }
 });
+
+test("makes compound previews reachable behind mismatched PDF and text hints", async ({ page, request }) => {
+  const fixture = await createFixture(request);
+  const word = await readFile(fixtureFile("simple-list.doc"));
+  await fixture.upload(fixture.itemId, "renamed.pdf", "manual", word, "application/pdf");
+  await fixture.upload(fixture.itemId, "renamed.txt", "manual", word, "text/plain");
+  await fixture.upload(
+    fixture.itemId,
+    "sheet.pdf",
+    "manual",
+    await readFile(fixtureFile("Simple.xls")),
+    "application/pdf"
+  );
+  await setSessionCookies(page, fixture.session);
+  const assets: string[] = [];
+  page.context().on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (path.includes("/attachment-decoders/") || /preview-(?:PdfViewer|TextViewer)/.test(path)) assets.push(path);
+  });
+  await page.goto(`/item/${fixture.itemId}`);
+  for (const [name, label, content, worker] of [
+    ["renamed.pdf", "View PDF", "First item", "office-legacy."],
+    ["renamed.txt", "View text file", "First item", "office-legacy."],
+    ["sheet.pdf", "View PDF", "replaceMe", "sheet."],
+  ] as const) {
+    assets.length = 0;
+    const dialog = await openRow(page, name, label);
+    const button = dialog.getByRole("button", { name: "Load preview" });
+    await expect(button).toBeVisible();
+    expect(assets).toEqual([]);
+    await button.click();
+    await expect(dialog.getByText(content, { exact: false })).toBeVisible();
+    expect(assets).toContainEqual(expect.stringContaining(worker));
+    expect(assets).not.toContainEqual(expect.stringMatching(/preview-(?:PdfViewer|TextViewer)/));
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  }
+});

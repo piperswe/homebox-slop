@@ -13,7 +13,7 @@
 
   const api = useUserApi();
 
-  const detected = ref<PreviewFormat>("video");
+  const detected = ref<PreviewFormat | "cfb">("video");
   const video = reactive({ attachmentId: "", itemId: "", title: "", src: "", failed: false });
 
   const { opened, deleteAttachment, deletionPending } = useAttachmentViewerDeletion(DialogID.ItemVideo, () => video);
