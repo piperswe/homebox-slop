@@ -781,6 +781,21 @@ func checkInvoiceMatch(t *testing.T, f garageFixture, ctx Context, item repo.Ent
 	require.Len(t, list.Candidates, 1)
 	prior := list.Candidates[0]
 	require.False(t, prior.Linked)
+	require.Equal(t, "cad", prior.Currency)
+	other := ctx
+	other.GID = uuid.New()
+	_, err = s.CaptureMatches(other, item.ID, draft.ID, query, usageTestNow)
+	require.Error(t, err)
+	fresh := CaptureConfirmation{Reviewed: true, RequestKey: "stale-no-match", Decisions: []CaptureDecision{{Visit: &repo.ServiceVisitInput{InvoiceNumber: "AP-45"}}}}
+	_, err = s.ConfirmCapture(ctx, item.ID, draft.ID, fresh, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrInvoiceMatchesChanged)
+	fresh.Rejected = []repo.InvoiceRejection{{ID: prior.ID, Revision: prior.Revision + 1}}
+	_, err = s.ConfirmCapture(ctx, item.ID, draft.ID, fresh, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrInvoiceMatchesChanged)
+	fresh.Rejected[0].Revision = prior.Revision
+	_, err = s.ConfirmCapture(ctx, item.ID, draft.ID, fresh, usageTestNow)
+	require.Error(t, err) // intentionally incomplete visit reached its own validation
+	require.NotErrorIs(t, err, repo.ErrInvoiceMatchesChanged)
 	require.EqualValues(t, 12500, *prior.Amount)
 	blank, err := s.CaptureMatches(ctx, item.ID, draft.ID, InvoiceSearch{}, usageTestNow)
 	require.NoError(t, err)
@@ -791,7 +806,7 @@ func checkInvoiceMatch(t *testing.T, f garageFixture, ctx Context, item repo.Ent
 	spend := f.client.GarageExpense.Query().CountX(ctx)
 	in := CaptureConfirmation{Reviewed: true, RequestKey: "reuse-scan", Reuse: &InvoiceReuse{VisitID: prior.ID, AttachmentID: file, Revision: prior.Revision + 1, Number: " ap-45 "}}
 	_, err = s.ConfirmCapture(ctx, item.ID, draft.ID, in, usageTestNow)
-	require.ErrorIs(t, err, repo.ErrCaptureSourceChanged)
+	require.ErrorIs(t, err, repo.ErrInvoiceMatchesChanged)
 	in.Reuse.Revision = prior.Revision
 	concurrent := in
 	concurrent.RequestKey = "competing-scan"
@@ -821,6 +836,14 @@ func checkInvoiceMatch(t *testing.T, f garageFixture, ctx Context, item repo.Ent
 	visit, err := s.ServiceVisit(ctx, item.ID, prior.ID)
 	require.NoError(t, err)
 	require.Len(t, visit.Evidence, 2)
+	preview, err = s.PreviewCapture(ctx, item.ID, CaptureSelection{AttachmentID: file, Task: config.CaptureInvoice})
+	require.NoError(t, err)
+	again, err := s.RunCapture(ctx, item.ID, CaptureRun{CaptureSelection: preview.CaptureSelection, Provider: preview.Provider, Token: preview.Token, Consent: true}, usageTestNow)
+	require.NoError(t, err)
+	fresh.Decisions[0].Visit.InvoiceNumber = ""
+	fresh.Rejected = nil
+	_, err = s.ConfirmCapture(ctx, item.ID, again.ID, fresh, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrCaptureAlreadyUsed)
 	require.EqualValues(t, 12500, *visit.TotalMinor)
 	_, err = s.CaptureDraft(ctx, item.ID, draft.ID, usageTestNow)
 	require.True(t, ent.IsNotFound(err))

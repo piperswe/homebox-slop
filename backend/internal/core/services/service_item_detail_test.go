@@ -79,12 +79,22 @@ func TestItemDetailContext(t *testing.T) {
 			for i := 0; i < 37; i++ {
 				require.NoError(t, f.client.MaintenanceEntry.Create().SetEntityID(item.ID).SetName("Inspect").SetDate(time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)).SetCost(0).Exec(ctx))
 			}
+			// Mixed offsets, including fractions shorter than nine digits, used to
+			// skip rows when a local timestamp followed a UTC cursor on SQLite.
+			for i := range 8 {
+				at := time.Date(2025, 1, 1, 0, 0, i, i*1000000, time.UTC).In(time.FixedZone("local", (i%3-1)*6*3600))
+				require.NoError(t, f.client.MaintenanceEntry.Create().SetEntityID(item.ID).SetName("Local").SetDate(at).SetCost(0).Exec(ctx))
+			}
+			all, err := f.repos.Garage.DetailActivity(auth, g.ID, item.ID, "", 50)
+			require.NoError(t, err)
+			var paged []repo.DetailEvent
 			seen := map[uuid.UUID]bool{}
 			cursor := ""
 			for n := 0; n < 15; n++ {
 				page, err := f.repos.Garage.DetailActivity(auth, g.ID, item.ID, cursor, 5)
 				require.NoError(t, err)
 				require.LessOrEqual(t, len(page.Events), 5)
+				paged = append(paged, page.Events...)
 				for _, event := range page.Events {
 					if event.Kind == "maintenance" {
 						require.False(t, seen[event.RecordID])
@@ -99,7 +109,8 @@ func TestItemDetailContext(t *testing.T) {
 				require.ErrorIs(t, err, repo.ErrActivityCursor)
 			}
 			require.Empty(t, cursor)
-			require.Len(t, seen, 37)
+			require.Len(t, seen, 45)
+			require.Equal(t, all.Events, paged)
 			_, err = f.repos.Garage.DetailActivity(auth, other.ID, item.ID, "", 5)
 			require.True(t, ent.IsNotFound(err))
 			enable(false)
@@ -135,16 +146,19 @@ func TestCableDetailAccess(t *testing.T) {
 			disabled := get(repo.CableWrite)
 			require.Equal(t, "ordinary", disabled.Profile)
 			require.Zero(t, disabled.CableRevision)
+			require.Empty(t, disabled.CableKind)
 			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCablesEnabled(true).Exec(ctx))
 			denied := get(repo.CableNone)
 			require.Equal(t, "ordinary", denied.Profile)
 			require.Equal(t, "denied", denied.CableAccess)
 			require.Zero(t, denied.CableRevision)
+			require.Empty(t, denied.CableKind)
 			for _, scope := range []string{repo.CableRead, repo.CableWrite} {
 				d := get(scope)
 				require.Equal(t, scope, d.CableAccess)
 				require.Equal(t, "cable", d.Profile)
 				require.Equal(t, int64(3), d.CableRevision)
+				require.Equal(t, "cable", d.CableKind)
 			}
 			// US24: uses are scoped to the original and authorized again on every page.
 			file, err := f.repos.Attachments.Create(ctx, item.ID, repo.ItemCreateAttachment{Title: "Scope", Content: strings.NewReader("measurement")}, attachment.TypeManual, false)

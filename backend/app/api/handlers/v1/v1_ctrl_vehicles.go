@@ -177,6 +177,9 @@ func (ctrl *V1Controller) HandleItemDetail() errchain.HandlerFunc {
 func (ctrl *V1Controller) HandleDetailActivity() errchain.HandlerFunc {
 	return privateGarageResponse(adapters.CommandID("id", func(r *http.Request, id uuid.UUID) (repo.DetailActivity, error) {
 		auth := services.NewContext(r.Context())
+		if err := services.RequireGaragePrivateAccess(auth); err != nil {
+			return repo.DetailActivity{}, err
+		}
 		out, err := ctrl.repo.Garage.DetailActivity(auth, auth.GID, id, r.URL.Query().Get("cursor"), 30)
 		if errors.Is(err, repo.ErrActivityCursor) {
 			return out, validate.NewRequestError(err, http.StatusBadRequest)
@@ -199,6 +202,9 @@ func (ctrl *V1Controller) HandleDetailActivity() errchain.HandlerFunc {
 func (ctrl *V1Controller) HandleDetailReferences() errchain.HandlerFunc {
 	return privateGarageResponse(adapters.CommandID("id", func(r *http.Request, id uuid.UUID) (repo.DetailReferences, error) {
 		auth := services.NewContext(r.Context())
+		if err := services.RequireGaragePrivateAccess(auth); err != nil {
+			return repo.DetailReferences{}, err
+		}
 		file, err := uuid.Parse(r.URL.Query().Get("attachmentId"))
 		if err != nil {
 			return repo.DetailReferences{}, validate.NewRequestError(err, http.StatusBadRequest)

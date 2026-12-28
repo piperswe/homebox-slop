@@ -298,12 +298,17 @@
     active.value = undefined;
   }
 
+  const matchRevision = ref(0);
   function confirm(input: CaptureConfirmation) {
     const id = active.value?.id;
     if (!id) return;
     void perform(async (gid, signal) => {
       const result = await api.garage.captureConfirm(gid, props.itemId, id, input, signal);
       if (signal.aborted) return;
+      if (result.error && result.status === 409 && fail(result.data).includes("invoice matches changed")) {
+        matchRevision.value++;
+        throw new Error(t("capture.matches.changed"));
+      }
       if (result.error) throw new Error(fail(result.data));
       removeDraft(id);
       const completed = input.decisions.find(decision => decision.appointment)?.appointment?.id;
@@ -450,6 +455,7 @@
       <CaptureReview
         v-if="active"
         :key="active.id"
+        :match-revision="matchRevision"
         :group-id="tenant ?? ''"
         :item-id="itemId"
         :draft="active"

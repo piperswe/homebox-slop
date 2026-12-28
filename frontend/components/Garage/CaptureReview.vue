@@ -37,6 +37,7 @@
     operations: ServiceOperation[];
     appointments: ServiceAppointmentView[];
     busy: boolean;
+    matchRevision: number;
   }>();
   const emit = defineEmits<{ confirm: [input: CaptureConfirmation]; dismiss: [] }>();
   const { t, locale } = useI18n();
@@ -85,14 +86,25 @@
   const api = useUserApi();
   const checking = ref(false);
   const matchError = ref(false);
-  const rejected = ref(false);
+  const dismissed = reactive(new Map<string, number>());
+  const rejected = computed({
+    get: () =>
+      !!matches.value?.candidates.length && matches.value.candidates.every(c => dismissed.get(c.id) === c.revision),
+    set: (value: boolean) => {
+      for (const c of matches.value?.candidates ?? []) {
+        if (value) dismissed.set(c.id, c.revision);
+        else dismissed.delete(c.id);
+      }
+      requestKey.value = crypto.randomUUID();
+    },
+  });
   const offset = ref(0);
   const matchProvider = computed(() => props.providers.find(p => p.id === provider.value)?.name || field("shop"));
   let pending: AbortController | undefined;
   async function compare(start = 0) {
     pending?.abort();
     matches.value = undefined;
-    rejected.value = false;
+
     matchError.value = false;
     checking.value = false;
     if (props.draft.task !== "invoice" || !invoice.value.trim()) return;
@@ -117,7 +129,25 @@
       if (!ctl.signal.aborted) checking.value = false;
     }
   }
-  watch([invoice, matchProvider, () => props.draft.id], () => void compare(), { immediate: true, flush: "sync" });
+  watch(
+    [invoice, matchProvider, () => props.draft.id, () => props.matchRevision],
+    (_, __, onCleanup) => {
+      dismissed.clear();
+      pending?.abort();
+      matches.value = undefined;
+      checking.value = !!invoice.value.trim() && props.draft.task === "invoice";
+      const timer = setTimeout(() => void compare(), 180);
+      onCleanup(() => clearTimeout(timer));
+    },
+    { immediate: true, flush: "sync" }
+  );
+  watch(
+    () => props.matchRevision,
+    () => {
+      reviewed.value = false;
+      requestKey.value = crypto.randomUUID();
+    }
+  );
   onScopeDispose(() => pending?.abort());
   function fieldsFor(candidate: InvoiceCandidate) {
     return [
@@ -130,7 +160,13 @@
       key,
       incoming,
       existing,
-      different: !incoming || !existing || incoming.trim().toLowerCase() !== existing.trim().toLowerCase(),
+      different:
+        !incoming ||
+        !existing ||
+        (key === "total" && /^-?\d+(\.\d+)?$/.test(incoming)
+          ? incoming.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "") !==
+            existing.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "")
+          : incoming.trim().toLowerCase() !== existing.trim().toLowerCase()),
     }));
   }
   const reuseKeys = new Map<string, string>();
@@ -152,7 +188,7 @@
       reviewed.value &&
       !checking.value &&
       !matchError.value &&
-      (!matches.value?.total || rejected.value) &&
+      (!matches.value?.total || (rejected.value && dismissed.size === matches.value.total)) &&
       (reading.value || service.value || rows.value.some(row => row.selected)) &&
       !rows.value.some(row => row.selected && row.kind === "disposition" && !row.dispositionReviewed)
   );
@@ -407,7 +443,12 @@
     error.value = "";
     try {
       const decisions = props.draft.task === "csv" ? csvDecisions() : documentDecisions();
-      emit("confirm", { reviewed: reviewed.value, requestKey: requestKey.value, decisions });
+      emit("confirm", {
+        reviewed: reviewed.value,
+        requestKey: requestKey.value,
+        decisions,
+        ...(dismissed.size ? { rejected: Array.from(dismissed, ([id, revision]) => ({ id, revision })) } : {}),
+      });
     } catch (err) {
       error.value = err instanceof Error ? err.message : t("capture.error");
     }
@@ -685,7 +726,7 @@
               </div>
             </dl>
             <p>{{ t(candidate.linked ? "capture.matches.linked" : "capture.matches.link") }}</p>
-            <Button type="button" :disabled="busy || !reviewed" @click="reuse(candidate)">{{
+            <Button type="button" :disabled="busy || !reviewed || rejected" @click="reuse(candidate)">{{
               t("capture.matches.reuse")
             }}</Button>
           </article>

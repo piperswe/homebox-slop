@@ -1344,7 +1344,7 @@
         :page-key="itemId"
       />
       <VehiclePanels
-        v-if="context"
+        v-if="context && (!hasNested || isEditing || vehicle)"
         :context="context"
         :opened="opened"
         :meter-revision="meterRevision"

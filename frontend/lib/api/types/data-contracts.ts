@@ -4163,6 +4163,11 @@ export interface InvoiceReceiptView {
   notes: string;
 }
 
+export interface InvoiceRejection {
+  id: string;
+  revision: number;
+}
+
 export interface IssueChecklistInput {
   checks: GarageInspectionCheck[];
   expectedRevision: number;
@@ -4358,6 +4363,7 @@ export interface ItemAttachmentUpdate {
 
 export interface ItemDetailContext {
   cableAccess: "disabled" | "denied" | "read" | "write";
+  cableKind?: string | null;
   cableRevision?: number | null;
   canCreateIssue: boolean;
   canSetupCable: boolean;
@@ -6113,6 +6119,7 @@ export interface CaptureCSVInput {
 
 export interface CaptureConfirmation {
   decisions: CaptureDecision[];
+  rejected?: InvoiceRejection[] | null;
   requestKey: string;
   reuse?: InvoiceReuse | null;
   reviewed: boolean;

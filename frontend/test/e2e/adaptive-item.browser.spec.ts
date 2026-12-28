@@ -490,6 +490,29 @@ test("US25 A07 More pages activity and separates retryable Contents from install
   await expect(page).toHaveURL(/tab=more&section=contents/);
   await page.getByRole("alert").getByRole("button", { name: "Retry" }).click();
   await expect(page.getByRole("link", { name: /First aid kit/ }).first()).toBeVisible();
+  const added = await request.post(root + "/maintenance", {
+    headers,
+    data: { name: "Changed while away", completedDate: "2025-04-02", cost: "2" },
+  });
+  expect(added.ok()).toBeTruthy();
   await page.goBack();
-  await expect(activity.getByText(/^Check \d+$/)).toHaveCount(31);
+  await expect(activity.getByText("Changed while away")).toBeVisible();
+});
+
+test("A13 nested Maintenance stays single after tab history", async ({ page, request }) => {
+  const { headers, session } = await setupGarage(request);
+  const { id } = await (
+    await request.post("/api/v1/entities", { headers, data: { name: "Drill", quantity: 1 } })
+  ).json();
+  await setSessionCookies(page, session);
+  await page.goto("/item/" + id + "/maintenance");
+  const plans = page.getByRole("heading", { name: "Service plans and events" });
+  await expect(plans).toHaveCount(1);
+  await page.getByRole("link", { name: "Overview", exact: true }).click();
+  await page.getByRole("tab", { name: "Maintenance", exact: true }).click();
+  await expect(plans).toHaveCount(1);
+  await page.goBack();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/maintenance$/);
+  await expect(plans).toHaveCount(1);
 });

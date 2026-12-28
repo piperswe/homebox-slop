@@ -23,7 +23,7 @@ func captureError(err error) error {
 		errors.Is(err, services.ErrCaptureReview), errors.Is(err, repo.ErrInvalidAttachmentReference), errors.Is(err, repo.ErrCaptureSourceRead):
 		return validate.NewRequestError(err, http.StatusBadRequest)
 	case errors.Is(err, services.ErrCaptureConsent), errors.Is(err, repo.ErrCaptureAlreadyUsed),
-		errors.Is(err, repo.ErrCaptureSourceChanged), errors.Is(err, repo.ErrCaptureDraftLimit):
+		errors.Is(err, repo.ErrInvoiceMatchesChanged), errors.Is(err, repo.ErrCaptureSourceChanged), errors.Is(err, repo.ErrCaptureDraftLimit):
 		return validate.NewRequestError(err, http.StatusConflict)
 	case errors.Is(err, capture.ErrBusy):
 		return validate.NewRequestError(err, http.StatusTooManyRequests)

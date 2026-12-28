@@ -85,6 +85,14 @@ describe("A01, A02, A14 entry points", () => {
     expect(resolveItemLink("/item/i?tab=files", ordinary).tab).toBe("attachments");
     expect(resolveItemLink("/item/i/maintenance", ordinary).tab).toBe("maintenance");
   });
+  it("routes service evidence on ordinary items and cables", () => {
+    for (const profile of [ordinary, cable])
+      for (const suffix of ["", "&visit=12345678-1234-1234-1234-123456789012"])
+        expect(resolveItemLink("/item/i?tab=service" + suffix, profile)).toMatchObject({
+          tab: "maintenance",
+          unavailable: false,
+        });
+  });
   it("honors cable visibility, inventory equipment and setup", () => {
     expect(resolveItemLink("/item/i#cable-profile", cable).tab).toBe("specifications");
     expect(resolveItemLink("/item/i#cable-profile", ordinary).tab).toBe("equipment");

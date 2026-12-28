@@ -5,9 +5,12 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
+
+	"entgo.io/ent/dialect"
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
@@ -62,6 +65,24 @@ func compareActivity(a, b DetailEvent) int {
 	return strings.Compare(b.RecordID.String(), a.RecordID.String())
 }
 
+// SQLite stores RFC3339 offsets and variable fractional precision in text.
+// Convert the whole seconds separately so SQLite cannot round sub-millisecond
+// events across the cursor. Preserve all nine fractional digits for ordering.
+func activityInstant(s *sql.Selector, field string) string {
+	col := s.C(field)
+	if s.Dialect() == dialect.Postgres {
+		return col
+	}
+	return fmt.Sprintf(`(strftime('%%Y-%%m-%%d %%H:%%M:%%S',substr(%[1]s,1,19) ||
+ case when substr(%[1]s,-6,1) in ('+','-') then substr(%[1]s,-6) else '' end)
+ || '.' || substr(case when substr(%[1]s,20,1)='.' then rtrim(substr(%[1]s,21,case when substr(%[1]s,-6,1) in ('+','-') then length(%[1]s)-26 else 9 end),'Z') else '' end || '000000000',1,9))`, col)
+}
+func activityOrder(field string) func(*sql.Selector) {
+	return func(s *sql.Selector) {
+		s.OrderExpr(sql.Expr(activityInstant(s, field) + " DESC, " + s.C("id") + " DESC"))
+	}
+}
+
 // Each source reads at most one page beyond the same keyset boundary.
 // Applying the tie breaker in SQL also handles entire pages on one day.
 func (c activityCursor) before(kind, field string) func(*sql.Selector) {
@@ -69,14 +90,21 @@ func (c activityCursor) before(kind, field string) func(*sql.Selector) {
 		if c.ID == uuid.Nil {
 			return
 		}
-		date := s.C(field)
+		date := activityInstant(s, field)
+		var at any = c.At
+		if s.Dialect() != dialect.Postgres {
+			at = c.At.UTC().Format("2006-01-02 15:04:05.000000000")
+		}
+		cmp := func(op string) *sql.Predicate {
+			return sql.P(func(b *sql.Builder) { b.WriteString(date + op).Arg(at) })
+		}
 		switch strings.Compare(kind, c.Kind) {
 		case -1:
-			s.Where(sql.LT(date, c.At))
+			s.Where(cmp(" < "))
 		case 1:
-			s.Where(sql.LTE(date, c.At))
+			s.Where(cmp(" <= "))
 		default:
-			s.Where(sql.Or(sql.LT(date, c.At), sql.And(sql.EQ(date, c.At), sql.LT(s.C("id"), c.ID))))
+			s.Where(sql.Or(cmp(" < "), sql.And(cmp(" = "), sql.LT(s.C("id"), c.ID))))
 		}
 	}
 }
@@ -151,7 +179,7 @@ func (r *GarageRepository) appendActivityRows(ctx context.Context, gid, id uuid.
 	if err != nil {
 		return err
 	}
-	work, err := r.db.MaintenanceEntry.Query().Where(maintenanceentry.EntityID(id), completedMaintenance(types.DateFromString(day).Time()), c.before("maintenance", maintenanceentry.FieldDate)).Order(ent.Desc(maintenanceentry.FieldDate, maintenanceentry.FieldID)).Limit(limit+1).Select(maintenanceentry.FieldDate, maintenanceentry.FieldName).All(ctx)
+	work, err := r.db.MaintenanceEntry.Query().Where(maintenanceentry.EntityID(id), completedMaintenance(types.DateFromString(day).Time()), c.before("maintenance", maintenanceentry.FieldDate)).Order(activityOrder(maintenanceentry.FieldDate)).Limit(limit+1).Select(maintenanceentry.FieldDate, maintenanceentry.FieldName).All(ctx)
 	if err != nil {
 		return err
 	}
@@ -172,42 +200,45 @@ func (r *GarageRepository) appendActivityRows(ctx context.Context, gid, id uuid.
 			add(DetailEvent{Kind: "maintenance", At: row.Date, Precision: "day", RecordID: row.ID, Name: row.Name, VisitID: byEntry[row.ID]})
 		}
 	}
-	correctionRows, err := r.db.GarageCorrection.Query().Where(garagecorrection.EntityID(id), c.before("correction", garagecorrection.FieldCreatedAt)).Order(ent.Desc(garagecorrection.FieldCreatedAt, garagecorrection.FieldID)).Limit(limit + 1).Select(garagecorrection.FieldCreatedAt).All(ctx)
+	correctionRows, err := r.db.GarageCorrection.Query().Where(garagecorrection.EntityID(id), c.before("correction", garagecorrection.FieldCreatedAt)).Order(activityOrder(garagecorrection.FieldCreatedAt)).Limit(limit + 1).Select(garagecorrection.FieldCreatedAt).All(ctx)
 	if err != nil {
 		return err
 	}
 	for _, row := range correctionRows {
 		add(DetailEvent{Kind: "correction", At: row.CreatedAt, RecordID: row.ID})
 	}
-	documentRows, err := r.db.GarageDocument.Query().Where(garagedocument.EntityID(id), c.before("document", garagedocument.FieldCreatedAt)).Order(ent.Desc(garagedocument.FieldCreatedAt, garagedocument.FieldID)).Limit(limit+1).Select(garagedocument.FieldCreatedAt, garagedocument.FieldTitle).All(ctx)
+	documentRows, err := r.db.GarageDocument.Query().Where(garagedocument.EntityID(id), c.before("document", garagedocument.FieldCreatedAt)).Order(activityOrder(garagedocument.FieldCreatedAt)).Limit(limit+1).Select(garagedocument.FieldCreatedAt, garagedocument.FieldTitle).All(ctx)
 	if err != nil {
 		return err
 	}
 	for _, row := range documentRows {
 		add(DetailEvent{Kind: "document", At: row.CreatedAt, RecordID: row.ID, Name: row.Title})
 	}
-	energyRows, err := r.db.GarageEnergyEvent.Query().Where(garageenergyevent.EntityID(id), c.before("energy", garageenergyevent.FieldOccurredAt)).Order(ent.Desc(garageenergyevent.FieldOccurredAt, garageenergyevent.FieldID)).Limit(limit + 1).Select(garageenergyevent.FieldOccurredAt).All(ctx)
+	energyRows, err := r.db.GarageEnergyEvent.Query().Where(garageenergyevent.EntityID(id), garageenergyevent.Removed(false), c.before("energy", garageenergyevent.FieldOccurredAt)).Order(activityOrder(garageenergyevent.FieldOccurredAt)).Limit(limit + 1).Select(garageenergyevent.FieldOccurredAt).All(ctx)
 	if err != nil {
 		return err
 	}
 	for _, row := range energyRows {
 		add(DetailEvent{Kind: "energy", At: row.OccurredAt, RecordID: row.ID})
 	}
-	issueRows, err := r.db.GarageIssue.Query().Where(garageissue.EntityID(id), c.before("issue", garageissue.FieldCreatedAt)).Order(ent.Desc(garageissue.FieldCreatedAt, garageissue.FieldID)).Limit(limit+1).Select(garageissue.FieldCreatedAt, garageissue.FieldTitle).All(ctx)
+	issueRows, err := r.db.GarageIssue.Query().Where(garageissue.EntityID(id), c.before("issue", garageissue.FieldCreatedAt)).Order(activityOrder(garageissue.FieldCreatedAt)).Limit(limit+1).Select(garageissue.FieldCreatedAt, garageissue.FieldTitle).All(ctx)
 	if err != nil {
 		return err
 	}
 	for _, row := range issueRows {
 		add(DetailEvent{Kind: "issue", At: row.CreatedAt, RecordID: row.ID, Name: row.Title})
 	}
-	readingRows, err := r.db.UsageReading.Query().Where(usagereading.HasMeterWith(usagemeter.EntityID(id)), c.before("reading", usagereading.FieldCreatedAt)).Order(ent.Desc(usagereading.FieldCreatedAt, usagereading.FieldID)).Limit(limit+1).Select(usagereading.FieldCreatedAt, usagereading.FieldObservedDate).All(ctx)
+	readingRows, err := r.db.UsageReading.Query().Where(usagereading.HasMeterWith(usagemeter.EntityID(id)), func(s *sql.Selector) {
+		t := sql.Table(garageenergyevent.Table)
+		s.Where(sql.NotIn(s.C(usagereading.FieldID), sql.Select(t.C(garageenergyevent.FieldReadingID)).From(t).Where(sql.And(sql.EQ(t.C(garageenergyevent.FieldEntityID), id), sql.EQ(t.C(garageenergyevent.FieldRemoved), false), sql.NotNull(t.C(garageenergyevent.FieldReadingID))))))
+	}, c.before("reading", usagereading.FieldCreatedAt)).Order(activityOrder(usagereading.FieldCreatedAt)).Limit(limit+1).Select(usagereading.FieldCreatedAt, usagereading.FieldObservedDate).All(ctx)
 	if err != nil {
 		return err
 	}
 	for _, row := range readingRows {
 		add(DetailEvent{Kind: "reading", At: row.CreatedAt, RecordID: row.ID, DateFrom: row.ObservedDate, Precision: "day"})
 	}
-	historicalRows, err := r.db.HistoricalEvent.Query().Where(historicalevent.GroupID(gid), historicalevent.EntityID(id), historicalevent.ReconciledVisitIDIsNil(), c.before("historical", historicalevent.FieldCreatedAt)).Order(ent.Desc(historicalevent.FieldCreatedAt, historicalevent.FieldID)).Limit(limit+1).Select(historicalevent.FieldCreatedAt, historicalevent.FieldTitle, historicalevent.FieldDateFrom, historicalevent.FieldDateTo, historicalevent.FieldPrecision).All(ctx)
+	historicalRows, err := r.db.HistoricalEvent.Query().Where(historicalevent.GroupID(gid), historicalevent.EntityID(id), historicalevent.ReconciledVisitIDIsNil(), c.before("historical", historicalevent.FieldCreatedAt)).Order(activityOrder(historicalevent.FieldCreatedAt)).Limit(limit+1).Select(historicalevent.FieldCreatedAt, historicalevent.FieldTitle, historicalevent.FieldDateFrom, historicalevent.FieldDateTo, historicalevent.FieldPrecision).All(ctx)
 	if err != nil {
 		return err
 	}

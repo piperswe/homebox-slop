@@ -38,10 +38,11 @@ type CaptureDecision struct {
 }
 
 type CaptureConfirmation struct {
-	Reuse      *InvoiceReuse     `json:"reuse,omitempty" extensions:"x-nullable,x-omitempty"`
-	RequestKey string            `json:"requestKey"`
-	Reviewed   bool              `json:"reviewed"`
-	Decisions  []CaptureDecision `json:"decisions"`
+	Rejected   []repo.InvoiceRejection `json:"rejected,omitempty" extensions:"x-nullable,x-omitempty"`
+	Reuse      *InvoiceReuse           `json:"reuse,omitempty"    extensions:"x-nullable,x-omitempty"`
+	RequestKey string                  `json:"requestKey"`
+	Reviewed   bool                    `json:"reviewed"`
+	Decisions  []CaptureDecision       `json:"decisions"`
 }
 
 type CaptureAcceptance struct {
@@ -64,7 +65,7 @@ func (d captureDecision) visitInput() *repo.ServiceVisitInput {
 }
 
 func (s *GarageService) ConfirmCapture(ctx Context, itemID, draftID uuid.UUID, in CaptureConfirmation, now time.Time) (CaptureAcceptance, error) {
-	if !in.Reviewed || (len(in.Decisions) == 0) == (in.Reuse == nil) || len(in.Decisions) > capture.MaxCSVRows {
+	if (in.Reuse != nil && len(in.Rejected) > 0) || !in.Reviewed || (len(in.Decisions) == 0) == (in.Reuse == nil) || len(in.Decisions) > capture.MaxCSVRows {
 		return CaptureAcceptance{}, ErrCaptureReview
 	}
 	bounded, done, err := s.capture.acquire(ctx)
@@ -109,8 +110,17 @@ func (s *GarageService) ConfirmCapture(ctx Context, itemID, draftID uuid.UUID, i
 			if err := reuseInvoice(ctx, tx, draft, source, *in.Reuse, now); err != nil {
 				return uuid.Nil, err
 			}
-		} else if err := s.applyCapture(ctx, tx, draft, source, in.Decisions, now); err != nil {
-			return uuid.Nil, err
+		} else {
+			for _, decision := range in.Decisions {
+				if visit := (captureDecision{CaptureDecision: decision}).visitInput(); visit != nil {
+					if err := repo.CheckNewInvoice(ctx, tx, draft, visit.InvoiceNumber, in.Rejected); err != nil {
+						return uuid.Nil, err
+					}
+				}
+			}
+			if err := s.applyCapture(ctx, tx, draft, source, in.Decisions, now); err != nil {
+				return uuid.Nil, err
+			}
 		}
 		if err := tx.CaptureDraft.DeleteOneID(draft.ID).Exec(ctx); err != nil {
 			return uuid.Nil, err

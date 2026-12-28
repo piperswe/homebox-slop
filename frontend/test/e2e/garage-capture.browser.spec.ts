@@ -566,6 +566,11 @@ test("A08 US26 US27 compares and rejects a similar invoice, links a distinct sca
   const writes: CaptureConfirmation[] = [];
   await page.route("**" + root + "/capture/" + draft.id + "/confirm", r => {
     writes.push(r.request().postDataJSON());
+    if (writes.length === 1) {
+      candidate.revision++;
+      return r.fulfill({ status: 409, json: { error: "invoice matches changed" } });
+    }
+    if (writes.length === 2) return r.fulfill({ status: 503, json: { error: "Acknowledgement lost" } });
     return r.fulfill({ json: { confirmationId: crypto.randomUUID(), count: 0 } });
   });
   await setSessionCookies(page, session);
@@ -579,16 +584,34 @@ test("A08 US26 US27 compares and rejects a similar invoice, links a distinct sca
   await expect(matches.getByRole("article").last()).toContainText("Check difference");
   const reuse = matches.getByRole("button", { name: "Use existing invoice" }).first();
   await expect(reuse).toBeDisabled();
+  await page.getByRole("combobox", { name: "Record to add" }).selectOption("visit");
+  await page.getByRole("textbox", { name: "Title", exact: true }).fill("Separate job");
+  await page.getByRole("combobox", { name: "Operation suggestion", exact: true }).selectOption("vehicle.inspect");
+  await page.getByRole("checkbox", { name: /I checked the original/ }).check();
+  const save = page.getByRole("button", { name: "Confirm selected records" });
+  await expect(save).toBeDisabled();
   await matches.getByRole("checkbox", { name: /These invoices are different/ }).check();
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(page.getByText(/The matching invoices changed/)).toBeVisible();
+  expect(writes[0]?.rejected).toEqual([
+    { id: candidate.id, revision: 2 },
+    { id: other.id, revision: 2 },
+  ]);
+  await expect(page.getByRole("combobox", { name: "Record to add" })).toHaveValue("visit");
+  await expect(matches.getByRole("checkbox", { name: /These invoices are different/ })).not.toBeChecked();
   await matches.getByRole("checkbox", { name: /These invoices are different/ }).uncheck();
-  expect(writes).toHaveLength(0);
+  expect(writes).toHaveLength(1);
   await page.getByRole("checkbox", { name: /I checked the original/ }).check();
   await reuse.click();
+  await expect(page.getByText("Acknowledgement lost")).toBeVisible();
+  await reuse.click();
   await expect(page.getByText("Linked to the existing invoice. No new charges.")).toBeVisible();
-  expect(writes).toHaveLength(1);
-  expect(writes[0]).toMatchObject({
+  expect(writes).toHaveLength(3);
+  expect(writes[1]).toEqual(writes[2]);
+  expect(writes[2]).toMatchObject({
     reviewed: true,
     decisions: [],
-    reuse: { visitId: candidate.id, revision: 2, attachmentId: draft.attachmentId },
+    reuse: { visitId: candidate.id, revision: 3, attachmentId: draft.attachmentId },
   });
 });

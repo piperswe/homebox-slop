@@ -1427,7 +1427,8 @@
             "reuse": "Use existing invoice",
             "previous": "Previous matches",
             "next": "Next matches",
-            "reject": "These invoices are different. Continue with my selections.",
+            "changed": "The matching invoices changed. Review the updated results before confirming.",
+            "reject": "These invoices are different. Dismiss this page of results.",
             "saved": "Linked to the existing invoice. No new charges."
         },
         "title": "Capture documents and mileage",

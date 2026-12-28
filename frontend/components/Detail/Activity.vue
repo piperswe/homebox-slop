@@ -4,7 +4,7 @@
   import { formatVehicleDate } from "~/lib/garage";
   import { itemPath, type ItemTab } from "~/lib/item-detail";
   import type { DetailEvent } from "~/lib/api/types/data-contracts";
-  const props = defineProps<{ itemId: string; timeZone: string }>();
+  const props = defineProps<{ itemId: string; timeZone: string; revision: object; active: boolean }>();
   const { tenant, session, readOnly } = useGarageContext();
   const { items } = useUserApi();
   const route = useRoute();
@@ -57,6 +57,16 @@
       void load();
     },
     { immediate: true, flush: "sync" }
+  );
+  watch(
+    () => props.revision,
+    () => void load()
+  );
+  watch(
+    () => props.active,
+    active => {
+      if (active) void load();
+    }
   );
   onScopeDispose(() => pending?.abort());
   onPageRefresh(() => load());

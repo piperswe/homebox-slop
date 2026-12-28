@@ -7838,6 +7838,13 @@ definitions:
       notes:
         type: string
     type: object
+  repo.InvoiceRejection:
+    properties:
+      id:
+        type: string
+      revision:
+        type: integer
+    type: object
   repo.IssueChecklistInput:
     properties:
       checks:
@@ -8287,6 +8294,10 @@ definitions:
         - read
         - write
         type: string
+      cableKind:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       cableRevision:
         type: integer
         x-nullable: true
@@ -12060,6 +12071,12 @@ definitions:
         items:
           $ref: '#/definitions/services.CaptureDecision'
         type: array
+      rejected:
+        items:
+          $ref: '#/definitions/repo.InvoiceRejection'
+        type: array
+        x-nullable: true
+        x-omitempty: true
       requestKey:
         type: string
       reuse:

@@ -67,6 +67,7 @@ function alias(value: string, features: DetailFeatures, tabs: ItemTab[]): Destin
         return { tab: "service" };
     }
   }
+  if (value === "service" && tabs.includes("maintenance")) return { tab: "maintenance" };
   if (value === "equipment" && features.profile === "cable" && !tabs.includes("equipment"))
     return { tab: "specifications" };
   if (value === "attachments" || value === "files")

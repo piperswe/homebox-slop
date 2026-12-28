@@ -32,6 +32,7 @@ type ItemDetailContext struct {
 	Profile            string          `json:"profile"                 enums:"ordinary,vehicle,cable,conflict"`
 	Garage             VehicleDetail   `json:"garage"`
 	CableAccess        string          `json:"cableAccess"             enums:"disabled,denied,read,write"`
+	CableKind          string          `json:"cableKind,omitempty"     extensions:"x-nullable,x-omitempty"`
 	CableRevision      int64           `json:"cableRevision,omitempty" extensions:"x-nullable,x-omitempty"`
 	CanSetupCable      bool            `json:"canSetupCable"`
 	CanCreateIssue     bool            `json:"canCreateIssue"`
@@ -63,7 +64,7 @@ func (r *EntityRepository) ItemDetail(ctx context.Context, g Group, item EntityO
 	if err != nil {
 		return ItemDetailContext{}, err
 	}
-	profile, err := r.db.CableProfile.Query().Where(cableprofile.GroupID(g.ID), cableprofile.EntityID(item.ID)).Select(cableprofile.FieldRevision).Only(ctx)
+	profile, err := r.db.CableProfile.Query().Where(cableprofile.GroupID(g.ID), cableprofile.EntityID(item.ID)).Select(cableprofile.FieldRevision, cableprofile.FieldKind).Only(ctx)
 	if err != nil && !ent.IsNotFound(err) {
 		return ItemDetailContext{}, err
 	}
@@ -84,6 +85,7 @@ func (r *EntityRepository) ItemDetail(ctx context.Context, g Group, item EntityO
 		} else if access == CableRead || access == CableWrite {
 			result.Profile = "cable"
 			result.CableRevision = profile.Revision
+			result.CableKind = profile.Kind
 		}
 	}
 	result.CanSetupCable = physical && !result.IdentityLocked && access == CableWrite

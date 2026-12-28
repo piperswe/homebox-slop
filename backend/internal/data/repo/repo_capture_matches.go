@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
@@ -98,9 +99,7 @@ func (r *GarageRepository) InvoiceCandidates(ctx context.Context, draft *ent.Cap
 			return out, &ent.NotFoundError{}
 		}
 		c := InvoiceCandidate{ID: v.ID, Revision: v.Revision, Number: v.InvoiceNumber, Provider: v.ProviderName, Date: v.Edges.Entry.Date.Format(time.DateOnly), Amount: v.TotalMinor, Exponent: v.CurrencyExponent, Linked: linked[v.ID]}
-		if v.PriceCurrency != nil {
-			c.Currency = *v.PriceCurrency
-		}
+		c.Currency = visitStoredCost(v).Currency
 		out.Candidates = append(out.Candidates, c)
 	}
 	return out, nil
@@ -114,7 +113,7 @@ func ReuseCaptureInvoice(ctx context.Context, tx *ent.Tx, draft *ent.CaptureDraf
 		return err
 	}
 	if !current {
-		return ErrCaptureSourceChanged
+		return ErrInvoiceMatchesChanged
 	}
 	prior, err := tx.CaptureSource.Query().Where(capturesource.GroupID(draft.GroupID), capturesource.EntityID(draft.EntityID), capturesource.SourceKey(key)).Only(ctx)
 	if err != nil && !ent.IsNotFound(err) {
@@ -138,4 +137,48 @@ func ReuseCaptureInvoice(ctx context.Context, tx *ent.Tx, draft *ent.CaptureDraf
 		return err
 	}
 	return SaveCaptureSource(ctx, tx, draft, doc, CaptureFact{Kind: captureVisitFact, ID: id, SourceKey: key, Location: location}, now)
+}
+
+var ErrInvoiceMatchesChanged = errors.New("invoice matches changed")
+
+type InvoiceRejection struct {
+	ID       uuid.UUID `json:"id"`
+	Revision int       `json:"revision"`
+}
+
+// Check every page the reviewer dismissed against the locked state. A scan
+// already used as evidence cannot create another charge even if its number
+// is edited or cleared. A visit has only one primary provenance source.
+func CheckNewInvoice(ctx context.Context, tx *ent.Tx, draft *ent.CaptureDraft, number string, rejected []InvoiceRejection) error {
+	used, err := tx.ServiceEvidence.Query().Where(serviceevidence.AttachmentID(draft.AttachmentID), serviceevidence.HasVisitWith(servicevisit.EntityID(draft.EntityID), servicevisit.GroupID(draft.GroupID))).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if used {
+		return ErrCaptureAlreadyUsed
+	}
+	if strings.TrimSpace(number) == "" {
+		if len(rejected) > 0 {
+			return ErrInvoiceMatchesChanged
+		}
+		return nil
+	}
+	query := invoiceVisits(tx.Client(), draft.GroupID, draft.EntityID, number)
+	matches, err := query.Select(servicevisit.FieldID, servicevisit.FieldRevision).Limit(len(rejected) + 1).All(ctx)
+	if err != nil {
+		return err
+	}
+	if len(matches) != len(rejected) {
+		return ErrInvoiceMatchesChanged
+	}
+	seen := make(map[uuid.UUID]int, len(rejected))
+	for _, r := range rejected {
+		seen[r.ID] = r.Revision
+	}
+	for _, v := range matches {
+		if rev, ok := seen[v.ID]; !ok || rev != v.Revision {
+			return ErrInvoiceMatchesChanged
+		}
+	}
+	return nil
 }

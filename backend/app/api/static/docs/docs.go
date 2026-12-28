@@ -25766,6 +25766,17 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.InvoiceRejection": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                }
+            }
+        },
         "repo.IssueChecklistInput": {
             "type": "object",
             "required": [
@@ -26420,6 +26431,11 @@ const docTemplate = `{
                         "read",
                         "write"
                     ]
+                },
+                "cableKind": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "cableRevision": {
                     "type": "integer",
@@ -31981,6 +31997,14 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/services.CaptureDecision"
                     }
+                },
+                "rejected": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.InvoiceRejection"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "requestKey": {
                     "type": "string"

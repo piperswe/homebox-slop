@@ -174,6 +174,11 @@ func runEnergyLifecycle(t *testing.T, f garageFixture, sc Context, item repo.Ent
 	remove := repo.EnergyRemoval{ExpectedRevision: middle.Revision, RequestKey: "remove-middle"}
 	require.NoError(t, svc.RemoveEnergy(sc, item.ID, middle.ID, remove, usageTestNow))
 	require.NoError(t, svc.RemoveEnergy(sc, item.ID, middle.ID, remove, usageTestNow))
+	feed, err := f.repos.Garage.DetailActivity(sc, sc.GID, item.ID, "", 50)
+	require.NoError(t, err)
+	for _, event := range feed.Events {
+		require.NotEqual(t, middle.ID, event.RecordID)
+	}
 	gaps := read(false).Trends[0].Intervals
 	require.Len(t, gaps, 1)
 	require.Equal(t, "missing_event", gaps[0].Gap)

@@ -17402,6 +17402,13 @@ components:
           type: string
         notes:
           type: string
+    repo.InvoiceRejection:
+      type: object
+      properties:
+        id:
+          type: string
+        revision:
+          type: integer
     repo.IssueChecklistInput:
       type: object
       required:
@@ -17852,6 +17859,10 @@ components:
             - denied
             - read
             - write
+        cableKind:
+          type: string
+          x-omitempty: true
+          nullable: true
         cableRevision:
           type: integer
           x-omitempty: true
@@ -21630,6 +21641,12 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/services.CaptureDecision"
+        rejected:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InvoiceRejection"
+          x-omitempty: true
+          nullable: true
         requestKey:
           type: string
         reuse:

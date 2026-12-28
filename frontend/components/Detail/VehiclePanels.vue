@@ -179,7 +179,14 @@
         >{{ $t(label) }}</Button
       >
     </nav>
-    <Activity v-if="visited.has('activity')" v-show="more === 'activity'" :item-id="id" :time-zone="detail.timeZone" />
+    <Activity
+      v-if="visited.has('activity')"
+      v-show="more === 'activity'"
+      :revision="context"
+      :active="activeTab === 'more' && more === 'activity'"
+      :item-id="id"
+      :time-zone="detail.timeZone"
+    />
 
     <section v-if="visited.has('contents')" v-show="more === 'contents'" class="space-y-3">
       <h2 class="text-lg font-semibold">{{ $t("detail_tabs.contents") }}</h2>
