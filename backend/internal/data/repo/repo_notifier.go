@@ -159,6 +159,7 @@ func (r *NotifierRepository) Update(ctx context.Context, userID uuid.UUID, id uu
 	return r.Patch(ctx, userID, id, NotifierPatch{Name: &input.Name, IsActive: &input.IsActive, URL: input.URL})
 }
 
+// Patch updates only supplied fields for a notifier the caller still owns.
 func (r *NotifierRepository) Patch(ctx context.Context, userID, id uuid.UUID, input NotifierPatch) (NotifierOut, error) {
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {

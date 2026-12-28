@@ -17,6 +17,7 @@ const (
 	connectorSecretSize   = 32
 )
 
+// NewConnectorSecret generates a HomeBox connector grant credential.
 func NewConnectorSecret() (string, error) {
 	var random [connectorSecretSize]byte
 	if _, err := rand.Read(random[:]); err != nil {

@@ -222,7 +222,7 @@ func (e *MeilisearchEngine) Predicate(ctx context.Context, gid uuid.UUID, query 
 	return entity.IDIn(ids...), nil
 }
 
-// Facets use committed inventory for exact counts and unbounded substring lookup.
+// SearchTags uses committed inventory for exact counts and unbounded substring lookup.
 func (e *MeilisearchEngine) SearchTags(ctx context.Context, gid uuid.UUID, query string) ([]TagFacet, error) {
 	return e.facets.SearchTags(ctx, gid, query)
 }
