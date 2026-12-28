@@ -22272,6 +22272,12 @@ const docTemplate = `{
                 "booleanValue": {
                     "type": "boolean"
                 },
+                "clientRef": {
+                    "description": "ClientRef correlates new fields with server-assigned IDs in an update response.",
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "id": {
                     "type": "string"
                 },
@@ -22340,6 +22346,15 @@ const docTemplate = `{
                 },
                 "createdAt": {
                     "type": "string"
+                },
+                "createdFieldIds": {
+                    "description": "CreatedFieldIDs is returned by PUT for new fields with a clientRef.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "description": {
                     "type": "string"
@@ -30973,6 +30988,15 @@ const docTemplate = `{
                 "createdAt": {
                     "type": "string"
                 },
+                "createdFieldIds": {
+                    "description": "CreatedFieldIDs is returned by PUT for new fields with a clientRef.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "deduplicated": {
                     "type": "boolean"
                 },
@@ -31976,6 +32000,15 @@ const docTemplate = `{
                 },
                 "createdAt": {
                     "type": "string"
+                },
+                "createdFieldIds": {
+                    "description": "CreatedFieldIDs is returned by PUT for new fields with a clientRef.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "description": {
                     "type": "string"

@@ -112,7 +112,9 @@ type (
 	}
 
 	EntityFieldData struct {
-		ID           uuid.UUID  `json:"id,omitempty"`
+		ID uuid.UUID `json:"id,omitempty"`
+		// ClientRef correlates new fields with server-assigned IDs in an update response.
+		ClientRef    *uuid.UUID `json:"clientRef,omitempty" extensions:"x-nullable,x-omitempty"`
 		Type         string     `json:"type"                validate:"entity_field_type"`
 		Name         string     `json:"name"                validate:"required,max_bytes=255"`
 		TextValue    string     `json:"textValue"           validate:"max_bytes=500"`
@@ -289,6 +291,8 @@ type (
 
 		Attachments []ItemAttachment  `json:"attachments"`
 		Fields      []EntityFieldData `json:"fields"`
+		// CreatedFieldIDs is returned by PUT for new fields with a clientRef.
+		CreatedFieldIDs map[string]uuid.UUID `json:"createdFieldIds,omitempty" extensions:"x-nullable,x-omitempty"`
 
 		// Child locations (for entities whose entity_type.is_location = true).
 		Children []EntitySummary `json:"children,omitempty"`
@@ -1714,7 +1718,7 @@ func (r *EntityRepository) CreateWithOptions(ctx context.Context, gid uuid.UUID,
 		if err := options.Extend(out, &update); err != nil {
 			return EntityOut{}, false, err
 		}
-		if err := updateEntityByGroup(ctx, tx, gid, update); err != nil {
+		if err := updateEntityByGroup(ctx, tx, gid, update, nil); err != nil {
 			return EntityOut{}, false, err
 		}
 		out, err = r.getOneTx(ctx, tx, where...)
@@ -2304,7 +2308,8 @@ func (r *EntityRepository) updateByGroup(ctx context.Context, gid uuid.UUID, dat
 			return EntityOut{}, err
 		}
 	}
-	if err := updateEntityByGroup(ctx, tx, gid, data); err != nil {
+	createdFieldIDs := make(map[string]uuid.UUID)
+	if err := updateEntityByGroup(ctx, tx, gid, data, createdFieldIDs); err != nil {
 		return EntityOut{}, err
 	}
 	if expected != nil {
@@ -2319,7 +2324,11 @@ func (r *EntityRepository) updateByGroup(ctx context.Context, gid uuid.UUID, dat
 		return EntityOut{}, err
 	}
 	r.publishMutationEvent(gid)
-	return r.GetOneByGroup(ctx, gid, data.ID)
+	out, err := r.GetOneByGroup(ctx, gid, data.ID)
+	if err == nil {
+		out.CreatedFieldIDs = createdFieldIDs
+	}
+	return out, err
 }
 
 // ErrInvalidEntityUpdateReference identifies a missing or out-of-group field
@@ -2333,7 +2342,7 @@ func entityUpdateReferenceError(err error) error {
 	return err
 }
 
-func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data EntityUpdate) error { //nolint:gocyclo // updates all entity fields, edges, and custom fields
+func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data EntityUpdate, createdFieldIDs map[string]uuid.UUID) error { //nolint:gocyclo // updates all entity fields, edges, and custom fields
 	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.UpdateByGroup",
 		trace.WithAttributes(
 			attribute.String("group.id", gid.String()),
@@ -2608,12 +2617,15 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 			} else if entityfield.Type(f.Type) == entityfield.TypeTime {
 				create.SetTimeValue(time.Time{})
 			}
-			_, err = create.Save(fieldsCtx)
+			saved, err := create.Save(fieldsCtx)
 			if err != nil {
 				recordSpanError(fieldsSpan, err)
 				fieldsSpan.End()
 				recordSpanError(span, err)
 				return err
+			}
+			if createdFieldIDs != nil && f.ClientRef != nil {
+				createdFieldIDs[f.ClientRef.String()] = saved.ID
 			}
 			createdFields++
 			continue
@@ -3236,10 +3248,10 @@ func (r *EntityRepository) SplitByGroup(ctx context.Context, gid uuid.UUID, sour
 	if err := configure(created, &newUpdate); err != nil {
 		return EntityOut{}, EntityOut{}, err
 	}
-	if err := updateEntityByGroup(ctx, tx, gid, newUpdate); err != nil {
+	if err := updateEntityByGroup(ctx, tx, gid, newUpdate, nil); err != nil {
 		return EntityOut{}, EntityOut{}, err
 	}
-	if err := updateEntityByGroup(ctx, tx, gid, source); err != nil {
+	if err := updateEntityByGroup(ctx, tx, gid, source, nil); err != nil {
 		return EntityOut{}, EntityOut{}, err
 	}
 	if err := advanceEntityVersion(ctx, tx, gid, source.ID, expected); err != nil {

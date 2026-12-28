@@ -72,6 +72,8 @@
   // The stored barcode as last loaded or saved, and the last one a lookup put in.
   let savedBarcode = snapshotProductBarcode([]);
   let appliedBarcode: ProductBarcode | null = null;
+  let committedSyncChildren = false;
+  let syncIntent = 0;
 
   const tagStore = useTagStore();
   const tags = computed(() => tagStore.tags);
@@ -101,9 +103,7 @@
       return;
     }
 
-    if (data.parent && data.parent.entityType && !data.parent.entityType.isLocation) {
-      parent.value = data.parent;
-    }
+    parent.value = data.parent?.entityType && !data.parent.entityType.isLocation ? data.parent : null;
 
     // The "Location" selector shows the resolved location (nearest ancestor
     // that is a location-type entity), not the direct parent — when the item
@@ -130,6 +130,8 @@
       if (!fetched || !pageContext.sameScope() || fetched.id !== itemId.value) {
         return;
       }
+      committedSyncChildren = fetched.syncChildEntityLocations;
+      syncIntent++;
       item.value = {
         ...fetched,
         fields: fetched.fields ?? [],
@@ -200,10 +202,14 @@
     };
   }
 
-  function fieldsSaved(sent: NonNullable<ReturnType<typeof fieldsToSave>>, stored: EntityOut["fields"]) {
-    // The form may have been edited while the save was on its way.
-    item.value.fields = reconcileSavedBarcode(item.value.fields, sent.entered, stored);
-    savedBarcode = snapshotProductBarcode(stored);
+  function fieldsSaved(sent: NonNullable<ReturnType<typeof fieldsToSave>>, stored: EntityOut) {
+    // Assign only server IDs; drafts can still change while a request is in flight.
+    for (const field of item.value.fields) {
+      const id = field.clientRef && stored.createdFieldIds?.[field.clientRef];
+      if (!field.id && id) field.id = id;
+    }
+    item.value.fields = reconcileSavedBarcode(item.value.fields, sent.entered, stored.fields);
+    savedBarcode = snapshotProductBarcode(stored.fields);
     if (appliedBarcode === sent.applied) appliedBarcode = null;
   }
 
@@ -252,9 +258,6 @@
     const estimatedMarketValue =
       rawMarketVal === "" || rawMarketVal === null || rawMarketVal === undefined ? null : Number(rawMarketVal);
 
-    console.log((item.value.purchasePrice ??= 0));
-    console.log((item.value.soldPrice ??= 0));
-
     const payload: EntityUpdate = {
       ...item.value,
       // A selected parent item is the entity's real parent; otherwise the
@@ -300,7 +303,8 @@
       toast.error(t("items.toast.failed_save"));
       return;
     }
-    fieldsSaved(barcode, response.data.fields);
+    fieldsSaved(barcode, response.data);
+    committedSyncChildren = response.data.syncChildEntityLocations;
 
     toast.success(t("items.toast.item_saved"));
     if (isConvertingToLocation) {
@@ -683,6 +687,7 @@
   function addField() {
     item.value.fields.push({
       id: null,
+      clientRef: crypto.randomUUID(),
       name: "Field Name",
       type: "text",
       textValue: "",
@@ -706,36 +711,27 @@
   const locationExplicit = ref(false);
 
   async function keyboardSave(e: KeyboardEvent) {
-    // Cmd + S
-    if (e.metaKey && e.key === "s") {
-      e.preventDefault();
-      await saveItem(!e.shiftKey);
-    }
-
-    // Ctrl + S
-    if (e.ctrlKey && e.key === "s") {
-      e.preventDefault();
-      await saveItem(!e.shiftKey);
-    }
+    if ((!e.metaKey && !e.ctrlKey) || e.key.toLowerCase() !== "s" || e.repeat) return;
+    e.preventDefault();
+    await saveItem(!e.shiftKey);
   }
 
   let locationPreviewRequest = 0;
   async function maybeSyncWithParentLocation() {
     const request = ++locationPreviewRequest;
+    const target = pageContext.capture(itemId.value);
     if (parent.value && parent.value.id) {
       const parentId = parent.value.id;
-      const { data, error } = await api.items.get(parentId);
+      const current = () => target.current() && request === locationPreviewRequest && parent.value?.id === parentId;
+      const result = await api.items.get(parentId).catch(() => null);
 
-      // The parent was changed again while this one loaded; its own call wins.
-      if (request !== locationPreviewRequest || parent.value?.id !== parentId) {
-        return;
-      }
-
-      if (error) {
+      if (!current()) return;
+      if (!result || result.error) {
         toast.error(t("items.toast.error_loading_parent_data"));
         return;
       }
 
+      const data = result.data;
       let parentLocation;
       try {
         parentLocation = await inheritedLocationForChild(data, async id => {
@@ -744,12 +740,12 @@
           return ancestor.data;
         });
       } catch {
-        if (request === locationPreviewRequest && parent.value?.id === parentId) {
+        if (current()) {
           toast.error(t("items.toast.error_loading_parent_data"));
         }
         return;
       }
-      if (request !== locationPreviewRequest || parent.value?.id !== parentId) return;
+      if (!current()) return;
 
       // A syncing parent clears its children's own locations whenever it is
       // saved, so an own location picked here wouldn't stick.
@@ -784,16 +780,26 @@
     locationExplicit.value = !!location.value?.id;
   }
 
-  const syncChildEntityLocations = () => serially(putSyncChildEntityLocations);
+  async function syncChildEntityLocations(value: boolean) {
+    const target = pageContext.capture(itemId.value);
+    if (!target.current() || item.value?.id !== target.id) return;
+    const intent = ++syncIntent;
+    item.value.syncChildEntityLocations = value;
+    const saved = await serially(() => putSyncChildEntityLocations(target, value));
+    if (!saved && target.current() && item.value?.id === target.id && intent === syncIntent) {
+      item.value.syncChildEntityLocations = committedSyncChildren;
+    }
+  }
 
-  async function putSyncChildEntityLocations() {
+  async function putSyncChildEntityLocations(target: ReturnType<typeof pageContext.capture>, value: boolean) {
+    if (!target.current() || item.value?.id !== target.id) return false;
     if (!location.value?.id && !parent.value?.id) {
       toast.error(t("items.toast.failed_save_no_location"));
-      return;
+      return false;
     }
 
     const barcode = fieldsToSave();
-    if (!barcode) return;
+    if (!barcode) return false;
 
     const payload: EntityUpdate = {
       ...item.value,
@@ -801,24 +807,23 @@
       locationId: parent.value?.id && locationExplicit.value ? location.value?.id || null : null,
       tagIds: item.value.tagIds,
       assetId: item.value.assetId,
-      syncChildEntityLocations: item.value.syncChildEntityLocations,
+      syncChildEntityLocations: value,
+      fields: barcode.fields,
     };
 
-    payload.fields = barcode.fields;
-
-    const { data: stored, error } = await api.items.update(itemId.value, payload);
-
-    if (error) {
+    const result = await api.items.update(target.id, payload).catch(() => null);
+    if (!target.current() || item.value?.id !== target.id) return false;
+    if (!result || result.error || result.data?.id !== target.id) {
       toast.error(t("items.toast.failed_save"));
-      return;
+      return false;
     }
-    fieldsSaved(barcode, stored.fields);
 
-    if (!item.value.syncChildEntityLocations) {
-      toast.success(t("items.toast.child_items_location_no_longer_synced"));
-    } else {
-      toast.success(t("items.toast.child_items_location_synced"));
-    }
+    fieldsSaved(barcode, result.data);
+    committedSyncChildren = result.data.syncChildEntityLocations;
+    toast.success(
+      t(value ? "items.toast.child_items_location_synced" : "items.toast.child_items_location_no_longer_synced")
+    );
+    return true;
   }
 
   onMounted(() => {
@@ -891,9 +896,9 @@
               <Label for="sync-child-locations" class="px-1">{{ $t("items.sync_child_locations") }}</Label>
               <Switch
                 id="sync-child-locations"
-                v-model="item.syncChildEntityLocations"
                 v-write-guard
-                @update:model-value="syncChildEntityLocations()"
+                :model-value="item.syncChildEntityLocations"
+                @update:model-value="syncChildEntityLocations"
               />
             </div>
             <TagSelector v-model="item.tagIds" :tags="tags" />
@@ -983,7 +988,7 @@
           <div class="space-y-4 divide-y border-t px-5">
             <div
               v-for="(field, idx) in item.fields"
-              :key="`field-${idx}`"
+              :key="field.clientRef || field.id || `field-${idx}`"
               class="grid grid-cols-2 gap-2 pt-4 md:grid-cols-4"
             >
               <!-- <FormSelect v-model:value="field.type" label="Field Type" :items="fieldTypes" value-key="value" /> -->

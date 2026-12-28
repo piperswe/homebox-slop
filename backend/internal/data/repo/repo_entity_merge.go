@@ -124,7 +124,7 @@ func (r *EntityRepository) Merge(ctx context.Context, gid uuid.UUID, opts Entity
 	if err != nil {
 		return result, err
 	}
-	if err := updateEntityByGroup(ctx, tx, gid, updated); err != nil {
+	if err := updateEntityByGroup(ctx, tx, gid, updated, nil); err != nil {
 		return result, err
 	}
 	if opts.MoveChildren {

@@ -80,7 +80,7 @@ func (r *InventoryCSVTransaction) CreateContainer(ctx context.Context, gid uuid.
 }
 
 func (r *InventoryCSVTransaction) UpdateByGroup(ctx context.Context, gid uuid.UUID, data EntityUpdate) error {
-	return updateEntityByGroup(ctx, r.tx, gid, data)
+	return updateEntityByGroup(ctx, r.tx, gid, data, nil)
 }
 
 func (r *InventoryCSVTransaction) Patch(ctx context.Context, gid, id uuid.UUID, data EntityPatch) error {

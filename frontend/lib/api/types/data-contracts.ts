@@ -3073,6 +3073,8 @@ export interface EntityDeletionPreview {
 
 export interface EntityFieldData {
   booleanValue: boolean;
+  /** ClientRef correlates new fields with server-assigned IDs in an update response. */
+  clientRef?: string | null;
   id: string;
   name: string;
   numberValue: number;
@@ -3097,6 +3099,8 @@ export interface EntityOut {
   /** Child locations (for entities whose entity_type.is_location = true). */
   children: EntitySummary[];
   createdAt: Date | string;
+  /** CreatedFieldIDs is returned by PUT for new fields with a clientRef. */
+  createdFieldIds?: Record<string, string> | null;
   description: string;
   dispositionRecorded?: boolean | null;
   entityType?: EntityTypeSummary | null;
@@ -5871,6 +5875,8 @@ export interface AttachmentUploadResponse {
   /** Child locations (for entities whose entity_type.is_location = true). */
   children: EntitySummary[];
   createdAt: Date | string;
+  /** CreatedFieldIDs is returned by PUT for new fields with a clientRef. */
+  createdFieldIds?: Record<string, string> | null;
   deduplicated: boolean;
   description: string;
   differences: string[];
@@ -6181,6 +6187,8 @@ export interface ExternalAttachmentResponse {
   /** Child locations (for entities whose entity_type.is_location = true). */
   children: EntitySummary[];
   createdAt: Date | string;
+  /** CreatedFieldIDs is returned by PUT for new fields with a clientRef. */
+  createdFieldIds?: Record<string, string> | null;
   description: string;
   dispositionRecorded?: boolean | null;
   entityType?: EntityTypeSummary | null;

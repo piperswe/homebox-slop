@@ -408,3 +408,88 @@ test("confirmation cannot send a delete while the new route's item load is still
     release.resolve();
   }
 });
+
+test("field saves correlate duplicate drafts and preserve changes made during the request", async ({ page }) => {
+  const f = await fixture(page);
+  const path = entityPath(f.a);
+  await page.goto(`/item/${f.a}/edit`);
+  const advanced = page.getByRole("switch", { name: "Advanced" });
+  if ((await advanced.getAttribute("aria-checked")) !== "true") await advanced.click();
+  const add = page.getByRole("button", { name: "Add", exact: true });
+  await add.click();
+  await add.click();
+  const fieldNames = page.getByRole("textbox", { name: "Name", exact: true });
+  await expect(fieldNames).toHaveCount(2);
+  const sent = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  let writes = 0;
+  let created: Record<string, string> = {};
+  let sentRefs: string[] = [];
+  await page.route(`**${path}`, async route => {
+    if (route.request().method() !== "PUT") return route.continue();
+    writes++;
+    if (writes !== 1) return route.continue();
+    sentRefs = route
+      .request()
+      .postDataJSON()
+      .fields.map((field: { clientRef: string }) => field.clientRef);
+    const response = await route.fetch();
+    created = (await response.json()).createdFieldIds;
+    sent.resolve();
+    await release.promise;
+    await route.fulfill({ response });
+  });
+  try {
+    await page.keyboard.press("Control+Meta+Shift+S");
+    await sent.promise;
+    await expect(fieldNames.first()).toHaveValue("Field Name");
+    await fieldNames.first().fill("Updated during save");
+    await page.getByRole("button", { name: "Remove", exact: true }).last().click();
+    await add.click();
+    await expect(fieldNames.last()).toHaveValue("Field Name");
+    const first = page.waitForResponse(
+      response => response.request().method() === "PUT" && response.url().endsWith(path)
+    );
+    release.resolve();
+    expect((await first).ok()).toBeTruthy();
+    await expect(page.getByText("Item saved", { exact: false }).first()).toBeVisible();
+    expect(writes).toBe(1);
+    await expect(page).toHaveURL(/\/edit$/);
+    const second = page.waitForResponse(
+      response => response.request().method() === "PUT" && response.url().endsWith(path)
+    );
+    await page.keyboard.press("Control+Shift+S");
+    expect((await second).ok()).toBeTruthy();
+    const persisted = (await f.read(f.a)).fields as { id: string; name: string }[];
+    expect(persisted).toHaveLength(2);
+    expect(persisted.find(field => field.name === "Updated during save")?.id).toBe(created[sentRefs[0]!]);
+    expect(persisted.find(field => field.name === "Field Name")?.id).not.toBe(created[sentRefs[1]!]);
+  } finally {
+    release.resolve();
+  }
+});
+
+test("a failed sync-child save rolls back and the next save reaches the original item", async ({ page }) => {
+  const f = await fixture(page);
+  const path = entityPath(f.a);
+  await page.goto(`/item/${f.a}/edit`);
+  const toggle = page.locator("#sync-child-locations");
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+  let writes = 0;
+  await page.route(`**${path}`, async route => {
+    if (route.request().method() !== "PUT") return route.continue();
+    writes++;
+    if (writes === 1) return route.fulfill({ status: 500, json: { error: "Synthetic update failure" } });
+    await route.continue();
+  });
+  await toggle.click();
+  await expect.poll(() => writes).toBe(1);
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+  const saved = page.waitForResponse(
+    response => response.request().method() === "PUT" && response.url().endsWith(path)
+  );
+  await toggle.click();
+  expect((await saved).ok()).toBeTruthy();
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  expect((await f.read(f.a)).syncChildEntityLocations).toBe(true);
+});

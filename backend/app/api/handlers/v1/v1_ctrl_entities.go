@@ -468,6 +468,17 @@ func (ctrl *V1Controller) HandleEntityUpdate() errchain.HandlerFunc {
 		auth := services.NewContext(spanCtx)
 		span.SetAttributes(attribute.String("group.id", auth.GID.String()))
 
+		clientRefs := make(map[uuid.UUID]struct{})
+		for _, field := range body.Fields {
+			if field.ClientRef == nil || field.ID != uuid.Nil {
+				continue
+			}
+			ref := *field.ClientRef
+			if _, duplicate := clientRefs[ref]; duplicate || ref == uuid.Nil {
+				return repo.EntityOut{}, validate.NewRequestError(errors.New("each new field must have a distinct nonzero clientRef"), http.StatusBadRequest)
+			}
+			clientRefs[ref] = struct{}{}
+		}
 		body.ID = ID
 		out, err := ctrl.repo.Entities.UpdateByGroup(auth, auth.GID, body)
 		if err != nil {

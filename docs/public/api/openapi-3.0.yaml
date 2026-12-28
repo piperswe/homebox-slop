@@ -14969,6 +14969,12 @@ components:
       properties:
         booleanValue:
           type: boolean
+        clientRef:
+          description: ClientRef correlates new fields with server-assigned IDs in an
+            update response.
+          type: string
+          x-omitempty: true
+          nullable: true
         id:
           type: string
         name:
@@ -15015,6 +15021,13 @@ components:
             $ref: "#/components/schemas/repo.EntitySummary"
         createdAt:
           type: string
+        createdFieldIds:
+          description: CreatedFieldIDs is returned by PUT for new fields with a clientRef.
+          type: object
+          additionalProperties:
+            type: string
+          x-omitempty: true
+          nullable: true
         description:
           type: string
         dispositionRecorded:
@@ -20933,6 +20946,13 @@ components:
             $ref: "#/components/schemas/repo.EntitySummary"
         createdAt:
           type: string
+        createdFieldIds:
+          description: CreatedFieldIDs is returned by PUT for new fields with a clientRef.
+          type: object
+          additionalProperties:
+            type: string
+          x-omitempty: true
+          nullable: true
         deduplicated:
           type: boolean
         description:
@@ -21623,6 +21643,13 @@ components:
             $ref: "#/components/schemas/repo.EntitySummary"
         createdAt:
           type: string
+        createdFieldIds:
+          description: CreatedFieldIDs is returned by PUT for new fields with a clientRef.
+          type: object
+          additionalProperties:
+            type: string
+          x-omitempty: true
+          nullable: true
         description:
           type: string
         dispositionRecorded:

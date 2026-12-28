@@ -23599,6 +23599,12 @@
                     "booleanValue": {
                         "type": "boolean"
                     },
+                    "clientRef": {
+                        "description": "ClientRef correlates new fields with server-assigned IDs in an update response.",
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "id": {
                         "type": "string"
                     },
@@ -23667,6 +23673,15 @@
                     },
                     "createdAt": {
                         "type": "string"
+                    },
+                    "createdFieldIds": {
+                        "description": "CreatedFieldIDs is returned by PUT for new fields with a clientRef.",
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "x-omitempty": true,
+                        "nullable": true
                     },
                     "description": {
                         "type": "string"
@@ -32300,6 +32315,15 @@
                     "createdAt": {
                         "type": "string"
                     },
+                    "createdFieldIds": {
+                        "description": "CreatedFieldIDs is returned by PUT for new fields with a clientRef.",
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "deduplicated": {
                         "type": "boolean"
                     },
@@ -33303,6 +33327,15 @@
                     },
                     "createdAt": {
                         "type": "string"
+                    },
+                    "createdFieldIds": {
+                        "description": "CreatedFieldIDs is returned by PUT for new fields with a clientRef.",
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "x-omitempty": true,
+                        "nullable": true
                     },
                     "description": {
                         "type": "string"
