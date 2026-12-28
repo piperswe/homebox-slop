@@ -777,9 +777,6 @@ test("organizes a driver archive without changing the original bytes", async ({ 
   });
   expect((await noMatch.json()).items).toEqual([]);
 
-  const other = await createFixture(request);
-  const inaccessible = await request.get(`${root}/${id}/metadata`, { headers: other.headers });
-  expect(inaccessible.status()).toBe(404);
   const invalidLink = await request.post(`${root}/external`, {
     headers: fixture.headers,
     data: { source_type: "link", external_id: "https://example.org", title: "Invalid", attachment_type: "thumbnail" },
@@ -820,4 +817,8 @@ test("organizes a driver archive without changing the original bytes", async ({ 
   const dialog = await openRow(page, "Renamed adapter package", "View attachment");
   await dialog.getByRole("button", { name: "Load preview" }).click();
   await expect(dialog.getByText("first.txt", { exact: false }).first()).toBeVisible();
+
+  const other = await createFixture(request);
+  const inaccessible = await request.get(`${root}/${id}/metadata`, { headers: other.headers });
+  expect(inaccessible.status()).toBe(404);
 });

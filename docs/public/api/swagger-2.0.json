@@ -22354,7 +22354,8 @@
                     "type": "array",
                     "items": {
                         "type": "string"
-                    }
+                    },
+                    "x-omitempty": true
                 },
                 "modelNumber": {
                     "type": "string"
@@ -22577,7 +22578,8 @@
                     "type": "array",
                     "items": {
                         "type": "string"
-                    }
+                    },
+                    "x-omitempty": true
                 },
                 "modelNumber": {
                     "type": "string"
@@ -30979,7 +30981,8 @@
                     "type": "array",
                     "items": {
                         "type": "string"
-                    }
+                    },
+                    "x-omitempty": true
                 },
                 "modelNumber": {
                     "type": "string"
@@ -31933,7 +31936,8 @@
                     "type": "array",
                     "items": {
                         "type": "string"
-                    }
+                    },
+                    "x-omitempty": true
                 },
                 "modelNumber": {
                     "type": "string"

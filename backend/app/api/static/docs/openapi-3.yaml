@@ -15016,6 +15016,7 @@ components:
           type: array
           items:
             type: string
+          x-omitempty: true
         modelNumber:
           type: string
         name:
@@ -15180,6 +15181,7 @@ components:
           type: array
           items:
             type: string
+          x-omitempty: true
         modelNumber:
           type: string
         name:
@@ -20927,6 +20929,7 @@ components:
           type: array
           items:
             type: string
+          x-omitempty: true
         modelNumber:
           type: string
         name:
@@ -21582,6 +21585,7 @@ components:
           type: array
           items:
             type: string
+          x-omitempty: true
         modelNumber:
           type: string
         name:

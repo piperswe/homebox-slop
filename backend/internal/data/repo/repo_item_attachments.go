@@ -456,9 +456,11 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 	}
 	var tx *ent.Tx
 	for attempt := 0; attempt < 3; attempt++ {
+		var partial bool
 		if opts != nil && opts.Deduplicate {
 			hashes, err = r.digestOriginals(ctx, gid, itemID, staged.size)
-			if err != nil {
+			partial = errors.Is(err, ErrAttachmentRetry) && len(hashes) > 0
+			if err != nil && !partial {
 				return nil, err
 			}
 		}
@@ -469,7 +471,15 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 		if opts == nil || !opts.Deduplicate {
 			break
 		}
-		err = saveOriginalDigests(ctx, tx, gid, itemID, staged.size, hashes)
+		err = saveOriginalDigests(ctx, tx, gid, itemID, staged.size, hashes, partial)
+		if err == nil && partial {
+			// Commit immutable digest progress so a retry can continue a bounded scan.
+			if err := tx.Commit(); err != nil {
+				_ = tx.Rollback()
+				return nil, err
+			}
+			return nil, ErrAttachmentRetry
+		}
 		if err == nil {
 			break
 		}

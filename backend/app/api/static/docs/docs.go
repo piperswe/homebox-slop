@@ -22357,7 +22357,8 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "type": "string"
-                    }
+                    },
+                    "x-omitempty": true
                 },
                 "modelNumber": {
                     "type": "string"
@@ -22580,7 +22581,8 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "type": "string"
-                    }
+                    },
+                    "x-omitempty": true
                 },
                 "modelNumber": {
                     "type": "string"
@@ -30982,7 +30984,8 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "type": "string"
-                    }
+                    },
+                    "x-omitempty": true
                 },
                 "modelNumber": {
                     "type": "string"
@@ -31936,7 +31939,8 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "type": "string"
-                    }
+                    },
+                    "x-omitempty": true
                 },
                 "modelNumber": {
                     "type": "string"

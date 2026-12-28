@@ -5651,6 +5651,7 @@ definitions:
         items:
           type: string
         type: array
+        x-omitempty: true
       modelNumber:
         type: string
       name:
@@ -5812,6 +5813,7 @@ definitions:
         items:
           type: string
         type: array
+        x-omitempty: true
       modelNumber:
         type: string
       name:
@@ -11551,6 +11553,7 @@ definitions:
         items:
           type: string
         type: array
+        x-omitempty: true
       modelNumber:
         type: string
       name:
@@ -12203,6 +12206,7 @@ definitions:
         items:
           type: string
         type: array
+        x-omitempty: true
       modelNumber:
         type: string
       name:

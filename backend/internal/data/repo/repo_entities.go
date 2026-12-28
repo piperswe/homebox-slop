@@ -199,7 +199,7 @@ type (
 	}
 
 	EntitySummary struct {
-		MatchingAttachmentIDs []uuid.UUID `json:"matchingAttachmentIds,omitempty"`
+		MatchingAttachmentIDs []uuid.UUID `json:"matchingAttachmentIds,omitempty" extensions:"x-omitempty"`
 		ImportRef             string      `json:"-"`
 		ID                    uuid.UUID   `json:"id"`
 		AssetID               AssetID     `json:"assetId,string"`

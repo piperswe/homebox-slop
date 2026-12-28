@@ -90,31 +90,31 @@ func (r *AttachmentRepo) digestOriginals(ctx context.Context, gid, itemID uuid.U
 		for _, row := range rows {
 			after = row.ID
 			if len(hashes) >= 2048 {
-				return nil, ErrAttachmentRetry
+				return hashes, ErrAttachmentRetry
 			}
 			if IsExternalAttachment(row.MimeType) {
 				continue
 			}
 			key, err := r.AttachmentBlobKey(gid, row.Path, row.MimeType)
 			if err != nil {
-				return nil, ErrAttachmentRetry
+				return hashes, ErrAttachmentRetry
 			}
 			if attrs, err := bucket.Attributes(ctx, key); err == nil && attrs.Size != size {
 				hashes[row.ID] = originalDigest{path: row.Path, size: attrs.Size}
 				continue
 			}
 			if size > remaining {
-				return nil, ErrAttachmentRetry
+				return hashes, ErrAttachmentRetry
 			}
 			reader, err := bucket.NewReader(ctx, key, nil)
 			if err != nil {
-				return nil, ErrAttachmentRetry
+				return hashes, ErrAttachmentRetry
 			}
 			digest := sha256.New()
 			count, readErr := io.Copy(digest, io.LimitReader(reader, size+1))
 			closeErr := reader.Close()
 			if readErr != nil || closeErr != nil || count > size {
-				return nil, ErrAttachmentRetry
+				return hashes, ErrAttachmentRetry
 			}
 			remaining -= count
 			hashes[row.ID] = originalDigest{row.Path, hex.EncodeToString(digest.Sum(nil)), count}
@@ -125,8 +125,16 @@ func (r *AttachmentRepo) digestOriginals(ctx context.Context, gid, itemID uuid.U
 	}
 }
 
-func saveOriginalDigests(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID, size int64, hashes map[uuid.UUID]originalDigest) error {
-	rows, err := tx.Attachment.Query().Where(comparableAttachment(gid, itemID, size), attachment.Sha256IsNil()).Limit(len(hashes) + 1).All(ctx)
+func saveOriginalDigests(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID, size int64, hashes map[uuid.UUID]originalDigest, partial bool) error {
+	query := tx.Attachment.Query().Where(comparableAttachment(gid, itemID, size), attachment.Sha256IsNil())
+	if partial {
+		ids := make([]uuid.UUID, 0, len(hashes))
+		for id := range hashes {
+			ids = append(ids, id)
+		}
+		query.Where(attachment.IDIn(ids...))
+	}
+	rows, err := query.Limit(len(hashes) + 1).All(ctx)
 	if err != nil {
 		return err
 	}
@@ -136,6 +144,9 @@ func saveOriginalDigests(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID,
 		}
 		hash, ok := hashes[row.ID]
 		if !ok || row.Path != hash.path {
+			if partial {
+				continue
+			}
 			return ErrAttachmentRetry
 		}
 		// These backfilled values aren't editable metadata and must not bump callbacks or revisions.
