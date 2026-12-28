@@ -2450,7 +2450,9 @@
             "historical": "Imported history",
             "more_corrections": "Older corrections",
             "sources": {
-                "manual": "Manual"
+                "manual": "Manual",
+                "BMW CarData": "BMW CarData",
+                "OBD-II (ELM327)": "OBD-II (ELM327)"
             },
             "transitions": {
                 "rollover": "Counter rolled over",

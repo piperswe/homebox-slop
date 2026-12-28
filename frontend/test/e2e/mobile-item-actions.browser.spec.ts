@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../playwright";
 
 // A phone: no hover, coarse pointer. Firefox has no mobile emulation.
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: "block" });

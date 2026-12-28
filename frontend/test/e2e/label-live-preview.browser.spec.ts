@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../playwright";
 
 function pngSize(buffer: Buffer) {
   expect(buffer.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");

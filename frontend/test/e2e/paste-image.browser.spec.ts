@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../playwright";
 import { setSessionCookies } from "./session";
 
 // 1x1 transparent PNG.

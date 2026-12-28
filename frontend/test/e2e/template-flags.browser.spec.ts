@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../playwright";
 import { setSessionCookies } from "./session";
 
 const EMAIL = "demo@example.com";

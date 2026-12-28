@@ -24,7 +24,7 @@
   import { formatGarageInventoryAmount } from "~/lib/garage-ownership";
 
   definePageMeta({ middleware: ["auth"] });
-  const { t, locale } = useI18n();
+  const { t, te, locale } = useI18n();
   const route = useRoute();
   const router = useRouter();
   const api = useUserApi();
@@ -215,7 +215,7 @@
               detail.modelYear,
               detail.manufacturer,
               detail.model,
-              vehicleKindName(definitions?.kinds ?? [], detail.kind, t),
+              vehicleKindName(definitions?.kinds ?? [], detail.kind, t, te),
             ]
               .filter(Boolean)
               .join(" · ")

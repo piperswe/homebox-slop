@@ -36,7 +36,7 @@
     isWebAuthnSupported,
   } from "~/lib/webauthn";
 
-  const { t } = useI18n();
+  const { t, te } = useI18n();
 
   useHead({
     title: "HomeBox | " + t("index.title"),
@@ -244,8 +244,7 @@
 
   function mapOAuthError(code: string): string {
     const key = `index.oauth.toast.${code}`;
-    const msg = t(key);
-    return msg === key ? t("index.oauth.invalid_body") : msg;
+    return te(key) || te(key, "en") ? t(key) : t("index.oauth.invalid_body");
   }
 
   async function loadOAuthRequest(handle: string, preserveSuppression = false) {

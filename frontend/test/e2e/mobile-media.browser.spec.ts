@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../playwright";
 
 /** One second of 16x16 red VP8, which every test browser can play. */
 const WEBM = Buffer.from(

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../playwright";
 
 // Requests the service worker makes are out of reach of page.route.
 test.use({ serviceWorkers: "block" });

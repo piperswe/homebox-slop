@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 
 // A phone: no hover, coarse pointer. Firefox has no mobile emulation.
