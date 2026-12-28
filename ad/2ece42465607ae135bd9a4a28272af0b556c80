@@ -1,0 +1,30 @@
+backend/app/api/garage_ownership_test.go
+  s_63cfe4bc05be83::t_7af3828748d7ca 227-228,231-234
+  s_63cfe4bc05be83::t_6db13d6368cf24 9,14,122,147-148,152,161-162,180,184,197-226,229-230,235-242
+backend/app/api/garage_foundation_test.go
+  s_63cfe4bc05be83::t_aa0933ac48a613 47-52
+backend/app/api/mcp_tools_test.go
+  s_63cfe4bc05be83::t_3b52366c4cc185 672,675-676,681,698
+backend/app/api/mcp_valuation_location_test.go
+  s_63cfe4bc05be83::t_37ed7bb3ced43f 82,89-91,94-96
+backend/internal/core/services/service_vehicles.go
+  s_63cfe4bc05be83::t_bc6f58a3985cc1 96-98
+backend/internal/mcp/tools/garage_import.go
+  s_63cfe4bc05be83::t_ca3290948bef11 70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ad2ece42465607ae135bd9a4a28272af0b556c80",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
