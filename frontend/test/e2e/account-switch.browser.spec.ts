@@ -37,7 +37,12 @@ test("switching accounts in the same app resets collection data and incomplete s
   await expect
     .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("homebox/preferences/location") ?? "{}").showEmpty))
     .toBe(false);
-  const origin = await page.evaluate(() => performance.timeOrigin);
+  // Check document identity directly, not WebKit's rounded timeOrigin (which
+  // can differ by a fraction of a millisecond within the same document).
+  const documentMarker = randomUUID();
+  await page.evaluate(marker => {
+    document.documentElement.dataset.accountSwitchFixture = marker;
+  }, documentMarker);
   await page.getByTestId("logout-button").click();
   await expect(page).toHaveURL("/");
   await page.fill("input[type='text']", second.email);
@@ -50,7 +55,7 @@ test("switching accounts in the same app resets collection data and incomplete s
   await expect
     .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("homebox/preferences/location") ?? "{}").showEmpty))
     .toBe(true);
-  expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
+  expect(await page.evaluate(() => document.documentElement.dataset.accountSwitchFixture)).toBe(documentMarker);
 });
 
 test.describe("authentication flow and settings races", () => {
