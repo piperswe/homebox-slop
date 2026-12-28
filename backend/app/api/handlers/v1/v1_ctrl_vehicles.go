@@ -147,3 +147,19 @@ func (ctrl *V1Controller) HandleVehiclePut() errchain.HandlerFunc {
 		return out, vehicleError(err)
 	}, http.StatusOK))
 }
+
+// HandleItemDetail godoc
+//
+//	@Summary	Read inventory and authorized profile facts without revealing vehicle identifiers
+//	@Tags		Entities
+//	@Produce	json
+//	@Param		id	path		string	true	"Item ID"
+//	@Success	200	{object}	repo.ItemDetailContext
+//	@Router		/v1/entities/{id}/detail-context [get]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleItemDetail() errchain.HandlerFunc {
+	return privateGarageResponse(adapters.CommandID("id", func(r *http.Request, id uuid.UUID) (repo.ItemDetailContext, error) {
+		out, err := ctrl.svc.Garage.ItemDetail(services.NewContext(r.Context()), id)
+		return out, vehicleError(err)
+	}, http.StatusOK))
+}

@@ -2485,6 +2485,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.EntityDeletionPreview"
+  "/v1/entities/{id}/detail-context":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Entities
+      summary: Read inventory and authorized profile facts without revealing vehicle
+        identifiers
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.ItemDetailContext"
   "/v1/entities/{id}/duplicate":
     post:
       security:
@@ -7239,7 +7261,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/repo.Group"
+                $ref: "#/components/schemas/v1.GroupSettings"
     put:
       security:
         - Bearer: []
@@ -7259,7 +7281,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/repo.Group"
+                $ref: "#/components/schemas/v1.GroupSettings"
     post:
       security:
         - Bearer: []
@@ -14590,6 +14612,146 @@ components:
           nullable: true
         state:
           $ref: "#/components/schemas/garage.IssueState"
+    repo.DetailInventory:
+      type: object
+      properties:
+        archived:
+          type: boolean
+        assetId:
+          type: string
+          example: "0"
+        attachments:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ItemAttachment"
+        children:
+          description: Child locations (for entities whose entity_type.is_location = true).
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.EntitySummary"
+        createdAt:
+          type: string
+        description:
+          type: string
+        dispositionRecorded:
+          type: boolean
+          x-omitempty: true
+          nullable: true
+        entityType:
+          allOf:
+            - $ref: "#/components/schemas/repo.EntityTypeSummary"
+          x-omitempty: true
+          nullable: true
+        estimatedMarketValue:
+          type: number
+          x-omitempty: true
+          nullable: true
+        estimatedMarketValueDate:
+          description: Estimated Used-Market Value
+          type: string
+        estimatedMarketValueJustification:
+          type: string
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.EntityFieldData"
+        id:
+          type: string
+        imageId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        insured:
+          type: boolean
+        itemCount:
+          description: Container-specific (populated when querying locations)
+          type: number
+        lifetimeWarranty:
+          description: Warranty
+          type: boolean
+        location:
+          description: |-
+            Location is resolved: this entity's own location, else the nearest
+            location ancestor. Read-only — write via LocationID.
+          allOf:
+            - $ref: "#/components/schemas/repo.EntitySummary"
+          x-omitempty: true
+          nullable: true
+        locationId:
+          description: >-
+            LocationID is set only when this entity has its own location, nil
+            when
+
+            inherited. Same name as the EntityUpdate field so a GET/PUT round trip
+
+            doesn't pin an inherited location or drop an explicit one.
+          type: string
+          x-omitempty: true
+          nullable: true
+        manufacturer:
+          type: string
+        matchingAttachmentIds:
+          type: array
+          items:
+            type: string
+          x-omitempty: true
+        modelNumber:
+          type: string
+        name:
+          type: string
+        notes:
+          description: Extras
+          type: string
+        notifyWarrantyExpiration:
+          type: boolean
+        parent:
+          allOf:
+            - $ref: "#/components/schemas/repo.EntitySummary"
+          x-omitempty: true
+          nullable: true
+        purchaseDate:
+          description: Purchase
+          type: string
+        purchaseFrom:
+          type: string
+        purchasePrice:
+          type: number
+        quantity:
+          type: number
+        serialNumber:
+          type: string
+          x-omitempty: true
+          nullable: true
+        soldDate:
+          description: Sold
+          type: string
+        soldNotes:
+          type: string
+        soldPrice:
+          type: number
+        soldTo:
+          type: string
+        syncChildEntityLocations:
+          type: boolean
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.TagSummary"
+        thumbnailId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        totalPrice:
+          description: Active inventory value for this entity's subtree, when computed.
+          type: number
+          x-omitempty: true
+          nullable: true
+        updatedAt:
+          type: string
+        warrantyDetails:
+          type: string
+        warrantyExpires:
+          type: string
     repo.DevicePort:
       type: object
       properties:
@@ -17350,6 +17512,37 @@ components:
           type: string
         type:
           type: string
+    repo.ItemDetailContext:
+      type: object
+      properties:
+        cableAccess:
+          type: string
+          enum:
+            - disabled
+            - denied
+            - read
+            - write
+        cableRevision:
+          type: integer
+          x-omitempty: true
+          nullable: true
+        canCreateIssue:
+          type: boolean
+        canSetupCable:
+          type: boolean
+        garage:
+          $ref: "#/components/schemas/repo.VehicleDetail"
+        identityLocked:
+          type: boolean
+        item:
+          $ref: "#/components/schemas/repo.DetailInventory"
+        profile:
+          type: string
+          enum:
+            - ordinary
+            - vehicle
+            - cable
+            - conflict
     repo.LabelTemplateCreate:
       type: object
       required:
@@ -21759,6 +21952,29 @@ components:
           type: integer
           maximum: 100
           minimum: 1
+    v1.GroupSettings:
+      type: object
+      properties:
+        adaptiveItemDetail:
+          type: boolean
+        cablesEnabled:
+          type: boolean
+        contactDetails:
+          type: string
+        contactMessage:
+          type: string
+        createdAt:
+          type: string
+        currency:
+          type: string
+        garage:
+          $ref: "#/components/schemas/repo.GarageSettings"
+        id:
+          type: string
+        name:
+          type: string
+        updatedAt:
+          type: string
     v1.LabelPreviewDimensions:
       type: object
       required:

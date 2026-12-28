@@ -1,0 +1,20 @@
+# Adaptive item delivery log
+
+## M0 · Baseline and contracts
+
+Claude Fable 5.2 approved implementation plan SHA-256 `04ad920ede1169f7d592219e6e52931de583c3439cb14b186efccc2d1f21d602` against PRD revision 2. Commit the PRD, review record and plan together. GPT authors the implementation and Claude Opus 5.6 reviews it.
+
+- Keep all private summaries, activity and work projections below the network-only detail-context endpoint. Purge previously cached entries on activation. Test every path in offline.browser.spec.ts including nested paths. When offline, keep the ordinary read-only inventory view from the existing cache. Do not persist detail-context, rely on stale presentation permissions, or enqueue edits.
+- Apply both startup flags in config and the authenticated group GET/PUT response. Omit these flags from archives and group mutations. Legacy mode uses existing saves, never detail-edit. Reject the new command when legacy is forced. Remove upload-triggered form autosave only for adaptive drafts. Limit passive serial redaction to adaptive reads. Explicit reveal, printing and editing retain authorized access. Use a purpose-specific key derived from the API key pepper for draft tokens. Rotation leads to a reviewable conflict.
+- Run the story manifest check in the Playwright workflow before launching shards. Keep test-only helpers under frontend/test. Test the server mode independently in each shard and use distinct report filenames.
+- Starting point b0b0e09fe. Existing detail-tabs, garage and garage-settings suites passed 96/96. Remaining ten garage suites passed 233/234 without retries. WebKit timed out waiting for Record disposition with the costs panel collapsed. Three isolated repetitions passed. Preserve this as a baseline flake pending further investigation. Frontend typecheck and 83 Garage/cable unit cases passed. SQLite and PostgreSQL 17.12 passed TestVehicleLifecycleDatabaseParity, TestCableFoundation, TestDisabledCableLifecycle and TestCableConcurrentInventory.
+- Next evidence required includes matched timings and screenshots, scoped projection and permission tests, both mode runs and coverage manifest. No baseline test proves new behavior.
+
+### Context and rollout evidence
+
+- The four configuration cases and 28 Garage unit tests passed. Production mode, cache-upgrade and offline checks passed on Chromium, Firefox and WebKit in legacy, adaptive and forced rollback configurations (27 checks). Rerun against the live projection after generation.
+- TestItemDetailContext and TestCableDetailAccess passed on SQLite and PostgreSQL 17.12 with the four baseline database suites. The tests exercise actual membership, denied scope, historical reads, redacted JSON, foreign item access and candidate exclusion. Remaining work includes conflicting profiles, concurrency, bounded summaries and the atomic editor.
+
+## M1 · Navigation and identity
+
+Use frontend/lib/item-detail.ts, use-item-detail.ts, use-detail-tabs.ts, the item and Garage detail routes and the existing Garage and inventory panels. Start from the M0 context response. Run item-detail.test.ts and both production modes of detail-tabs, garage, garage-settings and offline. Verify A01, A02 and A14 including repeated query keys, membership changes, cancellation, history traversal and scoped record selection. Keep legacy paths available. Measure request counts and capture mobile and desktop screenshots before closing the milestone.

@@ -618,21 +618,29 @@
   const garageNavigation = useGarageNavigation();
   const cableNavigation = useCableNavigation();
   const garageSettingsAPI = useUserApi().group;
+  const presentation = useDetailPresentation();
   watch(
-    [garageTenant, garageSession],
-    async ([tenant, session], _, onCleanup) => {
-      if (!tenant || !session) return;
-      let current = true;
-      onCleanup(() => {
-        current = false;
-      });
-      const response = await garageSettingsAPI.get(tenant);
-      if (current && !response.error && response.data.id === tenant) {
-        garageNavigation.setEnabled(tenant, response.data.garage.enabled);
-        cableNavigation.setEnabled(tenant, response.data.cablesEnabled);
+    [garageTenant, garageSession, readOnly, presentation.attempt],
+    async ([tenant, session, offline], _, onCleanup) => {
+      presentation.result.value = null;
+      if (!tenant || !session || offline) return;
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      const response = await garageSettingsAPI.get(tenant, true, controller.signal).catch(() => null);
+      if (controller.signal.aborted) return;
+      if (!response || response.error || response.data.id !== tenant) {
+        presentation.result.value = { tenant, session, mode: "failed" };
+        return;
       }
+      garageNavigation.setEnabled(tenant, response.data.garage.enabled);
+      cableNavigation.setEnabled(tenant, response.data.cablesEnabled);
+      presentation.result.value = {
+        tenant,
+        session,
+        mode: response.data.adaptiveItemDetail === true ? "adaptive" : "legacy",
+      };
     },
-    { immediate: true }
+    { immediate: true, flush: "sync" }
   );
   const visibleNav = computed(() =>
     nav.filter(

@@ -3,6 +3,10 @@ import { formatVehicleDate, vehicleKindName } from "./garage";
 import { isGarageRequest } from "./offline/garage";
 
 it.each([
+  "/api/v1/entities/item/detail-context",
+  "/homebox/api/v1/entities/item/detail-context/activity?cursor=older",
+  "/api/v1/entities/item/detail-context/work",
+  "/api/v1/entities/item/detail-edit",
   "/api/v1/entities/item/garage-ownership",
   "/api/v1/entities/item/garage-ownership/documents?category=title",
   "/api/v1/entities/item/attachments/file?garageEvidence=true",

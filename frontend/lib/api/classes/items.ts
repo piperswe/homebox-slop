@@ -28,6 +28,7 @@ import type {
   EntityPath,
   EntitySummary,
   EntityUpdate,
+  ItemDetailContext,
   ItemAttachment,
   ItemAttachmentUpdate,
   MaintenanceEntry,
@@ -318,6 +319,14 @@ export class ItemsApi extends BaseAPI {
       headers: tenant ? { "X-Tenant": tenant } : undefined,
     });
     return payload;
+  }
+
+  detailContext(id: string, tenant: string, signal?: AbortSignal) {
+    return this.http.get<ItemDetailContext>({
+      url: route(`/entities/${id}/detail-context`),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
   }
 
   async get(id: string) {

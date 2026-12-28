@@ -36,6 +36,21 @@ async function switchPreferredCollection(page: Page, id: string) {
   }, id);
 }
 
+test("the operator controls adaptive detail on group reads and writes", async ({ page }) => {
+  await registerOwner(page);
+  const expected =
+    process.env.HBOX_ADAPTIVE_ITEM_DETAIL === "true" && process.env.HBOX_FORCE_LEGACY_ITEM_DETAIL !== "true";
+  const response = await page.request.get("/api/v1/groups");
+  expect(response.ok()).toBeTruthy();
+  const group = await response.json();
+  expect(group.adaptiveItemDetail).toBe(expected);
+  const saved = await page.request.put("/api/v1/groups", {
+    data: { name: group.name, currency: group.currency },
+  });
+  expect(saved.ok()).toBeTruthy();
+  expect((await saved.json()).adaptiveItemDetail).toBe(expected);
+});
+
 test("Cable Library clears a cancelled search when switching to a disabled collection", async ({ page }) => {
   await registerOwner(page);
   await page.goto("/collection/settings");

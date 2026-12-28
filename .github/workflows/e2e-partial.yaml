@@ -50,12 +50,13 @@ jobs:
 
   playwright-tests:
     needs: build-playwright-image
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
+        detailMode: [legacy, adaptive]
         shardIndex: [1, 2, 3, 4, 5, 6, 7, 8]
-    name: E2E Playwright Testing ${{ matrix.shardIndex }}/8
+    name: E2E Playwright Testing ${{ matrix.detailMode }} ${{ matrix.shardIndex }}/8
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
@@ -76,6 +77,7 @@ jobs:
           path: ${{ runner.temp }}
       - name: Run E2E Tests
         env:
+          DETAIL_MODE: ${{ matrix.detailMode }}
           SHARD_INDEX: ${{ matrix.shardIndex }}
           RUNTIME_DIGEST: ${{ needs.build-playwright-image.outputs.digest }}
           RUNTIME_IMAGE: ${{ needs.build-playwright-image.outputs.image }}
@@ -85,7 +87,7 @@ jobs:
         name: Upload partial Playwright report
         if: ${{ !cancelled() }}
         with:
-          name: blob-report-${{ matrix.shardIndex }}
+          name: blob-report-${{ matrix.detailMode }}-${{ matrix.shardIndex }}
           path: ${{ runner.temp }}/blob-report/
           if-no-files-found: error
           overwrite: true
@@ -123,14 +125,21 @@ jobs:
         run: |
           shopt -s nullglob
           reports=(./all-blob-reports/*.zip)
-          if (( ${#reports[@]} < SHARD_TOTAL )); then
-            echo "::warning::Found ${#reports[@]} of $SHARD_TOTAL Playwright shard reports. The HTML report is partial."
-          fi
+          missing=0
+          for mode in legacy adaptive; do
+            for ((i=1; i<=SHARD_TOTAL; i++)); do
+              if [[ ! -s "./all-blob-reports/report-$mode-$i.zip" ]]; then
+                echo "::error::Missing $mode Playwright report for shard $i"
+                missing=1
+              fi
+            done
+          done
           if (( ${#reports[@]} == 0 )); then
             echo "::error::No Playwright shard reports are available."
             exit 1
           fi
           ./node_modules/.bin/playwright merge-reports -c ./test/playwright.config.ts --reporter html,github ./all-blob-reports
+          exit "$missing"
         working-directory: frontend
 
       - name: Upload HTML report

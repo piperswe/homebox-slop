@@ -263,6 +263,7 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
   expect(uploaded.ok()).toBeTruthy();
   const attachmentPath = `${inventoryPath}/attachments/${(await uploaded.json()).attachments[0].id}`;
   const paths = [
+    `${inventoryPath}/detail-context`,
     `${inventoryPath}/installations`,
     `${inventoryPath}/installations/usage?dimension=distance&unit=mi`,
     `${inventoryPath}/components`,
@@ -281,6 +282,7 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
     `${attachmentPath}?garageEvidence=true`,
     "/api/v1/garage/warranties",
   ];
+  const projections = ["detail-context/activity", "detail-context/work"].map(path => inventoryPath + "/" + path);
   const ordinary = [`${inventoryPath}?legacy-inventory-fixture`, attachmentPath];
   const proxy = outage(baseURL!);
   const host = await proxy.start();
@@ -306,7 +308,7 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
     );
   try {
     await page.goto(host + "/api/v1/status");
-    await seed([...paths, ...ordinary]);
+    await seed([...paths, ...ordinary, ...projections]);
     // Register from a plain API document so account initialization cannot clear the fixture cache.
     await page.evaluate(() => navigator.serviceWorker.register("/sw.js", { scope: "/" }));
     await expect
@@ -324,11 +326,23 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
       .toBe(true);
     expect(await cached(paths)).toEqual(paths.map(() => false));
     expect(await cached(ordinary)).toEqual([true, true]);
+    expect(await cached(projections)).toEqual(projections.map(() => false));
     expect(await fetchStatuses()).toEqual(paths.map(() => 200));
     expect(await cached(paths)).toEqual(paths.map(() => false));
 
-    await seed(paths);
+    await seed([...paths, ...projections]);
     proxy.cut();
+    const readOffline = await page.evaluate(async urls => {
+      return Promise.all(
+        urls.map(url =>
+          fetch(url).then(
+            response => response.ok,
+            () => false
+          )
+        )
+      );
+    }, projections);
+    expect(readOffline).toEqual(projections.map(() => false));
     expect(await fetchStatuses()).toEqual(paths.map(() => 0));
   } finally {
     await proxy.stop();

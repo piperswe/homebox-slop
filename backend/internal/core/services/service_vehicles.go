@@ -72,6 +72,27 @@ func (s *GarageService) Vehicle(ctx Context, id uuid.UUID, identifiers, requireP
 	if err != nil {
 		return repo.VehicleDetail{}, err
 	}
+	return s.vehicleDetail(ctx, group, item, identifiers, requireProfile)
+}
+
+func (s *GarageService) ItemDetail(ctx Context, id uuid.UUID) (repo.ItemDetailContext, error) {
+	group, err := s.repos.Groups.GroupByID(ctx, ctx.GID)
+	if err != nil {
+		return repo.ItemDetailContext{}, err
+	}
+	item, err := s.repos.Entities.GetOneByGroup(ctx, ctx.GID, id)
+	if err != nil {
+		return repo.ItemDetailContext{}, err
+	}
+	detail, err := s.vehicleDetail(ctx, group, item, false, false)
+	if err != nil {
+		return repo.ItemDetailContext{}, err
+	}
+	return s.repos.Entities.ItemDetail(ctx, group, item, detail)
+}
+
+func (s *GarageService) vehicleDetail(ctx Context, group repo.Group, item repo.EntityOut, identifiers, requireProfile bool) (repo.VehicleDetail, error) {
+	id := item.ID
 	detail, err := s.repos.Garage.GetVehicle(ctx, ctx.GID, id, item, s.VehicleDefinitions(), identifiers)
 	if err == nil && requireProfile && detail.Profile == nil {
 		err = &ent.NotFoundError{}

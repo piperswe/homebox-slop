@@ -2894,6 +2894,69 @@ export interface CustomerIssueEvidence {
   state: GarageIssueState;
 }
 
+export interface DetailInventory {
+  archived: boolean;
+  /** @example "0" */
+  assetId: string;
+  attachments: ItemAttachment[];
+  /** Child locations (for entities whose entity_type.is_location = true). */
+  children: EntitySummary[];
+  createdAt: Date | string;
+  description: string;
+  dispositionRecorded?: boolean | null;
+  entityType?: EntityTypeSummary | null;
+  estimatedMarketValue?: number | null;
+  /** Estimated Used-Market Value */
+  estimatedMarketValueDate: Date | string;
+  estimatedMarketValueJustification: string;
+  fields: EntityFieldData[];
+  id: string;
+  imageId?: string | null;
+  insured: boolean;
+  /** Container-specific (populated when querying locations) */
+  itemCount: number;
+  /** Warranty */
+  lifetimeWarranty: boolean;
+  /**
+   * Location is resolved: this entity's own location, else the nearest
+   * location ancestor. Read-only — write via LocationID.
+   */
+  location?: EntitySummary | null;
+  /**
+   * LocationID is set only when this entity has its own location, nil when
+   * inherited. Same name as the EntityUpdate field so a GET/PUT round trip
+   * doesn't pin an inherited location or drop an explicit one.
+   */
+  locationId?: string | null;
+  manufacturer: string;
+  matchingAttachmentIds: string[];
+  modelNumber: string;
+  name: string;
+  /** Extras */
+  notes: string;
+  notifyWarrantyExpiration: boolean;
+  parent?: EntitySummary | null;
+  /** Purchase */
+  purchaseDate: Date | string;
+  purchaseFrom: string;
+  purchasePrice: number;
+  quantity: number;
+  serialNumber?: string | null;
+  /** Sold */
+  soldDate: Date | string;
+  soldNotes: string;
+  soldPrice: number;
+  soldTo: string;
+  syncChildEntityLocations: boolean;
+  tags: TagSummary[];
+  thumbnailId?: string | null;
+  /** Active inventory value for this entity's subtree, when computed. */
+  totalPrice?: number | null;
+  updatedAt: Date | string;
+  warrantyDetails: string;
+  warrantyExpires: Date | string;
+}
+
 export interface DevicePort {
   claims: CablesObservation[];
   connector: string;
@@ -4205,6 +4268,17 @@ export interface ItemAttachmentUpdate {
   primary: boolean;
   title: string;
   type: string;
+}
+
+export interface ItemDetailContext {
+  cableAccess: "disabled" | "denied" | "read" | "write";
+  cableRevision?: number | null;
+  canCreateIssue: boolean;
+  canSetupCable: boolean;
+  garage: VehicleDetail;
+  identityLocked: boolean;
+  item: DetailInventory;
+  profile: "ordinary" | "vehicle" | "cable" | "conflict";
 }
 
 export interface LabelTemplateCreate {
@@ -6253,6 +6327,19 @@ export interface GroupInvitationCreate {
    * @max 100
    */
   uses: number;
+}
+
+export interface GroupSettings {
+  adaptiveItemDetail: boolean;
+  cablesEnabled: boolean;
+  contactDetails: string;
+  contactMessage: string;
+  createdAt: Date | string;
+  currency: string;
+  garage: GarageSettings;
+  id: string;
+  name: string;
+  updatedAt: Date | string;
 }
 
 export interface LabelPreviewDimensions {

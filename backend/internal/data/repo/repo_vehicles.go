@@ -152,7 +152,7 @@ func vehicleActivePredicate() predicate.Entity {
 func vehicleCandidateQuery(db *ent.Client, gid uuid.UUID) *ent.EntityQuery {
 	return db.Entity.Query().Where(
 		entity.HasGroupWith(group.ID(gid)), entity.HasEntityTypeWith(entitytype.IsLocation(false)),
-		entity.QuantityEQ(1), vehicleActivePredicate(), entity.Not(entity.HasVehicleProfile()),
+		entity.QuantityEQ(1), vehicleActivePredicate(), entity.Not(entity.HasVehicleProfile()), entity.Not(entity.HasCableProfile()),
 	)
 }
 
@@ -255,7 +255,11 @@ func (r *GarageRepository) GetVehicle(ctx context.Context, gid, id uuid.UUID, it
 		if err != nil {
 			return VehicleDetail{}, err
 		}
-		out.CanEnable = !stock
+		cable, err := r.db.Entity.Query().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid)), entity.HasCableProfile()).Exist(ctx)
+		if err != nil {
+			return VehicleDetail{}, err
+		}
+		out.CanEnable = !stock && !cable
 	}
 	records, err := countIssueInventory(ctx, r.db, gid, id)
 	if err != nil {

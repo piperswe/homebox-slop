@@ -37,18 +37,28 @@ type (
 	}
 )
 
+// GroupSettings adds server policy to authenticated responses only.
+type GroupSettings struct {
+	repo.Group
+	AdaptiveItemDetail bool `json:"adaptiveItemDetail"`
+}
+
+func (ctrl *V1Controller) groupSettings(group repo.Group, err error) (GroupSettings, error) {
+	return GroupSettings{Group: group, AdaptiveItemDetail: ctrl.config.AdaptiveDetailsEnabled()}, err
+}
+
 // HandleGroupGet godoc
 //
 //	@Summary	Get Group
 //	@Tags		Group
 //	@Produce	json
-//	@Success	200	{object}	repo.Group
+//	@Success	200	{object}	GroupSettings
 //	@Router		/v1/groups [Get]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleGroupGet() errchain.HandlerFunc {
-	fn := func(r *http.Request) (repo.Group, error) {
+	fn := func(r *http.Request) (GroupSettings, error) {
 		auth := services.NewContext(r.Context())
-		return ctrl.repo.Groups.GroupByID(auth, auth.GID)
+		return ctrl.groupSettings(ctrl.repo.Groups.GroupByID(auth, auth.GID))
 	}
 
 	return adapters.Command(fn, http.StatusOK)
@@ -60,21 +70,21 @@ func (ctrl *V1Controller) HandleGroupGet() errchain.HandlerFunc {
 //	@Tags		Group
 //	@Produce	json
 //	@Param		payload	body		repo.GroupUpdate	true	"User Data"
-//	@Success	200		{object}	repo.Group
+//	@Success	200		{object}	GroupSettings
 //	@Router		/v1/groups [Put]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleGroupUpdate() errchain.HandlerFunc {
-	fn := func(r *http.Request, body repo.GroupUpdate) (repo.Group, error) {
+	fn := func(r *http.Request, body repo.GroupUpdate) (GroupSettings, error) {
 		auth := services.NewContext(r.Context())
 
 		ok := ctrl.svc.Currencies.IsSupported(body.Currency)
 		if !ok {
-			return repo.Group{}, validate.NewFieldErrors(
+			return GroupSettings{}, validate.NewFieldErrors(
 				validate.NewFieldError("currency", "currency '"+body.Currency+"' is not supported"),
 			)
 		}
 
-		return ctrl.svc.Group.UpdateGroup(auth, body)
+		return ctrl.groupSettings(ctrl.svc.Group.UpdateGroup(auth, body))
 	}
 
 	return adapters.Action(fn, http.StatusOK)

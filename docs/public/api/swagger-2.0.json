@@ -3694,6 +3694,39 @@
                 }
             }
         },
+        "/v1/entities/{id}/detail-context": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Entities"
+                ],
+                "summary": "Read inventory and authorized profile facts without revealing vehicle identifiers",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ItemDetailContext"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/duplicate": {
             "post": {
                 "security": [
@@ -11148,7 +11181,7 @@
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/repo.Group"
+                            "$ref": "#/definitions/v1.GroupSettings"
                         }
                     }
                 }
@@ -11181,7 +11214,7 @@
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/repo.Group"
+                            "$ref": "#/definitions/v1.GroupSettings"
                         }
                     }
                 }
@@ -21722,6 +21755,196 @@
                 }
             }
         },
+        "repo.DetailInventory": {
+            "type": "object",
+            "properties": {
+                "archived": {
+                    "type": "boolean"
+                },
+                "assetId": {
+                    "type": "string",
+                    "example": "0"
+                },
+                "attachments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ItemAttachment"
+                    }
+                },
+                "children": {
+                    "description": "Child locations (for entities whose entity_type.is_location = true).",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EntitySummary"
+                    }
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "dispositionRecorded": {
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "entityType": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.EntityTypeSummary"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "estimatedMarketValue": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "estimatedMarketValueDate": {
+                    "description": "Estimated Used-Market Value",
+                    "type": "string"
+                },
+                "estimatedMarketValueJustification": {
+                    "type": "string"
+                },
+                "fields": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EntityFieldData"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "imageId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "insured": {
+                    "type": "boolean"
+                },
+                "itemCount": {
+                    "description": "Container-specific (populated when querying locations)",
+                    "type": "number"
+                },
+                "lifetimeWarranty": {
+                    "description": "Warranty",
+                    "type": "boolean"
+                },
+                "location": {
+                    "description": "Location is resolved: this entity's own location, else the nearest\nlocation ancestor. Read-only — write via LocationID.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.EntitySummary"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "locationId": {
+                    "description": "LocationID is set only when this entity has its own location, nil when\ninherited. Same name as the EntityUpdate field so a GET/PUT round trip\ndoesn't pin an inherited location or drop an explicit one.",
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "manufacturer": {
+                    "type": "string"
+                },
+                "matchingAttachmentIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-omitempty": true
+                },
+                "modelNumber": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "notes": {
+                    "description": "Extras",
+                    "type": "string"
+                },
+                "notifyWarrantyExpiration": {
+                    "type": "boolean"
+                },
+                "parent": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.EntitySummary"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "purchaseDate": {
+                    "description": "Purchase",
+                    "type": "string"
+                },
+                "purchaseFrom": {
+                    "type": "string"
+                },
+                "purchasePrice": {
+                    "type": "number"
+                },
+                "quantity": {
+                    "type": "number"
+                },
+                "serialNumber": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "soldDate": {
+                    "description": "Sold",
+                    "type": "string"
+                },
+                "soldNotes": {
+                    "type": "string"
+                },
+                "soldPrice": {
+                    "type": "number"
+                },
+                "soldTo": {
+                    "type": "string"
+                },
+                "syncChildEntityLocations": {
+                    "type": "boolean"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.TagSummary"
+                    }
+                },
+                "thumbnailId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "totalPrice": {
+                    "description": "Active inventory value for this entity's subtree, when computed.",
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "updatedAt": {
+                    "type": "string"
+                },
+                "warrantyDetails": {
+                    "type": "string"
+                },
+                "warrantyExpires": {
+                    "type": "string"
+                }
+            }
+        },
         "repo.DevicePort": {
             "type": "object",
             "properties": {
@@ -25682,6 +25905,49 @@
                 },
                 "type": {
                     "type": "string"
+                }
+            }
+        },
+        "repo.ItemDetailContext": {
+            "type": "object",
+            "properties": {
+                "cableAccess": {
+                    "type": "string",
+                    "enum": [
+                        "disabled",
+                        "denied",
+                        "read",
+                        "write"
+                    ]
+                },
+                "cableRevision": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "canCreateIssue": {
+                    "type": "boolean"
+                },
+                "canSetupCable": {
+                    "type": "boolean"
+                },
+                "garage": {
+                    "$ref": "#/definitions/repo.VehicleDetail"
+                },
+                "identityLocked": {
+                    "type": "boolean"
+                },
+                "item": {
+                    "$ref": "#/definitions/repo.DetailInventory"
+                },
+                "profile": {
+                    "type": "string",
+                    "enum": [
+                        "ordinary",
+                        "vehicle",
+                        "cable",
+                        "conflict"
+                    ]
                 }
             }
         },
@@ -32159,6 +32425,41 @@
                     "type": "integer",
                     "maximum": 100,
                     "minimum": 1
+                }
+            }
+        },
+        "v1.GroupSettings": {
+            "type": "object",
+            "properties": {
+                "adaptiveItemDetail": {
+                    "type": "boolean"
+                },
+                "cablesEnabled": {
+                    "type": "boolean"
+                },
+                "contactDetails": {
+                    "type": "string"
+                },
+                "contactMessage": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "garage": {
+                    "$ref": "#/definitions/repo.GarageSettings"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
                 }
             }
         },
