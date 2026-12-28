@@ -1020,7 +1020,7 @@ test("entity type location conversions discard hidden templates and keep literal
 
   await page.getByRole("main").getByRole("button", { name: "Create", exact: true }).click();
   const create = page.getByRole("dialog", { name: "Create Entity Type" });
-  await create.getByLabel("Name", { exact: true }).fill("menu.home");
+  await create.getByRole("textbox", { name: /^Name(?: |$)/ }).fill("menu.home");
   await create.getByRole("combobox", { name: "Template (Optional)" }).click();
   await page.getByRole("option", { name: template.name }).click();
   await toggle.check();
@@ -1039,7 +1039,7 @@ test("entity-type submission is single-flight and a refresh retry leaves a reope
   await page.goto("/collection/entity-types");
   const open = page.getByRole("main").getByRole("button", { name: "Create", exact: true });
   const dialog = page.getByRole("dialog", { name: "Create Entity Type" });
-  const name = dialog.getByLabel("Name", { exact: true });
+  const name = dialog.getByRole("textbox", { name: /^Name(?: |$)/ });
   const save = dialog.getByRole("button", { name: "Create", exact: true });
   const started = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
