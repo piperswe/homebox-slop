@@ -24,7 +24,7 @@ type SortableValue = Pick<ValueItem, "name" | "value" | "asOf">;
 export type InventoryRow = SortableValue & {
   key: string;
   item: ValueItem;
-  includesSubItems: boolean;
+  kind: "single" | "item-only" | "with-sub-items";
 };
 
 export type Index = {
@@ -113,24 +113,26 @@ export function filterItems(index: Index, filters: Filters): ValueItem[] {
 // Expand only for display. Totals and CSV use the matching item records.
 export function inventoryRows(items: ValueItem[], sort: Filters["sort"]): InventoryRow[] {
   return items
-    .flatMap(item => {
+    .flatMap<InventoryRow>(item => {
+      const rollup = item.withSubItems;
+      const split = rollup != null && (item.value ?? null) !== (rollup.value ?? null);
       const own: InventoryRow = {
         key: `${item.id}:own`,
         item,
         name: item.name,
         value: item.value,
         asOf: item.asOf,
-        includesSubItems: false,
+        kind: split ? "item-only" : "single",
       };
-      if (!item.withSubItems) return [own];
+      if (!split) return [own];
       return [
         own,
         {
           ...own,
           key: `${item.id}:with-sub-items`,
-          value: item.withSubItems.value,
+          value: rollup.value,
           asOf: "",
-          includesSubItems: true,
+          kind: "with-sub-items",
         },
       ];
     })
