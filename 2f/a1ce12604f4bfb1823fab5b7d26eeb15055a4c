@@ -1,0 +1,20 @@
+backend/internal/core/services/service_garage_receipt_identity_test.go
+  h_cb7f8177e9a94f 1-74
+backend/internal/data/ent/garagecommandreceipt/garagecommandreceipt.go
+  h_cb7f8177e9a94f 34-35,60,142-146,157
+backend/internal/data/ent/garagecommandreceipt/where.go
+  h_cb7f8177e9a94f 99-103,549-568,574
+backend/internal/data/ent/schema/garage_command_receipt.go
+  h_cb7f8177e9a94f 5-6,9,17,28,32-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2fa1ce12604f4bfb1823fab5b7d26eeb15055a4c",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
