@@ -1,0 +1,60 @@
+frontend/test/e2e/label-template-scope.browser.spec.ts
+  s_63cfe4bc05be83::t_73ffa513618b7c 2-3,30-36,42-43,47,259-395
+frontend/test/e2e/label-batch.browser.spec.ts
+  s_63cfe4bc05be83::t_73ffa513618b7c 122-214
+  s_63cfe4bc05be83::t_80edd24f847d3f 215-217
+  s_cafde2c0a278cb::t_4022a00a4adc86 2,218-219
+frontend/composables/use-label-queue.ts
+  s_63cfe4bc05be83::t_ee48459f404cb4 4-5
+frontend/pages/reset-password.vue
+  s_63cfe4bc05be83::t_cc191bd9599fb5 26-27,37-41,50-52,55-69,71-87,126-131
+frontend/test/e2e/label-queue.browser.spec.ts
+  s_63cfe4bc05be83::t_df6f2c0131c013 317,325-332,478-532
+frontend/pages/label-templates/queue.vue
+  s_63cfe4bc05be83::t_ee48459f404cb4 14,26,56-57,59,65,71-72,96,99-102,106,112-115,117-123,131-136,144,146,148-166,169-170,174-179,192,198,217,237-243,247-255,260
+frontend/lib/api/classes/label-templates.ts
+  s_63cfe4bc05be83::t_4923852a5e0df0 57-58,70-71
+frontend/test/e2e/oauth-state-safety.browser.spec.ts
+  s_63cfe4bc05be83::t_29554513fc8988 386-445
+frontend/locales/en.json
+  s_63cfe4bc05be83::t_cc191bd9599fb5 3075,3080,3628-3630,3803
+  s_63cfe4bc05be83::t_f01a8e78b87f1e 4530
+  s_63cfe4bc05be83::t_4923852a5e0df0 3866-3868
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_63cfe4bc05be83::t_df6f2c0131c013 1201-1204,1221-1224,1229
+  s_63cfe4bc05be83::t_29554513fc8988 1132-1133,1146-1147,1160,1171-1197,1205-1220,1226-1228,1231-1233
+  s_63cfe4bc05be83::t_2a366b6df2032c 1090-1131,1134-1145,1148-1159,1161-1170,1198,1230,1234
+  s_63cfe4bc05be83::t_25fa25b19af440 1199-1200,1225
+frontend/pages/reports/label-generator.vue
+  s_63cfe4bc05be83::t_4923852a5e0df0 14-15,34-39,52-54,62-68,70-72,74-77,79,81-83,86,90-100,102-103,105-118,120-126,128-135,137,139-142,161-164,183-188,208,212,245,250
+frontend/layouts/default.vue
+  s_63cfe4bc05be83::t_dc310123675238 187,335-336,363,623,625-626,628-660,662-664,666,668,750,753-769
+frontend/pages/label-templates/batch.vue
+  s_63cfe4bc05be83::t_e635556ab4f3df 34,215-231,331,356-358,364,389-394,708-714,719
+frontend/pages/label-templates/index.vue
+  s_63cfe4bc05be83::t_4a41d0915884d5 36-39,50,79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fbe4c1e67a28aa1d71f7d9245210c5ce728a944c",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_cafde2c0a278cb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be53-f8ce-76d1-a322-bf6c4c7f4872",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
