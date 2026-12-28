@@ -1,0 +1,18 @@
+frontend/lib/scan/bulk-move.test.ts
+  h_cb7f8177e9a94f 3,93-141
+frontend/lib/scan/bulk-move.ts
+  h_cb7f8177e9a94f 29-34,61
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  h_cb7f8177e9a94f 756-851
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "671b1692c8119bfec31f86d1029f080e23e05a4b",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
