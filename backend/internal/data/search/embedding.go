@@ -467,12 +467,18 @@ func (e *EmbeddingEngine) Rank(ctx context.Context, gid uuid.UUID, query string)
 		return vectorPred, vecIDs, nil
 	}
 
-	exactIDs, exactErr := e.findExactMatches(ctx, gid, trimmed)
-	if exactErr != nil {
-		log.Warn().Err(exactErr).Msg("embedding search: exact match lookup failed")
-		exactIDs = nil
+	combinedPred := entity.Or(vectorPred, dbPred)
+	var exactIDs []uuid.UUID
+	if exactPred := e.exactMatchPredicate(ctx, gid, trimmed); exactPred != nil {
+		combinedPred = entity.Or(exactPred, combinedPred)
+		exact, err := e.db.Entity.Query().Where(exactPred).
+			Order(ent.Asc(entity.FieldName), ent.Asc(entity.FieldID)).Limit(e.maxHits).IDs(ctx)
+		if err != nil {
+			log.Warn().Err(err).Msg("embedding search: exact match lookup failed")
+		} else {
+			exactIDs = exact
+		}
 	}
-	combinedPred := entity.Or(entity.IDIn(exactIDs...), vectorPred, dbPred)
 	ranked := e.buildTieredRanking(ctx, gid, groupCache, qvec, exactIDs, vecIDs, dbPred)
 	return combinedPred, ranked, nil
 }
@@ -531,6 +537,10 @@ func (e *EmbeddingEngine) buildTieredRanking(ctx context.Context, gid uuid.UUID,
 		}
 	}
 
+	if len(ranked) >= e.maxHits {
+		return ranked[:e.maxHits]
+	}
+
 	// Tier 3: score all eligible keyword-only candidates before applying maxHits.
 	kwIDs, kwErr := e.db.Entity.Query().
 		Where(entity.HasGroupWith(group.ID(gid)), dbPred).
@@ -575,7 +585,7 @@ func (e *EmbeddingEngine) buildTieredRanking(ctx context.Context, gid uuid.UUID,
 	return ranked
 }
 
-func (e *EmbeddingEngine) findExactMatches(ctx context.Context, gid uuid.UUID, query string) ([]uuid.UUID, error) {
+func (e *EmbeddingEngine) exactMatchPredicate(ctx context.Context, gid uuid.UUID, query string) predicate.Entity {
 	query = strings.TrimSpace(query)
 	if strings.HasPrefix(query, `"`) {
 		if tokens := Tokenize(query); len(tokens) == 1 {
@@ -584,7 +594,7 @@ func (e *EmbeddingEngine) findExactMatches(ctx context.Context, gid uuid.UUID, q
 	}
 	folded := textutils.Fold(query)
 	if folded == "" {
-		return nil, nil
+		return nil
 	}
 
 	eqFold := func(col string) func(*entsql.Selector) {
@@ -606,17 +616,14 @@ func (e *EmbeddingEngine) findExactMatches(ctx context.Context, gid uuid.UUID, q
 		}
 	}
 
-	return e.db.Entity.Query().
-		Where(
-			entity.HasGroupWith(group.ID(gid)),
-			entity.Or(
-				predicate.Entity(eqFold(entity.FieldName)),
-				predicate.Entity(eqFold(entity.FieldModelNumber)),
-				predicate.Entity(eqFold(entity.FieldSerialNumber)),
-			),
-		).
-		Order(ent.Asc(entity.FieldName), ent.Asc(entity.FieldID)).
-		IDs(ctx)
+	return entity.And(
+		entity.HasGroupWith(group.ID(gid)),
+		entity.Or(
+			predicate.Entity(eqFold(entity.FieldName)),
+			predicate.Entity(eqFold(entity.FieldModelNumber)),
+			predicate.Entity(eqFold(entity.FieldSerialNumber)),
+		),
+	)
 }
 
 // --- Indexing worker ---------------------------------------------------------

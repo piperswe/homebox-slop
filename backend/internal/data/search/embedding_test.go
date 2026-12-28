@@ -391,6 +391,8 @@ func TestEmbeddingHybridPredicateIncludesQuotedExactMatch(t *testing.T) {
 	grp, typ := newTestFixture(t, db)
 	exact, err := db.Entity.Create().SetName("Power Tool").SetGroup(grp).SetEntityType(typ).Save(ctx)
 	require.NoError(t, err)
+	otherExact, err := db.Entity.Create().SetName("POWER TOOL").SetGroup(grp).SetEntityType(typ).Save(ctx)
+	require.NoError(t, err)
 	keyword, err := db.Entity.Create().SetName("Keyword match").SetDescription("Bench power tool accessories").SetGroup(grp).SetEntityType(typ).Save(ctx)
 	require.NoError(t, err)
 	vector, err := db.Entity.Create().SetName("Semantic match").SetGroup(grp).SetEntityType(typ).Save(ctx)
@@ -398,7 +400,7 @@ func TestEmbeddingHybridPredicateIncludesQuotedExactMatch(t *testing.T) {
 	provider := &fakeEmbedProvider{
 		name: "fake", model: fakeEmbedModel, dims: 2, maxBatch: 32,
 		vecFor: func(value string) []float32 {
-			if strings.HasPrefix(value, "Name: Power Tool") || strings.HasPrefix(value, "Name: Keyword match") {
+			if strings.HasPrefix(strings.ToLower(value), "name: power tool") || strings.HasPrefix(value, "Name: Keyword match") {
 				return []float32{0, 1}
 			}
 			return []float32{1, 0}
@@ -412,10 +414,10 @@ func TestEmbeddingHybridPredicateIncludesQuotedExactMatch(t *testing.T) {
 
 	predicate, ranked, err := engine.Rank(ctx, grp.ID, `" pówer tool "`)
 	require.NoError(t, err)
-	require.Equal(t, []uuid.UUID{exact.ID}, ranked)
+	require.Equal(t, []uuid.UUID{otherExact.ID}, ranked)
 	visible, err := db.Entity.Query().Where(entity.HasGroupWith(group.ID(grp.ID)), predicate).IDs(ctx)
 	require.NoError(t, err)
-	require.ElementsMatch(t, []uuid.UUID{exact.ID, keyword.ID, vector.ID}, visible)
+	require.ElementsMatch(t, []uuid.UUID{exact.ID, otherExact.ID, keyword.ID, vector.ID}, visible)
 }
 
 func TestEmbeddingLocationPathFollowsOverrideFromParentlessItem(t *testing.T) {

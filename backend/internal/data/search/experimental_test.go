@@ -49,7 +49,7 @@ func TestExperimentalHybridScopePrivacyAndFallback(t *testing.T) {
 		}
 		return []float32{0, 1}
 	}}
-	e := newEmbeddingEngineWithProvider(prov, config.EmbeddingConf{Experimental: true, ExperimentalStrategy: "legacy", Hybrid: true, MinScore: -1, MaxHits: 1, IdentityWeight: .6, LexicalWeight: 1.2, SemanticWeight: 1}, db, nil, false)
+	e := newEmbeddingEngineWithProvider(prov, config.EmbeddingConf{Experimental: true, ExperimentalStrategy: privacyTestLegacyStrategy, Hybrid: true, MinScore: -1, MaxHits: 1, IdentityWeight: .6, LexicalWeight: 1.2, SemanticWeight: 1}, db, nil, false)
 	t.Cleanup(func() { _ = e.Close() })
 	require.NoError(t, e.ReindexGroup(ctx, g.ID))
 	docs := strings.Join(prov.docTexts, "\n")
@@ -158,13 +158,13 @@ func TestExperimentalCustomNativeDimensions(t *testing.T) {
 	item, err := db.Entity.Create().SetName("Camera").SetGroup(g).SetEntityType(et).Save(ctx)
 	require.NoError(t, err)
 	prov := &fakeEmbedProvider{name: "fake", model: "custom-native", dims: 0, maxBatch: 4, minScore: .2, vecFor: func(string) []float32 { return []float32{1, 0, 0} }}
-	for _, strategy := range []string{"legacy", "recommended"} {
+	for _, strategy := range []string{privacyTestLegacyStrategy, "recommended"} {
 		e := newEmbeddingEngineWithProvider(prov, config.EmbeddingConf{Experimental: true, ExperimentalStrategy: strategy, MinScore: -1, SemanticWeight: 2, MaxHits: 10, IdentityWeight: .5}, db, nil, false)
 		require.NoError(t, e.ReindexGroup(ctx, g.ID))
 		cache, err := e.loadGroupCache(ctx, g.ID)
 		require.NoError(t, err)
 		want := 3
-		if strategy == "legacy" {
+		if strategy == privacyTestLegacyStrategy {
 			want = 6
 		}
 		require.Len(t, cache.byID[item.ID], want)
