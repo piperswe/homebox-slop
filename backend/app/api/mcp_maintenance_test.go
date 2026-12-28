@@ -25,7 +25,7 @@ func TestMCPMaintenanceWorkflow(t *testing.T) {
 	item := o.item("Filter", o.location("Hall", uuid.Nil))
 	create := func() uuid.UUID {
 		return o.create("items_maintenance_create", map[string]any{
-			"id": item, "name": "Replace", "scheduledDate": "2024-01-03", "cost": 12.5, keyDescription: "Size A",
+			"id": item, "name": "Replace", dayKey: "2024-01-03", "cost": 12.5, keyDescription: "Size A",
 		})
 	}
 	first, second := create(), create()
@@ -178,7 +178,7 @@ func TestMCPMaintenancePatchKeepsEntryIdentityAndStatus(t *testing.T) {
 func TestMCPMaintenanceConcurrentPartialChanges(t *testing.T) {
 	o := newMCPOwner(t)
 	item := o.item("Concurrent maintenance fixture", uuid.Nil)
-	id := o.create("items_maintenance_create", map[string]any{"id": item, "name": "Scheduled service", "scheduledDate": "2026-03-16"})
+	id := o.create("items_maintenance_create", map[string]any{"id": item, "name": "Scheduled service", dayKey: "2026-03-16"})
 	start := make(chan struct{})
 	results := make(chan string, 2)
 	for _, fields := range []map[string]any{{"id": id, "name": "Renamed service"}, {"id": id, "cost": 125}} {
