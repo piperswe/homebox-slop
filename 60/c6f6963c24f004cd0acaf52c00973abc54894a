@@ -1,0 +1,21 @@
+frontend/components/Garage/PartsPanel.vue
+  s_76c863c6f885fe::t_16941d450e3e1d 237,286-288
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_76c863c6f885fe::t_b0ba3f81a8ec89 431
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "60c6f6963c24f004cd0acaf52c00973abc54894a",
+  "prompts": {},
+  "sessions": {
+    "s_76c863c6f885fe": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bb53-d801-73b3-8b84-49646dd02c76",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
