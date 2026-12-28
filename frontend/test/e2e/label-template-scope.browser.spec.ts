@@ -164,3 +164,87 @@ test("renaming a template invalidates the list without a document reload", async
   await expect(page.getByText("Original fixture template name", { exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.dataset.labelScopeDocument)).toBe(documentMarker);
 });
+
+test("item and location label downloads handle a removed default and a pending render", async ({ page, request }) => {
+  const account = await owner(request);
+  const headers = { ...account.headers, "X-Tenant": account.tenant };
+  const name = "Printable label fixture";
+  const labelTemplate = await template(request, account.headers, account.tenant, name);
+  const types = (await (await request.get("/api/v1/entity-types", { headers })).json()) as {
+    id: string;
+    isLocation: boolean;
+  }[];
+  async function create(name: string, entityTypeId: string) {
+    const response = await request.post("/api/v1/entities", { headers, data: { name, quantity: 1, entityTypeId } });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return (await response.json()).id as string;
+  }
+  const locationId = await create("Label download shelf", types.find(type => type.isLocation)!.id);
+  const itemId = await create("Label download item", types.find(type => !type.isLocation)!.id);
+  const saveDefault = async (defaultTemplateId: string) => {
+    const result = await request.put("/api/v1/users/self/settings", { headers, data: { defaultTemplateId } });
+    expect(result.ok(), await result.text()).toBeTruthy();
+  };
+  const deletedTemplate = await template(request, account.headers, account.tenant, "Stale selected label");
+  await saveDefault(deletedTemplate);
+  await expect((await request.delete(`/api/v1/label-templates/${deletedTemplate}`, { headers })).ok()).toBeTruthy();
+  await setSessionCookies(page, account.session);
+
+  const more = page.getByRole("button", { name: "More print options" });
+  const download = page.getByRole("menuitem", { name: "Download label as PNG" });
+  let count = 0;
+  let downloading = false;
+  const started = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  await page.route("**/api/v1/label-templates/*/render*", async route => {
+    expect(route.request().url()).not.toContain(deletedTemplate);
+    if (!downloading) return route.continue();
+    count++;
+    expect(route.request().url()).toContain(`/label-templates/${labelTemplate}/render`);
+    if (route.request().url().endsWith("/render-locations")) {
+      await route.fulfill({ status: 500 });
+      return;
+    }
+    started.resolve();
+    await release.promise;
+    await route.fulfill({
+      contentType: "image/png",
+      body: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg==",
+        "base64"
+      ),
+    });
+  });
+  await page.goto(`/item/${itemId}`);
+  await more.click();
+  await download.click();
+  await expect(page.getByRole("dialog", { name: "Print Label" })).toBeVisible();
+  expect(count).toBe(0);
+
+  await saveDefault(labelTemplate);
+  await page.goto(`/item/${itemId}`);
+  await expect(more).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  downloading = true;
+  await more.click();
+  await download.click();
+  try {
+    await started.promise;
+    await expect(more).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Print label", exact: true })).toBeDisabled();
+    const downloaded = page.waitForEvent("download");
+    release.resolve();
+    expect((await downloaded).suggestedFilename()).toBe(`label-${itemId}.png`);
+  } finally {
+    release.resolve();
+  }
+
+  await page.goto(`/location/${locationId}`);
+  await expect(more).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await more.click();
+  await download.click();
+  await expect(page.getByText("Failed to render label", { exact: true })).toBeVisible();
+  await expect(more).toBeEnabled();
+  expect(count).toBe(2);
+});

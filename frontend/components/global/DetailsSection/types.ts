@@ -1,3 +1,5 @@
+import { validDate } from "../../../composables/utils";
+
 export type StringLike = string | number | boolean;
 
 type BaseDetail = {
@@ -44,14 +46,17 @@ export function filterZeroValues(details: Details): Details {
     switch (detail.type) {
       case "date":
         return validDate(detail.text);
-      case "currency":
-        return !!detail.text;
+      case "currency": {
+        const amount = Number(detail.text);
+        return Number.isFinite(amount) && amount !== 0;
+      }
       case "link":
         return !!detail.text && !!detail.href;
       case undefined:
       case "text":
       case "markdown":
-        return detail.text !== null && detail.text !== "" && detail.text !== undefined;
+        if (typeof detail.text === "number") return Number.isFinite(detail.text) && detail.text !== 0;
+        return Boolean(detail.text);
       default:
         console.warn("Unknown detail type (this should never happen)", detail);
         return false;

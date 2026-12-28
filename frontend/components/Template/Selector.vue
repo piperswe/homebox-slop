@@ -32,13 +32,15 @@
       </span>
     </PopoverAnchor>
     <PopoverContent class="w-72 p-0" align="end">
-      <Command :ignore-filter="true">
+      <Command :ignore-filter="true" :model-value="selectedId">
         <CommandInput
           v-model="search"
           :placeholder="$t('components.template.selector.search')"
           :display-value="_ => ''"
         />
-        <CommandEmpty>{{ $t("components.template.selector.not_found") }}</CommandEmpty>
+        <p v-if="!filteredTemplates.length" class="py-6 text-center text-sm" role="status">
+          {{ $t("components.template.selector.not_found") }}
+        </p>
         <CommandList>
           <CommandGroup>
             <CommandItem
@@ -56,9 +58,9 @@
               </div>
             </CommandItem>
           </CommandGroup>
-          <CommandSeparator v-if="value" />
-          <CommandGroup v-if="value">
-            <CommandItem v-if="value" value="clear-selection" @select="clearSelection">
+          <CommandSeparator v-if="showClear && filteredTemplates.length" />
+          <CommandGroup v-if="showClear">
+            <CommandItem value="clear-selection" @select="clearSelection">
               <div class="flex w-full">
                 {{ $t("components.template.selector.clear") }}
               </div>
@@ -81,13 +83,15 @@
         </Button>
       </PopoverTrigger>
       <PopoverContent class="w-[--reka-popper-anchor-width] p-0">
-        <Command :ignore-filter="true">
+        <Command :ignore-filter="true" :model-value="selectedId">
           <CommandInput
             v-model="search"
             :placeholder="$t('components.template.selector.search')"
             :display-value="_ => ''"
           />
-          <CommandEmpty>{{ $t("components.template.selector.not_found") }}</CommandEmpty>
+          <p v-if="!filteredTemplates.length" class="py-6 text-center text-sm" role="status">
+            {{ $t("components.template.selector.not_found") }}
+          </p>
           <CommandList>
             <CommandGroup>
               <CommandItem
@@ -105,8 +109,8 @@
                 </div>
               </CommandItem>
             </CommandGroup>
-            <CommandSeparator />
-            <CommandItem v-if="value" value="clear-selection" @select="clearSelection">
+            <CommandSeparator v-if="showClear && filteredTemplates.length" />
+            <CommandItem v-if="showClear" value="clear-selection" @select="clearSelection">
               <X :class="cn('mr-2 h-4 w-4')" />
               <div class="flex w-full">
                 <span class="text-destructive">{{ $t("components.template.selector.clear") }}</span>
@@ -125,7 +129,6 @@
   import { Button } from "~/components/ui/button";
   import {
     Command,
-    CommandEmpty,
     CommandGroup,
     CommandInput,
     CommandItem,
@@ -153,6 +156,7 @@
   const search = ref("");
   const id = useId();
   const value = useVModel(props, "modelValue", emit);
+  const selectedId = computed(() => value.value?.id ?? "");
 
   const api = useUserApi();
 
@@ -168,9 +172,6 @@
     if (value.value?.id !== template.id) {
       value.value = template;
       emit("template-selected", template);
-    } else {
-      value.value = null;
-      emit("template-selected", null);
     }
     open.value = false;
   }
@@ -182,9 +183,11 @@
     open.value = false;
   }
 
+  const query = computed(() => search.value.trim());
+  const showClear = computed(() => !!value.value && !query.value);
   const filteredTemplates = computed(() => {
     if (!templates.value) return [];
-    const filtered = fuzzysort.go(search.value, templates.value, { key: "name", all: true }).map(i => i.obj);
+    const filtered = fuzzysort.go(query.value, templates.value, { key: "name", all: true }).map(i => i.obj);
     return filtered;
   });
 
