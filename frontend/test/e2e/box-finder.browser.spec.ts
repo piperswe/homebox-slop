@@ -584,6 +584,12 @@ test("AR Scanner maps the card border box to perspective corners and falls back 
     { x: 395, y: 275 },
     { x: 200, y: 263 },
   ];
+  const crossed = [
+    { x: 100, y: 100 },
+    { x: 300, y: 100 },
+    { x: 100, y: 300 },
+    { x: 300, y: 300 },
+  ];
   const collinear = [
     { x: 110, y: 100 },
     { x: 410, y: 100 },
@@ -591,7 +597,7 @@ test("AR Scanner maps the card border box to perspective corners and falls back 
     { x: 145, y: 100 },
   ];
   await page.addInitScript(
-    ({ perspective, collinear, locationId }) => {
+    ({ perspective, collinear, crossed, locationId }) => {
       const NativeWorker = window.Worker;
       window.Worker = class extends NativeWorker {
         constructor(url: string | URL, options?: WorkerOptions) {
@@ -599,7 +605,8 @@ test("AR Scanner maps the card border box to perspective corners and falls back 
             super(url, options);
             return;
           }
-          const corners = sessionStorage.getItem("ar-test-collinear") ? collinear : perspective;
+          const testQuad = sessionStorage.getItem("ar-test-quad");
+          const corners = testQuad === "collinear" ? collinear : testQuad === "crossed" ? crossed : perspective;
           const minX = Math.min(...corners.map(point => point.x));
           const minY = Math.min(...corners.map(point => point.y));
           const frame = {
@@ -635,7 +642,7 @@ test("AR Scanner maps the card border box to perspective corners and falls back 
         }
       };
     },
-    { perspective, collinear, locationId }
+    { perspective, collinear, crossed, locationId }
   );
   const card = page.locator("div[style*='transform-origin']").filter({
     has: page.getByText(locationName, { exact: true }),
@@ -678,11 +685,19 @@ test("AR Scanner maps the card border box to perspective corners and falls back 
   expect(geometry.box.x).toBeCloseTo(Math.min(...geometry.points.map(point => point.x)), 1);
   expect(geometry.box.bottom).toBeCloseTo(Math.max(...geometry.points.map(point => point.y)), 1);
 
-  await page.evaluate(() => sessionStorage.setItem("ar-test-collinear", "yes"));
+  await page.evaluate(() => sessionStorage.setItem("ar-test-quad", "collinear"));
   await page.reload();
   await expect(card).toBeVisible({ timeout: 15_000 });
   await expect(card).toHaveCSS("transform", /^matrix\(/);
   const flat = (await card.boundingBox())!;
   expect(flat.x + flat.width / 2).toBeCloseTo(260, 1);
   expect(flat.y).toBeCloseTo(108, 1);
+
+  await page.evaluate(() => sessionStorage.setItem("ar-test-quad", "crossed"));
+  await page.reload();
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(card).toHaveCSS("transform", /^matrix\(/);
+  const crossedFallback = (await card.boundingBox())!;
+  expect(crossedFallback.x + crossedFallback.width / 2).toBeCloseTo(200, 1);
+  expect(crossedFallback.y).toBeCloseTo(308, 1);
 });

@@ -157,7 +157,8 @@ function computePose(corners: Point2D[]): Pose3D {
   return { centerX, centerY, rotateZ, rotateX, rotateY, scale };
 }
 
-function isConvexQuad(points: readonly Point2D[]): boolean {
+export function isConvexQuad(points: readonly Point2D[]): boolean {
+  if (points.length !== 4) return false;
   let orientation = 0;
   for (let i = 0; i < points.length; i++) {
     const a = points[i]!;

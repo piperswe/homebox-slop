@@ -126,7 +126,7 @@
   import { useResizeObserver, useWindowSize } from "@vueuse/core";
   import { useI18n } from "vue-i18n";
   import type { EntityData, Pose3D, Point2D } from "@/composables/use-barcode-detector";
-  import { solveHomography, homographyToMatrix3d } from "@/composables/use-barcode-detector";
+  import { solveHomography, homographyToMatrix3d, isConvexQuad } from "@/composables/use-barcode-detector";
   import { isLinearFormat } from "~~/lib/scan/classify";
   import { Badge } from "@/components/ui/badge";
   import { Skeleton } from "@/components/ui/skeleton";
@@ -185,7 +185,7 @@
 
     // Linear (1D) barcodes have thin/collinear quads whose vertical height does not
     // represent a square perspective plane; always position their cards flat below.
-    if ((props.format && isLinearFormat(props.format)) || corners.length < 4 || !w || !h) {
+    if ((props.format && isLinearFormat(props.format)) || !isConvexQuad(corners) || !w || !h) {
       return flatPosition();
     }
 
