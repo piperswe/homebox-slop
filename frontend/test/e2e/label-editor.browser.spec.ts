@@ -25,15 +25,15 @@ async function apiToken(page: Page): Promise<string> {
 async function createTemplate(
   page: Page,
   token: string,
-  canvasData: Record<string, unknown> = { version: "6.0.0", objects: [] }
+  canvasData: Record<string, unknown> = { version: "6.0.0", objects: [] },
+  dimensions = { width: 62, height: 29 }
 ): Promise<string> {
   const res = await page.request.post("/api/v1/label-templates", {
     headers: { Authorization: token },
     data: {
       name: `e2e tool rail ${Date.now()}`,
       description: "",
-      width: 62,
-      height: 29,
+      ...dimensions,
       dpi: 300,
       isShared: false,
       outputFormat: "png",
@@ -91,14 +91,20 @@ test.describe("label template editor", () => {
     await expect(rulers).toHaveCount(2);
     const canvas = await page.locator("canvas.lower-canvas").elementHandle();
     expect(canvas).not.toBeNull();
-    const boxes = await rulers.evaluateAll(axes => axes.map(axis => {
-      const viewport = axis.getBoundingClientRect();
-      return Array.from(axis.querySelectorAll("text"), label => {
-        const glyph = label.getBoundingClientRect();
-        return glyph.left >= viewport.left - 0.5 && glyph.right <= viewport.right + 0.5 &&
-          glyph.top >= viewport.top - 0.5 && glyph.bottom <= viewport.bottom + 0.5;
-      });
-    }));
+    const boxes = await rulers.evaluateAll(axes =>
+      axes.map(axis => {
+        const viewport = axis.getBoundingClientRect();
+        return Array.from(axis.querySelectorAll("text"), label => {
+          const glyph = label.getBoundingClientRect();
+          return (
+            glyph.left >= viewport.left - 0.5 &&
+            glyph.right <= viewport.right + 0.5 &&
+            glyph.top >= viewport.top - 0.5 &&
+            glyph.bottom <= viewport.bottom + 0.5
+          );
+        });
+      })
+    );
     for (const axis of boxes) {
       expect(axis.length).toBeGreaterThan(1);
       expect(axis.every(Boolean)).toBe(true);
@@ -109,7 +115,9 @@ test.describe("label template editor", () => {
     for (let step = 0; step < 20 && (await zoomOut.isEnabled()); step++) await zoomOut.click();
     await expect(zoomOut).toBeDisabled();
     for (const axis of await rulers.all()) {
-      const positions = await axis.locator("text").evaluateAll(labels => labels.map(label => label.getBoundingClientRect().toJSON()));
+      const positions = await axis
+        .locator("text")
+        .evaluateAll(labels => labels.map(label => label.getBoundingClientRect().toJSON()));
       expect(positions.length).toBeGreaterThan(0);
       for (let index = 1; index < positions.length; index++) {
         const previous = positions[index - 1];
@@ -124,6 +132,42 @@ test.describe("label template editor", () => {
     await rulerToggle.check();
     await expect(rulers).toHaveCount(2);
     expect(await canvas!.evaluate(element => element === document.querySelector("canvas.lower-canvas"))).toBe(true);
+  });
+
+  test("ruler labels fit short and tall template bounds", async ({ page }) => {
+    const tall = await createTemplate(page, token, {}, { width: 8, height: 1000 });
+    try {
+      await page.goto(`/label-templates/${tall}/edit`);
+      await page
+        .getByRole("group", { name: "Units", exact: true })
+        .getByRole("button", { name: "mm", exact: true })
+        .click();
+      await page.getByRole("button", { name: "100%", exact: true }).click();
+      const vertical = page.locator('[data-ruler-axis="vertical"]');
+      const last = vertical.locator("text").filter({ hasText: /^1000$/ });
+      await expect(last).toHaveCount(1);
+      expect(
+        await last.evaluate(label => {
+          const axis = label.closest("svg")!.getBoundingClientRect();
+          const glyph = label.getBoundingClientRect();
+          return glyph.right <= axis.right && glyph.bottom <= axis.bottom;
+        })
+      ).toBe(true);
+
+      const zoomOut = page.getByRole("button", { name: "Zoom out", exact: true });
+      for (let step = 0; step < 20 && (await zoomOut.isEnabled()); step++) await zoomOut.click();
+      await expect(zoomOut).toBeDisabled();
+      const horizontal = page.locator('[data-ruler-axis="horizontal"]');
+      const zero = horizontal.locator("text").filter({ hasText: /^0$/ });
+      await expect(zero).toHaveCount(1);
+      expect(
+        await zero.evaluate(
+          label => label.getBoundingClientRect().right <= label.closest("svg")!.getBoundingClientRect().right
+        )
+      ).toBe(true);
+    } finally {
+      await page.request.delete(`/api/v1/label-templates/${tall}`, { headers: { Authorization: token } });
+    }
   });
 
   test("a truly blank template keeps the first edit undoable and ignores control-focused Delete", async ({ page }) => {

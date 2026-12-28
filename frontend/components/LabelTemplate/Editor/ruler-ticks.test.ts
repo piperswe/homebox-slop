@@ -22,6 +22,8 @@ it("rejects invalid dimensions per axis and bounds the tick count", () => {
 });
 
 it("keeps legible labels at small zoom without stacking or clipping", () => {
+  const short = rulerTicks(8, 7.5, "metric");
+  expect(rulerLabels(short, 7.5, false)).toMatchObject([{ text: "0", position: 1 }]);
   const imperial = rulerTicks(0.75 * 25.4, 18, "imperial");
   expect(rulerLabels(imperial, 18, false)).toMatchObject([{ text: "0", position: 1 }]);
   const horizontal = rulerLabels(rulerTicks(30, 28.35, "metric"), 28.35, false);

@@ -2,7 +2,8 @@
   import { onMounted, onBeforeUnmount, watch, nextTick } from "vue";
   import { ActiveSelection, Canvas, IText, Textbox, Rect, Line, Group, FabricImage, FabricObject } from "fabric";
   import type { AlignTarget } from "./ToolRail.vue";
-  import LabelTemplateEditorRuler, { RULER_SIZE, type RulerUnit } from "./Ruler.vue";
+  import LabelTemplateEditorRuler from "./Ruler.vue";
+  import { RULER_SIZE, type RulerUnit } from "./ruler-ticks";
   import { MM_TO_PX, type LabelBorder } from "./label-border";
   import {
     applyTextFrame,

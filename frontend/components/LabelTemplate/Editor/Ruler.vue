@@ -1,49 +1,32 @@
-<script lang="ts">
-export type RulerUnit = "metric" | "imperial";
-
-// Thickness of the rulers in pixels
-export const RULER_SIZE = 20;
-</script>
-
 <script setup lang="ts">
-import { rulerTicks, rulerLabels } from "./ruler-ticks";
-const props = withDefaults(
-  defineProps<{
-    width: number; // in mm
-    height: number; // in mm
-    pixelWidth: number; // canvas width in pixels
-    pixelHeight: number; // canvas height in pixels
-    unit?: RulerUnit;
-    visible?: boolean;
-  }>(),
-  {
-    unit: "metric",
-    visible: true,
-  },
-);
+  import { RULER_SIZE, rulerTicks, rulerLabels, type RulerUnit } from "./ruler-ticks";
+  const props = withDefaults(
+    defineProps<{
+      width: number; // in mm
+      height: number; // in mm
+      pixelWidth: number; // canvas width in pixels
+      pixelHeight: number; // canvas height in pixels
+      unit?: RulerUnit;
+      visible?: boolean;
+    }>(),
+    {
+      unit: "metric",
+      visible: true,
+    }
+  );
 
-// Collapse to zero when hidden so the slot keeps its DOM (the canvas lives in it)
-const rulerSize = computed(() => (props.visible ? RULER_SIZE : 0));
+  // Collapse to zero when hidden so the slot keeps its DOM (the canvas lives in it)
+  const rulerSize = computed(() => (props.visible ? RULER_SIZE : 0));
 
-const unitLabel = computed(() => (props.unit === "imperial" ? "in" : "mm"));
-const rulerWidth = computed(() =>
-  Number.isFinite(props.pixelWidth) && props.pixelWidth > 0
-    ? props.pixelWidth
-    : 0,
-);
-const rulerHeight = computed(() =>
-  Number.isFinite(props.pixelHeight) && props.pixelHeight > 0
-    ? props.pixelHeight
-    : 0,
-);
-const horizontalTicks = computed(() =>
-  rulerTicks(props.width, rulerWidth.value, props.unit),
-);
-const verticalTicks = computed(() =>
-  rulerTicks(props.height, rulerHeight.value, props.unit),
-);
-const horizontalLabels = computed(() => rulerLabels(horizontalTicks.value, rulerWidth.value, false));
-const verticalLabels = computed(() => rulerLabels(verticalTicks.value, rulerHeight.value, true));
+  const unitLabel = computed(() => (props.unit === "imperial" ? "in" : "mm"));
+  const rulerWidth = computed(() => (Number.isFinite(props.pixelWidth) && props.pixelWidth > 0 ? props.pixelWidth : 0));
+  const rulerHeight = computed(() =>
+    Number.isFinite(props.pixelHeight) && props.pixelHeight > 0 ? props.pixelHeight : 0
+  );
+  const horizontalTicks = computed(() => rulerTicks(props.width, rulerWidth.value, props.unit));
+  const verticalTicks = computed(() => rulerTicks(props.height, rulerHeight.value, props.unit));
+  const horizontalLabels = computed(() => rulerLabels(horizontalTicks.value, rulerWidth.value, false));
+  const verticalLabels = computed(() => rulerLabels(verticalTicks.value, rulerHeight.value, true));
 </script>
 
 <template>
@@ -79,11 +62,12 @@ const verticalLabels = computed(() => rulerLabels(verticalTicks.value, rulerHeig
             class="text-muted-foreground"
             stroke-width="0.5"
           />
-          </g>
+        </g>
         <text
           v-for="label in horizontalLabels"
           :key="label.index"
-          :x="label.position" y="8"
+          :x="label.position"
+          y="8"
           class="fill-muted-foreground text-[8px]"
           font-size="8"
         >
@@ -114,11 +98,13 @@ const verticalLabels = computed(() => rulerLabels(verticalTicks.value, rulerHeig
             class="text-muted-foreground"
             stroke-width="0.5"
           />
-          </g>
+        </g>
         <text
           v-for="label in verticalLabels"
           :key="label.index"
-          x="1" :y="label.position"
+          x="1"
+          :y="label.position"
+          v-bind="label.text.length >= 4 ? { textLength: 18, lengthAdjust: 'spacingAndGlyphs' } : {}"
           class="fill-muted-foreground text-[8px]"
           font-size="8"
         >
