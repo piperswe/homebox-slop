@@ -3727,6 +3727,88 @@
                 }
             }
         },
+        "/v1/entities/{id}/detail-edit": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Entities"
+                ],
+                "summary": "Get a consistent, redacted editor snapshot and field version",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.DetailDraft"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Entities"
+                ],
+                "summary": "Atomically commit inventory and profile changes with retry protection",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Draft token, request key and changed sections",
+                        "name": "edit",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.DetailEdit"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.DetailResult"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/duplicate": {
             "post": {
                 "security": [
@@ -21755,6 +21837,92 @@
                 }
             }
         },
+        "repo.DetailDraft": {
+            "type": "object",
+            "properties": {
+                "cable": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.CableDetail"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "canEditCable": {
+                    "type": "boolean"
+                },
+                "canEditVehicle": {
+                    "type": "boolean"
+                },
+                "fieldToken": {
+                    "type": "string"
+                },
+                "item": {
+                    "$ref": "#/definitions/repo.DetailInventory"
+                },
+                "vehicle": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.VehicleProfileData"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.DetailEdit": {
+            "type": "object",
+            "required": [
+                "fieldToken",
+                "requestKey"
+            ],
+            "properties": {
+                "cable": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.CableSave"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "changeFrame": {
+                    "type": "boolean"
+                },
+                "changeSerial": {
+                    "type": "boolean"
+                },
+                "changeVin": {
+                    "type": "boolean"
+                },
+                "fieldToken": {
+                    "type": "string"
+                },
+                "item": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.EntityUpdate"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "vehicle": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.VehicleUpdate"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
         "repo.DetailInventory": {
             "type": "object",
             "properties": {
@@ -21942,6 +22110,27 @@
                 },
                 "warrantyExpires": {
                     "type": "string"
+                }
+            }
+        },
+        "repo.DetailResult": {
+            "type": "object",
+            "properties": {
+                "cableRevision": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "id": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                },
+                "vehicleRevision": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },

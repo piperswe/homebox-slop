@@ -4376,6 +4376,46 @@ var (
 			},
 		},
 	}
+	// ItemEditReceiptsColumns holds the columns for the "item_edit_receipts" table.
+	ItemEditReceiptsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "caller", Type: field.TypeString, Size: 255},
+		{Name: "entity_id", Type: field.TypeUUID},
+		{Name: "request_key", Type: field.TypeString, Size: 128},
+		{Name: "payload_digest", Type: field.TypeString, Size: 64},
+		{Name: "result_ref", Type: field.TypeString},
+		{Name: "pending", Type: field.TypeBool, Default: true},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "group_id", Type: field.TypeUUID},
+	}
+	// ItemEditReceiptsTable holds the schema information for the "item_edit_receipts" table.
+	ItemEditReceiptsTable = &schema.Table{
+		Name:       "item_edit_receipts",
+		Columns:    ItemEditReceiptsColumns,
+		PrimaryKey: []*schema.Column{ItemEditReceiptsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "item_edit_receipts_groups_group",
+				Columns:    []*schema.Column{ItemEditReceiptsColumns[10]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "item_edit_scope",
+				Unique:  true,
+				Columns: []*schema.Column{ItemEditReceiptsColumns[10], ItemEditReceiptsColumns[4], ItemEditReceiptsColumns[3], ItemEditReceiptsColumns[5]},
+			},
+			{
+				Name:    "item_edit_expiry",
+				Unique:  false,
+				Columns: []*schema.Column{ItemEditReceiptsColumns[8], ItemEditReceiptsColumns[9]},
+			},
+		},
+	}
 	// LabelTemplatesColumns holds the columns for the "label_templates" table.
 	LabelTemplatesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -6080,6 +6120,7 @@ var (
 		GroupInvitationTokensTable,
 		HistoricalEventsTable,
 		InvoiceAllocationsTable,
+		ItemEditReceiptsTable,
 		LabelTemplatesTable,
 		MaintenanceEntriesTable,
 		MeterSegmentsTable,
@@ -6399,6 +6440,7 @@ func init() {
 	HistoricalEventsTable.ForeignKeys[3].RefTable = GarageProvidersTable
 	InvoiceAllocationsTable.ForeignKeys[0].RefTable = ServiceInvoicesTable
 	InvoiceAllocationsTable.ForeignKeys[1].RefTable = ServiceVisitsTable
+	ItemEditReceiptsTable.ForeignKeys[0].RefTable = GroupsTable
 	LabelTemplatesTable.ForeignKeys[0].RefTable = GroupsTable
 	LabelTemplatesTable.ForeignKeys[1].RefTable = UsersTable
 	MaintenanceEntriesTable.ForeignKeys[0].RefTable = EntitiesTable

@@ -3118,6 +3118,13 @@
         }
     },
     "detail_tabs": {
+        "edit_identifiers": "Edit vehicle identifiers",
+        "edit_serial": "Edit item serial number",
+        "save_changes": "Save changes",
+        "discard": "Discard unsaved changes?",
+        "review": "The item or profile changed. Review the latest version before saving.",
+        "review_identifiers": "The vehicle identifiers need review. Save them as entered?",
+        "unknown_save": "The save could not be confirmed. Retry the same changes to check the result.",
         "no_reading": "No confirmed reading",
         "next_service": "Next service",
         "no_schedule": "No scheduled work",

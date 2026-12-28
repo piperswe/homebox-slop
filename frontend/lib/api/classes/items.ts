@@ -29,6 +29,9 @@ import type {
   EntitySummary,
   EntityUpdate,
   ItemDetailContext,
+  DetailEdit,
+  DetailDraft,
+  DetailResult,
   ItemAttachment,
   ItemAttachmentUpdate,
   MaintenanceEntry,
@@ -319,6 +322,23 @@ export class ItemsApi extends BaseAPI {
       headers: tenant ? { "X-Tenant": tenant } : undefined,
     });
     return payload;
+  }
+
+  editDraft(id: string, tenant: string, signal: AbortSignal) {
+    return this.http.get<DetailDraft>({
+      url: route(`/entities/${id}/detail-edit`),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveDetail(id: string, tenant: string, body: DetailEdit, signal: AbortSignal) {
+    return this.http.put<DetailEdit, DetailResult>({
+      url: route(`/entities/${id}/detail-edit`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
   }
 
   detailContext(id: string, tenant: string, signal?: AbortSignal) {

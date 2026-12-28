@@ -57,10 +57,11 @@ test("A02 US02 cancel and resume setup on an eligible ordinary item", async ({ p
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/garage/" + id);
   await expect(page).toHaveURL(/tab=issues/);
-  const start = page.getByRole("button", { name: "Set up vehicle" });
+  const start = page.getByRole("link", { name: "Set up vehicle" });
   await start.click();
   await page.getByLabel("Vehicle type").selectOption("bicycle");
   await page.getByRole("button", { name: "Cancel", exact: true }).first().click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
   await expect(start).toBeVisible();
   const before = await request.get("/api/v1/entities/" + id + "/detail-context", { headers });
   expect((await before.json()).profile).toBe("ordinary");
@@ -68,7 +69,7 @@ test("A02 US02 cancel and resume setup on an eligible ordinary item", async ({ p
   await start.click();
   await page.getByLabel("Vehicle type").selectOption("bicycle");
   await page.getByRole("textbox", { name: "Frame number" }).fill("fixture-frame");
-  await page.getByRole("button", { name: "Save profile" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(url => url.pathname === "/item/" + id && !url.search);
   await expect(page.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("fixture-frame")).toHaveCount(0);
@@ -139,10 +140,74 @@ test("A14 US29 failed context never offers setup and retry preserves the section
     { times: 1 }
   );
   await page.goto(path);
-  await expect(page.getByRole("button", { name: "Set up vehicle" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Set up vehicle" })).toHaveCount(0);
   await expect(page.getByRole("alert").filter({ hasText: "Failed to load item" })).toBeVisible();
   await page.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(page.getByRole("tab", { name: "Issues" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("button", { name: "Set up vehicle" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Set up vehicle" })).toBeVisible();
   expect(page.url()).toContain("x=a%20b&x=a+b");
+});
+
+test("A12 US04 edit profile and inventory in one write without loading hidden identifiers", async ({
+  page,
+  request,
+}) => {
+  const { headers, session } = await setupGarage(request);
+  const created = await request.post("/api/v1/entities", { headers, data: { name: "Blue sedan", quantity: 1 } });
+  const { id } = await created.json();
+  const root = "/api/v1/entities/" + id;
+  const vin = "1M8GDM9AXKP042788";
+  const saved = await request.put(root + "/vehicle", {
+    headers,
+    data: { kind: "automobile", vin, requestKey: crypto.randomUUID(), reviewIdentifiers: true },
+  });
+  expect(saved.ok()).toBeTruthy();
+  await setSessionCookies(page, session);
+  const writes: string[] = [];
+  const privateReads: string[] = [];
+  page.on("request", r => {
+    if (!r.url().includes(root)) return;
+    if (r.method() === "PUT") writes.push(new URL(r.url()).pathname);
+    if (r.method() === "GET" && (new URL(r.url()).pathname === root || r.url().includes("identifiers=true")))
+      privateReads.push(r.url());
+  });
+  await page.goto("/item/" + id + "?tab=usage");
+  await page.getByRole("link", { name: "Edit", exact: true }).click();
+  await page.getByLabel("Trim", { exact: true }).fill("Special");
+  await page.getByRole("textbox", { name: /^Name / }).fill("Silver sedan");
+  expect(privateReads).toEqual([]);
+  await expect(page.getByLabel("VIN", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("heading", { name: "Silver sedan", exact: true })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Usage", exact: true })).toHaveAttribute("aria-selected", "true");
+  expect(writes).toEqual([root + "/detail-edit"]);
+  const vehicle = await request.get(root + "/vehicle?identifiers=true", { headers });
+  expect((await vehicle.json()).profile).toMatchObject({ trim: "Special", revision: 2, identifiers: { vin } });
+});
+
+test("A12 US04 retry a committed save after losing the response", async ({ page, request }) => {
+  const { headers, session } = await setupGarage(request);
+  const created = await request.post("/api/v1/entities", { headers, data: { name: "Family car", quantity: 1 } });
+  const { id } = await created.json();
+  await setSessionCookies(page, session);
+  const writes: string[] = [];
+  await page.route("**/entities/" + id + "/detail-edit*", async route => {
+    if (route.request().method() !== "PUT") return route.continue();
+    writes.push(route.request().postData()!);
+    if (writes.length > 1) return route.continue();
+    const saved = await route.fetch();
+    expect(saved.ok()).toBeTruthy();
+    await route.abort("failed");
+  });
+  await page.goto("/item/" + id + "/edit?setup=vehicle");
+  await page.getByLabel("Trim", { exact: true }).fill("Touring");
+  const save = page.getByRole("button", { name: "Save changes" });
+  await save.click();
+  await expect(page.getByRole("alert").filter({ hasText: "could not be confirmed" })).toBeFocused();
+  await save.click();
+  await expect(page.getByRole("tab", { name: "Overview" })).toBeVisible();
+  expect(writes).toHaveLength(2);
+  expect(writes[1]).toBe(writes[0]);
+  const after = await request.get("/api/v1/entities/" + id + "/detail-context", { headers });
+  expect((await after.json()).garage.profile).toMatchObject({ revision: 1, trim: "Touring" });
 });

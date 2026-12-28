@@ -5204,6 +5204,58 @@ definitions:
       state:
         $ref: '#/definitions/garage.IssueState'
     type: object
+  repo.DetailDraft:
+    properties:
+      cable:
+        allOf:
+        - $ref: '#/definitions/repo.CableDetail'
+        x-nullable: true
+        x-omitempty: true
+      canEditCable:
+        type: boolean
+      canEditVehicle:
+        type: boolean
+      fieldToken:
+        type: string
+      item:
+        $ref: '#/definitions/repo.DetailInventory'
+      vehicle:
+        allOf:
+        - $ref: '#/definitions/repo.VehicleProfileData'
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.DetailEdit:
+    properties:
+      cable:
+        allOf:
+        - $ref: '#/definitions/repo.CableSave'
+        x-nullable: true
+        x-omitempty: true
+      changeFrame:
+        type: boolean
+      changeSerial:
+        type: boolean
+      changeVin:
+        type: boolean
+      fieldToken:
+        type: string
+      item:
+        allOf:
+        - $ref: '#/definitions/repo.EntityUpdate'
+        x-nullable: true
+        x-omitempty: true
+      requestKey:
+        type: string
+      vehicle:
+        allOf:
+        - $ref: '#/definitions/repo.VehicleUpdate'
+        x-nullable: true
+        x-omitempty: true
+    required:
+    - fieldToken
+    - requestKey
+    type: object
   repo.DetailInventory:
     properties:
       archived:
@@ -5341,6 +5393,21 @@ definitions:
         type: string
       warrantyExpires:
         type: string
+    type: object
+  repo.DetailResult:
+    properties:
+      cableRevision:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      id:
+        type: string
+      updatedAt:
+        type: string
+      vehicleRevision:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
     type: object
   repo.DetailWork:
     properties:
@@ -15119,6 +15186,57 @@ paths:
       - Bearer: []
       summary: Read inventory and authorized profile facts without revealing vehicle
         identifiers
+      tags:
+      - Entities
+  /v1/entities/{id}/detail-edit:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.DetailDraft'
+      security:
+      - Bearer: []
+      summary: Get a consistent, redacted editor snapshot and field version
+      tags:
+      - Entities
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Draft token, request key and changed sections
+        in: body
+        name: edit
+        required: true
+        schema:
+          $ref: '#/definitions/repo.DetailEdit'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.DetailResult'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Atomically commit inventory and profile changes with retry protection
       tags:
       - Entities
   /v1/entities/{id}/duplicate:

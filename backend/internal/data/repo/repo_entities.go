@@ -29,6 +29,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageenergyevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemeditreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
@@ -2198,6 +2199,9 @@ func (r *EntityRepository) WipeInventory(ctx context.Context, gid uuid.UUID, wip
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	if _, err := tx.ItemEditReceipt.Delete().Where(itemeditreceipt.GroupID(gid)).Exec(ctx); err != nil {
+		return 0, err
+	}
 	if _, err := tx.GarageCommandReceipt.Delete().Where(garagecommandreceipt.GroupID(gid)).Exec(ctx); err != nil {
 		return 0, err
 	}

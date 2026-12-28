@@ -2894,6 +2894,26 @@ export interface CustomerIssueEvidence {
   state: GarageIssueState;
 }
 
+export interface DetailDraft {
+  cable?: CableDetail | null;
+  canEditCable: boolean;
+  canEditVehicle: boolean;
+  fieldToken: string;
+  item: DetailInventory;
+  vehicle?: VehicleProfileData | null;
+}
+
+export interface DetailEdit {
+  cable?: CableSave | null;
+  changeFrame: boolean;
+  changeSerial: boolean;
+  changeVin: boolean;
+  fieldToken: string;
+  item?: EntityUpdate | null;
+  requestKey: string;
+  vehicle?: VehicleUpdate | null;
+}
+
 export interface DetailInventory {
   archived: boolean;
   /** @example "0" */
@@ -2955,6 +2975,13 @@ export interface DetailInventory {
   updatedAt: Date | string;
   warrantyDetails: string;
   warrantyExpires: Date | string;
+}
+
+export interface DetailResult {
+  cableRevision?: number | null;
+  id: string;
+  updatedAt: Date | string;
+  vehicleRevision?: number | null;
 }
 
 export interface DetailWork {

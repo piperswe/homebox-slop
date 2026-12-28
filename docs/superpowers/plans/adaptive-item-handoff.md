@@ -27,3 +27,13 @@ Use frontend/lib/item-detail.ts, use-item-detail.ts, use-detail-tabs.ts, the ite
 ## M2 · Atomic edits
 
 Use repo_item_detail.go, paired migrations, transaction-aware Garage and Cable helpers, services, v1 handlers and the item edit page. Exercise receipt expiry, permissions, lost responses, attachment-only changes, profile revisions, partial updates, rollback, restore and wipe with SQLite and PostgreSQL. Run adaptive editing, setup and disposition browser cases. Keep direct legacy commands intact and ensure rollback can disable the new write endpoint.
+
+### M2 editor increment
+
+- Added the scoped GET and PUT detail-edit command, paired receipt migrations and the shared item and vehicle form. Successful setup redirects to Overview. Opening Edit from Usage restores that tab. The request excludes attachment rows, preserves hidden serial, VIN and frame values, and retains the confirmed payload in memory for uncertain retries.
+- TestAtomicDetailEdit, TestAtomicCableDetailEdit, TestAtomicDetailFaults and TestAtomicDetailConcurrentEditors passed on SQLite and PostgreSQL 17.12. The tests include post-write ORM errors through receipt insertion, pending recovery, downgrade and re-upgrade, competing renames, scoped cable permission checks and timestamp-only changes. All 18 adaptive browser cases passed across Chromium, Firefox and WebKit, including the lost-response retry with byte-identical requests.
+- Remaining checks include real upload and concurrent field edits, rollback of tag and custom field changes, restore and wipe, revocation during save, lifecycle review and full A09/A10/A12 fixtures. Cable form integration follows in M8.
+
+## M3 · Equipment and Usage
+
+Use VehiclePanels, MeterPanel, EnergyPanel, WheelsPanel and PartsPanel. Reconcile linked observations by ID. Check same-day order, page boundaries, streams, gaps and correction refresh. Verify transfers and host history with A04 and A07.

@@ -2,7 +2,6 @@
   import { itemPath, resolveItemLink, itemTabs, type DetailFeatures, type ItemTab } from "~/lib/item-detail";
   import { createReusableTemplate } from "@vueuse/core";
   import DetailStatus from "./Status.vue";
-  import VehicleSetup from "./VehicleSetup.vue";
   import VehicleOverview from "./VehicleOverview.vue";
   import VehiclePanels from "./VehiclePanels.vue";
   import ItemAttachmentFilters from "~/components/Item/AttachmentFilters.vue";
@@ -810,10 +809,6 @@
       return;
     void router.replace(itemPath(route.fullPath, itemId.value, current));
   }
-  async function enrolled() {
-    await reload();
-    if (vehicle.value) await router.replace(itemPath(route.fullPath, itemId.value));
-  }
   async function selectTab(tab: string | number) {
     if (!props.adaptive) return legacy.selectTab(tab);
     if (typeof tab !== "string" || tab === selectedTab.value || !detailTabs.value.some(entry => entry.id === tab))
@@ -1140,7 +1135,9 @@
             </div>
             <div class="ml-auto mt-2 flex flex-wrap items-center justify-between gap-2">
               <Button v-if="adaptive && !isEditing" v-write-guard as-child>
-                <NuxtLink :to="`/item/${itemId}/edit`">{{ $t("global.edit") }}</NuxtLink>
+                <NuxtLink :to="{ path: `/item/${itemId}/edit`, state: { itemReturn: route.fullPath } }">{{
+                  $t("global.edit")
+                }}</NuxtLink>
               </Button>
               <LabelTemplatePrintButton :id="item.id" type="item" :name="item.name" />
               <Button as-child variant="outline" class="w-9 md:w-auto">
@@ -1210,12 +1207,18 @@
       </Card>
     </section>
 
-    <VehicleSetup
+    <Button
       v-if="context?.garage.canWrite && context.garage.canEnable && !hasNested"
-      :detail="context.garage"
-      :serial="item.serialNumber"
-      @saved="enrolled"
-    />
+      v-write-guard
+      as-child
+      variant="outline"
+      class="mt-3"
+    >
+      <NuxtLink
+        :to="{ path: `/item/${itemId}/edit`, query: { setup: 'vehicle' }, state: { itemReturn: route.fullPath } }"
+        >{{ $t("garage.enable_vehicle") }}</NuxtLink
+      >
+    </Button>
     <p v-if="adaptive && target.unavailable" class="mt-3" role="status">{{ $t("detail_tabs.unavailable") }}</p>
     <DefineFinancialDetails>
       <BaseCard v-if="showPurchase" id="purchase-details" collapsable>
@@ -1263,7 +1266,12 @@
           </NuxtLink>
         </template>
       </DetailTabList>
-      <NuxtPage v-if="!vehicle || isEditing" :item="item" :page-key="itemId" />
+      <NuxtPage
+        v-if="!vehicle || isEditing"
+        :item="item"
+        v-bind="isEditing && context ? { adaptiveContext: context } : {}"
+        :page-key="itemId"
+      />
       <VehiclePanels
         v-if="context && !hasNested"
         :context="context"

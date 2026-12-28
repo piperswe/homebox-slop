@@ -98,6 +98,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/invoiceallocation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemeditreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/labeltemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/metersegment"
@@ -303,6 +304,8 @@ type Client struct {
 	HistoricalEvent *HistoricalEventClient
 	// InvoiceAllocation is the client for interacting with the InvoiceAllocation builders.
 	InvoiceAllocation *InvoiceAllocationClient
+	// ItemEditReceipt is the client for interacting with the ItemEditReceipt builders.
+	ItemEditReceipt *ItemEditReceiptClient
 	// LabelTemplate is the client for interacting with the LabelTemplate builders.
 	LabelTemplate *LabelTemplateClient
 	// MaintenanceEntry is the client for interacting with the MaintenanceEntry builders.
@@ -464,6 +467,7 @@ func (c *Client) init() {
 	c.GroupInvitationToken = NewGroupInvitationTokenClient(c.config)
 	c.HistoricalEvent = NewHistoricalEventClient(c.config)
 	c.InvoiceAllocation = NewInvoiceAllocationClient(c.config)
+	c.ItemEditReceipt = NewItemEditReceiptClient(c.config)
 	c.LabelTemplate = NewLabelTemplateClient(c.config)
 	c.MaintenanceEntry = NewMaintenanceEntryClient(c.config)
 	c.MeterSegment = NewMeterSegmentClient(c.config)
@@ -672,6 +676,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		GroupInvitationToken:        NewGroupInvitationTokenClient(cfg),
 		HistoricalEvent:             NewHistoricalEventClient(cfg),
 		InvoiceAllocation:           NewInvoiceAllocationClient(cfg),
+		ItemEditReceipt:             NewItemEditReceiptClient(cfg),
 		LabelTemplate:               NewLabelTemplateClient(cfg),
 		MaintenanceEntry:            NewMaintenanceEntryClient(cfg),
 		MeterSegment:                NewMeterSegmentClient(cfg),
@@ -807,6 +812,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		GroupInvitationToken:        NewGroupInvitationTokenClient(cfg),
 		HistoricalEvent:             NewHistoricalEventClient(cfg),
 		InvoiceAllocation:           NewInvoiceAllocationClient(cfg),
+		ItemEditReceipt:             NewItemEditReceiptClient(cfg),
 		LabelTemplate:               NewLabelTemplateClient(cfg),
 		MaintenanceEntry:            NewMaintenanceEntryClient(cfg),
 		MeterSegment:                NewMeterSegmentClient(cfg),
@@ -894,16 +900,16 @@ func (c *Client) Use(hooks ...Hook) {
 		c.GarageRestorationTask, c.GarageServiceComponent, c.GarageStockMovement,
 		c.GarageValuationPoint, c.GarageWheelItem, c.GarageWheelMeasurement,
 		c.GarageWorkDocument, c.Group, c.GroupInvitationToken, c.HistoricalEvent,
-		c.InvoiceAllocation, c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment,
-		c.Notifier, c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
-		c.ScheduleCatalogSource, c.ScheduleCompletion, c.ScheduleConditionReport,
-		c.ScheduleContext, c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule,
-		c.ScheduleRuleLimit, c.ScheduleRuleRevision, c.ServiceAppointment,
-		c.ServiceAppointmentTarget, c.ServiceEvidence, c.ServiceInvoice,
-		c.ServiceInvoiceDetail, c.ServiceLine, c.ServiceOperationRevision,
-		c.ServicePackage, c.ServiceVisit, c.Tag, c.TemplateField,
-		c.UsageCorrectionLink, c.UsageMeter, c.UsageReading, c.User, c.UserGroup,
-		c.ValueSnapshot, c.VehicleProfile,
+		c.InvoiceAllocation, c.ItemEditReceipt, c.LabelTemplate, c.MaintenanceEntry,
+		c.MeterSegment, c.Notifier, c.PasskeyChallenge, c.PasskeyCredential,
+		c.PasswordResetTokens, c.ScheduleCatalogSource, c.ScheduleCompletion,
+		c.ScheduleConditionReport, c.ScheduleContext, c.ScheduleDecision,
+		c.SchedulePlan, c.ScheduleRule, c.ScheduleRuleLimit, c.ScheduleRuleRevision,
+		c.ServiceAppointment, c.ServiceAppointmentTarget, c.ServiceEvidence,
+		c.ServiceInvoice, c.ServiceInvoiceDetail, c.ServiceLine,
+		c.ServiceOperationRevision, c.ServicePackage, c.ServiceVisit, c.Tag,
+		c.TemplateField, c.UsageCorrectionLink, c.UsageMeter, c.UsageReading, c.User,
+		c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
 	} {
 		n.Use(hooks...)
 	}
@@ -936,16 +942,16 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.GarageRestorationTask, c.GarageServiceComponent, c.GarageStockMovement,
 		c.GarageValuationPoint, c.GarageWheelItem, c.GarageWheelMeasurement,
 		c.GarageWorkDocument, c.Group, c.GroupInvitationToken, c.HistoricalEvent,
-		c.InvoiceAllocation, c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment,
-		c.Notifier, c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
-		c.ScheduleCatalogSource, c.ScheduleCompletion, c.ScheduleConditionReport,
-		c.ScheduleContext, c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule,
-		c.ScheduleRuleLimit, c.ScheduleRuleRevision, c.ServiceAppointment,
-		c.ServiceAppointmentTarget, c.ServiceEvidence, c.ServiceInvoice,
-		c.ServiceInvoiceDetail, c.ServiceLine, c.ServiceOperationRevision,
-		c.ServicePackage, c.ServiceVisit, c.Tag, c.TemplateField,
-		c.UsageCorrectionLink, c.UsageMeter, c.UsageReading, c.User, c.UserGroup,
-		c.ValueSnapshot, c.VehicleProfile,
+		c.InvoiceAllocation, c.ItemEditReceipt, c.LabelTemplate, c.MaintenanceEntry,
+		c.MeterSegment, c.Notifier, c.PasskeyChallenge, c.PasskeyCredential,
+		c.PasswordResetTokens, c.ScheduleCatalogSource, c.ScheduleCompletion,
+		c.ScheduleConditionReport, c.ScheduleContext, c.ScheduleDecision,
+		c.SchedulePlan, c.ScheduleRule, c.ScheduleRuleLimit, c.ScheduleRuleRevision,
+		c.ServiceAppointment, c.ServiceAppointmentTarget, c.ServiceEvidence,
+		c.ServiceInvoice, c.ServiceInvoiceDetail, c.ServiceLine,
+		c.ServiceOperationRevision, c.ServicePackage, c.ServiceVisit, c.Tag,
+		c.TemplateField, c.UsageCorrectionLink, c.UsageMeter, c.UsageReading, c.User,
+		c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -1118,6 +1124,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.HistoricalEvent.mutate(ctx, m)
 	case *InvoiceAllocationMutation:
 		return c.InvoiceAllocation.mutate(ctx, m)
+	case *ItemEditReceiptMutation:
+		return c.ItemEditReceipt.mutate(ctx, m)
 	case *LabelTemplateMutation:
 		return c.LabelTemplate.mutate(ctx, m)
 	case *MaintenanceEntryMutation:
@@ -16097,6 +16105,155 @@ func (c *InvoiceAllocationClient) mutate(ctx context.Context, m *InvoiceAllocati
 	}
 }
 
+// ItemEditReceiptClient is a client for the ItemEditReceipt schema.
+type ItemEditReceiptClient struct {
+	config
+}
+
+// NewItemEditReceiptClient returns a client for the ItemEditReceipt from the given config.
+func NewItemEditReceiptClient(c config) *ItemEditReceiptClient {
+	return &ItemEditReceiptClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `itemeditreceipt.Hooks(f(g(h())))`.
+func (c *ItemEditReceiptClient) Use(hooks ...Hook) {
+	c.hooks.ItemEditReceipt = append(c.hooks.ItemEditReceipt, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `itemeditreceipt.Intercept(f(g(h())))`.
+func (c *ItemEditReceiptClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ItemEditReceipt = append(c.inters.ItemEditReceipt, interceptors...)
+}
+
+// Create returns a builder for creating a ItemEditReceipt entity.
+func (c *ItemEditReceiptClient) Create() *ItemEditReceiptCreate {
+	mutation := newItemEditReceiptMutation(c.config, OpCreate)
+	return &ItemEditReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ItemEditReceipt entities.
+func (c *ItemEditReceiptClient) CreateBulk(builders ...*ItemEditReceiptCreate) *ItemEditReceiptCreateBulk {
+	return &ItemEditReceiptCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ItemEditReceiptClient) MapCreateBulk(slice any, setFunc func(*ItemEditReceiptCreate, int)) *ItemEditReceiptCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ItemEditReceiptCreateBulk{err: fmt.Errorf("calling to ItemEditReceiptClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ItemEditReceiptCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ItemEditReceiptCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ItemEditReceipt.
+func (c *ItemEditReceiptClient) Update() *ItemEditReceiptUpdate {
+	mutation := newItemEditReceiptMutation(c.config, OpUpdate)
+	return &ItemEditReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ItemEditReceiptClient) UpdateOne(_m *ItemEditReceipt) *ItemEditReceiptUpdateOne {
+	mutation := newItemEditReceiptMutation(c.config, OpUpdateOne, withItemEditReceipt(_m))
+	return &ItemEditReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ItemEditReceiptClient) UpdateOneID(id uuid.UUID) *ItemEditReceiptUpdateOne {
+	mutation := newItemEditReceiptMutation(c.config, OpUpdateOne, withItemEditReceiptID(id))
+	return &ItemEditReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ItemEditReceipt.
+func (c *ItemEditReceiptClient) Delete() *ItemEditReceiptDelete {
+	mutation := newItemEditReceiptMutation(c.config, OpDelete)
+	return &ItemEditReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ItemEditReceiptClient) DeleteOne(_m *ItemEditReceipt) *ItemEditReceiptDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ItemEditReceiptClient) DeleteOneID(id uuid.UUID) *ItemEditReceiptDeleteOne {
+	builder := c.Delete().Where(itemeditreceipt.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ItemEditReceiptDeleteOne{builder}
+}
+
+// Query returns a query builder for ItemEditReceipt.
+func (c *ItemEditReceiptClient) Query() *ItemEditReceiptQuery {
+	return &ItemEditReceiptQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeItemEditReceipt},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ItemEditReceipt entity by its id.
+func (c *ItemEditReceiptClient) Get(ctx context.Context, id uuid.UUID) (*ItemEditReceipt, error) {
+	return c.Query().Where(itemeditreceipt.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ItemEditReceiptClient) GetX(ctx context.Context, id uuid.UUID) *ItemEditReceipt {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a ItemEditReceipt.
+func (c *ItemEditReceiptClient) QueryGroup(_m *ItemEditReceipt) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(itemeditreceipt.Table, itemeditreceipt.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, itemeditreceipt.GroupTable, itemeditreceipt.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ItemEditReceiptClient) Hooks() []Hook {
+	return c.hooks.ItemEditReceipt
+}
+
+// Interceptors returns the client interceptors.
+func (c *ItemEditReceiptClient) Interceptors() []Interceptor {
+	return c.inters.ItemEditReceipt
+}
+
+func (c *ItemEditReceiptClient) mutate(ctx context.Context, m *ItemEditReceiptMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ItemEditReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ItemEditReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ItemEditReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ItemEditReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ItemEditReceipt mutation op: %q", m.Op())
+	}
+}
+
 // LabelTemplateClient is a client for the LabelTemplate schema.
 type LabelTemplateClient struct {
 	config
@@ -22114,11 +22271,11 @@ type (
 		GarageRestorationTask, GarageServiceComponent, GarageStockMovement,
 		GarageValuationPoint, GarageWheelItem, GarageWheelMeasurement,
 		GarageWorkDocument, Group, GroupInvitationToken, HistoricalEvent,
-		InvoiceAllocation, LabelTemplate, MaintenanceEntry, MeterSegment, Notifier,
-		PasskeyChallenge, PasskeyCredential, PasswordResetTokens,
-		ScheduleCatalogSource, ScheduleCompletion, ScheduleConditionReport,
-		ScheduleContext, ScheduleDecision, SchedulePlan, ScheduleRule,
-		ScheduleRuleLimit, ScheduleRuleRevision, ServiceAppointment,
+		InvoiceAllocation, ItemEditReceipt, LabelTemplate, MaintenanceEntry,
+		MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
+		PasswordResetTokens, ScheduleCatalogSource, ScheduleCompletion,
+		ScheduleConditionReport, ScheduleContext, ScheduleDecision, SchedulePlan,
+		ScheduleRule, ScheduleRuleLimit, ScheduleRuleRevision, ServiceAppointment,
 		ServiceAppointmentTarget, ServiceEvidence, ServiceInvoice,
 		ServiceInvoiceDetail, ServiceLine, ServiceOperationRevision, ServicePackage,
 		ServiceVisit, Tag, TemplateField, UsageCorrectionLink, UsageMeter,
@@ -22146,11 +22303,11 @@ type (
 		GarageRestorationTask, GarageServiceComponent, GarageStockMovement,
 		GarageValuationPoint, GarageWheelItem, GarageWheelMeasurement,
 		GarageWorkDocument, Group, GroupInvitationToken, HistoricalEvent,
-		InvoiceAllocation, LabelTemplate, MaintenanceEntry, MeterSegment, Notifier,
-		PasskeyChallenge, PasskeyCredential, PasswordResetTokens,
-		ScheduleCatalogSource, ScheduleCompletion, ScheduleConditionReport,
-		ScheduleContext, ScheduleDecision, SchedulePlan, ScheduleRule,
-		ScheduleRuleLimit, ScheduleRuleRevision, ServiceAppointment,
+		InvoiceAllocation, ItemEditReceipt, LabelTemplate, MaintenanceEntry,
+		MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
+		PasswordResetTokens, ScheduleCatalogSource, ScheduleCompletion,
+		ScheduleConditionReport, ScheduleContext, ScheduleDecision, SchedulePlan,
+		ScheduleRule, ScheduleRuleLimit, ScheduleRuleRevision, ServiceAppointment,
 		ServiceAppointmentTarget, ServiceEvidence, ServiceInvoice,
 		ServiceInvoiceDetail, ServiceLine, ServiceOperationRevision, ServicePackage,
 		ServiceVisit, Tag, TemplateField, UsageCorrectionLink, UsageMeter,
