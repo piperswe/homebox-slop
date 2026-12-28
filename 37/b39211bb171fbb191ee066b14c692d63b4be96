@@ -1,0 +1,21 @@
+backend/app/api/attachment_organization_test.go
+  s_14d0f693315efd::t_517754d4e2befd 388-435
+backend/internal/data/repo/repo_attachment_catalog.go
+  s_14d0f693315efd::t_6f3b5684f2c4e1 8,13,16-17,43,52,58,60,67,73,77,85-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "37b39211bb171fbb191ee066b14c692d63b4be96",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
