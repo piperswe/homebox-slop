@@ -1,0 +1,19 @@
+.github/workflows/partial-backend.yaml
+  s_14d0f693315efd::t_20232b4a1772b5 47,61-66,141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d69cab7f3171bcddcdad473aeb7180477cc4f8c6",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
