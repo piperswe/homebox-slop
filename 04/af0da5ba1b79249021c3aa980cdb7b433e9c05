@@ -1,0 +1,23 @@
+frontend/composables/use-attachment-upload.test.ts
+  s_14d0f693315efd::t_c9e0affdba9026 1-37
+frontend/components/Item/AttachmentUploadControls.vue
+  s_14d0f693315efd::t_6c5023c9f98fcf 2,52-57,119,121
+frontend/composables/use-attachment-upload.ts
+  s_14d0f693315efd::t_7c3e76af9a7157 159-172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "04af0da5ba1b79249021c3aa980cdb7b433e9c05",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
