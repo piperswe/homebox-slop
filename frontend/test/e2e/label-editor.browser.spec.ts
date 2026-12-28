@@ -86,6 +86,32 @@ test.describe("label template editor", () => {
     }
   });
 
+  test("ruler labels fit both axes and toggling rulers preserves the canvas", async ({ page }) => {
+    const rulers = page.locator("[data-ruler-axis]");
+    await expect(rulers).toHaveCount(2);
+    const canvas = await page.locator("canvas.lower-canvas").elementHandle();
+    expect(canvas).not.toBeNull();
+    const boxes = await rulers.evaluateAll(axes => axes.map(axis => {
+      const viewport = axis.getBoundingClientRect();
+      return Array.from(axis.querySelectorAll("text"), label => {
+        const glyph = label.getBoundingClientRect();
+        return glyph.left >= viewport.left - 0.5 && glyph.right <= viewport.right + 0.5 &&
+          glyph.top >= viewport.top - 0.5 && glyph.bottom <= viewport.bottom + 0.5;
+      });
+    }));
+    for (const axis of boxes) {
+      expect(axis.length).toBeGreaterThan(1);
+      expect(axis.every(Boolean)).toBe(true);
+    }
+
+    const rulerToggle = page.getByRole("checkbox", { name: "Rulers", exact: true });
+    await rulerToggle.uncheck();
+    await expect(rulers).toHaveCount(0);
+    await rulerToggle.check();
+    await expect(rulers).toHaveCount(2);
+    expect(await canvas!.evaluate(element => element === document.querySelector("canvas.lower-canvas"))).toBe(true);
+  });
+
   test("a truly blank template keeps the first edit undoable and ignores control-focused Delete", async ({ page }) => {
     const blank = await createTemplate(page, token, {});
     try {
