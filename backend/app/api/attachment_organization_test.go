@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"mime"
 	"mime/multipart"
@@ -9,9 +10,13 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/pkgs/hasher"
 )
 
 func TestRESTAttachmentOrganization(t *testing.T) {
@@ -88,4 +93,38 @@ func TestRESTAttachmentOrganization(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "attachment", disposition)
 	require.Equal(t, "Treiber-ä.txt", params["filename"])
+}
+
+func TestRESTAttachmentCredentialBoundaries(t *testing.T) {
+	o := newContactOwner(t)
+	ctx := context.Background()
+	invite := hasher.GenerateToken()
+	_, err := o.a.repos.Groups.InvitationCreate(ctx, o.gid, repo.GroupInvitationCreate{
+		Token: invite.Hash, Uses: 1, ExpiresAt: time.Now().Add(time.Hour),
+	})
+	require.NoError(t, err)
+	const email, password = "member-attachments@example.test", "strong member password"
+	member, err := o.a.services.User.RegisterUser(ctx, services.UserRegistration{
+		GroupToken: invite.Raw, Name: "Member", Email: email, Password: password,
+	})
+	require.NoError(t, err)
+	require.Equal(t, o.gid, member.DefaultGroupID)
+	login, err := o.a.services.User.Login(ctx, email, password, false)
+	require.NoError(t, err)
+	catalog := garageRequest(o, login.Raw, http.MethodGet, "/attachment-categories", "", nil)
+	require.Equal(t, http.StatusOK, catalog.Code, catalog.Body.String())
+	require.Contains(t, catalog.Body.String(), `"canManage":false`)
+	rejected := garageRequest(o, login.Raw, http.MethodPost, "/attachment-categories", "application/json",
+		strings.NewReader(`{"name":"Member category","group":"general"}`))
+	require.Equal(t, http.StatusForbidden, rejected.Code, rejected.Body.String())
+
+	for _, path := range []string{"/attachment-categories", "/attachment-preferences", "/attachments/search"} {
+		denied := garageRequest(o, login.AttachmentToken, http.MethodGet, path, "", nil)
+		require.Equal(t, http.StatusForbidden, denied.Code, path)
+	}
+	key, err := o.a.services.User.CreateAPIKey(ctx, member.ID, repo.APIKeyCreate{Name: "attachment-reader"})
+	require.NoError(t, err)
+	apiCatalog := garageRequest(o, key.Token, http.MethodGet, "/attachment-categories", "", nil)
+	require.Equal(t, http.StatusOK, apiCatalog.Code, apiCatalog.Body.String())
+	require.Contains(t, apiCatalog.Body.String(), `"canManage":false`)
 }

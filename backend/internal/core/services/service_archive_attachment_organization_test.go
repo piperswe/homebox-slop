@@ -3,11 +3,14 @@ package services
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/json"
+	"io/fs"
 	"os"
 	"testing"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentcatalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
@@ -108,4 +111,43 @@ func TestLegacyArchiveRejectsNewAttachmentOrganizationFields(t *testing.T) {
 	require.ErrorContains(t, validateAttachmentOrganizationArchive("", version, []map[string]any{newType}), "newer archive")
 	require.NoError(t, validateAttachmentOrganizationArchive("", version, []map[string]any{legacy}))
 	require.Equal(t, "Manual.pdf", legacy["legacy_filename"])
+}
+
+func TestBuyerHistoryOmitsPrivateAttachmentMetadata(t *testing.T) {
+	f := newGarageFixture(t, config.DriverSqlite3, "", 0)
+	ctx, item := garageOwnershipFixture(t, f)
+	text := "Private attachment description"
+	values := map[string]any{"merchant": "Private merchant", "orderReference": "Private order", "sender": "Private sender"}
+	attachmentRow, _, err := f.repos.Attachments.Upload(ctx, ctx.GID, item.ID,
+		repo.ItemCreateAttachment{Content: bytes.NewReader([]byte("public evidence"))}, attachment.TypeProvenance, false,
+		repo.AttachmentUploadOptions{Filename: "private-upload-name.txt", Edit: repo.AttachmentEdit{
+			Description: repo.OptionalAttachmentField[string]{Present: true, Value: &text},
+			Metadata:    repo.OptionalAttachmentField[map[string]any]{Present: true, Value: &values},
+		}})
+	require.NoError(t, err)
+	title := "Public evidence"
+	_, err = f.repos.Attachments.EditDetails(ctx, ctx.GID, item.ID, attachmentRow.ID, repo.AttachmentEdit{
+		Title: repo.OptionalAttachmentField[string]{Present: true, Value: &title},
+	})
+	require.NoError(t, err)
+	selection := garage.BuyerHistorySelection{AttachmentIDs: []uuid.UUID{attachmentRow.ID}}
+	preview, err := f.svc.Garage.GarageBuyerHistory(ctx, item.ID, selection, usageTestNow)
+	require.NoError(t, err)
+	encoded, err := json.Marshal(preview)
+	require.NoError(t, err)
+	data, _, _, err := f.svc.Garage.GarageBuyerExport(ctx, item.ID,
+		GarageBuyerDownload{BuyerHistorySelection: selection, PreviewToken: preview.PreviewToken}, usageTestNow)
+	require.NoError(t, err)
+	archive, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	require.NoError(t, err)
+	require.Len(t, archive.File, 2)
+	for _, file := range archive.File {
+		content, err := fs.ReadFile(archive, file.Name)
+		require.NoError(t, err)
+		for _, private := range []string{text, "Private merchant", "Private order", "Private sender", "private-upload-name.txt"} {
+			require.NotContains(t, string(encoded), private)
+			require.NotContains(t, file.Name, private)
+			require.NotContains(t, string(content), private)
+		}
+	}
 }
