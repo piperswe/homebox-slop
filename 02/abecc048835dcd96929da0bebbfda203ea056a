@@ -1,0 +1,21 @@
+backend/internal/data/search/embedding.go
+  s_63cfe4bc05be83::t_56ff82d74f4e3b 470-476,516-518,521-523,579-585,1451
+backend/internal/data/search/embedding_test.go
+  s_63cfe4bc05be83::t_5eabdd8e52f79a 388-430
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "02abecc048835dcd96929da0bebbfda203ea056a",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
