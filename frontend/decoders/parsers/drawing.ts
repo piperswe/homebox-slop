@@ -498,8 +498,11 @@ export function dxf(text: string): DecodedPreview {
           break;
         }
         case "SOLID":
-        case "3DFACE":
           points = [a, coordinate(entity, 11), coordinate(entity, 13), coordinate(entity, 12)];
+          closed = true;
+          break;
+        case "3DFACE":
+          points = [a, coordinate(entity, 11), coordinate(entity, 12), coordinate(entity, 13)];
           closed = true;
           break;
         case "INSERT": {

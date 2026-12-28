@@ -139,6 +139,18 @@ describe("attachment preview regressions", () => {
     expect(paths[1]?.points.some(([, y]) => y > 0.99)).toBe(true);
   });
 
+  it.each([
+    { name: "rectangular 3DFACE", kind: "3DFACE", fourth: [0, 1], order: [0, 1, 2, 3] },
+    { name: "triangular 3DFACE", kind: "3DFACE", fourth: [2, 1], order: [0, 1, 2, 3] },
+    { name: "SOLID", kind: "SOLID", fourth: [0, 1], order: [0, 1, 3, 2] },
+  ])("preserves the perimeter order of a $name", ({ kind, fourth, order }) => {
+    const corners = [[0, 0], [2, 0], [2, 1], fourth];
+    const coordinates = corners.flatMap(([x, y], index) => [10 + index, x, 20 + index, y, 30 + index, 0]);
+    const result = dxf([0, "SECTION", 2, "ENTITIES", 0, kind, ...coordinates, 0, "ENDSEC", 0, "EOF"].join("\n"));
+    expect(result.partial).toBe(false);
+    expect(result.paths).toMatchObject([{ closed: true, points: order.map(index => corners[index]) }]);
+  });
+
   it("renders legacy KiCad footprints and arcs after a large fill cache", () => {
     const zone = "(zone (filled_polygon (pts " + "(xy 1 2) ".repeat(120_000) + ")))";
     const result = kicad(
