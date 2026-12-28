@@ -248,3 +248,53 @@ func TestAttachmentDeduplicationRetriesUnreadableLegacyOriginal(t *testing.T) {
 		ItemCreateAttachment{Content: bytes.NewBufferString("new!")}, attachment.TypeAttachment, false, options)
 	require.ErrorIs(t, err, ErrAttachmentRetry)
 }
+
+func TestAttachmentPrimaryChangesInvalidateOnlyChangedRevisions(t *testing.T) {
+	ctx := context.Background()
+	item := useEntities(t, 1)[0]
+	store := tRepos.Attachments
+	upload := func(name string) *ent.Attachment {
+		t.Helper()
+		row, _, err := store.Upload(ctx, tGroup.ID, item.ID,
+			ItemCreateAttachment{Content: bytes.NewBufferString(name)}, attachment.TypePhoto, false,
+			AttachmentUploadOptions{Filename: name + ".png"})
+		require.NoError(t, err)
+		return row
+	}
+	first, second, third := upload("first"), upload("second"), upload("third")
+	require.True(t, first.Primary)
+	preferred := true
+	promoted, err := store.EditDetails(ctx, tGroup.ID, item.ID, second.ID,
+		AttachmentEdit{Primary: &preferred, ExpectedRevision: &second.Revision})
+	require.NoError(t, err)
+	require.True(t, promoted.Primary)
+	require.Equal(t, second.Revision+1, promoted.Revision)
+
+	_, err = store.UpdateLegacyMetadata(ctx, tGroup.ID, item.ID, ItemAttachmentUpdate{
+		ID: first.ID, Type: attachment.TypePhoto.String(), Title: "Stale rename",
+		Primary: true, ExpectedRevision: &first.Revision,
+	})
+	var conflict *AttachmentConflict
+	require.ErrorAs(t, err, &conflict)
+	require.Equal(t, first.ID, conflict.ID)
+	require.Equal(t, first.Revision+1, conflict.Revision)
+
+	demoted, err := store.GetForEntity(ctx, tGroup.ID, item.ID, first.ID)
+	require.NoError(t, err)
+	require.False(t, demoted.Primary)
+	require.Equal(t, first.Title, demoted.Title)
+	current, err := store.GetForEntity(ctx, tGroup.ID, item.ID, second.ID)
+	require.NoError(t, err)
+	require.True(t, current.Primary)
+	require.Equal(t, promoted.Revision, current.Revision)
+	unchanged, err := store.GetForEntity(ctx, tGroup.ID, item.ID, third.ID)
+	require.NoError(t, err)
+	require.False(t, unchanged.Primary)
+	require.Equal(t, third.Revision, unchanged.Revision)
+
+	require.NoError(t, store.DeleteForEntity(ctx, tGroup.ID, item.ID, second.ID))
+	fallback, err := store.GetForEntity(ctx, tGroup.ID, item.ID, first.ID)
+	require.NoError(t, err)
+	require.True(t, fallback.Primary)
+	require.Equal(t, demoted.Revision+1, fallback.Revision)
+}

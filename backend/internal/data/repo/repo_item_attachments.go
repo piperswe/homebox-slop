@@ -322,6 +322,7 @@ func validateAttachmentType(typ attachment.Type) error {
 // ensurePrimaryPhoto preserves the existing primary unless a preferred photo
 // is explicitly selected. If there is no primary, choose a deterministic
 // fallback, avoiding the explicitly demoted photo when alternatives exist.
+// Reconciled photos get a new revision so older full edits cannot undo the choice.
 // All callers must hold the attachment storage transaction lock.
 func ensurePrimaryPhoto(ctx context.Context, tx *ent.Tx, itemID, preferred, avoid uuid.UUID) (bool, error) {
 	photos, err := tx.Attachment.Query().
@@ -344,7 +345,7 @@ func ensurePrimaryPhoto(ctx context.Context, tx *ent.Tx, itemID, preferred, avoi
 	changed := false
 	for _, photo := range photos {
 		if photo.Primary != (photo.ID == selected) {
-			if err := tx.Attachment.UpdateOneID(photo.ID).SetPrimary(photo.ID == selected).Exec(ctx); err != nil {
+			if err := tx.Attachment.UpdateOneID(photo.ID).SetPrimary(photo.ID == selected).AddRevision(1).Exec(ctx); err != nil {
 				return false, err
 			}
 			changed = true
