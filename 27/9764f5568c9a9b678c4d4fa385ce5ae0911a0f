@@ -1,0 +1,53 @@
+backend/internal/data/repo/repo_entity_merge.go
+  s_63cfe4bc05be83::t_4886e796bb1bf9 64
+backend/internal/core/services/service_ownership_costs_test.go
+  s_63cfe4bc05be83::t_c9ae44f2f33e0a 426-448,450,452,454-468
+  s_63cfe4bc05be83::t_d857158c11ae53 449,451
+  s_63cfe4bc05be83::t_8a6c19c4fab9f7 453
+backend/internal/core/services/service_notifier_membership_test.go
+  s_63cfe4bc05be83::t_2a108f0b1801d7 1-88,94-99
+  s_63cfe4bc05be83::t_a5e2aa8f8deb85 89-93
+backend/internal/data/repo/repo_notifier.go
+  s_63cfe4bc05be83::t_4886e796bb1bf9 10-11,85-86,131-137
+backend/internal/core/services/service_garage_capture_test.go
+  s_63cfe4bc05be83::t_2fa49e12236049 254-266,268-277
+  s_63cfe4bc05be83::t_8a6c19c4fab9f7 267
+backend/internal/core/services/service_account_lifecycle_test.go
+  s_63cfe4bc05be83::t_8a6c19c4fab9f7 5-6,17,20-82
+  s_14d0f693315efd::t_3c830eda79dc36 83
+backend/internal/data/repo/repo_garage_reminder_store.go
+  s_63cfe4bc05be83::t_4886e796bb1bf9 95,100-102
+  s_63cfe4bc05be83::t_b015d2a84d8a93 103
+backend/app/api/request_validation_test.go
+  s_63cfe4bc05be83::t_d857158c11ae53 39
+  s_63cfe4bc05be83::t_c9ae44f2f33e0a 5,16,19-38,40-58
+  s_63cfe4bc05be83::t_675f1013fd0bf6 59
+backend/internal/core/services/service_attachment_claims_test.go
+  s_63cfe4bc05be83::t_fca521a40a5d79 414
+  s_63cfe4bc05be83::t_84f3fa09a51516 131,378-413,415-425
+  s_63cfe4bc05be83::t_5e3712731de97e 426-427
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "279764f5568c9a9b678c4d4fa385ce5ae0911a0f",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}
