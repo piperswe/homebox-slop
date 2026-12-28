@@ -181,7 +181,7 @@ func previewInstallationCommand(ctx context.Context, tx *ent.Tx, collection *ent
 	if err != nil {
 		return InstallationActionView{}, err
 	}
-	id, err := writeInstallationBatch(ctx, tx, collection.ID, actor, in.Reason, batch, now)
+	id, err := writeInstallationBatch(ctx, tx, collection.ID, actor, in, batch, now)
 	if err != nil {
 		return InstallationActionView{}, err
 	}

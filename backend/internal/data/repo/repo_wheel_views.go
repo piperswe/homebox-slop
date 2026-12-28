@@ -242,19 +242,21 @@ func buildTireSetViews(ctx context.Context, db *ent.Client, timeline wheelTimeli
 	return sets, nil
 }
 
-func (r *GarageRepository) WheelFitment(ctx context.Context, gid, id uuid.UUID) (WheelFitmentView, error) {
-	return readWheelFitment(ctx, r.db, gid, id)
-}
-
-func readWheelFitment(ctx context.Context, db *ent.Client, gid, id uuid.UUID) (WheelFitmentView, error) {
+func (r *GarageRepository) WheelFitment(ctx context.Context, gid, id uuid.UUID, verifiedReplay bool) (WheelFitmentView, error) {
+	db := r.db
 	out := WheelFitmentView{Warnings: []string{}}
 	action, err := db.GarageInstallationAction.Query().Where(garageinstallationaction.GroupID(gid), garageinstallationaction.ID(id)).Only(ctx)
 	if err != nil {
 		return out, err
 	}
-	if reviewed, ok := strings.CutPrefix(action.Reason, wheelWarningPrefix); ok {
-		codes, _, _ := strings.Cut(reviewed, "\n")
-		out.Warnings = strings.Split(codes, ",")
+	if action.Kind != "change" || (action.WheelWarnings == nil && !verifiedReplay) {
+		return out, &ent.NotFoundError{}
+	}
+	if action.WheelWarnings != nil {
+		out.Warnings, err = garage.ParseWheelWarnings(*action.WheelWarnings)
+		if err != nil {
+			return out, err
+		}
 	}
 	out.InstallationActionView, err = installationActionView(ctx, db, gid, id)
 	return out, err

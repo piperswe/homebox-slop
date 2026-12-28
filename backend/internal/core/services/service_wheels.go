@@ -65,11 +65,13 @@ func (s *GarageService) ChangeWheelFitment(ctx Context, in repo.WheelFitmentInpu
 		}
 		return s.repos.Garage.PreviewWheelFitment(ctx, ctx.GID, actor, in, now)
 	}
+	applied := false
 	id, err := s.usageCommand(ctx, now, "wheel_fitment_change", in.RequestKey, in, func(tx *ent.Tx) (uuid.UUID, error) {
+		applied = true
 		return s.repos.Garage.ApplyWheelFitment(ctx, tx, ctx.GID, actor, in, now)
 	})
 	if err != nil {
 		return repo.WheelFitmentView{}, err
 	}
-	return s.repos.Garage.WheelFitment(ctx, ctx.GID, id)
+	return s.repos.Garage.WheelFitment(ctx, ctx.GID, id, !applied)
 }

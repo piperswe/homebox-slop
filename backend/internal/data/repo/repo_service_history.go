@@ -95,7 +95,8 @@ func (r *GarageRepository) SaveHistoricalService(ctx context.Context, tx *ent.Tx
 	if err := effects.addParts(ctx, tx, gid, itemID, p, in.DateFrom, in.DateTo, in.Lines, now); err != nil {
 		return uuid.Nil, err
 	}
-	if err := checkComponentServiceDates(ctx, tx.Client(), gid, itemID, in.DateFrom, in.DateTo, p.lines()); err != nil {
+	unchangedDates := old != nil && old.DateFrom == in.DateFrom && old.DateTo == in.DateTo
+	if err := checkComponentServiceDates(ctx, tx.Client(), gid, itemID, in.DateFrom, in.DateTo, unchangedDates, p.lines()); err != nil {
 		return uuid.Nil, err
 	}
 	return id, writeServiceEvidence(ctx, tx, gid, p, in.Evidence)
@@ -227,7 +228,7 @@ func (r *GarageRepository) ReconcileHistoricalService(ctx context.Context, tx *e
 	if err := checkInstallationLineBounds(ctx, tx.Client(), in.Date, in.Date, parent.lines()); err != nil {
 		return uuid.Nil, err
 	}
-	if err := checkComponentServiceDates(ctx, tx.Client(), gid, itemID, in.Date, in.Date, parent.lines()); err != nil {
+	if err := checkComponentServiceDates(ctx, tx.Client(), gid, itemID, in.Date, in.Date, false, parent.lines()); err != nil {
 		return uuid.Nil, err
 	}
 	if _, err := tx.ServiceLine.Update().Where(parent.lines()).ClearHistoricalEventID().SetVisitID(visitID).Save(ctx); err != nil {

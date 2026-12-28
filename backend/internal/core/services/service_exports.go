@@ -37,7 +37,8 @@ import (
 
 // ExportSchemaVersion is the on-disk version of the export zip layout.
 // Bump this when older importers would omit records or misinterpret the layout.
-const ExportSchemaVersion = attachmentOrganizationArchiveVersion
+const ExportSchemaVersion = wheelWarningsArchiveVersion
+const wheelWarningsArchiveVersion = 23
 const attachmentOrganizationArchiveVersion = 22
 const labelContactArchiveVersion = 21
 
@@ -2447,6 +2448,11 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 			}
 			if spec.name == "entity_templates" {
 				if err := remapTemplateTagDefaults(row, remapFK); err != nil {
+					return err
+				}
+			}
+			if spec.name == partsActions {
+				if err := validateWheelArchiveAction(version, row); err != nil {
 					return err
 				}
 			}

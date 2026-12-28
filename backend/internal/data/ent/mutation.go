@@ -63894,6 +63894,7 @@ type GarageInstallationActionMutation struct {
 	kind             *string
 	actor_label      *string
 	reason           *string
+	wheel_warnings   *string
 	clearedFields    map[string]struct{}
 	group            *uuid.UUID
 	clearedgroup     bool
@@ -64278,6 +64279,55 @@ func (m *GarageInstallationActionMutation) ResetReason() {
 	m.reason = nil
 }
 
+// SetWheelWarnings sets the "wheel_warnings" field.
+func (m *GarageInstallationActionMutation) SetWheelWarnings(s string) {
+	m.wheel_warnings = &s
+}
+
+// WheelWarnings returns the value of the "wheel_warnings" field in the mutation.
+func (m *GarageInstallationActionMutation) WheelWarnings() (r string, exists bool) {
+	v := m.wheel_warnings
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWheelWarnings returns the old "wheel_warnings" field's value of the GarageInstallationAction entity.
+// If the GarageInstallationAction object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageInstallationActionMutation) OldWheelWarnings(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWheelWarnings is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWheelWarnings requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWheelWarnings: %w", err)
+	}
+	return oldValue.WheelWarnings, nil
+}
+
+// ClearWheelWarnings clears the value of the "wheel_warnings" field.
+func (m *GarageInstallationActionMutation) ClearWheelWarnings() {
+	m.wheel_warnings = nil
+	m.clearedFields[garageinstallationaction.FieldWheelWarnings] = struct{}{}
+}
+
+// WheelWarningsCleared returns if the "wheel_warnings" field was cleared in this mutation.
+func (m *GarageInstallationActionMutation) WheelWarningsCleared() bool {
+	_, ok := m.clearedFields[garageinstallationaction.FieldWheelWarnings]
+	return ok
+}
+
+// ResetWheelWarnings resets all changes to the "wheel_warnings" field.
+func (m *GarageInstallationActionMutation) ResetWheelWarnings() {
+	m.wheel_warnings = nil
+	delete(m.clearedFields, garageinstallationaction.FieldWheelWarnings)
+}
+
 // ClearGroup clears the "group" edge to the Group entity.
 func (m *GarageInstallationActionMutation) ClearGroup() {
 	m.clearedgroup = true
@@ -64459,7 +64509,7 @@ func (m *GarageInstallationActionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GarageInstallationActionMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, garageinstallationaction.FieldCreatedAt)
 	}
@@ -64480,6 +64530,9 @@ func (m *GarageInstallationActionMutation) Fields() []string {
 	}
 	if m.reason != nil {
 		fields = append(fields, garageinstallationaction.FieldReason)
+	}
+	if m.wheel_warnings != nil {
+		fields = append(fields, garageinstallationaction.FieldWheelWarnings)
 	}
 	return fields
 }
@@ -64503,6 +64556,8 @@ func (m *GarageInstallationActionMutation) Field(name string) (ent.Value, bool) 
 		return m.ActorLabel()
 	case garageinstallationaction.FieldReason:
 		return m.Reason()
+	case garageinstallationaction.FieldWheelWarnings:
+		return m.WheelWarnings()
 	}
 	return nil, false
 }
@@ -64526,6 +64581,8 @@ func (m *GarageInstallationActionMutation) OldField(ctx context.Context, name st
 		return m.OldActorLabel(ctx)
 	case garageinstallationaction.FieldReason:
 		return m.OldReason(ctx)
+	case garageinstallationaction.FieldWheelWarnings:
+		return m.OldWheelWarnings(ctx)
 	}
 	return nil, fmt.Errorf("unknown GarageInstallationAction field %s", name)
 }
@@ -64584,6 +64641,13 @@ func (m *GarageInstallationActionMutation) SetField(name string, value ent.Value
 		}
 		m.SetReason(v)
 		return nil
+	case garageinstallationaction.FieldWheelWarnings:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWheelWarnings(v)
+		return nil
 	}
 	return fmt.Errorf("unknown GarageInstallationAction field %s", name)
 }
@@ -64617,6 +64681,9 @@ func (m *GarageInstallationActionMutation) ClearedFields() []string {
 	if m.FieldCleared(garageinstallationaction.FieldUndoOfID) {
 		fields = append(fields, garageinstallationaction.FieldUndoOfID)
 	}
+	if m.FieldCleared(garageinstallationaction.FieldWheelWarnings) {
+		fields = append(fields, garageinstallationaction.FieldWheelWarnings)
+	}
 	return fields
 }
 
@@ -64633,6 +64700,9 @@ func (m *GarageInstallationActionMutation) ClearField(name string) error {
 	switch name {
 	case garageinstallationaction.FieldUndoOfID:
 		m.ClearUndoOfID()
+		return nil
+	case garageinstallationaction.FieldWheelWarnings:
+		m.ClearWheelWarnings()
 		return nil
 	}
 	return fmt.Errorf("unknown GarageInstallationAction nullable field %s", name)
@@ -64662,6 +64732,9 @@ func (m *GarageInstallationActionMutation) ResetField(name string) error {
 		return nil
 	case garageinstallationaction.FieldReason:
 		m.ResetReason()
+		return nil
+	case garageinstallationaction.FieldWheelWarnings:
+		m.ResetWheelWarnings()
 		return nil
 	}
 	return fmt.Errorf("unknown GarageInstallationAction field %s", name)

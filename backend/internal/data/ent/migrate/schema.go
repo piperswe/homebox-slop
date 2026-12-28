@@ -3120,6 +3120,7 @@ var (
 		{Name: "kind", Type: field.TypeString, Size: 24},
 		{Name: "actor_label", Type: field.TypeString, Size: 255},
 		{Name: "reason", Type: field.TypeString, Size: 1000, Default: ""},
+		{Name: "wheel_warnings", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "group_id", Type: field.TypeUUID},
 		{Name: "undo_of_id", Type: field.TypeUUID, Unique: true, Nullable: true},
 	}
@@ -3131,13 +3132,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "garage_installation_actions_groups_group",
-				Columns:    []*schema.Column{GarageInstallationActionsColumns[6]},
+				Columns:    []*schema.Column{GarageInstallationActionsColumns[7]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "garage_installation_actions_garage_installation_actions_undone_by",
-				Columns:    []*schema.Column{GarageInstallationActionsColumns[7]},
+				Columns:    []*schema.Column{GarageInstallationActionsColumns[8]},
 				RefColumns: []*schema.Column{GarageInstallationActionsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -3146,7 +3147,7 @@ var (
 			{
 				Name:    "garageinstallationaction_group_id_id",
 				Unique:  false,
-				Columns: []*schema.Column{GarageInstallationActionsColumns[6], GarageInstallationActionsColumns[0]},
+				Columns: []*schema.Column{GarageInstallationActionsColumns[7], GarageInstallationActionsColumns[0]},
 			},
 		},
 	}

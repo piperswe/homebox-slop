@@ -90,7 +90,7 @@ func ValidateRestoredParts(ctx context.Context, tx *sql.Tx, dial string, gid uui
 	if err := validateRestoredWheels(ctx, db, gid, states); err != nil {
 		return err
 	}
-	if err := validateInstallationEvidence(ctx, db, gid, states); err != nil {
+	if err := validateInstallationEvidence(ctx, db, gid, states, nil); err != nil {
 		return err
 	}
 	if err := checkComponentInstallations(ctx, db, gid, states); err != nil {

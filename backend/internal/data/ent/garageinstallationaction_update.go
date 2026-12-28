@@ -161,6 +161,9 @@ func (_u *GarageInstallationActionUpdate) sqlSave(ctx context.Context) (_node in
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(garageinstallationaction.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if _u.mutation.WheelWarningsCleared() {
+		_spec.ClearField(garageinstallationaction.FieldWheelWarnings, field.TypeString)
+	}
 	if _u.mutation.UndoneByCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2O,
@@ -415,6 +418,9 @@ func (_u *GarageInstallationActionUpdateOne) sqlSave(ctx context.Context) (_node
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(garageinstallationaction.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if _u.mutation.WheelWarningsCleared() {
+		_spec.ClearField(garageinstallationaction.FieldWheelWarnings, field.TypeString)
 	}
 	if _u.mutation.UndoneByCleared() {
 		edge := &sqlgraph.EdgeSpec{
