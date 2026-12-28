@@ -1,0 +1,64 @@
+backend/internal/data/repo/repo_attachment_search.go
+  s_14d0f693315efd::t_e1a225a7df71be 1-91,93-106,108-110,112-113,115-116,118-120,122-124,126-127,129-130,140-155,157-159,161-183,185,187,189-190,192-262
+  s_14d0f693315efd::t_fc52940bee5b59 92,107,111,114,117,121,125,128,131-139,156,160,184,186,188,191
+backend/internal/data/repo/repo_attachment_dedup.go
+  s_14d0f693315efd::t_e1a225a7df71be 11,14,290-300
+  s_14d0f693315efd::t_22c6e35163b06f 21,33-36,38,45-47,66,68,78,129,156-158,197,203-206
+  s_14d0f693315efd::t_79c2ebe7fe6080 1-10,12-13,15-20,22-32,37,41-44,48-65,67,69-77,79-128,130-155,159-196,198-202,207-289,301
+  s_14d0f693315efd::t_4342592a83782c 39-40
+backend/internal/data/repo/repo_item_attachments.go
+  s_14d0f693315efd::t_22c6e35163b06f 25,72-86,90-95,124-127,129-143,359-364,366-371,384,390,393,404-413,415-427,429-433,449-479,490-494,500-501,507-576,581-591,660,708-712,719,722,730-732,734,738,742-744
+  s_14d0f693315efd::t_c84f3338473427 414,502-506,685-688,697,706-707,713,717-718,720-721,723-729,733,735-737,739-741,1059
+backend/internal/core/services/service_archive_attachment_organization.go
+  s_14d0f693315efd::t_12a042a2822f20 1-181
+backend/internal/core/services/service_archive_attachment_organization_test.go
+  s_14d0f693315efd::t_5e8cfd421a83d7 1-100
+backend/internal/core/services/service_archive_attachments_test.go
+  s_14d0f693315efd::t_4e78c1c2737d4f 131
+backend/internal/core/services/service_archive_metadata_test.go
+  s_14d0f693315efd::t_fe576d3eb03e1f 48
+backend/internal/core/services/service_archive_staging.go
+  s_14d0f693315efd::t_80e5e55b1db459 6-7,27,83,208-210,214-215
+backend/internal/core/services/service_exports.go
+  s_14d0f693315efd::t_edc06c06e834b6 40-41,227-230,243,246-250,435,1265-1267,1325-1327,1566,1569,1576,1578-1579,1582,1584,2649-2651
+backend/internal/core/services/service_exports_value_test.go
+  s_14d0f693315efd::t_91791eef0ce6a3 249-250
+backend/internal/core/services/service_garage_test.go
+  s_14d0f693315efd::t_4bac395e6b3848 639-641,994-1007
+backend/internal/data/attachmentcatalog/metadata.go
+  s_14d0f693315efd::t_09f1558795b68f 92-100,153-164
+backend/internal/data/repo/repo_attachment_catalog.go
+  s_14d0f693315efd::t_475c5065acc774 1-181
+backend/internal/data/repo/repo_attachment_copy.go
+  s_14d0f693315efd::t_0134860d43342e 1-103
+backend/internal/data/repo/repo_attachment_details.go
+  s_14d0f693315efd::t_f228d4218586fc 1-313
+backend/internal/data/repo/repo_attachment_organization_test.go
+  s_14d0f693315efd::t_824da34649f9a0 1-115
+backend/internal/data/repo/repo_attachment_replacement.go
+  s_14d0f693315efd::t_7e13489753e34e 1-194
+backend/internal/data/repo/repo_attachment_upload.go
+  s_14d0f693315efd::t_24541e4611fac7 6,28-30,52-53,75-76,83,112-114,117-120
+backend/internal/data/repo/repo_entities.go
+  s_14d0f693315efd::t_57550f81bf8595 69-101,202-212,316,664,1123-1143,1328-1347,1476,1551,3407,3422-3425
+backend/internal/data/repo/repo_entity_merge.go
+  s_14d0f693315efd::t_fa0e035f96ad64 31-45,98-103,341,357-360,363,373,377,393,403-406,410,415,419,426,439-443,446
+backend/internal/data/repo/repo_group.go
+  s_14d0f693315efd::t_963cf52042fa32 18,738-741
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d1b40b5591ae4e873e77e32eb2fd24e04c22cc15",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
