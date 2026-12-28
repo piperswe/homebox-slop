@@ -792,6 +792,8 @@ func verifyAppointmentLifecycle(t *testing.T, f garageFixture) {
 	require.Equal(t, []repo.MaintenanceEntry{ordinary}, legacy)
 	_, changed, err := f.repos.MaintEntry.Complete(sc, sc.GID, appointment.EntryID, date)
 	require.ErrorIs(t, err, repo.ErrBookedMaintenance)
+	_, patchErr := f.repos.MaintEntry.Patch(sc, sc.GID, appointment.EntryID, repo.MaintenanceEntryPatch{Cost: new(0.0)})
+	require.ErrorIs(t, patchErr, repo.ErrBookedMaintenance)
 	require.False(t, changed)
 	_, changed, err = f.repos.MaintEntry.Complete(sc, sc.GID, ordinary.ID, date)
 	require.NoError(t, err)

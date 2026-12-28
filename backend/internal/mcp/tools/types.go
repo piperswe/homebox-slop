@@ -193,6 +193,7 @@ type ToolDef struct {
 	Name         string
 	Description  string
 	Write        bool
+	StrictNulls  bool
 	Annotations  *ToolAnnotations
 	InputSchema  map[string]any
 	OutputSchema map[string]any

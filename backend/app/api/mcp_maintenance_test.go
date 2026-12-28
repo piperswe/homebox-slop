@@ -12,10 +12,12 @@ import (
 )
 
 const (
-	keyDescription      = "description"
-	keyCompletedDate    = "completedDate"
-	maintenanceQuery    = "maintenance_query"
-	maintenanceComplete = "items_maintenance_complete"
+	keyDescription       = "description"
+	keyCompletedDate     = "completedDate"
+	maintenanceQuery     = "maintenance_query"
+	maintenanceComplete  = "items_maintenance_complete"
+	maintenanceStatusKey = "status"
+	maintenanceUpdate    = "items_maintenance_update"
 )
 
 func TestMCPMaintenanceWorkflow(t *testing.T) {
@@ -38,7 +40,7 @@ func TestMCPMaintenanceWorkflow(t *testing.T) {
 			HasMore bool
 			Entries []repo.MaintenanceEntryWithDetails
 		}
-		raw := o.ok(maintenanceQuery, map[string]any{"status": "scheduled", "pageSize": 1, "page": i + 1})
+		raw := o.ok(maintenanceQuery, map[string]any{maintenanceStatusKey: "scheduled", "pageSize": 1, "page": i + 1})
 		require.NoError(t, json.Unmarshal([]byte(raw), &result))
 		require.Equal(t, 3, result.Total)
 		require.Equal(t, i < 2, result.HasMore)
@@ -47,7 +49,7 @@ func TestMCPMaintenanceWorkflow(t *testing.T) {
 		require.Equal(t, item, result.Entries[0].ItemID)
 	}
 	o.fails(maintenanceQuery, map[string]any{"pageSize": 501}, "pageSize")
-	o.fails(maintenanceQuery, map[string]any{"status": "open"}, "status")
+	o.fails(maintenanceQuery, map[string]any{maintenanceStatusKey: "open"}, "status")
 	const hugePage = "9223372036854775808"
 	o.fails(maintenanceQuery, map[string]any{"page": json.Number(hugePage)}, "validation_error")
 	var empty struct {
@@ -63,7 +65,7 @@ func TestMCPMaintenanceWorkflow(t *testing.T) {
 	for _, date := range []string{"0001-01-01", "0050-01-01", "2024-02-31", "2024-01-02T00:00:00Z", "01/02/2024", future} {
 		o.fails(maintenanceComplete, map[string]any{"id": first, keyCompletedDate: date}, "UTC")
 	}
-	require.NotContains(t, o.ok(maintenanceQuery, map[string]any{"status": "completed"}), first.String())
+	require.NotContains(t, o.ok(maintenanceQuery, map[string]any{maintenanceStatusKey: "completed"}), first.String())
 	args := map[string]any{"id": first, keyCompletedDate: "2024-01-05"}
 	other, err := o.a.services.User.Login(t.Context(), mcpTestEmail, mcpTestPassword, false)
 	require.NoError(t, err)
@@ -83,7 +85,7 @@ func TestMCPMaintenanceWorkflow(t *testing.T) {
 	var done struct {
 		Entries []repo.MaintenanceEntryWithDetails
 	}
-	require.NoError(t, json.Unmarshal([]byte(o.ok(maintenanceQuery, map[string]any{"status": "completed"})), &done))
+	require.NoError(t, json.Unmarshal([]byte(o.ok(maintenanceQuery, map[string]any{maintenanceStatusKey: "completed"})), &done))
 	require.Len(t, done.Entries, 1)
 	entry := done.Entries[0]
 	require.Equal(t, first, entry.ID)
@@ -105,7 +107,99 @@ func TestMCPMaintenanceReadOnly(t *testing.T) {
 		list := mcpPost(r, token, mcpListTools).Body.String()
 		require.Contains(t, list, maintenanceQuery)
 		require.NotContains(t, list, maintenanceComplete)
+		require.NotContains(t, list, maintenanceUpdate)
 		require.Contains(t, list, "vehicles_service_rule_preview")
 		require.NotContains(t, list, "vehicles_service_rule_save")
 	}
+}
+
+func TestMCPMaintenancePatchKeepsEntryIdentityAndStatus(t *testing.T) {
+	o := newMCPOwner(t)
+	item := o.item("Maintenance patch fixture", uuid.Nil)
+	const (
+		update = maintenanceUpdate
+		dayKey = "scheduledDate"
+		cost   = "cost"
+		name   = "name"
+	)
+	id := o.create("items_maintenance_create", map[string]any{
+		"id": item, name: "Initial maintenance", dayKey: "2025-03-16", cost: 18.75, keyDescription: "First note",
+	})
+	current := func(status string) repo.MaintenanceEntryWithDetails {
+		t.Helper()
+		var listed struct {
+			Entries []repo.MaintenanceEntryWithDetails
+		}
+		require.NoError(t, json.Unmarshal([]byte(o.ok(maintenanceQuery, map[string]any{maintenanceStatusKey: status})), &listed))
+		require.Len(t, listed.Entries, 1)
+		require.Equal(t, id, listed.Entries[0].ID)
+		require.Equal(t, item, listed.Entries[0].ItemID)
+		return listed.Entries[0]
+	}
+	o.ok(update, map[string]any{"id": id, cost: 0, keyDescription: "Updated note"})
+	scheduled := current("scheduled")
+	require.Zero(t, scheduled.Cost)
+	require.Equal(t, "Updated note", scheduled.Description)
+	require.Equal(t, "Initial maintenance", scheduled.Name)
+	require.Equal(t, "2025-03-16", scheduled.ScheduledDate.String())
+	require.Empty(t, scheduled.CompletedDate.String())
+
+	for _, patch := range []map[string]any{
+		{}, {dayKey: nil}, {dayKey: "2025-02-31"}, {cost: nil, keyDescription: "Do not overwrite"}, {name: "   "},
+	} {
+		patch["id"] = id
+		o.fails(update, patch, "validation_error")
+		require.Equal(t, scheduled, current("scheduled"))
+	}
+	o.ok(update, map[string]any{"id": id, keyCompletedDate: "2025-03-17", dayKey: nil})
+	require.Equal(t, "2025-03-17", current("completed").CompletedDate.String())
+	require.Empty(t, current("completed").ScheduledDate.String())
+	o.ok(update, map[string]any{"id": id, dayKey: "2025-03-18", keyCompletedDate: nil})
+	require.Equal(t, "2025-03-18", current("scheduled").ScheduledDate.String())
+
+	other, err := o.a.services.User.Login(t.Context(), mcpTestEmail, mcpTestPassword, false)
+	require.NoError(t, err)
+	foreign, failed := o.callAs(other.Raw, update, map[string]any{"id": id, cost: 19})
+	require.True(t, failed)
+	missing, failed := o.callAs(o.token, update, map[string]any{"id": uuid.New(), cost: 19})
+	require.True(t, failed)
+	require.Contains(t, missing, "not_found")
+	require.JSONEq(t, missing, foreign)
+	require.Contains(t, mcpPost(o.r, o.token, mcpListTools).Body.String(), update)
+	require.Contains(t, o.ok("codemode_write", map[string]any{
+		"code": `return listTools("items_maintenance_update").map(tool => tool.name);`,
+	}), update)
+	o.ok("codemode_write", map[string]any{
+		"code": `return tools.items_maintenance_update({id: "` + id.String() + `", description: ""});`,
+	})
+	require.Empty(t, current("scheduled").Description)
+}
+
+func TestMCPMaintenanceConcurrentPartialChanges(t *testing.T) {
+	o := newMCPOwner(t)
+	item := o.item("Concurrent maintenance fixture", uuid.Nil)
+	id := o.create("items_maintenance_create", map[string]any{"id": item, "name": "Scheduled service", "scheduledDate": "2026-03-16"})
+	start := make(chan struct{})
+	results := make(chan string, 2)
+	for _, fields := range []map[string]any{{"id": id, "name": "Renamed service"}, {"id": id, "cost": 125}} {
+		go func() {
+			<-start
+			result := mcpPost(o.r, o.token, map[string]any{
+				keyJSONRPC: "2.0", "id": 1, keyMethod: mcpToolsCall,
+				mcpParamsKey: map[string]any{"name": maintenanceUpdate, mcpArgumentsKey: fields},
+			})
+			results <- result.Body.String()
+		}()
+	}
+	close(start)
+	for range 2 {
+		require.NotContains(t, <-results, `"isError":true`)
+	}
+	var maintenance struct {
+		Entries []repo.MaintenanceEntryWithDetails
+	}
+	require.NoError(t, json.Unmarshal([]byte(o.ok(maintenanceQuery, nil)), &maintenance))
+	require.Len(t, maintenance.Entries, 1)
+	require.Equal(t, "Renamed service", maintenance.Entries[0].Name)
+	require.InDelta(t, 125, maintenance.Entries[0].Cost, 0.001)
 }

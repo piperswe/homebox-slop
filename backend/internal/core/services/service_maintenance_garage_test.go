@@ -333,6 +333,8 @@ func checkStructuredService(t *testing.T, f garageFixture, sc Context, item repo
 	require.InDelta(t, 295, entries[0].Cost, 0.000001)
 	require.True(t, entries[0].CountsAsSpend)
 	require.ErrorIs(t, f.repos.MaintEntry.Delete(sc, sc.GID, visit.EntryID), repo.ErrStructuredMaintenance)
+	_, patchErr := f.repos.MaintEntry.Patch(sc, sc.GID, visit.EntryID, repo.MaintenanceEntryPatch{Cost: new(0.0)})
+	require.ErrorIs(t, patchErr, repo.ErrStructuredMaintenance)
 	_, err = f.repos.Groups.GroupUpdate(sc, sc.GID, repo.GroupUpdate{Name: "Locked", Currency: "CAD"})
 	require.ErrorIs(t, err, repo.ErrGarageCurrencyLocked)
 	_, err = g.SaveProvider(sc, shop.ID, repo.ProviderUpdate{

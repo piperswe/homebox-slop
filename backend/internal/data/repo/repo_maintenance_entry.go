@@ -3,7 +3,9 @@ package repo
 import (
 	"context"
 	"errors"
+	"math"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -150,6 +152,65 @@ func (r *MaintenanceEntryRepository) Update(ctx context.Context, gid uuid.UUID, 
 	item, err := tx.MaintenanceEntry.UpdateOneID(id).
 		SetDate(input.CompletedDate.Time()).SetScheduledDate(input.ScheduledDate.Time()).
 		SetName(input.Name).SetDescription(input.Description).SetCost(input.Cost).Save(ctx)
+	if err != nil {
+		return MaintenanceEntry{}, err
+	}
+	return mapMaintenanceEntryErr(item, tx.Commit())
+}
+
+// MaintenanceEntryPatch preserves omitted values. A non-nil zero date clears
+// the corresponding date. At least one scheduled or completed date must remain.
+type MaintenanceEntryPatch struct {
+	Name          *string
+	Description   *string
+	Cost          *float64
+	ScheduledDate *types.Date
+	CompletedDate *types.Date
+}
+
+func (p MaintenanceEntryPatch) valid() bool {
+	return (p.Name != nil || p.Description != nil || p.Cost != nil || p.ScheduledDate != nil || p.CompletedDate != nil) &&
+		(p.Name == nil || strings.TrimSpace(*p.Name) != "" && len(*p.Name) <= 255 && !strings.ContainsRune(*p.Name, 0)) &&
+		(p.Description == nil || len(*p.Description) <= 2500 && !strings.ContainsRune(*p.Description, 0)) &&
+		(p.Cost == nil || !math.IsNaN(*p.Cost) && !math.IsInf(*p.Cost, 0))
+}
+
+// Patch applies an atomic partial update to an editable entry in the collection.
+func (r *MaintenanceEntryRepository) Patch(ctx context.Context, gid, id uuid.UUID, input MaintenanceEntryPatch) (MaintenanceEntry, error) {
+	if !input.valid() {
+		return MaintenanceEntry{}, validate.NewRequestError(errors.New("supply valid maintenance fields to update"), http.StatusBadRequest)
+	}
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return MaintenanceEntry{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	current, err := tx.MaintenanceEntry.Query().Where(maintenanceentry.ID(id),
+		maintenanceentry.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).Only(ctx)
+	if err != nil {
+		return MaintenanceEntry{}, err
+	}
+	if err := requireLegacyMaintenance(ctx, tx.Client(), id); err != nil {
+		return MaintenanceEntry{}, err
+	}
+	dates := MaintenanceEntryUpdate{
+		CompletedDate: types.DateFromDBTime(current.Date),
+		ScheduledDate: types.DateFromDBTime(current.ScheduledDate),
+	}
+	update := tx.MaintenanceEntry.UpdateOneID(id).SetNillableName(input.Name).
+		SetNillableDescription(input.Description).SetNillableCost(input.Cost)
+	if input.CompletedDate != nil {
+		dates.CompletedDate = *input.CompletedDate
+		update.SetDate(input.CompletedDate.Time())
+	}
+	if input.ScheduledDate != nil {
+		dates.ScheduledDate = *input.ScheduledDate
+		update.SetScheduledDate(input.ScheduledDate.Time())
+	}
+	if err := dates.Validate(); err != nil {
+		return MaintenanceEntry{}, err
+	}
+	item, err := update.Save(ctx)
 	if err != nil {
 		return MaintenanceEntry{}, err
 	}
