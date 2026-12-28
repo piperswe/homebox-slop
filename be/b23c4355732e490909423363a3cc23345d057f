@@ -1,0 +1,161 @@
+frontend/test/e2e/search-filters.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/pages/garage/index.vue
+  s_c84e14355374e4::t_60aabbaaea41b2 18,50,244
+frontend/test/e2e/box-finder.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/playwright.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1-11,13-19,24-52
+  s_c84e14355374e4::t_22b16399aab11d 20-23
+  s_c84e14355374e4::t_40984487e1ea36 12
+frontend/components/App/LanguageSelector.vue
+  s_c84e14355374e4::t_81da0edf9d6c2c 3,14,17-21,91
+frontend/test/e2e/garage-energy.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/e2e/label-rotation.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 3
+frontend/test/e2e/label-scan-roundtrip.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 3
+frontend/test/e2e/label-queue.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 2
+frontend/test/e2e/login.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 2
+frontend/test/e2e/garage-appointments.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/e2e/garage-ownership-costs.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/e2e/import-refresh.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/locales/en.json
+  s_c84e14355374e4::t_49c244a9763fac 2453-2455
+frontend/pages/location/[id]/index/index.vue
+  s_c84e14355374e4::t_49c244a9763fac 199
+frontend/test/e2e/passkeys.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 2
+frontend/test/e2e/camera-preview.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 2
+frontend/test/e2e/bulk-selection-safety.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/e2e/pwa-history.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/upgrade/upgrade-verification.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 10
+frontend/test/e2e/hierarchy-ui.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 2
+frontend/test/e2e/inherited-location.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 2
+frontend/test/e2e/bulk-tag-editor-safety.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/pages/index.vue
+  s_c84e14355374e4::t_81da0edf9d6c2c 39,247
+frontend/test/e2e/label-template-scope.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 2
+frontend/test/e2e/quick-add.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 2
+frontend/test/e2e/session.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/e2e/value.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 2
+frontend/test/e2e/tree-rail.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/e2e/template-flags.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 2
+frontend/plugins/i18n.ts
+  s_c84e14355374e4::t_f07b901fe24e03 26,28-30,38-45
+  s_c84e14355374e4::t_728148ea2de179 27
+frontend/lib/garage.test.ts
+  s_c84e14355374e4::t_81da0edf9d6c2c 25-40
+frontend/pages/garage/[id].vue
+  s_c84e14355374e4::t_60aabbaaea41b2 27,218
+frontend/test/e2e/garage-ownership.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/e2e/label-sheet-render.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 3
+frontend/test/e2e/mobile-item-actions.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 2
+frontend/test/e2e/pirate-language.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+  s_c84e14355374e4::t_0c08c59fc60909 22
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/e2e/item-selector-safety.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/e2e/wipe-inventory.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 2
+frontend/test/e2e/label-live-preview.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/e2e/dialog-state.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/e2e/legacy-custom-fields.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 2
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/e2e/garage.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/e2e/paste-image.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 3
+frontend/lib/garage.ts
+  s_c84e14355374e4::t_81da0edf9d6c2c 7-8,12-14
+frontend/test/e2e/garage-capture.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/e2e/pdf-viewer.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 2
+frontend/test/e2e/offline.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 3
+frontend/test/e2e/label-editor.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 2
+frontend/test/e2e/garage-catalog.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/e2e/garage-schedules.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/e2e/account-switch.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 2
+frontend/test/e2e/location-selector-safety.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/eslint.config.mjs
+  s_c84e14355374e4::t_81da0edf9d6c2c 15-35,40-42
+  s_c84e14355374e4::t_22b16399aab11d 36-39
+  s_c84e14355374e4::t_e144a3a9eaf0b0 14
+frontend/components/global/DetailsSection/types.ts
+  s_c84e14355374e4::t_49c244a9763fac 5
+frontend/pages/item/[id]/index.vue
+  s_c84e14355374e4::t_49c244a9763fac 361,369
+frontend/test/e2e/legacy-labels.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 3
+frontend/test/e2e/entity-value.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 2
+frontend/test/e2e/label-batch.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/components/Garage/ProfileForm.vue
+  s_c84e14355374e4::t_60aabbaaea41b2 15,149
+frontend/test/e2e/garage-issues.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 2
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/test/e2e/mobile-shell.browser.spec.ts
+  s_c84e14355374e4::t_050b0b8ff533a2 1
+frontend/components/global/DetailsSection/DetailsSection.vue
+  s_c84e14355374e4::t_49c244a9763fac 6
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_c84e14355374e4::t_19d3008b4b53c8 2,421,448,614
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "beb23c4355732e490909423363a3cc23345d057f",
+  "prompts": {},
+  "sessions": {
+    "s_c84e14355374e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bb8f-6b41-7b01-9409-981e4cd96c2e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

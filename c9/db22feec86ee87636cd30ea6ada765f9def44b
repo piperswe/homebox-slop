@@ -1,0 +1,19 @@
+frontend/test/e2e/attachment-previews.browser.spec.ts
+  s_14d0f693315efd::t_b585da40e0fa56 129-158,160-161,163-190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c9db22feec86ee87636cd30ea6ada765f9def44b",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

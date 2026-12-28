@@ -1,0 +1,25 @@
+backend/app/api/handlers/v1/attachment_upload_test.go
+  s_6708197909e8cb::t_d1ec6969ff96db 1-66
+backend/app/api/handlers/v1/v1_ctrl_entities_attachments.go
+  s_6708197909e8cb::t_4a1a68a70e2166 5,62-70,81,98-101
+docs/src/content/docs/en/contribute/development/backend/api-handlers.mdx
+  s_6708197909e8cb::t_5667bcb4b10d4a 380-386,389,391-395
+docs/src/content/docs/en/quick-start/configure/index.mdx
+  s_6708197909e8cb::t_cc134a607476c1 139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5a02433dcea39d646abea4208caae82bb7a526ec",
+  "prompts": {},
+  "sessions": {
+    "s_6708197909e8cb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bbb9-ea8a-7873-a7e0-e6da3136a8e1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

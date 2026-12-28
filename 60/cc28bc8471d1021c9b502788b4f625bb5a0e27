@@ -1,0 +1,21 @@
+.github/workflows/partial-wasm-build.yaml
+  s_14d0f693315efd::t_e634b047d82fc5 28,45,47,59,61-63,65
+ptouch-wasm/build.sh
+  s_14d0f693315efd::t_3828855f7acb7d 10-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "60cc28bc8471d1021c9b502788b4f625bb5a0e27",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

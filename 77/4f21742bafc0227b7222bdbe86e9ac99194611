@@ -1,0 +1,43 @@
+backend/internal/data/repo/repo_image_search.go
+  s_63cfe4bc05be83::t_5d1d5d4fcf76af 17,249-252
+backend/internal/data/repo/repo_items_search_test.go
+  s_63cfe4bc05be83::t_95793fee1cc8a2 5,233-250
+backend/internal/data/search/grounded.go
+  s_63cfe4bc05be83::t_c13c977767a466 69-70,77-89
+backend/internal/data/search/progress.go
+  s_63cfe4bc05be83::t_ad8d6519ab208a 130
+backend/internal/data/search/progress_test.go
+  s_63cfe4bc05be83::t_20ca3066edcb8a 5,56-63
+backend/internal/data/search/robust.go
+  s_63cfe4bc05be83::t_93508ea4aff60e 200,218,236-238
+backend/internal/data/search/robust_test.go
+  s_63cfe4bc05be83::t_b6d6b0e9795492 475-476
+frontend/components/Garage/IssueInspectionsPanel.vue
+  s_63cfe4bc05be83::t_4ba75523e91792 156-157
+frontend/components/Garage/IssuePanel.vue
+  s_63cfe4bc05be83::t_798dd223ddb468 24,136-138,154
+frontend/components/Garage/IssueWorkspace.vue
+  s_63cfe4bc05be83::t_b246fe0e46a11b 17
+frontend/components/Item/ProductFindModal.vue
+  s_63cfe4bc05be83::t_3a3373e3347e26 109-112
+frontend/components/ModalConfirm.vue
+  s_63cfe4bc05be83::t_65b244a818fe0a 2-3
+frontend/test/e2e/garage-issues.browser.spec.ts
+  s_63cfe4bc05be83::t_69a5f32994e80b 77-81,95,99-103,354-355
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "774f21742bafc0227b7222bdbe86e9ac99194611",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
