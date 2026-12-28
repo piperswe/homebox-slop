@@ -44,15 +44,15 @@ export const useTagStore = defineStore("tags", {
       }
       await this.refreshAllTagsPromise;
     },
-    async refresh() {
+    async refresh(live = false, signal?: AbortSignal) {
       const isLatest = tagsRequest();
       const generation = this.generation;
-      const result = await this.client.tags.getAll();
-      if (result.error) {
+      const result = await this.client.tags.getAll(live, signal);
+      if (result.error || !Array.isArray(result.data)) {
         return result;
       }
 
-      if (generation === this.generation && isLatest()) {
+      if (!signal?.aborted && !(live && result.fromCache) && generation === this.generation && isLatest()) {
         this.allTags = result.data;
       }
       return result;

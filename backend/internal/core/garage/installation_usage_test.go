@@ -223,3 +223,110 @@ func TestMountedUsageDoesNotCountOverlappingMeterEvidenceTwice(t *testing.T) {
 	require.Equal(t, "60", result.Known)
 	require.NotZero(t, result.Gaps&MountUnobservedPeriod)
 }
+
+func TestMountedUsagePartialDirectMeterDoesNotHideCompleteAncestor(t *testing.T) {
+	part, host, ancestor := uuid.New(), uuid.New(), uuid.New()
+	directMeter, ancestorMeter := uuid.New(), uuid.New()
+	start, end := mountPoint("01", "09:00", 1), mountPoint("10", "09:00", 1)
+	partialStart, partialEnd := mountPoint("03", "09:00", 1), mountPoint("04", "09:00", 1)
+	directStart, directEnd := mountRecord(partialStart, "10", "km"), mountRecord(partialEnd, "20", "km")
+	ancestorStart, ancestorEnd := mountRecord(start, "1000", "km"), mountRecord(end, "1100", "km")
+	timeline := []Installation{
+		{ID: uuid.New(), PartID: part, HostID: host, Start: start, End: &end, Revision: 1},
+		{ID: uuid.New(), PartID: host, HostID: ancestor, Start: start, End: &end, Revision: 1},
+	}
+	require.NoError(t, ValidateInstallations(timeline, installationToday))
+	meters := map[uuid.UUID]MountMeter{
+		host:     mountMeter(t, directMeter, Distance, Counter, directStart, directEnd),
+		ancestor: mountMeter(t, ancestorMeter, Distance, Counter, ancestorStart, ancestorEnd),
+	}
+	got := CalculateMountedUsage(part, timeline, meters, end)
+	require.Equal(t, "100", got.Known)
+	require.Empty(t, got.GapPeriods)
+	require.Equal(t, end.Date, got.MeasuredThrough)
+
+	// A clipped request wholly covered by the direct meter still prefers it.
+	got = CalculateMountedUsageWithOptions(part, timeline, meters, partialEnd, MountedUsageOptions{Dimension: Distance, From: &partialStart})
+	require.Equal(t, "10", got.Known)
+	require.Empty(t, got.GapPeriods)
+}
+
+func TestMountedUsageCompleteDirectAndIncompleteAlternativePrecedence(t *testing.T) {
+	part, host, ancestor := uuid.New(), uuid.New(), uuid.New()
+	directID, ancestorID := uuid.New(), uuid.New()
+	start, middle, end := mountPoint("01", "09:00", 1), mountPoint("04", "09:00", 1), mountPoint("10", "09:00", 1)
+	timeline := []Installation{
+		{ID: uuid.New(), PartID: part, HostID: host, Start: start, End: &end, Revision: 1},
+		{ID: uuid.New(), PartID: host, HostID: ancestor, Start: start, End: &end, Revision: 1},
+	}
+	require.NoError(t, ValidateInstallations(timeline, installationToday))
+	directStart, directMiddle, directEnd := mountRecord(start, "10", "km"), mountRecord(middle, "20", "km"), mountRecord(end, "30", "km")
+	ancestorStart, ancestorMiddle, ancestorEnd := mountRecord(start, "1000", "km"), mountRecord(middle, "1080", "km"), mountRecord(end, "1100", "km")
+	meters := map[uuid.UUID]MountMeter{
+		host:     mountMeter(t, directID, Distance, Counter, directStart, directMiddle, directEnd),
+		ancestor: mountMeter(t, ancestorID, Distance, Counter, ancestorStart, ancestorMiddle, ancestorEnd),
+	}
+	got := CalculateMountedUsage(part, timeline, meters, end)
+	require.Equal(t, "20", got.Known, "complete direct evidence wins even when ancestor differs")
+	require.Empty(t, got.GapPeriods)
+
+	meters[host] = mountMeter(t, directID, Distance, Counter, directStart, directMiddle)
+	meters[ancestor] = mountMeter(t, ancestorID, Distance, Counter, ancestorStart, ancestorMiddle)
+	got = CalculateMountedUsage(part, timeline, meters, end)
+	require.Equal(t, "10", got.Known, "incomplete ancestor must not displace partial direct evidence")
+	require.Equal(t, MountMissingLastReading, got.Gaps)
+	require.Equal(t, []MountedUsageGapPeriod{{Start: &middle, End: end, Gap: MountMissingLastReading}}, got.GapPeriods)
+
+	// A nominally complete ancestor reporting less than the confirmed
+	// direct partial usage is contradictory, not a safe complete estimate.
+	ancestorEnd.RawValue = "1005"
+	meters[ancestor] = mountMeter(t, ancestorID, Distance, Counter, ancestorStart, ancestorEnd)
+	got = CalculateMountedUsage(part, timeline, meters, end)
+	require.Equal(t, "10", got.Known)
+	require.Equal(t, MountMissingLastReading, got.Gaps)
+	require.Equal(t, []MountedUsageGapPeriod{{Start: &middle, End: end, Gap: MountMissingLastReading}}, got.GapPeriods)
+
+	// The explicit selected measurement dimension is not interchangeable.
+	ancestorEnd.Unit, ancestorStart.Unit = "h", "h"
+	meters[ancestor] = mountMeter(t, ancestorID, Duration, Counter, ancestorStart, ancestorEnd)
+	got = CalculateMountedUsageWithOptions(part, timeline, meters, end, MountedUsageOptions{Dimension: Distance})
+	require.Equal(t, "10", got.Known)
+	require.Equal(t, MountMissingLastReading, got.Gaps)
+}
+
+func TestMountedUsagePartialDirectCanUseJoinedAncestorWindowsWithoutDoubleCounting(t *testing.T) {
+	part, host, ancestor := uuid.New(), uuid.New(), uuid.New()
+	directID, ancestorID := uuid.New(), uuid.New()
+	start, split, end := mountPoint("01", "09:00", 1), mountPoint("05", "09:00", 1), mountPoint("10", "09:00", 1)
+	timeline := []Installation{
+		{ID: uuid.New(), PartID: part, HostID: host, Start: start, End: &end, Revision: 1},
+		{ID: uuid.New(), PartID: host, HostID: ancestor, Start: start, End: &split, Revision: 1},
+		{ID: uuid.New(), PartID: host, HostID: ancestor, Start: split, End: &end, Revision: 1},
+	}
+	require.NoError(t, ValidateInstallations(timeline, installationToday))
+	meters := map[uuid.UUID]MountMeter{
+		host:     mountMeter(t, directID, Distance, Counter, mountRecord(start, "10", "km"), mountRecord(split, "20", "km")),
+		ancestor: mountMeter(t, ancestorID, Distance, Counter, mountRecord(start, "1000", "km"), mountRecord(split, "1040", "km"), mountRecord(end, "1100", "km")),
+	}
+	got := CalculateMountedUsage(part, timeline, meters, end)
+	require.Equal(t, "100", got.Known)
+	require.Empty(t, got.GapPeriods)
+}
+
+func TestMountedUsagePartialDirectAndAncestorCanCoverDisjointWindows(t *testing.T) {
+	part, host, ancestor := uuid.New(), uuid.New(), uuid.New()
+	directID, ancestorID := uuid.New(), uuid.New()
+	start, removal, end := mountPoint("01", "09:00", 1), mountPoint("05", "09:00", 1), mountPoint("10", "09:00", 1)
+	timeline := []Installation{
+		{ID: uuid.New(), PartID: part, HostID: host, Start: start, End: &end, Revision: 1},
+		{ID: uuid.New(), PartID: host, HostID: ancestor, Start: start, End: &removal, Revision: 1},
+	}
+	require.NoError(t, ValidateInstallations(timeline, installationToday))
+	meters := map[uuid.UUID]MountMeter{
+		host:     mountMeter(t, directID, Distance, Counter, mountRecord(removal, "10", "km"), mountRecord(end, "20", "km")),
+		ancestor: mountMeter(t, ancestorID, Distance, Counter, mountRecord(start, "1000", "km"), mountRecord(removal, "1090", "km")),
+	}
+	got := CalculateMountedUsage(part, timeline, meters, end)
+	require.Equal(t, "100", got.Known)
+	require.Empty(t, got.GapPeriods)
+}

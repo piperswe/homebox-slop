@@ -147,8 +147,6 @@ func CalculateMountedUsageWithOptions(partID uuid.UUID, timeline []Installation,
 	calculation := mountedUsageCalculation{byPart: byPart, meters: matchingMountMeters(meters, options.Dimension), passive: options.PassiveHosts,
 		selected: make(map[uuid.UUID][]usageWindow), through: through}
 	byHost := make(map[uuid.UUID][]usageWindow)
-	total := new(big.Rat)
-	confirmed := false
 	for _, installed := range byPart[partID] {
 		if installed.Observed {
 			calculation.result.addGap(MountUnknownStart, nil, installed.Start)
@@ -169,17 +167,7 @@ func CalculateMountedUsageWithOptions(partID uuid.UUID, timeline []Installation,
 			calculation.collect(host, window)
 		}
 	}
-	for hostID, windows := range calculation.selected {
-		meter := calculation.meters[hostID]
-		counted := make(map[int]bool)
-		for _, window := range joinUsageWindows(windows) {
-			known := meter.addWindow(total, window, &calculation.result, counted)
-			confirmed = confirmed || known
-		}
-	}
-	if confirmed {
-		calculation.result.Known = total.RatString()
-	}
+	calculation.measureSelected()
 	for _, window := range joinUsageWindows(calculation.stored) {
 		calculation.result.StoredPeriods = append(calculation.result.StoredPeriods, MountedUsageStoragePeriod{Start: window.start.at, End: window.end.at})
 	}
@@ -256,11 +244,69 @@ func (c *mountedUsageCalculation) collect(host uuid.UUID, window usageWindow) {
 	parents := c.byPart[host]
 	meter, exists := c.meters[host]
 	useDirect := exists && !c.passive[host]
-	if (useDirect && (len(parents) == 0 || meter.hasMeasurement(window))) ||
-		(exists && c.passive[host] && meter.hasLinkedMeasurement(window)) {
+	if exists && c.passive[host] && meter.hasLinkedMeasurement(window) {
 		c.selected[host] = append(c.selected[host], window)
 		return
 	}
+	if useDirect && (len(parents) == 0 || meter.hasMeasurement(window)) {
+		// Keep complete direct measurements authoritative. A partial direct
+		// meter must not hide a completely measured route through ancestors,
+		// but retain its evidence if the alternative also leaves gaps.
+		if len(parents) > 0 {
+			directTotal, complete := meter.measureWindow(window)
+			if !complete && c.collectCompleteParentRoute(host, window, directTotal) {
+				return
+			}
+		}
+		c.selected[host] = append(c.selected[host], window)
+		return
+	}
+	c.collectParents(host, window, useDirect)
+}
+
+// Try the existing ancestor traversal without committing any provisional
+// gaps, windows or storage periods to the actual result. Accept the route
+// only when it accounts for the window without gaps; never sum overlapping
+// direct and ancestor observations or discard a partial direct measurement
+// in favor of another incomplete estimate or a total below already confirmed
+// direct usage in the same normalized dimension.
+func (c *mountedUsageCalculation) collectCompleteParentRoute(host uuid.UUID, window usageWindow, directTotal *big.Rat) bool {
+	alternative := mountedUsageCalculation{
+		byPart: c.byPart, meters: c.meters, passive: c.passive, through: c.through,
+		selected: make(map[uuid.UUID][]usageWindow),
+	}
+	alternative.collectParents(host, window, true)
+	total, confirmed := alternative.measureSelected()
+	if !confirmed || alternative.result.Gaps != 0 || total.Cmp(directTotal) < 0 {
+		return false
+	}
+	for host, windows := range alternative.selected {
+		c.selected[host] = append(c.selected[host], windows...)
+	}
+	c.stored = append(c.stored, alternative.stored...)
+	return true
+}
+
+func (c *mountedUsageCalculation) measureSelected() (total *big.Rat, confirmed bool) {
+	total = new(big.Rat)
+	for host, windows := range c.selected {
+		meter := c.meters[host]
+		counted := make(map[int]bool)
+		joined := joinUsageWindows(windows)
+		c.selected[host] = joined
+		for _, window := range joined {
+			known := meter.addWindow(total, window, &c.result, counted)
+			confirmed = confirmed || known
+		}
+	}
+	if confirmed {
+		c.result.Known = total.RatString()
+	}
+	return total, confirmed
+}
+
+func (c *mountedUsageCalculation) collectParents(host uuid.UUID, window usageWindow, useDirect bool) {
+	parents := c.byPart[host]
 	coveredThrough := window.start
 	stored := false
 	for _, installed := range parents {
@@ -408,6 +454,13 @@ func (m MountMeter) hasMeasurement(mounted usageWindow) bool {
 		}
 	}
 	return false
+}
+
+func (m MountMeter) measureWindow(window usageWindow) (*big.Rat, bool) {
+	var result MountedUsage
+	total := new(big.Rat)
+	known := m.addWindow(total, window, &result, make(map[int]bool))
+	return total, known && result.Gaps == 0
 }
 
 func (m MountMeter) containsWindow(mounted usageWindow, measured measuredUsageWindow) (start, end int, contained bool) {
