@@ -1,0 +1,20 @@
+backend/internal/core/services/service_garage_constraint_parity_test.go
+  h_cb7f8177e9a94f 1-133
+backend/internal/data/ent/migrate/schema.go
+  h_cb7f8177e9a94f 1989-1993,2028,2772-2776
+backend/internal/data/ent/schema/garage_component.go
+  h_cb7f8177e9a94f 19,38-39,44-45,65
+backend/internal/data/ent/schema/garage_expense.go
+  h_cb7f8177e9a94f 35,71-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "52cc697bfd594157608ffe78780acc8bfb3ad14b",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

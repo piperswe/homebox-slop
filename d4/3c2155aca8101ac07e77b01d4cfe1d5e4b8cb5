@@ -1,0 +1,30 @@
+frontend/pages/item/[id]/index.vue
+  s_29843473c1348e::t_f29f49913f3b06 42,59,149,153,155,158-159,669-672,915-921,1175
+frontend/composables/use-page-refresh.ts
+  s_29843473c1348e::t_a56882dfcf8243 36
+frontend/test/e2e/entity-value.browser.spec.ts
+  s_29843473c1348e::t_e8eec0165e22a4 1-83
+frontend/lib/mobile/refresh.test.ts
+  s_29843473c1348e::t_7ec39864dd28a9 56-71,89-90,93,117
+frontend/pages/location/[id]/index/index.vue
+  s_29843473c1348e::t_a130c8b310dac7 77,240-243,304-307,310,391
+frontend/lib/mobile/refresh.ts
+  s_29843473c1348e::t_94fd9222533576 1-2
+  s_29843473c1348e::t_bdd700a5f6f28d 43,46-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d43c2155aca8101ac07e77b01d4cfe1d5e4b8cb5",
+  "prompts": {},
+  "sessions": {
+    "s_29843473c1348e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba8d-14c6-7b91-9c7e-cb2b29d31843",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}

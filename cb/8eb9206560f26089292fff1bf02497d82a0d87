@@ -1,0 +1,51 @@
+frontend/test/vitest.config.ts
+  s_63cfe4bc05be83::t_d796b744bb072b 5-6,8,15-18
+frontend/test/config.ts
+  s_63cfe4bc05be83::t_d796b744bb072b 1
+frontend/lib/api/classes/notifiers.test.ts
+  s_63cfe4bc05be83::t_d311fbcfd4dd43 1,4-6,8-9,12,15,21
+  s_63cfe4bc05be83::t_2dee87c28eb893 2-3,7,10-11,13-14,16-20
+frontend/pages/collection/index/tools.vue
+  s_63cfe4bc05be83::t_d796b744bb072b 545,547
+frontend/components/QuickAdd/Setup.vue
+  s_63cfe4bc05be83::t_d796b744bb072b 50-55,81
+frontend/components/Value/Breakdown.vue
+  s_63cfe4bc05be83::t_d796b744bb072b 20
+mcp-apps/src/shared/result.ts
+  s_63cfe4bc05be83::t_d796b744bb072b 12-19,21
+frontend/components/global/StatCard/StatCard.vue
+  s_63cfe4bc05be83::t_d796b744bb072b 8-9,16,28-29
+  s_63cfe4bc05be83::t_0c525ac26d0045 30
+frontend/test/e2e/import-refresh.browser.spec.ts
+  s_63cfe4bc05be83::t_25b7e51988c1df 166-192
+frontend/lib/api/classes/notifiers.ts
+  s_63cfe4bc05be83::t_d796b744bb072b 14-15
+frontend/test/e2e/dialog-state.browser.spec.ts
+  s_63cfe4bc05be83::t_d311fbcfd4dd43 52
+frontend/pages/collection/index/notifiers.vue
+  s_63cfe4bc05be83::t_d796b744bb072b 136
+frontend/nuxt.config.ts
+  s_63cfe4bc05be83::t_d796b744bb072b 182
+frontend/lib/value/model.test.ts
+  s_63cfe4bc05be83::t_d311fbcfd4dd43 218-219
+frontend/lib/value/model.ts
+  s_63cfe4bc05be83::t_d796b744bb072b 186-187
+mcp-apps/tests/requests.test.ts
+  s_63cfe4bc05be83::t_d311fbcfd4dd43 64-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cb8eb9206560f26089292fff1bf02497d82a0d87",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

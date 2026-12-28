@@ -1,0 +1,29 @@
+backend/internal/core/maintenance/catalog/scripts/build_release.py
+  s_63cfe4bc05be83::t_fe00d9756420b0 370,373-376
+.github/workflows/seed-go-cache.yaml
+  s_63cfe4bc05be83::t_fe00d9756420b0 14
+backend/internal/sys/validate/notifier_delivery_regression_test.go
+  s_63cfe4bc05be83::t_fe00d9756420b0 164
+backend/internal/data/repo/main_test.go
+  s_63cfe4bc05be83::t_fe00d9756420b0 70-71
+.gitattributes
+  s_63cfe4bc05be83::t_fe00d9756420b0 7-8
+backend/internal/core/services/main_test.go
+  s_63cfe4bc05be83::t_fe00d9756420b0 87-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a612b24fddffcc17c57504b4eb358344a3ef8983",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
