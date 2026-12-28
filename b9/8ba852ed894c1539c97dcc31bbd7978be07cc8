@@ -1,0 +1,21 @@
+backend/internal/core/services/service_ownership_costs_test.go
+  s_63cfe4bc05be83::t_0983319fc8bfa1 136-141
+backend/internal/data/repo/repo_maintenance_entry.go
+  s_63cfe4bc05be83::t_3760f5e89d3e20 321
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b98ba852ed894c1539c97dcc31bbd7978be07cc8",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
