@@ -1,0 +1,45 @@
+backend/internal/garageadapter/bmw.go
+  s_63cfe4bc05be83::t_cbe3ab02e10b52 42-45,132-134
+backend/internal/garageadapter/bmw_budget.go
+  s_63cfe4bc05be83::t_0c3c580e169424 56-64,114-117,120
+backend/internal/garageadapter/homebox.go
+  s_63cfe4bc05be83::t_96b03fe8339bf7 7,31,59-62,65-67
+backend/internal/garageadapter/obd.go
+  s_63cfe4bc05be83::t_3fa0c7936d35ec 54-56
+backend/internal/mcp/codemode.go
+  s_63cfe4bc05be83::t_fbdef95c14650c 9,227-239,798-799,802,806,822-824,874,896-903,908,910-912
+backend/internal/mcp/tools/garage_capture.go
+  s_63cfe4bc05be83::t_5f9b2dfd978f27 27-31,51-52
+backend/internal/mcp/tools/identity.go
+  s_63cfe4bc05be83::t_57d0be2f25b3a8 8,20-27
+backend/internal/mcp/tools/inventory.go
+  s_63cfe4bc05be83::t_7f718171b2e28d 170-173,425
+backend/internal/mcp/tools/reporting.go
+  s_63cfe4bc05be83::t_d09189d826e497 430
+backend/internal/mcp/tools/time_parse.go
+  s_63cfe4bc05be83::t_d88c2e055af113 26-34
+mcp-apps/src/apps/inventory-explorer/InventoryExplorer.vue
+  s_63cfe4bc05be83::t_5764526a9a43c9 22,89,92,100,102,112-115,213-214,437,444
+mcp-apps/src/apps/spend-dashboard/SpendDashboard.vue
+  s_63cfe4bc05be83::t_b628a283deb46f 23,153,159,176-179
+mcp-apps/src/shared/result.ts
+  s_63cfe4bc05be83::t_9698110adafbcd 27-29
+mcp-apps/src/shared/useMcpApp.ts
+  s_63cfe4bc05be83::t_5c1f7c8c4291ef 1,19-44,68-74,79,83,87,89,94-96,98-105,108,110,116,119,122,129,134,136,140-143,150-151,156-159,171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "585c25e344326307e2e280c46d4a7b55e5f0bd04",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
