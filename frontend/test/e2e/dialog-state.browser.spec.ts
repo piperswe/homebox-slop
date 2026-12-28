@@ -706,7 +706,7 @@ test("insurance coverage follows the mounted collection selection", async ({ pag
 
 test("maintenance creation retries only the definitively rejected target", async ({ page }) => {
   const targets: string[] = [];
-  const search = "Maintenance batch retry fixture";
+  const search = `Maintenance batch retry ${crypto.randomUUID()}`;
   for (const suffix of ["saved", "rejected", "unknown"]) {
     const response = await page.request.post("/api/v1/entities", {
       data: { name: `${search} ${suffix}`, quantity: 1 },
@@ -736,11 +736,11 @@ test("maintenance creation retries only the definitively rejected target", async
   await page.getByRole("menuitem", { name: "Create Maintenance Entry for Selected Items" }).click();
   const dialog = page.getByRole("dialog", { name: "New Entry" });
   await dialog.getByLabel("Entry Name").fill("Maintenance retry test");
-  await dialog.getByLabel("Cost").fill("2 invalid");
+  await dialog.getByLabel("Estimated cost", { exact: true }).fill("2 invalid");
   await dialog.getByRole("button", { name: "Create", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText("valid decimal");
   expect(writes).toHaveLength(0);
-  await dialog.getByLabel("Cost").fill(" 2.50 ");
+  await dialog.getByLabel("Estimated cost", { exact: true }).fill(" 2.50 ");
   await dialog.getByRole("button", { name: "Create", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText("Could not confirm");
   expect(writes.toSorted()).toEqual([saved, rejected, unknown].toSorted());
@@ -812,7 +812,7 @@ test("maintenance edits preserve stored costs formatted in exponent notation", a
   const row = page.locator("div").filter({ has: page.getByText("Small stored cost", { exact: true }) });
   await row.getByRole("button", { name: "Edit", exact: true }).first().click();
   const dialog = page.getByRole("dialog", { name: "Edit Entry" });
-  await expect(dialog.getByLabel("Cost")).toHaveValue("1e-7");
+  await expect(dialog.getByLabel("Cost", { exact: true })).toHaveValue("1e-7");
   await dialog.getByLabel("Entry Name").fill("Renamed small stored cost");
   await dialog.getByRole("button", { name: "Update", exact: true }).click();
   await expect(dialog).toBeHidden();

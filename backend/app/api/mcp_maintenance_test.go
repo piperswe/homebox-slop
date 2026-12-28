@@ -270,12 +270,21 @@ func TestMaintenanceEstimateAndActualSpend(t *testing.T) {
 		map[string]any{"name": "Legacy completed", keyCompletedDate: completed, legacyCost: "20", keyDescription: "Notes only"})
 	require.Equal(t, http.StatusOK, notesOnly.Code, notesOnly.Body.String())
 
+	estimateOnly := appointmentRequest(t, o, http.MethodPut, "/api/v1/maintenance/"+legacyPaid.String(), o.gid,
+		map[string]any{"name": "Legacy completed", keyCompletedDate: completed, estimatedCost: 50})
+	require.Equal(t, http.StatusOK, estimateOnly.Code, estimateOnly.Body.String())
 	entries = list()
 	require.Equal(t, completed, entries[planned].CompletedDate.String())
 	require.InDelta(t, 50, *entries[planned].EstimatedCost, 0.001)
 	require.False(t, entries[planned].CountsAsSpend)
 	require.False(t, entries[legacyPlanned].CountsAsSpend)
 	require.InDelta(t, 20, *entries[legacyPaid].SpendAmount, 0.001)
+
+	require.InDelta(t, 50, *entries[legacyPaid].EstimatedCost, 0.001)
+	explicitZero := appointmentRequest(t, o, http.MethodPut, "/api/v1/maintenance/"+legacyPlanned.String(), o.gid,
+		map[string]any{"name": "Legacy estimate", dayKey: scheduled, keyCompletedDate: completed, legacyCost: "0"})
+	require.Equal(t, http.StatusOK, explicitZero.Code, explicitZero.Body.String())
+	require.Zero(t, list()[legacyPlanned].Cost)
 
 	o.ok(maintenanceUpdate, map[string]any{"id": planned, actualCost: 0})
 	zero := list()[planned]

@@ -218,6 +218,8 @@ func checkGarageRoundTrip(t *testing.T, f garageFixture) {
 		Name: "Fixture owner", Email: uuid.NewString() + "@example.test", DefaultGroupID: src.ID, IsOwner: true,
 	})
 	require.NoError(t, err)
+	src, err = f.repos.Groups.PatchGroupSettings(ctx, src.ID, repo.GroupSettingsPatch{Currency: new("EUR")})
+	require.NoError(t, err)
 	dst, err := f.repos.Groups.GroupCreate(ctx, "Destination", owner.ID)
 	require.NoError(t, err)
 	itemType, err := f.repos.EntityTypes.GetDefault(ctx, src.ID, false)

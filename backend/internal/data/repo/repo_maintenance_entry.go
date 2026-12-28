@@ -101,9 +101,9 @@ type MaintenanceEntryUpdate struct {
 	MaintenanceCostUpdate
 	CompletedDate types.Date `json:"completedDate"`
 	ScheduledDate types.Date `json:"scheduledDate"`
-	Name          string     `json:"name"          validate:"required,max_bytes=255"`
-	Description   string     `json:"description"   validate:"max_bytes=2500"`
-	Cost          float64    `json:"cost,string"`
+	Name          string     `json:"name"                  validate:"required,max_bytes=255"`
+	Description   string     `json:"description"           validate:"max_bytes=2500"`
+	Cost          *float64   `json:"cost,string,omitempty"`
 }
 
 func (mu MaintenanceEntryUpdate) Validate() error {
@@ -230,7 +230,7 @@ func (r *MaintenanceEntryRepository) Create(ctx context.Context, gid, itemID uui
 func (r *MaintenanceEntryRepository) Update(ctx context.Context, gid uuid.UUID, id uuid.UUID, input MaintenanceEntryUpdate) (MaintenanceEntry, error) {
 	return r.Patch(ctx, gid, id, MaintenanceEntryPatch{
 		MaintenanceCostUpdate: input.MaintenanceCostUpdate,
-		Name:                  &input.Name, Description: &input.Description, Cost: &input.Cost,
+		Name:                  &input.Name, Description: &input.Description, Cost: input.Cost,
 		CompletedDate: &input.CompletedDate, ScheduledDate: &input.ScheduledDate,
 	})
 }
