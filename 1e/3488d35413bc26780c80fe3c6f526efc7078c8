@@ -1,0 +1,19 @@
+frontend/components/Item/DuplicateSettings.vue
+  s_63cfe4bc05be83::t_b130aa94c8a99c 2-5,7-9,11-13,15,17-20,22-29,31-33,35-40,83,85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1e3488d35413bc26780c80fe3c6f526efc7078c8",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
