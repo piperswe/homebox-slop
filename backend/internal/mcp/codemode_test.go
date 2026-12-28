@@ -501,3 +501,35 @@ func TestCodemodeWriteRequiresAnEligibleWriteTool(t *testing.T) {
 		})
 	}
 }
+
+func TestCodemodeJSONCustomization(t *testing.T) {
+	cm := codemodeTools(&tools.Env{}, syntheticTools(nil))
+	for _, tc := range []struct {
+		name string
+		code string
+		want any
+	}{
+		{"date", `return new Date("2020-01-01T00:00:00Z");`, "2020-01-01T00:00:00.000Z"},
+		{"wrappers", `return [new String("abc"), new Number(5), new Boolean(false), new Number(NaN)];`, []any{"abc", float64(5), false, nil}},
+		{"root receiver and key", `return { value: 3, toJSON(key) { return { key, value: this.value }; } };`, map[string]any{"key": "", "value": float64(3)}},
+		{"nested keys and omitted properties", `const v = { toJSON(key) { return key === "skip" || key === "1" ? undefined : key; } }; return { skip: v, keep: v, list: [v, v] };`, map[string]any{"keep": "keep", "list": []any{"0", nil}}},
+		{"callbacks follow enumeration order", `const order = []; return { z: {toJSON(key) {order.push(key); return key;}}, a: {toJSON(key) {order.push(key); return key;}}, order };`, map[string]any{"z": "z", "a": "a", "order": []any{"z", "a"}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			res, err := cm[0].Handler(t.Context(), map[string]any{"code": tc.code})
+			require.NoError(t, err)
+			require.Equal(t, tc.want, res.(map[string]any)["result"])
+		})
+	}
+	res, err := cm[0].Handler(t.Context(), map[string]any{"code": `
+		console.log(new Date("2020-01-01T00:00:00Z"), new Boolean(true));
+		return tools.fake_list_items({ prefix: { toJSON(key) { return key + "-"; } } })[0].assetId;
+	`})
+	require.NoError(t, err)
+	require.Equal(t, "prefix-001", res.(map[string]any)["result"])
+	require.Equal(t, []string{`"2020-01-01T00:00:00.000Z" true`}, res.(map[string]any)["logs"])
+	_, err = cm[0].Handler(t.Context(), map[string]any{"code": `
+		return tools.fake_list_items({ toJSON() { return null; } });
+	`})
+	require.ErrorContains(t, err, "arguments for tool")
+}
