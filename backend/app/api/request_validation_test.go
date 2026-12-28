@@ -168,3 +168,37 @@ func TestLegacyMixedCaseEmailConflictResponse(t *testing.T) {
 		})
 	}
 }
+
+func TestTagHierarchyRequestErrors(t *testing.T) {
+	owner := newContactOwner(t)
+	call := func(method string, id uuid.UUID, body string, status int, message string) {
+		t.Helper()
+		request := httptest.NewRequest(method, "/api/v1/tags/"+id.String(), strings.NewReader(body))
+		request.Header.Set("Authorization", "Bearer "+owner.token)
+		request.Header.Set("Content-Type", "application/json")
+		recorder := httptest.NewRecorder()
+		owner.r.ServeHTTP(recorder, request)
+		require.Equal(t, status, recorder.Code, recorder.Body.String())
+		if message != "" {
+			require.Contains(t, recorder.Body.String(), message)
+		}
+	}
+	create := func(name string, parent uuid.UUID) uuid.UUID {
+		t.Helper()
+		tag, err := owner.a.repos.Tags.Create(t.Context(), owner.gid, repo.TagCreate{Name: name, ParentID: parent})
+		require.NoError(t, err)
+		return tag.ID
+	}
+	update := func(parent uuid.UUID) string { return `{"name":"fixture","parentId":"` + parent.String() + `"}` }
+	root := create("root", uuid.Nil)
+	child := create("child", root)
+	deep := create("deep", create("lower", create("upper", child)))
+	call(http.MethodPut, uuid.New(), update(uuid.New()), http.StatusNotFound, repo.ErrTagNotFound.Error())
+	call(http.MethodPut, root, update(uuid.New()), http.StatusNotFound, repo.ErrTagParentNotFound.Error())
+	call(http.MethodPut, root, update(child), http.StatusConflict, repo.ErrTagCycle.Error())
+	other := create("other", uuid.Nil)
+	call(http.MethodPut, other, update(deep), http.StatusConflict, repo.ErrTagMaxDepth.Error())
+	call(http.MethodDelete, uuid.New(), "", http.StatusNotFound, repo.ErrTagNotFound.Error())
+	call(http.MethodDelete, other, "", http.StatusNoContent, "")
+	owner.fails("tags_delete", map[string]any{"id": other}, "not_found")
+}
