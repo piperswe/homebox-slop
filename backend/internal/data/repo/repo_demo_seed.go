@@ -16,7 +16,7 @@ import (
 
 // RunDemoSeed serializes demo inventory recovery across startups. The inventory
 // writes and the completion marker are visible together, only after commit.
-func (r *AllRepos) RunDemoSeed(ctx context.Context, uid uuid.UUID, email string, apply func(*InventoryCSVTransaction, uuid.UUID) error) error {
+func (r *AllRepos) RunDemoSeed(ctx context.Context, uid, preferred uuid.UUID, email string, apply func(*InventoryCSVTransaction, uuid.UUID) error) error {
 	tx, err := beginStorageMutation(ctx, r.Entities.db)
 	if err != nil {
 		return err
@@ -29,9 +29,13 @@ func (r *AllRepos) RunDemoSeed(ctx context.Context, uid uuid.UUID, email string,
 	if err != nil || seeded {
 		return err
 	}
-	owner, err := tx.UserGroup.Query().Where(usergroup.UserID(uid), usergroup.RoleEQ(usergroup.RoleOwner)).Only(ctx)
+	ownership := tx.UserGroup.Query().Where(usergroup.UserID(uid), usergroup.RoleEQ(usergroup.RoleOwner))
+	if preferred != uuid.Nil {
+		ownership.Where(usergroup.GroupID(preferred))
+	}
+	owner, err := ownership.Only(ctx)
 	if err != nil {
-		return fmt.Errorf("demo seed requires a single owned collection: %w", err)
+		return fmt.Errorf("resolve owned demo seed collection: %w", err)
 	}
 	gid := owner.GroupID
 	if err := apply(r.inventoryCSVTransaction(tx), gid); err != nil {
