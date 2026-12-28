@@ -25,6 +25,9 @@
     PreviewDecoderUnavailable,
     attachmentPreviewLimits,
   } from "~/lib/attachments/decoder-client";
+  import AttachmentEmbeddedMetadata from "./AttachmentEmbeddedMetadata.vue";
+  import { isLinuxPackage, readLinuxPackage } from "~/lib/attachments/package-preview";
+  import type { EmbeddedMetadata } from "~/decoders/parsers/metadata";
   import type { DecodedPreview } from "~/decoders/parsers/types";
   const PdfViewer = definePreviewViewer(() => import("./PdfViewer.vue"));
   const DecodedAttachment = definePreviewViewer(() => import("./DecodedAttachment.vue"));
@@ -41,6 +44,7 @@
     autoRaster?: boolean;
     thumbnailSrc?: string;
     open?: boolean;
+    embeddedMetadata?: EmbeddedMetadata;
   }>();
   const emit = defineEmits<{ detected: [format: PreviewFormat | "cfb"]; imageDecoded: [] }>();
   const auth = useAuthContext();
@@ -67,6 +71,8 @@
   const mediaKind = ref<"audio" | "image" | "video" | "pdf">();
   const waveform = ref("");
   const mediaMetadata = ref("");
+  const fileMetadata = shallowRef<EmbeddedMetadata>();
+  const metadata = computed(() => props.embeddedMetadata ?? fileMetadata.value);
   const page = ref(0);
   const active = shallowRef<AbortController>();
   let previewBytes: Uint8Array | undefined;
@@ -74,6 +80,7 @@
   let format: PreviewFormat = props.kind;
   let leading: Uint8Array | undefined;
   let validity = 0;
+  let metadataVersion = 0;
   const HEX_WINDOW = 256;
   const formatted = (value: number) => value.toLocaleString();
 
@@ -84,7 +91,9 @@
 
   function cancel() {
     validity++;
+    metadataVersion++;
     active.value?.abort();
+    fileMetadata.value = undefined;
     revokeMedia();
     result.value = undefined;
     previewBytes = undefined;
@@ -126,7 +135,12 @@
     const signal = active.value!.signal;
     const generation = validity;
     try {
-      const prefix = await readAttachmentRange(props.source, signal, ATTACHMENT_HEAD_BYTES, 0);
+      const prefix = await readAttachmentRange(
+        props.source,
+        signal,
+        isLinuxPackage(props.kind) ? 128 : ATTACHMENT_HEAD_BYTES,
+        0
+      );
       signal.throwIfAborted();
       size.value = prefix.total;
       type.value = prefix.mimeType;
@@ -179,6 +193,7 @@
       signal.throwIfAborted();
       detected.value = signature === "cfb" ? "CFB" : format;
       emit("detected", signature === "cfb" ? "cfb" : format);
+      if (["image", "heif", "avif"].includes(format) && !isRaspberryPiRawJpeg(leading)) void readPhotoMetadata(signal);
     } catch {
       if (generation === validity) {
         infoProblem.value = true;
@@ -327,6 +342,35 @@
     if (imageFallback.value === 1) void loadPreview();
   }
 
+  async function readPhotoMetadata(signal: AbortSignal, input?: Uint8Array) {
+    const version = ++metadataVersion;
+    try {
+      let bytes = input ?? leading;
+      if (!bytes) return;
+      const cap = 1024 * 1024;
+      // Native photo playback does not wait on the metadata worker.
+      if (!input && size.value !== undefined && bytes.length < Math.min(size.value, cap)) {
+        bytes = (await readAttachmentRange(props.source, signal, cap, 0)).bytes;
+      }
+      signal.throwIfAborted();
+      decoder ??= attachmentDecoderClient(useAppBase(), attachmentPreviewLimits(compact()), signal);
+      const value = await decoder.metadata("photo", bytes);
+      if (!signal.aborted && version === metadataVersion && value) fileMetadata.value = value;
+    } catch {
+      // The photo remains available when its optional tags cannot be read.
+    }
+  }
+
+  async function readAudioMetadata(signal: AbortSignal, bytes: Uint8Array) {
+    try {
+      decoder ??= attachmentDecoderClient(useAppBase(), attachmentPreviewLimits(compact()), signal);
+      const value = await decoder.metadata("audio", bytes);
+      if (!signal.aborted && value) fileMetadata.value = value;
+    } catch {
+      // Tag parsing is independent of audio playback.
+    }
+  }
+
   async function loadPreview(next = 0) {
     if (busy.value || !active.value) return;
     const signal = active.value.signal;
@@ -336,6 +380,23 @@
       await identifying;
       signal.throwIfAborted();
       const limits = attachmentPreviewLimits(compact());
+      if (isLinuxPackage(format)) {
+        const packageFormat = format;
+        const input = await readLinuxPackage(
+          packageFormat,
+          async (length, start) => (await readAttachmentRange(props.source, signal, length, start)).bytes,
+          leading
+        );
+        signal.throwIfAborted();
+        decoder ??= attachmentDecoderClient(useAppBase(), limits, signal);
+        const preview = await decoder.decode(packageFormat, input);
+        if (!signal.aborted) {
+          fileMetadata.value = preview.metadata;
+          result.value = preview;
+          detected.value = preview.format;
+        }
+        return;
+      }
       if (size.value !== undefined && size.value > limits.input && format !== "dmg")
         throw new Error("Input exceeds preview limit");
       const bytes = (previewBytes ??=
@@ -357,6 +418,8 @@
         mediaKind.value = format;
         revokeMedia();
         mediaURL.value = URL.createObjectURL(new Blob([Uint8Array.from(bytes)], { type: mime }));
+        if (format === "audio") void readAudioMetadata(signal, bytes);
+        if (format === "image" && !fileMetadata.value) void readPhotoMetadata(signal, bytes);
         return;
       }
 
@@ -364,7 +427,17 @@
       const preview = await decoder.decode(format, bytes, next);
       signal.throwIfAborted();
       result.value = preview;
-      if (preview.image) emit("imageDecoded");
+      if (preview.metadata) fileMetadata.value = preview.metadata;
+      if (preview.image) {
+        emit("imageDecoded");
+        if (
+          next === 0 &&
+          ["tiff", "raw", "heif", "avif"].includes(format) &&
+          !fileMetadata.value &&
+          (format !== "raw" || /\.dng$/i.test(props.filename ?? props.title))
+        )
+          void readPhotoMetadata(signal, bytes);
+      }
       page.value = next;
       detected.value = preview.format;
     } catch (error) {
@@ -496,6 +569,11 @@
         <output v-if="hashed" class="block break-all font-mono">{{ hashed }}</output>
       </div>
     </div>
+    <AttachmentEmbeddedMetadata
+      v-if="metadata"
+      :metadata="metadata"
+      :open="['deb', 'rpm', 'exe', 'msi', 'pkg'].includes(detected ?? kind)"
+    />
     <div v-if="mediaURL" class="my-2 space-y-2">
       <img
         v-if="mediaKind === 'image'"
@@ -503,7 +581,7 @@
         :alt="title"
         class="mx-auto max-h-[65svh] max-w-full object-contain"
       />
-      <PdfViewer v-else-if="mediaKind === 'pdf'" :key="mediaURL" :src="mediaURL" />
+      <PdfViewer v-else-if="mediaKind === 'pdf'" :key="mediaURL" :src="mediaURL" @metadata="fileMetadata = $event" />
       <!-- eslint-disable-next-line vuejs-accessibility/media-has-caption -->
       <video v-else-if="mediaKind === 'video'" :src="mediaURL" class="mx-auto max-h-[65svh]" controls playsinline />
       <!-- eslint-disable-next-line vuejs-accessibility/media-has-caption -->

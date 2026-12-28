@@ -8,9 +8,11 @@ const directory = join(root, "attachment-decoders");
 const manifest = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8"));
 assert.deepEqual(Object.keys(manifest).sort(), [
   "3mf",
+  "audio-metadata",
   "avif",
   "compound",
   "core",
+  "deb",
   "dwg-256",
   "dwg-512",
   "dxf",
@@ -27,8 +29,10 @@ assert.deepEqual(Object.keys(manifest).sort(), [
   "occt-512",
   "office",
   "office-legacy",
+  "photo-metadata",
   "raw-256",
   "raw-512",
+  "rpm",
   "sheet",
   "stl",
   "tiff",

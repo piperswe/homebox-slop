@@ -43,7 +43,7 @@ export async function withDecoderBrowser(baseURL, run) {
               const timer = setTimeout(() => reject(new Error("Decoder timeout")), 15_000);
               worker.onmessage = ({ data }) => {
                 clearTimeout(timer);
-                if (data.image) {
+                if (data?.image) {
                   const { width, height, rgba } = data.image;
                   data.image = {
                     width,
@@ -53,7 +53,7 @@ export async function withDecoderBrowser(baseURL, run) {
                     last: [...rgba.slice(-4)],
                   };
                 }
-                if (data.rgb) {
+                if (data?.rgb) {
                   data.rawPixels = {
                     bytes: data.rgb.length,
                     first: data.rgb[0],
@@ -63,7 +63,7 @@ export async function withDecoderBrowser(baseURL, run) {
                   };
                   delete data.rgb;
                 }
-                if (data.mesh)
+                if (data?.mesh)
                   data.mesh = { positions: data.mesh.positions.length, indices: data.mesh.indices?.length };
                 resolve(data);
               };

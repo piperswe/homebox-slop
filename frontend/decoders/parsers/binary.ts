@@ -1,6 +1,8 @@
+import { embeddedMetadata, optionalMetadata } from "./metadata";
+import { peMetadata } from "./pe-metadata";
 import type { DecodedPreview } from "./types";
 import { MAX_ROWS } from "./types";
-import { descendants, nodeText, parseXML } from "./xml";
+import { descendants, elements, nodeText, parseXML } from "./xml";
 
 function summary(format: string, rows: string[][], title = format.toUpperCase()): DecodedPreview {
   return { format, sections: [{ title, rows }] };
@@ -203,6 +205,7 @@ export function executable(bytes: Uint8Array): DecodedPreview {
   const architectures: Record<number, string> = { 0x14c: "x86", 0x8664: "x86-64", 0xaa64: "ARM64", 0x1c4: "ARM" };
   return {
     format: "exe",
+    metadata: optionalMetadata(() => peMetadata(data, offset + 24, header, sections)),
     sections: [
       {
         title: "PE",
@@ -272,6 +275,77 @@ export async function macPackage(bytes: Uint8Array<ArrayBuffer>, expansion: numb
   if (offset !== total) throw new Error("Incomplete XAR index");
   const root = parseXML(text.decode(xml));
   const rows: string[][] = [];
+  const toc = [...descendants(root, "toc")][0];
+  const heap = header + length;
+  const metadata = await (async () => {
+    try {
+      if (!toc) return;
+      const members = elements(toc, "file");
+      async function member(name: string) {
+        const file = members.find(node => elements(node, "name").some(child => nodeText(child) === name));
+        const entry = file && elements(file, "data")[0];
+        if (!entry) return;
+        function integer(key: string) {
+          const raw = elements(entry!, key)[0];
+          const value = raw && nodeText(raw);
+          if (!value || !/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)))
+            throw new Error("Invalid XAR member extent");
+          return Number(value);
+        }
+        const start = heap + integer("offset");
+        const compressed = integer("length");
+        const expanded = integer("size");
+        const encoding = elements(entry, "encoding")[0]?.attrs.style;
+        const cap = 256 * 1024;
+        if (compressed > cap || expanded > cap || start + compressed > bytes.length) return;
+        let payload: Uint8Array = bytes.subarray(start, start + compressed);
+        if (encoding === "application/x-gzip") {
+          const output = new Uint8Array(expanded);
+          const reader = new Blob([bytes.subarray(start, start + compressed)])
+            .stream()
+            .pipeThrough(new DecompressionStream("deflate"))
+            .getReader();
+          let written = 0;
+          try {
+            for (;;) {
+              const block = await reader.read();
+              if (block.done) break;
+              if (written + block.value.length > expanded) return;
+              output.set(block.value, written);
+              written += block.value.length;
+            }
+          } finally {
+            await reader.cancel();
+            reader.releaseLock();
+          }
+          if (written !== expanded) return;
+          payload = output;
+        } else if ((encoding && encoding !== "application/octet-stream") || compressed !== expanded) return;
+        return parseXML(text.decode(payload));
+      }
+      const safe = (name: string) => member(name).catch(() => undefined);
+      const [distribution, component] = await Promise.all([safe("Distribution"), safe("PackageInfo")]);
+      const title = distribution && elements(distribution, "title")[0];
+      const refs = distribution ? [...descendants(distribution, "pkg-ref")].slice(0, 64) : [];
+      const supported = distribution ? [...descendants(distribution, "os-version")].slice(0, 16) : [];
+      return embeddedMetadata({
+        title: title && nodeText(title),
+        identifier:
+          component?.attrs.identifier ?? [...new Set(refs.map(ref => ref.attrs.id).filter(Boolean))].join(", "),
+        version:
+          component?.attrs.version ?? [...new Set(refs.map(ref => ref.attrs.version).filter(Boolean))].join(", "),
+        operatingSystem: supported
+          .map(node =>
+            [node.attrs.min && `≥ ${node.attrs.min}`, node.attrs.before && `< ${node.attrs.before}`]
+              .filter(Boolean)
+              .join(" ")
+          )
+          .join(", "),
+      });
+    } catch {
+      return;
+    }
+  })();
   for (const file of descendants(root, "file")) {
     if (rows.length === MAX_ROWS) break;
     const value = (key: string) => [...descendants(file, key)][0];
@@ -280,6 +354,7 @@ export async function macPackage(bytes: Uint8Array<ArrayBuffer>, expansion: numb
   }
   return {
     format: "pkg",
+    metadata,
     sections: [{ title: "XAR", columns: ["Name", "Type", "Size"], rows }],
     partial: rows.length === MAX_ROWS,
   };

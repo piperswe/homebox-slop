@@ -1,4 +1,8 @@
+import { debPreview } from "./parsers/deb";
+import { rpmPreview } from "./parsers/rpm";
 import { detectAttachmentSignature, type PreviewFormat } from "../lib/attachments/preview-formats";
+import { msiMetadata } from "./parsers/msi-metadata";
+import { officeMetadata, summaryInformation } from "./parsers/document-metadata";
 import { openArchive } from "./parsers/archive";
 import { dxf, excellon, gerber, kicad } from "./parsers/drawing";
 import { compoundFile, legacyPresentation, legacyWord, officeArchive, sheets } from "./parsers/office";
@@ -21,6 +25,8 @@ async function decode(
   hint: PreviewFormat,
   limits: PreviewLimits
 ): Promise<RoutedPreview> {
+  if (PARSER === "deb") return debPreview(bytes);
+  if (PARSER === "rpm") return rpmPreview(bytes);
   if (PARSER === "core") return core(bytes, hint, limits);
   if (PARSER === "compound") return compoundRoute(bytes, hint);
   if (PARSER === "zip") return zipRoute(bytes, limits);
@@ -39,25 +45,36 @@ async function decode(
   if (PARSER === "office-legacy") {
     const compound = compoundFile(bytes);
     if (compound.format !== hint) return compoundRoute(bytes, hint);
-    return hint === "doc" ? legacyWord(compound.stream) : legacyPresentation(compound.stream("PowerPoint Document"));
+    const result =
+      hint === "doc" ? legacyWord(compound.stream) : legacyPresentation(compound.stream("PowerPoint Document"));
+    return { ...result, metadata: summaryInformation(compound.stream) };
   }
   if (PARSER === "office") {
     return withArchive(bytes, limits, async archive => {
       const format = await archive.classify();
       if (format !== hint) return format === "zip" ? archive.list() : { redirect: format };
-      return officeArchive(archive, format);
+      const result = await officeArchive(archive, format);
+      return { ...result, metadata: await officeMetadata(archive, format === "odt" || format === "odp") };
     });
   }
   if (PARSER === "sheet") {
     if (detectAttachmentSignature(bytes.subarray(0, 65536)) === "cfb") {
-      if (compoundFile(bytes).format !== "sheet") return compoundRoute(bytes, hint);
-      return sheets(bytes);
+      const compound = compoundFile(bytes);
+      if (compound.format !== "sheet") return compoundRoute(bytes, hint);
+      return { ...sheets(bytes), metadata: summaryInformation(compound.stream) };
     }
     return withArchive(bytes, limits, async archive => {
       const format = await archive.classify();
       if (format !== "sheet") return format === "zip" ? archive.list() : { redirect: format };
       await archive.validate();
-      return sheets(bytes);
+      const result = sheets(bytes);
+      return {
+        ...result,
+        metadata: await officeMetadata(
+          archive,
+          archive.entries.some(entry => entry.filename === "content.xml")
+        ),
+      };
     });
   }
   if (PARSER === "epub")
@@ -127,7 +144,11 @@ function compoundRoute(bytes: Uint8Array, hint: PreviewFormat): RoutedPreview {
         return (symbols[code % 64] ?? "") + (code < 0x1000 ? (symbols[code >> 6] ?? "") : "");
       }),
     ]);
-    return { format: "msi", sections: [{ title: "Windows Installer", columns: ["Table or stream"], rows }] };
+    return {
+      format: "msi",
+      metadata: msiMetadata(compound.stream),
+      sections: [{ title: "Windows Installer", columns: ["Table or stream"], rows }],
+    };
   }
   throw new Error("Compound file preview is unavailable");
 }
