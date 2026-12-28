@@ -101,7 +101,7 @@ func (_q *AuthTokensQuery) QueryRoles() *AuthRolesQuery {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(authtokens.Table, authtokens.FieldID, selector),
 			sqlgraph.To(authroles.Table, authroles.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, authtokens.RolesTable, authtokens.RolesColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, authtokens.RolesTable, authtokens.RolesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -447,8 +447,9 @@ func (_q *AuthTokensQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*A
 		}
 	}
 	if query := _q.withRoles; query != nil {
-		if err := _q.loadRoles(ctx, query, nodes, nil,
-			func(n *AuthTokens, e *AuthRoles) { n.Edges.Roles = e }); err != nil {
+		if err := _q.loadRoles(ctx, query, nodes,
+			func(n *AuthTokens) { n.Edges.Roles = []*AuthRoles{} },
+			func(n *AuthTokens, e *AuthRoles) { n.Edges.Roles = append(n.Edges.Roles, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -493,8 +494,13 @@ func (_q *AuthTokensQuery) loadRoles(ctx context.Context, query *AuthRolesQuery,
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
 	}
-	query.withFKs = true
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(authroles.FieldAuthTokensRoles)
+	}
 	query.Where(predicate.AuthRoles(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(authtokens.RolesColumn), fks...))
 	}))
@@ -503,7 +509,7 @@ func (_q *AuthTokensQuery) loadRoles(ctx context.Context, query *AuthRolesQuery,
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.auth_tokens_roles
+		fk := n.AuthTokensRoles
 		if fk == nil {
 			return fmt.Errorf(`foreign-key "auth_tokens_roles" is nil for node %v`, n.ID)
 		}

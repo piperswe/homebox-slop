@@ -22,6 +22,15 @@ func TestAttachmentCredentialsFollowSessionLifecycle(t *testing.T) {
 	second, err := tSvc.User.createSessionToken(ctx, usr.ID, false)
 	require.NoError(t, err)
 
+	checkRoles := func(token string, expected authroles.Role) {
+		t.Helper()
+		roles, err := tRepos.AuthTokens.GetRoles(ctx, token)
+		require.NoError(t, err)
+		require.Equal(t, []string{expected.String()}, roles.Slice())
+	}
+	checkRoles(first.Raw, authroles.RoleUser)
+	checkRoles(first.AttachmentToken, authroles.RoleAttachments)
+
 	_, err = tSvc.User.GetSelf(ctx, first.AttachmentToken)
 	require.NoError(t, err)
 	require.NoError(t, tSvc.User.Logout(ctx, first.Raw))
@@ -32,6 +41,8 @@ func TestAttachmentCredentialsFollowSessionLifecycle(t *testing.T) {
 
 	renewed, err := tSvc.User.RenewToken(ctx, second.Raw)
 	require.NoError(t, err)
+	checkRoles(renewed.Raw, authroles.RoleUser)
+	checkRoles(renewed.AttachmentToken, authroles.RoleAttachments)
 	_, err = tSvc.User.GetSelf(ctx, second.AttachmentToken)
 	require.Error(t, err)
 	_, err = tSvc.User.GetSelf(ctx, renewed.AttachmentToken)

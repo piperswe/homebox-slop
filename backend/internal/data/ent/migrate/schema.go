@@ -316,7 +316,7 @@ var (
 	AuthRolesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
 		{Name: "role", Type: field.TypeEnum, Enums: []string{"admin", "user", "attachments"}, Default: "user"},
-		{Name: "auth_tokens_roles", Type: field.TypeUUID, Unique: true, Nullable: true},
+		{Name: "auth_tokens_roles", Type: field.TypeUUID, Nullable: true},
 	}
 	// AuthRolesTable holds the schema information for the "auth_roles" table.
 	AuthRolesTable = &schema.Table{
@@ -329,6 +329,13 @@ var (
 				Columns:    []*schema.Column{AuthRolesColumns[2]},
 				RefColumns: []*schema.Column{AuthTokensColumns[0]},
 				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "auth_roles_token_role_key",
+				Unique:  true,
+				Columns: []*schema.Column{AuthRolesColumns[2], AuthRolesColumns[1]},
 			},
 		},
 	}

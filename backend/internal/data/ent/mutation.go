@@ -7456,6 +7456,55 @@ func (m *AuthRolesMutation) IDs(ctx context.Context) ([]int, error) {
 	}
 }
 
+// SetAuthTokensRoles sets the "auth_tokens_roles" field.
+func (m *AuthRolesMutation) SetAuthTokensRoles(u uuid.UUID) {
+	m.token = &u
+}
+
+// AuthTokensRoles returns the value of the "auth_tokens_roles" field in the mutation.
+func (m *AuthRolesMutation) AuthTokensRoles() (r uuid.UUID, exists bool) {
+	v := m.token
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAuthTokensRoles returns the old "auth_tokens_roles" field's value of the AuthRoles entity.
+// If the AuthRoles object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuthRolesMutation) OldAuthTokensRoles(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAuthTokensRoles is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAuthTokensRoles requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAuthTokensRoles: %w", err)
+	}
+	return oldValue.AuthTokensRoles, nil
+}
+
+// ClearAuthTokensRoles clears the value of the "auth_tokens_roles" field.
+func (m *AuthRolesMutation) ClearAuthTokensRoles() {
+	m.token = nil
+	m.clearedFields[authroles.FieldAuthTokensRoles] = struct{}{}
+}
+
+// AuthTokensRolesCleared returns if the "auth_tokens_roles" field was cleared in this mutation.
+func (m *AuthRolesMutation) AuthTokensRolesCleared() bool {
+	_, ok := m.clearedFields[authroles.FieldAuthTokensRoles]
+	return ok
+}
+
+// ResetAuthTokensRoles resets all changes to the "auth_tokens_roles" field.
+func (m *AuthRolesMutation) ResetAuthTokensRoles() {
+	m.token = nil
+	delete(m.clearedFields, authroles.FieldAuthTokensRoles)
+}
+
 // SetRole sets the "role" field.
 func (m *AuthRolesMutation) SetRole(a authroles.Role) {
 	m.role = &a
@@ -7500,11 +7549,12 @@ func (m *AuthRolesMutation) SetTokenID(id uuid.UUID) {
 // ClearToken clears the "token" edge to the AuthTokens entity.
 func (m *AuthRolesMutation) ClearToken() {
 	m.clearedtoken = true
+	m.clearedFields[authroles.FieldAuthTokensRoles] = struct{}{}
 }
 
 // TokenCleared reports if the "token" edge to the AuthTokens entity was cleared.
 func (m *AuthRolesMutation) TokenCleared() bool {
-	return m.clearedtoken
+	return m.AuthTokensRolesCleared() || m.clearedtoken
 }
 
 // TokenID returns the "token" edge ID in the mutation.
@@ -7565,7 +7615,10 @@ func (m *AuthRolesMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AuthRolesMutation) Fields() []string {
-	fields := make([]string, 0, 1)
+	fields := make([]string, 0, 2)
+	if m.token != nil {
+		fields = append(fields, authroles.FieldAuthTokensRoles)
+	}
 	if m.role != nil {
 		fields = append(fields, authroles.FieldRole)
 	}
@@ -7577,6 +7630,8 @@ func (m *AuthRolesMutation) Fields() []string {
 // schema.
 func (m *AuthRolesMutation) Field(name string) (ent.Value, bool) {
 	switch name {
+	case authroles.FieldAuthTokensRoles:
+		return m.AuthTokensRoles()
 	case authroles.FieldRole:
 		return m.Role()
 	}
@@ -7588,6 +7643,8 @@ func (m *AuthRolesMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *AuthRolesMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
+	case authroles.FieldAuthTokensRoles:
+		return m.OldAuthTokensRoles(ctx)
 	case authroles.FieldRole:
 		return m.OldRole(ctx)
 	}
@@ -7599,6 +7656,13 @@ func (m *AuthRolesMutation) OldField(ctx context.Context, name string) (ent.Valu
 // type.
 func (m *AuthRolesMutation) SetField(name string, value ent.Value) error {
 	switch name {
+	case authroles.FieldAuthTokensRoles:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAuthTokensRoles(v)
+		return nil
 	case authroles.FieldRole:
 		v, ok := value.(authroles.Role)
 		if !ok {
@@ -7635,7 +7699,11 @@ func (m *AuthRolesMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *AuthRolesMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(authroles.FieldAuthTokensRoles) {
+		fields = append(fields, authroles.FieldAuthTokensRoles)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -7648,6 +7716,11 @@ func (m *AuthRolesMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *AuthRolesMutation) ClearField(name string) error {
+	switch name {
+	case authroles.FieldAuthTokensRoles:
+		m.ClearAuthTokensRoles()
+		return nil
+	}
 	return fmt.Errorf("unknown AuthRoles nullable field %s", name)
 }
 
@@ -7655,6 +7728,9 @@ func (m *AuthRolesMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *AuthRolesMutation) ResetField(name string) error {
 	switch name {
+	case authroles.FieldAuthTokensRoles:
+		m.ResetAuthTokensRoles()
+		return nil
 	case authroles.FieldRole:
 		m.ResetRole()
 		return nil
@@ -7749,7 +7825,8 @@ type AuthTokensMutation struct {
 	clearedFields map[string]struct{}
 	user          *uuid.UUID
 	cleareduser   bool
-	roles         *int
+	roles         map[int]struct{}
+	removedroles  map[int]struct{}
 	clearedroles  bool
 	done          bool
 	oldValue      func(context.Context) (*AuthTokens, error)
@@ -8043,9 +8120,14 @@ func (m *AuthTokensMutation) ResetUser() {
 	m.cleareduser = false
 }
 
-// SetRolesID sets the "roles" edge to the AuthRoles entity by id.
-func (m *AuthTokensMutation) SetRolesID(id int) {
-	m.roles = &id
+// AddRoleIDs adds the "roles" edge to the AuthRoles entity by ids.
+func (m *AuthTokensMutation) AddRoleIDs(ids ...int) {
+	if m.roles == nil {
+		m.roles = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.roles[ids[i]] = struct{}{}
+	}
 }
 
 // ClearRoles clears the "roles" edge to the AuthRoles entity.
@@ -8058,20 +8140,29 @@ func (m *AuthTokensMutation) RolesCleared() bool {
 	return m.clearedroles
 }
 
-// RolesID returns the "roles" edge ID in the mutation.
-func (m *AuthTokensMutation) RolesID() (id int, exists bool) {
-	if m.roles != nil {
-		return *m.roles, true
+// RemoveRoleIDs removes the "roles" edge to the AuthRoles entity by IDs.
+func (m *AuthTokensMutation) RemoveRoleIDs(ids ...int) {
+	if m.removedroles == nil {
+		m.removedroles = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.roles, ids[i])
+		m.removedroles[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedRoles returns the removed IDs of the "roles" edge to the AuthRoles entity.
+func (m *AuthTokensMutation) RemovedRolesIDs() (ids []int) {
+	for id := range m.removedroles {
+		ids = append(ids, id)
 	}
 	return
 }
 
 // RolesIDs returns the "roles" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// RolesID instead. It exists only for internal usage by the builders.
 func (m *AuthTokensMutation) RolesIDs() (ids []int) {
-	if id := m.roles; id != nil {
-		ids = append(ids, *id)
+	for id := range m.roles {
+		ids = append(ids, id)
 	}
 	return
 }
@@ -8080,6 +8171,7 @@ func (m *AuthTokensMutation) RolesIDs() (ids []int) {
 func (m *AuthTokensMutation) ResetRoles() {
 	m.roles = nil
 	m.clearedroles = false
+	m.removedroles = nil
 }
 
 // Where appends a list predicates to the AuthTokensMutation builder.
@@ -8285,9 +8377,11 @@ func (m *AuthTokensMutation) AddedIDs(name string) []ent.Value {
 			return []ent.Value{*id}
 		}
 	case authtokens.EdgeRoles:
-		if id := m.roles; id != nil {
-			return []ent.Value{*id}
+		ids := make([]ent.Value, 0, len(m.roles))
+		for id := range m.roles {
+			ids = append(ids, id)
 		}
+		return ids
 	}
 	return nil
 }
@@ -8295,12 +8389,23 @@ func (m *AuthTokensMutation) AddedIDs(name string) []ent.Value {
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *AuthTokensMutation) RemovedEdges() []string {
 	edges := make([]string, 0, 2)
+	if m.removedroles != nil {
+		edges = append(edges, authtokens.EdgeRoles)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *AuthTokensMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case authtokens.EdgeRoles:
+		ids := make([]ent.Value, 0, len(m.removedroles))
+		for id := range m.removedroles {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
@@ -8334,9 +8439,6 @@ func (m *AuthTokensMutation) ClearEdge(name string) error {
 	switch name {
 	case authtokens.EdgeUser:
 		m.ClearUser()
-		return nil
-	case authtokens.EdgeRoles:
-		m.ClearRoles()
 		return nil
 	}
 	return fmt.Errorf("unknown AuthTokens unique edge %s", name)

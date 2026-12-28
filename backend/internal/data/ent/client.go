@@ -2515,7 +2515,7 @@ func (c *AuthRolesClient) QueryToken(_m *AuthRoles) *AuthTokensQuery {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(authroles.Table, authroles.FieldID, id),
 			sqlgraph.To(authtokens.Table, authtokens.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, true, authroles.TokenTable, authroles.TokenColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, authroles.TokenTable, authroles.TokenColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -2680,7 +2680,7 @@ func (c *AuthTokensClient) QueryRoles(_m *AuthTokens) *AuthRolesQuery {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(authtokens.Table, authtokens.FieldID, id),
 			sqlgraph.To(authroles.Table, authroles.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, authtokens.RolesTable, authtokens.RolesColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, authtokens.RolesTable, authtokens.RolesColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil

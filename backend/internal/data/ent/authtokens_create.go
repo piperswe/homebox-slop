@@ -104,23 +104,19 @@ func (_c *AuthTokensCreate) SetUser(v *User) *AuthTokensCreate {
 	return _c.SetUserID(v.ID)
 }
 
-// SetRolesID sets the "roles" edge to the AuthRoles entity by ID.
-func (_c *AuthTokensCreate) SetRolesID(id int) *AuthTokensCreate {
-	_c.mutation.SetRolesID(id)
+// AddRoleIDs adds the "roles" edge to the AuthRoles entity by IDs.
+func (_c *AuthTokensCreate) AddRoleIDs(ids ...int) *AuthTokensCreate {
+	_c.mutation.AddRoleIDs(ids...)
 	return _c
 }
 
-// SetNillableRolesID sets the "roles" edge to the AuthRoles entity by ID if the given value is not nil.
-func (_c *AuthTokensCreate) SetNillableRolesID(id *int) *AuthTokensCreate {
-	if id != nil {
-		_c = _c.SetRolesID(*id)
+// AddRoles adds the "roles" edges to the AuthRoles entity.
+func (_c *AuthTokensCreate) AddRoles(v ...*AuthRoles) *AuthTokensCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
 	}
-	return _c
-}
-
-// SetRoles sets the "roles" edge to the AuthRoles entity.
-func (_c *AuthTokensCreate) SetRoles(v *AuthRoles) *AuthTokensCreate {
-	return _c.SetRolesID(v.ID)
+	return _c.AddRoleIDs(ids...)
 }
 
 // Mutation returns the AuthTokensMutation object of the builder.
@@ -260,7 +256,7 @@ func (_c *AuthTokensCreate) createSpec() (*AuthTokens, *sqlgraph.CreateSpec) {
 	}
 	if nodes := _c.mutation.RolesIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
+			Rel:     sqlgraph.O2M,
 			Inverse: false,
 			Table:   authtokens.RolesTable,
 			Columns: []string{authtokens.RolesColumn},

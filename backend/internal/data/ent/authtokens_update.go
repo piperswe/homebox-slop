@@ -76,23 +76,19 @@ func (_u *AuthTokensUpdate) SetUser(v *User) *AuthTokensUpdate {
 	return _u.SetUserID(v.ID)
 }
 
-// SetRolesID sets the "roles" edge to the AuthRoles entity by ID.
-func (_u *AuthTokensUpdate) SetRolesID(id int) *AuthTokensUpdate {
-	_u.mutation.SetRolesID(id)
+// AddRoleIDs adds the "roles" edge to the AuthRoles entity by IDs.
+func (_u *AuthTokensUpdate) AddRoleIDs(ids ...int) *AuthTokensUpdate {
+	_u.mutation.AddRoleIDs(ids...)
 	return _u
 }
 
-// SetNillableRolesID sets the "roles" edge to the AuthRoles entity by ID if the given value is not nil.
-func (_u *AuthTokensUpdate) SetNillableRolesID(id *int) *AuthTokensUpdate {
-	if id != nil {
-		_u = _u.SetRolesID(*id)
+// AddRoles adds the "roles" edges to the AuthRoles entity.
+func (_u *AuthTokensUpdate) AddRoles(v ...*AuthRoles) *AuthTokensUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
 	}
-	return _u
-}
-
-// SetRoles sets the "roles" edge to the AuthRoles entity.
-func (_u *AuthTokensUpdate) SetRoles(v *AuthRoles) *AuthTokensUpdate {
-	return _u.SetRolesID(v.ID)
+	return _u.AddRoleIDs(ids...)
 }
 
 // Mutation returns the AuthTokensMutation object of the builder.
@@ -106,10 +102,25 @@ func (_u *AuthTokensUpdate) ClearUser() *AuthTokensUpdate {
 	return _u
 }
 
-// ClearRoles clears the "roles" edge to the AuthRoles entity.
+// ClearRoles clears all "roles" edges to the AuthRoles entity.
 func (_u *AuthTokensUpdate) ClearRoles() *AuthTokensUpdate {
 	_u.mutation.ClearRoles()
 	return _u
+}
+
+// RemoveRoleIDs removes the "roles" edge to AuthRoles entities by IDs.
+func (_u *AuthTokensUpdate) RemoveRoleIDs(ids ...int) *AuthTokensUpdate {
+	_u.mutation.RemoveRoleIDs(ids...)
+	return _u
+}
+
+// RemoveRoles removes "roles" edges to AuthRoles entities.
+func (_u *AuthTokensUpdate) RemoveRoles(v ...*AuthRoles) *AuthTokensUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveRoleIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -197,7 +208,7 @@ func (_u *AuthTokensUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	}
 	if _u.mutation.RolesCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
+			Rel:     sqlgraph.O2M,
 			Inverse: false,
 			Table:   authtokens.RolesTable,
 			Columns: []string{authtokens.RolesColumn},
@@ -208,9 +219,25 @@ func (_u *AuthTokensUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
+	if nodes := _u.mutation.RemovedRolesIDs(); len(nodes) > 0 && !_u.mutation.RolesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   authtokens.RolesTable,
+			Columns: []string{authtokens.RolesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(authroles.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
 	if nodes := _u.mutation.RolesIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
+			Rel:     sqlgraph.O2M,
 			Inverse: false,
 			Table:   authtokens.RolesTable,
 			Columns: []string{authtokens.RolesColumn},
@@ -289,23 +316,19 @@ func (_u *AuthTokensUpdateOne) SetUser(v *User) *AuthTokensUpdateOne {
 	return _u.SetUserID(v.ID)
 }
 
-// SetRolesID sets the "roles" edge to the AuthRoles entity by ID.
-func (_u *AuthTokensUpdateOne) SetRolesID(id int) *AuthTokensUpdateOne {
-	_u.mutation.SetRolesID(id)
+// AddRoleIDs adds the "roles" edge to the AuthRoles entity by IDs.
+func (_u *AuthTokensUpdateOne) AddRoleIDs(ids ...int) *AuthTokensUpdateOne {
+	_u.mutation.AddRoleIDs(ids...)
 	return _u
 }
 
-// SetNillableRolesID sets the "roles" edge to the AuthRoles entity by ID if the given value is not nil.
-func (_u *AuthTokensUpdateOne) SetNillableRolesID(id *int) *AuthTokensUpdateOne {
-	if id != nil {
-		_u = _u.SetRolesID(*id)
+// AddRoles adds the "roles" edges to the AuthRoles entity.
+func (_u *AuthTokensUpdateOne) AddRoles(v ...*AuthRoles) *AuthTokensUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
 	}
-	return _u
-}
-
-// SetRoles sets the "roles" edge to the AuthRoles entity.
-func (_u *AuthTokensUpdateOne) SetRoles(v *AuthRoles) *AuthTokensUpdateOne {
-	return _u.SetRolesID(v.ID)
+	return _u.AddRoleIDs(ids...)
 }
 
 // Mutation returns the AuthTokensMutation object of the builder.
@@ -319,10 +342,25 @@ func (_u *AuthTokensUpdateOne) ClearUser() *AuthTokensUpdateOne {
 	return _u
 }
 
-// ClearRoles clears the "roles" edge to the AuthRoles entity.
+// ClearRoles clears all "roles" edges to the AuthRoles entity.
 func (_u *AuthTokensUpdateOne) ClearRoles() *AuthTokensUpdateOne {
 	_u.mutation.ClearRoles()
 	return _u
+}
+
+// RemoveRoleIDs removes the "roles" edge to AuthRoles entities by IDs.
+func (_u *AuthTokensUpdateOne) RemoveRoleIDs(ids ...int) *AuthTokensUpdateOne {
+	_u.mutation.RemoveRoleIDs(ids...)
+	return _u
+}
+
+// RemoveRoles removes "roles" edges to AuthRoles entities.
+func (_u *AuthTokensUpdateOne) RemoveRoles(v ...*AuthRoles) *AuthTokensUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveRoleIDs(ids...)
 }
 
 // Where appends a list predicates to the AuthTokensUpdate builder.
@@ -440,7 +478,7 @@ func (_u *AuthTokensUpdateOne) sqlSave(ctx context.Context) (_node *AuthTokens, 
 	}
 	if _u.mutation.RolesCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
+			Rel:     sqlgraph.O2M,
 			Inverse: false,
 			Table:   authtokens.RolesTable,
 			Columns: []string{authtokens.RolesColumn},
@@ -451,9 +489,25 @@ func (_u *AuthTokensUpdateOne) sqlSave(ctx context.Context) (_node *AuthTokens, 
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
+	if nodes := _u.mutation.RemovedRolesIDs(); len(nodes) > 0 && !_u.mutation.RolesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   authtokens.RolesTable,
+			Columns: []string{authtokens.RolesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(authroles.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
 	if nodes := _u.mutation.RolesIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
+			Rel:     sqlgraph.O2M,
 			Inverse: false,
 			Table:   authtokens.RolesTable,
 			Columns: []string{authtokens.RolesColumn},

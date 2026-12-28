@@ -29,6 +29,26 @@ func (_u *AuthRolesUpdate) Where(ps ...predicate.AuthRoles) *AuthRolesUpdate {
 	return _u
 }
 
+// SetAuthTokensRoles sets the "auth_tokens_roles" field.
+func (_u *AuthRolesUpdate) SetAuthTokensRoles(v uuid.UUID) *AuthRolesUpdate {
+	_u.mutation.SetAuthTokensRoles(v)
+	return _u
+}
+
+// SetNillableAuthTokensRoles sets the "auth_tokens_roles" field if the given value is not nil.
+func (_u *AuthRolesUpdate) SetNillableAuthTokensRoles(v *uuid.UUID) *AuthRolesUpdate {
+	if v != nil {
+		_u.SetAuthTokensRoles(*v)
+	}
+	return _u
+}
+
+// ClearAuthTokensRoles clears the value of the "auth_tokens_roles" field.
+func (_u *AuthRolesUpdate) ClearAuthTokensRoles() *AuthRolesUpdate {
+	_u.mutation.ClearAuthTokensRoles()
+	return _u
+}
+
 // SetRole sets the "role" field.
 func (_u *AuthRolesUpdate) SetRole(v authroles.Role) *AuthRolesUpdate {
 	_u.mutation.SetRole(v)
@@ -127,7 +147,7 @@ func (_u *AuthRolesUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.TokenCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
+			Rel:     sqlgraph.M2O,
 			Inverse: true,
 			Table:   authroles.TokenTable,
 			Columns: []string{authroles.TokenColumn},
@@ -140,7 +160,7 @@ func (_u *AuthRolesUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if nodes := _u.mutation.TokenIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
+			Rel:     sqlgraph.M2O,
 			Inverse: true,
 			Table:   authroles.TokenTable,
 			Columns: []string{authroles.TokenColumn},
@@ -172,6 +192,26 @@ type AuthRolesUpdateOne struct {
 	fields   []string
 	hooks    []Hook
 	mutation *AuthRolesMutation
+}
+
+// SetAuthTokensRoles sets the "auth_tokens_roles" field.
+func (_u *AuthRolesUpdateOne) SetAuthTokensRoles(v uuid.UUID) *AuthRolesUpdateOne {
+	_u.mutation.SetAuthTokensRoles(v)
+	return _u
+}
+
+// SetNillableAuthTokensRoles sets the "auth_tokens_roles" field if the given value is not nil.
+func (_u *AuthRolesUpdateOne) SetNillableAuthTokensRoles(v *uuid.UUID) *AuthRolesUpdateOne {
+	if v != nil {
+		_u.SetAuthTokensRoles(*v)
+	}
+	return _u
+}
+
+// ClearAuthTokensRoles clears the value of the "auth_tokens_roles" field.
+func (_u *AuthRolesUpdateOne) ClearAuthTokensRoles() *AuthRolesUpdateOne {
+	_u.mutation.ClearAuthTokensRoles()
+	return _u
 }
 
 // SetRole sets the "role" field.
@@ -302,7 +342,7 @@ func (_u *AuthRolesUpdateOne) sqlSave(ctx context.Context) (_node *AuthRoles, er
 	}
 	if _u.mutation.TokenCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
+			Rel:     sqlgraph.M2O,
 			Inverse: true,
 			Table:   authroles.TokenTable,
 			Columns: []string{authroles.TokenColumn},
@@ -315,7 +355,7 @@ func (_u *AuthRolesUpdateOne) sqlSave(ctx context.Context) (_node *AuthRoles, er
 	}
 	if nodes := _u.mutation.TokenIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
+			Rel:     sqlgraph.M2O,
 			Inverse: true,
 			Table:   authroles.TokenTable,
 			Columns: []string{authroles.TokenColumn},

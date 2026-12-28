@@ -173,7 +173,7 @@ func createTokenTx(ctx context.Context, tx *ent.Tx, createToken UserAuthTokenCre
 	if err != nil {
 		return UserAuthToken{}, err
 	}
-	for _, role := range roles {
+	for _, role := range lo.Uniq(roles) {
 		if err := tx.AuthRoles.Create().SetRole(role).SetToken(dbToken).Exec(ctx); err != nil {
 			return UserAuthToken{}, err
 		}

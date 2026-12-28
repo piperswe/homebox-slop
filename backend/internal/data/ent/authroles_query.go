@@ -25,7 +25,6 @@ type AuthRolesQuery struct {
 	inters     []Interceptor
 	predicates []predicate.AuthRoles
 	withToken  *AuthTokensQuery
-	withFKs    bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -76,7 +75,7 @@ func (_q *AuthRolesQuery) QueryToken() *AuthTokensQuery {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(authroles.Table, authroles.FieldID, selector),
 			sqlgraph.To(authtokens.Table, authtokens.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, true, authroles.TokenTable, authroles.TokenColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, authroles.TokenTable, authroles.TokenColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -278,9 +277,8 @@ func (_q *AuthRolesQuery) Clone() *AuthRolesQuery {
 		predicates: append([]predicate.AuthRoles{}, _q.predicates...),
 		withToken:  _q.withToken.Clone(),
 		// clone intermediate query.
-		sql:     _q.sql.Clone(),
-		path:    _q.path,
-		withFKs: _q.withFKs,
+		sql:  _q.sql.Clone(),
+		path: _q.path,
 	}
 }
 
@@ -301,12 +299,12 @@ func (_q *AuthRolesQuery) WithToken(opts ...func(*AuthTokensQuery)) *AuthRolesQu
 // Example:
 //
 //	var v []struct {
-//		Role authroles.Role `json:"role,omitempty"`
+//		AuthTokensRoles uuid.UUID `json:"auth_tokens_roles,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.AuthRoles.Query().
-//		GroupBy(authroles.FieldRole).
+//		GroupBy(authroles.FieldAuthTokensRoles).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *AuthRolesQuery) GroupBy(field string, fields ...string) *AuthRolesGroupBy {
@@ -324,11 +322,11 @@ func (_q *AuthRolesQuery) GroupBy(field string, fields ...string) *AuthRolesGrou
 // Example:
 //
 //	var v []struct {
-//		Role authroles.Role `json:"role,omitempty"`
+//		AuthTokensRoles uuid.UUID `json:"auth_tokens_roles,omitempty"`
 //	}
 //
 //	client.AuthRoles.Query().
-//		Select(authroles.FieldRole).
+//		Select(authroles.FieldAuthTokensRoles).
 //		Scan(ctx, &v)
 func (_q *AuthRolesQuery) Select(fields ...string) *AuthRolesSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
@@ -372,18 +370,11 @@ func (_q *AuthRolesQuery) prepareQuery(ctx context.Context) error {
 func (_q *AuthRolesQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*AuthRoles, error) {
 	var (
 		nodes       = []*AuthRoles{}
-		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
 		loadedTypes = [1]bool{
 			_q.withToken != nil,
 		}
 	)
-	if _q.withToken != nil {
-		withFKs = true
-	}
-	if withFKs {
-		_spec.Node.Columns = append(_spec.Node.Columns, authroles.ForeignKeys...)
-	}
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*AuthRoles).scanValues(nil, columns)
 	}
@@ -415,10 +406,10 @@ func (_q *AuthRolesQuery) loadToken(ctx context.Context, query *AuthTokensQuery,
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*AuthRoles)
 	for i := range nodes {
-		if nodes[i].auth_tokens_roles == nil {
+		if nodes[i].AuthTokensRoles == nil {
 			continue
 		}
-		fk := *nodes[i].auth_tokens_roles
+		fk := *nodes[i].AuthTokensRoles
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -468,6 +459,9 @@ func (_q *AuthRolesQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != authroles.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withToken != nil {
+			_spec.Node.AddColumnOnce(authroles.FieldAuthTokensRoles)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
