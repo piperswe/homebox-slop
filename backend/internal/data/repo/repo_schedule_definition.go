@@ -118,7 +118,7 @@ func (def ScheduleRuleDefinition) interval(id, revisionID uuid.UUID, severe bool
 			usage[*limit.MeterID] = garage.ServiceUsageAnchor{ReadingID: optionalScheduleID(limit.BaselineReading), Lifetime: limit.BaselineTotal}
 		}
 	}
-	if def.Baseline.Earliest != "" || def.Baseline.Latest != "" || def.BaselinePhase != "" || len(usage) > 0 {
+	if def.Baseline.Earliest != "" || def.Baseline.Latest != "" || def.BaselinePhase != "" || def.BaselineOrder != 0 || len(usage) > 0 {
 		rule.Start = &garage.ServiceStartingBaseline{ID: revisionID, At: garage.ServicePoint{Dates: def.Baseline, Order: def.BaselineOrder}, Phase: def.BaselinePhase, Usage: usage}
 	}
 	return rule

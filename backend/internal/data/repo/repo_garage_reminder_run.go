@@ -96,8 +96,11 @@ func (s GarageReminderStore) RecordRun(ctx context.Context, gid uuid.UUID, gener
 	}
 	if run == nil {
 		write := tx.GarageReminderRun.Create().SetGroupID(gid)
+		if !failed || !nextCalendar.IsZero() {
+			write.SetLastEvaluatedAt(now).SetEvaluatedGeneration(generation)
+		}
 		if !nextCalendar.IsZero() {
-			write.SetLastEvaluatedAt(now).SetNextCalendarAt(nextCalendar)
+			write.SetNextCalendarAt(nextCalendar)
 		}
 		if failed {
 			write.SetLastFailureAt(now)
@@ -105,9 +108,14 @@ func (s GarageReminderStore) RecordRun(ctx context.Context, gid uuid.UUID, gener
 		err = write.Exec(ctx)
 	} else {
 		write := tx.GarageReminderRun.UpdateOneID(run.ID)
-		if !nextCalendar.IsZero() && generation >= run.EvaluatedGeneration &&
+		if (!failed || !nextCalendar.IsZero()) && generation >= run.EvaluatedGeneration &&
 			(generation > run.EvaluatedGeneration || run.LastEvaluatedAt == nil || !now.Before(*run.LastEvaluatedAt)) {
-			write.SetLastEvaluatedAt(now).SetNextCalendarAt(nextCalendar).SetEvaluatedGeneration(generation)
+			write.SetLastEvaluatedAt(now).SetEvaluatedGeneration(generation)
+			if nextCalendar.IsZero() {
+				write.ClearNextCalendarAt()
+			} else {
+				write.SetNextCalendarAt(nextCalendar)
+			}
 		}
 		if failed && (run.LastFailureAt == nil || !now.Before(*run.LastFailureAt)) {
 			write.SetLastFailureAt(now)

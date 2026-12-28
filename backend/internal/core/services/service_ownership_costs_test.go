@@ -692,13 +692,16 @@ func checkForeignVisitAndInvoicePrecision(t *testing.T, f garageFixture, ctx Con
 	require.Equal(t, "cad", saved.Currency)
 	rows, err := f.repos.MaintEntry.GetAllMaintenance(ctx, ctx.GID, repo.MaintenanceFilters{})
 	require.NoError(t, err)
+	found := false
 	for _, row := range rows {
 		if row.ServiceVisitID != nil && *row.ServiceVisitID == saved.ID {
+			found = true
 			require.True(t, row.LegacyCostOmitted)
 			require.False(t, row.CountsAsSpend)
 			require.Zero(t, row.Cost)
 		}
 	}
+	require.True(t, found, "the service visit must have a maintenance mirror")
 	foreign.RequestKey, foreign.ExpectedRevision = "converted-visit", saved.Revision
 	foreign.Converted, foreign.ConversionSource = &garage.CostAmount{Currency: "usd", Exponent: 2, Minor: 3400}, "Card receipt"
 	_, err = g.SaveServiceVisit(ctx, item.ID, saved.ID, foreign, false, usageTestNow)

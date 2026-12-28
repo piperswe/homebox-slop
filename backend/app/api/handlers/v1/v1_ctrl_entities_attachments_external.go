@@ -1,6 +1,7 @@
 package v1
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"github.com/hay-kot/httpkit/errchain"
 	"github.com/rs/zerolog/log"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
@@ -21,28 +23,6 @@ type externalAttachmentRequest struct {
 	ExternalID     string `json:"external_id"`
 	Title          string `json:"title"`
 	AttachmentType string `json:"attachment_type"`
-}
-
-func redactExternalURLForTrace(raw string) string {
-	u, ok := repo.ParseExternalAttachmentURL(raw)
-	if !ok {
-		return ""
-	}
-	u.User = nil
-	u.RawQuery = ""
-	u.Fragment = ""
-	return u.String()
-}
-
-func sanitizeExternalURLTitle(raw string) string {
-	u, ok := repo.ParseExternalAttachmentURL(raw)
-	if !ok {
-		return ""
-	}
-	u.User = nil
-	u.RawQuery = ""
-	u.Fragment = ""
-	return u.String()
 }
 
 // HandleEntityAttachmentExternalCreate godoc
@@ -96,13 +76,13 @@ func (ctrl *V1Controller) HandleEntityAttachmentExternalCreate() errchain.Handle
 
 		title := strings.TrimSpace(body.Title)
 		if title == "" {
-			title = sanitizeExternalURLTitle(body.ExternalID)
+			title = repo.RedactExternalAttachmentURL(body.ExternalID)
 		}
 
 		span.SetAttributes(
 			attribute.String("entity.id", id.String()),
 			attribute.String("integration.source_type", body.SourceType),
-			attribute.String("integration.external_id", redactExternalURLForTrace(body.ExternalID)),
+			attribute.String("integration.external_id", repo.RedactExternalAttachmentURL(body.ExternalID)),
 		)
 
 		ctx := services.NewContext(r.Context())
@@ -122,6 +102,9 @@ func (ctrl *V1Controller) HandleEntityAttachmentExternalCreate() errchain.Handle
 		if err != nil {
 			recordCtrlSpanError(span, err)
 			log.Err(err).Msg("failed to add external link attachment")
+			if ent.IsNotFound(err) || errors.Is(err, repo.ErrInvalidAttachmentReference) {
+				return repo.EntityOut{}, attachmentNotFound()
+			}
 			return repo.EntityOut{}, validate.NewRequestError(err, http.StatusInternalServerError)
 		}
 

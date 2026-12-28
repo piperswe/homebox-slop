@@ -8,6 +8,8 @@ import (
 	"time"
 	_ "time/tzdata" // Use IANA zones even in minimal containers.
 
+	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -139,7 +141,13 @@ func (r *GarageRepository) Command(ctx context.Context, gid uuid.UUID, emergency
 }
 
 func (r *GarageRepository) PurgeReceipts(ctx context.Context, now time.Time) error {
-	_, err := r.db.GarageCommandReceipt.Delete().Where(garagecommandreceipt.ExpiresAtLTE(now)).Exec(ctx)
+	_, err := r.db.GarageCommandReceipt.Delete().Where(func(s *sql.Selector) {
+		if s.Dialect() == dialect.Postgres {
+			garagecommandreceipt.ExpiresAtLTE(now)(s)
+			return
+		}
+		whereSQLiteInstantLTE(s, garagecommandreceipt.FieldExpiresAt, now)
+	}).Exec(ctx)
 	return err
 }
 

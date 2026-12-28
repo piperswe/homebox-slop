@@ -110,7 +110,7 @@ func (svc *EntityService) AttachmentAddExternalLink(ctx Context, entityID uuid.U
 			attribute.String("group.id", ctx.GID.String()),
 			attribute.String("entity.id", entityID.String()),
 			attribute.String("integration.source_type", sourceType),
-			attribute.String("integration.external_id", externalID),
+			attribute.String("integration.external_id", repo.RedactExternalAttachmentURL(externalID)),
 		))
 	defer span.End()
 	ctx.Context = spanCtx

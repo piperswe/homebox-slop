@@ -130,8 +130,15 @@ func UpcomingService(current []ServicePlanProgress) []ServiceUpcomingGroup {
 		}
 	}
 	for index := range groups {
-		if groups[index].State == "" {
-			groups[index].State = groups[index].Reasons[0].State
+		group := &groups[index]
+		if group.State != "" {
+			continue
+		}
+		for _, reason := range group.Reasons {
+			if group.State == "" || urgency(reason.State) > urgency(group.State) ||
+				(urgency(reason.State) == urgency(group.State) && reason.State < group.State) {
+				group.State = reason.State
+			}
 		}
 	}
 	slices.SortStableFunc(groups, func(a, b ServiceUpcomingGroup) int {

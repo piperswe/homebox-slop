@@ -75,7 +75,7 @@ func (r *GarageRepository) ChargeConnectorRequest(ctx context.Context, digest []
 	if count >= connectorRateLimit {
 		return ErrConnectorLimit
 	}
-	if err := tx.GarageConnectorGrant.UpdateOneID(grant.ID).SetRateWindow(window).SetRateCount(count + 1).Exec(ctx); err != nil {
+	if err := tx.GarageConnectorGrant.UpdateOneID(grant.ID).SetRateWindow(window).SetRateCount(count + 1).SetUpdatedAt(now).Exec(ctx); err != nil {
 		return err
 	}
 	return tx.Commit()
@@ -274,7 +274,7 @@ func connectorReadingAnomaly(point garage.UsagePoint, latest *ent.UsageReading, 
 	}
 	day, _ := time.Parse(time.DateOnly, point.Date)
 	previousDay, _ := time.Parse(time.DateOnly, latest.ObservedDate)
-	days := int64(day.Sub(previousDay)/(24*time.Hour)) + 1
+	days := max(1, int64(day.Sub(previousDay)/(24*time.Hour)))
 	if new(big.Rat).Sub(km, previous).Cmp(big.NewRat(2_000*days, 1)) > 0 {
 		return garageconnectordraft.ReasonJump
 	}
@@ -336,16 +336,33 @@ func (r *GarageRepository) IngestConnectorDiagnostics(ctx context.Context, diges
 		return ConnectorResult{}, err
 	}
 	sample, err = sample.Normalize(now)
-	if err != nil || now.Sub(sample.ObservedAt) > 7*24*time.Hour {
+	if err != nil {
 		return ConnectorResult{}, garage.ErrConnectorInput
 	}
 	status := "no_codes"
+	stale := now.Sub(sample.ObservedAt) > 7*24*time.Hour
+	if len(sample.Codes) == 0 && stale {
+		return ConnectorResult{}, garage.ErrConnectorInput
+	}
 	if len(sample.Codes) != 0 {
 		draft := connectorDraft{fingerprint: garage.ConnectorFingerprint(strings.Join(sample.Codes, ",")),
 			observed: sample.ObservedAt, codes: sample.Codes, reason: garageconnectordraft.ReasonDiagnostics}
-		status, err = queueConnectorDraft(ctx, tx, grant.ID, draft, now)
-		if err != nil {
-			return ConnectorResult{}, err
+		if stale {
+			replay, err := tx.GarageConnectorDraft.Query().Where(garageconnectordraft.GrantID(grant.ID),
+				garageconnectordraft.Fingerprint(draft.fingerprint),
+				garageconnectordraft.Not(expiredConnectorDraft(now))).Exist(ctx)
+			if err != nil {
+				return ConnectorResult{}, err
+			}
+			if !replay {
+				return ConnectorResult{}, garage.ErrConnectorInput
+			}
+			status = "duplicate"
+		} else {
+			status, err = queueConnectorDraft(ctx, tx, grant.ID, draft, now)
+			if err != nil {
+				return ConnectorResult{}, err
+			}
 		}
 	}
 	if err := markConnectorSync(ctx, tx, grant, sample.ObservedAt, now); err != nil {
@@ -355,11 +372,16 @@ func (r *GarageRepository) IngestConnectorDiagnostics(ctx context.Context, diges
 }
 
 func markConnectorSync(ctx context.Context, tx *ent.Tx, grant *ent.GarageConnectorGrant, observedAt, now time.Time) error {
-	update := tx.GarageConnectorGrant.UpdateOneID(grant.ID)
-	if grant.LastSyncAt == nil || grant.LastSyncAt.Before(now) {
-		update.SetLastSyncAt(now).SetUpdatedAt(now)
+	advanceSync := grant.LastSyncAt == nil || grant.LastSyncAt.Before(now)
+	advanceClock := grant.SourceClock == nil || grant.SourceClock.Before(observedAt)
+	if !advanceSync && !advanceClock {
+		return nil
 	}
-	if grant.SourceClock == nil || grant.SourceClock.Before(observedAt) {
+	update := tx.GarageConnectorGrant.UpdateOneID(grant.ID).SetUpdatedAt(now)
+	if advanceSync {
+		update.SetLastSyncAt(now)
+	}
+	if advanceClock {
 		update.SetSourceClock(observedAt.UTC())
 	}
 	return update.Exec(ctx)

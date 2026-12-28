@@ -33,11 +33,12 @@ func customFieldHeader(f ExportItemFields) string {
 //
 // See ExportCSVRow for the format of the data in the sheet.
 type IOSheet struct {
-	cells   [][]ExportItemFields
-	headers []string
-	custom  []int
-	index   map[string][]int
-	Rows    []ExportCSVRow
+	cells            [][]ExportItemFields
+	headers          []string
+	custom           []int
+	index            map[string][]int
+	quantityProvided []bool
+	Rows             []ExportCSVRow
 }
 
 func (s *IOSheet) validateImportHeaders() error {
@@ -47,7 +48,23 @@ func (s *IOSheet) validateImportHeaders() error {
 	if !s.Has("HB.name") && !s.Has("HB.import_ref") {
 		return fmt.Errorf("CSV requires HB.name or HB.import_ref")
 	}
+	for _, col := range s.custom {
+		header := s.headers[col]
+		if typed, ok := strings.CutPrefix(header, typedFieldHeaderPrefix); ok {
+			kind, name, found := strings.Cut(typed, ".")
+			if !found || strings.TrimSpace(name) == "" || (kind != "number" && kind != "boolean" && kind != "time") {
+				return fmt.Errorf("invalid typed custom field header %q", header)
+			}
+		} else if strings.TrimSpace(strings.TrimPrefix(header, customFieldHeaderPrefix)) == "" {
+			return fmt.Errorf("invalid custom field header %q", header)
+		}
+	}
 	return nil
+}
+
+// HasQuantity reports whether the imported row supplied a quantity, including zero.
+func (s *IOSheet) HasQuantity(index int) bool {
+	return index >= 0 && index < len(s.quantityProvided) && s.quantityProvided[index]
 }
 
 func (s *IOSheet) indexHeaders() {
@@ -150,6 +167,8 @@ func (s *IOSheet) Read(data io.Reader) error {
 	}
 	s.Rows = make([]ExportCSVRow, len(sheet)-1)
 	s.cells = make([][]ExportItemFields, len(s.Rows))
+	s.quantityProvided = make([]bool, len(s.Rows))
+	quantityColumn, quantityHeader := s.GetColumn("HB.quantity")
 
 	for i, row := range sheet[1:] {
 		if len(row) != len(s.headers) {
@@ -157,6 +176,7 @@ func (s *IOSheet) Read(data io.Reader) error {
 		}
 
 		rowData := ExportCSVRow{}
+		s.quantityProvided[i] = quantityHeader && strings.TrimSpace(row[quantityColumn]) != ""
 
 		st := reflect.TypeOf(ExportCSVRow{})
 
@@ -209,11 +229,7 @@ func (s *IOSheet) Read(data io.Reader) error {
 			header := s.headers[col]
 			f := ExportItemFields{Name: strings.TrimPrefix(header, customFieldHeaderPrefix), Value: restoreCSVCell(row[col])}
 			if strings.HasPrefix(header, typedFieldHeaderPrefix) {
-				var ok bool
-				f.Type, f.Name, ok = strings.Cut(strings.TrimPrefix(header, typedFieldHeaderPrefix), ".")
-				if !ok || f.Name == "" || (f.Type != "number" && f.Type != "boolean" && f.Type != "time") {
-					return fmt.Errorf("%w: invalid typed custom field header %q", ErrInvalidCSV, header)
-				}
+				f.Type, f.Name, _ = strings.Cut(strings.TrimPrefix(header, typedFieldHeaderPrefix), ".")
 			}
 			s.cells[i] = append(s.cells[i], f)
 			if f.Value != "" {

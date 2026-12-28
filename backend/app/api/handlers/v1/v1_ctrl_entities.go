@@ -114,7 +114,7 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 		v.FilterChildren = queryBool(params.Get("filterChildren"))
 		v.Insured = queryOptionalBool(params.Get("insured"))
 
-		if strings.HasPrefix(v.Search, "#") {
+		if r.Method != http.MethodPost && strings.HasPrefix(v.Search, "#") {
 			aidStr := strings.TrimPrefix(v.Search, "#")
 
 			aid, ok := repo.ParseAssetID(aidStr)
@@ -129,7 +129,7 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 
 	return func(w http.ResponseWriter, r *http.Request) error {
 		query := extractQuery(r)
-		if query.Search == "" && query.AssetID == 0 && strings.HasPrefix(r.URL.Query().Get("q"), "#") {
+		if r.Method != http.MethodPost && query.Search == "" && query.AssetID == 0 && strings.HasPrefix(r.URL.Query().Get("q"), "#") {
 			return validate.NewRequestError(errors.New("asset ID must be positive"), http.StatusBadRequest)
 		}
 		if r.Method == http.MethodPost {
@@ -267,6 +267,9 @@ func (ctrl *V1Controller) HandleEntityFullPath() errchain.HandlerFunc {
 		if err != nil {
 			recordCtrlSpanError(span, err)
 			return out, err
+		}
+		if len(out) == 0 {
+			return nil, validate.NewRequestError(errors.New("entity unavailable"), http.StatusNotFound)
 		}
 		span.SetAttributes(attribute.Int("path.depth", len(out)))
 		return out, nil

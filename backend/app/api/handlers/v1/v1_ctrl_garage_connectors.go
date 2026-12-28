@@ -193,12 +193,16 @@ func (ctrl *V1Controller) HandleGarageConnectorDraftDismiss() errchain.HandlerFu
 func (ctrl *V1Controller) connectorEndpoint(handler func(http.ResponseWriter, *http.Request, services.Context, []byte, time.Time) error) errchain.HandlerFunc {
 	return privateGarageResponse(func(w http.ResponseWriter, r *http.Request) error {
 		auth := r.Header.Values("Authorization")
-		if len(auth) != 1 || !strings.HasPrefix(auth[0], "Bearer ") {
+		if len(auth) != 1 {
+			return connectorError(repo.ErrConnectorUnauthorized)
+		}
+		scheme, token, ok := strings.Cut(auth[0], " ")
+		if !ok || !strings.EqualFold(scheme, "Bearer") || strings.TrimSpace(token) == "" {
 			return connectorError(repo.ErrConnectorUnauthorized)
 		}
 		ctx := services.NewContext(r.Context())
 		now := time.Now()
-		digest, err := ctrl.svc.Garage.AuthorizeConnectorRequest(ctx, strings.TrimPrefix(auth[0], "Bearer "), now)
+		digest, err := ctrl.svc.Garage.AuthorizeConnectorRequest(ctx, token, now)
 		if err != nil {
 			if errors.Is(err, repo.ErrConnectorLimit) {
 				w.Header().Set("Retry-After", "60")

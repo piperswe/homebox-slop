@@ -80,6 +80,13 @@ type catalogFitmentEvent struct {
 	recordedAt time.Time
 }
 
+// Normalize makes catalog observation input canonical for both saves and retry receipts.
+func (in CatalogObservationUpdate) Normalize() CatalogObservationUpdate {
+	in.Make = strings.TrimSpace(in.Make)
+	in.Model = strings.TrimSpace(in.Model)
+	return in
+}
+
 func observedFitmentRole(role *ent.EquipmentRole) catalogFitmentRole {
 	if role.Position != "" {
 		return catalogFitmentRole{host: role.EntityID, component: role.Component, position: role.Position}
@@ -273,7 +280,7 @@ func (r *GarageRepository) SaveCatalogObservation(ctx context.Context, tx *ent.T
 	if err != nil {
 		return uuid.Nil, err
 	}
-	in.Make, in.Model = strings.TrimSpace(in.Make), strings.TrimSpace(in.Model)
+	in = in.Normalize()
 	if err := validateCatalogObservation(in, today); err != nil {
 		return uuid.Nil, err
 	}
