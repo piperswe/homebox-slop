@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"runtime/debug"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -458,15 +459,11 @@ func codemodeTools(env *tools.Env, activeTools []tools.ToolDef) []tools.ToolDef 
 		},
 	}
 
-	hasWriteTool := false
-	for _, tool := range activeTools {
-		if tool.Write {
-			hasWriteTool = true
-			break
-		}
+	if env.Config.Readonly {
+		return out
 	}
-	if !env.Config.Readonly && hasWriteTool {
-		writeReg := buildCodemodeRegistry(activeTools, true)
+	writeReg := buildCodemodeRegistry(activeTools, true)
+	if slices.ContainsFunc(writeReg.ordered, func(tool tools.ToolDef) bool { return tool.Write }) {
 		out = append(out, tools.ToolDef{
 			Name:        codemodeWriteToolName,
 			Description: codemodeDescription(writeReg, true),

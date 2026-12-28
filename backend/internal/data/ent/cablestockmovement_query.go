@@ -193,7 +193,7 @@ func (_q *CableStockMovementQuery) First(ctx context.Context) (*CableStockMoveme
 // FirstX is like First, but panics if an error occurs.
 func (_q *CableStockMovementQuery) FirstX(ctx context.Context) *CableStockMovement {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -216,7 +216,7 @@ func (_q *CableStockMovementQuery) FirstID(ctx context.Context) (id uuid.UUID, e
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *CableStockMovementQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

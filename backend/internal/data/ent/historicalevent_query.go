@@ -171,7 +171,7 @@ func (_q *HistoricalEventQuery) First(ctx context.Context) (*HistoricalEvent, er
 // FirstX is like First, but panics if an error occurs.
 func (_q *HistoricalEventQuery) FirstX(ctx context.Context) *HistoricalEvent {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -194,7 +194,7 @@ func (_q *HistoricalEventQuery) FirstID(ctx context.Context) (id uuid.UUID, err 
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *HistoricalEventQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

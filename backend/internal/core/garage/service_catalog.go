@@ -24,6 +24,7 @@ var (
 
 const MaxMinorUnits int64 = 1_000_000_000_000
 
+// Limits shared by the service catalog validator and its request adapters.
 const (
 	MaxServiceFieldUnits         = 20
 	MaxServiceFieldChoices       = 40

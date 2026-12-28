@@ -243,7 +243,7 @@ func (_q *CaptureSourceQuery) First(ctx context.Context) (*CaptureSource, error)
 // FirstX is like First, but panics if an error occurs.
 func (_q *CaptureSourceQuery) FirstX(ctx context.Context) *CaptureSource {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -266,7 +266,7 @@ func (_q *CaptureSourceQuery) FirstID(ctx context.Context) (id uuid.UUID, err er
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *CaptureSourceQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

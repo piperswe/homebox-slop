@@ -147,7 +147,7 @@ func (_q *ScheduleConditionReportQuery) First(ctx context.Context) (*ScheduleCon
 // FirstX is like First, but panics if an error occurs.
 func (_q *ScheduleConditionReportQuery) FirstX(ctx context.Context) *ScheduleConditionReport {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -170,7 +170,7 @@ func (_q *ScheduleConditionReportQuery) FirstID(ctx context.Context) (id uuid.UU
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *ScheduleConditionReportQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

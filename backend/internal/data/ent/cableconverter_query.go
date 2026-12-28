@@ -123,7 +123,7 @@ func (_q *CableConverterQuery) First(ctx context.Context) (*CableConverter, erro
 // FirstX is like First, but panics if an error occurs.
 func (_q *CableConverterQuery) FirstX(ctx context.Context) *CableConverter {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -146,7 +146,7 @@ func (_q *CableConverterQuery) FirstID(ctx context.Context) (id uuid.UUID, err e
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *CableConverterQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

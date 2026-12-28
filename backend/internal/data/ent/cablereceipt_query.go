@@ -99,7 +99,7 @@ func (_q *CableReceiptQuery) First(ctx context.Context) (*CableReceipt, error) {
 // FirstX is like First, but panics if an error occurs.
 func (_q *CableReceiptQuery) FirstX(ctx context.Context) *CableReceipt {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -122,7 +122,7 @@ func (_q *CableReceiptQuery) FirstID(ctx context.Context) (id uuid.UUID, err err
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *CableReceiptQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

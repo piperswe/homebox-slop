@@ -316,7 +316,7 @@ func (_q *UserQuery) First(ctx context.Context) (*User, error) {
 // FirstX is like First, but panics if an error occurs.
 func (_q *UserQuery) FirstX(ctx context.Context) *User {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -339,7 +339,7 @@ func (_q *UserQuery) FirstID(ctx context.Context) (id uuid.UUID, err error) {
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *UserQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

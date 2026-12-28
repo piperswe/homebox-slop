@@ -123,7 +123,7 @@ func (_q *ScheduleCatalogSourceQuery) First(ctx context.Context) (*ScheduleCatal
 // FirstX is like First, but panics if an error occurs.
 func (_q *ScheduleCatalogSourceQuery) FirstX(ctx context.Context) *ScheduleCatalogSource {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -146,7 +146,7 @@ func (_q *ScheduleCatalogSourceQuery) FirstID(ctx context.Context) (id uuid.UUID
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *ScheduleCatalogSourceQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

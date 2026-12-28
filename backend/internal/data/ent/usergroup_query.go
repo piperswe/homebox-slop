@@ -122,7 +122,7 @@ func (_q *UserGroupQuery) First(ctx context.Context) (*UserGroup, error) {
 // FirstX is like First, but panics if an error occurs.
 func (_q *UserGroupQuery) FirstX(ctx context.Context) *UserGroup {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node

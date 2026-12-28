@@ -218,7 +218,7 @@ func (_q *ServiceLineQuery) First(ctx context.Context) (*ServiceLine, error) {
 // FirstX is like First, but panics if an error occurs.
 func (_q *ServiceLineQuery) FirstX(ctx context.Context) *ServiceLine {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -241,7 +241,7 @@ func (_q *ServiceLineQuery) FirstID(ctx context.Context) (id uuid.UUID, err erro
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *ServiceLineQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

@@ -123,7 +123,7 @@ func (_q *NotifierQuery) First(ctx context.Context) (*Notifier, error) {
 // FirstX is like First, but panics if an error occurs.
 func (_q *NotifierQuery) FirstX(ctx context.Context) *Notifier {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -146,7 +146,7 @@ func (_q *NotifierQuery) FirstID(ctx context.Context) (id uuid.UUID, err error) 
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *NotifierQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

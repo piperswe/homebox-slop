@@ -99,7 +99,7 @@ func (_q *CableMatingRuleQuery) First(ctx context.Context) (*CableMatingRule, er
 // FirstX is like First, but panics if an error occurs.
 func (_q *CableMatingRuleQuery) FirstX(ctx context.Context) *CableMatingRule {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -122,7 +122,7 @@ func (_q *CableMatingRuleQuery) FirstID(ctx context.Context) (id uuid.UUID, err 
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *CableMatingRuleQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

@@ -473,3 +473,31 @@ func TestMCPConfValidateCodemodeBounds(t *testing.T) {
 	bad.CodemodeMaxResultBytes = 0
 	require.Error(t, bad.Validate())
 }
+
+func TestCodemodeWriteRequiresAnEligibleWriteTool(t *testing.T) {
+	read := tools.ToolDef{Name: "fixture_read"}
+	write := tools.ToolDef{Name: "fixture_write", Write: true}
+	for _, test := range []struct {
+		name      string
+		active    []tools.ToolDef
+		readonly  bool
+		wantWrite bool
+	}{
+		{name: "app only", active: []tools.ToolDef{read, {Name: write.Name, Write: true, UI: &tools.ToolUIMeta{Visibility: []string{"app"}}}}},
+		{name: "recursive", active: []tools.ToolDef{read, {Name: codemodeWriteToolName, Write: true}}},
+		{name: "shadowed", active: []tools.ToolDef{read, {Name: read.Name, Write: true}}},
+		{name: "eligible", active: []tools.ToolDef{read, write}, wantWrite: true},
+		{name: "read only", active: []tools.ToolDef{read, write}, readonly: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			definitions := codemodeTools(&tools.Env{Config: tools.Config{Readonly: test.readonly}}, test.active)
+			require.Equal(t, codemodeReadToolName, definitions[0].Name)
+			if test.wantWrite {
+				require.Len(t, definitions, 2)
+				require.Equal(t, codemodeWriteToolName, definitions[1].Name)
+			} else {
+				require.Len(t, definitions, 1)
+			}
+		})
+	}
+}

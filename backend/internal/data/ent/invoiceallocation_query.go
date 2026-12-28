@@ -123,7 +123,7 @@ func (_q *InvoiceAllocationQuery) First(ctx context.Context) (*InvoiceAllocation
 // FirstX is like First, but panics if an error occurs.
 func (_q *InvoiceAllocationQuery) FirstX(ctx context.Context) *InvoiceAllocation {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -146,7 +146,7 @@ func (_q *InvoiceAllocationQuery) FirstID(ctx context.Context) (id uuid.UUID, er
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *InvoiceAllocationQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

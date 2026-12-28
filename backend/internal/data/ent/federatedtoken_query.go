@@ -99,7 +99,7 @@ func (_q *FederatedTokenQuery) First(ctx context.Context) (*FederatedToken, erro
 // FirstX is like First, but panics if an error occurs.
 func (_q *FederatedTokenQuery) FirstX(ctx context.Context) *FederatedToken {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -122,7 +122,7 @@ func (_q *FederatedTokenQuery) FirstID(ctx context.Context) (id uuid.UUID, err e
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *FederatedTokenQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

@@ -75,7 +75,7 @@ func (_q *AttachmentCleanupJobQuery) First(ctx context.Context) (*AttachmentClea
 // FirstX is like First, but panics if an error occurs.
 func (_q *AttachmentCleanupJobQuery) FirstX(ctx context.Context) *AttachmentCleanupJob {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -98,7 +98,7 @@ func (_q *AttachmentCleanupJobQuery) FirstID(ctx context.Context) (id uuid.UUID,
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *AttachmentCleanupJobQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

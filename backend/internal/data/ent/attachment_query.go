@@ -147,7 +147,7 @@ func (_q *AttachmentQuery) First(ctx context.Context) (*Attachment, error) {
 // FirstX is like First, but panics if an error occurs.
 func (_q *AttachmentQuery) FirstX(ctx context.Context) *Attachment {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -170,7 +170,7 @@ func (_q *AttachmentQuery) FirstID(ctx context.Context) (id uuid.UUID, err error
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *AttachmentQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

@@ -124,7 +124,7 @@ func (_q *ScheduleRuleQuery) First(ctx context.Context) (*ScheduleRule, error) {
 // FirstX is like First, but panics if an error occurs.
 func (_q *ScheduleRuleQuery) FirstX(ctx context.Context) *ScheduleRule {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -147,7 +147,7 @@ func (_q *ScheduleRuleQuery) FirstID(ctx context.Context) (id uuid.UUID, err err
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *ScheduleRuleQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

@@ -99,7 +99,7 @@ func (_q *EquipmentRoleQuery) First(ctx context.Context) (*EquipmentRole, error)
 // FirstX is like First, but panics if an error occurs.
 func (_q *EquipmentRoleQuery) FirstX(ctx context.Context) *EquipmentRole {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -122,7 +122,7 @@ func (_q *EquipmentRoleQuery) FirstID(ctx context.Context) (id uuid.UUID, err er
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *EquipmentRoleQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

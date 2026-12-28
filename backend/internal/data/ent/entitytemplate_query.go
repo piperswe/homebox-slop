@@ -149,7 +149,7 @@ func (_q *EntityTemplateQuery) First(ctx context.Context) (*EntityTemplate, erro
 // FirstX is like First, but panics if an error occurs.
 func (_q *EntityTemplateQuery) FirstX(ctx context.Context) *EntityTemplate {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -172,7 +172,7 @@ func (_q *EntityTemplateQuery) FirstID(ctx context.Context) (id uuid.UUID, err e
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *EntityTemplateQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

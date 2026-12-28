@@ -99,7 +99,7 @@ func (_q *ServiceInvoiceDetailQuery) First(ctx context.Context) (*ServiceInvoice
 // FirstX is like First, but panics if an error occurs.
 func (_q *ServiceInvoiceDetailQuery) FirstX(ctx context.Context) *ServiceInvoiceDetail {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -122,7 +122,7 @@ func (_q *ServiceInvoiceDetailQuery) FirstID(ctx context.Context) (id uuid.UUID,
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *ServiceInvoiceDetailQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

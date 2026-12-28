@@ -99,7 +99,7 @@ func (_q *VehicleProfileQuery) First(ctx context.Context) (*VehicleProfile, erro
 // FirstX is like First, but panics if an error occurs.
 func (_q *VehicleProfileQuery) FirstX(ctx context.Context) *VehicleProfile {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -122,7 +122,7 @@ func (_q *VehicleProfileQuery) FirstID(ctx context.Context) (id uuid.UUID, err e
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *VehicleProfileQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

@@ -100,7 +100,7 @@ func (_q *EntityFieldQuery) First(ctx context.Context) (*EntityField, error) {
 // FirstX is like First, but panics if an error occurs.
 func (_q *EntityFieldQuery) FirstX(ctx context.Context) *EntityField {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -123,7 +123,7 @@ func (_q *EntityFieldQuery) FirstID(ctx context.Context) (id uuid.UUID, err erro
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *EntityFieldQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

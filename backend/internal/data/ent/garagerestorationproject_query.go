@@ -99,7 +99,7 @@ func (_q *GarageRestorationProjectQuery) First(ctx context.Context) (*GarageRest
 // FirstX is like First, but panics if an error occurs.
 func (_q *GarageRestorationProjectQuery) FirstX(ctx context.Context) *GarageRestorationProject {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -122,7 +122,7 @@ func (_q *GarageRestorationProjectQuery) FirstID(ctx context.Context) (id uuid.U
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *GarageRestorationProjectQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

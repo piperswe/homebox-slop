@@ -195,7 +195,7 @@ func (_q *ServiceVisitQuery) First(ctx context.Context) (*ServiceVisit, error) {
 // FirstX is like First, but panics if an error occurs.
 func (_q *ServiceVisitQuery) FirstX(ctx context.Context) *ServiceVisit {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -218,7 +218,7 @@ func (_q *ServiceVisitQuery) FirstID(ctx context.Context) (id uuid.UUID, err err
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *ServiceVisitQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

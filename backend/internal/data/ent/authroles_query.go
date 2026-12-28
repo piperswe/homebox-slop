@@ -100,7 +100,7 @@ func (_q *AuthRolesQuery) First(ctx context.Context) (*AuthRoles, error) {
 // FirstX is like First, but panics if an error occurs.
 func (_q *AuthRolesQuery) FirstX(ctx context.Context) *AuthRoles {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -123,7 +123,7 @@ func (_q *AuthRolesQuery) FirstID(ctx context.Context) (id int, err error) {
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *AuthRolesQuery) FirstIDX(ctx context.Context) int {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

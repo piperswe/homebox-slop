@@ -99,7 +99,7 @@ func (_q *GarageReminderRunQuery) First(ctx context.Context) (*GarageReminderRun
 // FirstX is like First, but panics if an error occurs.
 func (_q *GarageReminderRunQuery) FirstX(ctx context.Context) *GarageReminderRun {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -122,7 +122,7 @@ func (_q *GarageReminderRunQuery) FirstID(ctx context.Context) (id uuid.UUID, er
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *GarageReminderRunQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

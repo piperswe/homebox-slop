@@ -123,7 +123,7 @@ func (_q *CatalogObservationLineQuery) First(ctx context.Context) (*CatalogObser
 // FirstX is like First, but panics if an error occurs.
 func (_q *CatalogObservationLineQuery) FirstX(ctx context.Context) *CatalogObservationLine {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -146,7 +146,7 @@ func (_q *CatalogObservationLineQuery) FirstID(ctx context.Context) (id uuid.UUI
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *CatalogObservationLineQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

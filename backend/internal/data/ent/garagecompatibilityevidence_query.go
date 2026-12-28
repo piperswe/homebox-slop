@@ -170,7 +170,7 @@ func (_q *GarageCompatibilityEvidenceQuery) First(ctx context.Context) (*GarageC
 // FirstX is like First, but panics if an error occurs.
 func (_q *GarageCompatibilityEvidenceQuery) FirstX(ctx context.Context) *GarageCompatibilityEvidence {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -193,7 +193,7 @@ func (_q *GarageCompatibilityEvidenceQuery) FirstID(ctx context.Context) (id uui
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *GarageCompatibilityEvidenceQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

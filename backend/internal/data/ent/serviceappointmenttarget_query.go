@@ -242,7 +242,7 @@ func (_q *ServiceAppointmentTargetQuery) First(ctx context.Context) (*ServiceApp
 // FirstX is like First, but panics if an error occurs.
 func (_q *ServiceAppointmentTargetQuery) FirstX(ctx context.Context) *ServiceAppointmentTarget {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -265,7 +265,7 @@ func (_q *ServiceAppointmentTargetQuery) FirstID(ctx context.Context) (id uuid.U
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *ServiceAppointmentTargetQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

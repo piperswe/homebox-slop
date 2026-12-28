@@ -219,7 +219,7 @@ func (_q *ScheduleDecisionQuery) First(ctx context.Context) (*ScheduleDecision, 
 // FirstX is like First, but panics if an error occurs.
 func (_q *ScheduleDecisionQuery) FirstX(ctx context.Context) *ScheduleDecision {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -242,7 +242,7 @@ func (_q *ScheduleDecisionQuery) FirstID(ctx context.Context) (id uuid.UUID, err
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *ScheduleDecisionQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

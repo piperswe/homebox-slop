@@ -148,7 +148,7 @@ func (_q *CatalogComponentObservationQuery) First(ctx context.Context) (*Catalog
 // FirstX is like First, but panics if an error occurs.
 func (_q *CatalogComponentObservationQuery) FirstX(ctx context.Context) *CatalogComponentObservation {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -171,7 +171,7 @@ func (_q *CatalogComponentObservationQuery) FirstID(ctx context.Context) (id uui
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *CatalogComponentObservationQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

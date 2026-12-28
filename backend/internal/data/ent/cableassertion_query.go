@@ -290,7 +290,7 @@ func (_q *CableAssertionQuery) First(ctx context.Context) (*CableAssertion, erro
 // FirstX is like First, but panics if an error occurs.
 func (_q *CableAssertionQuery) FirstX(ctx context.Context) *CableAssertion {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -313,7 +313,7 @@ func (_q *CableAssertionQuery) FirstID(ctx context.Context) (id uuid.UUID, err e
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *CableAssertionQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

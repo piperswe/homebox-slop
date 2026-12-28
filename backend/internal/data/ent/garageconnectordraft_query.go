@@ -99,7 +99,7 @@ func (_q *GarageConnectorDraftQuery) First(ctx context.Context) (*GarageConnecto
 // FirstX is like First, but panics if an error occurs.
 func (_q *GarageConnectorDraftQuery) FirstX(ctx context.Context) *GarageConnectorDraft {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -122,7 +122,7 @@ func (_q *GarageConnectorDraftQuery) FirstID(ctx context.Context) (id uuid.UUID,
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *GarageConnectorDraftQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id

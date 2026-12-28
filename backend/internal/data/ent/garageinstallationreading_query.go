@@ -147,7 +147,7 @@ func (_q *GarageInstallationReadingQuery) First(ctx context.Context) (*GarageIns
 // FirstX is like First, but panics if an error occurs.
 func (_q *GarageInstallationReadingQuery) FirstX(ctx context.Context) *GarageInstallationReading {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -170,7 +170,7 @@ func (_q *GarageInstallationReadingQuery) FirstID(ctx context.Context) (id uuid.
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *GarageInstallationReadingQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id
