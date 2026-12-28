@@ -7,6 +7,7 @@ work=$(mktemp -d)
 out=$(mktemp -d "$destination/.building.XXXXXX")
 trap 'rm -rf "$work" "$out"' EXIT
 toolchain=$(mise where http:emscripten@6.0.0)
+export PATH="$toolchain/emscripten:$PATH"
 export EM_CONFIG="$work/emscripten-config"
 export EM_LLVM_ROOT="$toolchain/bin"
 export EM_BINARYEN_ROOT="$toolchain"
@@ -117,7 +118,7 @@ defines=(-DUSE_X3FTOOLS -DUSE_6BY9RPI -DUSE_ZLIB -DUSE_JPEG -DUSE_JPEG8 -DUSE_DN
 inc=(-I. -I"$sdk" -I"$jxl/lib/include" -I"$junction/lib/include" -I"$jpeg" -I"$jpeg_src" \
      -I"$gpr/gpr_sdk/private" -I"$gpr/common/private" -I"$gpr/common/public")
 flags=(-std=c++17 -O2 -fexceptions -sUSE_ZLIB=1)
-emmake make -j "$jobs" -f Makefile.dist lib/libraw.a CXX=em++ AR=emar RANLIB=emranlib CFLAGS="${flags[*]} ${defines[*]} ${inc[*]}"
+emmake make -j "$jobs" -f Makefile.dist lib/libraw.a CXX="$toolchain/emscripten/em++" AR="$toolchain/emscripten/emar" RANLIB="$toolchain/emscripten/emranlib" CFLAGS="${flags[*]} ${defines[*]} ${inc[*]}"
 em++ "${flags[@]}" "${defines[@]}" "${inc[@]}" -c "$here/../libraw/preview.cpp" -o "$out/preview.o"
 for memory in 256 512; do
     em++ "${flags[@]}" "$out/preview.o" lib/libraw.a "$work/libgpr.a" "$work/libdng.a" "$jpeg/libjpeg.a" \
