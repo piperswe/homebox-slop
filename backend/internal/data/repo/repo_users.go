@@ -426,6 +426,7 @@ func (r *UserRepository) Update(ctx context.Context, id uuid.UUID, data UserUpda
 		return err
 	}
 	if exists {
+		recordSpanError(span, ErrUserEmailConflict)
 		return ErrUserEmailConflict
 	}
 	_, err = tx.User.Update().

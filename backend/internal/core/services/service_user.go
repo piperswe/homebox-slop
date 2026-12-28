@@ -465,7 +465,7 @@ func (svc *UserService) resolveUnlinkedOIDCLogin(ctx context.Context, issuer, su
 	if err == nil {
 		return usr, nil
 	}
-	if !ent.IsConstraintError(err) {
+	if !ent.IsConstraintError(err) && !errors.Is(err, repo.ErrUserEmailConflict) {
 		log.Err(err).Str("issuer", issuer).Str("subject", subject).Msg("failed to create OIDC user")
 		return repo.UserOut{}, err
 	}

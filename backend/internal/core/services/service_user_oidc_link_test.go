@@ -2,11 +2,14 @@ package services
 
 import (
 	"context"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
 const testOIDCIssuer = "https://idp.example"
@@ -120,6 +123,61 @@ func TestLoginOIDC_NewEmailRegistersUser(t *testing.T) {
 
 	_, sub := oidcIdentityOf(t, ctx, email)
 	assert.NotNil(t, sub)
+}
+
+func TestLoginOIDC_ConcurrentRegistrationResolvesSameIdentity(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := resetAtomicityFixture(t, driver)
+			f.client.Sql().SetMaxOpenConns(4)
+			const email = "new-oidc-account@example.invalid"
+			const subject = "registration-race"
+
+			// Start both registrations from a confirmed missing email lookup.
+			// Ordinary login can otherwise skip registration on the second request.
+			var reads atomic.Int32
+			release := make(chan struct{})
+			type registrationKey struct{}
+			f.client.User.Intercept(ent.InterceptFunc(func(next ent.Querier) ent.Querier {
+				return ent.QuerierFunc(func(ctx context.Context, query ent.Query) (ent.Value, error) {
+					result, err := next.Query(ctx, query)
+					users, ok := result.([]*ent.User)
+					if ctx.Value(registrationKey{}) != true || err != nil || !ok || len(users) != 0 {
+						return result, err
+					}
+					if reads.Add(1) == 2 {
+						close(release)
+					}
+					select {
+					case <-release:
+						return result, nil
+					case <-ctx.Done():
+						return nil, ctx.Err()
+					}
+				})
+			}))
+			var accounts [2]repo.UserOut
+			register := func(index int) func(context.Context) error {
+				return func(ctx context.Context) error {
+					account, err := f.svc.User.resolveUnlinkedOIDCLogin(
+						context.WithValue(ctx, registrationKey{}, true), testOIDCIssuer, subject, email, "New User", true, false,
+					)
+					accounts[index] = account
+					return err
+				}
+			}
+			outcomes := raceResetOperations(t, register(0), register(1))
+			require.EqualValues(t, 2, reads.Load())
+			for _, err := range outcomes {
+				require.NoError(t, err)
+			}
+			require.NotEmpty(t, accounts[0].ID)
+			require.Equal(t, accounts[0].ID, accounts[1].ID)
+			account, err := f.repos.Users.GetOneOIDC(t.Context(), testOIDCIssuer, subject)
+			require.NoError(t, err)
+			require.Equal(t, accounts[0].ID, account.ID)
+		})
+	}
 }
 
 func TestLinkOIDC(t *testing.T) {

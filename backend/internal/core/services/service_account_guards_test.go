@@ -20,6 +20,7 @@ func TestAccountWritesRejectCaseVariantsOfLegacyEmail(t *testing.T) {
 	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(driver, func(t *testing.T) {
 			f := resetAtomicityFixture(t, driver)
+			f.client.Sql().SetMaxOpenConns(4)
 			ctx := t.Context()
 			legacy := resetAtomicityUser(t, f)
 			other := resetAtomicityUser(t, f)
