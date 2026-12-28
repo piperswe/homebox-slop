@@ -523,6 +523,7 @@ test.describe("barcode product images", () => {
       icon: "",
       isLocation: false,
     });
+    let createdId: string | undefined;
     try {
       await login(page, fixture);
       await page.goto(`/location/${fixture.locationId}`);
@@ -542,7 +543,18 @@ test.describe("barcode product images", () => {
       await picker.click();
       await page.getByRole("option", { name: kind.name }).click();
       await expect(input).toHaveValue(barcode);
+      await dialog.getByLabel(/ Name/).fill("First item with the default template");
+      const created = page.waitForResponse(
+        response => response.request().method() === "POST" && response.url().includes(`/templates/${template.id}/`)
+      );
+      await dialog.getByRole("button", { name: "Create and Add Another" }).click();
+      const response = await created;
+      expect(response.ok(), await response.text()).toBeTruthy();
+      createdId = (await response.json()).id;
+      await expect(dialog.getByRole("button", { name: "Create and Add Another" })).toBeEnabled();
+      await expect(input).toHaveValue(barcode);
     } finally {
+      if (createdId) await api(request, fixture.token, "delete", `/entities/${createdId}`);
       await api(request, fixture.token, "delete", `/entity-types/${kind.id}`);
       await api(request, fixture.token, "delete", `/entity-types/${plainKind.id}`);
     }
