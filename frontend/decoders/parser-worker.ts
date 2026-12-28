@@ -7,7 +7,7 @@ import { calendar } from "./parsers/calendar";
 import { decodeText, ebook, structured } from "./parsers/structured";
 import { eml, msg } from "./parsers/mail";
 import { glb, manufacturingModel, obj, stl } from "./parsers/mesh";
-import { MAX_PAGES, MAX_TEXT, type DecodedPreview, type PreviewLimits } from "./parsers/types";
+import { MAX_TEXT, type DecodedPreview, type PreviewLimits } from "./parsers/types";
 import MarkdownIt from "markdown-it";
 import { parseDocument } from "yaml";
 import { parse as parseToml } from "smol-toml";
@@ -72,8 +72,7 @@ async function decode(
   }
   if (PARSER === "ics") {
     if (bytes.length > MAX_TEXT) throw new Error("Calendar exceeds the preview limit");
-    const sections = calendar(decodeText(bytes));
-    return { format: "ics", sections, partial: sections.length === MAX_PAGES };
+    return calendar(decodeText(bytes));
   }
   if (PARSER === "markdown")
     return structured("markdown", bytes, text => new MarkdownIt({ html: false, linkify: false }).render(text));

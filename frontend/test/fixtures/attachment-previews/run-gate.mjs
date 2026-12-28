@@ -291,6 +291,18 @@ await withDecoderBrowser(base.href, async inspect => {
     }
   }
 
+  const boundary = 524288;
+  for (const extra of [0, 1]) {
+    const body = Buffer.from("x".repeat(boundary + extra)).toString("base64");
+    const input = Buffer.from(
+      "Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" + body
+    ).toString("base64");
+    const result = await inspect(manifest.eml.worker, { format: "eml", input });
+    assert.equal(result.sections[0].text.length, boundary);
+    assert.equal(result.partial, Boolean(extra));
+    console.log(`PASS MIME body boundary +${extra}`);
+  }
+
   for (const [key, format, fixture, verify, source, maxPixels = 24e6, resultFormat = format] of cases) {
     try {
       const parser = ["doc", "ppt"].includes(format)

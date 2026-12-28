@@ -85,8 +85,7 @@ export function structured(format: string, bytes: Uint8Array, transform?: (text:
     };
   }
   if (format === "vcf") {
-    const lines = contacts(text);
-    return { format, sections: lines, partial: lines.length === MAX_PAGES };
+    return contacts(text);
   }
   if (format === "plist") {
     const value = text.startsWith("bplist00") ? binaryPlist(bytes) : xmlPlist(elements(parseXML(text))[0]!);
@@ -141,34 +140,24 @@ export function rtf(text: string) {
   return output;
 }
 
-function contacts(text: string): PreviewSection[] {
-  const cards = text
-    .replace(/\r?\n[ \t]/g, "")
-    .split(/^BEGIN:VCARD\s*$/im)
-    .slice(1, MAX_PAGES + 1);
-  return cards.map((card, index) => {
-    const rows = card
-      .split(/\r?\n/)
-      .flatMap(line => {
-        const match = /^(?:[\w-]+\.)?(FN|N|EMAIL|TEL|ADR|ORG|TITLE|NOTE|BDAY)(?:;[^:]*)?:(.*)$/i.exec(line);
-        return match
-          ? [
-              [
-                match[1]!.toUpperCase(),
-                match[2]!
-                  .replace(/\\n/gi, "\n")
-                  .replace(/\\([;,\\])/g, "$1")
-                  .slice(0, 4000),
-              ],
-            ]
-          : [];
-      })
-      .slice(0, MAX_ROWS);
+function contacts(text: string): DecodedPreview {
+  const cards = text.replace(/\r?\n[ \t]/g, "").split(/^BEGIN:VCARD\s*$/im);
+  let partial = cards.length - 1 > MAX_PAGES;
+  const sections = cards.slice(1, MAX_PAGES + 1).map((card, index) => {
+    const rows = card.split(/\r?\n/).flatMap(line => {
+      const match = /^(?:[\w-]+\.)?(FN|N|EMAIL|TEL|ADR|ORG|TITLE|NOTE|BDAY)(?:;[^:]*)?:(.*)$/i.exec(line);
+      if (!match) return [];
+      const value = match[2]!.replace(/\\n/gi, "\n").replace(/\\([;,\\])/g, "$1");
+      partial ||= value.length > 4000;
+      return [[match[1]!.toUpperCase(), value.slice(0, 4000)]];
+    });
+    partial ||= rows.length > MAX_ROWS;
     return {
       title: rows.find(row => row[0] === "FN")?.[1] ?? String(index + 1),
-      rows,
+      rows: rows.slice(0, MAX_ROWS),
     };
   });
+  return { format: "vcf", sections, partial };
 }
 
 const maxRoutePoints = 10_000;
