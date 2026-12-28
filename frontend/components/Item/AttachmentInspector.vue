@@ -37,6 +37,7 @@
     mimeType?: string;
     kind: PreviewFormat;
     showPreview?: boolean;
+    autoPreview?: boolean;
     autoRaster?: boolean;
     thumbnailSrc?: string;
     open?: boolean;
