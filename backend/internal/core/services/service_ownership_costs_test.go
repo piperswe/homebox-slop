@@ -1102,7 +1102,7 @@ func checkOwnershipYearAndDispositionBounds(t *testing.T, f garageFixture, sc Co
 		_, err = g.OwnershipCosts(sc, id, repo.OwnershipFilter{Category: garage.CostMaintenance}, usageTestNow)
 		require.ErrorIs(t, err, garage.ErrOwnershipCost)
 		csv.Reset()
-		err = g.OwnershipCSV(sc, &csv, id, repo.OwnershipFilter{}, usageTestNow)
+		err = g.OwnershipCSV(sc, &csv, id, repo.OwnershipFilter{Category: garage.CostMaintenance}, usageTestNow)
 		require.ErrorIs(t, err, garage.ErrOwnershipCost)
 		require.Zero(t, csv.Len())
 	}

@@ -389,26 +389,25 @@ func (r *GarageRepository) OwnershipCostEvents(ctx context.Context, gid, itemID 
 		return nil, nil, period, err
 	}
 	var dispositions []garage.DispositionExportRow
-	if f.Category == "" {
-		items, err := db.Entity.Query().Where(scope.items(), vehicleDispositionPredicate()).
-			Order(ent.Asc(entity.FieldID)).Limit(ownershipSourceLimit + 1).All(ctx)
+	items, err := db.Entity.Query().Where(scope.items(), vehicleDispositionPredicate()).
+		Order(ent.Asc(entity.FieldID)).Limit(ownershipSourceLimit + 1).All(ctx)
+	if err != nil {
+		return nil, nil, period, err
+	}
+	if len(items) > ownershipSourceLimit {
+		return nil, nil, period, errOwnershipSourceLimit
+	}
+	for _, item := range items {
+		d := itemDisposition(item, scope.group.Currency, exponent)
+		if d == nil {
+			continue
+		}
+		days, err := d.Bounds()
 		if err != nil {
 			return nil, nil, period, err
 		}
-		if len(items) > ownershipSourceLimit {
-			return nil, nil, period, errOwnershipSourceLimit
-		}
-		for _, item := range items {
-			d := itemDisposition(item, scope.group.Currency, exponent)
-			if d != nil {
-				days, err := d.Bounds()
-				if err != nil {
-					return nil, nil, period, err
-				}
-				if period.Includes(days.From, days.To) {
-					dispositions = append(dispositions, garage.DispositionExportRow{ItemID: item.ID, Disposition: *d})
-				}
-			}
+		if f.Category == "" && period.Includes(days.From, days.To) {
+			dispositions = append(dispositions, garage.DispositionExportRow{ItemID: item.ID, Disposition: *d})
 		}
 	}
 	return ledger.Events(period, f.Category), dispositions, period, nil

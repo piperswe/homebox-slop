@@ -4163,6 +4163,7 @@
             "historical": "Historisk oppføring"
         },
         "warnings": {
+            "annual_date_exclusions": "Kostnader med datoer som strekker seg over flere år, er med i periodetotalen, men utelatt fra årsoversikten.",
             "partial_period": "Velg et datointervall som slutter i dag eller tidligere for å avgrense perioden.",
             "ownership_period_gap": "Den valgte perioden går utenfor de kjente eierdatoene.",
             "usage_gap": "Sammenlignbar, bekreftet bruk ved begge ender av perioden er ikke tilgjengelig.",

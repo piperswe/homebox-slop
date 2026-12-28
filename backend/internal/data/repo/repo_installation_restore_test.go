@@ -44,3 +44,25 @@ func TestRestoredInstallationRevisionChecks(t *testing.T) {
 		})
 	}
 }
+
+func TestRestoreUndoAfterOlderRevisionsReturnedToTheOriginalState(t *testing.T) {
+	row := &ent.GarageInstallation{ID: uuid.New(), PartID: uuid.New(), HostID: uuid.New()}
+	for i, date := range []string{"2025-02-10", "2025-02-11", "2025-02-10", "2025-02-10"} {
+		revision := &ent.GarageInstallationRevision{
+			Revision: i + 1, StartDate: date, StartOrder: 1, ActionID: uuid.New(),
+		}
+		revision.Edges.Action = &ent.GarageInstallationAction{ID: revision.ActionID}
+		if i == 3 {
+			revision.Voided = true
+			revision.Edges.Action.UndoOfID = &row.Edges.Revisions[0].ActionID
+		}
+		row.Edges.Revisions = append(row.Edges.Revisions, revision)
+	}
+	members := make(map[uuid.UUID]int)
+	targets := make(map[uuid.UUID]uuid.UUID)
+	points := make(map[uuid.UUID][]garage.UsagePoint)
+	require.NoError(t, validateRestoredInstallationRevisions(row, members, targets, points))
+
+	row.Edges.Revisions[3].Edges.Action.UndoOfID = nil
+	require.ErrorIs(t, validateRestoredInstallationRevisions(row, members, targets, points), garage.ErrInstallationConflict)
+}

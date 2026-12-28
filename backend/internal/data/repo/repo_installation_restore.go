@@ -44,36 +44,39 @@ func validateRestoredInstallationRevisions(row *ent.GarageInstallation, members 
 	undoTargets map[uuid.UUID]uuid.UUID, unmatched map[uuid.UUID][]garage.UsagePoint) error {
 	revisions := row.Edges.Revisions
 	states := make([]installationState, 0, len(revisions))
-	stack := make([]int, 0, len(revisions))
-	uniqueActions := make(map[uuid.UUID]bool, len(revisions))
+	actionRevision := make(map[uuid.UUID]int, len(revisions))
 	for i, rev := range revisions {
 		action := rev.Edges.Action
-		if rev.Revision != i+1 || action == nil || uniqueActions[rev.ActionID] {
+		_, seen := actionRevision[rev.ActionID]
+		if rev.Revision != i+1 || action == nil || seen {
 			return fmt.Errorf("%w: invalid installation revision sequence", garage.ErrInstallationInput)
 		}
-		uniqueActions[rev.ActionID] = true
+		actionRevision[rev.ActionID] = i
 		members[rev.ActionID]++
 		state := readInstallationState(row, rev)
 		if err := validateRestoredInstallationSnapshot(state, rev, unmatched); err != nil {
 			return err
 		}
 		if action.UndoOfID == nil {
-			stack = append(stack, i)
+			if state.Voided {
+				return fmt.Errorf("%w: a voided installation must come from an undo", garage.ErrInstallationConflict)
+			}
 		} else {
-			if len(stack) == 0 {
+			originalIndex, found := actionRevision[*action.UndoOfID]
+			if !found || originalIndex >= i {
 				return fmt.Errorf("%w: undo has no preceding installation change", garage.ErrInstallationConflict)
 			}
-			top := stack[len(stack)-1]
-			stack = stack[:len(stack)-1]
-			original := states[top]
-			if revisions[top].ActionID != *action.UndoOfID || original.Voided || !sameRestoredInstallationState(states[i-1], original) {
+			// Older releases allowed an undo after intervening changes had
+			// returned the installation to the exact targeted snapshot.
+			original := states[originalIndex]
+			if original.Voided || !sameRestoredInstallationState(states[i-1], original) {
 				return fmt.Errorf("%w: undo does not follow the targeted installation change", garage.ErrInstallationConflict)
 			}
 			reversed := original
-			if top == 0 {
+			if originalIndex == 0 {
 				reversed.Voided = true
 			} else {
-				reversed = states[top-1]
+				reversed = states[originalIndex-1]
 			}
 			if !sameRestoredInstallationState(state, reversed) {
 				return fmt.Errorf("%w: undo does not restore the preceding installation snapshot", garage.ErrInstallationConflict)
@@ -86,13 +89,13 @@ func validateRestoredInstallationRevisions(row *ent.GarageInstallation, members 
 }
 
 func sameRestoredInstallationState(a, b installationState) bool {
-	return a.Installation.SameState(b.Installation) && sameRole(a.AdapterID, b.AdapterID) &&
+	return a.SameState(b.Installation) && sameRole(a.AdapterID, b.AdapterID) &&
 		sameRole(a.FitLineID, b.FitLineID) && sameRole(a.RemovalLineID, b.RemovalLineID)
 }
 
 func validateRestoredInstallationSnapshot(state installationState, rev *ent.GarageInstallationRevision,
 	unmatched map[uuid.UUID][]garage.UsagePoint) error {
-	if err := state.Installation.Validate(serviceRestoredLastDay); err != nil {
+	if err := state.Validate(serviceRestoredLastDay); err != nil {
 		return err
 	}
 	if state.End == nil && (rev.EndTime != "" || rev.EndOrder != 0 || state.RemovalLineID != nil) {
