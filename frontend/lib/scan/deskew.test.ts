@@ -44,7 +44,7 @@ async function tapeLabel(): Promise<PixelFrame> {
 
 /** A QR symbol whose finder pattern remains, but whose data has a missing block. */
 async function damagedLabel(hole: number): Promise<PixelFrame> {
-  const symbol = await renderBarcode("Damaged inventory code fixture");
+  const symbol = await renderBarcode("Damaged inventory code fixture", "QRCode", { scale: 1, addQuietZones: false });
   const width = 200;
   const height = 172;
   const scaled = 66;

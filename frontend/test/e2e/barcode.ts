@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { PNG } from "pngjs";
 import { prepareZXingModule, writeBarcode, type WriteInputBarcodeFormat } from "zxing-wasm/writer";
 
 const require = createRequire(import.meta.url);
@@ -18,17 +19,21 @@ export interface RasterBarcode {
   pixels: number[];
 }
 
-/** Generates a 1D or 2D barcode with quiet zones using the local zxing-wasm writer. */
-export async function renderBarcode(text: string, format: WriteInputBarcodeFormat = "QRCode"): Promise<RasterBarcode> {
-  const result = await writeBarcode(text, {
-    format,
-    scale: 2,
-    addQuietZones: true,
-    withHRT: false,
-  });
-  if (result.error || !result.symbol) {
-    throw new Error(`Failed to generate ${format} barcode for ${JSON.stringify(text)}: ${result.error}`);
+/** Generates a rendered 1D or 2D barcode using the local ZXing writer. */
+export async function renderBarcode(
+  text: string,
+  format: WriteInputBarcodeFormat = "QRCode",
+  { scale = 2, addQuietZones = true } = {}
+): Promise<RasterBarcode> {
+  const result = await writeBarcode(text, { format, scale, addQuietZones, addHRT: false });
+  if (result.error || !result.image) {
+    throw new Error(`Failed to generate ${format} barcode for ${JSON.stringify(text)}: ${result.error || "no image"}`);
   }
-  const { width, height, data } = result.symbol;
-  return { width, height, pixels: Array.from(data) };
+  const { width, height, data } = PNG.sync.read(Buffer.from(await result.image.arrayBuffer()));
+  const pixels = Array.from({ length: width * height }, (_, i) => {
+    const offset = i * 4;
+    const alpha = data[offset + 3]! / 255;
+    return Math.round(data[offset]! * alpha + 255 * (1 - alpha));
+  });
+  return { width, height, pixels };
 }

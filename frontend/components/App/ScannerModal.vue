@@ -172,6 +172,7 @@
   import { parseProductBarcode, type ProductBarcode } from "@/lib/product-barcode";
 
   const { t } = useI18n();
+  const router = useRouter();
   const { activeDialog, openDialog, closeDialog, registerOpenDialogCallback } = useDialog();
   const open = computed(() => activeDialog && activeDialog.value === DialogID.Scanner);
 
@@ -182,7 +183,7 @@
   const scanFrame = shallowRef<ScanFrame | null>(null);
   const scan = createScanSession(undefined, { observeEmptyFrames: true });
   let permissionRequest: Promise<void> | undefined;
-  let navigationFinished: Promise<void> | undefined;
+  let navigation: { finished: Promise<void>; pendingFrom?: string } | undefined;
   let cameraCleanup = Promise.resolve();
   const errorMessage = ref<string | null>(null);
   const detectedBarcode = ref<string>("");
@@ -291,15 +292,19 @@
   };
 
   async function leaveFor(to: Parameters<typeof navigateTo>[0]) {
-    const navigation = Promise.withResolvers<void>();
-    navigationFinished = navigation.promise;
+    const done = Promise.withResolvers<void>();
+    const intent: NonNullable<typeof navigation> = { finished: done.promise };
+    const from = router.currentRoute.value.fullPath;
+    navigation = intent;
     closeDialog(DialogID.Scanner);
     try {
       await cameraCleanup;
-      if (navigationFinished === navigation.promise && !open.value) await navigateTo(to);
+      if (navigation !== intent || open.value || router.currentRoute.value.fullPath !== from) return;
+      intent.pendingFrom = from;
+      await navigateTo(to);
     } finally {
-      if (navigationFinished === navigation.promise) navigationFinished = undefined;
-      navigation.resolve();
+      if (navigation === intent) navigation = undefined;
+      done.resolve();
     }
   }
 
@@ -432,7 +437,7 @@
     const pending = scan.stop();
     cameraCleanup = quickAddScannerCamera.leave(
       Promise.allSettled([pending, permissionRequest]).then(() => {}),
-      navigationFinished
+      navigation?.finished
     );
     scanFrame.value = null;
     resetTorch();
@@ -444,7 +449,13 @@
     open,
     async isOpen => {
       if (isOpen) {
-        navigationFinished = undefined;
+        const pendingFrom = navigation?.pendingFrom;
+        navigation = undefined;
+        // A replacement of the current route supersedes a scanner navigation
+        // still waiting in the router's guards.
+        if (pendingFrom && pendingFrom === router.currentRoute.value.fullPath) {
+          void router.replace(pendingFrom).catch(error => console.warn("Unable to cancel scanner navigation", error));
+        }
         detectedBarcode.value = "";
         await startScanner();
       } else {
