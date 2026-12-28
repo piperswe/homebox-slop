@@ -224,19 +224,82 @@ export enum AuthrolesRole {
 
 export enum AttachmentType {
   DefaultType = "attachment",
-  TypePhoto = "photo",
-  TypeManual = "manual",
-  TypeWarranty = "warranty",
   TypeAttachment = "attachment",
+  TypePhoto = "photo",
+  TypeVideo = "video",
+  TypeWarranty = "warranty",
   TypeReceipt = "receipt",
-  TypeThumbnail = "thumbnail",
+  TypeProvenance = "provenance",
+  TypeOrderConfirmation = "order_confirmation",
+  TypeInvoice = "invoice",
+  TypeShippingDelivery = "shipping_delivery",
+  TypeAppraisalValuation = "appraisal_valuation",
+  TypeInsurance = "insurance",
+  TypeRegistrationLicensing = "registration_licensing",
+  TypeSaleDisposal = "sale_disposal",
+  TypeManual = "manual",
   TypeTechnicalReference = "technical_reference",
   TypeServiceManual = "service_manual",
   TypeSafetyRegulatory = "safety_regulatory",
-  TypeProvenance = "provenance",
+  TypeDatasheet = "datasheet",
+  TypeSchematic = "schematic",
+  TypeMechanicalDrawing = "mechanical_drawing",
+  TypeModel3D = "model_3d",
+  TypePcbDesign = "pcb_design",
+  TypeBillOfMaterials = "bill_of_materials",
+  TypePartsCatalog = "parts_catalog",
+  TypeInstallationInstructions = "installation_instructions",
+  TypeCompatibilityReference = "compatibility_reference",
   TypeConfiguration = "configuration",
+  TypeFirmware = "firmware",
+  TypeDriver = "driver",
+  TypeSoftware = "software",
+  TypeSourceCode = "source_code",
+  TypeBackup = "backup",
+  TypeReleaseNotes = "release_notes",
+  TypeRecoveryMedia = "recovery_media",
   TypeServiceHistory = "service_history",
-  TypeVideo = "video",
+  TypeInspectionReport = "inspection_report",
+  TypeCalibration = "calibration",
+  TypeTestResults = "test_results",
+  TypeDiagnosticData = "diagnostic_data",
+  TypeRepairDocumentation = "repair_documentation",
+  TypeConditionEvidence = "condition_evidence",
+  TypeMaintenanceSchedule = "maintenance_schedule",
+  TypeAudio = "audio",
+  TypeScreenshot = "screenshot",
+  TypeProductLiterature = "product_literature",
+  TypePackaging = "packaging",
+  TypeIdentification = "identification",
+  TypeCorrespondence = "correspondence",
+  TypeResearchNotes = "research_notes",
+  TypeMapRoute = "map_route",
+  TypeThumbnail = "thumbnail",
+}
+
+export interface AttachmentcatalogCategory {
+  group: string;
+  heading: string;
+  id: string;
+  label: string;
+}
+
+export interface AttachmentcatalogProfile {
+  fields: Record<string, string>;
+  id: string;
+}
+
+export interface AttachmentcatalogTarget {
+  architecture: string;
+  architectureOther: string;
+  deviceIds: string[];
+  deviceModel: string;
+  hardwareRevision: string;
+  os: string;
+  osOther: string;
+  osVersion: string;
+  platform: string;
+  platformOther: string;
 }
 
 export interface CablesAllocation {
@@ -646,28 +709,87 @@ export interface EntAPIKeyEdges {
 export interface EntAttachment {
   /** CreatedAt holds the value of the "created_at" field. */
   created_at: string;
+  /** CustomCategoryID holds the value of the "custom_category_id" field. */
+  custom_category_id: string;
+  /** DateKind holds the value of the "date_kind" field. */
+  date_kind: string;
+  /** Description holds the value of the "description" field. */
+  description: string;
+  /** DocumentDate holds the value of the "document_date" field. */
+  document_date: string;
   /**
    * Edges holds the relations/edges for other nodes in the graph.
    * The values are being populated by the AttachmentQuery when eager-loading is set.
    */
   edges: EntAttachmentEdges;
+  /** Filename holds the value of the "filename" field. */
+  filename: string;
   /** ID of the ent. */
   id: string;
+  /** LegacyFilename holds the value of the "legacy_filename" field. */
+  legacy_filename: string;
+  /** Metadata holds the value of the "metadata" field. */
+  metadata: string;
+  /** MetadataVersion holds the value of the "metadata_version" field. */
+  metadata_version: number;
   /** MimeType holds the value of the "mime_type" field. */
   mime_type: string;
   /** Path holds the value of the "path" field. */
   path: string;
   /** Primary holds the value of the "primary" field. */
   primary: boolean;
+  /** Revision holds the value of the "revision" field. */
+  revision: number;
+  /** Sha256 holds the value of the "sha256" field. */
+  sha256: string;
+  /** Size holds the value of the "size" field. */
+  size: number;
   /** Title holds the value of the "title" field. */
   title: string;
+  /** TitleIsDefault holds the value of the "title_is_default" field. */
+  title_is_default: boolean;
   /** Type holds the value of the "type" field. */
   type: AttachmentType;
   /** UpdatedAt holds the value of the "updated_at" field. */
   updated_at: string;
+  /** Version holds the value of the "version" field. */
+  version: string;
+}
+
+export interface EntAttachmentCategory {
+  /** Archived holds the value of the "archived" field. */
+  archived: boolean;
+  /** CatalogGroup holds the value of the "catalog_group" field. */
+  catalog_group: string;
+  /** CreatedAt holds the value of the "created_at" field. */
+  created_at: string;
+  /**
+   * Edges holds the relations/edges for other nodes in the graph.
+   * The values are being populated by the AttachmentCategoryQuery when eager-loading is set.
+   */
+  edges: EntAttachmentCategoryEdges;
+  /** GroupID holds the value of the "group_id" field. */
+  group_id: string;
+  /** ID of the ent. */
+  id: string;
+  /** Name holds the value of the "name" field. */
+  name: string;
+  /** NameKey holds the value of the "name_key" field. */
+  name_key: string;
+  /** Revision holds the value of the "revision" field. */
+  revision: number;
+  /** UpdatedAt holds the value of the "updated_at" field. */
+  updated_at: string;
+}
+
+export interface EntAttachmentCategoryEdges {
+  /** Group holds the value of the group edge. */
+  group: EntGroup;
 }
 
 export interface EntAttachmentEdges {
+  /** CustomCategory holds the value of the custom_category edge. */
+  custom_category: EntAttachmentCategory;
   /** Entity holds the value of the entity edge. */
   entity: EntEntity;
   /** Thumbnail holds the value of the thumbnail edge. */
@@ -1027,39 +1149,6 @@ export interface EntFederatedTokenEdges {
   credential: EntFederatedCredential;
 }
 
-export interface EntGarageCommandReceipt {
-  /** Caller holds the value of the "caller" field. */
-  caller: string;
-  /** Command holds the value of the "command" field. */
-  command: string;
-  /** CreatedAt holds the value of the "created_at" field. */
-  created_at: string;
-  /**
-   * Edges holds the relations/edges for other nodes in the graph.
-   * The values are being populated by the GarageCommandReceiptQuery when eager-loading is set.
-   */
-  edges: EntGarageCommandReceiptEdges;
-  /** ExpiresAt holds the value of the "expires_at" field. */
-  expires_at: string;
-  /** GroupID holds the value of the "group_id" field. */
-  group_id: string;
-  /** ID of the ent. */
-  id: string;
-  /** PayloadDigest holds the value of the "payload_digest" field. */
-  payload_digest: string;
-  /** RequestKey holds the value of the "request_key" field. */
-  request_key: string;
-  /** ResultRef holds the value of the "result_ref" field. */
-  result_ref: string;
-  /** UpdatedAt holds the value of the "updated_at" field. */
-  updated_at: string;
-}
-
-export interface EntGarageCommandReceiptEdges {
-  /** Group holds the value of the group edge. */
-  group: EntGroup;
-}
-
 export interface EntGroup {
   /** ContactDetails holds the value of the "contact_details" field. */
   contact_details: string;
@@ -1097,8 +1186,6 @@ export interface EntGroupEdges {
   entity_types: EntEntityType[];
   /** Exports holds the value of the exports edge. */
   exports: EntExport[];
-  /** GarageCommandReceipts holds the value of the garage_command_receipts edge. */
-  garage_command_receipts: EntGarageCommandReceipt[];
   /** InvitationTokens holds the value of the invitation_tokens edge. */
   invitation_tokens: EntGroupInvitationToken[];
   /** LabelTemplates holds the value of the label_templates edge. */
@@ -2111,6 +2198,116 @@ export interface AppointmentPerformedWork {
   targetId: string;
 }
 
+export interface AttachmentCategoryEdit {
+  expectedRevision: number;
+  group: string;
+  name: string;
+}
+
+export interface AttachmentConflict {
+  fields: string[];
+  id: string;
+  revision: number;
+}
+
+export interface AttachmentDetails {
+  createdAt: Date | string;
+  customCategoryId: string;
+  customCategoryName: string;
+  date: Date | string;
+  dateKind: string;
+  description: string;
+  filename: string;
+  id: string;
+  legacyFilename: string;
+  metadata: Record<string, any>;
+  metadataVersion: number;
+  mimeType: string;
+  path: string;
+  primary: boolean;
+  revision: number;
+  sha256: string;
+  size: number;
+  targets: AttachmentcatalogTarget[];
+  thumbnail: EntAttachment;
+  title: string;
+  titleIsDefault: boolean;
+  type: string;
+  updatedAt: Date | string;
+  version: string;
+}
+
+export interface AttachmentEdit {
+  customCategoryId?: string | null;
+  date?: Date | string | null;
+  dateKind?: string | null;
+  description?: string | null;
+  expectedRevision: number;
+  metadata?: object | null;
+  primary: boolean;
+  targets?: object[] | null;
+  title?: string | null;
+  type?: string | null;
+  version?: string | null;
+}
+
+export interface AttachmentPreferences {
+  favorites: string[];
+  hidden: string[];
+  revision: number;
+}
+
+export interface AttachmentReplacementResult {
+  attachment: AttachmentDetails;
+  clearedFields: string[];
+  replacedId: string;
+}
+
+export interface AttachmentSearchHit {
+  createdAt: Date | string;
+  customCategoryId: string;
+  customCategoryName: string;
+  entityId: string;
+  filename: string;
+  id: string;
+  legacyFilename: string;
+  mimeType: string;
+  path: string;
+  primary: boolean;
+  revision: number;
+  size: number;
+  thumbnail: EntAttachment;
+  title: string;
+  type: string;
+  updatedAt: Date | string;
+}
+
+export interface AttachmentSearchResult {
+  categories: Record<string, number>;
+  items: AttachmentSearchHit[];
+  total: number;
+}
+
+export interface AttachmentSuggestion {
+  category: string;
+  confidence: string;
+  evidence: string;
+  reason: string;
+}
+
+export interface AttachmentSuggestionInput {
+  entityId: string;
+  filename: string;
+  mimeType: string;
+}
+
+export interface AttachmentUploadOutcome {
+  attachmentId: string;
+  deduplicated: boolean;
+  differences: string[];
+  sha256: string;
+}
+
 export interface BarcodeProduct {
   barcode: string;
   fields?: EntityFieldData[] | null;
@@ -2915,6 +3112,7 @@ export interface EntityOut {
    */
   locationId?: string | null;
   manufacturer: string;
+  matchingAttachmentIds: string[];
   modelNumber: string;
   name: string;
   /** Extras */
@@ -2984,6 +3182,7 @@ export interface EntitySummary {
    * whole inventory without fetching every entity.
    */
   manufacturer: string;
+  matchingAttachmentIds: string[];
   modelNumber: string;
   name: string;
   /** Edges */
@@ -3974,10 +4173,16 @@ export interface IssueVisitInput {
 
 export interface ItemAttachment {
   createdAt: Date | string;
+  customCategoryId: string;
+  customCategoryName: string;
+  filename: string;
   id: string;
+  legacyFilename: string;
   mimeType: string;
   path: string;
   primary: boolean;
+  revision: number;
+  size: number;
   thumbnail: EntAttachment;
   title: string;
   type: string;
@@ -3985,6 +4190,8 @@ export interface ItemAttachment {
 }
 
 export interface ItemAttachmentUpdate {
+  customCategoryId?: string | null;
+  expectedRevision: number;
   primary: boolean;
   title: string;
   type: string;
@@ -5640,6 +5847,73 @@ export interface SearchIndexWorkerProgress {
   state: "idle" | "queued" | "working" | "backing_off" | "blocked";
 }
 
+export interface AttachmentUploadResponse {
+  archived: boolean;
+  /** @example "0" */
+  assetId: string;
+  attachmentId: string;
+  attachments: ItemAttachment[];
+  /** Child locations (for entities whose entity_type.is_location = true). */
+  children: EntitySummary[];
+  createdAt: Date | string;
+  deduplicated: boolean;
+  description: string;
+  differences: string[];
+  dispositionRecorded?: boolean | null;
+  entityType?: EntityTypeSummary | null;
+  estimatedMarketValue?: number | null;
+  /** Estimated Used-Market Value */
+  estimatedMarketValueDate: Date | string;
+  estimatedMarketValueJustification: string;
+  fields: EntityFieldData[];
+  id: string;
+  imageId?: string | null;
+  insured: boolean;
+  /** Container-specific (populated when querying locations) */
+  itemCount: number;
+  /** Warranty */
+  lifetimeWarranty: boolean;
+  /**
+   * Location is resolved: this entity's own location, else the nearest
+   * location ancestor. Read-only — write via LocationID.
+   */
+  location?: EntitySummary | null;
+  /**
+   * LocationID is set only when this entity has its own location, nil when
+   * inherited. Same name as the EntityUpdate field so a GET/PUT round trip
+   * doesn't pin an inherited location or drop an explicit one.
+   */
+  locationId?: string | null;
+  manufacturer: string;
+  matchingAttachmentIds: string[];
+  modelNumber: string;
+  name: string;
+  /** Extras */
+  notes: string;
+  notifyWarrantyExpiration: boolean;
+  parent?: EntitySummary | null;
+  /** Purchase */
+  purchaseDate: Date | string;
+  purchaseFrom: string;
+  purchasePrice: number;
+  quantity: number;
+  serialNumber: string;
+  sha256: string;
+  /** Sold */
+  soldDate: Date | string;
+  soldNotes: string;
+  soldPrice: number;
+  soldTo: string;
+  syncChildEntityLocations: boolean;
+  tags: TagSummary[];
+  thumbnailId?: string | null;
+  /** Active inventory value for this entity's subtree, when computed. */
+  totalPrice?: number | null;
+  updatedAt: Date | string;
+  warrantyDetails: string;
+  warrantyExpires: Date | string;
+}
+
 export interface CaptureAcceptance {
   confirmationId: string;
   count: number;
@@ -5821,6 +6095,18 @@ export interface ActionAmountResult {
   completed: number;
 }
 
+export interface AttachmentCatalogResponse {
+  architectures: string[];
+  builtins: AttachmentcatalogCategory[];
+  canManage: boolean;
+  custom: EntAttachmentCategory[];
+  dateKinds: string[];
+  groups: string[];
+  operatingSystems: string[];
+  platforms: string[];
+  profiles: AttachmentcatalogProfile[];
+}
+
 export interface Build {
   buildTime: string;
   commit: string;
@@ -5856,6 +6142,70 @@ export interface EntityTemplateCreateItemRequest {
   parentId: string;
   quantity: number;
   tagIds: string[];
+}
+
+export interface ExternalAttachmentResponse {
+  archived: boolean;
+  /** @example "0" */
+  assetId: string;
+  attachmentId: string;
+  attachments: ItemAttachment[];
+  /** Child locations (for entities whose entity_type.is_location = true). */
+  children: EntitySummary[];
+  createdAt: Date | string;
+  description: string;
+  dispositionRecorded?: boolean | null;
+  entityType?: EntityTypeSummary | null;
+  estimatedMarketValue?: number | null;
+  /** Estimated Used-Market Value */
+  estimatedMarketValueDate: Date | string;
+  estimatedMarketValueJustification: string;
+  fields: EntityFieldData[];
+  id: string;
+  imageId?: string | null;
+  insured: boolean;
+  /** Container-specific (populated when querying locations) */
+  itemCount: number;
+  /** Warranty */
+  lifetimeWarranty: boolean;
+  /**
+   * Location is resolved: this entity's own location, else the nearest
+   * location ancestor. Read-only — write via LocationID.
+   */
+  location?: EntitySummary | null;
+  /**
+   * LocationID is set only when this entity has its own location, nil when
+   * inherited. Same name as the EntityUpdate field so a GET/PUT round trip
+   * doesn't pin an inherited location or drop an explicit one.
+   */
+  locationId?: string | null;
+  manufacturer: string;
+  matchingAttachmentIds: string[];
+  modelNumber: string;
+  name: string;
+  /** Extras */
+  notes: string;
+  notifyWarrantyExpiration: boolean;
+  parent?: EntitySummary | null;
+  /** Purchase */
+  purchaseDate: Date | string;
+  purchaseFrom: string;
+  purchasePrice: number;
+  quantity: number;
+  serialNumber: string;
+  /** Sold */
+  soldDate: Date | string;
+  soldNotes: string;
+  soldPrice: number;
+  soldTo: string;
+  syncChildEntityLocations: boolean;
+  tags: TagSummary[];
+  thumbnailId?: string | null;
+  /** Active inventory value for this entity's subtree, when computed. */
+  totalPrice?: number | null;
+  updatedAt: Date | string;
+  warrantyDetails: string;
+  warrantyExpires: Date | string;
 }
 
 export interface ForgotPasswordRequest {
@@ -6073,6 +6423,7 @@ export interface Wrapped {
 
 export interface ExternalAttachmentRequest {
   attachment_type: string;
+  details: AttachmentEdit;
   external_id: string;
   source_type: string;
   title: string;

@@ -3,35 +3,156 @@ definitions:
   attachment.Type:
     enum:
     - attachment
-    - photo
-    - manual
-    - warranty
     - attachment
+    - photo
+    - video
+    - warranty
     - receipt
-    - thumbnail
+    - provenance
+    - order_confirmation
+    - invoice
+    - shipping_delivery
+    - appraisal_valuation
+    - insurance
+    - registration_licensing
+    - sale_disposal
+    - manual
     - technical_reference
     - service_manual
     - safety_regulatory
-    - provenance
+    - datasheet
+    - schematic
+    - mechanical_drawing
+    - model_3d
+    - pcb_design
+    - bill_of_materials
+    - parts_catalog
+    - installation_instructions
+    - compatibility_reference
     - configuration
+    - firmware
+    - driver
+    - software
+    - source_code
+    - backup
+    - release_notes
+    - recovery_media
     - service_history
-    - video
+    - inspection_report
+    - calibration
+    - test_results
+    - diagnostic_data
+    - repair_documentation
+    - condition_evidence
+    - maintenance_schedule
+    - audio
+    - screenshot
+    - product_literature
+    - packaging
+    - identification
+    - correspondence
+    - research_notes
+    - map_route
+    - thumbnail
     type: string
     x-enum-varnames:
     - DefaultType
-    - TypePhoto
-    - TypeManual
-    - TypeWarranty
     - TypeAttachment
+    - TypePhoto
+    - TypeVideo
+    - TypeWarranty
     - TypeReceipt
-    - TypeThumbnail
+    - TypeProvenance
+    - TypeOrderConfirmation
+    - TypeInvoice
+    - TypeShippingDelivery
+    - TypeAppraisalValuation
+    - TypeInsurance
+    - TypeRegistrationLicensing
+    - TypeSaleDisposal
+    - TypeManual
     - TypeTechnicalReference
     - TypeServiceManual
     - TypeSafetyRegulatory
-    - TypeProvenance
+    - TypeDatasheet
+    - TypeSchematic
+    - TypeMechanicalDrawing
+    - TypeModel3d
+    - TypePcbDesign
+    - TypeBillOfMaterials
+    - TypePartsCatalog
+    - TypeInstallationInstructions
+    - TypeCompatibilityReference
     - TypeConfiguration
+    - TypeFirmware
+    - TypeDriver
+    - TypeSoftware
+    - TypeSourceCode
+    - TypeBackup
+    - TypeReleaseNotes
+    - TypeRecoveryMedia
     - TypeServiceHistory
-    - TypeVideo
+    - TypeInspectionReport
+    - TypeCalibration
+    - TypeTestResults
+    - TypeDiagnosticData
+    - TypeRepairDocumentation
+    - TypeConditionEvidence
+    - TypeMaintenanceSchedule
+    - TypeAudio
+    - TypeScreenshot
+    - TypeProductLiterature
+    - TypePackaging
+    - TypeIdentification
+    - TypeCorrespondence
+    - TypeResearchNotes
+    - TypeMapRoute
+    - TypeThumbnail
+  attachmentcatalog.Category:
+    properties:
+      group:
+        type: string
+      heading:
+        type: string
+      id:
+        type: string
+      label:
+        type: string
+    type: object
+  attachmentcatalog.Profile:
+    properties:
+      fields:
+        additionalProperties:
+          type: string
+        type: object
+      id:
+        type: string
+    type: object
+  attachmentcatalog.Target:
+    properties:
+      architecture:
+        type: string
+      architectureOther:
+        type: string
+      deviceIds:
+        items:
+          type: string
+        type: array
+      deviceModel:
+        type: string
+      hardwareRevision:
+        type: string
+      os:
+        type: string
+      osOther:
+        type: string
+      osVersion:
+        type: string
+      platform:
+        type: string
+      platformOther:
+        type: string
+    type: object
   authroles.Role:
     enum:
     - user
@@ -845,15 +966,40 @@ definitions:
       created_at:
         description: CreatedAt holds the value of the "created_at" field.
         type: string
+      custom_category_id:
+        description: CustomCategoryID holds the value of the "custom_category_id"
+          field.
+        type: string
+      date_kind:
+        description: DateKind holds the value of the "date_kind" field.
+        type: string
+      description:
+        description: Description holds the value of the "description" field.
+        type: string
+      document_date:
+        description: DocumentDate holds the value of the "document_date" field.
+        type: string
       edges:
         allOf:
         - $ref: '#/definitions/ent.AttachmentEdges'
         description: |-
           Edges holds the relations/edges for other nodes in the graph.
           The values are being populated by the AttachmentQuery when eager-loading is set.
+      filename:
+        description: Filename holds the value of the "filename" field.
+        type: string
       id:
         description: ID of the ent.
         type: string
+      legacy_filename:
+        description: LegacyFilename holds the value of the "legacy_filename" field.
+        type: string
+      metadata:
+        description: Metadata holds the value of the "metadata" field.
+        type: string
+      metadata_version:
+        description: MetadataVersion holds the value of the "metadata_version" field.
+        type: integer
       mime_type:
         description: MimeType holds the value of the "mime_type" field.
         type: string
@@ -863,9 +1009,21 @@ definitions:
       primary:
         description: Primary holds the value of the "primary" field.
         type: boolean
+      revision:
+        description: Revision holds the value of the "revision" field.
+        type: integer
+      sha256:
+        description: Sha256 holds the value of the "sha256" field.
+        type: string
+      size:
+        description: Size holds the value of the "size" field.
+        type: integer
       title:
         description: Title holds the value of the "title" field.
         type: string
+      title_is_default:
+        description: TitleIsDefault holds the value of the "title_is_default" field.
+        type: boolean
       type:
         allOf:
         - $ref: '#/definitions/attachment.Type'
@@ -873,9 +1031,59 @@ definitions:
       updated_at:
         description: UpdatedAt holds the value of the "updated_at" field.
         type: string
+      version:
+        description: Version holds the value of the "version" field.
+        type: string
+    type: object
+  ent.AttachmentCategory:
+    properties:
+      archived:
+        description: Archived holds the value of the "archived" field.
+        type: boolean
+      catalog_group:
+        description: CatalogGroup holds the value of the "catalog_group" field.
+        type: string
+      created_at:
+        description: CreatedAt holds the value of the "created_at" field.
+        type: string
+      edges:
+        allOf:
+        - $ref: '#/definitions/ent.AttachmentCategoryEdges'
+        description: |-
+          Edges holds the relations/edges for other nodes in the graph.
+          The values are being populated by the AttachmentCategoryQuery when eager-loading is set.
+      group_id:
+        description: GroupID holds the value of the "group_id" field.
+        type: string
+      id:
+        description: ID of the ent.
+        type: string
+      name:
+        description: Name holds the value of the "name" field.
+        type: string
+      name_key:
+        description: NameKey holds the value of the "name_key" field.
+        type: string
+      revision:
+        description: Revision holds the value of the "revision" field.
+        type: integer
+      updated_at:
+        description: UpdatedAt holds the value of the "updated_at" field.
+        type: string
+    type: object
+  ent.AttachmentCategoryEdges:
+    properties:
+      group:
+        allOf:
+        - $ref: '#/definitions/ent.Group'
+        description: Group holds the value of the group edge.
     type: object
   ent.AttachmentEdges:
     properties:
+      custom_category:
+        allOf:
+        - $ref: '#/definitions/ent.AttachmentCategory'
+        description: CustomCategory holds the value of the custom_category edge.
       entity:
         allOf:
         - $ref: '#/definitions/ent.Entity'
@@ -1434,52 +1642,6 @@ definitions:
         - $ref: '#/definitions/ent.FederatedCredential'
         description: Credential holds the value of the credential edge.
     type: object
-  ent.GarageCommandReceipt:
-    properties:
-      caller:
-        description: Caller holds the value of the "caller" field.
-        type: string
-      command:
-        description: Command holds the value of the "command" field.
-        type: string
-      created_at:
-        description: CreatedAt holds the value of the "created_at" field.
-        type: string
-      edges:
-        allOf:
-        - $ref: '#/definitions/ent.GarageCommandReceiptEdges'
-        description: |-
-          Edges holds the relations/edges for other nodes in the graph.
-          The values are being populated by the GarageCommandReceiptQuery when eager-loading is set.
-      expires_at:
-        description: ExpiresAt holds the value of the "expires_at" field.
-        type: string
-      group_id:
-        description: GroupID holds the value of the "group_id" field.
-        type: string
-      id:
-        description: ID of the ent.
-        type: string
-      payload_digest:
-        description: PayloadDigest holds the value of the "payload_digest" field.
-        type: string
-      request_key:
-        description: RequestKey holds the value of the "request_key" field.
-        type: string
-      result_ref:
-        description: ResultRef holds the value of the "result_ref" field.
-        type: string
-      updated_at:
-        description: UpdatedAt holds the value of the "updated_at" field.
-        type: string
-    type: object
-  ent.GarageCommandReceiptEdges:
-    properties:
-      group:
-        allOf:
-        - $ref: '#/definitions/ent.Group'
-        description: Group holds the value of the group edge.
-    type: object
   ent.Group:
     properties:
       contact_details:
@@ -1541,12 +1703,6 @@ definitions:
         description: Exports holds the value of the exports edge.
         items:
           $ref: '#/definitions/ent.Export'
-        type: array
-      garage_command_receipts:
-        description: GarageCommandReceipts holds the value of the garage_command_receipts
-          edge.
-        items:
-          $ref: '#/definitions/ent.GarageCommandReceipt'
         type: array
       invitation_tokens:
         description: InvitationTokens holds the value of the invitation_tokens edge.
@@ -3606,6 +3762,221 @@ definitions:
       targetId:
         type: string
     type: object
+  repo.AttachmentCategoryEdit:
+    properties:
+      expectedRevision:
+        type: integer
+      group:
+        type: string
+      name:
+        type: string
+    type: object
+  repo.AttachmentConflict:
+    properties:
+      fields:
+        items:
+          type: string
+        type: array
+      id:
+        type: string
+      revision:
+        type: integer
+    type: object
+  repo.AttachmentDetails:
+    properties:
+      createdAt:
+        type: string
+      customCategoryId:
+        type: string
+      customCategoryName:
+        type: string
+      date:
+        type: string
+      dateKind:
+        type: string
+      description:
+        type: string
+      filename:
+        type: string
+      id:
+        type: string
+      legacyFilename:
+        type: string
+      metadata:
+        additionalProperties: {}
+        type: object
+      metadataVersion:
+        type: integer
+      mimeType:
+        type: string
+      path:
+        type: string
+      primary:
+        type: boolean
+      revision:
+        type: integer
+      sha256:
+        type: string
+      size:
+        type: integer
+      targets:
+        items:
+          $ref: '#/definitions/attachmentcatalog.Target'
+        type: array
+      thumbnail:
+        $ref: '#/definitions/ent.Attachment'
+      title:
+        type: string
+      titleIsDefault:
+        type: boolean
+      type:
+        type: string
+      updatedAt:
+        type: string
+      version:
+        type: string
+    type: object
+  repo.AttachmentEdit:
+    properties:
+      customCategoryId:
+        type: string
+        x-nullable: true
+      date:
+        type: string
+        x-nullable: true
+      dateKind:
+        type: string
+        x-nullable: true
+      description:
+        type: string
+        x-nullable: true
+      expectedRevision:
+        type: integer
+      metadata:
+        type: object
+        x-nullable: true
+      primary:
+        type: boolean
+      targets:
+        items:
+          type: object
+        type: array
+        x-nullable: true
+      title:
+        type: string
+        x-nullable: true
+      type:
+        type: string
+        x-nullable: true
+      version:
+        type: string
+        x-nullable: true
+    type: object
+  repo.AttachmentPreferences:
+    properties:
+      favorites:
+        items:
+          type: string
+        type: array
+      hidden:
+        items:
+          type: string
+        type: array
+      revision:
+        type: integer
+    type: object
+  repo.AttachmentReplacementResult:
+    properties:
+      attachment:
+        $ref: '#/definitions/repo.AttachmentDetails'
+      clearedFields:
+        items:
+          type: string
+        type: array
+      replacedId:
+        type: string
+    type: object
+  repo.AttachmentSearchHit:
+    properties:
+      createdAt:
+        type: string
+      customCategoryId:
+        type: string
+      customCategoryName:
+        type: string
+      entityId:
+        type: string
+      filename:
+        type: string
+      id:
+        type: string
+      legacyFilename:
+        type: string
+      mimeType:
+        type: string
+      path:
+        type: string
+      primary:
+        type: boolean
+      revision:
+        type: integer
+      size:
+        type: integer
+      thumbnail:
+        $ref: '#/definitions/ent.Attachment'
+      title:
+        type: string
+      type:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  repo.AttachmentSearchResult:
+    properties:
+      categories:
+        additionalProperties:
+          type: integer
+        type: object
+      items:
+        items:
+          $ref: '#/definitions/repo.AttachmentSearchHit'
+        type: array
+      total:
+        type: integer
+    type: object
+  repo.AttachmentSuggestion:
+    properties:
+      category:
+        type: string
+      confidence:
+        type: string
+      evidence:
+        type: string
+      reason:
+        type: string
+    type: object
+  repo.AttachmentSuggestionInput:
+    properties:
+      entityId:
+        type: string
+      filename:
+        type: string
+      mimeType:
+        type: string
+    type: object
+  repo.AttachmentUploadOutcome:
+    properties:
+      attachmentId:
+        type: string
+      deduplicated:
+        type: boolean
+      differences:
+        items:
+          type: string
+        type: array
+      sha256:
+        type: string
+    type: object
   repo.BarcodeProduct:
     properties:
       barcode:
@@ -5276,6 +5647,10 @@ definitions:
         x-omitempty: true
       manufacturer:
         type: string
+      matchingAttachmentIds:
+        items:
+          type: string
+        type: array
       modelNumber:
         type: string
       name:
@@ -5433,6 +5808,10 @@ definitions:
           Identifications, so clients can match a looked-up product against a
           whole inventory without fetching every entity.
         type: string
+      matchingAttachmentIds:
+        items:
+          type: string
+        type: array
       modelNumber:
         type: string
       name:
@@ -7499,7 +7878,15 @@ definitions:
     properties:
       createdAt:
         type: string
+      customCategoryId:
+        type: string
+      customCategoryName:
+        type: string
+      filename:
+        type: string
       id:
+        type: string
+      legacyFilename:
         type: string
       mimeType:
         type: string
@@ -7507,6 +7894,10 @@ definitions:
         type: string
       primary:
         type: boolean
+      revision:
+        type: integer
+      size:
+        type: integer
       thumbnail:
         $ref: '#/definitions/ent.Attachment'
       title:
@@ -7518,6 +7909,11 @@ definitions:
     type: object
   repo.ItemAttachmentUpdate:
     properties:
+      customCategoryId:
+        type: string
+        x-nullable: true
+      expectedRevision:
+        type: integer
       primary:
         type: boolean
       title:
@@ -11068,6 +11464,151 @@ definitions:
         - blocked
         type: string
     type: object
+  services.AttachmentUploadResponse:
+    properties:
+      archived:
+        type: boolean
+      assetId:
+        example: "0"
+        type: string
+      attachmentId:
+        type: string
+      attachments:
+        items:
+          $ref: '#/definitions/repo.ItemAttachment'
+        type: array
+      children:
+        description: Child locations (for entities whose entity_type.is_location =
+          true).
+        items:
+          $ref: '#/definitions/repo.EntitySummary'
+        type: array
+      createdAt:
+        type: string
+      deduplicated:
+        type: boolean
+      description:
+        type: string
+      differences:
+        items:
+          type: string
+        type: array
+      dispositionRecorded:
+        type: boolean
+        x-nullable: true
+        x-omitempty: true
+      entityType:
+        allOf:
+        - $ref: '#/definitions/repo.EntityTypeSummary'
+        x-nullable: true
+        x-omitempty: true
+      estimatedMarketValue:
+        type: number
+        x-nullable: true
+        x-omitempty: true
+      estimatedMarketValueDate:
+        description: Estimated Used-Market Value
+        type: string
+      estimatedMarketValueJustification:
+        type: string
+      fields:
+        items:
+          $ref: '#/definitions/repo.EntityFieldData'
+        type: array
+      id:
+        type: string
+      imageId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      insured:
+        type: boolean
+      itemCount:
+        description: Container-specific (populated when querying locations)
+        type: number
+      lifetimeWarranty:
+        description: Warranty
+        type: boolean
+      location:
+        allOf:
+        - $ref: '#/definitions/repo.EntitySummary'
+        description: |-
+          Location is resolved: this entity's own location, else the nearest
+          location ancestor. Read-only — write via LocationID.
+        x-nullable: true
+        x-omitempty: true
+      locationId:
+        description: |-
+          LocationID is set only when this entity has its own location, nil when
+          inherited. Same name as the EntityUpdate field so a GET/PUT round trip
+          doesn't pin an inherited location or drop an explicit one.
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      manufacturer:
+        type: string
+      matchingAttachmentIds:
+        items:
+          type: string
+        type: array
+      modelNumber:
+        type: string
+      name:
+        type: string
+      notes:
+        description: Extras
+        type: string
+      notifyWarrantyExpiration:
+        type: boolean
+      parent:
+        allOf:
+        - $ref: '#/definitions/repo.EntitySummary'
+        x-nullable: true
+        x-omitempty: true
+      purchaseDate:
+        description: Purchase
+        type: string
+      purchaseFrom:
+        type: string
+      purchasePrice:
+        type: number
+      quantity:
+        type: number
+      serialNumber:
+        type: string
+      sha256:
+        type: string
+      soldDate:
+        description: Sold
+        type: string
+      soldNotes:
+        type: string
+      soldPrice:
+        type: number
+      soldTo:
+        type: string
+      syncChildEntityLocations:
+        type: boolean
+      tags:
+        items:
+          $ref: '#/definitions/repo.TagSummary'
+        type: array
+      thumbnailId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      totalPrice:
+        description: Active inventory value for this entity's subtree, when computed.
+        type: number
+        x-nullable: true
+        x-omitempty: true
+      updatedAt:
+        type: string
+      warrantyDetails:
+        type: string
+      warrantyExpires:
+        type: string
+    type: object
   services.CaptureAcceptance:
     properties:
       confirmationId:
@@ -11472,6 +12013,43 @@ definitions:
       completed:
         type: integer
     type: object
+  v1.AttachmentCatalogResponse:
+    properties:
+      architectures:
+        items:
+          type: string
+        type: array
+      builtins:
+        items:
+          $ref: '#/definitions/attachmentcatalog.Category'
+        type: array
+      canManage:
+        type: boolean
+      custom:
+        items:
+          $ref: '#/definitions/ent.AttachmentCategory'
+        type: array
+      dateKinds:
+        items:
+          type: string
+        type: array
+      groups:
+        items:
+          type: string
+        type: array
+      operatingSystems:
+        items:
+          type: string
+        type: array
+      platforms:
+        items:
+          type: string
+        type: array
+      profiles:
+        items:
+          $ref: '#/definitions/attachmentcatalog.Profile'
+        type: array
+    type: object
   v1.Build:
     properties:
       buildTime:
@@ -11543,6 +12121,143 @@ definitions:
     required:
     - name
     - parentId
+    type: object
+  v1.ExternalAttachmentResponse:
+    properties:
+      archived:
+        type: boolean
+      assetId:
+        example: "0"
+        type: string
+      attachmentId:
+        type: string
+      attachments:
+        items:
+          $ref: '#/definitions/repo.ItemAttachment'
+        type: array
+      children:
+        description: Child locations (for entities whose entity_type.is_location =
+          true).
+        items:
+          $ref: '#/definitions/repo.EntitySummary'
+        type: array
+      createdAt:
+        type: string
+      description:
+        type: string
+      dispositionRecorded:
+        type: boolean
+        x-nullable: true
+        x-omitempty: true
+      entityType:
+        allOf:
+        - $ref: '#/definitions/repo.EntityTypeSummary'
+        x-nullable: true
+        x-omitempty: true
+      estimatedMarketValue:
+        type: number
+        x-nullable: true
+        x-omitempty: true
+      estimatedMarketValueDate:
+        description: Estimated Used-Market Value
+        type: string
+      estimatedMarketValueJustification:
+        type: string
+      fields:
+        items:
+          $ref: '#/definitions/repo.EntityFieldData'
+        type: array
+      id:
+        type: string
+      imageId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      insured:
+        type: boolean
+      itemCount:
+        description: Container-specific (populated when querying locations)
+        type: number
+      lifetimeWarranty:
+        description: Warranty
+        type: boolean
+      location:
+        allOf:
+        - $ref: '#/definitions/repo.EntitySummary'
+        description: |-
+          Location is resolved: this entity's own location, else the nearest
+          location ancestor. Read-only — write via LocationID.
+        x-nullable: true
+        x-omitempty: true
+      locationId:
+        description: |-
+          LocationID is set only when this entity has its own location, nil when
+          inherited. Same name as the EntityUpdate field so a GET/PUT round trip
+          doesn't pin an inherited location or drop an explicit one.
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      manufacturer:
+        type: string
+      matchingAttachmentIds:
+        items:
+          type: string
+        type: array
+      modelNumber:
+        type: string
+      name:
+        type: string
+      notes:
+        description: Extras
+        type: string
+      notifyWarrantyExpiration:
+        type: boolean
+      parent:
+        allOf:
+        - $ref: '#/definitions/repo.EntitySummary'
+        x-nullable: true
+        x-omitempty: true
+      purchaseDate:
+        description: Purchase
+        type: string
+      purchaseFrom:
+        type: string
+      purchasePrice:
+        type: number
+      quantity:
+        type: number
+      serialNumber:
+        type: string
+      soldDate:
+        description: Sold
+        type: string
+      soldNotes:
+        type: string
+      soldPrice:
+        type: number
+      soldTo:
+        type: string
+      syncChildEntityLocations:
+        type: boolean
+      tags:
+        items:
+          $ref: '#/definitions/repo.TagSummary'
+        type: array
+      thumbnailId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      totalPrice:
+        description: Active inventory value for this entity's subtree, when computed.
+        type: number
+        x-nullable: true
+        x-omitempty: true
+      updatedAt:
+        type: string
+      warrantyDetails:
+        type: string
+      warrantyExpires:
+        type: string
     type: object
   v1.ForgotPasswordRequest:
     properties:
@@ -11861,6 +12576,8 @@ definitions:
     properties:
       attachment_type:
         type: string
+      details:
+        $ref: '#/definitions/repo.AttachmentEdit'
       external_id:
         type: string
       source_type:
@@ -12003,6 +12720,294 @@ paths:
       summary: Get Item by Asset ID
       tags:
       - Items
+  /v1/attachment-categories:
+    get:
+      parameters:
+      - description: Include archived custom categories
+        in: query
+        name: archived
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.AttachmentCatalogResponse'
+      security:
+      - Bearer: []
+      tags:
+      - Attachments
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Category name and group
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/repo.AttachmentCategoryEdit'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ent.AttachmentCategory'
+      security:
+      - Bearer: []
+      tags:
+      - Attachments
+  /v1/attachment-categories/{category}:
+    get:
+      parameters:
+      - description: Built-in key or custom UUID
+        in: path
+        name: category
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/attachmentcatalog.Category'
+      security:
+      - Bearer: []
+      tags:
+      - Attachments
+  /v1/attachment-categories/{id}:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Category ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Category changes and current revision
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/repo.AttachmentCategoryEdit'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ent.AttachmentCategory'
+      security:
+      - Bearer: []
+      tags:
+      - Attachments
+  /v1/attachment-categories/{id}/archive:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Category ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Category changes and current revision
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/repo.AttachmentCategoryEdit'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ent.AttachmentCategory'
+      security:
+      - Bearer: []
+      tags:
+      - Attachments
+  /v1/attachment-categories/{id}/restore:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Category ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Category changes and current revision
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/repo.AttachmentCategoryEdit'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ent.AttachmentCategory'
+      security:
+      - Bearer: []
+      tags:
+      - Attachments
+  /v1/attachment-categories/suggestions:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Files
+        in: body
+        name: body
+        required: true
+        schema:
+          items:
+            $ref: '#/definitions/repo.AttachmentSuggestionInput'
+          type: array
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              items:
+                $ref: '#/definitions/repo.AttachmentSuggestion'
+              type: array
+            type: array
+      security:
+      - Bearer: []
+      tags:
+      - Attachments
+  /v1/attachment-preferences:
+    delete:
+      parameters:
+      - description: Ordered favorites, hidden categories and current revision
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/repo.AttachmentPreferences'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.AttachmentPreferences'
+      security:
+      - Bearer: []
+      tags:
+      - Attachments
+    get:
+      parameters:
+      - description: Ordered favorites, hidden categories and current revision
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/repo.AttachmentPreferences'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.AttachmentPreferences'
+      security:
+      - Bearer: []
+      tags:
+      - Attachments
+    put:
+      parameters:
+      - description: Ordered favorites, hidden categories and current revision
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/repo.AttachmentPreferences'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.AttachmentPreferences'
+      security:
+      - Bearer: []
+      tags:
+      - Attachments
+  /v1/attachments/search:
+    get:
+      parameters:
+      - description: Title, filename or description
+        in: query
+        name: query
+        type: string
+      - description: Built-in key or custom UUID
+        in: query
+        name: category
+        type: string
+      - description: Description substring
+        in: query
+        name: description
+        type: string
+      - description: Earliest date
+        in: query
+        name: dateFrom
+        type: string
+      - description: Latest date
+        in: query
+        name: dateTo
+        type: string
+      - description: Version
+        in: query
+        name: version
+        type: string
+      - description: Vendor
+        in: query
+        name: vendor
+        type: string
+      - description: Platform
+        in: query
+        name: platform
+        type: string
+      - description: OS family
+        in: query
+        name: os
+        type: string
+      - description: Exact normalized OS version
+        in: query
+        name: osVersion
+        type: string
+      - description: Architecture
+        in: query
+        name: architecture
+        type: string
+      - description: Results to skip
+        in: query
+        name: offset
+        type: integer
+      - description: Results per page, maximum 100
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.AttachmentSearchResult'
+      security:
+      - Bearer: []
+      tags:
+      - Attachments
   /v1/cable-definitions:
     get:
       produces:
@@ -12200,6 +13205,46 @@ paths:
           createdAt and updatedAt, asc otherwise'
         in: query
         name: orderDirection
+        type: string
+      - description: Filter by attachment Category
+        in: query
+        name: attachmentCategory
+        type: string
+      - description: Filter by attachment Description
+        in: query
+        name: attachmentDescription
+        type: string
+      - description: Filter by attachment DateFrom
+        in: query
+        name: attachmentDateFrom
+        type: string
+      - description: Filter by attachment DateTo
+        in: query
+        name: attachmentDateTo
+        type: string
+      - description: Filter by attachment Version
+        in: query
+        name: attachmentVersion
+        type: string
+      - description: Filter by attachment Vendor
+        in: query
+        name: attachmentVendor
+        type: string
+      - description: Filter by attachment Platform
+        in: query
+        name: attachmentPlatform
+        type: string
+      - description: Filter by attachment OS
+        in: query
+        name: attachmentOS
+        type: string
+      - description: Filter by attachment OSVersion
+        in: query
+        name: attachmentOSVersion
+        type: string
+      - description: Filter by attachment Architecture
+        in: query
+        name: attachmentArchitecture
         type: string
       produces:
       - application/json
@@ -12537,6 +13582,71 @@ paths:
       tags:
       - Garage
   /v1/entities/{id}/attachments:
+    get:
+      parameters:
+      - description: Title, filename or description
+        in: query
+        name: query
+        type: string
+      - description: Built-in key or custom UUID
+        in: query
+        name: category
+        type: string
+      - description: Description substring
+        in: query
+        name: description
+        type: string
+      - description: Earliest date
+        in: query
+        name: dateFrom
+        type: string
+      - description: Latest date
+        in: query
+        name: dateTo
+        type: string
+      - description: Version
+        in: query
+        name: version
+        type: string
+      - description: Vendor
+        in: query
+        name: vendor
+        type: string
+      - description: Platform
+        in: query
+        name: platform
+        type: string
+      - description: OS family
+        in: query
+        name: os
+        type: string
+      - description: Exact normalized OS version
+        in: query
+        name: osVersion
+        type: string
+      - description: Architecture
+        in: query
+        name: architecture
+        type: string
+      - description: Results to skip
+        in: query
+        name: offset
+        type: integer
+      - description: Results per page, maximum 100
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.AttachmentSearchResult'
+      security:
+      - Bearer: []
+      tags:
+      - Attachments
     post:
       consumes:
       - multipart/form-data
@@ -12562,19 +13672,46 @@ paths:
       - description: name of the file including extension
         in: formData
         name: name
-        required: true
+        type: string
+      - description: Original filename; takes precedence over name
+        in: formData
+        name: filename
+        type: string
+      - description: Separate display title
+        in: formData
+        name: title
+        type: string
+      - description: Reuse an identical attachment on this entity; defaults to false
+        in: formData
+        name: deduplicate
+        type: boolean
+      - description: Retry key for this upload
+        in: formData
+        name: idempotencyKey
+        type: string
+      - description: JSON attachment metadata
+        in: formData
+        name: details
         type: string
       produces:
       - application/json
       responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.AttachmentUploadResponse'
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/repo.EntityOut'
+            $ref: '#/definitions/services.AttachmentUploadResponse'
         "404":
           description: Not Found
           schema:
             $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/repo.AttachmentUploadOutcome'
         "422":
           description: Unprocessable Entity
           schema:
@@ -12669,6 +13806,115 @@ paths:
       summary: Update Entity Attachment
       tags:
       - Entities Attachments
+  /v1/entities/{id}/attachments/{attachment_id}/metadata:
+    get:
+      consumes:
+      - application/json
+      parameters:
+      - description: Entity ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Attachment ID
+        in: path
+        name: attachment_id
+        required: true
+        type: string
+      - description: Partial metadata changes and current revision
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/repo.AttachmentEdit'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.AttachmentDetails'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/repo.AttachmentConflict'
+      security:
+      - Bearer: []
+      tags:
+      - Attachments
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Entity ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Attachment ID
+        in: path
+        name: attachment_id
+        required: true
+        type: string
+      - description: Partial metadata changes and current revision
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/repo.AttachmentEdit'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.AttachmentDetails'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/repo.AttachmentConflict'
+      security:
+      - Bearer: []
+      tags:
+      - Attachments
+  /v1/entities/{id}/attachments/{attachment_id}/replacement:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: Entity ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Attachment ID
+        in: path
+        name: attachment_id
+        required: true
+        type: string
+      - description: Replacement bytes
+        in: formData
+        name: file
+        required: true
+        type: file
+      - description: JSON replacement decisions and expected revision
+        in: formData
+        name: replacement
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.AttachmentReplacementResult'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/repo.AttachmentConflict'
+      security:
+      - Bearer: []
+      tags:
+      - Attachments
   /v1/entities/{id}/attachments/external:
     post:
       consumes:
@@ -12693,7 +13939,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/repo.EntityOut'
+            $ref: '#/definitions/v1.ExternalAttachmentResponse'
         "400":
           description: Bad Request
           schema:

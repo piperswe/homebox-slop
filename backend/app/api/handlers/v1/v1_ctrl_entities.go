@@ -82,6 +82,18 @@ func applyAssetSearch(method string, query *repo.EntityQuery) error {
 //	@Param		onlyArchived	query		bool		false	"only archived entities"
 //	@Param		orderBy			query		string		false	"field to order by; valid values: relevance, name, createdAt, updatedAt, assetId, purchasePrice, estimatedMarketValue, location, quantity, insured, archived"
 //	@Param		orderDirection	query		string		false	"order direction; valid values: asc, desc. Defaults to desc for createdAt and updatedAt, asc otherwise"
+//
+// @Param attachmentCategory query string false "Filter by attachment Category"
+// @Param attachmentDescription query string false "Filter by attachment Description"
+// @Param attachmentDateFrom query string false "Filter by attachment DateFrom"
+// @Param attachmentDateTo query string false "Filter by attachment DateTo"
+// @Param attachmentVersion query string false "Filter by attachment Version"
+// @Param attachmentVendor query string false "Filter by attachment Vendor"
+// @Param attachmentPlatform query string false "Filter by attachment Platform"
+// @Param attachmentOS query string false "Filter by attachment OS"
+// @Param attachmentOSVersion query string false "Filter by attachment OSVersion"
+// @Param attachmentArchitecture query string false "Filter by attachment Architecture"
+//
 //	@Success	200				{object}	repo.EntityListResult
 //	@Router		/v1/entities [GET]
 //	@Security	Bearer
@@ -103,23 +115,33 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 		}
 
 		v := repo.EntityQuery{
-			Page:             queryIntOrNegativeOne(params.Get("page")),
-			PageSize:         queryIntOrNegativeOne(params.Get("pageSize")),
-			Search:           params.Get("q"),
-			ParentIDs:        queryUUIDList(params, "parentIds"),
-			ParentItemIDs:    queryUUIDList(params, "parentItemIds"),
-			EntityTypeIDs:    queryUUIDList(params, "entityTypeIds"),
-			TagIDs:           queryUUIDList(params, "tags"),
-			NegateTags:       queryBool(params.Get("negateTags")),
-			MatchAllTags:     queryBool(params.Get("matchAllTags")),
-			OnlyWithoutPhoto: queryBool(params.Get("onlyWithoutPhoto")),
-			OnlyWithPhoto:    queryBool(params.Get("onlyWithPhoto")),
-			IncludeArchived:  queryBool(params.Get("includeArchived")),
-			OnlyArchived:     queryBool(params.Get("onlyArchived")),
-			Fields:           filterFieldItems(params["fields"]),
-			NameBefore:       params.Get("nameBefore"),
-			OrderBy:          params.Get("orderBy"),
-			OrderDirection:   params.Get("orderDirection"),
+			AttachmentCategory:     params.Get("attachmentCategory"),
+			AttachmentDescription:  params.Get("attachmentDescription"),
+			AttachmentDateFrom:     params.Get("attachmentDateFrom"),
+			AttachmentDateTo:       params.Get("attachmentDateTo"),
+			AttachmentVersion:      params.Get("attachmentVersion"),
+			AttachmentVendor:       params.Get("attachmentVendor"),
+			AttachmentPlatform:     params.Get("attachmentPlatform"),
+			AttachmentOS:           params.Get("attachmentOS"),
+			AttachmentOSVersion:    params.Get("attachmentOSVersion"),
+			AttachmentArchitecture: params.Get("attachmentArchitecture"),
+			Page:                   queryIntOrNegativeOne(params.Get("page")),
+			PageSize:               queryIntOrNegativeOne(params.Get("pageSize")),
+			Search:                 params.Get("q"),
+			ParentIDs:              queryUUIDList(params, "parentIds"),
+			ParentItemIDs:          queryUUIDList(params, "parentItemIds"),
+			EntityTypeIDs:          queryUUIDList(params, "entityTypeIds"),
+			TagIDs:                 queryUUIDList(params, "tags"),
+			NegateTags:             queryBool(params.Get("negateTags")),
+			MatchAllTags:           queryBool(params.Get("matchAllTags")),
+			OnlyWithoutPhoto:       queryBool(params.Get("onlyWithoutPhoto")),
+			OnlyWithPhoto:          queryBool(params.Get("onlyWithPhoto")),
+			IncludeArchived:        queryBool(params.Get("includeArchived")),
+			OnlyArchived:           queryBool(params.Get("onlyArchived")),
+			Fields:                 filterFieldItems(params["fields"]),
+			NameBefore:             params.Get("nameBefore"),
+			OrderBy:                params.Get("orderBy"),
+			OrderDirection:         params.Get("orderDirection"),
 		}
 
 		// Parse isLocation filter: "true" = locations only, "false" = items only, absent = default (items only)
@@ -208,6 +230,9 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 
 		items, err := ctrl.repo.Entities.QueryByGroup(ctx, ctx.GID, query)
 		if err != nil {
+			if errors.Is(err, repo.ErrInvalidAttachmentDetails) {
+				return validate.NewRequestError(err, http.StatusUnprocessableEntity)
+			}
 			if errors.Is(err, repo.ErrImageSearchBusy) {
 				return validate.NewRequestError(err, http.StatusTooManyRequests)
 			}

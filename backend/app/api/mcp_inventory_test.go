@@ -180,6 +180,7 @@ func TestMCP_AttachmentsEndToEnd(t *testing.T) {
 		testKeyItemID:        itemID,
 		"id":                 pdfID,
 		testKeyContentBase64: base64.StdEncoding.EncodeToString(newPDFBytes),
+		"decisions":          map[string]any{"filename": "keep"},
 	})), &repRes))
 	newPDFID := repRes["attachment"].(map[string]any)["id"].(string)
 	assert.NotEqual(t, pdfID, newPDFID)
