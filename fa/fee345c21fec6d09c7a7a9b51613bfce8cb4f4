@@ -1,0 +1,25 @@
+frontend/components/App/ScannerModal.vue
+  s_63cfe4bc05be83::t_1656e8e332c15b 186,297,301-302,304,438,450
+frontend/components/ui/dialog-provider/DialogProvider.vue
+  s_63cfe4bc05be83::t_8eb5b38bc965d3 10,63
+frontend/lib/camera/handoff.ts
+  s_63cfe4bc05be83::t_743473d1f7d38a 11,23-31
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  s_63cfe4bc05be83::t_441b6d1695cca8 654-688,690
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fafee345c21fec6d09c7a7a9b51613bfce8cb4f4",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
