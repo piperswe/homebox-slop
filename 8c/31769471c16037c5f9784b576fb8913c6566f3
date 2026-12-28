@@ -1,0 +1,21 @@
+frontend/components/Detail/TabList.vue
+  s_63cfe4bc05be83::t_4f9ce48f70c42f 8
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_63cfe4bc05be83::t_08aae9504be545 2,74-161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8c31769471c16037c5f9784b576fb8913c6566f3",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
