@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../playwright";
 import { randomUUID } from "node:crypto";
 import { setSessionCookies } from "./session";
 
@@ -260,8 +260,8 @@ test("pull-to-refresh applies server fields while an upload and a deletion chang
     },
   });
   expect(upload.ok(), await upload.text()).toBeTruthy();
-  await f.show(f.a);
-  await expect(page.getByRole("img", { name: "Photo" })).toHaveCount(1);
+  await f.show(f.a, "?tab=attachments");
+  await expect(page.getByRole("img", { name: "Photo" })).toBeVisible();
   const patch = await page.request.patch(entityPath(f.a), { data: { id: f.a, quantity: 7 } });
   expect(patch.ok()).toBeTruthy();
   const release = Promise.withResolvers<void>();
@@ -314,7 +314,9 @@ test("pull-to-refresh applies server fields while an upload and a deletion chang
     const newSource = new RegExp(`/attachments/(${current[0].id}|${current[0].thumbnail?.id ?? current[0].id})(\\?|$)`);
     await expect(page.getByRole("img", { name: "Photo" })).toHaveAttribute("src", newSource);
     release.resolve();
+    await page.getByRole("tab", { name: "Overview", exact: true }).click();
     await expect(page.getByRole("definition").filter({ hasText: /^7/ })).toBeVisible();
+    await page.getByRole("tab", { name: "Attachments", exact: true }).click();
     await expect(page.getByRole("img", { name: "Photo" })).toHaveCount(1);
     await expect(page.getByRole("img", { name: "Photo" })).toHaveAttribute("src", newSource);
     expect((await f.read(f.a)).attachments.map((a: { title: string }) => a.title)).toEqual(["new-fixture.png"]);
@@ -358,6 +360,7 @@ test("an edit attachment-list deletion finishing on Details cannot resurrect its
     await started.promise;
     await page.getByRole("link", { name: "Details", exact: true }).click();
     await expect(page).toHaveURL(`/item/${f.a}`);
+    await page.getByRole("tab", { name: "Attachments", exact: true }).click();
     await expect(page.getByText("edit-list-fixture.png", { exact: true })).toBeVisible();
     release.resolve();
     await expect(page.getByText("edit-list-fixture.png", { exact: true })).toHaveCount(0);
