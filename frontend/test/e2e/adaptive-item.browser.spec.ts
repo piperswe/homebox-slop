@@ -1,0 +1,148 @@
+import { expect, test } from "../playwright";
+import { setSessionCookies } from "./session";
+import { setupGarage } from "./garage-fixture";
+
+test.skip(
+  process.env.HBOX_ADAPTIVE_ITEM_DETAIL !== "true" || process.env.HBOX_FORCE_LEGACY_ITEM_DETAIL === "true",
+  "Adaptive presentation only"
+);
+
+test("A01 US01 US05 one vehicle page from Garage and inventory with private reveal", async ({ page, request }) => {
+  const { headers, session } = await setupGarage(request);
+  const created = await request.post("/api/v1/entities", { headers, data: { name: "Touring car", quantity: 1 } });
+  expect(created.ok()).toBeTruthy();
+  const { id } = await created.json();
+  const root = "/api/v1/entities/" + id;
+  const vin = "1M8GDM9AXKP042788";
+  const saved = await request.put(root + "/vehicle", {
+    headers,
+    data: { kind: "automobile", vin, requestKey: crypto.randomUUID(), reviewIdentifiers: true },
+  });
+  expect(saved.ok(), await saved.text()).toBeTruthy();
+  await setSessionCookies(page, session);
+  const reads: string[] = [];
+  page.on("request", r => {
+    if (r.method() === "GET") reads.push(new URL(r.url()).pathname);
+  });
+  await page.goto("/garage/" + id + "?qr&x=a%20b&x=a+b");
+  await expect(page).toHaveURL(url => url.pathname === "/item/" + id);
+  await expect(page.getByRole("heading", { name: "Touring car", exact: true })).toBeVisible();
+  const tabs = page.getByRole("tablist", { name: "Item sections" }).getByRole("tab");
+  await expect(tabs).toHaveCount(8);
+  expect(page.url()).toContain("qr&x=a%20b&x=a+b");
+  await expect(page.getByText(vin)).toHaveCount(0);
+  expect(reads).not.toContain(root);
+  expect(reads).not.toContain(root + "/vehicle");
+  expect(reads).not.toContain(root + "/service-history");
+  await page.getByRole("button", { name: /show identifiers/i }).click();
+  await expect(page.getByText(vin)).toBeVisible();
+  await tabs.last().click();
+  await expect(page).toHaveURL(/tab=more/);
+  expect(page.url()).toContain("qr&x=a%20b&x=a+b");
+  await expect(page.getByText(vin)).toHaveCount(0);
+  await page.goBack();
+  await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText(vin)).toHaveCount(0);
+  await page.goto("/item/" + id + "?tab=attachments");
+  await expect(page).toHaveURL(/tab=files/);
+  await expect(tabs.nth(6)).toHaveAttribute("aria-selected", "true");
+});
+
+test("A02 US02 cancel and resume setup on an eligible ordinary item", async ({ page, request }) => {
+  const { headers, session } = await setupGarage(request);
+  const created = await request.post("/api/v1/entities", { headers, data: { name: "Commuter", quantity: 1 } });
+  expect(created.ok()).toBeTruthy();
+  const { id } = await created.json();
+  await setSessionCookies(page, session);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/garage/" + id);
+  await expect(page).toHaveURL(/tab=issues/);
+  const start = page.getByRole("button", { name: "Set up vehicle" });
+  await start.click();
+  await page.getByLabel("Vehicle type").selectOption("bicycle");
+  await page.getByRole("button", { name: "Cancel", exact: true }).first().click();
+  await expect(start).toBeVisible();
+  const before = await request.get("/api/v1/entities/" + id + "/detail-context", { headers });
+  expect((await before.json()).profile).toBe("ordinary");
+  await page.reload();
+  await start.click();
+  await page.getByLabel("Vehicle type").selectOption("bicycle");
+  await page.getByRole("textbox", { name: "Frame number" }).fill("fixture-frame");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page).toHaveURL(url => url.pathname === "/item/" + id && !url.search);
+  await expect(page.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText("fixture-frame")).toHaveCount(0);
+  await expect(start).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Increase quantity" })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+  const after = await request.get("/api/v1/entities/" + id + "/detail-context", { headers });
+  expect((await after.json()).garage.profile).toMatchObject({ revision: 1, kind: "bicycle" });
+});
+
+test("US03 Vehicle sections load on demand and retain a single item header", async ({ page, request }, testInfo) => {
+  const { headers, session } = await setupGarage(request);
+  const created = await request.post("/api/v1/entities", { headers, data: { name: "2018 Volvo V60", quantity: 1 } });
+  expect(created.ok()).toBeTruthy();
+  const { id } = await created.json();
+  const saved = await request.put("/api/v1/entities/" + id + "/vehicle", {
+    headers,
+    data: { kind: "automobile", modelYear: 2018, requestKey: crypto.randomUUID() },
+  });
+  expect(saved.ok(), await saved.text()).toBeTruthy();
+  const meters = `/api/v1/entities/${id}/meters`;
+  const odometer = await request.post(meters, {
+    headers,
+    data: {
+      name: "Odometer",
+      dimension: "distance",
+      mode: "counter",
+      displayUnit: "mi",
+      primary: true,
+      requestKey: "odometer",
+    },
+  });
+  expect(odometer.ok(), await odometer.text()).toBeTruthy();
+  const reading = await request.post(meters + "/" + (await odometer.json()).id + "/readings", {
+    headers,
+    data: { requestKey: "initial", at: { date: "2026-12-20", order: 1 }, rawValue: "41820", unit: "mi" },
+  });
+  expect(reading.ok(), await reading.text()).toBeTruthy();
+  await setSessionCookies(page, session);
+  await page.goto("/item/" + id);
+  const tabs = page.getByRole("tablist", { name: "Item sections" }).getByRole("tab");
+  await expect(tabs).toHaveCount(8);
+  await expect(page.getByRole("button", { name: /Latest confirmed reading/ })).toContainText("41,820");
+  const names = ["Overview", "Service", "Issues", "Equipment", "Usage", "Ownership", "Files", "More"];
+  for (const [i, name] of names.entries()) {
+    await expect(tabs.nth(i)).toHaveText(name);
+    await tabs.nth(i).click();
+    await expect(tabs.nth(i)).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("heading", { name: "2018 Volvo V60", exact: true })).toHaveCount(1);
+    await expect(page.getByRole("tabpanel", { name, exact: true })).toBeVisible();
+    if (process.env.ADAPTIVE_SCREENSHOTS && testInfo.project.name === "chromium") {
+      await page.waitForLoadState("networkidle");
+      await page.screenshot({ path: process.env.ADAPTIVE_SCREENSHOTS + "/" + name + ".png", fullPage: true });
+    }
+  }
+});
+
+test("A14 US29 failed context never offers setup and retry preserves the section", async ({ page, request }) => {
+  const { headers, session } = await setupGarage(request);
+  const created = await request.post("/api/v1/entities", { headers, data: { name: "Tool", quantity: 1 } });
+  expect(created.ok()).toBeTruthy();
+  const { id } = await created.json();
+  await setSessionCookies(page, session);
+  const path = "/item/" + id + "?tab=issues&x=a%20b&x=a+b";
+  await page.route(
+    "**/entities/" + id + "/detail-context",
+    route => route.fulfill({ status: 500, json: { error: "temporary failure" } }),
+    { times: 1 }
+  );
+  await page.goto(path);
+  await expect(page.getByRole("button", { name: "Set up vehicle" })).toHaveCount(0);
+  await expect(page.getByRole("alert").filter({ hasText: "Failed to load item" })).toBeVisible();
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "Issues" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("button", { name: "Set up vehicle" })).toBeVisible();
+  expect(page.url()).toContain("x=a%20b&x=a+b");
+});

@@ -1,0 +1,147 @@
+<script setup lang="ts">
+  import { TabsContent } from "reka-ui";
+  import { useI18n } from "vue-i18n";
+  import { GarageLifecycle, type ItemDetailContext } from "~/lib/api/types/data-contracts";
+  import { formatVehicleDate } from "~/lib/garage";
+  import MaintenanceListView from "~/components/Maintenance/ListView.vue";
+  import OwnershipCostPanel from "~/components/Garage/OwnershipCostPanel.vue";
+  import IssueWorkspace from "~/components/Garage/IssueWorkspace.vue";
+  import MeterPanel from "~/components/Garage/MeterPanel.vue";
+  import ConnectorPanel from "~/components/Garage/ConnectorPanel.vue";
+  import OwnershipPanel from "~/components/Garage/OwnershipPanel.vue";
+  import SchedulePanel from "~/components/Garage/SchedulePanel.vue";
+  import CapturePanel from "~/components/Garage/CapturePanel.vue";
+  import PartsPanel from "~/components/Garage/PartsPanel.vue";
+  import WheelsPanel from "~/components/Garage/WheelsPanel.vue";
+  import EnergyPanel from "~/components/Garage/EnergyPanel.vue";
+
+  const props = defineProps<{ context: ItemDetailContext; opened: Set<string>; acceptRecordLink: boolean }>();
+  const emit = defineEmits<{
+    refresh: [];
+    meterChanged: [id: string];
+    recordLinkHandled: [kind: "appointment" | "visit", id: string];
+  }>();
+  const detail = computed(() => props.context.garage);
+  const id = computed(() => props.context.item.id);
+  const { locale } = useI18n();
+  const issueWorkspace = ref<InstanceType<typeof IssueWorkspace>>();
+  const schedulePanel = ref<InstanceType<typeof SchedulePanel>>();
+  const energyPanel = ref<InstanceType<typeof EnergyPanel>>();
+  const ownershipPanel = ref<InstanceType<typeof OwnershipCostPanel>>();
+
+  function refreshVehicleService() {
+    emit("refresh");
+    void schedulePanel.value?.refresh();
+    void ownershipPanel.value?.refresh();
+    void energyPanel.value?.refresh();
+  }
+
+  function readingChanged(item: string) {
+    emit("meterChanged", item);
+    refreshVehicleService();
+  }
+</script>
+<template>
+  <p v-if="detail.profile && !detail.enabled" role="status">{{ $t("garage.disabled") }}</p>
+  <p v-else-if="detail.profile && !detail.canWrite" role="status">{{ $t("garage.paused") }}</p>
+  <TabsContent
+    v-if="opened.has(detail.profile ? 'service' : 'maintenance')"
+    :value="detail.profile ? 'service' : 'maintenance'"
+    class="space-y-4"
+  >
+    <SchedulePanel ref="schedulePanel" :item-id="id" />
+    <MaintenanceListView
+      :current-item-id="id"
+      :vehicle="!!detail.profile"
+      :accept-record-link="acceptRecordLink"
+      @record-link-handled="(kind, recordId) => emit('recordLinkHandled', kind, recordId)"
+      @service-changed="refreshVehicleService"
+    />
+  </TabsContent>
+  <TabsContent v-if="opened.has('issues')" value="issues">
+    <IssueWorkspace
+      ref="issueWorkspace"
+      :group-id="detail.groupId"
+      :item-id="id"
+      :currency="detail.currency"
+      :can-write="context.canCreateIssue"
+      @count="
+        count => {
+          if (count !== detail.openIssues) emit('refresh');
+        }
+      "
+    />
+  </TabsContent>
+  <TabsContent v-if="detail.profile && opened.has('equipment')" value="equipment" class="space-y-4">
+    <WheelsPanel
+      v-if="detail.profile.capabilities.wheelLayout !== 'none'"
+      :key="`wheels-${id}-${detail.profile.capabilities.wheelLayout}-${detail.lifecycle}`"
+      :item-id="id"
+      :vehicle-kind="detail.profile.kind"
+      :distance-unit="detail.profile.capabilities.distanceUnit"
+      @changed="refreshVehicleService()"
+    />
+    <PartsPanel
+      :key="`parts-${id}`"
+      :item-id="id"
+      :show-empty="detail.enabled || detail.profile.capabilities.wheelLayout === 'none'"
+      @changed="item => item === id && refreshVehicleService()"
+    />
+  </TabsContent>
+  <TabsContent v-if="detail.profile && opened.has('usage')" value="usage" class="space-y-4">
+    <MeterPanel
+      :key="`${id}:${detail.lifecycle}`"
+      :item-id="id"
+      :vehicle-unit="detail.profile.capabilities.distanceUnit"
+      show-offline
+      @changed="readingChanged"
+    />
+    <EnergyPanel ref="energyPanel" :key="`energy-${id}`" :item-id="id" @changed="ownershipPanel?.refresh()" />
+  </TabsContent>
+  <TabsContent v-if="detail.profile && opened.has('ownership')" value="ownership" class="space-y-4">
+    <slot name="financial" />
+    <OwnershipPanel :item-id="id" show-offline />
+    <OwnershipCostPanel
+      ref="ownershipPanel"
+      :item-id="id"
+      @sold="runPageRefresh"
+      @expense-changed="energyPanel?.refresh()"
+    />
+  </TabsContent>
+
+  <TabsContent v-if="detail.profile && opened.has('more')" value="more" class="space-y-4">
+    <section class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
+      <h2 class="text-lg font-semibold">{{ $t("garage.activity") }}</h2>
+      <div v-if="detail.disposition && detail.disposition.precision !== 'day'" class="rounded-md border p-3 text-sm">
+        <p class="font-medium">{{ $t(`ownership.disposition.kinds.${detail.disposition.kind}`) }}</p>
+        <p>{{ detail.disposition.date || $t("ownership.disposition.dates.unknown") }}</p>
+      </div>
+      <ol class="divide-y">
+        <li
+          v-for="(event, index) in detail.activity"
+          :key="index"
+          class="flex flex-wrap items-baseline justify-between gap-2 py-2"
+        >
+          <span class="min-w-0 break-words">{{
+            event.kind === "disposition" && detail.disposition
+              ? $t(`ownership.disposition.kinds.${detail.disposition.kind}`)
+              : event.name || $t(`garage.events.${event.kind}`)
+          }}</span>
+          <time :datetime="event.at" class="text-sm text-muted-foreground">{{
+            formatVehicleDate(event, locale, detail.timeZone)
+          }}</time>
+        </li>
+      </ol>
+    </section>
+
+    <slot name="contents" />
+    <CapturePanel v-if="detail.canWrite" :item-id="id" :currency="detail.currency" @changed="runPageRefresh" />
+    <p v-else class="rounded-lg border bg-card p-4">{{ $t("garage.tabs.imports_unavailable") }}</p>
+    <ConnectorPanel
+      :item-id="id"
+      :time-zone="detail.timeZone"
+      :can-connect="detail.canWrite && detail.lifecycle === GarageLifecycle.Active"
+      @observation-confirmed="issueWorkspace?.refreshObservation($event)"
+    />
+  </TabsContent>
+</template>

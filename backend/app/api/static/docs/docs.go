@@ -21948,6 +21948,29 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.DetailWork": {
+            "type": "object",
+            "properties": {
+                "due": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "remaining": {
+                    "type": "string"
+                },
+                "ruleId": {
+                    "type": "string"
+                },
+                "state": {
+                    "$ref": "#/definitions/garage.ScheduleState"
+                },
+                "unit": {
+                    "type": "string"
+                }
+            }
+        },
         "repo.DevicePort": {
             "type": "object",
             "properties": {
@@ -25943,6 +25966,21 @@ const docTemplate = `{
                 "item": {
                     "$ref": "#/definitions/repo.DetailInventory"
                 },
+                "latest": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.ReadingView"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "nextWork": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.DetailWork"
+                    }
+                },
                 "profile": {
                     "type": "string",
                     "enum": [
@@ -25951,6 +25989,18 @@ const docTemplate = `{
                         "cable",
                         "conflict"
                     ]
+                },
+                "readingStale": {
+                    "type": "boolean"
+                },
+                "readingUnavailable": {
+                    "type": "boolean"
+                },
+                "workLimited": {
+                    "type": "boolean"
+                },
+                "workUnavailable": {
+                    "type": "boolean"
                 }
             }
         },

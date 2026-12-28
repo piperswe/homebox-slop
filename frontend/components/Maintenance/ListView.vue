@@ -36,6 +36,8 @@
   const { openDialog } = useDialog();
 
   const props = defineProps({
+    acceptRecordLink: { type: Boolean, default: true },
+    vehicle: { type: Boolean, default: false },
     currentItemId: {
       type: String,
       default: undefined,
@@ -43,7 +45,7 @@
   });
 
   const { tenant, session, readOnly } = useGarageContext();
-  const emit = defineEmits<{ serviceChanged: [] }>();
+  const emit = defineEmits<{ serviceChanged: []; recordLinkHandled: [kind: "appointment" | "visit", id: string] }>();
   const garageNavigation = useGarageNavigation();
   const servicePanel = ref<InstanceType<typeof ServicePanel>>();
   const draftFilters = reactive({
@@ -272,11 +274,17 @@
     </div>
   </section>
   <ServicePanel
-    v-if="garageNavigation.enabled.value || maintenanceDataList.some(row => row.serviceVisitId || row.appointmentId)"
+    v-if="
+      vehicle ||
+      garageNavigation.enabled.value ||
+      maintenanceDataList.some(row => row.serviceVisitId || row.appointmentId)
+    "
     ref="servicePanel"
+    :accept-record-link="acceptRecordLink"
     maintenance
     :item-id="props.currentItemId"
     :show-history="maintenanceFilterStatus !== MaintenanceFilterStatus.MaintenanceFilterStatusScheduled"
+    @record-link-handled="(kind, id) => emit('recordLinkHandled', kind, id)"
     @changed="serviceChanged"
   />
   <section>

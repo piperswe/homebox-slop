@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -52,7 +53,17 @@ func TestItemDetailContext(t *testing.T) {
 			require.True(t, eligible.Garage.CanEnable)
 			_, err = f.svc.Garage.SaveVehicle(auth, item.ID, repo.VehicleUpdate{Kind: catalogAutomobile, VIN: fixtureVIN, RequestKey: "car", ReviewIdentifiers: true}, time.Now())
 			require.NoError(t, err)
+			meter, err := f.svc.Garage.SaveMeter(auth, item.ID, uuid.Nil, repo.MeterUpdate{
+				MeterSettings: repo.MeterSettings{Name: "Distance", Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "mi", Primary: true, PriorKnown: true}, RequestKey: "meter"}, usageTestNow)
+			require.NoError(t, err)
+			_, err = f.svc.Garage.RecordReading(auth, testCounterReading(item.ID, meter.ID, "2026-09-01", "41820", "mi", "initial"), usageTestNow)
+			require.NoError(t, err)
 			car := get()
+			require.False(t, car.ReadingUnavailable)
+			require.False(t, car.WorkUnavailable)
+			require.NotNil(t, car.Latest)
+			require.Equal(t, "41820", car.Latest.RawValue)
+			require.Equal(t, "2026-09-01", car.Latest.At.Date)
 			require.Equal(t, "vehicle", car.Profile)
 			require.Equal(t, 1, car.Garage.Profile.Revision)
 			require.True(t, car.IdentityLocked)

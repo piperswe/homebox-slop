@@ -88,7 +88,21 @@ func (s *GarageService) ItemDetail(ctx Context, id uuid.UUID) (repo.ItemDetailCo
 	if err != nil {
 		return repo.ItemDetailContext{}, err
 	}
-	return s.repos.Entities.ItemDetail(ctx, group, item, detail)
+	out, err := s.repos.Entities.ItemDetail(ctx, group, item, detail)
+	if err != nil || out.Garage.Profile == nil {
+		return out, err
+	}
+	now := time.Now()
+	out.Latest, out.ReadingStale, err = s.repos.Garage.DetailReading(ctx, ctx.GID, id, now)
+	out.ReadingUnavailable = err != nil
+	if detail.Enabled && detail.Lifecycle == garage.Active {
+		snapshot, err := s.ServiceSchedules(ctx, id, now)
+		out.WorkUnavailable = err != nil
+		if err == nil {
+			out.SetUpcoming(snapshot)
+		}
+	}
+	return out, nil
 }
 
 func (s *GarageService) vehicleDetail(ctx Context, group repo.Group, item repo.EntityOut, identifiers, requireProfile bool) (repo.VehicleDetail, error) {

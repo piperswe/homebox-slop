@@ -5342,6 +5342,21 @@ definitions:
       warrantyExpires:
         type: string
     type: object
+  repo.DetailWork:
+    properties:
+      due:
+        type: string
+      name:
+        type: string
+      remaining:
+        type: string
+      ruleId:
+        type: string
+      state:
+        $ref: '#/definitions/garage.ScheduleState'
+      unit:
+        type: string
+    type: object
   repo.DevicePort:
     properties:
       claims:
@@ -8117,6 +8132,15 @@ definitions:
         type: boolean
       item:
         $ref: '#/definitions/repo.DetailInventory'
+      latest:
+        allOf:
+        - $ref: '#/definitions/repo.ReadingView'
+        x-nullable: true
+        x-omitempty: true
+      nextWork:
+        items:
+          $ref: '#/definitions/repo.DetailWork'
+        type: array
       profile:
         enum:
         - ordinary
@@ -8124,6 +8148,14 @@ definitions:
         - cable
         - conflict
         type: string
+      readingStale:
+        type: boolean
+      readingUnavailable:
+        type: boolean
+      workLimited:
+        type: boolean
+      workUnavailable:
+        type: boolean
     type: object
   repo.LabelTemplateCreate:
     properties:

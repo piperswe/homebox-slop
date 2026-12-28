@@ -18,3 +18,12 @@ Claude Fable 5.2 approved implementation plan SHA-256 `04ad920ede1169f7d592219e6
 ## M1 · Navigation and identity
 
 Use frontend/lib/item-detail.ts, use-item-detail.ts, use-detail-tabs.ts, the item and Garage detail routes and the existing Garage and inventory panels. Start from the M0 context response. Run item-detail.test.ts and both production modes of detail-tabs, garage, garage-settings and offline. Verify A01, A02 and A14 including repeated query keys, membership changes, cancellation, history traversal and scoped record selection. Keep legacy paths available. Measure request counts and capture mobile and desktop screenshots before closing the milestone.
+
+### M1 shell increment
+
+- Live context and settings passed 57 cases per mode across Chromium, Firefox and WebKit. After extraction, 57 legacy detail/Garage cases passed, plus 21 resolver cases and 12 adaptive browser cases. The first retry run exposed normalization of literal spaces in QR context. Retained the raw query on equivalent detail navigation and verified both QR redirects and scoped retry. Database checks now include a primary distance reading on both engines and a bounded tie/overdue unit test.
+- These checks cover specific routes, setup cancellation, deferred panels, reveal and failure behavior. Further work remains on list restoration, full A01/A02/A14 fixtures, adaptive parity for legacy tests, deferred profile editing and the remaining tab workflows. The initial setup form still uses the profile API until M2.
+
+## M2 · Atomic edits
+
+Use repo_item_detail.go, paired migrations, transaction-aware Garage and Cable helpers, services, v1 handlers and the item edit page. Exercise receipt expiry, permissions, lost responses, attachment-only changes, profile revisions, partial updates, rollback, restore and wipe with SQLite and PostgreSQL. Run adaptive editing, setup and disposition browser cases. Keep direct legacy commands intact and ensure rollback can disable the new write endpoint.

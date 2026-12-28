@@ -2957,6 +2957,15 @@ export interface DetailInventory {
   warrantyExpires: Date | string;
 }
 
+export interface DetailWork {
+  due: string;
+  name: string;
+  remaining: string;
+  ruleId: string;
+  state: GarageScheduleState;
+  unit: string;
+}
+
 export interface DevicePort {
   claims: CablesObservation[];
   connector: string;
@@ -4278,7 +4287,13 @@ export interface ItemDetailContext {
   garage: VehicleDetail;
   identityLocked: boolean;
   item: DetailInventory;
+  latest?: ReadingView | null;
+  nextWork: DetailWork[];
   profile: "ordinary" | "vehicle" | "cable" | "conflict";
+  readingStale: boolean;
+  readingUnavailable: boolean;
+  workLimited: boolean;
+  workUnavailable: boolean;
 }
 
 export interface LabelTemplateCreate {

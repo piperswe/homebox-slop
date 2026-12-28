@@ -14752,6 +14752,21 @@ components:
           type: string
         warrantyExpires:
           type: string
+    repo.DetailWork:
+      type: object
+      properties:
+        due:
+          type: string
+        name:
+          type: string
+        remaining:
+          type: string
+        ruleId:
+          type: string
+        state:
+          $ref: "#/components/schemas/garage.ScheduleState"
+        unit:
+          type: string
     repo.DevicePort:
       type: object
       properties:
@@ -17536,6 +17551,15 @@ components:
           type: boolean
         item:
           $ref: "#/components/schemas/repo.DetailInventory"
+        latest:
+          allOf:
+            - $ref: "#/components/schemas/repo.ReadingView"
+          x-omitempty: true
+          nullable: true
+        nextWork:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.DetailWork"
         profile:
           type: string
           enum:
@@ -17543,6 +17567,14 @@ components:
             - vehicle
             - cable
             - conflict
+        readingStale:
+          type: boolean
+        readingUnavailable:
+          type: boolean
+        workLimited:
+          type: boolean
+        workUnavailable:
+          type: boolean
     repo.LabelTemplateCreate:
       type: object
       required:

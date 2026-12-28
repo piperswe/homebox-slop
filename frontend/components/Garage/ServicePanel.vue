@@ -23,11 +23,14 @@
   const props = withDefaults(
     defineProps<{
       itemId?: string;
+      acceptRecordLink?: boolean;
       maintenance?: boolean;
       showHistory?: boolean;
     }>(),
     {
       showHistory: true,
+      itemId: undefined,
+      acceptRecordLink: true,
     }
   );
   const emit = defineEmits<{ changed: []; recordLinkHandled: [kind: "appointment" | "visit", id: string] }>();
@@ -158,6 +161,10 @@
   }
 
   async function openRequestedRecord() {
+    if (!props.acceptRecordLink) {
+      confirmedQuery.value = "";
+      return;
+    }
     const appointment = typeof route.query.appointment === "string" ? route.query.appointment : "";
     const visit = typeof route.query.visit === "string" ? route.query.visit : "";
     const requested = appointment ? `appointment/${appointment}` : visit ? `visit/${visit}` : "";
@@ -190,7 +197,10 @@
     disposed = true;
     controller?.abort();
   });
-  watch([() => route.query.appointment, () => route.query.visit], () => void openRequestedRecord());
+  watch(
+    [() => props.acceptRecordLink, () => route.query.appointment, () => route.query.visit],
+    () => void openRequestedRecord()
+  );
   onPageRefresh(async () => {
     if (!mode.value && !reconcile.value && !readDetails.value) return load();
   });

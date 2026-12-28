@@ -3,6 +3,10 @@ package repo
 import (
 	"context"
 	"errors"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
@@ -17,14 +21,20 @@ type DetailInventory struct {
 }
 
 type ItemDetailContext struct {
-	Item           DetailInventory `json:"item"`
-	Profile        string          `json:"profile"                 enums:"ordinary,vehicle,cable,conflict"`
-	Garage         VehicleDetail   `json:"garage"`
-	CableAccess    string          `json:"cableAccess"             enums:"disabled,denied,read,write"`
-	CableRevision  int64           `json:"cableRevision,omitempty" extensions:"x-nullable,x-omitempty"`
-	CanSetupCable  bool            `json:"canSetupCable"`
-	CanCreateIssue bool            `json:"canCreateIssue"`
-	IdentityLocked bool            `json:"identityLocked"`
+	Latest             *ReadingView    `json:"latest,omitempty"        extensions:"x-nullable,x-omitempty"`
+	ReadingStale       bool            `json:"readingStale"`
+	ReadingUnavailable bool            `json:"readingUnavailable"`
+	NextWork           []DetailWork    `json:"nextWork"`
+	WorkLimited        bool            `json:"workLimited"`
+	WorkUnavailable    bool            `json:"workUnavailable"`
+	Item               DetailInventory `json:"item"`
+	Profile            string          `json:"profile"                 enums:"ordinary,vehicle,cable,conflict"`
+	Garage             VehicleDetail   `json:"garage"`
+	CableAccess        string          `json:"cableAccess"             enums:"disabled,denied,read,write"`
+	CableRevision      int64           `json:"cableRevision,omitempty" extensions:"x-nullable,x-omitempty"`
+	CanSetupCable      bool            `json:"canSetupCable"`
+	CanCreateIssue     bool            `json:"canCreateIssue"`
+	IdentityLocked     bool            `json:"identityLocked"`
 }
 
 // Resolve membership even for an unprofiled item, so the access result does
@@ -57,7 +67,7 @@ func (r *EntityRepository) ItemDetail(ctx context.Context, g Group, item EntityO
 		return ItemDetailContext{}, err
 	}
 	physical := item.Quantity == 1 && item.EntityType != nil && !item.EntityType.IsLocation
-	result := ItemDetailContext{Profile: "ordinary", CableAccess: access, IdentityLocked: profile != nil || vehicle.Profile != nil}
+	result := ItemDetailContext{NextWork: []DetailWork{}, Profile: "ordinary", CableAccess: access, IdentityLocked: profile != nil || vehicle.Profile != nil}
 	if vehicle.Profile != nil {
 		result.Profile = "vehicle"
 		item.SerialNumber = ""
@@ -85,4 +95,57 @@ func (r *EntityRepository) ItemDetail(ctx context.Context, g Group, item EntityO
 		result.CanCreateIssue = err == nil
 	}
 	return result, nil
+}
+
+// A failed projection must not turn into a false "nothing due" message, or
+// prevent a member from seeing independent inventory data.
+type DetailWork struct {
+	RuleID    uuid.UUID            `json:"ruleId"`
+	Name      string               `json:"name"`
+	State     garage.ScheduleState `json:"state"`
+	Due       string               `json:"due"`
+	Remaining string               `json:"remaining"`
+	Unit      string               `json:"unit"`
+}
+
+func (r *GarageRepository) DetailReading(ctx context.Context, gid, id uuid.UUID, now time.Time) (*ReadingView, bool, error) {
+	// Select directly so a primary distance meter beyond page one still wins.
+	meters, err := usageMetersForItem(r.db, gid, id).Order(ent.Desc(usagemeter.FieldIsPrimary), ent.Asc(usagemeter.FieldID)).Limit(1).IDs(ctx)
+	if err != nil || len(meters) == 0 {
+		return nil, false, err
+	}
+	history, err := r.UsageHistory(ctx, gid, id, meters[0], uuid.Nil, 1, now)
+	return history.Latest, history.Stale, err
+}
+
+func (out *ItemDetailContext) SetUpcoming(snapshot ServiceScheduleSnapshot) {
+	out.WorkLimited = snapshot.ProjectionLimited
+	if out.WorkLimited || len(snapshot.Upcoming) == 0 {
+		return
+	}
+	// UpcomingService has already ranked by actionability, urgency and confirmed
+	// deadline. Keep equally urgent work together, capped for Overview.
+	first := snapshot.Upcoming[0]
+	for _, group := range snapshot.Upcoming {
+		if group.State != first.State || group.Actionable != first.Actionable || group.EarliestDue != first.EarliestDue {
+			break
+		}
+		for _, reason := range group.Reasons {
+			if reason.Decision != nil || reason.State != group.State {
+				continue
+			}
+			if len(out.NextWork) == 3 {
+				out.WorkLimited = true
+				return
+			}
+			work := DetailWork{RuleID: reason.RuleID, Name: reason.RuleName, State: reason.State, Due: group.EarliestDue}
+			if work.Name == "" {
+				work.Name = reason.Target.Operation
+			}
+			if u := reason.Usage; u != nil && !u.LowerBound && !reason.Unresolved {
+				work.Remaining, work.Unit = u.Remaining, u.Unit
+			}
+			out.NextWork = append(out.NextWork, work)
+		}
+	}
 }

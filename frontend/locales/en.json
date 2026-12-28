@@ -3118,6 +3118,16 @@
         }
     },
     "detail_tabs": {
+        "no_reading": "No confirmed reading",
+        "next_service": "Next service",
+        "no_schedule": "No scheduled work",
+        "limited": "Open Service to review the full schedule.",
+        "remaining": "{amount} {unit} remaining",
+        "usage": "Usage",
+        "unavailable": "This section or record is unavailable.",
+        "conflict": "This item has conflicting profiles. Ask a collection owner to review it before editing.",
+        "more": "More",
+        "files": "Files",
         "contents": "Contents",
         "equipment": "Equipment",
         "financial": "Financial",

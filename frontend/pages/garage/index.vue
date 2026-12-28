@@ -55,8 +55,13 @@
         ])
       )
   );
+  const { mode: presentation } = useDetailPresentation();
+  function detailLink(id: string, setup: boolean) {
+    if (presentation.value !== "adaptive") return `/garage/${id}`;
+    return `/item/${id}${setup ? "?tab=issues" : ""}`;
+  }
   const browse: ItemBrowseView = {
-    href: item => `/garage/${item.id}`,
+    href: item => detailLink(item.id, view.value !== "list"),
     details: item => vehicleDetails.value.get(item.id),
     photoUrl: garagePhotoURL,
   };
@@ -147,7 +152,7 @@
     if (!result) return;
     creating.value = false;
     creationFailed.value = result.error;
-    if (!result.error) await navigateTo(`/garage/${result.data.id}`);
+    if (!result.error) await navigateTo(detailLink(result.data.id, true));
   }
 
   onScopeDispose(() => {
