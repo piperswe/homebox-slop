@@ -425,13 +425,17 @@ func TestMCP_CustomFieldsTypedAndLeadingZeros(t *testing.T) {
 
 func TestMCP_CustomFieldFiltersAndDefinitionsUseConsistentTypes(t *testing.T) {
 	o := newMCPOwner(t)
-	const name = "Field filters"
+	const (
+		name           = "Field filters"
+		foldedName     = "Shelf"
+		filterValueKey = "value"
+	)
 	id := o.item(name, uuid.Nil)
 	update, err := o.entity(id).AsUpdate()
 	require.NoError(t, err)
 	stamp := repo.FieldTime{Time: time.Date(2025, 5, 1, 14, 0, 0, 125000000, time.FixedZone("fixture", 7200))}
 	update.Fields = []repo.EntityFieldData{
-		{Name: "Shelf", Type: "text", TextValue: "A"},
+		{Name: foldedName, Type: "text", TextValue: "A"},
 		{Name: "ſhelf", Type: "text", TextValue: "B"},
 		{Name: "Enabled", Type: "text", TextValue: "false"},
 		{Name: "Checked", Type: "time", TimeValue: &stamp},
@@ -445,14 +449,14 @@ func TestMCP_CustomFieldFiltersAndDefinitionsUseConsistentTypes(t *testing.T) {
 		total               int
 	}{
 		{"Enabled", "eq", "boolean", false, 0},
-		{"Shelf", "eq", "text", "A", 1},
-		{"Shelf", "neq", "text", "A", 0},
-		{"Shelf", "neq", "text", "C", 1},
+		{foldedName, "eq", "text", "A", 1},
+		{foldedName, "neq", "text", "A", 0},
+		{foldedName, "neq", "text", "C", 1},
 	} {
 		var result struct{ Total int }
 		require.NoError(t, json.Unmarshal([]byte(o.ok("inventory_query", map[string]any{
 			"q":            name,
-			"fieldFilters": []map[string]any{{"name": tc.name, "op": tc.op, "type": tc.fieldType, "value": tc.value}},
+			"fieldFilters": []map[string]any{{"name": tc.name, "op": tc.op, "type": tc.fieldType, filterValueKey: tc.value}},
 		})), &result))
 		require.Equal(t, tc.total, result.Total, "%s %s", tc.name, tc.op)
 	}
@@ -469,7 +473,7 @@ func TestMCP_CustomFieldFiltersAndDefinitionsUseConsistentTypes(t *testing.T) {
 	}
 	var definitions struct{ Definitions []definition }
 	require.NoError(t, json.Unmarshal([]byte(o.ok("items_custom_fields_list", map[string]any{"includeValues": true})), &definitions))
-	require.Contains(t, definitions.Definitions, definition{"Shelf", 2, 1, []string{"text"}, []string{"A", "B"}})
+	require.Contains(t, definitions.Definitions, definition{foldedName, 2, 1, []string{"text"}, []string{"A", "B"}})
 	require.Contains(t, definitions.Definitions, definition{"Checked", 1, 1, []string{"time"}, []string{expectedTime}})
 	for _, d := range definitions.Definitions {
 		require.NotEqual(t, "ſhelf", d.Name)
