@@ -1,0 +1,53 @@
+frontend/decoders/native/build.sh
+  s_14d0f693315efd::t_2250f41f927464 22-24,26,33-35,38-51
+  s_14d0f693315efd::t_a60075ac628ada 36-37
+  s_14d0f693315efd::t_8cca52ca7fb74e 6-19,21,25,27-28,99-100
+  s_14d0f693315efd::t_cc72b0c0415481 52
+.github/workflows/docker-source-check.yaml
+  s_14d0f693315efd::t_ca4c5f4bf1439f 35-36,65-66
+frontend/decoders/README.md
+  s_14d0f693315efd::t_c6cc8b40e4dd09 38-56,59
+.github/workflows/partial-frontend-build.yaml
+  s_14d0f693315efd::t_ca4c5f4bf1439f 28-29
+frontend/decoders/native/raw.sh
+  s_14d0f693315efd::t_8cca52ca7fb74e 1-85
+frontend/decoders/native/dwg.sh
+  s_14d0f693315efd::t_8cca52ca7fb74e 1-26,28
+  s_14d0f693315efd::t_a488d2e35a906c 27
+frontend/decoders/native/occt.sh
+  s_14d0f693315efd::t_a488d2e35a906c 19
+  s_14d0f693315efd::t_8cca52ca7fb74e 1-18,20
+.github/workflows/partial-wasm-build.yaml
+  s_14d0f693315efd::t_2250f41f927464 16,33-46,57-65,98,115,121-122,124,128,142
+  s_14d0f693315efd::t_ca4c5f4bf1439f 22-29,31-32,68-71,75-76,79-82,85-88,95,104-105,107,113,116-120,123,125-127,129,131,133-134,137-138,140-141,143,152
+  s_14d0f693315efd::t_c6cc8b40e4dd09 30,112,144-149
+  s_14d0f693315efd::t_cc72b0c0415481 74,77-78,83-84,89-94,96-97,99-103,110
+  s_14d0f693315efd::t_02f31c63203f42 111,114,139
+.github/workflows/partial-frontend.yaml
+  s_14d0f693315efd::t_ca4c5f4bf1439f 37-38
+.github/workflows/upgrade-test.yaml
+  s_14d0f693315efd::t_ca4c5f4bf1439f 33-34
+frontend/decoders/native/sccache-clang.sh
+  s_14d0f693315efd::t_2250f41f927464 1-4
+  s_14d0f693315efd::t_a60075ac628ada 5
+mise.lock
+  s_14d0f693315efd::t_d1f1bc4ab370d0 289-334
+mise.toml
+  s_14d0f693315efd::t_42d0d3145b1593 35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "07d452d9a8528bc7430e43f13802b1d42d262f08",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
