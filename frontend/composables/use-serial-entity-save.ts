@@ -2,7 +2,6 @@ import { useI18n } from "vue-i18n";
 import { itemWrites } from "~~/lib/serial-queue";
 import { toast } from "@/components/ui/sonner";
 
-
 export function useSerialEntitySave(queue = itemWrites) {
   const { t } = useI18n();
   const { readOnly } = useConnectivity();

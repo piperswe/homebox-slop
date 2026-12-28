@@ -1,46 +1,43 @@
 <script setup lang="ts">
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
-import type { DuplicateSettings } from "~/composables/use-preferences";
+  import { Input } from "@/components/ui/input";
+  import { Switch } from "@/components/ui/switch";
+  import { Label } from "@/components/ui/label";
+  import type { DuplicateSettings } from "~/composables/use-preferences";
 
-type Props = {
-  modelValue: DuplicateSettings;
-};
+  type Props = {
+    modelValue: DuplicateSettings;
+  };
 
-type Emits = {
-  (e: "update:modelValue", value: DuplicateSettings): void;
-};
+  type Emits = {
+    (e: "update:modelValue", value: DuplicateSettings): void;
+  };
 
-const props = defineProps<Props>();
+  const props = defineProps<Props>();
 
-const emit = defineEmits<Emits>();
-const id = useId();
-const enabled = computed(() => props.modelValue.copyPrefixOverride !== null);
-const lastPrefix = ref(props.modelValue.copyPrefixOverride ?? "");
+  const emit = defineEmits<Emits>();
+  const id = useId();
+  const enabled = computed(() => props.modelValue.copyPrefixOverride !== null);
+  const lastPrefix = ref(props.modelValue.copyPrefixOverride ?? "");
 
-watch(
-  () => props.modelValue.copyPrefixOverride,
-  (value) => {
-    // A disabled override keeps its last draft until a new prefix is supplied.
-    if (value !== null) lastPrefix.value = value;
-  },
-  { flush: "sync" },
-);
+  watch(
+    () => props.modelValue.copyPrefixOverride,
+    value => {
+      // A disabled override keeps its last draft until a new prefix is supplied.
+      if (value !== null) lastPrefix.value = value;
+    },
+    { flush: "sync" }
+  );
 
-function update<K extends keyof DuplicateSettings>(
-  key: K,
-  value: DuplicateSettings[K],
-) {
-  emit("update:modelValue", { ...props.modelValue, [key]: value });
-}
+  function update<K extends keyof DuplicateSettings>(key: K, value: DuplicateSettings[K]) {
+    emit("update:modelValue", { ...props.modelValue, [key]: value });
+  }
 
-function setPrefix(value: string | number) {
-  if (!enabled.value) return;
-  const text = String(value);
-  lastPrefix.value = text;
-  update("copyPrefixOverride", text);
-}
+  function setPrefix(value: string | number) {
+    if (!enabled.value) return;
+    const text = String(value);
+    lastPrefix.value = text;
+    update("copyPrefixOverride", text);
+  }
 </script>
 
 <template>
@@ -83,13 +80,9 @@ function setPrefix(value: string | number) {
         <Switch
           :id="`${id}-enable-prefix`"
           :model-value="enabled"
-          @update:model-value="
-            update('copyPrefixOverride', $event ? lastPrefix : null)
-          "
+          @update:model-value="update('copyPrefixOverride', $event ? lastPrefix : null)"
         />
-        <Label :for="`${id}-enable-prefix`">{{
-          $t("items.duplicate.enable_custom_prefix")
-        }}</Label>
+        <Label :for="`${id}-enable-prefix`">{{ $t("items.duplicate.enable_custom_prefix") }}</Label>
       </div>
 
       <div class="flex flex-col gap-2">
