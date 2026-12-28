@@ -30,32 +30,56 @@ const Preview *reduce_linear(unsigned width, unsigned height, unsigned max_pixel
     const double scale = std::min(1., std::sqrt(double(max_pixels) / (double(width) * height)));
     const auto out_width = std::max(1u, unsigned(width * scale));
     const auto out_height = std::max(1u, unsigned(height * scale));
-    const auto black = raw.imgdata.color.black;
-    const auto white = std::max(black + 1, raw.imgdata.color.maximum);
+    const auto &color = raw.imgdata.color;
+    const auto black = color.black;
+    const auto white = std::max(black + 1, color.maximum);
     const auto sample_bytes = data.float3_image ? sizeof(float) : sizeof(unsigned short);
     if (sizes.raw_pitch < size_t(sizes.raw_width) * 3 * sample_bytes)
         return nullptr;
-    reduced.resize(size_t(out_width) * out_height * 3);
-    for (unsigned y = 0; y < out_height; ++y) {
-        const auto row = size_t(sizes.top_margin) + size_t(y) * height / out_height;
-        if (row >= sizes.raw_height)
-            return nullptr;
-        for (unsigned x = 0; x < out_width; ++x) {
-            const auto col = size_t(sizes.left_margin) + size_t(x) * width / out_width;
-            if (col >= sizes.raw_width)
+    const bool camera_wb = std::isfinite(color.cam_mul[0]) && color.cam_mul[0] > 0 &&
+                           std::isfinite(color.cam_mul[2]) && color.cam_mul[2] > 0;
+    double balance[3];
+    for (unsigned c = 0; c < 3; ++c) {
+        const auto value = camera_wb ? color.cam_mul[c] : color.pre_mul[c];
+        balance[c] = !color.as_shot_wb_applied && std::isfinite(value) && value > 0 ? value : 1.;
+    }
+    const auto neutral = *std::min_element(balance, balance + 3);
+    const unsigned flip = unsigned(std::max(0, sizes.flip)) & 7;
+    const unsigned display_width = flip & 4 ? out_height : out_width;
+    const unsigned display_height = flip & 4 ? out_width : out_height;
+    reduced.resize(size_t(display_width) * display_height * 3);
+    for (unsigned y = 0; y < display_height; ++y) {
+        for (unsigned x = 0; x < display_width; ++x) {
+            unsigned sy = flip & 4 ? x : y;
+            unsigned sx = flip & 4 ? y : x;
+            if (flip & 2) sy = out_height - 1 - sy;
+            if (flip & 1) sx = out_width - 1 - sx;
+            const auto row = size_t(sizes.top_margin) + size_t(sy) * height / out_height;
+            const auto col = size_t(sizes.left_margin) + size_t(sx) * width / out_width;
+            if (row >= sizes.raw_height || col >= sizes.raw_width)
                 return nullptr;
             const auto index = row * sizes.raw_pitch / sample_bytes + col * 3;
+            double corrected[3];
             for (unsigned c = 0; c < 3; ++c) {
                 const double value = data.float3_image
                     ? reinterpret_cast<const float *>(data.float3_image)[index + c]
                     : reinterpret_cast<const unsigned short *>(data.color3_image)[index + c];
-                const auto linear = std::isfinite(value) ? std::clamp((value - black) / (white - black), 0., 1.) : 0.;
+                const auto value_black = double(black) + color.cblack[c];
+                corrected[c] = std::isfinite(value)
+                    ? std::clamp((value - value_black) * balance[c] / (neutral * (white - black)), 0., 1.) : 0.;
+            }
+            for (unsigned c = 0; c < 3; ++c) {
+                auto value = corrected[c];
+                if (raw.imgdata.idata.colors == 3)
+                    value = color.rgb_cam[c][0] * corrected[0] + color.rgb_cam[c][1] * corrected[1] +
+                            color.rgb_cam[c][2] * corrected[2];
+                const auto linear = std::isfinite(value) ? std::clamp(value, 0., 1.) : 0.;
                 const auto rgb = linear <= .0031308 ? 12.92 * linear : 1.055 * std::pow(linear, 1. / 2.4) - .055;
-                reduced[(size_t(y) * out_width + x) * 3 + c] = static_cast<unsigned char>(rgb * 255);
+                reduced[(size_t(y) * display_width + x) * 3 + c] = static_cast<unsigned char>(rgb * 255);
             }
         }
     }
-    preview = {width, height, out_width, out_height, static_cast<unsigned>(reduced.size()), reduced.data()};
+    preview = {width, height, display_width, display_height, static_cast<unsigned>(reduced.size()), reduced.data()};
     return &preview;
 }
 }
@@ -105,8 +129,15 @@ extern "C" const Preview *decode_raw(void *data, size_t size, unsigned max_pixel
     int error = LIBRAW_SUCCESS;
     image = raw.dcraw_make_mem_image(&error);
     if (error != LIBRAW_SUCCESS || !image || image->type != LIBRAW_IMAGE_BITMAP ||
-        image->bits != 8 || image->colors != 3)
+        image->bits != 8 || (image->colors != 3 && image->colors != 1))
         return nullptr;
+    if (image->colors == 1) {
+        reduced.resize(size_t(image->data_size) * 3);
+        for (size_t pixel = 0; pixel < image->data_size; ++pixel)
+            std::fill_n(reduced.data() + pixel * 3, 3, image->data[pixel]);
+        preview = {width, height, image->width, image->height, static_cast<unsigned>(reduced.size()), reduced.data()};
+        return &preview;
+    }
     preview = {width, height, image->width, image->height, image->data_size, image->data};
     return &preview;
 }

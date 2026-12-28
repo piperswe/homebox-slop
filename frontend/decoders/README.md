@@ -120,8 +120,9 @@ can still have compression modes that LibRaw does not implement. The public
 fixture set does not cover every raw sensor, enhancement variant, camera
 specific container, HEIF codec, TIFF compression, DWG entity, or Office
 version. The capability assertion includes Sigma X3F and Raspberry Pi 6by9.
-Representative sensor fixtures for those two families and dedicated enhanced
-or 8-bit SDK-path DNG fixtures remain coverage gaps. The preview supports developed pixels, text and geometry within the
+The gate exercises Raspberry Pi 6by9 with a synthetic JPEG and Broadcom RAW8
+trailer, as well as monochrome and rotated linear DNG. Representative Sigma X3F,
+physical Raspberry Pi sensor captures, and enhanced or 8-bit SDK-path DNG samples remain coverage gaps. The preview supports developed pixels, text and geometry within the
 active memory, input, expansion and rendering limits. Always retain the original
 when a preview has been reduced or reports a partial result.
 

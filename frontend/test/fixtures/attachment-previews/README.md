@@ -24,3 +24,10 @@ same pinned revision. The two-page TIFF contains only generated gradients.
 `metadata.msi` is a WiX fixture with a single text-file component.
 `metadata.exe` is a fixed PE32+ header with a single-byte return instruction.
 The five test-tone files are 200 ms synthetic sine waves encoded with FFmpeg.
+
+The review fixtures are synthetic. `make-packages.py` generates the external-component
+3MF, two-hour GPX, long EPUB chapter, and structured Office documents.
+`make-dng.py` generates the monochrome and rotated DNG and can append the synthetic
+Broadcom RAW8 trailer to a JPEG thumbnail. The 48 MP HEIC is an ImageMagick
+gradient. The binary HTML MSG contains one recipient and date in a compound file
+with the HTML body stored as a binary MAPI stream.

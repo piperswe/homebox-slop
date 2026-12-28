@@ -117,3 +117,50 @@ for offset in offsets:
     pdf.extend(f"{offset:010} 00000 n \n".encode())
 pdf.extend(f"trailer\n<< /Size {len(objects)+1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
 (ROOT / "document.pdf").write_bytes(pdf)
+
+# Place an external component before the OPC root, as slicers commonly do.
+component_vertices = "".join(
+    f'<vertex x="{index % 226}" y="{index // 226}" z="0"/>'
+    for index in range(226 * 114)
+)
+component_triangles = "".join(
+    f'<triangle v1="{vertex}" v2="{vertex + 1}" v3="{vertex + 226}"/>'
+    f'<triangle v1="{vertex + 1}" v2="{vertex + 227}" v3="{vertex + 226}"/>'
+    for y in range(113)
+    for x in range(225)
+    for vertex in [y * 226 + x]
+)
+archive("slicer-components.3mf", {
+    "[Content_Types].xml": CONTENT,
+    "3D/Objects/grid.model": (
+        '<model><resources><object id="12"><mesh><vertices>' + component_vertices +
+        '</vertices><triangles>' + component_triangles + '</triangles></mesh></object></resources></model>'
+    ),
+    "_rels/.rels": '<Relationships><Relationship Id="r1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel" Target="/3D/3dmodel.model"/></Relationships>',
+    "3D/3dmodel.model": '<model xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06"><resources><object id="1"><components><component objectid="12" p:path="/3D/Objects/grid.model"/></components></object></resources><build><item objectid="1"/></build></model>',
+})
+
+archive("structured-review.docx", {
+    "[Content_Types].xml": CONTENT,
+    "word/document.xml": '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Technical data</w:t></w:r></w:p><w:p><w:r><w:t>Torque</w:t><w:tab/><w:t>12 Nm</w:t><w:br/><w:t>Next</w:t></w:r></w:p></w:body></w:document>',
+})
+archive("headings-review.odt", {
+    "mimetype": "application/vnd.oasis.opendocument.text",
+    "content.xml": ODF.format('<office:text><text:h text:outline-level="1">Technical data</text:h><text:p>Fixture details</text:p></office:text>'),
+})
+with ZipFile(ROOT / "book.epub") as existing_book:
+    long_book = {entry.filename: existing_book.read(entry) for entry in existing_book.infolist()}
+long_book["book/chapter.xhtml"] = b"<html><body><h1>Chapter one</h1>" + "".join(
+    f"<p>Glossary term {index:04d} has its own paragraph and reference number.</p>"
+    for index in range(9000)
+).encode() + b"</body></html>"
+archive("large-chapter.epub", long_book)
+
+(ROOT / "two-hour-track.gpx").write_text(
+    '<gpx version="1.1"><wpt lat="45" lon="-120"/><trk><trkseg>' +
+    "".join(
+        f'<trkpt lat="{45 + index / 10000000:.7f}" lon="{-120 + index / 10000000:.7f}">'
+        f'<ele>{200 + index % 30}</ele><time>2030-01-02T{index // 3600:02d}:{index // 60 % 60:02d}:{index % 60:02d}Z</time></trkpt>'
+        for index in range(7201)
+    ) + "</trkseg></trk></gpx>"
+)

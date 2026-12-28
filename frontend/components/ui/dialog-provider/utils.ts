@@ -87,7 +87,7 @@ export type DialogParamsMap = {
     attachmentId: string;
     title?: string;
   };
-  [DialogID.ItemDocument]: { itemId: string; attachmentId: string; title: string; kind: PreviewFormat; mimeType?: string };
+  [DialogID.ItemDocument]: { itemId: string; attachmentId: string; title: string; kind: PreviewFormat; mimeType?: string; thumbnailSrc?: string; thumbnailId?: string };
   [DialogID.ItemVideo]: { itemId: string; attachmentId: string; title: string };
   [DialogID.ItemVideoUpload]: { category: AttachmentTypes; form?: symbol };
   [DialogID.CreateEntity]:

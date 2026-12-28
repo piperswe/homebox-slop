@@ -9,7 +9,13 @@ const utf16 = new TextDecoder("utf-16le");
 
 export function compoundFile(bytes: Uint8Array) {
   const file = CFB.read(bytes, { type: "array" });
-  const byName = new Map(file.FileIndex.map(entry => [entry.name, entry]));
+  const root = file.FullPaths[0] ?? "";
+  const byName = new Map(
+    file.FileIndex.filter((entry, index) => {
+      const path = file.FullPaths[index];
+      return entry.type === 2 && path === root + entry.name;
+    }).map(entry => [entry.name, entry])
+  );
   const stream = (name: string) => {
     const value = byName.get(name)?.content;
     if (!value) throw new Error("Required compound file stream is missing");
@@ -23,7 +29,7 @@ export function compoundFile(bytes: Uint8Array) {
         ? "ppt"
         : byName.has("__properties_version1.0")
           ? "msg"
-          : file.FullPaths.some(path => /\u4840/.test(path))
+          : [...byName.keys()].some(name => /\u4840/.test(name))
             ? "msi"
             : "binary";
   return { stream, format, names: [...byName.keys()].slice(0, MAX_ROWS) };
@@ -37,21 +43,24 @@ export function sheets(bytes: Uint8Array): DecodedPreview {
     bookVBA: false,
     bookFiles: false,
   });
-  let remainingRows = MAX_ROWS;
-  let remainingText = MAX_TEXT;
   let partial = workbook.SheetNames.length > MAX_PAGES;
-  const sections = workbook.SheetNames.slice(0, MAX_PAGES).map(title => {
+  const titles = workbook.SheetNames.slice(0, MAX_PAGES);
+  const rowsPerSheet = Math.min(MAX_ROWS, Math.floor(20_000 / Math.max(1, titles.length)));
+  const textPerSheet = Math.min(MAX_TEXT, Math.floor((4 * 1024 * 1024) / Math.max(1, titles.length)));
+  const sections = titles.map(title => {
     const sheet = workbook.Sheets[title]!;
     if (!sheet["!ref"]) return { title, rows: [] };
-    if (!remainingRows || !remainingText) {
-      partial = true;
-      return { title, rows: [] };
-    }
+    let remainingText = textPerSheet;
     const range = utils.decode_range(sheet["!ref"]);
-    partial ||= range.e.r - range.s.r + 1 > remainingRows || range.e.c - range.s.c >= 80 || Boolean(sheet["!fullref"]);
-    range.e.r = Math.min(range.e.r, range.s.r + remainingRows - 1);
+    partial ||= range.e.r - range.s.r + 1 > rowsPerSheet || range.e.c - range.s.c >= 80 || Boolean(sheet["!fullref"]);
+    range.e.r = Math.min(range.e.r, range.s.r + rowsPerSheet - 1);
     range.e.c = Math.min(range.e.c, range.s.c + 79);
-    const values = utils.sheet_to_json<unknown[]>(sheet, { header: 1, range, raw: false, defval: "" });
+    const values = utils.sheet_to_json<unknown[]>(sheet, {
+      header: 1,
+      range,
+      raw: false,
+      defval: "",
+    });
     const rows: string[][] = [];
     for (const row of values) {
       if (!remainingText) {
@@ -68,7 +77,6 @@ export function sheets(bytes: Uint8Array): DecodedPreview {
         })
       );
     }
-    remainingRows -= rows.length;
     return { title, rows };
   });
   return { format: "sheet", sections, partial };
@@ -171,7 +179,10 @@ export function legacyPresentation(bytes: Uint8Array): DecodedPreview {
       } else if (kind === 1006 && container) {
         const slide: string[] = [];
         walk(payload, stop, depth + 1, slide);
-        sections.push({ title: String(sections.length + 1), text: slide.join("\n") });
+        sections.push({
+          title: String(sections.length + 1),
+          text: slide.join("\n"),
+        });
       } else if (container) {
         walk(payload, stop, depth + 1, chunks);
       } else if (chunks && (kind === 4000 || kind === 4008) && characters < MAX_TEXT) {
@@ -194,30 +205,99 @@ export function legacyPresentation(bytes: Uint8Array): DecodedPreview {
       }))
     : sections;
   if (!ordered.length) throw new Error("No readable PowerPoint slides");
-  return { format: "ppt", sections: ordered, partial: ordered.length === MAX_PAGES || characters >= MAX_TEXT };
+  return {
+    format: "ppt",
+    sections: ordered,
+    partial: ordered.length === MAX_PAGES || characters >= MAX_TEXT,
+  };
+}
+
+function paragraphText(node: XMLNode, word: boolean): string {
+  if (["tab"].includes(node.name)) return "\t";
+  if (["br", "cr", "line-break"].includes(node.name)) return "\n";
+  if (node.name === "s" && !word) return " ".repeat(Math.min(2000, Number(node.attrs["text:c"]) || 1));
+  if (word && node.name === "t") return nodeText(node);
+  return node.children
+    .map(child => (typeof child === "string" ? (word ? "" : child) : paragraphText(child, word)))
+    .join("");
+}
+
+function* paragraphsIn(node: XMLNode): Generator<XMLNode> {
+  for (const child of elements(node)) {
+    if (child.name === "p" || child.name === "h") yield child;
+    else yield* paragraphsIn(child);
+  }
 }
 
 function paragraphs(node: XMLNode, word = false) {
   let text = "";
-  for (const paragraph of descendants(node, "p")) {
-    const content = word ? [...descendants(paragraph, "t")].map(nodeText).join("") : nodeText(paragraph);
-    text += content.slice(0, MAX_TEXT - text.length) + "\n";
+  for (const paragraph of paragraphsIn(node)) {
+    text += paragraphText(paragraph, word).slice(0, MAX_TEXT - text.length) + "\n";
     if (text.length >= MAX_TEXT) break;
   }
   return text.trimEnd();
 }
 
+function officeMarkup(root: XMLNode, word: boolean): { html: string; partial: boolean } {
+  const tags: Record<string, string> = {
+    p: "p",
+    h: "h2",
+    list: "ul",
+    "list-item": "li",
+    table: "table",
+    tbl: "table",
+    "table-row": "tr",
+    tr: "tr",
+    "table-cell": "td",
+    tc: "td",
+  };
+  let used = 0;
+  let blocks = 0;
+  let partial = false;
+  const escapes: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\n": "<br>", "\t": "&emsp;" };
+  function render(node: XMLNode): string {
+    if (++blocks > 20_000 || used >= MAX_TEXT) {
+      partial = true;
+      return "";
+    }
+    let tag = tags[node.name];
+    if (node.name === "p" && word) {
+      const props = elements(node, "pPr")[0];
+      const style = props && elements(props, "pStyle")[0]?.attrs["w:val"];
+      const level = style && /^heading([1-6])$/i.exec(style)?.[1];
+      if (level) tag = "h" + level;
+    }
+    let content: string;
+    if (node.name === "p" || node.name === "h") {
+      const text = paragraphText(node, word);
+      const limited = text.slice(0, MAX_TEXT - used);
+      used += limited.length;
+      partial ||= limited.length < text.length;
+      content = limited.replace(/[&<>\n\t]/g, char => escapes[char]!);
+    } else {
+      content = elements(node).map(render).join("");
+    }
+    return tag && content ? `<${tag}>${content}</${tag}>` : content;
+  }
+  return { html: render(root), partial };
+}
+
 export async function officeArchive(archive: PreviewArchive, format: string): Promise<DecodedPreview> {
   if (format === "docx" || format === "odt") {
     const root = parseXML(await archive.text(format === "docx" ? "word/document.xml" : "content.xml"));
-    return { format, sections: [{ title: format.toUpperCase(), text: paragraphs(root, format === "docx") }] };
+    const word = format === "docx";
+    const { html, partial } = officeMarkup(root, word);
+    return { format, sections: [{ title: format.toUpperCase(), text: paragraphs(root, word), html }], partial };
   }
   if (format === "odp") {
     const root = parseXML(await archive.text("content.xml"));
     const sections = [];
     for (const slide of descendants(root, "page")) {
       if (sections.length === MAX_PAGES) break;
-      sections.push({ title: slide.attrs["draw:name"] || String(sections.length + 1), text: paragraphs(slide) });
+      sections.push({
+        title: slide.attrs["draw:name"] || String(sections.length + 1),
+        text: paragraphs(slide),
+      });
     }
     return { format, sections, partial: sections.length === MAX_PAGES };
   }
@@ -234,7 +314,10 @@ export async function officeArchive(archive: PreviewArchive, format: string): Pr
     const target = targets.get(slide.attrs["r:id"]);
     if (!target || !/^(?:\/ppt\/)?slides\/[\w.-]+\.xml$/.test(target)) continue;
     const root = parseXML(await archive.text(target.startsWith("/") ? target.slice(1) : "ppt/" + target));
-    sections.push({ title: String(sections.length + 1), text: paragraphs(root, true) });
+    sections.push({
+      title: String(sections.length + 1),
+      text: paragraphs(root, true),
+    });
   }
   return { format, sections, partial: sections.length === MAX_PAGES };
 }

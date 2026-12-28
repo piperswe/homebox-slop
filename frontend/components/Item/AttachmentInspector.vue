@@ -10,8 +10,17 @@
     readAttachmentRange,
   } from "~/lib/attachments/preview-bytes";
   import { classifyZipDirectory, isoMediaType, zipDirectory } from "~/lib/attachments/preview-containers";
-  import { detectAttachmentSignature, type PreviewFormat } from "~/lib/attachments/preview-formats";
-  import { attachmentDecoderClient, attachmentPreviewLimits } from "~/lib/attachments/decoder-client";
+  import {
+    broadcomTrailerLengths,
+    detectAttachmentSignature,
+    isRaspberryPiRawJpeg,
+    type PreviewFormat,
+  } from "~/lib/attachments/preview-formats";
+  import {
+    attachmentDecoderClient,
+    PreviewDecoderUnavailable,
+    attachmentPreviewLimits,
+  } from "~/lib/attachments/decoder-client";
   import type { DecodedPreview } from "~/decoders/parsers/types";
 
   const props = defineProps<{
@@ -20,6 +29,8 @@
     mimeType?: string;
     kind: PreviewFormat;
     showPreview?: boolean;
+    autoRaster?: boolean;
+    thumbnailSrc?: string;
     open?: boolean;
   }>();
   const emit = defineEmits<{ detected: [format: PreviewFormat] }>();
@@ -36,6 +47,8 @@
   const busy = ref(false);
   const hashBusy = ref(false);
   const problem = ref(false);
+  const reloadNeeded = ref(false);
+  const imageFallback = ref(0);
   const infoProblem = ref(false);
   const hashed = ref("");
   const progress = ref(0);
@@ -73,6 +86,7 @@
     busy.value = false;
     hashBusy.value = false;
     problem.value = false;
+    reloadNeeded.value = false;
     infoProblem.value = false;
     hashed.value = "";
     progress.value = 0;
@@ -108,7 +122,10 @@
       type.value = prefix.mimeType;
       leading = prefix.bytes;
       dump(leading.subarray(0, HEX_WINDOW), 0);
-      const signature = detectAttachmentSignature(leading, prefix.total === leading.length ? leading : undefined);
+      const signature =
+        props.kind === "text"
+          ? undefined
+          : detectAttachmentSignature(leading, prefix.total === leading.length ? leading : undefined);
       let tail;
       if (
         prefix.total !== undefined &&
@@ -118,7 +135,27 @@
         tail = await readAttachmentRange(props.source, signal, ATTACHMENT_TAIL_BYTES);
         signal.throwIfAborted();
       }
-      if (signature === "zip-container") {
+      if (
+        signature === "image" &&
+        leading[0] === 0xff &&
+        leading[1] === 0xd8 &&
+        /raspberry pi|rp_(?:imx|ov|testc)|(?:imx477|ov5647)/i.test(new TextDecoder().decode(leading)) &&
+        prefix.total !== undefined
+      ) {
+        format = "image";
+        for (const length of broadcomTrailerLengths) {
+          const offset = prefix.total - length;
+          if (offset < 2) continue;
+          const marker =
+            offset + 4 <= leading.length
+              ? leading.subarray(offset, offset + 4)
+              : (await readAttachmentRange(props.source, signal, 4, offset)).bytes;
+          if (new TextDecoder().decode(marker) === "BRCM") {
+            format = "raw";
+            break;
+          }
+        }
+      } else if (signature === "zip-container") {
         const directory = await zipDirectory(props.source, signal, tail ?? prefix);
         if (directory) format = classifyZipDirectory(directory) ?? (props.kind === "binary" ? "zip" : props.kind);
         else format = "zip";
@@ -149,8 +186,15 @@
       if (!source) return;
       active.value = new AbortController();
       format = kind;
+      imageFallback.value = 0;
       if (props.showPreview || inspect.value || kind !== "binary") identifying = identify();
       else identifying = undefined;
+      if (props.autoRaster) {
+        const signal = active.value.signal;
+        void nextTick(() => {
+          if (!signal.aborted) void loadPreview();
+        });
+      }
     },
     { immediate: true, flush: "sync" }
   );
@@ -285,7 +329,9 @@
           : await readAttachment(props.source, signal, limits.input));
       signal.throwIfAborted();
       const signature = detectAttachmentSignature(bytes.subarray(0, ATTACHMENT_HEAD_BYTES), bytes.subarray(-512));
-      if (signature === "bmff") format = isoMediaType(bytes) ?? format;
+      if (props.kind === "text") format = "text";
+      else if (isRaspberryPiRawJpeg(bytes) || (props.kind === "raw" && signature === "image")) format = "raw";
+      else if (signature === "bmff") format = isoMediaType(bytes) ?? format;
       else if (signature === "zip-container") format = "zip";
       else if (signature === "cfb") {
         if (!["doc", "sheet", "ppt", "msg", "msi"].includes(format)) format = "doc";
@@ -304,8 +350,11 @@
       result.value = preview;
       page.value = next;
       detected.value = preview.format;
-    } catch {
-      if (!signal.aborted) problem.value = true;
+    } catch (error) {
+      if (!signal.aborted) {
+        problem.value = true;
+        reloadNeeded.value = error instanceof PreviewDecoderUnavailable;
+      }
     } finally {
       if (!signal.aborted) busy.value = false;
     }
@@ -315,7 +364,12 @@
 <template>
   <div class="min-h-0 overflow-auto px-1">
     <div class="flex flex-wrap gap-2">
-      <Button v-if="showPreview && !result && !mediaURL" variant="outline" :disabled="busy" @click="loadPreview()">
+      <Button
+        v-if="(showPreview || detected === 'raw') && !result && !mediaURL"
+        variant="outline"
+        :disabled="busy"
+        @click="loadPreview()"
+      >
         {{ $t(busy ? "components.item.attachment_preview.loading" : "components.item.attachment_preview.load") }}
       </Button>
       <Button variant="outline" :aria-expanded="inspect" @click="toggleInspect">
@@ -323,8 +377,19 @@
       </Button>
     </div>
     <p v-if="problem" role="status" class="my-2 text-sm">
-      {{ $t("components.item.attachment_preview.unavailable") }}
+      {{
+        $t(
+          reloadNeeded ? "components.item.attachment_preview.reload" : "components.item.attachment_preview.unavailable"
+        )
+      }}
     </p>
+    <img
+      v-if="autoRaster && !result && imageFallback < (thumbnailSrc ? 2 : 1)"
+      :src="imageFallback === 0 ? source : thumbnailSrc"
+      :alt="title"
+      class="mx-auto max-h-[55svh] max-w-full object-contain"
+      @error="imageFallback++"
+    />
     <div v-if="inspect" class="my-2 space-y-2 rounded border p-3 text-sm">
       <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
         <dt>{{ $t("components.item.attachment_preview.name") }}</dt>
@@ -335,10 +400,18 @@
         <dd>{{ detected?.toUpperCase() || "—" }}</dd>
         <dt>{{ $t("components.item.attachment_preview.size") }}</dt>
         <dd>
-          {{ size === undefined ? "—" : $t("components.item.attachment_preview.bytes", { bytes: formatted(size) }) }}
+          {{
+            size === undefined
+              ? "—"
+              : $t("components.item.attachment_preview.bytes", {
+                  bytes: formatted(size),
+                })
+          }}
         </dd>
       </dl>
-      <p v-if="infoProblem" role="status">{{ $t("components.item.attachment_preview.read_failed") }}</p>
+      <p v-if="infoProblem" role="status">
+        {{ $t("components.item.attachment_preview.read_failed") }}
+      </p>
       <div v-if="rows.length" class="space-y-1">
         <pre
           class="overflow-auto rounded bg-muted p-2 text-xs"
@@ -375,7 +448,11 @@
           $t("components.item.attachment_preview.hash")
         }}</Button>
         <p v-if="hashBusy" role="status">
-          {{ $t("components.item.attachment_preview.bytes", { bytes: formatted(progress) }) }}
+          {{
+            $t("components.item.attachment_preview.bytes", {
+              bytes: formatted(progress),
+            })
+          }}
         </p>
         <output v-if="hashed" class="block break-all font-mono">{{ hashed }}</output>
       </div>

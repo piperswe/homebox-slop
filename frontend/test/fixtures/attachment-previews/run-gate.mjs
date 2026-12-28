@@ -78,6 +78,84 @@ const cases = [
   ],
 ];
 
+cases.push(
+  [
+    "structured",
+    "msg",
+    "binary-html.msg",
+    result => {
+      const message = result.sections[0];
+      return (
+        message.html.includes("Binary HTML message") &&
+        message.rows.some(([label, value]) => label === "TO" && value === "reader@example.net") &&
+        message.rows.some(([label, value]) => label === "Date" && value.includes("2030"))
+      );
+    },
+  ],
+  [
+    "raw-512",
+    "raw",
+    "monochrome.dng",
+    result =>
+      result.rawPixels.firstPixel.every(channel => channel === result.rawPixels.first) &&
+      result.rawPixels.last > result.rawPixels.first,
+  ],
+  [
+    "raw-512",
+    "raw",
+    "rotated-linear.dng",
+    result =>
+      result.width === 48 &&
+      result.height === 64 &&
+      result.rawPixels.first !== result.rawPixels.last &&
+      Math.max(...result.rawPixels.firstPixel) - Math.min(...result.rawPixels.firstPixel) <= 2,
+    undefined,
+    3072,
+  ],
+  [
+    "raw-512",
+    "raw",
+    "raspberry-pi.jpg",
+    result =>
+      result.decoder.includes("rpi_load_raw8") &&
+      result.rawPixels.bytes === 640 * 480 * 3 &&
+      result.rawPixels.first !== result.rawPixels.last,
+  ],
+  [
+    "heif",
+    "heif",
+    "phone-48mp.heic",
+    result =>
+      result.image.width * result.image.height <= 10e6 &&
+      result.image.width > 3500 &&
+      result.image.first[0] < result.image.last[0],
+    undefined,
+    10e6,
+  ],
+  ["structured", "3mf", "slicer-components.3mf", result => result.mesh.indices === 152550],
+  [
+    "structured",
+    "gpx",
+    "two-hour-track.gpx",
+    result => result.paths[0].points.length === 7201 && result.paths[1].points.length === 1,
+  ],
+  [
+    "structured",
+    "docx",
+    "structured-review.docx",
+    result =>
+      result.sections[0].text.includes("Torque\t12 Nm\nNext") &&
+      result.sections[0].html.includes("<h1>Technical data</h1>"),
+  ],
+  ["structured", "odt", "headings-review.odt", result => result.sections[0].html.includes("<h2>Technical data</h2>")],
+  [
+    "structured",
+    "epub",
+    "large-chapter.epub",
+    result => result.partial && result.sections[0].html.includes("Chapter one"),
+  ]
+);
+
 const textCases = [
   [
     "markdown",
@@ -109,6 +187,33 @@ const textCases = [
   ["text", "app.log", result => result.sections[0].text.includes("INFO test fixture"), "INFO test fixture\n"],
 ];
 cases.push(...textCases.map(([format, name, verify, source]) => ["structured", format, name, verify, source]));
+cases.push(
+  [
+    "structured",
+    "yaml",
+    "multi-document.yaml",
+    result => result.format === "text" && result.sections[0].text.includes("second: visible"),
+    "first: visible\n---\nsecond: visible\n",
+    undefined,
+    "text",
+  ],
+  [
+    "structured",
+    "json",
+    "oversized.json",
+    result => result.format === "text" && result.partial && result.sections[0].text.startsWith('{"fixture"'),
+    JSON.stringify({ fixture: "original line ".repeat(50000) }),
+    undefined,
+    "text",
+  ],
+  [
+    "structured",
+    "text",
+    "literal-svg.txt",
+    result => result.sections[0].text.startsWith("<svg"),
+    '<svg xmlns="http://www.w3.org/2000/svg"><text>Literal text</text></svg>',
+  ]
+);
 
 let failure = false;
 await withDecoderBrowser(base.href, async inspect => {
@@ -125,7 +230,7 @@ await withDecoderBrowser(base.href, async inspect => {
   });
   console.log("PASS worker CSP");
 
-  for (const [key, format, fixture, verify, source] of cases) {
+  for (const [key, format, fixture, verify, source, maxPixels = 24e6, resultFormat = format] of cases) {
     try {
       const { worker, wasm } = manifest[key];
       const input = (
@@ -136,14 +241,18 @@ await withDecoderBrowser(base.href, async inspect => {
         {
           format,
           input,
-          limits: { pixels: 24e6, expansion: 128 * 1024 ** 2, triangles: 2e6 },
-          maxPixels: 24e6,
+          limits: {
+            pixels: maxPixels,
+            expansion: maxPixels === 10e6 ? 48 * 1024 ** 2 : 128 * 1024 ** 2,
+            triangles: 2e6,
+          },
+          maxPixels,
           memoryMiB: 512,
         },
         wasm
       );
       assert.equal(result.error, undefined);
-      if (format !== "raw") assert.equal(result.format, format);
+      if (format !== "raw") assert.equal(result.format, resultFormat);
       assert.ok(verify(result), `Unexpected preview output: ${JSON.stringify(result).slice(0, 200)}`);
       console.log(`PASS ${fixture}`);
     } catch (error) {

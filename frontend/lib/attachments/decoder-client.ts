@@ -9,7 +9,14 @@ export function attachmentPreviewLimits(
 ): PreviewLimits & { input: number; memory: number; timeout: number } {
   const mib = 1024 * 1024;
   return compact
-    ? { input: 48 * mib, expansion: 48 * mib, memory: 256, pixels: 10_000_000, triangles: 500_000, timeout: 10_000 }
+    ? {
+        input: 48 * mib,
+        expansion: 48 * mib,
+        memory: 256,
+        pixels: 10_000_000,
+        triangles: 500_000,
+        timeout: 10_000,
+      }
     : {
         input: 128 * mib,
         expansion: 128 * mib,
@@ -34,11 +41,17 @@ type RawResult = {
 
 const assetPattern = /^[\w-]+\.[a-f0-9]{20}\.(?:js|wasm)$/;
 
+export class PreviewDecoderUnavailable extends Error {}
+
 async function assetFetch(url: URL, signal: AbortSignal, mime: string) {
-  const response = await fetch(url, { redirect: "error", signal, credentials: "same-origin" });
+  const response = await fetch(url, {
+    redirect: "error",
+    signal,
+    credentials: "same-origin",
+  });
   if (!response.ok || response.headers.get("Content-Type")?.split(";")[0] !== mime) {
     await response.body?.cancel();
-    throw new Error("A packaged preview decoder is unavailable");
+    throw new PreviewDecoderUnavailable();
   }
   return response;
 }
@@ -60,7 +73,7 @@ export function attachmentDecoderClient(appBase: string, limits: Limits, signal:
       !script.endsWith(".js") ||
       (module && (!assetPattern.test(module) || !module.endsWith(".wasm")))
     ) {
-      throw new Error("Packaged preview decoder is unavailable");
+      throw new PreviewDecoderUnavailable();
     }
     let wasm: ArrayBuffer | undefined;
     if (module) {
@@ -73,10 +86,20 @@ export function attachmentDecoderClient(appBase: string, limits: Limits, signal:
       wasm = (await binaries.get(module))?.slice(0);
     }
     const buffer = Uint8Array.from(input).buffer;
-    const message = { input: buffer, wasm, format, limits, page, maxPixels: limits.pixels, memoryMiB: limits.memory };
+    const message = {
+      input: buffer,
+      wasm,
+      format,
+      limits,
+      page,
+      maxPixels: limits.pixels,
+      memoryMiB: limits.memory,
+    };
     const transfers = wasm ? [buffer, wasm] : [buffer];
     signal.throwIfAborted();
-    const worker = new Worker(new URL(script, root), { name: "HomeBox attachment preview" });
+    const worker = new Worker(new URL(script, root), {
+      name: "HomeBox attachment preview",
+    });
     let cleanup = () => {};
     try {
       return await new Promise<Result>((resolve, reject) => {
@@ -91,7 +114,7 @@ export function attachmentDecoderClient(appBase: string, limits: Limits, signal:
           if (typeof data?.error === "string") reject(new Error(data.error));
           else resolve(data);
         };
-        worker.onerror = () => reject(new Error("Attachment preview decoder failed"));
+        worker.onerror = () => reject(new PreviewDecoderUnavailable());
         worker.onmessageerror = () => reject(new Error("Attachment preview result was invalid"));
         worker.postMessage(message, transfers);
       });
@@ -136,7 +159,16 @@ export function attachmentDecoderClient(appBase: string, limits: Limits, signal:
     }
     if (format === "tiff" || format === "heif" || format === "avif" || format === "jxl")
       return await invoke(format, format, input, page);
-    if (format === "dwg" || format === "dxf") return await invoke(`dwg-${limits.memory}`, format, input);
+    if (format === "dwg") return await invoke(`dwg-${limits.memory}`, format, input);
+    if (format === "dxf") {
+      try {
+        if (input.subarray(0, 22).includes(0)) return await invoke(`dwg-${limits.memory}`, format, input);
+        return await invoke("structured", format, input);
+      } catch (error) {
+        if (signal.aborted || input.subarray(0, 22).includes(0)) throw error;
+        return await invoke(`dwg-${limits.memory}`, format, input);
+      }
+    }
     if (format === "step" || format === "iges") return await invoke(`occt-${limits.memory}`, format, input);
     return await invoke("structured", format, input);
   }

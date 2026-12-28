@@ -27,7 +27,7 @@ interface RasterRequest {
 }
 
 async function decode({ format, input, wasm, limits, page = 0 }: RasterRequest) {
-  const maxDecodePixels = Math.min(48_000_000, Math.floor(limits.expansion / 4));
+  const maxDecodePixels = format === "tiff" ? Math.floor(limits.expansion / 4) : 50_000_000;
   let source: PixelImage;
   let pages = 1;
   if (format === "tiff") {
@@ -39,7 +39,11 @@ async function decode({ format, input, wasm, limits, page = 0 }: RasterRequest) 
       height = Number(directory.t257?.[0]);
     checkDimensions(width, height, maxDecodePixels);
     UTIF.decodeImage(input, directory);
-    source = { width, height, rgba: new Uint8ClampedArray(UTIF.toRGBA8(directory)) };
+    source = {
+      width,
+      height,
+      rgba: new Uint8ClampedArray(UTIF.toRGBA8(directory)),
+    };
   } else {
     if (!wasm) throw new Error("The image decoder is unavailable");
     if (format === "heif") {
@@ -71,7 +75,11 @@ async function decode({ format, input, wasm, limits, page = 0 }: RasterRequest) 
       await init(await WebAssembly.compile(wasm));
       const image = await decode(input);
       if (!image) throw new Error("Image decoding failed");
-      source = { width: image.width, height: image.height, rgba: new Uint8ClampedArray(image.data) };
+      source = {
+        width: image.width,
+        height: image.height,
+        rgba: new Uint8ClampedArray(image.data),
+      };
     }
   }
 

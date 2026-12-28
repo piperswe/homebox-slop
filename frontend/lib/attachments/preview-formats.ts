@@ -124,6 +124,7 @@ export function initialAttachmentFormat(attachment: { title?: string; mimeType?:
       "image/png",
       "image/apng",
       "image/jpeg",
+      "image/jpg",
       "image/pjpeg",
       "image/gif",
       "image/webp",
@@ -300,4 +301,18 @@ export function isOrdinaryTiff(bytes: Uint8Array): boolean {
     ifds.push(view.getUint32(end, little));
   }
   return seen.size > 0;
+}
+
+// Raspberry Pi JPEG+RAW files have a Broadcom trailer at a sensor-specific
+// offset from EOF. Checking those offsets avoids treating ordinary JPEGs as RAW.
+export const broadcomTrailerLengths = [
+  3375104, 4751360, 18711040, 1015808, 10270208, 2678784, 2628608, 1963008, 1233920, 445440, 6404096, 2717696, 1625600,
+];
+
+export function isRaspberryPiRawJpeg(bytes: Uint8Array): boolean {
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return false;
+  return broadcomTrailerLengths.some(
+    length =>
+      bytes.length > length + 2 && ascii(bytes.subarray(bytes.length - length, bytes.length - length + 4)) === "BRCM"
+  );
 }

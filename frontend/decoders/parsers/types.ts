@@ -10,6 +10,7 @@ export interface PreviewPath {
   points: [number, number][];
   layer?: string;
   closed?: boolean;
+  label?: string;
 }
 
 export interface DecodedPreview {

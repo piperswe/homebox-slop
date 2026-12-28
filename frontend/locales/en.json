@@ -372,6 +372,7 @@
         "next": "Next",
         "hash": "Compute SHA-256 for the whole file",
         "read_failed": "File information could not be read.",
+        "reload": "The preview decoder could not load. Reload HomeBox and try again.",
         "unavailable": "This preview is unavailable. The file may be unsupported, encrypted, incomplete, or above the preview limits.",
         "partial": "This preview shows a subset of the file.",
         "section": "Section",

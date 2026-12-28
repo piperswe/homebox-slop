@@ -19,7 +19,9 @@ export function decodeText(bytes: Uint8Array) {
       : bytes[0] === 0xfe && bytes[1] === 0xff
         ? new TextDecoder("utf-16be")
         : utf8;
-  return encoding.decode(bytes.subarray(0, MAX_TEXT), { stream: bytes.length > MAX_TEXT });
+  return encoding.decode(bytes.subarray(0, MAX_TEXT), {
+    stream: bytes.length > MAX_TEXT,
+  });
 }
 
 function textResult(format: string, text: string, partial = false): DecodedPreview {
@@ -43,11 +45,20 @@ function jsonText(value: unknown) {
 }
 
 export function structured(format: string, bytes: Uint8Array): DecodedPreview {
+  if (format === "gpx" || format === "kml") {
+    if (bytes.length > 8 * 1024 * 1024) throw new Error("Route exceeds the preview limit");
+    return mapTrack(format, parseXML(utf8.decode(bytes)));
+  }
   const text = decodeText(bytes);
   if (format === "markdown" || format === "html") {
     return {
       format,
-      sections: [{ title: format.toUpperCase(), html: format === "markdown" ? markdown.render(text) : text }],
+      sections: [
+        {
+          title: format.toUpperCase(),
+          html: format === "markdown" ? markdown.render(text) : text,
+        },
+      ],
       partial: bytes.length > MAX_TEXT,
     };
   }
@@ -77,13 +88,16 @@ export function structured(format: string, bytes: Uint8Array): DecodedPreview {
         rows++;
       }
     }
-    return { format, sections, partial: rows === MAX_ROWS || sections.length === MAX_PAGES };
+    return {
+      format,
+      sections,
+      partial: rows === MAX_ROWS || sections.length === MAX_PAGES,
+    };
   }
   if (format === "ics" || format === "vcf") {
     const lines = format === "ics" ? calendar(text) : contacts(text);
     return { format, sections: lines, partial: lines.length === MAX_PAGES };
   }
-  if (format === "gpx" || format === "kml") return mapTrack(format, parseXML(text));
   if (format === "plist") {
     const value = text.startsWith("bplist00") ? binaryPlist(bytes) : xmlPlist(elements(parseXML(text))[0]!);
     return textResult(format, jsonText(value));
@@ -175,7 +189,10 @@ function contacts(text: string): PreviewSection[] {
           : [];
       })
       .slice(0, MAX_ROWS);
-    return { title: rows.find(row => row[0] === "FN")?.[1] ?? String(index + 1), rows };
+    return {
+      title: rows.find(row => row[0] === "FN")?.[1] ?? String(index + 1),
+      rows,
+    };
   });
 }
 
@@ -302,7 +319,10 @@ function binaryPlist(bytes: Uint8Array) {
 
 export async function mail(format: "eml" | "msg", bytes: Uint8Array<ArrayBuffer>): Promise<DecodedPreview> {
   if (format === "eml") {
-    const email = await new PostalMime({ maxNestingDepth: 32, maxHeadersSize: 65536 }).parse(bytes);
+    const email = await new PostalMime({
+      maxNestingDepth: 32,
+      maxHeadersSize: 65536,
+    }).parse(bytes);
     return {
       format,
       sections: [
@@ -331,6 +351,25 @@ export async function mail(format: "eml" | "msg", bytes: Uint8Array<ArrayBuffer>
   const Reader = typeof MsgReader === "function" ? MsgReader : (Reflect.get(MsgReader, "default") as typeof MsgReader);
   const message = new Reader(bytes.buffer).getFileData();
   if (message.error) throw new Error(message.error);
+  const date = message.clientSubmitTime ?? message.messageDeliveryTime;
+  const recipients = (message.recipients ?? [])
+    .slice(0, 50)
+    .map(recipient => [
+      (recipient.recipType ?? "to").toUpperCase(),
+      recipient.smtpAddress ?? recipient.email ?? recipient.name ?? "",
+    ]);
+  let html = message.bodyHtml;
+  if (!html && message.html) {
+    const encodings: Record<number, string> = {
+      932: "shift_jis",
+      1250: "windows-1250",
+      1251: "windows-1251",
+      1252: "windows-1252",
+    };
+    html = new TextDecoder(encodings[message.internetCodepage ?? 65001] ?? "utf-8").decode(
+      message.html.subarray(0, MAX_TEXT)
+    );
+  }
   return {
     format,
     sections: [
@@ -338,12 +377,14 @@ export async function mail(format: "eml" | "msg", bytes: Uint8Array<ArrayBuffer>
         title: message.subject ?? "MSG",
         rows: [
           ["From", message.senderEmail ?? message.senderName ?? ""],
+          ...recipients,
+          ...(date ? [["Date", date]] : []),
           ...(message.attachments ?? [])
             .slice(0, 50)
             .map(part => ["Attachment", part.fileName ?? part.fileNameShort ?? ""]),
         ],
         text: message.body?.slice(0, MAX_TEXT),
-        html: message.bodyHtml?.slice(0, MAX_TEXT),
+        html: html?.slice(0, MAX_TEXT),
       },
     ],
   };
@@ -357,6 +398,7 @@ export async function ebook(archive: PreviewArchive): Promise<DecodedPreview> {
   const files = new Map([...descendants(root, "item")].map(item => [item.attrs.id, item.attrs.href]));
   const base = new URL(book, "https://epub.invalid/");
   let size = 0;
+  let partial = false;
   const sections: PreviewSection[] = [];
   for (const chapter of descendants(root, "itemref")) {
     if (sections.length === MAX_PAGES || size > MAX_TEXT * 4) break;
@@ -364,9 +406,21 @@ export async function ebook(archive: PreviewArchive): Promise<DecodedPreview> {
     if (!href) continue;
     const url = new URL(href, base);
     if (url.origin !== base.origin) continue;
-    const html = await archive.text(decodeURIComponent(url.pathname.slice(1)), MAX_TEXT);
+    const path = decodeURIComponent(url.pathname.slice(1));
+    const entry = archive.entries.find(candidate => candidate.filename === path);
+    if (!entry || entry.uncompressedSize > 8 * 1024 * 1024) {
+      partial = true;
+      continue;
+    }
+    const content = await archive.text(path);
+    const html = content.slice(0, MAX_TEXT);
+    partial ||= content.length > html.length;
     size += html.length;
     sections.push({ title: String(sections.length + 1), html });
   }
-  return { format: "epub", sections, partial: sections.length === MAX_PAGES || size > MAX_TEXT * 4 };
+  return {
+    format: "epub",
+    sections,
+    partial: partial || sections.length === MAX_PAGES || size > MAX_TEXT * 4,
+  };
 }

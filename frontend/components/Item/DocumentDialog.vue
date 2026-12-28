@@ -52,6 +52,9 @@
       selected.kind = params.kind;
       detected.value = params.kind;
       selected.mimeType = params.mimeType;
+      selected.thumbnailSrc =
+        params.thumbnailSrc ??
+        (params.thumbnailId ? api.authURL(`/entities/${params.itemId}/attachments/${params.thumbnailId}`) : undefined);
       selected.src = api.authURL(`/entities/${params.itemId}/attachments/${params.attachmentId}`);
     });
 
@@ -108,6 +111,8 @@
         :title="selected.title"
         :kind="selected.kind"
         :mime-type="selected.mimeType"
+        :thumbnail-src="selected.thumbnailSrc"
+        :auto-raster="['heif', 'avif', 'jxl'].includes(selected.kind)"
         :show-preview="!nativePreview"
         :open="selected.kind === 'binary'"
         @detected="detected = $event"

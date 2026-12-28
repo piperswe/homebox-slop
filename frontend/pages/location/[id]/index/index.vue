@@ -174,6 +174,7 @@
           title: img.title,
           mimeType: img.originalType,
           kind,
+          thumbnailSrc: img.thumbnailSrc,
         },
       });
       return;

@@ -286,3 +286,67 @@ test("decodes hard format fixtures with the production worker policy", async ({ 
   expect(stdout).toContain("PASS circle-2018.dwg");
   expect(stdout).toContain("PASS basic_test_ppt_file.ppt");
 });
+
+test("shows a native AVIF immediately, then handles stale decoder assets", async ({ page, request, browserName }) => {
+  test.skip(browserName !== "chromium", "Checks native AVIF decoding before the worker runs");
+  const fixture = await createFixture(request);
+  await fixture.upload(
+    fixture.itemId,
+    "scan.avif",
+    "photo",
+    await readFile(fixtureFile("gradient.avif")),
+    "image/avif"
+  );
+  await setSessionCookies(page, fixture.session);
+  let release!: () => void;
+  const deferred = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  await page.route(/\/attachment-decoders\/avif\.[a-f\d]+\.wasm$/, async route => {
+    await deferred;
+    await route.fulfill({ status: 404, contentType: "text/plain", body: "Missing decoder" });
+  });
+  try {
+    await page.goto(`/item/${fixture.itemId}`);
+    await page.getByRole("button", { name: "scan.avif", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    const image = dialog.getByRole("img", { name: "scan.avif" });
+    await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(64);
+    release();
+    await expect(dialog.getByText("The preview decoder could not load. Reload HomeBox and try again.")).toBeVisible();
+    await expect(image).toBeVisible();
+  } finally {
+    release();
+  }
+});
+
+test("preserves literal text and renders a long GPX track without an oversized waypoint", async ({ page, request }) => {
+  const fixture = await createFixture(request);
+  const literal = "MZ-80 notes <svg>this is plain text</svg>";
+  await fixture.upload(fixture.itemId, "notes.txt", "manual", Buffer.from(literal), "text/plain");
+  await fixture.upload(
+    fixture.itemId,
+    "two-hour-track.gpx",
+    "attachment",
+    await readFile(fixtureFile("two-hour-track.gpx")),
+    "application/gpx+xml"
+  );
+  await fixture.upload(
+    fixture.itemId, "raspberry-pi.jpg", "manual", await readFile(fixtureFile("raspberry-pi.jpg")), "image/jpeg"
+  );
+  await setSessionCookies(page, fixture.session);
+  await page.goto(`/item/${fixture.itemId}`);
+  let dialog = await openRow(page, "notes.txt", "View text file");
+  await expect(dialog.getByText(literal)).toBeVisible();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  dialog = await openRow(page, "two-hour-track.gpx", "View attachment");
+  await dialog.getByRole("button", { name: "Load preview" }).click();
+  const map = dialog.locator('svg[role="img"]');
+  await expect(map.locator("polyline")).toBeVisible();
+  await expect(map.locator("path")).toHaveAttribute("vector-effect", "non-scaling-stroke");
+  await expect(map.locator("path")).toHaveAttribute("stroke-width", "6");
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  dialog = await openRow(page, "raspberry-pi.jpg", "View Image");
+  await dialog.getByRole("button", { name: "Load preview" }).click();
+  await expect(dialog.getByText("rpi_load_raw8()")).toBeVisible();
+});

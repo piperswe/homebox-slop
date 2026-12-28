@@ -54,7 +54,13 @@ export async function withDecoderBrowser(baseURL, run) {
                   };
                 }
                 if (data.rgb) {
-                  data.rawPixels = { bytes: data.rgb.length, first: data.rgb[0], last: data.rgb.at(-1) };
+                  data.rawPixels = {
+                    bytes: data.rgb.length,
+                    first: data.rgb[0],
+                    last: data.rgb.at(-1),
+                    firstPixel: [...data.rgb.slice(0, 3)],
+                    lastPixel: [...data.rgb.slice(-3)],
+                  };
                   delete data.rgb;
                 }
                 if (data.mesh)

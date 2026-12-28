@@ -3,7 +3,8 @@ import { STLLoader } from "three/addons/loaders/STLLoader.js";
 import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
 import type { PreviewArchive } from "./archive";
 import type { DecodedPreview } from "./types";
-import { descendants, elements, parseXML } from "./xml";
+import { descendants, parseXML } from "./xml";
+import { SaxesParser } from "saxes";
 
 type MeshData = NonNullable<DecodedPreview["mesh"]>;
 
@@ -65,10 +66,75 @@ export function loadTriangleFile(format: "obj" | "stl", bytes: Uint8Array<ArrayB
 }
 
 export async function manufacturingModel(archive: PreviewArchive, limit: number): Promise<DecodedPreview> {
-  const source = archive.entries.find(entry => /^3D\/.+\.model$/i.test(entry.filename));
-  if (!source) throw new Error("3MF model file is missing");
-  const root = parseXML(await archive.text(source.filename));
-  const objects = new Map([...descendants(root, "object")].map(object => [object.attrs.id, object]));
+  type Attributes = Record<string, string>;
+  type ModelObject = { vertices: number[]; faces: number[]; components: Attributes[] };
+  type Model = { objects: Map<string, ModelObject>; items: Attributes[] };
+  const models = new Map<string, Model>();
+  const origin = "https://3mf.invalid";
+  function resolveModel(reference: string, containing = "") {
+    const url = new URL(reference, origin + "/" + containing);
+    if (url.origin !== origin || url.search || url.hash || !/^\/3D\/.+\.model$/i.test(url.pathname))
+      throw new Error("Invalid 3MF model path");
+    return decodeURIComponent(url.pathname.slice(1));
+  }
+  const relationshipEntry = archive.entries.find(entry => entry.filename === "_rels/.rels");
+  const relationship = relationshipEntry
+    ? [...descendants(parseXML(await archive.text(relationshipEntry.filename)), "Relationship")].find(
+        node => node.attrs.TargetMode !== "External" && /\/3dmodel$/i.test(node.attrs.Type ?? "")
+      )
+    : undefined;
+  const directModels = archive.entries.filter(entry => /^3D\/[^/]+\.model$/i.test(entry.filename));
+  const rootPath = relationship?.attrs.Target
+    ? resolveModel(relationship.attrs.Target)
+    : directModels.length === 1
+      ? directModels[0]?.filename
+      : undefined;
+  if (!rootPath) throw new Error("3MF root model is missing");
+  let sourceTriangles = 0;
+  let sourceVertices = 0;
+
+  async function readModel(path: string): Promise<Model> {
+    const cached = models.get(path);
+    if (cached) return cached;
+    const model: Model = { objects: new Map(), items: [] };
+    let object: ModelObject | undefined;
+    const stack: string[] = [];
+    const parser = new SaxesParser({ xmlns: false });
+    parser.on("doctype", () => {
+      throw new Error("3MF document types are unsupported");
+    });
+    parser.on("opentag", ({ name: qualified, attributes }) => {
+      const name = qualified.split(":").pop()!;
+      const parent = stack.at(-1);
+      if (stack.length >= 64) throw new Error("3MF nesting exceeds the preview limits");
+      stack.push(name);
+      if (name === "object" && parent === "resources") {
+        if (!attributes.id || model.objects.has(attributes.id) || model.objects.size >= 5000)
+          throw new Error("Invalid 3MF object");
+        object = { vertices: [], faces: [], components: [] };
+        model.objects.set(attributes.id, object);
+      } else if (object && name === "vertex" && parent === "vertices") {
+        if (++sourceVertices > limit * 3) throw new Error("3MF vertex limit exceeded");
+        object.vertices.push(Number(attributes.x), Number(attributes.y), Number(attributes.z));
+      } else if (object && name === "triangle" && parent === "triangles") {
+        if (++sourceTriangles > limit) throw new Error("3MF triangle limit exceeded");
+        object.faces.push(Number(attributes.v1), Number(attributes.v2), Number(attributes.v3));
+      } else if (object && name === "component" && parent === "components") {
+        if (object.components.length >= 5000) throw new Error("3MF component limit exceeded");
+        object.components.push(attributes);
+      } else if (name === "item" && parent === "build") {
+        if (model.items.length >= 5000) throw new Error("3MF item limit exceeded");
+        model.items.push(attributes);
+      }
+    });
+    parser.on("closetag", () => {
+      if (stack.pop() === "object") object = undefined;
+    });
+    parser.write(await archive.text(path, 96 * 1024 * 1024)).close();
+    models.set(path, model);
+    return model;
+  }
+  const root = await readModel(rootPath);
   const meshes: { vertices: ArrayLike<number>; faces?: ArrayLike<number> }[] = [];
   let triangles = 0;
 
@@ -97,32 +163,29 @@ export async function manufacturingModel(archive: PreviewArchive, limit: number)
   }
 
   let instances = 0;
-  function instance(id: string | undefined, matrix: Matrix4, depth: number) {
+  async function instance(path: string, id: string | undefined, matrix: Matrix4, depth: number) {
     if (depth > 32 || ++instances > 5000) throw new Error("3MF instance limit exceeded");
-    const object = objects.get(id);
+    const object = (await readModel(path)).objects.get(id ?? "");
     if (!object) throw new Error("3MF object is missing");
-    const mesh = elements(object, "mesh")[0];
-    if (mesh) {
-      const vertices = [];
-      for (const vertex of descendants(mesh, "vertex")) {
-        const point = new Vector3(Number(vertex.attrs.x), Number(vertex.attrs.y), Number(vertex.attrs.z)).applyMatrix4(
-          matrix
-        );
-        vertices.push(point.x, point.y, point.z);
+    if (object.faces.length) {
+      triangles += object.faces.length / 3;
+      if (triangles > limit) throw new Error("3MF triangle limit exceeded");
+      const vertices = new Float32Array(object.vertices.length);
+      const point = new Vector3();
+      for (let index = 0; index < vertices.length; index += 3) {
+        point.fromArray(object.vertices, index).applyMatrix4(matrix);
+        point.toArray(vertices, index);
       }
-      const faces = [];
-      for (const entry of descendants(mesh, "triangle")) {
-        if (++triangles > limit) throw new Error("3MF triangle limit exceeded");
-        faces.push(Number(entry.attrs.v1), Number(entry.attrs.v2), Number(entry.attrs.v3));
-      }
-      meshes.push({ vertices, faces });
+      meshes.push({ vertices, faces: object.faces });
     }
-    for (const component of descendants(object, "component")) {
-      instance(component.attrs.objectid, matrix.clone().multiply(transform(component.attrs.transform)), depth + 1);
+    for (const component of object.components) {
+      const reference = Object.entries(component).find(([key]) => key.endsWith(":path"))?.[1];
+      const target = reference ? resolveModel(reference, path) : path;
+      await instance(target, component.objectid, matrix.clone().multiply(transform(component.transform)), depth + 1);
     }
   }
 
-  for (const item of descendants(root, "item")) instance(item.attrs.objectid, transform(item.attrs.transform), 0);
+  for (const item of root.items) await instance(rootPath, item.objectid, transform(item.transform), 0);
   return { format: "3mf", mesh: combine(meshes, limit), partial: true };
 }
 

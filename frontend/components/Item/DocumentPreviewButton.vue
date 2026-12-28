@@ -41,7 +41,9 @@
     } else if (kind.value === "video") {
       openDialog(DialogID.ItemVideo, { params: target });
     } else {
-      openDialog(DialogID.ItemDocument, { params: { ...target, kind: kind.value, mimeType } });
+      openDialog(DialogID.ItemDocument, {
+        params: { ...target, kind: kind.value, mimeType, thumbnailId: thumbnail?.id },
+      });
     }
   }
 </script>

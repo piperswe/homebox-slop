@@ -12,6 +12,7 @@ async function decode(
   hint: PreviewFormat,
   limits: PreviewLimits
 ): Promise<DecodedPreview> {
+  if (hint === "text") return structured(hint, bytes);
   const detected = detectAttachmentSignature(bytes.subarray(0, 65536), bytes.subarray(-512));
   if (detected === "zip-container") {
     const archive = await openArchive(bytes, limits.expansion);
@@ -44,7 +45,10 @@ async function decode(
           return (symbols[code % 64] ?? "") + (code < 0x1000 ? (symbols[code >> 6] ?? "") : "");
         }),
       ]);
-      return { format: "msi", sections: [{ title: "Windows Installer", columns: ["Table or stream"], rows }] };
+      return {
+        format: "msi",
+        sections: [{ title: "Windows Installer", columns: ["Table or stream"], rows }],
+      };
     }
     throw new Error("Compound file preview is unavailable");
   }
@@ -64,7 +68,12 @@ async function decode(
       format
     )
   ) {
-    return structured(format, bytes);
+    try {
+      return structured(format, bytes);
+    } catch (error) {
+      if (!["json", "yaml", "toml", "ini"].includes(format)) throw error;
+      return structured("text", bytes);
+    }
   }
   const text = ["pcb", "schematic", "gerber", "drill", "dxf"].includes(format)
     ? new TextDecoder().decode(bytes)
@@ -78,7 +87,11 @@ async function decode(
 
 self.onmessage = async ({
   data,
-}: MessageEvent<{ input: ArrayBuffer; format: PreviewFormat; limits: PreviewLimits }>) => {
+}: MessageEvent<{
+  input: ArrayBuffer;
+  format: PreviewFormat;
+  limits: PreviewLimits;
+}>) => {
   try {
     const result = await decode(new Uint8Array(data.input), data.format, data.limits);
     const transfer = result.mesh

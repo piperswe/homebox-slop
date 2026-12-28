@@ -1,0 +1,145 @@
+import { describe, expect, it } from "vitest";
+import { CFB, utils, write } from "xlsx";
+import { dxf, excellon, gerber, kicad } from "../../decoders/parsers/drawing";
+import { compoundFile, sheets } from "../../decoders/parsers/office";
+import { initialAttachmentFormat, isRaspberryPiRawJpeg } from "./preview-formats";
+
+describe("attachment preview regressions", () => {
+  it("identifies the image/jpg alias without a filename extension", () => {
+    expect(initialAttachmentFormat({ title: "Scan", mimeType: "image/jpg" })).toBe("image");
+  });
+
+  it("distinguishes a Broadcom trailer at a known offset from ordinary JPEG contents", () => {
+    const jpeg = new Uint8Array(445_450);
+    jpeg.set([0xff, 0xd8]);
+    jpeg.set(new TextEncoder().encode("BRCM"), 12);
+    expect(isRaspberryPiRawJpeg(jpeg)).toBe(false);
+    jpeg.copyWithin(10, 12, 16);
+    expect(isRaspberryPiRawJpeg(jpeg)).toBe(true);
+  });
+
+  it("ignores Gerber attribute values that resemble coordinates or aperture changes", () => {
+    const source = [
+      "%FSLAX24Y24*%",
+      "%MOMM*%",
+      "%ADD10C,0.4*%",
+      "%ADD11C,0.8*%",
+      "D11*",
+      "%TO.P,Y1,2*%",
+      "%TO.N,NetD10*%",
+      "X010000Y020000D03*",
+      "M02*",
+    ].join("\n");
+    const result = gerber(source);
+    expect(result.paths).toHaveLength(1);
+    expect(result.paths?.[0]?.points[0]).toEqual([1.4, 2]);
+  });
+
+  it("keeps Excellon drill diameters separate from the LZ coordinate format", () => {
+    const result = excellon("M48\nINCH,LZ,00.0000\nT1C0.0320\n%\nT1\nX01Y02\nM30");
+    const first = result.paths?.[0]?.points[0];
+    expect(first?.[0]).toBeCloseTo(25.4 + (0.032 * 25.4) / 2);
+    expect(first?.[1]).toBeCloseTo(50.8);
+  });
+
+  it("renders R12 bulges and a quadratic spline in a DXF without a header", () => {
+    const source = [
+      "0",
+      "SECTION",
+      "2",
+      "ENTITIES",
+      "0",
+      "POLYLINE",
+      "8",
+      "curve",
+      "70",
+      "0",
+      "0",
+      "VERTEX",
+      "10",
+      "0",
+      "20",
+      "0",
+      "42",
+      "1",
+      "0",
+      "VERTEX",
+      "10",
+      "2",
+      "20",
+      "0",
+      "0",
+      "SEQEND",
+      "0",
+      "SPLINE",
+      "8",
+      "spline",
+      "71",
+      "2",
+      "40",
+      "0",
+      "40",
+      "0",
+      "40",
+      "0",
+      "40",
+      "1",
+      "40",
+      "1",
+      "40",
+      "1",
+      "10",
+      "0",
+      "20",
+      "0",
+      "10",
+      "1",
+      "20",
+      "2",
+      "10",
+      "2",
+      "20",
+      "0",
+      "0",
+      "ENDSEC",
+      "0",
+      "EOF",
+    ].join("\n");
+    const paths = dxf(source).paths!;
+    expect(paths[0]?.points.some(([, y]) => Math.abs(y) > 0.99)).toBe(true);
+    expect(paths[1]?.points.some(([, y]) => y > 0.99)).toBe(true);
+  });
+
+  it("renders legacy KiCad footprints and arcs after a large fill cache", () => {
+    const zone = "(zone (filled_polygon (pts " + "(xy 1 2) ".repeat(120_000) + ")))";
+    const result = kicad(
+      `(kicad_pcb (version 20171130) ${zone}
+        (module Connector (layer F.Cu) (at 3 4) (fp_arc (start 0 0) (end 1 0) (angle 90) (layer F.SilkS))))`,
+      "pcb"
+    );
+    expect(result.paths?.[0]?.points.at(-1)?.[0]).toBeCloseTo(3);
+    expect(result.paths?.[0]?.points.at(-1)?.[1]).toBeCloseTo(5);
+  });
+
+  it("retains schematic labels and mirrors symbol geometry", () => {
+    const result = kicad(
+      `(kicad_sch (lib_symbols (symbol "Fixture" (symbol "Fixture_0_1" (polyline (pts (xy 0 0) (xy 1 2))))))
+        (symbol (lib_id "Fixture") (at 5 5 0) (mirror x) (property "Reference" "U1" (at 4 4 0)))
+        (label "DATA" (at 5 1 0)))`,
+      "schematic"
+    );
+    expect(result.paths?.some(path => path.label === "DATA")).toBe(true);
+    expect(result.paths?.some(path => path.points.at(-1)?.[1] === 7)).toBe(true);
+  });
+
+  it("retains later sheets after a saturated first sheet and ignores embedded Word streams", () => {
+    const book = utils.book_new();
+    utils.book_append_sheet(book, utils.aoa_to_sheet(Array.from({ length: 2500 }, (_, i) => [i])), "Full");
+    utils.book_append_sheet(book, utils.aoa_to_sheet([["still visible"]]), "Next");
+    const xls = new Uint8Array(write(book, { bookType: "xls", type: "array" }));
+    expect(sheets(xls).sections?.[1]?.rows?.[0]).toEqual(["still visible"]);
+    const compound = CFB.read(xls, { type: "array" });
+    CFB.utils.cfb_add(compound, "ObjectPool/Embedded/WordDocument", new Uint8Array(12));
+    expect(compoundFile(new Uint8Array(CFB.write(compound, { type: "array" }))).format).toBe("sheet");
+  });
+});

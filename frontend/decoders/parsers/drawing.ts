@@ -1,3 +1,5 @@
+import { Vector4 } from "three";
+import { NURBSCurve } from "three/addons/curves/NURBSCurve.js";
 import type { DecodedPreview, PreviewPath } from "./types";
 
 type Point = [number, number];
@@ -7,9 +9,19 @@ function sExpression(text: string): SExpr[] {
   const root: SExpr[] = [];
   const stack = [root];
   let count = 0;
+  let skip = 0;
   for (const match of text.matchAll(/\(|\)|"(?:\\.|[^"\\])*"|[^\s()"]+/g)) {
-    if (++count > 500_000) throw new Error("KiCad token limit exceeded");
     const token = match[0];
+    if (skip) {
+      if (token === "(") skip++;
+      if (token === ")") skip--;
+      continue;
+    }
+    if (token === "(" && /^\s*(?:filled_polygon|fill_segments)\b/.test(text.slice(match.index + 1, match.index + 40))) {
+      skip = 1;
+      continue;
+    }
+    if (++count > 500_000) throw new Error("KiCad token limit exceeded");
     const current = stack.at(-1)!;
     if (token === "(") {
       if (stack.length >= 64) throw new Error("KiCad nesting limit exceeded");
@@ -21,7 +33,7 @@ function sExpression(text: string): SExpr[] {
       stack.pop();
     } else current.push(token[0] === '"' ? token.slice(1, -1).replace(/\\(["\\])/g, "$1") : token);
   }
-  if (stack.length !== 1 || !Array.isArray(root[0])) throw new Error("Invalid KiCad document");
+  if (skip || stack.length !== 1 || !Array.isArray(root[0])) throw new Error("Invalid KiCad document");
   return root[0];
 }
 
@@ -45,6 +57,23 @@ function arc(center: Point, start: Point, end: Point, clockwise: boolean) {
     const angle = from + (delta * index) / 32;
     return [center[0] + Math.cos(angle) * radius, center[1] + Math.sin(angle) * radius];
   });
+}
+
+function polylineBulges(points: Point[], bulges: number[], closed: boolean): Point[] {
+  const result: Point[] = [];
+  for (const [index, start] of points.entries()) {
+    const end = points[index + 1] ?? (closed ? points[0] : undefined);
+    const bulge = bulges[index] ?? 0;
+    result.push(start);
+    if (!end || !Number.isFinite(bulge) || Math.abs(bulge) < 1e-8) continue;
+    const [dx, dy] = [end[0] - start[0], end[1] - start[1]];
+    if (dx === 0 && dy === 0) continue;
+    const offset = (1 - bulge * bulge) / (4 * bulge);
+    const center: Point = [(start[0] + end[0]) / 2 - dy * offset, (start[1] + end[1]) / 2 + dx * offset];
+    result.push(...arc(center, start, end, bulge < 0).slice(1, -1));
+    if (result.length > 200_000) throw new Error("DXF polyline limit exceeded");
+  }
+  return result;
 }
 
 function threePointArc(start: Point, middle: Point, end: Point): Point[] {
@@ -96,7 +125,27 @@ export function kicad(text: string, format: "schematic" | "pcb"): DecodedPreview
       const corners: Point[] = [start, [end[0], start[1]], end, [start[0], end[1]]];
       add(corners.map(convert), layer, true);
     }
-    if (kind === "arc") add(threePointArc(start, point(get(node, "mid")), end).map(convert), layer);
+    if (kind === "arc") {
+      const mid = get(node, "mid");
+      if (mid.length) add(threePointArc(start, point(mid), end).map(convert), layer);
+      else {
+        const sweep = (Number(get(node, "angle")[1]) * Math.PI) / 180;
+        const delta: Point = [end[0] - start[0], end[1] - start[1]];
+        const points = Array.from({ length: 33 }, (_, index): Point => {
+          const theta = (sweep * index) / 32;
+          return [
+            start[0] + delta[0] * Math.cos(theta) - delta[1] * Math.sin(theta),
+            start[1] + delta[0] * Math.sin(theta) + delta[1] * Math.cos(theta),
+          ];
+        });
+        add(points.map(convert), layer);
+      }
+    }
+    if (["text", "label", "global_label", "hierarchical_label", "property", "text_box"].includes(kind)) {
+      const at = convert(point(get(node, "at")));
+      const label = String(node[kind === "property" ? 2 : 1] ?? "").slice(0, 256);
+      if (label && at.every(Number.isFinite) && paths.length < 50_000) paths.push({ points: [at], layer, label });
+    }
     if (kind === "circle" || kind === "via" || kind === "junction" || kind === "pad") {
       const center = point(get(node, kind === "circle" ? "center" : "at"));
       const radius =
@@ -120,7 +169,10 @@ export function kicad(text: string, format: "schematic" | "pcb"): DecodedPreview
       const symbol = symbols.get(get(node, "lib_id")[1]);
       if (!symbol) continue;
       const at = get(node, "at");
-      const convert = transform(point(at), Number(at[3] ?? 0), true);
+      const position = transform(point(at), Number(at[3] ?? 0), true);
+      const mirror = get(node, "mirror")[1];
+      const convert = ([x, y]: Point) => position([mirror === "y" ? -x : x, mirror === "x" ? -y : y]);
+      for (const label of children(node, "property")) geometry(label);
       const unit = Number(get(node, "unit")[1] ?? 1);
       for (const part of children(symbol, "symbol")) {
         const suffix = /_(\d+)_([01])$/.exec(String(part[1]));
@@ -128,7 +180,7 @@ export function kicad(text: string, format: "schematic" | "pcb"): DecodedPreview
           for (const body of children(part)) geometry(body, convert);
         }
       }
-    } else if (node[0] === "footprint") {
+    } else if (node[0] === "footprint" || node[0] === "module") {
       const at = get(node, "at");
       const convert = transform(point(at), Number(at[3] ?? 0));
       for (const shape of children(node)) geometry(shape, convert, String(get(node, "layer")[1] ?? "Footprints"));
@@ -150,7 +202,7 @@ export function gerber(text: string): DecodedPreview {
   for (const raw of text.split("*")) {
     if (paths.length >= 50_000) return { format: "gerber", paths, partial: true };
     const command = raw.replace(/[\s%]/g, "");
-    if (command.startsWith("G04")) continue;
+    if (/^(?:G04|T[FAOD])/.test(command)) continue;
     const precision = /^FSLA?X\d(\d)Y\d(\d)/.exec(command);
     if (precision) scale = [10 ** Number(precision[1]), 10 ** Number(precision[2])];
     if (command === "MOIN") unit = 25.4;
@@ -219,6 +271,8 @@ export function excellon(text: string): DecodedPreview {
   let tool = 0;
   let unit = 1;
   let digits = 3;
+  let integerDigits = 3;
+  let trailingOmitted = false;
   let position: Point = [0, 0];
   let partial = false;
   for (const raw of text.split(/\r?\n/)) {
@@ -227,13 +281,29 @@ export function excellon(text: string): DecodedPreview {
     if (line.startsWith("INCH") || line === "M72") {
       unit = 25.4;
       digits = 4;
+      integerDigits = 2;
     }
     if (line.startsWith("METRIC") || line === "M71") {
       unit = 1;
       digits = 3;
+      integerDigits = 3;
     }
-    const format = /0+\.(0+)/.exec(line);
-    if (format) digits = format[1]!.length;
+    if (/^(?:INCH|METRIC)(?:,|$)/.test(line)) {
+      trailingOmitted = /,LZ(?:,|$)/.test(line);
+      const format = /,(0+)\.(0+)$/.exec(line);
+      if (format) {
+        integerDigits = format[1]!.length;
+        digits = format[2]!.length;
+      }
+      continue;
+    }
+    const format = /^;\s*FILE_FORMAT=(\d+):(\d+)$/.exec(line);
+    if (format) {
+      integerDigits = Number(format[1]);
+      digits = Number(format[2]);
+      continue;
+    }
+    if (line.startsWith(";")) continue;
     const change = /^T(\d+)(?:C([\d.]+))?/.exec(line);
     if (change) {
       tool = Number(change[1]);
@@ -247,10 +317,19 @@ export function excellon(text: string): DecodedPreview {
       partial = true;
       continue;
     }
-    const coordinate = (value: string | undefined, old: number) =>
-      value === undefined ? old : (Number(value) * unit) / (value.includes(".") ? 1 : 10 ** digits);
+    const coordinate = (value: string | undefined, old: number) => {
+      if (value === undefined) return old;
+      if (value.includes(".")) return Number(value) * unit;
+      const significant = value.replace(/^-/, "").length;
+      const exponent = trailingOmitted ? significant - integerDigits : digits;
+      return (Number(value) * unit) / 10 ** exponent;
+    };
     position = [coordinate(x, position[0]), coordinate(y, position[1])];
-    paths.push({ points: circle(position, tools.get(tool) ?? 0.25), layer: `T${tool}`, closed: true });
+    paths.push({
+      points: circle(position, tools.get(tool) ?? 0.25),
+      layer: `T${tool}`,
+      closed: true,
+    });
   }
   return { format: "drill", paths, partial };
 }
@@ -261,6 +340,7 @@ export function dxf(text: string): DecodedPreview {
     layer: string;
     name?: string;
     values: Map<number, number[]>;
+    bulges: number[];
   }
   const lines = text.split(/\r?\n/);
   const paths: PreviewPath[] = [];
@@ -296,7 +376,7 @@ export function dxf(text: string): DecodedPreview {
       else if (value === "ENDSEC") section = "";
       else if (section === "ENTITIES" || section === "BLOCKS") {
         if (++count > 100_000) throw new Error("DXF entity limit exceeded");
-        record = { kind: value, layer: "0", values: new Map() };
+        record = { kind: value, layer: "0", values: new Map(), bulges: [] };
       }
     } else if (record && code === 2) record.name = value;
     else if (record && code === 8) record.layer = value;
@@ -304,6 +384,10 @@ export function dxf(text: string): DecodedPreview {
       const list = record.values.get(code) ?? [];
       if (list.length >= 50_000) throw new Error("DXF entity limit exceeded");
       list.push(Number(value));
+      if (record.kind === "LWPOLYLINE" && code === 42) {
+        const vertex = (record.values.get(10)?.length ?? 0) - 1;
+        if (vertex >= 0) record.bulges[vertex] = Number(value);
+      }
       record.values.set(code, list);
     }
   }
@@ -352,20 +436,47 @@ export function dxf(text: string): DecodedPreview {
           });
           break;
         }
+        case "SPLINE": {
+          const degree = get(71);
+          const xs = entity.values.get(10) ?? [];
+          const knots = entity.values.get(40) ?? [];
+          if (
+            !Number.isInteger(degree) ||
+            degree < 1 ||
+            degree > 8 ||
+            xs.length <= degree ||
+            knots.length !== xs.length + degree + 1 ||
+            knots.some((knot, i) => !Number.isFinite(knot) || (i > 0 && knot < knots[i - 1]!))
+          ) {
+            partial = true;
+            points = (entity.values.get(11) ?? []).map((x, i) => [x, entity.values.get(21)?.[i] ?? 0]);
+            break;
+          }
+          const controls = xs.map(
+            (x, i) => new Vector4(x, entity.values.get(20)?.[i] ?? 0, 0, entity.values.get(41)?.[i] ?? 1)
+          );
+          const curve = new NURBSCurve(degree, knots, controls, degree, xs.length);
+          points = curve.getPoints(Math.min(512, Math.max(32, xs.length * 4))).map(({ x, y }) => [x, y]);
+          closed = Boolean(get(70) & 1);
+          break;
+        }
         case "LWPOLYLINE":
           points = (entity.values.get(10) ?? []).map((x, i) => [x, entity.values.get(20)?.[i] ?? 0]);
           closed = Boolean(get(70) & 1);
-          if (entity.values.has(42)) partial = true;
+          points = polylineBulges(points, entity.bulges, closed);
           break;
-        case "POLYLINE":
+        case "POLYLINE": {
+          const bulges = [];
           while (entities[index + 1]?.kind === "VERTEX") {
             const vertex = entities[++index]!;
             points.push(coordinate(vertex));
-            if (vertex.values.has(42)) partial = true;
+            bulges.push(valueAt(vertex, 42));
           }
           if (entities[index + 1]?.kind === "SEQEND") index++;
           closed = Boolean(get(70) & 1);
+          points = polylineBulges(points, bulges, closed);
           break;
+        }
         case "SOLID":
         case "3DFACE":
           points = [a, coordinate(entity, 11), coordinate(entity, 13), coordinate(entity, 12)];

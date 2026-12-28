@@ -159,12 +159,22 @@
       </div>
       <svg :viewBox="screenBox" class="h-[50svh] w-full rounded border" role="img" :aria-label="title">
         <template v-for="(shape, index) in vectors" :key="index">
-          <circle
-            v-if="shape.points.length === 1"
-            :cx="shape.points[0]?.[0]"
-            :cy="shape.points[0]?.[1]"
-            r="0.05"
+          <text
+            v-if="shape.label && (!shape.layer || !hiddenLayers.has(shape.layer))"
+            :x="shape.points[0]?.[0]"
+            :y="shape.points[0]?.[1]"
+            :font-size="Math.min(2, Number(screenBox.split(' ')[2]) / 40)"
             fill="currentColor"
+          >
+            {{ shape.label }}
+          </text>
+          <path
+            v-else-if="shape.points.length === 1 && (!shape.layer || !hiddenLayers.has(shape.layer))"
+            :d="`M${shape.points[0]?.join(' ')} h0`"
+            stroke="currentColor"
+            stroke-width="6"
+            stroke-linecap="round"
+            vector-effect="non-scaling-stroke"
           />
           <polyline
             v-else-if="!shape.layer || !hiddenLayers.has(shape.layer)"
@@ -183,7 +193,9 @@
       <label v-if="result.sections.length > 1" class="flex items-center gap-2 text-sm">
         {{ $t("components.item.attachment_preview.section") }}
         <select v-model.number="section" class="max-w-full rounded border bg-background p-1">
-          <option v-for="(entry, index) in result.sections" :key="index" :value="index">{{ entry.title }}</option>
+          <option v-for="(entry, index) in result.sections" :key="index" :value="index">
+            {{ entry.title }}
+          </option>
         </select>
       </label>
       <iframe
@@ -208,7 +220,9 @@
           </thead>
           <tbody>
             <tr v-for="(row, index) in activeSection.rows" :key="index" class="even:bg-muted">
-              <td v-for="(column, columnIndex) in row" :key="columnIndex" class="border-b px-2 py-1">{{ column }}</td>
+              <td v-for="(column, columnIndex) in row" :key="columnIndex" class="border-b px-2 py-1">
+                {{ column }}
+              </td>
             </tr>
           </tbody>
         </table>

@@ -565,7 +565,14 @@
     const kind = img.format;
     if (kind !== "external" && kind !== "image") {
       openDialog(DialogID.ItemDocument, {
-        params: { itemId: itemId, attachmentId: img.attachmentId, title: img.title, mimeType: img.originalType, kind },
+        params: {
+          itemId: itemId,
+          attachmentId: img.attachmentId,
+          title: img.title,
+          mimeType: img.originalType,
+          kind,
+          thumbnailSrc: img.thumbnailSrc,
+        },
       });
       return;
     }
