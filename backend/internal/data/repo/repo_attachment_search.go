@@ -246,7 +246,7 @@ func (r *AttachmentRepo) Suggest(ctx context.Context, gid, userID uuid.UUID, inp
 	}
 	for _, rule := range []struct{ category, token string }{
 		{"pcb_design", "kicad_pcb"}, {"schematic", "kicad_sch"}, {"driver", "driver"}, {"invoice", "invoice"},
-		{"receipt", "receipt"}, {"firmware", "firmware"}, {"datasheet", "datasheet"}, {"manual", "manual"},
+		{"receipt", "receipt"}, {"firmware", "firmware"}, {"datasheet", "datasheet"}, {string(attachment.TypeManual), string(attachment.TypeManual)},
 		{"warranty", "warranty"}, {"backup", "backup"}, {"screenshot", "screenshot"},
 	} {
 		if strings.Contains(tokenized, suggestionTokens(rule.token)) {

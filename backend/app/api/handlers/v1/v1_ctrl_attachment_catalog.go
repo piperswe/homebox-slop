@@ -48,12 +48,13 @@ func attachmentOrganizationError(w http.ResponseWriter, err error) error {
 }
 
 // HandleAttachmentCatalog lists attachment categories and supported metadata fields.
-// @Tags Attachments
-// @Produce json
-// @Param archived query bool false "Include archived custom categories"
-// @Success 200 {object} AttachmentCatalogResponse
-// @Router /v1/attachment-categories [get]
-// @Security Bearer
+//
+//	@Tags		Attachments
+//	@Produce	json
+//	@Param		archived	query		bool	false	"Include archived custom categories"
+//	@Success	200			{object}	AttachmentCatalogResponse
+//	@Router		/v1/attachment-categories [get]
+//	@Security	Bearer
 func (ctrl *V1Controller) HandleAttachmentCatalog() errchain.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		ctx := services.NewContext(r.Context())
@@ -77,14 +78,15 @@ func (ctrl *V1Controller) HandleAttachmentCatalog() errchain.HandlerFunc {
 }
 
 // HandleAttachmentPreferences reads or replaces the caller's picker preferences.
-// @Tags Attachments
-// @Produce json
-// @Param body body repo.AttachmentPreferences false "Ordered favorites, hidden categories and current revision"
-// @Success 200 {object} repo.AttachmentPreferences
-// @Router /v1/attachment-preferences [get]
-// @Router /v1/attachment-preferences [put]
-// @Router /v1/attachment-preferences [delete]
-// @Security Bearer
+//
+//	@Tags		Attachments
+//	@Produce	json
+//	@Param		body	body		repo.AttachmentPreferences	false	"Ordered favorites, hidden categories and current revision"
+//	@Success	200		{object}	repo.AttachmentPreferences
+//	@Router		/v1/attachment-preferences [get]
+//	@Router		/v1/attachment-preferences [put]
+//	@Router		/v1/attachment-preferences [delete]
+//	@Security	Bearer
 func (ctrl *V1Controller) HandleAttachmentPreferences() errchain.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		ctx := services.NewContext(r.Context())
@@ -111,13 +113,14 @@ func (ctrl *V1Controller) HandleAttachmentPreferences() errchain.HandlerFunc {
 }
 
 // HandleAttachmentSuggestions ranks categories for supplied filenames and MIME hints.
-// @Tags Attachments
-// @Accept json
-// @Produce json
-// @Param body body []repo.AttachmentSuggestionInput true "Files"
-// @Success 200 {array} []repo.AttachmentSuggestion
-// @Router /v1/attachment-categories/suggestions [post]
-// @Security Bearer
+//
+//	@Tags		Attachments
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body	[]repo.AttachmentSuggestionInput	true	"Files"
+//	@Success	200		{array}	[]repo.AttachmentSuggestion
+//	@Router		/v1/attachment-categories/suggestions [post]
+//	@Security	Bearer
 func (ctrl *V1Controller) HandleAttachmentSuggestions() errchain.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		ctx := services.NewContext(r.Context())
@@ -142,28 +145,30 @@ func (ctrl *V1Controller) HandleAttachmentSuggestions() errchain.HandlerFunc {
 }
 
 // HandleAttachmentCategoryCreate creates a collection-owned custom category.
-// @Tags Attachments
-// @Accept json
-// @Produce json
-// @Param body body repo.AttachmentCategoryEdit true "Category name and group"
-// @Success 200 {object} ent.AttachmentCategory
-// @Router /v1/attachment-categories [post]
-// @Security Bearer
+//
+//	@Tags		Attachments
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		repo.AttachmentCategoryEdit	true	"Category name and group"
+//	@Success	200		{object}	ent.AttachmentCategory
+//	@Router		/v1/attachment-categories [post]
+//	@Security	Bearer
 func (ctrl *V1Controller) HandleAttachmentCategoryCreate() errchain.HandlerFunc {
 	return ctrl.HandleAttachmentCategory(nil, false)
 }
 
 // HandleAttachmentCategory edits a collection-owned custom category.
-// @Tags Attachments
-// @Accept json
-// @Produce json
-// @Param id path string true "Category ID"
-// @Param body body repo.AttachmentCategoryEdit true "Category changes and current revision"
-// @Success 200 {object} ent.AttachmentCategory
-// @Router /v1/attachment-categories/{id} [patch]
-// @Router /v1/attachment-categories/{id}/archive [post]
-// @Router /v1/attachment-categories/{id}/restore [post]
-// @Security Bearer
+//
+//	@Tags		Attachments
+//	@Accept		json
+//	@Produce	json
+//	@Param		id		path		string						true	"Category ID"
+//	@Param		body	body		repo.AttachmentCategoryEdit	true	"Category changes and current revision"
+//	@Success	200		{object}	ent.AttachmentCategory
+//	@Router		/v1/attachment-categories/{id} [patch]
+//	@Router		/v1/attachment-categories/{id}/archive [post]
+//	@Router		/v1/attachment-categories/{id}/restore [post]
+//	@Security	Bearer
 func (ctrl *V1Controller) HandleAttachmentCategory(archived *bool, existing bool) errchain.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		ctx := services.NewContext(r.Context())
@@ -189,17 +194,18 @@ func (ctrl *V1Controller) HandleAttachmentCategory(archived *bool, existing bool
 }
 
 // HandleAttachmentDetails returns or updates attachment organization metadata.
-// @Tags Attachments
-// @Accept json
-// @Produce json
-// @Param id path string true "Entity ID"
-// @Param attachment_id path string true "Attachment ID"
-// @Param body body repo.AttachmentEdit false "Partial metadata changes and current revision"
-// @Success 200 {object} repo.AttachmentDetails
-// @Failure 409 {object} repo.AttachmentConflict
-// @Router /v1/entities/{id}/attachments/{attachment_id}/metadata [get]
-// @Router /v1/entities/{id}/attachments/{attachment_id}/metadata [patch]
-// @Security Bearer
+//
+//	@Tags		Attachments
+//	@Accept		json
+//	@Produce	json
+//	@Param		id				path		string				true	"Entity ID"
+//	@Param		attachment_id	path		string				true	"Attachment ID"
+//	@Param		body			body		repo.AttachmentEdit	false	"Partial metadata changes and current revision"
+//	@Success	200				{object}	repo.AttachmentDetails
+//	@Failure	409				{object}	repo.AttachmentConflict
+//	@Router		/v1/entities/{id}/attachments/{attachment_id}/metadata [get]
+//	@Router		/v1/entities/{id}/attachments/{attachment_id}/metadata [patch]
+//	@Security	Bearer
 func (ctrl *V1Controller) HandleAttachmentDetails() errchain.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		ctx := services.NewContext(r.Context())
@@ -232,25 +238,26 @@ func (ctrl *V1Controller) HandleAttachmentDetails() errchain.HandlerFunc {
 }
 
 // HandleAttachmentsSearch returns authorized attachment matches with category counts.
-// @Tags Attachments
-// @Produce json
-// @Param query query string false "Title, filename or description"
-// @Param category query string false "Built-in key or custom UUID"
-// @Param description query string false "Description substring"
-// @Param dateFrom query string false "Earliest date"
-// @Param dateTo query string false "Latest date"
-// @Param version query string false "Version"
-// @Param vendor query string false "Vendor"
-// @Param platform query string false "Platform"
-// @Param os query string false "OS family"
-// @Param osVersion query string false "Exact normalized OS version"
-// @Param architecture query string false "Architecture"
-// @Param offset query int false "Results to skip"
-// @Param limit query int false "Results per page, maximum 100"
-// @Success 200 {object} repo.AttachmentSearchResult
-// @Router /v1/attachments/search [get]
-// @Router /v1/entities/{id}/attachments [get]
-// @Security Bearer
+//
+//	@Tags		Attachments
+//	@Produce	json
+//	@Param		query			query		string	false	"Title, filename or description"
+//	@Param		category		query		string	false	"Built-in key or custom UUID"
+//	@Param		description		query		string	false	"Description substring"
+//	@Param		dateFrom		query		string	false	"Earliest date"
+//	@Param		dateTo			query		string	false	"Latest date"
+//	@Param		version			query		string	false	"Version"
+//	@Param		vendor			query		string	false	"Vendor"
+//	@Param		platform		query		string	false	"Platform"
+//	@Param		os				query		string	false	"OS family"
+//	@Param		osVersion		query		string	false	"Exact normalized OS version"
+//	@Param		architecture	query		string	false	"Architecture"
+//	@Param		offset			query		int		false	"Results to skip"
+//	@Param		limit			query		int		false	"Results per page, maximum 100"
+//	@Success	200				{object}	repo.AttachmentSearchResult
+//	@Router		/v1/attachments/search [get]
+//	@Router		/v1/entities/{id}/attachments [get]
+//	@Security	Bearer
 func (ctrl *V1Controller) HandleAttachmentsSearch(entityScoped bool) errchain.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		ctx := services.NewContext(r.Context())
@@ -290,12 +297,13 @@ func (ctrl *V1Controller) HandleAttachmentsSearch(entityScoped bool) errchain.Ha
 }
 
 // HandleAttachmentCategoryGet returns a built-in or collection custom category.
-// @Tags Attachments
-// @Produce json
-// @Param category path string true "Built-in key or custom UUID"
-// @Success 200 {object} attachmentcatalog.Category
-// @Router /v1/attachment-categories/{category} [get]
-// @Security Bearer
+//
+//	@Tags		Attachments
+//	@Produce	json
+//	@Param		category	path		string	true	"Built-in key or custom UUID"
+//	@Success	200			{object}	attachmentcatalog.Category
+//	@Router		/v1/attachment-categories/{category} [get]
+//	@Security	Bearer
 func (ctrl *V1Controller) HandleAttachmentCategoryGet() errchain.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		ctx := services.NewContext(r.Context())

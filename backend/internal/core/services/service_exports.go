@@ -226,7 +226,7 @@ var exportTables = slices.Concat([]tableSpec{
 	},
 	{
 		name: "attachment_categories", firstVersion: attachmentOrganizationArchiveVersion,
-		scope: "group_id = ?", pkCol: "id", groupCols: []string{"group_id"},
+		scope: "group_id = ?", pkCol: "id", groupCols: []string{archiveGroupColumn},
 	},
 	{
 		// Two-part scope: the regular attachments owned by an entity in this
@@ -246,7 +246,7 @@ var exportTables = slices.Concat([]tableSpec{
 	{
 		name: "attachment_targets", firstVersion: attachmentOrganizationArchiveVersion,
 		scope: "attachment_id IN (SELECT id FROM attachments WHERE entity_attachments IN (SELECT id FROM entities WHERE group_entities = ?))",
-		pkCol: "id", fkCols: map[string]string{"attachment_id": attachmentsTable},
+		pkCol: "id", fkCols: map[string]string{archiveAttachmentColumn: attachmentsTable},
 	},
 	{
 		name:   "tag_entities",
@@ -260,7 +260,7 @@ var exportTables = slices.Concat([]tableSpec{
 		name:           "notifiers",
 		scope:          garageExportGroupScope,
 		pkCol:          "id",
-		groupCols:      []string{"group_id"},
+		groupCols:      []string{archiveGroupColumn},
 		userCols:       []string{"user_id"},
 		omitFromExport: true,
 	},
@@ -269,7 +269,7 @@ var exportTables = slices.Concat([]tableSpec{
 		name:        "value_snapshots",
 		scope:       garageExportGroupScope,
 		pkCol:       "id",
-		groupCols:   []string{"group_id"},
+		groupCols:   []string{archiveGroupColumn},
 		keepOnWipe:  true,
 		mergeKey:    "date",
 		beforeMerge: demoteSecondAutomaticPoint,
@@ -305,6 +305,11 @@ type ContactArchiveSettings struct {
 }
 
 // Manifest is the contents of manifest.json inside the export zip.
+const (
+	archiveGroupColumn      = "group_id"
+	archiveAttachmentColumn = "attachment_id"
+)
+
 type Manifest struct {
 	CablesEnabled  bool                    `json:"cablesEnabled,omitempty"`
 	SchemaVersion  int                     `json:"schemaVersion"`
@@ -985,8 +990,8 @@ func (s *ExportService) publishExportJob(ctx context.Context, gid, exportID uuid
 	return topic.Send(ctx, &pubsub.Message{
 		Body: []byte("collection_export:" + exportID.String()),
 		Metadata: map[string]string{
-			"group_id":  gid.String(),
-			"export_id": exportID.String(),
+			archiveGroupColumn: gid.String(),
+			"export_id":        exportID.String(),
 		},
 	})
 }
@@ -1003,9 +1008,9 @@ func (s *ExportService) publishImportJob(ctx context.Context, gid, userID, impor
 	return topic.Send(ctx, &pubsub.Message{
 		Body: []byte("collection_import:" + gid.String()),
 		Metadata: map[string]string{
-			"group_id":  gid.String(),
-			"user_id":   userID.String(),
-			"import_id": importID.String(),
+			archiveGroupColumn: gid.String(),
+			"user_id":          userID.String(),
+			"import_id":        importID.String(),
 		},
 	})
 }

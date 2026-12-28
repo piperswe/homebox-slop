@@ -276,11 +276,11 @@ func validateUploadOptions(opts *AttachmentUploadOptions) error {
 	}
 	if err := attachmentcatalog.ValidateCommon(attachmentText("", opts.Edit.Description),
 		attachmentText("", opts.Edit.Date), attachmentText("", opts.Edit.DateKind), attachmentText("", opts.Edit.Version)); err != nil {
-		return fmt.Errorf("%w: %v", ErrInvalidAttachmentDetails, err)
+		return fmt.Errorf("%w: %w", ErrInvalidAttachmentDetails, err)
 	}
 	if opts.Edit.Metadata.Value != nil {
 		if _, err := attachmentcatalog.ValidateMetadata(*opts.Edit.Metadata.Value); err != nil {
-			return fmt.Errorf("%w: %v", ErrInvalidAttachmentDetails, err)
+			return fmt.Errorf("%w: %w", ErrInvalidAttachmentDetails, err)
 		}
 	}
 	if opts.Edit.Targets.Value != nil {

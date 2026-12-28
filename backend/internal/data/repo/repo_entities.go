@@ -1136,8 +1136,8 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 		if err != nil {
 			return PaginationResult[EntitySummary]{}, err
 		}
-		predicates := append([]predicate.Attachment{attachment.TypeNEQ(attachment.TypeThumbnail)}, metadata...)
-		matchingAttachmentPredicates = append(predicates, category...)
+		matchingAttachmentPredicates = append([]predicate.Attachment{attachment.TypeNEQ(attachment.TypeThumbnail)}, metadata...)
+		matchingAttachmentPredicates = append(matchingAttachmentPredicates, category...)
 		qb.Where(entity.HasAttachmentsWith(matchingAttachmentPredicates...))
 	}
 

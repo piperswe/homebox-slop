@@ -21,7 +21,7 @@ import (
 
 const MetadataVersion = 1
 
-var DateKinds = []string{"issued", "captured", "released", "serviced", "effective", "other"}
+var DateKinds = []string{"issued", "captured", "released", "serviced", "effective", valueOther}
 
 type Profile struct {
 	ID     string            `json:"id"`
@@ -29,13 +29,13 @@ type Profile struct {
 }
 
 var Profiles = []Profile{
-	{"general", map[string]string{"author": "text", "publisher": "text", "vendor": "text", "sourceUrl": "url", "language": "text", "referenceNumber": "text", "model": "text", "hardwareRevision": "text"}},
-	{"software", map[string]string{"packageType": "text", "releaseChannel": "text", "releaseDate": "date", "supportEndDate": "date", "checksum": "text", "checksumAlgorithm": "text"}},
-	{"purchase", map[string]string{"merchant": "text", "orderReference": "text", "policyReference": "text", "carrier": "text", "trackingNumber": "text", "coverageStart": "date", "coverageEnd": "date", "amount": "number", "currency": "currency"}},
-	{"technical", map[string]string{"partNumber": "text", "documentRevision": "text", "drawingNumber": "text", "boardNumber": "text", "units": "text", "scale": "text", "cadTool": "text", "cadToolVersion": "text"}},
-	{"maintenance", map[string]string{"provider": "text", "technician": "text", "instrument": "text", "method": "text", "measuredValue": "number", "measuredUnit": "text", "result": "text", "nextDueDate": "date", "certificateNumber": "text", "workOrderNumber": "text"}},
+	{groupGeneral, map[string]string{"author": "text", "publisher": "text", "vendor": "text", "sourceUrl": "url", "language": "text", "referenceNumber": "text", "model": "text", "hardwareRevision": "text"}},
+	{groupSoftware, map[string]string{"packageType": "text", "releaseChannel": "text", "releaseDate": "date", "supportEndDate": "date", "checksum": "text", "checksumAlgorithm": "text"}},
+	{groupPurchase, map[string]string{"merchant": "text", "orderReference": "text", "policyReference": "text", "carrier": "text", "trackingNumber": "text", "coverageStart": "date", "coverageEnd": "date", "amount": "number", "currency": "currency"}},
+	{groupTechnical, map[string]string{"partNumber": "text", "documentRevision": "text", "drawingNumber": "text", "boardNumber": "text", "units": "text", "scale": "text", "cadTool": "text", "cadToolVersion": "text"}},
+	{groupMaintenance, map[string]string{"provider": "text", "technician": "text", "instrument": "text", "method": "text", "measuredValue": "number", "measuredUnit": "text", "result": "text", "nextDueDate": "date", "certificateNumber": "text", "workOrderNumber": "text"}},
 	{"diagnostic", map[string]string{"sourceDevice": "text", "application": "text", "applicationVersion": "text", "environment": "text", "captureInterval": "text", "backupKind": "text", "restorePrerequisites": "text"}},
-	{"media", map[string]string{"creator": "text", "sender": "text", "recipient": "text", "subject": "text", "captureDate": "date", "sourcePublication": "text", "rights": "text"}},
+	{groupMedia, map[string]string{"creator": "text", "sender": "text", "recipient": "text", "subject": "text", "captureDate": "date", "sourcePublication": "text", "rights": "text"}},
 }
 
 func Normalize(value string) string {
@@ -162,9 +162,9 @@ func (target *Target) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-var Platforms = []string{"pc", "mac", "server", "embedded", "other", "universal"}
-var OperatingSystems = []string{"windows", "macos", "linux", "bsd", "android", "ios", "other", "universal"}
-var Architectures = []string{"x86", "x86_64", "arm", "arm64", "riscv64", "other", "universal"}
+var Platforms = []string{"pc", "mac", "server", "embedded", valueOther, "universal"}
+var OperatingSystems = []string{"windows", "macos", "linux", "bsd", "android", "ios", valueOther, "universal"}
+var Architectures = []string{"x86", "x86_64", "arm", "arm64", "riscv64", valueOther, "universal"}
 
 func (t Target) Normalize() (Target, string, error) {
 	t.Platform, t.OS, t.Architecture = Normalize(t.Platform), Normalize(t.OS), Normalize(t.Architecture)
@@ -182,7 +182,7 @@ func (t Target) Normalize() (Target, string, error) {
 		{t.Architecture, t.ArchitectureOther, Architectures},
 	} {
 		if (entry.value != "" && !slices.Contains(entry.allowed, entry.value)) ||
-			(entry.value == "other") != (strings.TrimSpace(entry.other) != "") {
+			(entry.value == valueOther) != (strings.TrimSpace(entry.other) != "") {
 			return Target{}, "", fmt.Errorf("invalid platform, OS or architecture")
 		}
 	}

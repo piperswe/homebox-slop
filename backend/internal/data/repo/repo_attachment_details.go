@@ -37,16 +37,16 @@ func (field OptionalAttachmentField[T]) IsZero() bool { return !field.Present }
 
 type AttachmentEdit struct {
 	ExpectedRevision *int                                                `json:"expectedRevision,omitempty"`
-	Title            OptionalAttachmentField[string]                     `json:"title,omitzero" swaggertype:"primitive,string" extensions:"x-nullable"`
-	Type             OptionalAttachmentField[string]                     `json:"type,omitzero" swaggertype:"primitive,string" extensions:"x-nullable"`
-	CustomCategoryID OptionalAttachmentField[uuid.UUID]                  `json:"customCategoryId,omitzero" swaggertype:"primitive,string" extensions:"x-nullable"`
+	Title            OptionalAttachmentField[string]                     `json:"title,omitzero"             extensions:"x-nullable" swaggertype:"primitive,string"`
+	Type             OptionalAttachmentField[string]                     `json:"type,omitzero"              extensions:"x-nullable" swaggertype:"primitive,string"`
+	CustomCategoryID OptionalAttachmentField[uuid.UUID]                  `json:"customCategoryId,omitzero"  extensions:"x-nullable" swaggertype:"primitive,string"`
 	Primary          *bool                                               `json:"primary,omitempty"`
-	Description      OptionalAttachmentField[string]                     `json:"description,omitzero" swaggertype:"primitive,string" extensions:"x-nullable"`
-	Date             OptionalAttachmentField[string]                     `json:"date,omitzero" swaggertype:"primitive,string" extensions:"x-nullable"`
-	DateKind         OptionalAttachmentField[string]                     `json:"dateKind,omitzero" swaggertype:"primitive,string" extensions:"x-nullable"`
-	Version          OptionalAttachmentField[string]                     `json:"version,omitzero" swaggertype:"primitive,string" extensions:"x-nullable"`
-	Metadata         OptionalAttachmentField[map[string]any]             `json:"metadata,omitzero" swaggertype:"object" extensions:"x-nullable"`
-	Targets          OptionalAttachmentField[[]attachmentcatalog.Target] `json:"targets,omitzero" swaggertype:"array,object" extensions:"x-nullable"`
+	Description      OptionalAttachmentField[string]                     `json:"description,omitzero"       extensions:"x-nullable" swaggertype:"primitive,string"`
+	Date             OptionalAttachmentField[string]                     `json:"date,omitzero"              extensions:"x-nullable" swaggertype:"primitive,string"`
+	DateKind         OptionalAttachmentField[string]                     `json:"dateKind,omitzero"          extensions:"x-nullable" swaggertype:"primitive,string"`
+	Version          OptionalAttachmentField[string]                     `json:"version,omitzero"           extensions:"x-nullable" swaggertype:"primitive,string"`
+	Metadata         OptionalAttachmentField[map[string]any]             `json:"metadata,omitzero"          extensions:"x-nullable" swaggertype:"object"`
+	Targets          OptionalAttachmentField[[]attachmentcatalog.Target] `json:"targets,omitzero"           extensions:"x-nullable" swaggertype:"array,object"`
 }
 
 type AttachmentConflict struct {
@@ -202,6 +202,7 @@ func (r *AttachmentRepo) EditDetails(ctx context.Context, gid, entityID, id uuid
 	return r.editDetails(ctx, gid, entityID, id, edit, false)
 }
 
+//nolint:gocyclo // Keep field presence, revisions, and the photo invariant in one transaction.
 func (r *AttachmentRepo) editDetails(ctx context.Context, gid, entityID, id uuid.UUID, edit AttachmentEdit, legacy bool) (*ent.Attachment, error) {
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
@@ -240,7 +241,7 @@ func (r *AttachmentRepo) editDetails(ctx context.Context, gid, entityID, id uuid
 	dateKind := attachmentText(existing.DateKind, edit.DateKind)
 	version := attachmentText(existing.Version, edit.Version)
 	if err := attachmentcatalog.ValidateCommon(description, date, dateKind, version); err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrInvalidAttachmentDetails, err)
+		return nil, fmt.Errorf("%w: %w", ErrInvalidAttachmentDetails, err)
 	}
 	metadata := existing.Metadata
 	if edit.Metadata.Present {
@@ -262,7 +263,7 @@ func (r *AttachmentRepo) editDetails(ctx context.Context, gid, entityID, id uuid
 		}
 		metadata, err = attachmentcatalog.ValidateMetadata(fields)
 		if err != nil {
-			return nil, fmt.Errorf("%w: %v", ErrInvalidAttachmentDetails, err)
+			return nil, fmt.Errorf("%w: %w", ErrInvalidAttachmentDetails, err)
 		}
 	}
 	if !edit.Targets.Present && title == existing.Title && defaultTitle == existing.TitleIsDefault &&

@@ -91,7 +91,7 @@ type (
 		Type             string                             `json:"type"`
 		Title            string                             `json:"title"`
 		Primary          bool                               `json:"primary"`
-		CustomCategoryID OptionalAttachmentField[uuid.UUID] `json:"customCategoryId,omitzero" swaggertype:"primitive,string" extensions:"x-nullable"`
+		CustomCategoryID OptionalAttachmentField[uuid.UUID] `json:"customCategoryId,omitzero"  extensions:"x-nullable" swaggertype:"primitive,string"`
 		ExpectedRevision *int                               `json:"expectedRevision,omitempty"`
 	}
 
@@ -390,6 +390,7 @@ func (r *AttachmentRepo) Replace(ctx context.Context, gid, itemID, oldID uuid.UU
 	return r.writeAttachment(ctx, gid, itemID, oldID, doc, typ, primary, nil, nil)
 }
 
+//nolint:gocyclo // Coordinate staged bytes, deduplication, and replacement under the storage transaction lock.
 func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID uuid.UUID, doc ItemCreateAttachment, typ attachment.Type, primary bool, opts *AttachmentUploadOptions, outcome *AttachmentUploadOutcome) (*ent.Attachment, error) {
 	ctx, span := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.writeAttachment")
 	defer span.End()
@@ -412,7 +413,7 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 		}
 		filename, filenameErr = attachmentcatalog.Filename(opts.Filename)
 		if filenameErr != nil && (opts.replacementBase == nil || opts.Filename != "") {
-			return nil, fmt.Errorf("%w: %v", ErrInvalidAttachmentDetails, filenameErr)
+			return nil, fmt.Errorf("%w: %w", ErrInvalidAttachmentDetails, filenameErr)
 		}
 		opts.Filename = filename
 		doc.Title = strings.TrimSpace(attachmentText("", opts.Edit.Title))

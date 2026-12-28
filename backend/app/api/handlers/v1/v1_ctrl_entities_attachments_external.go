@@ -21,7 +21,7 @@ import (
 type externalAttachmentRequest struct {
 	SourceType     string                               `json:"source_type"`
 	ExternalID     string                               `json:"external_id"`
-	Title          repo.OptionalAttachmentField[string] `json:"title,omitzero" swaggertype:"primitive,string"`
+	Title          repo.OptionalAttachmentField[string] `json:"title,omitzero"  swaggertype:"primitive,string"`
 	Details        repo.AttachmentEdit                  `json:"details"`
 	AttachmentType string                               `json:"attachment_type"`
 }

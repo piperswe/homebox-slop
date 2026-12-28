@@ -11,6 +11,13 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 )
 
+const (
+	fieldsKey             = "fields"
+	attachmentPrimaryKey  = "primary"
+	attachmentFilenameKey = "filename"
+	attachmentRevisionKey = "revision"
+)
+
 func attachmentToolError(err error) error {
 	if err == nil {
 		return nil
@@ -18,7 +25,7 @@ func attachmentToolError(err error) error {
 	var conflict *repo.AttachmentConflict
 	switch {
 	case errors.As(err, &conflict):
-		return NewStructuredError(errCodeConflict, err.Error(), map[string]any{"id": conflict.ID, "currentRevision": conflict.Revision, "fields": conflict.Fields})
+		return NewStructuredError(errCodeConflict, err.Error(), map[string]any{"id": conflict.ID, "currentRevision": conflict.Revision, fieldsKey: conflict.Fields})
 	case errors.Is(err, repo.ErrInvalidAttachmentType), errors.Is(err, repo.ErrInvalidAttachmentDetails):
 		return NewStructuredError(errCodeValidation, err.Error())
 	case errors.Is(err, repo.ErrAttachmentRetry):
@@ -45,17 +52,17 @@ func decodeAttachmentToolArgs(args map[string]any, out any) error {
 
 func attachmentEditProperties() map[string]any {
 	return map[string]any{
-		"title":            propNullableStr("Display title; null clears to the original filename"),
-		"type":             propEnum("Built-in category", attachmentTypeValues...),
-		"customCategoryId": propNullableID("Custom category UUID; null clears the assignment"),
-		"primary":          propBool("Primary photo status"),
-		"description":      propNullableStr("Plain text description"),
-		"date":             propNullableStr("Calendar date YYYY-MM-DD"),
-		"dateKind":         propNullableStr("Date kind"),
-		"version":          propNullableStr("Vendor version text"),
-		"metadata":         map[string]any{"type": []string{"object", "null"}, "description": "Typed attachment profile values; null fields clear"},
-		"targets":          map[string]any{"type": []string{"array", "null"}, "maxItems": 64, "items": map[string]any{"type": "object"}},
-		"expectedRevision": propInt("Current attachment revision", intPtr(1), nil),
+		issueTitleField:      propNullableStr("Display title; null clears to the original filename"),
+		"type":               propEnum("Built-in category", attachmentTypeValues...),
+		"customCategoryId":   propNullableID("Custom category UUID; null clears the assignment"),
+		attachmentPrimaryKey: propBool("Primary photo status"),
+		keyDescription:       propNullableStr("Plain text description"),
+		"date":               propNullableStr("Calendar date YYYY-MM-DD"),
+		"dateKind":           propNullableStr("Date kind"),
+		"version":            propNullableStr("Vendor version text"),
+		"metadata":           map[string]any{"type": []string{schemaTypeObject, "null"}, keyDescription: "Typed attachment profile values; null fields clear"},
+		"targets":            map[string]any{"type": []string{schemaTypeArray, "null"}, "maxItems": 64, "items": map[string]any{"type": schemaTypeObject}},
+		"expectedRevision":   propInt("Current attachment revision", intPtr(1), nil),
 	}
 }
 
@@ -100,8 +107,8 @@ func attachmentCatalogTools(env *Env) []ToolDef {
 		},
 		{
 			Name: "attachment_categories_suggest", Description: "Rank categories from file names, MIME hints and optional authorized item context.", Annotations: read,
-			InputSchema: schemaObj(map[string]any{"files": map[string]any{"type": "array", "minItems": 1, "maxItems": 64, "items": schemaObj(map[string]any{
-				"filename": propStr("Original filename"), "mimeType": propStr("Declared MIME type"), "entityId": propSafeID("Optional item or location UUID"),
+			InputSchema: schemaObj(map[string]any{"files": map[string]any{"type": schemaTypeArray, "minItems": 1, "maxItems": 64, "items": schemaObj(map[string]any{
+				attachmentFilenameKey: propStr("Original filename"), "mimeType": propStr("Declared MIME type"), "entityId": propSafeID("Optional item or location UUID"),
 			})}}, "files"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				sc, err := authContext(ctx)
@@ -135,10 +142,10 @@ func attachmentCatalogTools(env *Env) []ToolDef {
 		{
 			Name: "attachments_search", Description: "Filter authorized collection attachments and return matching IDs and category counts.", Annotations: read,
 			InputSchema: schemaObj(map[string]any{"query": propStr("Search title, filename or description"), "category": propStr("Built-in key or custom UUID"),
-				"description": propStr("Description substring"), "dateFrom": propStr("Earliest date YYYY-MM-DD"), "dateTo": propStr("Latest date YYYY-MM-DD"),
+				keyDescription: propStr("Description substring"), "dateFrom": propStr("Earliest date YYYY-MM-DD"), "dateTo": propStr("Latest date YYYY-MM-DD"),
 				"version": propStr("Version"), "vendor": propStr("Vendor"), "platform": propStr("Platform"), "os": propStr("OS family"),
 				"osVersion": propStr("Exact normalized OS version"), "architecture": propStr("Architecture"), "offset": propInt("Results to skip", intPtr(0), nil),
-				"limit": propInt("Maximum results", intPtr(1), intPtr(100))}),
+				usageLimit: propInt("Maximum results", intPtr(1), intPtr(100))}),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				sc, err := authContext(ctx)
 				if err != nil {
@@ -193,8 +200,8 @@ func attachmentCatalogTools(env *Env) []ToolDef {
 		properties := map[string]any{}
 		var required []string
 		if operation != "get" {
-			properties["revision"] = propInt("Current preference revision", intPtr(0), nil)
-			required = []string{"revision"}
+			properties[attachmentRevisionKey] = propInt("Current preference revision", intPtr(0), nil)
+			required = []string{attachmentRevisionKey}
 		}
 		if operation == "set" {
 			properties["favorites"] = propStrArray("Ordered favorite category IDs", 1024)

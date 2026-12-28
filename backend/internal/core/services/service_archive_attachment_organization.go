@@ -9,12 +9,14 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentcatalog"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 )
 
 var attachmentOrganizationColumns = []string{"custom_category_id", "filename", "legacy_filename", "title_is_default", "sha256", "size",
 	"revision", "description", "document_date", "date_kind", "version", "metadata_version", "metadata"}
 
+//nolint:gocyclo // Validate the archive schema and its related records before any blob staging.
 func validateAttachmentOrganizationArchive(spool string, manifest Manifest, rows []map[string]any) error {
 	categories := make(map[string]bool)
 	categoryNames := make(map[string]bool)
@@ -49,17 +51,17 @@ func validateAttachmentOrganizationArchive(spool string, manifest Manifest, rows
 				}
 			}
 			switch typ {
-			case "photo", "manual", "warranty", "attachment", "receipt", "thumbnail", "technical_reference", "service_manual",
+			case "photo", "manual", "warranty", "attachment", "receipt", string(attachment.TypeThumbnail), "technical_reference", "service_manual",
 				"safety_regulatory", "provenance", "configuration", "service_history", "video":
 			default:
 				return fmt.Errorf("attachment category %q requires a newer archive version", typ)
 			}
-			if typ != "thumbnail" && !repo.IsExternalAttachment(mime) {
+			if typ != string(attachment.TypeThumbnail) && !repo.IsExternalAttachment(mime) {
 				row["legacy_filename"] = row["title"]
 			}
 			continue
 		}
-		if _, ok := attachmentcatalog.Get(typ); !ok && typ != "thumbnail" {
+		if _, ok := attachmentcatalog.Get(typ); !ok && typ != string(attachment.TypeThumbnail) {
 			return fmt.Errorf("invalid attachment category %q", typ)
 		}
 		if custom := row["custom_category_id"]; custom != nil {
@@ -109,7 +111,7 @@ func validateAttachmentOrganizationArchive(spool string, manifest Manifest, rows
 	seen := make(map[string]map[string]bool)
 	return forEachRestoreRow(spool, "attachment_targets", nil, func(row map[string]any) error {
 		id, err := normalizeImportUUID(row["attachment_id"])
-		if err != nil || byID[id] == nil || byID[id]["type"] == "thumbnail" {
+		if err != nil || byID[id] == nil || byID[id]["type"] == string(attachment.TypeThumbnail) {
 			return fmt.Errorf("invalid compatibility target parent")
 		}
 		var target attachmentcatalog.Target

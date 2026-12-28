@@ -54,35 +54,37 @@ func sanitizeAttachmentName(name string) string {
 //	@Failure	404		{object}	validate.ErrorResponse
 //	@Router		/v1/entities/{id}/attachments [POST]
 //
-// @Param filename formData string false "Original filename; takes precedence over name"
-// @Param title formData string false "Separate display title"
-// @Param deduplicate formData bool false "Reuse an identical attachment on this entity; defaults to false"
-// @Param idempotencyKey formData string false "Retry key for this upload"
-// @Param details formData string false "JSON attachment metadata"
-// @Success 200 {object} services.AttachmentUploadResponse
-// @Success 201 {object} services.AttachmentUploadResponse
-// @Failure 409 {object} repo.AttachmentUploadOutcome
-// @Security Bearer
+//	@Param		filename		formData	string	false	"Original filename; takes precedence over name"
+//	@Param		title			formData	string	false	"Separate display title"
+//	@Param		deduplicate		formData	bool	false	"Reuse an identical attachment on this entity; defaults to false"
+//	@Param		idempotencyKey	formData	string	false	"Retry key for this upload"
+//	@Param		details			formData	string	false	"JSON attachment metadata"
+//	@Success	200				{object}	services.AttachmentUploadResponse
+//	@Success	201				{object}	services.AttachmentUploadResponse
+//	@Failure	409				{object}	repo.AttachmentUploadOutcome
+//	@Security	Bearer
 func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
 	return ctrl.handleAttachmentFileMutation(false)
 }
 
 // HandleEntityAttachmentReplace replaces an attachment's original bytes.
-// @Tags Attachments
-// @Accept multipart/form-data
-// @Produce json
-// @Param id path string true "Entity ID"
-// @Param attachment_id path string true "Attachment ID"
-// @Param file formData file true "Replacement bytes"
-// @Param replacement formData string true "JSON replacement decisions and expected revision"
-// @Success 201 {object} repo.AttachmentReplacementResult
-// @Failure 409 {object} repo.AttachmentConflict
-// @Router /v1/entities/{id}/attachments/{attachment_id}/replacement [post]
-// @Security Bearer
+//
+//	@Tags		Attachments
+//	@Accept		multipart/form-data
+//	@Produce	json
+//	@Param		id				path		string	true	"Entity ID"
+//	@Param		attachment_id	path		string	true	"Attachment ID"
+//	@Param		file			formData	file	true	"Replacement bytes"
+//	@Param		replacement		formData	string	true	"JSON replacement decisions and expected revision"
+//	@Success	201				{object}	repo.AttachmentReplacementResult
+//	@Failure	409				{object}	repo.AttachmentConflict
+//	@Router		/v1/entities/{id}/attachments/{attachment_id}/replacement [post]
+//	@Security	Bearer
 func (ctrl *V1Controller) HandleEntityAttachmentReplace() errchain.HandlerFunc {
 	return ctrl.handleAttachmentFileMutation(true)
 }
 
+//nolint:gocyclo // Keep multipart limits, cleanup, and upload or replacement response handling together.
 func (ctrl *V1Controller) handleAttachmentFileMutation(replace bool) errchain.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		spanCtx, span := startEntityCtrlSpan(r.Context(), "controller.V1.HandleEntityAttachmentCreate")

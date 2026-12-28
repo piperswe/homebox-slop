@@ -597,7 +597,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				"type":              propEnum("Optional new attachment category (defaults to existing type)", attachmentTypeValues...),
 				"primary":           propBool("Optional new primary photo status (defaults to existing)"),
 				"expectedSizeBytes": propInt("Optional integrity check: exact decoded byte length", intPtr(0), nil),
-				"decisions":         map[string]any{"type": "object", "description": "Per-field keep or clear decisions"},
+				"decisions":         map[string]any{"type": schemaTypeObject, keyDescription: "Per-field keep or clear decisions"},
 				"expectedSha256":    propStr("Optional integrity check: expected hex SHA-256"),
 			}, keyItemID, "id", "contentBase64"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {

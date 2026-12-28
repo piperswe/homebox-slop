@@ -11,6 +11,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 )
 
+const replacementClear = "clear"
+
 type AttachmentReplacement struct {
 	Filename         string            `json:"filename,omitempty"`
 	ExpectedRevision *int              `json:"expectedRevision,omitempty"`
@@ -26,7 +28,7 @@ type AttachmentReplacementResult struct {
 
 func replacementString(current, key string, edit *OptionalAttachmentField[string], decisions map[string]string, cleared, missing *[]string) error {
 	decision := decisions[key]
-	if decision != "" && decision != "keep" && decision != "clear" {
+	if decision != "" && decision != "keep" && decision != replacementClear {
 		return fmt.Errorf("%w: invalid replacement decision for %s", ErrInvalidAttachmentDetails, key)
 	}
 	if edit.Present {
@@ -44,7 +46,7 @@ func replacementString(current, key string, edit *OptionalAttachmentField[string
 	switch decision {
 	case "keep":
 		*edit = OptionalAttachmentField[string]{Present: true, Value: &current}
-	case "clear":
+	case replacementClear:
 		*edit = OptionalAttachmentField[string]{Present: true}
 		if current != "" {
 			*cleared = append(*cleared, key)
@@ -55,6 +57,7 @@ func replacementString(current, key string, edit *OptionalAttachmentField[string
 	return nil
 }
 
+//nolint:gocyclo // Keep replacement decisions and required prior-field confirmations together.
 func (r *AttachmentRepo) ReplaceOrganized(ctx context.Context, gid, entityID, id uuid.UUID, input AttachmentReplacement, content io.Reader) (AttachmentReplacementResult, error) {
 	old, err := r.db.Attachment.Query().Where(attachmentInEntity(gid, entityID, id)...).Only(ctx)
 	if err != nil {
@@ -80,7 +83,7 @@ func (r *AttachmentRepo) ReplaceOrganized(ctx context.Context, gid, entityID, id
 			if old.Filename != nil {
 				input.Filename = *old.Filename
 			}
-		case "clear":
+		case replacementClear:
 			legacyName = nil
 			cleared = append(cleared, "filename")
 		case "":
@@ -146,7 +149,7 @@ func (r *AttachmentRepo) ReplaceOrganized(ctx context.Context, gid, entityID, id
 			switch input.Decisions["targets"] {
 			case "keep":
 				edit.Targets = OptionalAttachmentField[[]attachmentcatalog.Target]{Present: true, Value: &targets}
-			case "clear":
+			case replacementClear:
 				cleared = append(cleared, "targets")
 			case "":
 				missing = append(missing, "targets")

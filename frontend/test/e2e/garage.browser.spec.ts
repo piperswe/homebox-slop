@@ -17,6 +17,7 @@ function vehicleRow(name: string): VehicleListEntry {
     modelYear: 2020,
     item: {
       id: entityId,
+      matchingAttachmentIds: [],
       name,
       description: "Vehicle inventory notes",
       manufacturer: "Fixture Motors",

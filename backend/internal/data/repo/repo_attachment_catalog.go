@@ -55,7 +55,7 @@ func (r *AttachmentRepo) EditCategory(ctx context.Context, gid, id uuid.UUID, da
 	}
 	nameKey, err := attachmentcatalog.NameKey(name, group)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrInvalidAttachmentDetails, err)
+		return nil, fmt.Errorf("%w: %w", ErrInvalidAttachmentDetails, err)
 	}
 	var saved *ent.AttachmentCategory
 	if previous == nil {
