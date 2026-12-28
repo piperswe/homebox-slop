@@ -1,0 +1,59 @@
+backend/app/api/static/docs/swagger.yaml
+  s_63cfe4bc05be83::t_4a52401918c9c3 20598-20601
+backend/app/api/static/docs/docs.go
+  s_63cfe4bc05be83::t_4a52401918c9c3 12461-12466
+backend/app/api/static/docs/swagger.json
+  s_63cfe4bc05be83::t_4a52401918c9c3 12458-12463
+backend/app/api/handlers/v1/v1_ctrl_maintenance.go
+  s_63cfe4bc05be83::t_e9548c6e601bd9 59-62,68
+backend/app/api/static/docs/openapi-3.json
+  s_769f8d9d801a56::t_323bb0e1bddbea 13385-13392
+backend/app/api/static/docs/openapi-3.yaml
+  s_769f8d9d801a56::t_2bc3fef1730b3d 8081-8085
+backend/internal/core/services/service_maintenance_cost_archive_test.go
+  s_63cfe4bc05be83::t_3b67f221a04836 8-10,98-156
+backend/internal/data/migrations/postgres/20261231000037_maintenance_cost_purpose.sql
+  s_63cfe4bc05be83::t_691e4cd932783e 8
+backend/internal/data/repo/repo_group.go
+  s_63cfe4bc05be83::t_a34ca45f8871d1 23,424-450,473
+backend/internal/data/repo/repo_maintenance_entry.go
+  s_63cfe4bc05be83::t_5f4cefc41cff24 190-195,212,224-227,353-374
+docs/public/api/openapi-3.0.json
+  s_769f8d9d801a56::t_4676fe12c0c223 13385-13392
+docs/public/api/openapi-3.0.yaml
+  s_769f8d9d801a56::t_04f1af96cba926 8081-8085
+docs/public/api/swagger-2.0.json
+  s_769f8d9d801a56::t_5ff8ae31bc84c3 12458-12463
+docs/public/api/swagger-2.0.yaml
+  s_769f8d9d801a56::t_19e6fdcd63a3dc 20598-20601
+frontend/components/Maintenance/ListView.vue
+  s_63cfe4bc05be83::t_a76a0296783382 247-248,485-491
+frontend/lib/api/classes/maintenance.ts
+  s_63cfe4bc05be83::t_757ce5cfea2518 37,39
+frontend/test/e2e/maintenance-costs.browser.spec.ts
+  s_63cfe4bc05be83::t_c8eed091a23f58 42-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "19828d32963d3d055da8a80d7b441ecb0c5f96ff",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_769f8d9d801a56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be80-d74c-7a82-bb68-41ef1a2c350d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
