@@ -1,4 +1,7 @@
 <script setup lang="ts">
+  import { TabsContent, TabsRoot } from "reka-ui";
+  import DetailTabList from "~/components/Detail/TabList.vue";
+  import type { DetailTab } from "~/composables/use-detail-tabs";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import type { AnyDetail, Details } from "~~/components/global/DetailsSection/types";
@@ -224,6 +227,7 @@
     return ret;
   });
 
+  const itemListFailed = ref(false);
   const {
     data: items,
     pending: itemsPending,
@@ -239,6 +243,7 @@
         parentIds: [locationId.value],
       });
 
+      itemListFailed.value = Boolean(resp.error);
       if (resp.error) {
         toast.error(t("items.toast.failed_load_items"));
         return [];
@@ -253,9 +258,23 @@
   onDataRefresh(
     items,
     itemsPending,
-    async () => unwrap(await api.items.getAll({ parentIds: [locationId.value] })).items,
+    async () => {
+      const result = unwrap(await api.items.getAll({ parentIds: [locationId.value] }));
+      itemListFailed.value = false;
+      return result.items;
+    },
     () => locationId.value
   );
+
+  const detailTabs = computed(() => {
+    const result: DetailTab[] = [{ id: "contents", label: "detail_tabs.contents" }];
+    if (locationDetails.value.length) result.push({ id: "details", label: "global.details" });
+    if (photos.value.length || hasNonPhotoAttachments.value) {
+      result.push({ id: "attachments", label: "items.attachments" });
+    }
+    return result;
+  });
+  const { selectedTab, selectTab, shareUrl } = useDetailTabs(detailTabs, "contents");
 
   async function refreshContents() {
     await Promise.allSettled([refreshItemList(), reloadLocation()]);
@@ -271,25 +290,6 @@
     <div v-if="location">
       <!-- set page title -->
       <Title>{{ location.name }}</Title>
-
-      <!-- Photo gallery -->
-      <section v-if="photos.length > 0" class="mb-4">
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
-          <button
-            v-for="photo in photos"
-            :key="photo.attachmentId"
-            :aria-label="photo.title"
-            class="group relative aspect-1 h-32 overflow-hidden rounded-lg border bg-muted"
-            @click="openImageDialog(photo, location.id)"
-          >
-            <img
-              :src="photo.thumbnailSrc || useAppBase() + 'no-image.jpg'"
-              :alt="location.name"
-              class="size-full object-cover transition-transform duration-200 group-hover:scale-105"
-            />
-          </button>
-        </div>
-      </section>
 
       <Card class="p-3">
         <header :class="{ 'mb-2': location?.description }">
@@ -340,7 +340,7 @@
             </div>
             <div class="ml-auto mt-2 flex flex-wrap items-center justify-between gap-2">
               <LabelTemplatePrintButton :id="location.id" type="location" :name="location.name" variant="outline" />
-              <PageQRCode :name="location.name" />
+              <PageQRCode :name="location.name" :url="shareUrl" />
               <Button as-child variant="outline" class="w-9 md:w-auto">
                 <NuxtLink
                   :to="{
@@ -389,37 +389,79 @@
         <Markdown v-if="location && location.description" class="mt-3 text-base" :source="location.description" />
       </Card>
 
-      <!-- Details (notes, custom fields) -->
-      <BaseCard v-if="locationDetails.length > 0" class="mt-4">
-        <template #title> {{ $t("global.details") }} </template>
-        <DetailsSection :details="locationDetails"> </DetailsSection>
-      </BaseCard>
+      <TabsRoot
+        :model-value="selectedTab"
+        :unmount-on-hide="false"
+        activation-mode="manual"
+        class="mt-4 space-y-4"
+        @update:model-value="selectTab"
+      >
+        <DetailTabList
+          :tabs="detailTabs"
+          :selected="selectedTab"
+          :label="$t('detail_tabs.location_label')"
+          @select="selectTab"
+        />
 
-      <!-- Attachments (non-photo) -->
-      <BaseCard v-if="hasNonPhotoAttachments" class="mt-4">
-        <template #title> {{ $t("items.attachments") }} </template>
-        <div class="border-t px-4 py-2">
-          <div v-for="group in nonPhotoAttachments" :key="group.type" class="mb-3">
-            <h3 class="mb-1 text-sm font-medium">{{ $t(group.label) }}</h3>
-            <ItemAttachmentsList :attachments="group.attachments" :item-id="location.id" />
-          </div>
-        </div>
-      </BaseCard>
+        <TabsContent value="contents" class="space-y-4">
+          <!-- Items in this location -->
+          <section v-if="items && !itemListFailed">
+            <ItemViewSelectable :items="items" @refresh="refreshContents" />
+          </section>
 
-      <!-- Items in this location -->
-      <section v-if="location && items">
-        <ItemViewSelectable :items="items" @refresh="refreshContents" />
-      </section>
+          <p v-else-if="itemListFailed" class="rounded-lg border bg-card p-4">
+            {{ $t("items.toast.failed_load_items") }}
+          </p>
 
-      <!-- Child locations -->
-      <section v-if="location && location.children && location.children.length > 0" class="mt-6">
-        <BaseSectionHeader class="mb-5">
-          {{ $t("locations.child_locations") }}
-        </BaseSectionHeader>
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <LocationCard v-for="child in location.children" :key="child.id" :location="child" />
-        </div>
-      </section>
+          <!-- Child locations -->
+          <section v-if="location.children?.length">
+            <BaseSectionHeader class="mb-5">
+              {{ $t("locations.child_locations") }}
+            </BaseSectionHeader>
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <LocationCard v-for="child in location.children" :key="child.id" :location="child" />
+            </div>
+          </section>
+        </TabsContent>
+        <TabsContent v-if="locationDetails.length" value="details">
+          <!-- Details (notes, custom fields) -->
+          <BaseCard v-if="locationDetails.length > 0">
+            <template #title> {{ $t("global.details") }} </template>
+            <DetailsSection :details="locationDetails"> </DetailsSection>
+          </BaseCard>
+        </TabsContent>
+        <TabsContent v-if="photos.length || hasNonPhotoAttachments" value="attachments" class="space-y-4">
+          <!-- Photo gallery -->
+          <section v-if="photos.length > 0">
+            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
+              <button
+                v-for="photo in photos"
+                :key="photo.attachmentId"
+                :aria-label="photo.title"
+                class="group relative aspect-1 h-32 overflow-hidden rounded-lg border bg-muted"
+                @click="openImageDialog(photo, location.id)"
+              >
+                <img
+                  :src="photo.thumbnailSrc || useAppBase() + 'no-image.jpg'"
+                  :alt="location.name"
+                  class="size-full object-cover transition-transform duration-200 group-hover:scale-105"
+                />
+              </button>
+            </div>
+          </section>
+
+          <!-- Attachments (non-photo) -->
+          <BaseCard v-if="hasNonPhotoAttachments">
+            <template #title> {{ $t("items.attachments") }} </template>
+            <div class="border-t px-4 py-2">
+              <div v-for="group in nonPhotoAttachments" :key="group.type" class="mb-3">
+                <h3 class="mb-1 text-sm font-medium">{{ $t(group.label) }}</h3>
+                <ItemAttachmentsList :attachments="group.attachments" :item-id="location.id" />
+              </div>
+            </div>
+          </BaseCard>
+        </TabsContent>
+      </TabsRoot>
     </div>
   </div>
 </template>

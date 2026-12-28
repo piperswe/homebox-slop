@@ -143,7 +143,11 @@ test.describe("Text attachment viewer", () => {
         type: view.startsWith("location") ? "photo" : "manual",
       });
 
-      await openAuthenticatedPage(page, fixture, `/${view.split(" ")[0]}/${id}${view.endsWith("edit") ? "/edit" : ""}`);
+      await openAuthenticatedPage(
+        page,
+        fixture,
+        `/${view.split(" ")[0]}/${id}${view.endsWith("edit") ? "/edit" : "?tab=attachments"}`
+      );
       await page.getByRole("button", { name: "View text file" }).click();
 
       const dialog = page.getByRole("dialog", { name: "notes.TXT" });
@@ -164,7 +168,7 @@ test.describe("Text attachment viewer", () => {
       mimeType: "image/svg+xml",
       type: "photo",
     });
-    await openAuthenticatedPage(page, fixture, `/location/${fixture.locationId}`);
+    await openAuthenticatedPage(page, fixture, `/location/${fixture.locationId}?tab=attachments`);
     const photo = page.locator('img[src*="/attachments/"]').first();
     await expect(photo).toBeVisible();
     await expect.poll(() => photo.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(24);
@@ -179,7 +183,7 @@ test.describe("Text attachment viewer", () => {
     await page.route(`**/api/v1/entities/${fixture.itemId}/attachments/*`, route =>
       route.fulfill({ status: 200, contentType: "text/html", body: "Sign in" })
     );
-    await openAuthenticatedPage(page, fixture, `/item/${fixture.itemId}`);
+    await openAuthenticatedPage(page, fixture, `/item/${fixture.itemId}?tab=attachments`);
     await page.getByRole("button", { name: "View text file" }).click();
     const dialog = page.getByRole("dialog", { name: "unavailable.txt" });
     await expect(dialog.getByRole("alert")).toHaveText(
@@ -196,7 +200,11 @@ test.describe("PDF attachment viewer", () => {
       const id = view.startsWith("item") ? fixture.itemId : fixture.locationId;
       await upload(request, fixture.token, id, "manual.pdf", makePdf(3));
 
-      await openAuthenticatedPage(page, fixture, `/${view.split(" ")[0]}/${id}${view.endsWith("edit") ? "/edit" : ""}`);
+      await openAuthenticatedPage(
+        page,
+        fixture,
+        `/${view.split(" ")[0]}/${id}${view.endsWith("edit") ? "/edit" : "?tab=attachments"}`
+      );
       await page.getByRole("button", { name: "View PDF" }).click();
 
       const dialog = page.getByRole("dialog", { name: "manual.pdf" });
@@ -226,7 +234,7 @@ test.describe("PDF attachment viewer", () => {
     const fixture = await seed(request);
     await upload(request, fixture.token, fixture.itemId, "manual.pdf", makePdf(3));
 
-    await openAuthenticatedPage(page, fixture, `/item/${fixture.itemId}`);
+    await openAuthenticatedPage(page, fixture, `/item/${fixture.itemId}?tab=attachments`);
     await page.evaluate(() => {
       const widths = new Set<string>();
       Object.assign(window, { widths });
@@ -247,7 +255,7 @@ test.describe("PDF attachment viewer", () => {
     const fixture = await seed(request);
     await upload(request, fixture.token, fixture.itemId, "manual.pdf", makePdf(3));
 
-    await openAuthenticatedPage(page, fixture, `/item/${fixture.itemId}`);
+    await openAuthenticatedPage(page, fixture, `/item/${fixture.itemId}?tab=attachments`);
     await page.getByRole("button", { name: "View PDF" }).click();
 
     // At half size the second page starts just below the fold.
@@ -261,7 +269,7 @@ test.describe("PDF attachment viewer", () => {
     const fixture = await seed(request);
     await upload(request, fixture.token, fixture.itemId, "old-receipt.pdf", makePdf(1));
 
-    await openAuthenticatedPage(page, fixture, `/item/${fixture.itemId}`);
+    await openAuthenticatedPage(page, fixture, `/item/${fixture.itemId}?tab=attachments`);
     await page.getByRole("button", { name: "View PDF" }).click();
     const dialog = page.getByRole("dialog", { name: "old-receipt.pdf" });
     await dialog.getByRole("button", { name: "Delete" }).click();
@@ -275,7 +283,7 @@ test.describe("PDF attachment viewer", () => {
     const fixture = await seed(request);
     await upload(request, fixture.token, fixture.itemId, "broken.pdf", Buffer.from("%PDF-1.4\nnot really"));
 
-    await openAuthenticatedPage(page, fixture, `/item/${fixture.itemId}`);
+    await openAuthenticatedPage(page, fixture, `/item/${fixture.itemId}?tab=attachments`);
     await page.getByRole("button", { name: "View PDF" }).click();
 
     const dialog = page.getByRole("dialog", { name: "broken.pdf" });
@@ -287,7 +295,7 @@ test.describe("PDF attachment viewer", () => {
     const fixture = await seed(request);
     await upload(request, fixture.token, fixture.itemId, "locked.pdf", makePdf(1, { locked: true }));
 
-    await openAuthenticatedPage(page, fixture, `/item/${fixture.itemId}`);
+    await openAuthenticatedPage(page, fixture, `/item/${fixture.itemId}?tab=attachments`);
     await page.getByRole("button", { name: "View PDF" }).click();
 
     const dialog = page.getByRole("dialog", { name: "locked.pdf" });
@@ -453,7 +461,7 @@ test.describe("viewer delete response ownership", () => {
         await route.fulfill({ status: 204 });
       } else await route.continue();
     });
-    await openAuthenticatedPage(page, fixture, `/item/${fixture.itemId}`);
+    await openAuthenticatedPage(page, fixture, `/item/${fixture.itemId}?tab=attachments`);
     await expect(page.getByRole("img", { name: "Photo", exact: true })).toHaveCount(1);
     await page.getByRole("link", { name: "Edit", exact: true }).click();
     await page
@@ -461,7 +469,7 @@ test.describe("viewer delete response ownership", () => {
       .getByRole("button", { name: "View Image", exact: true })
       .click();
     await page.goBack();
-    await expect(page).toHaveURL(`/item/${fixture.itemId}`);
+    await expect(page).toHaveURL(`/item/${fixture.itemId}?tab=attachments`);
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Delete", exact: true }).click();

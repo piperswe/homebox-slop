@@ -100,7 +100,7 @@ test("renders provenance, generic and warranty images from attachment rows on it
     ["location", fixture.locationId],
   ]) {
     for (const suffix of ["", "/edit"]) {
-      await page.goto(`/${kind}/${id}${suffix}`);
+      await page.goto(`/${kind}/${id}${suffix || "?tab=attachments"}`);
       for (const file of files) {
         const dialog = await openRow(page, file.name, "View Image");
         const image = dialog.getByRole("img", { name: file.name });
@@ -114,7 +114,7 @@ test("renders provenance, generic and warranty images from attachment rows on it
         await expect(page.getByText(file.name, { exact: true })).toBeVisible();
       }
     }
-    await page.goto(`/${kind}/${id}`);
+    await page.goto(`/${kind}/${id}?tab=attachments`);
     const gallery = page.getByRole("button", { name: "gallery.png", exact: true });
     await expect(gallery).toHaveCount(1);
     await gallery.click();
@@ -167,7 +167,7 @@ test.describe("renamed raster originals", () => {
     for (const { id, original, thumbnail } of entries) {
       const gallery = id === fixture.locationId;
       decoderRequests.length = 0;
-      await page.goto(`/${gallery ? "location" : "item"}/${id}`);
+      await page.goto(`/${gallery ? "location" : "item"}/${id}?tab=attachments`);
       if (gallery) await page.getByRole("button", { name: title, exact: true }).click();
       else await openRow(page, title, "View Image");
       const dialog = page.getByRole("dialog");
@@ -219,7 +219,7 @@ test("renders real local worker content, blocks outbound HTML and hashes the ori
   page.on("request", request => {
     if (request.url().includes("preview-external.invalid")) external.push(request.url());
   });
-  await page.goto(`/item/${fixture.itemId}`);
+  await page.goto(`/item/${fixture.itemId}?tab=attachments`);
   let dialog = await openRow(page, "safe.html", "View attachment");
   await dialog.getByRole("button", { name: "Load preview" }).click();
   const frame = dialog.frameLocator("iframe[sandbox]");
@@ -272,7 +272,7 @@ test("announces attachment audio and preserves the original category", async ({ 
     await fixture.upload(fixture.itemId, name, "technical_reference", await readFile(fixtureFile(name)), mime!);
   }
   await setSessionCookies(page, fixture.session);
-  await page.goto(`/item/${fixture.itemId}`);
+  await page.goto(`/item/${fixture.itemId}?tab=attachments`);
   for (const [extension, mime] of audioFiles) {
     const dialog = await openRow(page, `test-tone.${extension}`, "View attachment");
     await dialog.getByRole("button", { name: "Load preview" }).click();
@@ -303,7 +303,7 @@ test("cancels the active preview, then deletes only the confirmed attachment", a
     "application/json"
   );
   await setSessionCookies(page, fixture.session);
-  await page.goto(`/item/${fixture.itemId}`);
+  await page.goto(`/item/${fixture.itemId}?tab=attachments`);
   let unblock = () => {};
   const pause = new Promise<void>(resolve => {
     unblock = resolve;
@@ -368,7 +368,7 @@ test("keeps correctly oriented native AVIF and orients the worker fallback", asy
     if (failWorker) await route.fulfill({ status: 404, contentType: "text/plain", body: "Missing decoder" });
     else await route.continue();
   });
-  await page.goto(`/item/${fixture.itemId}`);
+  await page.goto(`/item/${fixture.itemId}?tab=attachments`);
   const photo = page.getByRole("button", { name: "scan.avif", exact: true });
   await photo.click();
   const dialog = page.getByRole("dialog");
@@ -428,7 +428,7 @@ test("preserves literal text and renders a long GPX track without an oversized w
     "application/vnd.google-earth.kml+xml"
   );
   await setSessionCookies(page, fixture.session);
-  await page.goto(`/item/${fixture.itemId}`);
+  await page.goto(`/item/${fixture.itemId}?tab=attachments`);
   let dialog = await openRow(page, "notes.txt", "View text file");
   await expect(dialog.getByText(literal)).toBeVisible();
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
@@ -492,13 +492,13 @@ test("loads only the preview assets needed for the active attachment", async ({ 
       assets.push(path.split("/").at(-1)!);
     }
   });
-  await page.goto(`/location/${fixture.locationId}`);
+  await page.goto(`/location/${fixture.locationId}?tab=attachments`);
   await expect(page.getByText("location.pdf", { exact: true })).toBeVisible();
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
   expect(assets).toEqual([]);
-  await page.goto(`/item/${fixture.itemId}`);
+  await page.goto(`/item/${fixture.itemId}?tab=attachments`);
   await expect(page.getByText("simple.txt", { exact: true })).toBeVisible();
   expect(assets).toEqual([]);
 
@@ -618,7 +618,7 @@ test("makes compound previews reachable behind mismatched PDF and text hints", a
     const path = new URL(request.url()).pathname;
     if (path.includes("/attachment-decoders/") || /preview-(?:PdfViewer|TextViewer)/.test(path)) assets.push(path);
   });
-  await page.goto(`/item/${fixture.itemId}`);
+  await page.goto(`/item/${fixture.itemId}?tab=attachments`);
   for (const [name, label, content, worker] of [
     ["renamed.pdf", "View PDF", "First item", "office-legacy."],
     ["renamed.txt", "View text file", "First item", "office-legacy."],
@@ -660,7 +660,7 @@ test("routes OpenDocument archives by container when filenames suggest PDF or te
     const path = new URL(request.url()).pathname;
     if (path.includes("/attachment-decoders/") || /preview-(?:PdfViewer|TextViewer)/.test(path)) assets.push(path);
   });
-  await page.goto(`/item/${fixture.itemId}`);
+  await page.goto(`/item/${fixture.itemId}?tab=attachments`);
   for (const [filename, content, worker] of documents) {
     for (const [suffix, label] of [
       [".pdf", "View PDF"],

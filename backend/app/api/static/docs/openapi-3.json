@@ -29404,6 +29404,15 @@
                     "value": {
                         "type": "number",
                         "nullable": true
+                    },
+                    "withSubItems": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/repo.ValueSubItemTotal"
+                            }
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
                     }
                 }
             },
@@ -29530,6 +29539,15 @@
                     "total": {
                         "type": "number",
                         "minimum": 0
+                    }
+                }
+            },
+            "repo.ValueSubItemTotal": {
+                "type": "object",
+                "properties": {
+                    "value": {
+                        "type": "number",
+                        "nullable": true
                     }
                 }
             },

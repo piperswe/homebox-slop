@@ -79,15 +79,14 @@
     current = false;
     controller?.abort();
   });
-  defineExpose({ load });
+  const panelVisible = computed(() =>
+    Boolean(visible.value || (props.showOffline && (readOnly.value || failed.value || busy.value)))
+  );
+  defineExpose({ load, panelVisible });
 </script>
 
 <template>
-  <section
-    v-if="visible || (showOffline && (readOnly || failed || busy))"
-    id="garage-ownership"
-    class="space-y-4 rounded-lg border bg-card p-4"
-  >
+  <section v-if="panelVisible" id="garage-ownership" class="space-y-4 rounded-lg border bg-card p-4">
     <h2 class="text-lg font-semibold">{{ $t("garage.ownership.title") }}</h2>
     <p v-if="readOnly" role="status">{{ $t("garage.offline") }}</p>
     <p v-else-if="failed" role="alert" class="text-sm text-destructive">

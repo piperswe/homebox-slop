@@ -1,4 +1,7 @@
 <script setup lang="ts">
+  import { TabsContent, TabsRoot } from "reka-ui";
+  import DetailTabList from "~/components/Detail/TabList.vue";
+  import type { DetailTab } from "~/composables/use-detail-tabs";
   import { hasGarageDeletionHistory } from "~/lib/garage";
   import { itemMeterRevision } from "~/lib/garage-usage";
   import CablePanel from "~/components/Item/CablePanel.vue";
@@ -589,10 +592,6 @@
     });
   }
 
-  const currentUrl = computed(() => {
-    return window.location.href;
-  });
-
   const currentPath = computed(() => {
     return route.path;
   });
@@ -645,6 +644,7 @@
     return resp.data;
   });
 
+  const itemListFailed = ref(false);
   const {
     data: items,
     pending: itemsPending,
@@ -661,6 +661,7 @@
         parentItemIds: [itemId.value],
       });
 
+      itemListFailed.value = Boolean(resp.error);
       if (resp.error) {
         toast.error(t("items.toast.failed_load_items"));
         return [];
@@ -675,8 +676,78 @@
   onDataRefresh(
     items,
     itemsPending,
-    async () => unwrap(await api.items.getAll({ parentItemIds: [itemId.value] })).items,
+    async () => {
+      const result = unwrap(await api.items.getAll({ parentItemIds: [itemId.value] }));
+      itemListFailed.value = false;
+      return result.items;
+    },
     () => itemId.value
+  );
+
+  const cable = useTemplateRef("cable");
+  const meters = useTemplateRef("meters");
+  const parts = useTemplateRef("parts");
+  const wheels = useTemplateRef("wheels");
+  const ownership = useTemplateRef("ownership");
+  const contentsItem = ref<string>();
+  watch(
+    [items, itemId],
+    () => {
+      if (items.value?.length) contentsItem.value = itemId.value;
+    },
+    { immediate: true }
+  );
+
+  const detailTabs = computed(() => {
+    const result: DetailTab[] = [
+      { id: "overview", label: "global.overview" },
+      { id: "attachments", label: "items.attachments" },
+    ];
+    if (showPurchase.value || showEstimatedMarketValue.value || showWarranty.value || showSold.value) {
+      result.push({ id: "financial", label: "detail_tabs.financial" });
+    }
+    if ([cable.value, meters.value, parts.value, wheels.value].some(panel => panel?.panelVisible)) {
+      result.push({ id: "equipment", label: "detail_tabs.equipment" });
+    }
+    if (ownership.value?.panelVisible) result.push({ id: "ownership", label: "garage.tabs.ownership" });
+    if (contentsItem.value === itemId.value) result.push({ id: "contents", label: "detail_tabs.contents" });
+    return result;
+  });
+
+  const itemAnchors: Record<string, string> = {
+    "#purchase-details": "financial",
+    "#market-value-details": "financial",
+    "#cable-profile": "equipment",
+    "#garage-ownership": "ownership",
+  };
+  const { selectedTab, selectTab, anchorTab, shareUrl } = useDetailTabs(detailTabs, "overview", itemAnchors);
+  const nestedPanelAttrs = computed(() =>
+    hasNested.value ? { role: undefined, "aria-labelledby": undefined, tabindex: undefined } : {}
+  );
+
+  watch(
+    [
+      () => route.hash,
+      anchorTab,
+      selectedTab,
+      hasNested,
+      () => item.value?.id,
+      () => cable.value?.panelVisible,
+      showPurchase,
+      showEstimatedMarketValue,
+    ],
+    ([hash, targetTab, selected, nested], _, onCleanup) => {
+      if (!item.value || !targetTab || (nested ? targetTab === "financial" : targetTab !== selected)) return;
+      // Reka updates the native hidden attribute after the selected value changes.
+      const frame = requestAnimationFrame(() => {
+        const target = document.getElementById(hash.slice(1));
+        if (!target || target.closest("[hidden]")) return;
+        if (hash === "#cable-profile") target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "start" });
+      });
+      onCleanup(() => cancelAnimationFrame(frame));
+    },
+    { flush: "post" }
   );
 
   async function refreshSubitems() {
@@ -955,7 +1026,7 @@
                   <span class="hidden md:inline">{{ $t("box_finder.action") }}</span>
                 </NuxtLink>
               </Button>
-              <PageQRCode :name="item.name" :asset-id="item.assetId" />
+              <PageQRCode :name="item.name" :asset-id="item.assetId" :url="shareUrl" />
               <Button
                 v-write-guard
                 class="w-9 md:w-auto"
@@ -1030,13 +1101,24 @@
       </div>
     </section>
 
-    <section>
-      <div class="space-y-6">
-        <!-- this renders the other pages content -->
-        <NuxtPage :item="item" :page-key="itemId" />
+    <NuxtPage :item="item" :page-key="itemId" />
 
-        <!-- anything in this is not rendered if on another page -->
-        <BaseCard v-if="!hasNested" collapsable>
+    <TabsRoot
+      :model-value="selectedTab"
+      :unmount-on-hide="false"
+      activation-mode="manual"
+      class="space-y-4"
+      @update:model-value="selectTab"
+    >
+      <DetailTabList
+        v-if="!hasNested"
+        :tabs="detailTabs"
+        :selected="selectedTab"
+        :label="$t('detail_tabs.item_label')"
+        @select="selectTab"
+      />
+      <TabsContent v-if="!hasNested" value="overview">
+        <BaseCard collapsable>
           <template #title> {{ $t("items.details") }} </template>
           <template #title-actions>
             <div class="mt-2 flex flex-wrap items-center justify-between gap-4">
@@ -1045,7 +1127,7 @@
                 {{ $t("items.show_empty") }}
               </Label>
               <div class="space-x-1">
-                <CopyText :text="currentUrl" :icon-size="16" />
+                <CopyText :text="shareUrl" :icon-size="16" />
               </div>
             </div>
           </template>
@@ -1090,113 +1172,130 @@
             </template>
           </DetailsSection>
         </BaseCard>
+      </TabsContent>
 
-        <!-- anything in this is not rendered if on another page -->
-        <template v-if="!hasNested">
-          <BaseCard collapsable>
-            <template #title>
-              {{ $t("components.item.upload_controls.title") }}
+      <TabsContent v-if="!hasNested" value="attachments" class="space-y-4">
+        <BaseCard collapsable>
+          <template #title>
+            {{ $t("components.item.upload_controls.title") }}
+          </template>
+          <div class="border-t p-4">
+            <ItemAttachmentUploadControls />
+          </div>
+        </BaseCard>
+
+        <BaseCard v-if="photos && photos.length > 0">
+          <template #title> {{ $t("items.photos") }} </template>
+          <div class="scroll-bg container mx-auto flex max-h-[500px] flex-wrap gap-2 overflow-y-scroll border-t p-4">
+            <button
+              v-for="img in photos"
+              :key="img.attachmentId"
+              :aria-label="img.title"
+              @click="openImageDialog(img, item.id)"
+            >
+              <img
+                class="max-h-[200px] rounded"
+                :src="img.thumbnailSrc || useAppBase() + 'no-image.jpg'"
+                :alt="$t('items.photo')"
+                loading="lazy"
+              />
+            </button>
+          </div>
+        </BaseCard>
+
+        <BaseCard v-if="showAttachments" collapsable>
+          <template #title> {{ $t("items.attachments") }} </template>
+          <DetailsSection v-if="attachmentDetails.length > 0" :details="attachmentDetails">
+            <template v-for="group in attachmentGroups" :key="group.type" #[group.type]>
+              <ItemAttachmentsList :attachments="group.attachments" :item-id="item.id" />
             </template>
-            <div class="border-t p-4">
-              <ItemAttachmentUploadControls />
-            </div>
-          </BaseCard>
+          </DetailsSection>
+          <div v-else>
+            <p class="px-6 pb-4 text-foreground/70">
+              {{ $t("items.no_attachments") }}
+            </p>
+          </div>
+        </BaseCard>
+      </TabsContent>
 
-          <BaseCard v-if="photos && photos.length > 0">
-            <template #title> {{ $t("items.photos") }} </template>
-            <div class="scroll-bg container mx-auto flex max-h-[500px] flex-wrap gap-2 overflow-y-scroll border-t p-4">
-              <button
-                v-for="img in photos"
-                :key="img.attachmentId"
-                :aria-label="img.title"
-                @click="openImageDialog(img, item.id)"
-              >
-                <img
-                  class="max-h-[200px] rounded"
-                  :src="img.thumbnailSrc || useAppBase() + 'no-image.jpg'"
-                  :alt="$t('items.photo')"
-                  loading="lazy"
-                />
-              </button>
-            </div>
-          </BaseCard>
+      <TabsContent
+        v-if="!hasNested && detailTabs.some(tab => tab.id === 'financial')"
+        value="financial"
+        class="space-y-4"
+      >
+        <BaseCard v-if="showPurchase" id="purchase-details" collapsable>
+          <template #title> {{ $t("items.purchase_details") }} </template>
+          <DetailsSection :details="purchaseDetails" />
+        </BaseCard>
 
-          <BaseCard v-if="showAttachments" collapsable>
-            <template #title> {{ $t("items.attachments") }} </template>
-            <DetailsSection v-if="attachmentDetails.length > 0" :details="attachmentDetails">
-              <template v-for="group in attachmentGroups" :key="group.type" #[group.type]>
-                <ItemAttachmentsList :attachments="group.attachments" :item-id="item.id" />
-              </template>
-            </DetailsSection>
-            <div v-else>
-              <p class="px-6 pb-4 text-foreground/70">
-                {{ $t("items.no_attachments") }}
-              </p>
-            </div>
-          </BaseCard>
+        <BaseCard v-if="showEstimatedMarketValue" id="market-value-details" collapsable>
+          <template #title>
+            {{ $t("items.estimated_market_value_details") }}
+          </template>
+          <DetailsSection :details="estimatedMarketValueDetails" />
+        </BaseCard>
 
-          <BaseCard v-if="showPurchase" id="purchase-details" collapsable>
-            <template #title> {{ $t("items.purchase_details") }} </template>
-            <DetailsSection :details="purchaseDetails" />
-          </BaseCard>
+        <BaseCard v-if="showWarranty" collapsable>
+          <template #title> {{ $t("items.warranty_details") }} </template>
+          <DetailsSection :details="warrantyDetails" />
+        </BaseCard>
 
-          <BaseCard v-if="showEstimatedMarketValue" id="market-value-details" collapsable>
-            <template #title>
-              {{ $t("items.estimated_market_value_details") }}
-            </template>
-            <DetailsSection :details="estimatedMarketValueDetails" />
-          </BaseCard>
+        <BaseCard v-if="showSold" collapsable>
+          <template #title> {{ $t("items.sold_details") }} </template>
+          <DetailsSection :details="soldDetails" />
+        </BaseCard>
+      </TabsContent>
 
-          <BaseCard v-if="showWarranty" collapsable>
-            <template #title> {{ $t("items.warranty_details") }} </template>
-            <DetailsSection :details="warrantyDetails" />
-          </BaseCard>
-
-          <BaseCard v-if="showSold" collapsable>
-            <template #title> {{ $t("items.sold_details") }} </template>
-            <DetailsSection :details="soldDetails" />
-          </BaseCard>
-        </template>
-      </div>
-    </section>
-
-    <CablePanel
-      v-if="item && item.quantity >= 1 && !item.entityType?.isLocation"
-      :key="`cable-${itemId}`"
-      :item="item"
-      @refresh="reload"
-    />
-    <MeterPanel
-      v-if="item?.quantity === 1 && !item.entityType?.isLocation"
-      :key="`${itemId}:${item.archived}:${item.soldDate}`"
-      class="mt-6"
-      :item-id="itemId"
-      :show-offline="garageNavigation.enabled.value"
-      @changed="meterChanged"
-    />
-    <PartsPanel
-      v-if="item?.quantity === 1 && !item.entityType?.isLocation"
-      :key="`parts-${itemId}`"
-      class="mt-6"
-      :item-id="itemId"
-      :show-empty="garageNavigation.enabled.value"
-    />
-    <WheelsPanel
-      v-if="item?.quantity === 1 && !item.entityType?.isLocation"
-      :key="`wheels-${itemId}-${item.archived}-${item.soldDate}`"
-      class="mt-6"
-      :item-id="itemId"
-      :can-register="garageNavigation.enabled.value"
-    />
-    <OwnershipPanel
-      v-if="item?.quantity === 1 && !item.entityType?.isLocation"
-      class="mt-6"
-      :item-id="itemId"
-      :show-offline="garageNavigation.enabled.value"
-    />
-    <section v-if="items && items.length > 0" class="mt-6">
-      <ItemViewSelectable :items="items" @refresh="refreshSubitems" />
-    </section>
+      <TabsContent value="equipment" :force-mount="hasNested" v-bind="nestedPanelAttrs" class="space-y-4">
+        <CablePanel
+          v-if="item && item.quantity >= 1 && !item.entityType?.isLocation"
+          ref="cable"
+          :key="`cable-${itemId}`"
+          :item="item"
+          @refresh="reload"
+        />
+        <MeterPanel
+          v-if="item?.quantity === 1 && !item.entityType?.isLocation"
+          ref="meters"
+          :key="`${itemId}:${item.archived}:${item.soldDate}`"
+          class="mt-6"
+          :item-id="itemId"
+          :show-offline="garageNavigation.enabled.value"
+          @changed="meterChanged"
+        />
+        <PartsPanel
+          v-if="item?.quantity === 1 && !item.entityType?.isLocation"
+          ref="parts"
+          :key="`parts-${itemId}`"
+          class="mt-6"
+          :item-id="itemId"
+          :show-empty="garageNavigation.enabled.value"
+        />
+        <WheelsPanel
+          v-if="item?.quantity === 1 && !item.entityType?.isLocation"
+          ref="wheels"
+          :key="`wheels-${itemId}-${item.archived}-${item.soldDate}`"
+          class="mt-6"
+          :item-id="itemId"
+          :can-register="garageNavigation.enabled.value"
+        />
+      </TabsContent>
+      <TabsContent value="ownership" :force-mount="hasNested" v-bind="nestedPanelAttrs">
+        <OwnershipPanel
+          v-if="item?.quantity === 1 && !item.entityType?.isLocation"
+          ref="ownership"
+          class="mt-6"
+          :item-id="itemId"
+          :show-offline="garageNavigation.enabled.value"
+        />
+      </TabsContent>
+      <TabsContent value="contents" :force-mount="hasNested" v-bind="nestedPanelAttrs">
+        <ItemViewSelectable v-if="items?.length" :items="items" @refresh="refreshSubitems" />
+        <p v-else-if="!hasNested && !itemsPending" class="rounded-lg border bg-card p-4">
+          {{ $t(itemListFailed ? "items.toast.failed_load_items" : "detail_tabs.no_subitems") }}
+        </p>
+      </TabsContent>
+    </TabsRoot>
   </BaseContainer>
 </template>
 

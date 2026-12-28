@@ -215,14 +215,12 @@
       busy.value = false;
     }
   }
+  const panelVisible = computed(() => props.showEmpty || entries.value.length > 0 || components.value.length > 0);
+  defineExpose({ panelVisible });
 </script>
 
 <template>
-  <section
-    v-if="showEmpty || entries.length || components.length"
-    :aria-labelledby="heading"
-    class="space-y-3 rounded-lg border bg-card p-4 sm:p-5"
-  >
+  <section v-if="panelVisible" :aria-labelledby="heading" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 :id="heading" class="text-lg font-semibold">{{ t("garage_parts.title") }}</h2>
       <Button v-if="canWrite && !draft" type="button" variant="outline" @click="edit(FitAction.FitPart)">{{
@@ -236,7 +234,7 @@
       <li v-for="row in entries" :key="row.id" class="flex flex-wrap justify-between gap-2 py-3">
         <div class="space-y-1">
           <NuxtLink
-            :to="baseRoute(`/item/${row.hostId === itemId ? row.partId : row.hostId}`)"
+            :to="baseRoute(`/item/${row.hostId === itemId ? row.partId : row.hostId}?tab=equipment`)"
             class="font-medium underline"
             >{{ row.hostId === itemId ? row.partName : row.hostName }}</NuxtLink
           >
@@ -285,7 +283,9 @@
         :key="part.partId"
         class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
       >
-        <NuxtLink :to="baseRoute(`/item/${part.partId}`)" class="font-medium underline">{{ part.name }}</NuxtLink>
+        <NuxtLink :to="baseRoute(`/item/${part.partId}?tab=equipment`)" class="font-medium underline">{{
+          part.name
+        }}</NuxtLink>
         <div class="flex flex-wrap gap-2">
           <span>{{ t(`garage_parts.kind_${part.kind}`) }} · {{ t(`garage_parts.origin_${part.origin}`) }}</span>
           <span>{{ t(part.currentHostId ? "garage_parts.mounted" : "garage_parts.spare") }}</span>

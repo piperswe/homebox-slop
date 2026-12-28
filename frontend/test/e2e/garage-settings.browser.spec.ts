@@ -268,7 +268,7 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
       });
       expect(priced.ok()).toBeTruthy();
     }
-    await page.goto(`/item/${id}`);
+    await page.goto(`/item/${id}?tab=equipment`);
     const panel = page.getByRole("region", { name: "Cable profile" });
     if (name === "Wire reel") await panel.getByLabel("Template").selectOption("bulk_wire_spool");
     await panel.getByText("Add cable profile").click();
@@ -333,7 +333,7 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
         await page.getByRole("button", { name: "Search cables" }).click();
         if (available) await expect(page.getByRole("link", { name: /Wire reel/ })).toBeVisible();
         else await expect(page.getByText(/No cable matched/)).toBeVisible();
-        await page.goto(`/item/${id}`);
+        await page.goto(`/item/${id}?tab=equipment`);
       }
       await stockSearch(true);
       await panel.getByText("Measure wire stock").click();
@@ -379,7 +379,7 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
   };
   const tip = await create("Camera tip");
   const id = await create("Modular lead");
-  await page.goto(`/item/${id}`);
+  await page.goto(`/item/${id}?tab=equipment`);
   const panel = page.getByRole("region", { name: "Cable profile" });
   await panel.getByText("Add cable profile").click();
   await panel.getByText("Add a collection connector (owners)").click();
@@ -413,7 +413,10 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
   await page.getByLabel("Require an available detachable tip").check();
   await page.getByRole("button", { name: "Search cables", exact: true }).click();
   await expect(page.getByText("Configuration · Camera")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Camera tip", exact: true })).toHaveAttribute("href", "/item/" + tip);
+  await expect(page.getByRole("link", { name: "Camera tip", exact: true })).toHaveAttribute(
+    "href",
+    `/item/${tip}?tab=equipment`
+  );
 
   await page.addInitScript(() => {
     const key = "homebox/preferences/location";
@@ -439,7 +442,7 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
     source: { termination: "plug", deviceId: null, portId: null },
     includeUnknown: false,
   });
-  await page.goto(`/item/${id}`);
+  await page.goto(`/item/${id}?tab=equipment`);
   await expect(page.getByRole("region", { name: "Kabelprofil", exact: true })).toContainText("Camera dock");
 });
 
@@ -453,7 +456,7 @@ test("Cable Library previews a mixed test and preserves correction history", asy
   await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
   const created = await page.request.post("/api/v1/entities", { data: { name: "USB-C test lead", quantity: 1 } });
   const { id } = await created.json();
-  await page.goto(`/item/${id}`);
+  await page.goto(`/item/${id}?tab=equipment`);
   await page.getByText("Add cable profile").click();
   await page.getByText("Save cable profile").click();
   const panel = page.getByRole("region", { name: "Cable evidence" });
@@ -632,7 +635,7 @@ test("Cable Library converts a pair and retains the chosen identity", async ({ p
 
   const created = await page.request.post("/api/v1/entities", { data: { name: "USB-C pair", quantity: 1 } });
   const { id } = await created.json();
-  await page.goto(`/item/${id}`);
+  await page.goto(`/item/${id}?tab=equipment`);
   const panel = page.getByRole("region", { name: "Cable profile" });
   await panel.getByText("Batch creation and lot conversion").click();
   await panel.getByLabel("Split this pair", { exact: false }).check();
@@ -709,7 +712,7 @@ test("Cable Library finds a directional lead from a device port and records hist
     },
   });
   expect(profile.ok()).toBeTruthy();
-  await page.goto(`/item/${device}`);
+  await page.goto(`/item/${device}?tab=equipment`);
   const panel = page.getByRole("region", { name: "Cable profile" });
   await panel.getByText("Device ports and connections").click();
   await panel.getByText("Add port").click();
@@ -729,7 +732,7 @@ test("Cable Library finds a directional lead from a device port and records hist
   await page.getByLabel("Input (mV)").fill("5000");
   await find.click();
   await expect(page.getByText("Documented connector and path match")).toBeVisible();
-  await page.goto(`/item/${device}`);
+  await page.goto(`/item/${device}?tab=equipment`);
   await panel.getByText("Device ports and connections").click();
   await panel.getByText("Connect cable", { exact: true }).click();
   await panel.getByLabel("Search Cable item").fill("Desk lead");
@@ -737,11 +740,11 @@ test("Cable Library finds a directional lead from a device port and records hist
   await panel.getByLabel("Connected endpoint").selectOption(endpoints[0]!.id);
   await panel.getByText("Record connection", { exact: true }).click();
   await expect(panel.getByText("In use", { exact: true })).toBeVisible();
-  await page.goto(`/item/${id}`);
+  await page.goto(`/item/${id}?tab=equipment`);
   await panel.getByText("Device ports and connections").click();
   await panel.getByText("Disconnect", { exact: true }).click();
   await expect(panel.getByText(/^Disconnected /)).toBeVisible();
-  await page.goto(`/item/${device}`);
+  await page.goto(`/item/${device}?tab=equipment`);
   await panel.getByText("Device ports and connections").click();
   await expect(panel.getByText(/^Disconnected /)).toBeVisible();
   await panel.getByText("Edit port", { exact: true }).click();
@@ -879,7 +882,7 @@ test("Cable Library keeps control boundaries on desktop and mobile in light and 
   await expect(page.getByRole("link", { name: /Theme fixture cable/ })).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 850 });
-  await page.goto(`/item/${id}`);
+  await page.goto(`/item/${id}?tab=equipment`);
   const panel = page.getByRole("region", { name: "Cable profile" });
   await panel.getByRole("button", { name: "Record cable test" }).click();
   await expectCableBoundary(panel.getByRole("combobox", { name: "Test preset" }));
@@ -888,6 +891,6 @@ test("Cable Library keeps control boundaries on desktop and mobile in light and 
     data: { name: "Unprofiled theme fixture", quantity: 1 },
   });
   expect(unprofiled.ok()).toBeTruthy();
-  await page.goto(`/item/${(await unprofiled.json()).id}`);
+  await page.goto(`/item/${(await unprofiled.json()).id}?tab=equipment`);
   await expectCableBoundary(panel.getByRole("combobox", { name: "Template", exact: true }));
 });
