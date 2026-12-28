@@ -5,7 +5,7 @@
   const props = defineProps<{ tabs: DetailTab[]; selected: string; label: string; linkBase?: string }>();
   const emit = defineEmits<{ select: [tab: string] }>();
   const tabClass =
-    "min-h-10 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm aria-[current=page]:bg-background aria-[current=page]:text-foreground aria-[current=page]:shadow-sm";
+    "inline-flex min-h-10 items-center justify-center rounded-md px-3 py-2 text-center text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm aria-[current=page]:bg-background aria-[current=page]:text-foreground aria-[current=page]:shadow-sm";
   const bar = useTemplateRef("bar");
   const list = useTemplateRef("list");
   watch(
