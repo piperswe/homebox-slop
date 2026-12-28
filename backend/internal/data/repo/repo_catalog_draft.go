@@ -81,6 +81,9 @@ func catalogScheduleDraft(ctx context.Context, db *ent.Client, gid, itemID uuid.
 		}
 		def.Limits = append(def.Limits, settings)
 	}
+	if err := preserveCatalogFixedEarlyUsage(&def, previous); err != nil {
+		return ScheduleRuleUpdate{}, err
+	}
 	preserveCatalogSource(&def, &snapshot, nil)
 	return ScheduleRuleUpdate{ScheduleRuleDefinition: def, ExpectedRevision: in.ExpectedRevision}, nil
 }
