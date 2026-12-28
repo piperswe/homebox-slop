@@ -192,6 +192,30 @@ func TestTokenExchangeEndpoint(t *testing.T) {
 	})
 }
 
+func TestTokenExchangeIssuerKeyOutageAndRecovery(t *testing.T) {
+	w := newWorkloadIdentityTest(t)
+	token := w.idp.Token(t, nil)
+	form := url.Values{
+		paramGrantType:    {tokenExchangeGrant},
+		paramSubjectToken: {token},
+		paramClientID:     {w.cred.ID.String()},
+	}
+	w.idp.JWKSUnavailable.Store(true)
+	outage := w.postForm(form)
+	require.Equal(t, http.StatusServiceUnavailable, outage.Code)
+	require.JSONEq(t, `{"error":"temporarily_unavailable"}`, outage.Body.String())
+
+	w.idp.JWKSUnavailable.Store(false)
+	recovered := w.postForm(form)
+	require.Equal(t, http.StatusOK, recovered.Code, recovered.Body.String())
+	require.Equal(t, int64(2), w.idp.JWKSHits.Load())
+
+	w.idp.JWKSUnavailable.Store(true)
+	cached := w.postForm(form)
+	require.Equal(t, http.StatusOK, cached.Code, cached.Body.String())
+	require.Equal(t, int64(2), w.idp.JWKSHits.Load())
+}
+
 func TestWorkloadIdentityTokenAuthentication(t *testing.T) {
 	w := newWorkloadIdentityTest(t)
 	token := w.exchangeToken(t)

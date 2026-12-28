@@ -221,6 +221,9 @@ func (svc *WorkloadIdentityService) Exchange(ctx context.Context, credentialID u
 
 	provider, err := svc.provider(ctx, cred.Issuer)
 	if err != nil {
+		if ctx.Err() != nil {
+			return FederatedTokenOut{}, ctx.Err()
+		}
 		span.SetAttributes(attribute.String("exchange.outcome", "issuer_unavailable"))
 		log.Warn().Err(err).Str("issuer", cred.Issuer).Msg("workload identity issuer discovery failed")
 		return FederatedTokenOut{}, ErrIssuerUnavailable
@@ -234,6 +237,16 @@ func (svc *WorkloadIdentityService) Exchange(ctx context.Context, credentialID u
 	})
 	tok, err := verifier.Verify(verifyCtx, subjectToken)
 	if err != nil {
+		// go-oidc v3.22.0 flattens RemoteKeySet errors instead of wrapping
+		// them. Match only its fixed key-fetch prefix, never the remote body.
+		if strings.HasPrefix(err.Error(), "failed to verify signature: fetching keys ") {
+			if ctx.Err() != nil {
+				return FederatedTokenOut{}, ctx.Err()
+			}
+			span.SetAttributes(attribute.String("exchange.outcome", "issuer_unavailable"))
+			log.Warn().Str("issuer", cred.Issuer).Msg("workload identity issuer keys unavailable")
+			return FederatedTokenOut{}, ErrIssuerUnavailable
+		}
 		return reject("token_verification_failed", err)
 	}
 
