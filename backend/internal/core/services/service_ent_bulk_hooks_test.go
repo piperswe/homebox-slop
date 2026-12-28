@@ -102,9 +102,10 @@ func TestGarageRestorationTaskCreateBulkPropagatesHookContext(t *testing.T) {
 			f.client.GarageRestorationTask.Use(func(next ent.Mutator) ent.Mutator {
 				return ent.MutateFunc(func(ctx context.Context, mutation ent.Mutation) (ent.Value, error) {
 					name, _ := mutation.(*ent.GarageRestorationTaskMutation).Name()
-					if name == "first" {
+					switch name {
+					case "first":
 						ctx = context.WithValue(ctx, bulkHookMarker{}, "upstream hook")
-					} else if name == "second" {
+					case "second":
 						require.Equal(t, "upstream hook", ctx.Value(bulkHookMarker{}))
 					}
 					return next.Mutate(ctx, mutation)
@@ -147,9 +148,10 @@ func TestTagCreateBulkPreservesHookOrderAndValidation(t *testing.T) {
 						order = append(order, "inner before "+name)
 						require.Equal(t, "tag batch", ctx.Value(bulkHookMarker{}))
 						replacement := *m
-						if name == "second" {
+						switch name {
+						case "second":
 							replacement.SetName("normalized tag")
-						} else if name == "invalid" {
+						case "invalid":
 							replacement.SetName("")
 						}
 						value, err := next.Mutate(ctx, &replacement)
