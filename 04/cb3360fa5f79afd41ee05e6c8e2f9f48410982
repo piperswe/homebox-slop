@@ -1,0 +1,23 @@
+frontend/lib/hierarchy-ui.ts
+  s_63cfe4bc05be83::t_8f318ecd5eb03b 7-10,12
+frontend/pages/tag/[id].vue
+  s_63cfe4bc05be83::t_8f318ecd5eb03b 3,17,39,47-48,55-66,68,74,97-100,110-115,117-126,128,131-136,139-155,157-161,164,166-168,171-178,187-195,200-206,208-217,222-223,225-229,231,233,236,239-246,272,291-293,317-323
+frontend/test/e2e/hierarchy-ui.browser.spec.ts
+  s_63cfe4bc05be83::t_f02c2078fc928a 62-63,80-81,97-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "04cb3360fa5f79afd41ee05e6c8e2f9f48410982",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
