@@ -3,7 +3,13 @@ import { IntlMessageFormat } from "intl-messageformat";
 import { createI18n } from "vue-i18n";
 import english from "../locales/en.json";
 import pirate from "../locales/en@pirate.json";
-import { formatLocale, localeCatalog, normalizeLanguageCatalog, translationLocale } from "./format-locale";
+import {
+  formatLocale,
+  localeCatalog,
+  normalizeLanguageCatalog,
+  selectTranslationLocale,
+  translationLocale,
+} from "./format-locale";
 
 describe("Pirate language selection", () => {
   it("uses a valid Intl tag without changing saved legacy settings or translation keys", () => {
@@ -36,4 +42,15 @@ describe("Pirate language selection", () => {
     expect(formatLocale("de_DE")).toBe("de-DE");
     expect(formatLocale("not_a_locale_@@")).toBe("en-US");
   });
+});
+
+it.each([
+  [null, ["NB_no"], "nb-NO"],
+  [null, ["None", "NB-sj"], "nb-NO"],
+  [null, ["de-DE", "fR"], "fr"],
+  ["fr-CA", ["en"], "fr"],
+  ["en@PIRATE", ["fr"], "en-x-pirate"],
+  [null, ["bad_locale!"], "en"],
+] as const)("selects the catalog key for preference %s and browser languages %j", (preferred, browser, expected) => {
+  expect(selectTranslationLocale(["en", "en-x-pirate", "fr", "de", "nb-NO"], preferred, browser)).toBe(expected);
 });
