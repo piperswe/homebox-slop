@@ -1987,6 +1987,11 @@ var (
 		},
 		Indexes: []*schema.Index{
 			{
+				Name:    "garagecomponent_part_id",
+				Unique:  true,
+				Columns: []*schema.Column{GarageComponentsColumns[8]},
+			},
+			{
 				Name:    "garagecomponent_original_host_id_part_id",
 				Unique:  false,
 				Columns: []*schema.Column{GarageComponentsColumns[9], GarageComponentsColumns[8]},
@@ -2020,7 +2025,7 @@ var (
 				Symbol:     "garage_component_prior_usages_garage_components_prior_usage",
 				Columns:    []*schema.Column{GarageComponentPriorUsagesColumns[8]},
 				RefColumns: []*schema.Column{GarageComponentsColumns[0]},
-				OnDelete:   schema.NoAction,
+				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
@@ -2763,6 +2768,11 @@ var (
 				Name:    "garageexpense_credit_visit_id",
 				Unique:  false,
 				Columns: []*schema.Column{GarageExpensesColumns[19]},
+			},
+			{
+				Name:    "garageexpense_purchase_item_id",
+				Unique:  true,
+				Columns: []*schema.Column{GarageExpensesColumns[20]},
 			},
 			{
 				Name:    "garageexpense_renewal_term_id",
