@@ -1,0 +1,63 @@
+frontend/lib/search-route.test.ts
+  s_14d0f693315efd::t_25759373b8da58 92-97
+frontend/pages/location/[id]/index/index.vue
+  s_14d0f693315efd::t_df8255f43514c7 216,290,451
+  s_14d0f693315efd::t_765f03df0c3aa8 476-477
+frontend/lib/api/classes/items.ts
+  s_14d0f693315efd::t_605fcb95af995a 67
+  s_14d0f693315efd::t_15efe8e5ee8ade 154-155
+frontend/composables/use-quick-add.ts
+  s_14d0f693315efd::t_df8255f43514c7 382
+  s_14d0f693315efd::t_4bb7117016507b 383-385
+  s_14d0f693315efd::t_ee7f66965e4a9e 386-387
+frontend/components/Item/AttachmentCategoryPicker.vue
+  s_14d0f693315efd::t_15efe8e5ee8ade 102
+frontend/lib/attachments/organization.ts
+  s_14d0f693315efd::t_15efe8e5ee8ade 70
+frontend/locales/en.json
+  s_14d0f693315efd::t_df8255f43514c7 247
+  s_14d0f693315efd::t_58ee7e50f45247 3-9
+frontend/components/Item/AttachmentMetadataEditor.vue
+  s_14d0f693315efd::t_4bdad26c43b5d1 135-137,141-149,364-367
+  s_14d0f693315efd::t_df8255f43514c7 42
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_14d0f693315efd::t_25759373b8da58 248-266,268-279
+  s_14d0f693315efd::t_06a41290c005e5 267
+frontend/components/Item/AttachmentUploadControls.vue
+  s_14d0f693315efd::t_df8255f43514c7 29,56-59,111-118
+  s_14d0f693315efd::t_17f118aab8c646 119-121
+  s_14d0f693315efd::t_804fc4a70ae2ac 127,142,174
+frontend/lib/search-route.ts
+  s_14d0f693315efd::t_605fcb95af995a 3-16,18,70-80
+frontend/components/Garage/CapturePanel.vue
+  s_14d0f693315efd::t_df8255f43514c7 2,50-53,64
+frontend/composables/use-attachment-upload.ts
+  s_14d0f693315efd::t_6b39861ca93518 27-33,75,82,89-91,115,160
+  s_14d0f693315efd::t_df8255f43514c7 1,136,151
+frontend/pages/search.vue
+  s_14d0f693315efd::t_605fcb95af995a 145-146
+  s_14d0f693315efd::t_1f9155f696ed8e 147-149
+  s_14d0f693315efd::t_6c3229f1250ac1 36,150,175,452-462,535,804,1248-1269
+frontend/components/Item/AttachmentFilters.vue
+  s_14d0f693315efd::t_605fcb95af995a 2,9,26-34
+  s_14d0f693315efd::t_bf377c724be299 35-37
+  s_14d0f693315efd::t_068ac94d99d73d 38-45
+frontend/components/Entity/CreateModal.vue
+  s_14d0f693315efd::t_97b8b64f7c0017 1053
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "494eb0f4f3b26121bd310bd8aaa3cc19cb3effaf",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
