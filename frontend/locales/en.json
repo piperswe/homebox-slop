@@ -3810,7 +3810,7 @@
             "item_only": "Item only",
             "location": "Location",
             "quantity": "Qty",
-            "sub_items_hint": "Including sub-items uses estimates from all active nested items, even those hidden by filters. Value sorting and filtered totals use each item’s own estimate.",
+            "sub_items_hint": "Including sub-items adds estimates for all active nested items, even those hidden by filters. Filtered totals count each matching item once.",
             "tags": "Tags",
             "value": "Est. value",
             "with_sub_items": "Including sub-items"
