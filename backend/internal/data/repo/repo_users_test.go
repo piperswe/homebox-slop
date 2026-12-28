@@ -2,11 +2,13 @@ package repo
 
 import (
 	"context"
+	"path/filepath"
 	"testing"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 )
 
 func userFactory() UserCreate {
@@ -19,13 +21,20 @@ func userFactory() UserCreate {
 	}
 }
 
+func useTestUser(t *testing.T, create UserCreate) UserOut {
+	t.Helper()
+	user, err := tRepos.Users.Create(t.Context(), create)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, tRepos.Users.Delete(context.Background(), user.ID)) })
+	return user
+}
+
 func TestUserRepo_GetOneEmail(t *testing.T) {
 	assert := assert.New(t)
 	user := userFactory()
 	ctx := context.Background()
 
-	_, err := tRepos.Users.Create(ctx, user)
-	require.NoError(t, err)
+	useTestUser(t, user)
 
 	foundUser, err := tRepos.Users.GetOneEmail(ctx, user.Email)
 
@@ -35,10 +44,6 @@ func TestUserRepo_GetOneEmail(t *testing.T) {
 	// case-sensitive DB unique constraint effective; compare against that form.
 	assert.Equal(normalizeEmail(user.Email), foundUser.Email)
 	assert.Equal(user.Name, foundUser.Name)
-
-	// Cleanup
-	err = tRepos.Users.DeleteAll(ctx)
-	require.NoError(t, err)
 }
 
 func TestUserRepo_GetOneId(t *testing.T) {
@@ -46,27 +51,21 @@ func TestUserRepo_GetOneId(t *testing.T) {
 	user := userFactory()
 	ctx := context.Background()
 
-	userOut, _ := tRepos.Users.Create(ctx, user)
+	userOut := useTestUser(t, user)
 	foundUser, err := tRepos.Users.GetOneID(ctx, userOut.ID)
 
 	assert.NotNil(foundUser)
 	require.NoError(t, err)
 	assert.Equal(normalizeEmail(user.Email), foundUser.Email)
 	assert.Equal(user.Name, foundUser.Name)
-
-	// Cleanup
-	err = tRepos.Users.DeleteAll(ctx)
-	require.NoError(t, err)
 }
 
 func TestUserRepo_GetAll(t *testing.T) {
 	ctx := t.Context()
 	created := make(map[uuid.UUID]UserOut)
 	for range 4 {
-		user, err := tRepos.Users.Create(ctx, userFactory())
-		require.NoError(t, err)
+		user := useTestUser(t, userFactory())
 		created[user.ID] = user
-		t.Cleanup(func() { require.NoError(t, tRepos.Users.Delete(context.Background(), user.ID)) })
 	}
 	allUsers, err := tRepos.Users.GetAll(ctx)
 	require.NoError(t, err)
@@ -82,8 +81,7 @@ func TestUserRepo_GetAll(t *testing.T) {
 }
 
 func TestUserRepo_Update(t *testing.T) {
-	user, err := tRepos.Users.Create(context.Background(), userFactory())
-	require.NoError(t, err)
+	user := useTestUser(t, userFactory())
 
 	updateData := UserUpdate{
 		Name:  fk.Str(10),
@@ -91,7 +89,7 @@ func TestUserRepo_Update(t *testing.T) {
 	}
 
 	// Update
-	err = tRepos.Users.Update(context.Background(), user.ID, updateData)
+	err := tRepos.Users.Update(context.Background(), user.ID, updateData)
 	require.NoError(t, err)
 
 	// Validate
@@ -102,53 +100,40 @@ func TestUserRepo_Update(t *testing.T) {
 }
 
 func TestUserRepo_Delete(t *testing.T) {
-	// Create 10 Users
-	for i := 0; i < 10; i++ {
-		user := userFactory()
-		ctx := context.Background()
-		_, _ = tRepos.Users.Create(ctx, user)
-	}
-
-	// Delete all
-	ctx := context.Background()
-	allUsers, _ := tRepos.Users.GetAll(ctx)
-
-	assert.NotEmpty(t, allUsers)
-	err := tRepos.Users.DeleteAll(ctx)
+	ctx := t.Context()
+	client, err := ent.Open("sqlite3", "file:"+filepath.Join(t.TempDir(), "users.db")+"?_fk=1")
 	require.NoError(t, err)
-
-	allUsers, _ = tRepos.Users.GetAll(ctx)
-	assert.Empty(t, allUsers)
+	t.Cleanup(func() { require.NoError(t, client.Close()) })
+	require.NoError(t, client.Schema.Create(ctx))
+	repo := &UserRepository{db: client}
+	for range 3 {
+		user := userFactory()
+		require.NoError(t, client.User.Create().SetName(user.Name).SetEmail(user.Email).Exec(ctx))
+	}
+	count, err := client.User.Query().Count(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 3, count)
+	require.NoError(t, repo.DeleteAll(ctx))
+	count, err = client.User.Query().Count(ctx)
+	require.NoError(t, err)
+	assert.Zero(t, count)
 }
 
 func TestUserRepo_GetSuperusers(t *testing.T) {
-	// Create 10 Users
-	superuser := 0
-	users := 0
+	create := userFactory()
+	create.IsSuperuser = false
+	ordinary := useTestUser(t, create)
+	create = userFactory()
+	create.IsSuperuser = true
+	superuser := useTestUser(t, create)
 
-	for i := 0; i < 10; i++ {
-		user := userFactory()
-		ctx := context.Background()
-		_, _ = tRepos.Users.Create(ctx, user)
-
-		if user.IsSuperuser {
-			superuser++
-		} else {
-			users++
-		}
-	}
-
-	// Delete all
-	ctx := context.Background()
-
-	superUsers, err := tRepos.Users.GetSuperusers(ctx)
+	superUsers, err := tRepos.Users.GetSuperusers(t.Context())
 	require.NoError(t, err)
-
+	ids := make([]uuid.UUID, 0, len(superUsers))
 	for _, usr := range superUsers {
 		assert.True(t, usr.IsSuperuser)
+		ids = append(ids, usr.ID)
 	}
-
-	// Cleanup
-	err = tRepos.Users.DeleteAll(ctx)
-	require.NoError(t, err)
+	assert.Contains(t, ids, superuser.ID)
+	assert.NotContains(t, ids, ordinary.ID)
 }
