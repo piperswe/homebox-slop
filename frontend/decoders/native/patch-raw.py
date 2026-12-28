@@ -34,3 +34,7 @@ for ext in ("h", "cpp"):
 
 path = libraw / "libraw/libraw_datastream.h"
 path.write_text(replace_once(path.read_text(), "#define qDNGThreadSafe 1", "#define qDNGThreadSafe 0"))
+
+# Makefile.dist uses host ar/ranlib directly. Apple's tools cannot index WASM.
+path = libraw / "Makefile.dist"
+path.write_text(path.read_text().replace("\tar crv ", "\t$(AR) crv ").replace("\tranlib ", "\t$(RANLIB) "))

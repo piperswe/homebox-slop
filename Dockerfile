@@ -23,18 +23,8 @@ FROM node-base AS frontend-dependencies
 COPY frontend/package.json frontend/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 
-# Build the label printing WASM the frontend imports. The output is the same
-# on every architecture, so build it natively.
-FROM --platform=$BUILDPLATFORM mise AS ptouch-wasm-builder
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends build-essential \
-    && rm -rf /var/lib/apt/lists/*
-WORKDIR /src/ptouch-wasm
-COPY mise.toml mise.lock ./
-RUN mise install --locked rust
-COPY ptouch-wasm .
-RUN ./build.sh
-
+# WASM packages in the build context are produced by `mise exec -- task wasm:build`
+# on the host. CI images package the existing prebuilt API context directly.
 # Build Nuxt (frontend) stage
 FROM node-base AS frontend-builder
 WORKDIR /app
@@ -42,8 +32,8 @@ WORKDIR /app
 # Copy over source files and node_modules from dependencies stage
 COPY frontend . 
 COPY --from=frontend-dependencies /app/node_modules ./node_modules
-COPY --from=ptouch-wasm-builder /src/frontend/lib/ptouch/pkg ./lib/ptouch/pkg
-RUN pnpm build
+RUN test -s lib/ptouch/pkg/ptouch_wasm_bg.wasm \
+    && node decoders/build-assets.mjs && pnpm build && node decoders/check-assets.mjs .output/public
 
 # Build MCP Apps single-file HTML bundles
 FROM node-base AS mcp-apps-builder

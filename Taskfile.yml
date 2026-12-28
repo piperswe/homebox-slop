@@ -133,6 +133,7 @@ tasks:
     dir: frontend
     deps:
       - ptouch:build
+      - attachment-decoders:build
     cmds:
       - pnpm install
       - pnpm run build
@@ -203,6 +204,35 @@ tasks:
       # Relative to `dir:` above, not the repo root.
       - "./data/ent/schema/**/*"
 
+  wasm:build:
+    desc: Build label printing and attachment preview WASM on the host
+    deps:
+      - ptouch:build
+      - attachment-decoders:native
+
+  attachment-decoders:native:
+    desc: Rebuild the pinned browser attachment decoders on the host
+    cmds:
+      - mise exec -- bash frontend/decoders/native/build.sh frontend/.attachment-native
+    sources:
+      - frontend/decoders/native/**/*
+      - frontend/decoders/libraw/preview.cpp
+      - mise.toml
+      - mise.lock
+    generates:
+      - frontend/.attachment-native/libraw-512.wasm
+      - frontend/.attachment-native/occt-512.wasm
+      - frontend/.attachment-native/dwg-512.wasm
+
+  attachment-decoders:build:
+    desc: Package local attachment decoder assets
+    dir: frontend
+    deps:
+      - attachment-decoders:native
+    cmds:
+      - pnpm install --frozen-lockfile
+      - node decoders/build-assets.mjs
+
   ptouch:build:
     desc: Builds the label printing WASM the frontend imports
     dir: ptouch-wasm
@@ -226,12 +256,16 @@ tasks:
     dir: frontend
     deps:
       - ptouch:build
+      - attachment-decoders:build
     cmds:
       - pnpm dev --no-fork
 
   ui:ci:
     desc: Run frontend build in CI mode
     dir: frontend
+    deps:
+      - ptouch:build
+      - attachment-decoders:build
     cmds:
       - pnpm dev &
     silent: true
@@ -308,6 +342,9 @@ tasks:
   test:e2e:passkeys:
     desc: Runs Chromium WebAuthn/passkey and MCP OAuth E2E tests against a dedicated non-demo server
     dir: frontend
+    deps:
+      - ptouch:build
+      - attachment-decoders:build
     env:
       HBOX_DEMO: "false"
       HBOX_DATABASE_DRIVER: sqlite3

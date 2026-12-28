@@ -24,7 +24,6 @@
 README.md
 !Dockerfile.rootless
 **/target
-frontend/lib/ptouch/pkg
 # Build-generated output must not leak from a developer checkout into images.
 frontend/.nuxt
 frontend/.output
@@ -36,3 +35,6 @@ backend/app/api/public
 backend/app/api/static/public
 backend/internal/mcp/apps/dist
 mcp-apps/dist
+
+# Host-generated native decoder packages and label WASM remain in the build context.
+frontend/public/attachment-decoders

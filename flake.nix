@@ -27,6 +27,12 @@
               pnpm
               typescript
               typescript-language-server
+              mise
+              autoconf
+              automake
+              libtool
+              texinfo
+              unzip
 
               # label printing WASM; rustup reads ptouch-wasm/rust-toolchain.toml
               rustup

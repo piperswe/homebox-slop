@@ -39,7 +39,7 @@ jobs:
           printf 'CI profile: **%s**\n' "$profile" >> "$GITHUB_STEP_SUMMARY"
 
   wasm:
-    name: Build label printing WASM
+    name: Build WebAssembly modules
     needs: [changes]
     if: needs.changes.outputs.profile != 'docs'
     uses: ./.github/workflows/partial-wasm-build.yaml

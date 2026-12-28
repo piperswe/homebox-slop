@@ -8,27 +8,33 @@ Nuxt module graph and the service worker precache.
 
 ## Building native decoders
 
-From the repository root, build with the pinned Emscripten image.
+From the repository root, install the mise tools and native host dependencies, then build the WASM packages.
 
 ```sh
-docker buildx build --build-arg JOBS=6 -f frontend/decoders/native/Dockerfile \
-  --output type=local,dest=frontend/.attachment-native frontend/decoders
+mise install
+mise bootstrap packages apply
+mise exec -- task wasm:build
+mise exec -- task attachment-decoders:build
 cd frontend
-mise exec -- pnpm install --frozen-lockfile
-mise exec -- node decoders/build-assets.mjs
+mise exec -- pnpm run build
+mise exec -- node decoders/check-assets.mjs .output/public
 ```
 
-The last step bundles the frontend workers, assigns hashes and writes the manifest. To use a
-different native build directory, set `HOMEBOX_DECODER_NATIVE`. Both desktop and compact builds
-use one WebAssembly memory, a 32 MiB initial allocation and a 512 or 256 MiB maximum. They do
-not use SharedArrayBuffer. The npm raster artifacts use their published WASM heaps. Input and
+The attachment decoder packaging task bundles the workers, assigns hashes and writes the manifest. To use a
+different native build directory, set `HOMEBOX_DECODER_NATIVE`. For a host with
+a local mirror of the source archives, set `HOMEBOX_DECODER_DOWNLOAD_CACHE`
+to that directory. Every archive is verified against the same checksum. Both desktop and compact builds
+use one WebAssembly memory, a 32 MiB initial allocation and a 512 or 256 MiB maximum. Both are single-threaded and use regular WebAssembly memory. The npm raster artifacts use their published WASM heaps. Input and
 output dimensions, timeouts, and worker termination bound those previews.
+
+Container packaging consumes the label WASM in `frontend/lib/ptouch/pkg/`
+and native decoder artifacts in `frontend/.attachment-native/`. Run
+`mise exec -- task wasm:build` before building an image from a source checkout.
+CI image jobs consume the API binary with both packages already embedded.
 
 ## Native source and relinking
 
-`native/build.sh` records every compiler and linker option. Emscripten 6.0.0 is pinned by the
-OCI manifest SHA-256. The LibRaw, DNG SDK and libjpeg-turbo downloads are SHA-256 checked, and
-GoPro GPR, LibreDWG, OCCT import JS and their submodules are pinned by Git object ID.
+`native/build.sh` records every compiler and linker option. Mise verifies the SHA-256 of the immutable Emscripten 6.0.0 compiler archive on Linux and macOS. CMake 4.2.3 is pinned by the same tool configuration. The LibRaw, DNG SDK libjpeg-turbo, GoPro GPR and OCCT downloads are SHA-256 checked. LibreDWG, OCCT import JS and their submodules are pinned by Git object ID.
 
 | Component | Version | Terms |
 | --- | --- | --- |

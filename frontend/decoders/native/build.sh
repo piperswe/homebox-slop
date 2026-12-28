@@ -2,14 +2,50 @@
 set -euo pipefail
 
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-out=$(mkdir -p "$1" && cd -- "$1" && pwd)
+destination=$(mkdir -p "$1" && cd -- "$1" && pwd)
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+out=$(mktemp -d "$destination/.building.XXXXXX")
+trap 'rm -rf "$work" "$out"' EXIT
+toolchain=$(mise where http:emscripten@6.0.0)
+export EM_CONFIG="$work/emscripten-config"
+export EM_LLVM_ROOT="$toolchain/bin"
+export EM_BINARYEN_ROOT="$toolchain"
+export EM_NODE_JS
+EM_NODE_JS=$(command -v node)
+touch "$EM_CONFIG"
 jobs=${JOBS:-4}
+compiler_version=$(emcc --version)
+if [[ $compiler_version != *" 6.0.0"* || $compiler_version != *"(afa15e0c56d1292e073c2c91bafc1d5e0cdf0dd3)"* ]]; then
+    printf '%s\n' "The pinned Emscripten compiler is required." >&2
+    exit 1
+fi
+if command -v glibtoolize >/dev/null 2>&1; then
+    export LIBTOOLIZE
+    LIBTOOLIZE=$(command -v glibtoolize)
+fi
+if ! command -v makeinfo >/dev/null 2>&1 && command -v brew >/dev/null 2>&1; then
+    export PATH="$(brew --prefix texinfo)/bin:$PATH"
+fi
 
 download() {
-    curl --fail --location --silent --show-error --retry 3 "$1" -o "$3"
-    printf '%s  %s\n' "$2" "$3" | sha256sum --check
+    local cached="${HOMEBOX_DECODER_DOWNLOAD_CACHE:-}/$3"
+    if [[ -n ${HOMEBOX_DECODER_DOWNLOAD_CACHE:-} && -f $cached ]]; then
+        cp "$cached" "$3"
+    else
+        curl --fail --location --silent --show-error --retry 3 --connect-timeout 20 --speed-time 90 --speed-limit 8192 "$1" -o "$3"
+    fi
+    python3 - "$2" "$3" <<'PYTHON'
+from hashlib import file_digest
+from pathlib import Path
+import sys
+
+expected, path = sys.argv[1:]
+with Path(path).open("rb") as downloaded:
+    actual = file_digest(downloaded, "sha256").hexdigest()
+if actual != expected:
+    raise SystemExit(f"{path}: unexpected SHA-256 {actual}")
+print(f"{path}: checksum verified")
+PYTHON
 }
 
 checkout() {
@@ -29,7 +65,11 @@ unzip -q dng.zip -x 'dng_sdk_1_7_1/sample_files/*'
 download https://codeload.github.com/libjpeg-turbo/libjpeg-turbo/tar.gz/refs/tags/3.1.3 \
     3a13a5ba767dc8264bc40b185e41368a80d5d5f945944d1dbaa4b2fb0099f4e5 jpeg-turbo.tar.gz
 tar -xzf jpeg-turbo.tar.gz
-checkout https://github.com/gopro/gpr.git 446c736a38fb14f51343605c0780d347dc602f89 gpr
+download https://codeload.github.com/gopro/gpr/tar.gz/446c736a38fb14f51343605c0780d347dc602f89 \
+    ddb09f4910f07f43e7d93dbda41d20a6af572be5ac7032052f2fa24b33aeeb0c gpr.tar.gz
+mkdir gpr
+tar -xzf gpr.tar.gz -C gpr --strip-components=1 --exclude='*/data/*'
+
 
 sdk=$PWD/dng_sdk_1_7_1/dng_sdk/source
 jxl=$PWD/dng_sdk_1_7_1/libjxl/libjxl
@@ -39,11 +79,11 @@ jpeg=$PWD/jpeg-build
 jpeg_src=$PWD/libjpeg-turbo-3.1.3/src
 python3 "$here/patch-raw.py" "$sdk" "$gpr/gpr_sdk/private" "$PWD/LibRaw-0.22.3"
 
-emcmake cmake -S libjpeg-turbo-3.1.3 -B "$jpeg" -DCMAKE_BUILD_TYPE=Release \
+emcmake cmake -S libjpeg-turbo-3.1.3 -B "$jpeg" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     -DWITH_SIMD=OFF -DWITH_JPEG8=ON -DENABLE_SHARED=OFF -DWITH_TOOLS=OFF -DWITH_TESTS=OFF
 cmake --build "$jpeg" --parallel "$jobs" --target jpeg-static
 
-emcmake cmake -S "$jxl" -B "$junction" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF \
+emcmake cmake -S "$jxl" -B "$junction" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF \
     -DJPEGXL_ENABLE_TOOLS=OFF -DJPEGXL_ENABLE_MANPAGES=OFF -DJPEGXL_ENABLE_BENCHMARK=OFF \
     -DJPEGXL_ENABLE_EXAMPLES=OFF -DJPEGXL_ENABLE_JNI=OFF -DJPEGXL_ENABLE_SJPEG=OFF \
     -DJPEGXL_ENABLE_OPENEXR=OFF -DJPEGXL_ENABLE_JPEGLI=OFF -DJPEGXL_BUNDLE_LIBPNG=OFF -DJPEGXL_ENABLE_VIEWERS=OFF
@@ -77,7 +117,7 @@ defines=(-DUSE_X3FTOOLS -DUSE_6BY9RPI -DUSE_ZLIB -DUSE_JPEG -DUSE_JPEG8 -DUSE_DN
 inc=(-I. -I"$sdk" -I"$jxl/lib/include" -I"$junction/lib/include" -I"$jpeg" -I"$jpeg_src" \
      -I"$gpr/gpr_sdk/private" -I"$gpr/common/private" -I"$gpr/common/public")
 flags=(-std=c++17 -O2 -fexceptions -sUSE_ZLIB=1)
-emmake make -j "$jobs" -f Makefile.dist lib/libraw.a CXX=em++ CFLAGS="${flags[*]} ${defines[*]} ${inc[*]}"
+emmake make -j "$jobs" -f Makefile.dist lib/libraw.a CXX=em++ AR=emar RANLIB=emranlib CFLAGS="${flags[*]} ${defines[*]} ${inc[*]}"
 em++ "${flags[@]}" "${defines[@]}" "${inc[@]}" -c "$here/../libraw/preview.cpp" -o "$out/preview.o"
 for memory in 256 512; do
     em++ "${flags[@]}" "$out/preview.o" lib/libraw.a "$work/libgpr.a" "$work/libdng.a" "$jpeg/libjpeg.a" \
@@ -92,7 +132,7 @@ cd "$work"
 checkout https://github.com/mlightcad/libredwg-web.git 47407cbc7dc489f58451c3b1acbbec8ad3966657 dwg
 git -C dwg submodule update --init --depth 1
 cd dwg
-sed -i 's/int error = dwg_read_file(input_filename.c_str(), \&dwg);/int error = input_filename.size() > 4 \&\& input_filename.substr(input_filename.size() - 4) == ".dxf" ? dxf_read_file(input_filename.c_str(), \&dwg) : dwg_read_file(input_filename.c_str(), \&dwg);/' bindings/javascript/embind/binding_func.cpp
+python3 "$here/patch-cad.py" dwg
 autoreconf -fi
 mkdir build-wasm
 cd build-wasm
@@ -112,15 +152,9 @@ download https://codeload.github.com/Open-Cascade-SAS/OCCT/tar.gz/d2abb6d844231c
     2715d89a1bc44dfd34dab88f729c445ea93f6b57d6539b0c89614a80ae144a6c occt.tar.gz
 tar -xzf occt.tar.gz -C occt/occt --strip-components=1
 cd occt
-sed -i '1s/EMSCRIPTEN/__EMSCRIPTEN__/' occt-import-js/src/js-interface.cpp
-sed -i '/target_compile_options (OcctImportJS PUBLIC -fwasm-exceptions)/a\
-    set_source_files_properties(occt-import-js/src/js-interface.cpp PROPERTIES COMPILE_OPTIONS "-std=c++17")
-' CMakeLists.txt
-sed -i '/target_link_options (OcctImportJS PUBLIC --bind)/a\
-    target_link_options (OcctImportJS PUBLIC -sDYNAMIC_EXECUTION=0 -sENVIRONMENT=worker -sINITIAL_MEMORY=32MB "-sMAXIMUM_MEMORY=${HOMEBOX_MAX_MEMORY}MB")
-' CMakeLists.txt
+python3 "$here/patch-cad.py" occt
 for memory in 256 512; do
-    emcmake cmake -S . -B build -DCMAKE_BUILD_TYPE=Release "-DHOMEBOX_MAX_MEMORY=$memory"
+    emcmake cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 "-DHOMEBOX_MAX_MEMORY=$memory"
     cmake --build build --parallel "$jobs"
     cp build/Release/occt-import-js.js "$out/occt-$memory.js"
     cp build/Release/occt-import-js.wasm "$out/occt-$memory.wasm"
@@ -144,3 +178,5 @@ for archive in "$work/libgpr.a" "$work/libdng.a" "$jpeg/libjpeg.a" "$junction"/l
 done
 tar -C "$out" -czf "$out/raw-relink.tar.gz" preview.o libgpr.a libdng.a libjpeg.a libjxl.a libjxl_cms.a \
     libhwy.a libbrotlicommon.a libbrotlidec.a libbrotlienc.a
+
+mv "$out/"* "$destination/"
