@@ -1,0 +1,63 @@
+backend/pkgs/httputil/origin.go
+  s_63cfe4bc05be83::t_ab98173ea68cf8 6,8,49,52,60-66,102-123,129,131-132,134,137
+  s_63cfe4bc05be83::t_d857158c11ae53 55,82-101
+  s_63cfe4bc05be83::t_a5e2aa8f8deb85 10
+backend/internal/mcp/oauth/origin.go
+  s_63cfe4bc05be83::t_a5e2aa8f8deb85 5,7-8,15-17,19-21,28-41,45-51
+  s_63cfe4bc05be83::t_89d749d3b16f96 42-44
+backend/internal/mcp/oauth/router.go
+  s_63cfe4bc05be83::t_89d749d3b16f96 16,95-96,185-194,230-231,234,263-264,289,333,370,420,493,535,554,573
+backend/app/api/providers/oidc_test.go
+  s_63cfe4bc05be83::t_d857158c11ae53 116,118
+  s_63cfe4bc05be83::t_0f430331c60247 14,102-115,117,119
+  s_14d0f693315efd::t_6137b586fa738b 120
+backend/internal/mcp/oauth/origin_test.go
+  s_63cfe4bc05be83::t_b2bc03e1b3d9ee 1-33
+backend/internal/mcp/server.go
+  s_63cfe4bc05be83::t_89d749d3b16f96 477-483
+backend/internal/mcp/oauth/provider.go
+  s_63cfe4bc05be83::t_89d749d3b16f96 578-579,590,606,613,640,653
+backend/app/api/handlers/v1/helpers_test.go
+  s_63cfe4bc05be83::t_0f430331c60247 131,133-139,145-149
+  s_63cfe4bc05be83::t_ef957508395ba5 132,140-144,150
+  s_63cfe4bc05be83::t_f54637e05a201c 4
+  s_63cfe4bc05be83::t_f48fdebfb7cddb 151-153
+backend/app/api/handlers/v1/helpers.go
+  s_63cfe4bc05be83::t_a5e2aa8f8deb85 16,97-98,103-105,133-134,186,189
+backend/app/api/mcp_auth_test.go
+  s_63cfe4bc05be83::t_ef957508395ba5 330
+  s_63cfe4bc05be83::t_628b684635665e 76-78,80-82
+  s_63cfe4bc05be83::t_89d749d3b16f96 257-259
+  s_63cfe4bc05be83::t_f54637e05a201c 79,85,99-102,151,155-159,309-329,331-372
+backend/pkgs/httputil/origin_test.go
+  s_63cfe4bc05be83::t_628b684635665e 31-41
+  s_63cfe4bc05be83::t_0f430331c60247 42,51-53,64-71,90-94
+backend/app/api/providers/oidc.go
+  s_63cfe4bc05be83::t_89d749d3b16f96 195-199,529-531,624-626
+backend/app/api/mcp.go
+  s_63cfe4bc05be83::t_a5e2aa8f8deb85 128,130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0230803a885947012ead30d9648b76dcb5202338",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}

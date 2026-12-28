@@ -1,0 +1,51 @@
+backend/app/api/handlers/v1/v1_ctrl_entities_attachments.go
+  s_14d0f693315efd::t_1a3320daf33723 57-65,71-82,87
+backend/internal/core/services/service_archive_attachment_organization.go
+  s_14d0f693315efd::t_40bcb74bbbafbb 12,19,54,59,64,114
+backend/internal/core/services/service_exports.go
+  s_14d0f693315efd::t_7ce13bc0d00fb1 229,249,263,272,308-312,993-994,1011-1013
+backend/internal/data/attachmentcatalog/catalog.go
+  s_14d0f693315efd::t_02b791633819e5 13-23,26-75
+backend/internal/data/attachmentcatalog/metadata.go
+  s_14d0f693315efd::t_c590fcd27e0a5d 24,32-36,38,165-167,185
+backend/internal/data/repo/repo_attachment_details.go
+  s_14d0f693315efd::t_b51c8e755f5cac 40-42,44-49,205,244,266
+backend/internal/data/repo/repo_attachment_replacement.go
+  s_14d0f693315efd::t_e79ef6c90887da 14-15,31,49,60,86,152
+backend/internal/data/repo/repo_attachment_search.go
+  s_14d0f693315efd::t_02fd04eb7e1a32 249
+backend/internal/data/repo/repo_entities.go
+  s_14d0f693315efd::t_e24ead54226013 1139-1140
+backend/internal/data/repo/repo_item_attachments.go
+  s_14d0f693315efd::t_fa46dfb25871ca 94,393,416
+backend/internal/mcp/tools/attachment_catalog.go
+  s_14d0f693315efd::t_f8ddfb03d88eaa 14-20,28,55-65,110-111,145,148,203-204
+backend/internal/mcp/tools/attachments.go
+  s_14d0f693315efd::t_0cca2763d02e55 600
+frontend/test/e2e/garage.browser.spec.ts
+  s_14d0f693315efd::t_a870e5024bc941 20
+backend/app/api/handlers/v1/v1_ctrl_attachment_catalog.go
+  s_14d0f693315efd::t_a01391ee13a599 51-57,81-89,116-123,148-155,161-171,197-208,241-260,300-306
+backend/app/api/handlers/v1/v1_ctrl_entities_attachments_external.go
+  s_14d0f693315efd::t_13853c6ccac3ed 24
+backend/internal/data/repo/repo_attachment_catalog.go
+  s_14d0f693315efd::t_d0309a97eaaeb5 58
+backend/internal/data/repo/repo_attachment_dedup.go
+  s_14d0f693315efd::t_bc36b2ff683e4b 279,283
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f6cc15b1f82adf2c830c378b9c8acd2e55cfee41",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

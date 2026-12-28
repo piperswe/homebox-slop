@@ -1,0 +1,84 @@
+backend/internal/mcp/tools/attachment_catalog.go
+  s_14d0f693315efd::t_15efe8e5ee8ade 31,89-93
+  s_14d0f693315efd::t_52b2614aa3818e 13,159-160
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  s_14d0f693315efd::t_605fcb95af995a 87,123
+  s_14d0f693315efd::t_df8255f43514c7 86
+backend/internal/data/migrations/attachment_organization_upgrade_test.go
+  s_14d0f693315efd::t_7ac1864e480b92 33,37-39,47-48
+backend/internal/data/repo/repo_attachment_details.go
+  s_14d0f693315efd::t_15efe8e5ee8ade 69
+backend/internal/data/repo/repo_attachment_organization_test.go
+  s_14d0f693315efd::t_497e43d9fe6bc4 231-250
+  s_14d0f693315efd::t_cdc04676fcf626 8,15,201-230
+backend/internal/data/repo/repo_item_attachments.go
+  s_14d0f693315efd::t_15efe8e5ee8ade 733-734
+  s_14d0f693315efd::t_0efb74c197836b 735
+  s_14d0f693315efd::t_7e9cff2c673214 72
+backend/app/api/handlers/v1/v1_ctrl_entities_attachments_external.go
+  s_14d0f693315efd::t_15efe8e5ee8ade 111-113
+backend/app/api/handlers/v1/v1_ctrl_attachment_catalog.go
+  s_14d0f693315efd::t_15efe8e5ee8ade 101-107,134-135,308-318,324,369-382
+  s_14d0f693315efd::t_cacac92c9ff710 16
+backend/app/api/attachment_organization_test.go
+  s_14d0f693315efd::t_470bc30d5bfece 182,192-198
+  s_14d0f693315efd::t_a130b9da20aa7f 6,20,51-52,58-60,65-69,97-99,144-181,183-191,199-243
+backend/internal/data/repo/repo_entities.go
+  s_14d0f693315efd::t_605fcb95af995a 70,1126
+backend/app/api/routes.go
+  s_14d0f693315efd::t_15efe8e5ee8ade 496
+backend/internal/mcp/tools/items.go
+  s_14d0f693315efd::t_605fcb95af995a 42,118
+backend/app/api/mcp_inventory_test.go
+  s_14d0f693315efd::t_7709167157eeed 744-746
+backend/app/api/mcp_test.go
+  s_14d0f693315efd::t_59d27292ba3ff1 260-288
+backend/app/tools/typegen/main.go
+  s_14d0f693315efd::t_9ac9fc26d66279 202,204-209,220
+backend/app/tools/typegen/main_test.go
+  s_14d0f693315efd::t_31f9a4a08f178d 36-48
+backend/internal/core/services/service_archive_attachment_organization.go
+  s_14d0f693315efd::t_ede28392bbcf40 68-70,93-101,124-125,130-131,134
+backend/internal/core/services/service_archive_attachment_organization_test.go
+  s_14d0f693315efd::t_d26c83e70b7a17 176-183,189
+backend/internal/data/migrations/postgres/20261231000032_attachment_organization.sql
+  s_14d0f693315efd::t_a372b970bf983f 25
+backend/internal/data/migrations/sqlite3/20261231000032_attachment_organization.sql
+  s_14d0f693315efd::t_9d174ad8d86e3d 25
+backend/internal/data/repo/repo_attachment_replacement.go
+  s_14d0f693315efd::t_72f6c8ccffff6c 88-94,97,129-131
+backend/app/api/static/docs/docs.go
+  s_14d0f693315efd::t_91c36cb2c6ceea 358,563-568,577-588,1009-1014,19644-19645,19818-19819,25626-25627,31788-31813
+backend/app/api/static/docs/openapi-3.json
+  s_14d0f693315efd::t_6e0cfb780a32d0 363,518-525,549-560,571-590,1059-1066,20968-20969,21142-21143,26950-26951,33112-33137
+backend/app/api/static/docs/openapi-3.yaml
+  s_14d0f693315efd::t_e3fdf252302303 216,302-306,319-326,334-345,635-639,13194,13314,17311,21489-21505
+backend/app/api/static/docs/swagger.json
+  s_14d0f693315efd::t_172e2576bdd092 355,560-565,574-585,1006-1011,19641-19642,19815-19816,25623-25624,31785-31810
+backend/app/api/static/docs/swagger.yaml
+  s_14d0f693315efd::t_2d2535722e6092 3807,3927,7916,12091-12107,12832,12949-12954,12962-12969,13268-13271
+docs/public/api/openapi-3.0.json
+  s_14d0f693315efd::t_83ccaf4802cfc5 363,518-525,549-560,571-590,1059-1066,20968-20969,21142-21143,26950-26951,33112-33137
+docs/public/api/openapi-3.0.yaml
+  s_14d0f693315efd::t_b0c655a92929b4 216,302-306,319-326,334-345,635-639,13194,13314,17311,21489-21505
+docs/public/api/swagger-2.0.json
+  s_14d0f693315efd::t_63eeec45e6f151 355,560-565,574-585,1006-1011,19641-19642,19815-19816,25623-25624,31785-31810
+docs/public/api/swagger-2.0.yaml
+  s_14d0f693315efd::t_9273d9f0aa9320 3807,3927,7916,12091-12107,12832,12949-12954,12962-12969,13268-13271
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5afea92b119eaa661d84cc8d43f6e55588e6affe",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

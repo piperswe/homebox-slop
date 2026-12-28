@@ -1,0 +1,40 @@
+backend/internal/core/services/reporting/io_sheet.go
+  s_63cfe4bc05be83::t_beae1f11a5f0ba 618-625,668
+  s_63cfe4bc05be83::t_56b6ab611b8d8e 9,220-223,524-525,615-617,626-634,651-667,669-671
+  s_63cfe4bc05be83::t_ecea7dfade2eda 672
+backend/internal/core/services/reporting/csv_names.go
+  s_63cfe4bc05be83::t_56b6ab611b8d8e 1-64
+docs/src/content/docs/en/advanced/import-csv.mdx
+  s_63cfe4bc05be83::t_beae1f11a5f0ba 44-47,55-59
+  s_63cfe4bc05be83::t_02a98389805df1 60
+backend/internal/data/repo/repo_item_attachments_test.go
+  s_63cfe4bc05be83::t_866a3860b76ef3 18,133-135,137,139-184
+  s_63cfe4bc05be83::t_ae24ec8b5872d2 136,138
+  s_63cfe4bc05be83::t_72287823681fe5 185
+backend/internal/core/services/reporting/csv_names_test.go
+  s_63cfe4bc05be83::t_4fa7b40ec7f4c7 1-32
+backend/internal/core/services/service_csv_exact_names_test.go
+  s_63cfe4bc05be83::t_fc8e1bed946c0e 39,42,73
+  s_63cfe4bc05be83::t_436f2651e39d5b 28
+  s_63cfe4bc05be83::t_e04c42c53bd498 1-27,29-38,40-41,43-72,74-118
+backend/internal/core/services/service_csv_locations.go
+  s_63cfe4bc05be83::t_56b6ab611b8d8e 54
+backend/internal/core/services/service_entities.go
+  s_63cfe4bc05be83::t_56b6ab611b8d8e 947
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3698055b477431f0b5ba8e26d1799b07cbbb0cc6",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

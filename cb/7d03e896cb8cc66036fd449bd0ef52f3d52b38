@@ -1,0 +1,21 @@
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_14d0f693315efd::t_82ea9c33d5d1a0 299-353
+frontend/components/Item/AttachmentUploadControls.vue
+  s_14d0f693315efd::t_3ce55f90e9024c 32,51-54,146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cb7d03e896cb8cc66036fd449bd0ef52f3d52b38",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

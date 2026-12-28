@@ -1,0 +1,20 @@
+backend/internal/core/services/service_csv_exact_names_test.go
+  s_63cfe4bc05be83::t_cef734afc5f1e0 8,47-61,75-76,78-80,127-129
+  s_63cfe4bc05be83::t_ef957508395ba5 40,42,77,81,86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9928544f313018af4081ce58b7cab681d743dbeb",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}

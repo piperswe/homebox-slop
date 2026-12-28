@@ -1,0 +1,21 @@
+backend/internal/core/services/reporting/csv_names.go
+  s_63cfe4bc05be83::t_e5e54dc6ac5439 11,13
+.github/scripts/upgrade-test/fixture.py
+  s_63cfe4bc05be83::t_e5e54dc6ac5439 43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "31bdc628b2a685e76f3a97ff79b444054dfa5db7",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

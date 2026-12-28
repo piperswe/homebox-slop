@@ -1,0 +1,73 @@
+frontend/locales/en.json
+  s_63cfe4bc05be83::t_b9b3ae3e9af67a 297-298
+backend/internal/core/services/service_password_reset_atomicity_test.go
+  s_63cfe4bc05be83::t_c64a9e2cf6349a 7,197-258
+  s_14d0f693315efd::t_e01e5293913b49 259-262
+backend/internal/core/services/service_user_login_test.go
+  s_63cfe4bc05be83::t_f9d7066a40b04f 10-15,51-114
+  s_63cfe4bc05be83::t_75a9029cc7975a 7
+backend/app/api/routes.go
+  s_63cfe4bc05be83::t_9ad5825dac8305 162
+frontend/components/Form/field-length.ts
+  s_63cfe4bc05be83::t_b9b3ae3e9af67a 3-8,10,15-16
+backend/internal/data/repo/repo_users.go
+  s_63cfe4bc05be83::t_9ad5825dac8305 256-263,267,415-431,434-438
+frontend/lib/passwords/index.ts
+  s_63cfe4bc05be83::t_b9b3ae3e9af67a 6-9,20
+backend/internal/core/services/service_account_guards_test.go
+  s_63cfe4bc05be83::t_6c92f74abf0300 4,10
+  s_63cfe4bc05be83::t_2c2b5c2a810135 1-3,5-9,11-12,14-52,66-118
+  s_63cfe4bc05be83::t_7a7fb1d3d85fca 13,53-65
+backend/internal/data/repo/repo_passkeys_test.go
+  s_63cfe4bc05be83::t_75a9029cc7975a 56
+  s_63cfe4bc05be83::t_5312a9fd2365c2 54-55,57-68
+frontend/components/Form/TextField.vue
+  s_63cfe4bc05be83::t_b9b3ae3e9af67a 69,146,173-176,180-182,184-193,214,223
+backend/internal/core/services/service_user_password_reset_test.go
+  s_63cfe4bc05be83::t_c64a9e2cf6349a 186-187,190-202
+backend/app/api/auth_request_regression_test.go
+  s_63cfe4bc05be83::t_02c472d0eb7176 19,30,94,137
+  s_63cfe4bc05be83::t_5312a9fd2365c2 116-135,138-150
+  s_63cfe4bc05be83::t_6c92f74abf0300 136
+  s_63cfe4bc05be83::t_ec817129c7bdc1 151-153
+backend/internal/core/services/service_user.go
+  s_63cfe4bc05be83::t_9ad5825dac8305 9,68-72,130,320,322,337,339,756
+frontend/components/Form/Password.vue
+  s_63cfe4bc05be83::t_f9437b64bda46a 69-70
+  s_63cfe4bc05be83::t_b9b3ae3e9af67a 9
+backend/internal/core/services/service_passkeys.go
+  s_63cfe4bc05be83::t_2f39e381a36e26 494
+backend/internal/data/repo/repo_tokens.go
+  s_63cfe4bc05be83::t_9ad5825dac8305 134
+frontend/lib/passwords/index.test.ts
+  s_63cfe4bc05be83::t_f2e05056ce8c0d 2-3,5-8
+  s_63cfe4bc05be83::t_f97182433c2d29 4
+backend/app/api/handlers/v1/v1_ctrl_auth.go
+  s_63cfe4bc05be83::t_9ad5825dac8305 316,319
+backend/internal/data/repo/repo_passkeys.go
+  s_63cfe4bc05be83::t_2f39e381a36e26 288,292,395,454-456,612-622,637-639
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "267a3c97d6e175b4fffe57af0f5a5ecbdee3cfea",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

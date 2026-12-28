@@ -1,0 +1,56 @@
+backend/app/api/attachment_organization_test.go
+  s_14d0f693315efd::t_eae89d3a5a616e 37
+  s_14d0f693315efd::t_821c0be9ddba78 1-36,38-91
+backend/internal/data/repo/repo_attachment_details.go
+  s_14d0f693315efd::t_e57d8e8b37fc41 126-153,304-315,332
+backend/internal/mcp/server_test.go
+  s_14d0f693315efd::t_eae89d3a5a616e 91-104
+backend/app/api/mcp_inventory_test.go
+  s_14d0f693315efd::t_8f65eb75b9abe1 159,723,735-736,739,744-745
+backend/internal/data/repo/repo_attachment_replacement.go
+  s_14d0f693315efd::t_5f1ce95f94ed0c 137-141
+backend/internal/data/repo/repo_attachment_search.go
+  s_14d0f693315efd::t_f6cb45b96bef99 39-40,93,99-100
+backend/app/api/static/docs/docs.go
+  s_63cfe4bc05be83::t_cb2e147a14927c 19811-19813
+backend/app/api/static/docs/openapi-3.json
+  s_63cfe4bc05be83::t_a5319a9bb38517 21119-21121
+backend/app/api/static/docs/openapi-3.yaml
+  s_63cfe4bc05be83::t_4c233a4fcd7178 13299-13300
+backend/app/api/static/docs/swagger.json
+  s_63cfe4bc05be83::t_5683e0e4142009 19808-19810
+backend/app/api/static/docs/swagger.yaml
+  s_63cfe4bc05be83::t_d7566c0da2fa1c 3933-3934
+docs/public/api/openapi-3.0.json
+  s_63cfe4bc05be83::t_45377477d4ded8 21119-21121
+docs/public/api/openapi-3.0.yaml
+  s_63cfe4bc05be83::t_bd8730d677b9de 13299-13300
+docs/public/api/swagger-2.0.json
+  s_63cfe4bc05be83::t_aa9cdbe4f5d697 19808-19810
+docs/public/api/swagger-2.0.yaml
+  s_63cfe4bc05be83::t_72454339b0441d 3933-3934
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9841c135ebeb9be2d7f58d9ae45a4efb02062460",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

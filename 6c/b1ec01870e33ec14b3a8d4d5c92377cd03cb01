@@ -1,0 +1,88 @@
+backend/internal/mcp/validate.go
+  s_63cfe4bc05be83::t_2d6b6a344e7522 78
+backend/internal/mcp/tools/custom_fields.go
+  s_63cfe4bc05be83::t_671d69963a77d2 447
+  s_63cfe4bc05be83::t_17b661ab23086b 475,649-652
+  s_63cfe4bc05be83::t_cfb3380108a923 446
+backend/app/api/mcp_tools_test.go
+  s_63cfe4bc05be83::t_559ab7021e1593 51-53,55,70-73,75
+  s_63cfe4bc05be83::t_b4a6bcc838393b 64-65
+  s_63cfe4bc05be83::t_c4fa5fc18d316d 32-43
+  s_63cfe4bc05be83::t_f5811cd71f2335 47-49
+  s_63cfe4bc05be83::t_b99154863d6a44 44-46,50,54,56-63,66-69,74,76-79
+backend/internal/mcp/tools/maintenance.go
+  s_63cfe4bc05be83::t_17b661ab23086b 10,34-37,44-45,71-72,74
+backend/internal/mcp/tools/types.go
+  s_63cfe4bc05be83::t_671d69963a77d2 172,210
+  s_63cfe4bc05be83::t_2d6b6a344e7522 208-209,436,439,443,447-449,451,453,455,461,464-465,471-474,481-482
+backend/internal/data/repo/repo_item_attachments.go
+  s_63cfe4bc05be83::t_df062db5cdcb09 631,636-642
+backend/app/api/mcp_maintenance_test.go
+  s_63cfe4bc05be83::t_c4fa5fc18d316d 51-63
+backend/internal/mcp/tools/app_helpers.go
+  s_63cfe4bc05be83::t_17b661ab23086b 11,50,52
+backend/internal/data/repo/repo_attachment_access.go
+  s_63cfe4bc05be83::t_df062db5cdcb09 68,72,74-80
+backend/internal/mcp/tools/service_catalog.go
+  s_63cfe4bc05be83::t_671d69963a77d2 73
+backend/internal/mcp/tools/bulk.go
+  s_63cfe4bc05be83::t_671d69963a77d2 320,387-388,696-697
+  s_63cfe4bc05be83::t_17b661ab23086b 223-230
+  s_63cfe4bc05be83::t_6e4faa18f53727 319
+backend/internal/mcp/tools/inventory.go
+  s_63cfe4bc05be83::t_671d69963a77d2 372
+  s_63cfe4bc05be83::t_17b661ab23086b 459-462,468-471
+  s_63cfe4bc05be83::t_69a5f0a7f9c58a 371
+backend/app/api/mcp_test.go
+  s_63cfe4bc05be83::t_76aa9ebce1aff8 504-539
+backend/internal/mcp/tools/labels.go
+  s_63cfe4bc05be83::t_17b661ab23086b 92-96
+backend/internal/mcp/tools/service_visits.go
+  s_63cfe4bc05be83::t_671d69963a77d2 262
+backend/internal/mcp/tools/garage_import.go
+  s_63cfe4bc05be83::t_671d69963a77d2 32,102,257
+backend/internal/mcp/tools/types_test.go
+  s_63cfe4bc05be83::t_0abaec0401f423 1-27
+backend/internal/mcp/tools/notifiers.go
+  s_63cfe4bc05be83::t_df062db5cdcb09 74,83-87
+  s_63cfe4bc05be83::t_ed0e0f2fe10c60 10
+backend/internal/mcp/tools/service_providers.go
+  s_63cfe4bc05be83::t_671d69963a77d2 30,36
+backend/app/api/mcp_inventory_test.go
+  s_63cfe4bc05be83::t_fe4e3b283290b3 14-15,26-56
+  s_63cfe4bc05be83::t_559ab7021e1593 744
+  s_63cfe4bc05be83::t_76aa9ebce1aff8 19
+  s_63cfe4bc05be83::t_c4fa5fc18d316d 166-169
+  s_63cfe4bc05be83::t_e4309c75ee5209 57
+  s_63cfe4bc05be83::t_a0319fce1476e1 170
+backend/internal/mcp/oauth/ratelimit.go
+  s_63cfe4bc05be83::t_2d6b6a344e7522 47,49-52,58,60,63,74-76
+backend/internal/mcp/tools/attachments.go
+  s_63cfe4bc05be83::t_df062db5cdcb09 308-311,313,315-317,706
+backend/internal/core/services/service_items_attachments.go
+  s_63cfe4bc05be83::t_df062db5cdcb09 154
+backend/internal/mcp/tools/garage_capture.go
+  s_63cfe4bc05be83::t_671d69963a77d2 73
+backend/internal/mcp/tools/locations.go
+  s_63cfe4bc05be83::t_2d6b6a344e7522 132
+backend/internal/data/repo/repo_notifier.go
+  s_63cfe4bc05be83::t_df062db5cdcb09 51-57,129-133,151-152,154-157
+backend/internal/mcp/oauth/security_test.go
+  s_63cfe4bc05be83::t_76aa9ebce1aff8 291-313
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6cb1ec01870e33ec14b3a8d4d5c92377cd03cb01",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

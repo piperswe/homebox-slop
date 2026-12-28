@@ -1,0 +1,24 @@
+backend/internal/data/repo/repo_item_attachments.go
+  s_14d0f693315efd::t_643690c4a8d3e3 325
+  s_14d0f693315efd::t_08f5c9a0f3bb7a 348
+backend/internal/data/repo/repo_attachment_organization_test.go
+  s_14d0f693315efd::t_bf1b3508cbeef4 251-300
+backend/internal/data/repo/repo_cable_batch.go
+  s_14d0f693315efd::t_62969e5d475225 334,339
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3f0eba867fd7fd94b72b02a390410fefd990320e",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

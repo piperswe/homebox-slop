@@ -1,0 +1,60 @@
+frontend/components/Form/field-length.ts
+  s_63cfe4bc05be83::t_ca314f47a1ec36 1-14
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_63cfe4bc05be83::t_ebd2bf4e090b16 68
+  s_63cfe4bc05be83::t_0cb67516367568 32-67,69-73
+frontend/components/Form/field-length.test.ts
+  s_63cfe4bc05be83::t_7367697a0b0777 1-19
+frontend/components/Collection/InviteCreateModal.vue
+  s_63cfe4bc05be83::t_2f39e381a36e26 50
+  s_63cfe4bc05be83::t_ff5220a960fe52 4-12,52,57,68-71,81,86-87,89,97,110,118,126,128-132,139
+frontend/test/e2e/dialog-state.browser.spec.ts
+  s_63cfe4bc05be83::t_87a9796133db5b 182,190
+  s_63cfe4bc05be83::t_25343a54aaef62 78-115,117-155,157-169
+  s_63cfe4bc05be83::t_ebd2bf4e090b16 156
+  s_63cfe4bc05be83::t_e96879b1ae90df 170-176,178-181,183-189,191-196
+  s_63cfe4bc05be83::t_427f2e4ec2e6d1 116
+  s_63cfe4bc05be83::t_49c964834119ae 177
+frontend/components/ui/input/Input.vue
+  s_63cfe4bc05be83::t_ca314f47a1ec36 20-21,26
+frontend/components/Form/TextField.vue
+  s_63cfe4bc05be83::t_ca314f47a1ec36 26,30,57,61,68,166-168,170-180,182,184-186,189-192,194,196-198,204,207-208
+  s_63cfe4bc05be83::t_b614fb8b10f317 199
+frontend/components/global/DetailsSection/types.ts
+  s_63cfe4bc05be83::t_ab30e337cdc6a6 4
+frontend/components/global/DetailsSection/DetailsSection.vue
+  s_63cfe4bc05be83::t_ab30e337cdc6a6 4-8,13,52-53,57,64,76,85-94,98-99,104,109,115,121,126,131,136
+frontend/pages/location/[id]/index/index.vue
+  s_63cfe4bc05be83::t_ab30e337cdc6a6 217
+frontend/locales/en.json
+  s_63cfe4bc05be83::t_ca314f47a1ec36 295-296
+frontend/components/Form/TextArea.vue
+  s_63cfe4bc05be83::t_2f39e381a36e26 45
+  s_63cfe4bc05be83::t_a2b88b5c166eaf 12,15,17,31,35,37,46,80-83,85,87-88,91-97,99-101,103-112
+frontend/components/App/OutdatedModal.vue
+  s_63cfe4bc05be83::t_2f39e381a36e26 61-62,64,87-91
+  s_63cfe4bc05be83::t_ff5220a960fe52 29,55-56,58-60,63,65,68-79,85,95-102,106-109,111,113,115
+frontend/components/ui/textarea/Textarea.vue
+  s_63cfe4bc05be83::t_ca314f47a1ec36 11,29,33
+  s_63cfe4bc05be83::t_a2b88b5c166eaf 19
+frontend/pages/item/[id]/index.vue
+  s_63cfe4bc05be83::t_ab30e337cdc6a6 363,373
+frontend/components/Collection/Selector.vue
+  s_63cfe4bc05be83::t_b369e74ff1fbce 34,42-45,62-85,115-119,131-133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "914be372692d3f83f9b48b5ba8493f480ec2ad38",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

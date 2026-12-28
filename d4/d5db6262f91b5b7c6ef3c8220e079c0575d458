@@ -1,0 +1,107 @@
+frontend/composables/use-quick-add.test.ts
+  s_14d0f693315efd::t_0716b81ad6196f 36-45,486-494
+  s_14d0f693315efd::t_48272bb4481732 34-35
+frontend/pages/collection/index/attachment-categories.vue
+  s_14d0f693315efd::t_0716b81ad6196f 92-101,106-109
+  s_14d0f693315efd::t_fdb9e617d23857 12-14,23,25,28,30,43,50,60,67,114
+frontend/pages/item/[id]/index/edit.vue
+  s_14d0f693315efd::t_3f817ff01de232 610-611,620,624,631-632
+  s_14d0f693315efd::t_f7a8d4362b2c93 3,1005-1009
+frontend/components/ui/dialog-provider/utils.ts
+  s_14d0f693315efd::t_f2ce0ce4887a2c 93
+  s_14d0f693315efd::t_3912598c97ab4b 89,91-92
+frontend/components/Item/CableTests.vue
+  s_14d0f693315efd::t_3f817ff01de232 32,40,43,52-56
+frontend/components/Garage/CapturePanel.vue
+  s_14d0f693315efd::t_3f817ff01de232 205-206,213,215-216,222
+frontend/locales/en.json
+  s_14d0f693315efd::t_d2c6ffbb0e7bce 233-234
+  s_14d0f693315efd::t_85a41e270eb610 239-260
+  s_14d0f693315efd::t_a3cb011612c011 235-238,261
+frontend/components/Item/VideoUploadDialog.vue
+  s_14d0f693315efd::t_f2ce0ce4887a2c 32,154
+  s_14d0f693315efd::t_0716b81ad6196f 102-105
+  s_14d0f693315efd::t_cee2893fb8281c 106
+frontend/components/Item/AttachmentUploadControls.vue
+  s_14d0f693315efd::t_d2c6ffbb0e7bce 4,38,44-45,84-87,90,95,97-100,103
+  s_14d0f693315efd::t_0716b81ad6196f 66-71
+  s_14d0f693315efd::t_f2ce0ce4887a2c 41-43,46-57,62-65,73-74,77-78,129,202-203,220
+frontend/composables/use-attachment-upload.ts
+  s_14d0f693315efd::t_3f817ff01de232 26,29-35,37-51,53-55,57-79,81-105,112-114,117-118,121-124,129,131-132,140-143,148-149,152-188,212
+  s_14d0f693315efd::t_d2c6ffbb0e7bce 193,228,235-241,287-288
+  s_14d0f693315efd::t_835afb9629f12a 189
+frontend/pages/location/[id]/index/edit.vue
+  s_14d0f693315efd::t_f2ce0ce4887a2c 4,474-478,519
+  s_14d0f693315efd::t_c891b315b4faa9 3
+frontend/lib/api/classes/items.ts
+  s_14d0f693315efd::t_0716b81ad6196f 161-166
+  s_14d0f693315efd::t_25f0a1a37e2f2a 15,153-160,167-178,199
+frontend/pages/search.vue
+  s_14d0f693315efd::t_0716b81ad6196f 1236-1238
+  s_14d0f693315efd::t_ed34bcbb7bd48e 2,440-459,462,795-796,1235,1239-1240
+frontend/components/Entity/CreateModal.vue
+  s_14d0f693315efd::t_3f817ff01de232 328,1045,1047,1051-1054,1067-1068,1077,1080
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_14d0f693315efd::t_8dea230a48bf5a 208,219-245
+  s_14d0f693315efd::t_bb974dd647bab3 246-247
+frontend/components/Item/AttachmentFilters.vue
+  s_14d0f693315efd::t_0716b81ad6196f 78-82,132-134
+  s_14d0f693315efd::t_ed34bcbb7bd48e 8-9,25-27,34,36,43-46,88,137
+  s_63cfe4bc05be83::t_fb5cf16fdc3611 127-129
+frontend/pages/attachment-search.vue
+  s_14d0f693315efd::t_0716b81ad6196f 150-154,161-167
+  s_14d0f693315efd::t_e9b6ad366ff9e9 168-169
+frontend/components/Item/AttachmentMetadataEditor.vue
+  s_14d0f693315efd::t_85a41e270eb610 40-51,68-70,123-149,206-210,213-239,294,303-304,306-308,315,349-357
+  s_14d0f693315efd::t_f2ce0ce4887a2c 53-61,64,72,81,120,156-157,171-176,185,191
+  s_14d0f693315efd::t_cee2893fb8281c 82
+  s_14d0f693315efd::t_beecd2a6a5aeda 93,121-122
+docs/src/content/docs/en/user-guide/attachment-organization.mdx
+  s_14d0f693315efd::t_eb8d79a0da6ce7 26,34
+frontend/components/Item/AttachmentCategoryPicker.vue
+  s_14d0f693315efd::t_6d9a4481e753a4 2,18-22,37,84,89-98,100-107,109-115,199-202
+frontend/components/Item/AttachmentInspector.vue
+  s_14d0f693315efd::t_c323ccd9cfbded 36,407,409
+frontend/components/Item/DocumentDialog.vue
+  s_14d0f693315efd::t_27f62ea7cb31f5 25,56,118
+frontend/components/Item/VideoDialog.vue
+  s_14d0f693315efd::t_ef3b631e0f486c 22,45,93
+frontend/components/QuickAdd/Capture.vue
+  s_14d0f693315efd::t_35a913c8e06419 194-195,197
+frontend/lib/attachments/organization.ts
+  s_14d0f693315efd::t_ff8d58d3e15b26 6
+frontend/components/Item/DocumentPreviewButton.vue
+  s_14d0f693315efd::t_33ad7ff722e97d 32-38
+frontend/components/Item/ImageDialog.vue
+  s_14d0f693315efd::t_efe8d03ce75081 19,59,114
+frontend/composables/use-quick-add.ts
+  s_14d0f693315efd::t_fa3e8709ce819c 358,381-390
+frontend/pages/item/[id]/index.vue
+  s_14d0f693315efd::t_78d7857203bf24 251,269,278,591,606
+frontend/pages/location/[id]/index/index.vue
+  s_14d0f693315efd::t_7b1c8f0ed6fd97 125,138,147,185,200
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d4d5db6262f91b5b7c6ef3c8220e079c0575d458",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
