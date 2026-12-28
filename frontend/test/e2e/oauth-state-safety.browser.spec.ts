@@ -383,3 +383,63 @@ test("failed logout keeps consent and remembers switch-account intent across rel
   await page.waitForLoadState("networkidle");
   expect(redirects).toBe(0);
 });
+
+for (const failure of [400, 403, 500, "network"] as const) {
+  test(`password reset reports ${failure} once and stays on the reset page`, async ({ page }) => {
+    let calls = 0;
+    await page.route("**/api/v1/users/reset-password", route => {
+      calls++;
+      return failure === "network"
+        ? route.abort("failed")
+        : route.fulfill({ status: failure, json: { error: "fixture" } });
+    });
+    await page.goto("/reset-password?token=synthetic-reset-token");
+    await page.locator("#reset-password-new").fill("Rose-Mirror_7!Sparrow");
+    const submit = page.getByRole("button", { name: "Set new password" });
+    await submit.click();
+    const expected =
+      failure === 400
+        ? "This reset link is invalid or has expired. Request a new one."
+        : failure === 403
+          ? "Password reset is unavailable on this server."
+          : "Could not reset your password. Try again.";
+    await expect(page.getByText(expected, { exact: true })).toHaveCount(1);
+    await expect(page).toHaveURL(/\/reset-password\?token=synthetic-reset-token$/);
+    await expect(submit).toBeEnabled();
+    expect(calls).toBe(1);
+  });
+}
+
+test("successful password reset is single-flight and navigates to sign-in with the old session cleared", async ({
+  page,
+  request,
+}) => {
+  await signedIn(page, request);
+  const hold = Promise.withResolvers<void>();
+  const started = Promise.withResolvers<void>();
+  let calls = 0;
+  await page.route("**/api/v1/users/reset-password", async route => {
+    calls++;
+    started.resolve();
+    await hold.promise;
+    await route.fulfill({ status: 204 });
+  });
+  try {
+    await page.goto("/reset-password?token=synthetic-reset-token");
+    await page.locator("#reset-password-new").fill("Rose-Mirror_7!Sparrow");
+    const submit = page.getByRole("button", { name: "Set new password" });
+    await submit.click();
+    await started.promise;
+    await expect(submit).toBeDisabled();
+    await page
+      .locator("#reset-password-form")
+      .evaluate(form => form.dispatchEvent(new Event("submit", { bubbles: true })));
+    expect(calls).toBe(1);
+    hold.resolve();
+    await expect(page.locator("#login-form")).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    expect(calls).toBe(1);
+  } finally {
+    hold.resolve();
+  }
+});

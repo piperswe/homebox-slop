@@ -3072,10 +3072,12 @@
         "remember_me": "Remember Me",
         "reset_password_invalid": "This reset link is invalid or has expired. Request a new one.",
         "reset_password_missing_token": "Missing reset token. Open the link from your email again, or request a new one.",
+        "reset_password_retry": "Could not reset your password. Try again.",
         "reset_password_set": "Set new password",
         "reset_password_subtitle": "Choose a new password for your account.",
         "reset_password_success": "Your password has been reset. Sign in with the new password.",
         "reset_password_title": "Reset your password",
+        "reset_password_unavailable": "Password reset is unavailable on this server.",
         "set_email": "What's your email?",
         "set_name": "What's your name?",
         "set_password": "Set your password",
@@ -3623,7 +3625,9 @@
                 "sheet_count_one": "1 sheet",
                 "sheet_count_many": "{count} sheets",
                 "action_download_pdf_one": "Download PDF, 1 sheet",
-                "action_download_pdf_many": "Download PDF, {count} sheets"
+                "action_download_pdf_many": "Download PDF, {count} sheets",
+                "action_download_pdf_labels": "Download PDF, {count} labels",
+                "request_limit": "Select up to {max} labels per download or print request."
             },
             "subtitle": "{count} total · {shared} shared with the collection",
             "new_template": "New template",
@@ -3796,6 +3800,7 @@
             "failed_delete_account": "Failed to delete your account.",
             "failed_delete_notifier": "Failed to delete notifier.",
             "failed_get_currencies": "Failed to get currencies",
+            "failed_logout": "Could not sign out. Try again.",
             "failed_logout_all": "Failed to sign out of all devices.",
             "failed_test_notifier": "Failed to test notifier.",
             "failed_update_group": "Failed to update group",
@@ -3858,7 +3863,9 @@
             "download_pdf": "Download PDF",
             "errors": {
                 "end_before_start": "Asset end must be a whole number no lower than asset start",
-                "skip_invalid": "Skip must be zero or a positive whole number",
+                "skip_invalid": "Skipped labels must be a whole number between 0 and {max}.",
+                "templates_load_failed": "Could not load label templates.",
+                "presets_load_failed": "Could not load the selected template’s preset.",
                 "start_invalid": "Asset start must be a whole number of 1 or more",
                 "too_many": "At most {max} labels can be generated at once"
             },
@@ -4520,6 +4527,7 @@
             "historical": "Historical record"
         },
         "warnings": {
+            "annual_date_exclusions": "Costs with dates spanning multiple years are included in the period total. The annual breakdown excludes them.",
             "partial_period": "Choose a date range ending today or earlier for a bounded period.",
             "ownership_period_gap": "The selected period extends beyond known ownership dates.",
             "usage_gap": "Comparable confirmed usage at both period boundaries is unavailable.",

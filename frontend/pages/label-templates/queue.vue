@@ -11,6 +11,7 @@
   import { clampCopies, groupByWidth, tapeDots, type QueueEntry, type WidthGroup } from "~/lib/label-queue";
   import { PtouchError } from "~/lib/ptouch/driver";
   import { runQueue } from "~/lib/ptouch/queue";
+  import { labelQueueRuns } from "~/composables/use-label-queue";
 
   const { t } = useI18n();
 
@@ -22,7 +23,7 @@
     title: computed(() => `HomeBox | ${t("pages.label_templates.queue.title")}`),
   });
 
-  const queue = useLabelQueue({ pinned: true });
+  const queue = useLabelQueue();
   const confirm = useConfirm();
   const ptouch = usePtouch();
   const ptouchMessage = usePtouchMessage();
@@ -52,20 +53,23 @@
   }
 
   async function clear() {
+    const key = queue.key.value;
+    if (running.value) return;
     const { isCanceled } = await confirm.open(t("pages.label_templates.queue.clear_confirm"));
-    if (!isCanceled) queue.clear();
+    if (!isCanceled && queue.key.value === key && !running.value) queue.clear();
   }
 
   // ---------------------------------------------------------------------------
   // Printing
   // ---------------------------------------------------------------------------
-  const running = ref(false);
+  const running = computed(() => !!queue.key.value && labelQueueRuns.has(queue.key.value));
   const progress = ref("");
   /** The entry that stopped the run before anything of its group printed. */
   const failed = ref<{ id: string; message: string }>();
   const promptElement = ref<HTMLElement>();
   const prompt = ref<{ width: number; problem: string; answer: (go: boolean) => void }>();
-  let abort: AbortController | undefined;
+  let activeRun: AbortController | undefined;
+  type Tape = { width: number; dots: number };
 
   function confirmSwap(width: number, error?: PtouchError) {
     const problem = error ? ptouchMessage(error, width) : "";
@@ -89,63 +93,90 @@
    * The images for a group, all made before its job opens: a label that cannot
    * print then costs no tape. Stops early once the run is cancelled.
    */
-  async function renderGroup(entries: QueueEntry[], tapeMm: number, signal: AbortSignal) {
+  async function renderGroup(entries: QueueEntry[], tapeMm: number, tapes: Map<string, Tape>, signal: AbortSignal) {
     const images = new Map<string, Blob>();
     for (const entry of entries) {
-      if (signal.aborted || images.has(entry.id)) continue;
-      const fail = (key: string, error: unknown) => {
+      signal.throwIfAborted();
+      if (images.has(entry.id)) continue;
+      const fail = (key: string) => {
+        signal.throwIfAborted();
         failed.value = { id: entry.id, message: t(`pages.label_templates.queue.${key}`, { width: tapeMm }) };
-        return error;
       };
       let image: Blob;
+      let height: number;
       try {
         image =
           entry.kind === "location"
             ? await renderLocations(entry.templateId, [entry.entityId])
             : await render(entry.templateId, [entry.entityId]);
+        signal.throwIfAborted();
+        const bitmap = await createImageBitmap(image);
+        height = bitmap.height;
+        bitmap.close();
       } catch (error) {
-        throw fail("render_failed", error);
+        fail("render_failed");
+        throw error;
       }
-      // The printer takes only the tape's own height, which a template can be edited away from.
-      const preset = findPreset(templateFor(entry.templateId)?.preset);
-      const bitmap = await createImageBitmap(image);
-      const height = bitmap.height;
-      bitmap.close();
-      if (preset && height !== tapeDots(preset.height)) throw fail("wrong_height", new Error("Wrong label height"));
+      signal.throwIfAborted();
+      if (tapes.get(entry.templateId)?.dots !== height) {
+        fail("wrong_height");
+        throw new Error("Wrong label height");
+      }
       images.set(entry.id, image);
     }
     return images;
   }
 
   async function printQueue() {
-    if (running.value || !grouped.value.groups.length) return;
-    // Before the first await, so that leaving or cancelling can stop the run.
-    running.value = true;
+    const lockName = queue.key.value;
+    if (!lockName || running.value || !grouped.value.groups.length) return;
+    const controller = new AbortController();
+    activeRun = controller;
+    labelQueueRuns.set(lockName, controller);
+    const { signal } = controller;
     failed.value = undefined;
-    abort = new AbortController();
-    const { signal } = abort;
-    const lockName = queue.key.value!;
     const bound = queue.bind();
     try {
       try {
         // First, while the click still counts as a user gesture.
         await ptouch.chooseDevice();
       } catch {
-        return; // the user closed the device chooser
+        return;
       }
-      // One run per queue: a second tab would print the same labels again.
+      if (signal.aborted) return;
       await navigator.locks.request(lockName, { ifAvailable: true }, async lock => {
-        if (!lock) toast.error(t("pages.label_templates.queue.busy_elsewhere"));
-        // Read only now: another tab may have printed some of it while we waited.
-        else await printGroups(groupByWidth(bound.read(), tapeMmFor).groups, signal, bound.consume);
+        if (signal.aborted) return;
+        if (!lock) {
+          toast.error(t("pages.label_templates.queue.busy_elsewhere"));
+          return;
+        }
+        if (!bound.read().length) return;
+        await refreshTemplates();
+        if (signal.aborted) return;
+        if (templatesError.value || !loaded.value) {
+          toast.error(t("pages.label_templates.queue.load_failed"));
+          return;
+        }
+        const tapes = new Map<string, Tape>();
+        for (const template of templates.value ?? []) {
+          const preset = findPreset(template.preset);
+          if (preset?.tapeMm) tapes.set(template.id, { width: preset.tapeMm, dots: tapeDots(preset.height) });
+        }
+        const { groups } = groupByWidth(bound.read(), id => tapes.get(id)?.width);
+        if (groups.length) await printGroups(groups, tapes, signal, bound.consume);
       });
     } finally {
-      running.value = false;
-      abort = undefined;
+      labelQueueRuns.delete(lockName);
+      if (activeRun === controller) activeRun = undefined;
     }
   }
 
-  async function printGroups(groups: WidthGroup[], signal: AbortSignal, consume: (id: string) => void) {
+  async function printGroups(
+    groups: WidthGroup[],
+    tapes: Map<string, Tape>,
+    signal: AbortSignal,
+    consume: (id: string) => void
+  ) {
     let width = groups[0]?.tapeMm ?? 0;
     try {
       const outcome = await runQueue({
@@ -158,12 +189,13 @@
           const show = (label: number) =>
             (progress.value = t("pages.label_templates.queue.progress", { label, total: labels.length, width }));
           show(1);
-          const images = await renderGroup(labels, tapeMm, signal);
+          const images = await renderGroup(labels, tapeMm, tapes, signal);
           if (signal.aborted) return { printed: 0, cancelled: true };
           // Looked up for each job: the printer may have been unplugged or turned off since.
           const device = await ptouch.chooseDevice().catch(error => {
             throw new PtouchError("disconnected", String(error));
           });
+          if (signal.aborted) return { printed: 0, cancelled: true };
           return ptouch.printLabels({
             device,
             tapeMm,
@@ -182,6 +214,7 @@
       if (outcome === "done") toast.success(t("pages.label_templates.queue.done"));
       else toast.info(t("pages.label_templates.queue.stopped"));
     } catch (error) {
+      if (signal.aborted) return;
       console.warn("Printing the label queue failed", error);
       if (failed.value) {
         toast.error(failed.value.message);
@@ -201,15 +234,30 @@
 
   /** Stops before the next label; the one printing cannot be recalled. */
   function cancel() {
-    abort?.abort();
+    const key = queue.key.value;
+    if (key) labelQueueRuns.get(key)?.abort();
     prompt.value?.answer(false);
   }
+
+  function cancelOwnedRun() {
+    activeRun?.abort();
+    prompt.value?.answer(false);
+  }
+
+  watch(
+    queue.key,
+    () => {
+      cancelOwnedRun();
+      failed.value = undefined;
+    },
+    { flush: "sync" }
+  );
 
   // Reloading would lose track of a job the printer is in the middle of.
   useEventListener(window, "beforeunload", event => {
     if (running.value) event.preventDefault();
   });
-  onBeforeUnmount(cancel);
+  onBeforeUnmount(cancelOwnedRun);
 </script>
 
 <template>

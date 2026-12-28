@@ -1087,3 +1087,148 @@ test("entity-type submission is single-flight and a refresh retry leaves a reope
     release.resolve();
   }
 });
+
+for (const failure of ["server error", "transport error"] as const) {
+  test(`sign-out keeps the current page after a ${failure} and retries once`, async ({ page }) => {
+    await registerOwner(page);
+    await page.goto("/collection/settings");
+    const button = page.getByTestId("logout-button");
+    await expect(button).toBeEnabled();
+    let calls = 0;
+    let release!: () => void;
+    const held = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    await page.route("**/api/v1/users/logout", async route => {
+      calls++;
+      if (calls === 1) {
+        if (failure === "transport error") {
+          await route.abort("failed");
+        } else {
+          await route.fulfill({ status: 500, json: { error: "temporarily unavailable" } });
+        }
+        return;
+      }
+      await held;
+      await route.continue();
+    });
+    try {
+      await button.click();
+      await expect(page.getByText("Could not sign out. Try again.")).toBeVisible();
+      await expect(page).toHaveURL(/\/collection\/settings$/);
+      await expect(button).toBeEnabled();
+      await button.click();
+      await expect(button).toBeDisabled();
+      await button.evaluate(el => el.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+      expect(calls).toBe(2);
+      release();
+      await expect(page).toHaveURL(/\/$/);
+    } finally {
+      release();
+    }
+  });
+}
+
+for (const status of [500, 502]) {
+  test(`shell retries collection feature discovery after HTTP ${status}`, async ({ page }) => {
+    await registerOwner(page);
+    const response = await page.request.get("/api/v1/groups");
+    expect(response.ok()).toBeTruthy();
+    const group = await response.json();
+    const configured = await page.request.put("/api/v1/groups", {
+      data: { name: group.name, currency: group.currency, garage: { enabled: true } },
+    });
+    expect(configured.ok()).toBeTruthy();
+    let failures = 0;
+    await page.route("**/api/v1/groups", async route => {
+      const request = route.request();
+      if (request.method() === "GET" && request.headers()["x-tenant"] === group.id && failures === 0) {
+        failures++;
+        await route.fulfill({ status, json: { error: "temporarily unavailable" } });
+        return;
+      }
+      await route.continue();
+    });
+    await page.goto("/home");
+    await expect(page.getByRole("link", { name: "Garage", exact: true }).first()).toBeVisible();
+    expect(failures).toBe(1);
+    await page.keyboard.press("Control+Backquote");
+    await expect(
+      page.getByRole("dialog", { name: "Quick menu" }).getByRole("option", { name: "Garage" })
+    ).toBeVisible();
+  });
+}
+
+test("shell updates the greeting when the profile becomes available without a reload", async ({ page }) => {
+  await registerOwner(page);
+  await page.route("**/api/v1/users/self", route => route.abort("failed"));
+  await page.goto("/home");
+  const fallback = page.getByText("Welcome, User", { exact: true });
+  await expect(fallback).toBeVisible();
+  await page.unroute("**/api/v1/users/self");
+  await page.getByRole("link", { name: "Locations", exact: true }).first().click();
+  await expect(page.getByText("Welcome, Garage Owner", { exact: true })).toBeVisible();
+});
+
+test("an expired session still leaves the protected page on sign-out", async ({ page }) => {
+  await registerOwner(page);
+  await page.goto("/collection/settings");
+  let calls = 0;
+  await page.route("**/api/v1/users/logout", route => {
+    calls++;
+    return route.fulfill({ status: 401, json: { error: "expired session" } });
+  });
+  await page.getByTestId("logout-button").click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText("Could not sign out. Try again.")).toHaveCount(0);
+  expect(calls).toBe(1);
+});
+
+test("a collection feature response cannot enable Garage after switching collections", async ({ page }) => {
+  await registerOwner(page);
+  const response = await page.request.get("/api/v1/groups");
+  expect(response.ok()).toBeTruthy();
+  const group = await response.json();
+  const second = await addCollection(page, "Collection with Garage");
+  const configured = await page.request.put("/api/v1/groups", {
+    headers: { "X-Tenant": second.id },
+    data: { name: "Collection with Garage", currency: group.currency, garage: { enabled: true } },
+  });
+  expect(configured.ok()).toBeTruthy();
+  await page.goto("/home");
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("homebox/active-collection"))).toBe(group.id);
+
+  const selectCollection = async (name: string) => {
+    await page.getByRole("combobox", { name: "Select Collection" }).click();
+    await Promise.all([page.waitForNavigation(), page.getByRole("option", { name, exact: true }).click()]);
+  };
+  const held = Promise.withResolvers<void>();
+  const requested = Promise.withResolvers<void>();
+  const settled = Promise.withResolvers<void>();
+  await page.route("**/api/v1/groups", async route => {
+    const request = route.request();
+    if (request.method() === "GET" && request.headers()["x-tenant"] === second.id) {
+      requested.resolve();
+      const result = await route.fetch();
+      await held.promise;
+      await route.fulfill({ response: result }).catch(() => {});
+      settled.resolve();
+      return;
+    }
+    await route.continue();
+  });
+  try {
+    await selectCollection("Collection with Garage");
+    await requested.promise;
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem("homebox/active-collection"))).toBe(second.id);
+    await selectCollection(group.name);
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem("homebox/active-collection"))).toBe(group.id);
+    held.resolve();
+    await settled.promise;
+    await expect(page.getByRole("link", { name: "Garage", exact: true })).toHaveCount(0);
+    await selectCollection("Collection with Garage");
+    await expect(page.getByRole("link", { name: "Garage", exact: true }).first()).toBeVisible();
+  } finally {
+    held.resolve();
+  }
+});

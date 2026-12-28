@@ -314,7 +314,7 @@ test("asks again when Continue is pressed before the printer is ready", async ({
 });
 
 test("keeps Print disabled while a label is still printing", async ({ page }) => {
-  await seed(page, [2]);
+  const { entries } = await seed(page, [2]);
   await page.evaluate(() => (window.holdPage = 2));
   await printButton(page).click();
   await page.waitForFunction(() => !!window.releasePage);
@@ -322,6 +322,14 @@ test("keeps Print disabled while a label is still printing", async ({ page }) =>
   await page.getByRole("link", { name: "Back" }).click();
   await page.getByRole("link", { name: /Print queue/ }).click();
   await expect(printButton(page)).toBeDisabled();
+  await expect(page.getByRole("spinbutton", { name: `Copies of ${entries[0]!.name}` })).toBeDisabled();
+  expect(
+    await page.evaluate(() => {
+      const event = new Event("beforeunload", { cancelable: true });
+      const dispatched = window.dispatchEvent(event);
+      return !dispatched && event.defaultPrevented;
+    })
+  ).toBeTruthy();
   await page.evaluate(() => window.releasePage!());
   await expect(printButton(page)).toBeEnabled();
 });
@@ -466,4 +474,59 @@ test("queues into the dialog's collection when another tab switched while it was
 
   await expect(page.getByText("Labels added to the print queue: 1")).toBeVisible();
   expect(await queued(page)).toEqual({ [collection!]: 2 });
+});
+
+test("a corrupt bitmap is attributed to the queued entry before any printer output", async ({ page }) => {
+  const { entries } = await seed(page, [1, 1]);
+  await page.route("**/label-templates/*/render", route =>
+    route.request().postData()?.includes(entries[1]!.entityId)
+      ? route.fulfill({ contentType: "image/png", body: "synthetic invalid image" })
+      : route.continue()
+  );
+  await printButton(page).click();
+  const row = page.getByRole("listitem").filter({ hasText: entries[1]!.name });
+  await expect(row).toContainText("Try again, or remove it if the item was deleted.");
+  expect((await printer(page)).ends).toEqual([]);
+});
+
+test("cancelling a pending queue render suppresses its late failure", async ({ page }) => {
+  const { entries } = await seed(page, [1]);
+  const requested = Promise.withResolvers<void>();
+  const hold = Promise.withResolvers<void>();
+  await page.route("**/label-templates/*/render", async route => {
+    requested.resolve();
+    await hold.promise;
+    await route.fulfill({ status: 500, json: { error: "synthetic late render error" } });
+  });
+  try {
+    await printButton(page).click();
+    await requested.promise;
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    hold.resolve();
+    await expect(printButton(page)).toBeEnabled();
+    const row = page.getByRole("listitem").filter({ hasText: entries[0]!.name });
+    await expect(row).not.toContainText("Try again, or remove it if the item was deleted.");
+    expect((await printer(page)).ends).toEqual([]);
+  } finally {
+    hold.resolve();
+  }
+});
+
+test("an empty queue after the printer chooser produces no success notification", async ({ page }) => {
+  await seed(page, [1]);
+  await page.evaluate(() => (window.holdLookup = true));
+  await printButton(page).click();
+  await page.waitForFunction(() => !!window.releaseLookup);
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find(k => k.startsWith("homebox/label-queue/"))!;
+    const oldValue = localStorage.getItem(key);
+    localStorage.setItem(key, "[]");
+    window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: "[]", storageArea: localStorage }));
+    window.holdLookup = false;
+    window.releaseLookup!();
+  });
+  await expect(page.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
+  await expect(page.getByText("The queue is empty.")).toBeVisible();
+  await expect(page.getByText("Print queue finished")).toHaveCount(0);
+  expect((await printer(page)).ends).toEqual([]);
 });
