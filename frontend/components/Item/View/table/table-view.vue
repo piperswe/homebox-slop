@@ -28,6 +28,7 @@
     if (s === "desc") return "descending";
     return "none";
   };
+  const visibleColumnCount = computed(() => Math.max(1, props.table.getVisibleLeafColumns().length));
 </script>
 
 <template>
@@ -54,7 +55,7 @@
     <TableBody>
       <template v-if="loading">
         <TableRow>
-          <TableCell :colspan="columns.length" class="h-24 text-center">
+          <TableCell :colspan="visibleColumnCount" class="h-24 text-center">
             <div role="status" aria-live="polite" class="flex items-center justify-center gap-2 text-muted-foreground">
               <MdiLoading class="size-5 animate-spin" aria-hidden="true" />
               <span>{{ $t("components.item.selector.searching") }}</span>
@@ -85,7 +86,7 @@
             </TableCell>
           </TableRow>
           <TableRow v-if="row.getIsExpanded()">
-            <TableCell :colspan="row.getAllCells().length">
+            <TableCell :colspan="visibleColumnCount">
               <DataTableExpandedRow :item="row.original" />
             </TableCell>
           </TableRow>
@@ -93,7 +94,7 @@
       </template>
       <template v-else>
         <TableRow>
-          <TableCell :colspan="columns.length" class="h-24 text-center">
+          <TableCell :colspan="visibleColumnCount" class="h-24 text-center">
             <p>{{ $t("items.no_results") }}</p>
           </TableCell>
         </TableRow>

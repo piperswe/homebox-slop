@@ -93,40 +93,37 @@
     const query = route.currentRoute.value.query;
 
     if (query && query[locationTreeId]) {
-      console.debug("setting tree state from query params");
       const data = parseTreeState(query[locationTreeId]);
-      if (data) Object.assign(treeState.value, data);
+      if (data) treeState.value = data;
     }
 
-    if (query && query[showItemsKey] !== undefined) {
+    if (query[showItemsKey] === "true" || query[showItemsKey] === "false") {
       showItems.value = query[showItemsKey] === "true";
     }
   });
 
-  watch(
-    treeState,
-    () => {
-      // Push the current state to the URL
-      route.replace({
-        query: {
-          [locationTreeId]: JSON.stringify(treeState.value),
-          [showItemsKey]: showItems.value.toString(),
-        },
-      });
-    },
-    { deep: true }
-  );
-
-  watch(showItems, () => {
-    route.replace({
+  function syncTreeState() {
+    const { query, hash } = route.currentRoute.value;
+    void route.replace({
       query: {
+        ...query,
         [locationTreeId]: JSON.stringify(treeState.value),
         [showItemsKey]: showItems.value.toString(),
       },
+      hash,
     });
+  }
+
+  watch(treeState, syncTreeState, { deep: true });
+  watch(showItems, syncTreeState);
+
+  let pendingExpandAll = false;
+  watch(tree, () => {
+    if (pendingExpandAll) openAll();
   });
 
   function closeAll() {
+    pendingExpandAll = false;
     for (const key in treeState.value) {
       treeState.value[key] = false;
     }
@@ -142,9 +139,13 @@
   }
 
   function openAll() {
-    if (!tree.value) return;
+    if (!tree.value) {
+      pendingExpandAll = true;
+      return;
+    }
+    pendingExpandAll = false;
 
-    openItemChildren(tree.value);
+    openItemChildren(tree.value ?? []);
   }
 </script>
 

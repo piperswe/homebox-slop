@@ -5,9 +5,11 @@ export const RAIL_THRESHOLDS = [0, 10, 25, 50, 100];
 
 export const DEFAULT_RAIL_THRESHOLD = 25;
 
+export function alphabetRailThreshold(value: unknown): number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : DEFAULT_RAIL_THRESHOLD;
+}
+
 export function showAlphabetRail(count: number, threshold: unknown): boolean {
-  // Preferences are free-form JSON on the server, so don't trust the type.
-  const value =
-    typeof threshold === "number" && Number.isInteger(threshold) && threshold >= 0 ? threshold : DEFAULT_RAIL_THRESHOLD;
+  const value = alphabetRailThreshold(threshold);
   return value > 0 && count >= value;
 }

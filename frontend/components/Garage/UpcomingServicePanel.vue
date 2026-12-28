@@ -16,45 +16,57 @@
   const error = ref(false);
   let request: AbortController | undefined;
 
-  async function load(cursor?: string | null) {
+  async function load(cursor?: string | null, fromRefresh = false) {
     request?.abort();
     const current = new AbortController();
     request = current;
     const group = tenant.value;
-    if (!cursor) {
+    error.value = false;
+    if (!group || !session.value || readOnly.value) {
+      busy.value = false;
+      return;
+    }
+
+    busy.value = true;
+    try {
+      const response = await garageRequest(
+        Promise.all([
+          api.garage.upcomingService(group, cursor, current.signal),
+          cursor ? undefined : api.garage.reminderStatus(group, current.signal),
+        ]),
+        current.signal
+      );
+      if (!response || request !== current) return;
+      const [result, reminderStatus] = response;
+      if (result.error || result.data.groupId !== group) throw new Error("failed to load upcoming service");
+      enabled.value = result.data.enabled;
+      if (reminderStatus && !reminderStatus.error && reminderStatus.data.groupId === group) {
+        reminders.value = reminderStatus.data;
+      }
+      next.value = result.data.nextCursor;
+      items.value = cursor ? [...items.value, ...result.data.items] : result.data.items;
+      if (fromRefresh && reminderStatus?.error) throw new Error("failed to load reminder status");
+    } catch (err) {
+      if (request !== current || current.signal.aborted) return;
+      error.value = true;
+      if (fromRefresh) throw err;
+    } finally {
+      if (request === current) busy.value = false;
+    }
+  }
+
+  watch(
+    [tenant, session, readOnly],
+    () => {
       items.value = [];
       reminders.value = undefined;
       next.value = null;
       enabled.value = false;
-    }
-    busy.value = false;
-    error.value = false;
-    if (!group || !session.value || readOnly.value) return;
-    busy.value = true;
-    const response = await garageRequest(
-      Promise.all([
-        api.garage.upcomingService(group, cursor, current.signal),
-        cursor ? undefined : api.garage.reminderStatus(group, current.signal),
-      ]),
-      current.signal
-    );
-    if (!response || request !== current) return;
-    const [result, reminderStatus] = response;
-    busy.value = false;
-    if (result.error) {
-      error.value = true;
-      return;
-    }
-    if (result.data.groupId !== group) return;
-    enabled.value = result.data.enabled;
-    if (reminderStatus && !reminderStatus.error && reminderStatus.data.groupId === group)
-      reminders.value = reminderStatus.data;
-    next.value = result.data.nextCursor;
-    items.value = cursor ? [...items.value, ...result.data.items] : result.data.items;
-  }
-
-  watch([tenant, session, readOnly], () => void load(), { immediate: true, flush: "sync" });
-  onPageRefresh(() => load());
+      void load();
+    },
+    { immediate: true, flush: "sync" }
+  );
+  onPageRefresh(() => load(undefined, true));
   onScopeDispose(() => request?.abort());
   defineExpose({ refresh: () => load() });
 </script>

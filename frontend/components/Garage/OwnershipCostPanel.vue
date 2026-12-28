@@ -80,17 +80,17 @@
   }
 
   function filter() {
-    filters.value = {
+    const nextFilters = {
       from: from.value || undefined,
       to: to.value || undefined,
       year: year.value || undefined,
       category: category.value || undefined,
     };
     clearEditor();
-    void load();
+    void load(undefined, nextFilters);
   }
 
-  async function load(offset?: number) {
+  async function load(offset?: number, selectedFilters = filters.value) {
     controller?.abort();
     const request = new AbortController();
     controller = request;
@@ -101,12 +101,13 @@
     loading.value = true;
     failure.value = "";
     try {
-      const result = await garage.ownershipCosts(gid, item, { ...filters.value, offset }, request.signal);
+      const result = await garage.ownershipCosts(gid, item, { ...selectedFilters, offset }, request.signal);
       if (request.signal.aborted || !current(gid, uid, item)) return;
       if (result.error || result.data.groupId !== gid || (result.data.itemId ?? undefined) !== item) {
         failure.value = t("ownership.load_error");
         return;
       }
+      filters.value = selectedFilters;
       report.value =
         offset && report.value
           ? {
@@ -122,6 +123,7 @@
   }
 
   async function csv() {
+    failure.value = "";
     const gid = tenant.value;
     const uid = session.value;
     const item = props.itemId;
@@ -140,6 +142,7 @@
   }
 
   async function editExpense(id: string) {
+    failure.value = "";
     const gid = tenant.value;
     const uid = session.value;
     const item = props.itemId;

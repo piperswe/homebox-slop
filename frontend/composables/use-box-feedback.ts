@@ -4,6 +4,8 @@ import { parsePrefs, PREFS_KEY, type FeedbackPrefs } from "~~/lib/box-finder/pre
 export type TestKind = "sound" | "vibrate" | "flash" | "torch";
 
 const MATCH_VIBRATION = [200, 80, 200, 80, 400];
+const MATCH_AUDIO_MS = 800;
+const MATCH_VIBRATION_MS = MATCH_VIBRATION.reduce((total, interval) => total + interval, 0);
 const FLASH_MS = 1800;
 const OTHER_FLASH_MS = 250;
 /** Three pulses, 200 ms on and off: 2.5 flashes per second. */
@@ -60,6 +62,7 @@ export function useBoxFeedback(setTorch: (on: boolean) => Promise<void>, hasTorc
       const resumed = audio.state === "running" ? undefined : audio.resume().catch(() => {});
       audioReady.value = audio.state === "running";
       await resumed;
+      audioReady.value = audio?.state === "running";
     } catch (e) {
       console.debug("[box-finder] no audio", e);
     }
@@ -122,7 +125,13 @@ export function useBoxFeedback(setTorch: (on: boolean) => Promise<void>, hasTorc
 
   function match() {
     cancel();
-    celebration = setTimeout(() => (celebration = undefined), FLASH_MS);
+    const duration = Math.max(
+      prefs.value.flash ? FLASH_MS : 0,
+      prefs.value.sound && prefs.value.volume > 0 && audio?.state === "running" ? MATCH_AUDIO_MS : 0,
+      prefs.value.vibrate && canVibrate ? MATCH_VIBRATION_MS : 0,
+      prefs.value.torch && hasTorch.value ? (TORCH_PULSES * 2 - 1) * TORCH_STEP : 0
+    );
+    if (duration > 0) celebration = setTimeout(() => (celebration = undefined), duration);
     chime();
     vibrate(MATCH_VIBRATION);
     if (prefs.value.flash) showFlash("match", FLASH_MS);

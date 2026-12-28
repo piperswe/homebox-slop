@@ -39,6 +39,7 @@
   const emits = defineEmits(["update:modelValue"]);
 
   const id = useId();
+  const colorInput = ref<HTMLInputElement | null>(null);
 
   const swatchStyle = computed(() => ({
     backgroundColor: props.modelValue || "hsl(var(--muted))",
@@ -62,7 +63,7 @@
   function randomizeColor() {
     const randomColor =
       "#" +
-      Math.floor(Math.random() * 16777215)
+      Math.floor(Math.random() * 0x1000000)
         .toString(16)
         .padStart(6, "0");
     value.value = randomColor;
@@ -81,7 +82,9 @@
         :aria-label="`${t('components.color_selector.color')}: ${modelValue || t('components.color_selector.no_color_selected')}`"
         role="button"
         tabindex="0"
-        @click="($refs.colorInput as HTMLInputElement).click()"
+        @click="colorInput?.click()"
+        @keydown.enter.prevent="colorInput?.click()"
+        @keydown.space.prevent="colorInput?.click()"
       />
       <span v-if="showHex" class="font-mono text-xs text-muted-foreground">{{
         modelValue || t("components.color_selector.no_color")
@@ -122,7 +125,9 @@
         :aria-label="`${t('components.color_selector.color')}: ${modelValue || t('components.color_selector.no_color_selected')}`"
         role="button"
         tabindex="0"
-        @click="($refs.colorInput as HTMLInputElement).click()"
+        @click="colorInput?.click()"
+        @keydown.enter.prevent="colorInput?.click()"
+        @keydown.space.prevent="colorInput?.click()"
       />
       <span v-if="showHex" class="font-mono text-xs text-muted-foreground">{{
         modelValue || t("components.color_selector.no_color")

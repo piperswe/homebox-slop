@@ -124,6 +124,7 @@
 
   // Results, and the create button, belong to the barcode they were found with.
   watch(input, () => {
+    errorMessage.value = null;
     if (searched && barcodeFromInput()?.code !== searched.code) reset();
   });
 

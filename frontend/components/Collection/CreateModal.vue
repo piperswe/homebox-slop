@@ -40,6 +40,7 @@
 
   const loading = ref(false);
   const focused = ref(false);
+  let dialogGeneration = 0;
 
   const form = reactive({ name: "" });
 
@@ -60,14 +61,16 @@
 
   watch(
     () => activeDialog.value,
-    active => {
-      if (active && active === DialogID.CreateCollection) {
-        // reset and focus on open
-        form.name = "";
-        focused.value = true;
-      }
-    }
+    (active, previous) => {
+      if (active !== DialogID.CreateCollection && previous !== DialogID.CreateCollection) return;
+      dialogGeneration++;
+      loading.value = false;
+      focused.value = active === DialogID.CreateCollection;
+      if (focused.value) form.name = "";
+    },
+    { flush: "sync" }
   );
+  onBeforeUnmount(() => dialogGeneration++);
 
   async function create(close = true) {
     if (loading.value) {
@@ -84,37 +87,34 @@
 
     if (shift?.value) close = false;
 
-    const { data, error } = await api.group.create(form.name.trim());
-
-    if (error) {
-      loading.value = false;
-      toast.error(t("components.collection.create_modal.toast.create_failed"));
-      return;
-    }
-
-    if (data) {
-      toast.success(t("components.collection.create_modal.toast.create_success"));
-    }
-
-    form.name = "";
-    loading.value = false;
-
-    if (close) {
-      closeDialog(DialogID.CreateCollection);
-      if (data) {
-        const createdId = data.id;
-        collections.set(createdId);
-        if (redirectTo.value === "") {
-          // reload page to reflect new collection
-          window.location.reload();
-        } else {
-          // Resolve internal routes through the router to include the configured app base.
-          window.location.href = router.resolve(redirectTo.value).href;
-        }
+    const generation = dialogGeneration;
+    try {
+      const { data, error } = await api.group.create(form.name.trim());
+      if (generation !== dialogGeneration) return;
+      if (error || !data) {
+        toast.error(t("components.collection.create_modal.toast.create_failed"));
+        return;
       }
-    } else {
-      // refresh global collections list
-      await collections.load();
+
+      toast.success(t("components.collection.create_modal.toast.create_success"));
+      form.name = "";
+      if (close) {
+        const target = redirectTo.value;
+        closeDialog(DialogID.CreateCollection);
+        collections.set(data.id);
+        if (target === "") window.location.reload();
+        else window.location.href = router.resolve(target).href;
+      } else {
+        await collections.load();
+        if (generation !== dialogGeneration) return;
+        focused.value = false;
+        await nextTick();
+        if (generation === dialogGeneration) focused.value = true;
+      }
+    } catch {
+      if (generation === dialogGeneration) toast.error(t("components.collection.create_modal.toast.create_failed"));
+    } finally {
+      if (generation === dialogGeneration) loading.value = false;
     }
   }
 </script>

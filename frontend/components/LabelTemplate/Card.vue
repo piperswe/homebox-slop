@@ -49,9 +49,7 @@
   // Thumbnail aspect ratio follows the label so a 90x29 strip and a 62x29 tag read differently.
   const thumbStyle = computed(() => {
     const ratio = props.template.width / Math.max(props.template.height, 1);
-    // Clamp so very wide strips still fit the card.
-    const clamped = Math.min(Math.max(ratio, 1), 3.2);
-    return { aspectRatio: String(clamped) };
+    return { aspectRatio: String(ratio) };
   });
 
   function toggleDefault() {
@@ -70,6 +68,7 @@
 
     try {
       await remove(props.template.id);
+      if (isDefault.value) preferences.value.defaultTemplateId = null;
       toast.success(t("components.label_template.toast.deleted"));
       emit("deleted");
     } catch {
@@ -112,7 +111,12 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${data.name.replace(/[^a-z0-9-_]+/gi, "_").toLowerCase() || "label-template"}.json`;
+    a.download = `${
+      data.name
+        .replace(/[^a-z0-9-_]+/gi, "_")
+        .replace(/^_+|_+$/g, "")
+        .toLowerCase() || "label-template"
+    }.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -130,7 +134,7 @@
       <img
         :src="previewUrl"
         :alt="$t('components.label_template.card.thumbnail_alt', { name: template.name })"
-        class="max-h-full rounded-sm bg-white shadow"
+        class="max-h-full max-w-full rounded-sm bg-white object-contain shadow"
         :style="thumbStyle"
         loading="lazy"
       />

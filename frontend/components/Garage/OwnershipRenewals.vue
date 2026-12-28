@@ -78,8 +78,10 @@
 <template>
   <div class="space-y-4">
     <div v-if="ownership.canWrite" class="flex flex-wrap gap-2">
-      <Button type="button" @click="editTerm()">{{ $t("garage.ownership.add_term") }}</Button>
-      <Button type="button" variant="outline" @click="editPlate()">{{ $t("garage.ownership.add_plate") }}</Button>
+      <Button type="button" :disabled="pending" @click="editTerm()">{{ $t("garage.ownership.add_term") }}</Button>
+      <Button type="button" variant="outline" :disabled="pending" @click="editPlate()">{{
+        $t("garage.ownership.add_plate")
+      }}</Button>
     </div>
     <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
     <form v-if="term" class="space-y-3 rounded-md border p-3" @submit.prevent="saveTerm">
@@ -131,7 +133,16 @@
       </fieldset>
       <div class="flex gap-2">
         <Button type="submit" :disabled="pending || !ownership.canWrite">{{ $t("global.save") }}</Button>
-        <Button type="button" variant="outline" @click="term = undefined">{{ $t("global.cancel") }}</Button>
+        <Button
+          type="button"
+          variant="outline"
+          :disabled="pending"
+          @click="
+            term = undefined;
+            error = '';
+          "
+          >{{ $t("global.cancel") }}</Button
+        >
       </div>
     </form>
     <form v-if="plate" class="space-y-3 rounded-md border p-3" @submit.prevent="savePlate">
@@ -148,7 +159,16 @@
       </fieldset>
       <div class="flex gap-2">
         <Button type="submit" :disabled="pending || !ownership.canWrite">{{ $t("global.save") }}</Button>
-        <Button type="button" variant="outline" @click="plate = undefined">{{ $t("global.cancel") }}</Button>
+        <Button
+          type="button"
+          variant="outline"
+          :disabled="pending"
+          @click="
+            plate = undefined;
+            error = '';
+          "
+          >{{ $t("global.cancel") }}</Button
+        >
       </div>
     </form>
     <p v-if="!ownership.terms.length" class="text-sm text-muted-foreground">{{ $t("garage.ownership.no_terms") }}</p>
@@ -164,10 +184,18 @@
       <p v-if="row.reference" class="break-words text-sm">{{ row.reference }}</p>
       <p v-if="row.notes" class="whitespace-pre-wrap break-words text-sm">{{ row.notes }}</p>
       <div v-if="ownership.canWrite" class="flex gap-2">
-        <Button type="button" variant="outline" size="sm" @click="editTerm(row)">{{ $t("global.edit") }}</Button>
-        <Button v-if="latest.has(row.id)" type="button" variant="outline" size="sm" @click="editTerm(row, true)">{{
-          $t("garage.ownership.renew")
+        <Button type="button" variant="outline" size="sm" :disabled="pending" @click="editTerm(row)">{{
+          $t("global.edit")
         }}</Button>
+        <Button
+          v-if="latest.has(row.id)"
+          type="button"
+          variant="outline"
+          size="sm"
+          :disabled="pending"
+          @click="editTerm(row, true)"
+          >{{ $t("garage.ownership.renew") }}</Button
+        >
       </div>
     </article>
     <template v-if="ownership.plates.length">
@@ -181,9 +209,15 @@
         <span>{{ row.jurisdiction }}</span>
         <DateTime :date="row.effectiveOn" format="human" datetime-type="date" />
         <span v-if="row.current" class="text-muted-foreground">{{ $t("garage.ownership.current_plate") }}</span>
-        <Button v-if="ownership.canWrite" type="button" variant="outline" size="sm" @click="editPlate(row)">{{
-          $t("global.edit")
-        }}</Button>
+        <Button
+          v-if="ownership.canWrite"
+          type="button"
+          variant="outline"
+          size="sm"
+          :disabled="pending"
+          @click="editPlate(row)"
+          >{{ $t("global.edit") }}</Button
+        >
       </article>
     </template>
   </div>

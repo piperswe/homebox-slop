@@ -18,7 +18,7 @@
           >
             {{ buttonLabel }}
           </Button>
-          <Input
+          <input
             id="photo-uploader"
             ref="fileInput"
             class="absolute left-0 top-0 size-full cursor-pointer opacity-0"
@@ -40,7 +40,8 @@
   import { Label } from "~/components/ui/label";
   import { useDialog } from "~/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
-  import { Input } from "~/components/ui/input";
+  import { toast } from "~/components/ui/sonner";
+  import { createSerialQueue } from "~/lib/serial-queue";
   import { Button } from "~/components/ui/button";
   import PasteImageButton from "~/components/Form/PasteImageButton.vue";
   import { filesToPhotoPreviews, type PhotoPreview } from "./photo-uploader";
@@ -75,15 +76,27 @@
     fileInput.value?.click();
   }
 
-  async function emitPhotos(files: FileList | File[]) {
-    emit("selected", await filesToPhotoPreviews(files, props.existingCount));
+  const queue = createSerialQueue();
+
+  function emitPhotos(files: FileList | File[]) {
+    const selected = Array.from(files);
+    if (selected.length === 0) return;
+    return queue.run(async () => {
+      try {
+        const photos = await filesToPhotoPreviews(selected, 1);
+        if (props.existingCount === 0 && photos[0]) photos[0].primary = true;
+        emit("selected", photos);
+        await nextTick();
+      } catch {
+        toast.error(t("components.entity.create_modal.toast.some_photos_failed", { count: selected.length }));
+      }
+    });
   }
 
-  async function onFilesSelected(event: Event) {
+  function onFilesSelected(event: Event) {
     const input = event.target as HTMLInputElement;
-    if (!input.files || input.files.length === 0) return;
-
-    await emitPhotos(input.files);
+    const selected = Array.from(input.files ?? []);
     input.value = "";
+    void emitPhotos(selected);
   }
 </script>

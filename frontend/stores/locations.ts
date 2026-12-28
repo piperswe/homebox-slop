@@ -1,12 +1,13 @@
 import { defineStore } from "pinia";
 import type { ItemsApi } from "~~/lib/api/classes/items";
 import type { EntitySummary, TreeItem } from "~~/lib/api/types/data-contracts";
-import { createLatestGuard } from "~~/lib/latest";
+import { createScopedLatestGuard } from "~~/lib/latest";
 
 // a pull-to-refresh and the reload after an edit can overlap
-const parentsRequest = createLatestGuard();
-const childrenRequest = createLatestGuard();
-const treeRequest = createLatestGuard();
+const parentsRequest = createScopedLatestGuard();
+const childrenRequest = createScopedLatestGuard();
+const treeRequest = createScopedLatestGuard();
+const activeChildren = new WeakMap<object, ReturnType<ItemsApi["getLocations"]>>();
 
 export const useLocationStore = defineStore("locations", {
   state: () => ({
@@ -14,7 +15,6 @@ export const useLocationStore = defineStore("locations", {
     Locations: null as EntitySummary[] | null,
     client: useUserApi(),
     tree: null as TreeItem[] | null,
-    refreshLocationsPromise: null as Promise<void> | null,
     generation: 0,
   }),
   getters: {
@@ -25,7 +25,7 @@ export const useLocationStore = defineStore("locations", {
      */
     parentLocations(state): EntitySummary[] {
       if (state.parents === null) {
-        const isLatest = parentsRequest();
+        const isLatest = parentsRequest(this);
         const generation = this.generation;
         this.client.items.getLocations({ filterChildren: true }).then(result => {
           if (result.error) {
@@ -40,8 +40,11 @@ export const useLocationStore = defineStore("locations", {
       }
       return state.parents ?? [];
     },
-    allLocations(state): EntitySummary[] {
+    locationsWithArchived(state): EntitySummary[] {
       return state.Locations ?? [];
+    },
+    allLocations(state): EntitySummary[] {
+      return (state.Locations ?? []).filter(location => !location.archived);
     },
   },
   actions: {
@@ -50,7 +53,7 @@ export const useLocationStore = defineStore("locations", {
       this.parents = null;
       this.Locations = null;
       this.tree = null;
-      this.refreshLocationsPromise = null;
+      activeChildren.delete(this);
       this.client = useUserApi();
     },
     async ensureLocationsFetched() {
@@ -59,17 +62,18 @@ export const useLocationStore = defineStore("locations", {
       }
 
       const generation = this.generation;
-      if (this.refreshLocationsPromise === null) {
-        this.refreshLocationsPromise = this.refreshChildren()
-          .then(() => {})
-          .finally(() => {
-            if (generation === this.generation) this.refreshLocationsPromise = null;
-          });
+      let pending = activeChildren.get(this) ?? this.refreshChildren();
+      while (true) {
+        await pending;
+        if (this.generation !== generation || this.Locations !== null) return;
+        const latest = activeChildren.get(this);
+        if (!latest || latest === pending) return;
+        pending = latest;
       }
-      await this.refreshLocationsPromise;
     },
+
     async refreshParents(): ReturnType<ItemsApi["getLocations"]> {
-      const isLatest = parentsRequest();
+      const isLatest = parentsRequest(this);
       const generation = this.generation;
       const result = await this.client.items.getLocations({ filterChildren: true });
       if (result.error) {
@@ -82,20 +86,24 @@ export const useLocationStore = defineStore("locations", {
       return result;
     },
     async refreshChildren(): ReturnType<ItemsApi["getLocations"]> {
-      const isLatest = childrenRequest();
+      const isLatest = childrenRequest(this);
       const generation = this.generation;
-      const result = await this.client.items.getLocations({ filterChildren: false });
-      if (result.error) {
+      const pending = this.client.items.getLocations({ filterChildren: false, includeArchived: true }).then(result => {
+        if (!result.error && generation === this.generation && isLatest()) {
+          this.Locations = result.data;
+        }
         return result;
+      });
+      activeChildren.set(this, pending);
+      try {
+        return await pending;
+      } finally {
+        if (activeChildren.get(this) === pending) activeChildren.delete(this);
       }
-
-      if (generation === this.generation && isLatest()) {
-        this.Locations = result.data;
-      }
-      return result;
     },
+
     async refreshTree(): ReturnType<ItemsApi["getTree"]> {
-      const isLatest = treeRequest();
+      const isLatest = treeRequest(this);
       const generation = this.generation;
       const result = await this.client.items.getTree();
       if (result.error) {

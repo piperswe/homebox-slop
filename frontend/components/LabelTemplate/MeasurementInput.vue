@@ -20,7 +20,7 @@
   function onInput(value: string | number) {
     text.value = String(value);
     const parsed = Number(value);
-    if (value === "" || Number.isNaN(parsed)) return;
+    if (text.value.trim() === "" || !Number.isFinite(parsed)) return;
     modelValue.value = measurement.fromDisplay(parsed);
   }
 
@@ -30,12 +30,18 @@
     const parsed = Number(text.value);
     const echo =
       measurement.system.value === previousSystem &&
-      !Number.isNaN(parsed) &&
-      Math.abs(measurement.fromDisplay(parsed) - mm) < 0.01;
+      text.value.trim() !== "" &&
+      Number.isFinite(parsed) &&
+      measurement.fromDisplay(parsed) === mm;
     if (!echo) {
       text.value = String(measurement.toDisplay(mm));
     }
   });
+  function onBlur() {
+    if (text.value.trim() === "" || !Number.isFinite(Number(text.value))) {
+      text.value = String(measurement.toDisplay(modelValue.value));
+    }
+  }
 </script>
 
 <template>
@@ -50,6 +56,7 @@
       :disabled="props.disabled"
       :class="props.inputClass"
       @update:model-value="onInput"
+      @blur="onBlur"
     />
     <span class="shrink-0 text-xs text-muted-foreground">{{ measurement.unit.value }}</span>
   </div>

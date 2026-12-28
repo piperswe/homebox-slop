@@ -26,7 +26,7 @@
 
   async function submit() {
     loading.value = true;
-    const { error } = await api.forgotPassword(email.value.trim());
+    const { error, networkError } = await api.forgotPassword(email.value.trim());
     loading.value = false;
 
     if (error) {
@@ -34,7 +34,7 @@
       // cases into the same 204 — see HandleForgotPassword. So real errors
       // here are limited to rate limiting (429), demo mode (403), or network
       // failures, none of which we want to detail to an unauthenticated user.
-      toast.error(t("index.toast.invalid_email"));
+      if (!networkError) toast.error(t("index.toast.forgot_password_failed"));
       return;
     }
 

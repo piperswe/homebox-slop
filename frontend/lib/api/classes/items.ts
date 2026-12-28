@@ -64,6 +64,7 @@ export type ItemsQuery = {
 
 export type LocationsQuery = {
   filterChildren: boolean;
+  includeArchived?: boolean;
 };
 
 export type TreeQuery = {

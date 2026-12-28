@@ -87,39 +87,23 @@ class ThemeObserver {
   }
 }
 
-export function useCssVar(name: string, options?: VarOptions) {
-  if (!options) {
-    options = {
-      type: "hsla",
-      transparency: 1,
-      apply: undefined,
+export function useCssVar(name: string, options: VarOptions = { type: "hsla", transparency: 1 }) {
+  const cssVal = ref("");
+  if (typeof document !== "undefined") {
+    const update = () => {
+      cssVal.value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
     };
+    update();
+    const observer = ThemeObserver.getInstance();
+    observer.add(update);
+    onUnmounted(() => observer.remove(update));
   }
 
-  const cssVal = ref(getComputedStyle(document.documentElement).getPropertyValue(name).trim());
-  const update = () => {
-    cssVal.value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  };
-
-  ThemeObserver.getInstance().add(update);
-  onUnmounted(() => {
-    ThemeObserver.getInstance().remove(update);
+  return computed(() => {
+    if (!cssVal.value) return "";
+    let channels = cssVal.value.trim().split(/\s+/).join(", ");
+    if (options.transparency !== undefined) channels += ", " + String(options.transparency);
+    const value = "hsla(" + channels + ")";
+    return options.apply ? options.apply(value) : value;
   });
-
-  switch (options.type) {
-    case "hsla": {
-      return computed(() => {
-        if (!document) {
-          return "";
-        }
-
-        let val = cssVal.value.trim().split(" ").join(", ");
-        if (options?.transparency) {
-          val += `, ${options.transparency}`;
-        }
-
-        return `hsla(${val})`;
-      });
-    }
-  }
 }

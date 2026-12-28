@@ -15,11 +15,13 @@
             <TooltipTrigger as-child>
               <Button size="icon" type="button" variant="destructive" @click.prevent="emit('delete', index)">
                 <MdiDelete />
-                <div class="sr-only">{{ $t("components.entity.create_modal.delete_photo") }}</div>
+                <div class="sr-only">
+                  {{ photoLabel($t("components.entity.create_modal.delete_photo"), index, photo.photoName) }}
+                </div>
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              <p>{{ $t("components.entity.create_modal.delete_photo") }}</p>
+              <p>{{ photoLabel($t("components.entity.create_modal.delete_photo"), index, photo.photoName) }}</p>
             </TooltipContent>
           </Tooltip>
 
@@ -27,11 +29,13 @@
             <TooltipTrigger as-child>
               <Button size="icon" type="button" variant="default" @click.prevent="emit('rotate', index)">
                 <MdiRotateClockwise />
-                <div class="sr-only">{{ $t("components.entity.create_modal.rotate_photo") }}</div>
+                <div class="sr-only">
+                  {{ photoLabel($t("components.entity.create_modal.rotate_photo"), index, photo.photoName) }}
+                </div>
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              <p>{{ $t("components.entity.create_modal.rotate_photo") }}</p>
+              <p>{{ photoLabel($t("components.entity.create_modal.rotate_photo"), index, photo.photoName) }}</p>
             </TooltipContent>
           </Tooltip>
 
@@ -40,18 +44,33 @@
               <Button
                 size="icon"
                 type="button"
+                :aria-pressed="photo.primary"
                 :variant="photo.primary ? 'default' : 'outline'"
                 @click.prevent="emit('setPrimary', index)"
               >
                 <MdiStar v-if="photo.primary" />
                 <MdiStarOutline v-else />
                 <div class="sr-only">
-                  {{ $t("components.entity.create_modal.set_as_primary_photo", { isPrimary: photo.primary }) }}
+                  {{
+                    photoLabel(
+                      $t("components.entity.create_modal.set_as_primary_photo", { isPrimary: photo.primary }),
+                      index,
+                      photo.photoName
+                    )
+                  }}
                 </div>
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              <p>{{ $t("components.entity.create_modal.set_as_primary_photo", { isPrimary: photo.primary }) }}</p>
+              <p>
+                {{
+                  photoLabel(
+                    $t("components.entity.create_modal.set_as_primary_photo", { isPrimary: photo.primary }),
+                    index,
+                    photo.photoName
+                  )
+                }}
+              </p>
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
@@ -74,6 +93,10 @@
   defineProps<{
     photos: PhotoPreview[];
   }>();
+
+  function photoLabel(action: string, index: number, filename: string) {
+    return action + " (" + String(index + 1) + ": " + filename + ")";
+  }
 
   const emit = defineEmits<{
     (e: "delete", index: number): void;

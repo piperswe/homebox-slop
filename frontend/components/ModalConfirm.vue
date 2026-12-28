@@ -1,5 +1,12 @@
 <template>
-  <AlertDialog :open="isRevealed">
+  <AlertDialog
+    :open="isRevealed"
+    @update:open="
+      open => {
+        if (!open && isRevealed) cancel(false);
+      }
+    "
+  >
     <AlertDialogContent>
       <AlertDialogHeader>
         <AlertDialogTitle>{{ $t("global.confirm") }}</AlertDialogTitle>
@@ -40,15 +47,13 @@
   const { text, href, isRevealed, confirm, cancel } = useConfirm();
   const { addAlert, removeAlert } = useDialog();
 
-  watch(
-    isRevealed,
-    val => {
-      if (val) {
-        addAlert("confirm-modal");
-      } else {
-        removeAlert("confirm-modal");
-      }
-    },
-    { immediate: true }
-  );
+  let registered = false;
+  function register(open: boolean) {
+    if (open === registered) return;
+    registered = open;
+    if (open) addAlert("confirm-modal");
+    else removeAlert("confirm-modal");
+  }
+  watch(isRevealed, register, { immediate: true });
+  onBeforeUnmount(() => register(false));
 </script>

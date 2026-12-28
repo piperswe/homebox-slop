@@ -32,7 +32,7 @@ export function useCoverage(includeGarage = false) {
     refreshToday();
     try {
       const [report, structured] = await Promise.all([
-        api.coverage.get(),
+        api.coverage.get(tenant ?? undefined, signal),
         tenant && session && !garageContext?.readOnly.value ? api.coverage.warranties(tenant, signal) : undefined,
       ]);
       // A slow earlier load must not overwrite a newer one.

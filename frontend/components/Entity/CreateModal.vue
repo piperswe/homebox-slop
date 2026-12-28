@@ -685,7 +685,11 @@
   }
 
   function setPrimaryPhotoAt(index: number) {
-    form.photos = setPrimaryPhoto(form.photos, index);
+    const photo = form.photos[index];
+    if (!photo) return;
+    form.photos = photo.primary
+      ? form.photos.map((entry, position) => (position === index ? { ...entry, primary: false } : entry))
+      : setPrimaryPhoto(form.photos, index);
   }
 
   async function rotatePhotoAt(index: number) {

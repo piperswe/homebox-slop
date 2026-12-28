@@ -7,6 +7,9 @@
       :enable-time-picker="false"
       clearable
       :dark="isDark"
+      :locale="pickerLocale"
+      :select-text="t('global.select')"
+      :cancel-text="t('global.cancel')"
       :format="formatDate"
     />
   </div>
@@ -18,12 +21,17 @@
       :enable-time-picker="false"
       clearable
       :dark="isDark"
+      :locale="pickerLocale"
+      :select-text="t('global.select')"
+      :cancel-text="t('global.cancel')"
       :format="formatDate"
     />
   </div>
 </template>
 
 <script setup lang="ts">
+  import { useI18n } from "vue-i18n";
+  import { formatLocale } from "~/lib/format-locale";
   import VueDatePicker from "@vuepic/vue-datepicker";
   import "@vuepic/vue-datepicker/dist/main.css";
   import { isDateOnlyString, parseDateOnly, toDateOnlyString } from "~/lib/datelib/dateOnly";
@@ -50,10 +58,12 @@
 
   const isDark = useIsThemeInList(darkThemes);
 
+  const { t, locale } = useI18n();
   const preferences = useViewPreferences();
+  const pickerLocale = computed(() => formatLocale(preferences.value.overrideFormatLocale || locale.value));
   // The picker keeps the text it rendered, and loses the date behind it when only the
   // formatter changes, so a change of date order remounts it.
-  const dateOrderKey = computed(() => `${preferences.value.dateFormat} ${preferences.value.overrideFormatLocale}`);
+  const dateOrderKey = computed(() => preferences.value.dateFormat + " " + pickerLocale.value);
   const formatDate = (date: Date | string | number) => fmtDate(date, "human", "date");
 
   const selected = computed<Date | null>({
@@ -78,13 +88,14 @@
           // the constructor below: `new Date("2026-02-30")` rolls over to
           // March 2 rather than failing, and the picker would then re-emit
           // that invented date on the next save.
-          return parseDateOnly(props.modelValue);
+          const parsed = parseDateOnly(props.modelValue);
+          return parsed && parsed.getFullYear() >= 1000 ? parsed : null;
         }
 
         // Timestamps from older records still fall back to the plain
         // constructor.
         const parsed = new Date(props.modelValue);
-        return isNaN(parsed.getTime()) ? null : parsed;
+        return isNaN(parsed.getTime()) || parsed.getFullYear() < 1000 ? null : parsed;
       }
 
       // Date

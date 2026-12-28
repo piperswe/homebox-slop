@@ -89,17 +89,12 @@
   const operationByKey = computed(() =>
     Object.fromEntries(props.operations.map(operation => [operation.key, operation]))
   );
+  const confirmationChoices = ref(new Map<string, Set<string>>());
   const confirmations = computed(() => {
-    const options = new Map<string, Set<string>>();
-    for (const match of result.value?.matches ?? []) {
-      for (const [key, value] of Object.entries(match.rule.applies.confirm ?? {})) {
-        const values = options.get(key) ?? new Set<string>();
-        values.add(value);
-        options.set(key, values);
-      }
-    }
-    for (const [key, value] of Object.entries(answers.value))
+    const options = new Map(confirmationChoices.value);
+    for (const [key, value] of Object.entries(answers.value)) {
       if (value && !options.has(key)) options.set(key, new Set([value]));
+    }
     return [...options.entries()];
   });
   const applicableAssemblies = computed(() => {
@@ -146,6 +141,7 @@
       error.value = "";
       notice.value = "";
       result.value = undefined;
+      confirmationChoices.value = new Map();
       identityPage.value = undefined;
       answers.value = {};
       drafts.value = {};
@@ -203,14 +199,26 @@
     }
   }
 
-  async function find() {
+  async function find(preserveDrafts = false) {
     const request = matchInput.value;
     const value = await run((groupId, signal) => api.garage.catalogMatches(groupId, props.itemId, request, signal));
     if (!value) return;
+    const key = JSON.stringify(request);
+    if (key !== JSON.stringify(matchInput.value)) return;
+    if (value.vehicle.make !== result.value?.vehicle.make || value.vehicle.model !== result.value?.vehicle.model) {
+      confirmationChoices.value = new Map();
+    }
+    for (const match of value.matches) {
+      for (const [name, choice] of Object.entries(match.rule.applies.confirm ?? {})) {
+        const options = confirmationChoices.value.get(name) ?? new Set<string>();
+        options.add(choice);
+        confirmationChoices.value.set(name, options);
+      }
+    }
     result.value = value;
-    submitted.value = JSON.stringify(request);
+    submitted.value = key;
     identitySearch.value = [value.vehicle.make, value.vehicle.model].filter(Boolean).join(" ");
-    drafts.value = {};
+    if (!preserveDrafts) drafts.value = {};
     reviewed.value = undefined;
   }
 
@@ -355,7 +363,7 @@
     observed.value = undefined;
     observationRole.value = "";
     emit("saved");
-    await find();
+    await find(true);
   }
 
   async function searchIdentities(offset = 0) {
@@ -389,7 +397,7 @@
       <p v-if="error" role="alert" class="text-sm text-destructive">
         {{ error }}
       </p>
-      <form class="flex flex-wrap items-end gap-2" @submit.prevent="find">
+      <form class="flex flex-wrap items-end gap-2" @submit.prevent="find()">
         <label class="grid gap-1 text-sm"
           >{{ t("garage.catalog.duty") }}
           <select v-model="duty" class="h-9 rounded-md border bg-background px-2">

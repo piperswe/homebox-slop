@@ -41,6 +41,7 @@ it("reactively excludes the currently edited location and descendants", () => {
   vi.stubGlobal("useLocationStore", () => ({
     tree,
     allLocations: [],
+    locationsWithArchived: [],
     ensureLocationsFetched: async () => {},
   }));
   try {

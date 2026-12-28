@@ -1,7 +1,6 @@
 export type DaisyTheme =
   | "homebox"
   | "light"
-  | "dark"
   | "cupcake"
   | "bumblebee"
   | "emerald"
@@ -156,9 +155,6 @@ export const themes: ThemeOption[] = [
 
 export const darkThemes: DaisyTheme[] = [
   "synthwave",
-  "retro",
-  "cyberpunk",
-  "valentine",
   "halloween",
   "forest",
   "aqua",

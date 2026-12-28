@@ -5,17 +5,27 @@
   import { Label } from "@/components/ui/label";
   import { Switch } from "@/components/ui/switch";
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-  import { PAGE_SIZES, RAIL_THRESHOLDS } from "~/lib/list-settings";
+  import { alphabetRailThreshold, PAGE_SIZES, RAIL_THRESHOLDS } from "~/lib/list-settings";
 
   const preferences = useViewPreferences();
 
+  const pageSizeValue = computed(() => {
+    const size = preferences.value.itemsPerTablePage;
+    return typeof size === "number" && Number.isInteger(size) && size > 0 ? size : 12;
+  });
+  const thresholdValue = computed(() => alphabetRailThreshold(preferences.value.alphabetRailThreshold));
+  const pageSizeOptions = computed(() => [...new Set([...PAGE_SIZES, pageSizeValue.value])].sort((a, b) => a - b));
+  const thresholdOptions = computed(() =>
+    [...new Set([...RAIL_THRESHOLDS, thresholdValue.value])].sort((a, b) => a - b)
+  );
+
   // Select values are strings.
   const pageSize = computed({
-    get: () => String(preferences.value.itemsPerTablePage),
+    get: () => String(pageSizeValue.value),
     set: value => (preferences.value.itemsPerTablePage = Number(value)),
   });
   const threshold = computed({
-    get: () => String(preferences.value.alphabetRailThreshold),
+    get: () => String(thresholdValue.value),
     set: value => (preferences.value.alphabetRailThreshold = Number(value)),
   });
 </script>
@@ -38,7 +48,7 @@
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem v-for="size in PAGE_SIZES" :key="size" :value="String(size)">{{ size }}</SelectItem>
+            <SelectItem v-for="size in pageSizeOptions" :key="size" :value="String(size)">{{ size }}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -50,7 +60,7 @@
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem v-for="value in RAIL_THRESHOLDS" :key="value" :value="String(value)">
+            <SelectItem v-for="value in thresholdOptions" :key="value" :value="String(value)">
               {{ value === 0 ? $t("profile.lists.rail_off") : $t("profile.lists.rail_from", { count: value }) }}
             </SelectItem>
           </SelectContent>

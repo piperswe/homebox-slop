@@ -20,18 +20,19 @@ export type FrameTextbox = Textbox & { data?: TextBoxData };
  * and anything past its edges is cut off, in the editor and in print.
  */
 export function isTextFrame(obj: { data?: TextBoxData } | null | undefined): boolean {
-  return obj?.data?.wrap !== undefined || !!obj?.data?.autofit;
+  return typeof obj?.data?.wrap === "boolean" || obj?.data?.autofit === true;
 }
 
 interface TextboxInternals {
   _wrapText(lines: string[], desiredWidth: number): string[][];
   calcTextHeight(): number;
+  initDimensions(): void;
   _render(ctx: CanvasRenderingContext2D): void;
   graphemeSplit(text: string): string[];
 }
 
-let installed = false;
-let baseCalcTextHeight: TextboxInternals["calcTextHeight"] | null = null;
+const originalTextHeight = Symbol.for("homebox.fabric.originalTextHeight");
+type FrameSupportPrototype = TextboxInternals & { [originalTextHeight]?: TextboxInternals["calcTextHeight"] };
 
 /**
  * Fabric's Textbox always wraps and always grows to fit its text. Three small
@@ -40,13 +41,21 @@ let baseCalcTextHeight: TextboxInternals["calcTextHeight"] | null = null;
  * Boxes without frame data keep Fabric's behaviour.
  */
 export function installTextFrameSupport() {
-  if (installed) return;
-  installed = true;
+  const proto = Textbox.prototype as unknown as FrameSupportPrototype;
+  if (proto[originalTextHeight]) return;
 
-  const proto = Textbox.prototype as unknown as TextboxInternals;
   const baseWrapText = proto._wrapText;
-  baseCalcTextHeight = proto.calcTextHeight;
+  const baseCalcTextHeight = proto.calcTextHeight;
   const baseRender = proto._render;
+  const baseInitDimensions = proto.initDimensions;
+  proto[originalTextHeight] = baseCalcTextHeight;
+
+  proto.initDimensions = function (this: FrameTextbox & TextboxInternals) {
+    const width = this.data?.fixedWidth;
+    if (isTextFrame(this) && typeof width === "number" && width > 0) this.width = width;
+    baseInitDimensions.call(this);
+    if (isTextFrame(this) && typeof width === "number" && width > 0) this.width = width;
+  };
 
   proto._wrapText = function (this: FrameTextbox & TextboxInternals, lines: string[], desiredWidth: number) {
     if (this.data?.wrap === false) return lines.map(line => this.graphemeSplit(line));
@@ -54,7 +63,7 @@ export function installTextFrameSupport() {
   };
 
   proto.calcTextHeight = function (this: FrameTextbox & TextboxInternals) {
-    const textHeight = baseCalcTextHeight!.call(this);
+    const textHeight = baseCalcTextHeight.call(this);
     const frameHeight = this.data?.fixedHeight;
     return isTextFrame(this) && frameHeight && frameHeight > 0 ? frameHeight : textHeight;
   };
@@ -93,5 +102,6 @@ export function applyTextFrame(obj: FrameTextbox) {
  */
 export function naturalTextHeight(obj: FrameTextbox): number {
   const internals = obj as unknown as TextboxInternals;
-  return baseCalcTextHeight ? baseCalcTextHeight.call(internals) : internals.calcTextHeight();
+  const original = (Textbox.prototype as unknown as FrameSupportPrototype)[originalTextHeight];
+  return original ? original.call(internals) : internals.calcTextHeight();
 }

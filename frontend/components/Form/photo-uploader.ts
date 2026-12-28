@@ -6,25 +6,22 @@ export interface PhotoPreview {
 }
 
 export function dataURLtoFile(dataURL: string, fileName: string) {
-  const arr = dataURL.split(",");
-  const mimeMatch = arr[0]!.match(/:(.*?);/);
-  if (!mimeMatch || !mimeMatch[1]) {
-    throw new Error("Invalid data URL format");
-  }
-
-  const mime = mimeMatch[1];
-  if (!mime.startsWith("image/")) {
-    throw new Error("Invalid mime type, expected image");
-  }
-
-  const bstr = atob(arr[arr.length - 1]!);
-  let n = bstr.length;
-  const u8arr = new Uint8Array(n);
-  while (n--) {
-    u8arr[n] = bstr.charCodeAt(n);
-  }
-
-  return new File([u8arr], fileName, { type: mime });
+  const separator = dataURL.indexOf(",");
+  const metadata = dataURL.slice(0, separator).match(/^data:(image\/[a-z0-9.+-]+)((?:;[^,]*)?)$/i);
+  if (separator < 0 || !metadata) throw new Error("Invalid image data URL");
+  const [, mime, parameters] = metadata;
+  const payload = dataURL.slice(separator + 1);
+  const encoder = new TextEncoder();
+  const parts = payload.split(/(%[0-9a-f]{2})/i);
+  const bytes = parts.flatMap((part, index) => {
+    if (index % 2 === 1) return [Number.parseInt(part.slice(1), 16)];
+    if (part.includes("%")) throw new Error("Invalid data URL escape");
+    return Array.from(encoder.encode(part));
+  });
+  const data = /(?:^|;)base64(?:;|$)/i.test(parameters ?? "")
+    ? Uint8Array.from(atob(new TextDecoder().decode(Uint8Array.from(bytes))), character => character.charCodeAt(0))
+    : Uint8Array.from(bytes);
+  return new File([data], fileName, { type: mime });
 }
 
 export async function fileToPhotoPreview(file: File, primary = false): Promise<PhotoPreview> {
@@ -84,11 +81,8 @@ export async function rotatePhotoPreview(photo: PhotoPreview): Promise<PhotoPrev
 }
 
 export function setPrimaryPhoto(photos: PhotoPreview[], index: number): PhotoPreview[] {
-  const nextPhotos = photos.map(photo => ({ ...photo, primary: false }));
-  if (nextPhotos[index]) {
-    nextPhotos[index] = { ...nextPhotos[index]!, primary: true };
-  }
-  return nextPhotos;
+  if (!Number.isInteger(index) || index < 0 || index >= photos.length) return photos;
+  return photos.map((photo, photoIndex) => ({ ...photo, primary: photoIndex === index }));
 }
 
 export function deletePhoto(photos: PhotoPreview[], index: number): PhotoPreview[] {

@@ -206,17 +206,26 @@
   let pendingLookup: AbortController | null = null;
 
   /** The scanner's own reading (which knows a UPC-E) while the text is unchanged. */
-  const barcodeFromInput = computed(() =>
-    scanned.value && input.value === scanned.value.raw ? scanned.value : parseProductBarcode(input.value)
-  );
+  const barcodeFromInput = computed(() => {
+    const scan = scanned.value;
+    return scan && input.value.replace(/[\s-]/g, "") === scan.raw.replace(/[\s-]/g, "")
+      ? { ...scan, raw: input.value.trim() }
+      : parseProductBarcode(input.value);
+  });
   /** The barcode the listed products were looked up with. */
   const searched = shallowRef<ProductBarcode | null>(null);
   const selectedProduct = computed(() => products.value?.[selected.value] ?? null);
 
   // A listed product belongs to the barcode it was looked up with.
-  watch(input, () => {
-    if (searched.value && barcodeFromInput.value?.code !== searched.value.code) reset();
-  });
+  watch(
+    input,
+    () => {
+      errorMessage.value = null;
+      notice.value = null;
+      if (searched.value && barcodeFromInput.value?.code !== searched.value.code) reset();
+    },
+    { flush: "sync" }
+  );
 
   function cancelLookup() {
     pendingLookup?.abort();
@@ -339,12 +348,13 @@
 
   function createItem() {
     const product = selectedProduct.value;
-    if (!product) return;
+    const barcode = barcodeFromInput.value;
+    if (!product || !barcode || barcode.code !== searched.value?.code) return;
     openDialog(DialogID.CreateEntity, {
       params: {
         baseType: "item",
         product,
-        barcode: searched.value ?? undefined,
+        barcode,
         attachImage: attachImage.value,
         draft,
       },
@@ -360,8 +370,8 @@
   }
 
   function compare(product: BarcodeProduct | null) {
-    const barcode = product ? searched.value : barcodeFromInput.value;
-    if (!edit.value || !barcode) return;
+    const barcode = barcodeFromInput.value;
+    if (!edit.value || !barcode || (product && barcode.code !== searched.value?.code)) return;
     comparedBarcode = barcode;
     comparedImage.value = product?.imageBase64 || null;
     attachImage.value = false;

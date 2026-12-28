@@ -20,7 +20,7 @@
   }>();
 
   const { t } = useI18n();
-  const { activeDialog, openDialog } = useDialog();
+  const { activeDialog, openDialog, closeDialog } = useDialog();
   const open = computed(() => activeDialog.value === DialogID.PageQRCode);
 
   const hasAssetId = computed(() => !!props.assetId && props.assetId !== "000-000");
@@ -56,11 +56,20 @@
     }
   }
 
+  function capturePageUrl() {
+    pageUrl.value = window.location.href;
+    source.value = "page";
+  }
+
   watch(open, isOpen => {
-    if (isOpen) {
-      pageUrl.value = window.location.href;
-      source.value = "page";
-    }
+    if (isOpen) capturePageUrl();
+  });
+  onMounted(() => {
+    if (open.value) capturePageUrl();
+  });
+  onBeforeUnmount(() => {
+    renderToken++;
+    if (open.value) closeDialog(DialogID.PageQRCode);
   });
   watch([open, target, () => props.name], render);
 
@@ -74,7 +83,7 @@
     sharing.value = true;
     try {
       const outcome = await shareFile(current, props.name || document.title);
-      if (outcome !== "shared" && outcome !== "cancelled") downloadBlob(current, current.name);
+      if (outcome === "unsupported" && open.value && file.value === current) downloadBlob(current, current.name);
     } finally {
       sharing.value = false;
     }

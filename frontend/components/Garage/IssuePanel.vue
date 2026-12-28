@@ -25,7 +25,13 @@
   const emit = defineEmits<{ count: [count: number] }>();
   const { locale } = useI18n();
   const api = useUserApi();
-  const { run, busy, error } = useGarageRecordScope(props.groupId);
+  const { run, busy: recordBusy, error } = useGarageRecordScope(props.groupId);
+  const attachmentsScope = useGarageRecordScope(props.groupId);
+  const metersScope = useGarageRecordScope(props.groupId);
+  const busy = computed(() => recordBusy.value || attachmentsScope.busy.value || metersScope.busy.value);
+  const errors = computed(() => [
+    ...new Set([error.value, attachmentsScope.error.value, metersScope.error.value].filter(Boolean)),
+  ]);
   const group = props.groupId;
   const item = props.itemId;
   const data = shallowRef<IssuePage>();
@@ -70,6 +76,8 @@
     observation.value = undefined;
     followup.value = undefined;
     error.value = "";
+    attachmentsScope.error.value = "";
+    metersScope.error.value = "";
   }
 
   async function load(cursor?: string | null) {
@@ -130,6 +138,13 @@
     },
   });
 
+  watch(
+    () => props.initialIssue,
+    id => {
+      if (id && selection.value !== id) void select(id);
+    }
+  );
+
   async function select(id: string) {
     selection.value = id;
     customerRead++;
@@ -176,9 +191,15 @@
     readings.value = [];
     readingCursor.value = undefined;
     action.value = "observe";
-    const result = await run(() => api.items.getLive(item, group));
-    if (result) attachments.value = result.attachments ?? [];
-    const meterList = await run(signal => api.garage.meters(group, item, undefined, signal));
+    attachments.value = [];
+    meters.value = [];
+    const key = observation.value.requestKey;
+    const [result, meterList] = await Promise.all([
+      attachmentsScope.run(() => api.items.getLive(item, group)),
+      metersScope.run(signal => api.garage.meters(group, item, undefined, signal)),
+    ]);
+    if (observation.value?.requestKey !== key) return;
+    attachments.value = result?.attachments ?? [];
     meters.value = meterList?.meters ?? [];
   }
 
@@ -190,7 +211,7 @@
       if (observation.value) observation.value.readingId = undefined;
     }
     if (!id) return;
-    const history = await run(signal => api.garage.meterHistory(group, item, id, cursor, signal));
+    const history = await metersScope.run(signal => api.garage.meterHistory(group, item, id, cursor, signal));
     if (!history || meter.value !== id) return;
     readings.value = [...(cursor ? readings.value : []), ...history.readings];
     readingCursor.value = history.nextCursor ?? undefined;
@@ -313,7 +334,7 @@
       </label>
       <Button v-if="canWrite" type="button" :disabled="busy" @click="edit()">{{ $t("garage.issues.add") }}</Button>
     </div>
-    <p v-if="error" role="alert">{{ error }}</p>
+    <p v-for="message in errors" :key="message" role="alert">{{ message }}</p>
     <p v-if="busy" role="status">{{ $t("global.loading") }}</p>
     <p v-if="data && !data.issues.length" class="text-sm text-muted-foreground">{{ $t("garage.issues.empty") }}</p>
     <ul v-if="data?.issues.length" class="space-y-2">

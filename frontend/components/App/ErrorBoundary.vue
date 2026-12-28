@@ -27,14 +27,18 @@
   });
 
   watch(crash, async value => {
-    if (!value) return;
+    if (!value) {
+      stuck = false;
+      return;
+    }
     await nextTick();
-    if (document.body.style.pointerEvents !== "none") return;
+    if (crash.value !== value || document.body.style.pointerEvents !== "none") return;
+    if (document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')) return;
     stuck = true;
     // Unlock enough for the buttons below to work.
     document.body.style.pointerEvents = "";
     document.body.style.overflow = "";
-    document.querySelectorAll("body > [aria-hidden]").forEach(el => el.removeAttribute("aria-hidden"));
+    document.querySelectorAll("[data-aria-hidden]").forEach(el => el.removeAttribute("aria-hidden"));
   });
 
   async function returnHome() {
@@ -42,9 +46,13 @@
       window.location.assign(base);
       return;
     }
-    await navigateTo("/");
-    // Going "home" can land on the route already shown, which changes no reset key.
-    reset();
+    const failure = crash.value;
+    try {
+      await navigateTo("/");
+      if (crash.value === failure) reset();
+    } catch {
+      window.location.assign(base);
+    }
   }
 </script>
 

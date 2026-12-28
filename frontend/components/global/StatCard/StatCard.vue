@@ -4,7 +4,8 @@
       <CardTitle as="h2" class="text-sm font-medium">{{ title }}</CardTitle>
     </CardHeader>
     <CardContent class="p-0 text-2xl font-bold">
-      <Currency v-if="type === 'currency'" :amount="value" />
+      <template v-if="value === null">—</template>
+      <Currency v-else-if="type === 'currency'" :amount="value" />
       <template v-else-if="type === 'percent'">{{ percentFormatter.format(value / 100) }}</template>
       <template v-else>{{ value }}</template>
     </CardContent>
@@ -20,7 +21,7 @@
 
   type Props = {
     title: string;
-    value: number;
+    value: number | null;
     subtitle?: string;
     type?: StatsFormat;
   };

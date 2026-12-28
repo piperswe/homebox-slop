@@ -71,16 +71,14 @@ export function useItemBulkActions() {
         }
       }
 
-      report(
-        await write(targets, async ({ id }) => {
-          const response = await api.items.patch(id, { id, archived });
-          return !archived && (await confirmGarageResume(id, response))
-            ? api.items.patch(id, { id, archived, confirmGarageResume: true })
-            : response;
-        }),
-        archived ? "archive_success" : "restore_success"
-      );
-      return true;
+      const result = await write(targets, async ({ id }) => {
+        const response = await api.items.patch(id, { id, archived });
+        return !archived && (await confirmGarageResume(id, response))
+          ? api.items.patch(id, { id, archived, confirmGarageResume: true })
+          : response;
+      });
+      report(result, archived ? "archive_success" : "restore_success");
+      return result.succeeded > 0;
     });
   }
 
@@ -89,6 +87,10 @@ export function useItemBulkActions() {
       const previews = await Promise.all(items.map(item => api.items.deletionPreview(item.id)));
       if (previews.some(preview => !preview.data || preview.error)) {
         toast.error(t("items.toast.failed_delete_item"));
+        return false;
+      }
+      if (previews.some(preview => (preview.data?.garageDocumentOwners.length ?? 0) > 0)) {
+        toast.error(t("garage.ownership.original_in_use"));
         return false;
       }
       const garageHistory = new Set(
@@ -125,7 +127,7 @@ ${t("garage.delete.bulk_preview", { count: garageHistory.size })}`
         )
       );
       if (result.failed > 0) report(result, "");
-      return true;
+      return result.succeeded > 0;
     });
   }
 
@@ -145,7 +147,7 @@ ${t("garage.delete.bulk_preview", { count: garageHistory.size })}`
         })
       );
       if (result.failed > 0) report(result, "");
-      return true;
+      return result.succeeded > 0;
     });
   }
 
