@@ -117,15 +117,15 @@ func parseHeaders(headers []string) (hbHeaders map[string]int, fieldHeaders []st
 		}
 	}
 
+	if len(hbHeaders) == 0 {
+		return nil, nil, ErrNoHomeboxHeaders
+	}
+
 	required := []string{HeaderHBLocation, HeaderHBName}
 	if !lo.EveryBy(required, func(h string) bool {
 		return lo.HasKey(hbHeaders, h)
 	}) {
 		return nil, nil, ErrMissingRequiredHeaders
-	}
-
-	if len(hbHeaders) == 0 {
-		return nil, nil, ErrNoHomeboxHeaders
 	}
 
 	return hbHeaders, fieldHeaders, nil

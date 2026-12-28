@@ -1,9 +1,10 @@
 package repo
 
 import (
-	"bytes"
+	"encoding/json"
 	"fmt"
 	"strconv"
+	"strings"
 )
 
 type AssetID int64
@@ -12,20 +13,24 @@ func (aid AssetID) Nil() bool {
 	return int64(aid) <= 0
 }
 
-func ParseAssetIDBytes(d []byte) (aid AssetID, ok bool) {
-	d = bytes.ReplaceAll(d, []byte(`"`), []byte(``))
-	d = bytes.ReplaceAll(d, []byte(`-`), []byte(``))
-
-	aidInt, err := strconv.Atoi(string(d))
-	if err != nil {
-		return AssetID(-1), false
-	}
-
-	return AssetID(aidInt), true
+func ParseAssetIDBytes(d []byte) (AssetID, bool) {
+	return ParseAssetID(string(d))
 }
 
-func ParseAssetID(s string) (aid AssetID, ok bool) {
-	return ParseAssetIDBytes([]byte(s))
+func ParseAssetID(s string) (AssetID, bool) {
+	digits, suffix, separated := strings.Cut(s, "-")
+	if separated && (digits == "" || suffix == "") {
+		return -1, false
+	}
+	digits += suffix
+	if strings.ContainsFunc(digits, func(r rune) bool { return r < '0' || r > '9' }) {
+		return -1, false
+	}
+	id, err := strconv.ParseInt(digits, 10, 64)
+	if err != nil {
+		return -1, false
+	}
+	return AssetID(id), true
 }
 
 func (aid AssetID) String() string {
@@ -43,21 +48,13 @@ func (aid AssetID) MarshalJSON() ([]byte, error) {
 }
 
 func (aid *AssetID) UnmarshalJSON(d []byte) error {
-	if len(d) == 0 || bytes.Equal(d, []byte(`""`)) {
-		*aid = 0
-		return nil
+	value := string(d)
+	if strings.HasPrefix(value, "\"") {
+		if err := json.Unmarshal(d, &value); err != nil {
+			return err
+		}
 	}
-
-	d = bytes.ReplaceAll(d, []byte(`"`), []byte(``))
-	d = bytes.ReplaceAll(d, []byte(`-`), []byte(``))
-
-	aidInt, err := strconv.Atoi(string(d))
-	if err != nil {
-		return err
-	}
-
-	*aid = AssetID(aidInt)
-	return nil
+	return aid.UnmarshalCSV(value)
 }
 
 func (aid AssetID) MarshalCSV() (string, error) {
@@ -65,5 +62,14 @@ func (aid AssetID) MarshalCSV() (string, error) {
 }
 
 func (aid *AssetID) UnmarshalCSV(d string) error {
-	return aid.UnmarshalJSON([]byte(d))
+	if d == "" {
+		*aid = 0
+		return nil
+	}
+	id, ok := ParseAssetID(d)
+	if !ok {
+		return fmt.Errorf("invalid asset ID %q", d)
+	}
+	*aid = id
+	return nil
 }

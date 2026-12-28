@@ -4,22 +4,21 @@ import (
 	"github.com/gocarina/gocsv"
 	"github.com/samber/lo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
 
 // =================================================================================================
 
 type BillOfMaterialsEntry struct {
-	PurchaseDate         types.Date `csv:"Purchase Date"`
-	Name                 string     `csv:"Name"`
-	Description          string     `csv:"Description"`
-	Manufacturer         string     `csv:"Manufacturer"`
-	SerialNumber         string     `csv:"Serial Number"`
-	ModelNumber          string     `csv:"Model Number"`
-	Quantity             float64    `csv:"Quantity"`
-	Price                float64    `csv:"Price"`
-	EstimatedMarketValue *float64   `csv:"Estimated Market Value"`
-	TotalPrice           float64    `csv:"Total Price"`
+	PurchaseDate         string   `csv:"Purchase Date"`
+	Name                 string   `csv:"Name"`
+	Description          string   `csv:"Description"`
+	Manufacturer         string   `csv:"Manufacturer"`
+	SerialNumber         string   `csv:"Serial Number"`
+	ModelNumber          string   `csv:"Model Number"`
+	Quantity             float64  `csv:"Quantity"`
+	Price                float64  `csv:"Price"`
+	EstimatedMarketValue *float64 `csv:"Estimated Market Value"`
+	TotalPrice           float64  `csv:"Total Price"`
 }
 
 // BillOfMaterialsCSV returns a byte slice of the Bill of Materials for a given GID in CSV format
@@ -36,7 +35,7 @@ func BillOfMaterialsCSV(entities []repo.EntityOut) ([]byte, error) {
 			effectiveValue = *entity.EstimatedMarketValue
 		}
 		return BillOfMaterialsEntry{
-			PurchaseDate:         entity.PurchaseDate,
+			PurchaseDate:         entity.PurchaseDate.String(),
 			Name:                 neutralizeCSVCell(entity.Name),
 			Description:          neutralizeCSVCell(entity.Description),
 			Manufacturer:         neutralizeCSVCell(entity.Manufacturer),

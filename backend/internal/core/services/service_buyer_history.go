@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"mime"
 	"time"
 
 	"github.com/google/uuid"
@@ -65,8 +66,9 @@ func (s *GarageService) buyerHistory(ctx Context, itemID uuid.UUID, in garage.Bu
 }
 
 func buyerFilePath(ids []uuid.UUID, id uuid.UUID, mimeType string) string {
-	ext := map[string]string{"application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "text/plain": ".txt"}[mimeType]
-	if ext == "" {
+	mediaType, _, err := mime.ParseMediaType(mimeType)
+	ext := map[string]string{"application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "text/plain": ".txt"}[mediaType]
+	if err != nil || ext == "" {
 		ext = ".bin"
 	}
 	for i, selected := range ids {
