@@ -3,6 +3,7 @@ package labelmaker
 import (
 	"testing"
 
+	"github.com/boombuler/barcode"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -65,4 +66,28 @@ func TestUPCARetainsSuppliedValidCheckDigit(t *testing.T) {
 	require.Equal(t, valid.Content(), calculated.Content())
 	_, err = generateUPCA("012345678904")
 	require.Error(t, err, "invalid supplied checksum must not be silently changed")
+}
+
+func TestLinearBarcodePrinterModuleWidths(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		format   BarcodeFormat
+		content  string
+		modules  int
+		generate func(string) (barcode.Barcode, error)
+	}{
+		{BarcodeCode128, "12", 57, generateCode128},
+		{BarcodeCode128, "123", 68, generateCode128},
+		{BarcodeCode128, "12345", 79, generateCode128},
+		{BarcodeCode128, "ABC-12345678", 134, generateCode128},
+		{BarcodeCode39, "Garage shelf", 311, generateCode39},
+		{BarcodeCode39, "ABC-12345678", 181, generateCode39},
+	}
+	for _, tc := range cases {
+		t.Run(string(tc.format)+"/"+tc.content, func(t *testing.T) {
+			encoded, err := tc.generate(tc.content)
+			require.NoError(t, err)
+			require.Equal(t, tc.modules, encoded.Bounds().Dx())
+		})
+	}
 }
