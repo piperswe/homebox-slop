@@ -151,7 +151,7 @@ func (svc *EntityService) AttachmentAddExternalLink(ctx Context, entityID uuid.U
 }
 
 func (svc *EntityService) AttachmentDelete(ctx context.Context, gid uuid.UUID, attachmentID uuid.UUID) error {
-	return svc.AttachmentDeleteForEntity(ctx, gid, uuid.Nil, attachmentID)
+	return svc.repo.Attachments.Delete(ctx, gid, attachmentID)
 }
 
 func (svc *EntityService) AttachmentDeleteForEntity(ctx context.Context, gid, entityID, attachmentID uuid.UUID) error {

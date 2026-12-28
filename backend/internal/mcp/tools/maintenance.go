@@ -7,6 +7,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
@@ -30,24 +31,18 @@ func maintenanceTools(env *Env) []ToolDef {
 				if err != nil {
 					return nil, err
 				}
+				page, size, offset, err := inventoryPage(args, 500)
+				if err != nil {
+					return nil, err
+				}
 				status, _ := getString(args, "status")
 				entries, err := env.Repos.MaintEntry.GetAllMaintenance(ctx, sc.GID, repo.MaintenanceFilters{Status: repo.MaintenanceFilterStatus(status)})
 				if err != nil {
 					return nil, err
 				}
 				slices.SortFunc(entries, compareScheduled)
-				page, _ := getInt(args, "page")
-				page = max(1, page)
-				size, ok := getInt(args, keyPageSize)
-				if !ok || size < 1 || size > 500 {
-					size = 50
-				}
-				// Bound the page before multiplying to avoid integer overflow.
-				start := len(entries)
-				if page-1 <= len(entries)/size {
-					start = (page - 1) * size
-				}
-				end := min(start+size, len(entries))
+				start := min(offset, len(entries))
+				end := start + min(size, len(entries)-start)
 				return map[string]any{
 					"page": page, keyPageSize: size, keyTotal: len(entries),
 					"entries": entries[start:end], "hasMore": end < len(entries),
@@ -73,10 +68,10 @@ func maintenanceTools(env *Env) []ToolDef {
 					return nil, err
 				}
 				raw, _ := getString(args, "completedDate")
-				date, err := time.Parse(time.DateOnly, raw)
-				if err != nil || date.Year() < 1 || date.IsZero() || date.After(time.Now()) {
-					return nil, NewStructuredError(errCodeValidation, "completedDate must be a nonzero YYYY-MM-DD no later than today in UTC")
+				if !garage.ValidServiceDay(raw) || raw > time.Now().UTC().Format(time.DateOnly) {
+					return nil, NewStructuredError(errCodeValidation, "completedDate must be YYYY-MM-DD from year 0100 through today in UTC")
 				}
+				date, _ := time.Parse(time.DateOnly, raw)
 				actual, changed, err := env.Repos.MaintEntry.Complete(ctx, sc.GID, id, types.DateFromTime(date))
 				if ent.IsNotFound(err) {
 					return nil, NewStructuredError(errCodeNotFound, "maintenance entry not found")

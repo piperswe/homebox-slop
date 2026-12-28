@@ -48,7 +48,19 @@ func TestMCPMaintenanceWorkflow(t *testing.T) {
 	}
 	o.fails(maintenanceQuery, map[string]any{"pageSize": 501}, "pageSize")
 	o.fails(maintenanceQuery, map[string]any{"status": "open"}, "status")
-	for _, date := range []string{"0001-01-01", "2024-02-31", "2024-01-02T00:00:00Z", "01/02/2024", future} {
+	const hugePage = "9223372036854775808"
+	o.fails(maintenanceQuery, map[string]any{"page": json.Number(hugePage)}, "validation_error")
+	var empty struct {
+		Page    int
+		HasMore bool
+		Entries []repo.MaintenanceEntryWithDetails
+	}
+	require.NoError(t, json.Unmarshal([]byte(o.ok(maintenanceQuery, map[string]any{"page": 50})), &empty))
+	require.Equal(t, 50, empty.Page)
+	require.Empty(t, empty.Entries)
+	require.False(t, empty.HasMore)
+	o.fails(maintenanceComplete, map[string]any{"id": "invalid", keyCompletedDate: "2024-01-05"}, "validation_error")
+	for _, date := range []string{"0001-01-01", "0050-01-01", "2024-02-31", "2024-01-02T00:00:00Z", "01/02/2024", future} {
 		o.fails(maintenanceComplete, map[string]any{"id": first, keyCompletedDate: date}, "UTC")
 	}
 	args := map[string]any{"id": first, keyCompletedDate: "2024-01-05"}

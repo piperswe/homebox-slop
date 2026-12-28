@@ -220,8 +220,14 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 					return nil, err
 				}
 				maxItems := env.maxBulkItems()
-				ids := getStringSlice(args, "ids")
-				assetIDs := getStringSlice(args, "assetIds")
+				ids, err := getStringSlice(args, "ids")
+				if err != nil {
+					return nil, err
+				}
+				assetIDs, err := getStringSlice(args, "assetIds")
+				if err != nil {
+					return nil, err
+				}
 				if len(ids)+len(assetIDs) == 0 {
 					return nil, NewStructuredError(errCodeValidation, "provide at least one entry in ids or assetIds")
 				}
@@ -310,7 +316,8 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				keyItems: map[string]any{
 					"type": schemaTypeArray,
 					keyItems: map[string]any{
-						"type": schemaTypeObject,
+						"type":                        schemaTypeObject,
+						schemaKeyAdditionalProperties: false,
 						schemaKeyProperties: map[string]any{
 							"name":                               propStr("Item name (required)"),
 							keyDescription:                       propStr(""),
@@ -377,7 +384,8 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				"updates": map[string]any{
 					"type": schemaTypeArray,
 					keyItems: map[string]any{
-						"type": schemaTypeObject,
+						"type":                        schemaTypeObject,
+						schemaKeyAdditionalProperties: false,
 						schemaKeyProperties: map[string]any{
 							"id":                                 propSafeID("Entity UUID"),
 							keyIfUpdatedAt:                       propStr("Optional optimistic concurrency precondition (RFC3339)"),
@@ -685,7 +693,8 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				"entries": map[string]any{
 					"type": schemaTypeArray,
 					keyItems: map[string]any{
-						"type": schemaTypeObject,
+						"type":                        schemaTypeObject,
+						schemaKeyAdditionalProperties: false,
 						schemaKeyProperties: map[string]any{
 							"id":                                 propSafeID("Entity UUID"),
 							keyIfUpdatedAt:                       propStr("Optional optimistic concurrency precondition (RFC3339)"),

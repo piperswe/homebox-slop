@@ -259,7 +259,7 @@ func serviceVisitSchema() map[string]any {
 	}, "kind", serviceDayOrder)
 	line := schemaObj(map[string]any{
 		"operationKey": propStr("Service operation or receipt detail key"), "operationRevision": propInt("Catalog revision", intPtr(1), nil),
-		"lineId": propSafeID("Existing line UUID to retain its identity"), serviceRoleID: propSafeID("Equipment role UUID"), "answers": map[string]any{"type": "object", "additionalProperties": answer},
+		"lineId": propSafeID("Existing line UUID to retain its identity"), serviceRoleID: propSafeID("Equipment role UUID"), "answers": map[string]any{"type": "object", schemaKeyAdditionalProperties: answer},
 		"followUp": propBool("Request follow-up"), "notes": propStr("Line notes"),
 		"amountMinor": propInt("Signed amount in integer minor units", intPtr(-maxCost), intPtr(maxCost)), "partsMinor": amount,
 		"laborMinor": amount, "discountMinor": propInt("Discount in signed integer minor units", intPtr(-maxCost), intPtr(0)),

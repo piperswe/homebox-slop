@@ -628,11 +628,18 @@ func (r *AttachmentRepo) Update(ctx context.Context, gid uuid.UUID, id uuid.UUID
 }
 
 func (r *AttachmentRepo) Delete(ctx context.Context, gid uuid.UUID, id uuid.UUID) error {
-	return r.DeleteForEntity(ctx, gid, uuid.Nil, id)
+	return r.deleteScoped(ctx, gid, uuid.Nil, id)
 }
 
 // DeleteForEntity scopes the mutation itself, not just a preceding lookup.
 func (r *AttachmentRepo) DeleteForEntity(ctx context.Context, gid, entityID, id uuid.UUID) error {
+	if entityID == uuid.Nil {
+		return &ent.NotFoundError{}
+	}
+	return r.deleteScoped(ctx, gid, entityID, id)
+}
+
+func (r *AttachmentRepo) deleteScoped(ctx context.Context, gid, entityID, id uuid.UUID) error {
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err

@@ -305,18 +305,20 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				if err != nil {
 					return nil, NewStructuredError(errCodeValidation, err.Error())
 				}
-				var checkItemID uuid.UUID
-				if _, has := getString(args, keyItemID); has {
-					checkItemID, err = requireUUID(args, keyItemID)
+				var entityID uuid.UUID
+				var att *ent.Attachment
+				if _, has := args[keyItemID]; has {
+					entityID, err = requireUUID(args, keyItemID)
 					if err != nil {
-						return nil, NewStructuredError(errCodeValidation, err.Error())
+						return nil, err
 					}
+					att, err = env.Repos.Attachments.GetForEntity(ctx, sc.GID, entityID, attID)
+				} else {
+					att, err = env.Repos.Attachments.Get(ctx, sc.GID, attID)
 				}
-				att, err := env.Repos.Attachments.GetForEntity(ctx, sc.GID, checkItemID, attID)
 				if err != nil {
 					return nil, NewStructuredError(errCodeNotFound, fmt.Sprintf("attachment %s not found", attID))
 				}
-				entityID := checkItemID
 				if att.Edges.Entity != nil {
 					entityID = att.Edges.Entity.ID
 				}
@@ -701,7 +703,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				if att.Edges.Entity != nil {
 					entityID = att.Edges.Entity.ID
 				}
-				if _, has := getString(args, keyItemID); has {
+				if _, has := args[keyItemID]; has {
 					checkItemID, err := requireUUID(args, keyItemID)
 					if err != nil {
 						return nil, NewStructuredError(errCodeValidation, err.Error())

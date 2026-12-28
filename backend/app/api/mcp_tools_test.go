@@ -29,6 +29,54 @@ type mcpOwner struct {
 	uid, gid uuid.UUID
 }
 
+func TestMCPLocationsRequireLocationAndDeclaredArguments(t *testing.T) {
+	o := newMCPOwner(t)
+	location := o.location("Workshop", uuid.Nil)
+	item := o.item("Lamp", location)
+	o.fails("locations_get", map[string]any{"id": item}, "is not a location")
+	require.Contains(t, o.ok("locations_get", map[string]any{"id": location}), "Workshop")
+	for _, value := range []any{uuid.New(), nil} {
+		o.fails("locations_create", map[string]any{"name": "Invalid", "entityTypeId": value}, "entityTypeId")
+	}
+	o.fails("items_batch_create", map[string]any{"items": []map[string]any{{"name": "Unknown field", "typo": nil}}}, "typo")
+}
+
+func TestMCPNotifierPatchUsesOwnedCollection(t *testing.T) {
+	o := newMCPOwner(t)
+	ctx := t.Context()
+	token, err := o.a.services.User.Login(ctx, mcpTestEmail, mcpTestPassword, false)
+	require.NoError(t, err)
+	other, err := o.a.services.User.GetSelf(ctx, token.Raw)
+	require.NoError(t, err)
+	collection, err := o.a.repos.Groups.GroupCreate(ctx, "Alternate notifier collection", other.ID)
+	require.NoError(t, err)
+	require.NoError(t, o.a.db.UserGroup.Create().SetUserID(o.uid).SetGroupID(collection.ID).Exec(ctx))
+	const notifierURL = "generic+https://example.com/notify"
+	record, err := o.a.repos.Notifiers.Create(ctx, collection.ID, o.uid, repo.NotifierCreate{
+		Name: "Stored in other collection", URL: notifierURL, IsActive: true,
+	})
+	require.NoError(t, err)
+	const update = "notifiers_update"
+	args := map[string]any{"id": record.ID}
+	var out repo.NotifierOut
+	require.NoError(t, json.Unmarshal([]byte(o.ok(update, args)), &out))
+	require.True(t, out.UpdatedAt.Equal(record.UpdatedAt))
+	o.fails(update, map[string]any{"id": record.ID, "name": ""}, "Name")
+	o.fails(update, map[string]any{"id": record.ID, "url": ""}, "URL")
+	require.NoError(t, json.Unmarshal([]byte(o.ok(update, map[string]any{"id": record.ID, "isActive": false})), &out))
+	require.False(t, out.IsActive)
+	require.Equal(t, record.Name, out.Name)
+	require.Equal(t, notifierURL, out.URL)
+	require.Equal(t, collection.ID, out.GroupID)
+	forbidden, failed := o.callAs(token.Raw, update, args)
+	require.True(t, failed)
+	require.Contains(t, forbidden, "not_found")
+
+	_, err = o.a.repos.Groups.RemoveMember(ctx, collection.ID, o.uid, other.ID)
+	require.NoError(t, err)
+	o.fails(update, args, "not_found")
+}
+
 func newMCPOwner(t *testing.T, tune ...func(*config.Config)) *mcpOwner {
 	t.Helper()
 	ctx := context.Background()

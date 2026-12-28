@@ -89,7 +89,11 @@ func labelTools(env *Env) []ToolDef {
 					}
 				}
 
-				if rawURLs := getStringSlice(args, "urls"); len(rawURLs) > 0 {
+				rawURLs, err := getStringSlice(args, "urls")
+				if err != nil {
+					return nil, err
+				}
+				if len(rawURLs) > 0 {
 					entries = append(entries, helpers.URLLabelEntries(rawURLs)...)
 				}
 

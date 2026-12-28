@@ -65,12 +65,19 @@ func WithThumbnailRelationships(q *ent.AttachmentQuery) {
 }
 
 func (r *AttachmentRepo) Get(ctx context.Context, gid uuid.UUID, id uuid.UUID) (*ent.Attachment, error) {
-	return r.GetForEntity(ctx, gid, uuid.Nil, id)
+	return r.getScoped(ctx, gid, uuid.Nil, id)
 }
 
 // GetForEntity scopes both original and direct thumbnail lookups to the owning
-// collection, and optionally to the particular item in a download URL.
+// collection and to the particular item in a download URL.
 func (r *AttachmentRepo) GetForEntity(ctx context.Context, gid, entityID, id uuid.UUID) (*ent.Attachment, error) {
+	if entityID == uuid.Nil {
+		return nil, &ent.NotFoundError{}
+	}
+	return r.getScoped(ctx, gid, entityID, id)
+}
+
+func (r *AttachmentRepo) getScoped(ctx context.Context, gid, entityID, id uuid.UUID) (*ent.Attachment, error) {
 	owner := []predicate.Entity{entity.HasGroupWith(group.ID(gid))}
 	if entityID != uuid.Nil {
 		owner = append(owner, entity.ID(entityID))

@@ -443,7 +443,8 @@ func matchesFieldFilter(e repo.EntityOut, spec fieldFilterSpec) bool { //nolint:
 
 func customFieldTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool registration
 	fieldOpSchema := map[string]any{
-		"type": schemaTypeObject,
+		"type":                        schemaTypeObject,
+		schemaKeyAdditionalProperties: false,
 		schemaKeyProperties: map[string]any{
 			"id":           propSafeID("Existing custom field UUID (optional; required if name is ambiguous)"),
 			"name":         propStr("Custom field name (required when creating a new field)"),
@@ -471,7 +472,7 @@ func customFieldTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool
 				if err != nil {
 					return nil, err
 				}
-				if _, hasItem := getString(args, keyItemID); hasItem {
+				if _, hasItem := args[keyItemID]; hasItem {
 					itemID, err := requireUUID(args, keyItemID)
 					if err != nil {
 						return nil, NewStructuredError(errCodeValidation, err.Error())
@@ -645,7 +646,10 @@ func customFieldTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool
 				if err != nil {
 					return nil, NewStructuredError(errCodeValidation, err.Error())
 				}
-				names := getStringSlice(args, "names")
+				names, err := getStringSlice(args, "names")
+				if err != nil {
+					return nil, err
+				}
 				if len(fieldIDs) == 0 && len(names) == 0 {
 					return nil, NewStructuredError(errCodeValidation, "provide at least one entry in fieldIds or names")
 				}

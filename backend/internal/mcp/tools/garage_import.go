@@ -29,7 +29,7 @@ func garageImportSave[T any, R any](env *Env, name, description string, fields m
 	fields[serviceExpectedRevision] = propInt("0 to create, current revision to edit", intPtr(0), nil)
 	required = append(required, serviceRequestKey, serviceExpectedRevision)
 	settings := schemaObj(fields, required...)
-	settings["additionalProperties"] = false
+	settings[schemaKeyAdditionalProperties] = false
 	return ToolDef{
 		Name: name, Description: description + " Omit recordId to create; supply it and the current revision to replace the record's metadata. Omitted optional fields are cleared.",
 		Write: true,
@@ -99,7 +99,7 @@ func garageImportTools(env *Env) []ToolDef {
 	line := historical["lines"].(map[string]any)[keyItems].(map[string]any)[schemaKeyProperties].(map[string]any)
 	delete(line, "stock")
 	delete(line, "partActions")
-	historical["lines"].(map[string]any)[keyItems].(map[string]any)["additionalProperties"] = false
+	historical["lines"].(map[string]any)[keyItems].(map[string]any)[schemaKeyAdditionalProperties] = false
 	garageDateFields(historical)
 	historical["confidence"] = propEnum("Confidence", "verified", "reported", "uncertain")
 	historical["provenance"] = propEnum("Source type", "invoice", "service_book", "seller", "recollection", "other")
@@ -254,7 +254,7 @@ func vehicleImportProfileTools(env *Env) []ToolDef {
 		"reviewIdentifiers": propBool("Confirm reviewed identifier warnings"),
 		"capabilities":      schemaObj(capabilities, "identifierFormat", "wheelLayout", "propulsion", "finalDrive", "suspension", "battery", "distanceUnit", "registration", "ridingHours"),
 	}, "kind", serviceRequestKey, serviceExpectedRevision, "vin", "frameNumber")
-	profile["additionalProperties"] = false
+	profile[schemaKeyAdditionalProperties] = false
 	input := schemaObj(map[string]any{"id": propSafeID("Existing inventory item UUID"), "settings": profile}, "id", "settings")
 	return []ToolDef{
 		{

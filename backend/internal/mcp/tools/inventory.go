@@ -368,7 +368,8 @@ func inventoryTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 				"fieldFilters": map[string]any{
 					"type": schemaTypeArray,
 					keyItems: map[string]any{
-						"type": schemaTypeObject,
+						"type":                        schemaTypeObject,
+						schemaKeyAdditionalProperties: false,
 						schemaKeyProperties: map[string]any{
 							"name":     propStr("Custom field name"),
 							"op":       propEnum("Operator", "eq", "neq", "contains", "missing", "empty", "present", "gt", "gte", "lt", "lte", "between"),
@@ -455,13 +456,19 @@ func inventoryTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 				if assetLookup || searchLower == "" {
 					relevance = false
 				}
-				missingFields := getStringSlice(args, "missingFields")
+				missingFields, err := getStringSlice(args, "missingFields")
+				if err != nil {
+					return nil, err
+				}
 				valStatus, _ := getString(args, "valuationStatus")
 				view, _ := getString(args, "view")
 				if view == "" {
 					view = "summary"
 				}
-				selectFields := getStringSlice(args, "selectFields")
+				selectFields, err := getStringSlice(args, "selectFields")
+				if err != nil {
+					return nil, err
+				}
 
 				sortBy, _ := getString(args, "sortBy")
 				if sortBy == "" {

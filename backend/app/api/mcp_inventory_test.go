@@ -11,14 +11,49 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
+
+func TestEntityAttachmentRESTAlwaysRequiresOwningEntity(t *testing.T) {
+	a, router, tokens, _ := newFullPasskeyTestRouter(t, nil)
+	o := &mcpOwner{t: t, a: a, r: router, token: tokens.Raw}
+	itemID := o.item("Original", uuid.Nil)
+	unrelated := o.item("Unrelated", uuid.Nil)
+	var created struct{ Attachment struct{ ID string } }
+	file := makeTestPDF("rest-attachment")
+	require.NoError(t, json.Unmarshal([]byte(o.ok("attachments_upload", map[string]any{
+		testKeyItemID:        itemID,
+		testKeyFilename:      "original.pdf",
+		testKeyContentBase64: base64.StdEncoding.EncodeToString(file),
+	})), &created))
+	require.NotEmpty(t, created.Attachment.ID)
+	request := func(method string, entityID uuid.UUID) *httptest.ResponseRecorder {
+		t.Helper()
+		req := httptest.NewRequest(method, "/api/v1/entities/"+entityID.String()+"/attachments/"+created.Attachment.ID, nil)
+		req.Header.Set("Authorization", "Bearer "+tokens.Raw)
+		res := httptest.NewRecorder()
+		router.ServeHTTP(res, req)
+		return res
+	}
+	for _, id := range []uuid.UUID{uuid.Nil, unrelated} {
+		for _, method := range []string{http.MethodGet, http.MethodDelete} {
+			response := request(method, id)
+			require.Equal(t, http.StatusNotFound, response.Code, response.Body.String())
+		}
+	}
+	good := request(http.MethodGet, itemID)
+	require.Equal(t, http.StatusOK, good.Code, good.Body.String())
+	require.Equal(t, file, good.Body.Bytes())
+}
 
 const (
 	testMergeSourceID    = "sourceId"
@@ -127,6 +162,11 @@ func TestMCP_AttachmentsEndToEnd(t *testing.T) {
 		testKeyContentBase64: base64.StdEncoding.EncodeToString(pdfBytes),
 	})), &upPDF))
 	pdfID := upPDF["attachment"].(map[string]any)["id"].(string)
+
+	for _, tool := range []string{"attachments_get", "attachments_delete"} {
+		o.fails(tool, map[string]any{"id": pdfID, testKeyItemID: uuid.Nil}, "validation_error")
+		o.fails(tool, map[string]any{"id": pdfID, testKeyItemID: uuid.New()}, "not_found")
+	}
 
 	// List attachments (2 total: photo + receipt)
 	var listRes map[string]any
@@ -701,7 +741,7 @@ func TestMCP_AdditionalAttachmentTypes(t *testing.T) {
 func TestMCP_GarageSettingsKeepInventoryResponse(t *testing.T) {
 	o := newMCPOwner(t)
 	o.ok("items_create", map[string]any{"name": "Bicycle"})
-	query := map[string]any{"search": "Bicycle"}
+	query := map[string]any{"q": "Bicycle"}
 	before := o.ok("items_list", query)
 	var group struct {
 		Garage struct {
