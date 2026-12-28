@@ -1,0 +1,39 @@
+frontend/components/Tag/Chip.vue
+  s_63cfe4bc05be83::t_1e978f4f40afba 55,61-62,69,76-77,79-80
+backend/internal/core/services/service_catalog_test.go
+  s_63cfe4bc05be83::t_1e978f4f40afba 718,721-725
+backend/internal/data/repo/repo_catalog_draft_test.go
+  s_63cfe4bc05be83::t_bd9bb52d47f1da 1-14
+frontend/test/e2e/value.browser.spec.ts
+  s_63cfe4bc05be83::t_bd9bb52d47f1da 218-236
+frontend/pages/location/[id]/index/index.vue
+  s_63cfe4bc05be83::t_1e978f4f40afba 292
+frontend/pages/item/[id]/index.vue
+  s_63cfe4bc05be83::t_1e978f4f40afba 949
+backend/app/api/service_catalog_test.go
+  s_63cfe4bc05be83::t_4fa7b40ec7f4c7 77-78,91
+  s_63cfe4bc05be83::t_8112191828e99b 62-66,72
+  s_63cfe4bc05be83::t_fd0a24667ceabc 8-9,12,14-15,17,19,22,27-29,32-61,67-71,73-76,79,81-90,92-96,98,102-104,106
+  s_63cfe4bc05be83::t_fc8e1bed946c0e 30-31,80,97,99-101,105
+  s_63cfe4bc05be83::t_b1b51c1144598e 107
+frontend/pages/tag/[id].vue
+  s_63cfe4bc05be83::t_1e978f4f40afba 319
+frontend/pages/value.vue
+  s_63cfe4bc05be83::t_1e978f4f40afba 50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b0345af4ef8b4230f062136663afacef192296fb",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
