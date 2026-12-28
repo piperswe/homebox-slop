@@ -31,7 +31,7 @@
   let resetting = false;
   let dirty = false;
   let originalKinds: string[] = [];
-  let originalOperations = new Set<string>();
+  let originalSteps = new Map<string, ServicePackageStep>();
   function operationApplies(operation: ServiceOperation) {
     return (
       !operation.retired &&
@@ -118,9 +118,9 @@
     name.value = entry?.name ?? "";
     retired.value = entry?.retired ?? false;
     originalKinds = [...(entry?.kinds ?? [])];
-    originalOperations = new Set(entry?.steps.map(step => step.operation));
     kinds.value = [...originalKinds];
     steps.value = (entry?.steps ?? []).map(step => ({ ...step, id: crypto.randomUUID() }));
+    originalSteps = new Map(steps.value.map(step => [step.id, packageStep(step)]));
     requestKey.value = crypto.randomUUID();
     dirty = false;
     error.value = "";
@@ -163,17 +163,26 @@
     { deep: true, flush: "sync" }
   );
 
+  function packageStep({ operation, position, label, quantity, optional }: ServicePackageStep): ServicePackageStep {
+    return { operation, position, label, quantity, optional };
+  }
+
+  function isUnchanged(step: ServicePackageStep & { id: string }) {
+    const original = originalSteps.get(step.id);
+    return original && JSON.stringify(original) === JSON.stringify(packageStep(step));
+  }
+
   async function save() {
     if (!current.value || busy.value || !name.value.trim()) return;
     const kindsUnchanged =
       kinds.value.length === originalKinds.length && kinds.value.every(kind => originalKinds.includes(kind));
     if (
       !validSteps.value ||
-      steps.value.some(
-        step =>
-          !(kindsUnchanged && originalOperations.has(step.operation)) &&
-          !props.operations.some(operation => operation.key === step.operation && operationApplies(operation))
-      )
+      steps.value.some(step => {
+        const operation = props.operations.find(option => option.key === step.operation);
+        if (operation && operationApplies(operation)) return false;
+        return !(isUnchanged(step) && (!operation || operation.retired || kindsUnchanged));
+      })
     ) {
       error.value = t("service_log.invalid_package_steps");
       return;
@@ -188,13 +197,7 @@
         name: name.value,
         retired: retired.value,
         kinds: kinds.value,
-        steps: steps.value.map(({ operation, position, label, quantity, optional }) => ({
-          operation,
-          position,
-          label,
-          quantity,
-          optional,
-        })),
+        steps: steps.value.map(packageStep),
         expectedRevision: expectedRevision.value,
         requestKey: requestKey.value,
       });

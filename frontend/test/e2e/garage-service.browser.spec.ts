@@ -897,6 +897,61 @@ test.describe("legacy Maintenance east of UTC", () => {
   });
 });
 
+test("changes a package vehicle filter while retaining an unchanged retired step", async ({ page, request }) => {
+  const { session, headers } = await serviceSession(request);
+  const item = await serviceFixtureItem(request, headers, "Retired service package vehicle");
+  const garage = "/api/v1/garage";
+  const definition = {
+    key: "custom.original-package-check",
+    label: "Original workshop check",
+    component: "custom",
+    category: "custom",
+    action: "custom",
+    effect: "custom",
+  };
+  const operation = await request.post(garage + "/operations", {
+    headers,
+    data: { definition, requestKey: crypto.randomUUID() },
+  });
+  expect(operation.ok(), await operation.text()).toBeTruthy();
+  const original = await request.post(garage + "/service-packages", {
+    headers,
+    data: {
+      name: "Retired-step package",
+      steps: [{ operation: definition.key, quantity: 1 }],
+      requestKey: crypto.randomUUID(),
+    },
+  });
+  expect(original.ok(), await original.text()).toBeTruthy();
+  const pkg = await original.json();
+  const retire = await request.post(garage + "/operations", {
+    headers,
+    data: {
+      definition,
+      expectedRevision: (await operation.json()).revision,
+      retired: true,
+      requestKey: crypto.randomUUID(),
+    },
+  });
+  expect(retire.ok(), await retire.text()).toBeTruthy();
+
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${item.id}?tab=service`);
+  await page.getByRole("button", { name: "Providers, roles and operations", exact: true }).click();
+  await page.getByRole("button", { name: "Service packages", exact: true }).click();
+  await page.getByRole("combobox", { name: "Service package", exact: true }).selectOption(pkg.id);
+  await page.getByRole("checkbox", { name: "Automobile", exact: true }).check();
+  const save = page.waitForResponse(
+    response => response.url().endsWith(`${garage}/service-packages/${pkg.id}`) && response.request().method() === "PUT"
+  );
+  await page.getByRole("button", { name: "Save service package", exact: true }).click();
+  const updated = await save;
+  expect(updated.ok(), await updated.text()).toBeTruthy();
+  const result = await updated.json();
+  expect(result.kinds).toEqual(["automobile"]);
+  expect(result.steps).toEqual(pkg.steps);
+});
+
 test("finds Garage operations by alias and confirms package work alongside a receipt note", async ({
   page,
   request,
