@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -664,4 +665,52 @@ func TestMCPUserProfilePartialUpdateAndOpenRegistration(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "Changed profile", user.Name)
 	require.Equal(t, "changed-profile@example.invalid", user.Email)
+}
+
+func TestMCPGroupPatchAndInvitationBounds(t *testing.T) {
+	o := newMCPOwner(t)
+	update := func(args map[string]any) *httptest.ResponseRecorder {
+		return mcpPost(o.r, o.token, map[string]any{
+			keyJSONRPC: "2.0", "id": 1, keyMethod: "tools/call",
+			"params": map[string]any{"name": "group_update", "arguments": args},
+		})
+	}
+	start := make(chan struct{})
+	results := make(chan *httptest.ResponseRecorder, 2)
+	for _, args := range []map[string]any{{"name": "Concurrently renamed"}, {"currency": "EUR"}} {
+		go func() {
+			<-start
+			results <- update(args)
+		}()
+	}
+	close(start)
+	for range 2 {
+		response := <-results
+		require.Equal(t, 200, response.Code, response.Body.String())
+		require.NotContains(t, response.Body.String(), `"isError":true`)
+	}
+	ctx := t.Context()
+	group, err := o.a.repos.Groups.GroupByID(ctx, o.gid)
+	require.NoError(t, err)
+	require.Equal(t, "Concurrently renamed", group.Name)
+	require.Equal(t, "EUR", group.Currency)
+	o.ok("group_update", map[string]any{"name": nil, "currency": nil})
+	o.fails("group_create", map[string]any{"name": "   "}, "group name cannot be empty")
+	o.fails("group_update", map[string]any{"name": "   "}, "group name cannot be empty")
+	actual, err := o.a.repos.Groups.GroupByID(ctx, o.gid)
+	require.NoError(t, err)
+	require.Equal(t, group.Name, actual.Name)
+	require.Equal(t, group.Currency, actual.Currency)
+
+	for _, expiry := range []time.Time{time.Now().Add(-time.Hour), time.Now()} {
+		o.fails("group_invitations_create", map[string]any{"expiresAt": expiry.Format(time.RFC3339Nano)}, "expiration must be in the future")
+	}
+	invitations, err := o.a.repos.Groups.InvitationGetAll(ctx, o.gid)
+	require.NoError(t, err)
+	require.Empty(t, invitations)
+	o.ok("group_invitations_create", map[string]any{"expiresAt": time.Now().Add(48 * time.Hour).Format(time.RFC3339)})
+	o.ok("group_invitations_create", nil)
+	invitations, err = o.a.repos.Groups.InvitationGetAll(ctx, o.gid)
+	require.NoError(t, err)
+	require.Len(t, invitations, 2)
 }

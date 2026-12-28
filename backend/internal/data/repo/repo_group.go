@@ -400,7 +400,28 @@ func (r *GroupRepository) GroupCreate(ctx context.Context, name string, userID u
 	return r.groupMapper.Map(g), nil
 }
 
+// GroupSettingsPatch preserves settings whose fields are nil.
+type GroupSettingsPatch struct {
+	Name, Currency                 *string
+	ContactMessage, ContactDetails *string
+	CablesEnabled                  *bool
+	Garage                         *GarageSettingsUpdate
+}
+
+// AsPatch carries all required REST replacement fields into the shared write.
+func (data GroupUpdate) AsPatch() GroupSettingsPatch {
+	return GroupSettingsPatch{
+		Name: &data.Name, Currency: &data.Currency, ContactMessage: data.ContactMessage,
+		ContactDetails: data.ContactDetails, CablesEnabled: data.CablesEnabled, Garage: data.Garage,
+	}
+}
+
 func (r *GroupRepository) GroupUpdate(ctx context.Context, id uuid.UUID, data GroupUpdate) (Group, error) {
+	return r.PatchGroupSettings(ctx, id, data.AsPatch())
+}
+
+// PatchGroupSettings validates and writes changes under the collection storage lock.
+func (r *GroupRepository) PatchGroupSettings(ctx context.Context, id uuid.UUID, data GroupSettingsPatch) (Group, error) {
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return Group{}, err
@@ -415,8 +436,11 @@ func (r *GroupRepository) GroupUpdate(ctx context.Context, id uuid.UUID, data Gr
 	if err != nil {
 		return Group{}, err
 	}
-	currency := strings.ToLower(data.Currency)
-	q := tx.Group.UpdateOneID(id).SetName(data.Name).SetNillableCablesEnabled(data.CablesEnabled)
+	currency := current.Currency
+	if data.Currency != nil {
+		currency = strings.ToLower(*data.Currency)
+	}
+	q := tx.Group.UpdateOneID(id).SetNillableName(data.Name).SetNillableCablesEnabled(data.CablesEnabled)
 	if currency != current.Currency {
 		// Item-backed Garage transactions do not have the currency foreign key
 		// used by other priced records. Check under the same storage lock as

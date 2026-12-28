@@ -40,3 +40,13 @@ func timeArg(args map[string]any, key string, def time.Time) (time.Time, error) 
 	}
 	return t, nil
 }
+
+// A date-only upper bound includes the whole UTC day; timestamps stay exact.
+func inclusiveTimeArg(args map[string]any, key string) (time.Time, error) {
+	at, err := timeArg(args, key, time.Time{})
+	raw, _ := args[key].(string)
+	if err == nil && len(raw) == len(time.DateOnly) {
+		at = at.AddDate(0, 0, 1).Add(-time.Nanosecond)
+	}
+	return at, err
+}

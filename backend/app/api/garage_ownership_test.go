@@ -124,7 +124,14 @@ func TestGarageDocumentImportMCP(t *testing.T) {
 	}
 	o.ok("vehicles_profile_preview", map[string]any{"id": item, appointmentToolInput: profile})
 	o.ok("vehicles_profile_save", map[string]any{"id": item, appointmentToolInput: profile})
+	profile[testServiceRequestKey] = "  import-profile "
 	o.ok("vehicles_profile_save", map[string]any{"id": item, appointmentToolInput: profile})
+	profile["modelYear"] = 2018
+	o.fails("vehicles_profile_save", map[string]any{"id": item, appointmentToolInput: profile}, "conflict")
+	for _, invalid := range []string{"", "   ", "\u2003", "abc\x00def"} {
+		profile[testServiceRequestKey] = invalid
+		o.fails("vehicles_profile_save", map[string]any{"id": item, appointmentToolInput: profile}, "validation_error")
+	}
 
 	var upload struct {
 		Attachment struct {
@@ -170,6 +177,30 @@ func TestGarageDocumentImportMCP(t *testing.T) {
 		"jurisdiction": "TX", "effectiveOn": testDate,
 	}})
 	require.Contains(t, o.ok("vehicles_ownership_get", map[string]any{"id": item}), testDate)
+	checkGarageDocumentLinkRevision(t, o, item, id, read)
 	_, failed = o.callAs(o.token, "vehicles_documents_list", map[string]any{"id": uuid.New()})
 	require.True(t, failed)
+}
+
+func checkGarageDocumentLinkRevision(t *testing.T, o *mcpOwner, item, document uuid.UUID, read map[string]any) {
+	t.Helper()
+	claim := o.create("vehicles_provenance_save", map[string]any{"id": item, appointmentToolInput: map[string]any{
+		testServiceRequestKey: "document-provenance-fixture", testEnergyExpectedRevision: 0,
+		"kind": "previous_owner", "subject": "Claimed prior keeper", "source": "Archival notes",
+		"confidence": "reported", "precision": "unknown", "originality": "unknown",
+	}})
+	target := map[string]any{"kind": "provenance", "id": claim, testEnergyExpectedRevision: 0}
+	settings := map[string]any{testServiceRequestKey: "document-stale-link", "target": target}
+	args := map[string]any{"id": item, "recordId": document, appointmentToolInput: settings}
+	o.fails("vehicles_document_link", args, "conflict")
+	var page repo.GarageDocumentPage
+	require.NoError(t, json.Unmarshal([]byte(o.ok("vehicles_documents_list", read)), &page))
+	require.Empty(t, page.Documents[0].Links)
+	settings[testServiceRequestKey] = "document-current-link"
+	target[testEnergyExpectedRevision] = 1
+	link := o.create("vehicles_document_link", args)
+	require.Equal(t, link, o.create("vehicles_document_link", args))
+	require.NoError(t, json.Unmarshal([]byte(o.ok("vehicles_documents_list", read)), &page))
+	require.Len(t, page.Documents[0].Links, 1)
+	require.Equal(t, link, page.Documents[0].Links[0].ID)
 }

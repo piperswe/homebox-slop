@@ -153,7 +153,7 @@ func isMissingField(e repo.EntityOut, byID map[uuid.UUID]repo.EntityOut, field s
 	case "purchasefrom":
 		return strings.TrimSpace(e.PurchaseFrom) == ""
 	case "location":
-		return effectiveLocation(byID, e) == nil
+		return inventoryLocation(byID, e) == nil
 	case "tags":
 		return len(e.Tags) == 0
 	case keyNotes:
@@ -204,8 +204,18 @@ func buildEntityPathString(byID map[uuid.UUID]repo.EntityOut, e repo.EntityOut) 
 	return strings.Join(parts, " / ")
 }
 
+func inventoryLocation(byID map[uuid.UUID]repo.EntityOut, e repo.EntityOut) *repo.EntityOut {
+	if isLocationEntity(e) {
+		return &e
+	}
+	return effectiveLocation(byID, e)
+}
+
 func buildLocationPathString(byID map[uuid.UUID]repo.EntityOut, e repo.EntityOut) string {
-	loc := effectiveLocation(byID, e)
+	return formatLocationPath(byID, effectiveLocation(byID, e))
+}
+
+func formatLocationPath(byID map[uuid.UUID]repo.EntityOut, loc *repo.EntityOut) string {
 	if loc == nil {
 		return ""
 	}
@@ -281,6 +291,29 @@ func formatEntityView(e repo.EntityOut, byID map[uuid.UUID]repo.EntityOut, view 
 		}
 	}
 
+	return selectInventoryFields(base, selectFields)
+}
+
+// Query results describe effective placement, unlike batch entity responses
+// whose locationId is the stored override from the entity API.
+func formatInventoryQueryView(e repo.EntityOut, byID map[uuid.UUID]repo.EntityOut, view string, selectFields []string) map[string]any {
+	base := formatEntityView(e, byID, view, nil)
+	loc := inventoryLocation(byID, e)
+	base["locationPath"] = formatLocationPath(byID, loc)
+	base["locationName"] = labelNone
+	if loc != nil {
+		base[keyLocationID], base["locationName"] = loc.ID.String(), loc.Name
+		if view == "full" {
+			base["location"] = loc.EntitySummary
+		}
+	} else if view == "full" {
+		delete(base, keyLocationID)
+		delete(base, "location")
+	}
+	return selectInventoryFields(base, selectFields)
+}
+
+func selectInventoryFields(base map[string]any, selectFields []string) map[string]any {
 	if len(selectFields) > 0 {
 		filtered := make(map[string]any, len(selectFields))
 		for _, k := range selectFields {
@@ -413,7 +446,7 @@ func inventoryTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 				if err != nil {
 					return nil, NewStructuredError(errCodeValidation, err.Error())
 				}
-				updatedBefore, err := timeArg(args, "updatedBefore", time.Time{})
+				updatedBefore, err := inclusiveTimeArg(args, "updatedBefore")
 				if err != nil {
 					return nil, NewStructuredError(errCodeValidation, err.Error())
 				}
@@ -725,7 +758,7 @@ func inventoryTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 
 				items := make([]map[string]any, 0, len(slice))
 				for _, e := range slice {
-					items = append(items, formatEntityView(e, byID, view, selectFields))
+					items = append(items, formatInventoryQueryView(e, byID, view, selectFields))
 				}
 				hasMore := end < total
 				var nextCursor string
