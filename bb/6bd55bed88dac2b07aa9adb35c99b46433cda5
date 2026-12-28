@@ -1,0 +1,26 @@
+frontend/composables/use-barcode-detector.test.ts
+  s_63cfe4bc05be83::t_dd4db48e80db2c 3,82-96
+  s_63cfe4bc05be83::t_8c28f2de7f7da6 97-112
+frontend/components/Scanner/AROverlayCard.vue
+  s_63cfe4bc05be83::t_ffb7d0834a56c7 125-126,152-165,174,266
+frontend/composables/use-barcode-detector.ts
+  s_63cfe4bc05be83::t_d8e1a4a5c83bd7 160-179,183-184,201,219-222
+frontend/test/e2e/box-finder.browser.spec.ts
+  s_63cfe4bc05be83::t_5e292a1899d8eb 546-688
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bb6bd55bed88dac2b07aa9adb35c99b46433cda5",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
