@@ -753,6 +753,102 @@ test.describe("scanner camera", () => {
     // Keep the browser from routing PATCHes through a service worker before Playwright can intercept them.
     test.use({ serviceWorkers: "block" });
 
+    test("bulk move rejects an unverified type at lookup and immediately before writing", async ({ page }) => {
+      const types: Array<{ id: string; isLocation: boolean }> = await (
+        await page.request.get("/api/v1/entity-types", { headers: authHeaders })
+      ).json();
+      async function create(name: string, isLocation: boolean, parentId?: string) {
+        const response = await page.request.post("/api/v1/entities", {
+          headers: authHeaders,
+          data: {
+            name,
+            quantity: 1,
+            entityTypeId: types.find(type => type.isLocation === isLocation)!.id,
+            parentId,
+          },
+        });
+        expect(response.ok()).toBe(true);
+        return (await response.json()).id as string;
+      }
+      const targetName = `Verified target ${Date.now()}`;
+      const target = await create(targetName, true);
+      const source = await create("Source box", true);
+      const location = await create("Not a movable item", true, source);
+      const item = await create("Previously verified item", false, source);
+      const goodItem = await create("Verified item", false, source);
+      const patches: string[] = [];
+      page.on("request", request => {
+        if (request.method() === "PATCH" && request.url().includes("/api/v1/entities/")) patches.push(request.url());
+      });
+      await page.route(`**/api/v1/entities/${location}?*`, async route => {
+        if (route.request().method() !== "GET") return route.continue();
+        const response = await route.fetch();
+        const data = await response.json();
+        expect(data.entityType.isLocation).toBe(true);
+        delete data.entityType;
+        await route.fulfill({ response, json: data });
+      });
+      let itemLookups = 0;
+      await page.route(`**/api/v1/entities/${item}?*`, async route => {
+        if (route.request().method() !== "GET") return route.continue();
+        const response = await route.fetch();
+        const data = await response.json();
+        expect(data.entityType.isLocation).toBe(false);
+        if (++itemLookups > 1) delete data.entityType.isLocation;
+        await route.fulfill({ response, json: data });
+      });
+      await openScannerButton(page);
+      await scannerDialog(page).getByRole("button", { name: "Bulk Move" }).click();
+      const bulk = page.getByRole("dialog").filter({
+        has: page.getByRole("heading", { name: "Bulk Move", exact: true }),
+      });
+      await bulk.getByRole("combobox", { name: "Parent Location" }).click();
+      await page.getByRole("option", { name: targetName, exact: true }).click();
+      await expect(bulk.getByText(`Destination: ${targetName}`)).toBeVisible();
+      await bulk.getByRole("button", { name: "Start moving" }).click();
+      async function scan(id: string) {
+        const video = bulk.locator("video");
+        await video.scrollIntoViewIfNeeded();
+        await expectPlayingCamera(video);
+        const marker = await page.evaluate(
+          value => window.__hbCameraStub!.setBarcode(value),
+          await renderBarcode(`/item/${id}`)
+        );
+        await expectCameraFrame(video, marker);
+      }
+      await scan(location);
+      await expect(bulk.getByText("Could not verify this label with the server.")).toBeVisible({ timeout: 20_000 });
+      expect(patches).toHaveLength(0);
+      await expect(bulk.getByText("Items moved: 0")).toBeVisible();
+      await scan(item);
+      await expect(bulk.getByText("Could not move Previously verified item. Scan it again to retry.")).toBeVisible({
+        timeout: 20_000,
+      });
+      expect(itemLookups).toBeGreaterThanOrEqual(2);
+      expect(patches).toHaveLength(0);
+      await expect(bulk.getByText("Items moved: 0")).toBeVisible();
+      await scan(goodItem);
+      await expect(bulk.getByText("Items moved: 1")).toBeVisible({
+        timeout: 20_000,
+      });
+      expect(patches).toHaveLength(1);
+      expect(new URL(patches[0]!).pathname).toBe(`/api/v1/entities/${goodItem}`);
+      await bulk.getByRole("button", { name: "Done" }).click();
+      await expect(bulk).toBeHidden();
+      for (const [id, parent] of [
+        [location, source],
+        [item, source],
+        [goodItem, target],
+      ]) {
+        const entity = await (
+          await page.request.get(`/api/v1/entities/${id}`, {
+            headers: authHeaders,
+          })
+        ).json();
+        expect(entity.parent.id).toBe(parent);
+      }
+    });
+
     for (const method of ["scan", "Code 128", "select"] as const) {
       test(`bulk moves items after choosing a destination by ${method}`, async ({ page }) => {
         const types: Array<{ id: string; isLocation: boolean }> = await (

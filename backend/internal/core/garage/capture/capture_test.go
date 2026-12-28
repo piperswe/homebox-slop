@@ -21,7 +21,7 @@ import (
 )
 
 func TestCaptureSelectedPDFPages(t *testing.T) {
-	for _, binary := range []string{"pdfinfo", "pdftotext", "pdftoppm"} {
+	for _, binary := range []string{"pdfinfo", "pdftotext", "pdftoppm", "pdfimages"} {
 		if _, err := exec.LookPath(binary); err != nil {
 			t.Skip("install Poppler to verify PDF text and render processing")
 		}

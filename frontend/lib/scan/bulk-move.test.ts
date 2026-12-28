@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { UserClient } from "../api/user";
-import { bulkMoveLabel, resolveMoveLabel } from "./bulk-move";
+import { bulkMoveLabel, readMoveEntity, resolveMoveLabel, validMoveEntity } from "./bulk-move";
 
 const id = "a6de2c36-b2e3-452f-afa3-5acddd149135";
 const options = {
@@ -88,6 +88,55 @@ describe("bulk move labels", () => {
     await expect(resolveMoveLabel(api, read(`/homebox/item/${id}`), options)).rejects.toThrow(
       "Invalid inventory entity"
     );
+  });
+
+  it.each([undefined, null, {}, { isLocation: null }, { isLocation: "false" }, { isLocation: 0 }])(
+    "rejects an unverified entity type %j in both scan and pre-write lookups",
+    async entityType => {
+      const { api, getLive } = fixture();
+      const response = {
+        data: {
+          id,
+          name: "Unknown",
+          archived: false,
+          assetId: "000-012",
+          entityType,
+        },
+      };
+      getLive.mockResolvedValue(response);
+      await expect(resolveMoveLabel(api, read(`/homebox/item/${id}`), options)).rejects.toThrow(
+        "Invalid inventory entity"
+      );
+      await expect(resolveMoveLabel(api, read("12"), options)).rejects.toThrow("Invalid inventory entity");
+      await expect(readMoveEntity(api, id)).rejects.toThrow("Invalid inventory entity");
+      expect(validMoveEntity(response.data as unknown as Awaited<ReturnType<typeof readMoveEntity>>, false)).toBe(
+        false
+      );
+      expect(validMoveEntity(response.data as unknown as Awaited<ReturnType<typeof readMoveEntity>>, true)).toBe(false);
+    }
+  );
+
+  it("accepts an explicit item role and rejects an archived item", async () => {
+    const { api, getLive } = fixture();
+    const data = {
+      id,
+      name: "Cable",
+      archived: false,
+      assetId: "000-012",
+      entityType: { isLocation: false },
+    };
+    getLive.mockResolvedValue({ data });
+    await expect(resolveMoveLabel(api, read(`/homebox/location/${id}`), options)).resolves.toEqual({ entity: data });
+    await expect(resolveMoveLabel(api, read("12"), options)).resolves.toEqual({
+      entity: data,
+    });
+    await expect(resolveMoveLabel(api, read("12"), { ...options, destination: true })).resolves.toEqual({
+      reason: "invalid",
+    });
+    getLive.mockResolvedValue({ data: { ...data, archived: true } });
+    await expect(resolveMoveLabel(api, read("12"), options)).resolves.toEqual({
+      reason: "invalid",
+    });
   });
 
   it.each(["000-0070", "000-0081", "000-042%"])(
