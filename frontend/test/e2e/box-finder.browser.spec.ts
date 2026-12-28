@@ -393,7 +393,8 @@ test("an item's actual location wins over legacy Box Code fields", async ({ page
   expect(response.ok()).toBe(true);
   const { id } = await response.json();
 
-  await page.goto(`/box-finder?item=${id}`);
+  await page.goto(`/box-finder?item=${id}&pick=0.5`);
+  await expect(page.getByRole("button", { name: locationName })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("box-finder-target")).toContainText(locationName);
   await expect(page.getByTestId("box-finder-status")).toContainText("Pan the camera", { timeout: 15_000 });
   await show(page, code);
@@ -411,7 +412,8 @@ test("a dismissed target picker can be opened again", async ({ page }) => {
 
   await page.goto("/box-finder");
   await expect(page.getByRole("heading", { name: "What are you looking for?" })).toBeVisible();
-  await page.getByRole("button", { name: "Close" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "What are you looking for?" })).toBeHidden();
   await page.getByRole("button", { name: "Choose target" }).click();
   await expect(page.getByRole("heading", { name: "What are you looking for?" })).toBeVisible();
 });
@@ -424,4 +426,107 @@ test("an item that cannot be loaded does not claim to be scanning for it", async
   await expect(page.getByRole("alert")).toContainText("Could not load the target.");
   await expect(page.getByRole("alert")).not.toContainText("still matches");
   await expect(page.getByTestId("box-finder-status")).toHaveText("");
+});
+
+test("rejects an invalid URL and accepts a canonical asset submitted by the picker", async ({ page }) => {
+  await page.addInitScript(installCamera);
+  await login(page);
+  await page.route("**/api/v1/assets/123?*", route => route.fulfill({ json: { items: [] } }));
+  await page.goto("/box-finder?asset=000-000");
+  const heading = page.getByRole("heading", { name: "What are you looking for?" });
+  await expect(heading).toBeVisible();
+  await expect(page.getByTestId("box-finder-target")).toHaveCount(0);
+  await page.getByRole("textbox", { name: /asset/i }).fill("000-123");
+  await page.getByRole("button", { name: "Find", exact: true }).click();
+  await expect(page).toHaveURL(/asset=123$/);
+  await expect(page.getByTestId("box-finder-status")).toContainText("Scanning for the label text");
+  await show(page, "000-123");
+  await expect(page.getByTestId("box-finder-status")).toContainText("Found", { timeout: 15_000 });
+  await expect(page.getByRole("button", { name: /contents/i })).toHaveCount(0);
+  await expect(page.getByText("Nothing is recorded in this container.")).toHaveCount(0);
+});
+
+test("matches a failed location lookup by ID and never presents unknown contents", async ({ page }) => {
+  await page.addInitScript(installCamera);
+  const headers = await login(page);
+  const { locationId } = await inventory(page, headers);
+  await page.route(`**/api/v1/entities/${locationId}`, route => route.fulfill({ status: 500 }));
+  await page.goto(`/box-finder?location=${locationId}`);
+  await expect(page.getByRole("alert")).toContainText("Could not load the target");
+  await expect(page.getByTestId("box-finder-target")).toContainText(locationId);
+  await show(page, `${new URL(page.url()).origin}/location/${locationId}`);
+  await expect(page.getByTestId("box-finder-status")).toContainText(`Found ${locationId}`, { timeout: 15_000 });
+  await expect(page.getByRole("alert")).toContainText("Could not load the target");
+  await expect(page.getByRole("button", { name: /contents/i })).toHaveCount(0);
+  await expect(page.getByText("Nothing is recorded in this container.")).toHaveCount(0);
+});
+
+test("shows actual empty contents for an uppercase location ID and closes from header focus", async ({ page }) => {
+  await page.addInitScript(installCamera);
+  const headers = await login(page);
+  const types = await (await page.request.get("/api/v1/entity-types", { headers })).json();
+  const response = await page.request.post("/api/v1/entities", {
+    headers,
+    data: {
+      name: "Empty Finder shelf",
+      description: "",
+      quantity: 1,
+      entityTypeId: types.find((type: { isLocation: boolean }) => type.isLocation).id,
+    },
+  });
+  expect(response.ok()).toBe(true);
+  const { id } = await response.json();
+  await page.goto(`/box-finder?location=${id.toUpperCase()}`);
+  await expect(page.getByTestId("box-finder-target")).toContainText("Empty Finder shelf");
+  await expect(page.getByTestId("box-finder-status")).toContainText("Pan the camera");
+  await show(page, `${new URL(page.url()).origin}/location/${id}`);
+  const empty = page.getByText("Nothing is recorded in this container.");
+  await expect(empty).toBeVisible({ timeout: 15_000 });
+  const back = page.getByRole("button", { name: "Back", exact: true });
+  await back.focus();
+  await expect(back).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(empty).toBeHidden();
+});
+
+test("a stale lookup cannot resolve or clear a newer target lookup", async ({ page }) => {
+  await page.addInitScript(installCamera);
+  const headers = await login(page);
+  const first = await inventory(page, headers);
+  const second = await inventory(page, headers);
+  const firstStarted = Promise.withResolvers<void>();
+  const secondStarted = Promise.withResolvers<void>();
+  const firstRelease = Promise.withResolvers<void>();
+  const secondRelease = Promise.withResolvers<void>();
+  await page.route(`**/api/v1/entities/${first.locationId}`, async route => {
+    firstStarted.resolve();
+    await firstRelease.promise;
+    await route.continue();
+  });
+  await page.route(`**/api/v1/entities/${second.locationId}`, async route => {
+    secondStarted.resolve();
+    await secondRelease.promise;
+    await route.continue();
+  });
+  try {
+    await page.goto(`/box-finder?location=${first.locationId}`);
+    await firstStarted.promise;
+    await page.getByRole("button", { name: "Change", exact: true }).click();
+    await page.getByRole("textbox", { name: /asset/i }).fill(second.locationName);
+    await page.getByRole("button", { name: second.locationName }).click();
+    await secondStarted.promise;
+
+    const completed = page.waitForResponse(response => response.url().endsWith(`/api/v1/entities/${first.locationId}`));
+    firstRelease.resolve();
+    await (await completed).finished();
+    await expect(page.getByTestId("box-finder-status")).toContainText("Looking up the target");
+    await expect(page.getByTestId("box-finder-target")).not.toContainText(first.locationName);
+
+    secondRelease.resolve();
+    await expect(page.getByTestId("box-finder-target")).toContainText(second.locationName);
+    await expect(page.getByTestId("box-finder-status")).toContainText("Pan the camera");
+  } finally {
+    firstRelease.resolve();
+    secondRelease.resolve();
+  }
 });

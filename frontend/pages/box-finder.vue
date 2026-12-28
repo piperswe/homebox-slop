@@ -65,7 +65,7 @@
           {{ status }}
         </p>
         <div class="flex flex-wrap items-center justify-center gap-2">
-          <Button v-if="resolved && matched" size="sm" @click="toggle('match')">
+          <Button v-if="inventoryMatch && matched" size="sm" @click="toggle('match')">
             {{ t("box_finder.match.show") }}
           </Button>
           <Button v-if="camera.canSwitch.value" variant="outline" size="sm" @click="camera.switchCamera()">
@@ -89,7 +89,6 @@
       v-if="panel"
       class="absolute inset-x-0 bottom-0 z-40 flex max-h-[70dvh] flex-col gap-3 rounded-t-xl border-t bg-background p-4 text-foreground shadow-lg"
       :aria-label="panelTitle"
-      @keydown.esc="panel = null"
     >
       <div class="flex items-center gap-2">
         <h2 class="min-w-0 grow truncate text-base font-semibold">
@@ -108,7 +107,11 @@
         :has-torch="camera.hasTorch.value"
         @test="feedback.test"
       />
-      <BoxFinderMatchPanel v-else-if="resolved" :containers="resolved.containers" :contents="resolved.contents" />
+      <BoxFinderMatchPanel
+        v-else-if="inventoryMatch"
+        :containers="inventoryMatch.containers"
+        :contents="inventoryMatch.contents"
+      />
     </section>
   </div>
 </template>
@@ -156,6 +159,8 @@
   /** Null while the target is being looked up, so no label is judged early. */
   const resolved = shallowRef<ResolvedTarget | null>(null);
   const failed = ref(false);
+  const pending = ref(false);
+  const inventoryMatch = computed(() => (!failed.value && !resolved.value?.notFound ? resolved.value : null));
   const matched = ref(false);
   const checked = ref(0);
   const tracker = new SightingTracker();
@@ -174,7 +179,7 @@
     if (event === "match") {
       matched.value = true;
       // Do not pull the settings or the picker out from under the user.
-      if (!panel.value) panel.value = "match";
+      if (!panel.value && inventoryMatch.value) panel.value = "match";
       feedback.match();
     } else if (event === "other") {
       feedback.other();
@@ -197,8 +202,13 @@
       if (entity.error || children.error) throw new Error("item lookup failed");
       return originOptions(entity.data, children.data.items.length > 0);
     }
-    if (param("location")) return [{ type: "entity", id: param("location") }];
-    if (param("asset")) return [{ type: "asset", assetId: param("asset") }];
+    const location = param("location");
+    if (location) return [{ type: "entity", id: location.toLowerCase() }];
+    const asset = param("asset");
+    if (asset) {
+      const digits = /^[1-9]\d*$/.test(asset) ? asset : assetIdFromInput(asset);
+      return digits && Number.isSafeInteger(Number(digits)) ? [{ type: "asset", assetId: digits }] : [];
+    }
     // Old links with a numeric code may still resolve as native asset IDs.
     if (param("code") && assetIdFromInput(param("code"))) return [{ type: "asset", assetId: param("code") }];
     return [];
@@ -213,6 +223,7 @@
     targetRef.value = null;
     options.value = [];
     failed.value = false;
+    pending.value = true;
     matched.value = false;
     checked.value = 0;
     panel.value = null;
@@ -221,7 +232,8 @@
     try {
       const refs = await refsFromQuery();
       if (mine !== generation) return;
-      picked.value = Math.min(Math.max(Number(param("pick")) || 0, 0), Math.max(refs.length - 1, 0));
+      const index = Number(param("pick"));
+      picked.value = Number.isSafeInteger(index) ? Math.min(Math.max(index, 0), Math.max(refs.length - 1, 0)) : 0;
       options.value = refs;
       ref = refs[picked.value];
       if (!ref) {
@@ -244,6 +256,8 @@
           notFound: false,
         };
       }
+    } finally {
+      if (mine === generation) pending.value = false;
     }
   }
 
@@ -251,8 +265,8 @@
 
   function label(ref: TargetRef): string {
     if (ref.type === "asset") return t("box_finder.target.asset", { id: ref.assetId });
-    const container = resolved.value?.containers.find(c => c.id === ref.id);
-    return ref.name ?? container?.name ?? "…";
+    const container = resolved.value?.containers.find(c => c.id.toLowerCase() === ref.id.toLowerCase());
+    return ref.name ?? container?.name ?? ref.id;
   }
 
   const targetLabel = computed(() => (targetRef.value ? label(targetRef.value) : ""));
@@ -262,8 +276,8 @@
     if (!camera.isScanning.value) return "";
     // Nothing is being matched, and the error above says why.
     if (failed.value && !resolved.value) return "";
-    if (!targetRef.value) return param("item") ? t("box_finder.status.looking_up") : t("box_finder.status.no_target");
-    if (!resolved.value) return t("box_finder.status.looking_up");
+    if (pending.value) return t("box_finder.status.looking_up");
+    if (!resolved.value) return t("box_finder.status.no_target");
     if (matched.value) return t("box_finder.status.found", { target: targetLabel.value });
     if (resolved.value.notFound) return t("box_finder.status.not_in_inventory");
     return t("box_finder.status.scanning", { count: checked.value });
@@ -293,7 +307,21 @@
     else void navigateTo("/home");
   }
 
-  useEventListener(window, "keydown", () => feedback.unlockAudio());
+  const overlayEscapes = new WeakSet<KeyboardEvent>();
+  useEventListener(
+    window,
+    "keydown",
+    event => {
+      if (event.key === "Escape" && document.querySelector('[data-dismissable-layer]:not([data-state="closed"])')) {
+        overlayEscapes.add(event);
+      }
+    },
+    { capture: true }
+  );
+  useEventListener(window, "keydown", event => {
+    feedback.unlockAudio();
+    if (event.key === "Escape" && !event.defaultPrevented && !overlayEscapes.has(event)) panel.value = null;
+  });
 
   onMounted(() => {
     feedback.unlockAudio();
