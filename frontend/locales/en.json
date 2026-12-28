@@ -925,6 +925,7 @@
                     "select": "Select",
                     "image": "Add image",
                     "image_too_large": "Image must be under {max}",
+                    "image_type_unsupported": "Choose a PNG, JPEG, or GIF image.",
                     "image_failed": "Could not add image",
                     "rectangle": "Rectangle",
                     "line": "Line",
@@ -1060,6 +1061,7 @@
     "diagnostics": {
         "back": "Back to HomeBox",
         "copied": "Copied",
+        "report_generation_failed": "Could not generate the report.",
         "copy_manually": "Copying is not available here. Select and copy this text:",
         "copy_report": "Copy diagnostic report",
         "fail": "Fail",
@@ -1294,6 +1296,7 @@
             "missing": "Unknown · {properties}",
             "last_test": "Last test · {date}",
             "no_evidence": "No evidence recorded",
+            "conditions": "Conditions",
             "observations": "{count, plural, one {# observation} other {# observations}}",
             "matched": "Matched",
             "pages": "Cable pages",

@@ -85,7 +85,7 @@ func readServiceEvidence(ctx context.Context, db *ent.Client, p serviceParent) (
 
 func serviceOperationForLine(ctx context.Context, db *ent.Client, gid uuid.UUID, in ServiceLineInput, old []*ent.ServiceLine) (garage.OperationDefinition, *uuid.UUID, string, error) {
 	for _, line := range old {
-		if line.OperationKey == in.OperationKey && line.OperationRevision == in.OperationRevision {
+		if in.LineID != nil && line.ID == *in.LineID && line.OperationKey == in.OperationKey && line.OperationRevision == in.OperationRevision {
 			def, err := decodeServiceDefinition(line.Definition)
 			return def, line.CustomRevisionID, line.Definition, err
 		}
@@ -107,7 +107,7 @@ func serviceOperationForLine(ctx context.Context, db *ent.Client, gid uuid.UUID,
 	return def, &rev.ID, rev.Definition, err
 }
 
-func checkServiceRole(ctx context.Context, db *ent.Client, itemID uuid.UUID, def garage.OperationDefinition, roleID *uuid.UUID, old []*ent.ServiceLine) error {
+func checkServiceRole(ctx context.Context, db *ent.Client, itemID uuid.UUID, def garage.OperationDefinition, roleID, lineID *uuid.UUID, old []*ent.ServiceLine) error {
 	if roleID == nil {
 		return nil
 	}
@@ -115,7 +115,9 @@ func checkServiceRole(ctx context.Context, db *ent.Client, itemID uuid.UUID, def
 	if err != nil {
 		return err
 	}
-	wasUsed := slices.ContainsFunc(old, func(v *ent.ServiceLine) bool { return v.RoleID != nil && *v.RoleID == role.ID })
+	wasUsed := lineID != nil && slices.ContainsFunc(old, func(v *ent.ServiceLine) bool {
+		return v.ID == *lineID && v.RoleID != nil && *v.RoleID == role.ID
+	})
 	if role.Retired && !wasUsed {
 		return fmt.Errorf("%w: select an active component role", garage.ErrServiceInput)
 	}
@@ -231,7 +233,7 @@ func (w *lineWriter) write(order int, line ServiceLineInput) error {
 	if err := def.ValidateAnswers(line.Answers); err != nil {
 		return err
 	}
-	if err := checkServiceRole(w.ctx, w.tx.Client(), w.itemID, def, line.RoleID, w.old); err != nil {
+	if err := checkServiceRole(w.ctx, w.tx.Client(), w.itemID, def, line.RoleID, line.LineID, w.old); err != nil {
 		return err
 	}
 	if !garage.ServiceText(line.Notes, 1500, false) {
@@ -262,7 +264,7 @@ func (w *lineWriter) write(order int, line ServiceLineInput) error {
 		}
 		rawDef = string(raw)
 	}
-	rawAnswers, err := json.Marshal(line.Answers)
+	rawAnswers, err := json.Marshal(serviceAnswers(line.Answers))
 	if err != nil {
 		return err
 	}
@@ -275,7 +277,7 @@ func (w *lineWriter) write(order int, line ServiceLineInput) error {
 }
 
 func (w *lineWriter) update(order int, line ServiceLineInput, amount *int64) error {
-	raw, err := json.Marshal(line.Answers)
+	raw, err := json.Marshal(serviceAnswers(line.Answers))
 	if err != nil {
 		return err
 	}
@@ -328,10 +330,17 @@ func mapServiceLines(rows []*ent.ServiceLine) ([]ServiceLineView, error) {
 		}
 		out = append(out, ServiceLineView{ID: row.ID, Order: row.LineOrder, Definition: def, LineKind: serviceLineKind(row.OperationKey), RelatedLineID: row.RelatedLineID, ServiceLineInput: ServiceLineInput{
 			OperationKey: row.OperationKey, OperationRevision: row.OperationRevision, RoleID: row.RoleID,
-			Answers: answers, FollowUp: row.FollowUp, Notes: row.Notes,
+			Answers: serviceAnswers(answers), FollowUp: row.FollowUp, Notes: row.Notes,
 			ServiceBreakdown: garage.ServiceBreakdown{AmountMinor: row.AmountMinor, PartsMinor: row.PartsMinor,
 				LaborMinor: row.LaborMinor, DiscountMinor: row.DiscountMinor},
 		}})
 	}
 	return out, nil
+}
+
+func serviceAnswers(answers map[string]garage.ServiceAnswer) map[string]garage.ServiceAnswer {
+	if answers == nil {
+		return map[string]garage.ServiceAnswer{}
+	}
+	return answers
 }

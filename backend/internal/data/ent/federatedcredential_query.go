@@ -229,6 +229,8 @@ func (_q *FederatedCredentialQuery) AllX(ctx context.Context) []*FederatedCreden
 
 // IDs executes the query and returns a list of FederatedCredential IDs.
 func (_q *FederatedCredentialQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
+	_q = _q.Clone()
+	_q.ctx.Fields = nil
 	if _q.ctx.Unique == nil && _q.path != nil {
 		_q.Unique(true)
 	}
@@ -478,10 +480,12 @@ func (_q *FederatedCredentialQuery) loadUser(ctx context.Context, query *UserQue
 }
 func (_q *FederatedCredentialQuery) loadTokens(ctx context.Context, query *FederatedTokenQuery, nodes []*FederatedCredential, init func(*FederatedCredential), assign func(*FederatedCredential, *FederatedToken)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*FederatedCredential)
+	nodeids := make(map[uuid.UUID][]*FederatedCredential)
 	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
+		if len(nodeids[nodes[i].ID]) == 0 {
+			fks = append(fks, nodes[i].ID)
+		}
+		nodeids[nodes[i].ID] = append(nodeids[nodes[i].ID], nodes[i])
 		if init != nil {
 			init(nodes[i])
 		}
@@ -498,11 +502,13 @@ func (_q *FederatedCredentialQuery) loadTokens(ctx context.Context, query *Feder
 	}
 	for _, n := range neighbors {
 		fk := n.CredentialID
-		node, ok := nodeids[fk]
+		parents, ok := nodeids[fk]
 		if !ok {
 			return fmt.Errorf(`unexpected referenced foreign-key "credential_id" returned %v for node %v`, fk, n.ID)
 		}
-		assign(node, n)
+		for _, parent := range parents {
+			assign(parent, n)
+		}
 	}
 	return nil
 }
@@ -572,6 +578,9 @@ func (_q *FederatedCredentialQuery) sqlQuery(ctx context.Context) *sql.Selector 
 		selector.Select(selector.Columns(columns...)...)
 	}
 	if _q.ctx.Unique != nil && *_q.ctx.Unique {
+		selector.Distinct()
+	}
+	if _q.ctx.Unique == nil && _q.path != nil {
 		selector.Distinct()
 	}
 	for _, p := range _q.predicates {
@@ -674,6 +683,9 @@ func (_s *FederatedCredentialSelect) sqlScan(ctx context.Context, root *Federate
 	}
 	rows := &sql.Rows{}
 	query, args := selector.Query()
+	if err := selector.Err(); err != nil {
+		return err
+	}
 	if err := _s.driver.Query(ctx, query, args, rows); err != nil {
 		return err
 	}

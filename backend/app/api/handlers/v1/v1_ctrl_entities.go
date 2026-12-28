@@ -20,6 +20,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/samber/lo"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
@@ -44,6 +45,23 @@ func recordCtrlSpanError(span trace.Span, err error) {
 
 func startEntityCtrlSpan(ctx context.Context, name string, attrs ...attribute.KeyValue) (context.Context, trace.Span) {
 	return entityCtrlTracer().Start(ctx, name, trace.WithAttributes(attrs...))
+}
+
+func applyAssetSearch(method string, query *repo.EntityQuery) error {
+	raw, marked := strings.CutPrefix(query.Search, "#")
+	if method == http.MethodPost || !marked {
+		return nil
+	}
+	id, ok := repo.ParseAssetID(raw)
+	if !ok {
+		return nil
+	}
+	if id.Nil() {
+		return validate.NewRequestError(errors.New("asset ID must be positive"), http.StatusBadRequest)
+	}
+	query.Search = ""
+	query.AssetID = id
+	return nil
 }
 
 // HandleEntitiesGetAll godoc
@@ -113,23 +131,13 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 		v.FilterChildren = queryBool(params.Get("filterChildren"))
 		v.Insured = queryOptionalBool(params.Get("insured"))
 
-		if strings.HasPrefix(v.Search, "#") {
-			aidStr := strings.TrimPrefix(v.Search, "#")
-
-			aid, ok := repo.ParseAssetID(aidStr)
-			if ok {
-				v.Search = ""
-				v.AssetID = aid
-			}
-		}
-
 		return v
 	}
 
 	return func(w http.ResponseWriter, r *http.Request) error {
 		query := extractQuery(r)
-		if query.Search == "" && query.AssetID == 0 && strings.HasPrefix(r.URL.Query().Get("q"), "#") {
-			return validate.NewRequestError(errors.New("asset ID must be positive"), http.StatusBadRequest)
+		if err := applyAssetSearch(r.Method, &query); err != nil {
+			return err
 		}
 		if r.Method == http.MethodPost {
 			if !ctrl.repo.Entities.ImageSearchEnabled() {
@@ -252,6 +260,7 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 //	@Produce	json
 //	@Param		id	path		string	true	"Entity ID"
 //	@Success	200	{object}	[]repo.EntityPath
+//	@Failure	404	{object}	validate.ErrorResponse
 //	@Router		/v1/entities/{id}/path [GET]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleEntityFullPath() errchain.HandlerFunc {
@@ -266,6 +275,9 @@ func (ctrl *V1Controller) HandleEntityFullPath() errchain.HandlerFunc {
 		if err != nil {
 			recordCtrlSpanError(span, err)
 			return out, err
+		}
+		if len(out) == 0 {
+			return nil, validate.NewRequestError(errors.New("entity unavailable"), http.StatusNotFound)
 		}
 		span.SetAttributes(attribute.Int("path.depth", len(out)))
 		return out, nil
@@ -622,7 +634,10 @@ func (ctrl *V1Controller) HandleEntitiesImport() errchain.HandlerFunc {
 			parseSpan.End()
 			recordCtrlSpanError(span, err)
 			log.Err(err).Msg("failed to get file from form")
-			return validate.NewRequestError(err, http.StatusInternalServerError)
+			if errors.Is(err, http.ErrMissingFile) {
+				return validate.NewRequestError(err, http.StatusBadRequest)
+			}
+			return err
 		}
 		parseSpan.End()
 		defer func() { _ = file.Close() }()
@@ -637,7 +652,10 @@ func (ctrl *V1Controller) HandleEntitiesImport() errchain.HandlerFunc {
 			if conflict := inventoryConflict(err); conflict != nil {
 				return conflict
 			}
-			return validate.NewRequestError(err, http.StatusInternalServerError)
+			if errors.Is(err, reporting.ErrInvalidCSV) {
+				return validate.NewRequestError(err, http.StatusBadRequest)
+			}
+			return err
 		}
 		span.SetAttributes(attribute.Int("rows.imported.count", count))
 

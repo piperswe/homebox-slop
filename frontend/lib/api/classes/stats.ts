@@ -60,9 +60,10 @@ export class StatsAPI extends BaseAPI {
     });
   }
 
-  searchIndex() {
+  searchIndex(tenant?: string | null) {
     return this.http.get<SearchIndexProgress>({
       url: route("/groups/statistics/search-index"),
+      headers: tenant ? { "X-Tenant": tenant } : undefined,
     });
   }
 

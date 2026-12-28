@@ -25,22 +25,24 @@ export class SightingTracker {
 
   observe(codes: Sighting[], now: number): "match" | "other" | null {
     let newMatch = false;
-    let newOther = false;
+    const newOthers: string[] = [];
 
     for (const code of codes) {
       const key = code.isMatch ? "match" : `other:${code.value}`;
       const seen = this.lastSeen.get(key);
       const isNew = seen === undefined || now - seen >= this.forgetAfterMs;
-      this.lastSeen.set(key, now);
-
-      if (!code.isMatch) this.others.add(code.value);
-      if (!isNew) continue;
-      if (code.isMatch) newMatch = true;
-      else newOther = true;
+      if (code.isMatch || !isNew) this.lastSeen.set(key, now);
+      if (code.isMatch) {
+        newMatch ||= isNew;
+      } else {
+        this.others.add(code.value);
+        if (isNew) newOthers.push(key);
+      }
     }
 
     if (newMatch) return "match";
-    if (newOther && now - this.lastTick >= this.minTickGapMs) {
+    if (newOthers.length && now - this.lastTick >= this.minTickGapMs) {
+      for (const key of newOthers) this.lastSeen.set(key, now);
       this.lastTick = now;
       return "other";
     }

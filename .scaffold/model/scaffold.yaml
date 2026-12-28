@@ -29,5 +29,5 @@ inject:
     at: // $scaffold_edge
     template: |
       {{- if .Scaffold.by_group -}}
-      owned("{{ lower .Scaffold.model }}s", {{ .Scaffold.model }}.Type),
+      owned("{{ snakecase .Scaffold.model }}s", {{ .Scaffold.model }}.Type),
       {{- end -}}

@@ -5071,14 +5071,9 @@ export interface ServiceVisitInput {
 
 export interface TagCreate {
   color: string;
-  /** @maxLength 1000 */
   description: string;
-  /** @maxLength 255 */
   icon: string;
-  /**
-   * @minLength 1
-   * @maxLength 255
-   */
+  /** @minLength 1 */
   name: string;
   parentId?: string | null;
 }
@@ -5121,17 +5116,12 @@ export interface TagSummary {
 
 export interface TagUpdate {
   color: string;
-  /** @maxLength 1000 */
   description: string;
-  /** @maxLength 255 */
   icon: string;
   id: string;
   /** IsVehicle is left unchanged when nil. */
   isVehicle?: boolean | null;
-  /**
-   * @minLength 1
-   * @maxLength 255
-   */
+  /** @minLength 1 */
   name: string;
   parentId?: string | null;
 }
@@ -5846,7 +5836,6 @@ export interface CreateRequest {
 }
 
 export interface EntityTemplateCreateItemRequest {
-  /** @maxLength 1000 */
   description: string;
   /**
    * EntityTypeID is the entity type selected by the user. When set it takes
@@ -5855,14 +5844,9 @@ export interface EntityTemplateCreateItemRequest {
   entityTypeId: string;
   fields?: EntityFieldData[] | null;
   locationId?: string | null;
-  /** @maxLength 255 */
   manufacturer?: string | null;
-  /** @maxLength 255 */
   modelNumber?: string | null;
-  /**
-   * @minLength 1
-   * @maxLength 255
-   */
+  /** @minLength 1 */
   name: string;
   parentId: string;
   quantity: number;

@@ -54,8 +54,10 @@ func validateRestoredEnergy(row *ent.GarageEnergyEvent, gid uuid.UUID) error {
 		return ErrGarageIdentity
 	}
 	local, err := time.Parse(time.DateOnly+" 15:04", row.LocalDate+" "+row.LocalTime)
-	if err != nil || !garage.ValidServiceDay(row.LocalDate) || row.OccurredAt.Year() < 1800 ||
-		row.OccurredAt.Nanosecond() != 0 || local.Sub(row.OccurredAt).Abs() >= 24*time.Hour ||
+	civilOffset := local.Sub(row.OccurredAt.UTC().Truncate(time.Minute))
+	if err != nil || local.Format(time.DateOnly+" 15:04") != row.LocalDate+" "+row.LocalTime ||
+		!garage.ValidServiceDay(row.LocalDate) || row.OccurredAt.Year() < 1800 ||
+		row.OccurredAt.Nanosecond() != 0 || (civilOffset < -12*time.Hour || civilOffset > 14*time.Hour) ||
 		!garage.EnergyStream(row.Stream).Valid() || row.Revision < 1 {
 		return garage.ErrEnergyInput
 	}
@@ -65,7 +67,7 @@ func validateRestoredEnergy(row *ent.GarageEnergyEvent, gid uuid.UUID) error {
 		}
 		return nil
 	}
-	if !garage.ServiceText(row.Station, 160, false) {
+	if !garage.ServiceText(strings.TrimSpace(row.Station), 160, false) {
 		return garage.ErrEnergyInput
 	}
 	if _, err := energyMeasurementView(row).Normalize(); err != nil {

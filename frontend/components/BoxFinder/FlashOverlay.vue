@@ -1,6 +1,7 @@
 <template>
   <div
     v-if="kind"
+    :key="sequence"
     class="pointer-events-none absolute inset-0 z-30"
     :class="kind === 'match' ? 'box-finder-match' : 'box-finder-other'"
     data-testid="box-finder-flash"
@@ -12,6 +13,7 @@
 <script setup lang="ts">
   defineProps<{
     kind: "match" | "other" | null;
+    sequence: number;
   }>();
 </script>
 

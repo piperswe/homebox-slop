@@ -501,6 +501,7 @@
         </div>
         <IssueEvidencePicker
           v-model="task.evidence"
+          :record-key="task.requestKey"
           :group-id="group"
           :item-id="item"
           :attachments="attachments"

@@ -1,6 +1,7 @@
 package v1
 
 import (
+	"math"
 	"net/http"
 	"strconv"
 
@@ -30,22 +31,20 @@ func (ctrl *V1Controller) HandleAssetGet() errchain.HandlerFunc {
 		if !ok {
 			return server.JSON(w, http.StatusBadRequest, "Invalid asset ID")
 		}
-		var err error
-		pageParam := r.URL.Query().Get("page")
-		var page int64 = -1
-		if pageParam != "" {
-			page, err = strconv.ParseInt(pageParam, 10, 32)
-			if err != nil {
-				return server.JSON(w, http.StatusBadRequest, "Invalid page number")
+		query := r.URL.Query()
+		page, pageSize := int64(-1), int64(-1)
+		if query.Has("page") || query.Has("pageSize") {
+			var pageErr, sizeErr error
+			page, pageErr = strconv.ParseInt(query.Get("page"), 10, 32)
+			pageSize, sizeErr = strconv.ParseInt(query.Get("pageSize"), 10, 32)
+			if pageErr != nil || sizeErr != nil ||
+				(page < 1 && (page != -1 || pageSize != -1)) ||
+				(pageSize != -1 && (pageSize < 1 || (page-1)*pageSize > math.MaxInt32)) {
+				return server.JSON(w, http.StatusBadRequest, "Invalid page or page size")
 			}
-		}
-
-		pageSizeParam := r.URL.Query().Get("pageSize")
-		var pageSize int64 = -1
-		if pageSizeParam != "" {
-			pageSize, err = strconv.ParseInt(pageSizeParam, 10, 32)
-			if err != nil {
-				return server.JSON(w, http.StatusBadRequest, "Invalid page size")
+			// An explicitly unbounded page size always returns the whole result.
+			if pageSize == -1 {
+				page = -1
 			}
 		}
 

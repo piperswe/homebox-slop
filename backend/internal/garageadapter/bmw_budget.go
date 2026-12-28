@@ -53,7 +53,15 @@ func openBMWBudget(ctx context.Context, dir string) (*BMWBudget, error) {
 	if closeErr := file.Close(); err != nil || closeErr != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o077 != 0 {
 		return nil, ErrBMWBudget
 	}
-	dsn := url.URL{Scheme: "file", Path: filepath.ToSlash(file.Name()), RawQuery: "_txlock=immediate&_pragma=busy_timeout(5000)&_pragma=synchronous(FULL)"}
+	filename, err := filepath.Abs(file.Name())
+	if err != nil {
+		return nil, ErrBMWBudget
+	}
+	sqlitePath := filepath.ToSlash(filename)
+	if !strings.HasPrefix(sqlitePath, "/") {
+		sqlitePath = "/" + sqlitePath
+	}
+	dsn := url.URL{Scheme: "file", Path: sqlitePath, RawQuery: "_txlock=immediate&_pragma=busy_timeout(5000)&_pragma=synchronous(FULL)"}
 	db, err := sql.Open("sqlite", dsn.String())
 	if err != nil {
 		return nil, ErrBMWBudget
@@ -103,11 +111,13 @@ func (b *BMWBudget) reserve(ctx context.Context, now time.Time) error {
 
 func (b *BMWBudget) throttle(ctx context.Context, retryAfter string, now time.Time) error {
 	until := bmwRetryAt(retryAfter, now)
-	if _, err := b.db.ExecContext(ctx, `INSERT INTO bmw_backoff (id, until_at) VALUES (1, ?)
-ON CONFLICT(id) DO UPDATE SET until_at = MAX(bmw_backoff.until_at, excluded.until_at)`, until.UnixNano()); err != nil {
+	var stored int64
+	if err := b.db.QueryRowContext(ctx, `INSERT INTO bmw_backoff (id, until_at) VALUES (1, ?)
+ON CONFLICT(id) DO UPDATE SET until_at = MAX(bmw_backoff.until_at, excluded.until_at)
+RETURNING until_at`, until.UnixNano()).Scan(&stored); err != nil {
 		return fmt.Errorf("provider throttled the request: %w", ErrBMWBudget)
 	}
-	return &BMWThrottle{RetryAt: until}
+	return &BMWThrottle{RetryAt: time.Unix(0, stored)}
 }
 
 func bmwRetryAt(retryAfter string, now time.Time) time.Time {

@@ -1,4 +1,4 @@
-import { ref, shallowRef, onMounted } from "vue";
+import { computed, ref, shallowRef, onBeforeUnmount, onMounted } from "vue";
 import {
   App,
   applyDocumentTheme,
@@ -16,7 +16,32 @@ export function useMcpApp<TResult = unknown>(appName: string) {
   const toolInput = ref<Record<string, unknown> | null>(null);
   const toolResult = ref<TResult | null>(null);
   const remotePending = ref(false);
-  const error = ref<string | null>(null);
+  const transportError = ref<string | null>(null);
+  const linkError = ref<string | null>(null);
+  const error = computed(() => transportError.value ?? linkError.value);
+  let owner: App | null = null;
+  let linkRequest = 0;
+
+  function reset() {
+    const instance = owner;
+    owner = null;
+    linkRequest++;
+    app.value = null;
+    connected.value = false;
+    remotePending.value = false;
+    return instance;
+  }
+
+  function close(instance: App | null) {
+    if (instance) void instance.close().catch(() => {});
+  }
+
+  function clearTransportError() {
+    transportError.value = null;
+  }
+
+  onBeforeUnmount(() => close(reset()));
+
   const config = ref<AppConfig>({
     readonly: true,
     webUrl: "",
@@ -40,74 +65,98 @@ export function useMcpApp<TResult = unknown>(appName: string) {
   }
 
   async function callTool<T = unknown>(name: string, args: Record<string, unknown> = {}): Promise<T> {
-    if (!app.value) {
-      throw new Error("MCP App is not connected");
-    }
-    const res = (await app.value.callServerTool({ name, arguments: args })) as CallToolResponse;
-    return requireResultData<T>(res, `Tool ${name}`);
+    const instance = app.value;
+    if (!instance) throw new Error("MCP App is not connected");
+    const res = (await instance.callServerTool({ name, arguments: args })) as CallToolResponse;
+    if (owner !== instance) throw new Error("MCP App disconnected");
+    const value = requireResultData<T>(res, `Tool ${name}`);
+    clearTransportError();
+    return value;
   }
 
   async function openLink(url: string) {
     if (!url) return;
+    const request = ++linkRequest;
     try {
       if (app.value) {
         const res = (await app.value.openLink({ url })) as { isError?: boolean } | undefined;
-        if (res?.isError) {
-          error.value = `Host refused to open link: ${url}`;
-        }
+        if (res?.isError) throw new Error(`Host refused to open link: ${url}`);
       } else {
         window.open(url, "_blank", "noopener,noreferrer");
       }
+      if (request === linkRequest) linkError.value = null;
     } catch (err) {
-      error.value = err instanceof Error ? err.message : String(err);
+      if (request === linkRequest) linkError.value = err instanceof Error ? err.message : String(err);
     }
   }
 
   onMounted(async () => {
+    const instance = new App({ name: appName, version: "1.0.0" });
+    owner = instance;
+    const current = () => owner === instance;
     try {
-      const instance = new App({ name: appName, version: "1.0.0" });
+      instance.onteardown = () => {
+        if (current()) {
+          const ended = reset();
+          // Let the SDK acknowledge the host before closing the transport.
+          setTimeout(() => close(ended), 0);
+        }
+        return {};
+      };
 
       instance.ontoolinput = params => {
+        if (!current()) return;
         remotePending.value = true;
-        error.value = null;
+        transportError.value = null;
         toolResult.value = null;
         toolInput.value = (params?.arguments ?? {}) as Record<string, unknown>;
       };
 
       instance.ontoolresult = params => {
+        if (!current()) return;
         try {
           toolResult.value = requireResultData<TResult>(params as CallToolResponse);
-          error.value = null;
+          transportError.value = null;
         } catch (err) {
           toolResult.value = null;
-          error.value = err instanceof Error ? err.message : String(err);
+          transportError.value = err instanceof Error ? err.message : String(err);
         } finally {
           remotePending.value = false;
         }
       };
 
       instance.onhostcontextchanged = ctx => {
+        if (!current()) return;
         applyHostContext(ctx);
       };
 
       instance.onerror = err => {
+        if (!current()) return;
         remotePending.value = false;
-        error.value = err instanceof Error ? err.message : String(err);
+        transportError.value = err instanceof Error ? err.message : String(err);
       };
 
       await instance.connect();
+      if (!current()) {
+        close(instance);
+        return;
+      }
       app.value = instance;
       connected.value = true;
 
       applyHostContext(instance.getHostContext?.());
 
       try {
-        config.value = await callTool<AppConfig>("app_config_get");
+        const result = await callTool<AppConfig>("app_config_get");
+        if (current()) config.value = result;
       } catch {
         // Keep safe defaults (readonly: true) if config tool is unavailable.
       }
     } catch (err) {
-      error.value = err instanceof Error ? err.message : String(err);
+      if (current()) {
+        close(reset());
+        transportError.value = err instanceof Error ? err.message : String(err);
+      }
     }
   });
 
@@ -119,6 +168,7 @@ export function useMcpApp<TResult = unknown>(appName: string) {
     toolResult,
     remotePending,
     error,
+    clearTransportError,
     callTool,
     openLink,
   };

@@ -15,9 +15,10 @@
   import LocationSelector from "~/components/Location/Selector.vue";
   import CableSelection from "~/components/Item/CableSelection.vue";
   import CableScan from "~/components/Item/CableScan.vue";
+  import CableObservations from "~/components/Item/CableObservations.vue";
   import CableFinder from "~/components/Item/CableFinder.vue";
   const { t } = useI18n();
-  const { optionLabel, propertyLabel, length, observation } = useCableDisplay();
+  const { optionLabel, propertyLabel, length } = useCableDisplay();
   definePageMeta({ middleware: ["auth"] });
   const { session } = useGarageContext();
   // Track the same collection used by the API headers, including same-tab switches.
@@ -638,16 +639,7 @@
           </p>
           <p v-if="row.lastTest">{{ $t("cables.ui.last_test", { date: fmtDate(row.lastTest) }) }}</p>
           <p v-if="!row.evidence.length">{{ $t("cables.ui.no_evidence") }}</p>
-          <details v-else>
-            <summary class="cable-disclosure">
-              {{ $t("cables.ui.observations", { count: row.evidence.length }) }}
-            </summary>
-            <p v-for="e in row.evidence" :key="e.id">
-              {{ row.match.assertions.includes(e.id) ? $t("cables.ui.matched") + " · " : ""
-              }}{{ observation(e, catalog?.properties) }} · {{ fmtDate(e.observedAt, "short", "datetime") }}
-              {{ e.conditions }}
-            </p>
-          </details>
+          <CableObservations v-else :row="row" :properties="catalog?.properties" />
         </article>
       </div>
       <nav

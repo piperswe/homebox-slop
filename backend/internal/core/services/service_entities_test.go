@@ -54,6 +54,30 @@ func TestEntityService_CsvImport_AssetIDIdempotent(t *testing.T) {
 	require.Equal(t, first.AssetID, second.AssetID, "re-import must not change the asset ID")
 }
 
+func TestCSVImportDistinguishesBlankAndZeroQuantity(t *testing.T) {
+	ctx := t.Context()
+	grp, err := tRepos.Groups.GroupCreate(ctx, "csv-quantity-"+fk.Str(4), uuid.Nil)
+	require.NoError(t, err)
+
+	_, err = tSvc.Entities.CsvImport(ctx, grp.ID, strings.NewReader(
+		"HB.import_ref,HB.name,HB.quantity\nimplicit,Blank,\nexplicit,Zero,0\n"))
+	require.NoError(t, err)
+	blank, err := tRepos.Entities.GetByRef(ctx, grp.ID, "implicit")
+	require.NoError(t, err)
+	require.InDelta(t, 1, blank.Quantity, 1e-9)
+	zero, err := tRepos.Entities.GetByRef(ctx, grp.ID, "explicit")
+	require.NoError(t, err)
+	require.Zero(t, zero.Quantity)
+
+	_, err = tSvc.Entities.CsvImport(ctx, grp.ID, strings.NewReader(
+		"HB.import_ref,HB.name,HB.quantity\nexplicit,Renamed,\n"))
+	require.NoError(t, err)
+	updated, err := tRepos.Entities.GetByRef(ctx, grp.ID, "explicit")
+	require.NoError(t, err)
+	require.Equal(t, "Renamed", updated.Name)
+	require.Zero(t, updated.Quantity)
+}
+
 // TestEntityService_CsvImport_AssetIDAutoIncrement guards the auto-increment
 // path that issue #1100's fix must preserve: genuinely new items imported in a
 // single file still receive distinct, sequential asset IDs.

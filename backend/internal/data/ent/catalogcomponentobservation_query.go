@@ -555,10 +555,12 @@ func (_q *CatalogComponentObservationQuery) loadAccountedLine(ctx context.Contex
 }
 func (_q *CatalogComponentObservationQuery) loadAccountedLines(ctx context.Context, query *CatalogObservationLineQuery, nodes []*CatalogComponentObservation, init func(*CatalogComponentObservation), assign func(*CatalogComponentObservation, *CatalogObservationLine)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*CatalogComponentObservation)
+	nodeids := make(map[uuid.UUID][]*CatalogComponentObservation)
 	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
+		if len(nodeids[nodes[i].ID]) == 0 {
+			fks = append(fks, nodes[i].ID)
+		}
+		nodeids[nodes[i].ID] = append(nodeids[nodes[i].ID], nodes[i])
 		if init != nil {
 			init(nodes[i])
 		}
@@ -575,11 +577,13 @@ func (_q *CatalogComponentObservationQuery) loadAccountedLines(ctx context.Conte
 	}
 	for _, n := range neighbors {
 		fk := n.ObservationID
-		node, ok := nodeids[fk]
+		parents, ok := nodeids[fk]
 		if !ok {
 			return fmt.Errorf(`unexpected referenced foreign-key "observation_id" returned %v for node %v`, fk, n.ID)
 		}
-		assign(node, n)
+		for _, parent := range parents {
+			assign(parent, n)
+		}
 	}
 	return nil
 }
@@ -754,6 +758,9 @@ func (_s *CatalogComponentObservationSelect) sqlScan(ctx context.Context, root *
 	}
 	rows := &sql.Rows{}
 	query, args := selector.Query()
+	if err := selector.Err(); err != nil {
+		return err
+	}
 	if err := _s.driver.Query(ctx, query, args, rows); err != nil {
 		return err
 	}

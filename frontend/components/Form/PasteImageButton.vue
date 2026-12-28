@@ -1,11 +1,19 @@
 <template>
-  <Button v-if="supported" type="button" variant="outline" data-testid="paste-image-button" @click.prevent="paste">
+  <Button
+    v-if="supported"
+    type="button"
+    variant="outline"
+    data-testid="paste-image-button"
+    :disabled="busy"
+    @click.prevent="paste"
+  >
     <MdiContentPaste class="mr-1 size-5" />
     {{ $t("global.paste_image") }}
   </Button>
 </template>
 
 <script setup lang="ts">
+  import { ref } from "vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import { Button } from "~/components/ui/button";
@@ -21,7 +29,11 @@
   // button rather than offer something that can only fail.
   const supported = canReadClipboardImages();
 
+  const busy = ref(false);
+
   async function paste() {
+    if (busy.value) return;
+    busy.value = true;
     let images: File[];
 
     try {
@@ -29,6 +41,8 @@
     } catch {
       toast.error(t("items.toast.clipboard_read_failed"));
       return;
+    } finally {
+      busy.value = false;
     }
 
     if (images.length === 0) {

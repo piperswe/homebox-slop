@@ -553,11 +553,12 @@ test("Cable Library restores exact filters and keeps declarations separate from 
   const testRun = await page.request.post(`/api/v1/entities/${id}/cable-tests`, {
     data: {
       method: "E-marker reader",
-      conditions: "bench",
+      conditions: "bench\nsecond line",
       observedAt: new Date().toISOString(),
       expectedRevision: 1,
       requestKey: crypto.randomUUID(),
       measurements: [
+        { source: "marker", property: "usb.pd", boolValue: true, status: "supported", outcome: "pass" },
         {
           source: "marker",
           property: "power.rating",
@@ -590,6 +591,16 @@ test("Cable Library restores exact filters and keeps declarations separate from 
   await page.reload();
   await expect(page.getByLabel("Maximum length")).toHaveValue("1999");
   await expect(item).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 850 });
+  const observations = page.locator("article details").filter({ hasText: "2 observations" });
+  await observations.locator("summary").click();
+  await expect(observations.getByRole("listitem")).toHaveCount(2);
+  const power = observations.getByRole("listitem").filter({ hasText: "Rated power" });
+  await expect(power.getByText("240 W")).toBeVisible();
+  await expect(power.getByText("Matched")).toBeVisible();
+  await expect(observations.getByText("bench second line")).toHaveText("bench second line");
+  expect(await observations.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 850 });
   await page.getByRole("combobox", { name: "Evidence", exact: true }).selectOption("verified");
   await page.getByRole("button", { name: "Search cables" }).click();
   await expect(page.getByText(/No cable matched/)).toBeVisible();

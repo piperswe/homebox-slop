@@ -57,6 +57,7 @@
   const { formats } = useBarcodeFormats();
 
   // Image picking: small raster logos only; the data URL is stored inside the template JSON.
+  const supportedImageTypes = ["image/png", "image/jpeg", "image/gif"];
   const MAX_IMAGE_BYTES = 512 * 1024;
   const fileInput = ref<HTMLInputElement | null>(null);
 
@@ -69,6 +70,10 @@
     const file = input.files?.[0];
     input.value = "";
     if (!file) return;
+    if (!supportedImageTypes.includes(file.type.toLowerCase())) {
+      toast.error(t("components.label_template.editor.tools.image_type_unsupported"));
+      return;
+    }
     if (file.size > MAX_IMAGE_BYTES) {
       toast.error(
         t("components.label_template.editor.tools.image_too_large", {
@@ -242,7 +247,7 @@
       <input
         ref="fileInput"
         type="file"
-        accept="image/png,image/jpeg,image/gif"
+        :accept="supportedImageTypes.join(',')"
         class="hidden"
         @change="onImagePicked"
       />

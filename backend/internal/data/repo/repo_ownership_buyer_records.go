@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"github.com/google/uuid"
@@ -42,7 +43,24 @@ func buyerProvenanceEntries(ctx context.Context, db *ent.Client, gid, itemID uui
 	return out, nil
 }
 
+func validateBuyerAttachmentIDs(ids []uuid.UUID) error {
+	if len(ids) > 25 {
+		return fmt.Errorf("%w: choose up to 25 attachments", garage.ErrOwnershipCost)
+	}
+	seen := make(map[uuid.UUID]struct{}, len(ids))
+	for _, id := range ids {
+		if _, exists := seen[id]; exists {
+			return fmt.Errorf("%w: attachment selection is invalid", garage.ErrOwnershipCost)
+		}
+		seen[id] = struct{}{}
+	}
+	return nil
+}
+
 func buyerHistoryOriginals(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, ids []uuid.UUID) ([]*ent.Attachment, error) {
+	if err := validateBuyerAttachmentIDs(ids); err != nil {
+		return nil, err
+	}
 	if len(ids) == 0 {
 		return nil, nil
 	}

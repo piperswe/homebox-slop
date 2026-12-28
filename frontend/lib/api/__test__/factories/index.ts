@@ -39,8 +39,9 @@ function user(): UserRegistration {
   };
 }
 
-function location(parentId: string | null = null): EntityCreate {
+function location(entityTypeId: string, parentId: string | null = null): EntityCreate {
   return {
+    entityTypeId,
     parentId,
     name: faker.location.city(),
     description: faker.lorem.sentence(),

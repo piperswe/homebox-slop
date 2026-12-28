@@ -1,13 +1,14 @@
-import type { Ref } from "vue";
+import { ref, type Ref } from "vue";
 
 type TreeState = Record<string, boolean>;
 
-const store: Record<string, Ref<TreeState>> = {};
+const store = new Map<string, Ref<TreeState>>();
 
 export function useTreeState(key: string): Ref<TreeState> {
-  if (!store[key]) {
-    store[key] = ref({});
+  let state = store.get(key);
+  if (!state) {
+    state = ref({});
+    store.set(key, state);
   }
-
-  return store[key];
+  return state;
 }

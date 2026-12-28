@@ -341,8 +341,12 @@ type discogsTrack struct {
 	SubTracks []discogsTrack `json:"sub_tracks"`
 }
 
-func lookupUPCItemDB(iEan string) ([]repo.BarcodeProduct, error) {
-	resp, err := barcodeHTTPClient.Get("https://api.upcitemdb.com/prod/trial/lookup?upc=" + url.QueryEscape(iEan))
+func lookupUPCItemDB(ctx context.Context, iEan string) ([]repo.BarcodeProduct, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.upcitemdb.com/prod/trial/lookup?upc="+url.QueryEscape(iEan), nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := barcodeHTTPClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -382,14 +386,15 @@ func lookupUPCItemDB(iEan string) ([]repo.BarcodeProduct, error) {
 	return res, nil
 }
 
-func lookupBarcodespider(tokenAPI string, iEan string) ([]repo.BarcodeProduct, error) {
-	if len(tokenAPI) == 0 {
+func lookupBarcodespider(ctx context.Context, tokenAPI string, iEan string) ([]repo.BarcodeProduct, error) {
+	tokenAPI = strings.TrimSpace(tokenAPI)
+	if tokenAPI == "" {
 		return nil, errors.New("no api token configured for barcodespider. " +
 			"Please define the api token in environment variable HBOX_BARCODE_TOKEN_BARCODESPIDER")
 	}
 
-	req, err := http.NewRequest(
-		"GET", "https://api.barcodespider.com/v1/lookup?upc="+url.QueryEscape(iEan), nil)
+	req, err := http.NewRequestWithContext(ctx,
+		http.MethodGet, "https://api.barcodespider.com/v1/lookup?upc="+url.QueryEscape(iEan), nil)
 
 	if err != nil {
 		return nil, err
@@ -406,6 +411,9 @@ func lookupBarcodespider(tokenAPI string, iEan string) ([]repo.BarcodeProduct, e
 		_ = resp.Body.Close()
 	}()
 
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, nil
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, &providerStatusError{provider: "barcodespider", status: resp.StatusCode}
 	}
@@ -414,6 +422,17 @@ func lookupBarcodespider(tokenAPI string, iEan string) ([]repo.BarcodeProduct, e
 	if err := decodeBarcodeResponse(resp.Body, &result); err != nil {
 		log.Error().Msg("Can not unmarshal JSON from barcodespider.com")
 		return nil, err
+	}
+
+	switch result.ItemResponse.Code {
+	case http.StatusNotFound:
+		return nil, nil
+	case 0, http.StatusOK:
+		if strings.TrimSpace(result.ItemAttributes.Title) == "" {
+			return nil, nil
+		}
+	default:
+		return nil, &providerStatusError{provider: "barcodespider", status: result.ItemResponse.Code}
 	}
 
 	var p repo.BarcodeProduct
@@ -747,9 +766,9 @@ func buildOpenFactsBarcodeProduct(sourceName string, iEan string, product openFa
 	return p, true
 }
 
-func lookupOpenFacts(contact string, source openFactsSource, iEan string) ([]repo.BarcodeProduct, error) {
-	req, err := http.NewRequest(
-		"GET", strings.TrimRight(source.BaseURL, "/")+"/api/v2/product/"+url.PathEscape(iEan)+".json", nil)
+func lookupOpenFacts(ctx context.Context, contact string, source openFactsSource, iEan string) ([]repo.BarcodeProduct, error) {
+	req, err := http.NewRequestWithContext(ctx,
+		http.MethodGet, strings.TrimRight(source.BaseURL, "/")+"/api/v2/product/"+url.PathEscape(iEan)+".json", nil)
 	if err != nil {
 		return nil, err
 	}
@@ -817,10 +836,15 @@ func fetchImageBase64(ctx context.Context, imageURL string) (string, error) {
 		return "", fmt.Errorf("non-image content type: %s", contentType)
 	}
 
-	limitedReader := io.LimitReader(res.Body, 8*1024*1024)
+	const maxImageBytes = 8 * 1024 * 1024
+	limitedReader := io.LimitReader(res.Body, maxImageBytes+1)
 	raw, err := io.ReadAll(limitedReader)
 	if err != nil {
 		return "", err
+	}
+
+	if len(raw) > maxImageBytes {
+		return "", errors.New("product image exceeds the size limit")
 	}
 
 	mimeType := http.DetectContentType(raw)
@@ -932,6 +956,8 @@ func (ctrl *V1Controller) HandleProductSearchFromBarcode(conf config.BarcodeAPIC
 		// prevent already available results from reaching the client.
 		allowSlowResponse(w, r)
 
+		spiderToken := strings.TrimSpace(conf.TokenBarcodespider)
+		discogsToken := strings.TrimSpace(conf.TokenDiscogs)
 		// www.ean-search.org/: not free
 
 		// Example code: dewalt 5035048748428
@@ -941,23 +967,23 @@ func (ctrl *V1Controller) HandleProductSearchFromBarcode(conf config.BarcodeAPIC
 		}
 		lookups := []lookup{{
 			name: "upcitemdb.com",
-			run:  func() ([]repo.BarcodeProduct, error) { return lookupUPCItemDB(q.EAN) },
+			run:  func() ([]repo.BarcodeProduct, error) { return lookupUPCItemDB(r.Context(), q.EAN) },
 		}}
 
-		if conf.TokenBarcodespider != "" {
+		if spiderToken != "" {
 			lookups = append(lookups, lookup{
 				name: "barcodespider.com",
 				run: func() ([]repo.BarcodeProduct, error) {
-					return lookupBarcodespider(conf.TokenBarcodespider, q.EAN)
+					return lookupBarcodespider(r.Context(), spiderToken, q.EAN)
 				},
 			})
 		}
 
-		if conf.TokenDiscogs != "" {
+		if discogsToken != "" {
 			lookups = append(lookups, lookup{
 				name: "discogs.com",
 				run: func() ([]repo.BarcodeProduct, error) {
-					return lookupDiscogs(r.Context(), conf.TokenDiscogs, q.EAN)
+					return lookupDiscogs(r.Context(), discogsToken, q.EAN)
 				},
 			})
 		}
@@ -966,7 +992,7 @@ func (ctrl *V1Controller) HandleProductSearchFromBarcode(conf config.BarcodeAPIC
 			lookups = append(lookups, lookup{
 				name: source.Name,
 				run: func() ([]repo.BarcodeProduct, error) {
-					return lookupOpenFacts(conf.OpenFoodFactsContact, source, q.EAN)
+					return lookupOpenFacts(r.Context(), conf.OpenFoodFactsContact, source, q.EAN)
 				},
 			})
 		}
@@ -975,8 +1001,8 @@ func (ctrl *V1Controller) HandleProductSearchFromBarcode(conf config.BarcodeAPIC
 		if r.URL.Query().Has("providers") {
 			requested := parseProviderList(q.Providers)
 			if slices.ContainsFunc(requested, func(name string) bool {
-				return (name == "barcodespider.com" && conf.TokenBarcodespider == "") ||
-					(name == "discogs.com" && conf.TokenDiscogs == "")
+				return (name == "barcodespider.com" && spiderToken == "") ||
+					(name == "discogs.com" && discogsToken == "")
 			}) {
 				failures = append(failures, lookupNotConfigured)
 			}
@@ -1001,6 +1027,9 @@ func (ctrl *V1Controller) HandleProductSearchFromBarcode(conf config.BarcodeAPIC
 			}()
 		}
 		wg.Wait()
+		if err := r.Context().Err(); err != nil {
+			return err
+		}
 
 		products := make([]repo.BarcodeProduct, 0, len(results))
 		for _, result := range results {

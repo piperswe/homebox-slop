@@ -63,7 +63,7 @@ func mapZerologLevel(level zerolog.Level) otellog.Severity {
 	case zerolog.FatalLevel:
 		return otellog.SeverityFatal
 	case zerolog.PanicLevel:
-		return otellog.SeverityError
+		return otellog.SeverityFatal4
 	default:
 		return otellog.SeverityInfo
 	}

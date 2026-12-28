@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
@@ -29,6 +30,19 @@ var (
 	ErrInvitationUsed          = errors.New("invitation used up")
 	ErrInvitationAlreadyMember = errors.New("user already a member of this group")
 )
+
+// PersonalCollectionName fits a user's name and suffix within the group schema's byte limit.
+func PersonalCollectionName(name string) string {
+	const suffix = "'s Home"
+	cut := 255 - len(suffix)
+	if len(name) > cut {
+		for cut > 0 && !utf8.RuneStart(name[cut]) {
+			cut--
+		}
+		name = name[:cut]
+	}
+	return name + suffix
+}
 
 type GroupRepository struct {
 	db               *ent.Client
@@ -754,7 +768,7 @@ func reassignDefaultGroups(ctx context.Context, tx *ent.Tx, leavingGroupID uuid.
 		}
 
 		if len(remaining) == 0 {
-			g, err := tx.Group.Create().SetName(fmt.Sprintf("%s's Home", u.Name)).Save(ctx)
+			g, err := tx.Group.Create().SetName(PersonalCollectionName(u.Name)).Save(ctx)
 			if err != nil {
 				return nil, err
 			}

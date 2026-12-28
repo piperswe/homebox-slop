@@ -13,6 +13,7 @@ export type MonitorOptions = {
   visible: () => boolean;
   /** Start out assuming the server is unreachable, as it was before a reload. */
   startUnreachable?: boolean;
+  onConfirmedOnline?: () => void;
   onChange: (status: ConnectivityStatus, previous: ConnectivityStatus) => void;
   now?: () => number;
 };
@@ -59,7 +60,9 @@ export function createMonitor(options: MonitorOptions) {
       lastProbe = now();
       let delay: number | undefined;
       if (ok) {
+        const wasOnline = status() === "online";
         apply("probe-ok");
+        if (wasOnline && status() === "online") options.onConfirmedOnline?.();
       } else if (uploads === 0) {
         // A large upload can fill a phone's uplink and starve the probe, so its
         // failures say nothing while one is running.

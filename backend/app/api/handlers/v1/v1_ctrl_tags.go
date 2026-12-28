@@ -1,14 +1,27 @@
 package v1
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/google/uuid"
 	"github.com/hay-kot/httpkit/errchain"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 	"github.com/sysadminsmedia/homebox/backend/internal/web/adapters"
 )
+
+func tagError(err error) error {
+	switch {
+	case errors.Is(err, repo.ErrTagNotFound), errors.Is(err, repo.ErrTagParentNotFound):
+		return validate.NewRequestError(err, http.StatusNotFound)
+	case errors.Is(err, repo.ErrTagCycle), errors.Is(err, repo.ErrTagMaxDepth):
+		return validate.NewRequestError(err, http.StatusConflict)
+	default:
+		return err
+	}
+}
 
 // HandleTagsGetAll godoc
 //
@@ -39,7 +52,8 @@ func (ctrl *V1Controller) HandleTagsGetAll() errchain.HandlerFunc {
 func (ctrl *V1Controller) HandleTagsCreate() errchain.HandlerFunc {
 	fn := func(r *http.Request, data repo.TagCreate) (repo.TagOut, error) {
 		auth := services.NewContext(r.Context())
-		return ctrl.repo.Tags.Create(auth, auth.GID, data)
+		out, err := ctrl.repo.Tags.Create(auth, auth.GID, data)
+		return out, tagError(err)
 	}
 
 	return adapters.Action(fn, http.StatusCreated)
@@ -96,7 +110,8 @@ func (ctrl *V1Controller) HandleTagUpdate() errchain.HandlerFunc {
 	fn := func(r *http.Request, ID uuid.UUID, data repo.TagUpdate) (repo.TagOut, error) {
 		auth := services.NewContext(r.Context())
 		data.ID = ID
-		return ctrl.repo.Tags.UpdateByGroup(auth, auth.GID, data)
+		out, err := ctrl.repo.Tags.UpdateByGroup(auth, auth.GID, data)
+		return out, tagError(err)
 	}
 
 	return adapters.ActionID("id", fn, http.StatusOK)

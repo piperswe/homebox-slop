@@ -4,6 +4,7 @@ package analytics
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -81,5 +82,8 @@ func Send(version, buildInfo string) error {
 			log.Error().Err(err).Msg("failed to close response body")
 		}
 	}()
+	if res.StatusCode < http.StatusOK || res.StatusCode >= http.StatusMultipleChoices {
+		return fmt.Errorf("analytics endpoint returned HTTP %d", res.StatusCode)
+	}
 	return nil
 }

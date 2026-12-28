@@ -72,8 +72,9 @@ func GeometricRegions(im image.Image) []Region {
 	var border [3]float64
 	count := 0.0
 	rgb := func(x, y int) [3]float64 {
-		r, g, b, _ := im.At(x, y).RGBA()
-		return [3]float64{float64(r) / 65535, float64(g) / 65535, float64(b) / 65535}
+		r, g, b, a := im.At(x, y).RGBA()
+		white := 1 - float64(a)/65535
+		return [3]float64{float64(r)/65535 + white, float64(g)/65535 + white, float64(b)/65535 + white}
 	}
 	for i := 0; i < 32; i++ {
 		x, y := b.Min.X+(2*i+1)*b.Dx()/64, b.Min.Y+(2*i+1)*b.Dy()/64

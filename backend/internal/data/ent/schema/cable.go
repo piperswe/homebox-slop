@@ -3,6 +3,7 @@ package schema
 import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -240,6 +241,12 @@ func (CableValue) Fields() []ent.Field {
 type CableStockMovement struct{ ent.Schema }
 
 func (CableStockMovement) Mixin() []ent.Mixin { return []ent.Mixin{mixins.BaseMixin{}} }
+func (CableStockMovement) Annotations() []schema.Annotation {
+	return []schema.Annotation{entsql.Checks(map[string]string{
+		"cable_stock_movements_sequence_no_check": "sequence_no > 0",
+	})}
+}
+
 func (CableStockMovement) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("group_id", uuid.UUID{}).Immutable(),

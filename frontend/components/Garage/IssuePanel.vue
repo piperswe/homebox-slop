@@ -52,6 +52,7 @@
   const requestKey = ref("");
   const openOnly = ref(true);
   let issueRead = 0;
+  let customerRead = 0;
   const activeStates = [
     GarageIssueState.IssueInvestigating,
     GarageIssueState.IssueMonitoring,
@@ -83,7 +84,6 @@
 
   async function readIssue(id: string, timeline?: IssueTimelineCursor | null, nextFollowup?: string | null) {
     const request = ++issueRead;
-    if (!nextFollowup) timelineLoadFailed.value = false;
     const result = await run(signal =>
       api.garage.issueDetail(
         group,
@@ -101,6 +101,11 @@
     if (!result) {
       if (timeline && error.value) timelineLoadFailed.value = true;
       return;
+    }
+    if (!nextFollowup) timelineLoadFailed.value = false;
+    if (!timeline && !nextFollowup) {
+      customerRead++;
+      customer.value = undefined;
     }
     detail.value = {
       ...result,
@@ -127,6 +132,8 @@
 
   async function select(id: string) {
     selection.value = id;
+    customerRead++;
+    timelineLoadFailed.value = false;
     detail.value = undefined;
     customer.value = undefined;
     closeEditor();
@@ -287,10 +294,11 @@
 
   async function previewCustomer(next?: IssueTimelineCursor | null) {
     const id = selection.value;
+    const read = ++customerRead;
     const result = await run(signal =>
       api.garage.customerIssue(group, item, id, next ? { cursor: next.id, beforeDate: String(next.date) } : {}, signal)
     );
-    if (result && selection.value === id)
+    if (result && selection.value === id && read === customerRead)
       customer.value = { ...result, events: [...(next ? (customer.value?.events ?? []) : []), ...result.events] };
   }
 </script>
@@ -565,6 +573,7 @@
         </div>
         <IssueEvidencePicker
           v-model="observation.evidence"
+          :record-key="observation.requestKey"
           :group-id="group"
           :item-id="item"
           :attachments="attachments"

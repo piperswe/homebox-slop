@@ -46,6 +46,8 @@ export function useQuickAddFields(
   );
   function setNumber(value: string | number) {
     quickAdd.configure({ nextNumber: parse(value) });
+    const next = config.value.nextNumber;
+    if (!Object.is(parse(number.value), next)) number.value = format(next);
   }
 
   return { location, number, setNumber };

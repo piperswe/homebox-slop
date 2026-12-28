@@ -158,11 +158,11 @@ func scheduleSource(today string, status garage.ServicePlanProgress) (Source, bo
 	switch {
 	case status.State == garage.ScheduleDue || status.State == garage.ScheduleOverdue:
 		source.Stage = Due
-	case status.State == garage.ScheduleDueSoon:
-		source.Stage = Approaching
 	case status.Usage != nil && status.Usage.ProjectedDueDate != "" && status.Usage.ProjectedDueDate <= today:
 		source.Stage = CheckReading
 		source.Day = ""
+	case status.State == garage.ScheduleDueSoon:
+		source.Stage = Approaching
 	default:
 		return Source{}, false
 	}

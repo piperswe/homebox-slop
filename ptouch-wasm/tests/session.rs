@@ -66,6 +66,15 @@ fn awaiting_status() -> Session {
     s
 }
 
+#[test]
+fn drain_is_bounded_even_with_continuous_data() {
+    let mut session = Session::new();
+    assert_eq!(session.connect(50.0), Action::Read { timeout_ms: 100 });
+    assert_eq!(session.data(&[1], 80.0), Action::Read { timeout_ms: 70 });
+    assert_eq!(session.data(&[1], 130.0), Action::Read { timeout_ms: 20 });
+    assert_eq!(failed(session.data(&[1], 150.0)).0, FailKind::Printer);
+}
+
 fn connected() -> Session {
     let mut s = awaiting_status();
     assert_eq!(s.data(&reply(), 200.0), Action::Connected { tape_mm: 12 });

@@ -2,6 +2,8 @@ package repo
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
@@ -12,6 +14,13 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
+)
+
+var (
+	ErrTagNotFound       = errors.New("tag not found or does not belong to group")
+	ErrTagParentNotFound = errors.New("parent tag not found or does not belong to this group")
+	ErrTagCycle          = errors.New("cycle detected")
+	ErrTagMaxDepth       = errors.New("max depth of 5 exceeded")
 )
 
 // TagRepository provides data access operations for tag entities.
@@ -27,11 +36,11 @@ type (
 	// Tags can optionally have a parent to form hierarchical structures
 	// with a maximum depth of 5 levels.
 	TagCreate struct {
-		Name        string    `json:"name"        validate:"required,min=1,max=255"`
+		Name        string    `json:"name"        validate:"required,min=1,max_bytes=255"`
 		ParentID    uuid.UUID `json:"parentId"    extensions:"x-nullable"`
-		Description string    `json:"description" validate:"max=1000"`
-		Color       string    `json:"color"`
-		Icon        string    `json:"icon"        validate:"max=255"`
+		Description string    `json:"description" validate:"max_bytes=1000"`
+		Color       string    `json:"color"       validate:"max_bytes=255"`
+		Icon        string    `json:"icon"        validate:"max_bytes=255"`
 	}
 
 	// TagUpdate represents the input data for updating an existing tag.
@@ -40,10 +49,10 @@ type (
 	TagUpdate struct {
 		ID          uuid.UUID `json:"id"`
 		ParentID    uuid.UUID `json:"parentId"    extensions:"x-nullable"`
-		Name        string    `json:"name"        validate:"required,min=1,max=255"`
-		Description string    `json:"description" validate:"max=1000"`
-		Color       string    `json:"color"`
-		Icon        string    `json:"icon"        validate:"max=255"`
+		Name        string    `json:"name"        validate:"required,min=1,max_bytes=255"`
+		Description string    `json:"description" validate:"max_bytes=1000"`
+		Color       string    `json:"color"       validate:"max_bytes=255"`
+		Icon        string    `json:"icon"        validate:"max_bytes=255"`
 		// IsVehicle is left unchanged when nil.
 		IsVehicle *bool `json:"isVehicle" extensions:"x-nullable"`
 	}
@@ -300,20 +309,14 @@ func (r *TagRepository) getSubtreeDepth(ctx context.Context, id uuid.UUID) (int,
 	// the query above calculates depth from root (1) downwards.
 	// The MAX(depth) will be the height of the tree rooted at 'id'.
 
-	rows, err := r.db.Sql().QueryContext(ctx, query, id)
-	if err != nil {
+	var maxDepth sql.NullInt64
+	if err := r.db.Sql().QueryRowContext(ctx, query, id).Scan(&maxDepth); err != nil {
 		return 0, err
 	}
-	defer func() { _ = rows.Close() }()
-
-	if rows.Next() {
-		var maxDepth int
-		if err := rows.Scan(&maxDepth); err != nil {
-			return 0, err
-		}
-		return maxDepth, nil
+	if !maxDepth.Valid {
+		return 0, ErrTagNotFound
 	}
-	return 0, nil
+	return int(maxDepth.Int64), nil
 }
 
 // checkDepth calculates how many levels deep the given parent tag is from the root.
@@ -337,21 +340,14 @@ func (r *TagRepository) checkDepth(ctx context.Context, parentID uuid.UUID) (int
 		)
 		SELECT MAX(depth) FROM tag_parents;
 	`
-	rows, err := r.db.Sql().QueryContext(ctx, query, parentID)
-	if err != nil {
+	var depth sql.NullInt64
+	if err := r.db.Sql().QueryRowContext(ctx, query, parentID).Scan(&depth); err != nil {
 		return 0, err
 	}
-	defer func() { _ = rows.Close() }()
-
-	if rows.Next() {
-		var depth int
-		if err := rows.Scan(&depth); err != nil {
-			return 0, err
-		}
-		return depth, nil
+	if !depth.Valid {
+		return 0, ErrTagParentNotFound
 	}
-
-	return 0, nil
+	return int(depth.Int64), nil
 }
 
 // checkCycle checks if setting movingID's parent to proposedParentID would create a cycle.
@@ -404,12 +400,12 @@ func (r *TagRepository) Create(ctx context.Context, groupID uuid.UUID, data TagC
 			Only(ctx)
 		if err != nil {
 			if ent.IsNotFound(err) {
-				return TagOut{}, fmt.Errorf("parent tag not found or does not belong to this group")
+				return TagOut{}, ErrTagParentNotFound
 			}
 			return TagOut{}, err
 		}
 		if parentTag.Edges.Group == nil || parentTag.Edges.Group.ID != groupID {
-			return TagOut{}, fmt.Errorf("parent tag not found or does not belong to this group")
+			return TagOut{}, ErrTagParentNotFound
 		}
 
 		parentDepth, err := r.checkDepth(ctx, data.ParentID)
@@ -418,7 +414,7 @@ func (r *TagRepository) Create(ctx context.Context, groupID uuid.UUID, data TagC
 		}
 		// New item has depth 1.
 		if parentDepth+1 > 5 {
-			return TagOut{}, fmt.Errorf("max depth of 5 exceeded")
+			return TagOut{}, ErrTagMaxDepth
 		}
 	}
 
@@ -453,6 +449,14 @@ func (r *TagRepository) update(ctx context.Context, groupID uuid.UUID, data TagU
 		panic("empty where not supported empty")
 	}
 
+	exists, err := r.db.Tag.Query().Where(where...).Exist(ctx)
+	if err != nil {
+		return 0, err
+	}
+	if !exists {
+		return 0, ErrTagNotFound
+	}
+
 	if data.ParentID != uuid.Nil {
 		// Verify parent tag belongs to the same group
 		parentTag, err := r.db.Tag.Query().
@@ -461,12 +465,12 @@ func (r *TagRepository) update(ctx context.Context, groupID uuid.UUID, data TagU
 			Only(ctx)
 		if err != nil {
 			if ent.IsNotFound(err) {
-				return 0, fmt.Errorf("parent tag not found or does not belong to this group")
+				return 0, ErrTagParentNotFound
 			}
 			return 0, err
 		}
 		if parentTag.Edges.Group == nil || parentTag.Edges.Group.ID != groupID {
-			return 0, fmt.Errorf("parent tag not found or does not belong to this group")
+			return 0, ErrTagParentNotFound
 		}
 
 		// 1. Check Cycle using CTE
@@ -475,7 +479,7 @@ func (r *TagRepository) update(ctx context.Context, groupID uuid.UUID, data TagU
 			return 0, err
 		}
 		if isCycle {
-			return 0, fmt.Errorf("cycle detected")
+			return 0, ErrTagCycle
 		}
 
 		// 2. Check Depth using CTEs
@@ -492,7 +496,7 @@ func (r *TagRepository) update(ctx context.Context, groupID uuid.UUID, data TagU
 		}
 
 		if parentDepth+mySubtreeDepth > 5 {
-			return 0, fmt.Errorf("max depth of 5 exceeded")
+			return 0, ErrTagMaxDepth
 		}
 	}
 
@@ -530,7 +534,7 @@ func (r *TagRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, data T
 	}
 
 	if affected == 0 {
-		return TagOut{}, fmt.Errorf("tag not found or does not belong to group")
+		return TagOut{}, ErrTagNotFound
 	}
 
 	r.publishMutationEvent(gid)

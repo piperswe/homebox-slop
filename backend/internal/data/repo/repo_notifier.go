@@ -154,6 +154,9 @@ func (r *NotifierRepository) Update(ctx context.Context, userID uuid.UUID, id uu
 }
 
 func (r *NotifierRepository) Delete(ctx context.Context, userID uuid.UUID, id uuid.UUID) error {
-	_, err := r.db.Notifier.Delete().Where(notifier.UserID(userID), notifier.ID(id)).Exec(ctx)
+	deleted, err := r.db.Notifier.Delete().Where(notifier.UserID(userID), notifier.ID(id)).Exec(ctx)
+	if err == nil && deleted == 0 {
+		return &ent.NotFoundError{}
+	}
 	return err
 }

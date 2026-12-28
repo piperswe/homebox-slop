@@ -514,7 +514,7 @@ func (c *config) options(opts ...Option) {
 	for _, opt := range opts {
 		opt(c)
 	}
-	if c.debug {
+	if c.debug && !isDebugDriver(c.driver) {
 		c.driver = dialect.Debug(c.driver, c.log)
 	}
 }
@@ -827,10 +827,11 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 //		Query().
 //		Count(ctx)
 func (c *Client) Debug() *Client {
-	if c.debug {
+	if c.debug || isDebugDriver(c.driver) {
 		return c
 	}
 	cfg := c.config
+	cfg.debug = true
 	cfg.driver = dialect.Debug(c.driver, c.log)
 	client := &Client{config: cfg}
 	client.init()

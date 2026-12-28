@@ -37,4 +37,9 @@
             return _node, &ValidationError{Name: "tokens", err: errors.New("federated tokens must retain their credential")}
         }
     {{- end }}
+    {{- if eq $.Name "CatalogComponentObservation" }}
+        if {{ $mutation }}.AccountedLinesCleared() || len({{ $mutation }}.AccountedLinesIDs()) > 0 || len({{ $mutation }}.RemovedAccountedLinesIDs()) > 0 {
+            return _node, &ValidationError{Name: "accounted_lines", err: errors.New("catalog observation lines cannot be reassigned")}
+        }
+    {{- end }}
 {{- end }}

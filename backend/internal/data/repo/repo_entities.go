@@ -1519,6 +1519,9 @@ func (r *EntityRepository) EnsureAssetIDs(ctx context.Context, gid uuid.UUID) (i
 	if err != nil {
 		return 0, err
 	}
+	if int64(len(ids)) > math.MaxInt64-int64(highest) {
+		return 0, errors.New("no asset IDs remain")
+	}
 	for _, id := range ids {
 		highest++
 		if err := tx.Entity.UpdateOneID(id).SetAssetID(int64(highest)).Exec(ctx); err != nil {
@@ -1527,6 +1530,9 @@ func (r *EntityRepository) EnsureAssetIDs(ctx context.Context, gid uuid.UUID) (i
 	}
 	if err := tx.Commit(); err != nil {
 		return 0, err
+	}
+	if len(ids) > 0 {
+		r.publishMutationEvent(gid)
 	}
 	return len(ids), nil
 }
@@ -3066,6 +3072,9 @@ func (r *EntityRepository) ZeroOutTimeFields(ctx context.Context, gid uuid.UUID)
 
 	updateSpan.SetAttributes(attribute.Int("entities.updated.count", updated))
 	span.SetAttributes(attribute.Int("entities.updated.count", updated))
+	if updated > 0 {
+		r.publishMutationEvent(gid)
+	}
 	return updated, nil
 }
 
@@ -3101,6 +3110,9 @@ func (r *EntityRepository) SetPrimaryPhotos(ctx context.Context, gid uuid.UUID) 
 		return 0, err
 	}
 	span.SetAttributes(attribute.Int("entities.updated.count", updated))
+	if updated > 0 {
+		r.publishMutationEvent(gid)
+	}
 	return updated, nil
 }
 
@@ -3827,20 +3839,21 @@ func (r *EntityRepository) PathForEntity(ctx context.Context, gid, entityID uuid
 	defer span.End()
 
 	query := `WITH RECURSIVE entity_path AS (
-		SELECT id, name, entity_children
-		FROM entities
-		WHERE id = $1
-		AND group_entities = $2
+		SELECT e.id, e.name, e.entity_children, et.is_location
+		FROM entities e
+		LEFT JOIN entity_types et ON et.id = e.entity_type_entities AND et.group_entity_types = $2
+		WHERE e.id = $1 AND e.group_entities = $2
 
 		UNION ALL
 
-		SELECT e.id, e.name, e.entity_children
+		SELECT e.id, e.name, e.entity_children, et.is_location
 		FROM entities e
 		JOIN entity_path ep ON e.id = ep.entity_children
+		LEFT JOIN entity_types et ON et.id = e.entity_type_entities AND et.group_entity_types = $2
 		WHERE e.group_entities = $2
 	  )
 
-	  SELECT id, name
+	  SELECT id, name, COALESCE(is_location, FALSE)
 	  FROM entity_path`
 
 	queryCtx, querySpan := entityTracer().Start(ctx, "repo.EntityRepository.PathForEntity.query")
@@ -3857,12 +3870,16 @@ func (r *EntityRepository) PathForEntity(ctx context.Context, gid, entityID uuid
 
 	for rows.Next() {
 		var entry EntityPath
-		entry.Type = EntityPathTypeLocation
-		if err := rows.Scan(&entry.ID, &entry.Name); err != nil {
+		var isLocation bool
+		if err := rows.Scan(&entry.ID, &entry.Name, &isLocation); err != nil {
 			recordSpanError(querySpan, err)
 			querySpan.End()
 			recordSpanError(span, err)
 			return nil, err
+		}
+		entry.Type = EntityPathTypeItem
+		if isLocation {
+			entry.Type = EntityPathTypeLocation
 		}
 		path = append(path, entry)
 	}

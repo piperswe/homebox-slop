@@ -756,6 +756,11 @@ func (ctrl *V1Controller) HandleLabelTemplatesPrint() errchain.HandlerFunc {
 
 			itemData, err := ctrl.buildEntityData(r.Context(), auth.GID, printItem.ID, ctrl.appURL(r))
 			if err != nil {
+				if err := r.Context().Err(); err != nil {
+					return server.JSON(w, http.StatusOK, LabelTemplatePrintResponse{
+						Success: false, Message: fmt.Sprintf("Print stopped after %d labels: %v", labelsPrinted, err), LabelCount: labelsPrinted,
+					})
+				}
 				log.Warn().Err(err).Str("itemID", printItem.ID.String()).Msg("failed to fetch item for printing")
 				labelsSkipped++
 				continue
@@ -767,6 +772,11 @@ func (ctrl *V1Controller) HandleLabelTemplatesPrint() errchain.HandlerFunc {
 				Template: templateData,
 			})
 			if err != nil {
+				if err := r.Context().Err(); err != nil {
+					return server.JSON(w, http.StatusOK, LabelTemplatePrintResponse{
+						Success: false, Message: fmt.Sprintf("Print stopped after %d labels: %v", labelsPrinted, err), LabelCount: labelsPrinted,
+					})
+				}
 				log.Warn().Err(err).Str("itemID", printItem.ID.String()).Str("itemName", itemData.Name).Msg("failed to render label for printing")
 				labelsSkipped++
 				continue
@@ -1178,6 +1188,11 @@ func (ctrl *V1Controller) HandleLabelTemplatesPrintLocations() errchain.HandlerF
 
 			locationData, err := ctrl.buildEntityData(r.Context(), auth.GID, printLoc.ID, ctrl.appURL(r))
 			if err != nil {
+				if err := r.Context().Err(); err != nil {
+					return server.JSON(w, http.StatusOK, LabelTemplatePrintResponse{
+						Success: false, Message: fmt.Sprintf("Print stopped after %d labels: %v", labelsPrinted, err), LabelCount: labelsPrinted,
+					})
+				}
 				log.Warn().Err(err).Str("locationID", printLoc.ID.String()).Msg("failed to fetch location for printing")
 				labelsSkipped++
 				continue
@@ -1189,6 +1204,11 @@ func (ctrl *V1Controller) HandleLabelTemplatesPrintLocations() errchain.HandlerF
 				Template: templateData,
 			})
 			if err != nil {
+				if err := r.Context().Err(); err != nil {
+					return server.JSON(w, http.StatusOK, LabelTemplatePrintResponse{
+						Success: false, Message: fmt.Sprintf("Print stopped after %d labels: %v", labelsPrinted, err), LabelCount: labelsPrinted,
+					})
+				}
 				log.Warn().Err(err).Str("locationID", printLoc.ID.String()).Str("locationName", locationData.Name).Msg("failed to render location label for printing")
 				labelsSkipped++
 				continue
