@@ -11,17 +11,42 @@ export function dataURLtoFile(dataURL: string, fileName: string) {
   if (separator < 0 || !metadata) throw new Error("Invalid image data URL");
   const [, mime, parameters] = metadata;
   const payload = dataURL.slice(separator + 1);
-  const encoder = new TextEncoder();
-  const parts = payload.split(/(%[0-9a-f]{2})/i);
-  const bytes = parts.flatMap((part, index) => {
-    if (index % 2 === 1) return [Number.parseInt(part.slice(1), 16)];
-    if (part.includes("%")) throw new Error("Invalid data URL escape");
-    return Array.from(encoder.encode(part));
-  });
-  const data = /(?:^|;)base64(?:;|$)/i.test(parameters ?? "")
-    ? Uint8Array.from(atob(new TextDecoder().decode(Uint8Array.from(bytes))), character => character.charCodeAt(0))
-    : Uint8Array.from(bytes);
+  const base64 = /(?:^|;)base64(?:;|$)/i.test(parameters ?? "");
+  const data = base64 ? decodeBase64Photo(payload) : decodeEscapedPhoto(payload);
   return new File([data], fileName, { type: mime });
+}
+
+function decodeBase64Photo(payload: string) {
+  const binary = atob(payload.includes("%") ? decodeURIComponent(payload) : payload);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+function decodeEscapedPhoto(payload: string) {
+  const bytes = new TextEncoder().encode(payload);
+  if (!payload.includes("%")) return bytes;
+
+  let length = 0;
+  for (let i = 0; i < bytes.length; i++) {
+    const byte = bytes[i]!;
+    if (byte !== 37) {
+      bytes[length++] = byte;
+      continue;
+    }
+    const high = hexDigit(bytes[++i]);
+    const low = hexDigit(bytes[++i]);
+    if (high < 0 || low < 0) throw new Error("Invalid data URL escape");
+    bytes[length++] = high * 16 + low;
+  }
+  return bytes.subarray(0, length);
+}
+
+function hexDigit(byte: number | undefined) {
+  if (byte === undefined) return -1;
+  if (byte >= 48 && byte <= 57) return byte - 48;
+  const lowerCase = byte | 32;
+  return lowerCase >= 97 && lowerCase <= 102 ? lowerCase - 87 : -1;
 }
 
 export async function fileToPhotoPreview(file: File, primary = false): Promise<PhotoPreview> {
