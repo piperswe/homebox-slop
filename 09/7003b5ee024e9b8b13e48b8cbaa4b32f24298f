@@ -1,0 +1,19 @@
+backend/internal/core/services/service_patch_placement_test.go
+  s_14d0f693315efd::t_bfb87fa3f55e42 1-89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "097003b5ee024e9b8b13e48b8cbaa4b32f24298f",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

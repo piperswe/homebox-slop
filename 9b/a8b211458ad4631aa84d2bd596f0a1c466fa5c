@@ -1,0 +1,22 @@
+frontend/lib/attachments/preview-review.test.ts
+  s_14d0f693315efd::t_7e060308db2e31 142-153
+frontend/decoders/parsers/drawing.ts
+  s_14d0f693315efd::t_b8c5efcd12f10b 504-505
+  s_14d0f693315efd::t_927079c93d4024 506-507
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9ba8b211458ad4631aa84d2bd596f0a1c466fa5c",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

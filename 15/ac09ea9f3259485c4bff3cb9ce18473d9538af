@@ -1,0 +1,21 @@
+frontend/components/Form/photo-uploader.test.ts
+  s_63cfe4bc05be83::t_23154c066d431a 1-24
+frontend/components/Form/photo-uploader.ts
+  s_63cfe4bc05be83::t_3dd7264f298278 14-15,19-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "15ac09ea9f3259485c4bff3cb9ce18473d9538af",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

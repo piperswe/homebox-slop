@@ -1,0 +1,25 @@
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_c84e14355374e4::t_defe333ec2e4a1 430
+frontend/locales/en.json
+  s_c84e14355374e4::t_6b19f9eaf093c8 1123,2653,2661,3018-3019,3023,3030-3031,3036,4943-4944,5037-5039,5051,5097-5099,5147-5149,5192-5194,5232
+frontend/locales/en.test.ts
+  s_c84e14355374e4::t_94ce109629f59c 1-34
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_c84e14355374e4::t_defe333ec2e4a1 46,87,125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2f2f13aae5a227553f57cf4985ed06aed7eba8c0",
+  "prompts": {},
+  "sessions": {
+    "s_c84e14355374e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bb8f-6b41-7b01-9409-981e4cd96c2e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

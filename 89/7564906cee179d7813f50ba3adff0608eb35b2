@@ -1,0 +1,113 @@
+frontend/components/global/PageQRCode.vue
+  s_14d0f693315efd::t_c724f28546d8d9 20,62
+frontend/test/e2e/attachment-previews.browser.spec.ts
+  s_14d0f693315efd::t_4d8513cb491e40 103,117,170,222,275,306,371,431,495,501,621,663
+backend/app/api/static/docs/swagger.yaml
+  s_14d0f693315efd::t_c724f28546d8d9 10210-10214,10301-10305
+  s_14d0f693315efd::t_23275c166f40ac 10306
+docs/src/content/docs/en/user-guide/value.mdx
+  s_14d0f693315efd::t_c724f28546d8d9 13,17-21
+  s_14d0f693315efd::t_7905e3bdd9c719 22
+backend/internal/data/repo/repo_value.go
+  s_14d0f693315efd::t_c724f28546d8d9 24-25,27-40,148,157,177,186,190-233
+  s_14d0f693315efd::t_630fe8627d71f2 234
+frontend/lib/value/model.test.ts
+  s_14d0f693315efd::t_c724f28546d8d9 174
+frontend/pages/location/[id]/index/index.vue
+  s_14d0f693315efd::t_4d8513cb491e40 438-440,445
+  s_14d0f693315efd::t_c724f28546d8d9 2-4,230,246,261-265,269-278,343,392-437,441-444,446-464
+frontend/test/e2e/entity-value.browser.spec.ts
+  s_14d0f693315efd::t_c724f28546d8d9 81,83
+frontend/pages/item/[id]/index.vue
+  s_14d0f693315efd::t_c724f28546d8d9 2-4,647,664,679-683,687-752,1029,1104-1121,1130,1175,1177-1185,1187-1189,1202-1204,1206-1210,1212-1219,1221-1298
+  s_14d0f693315efd::t_4d8513cb491e40 1190-1201
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_14d0f693315efd::t_c724f28546d8d9 271,336,382,416-419,445,459,638,715,735,743,747,885,894
+backend/internal/data/repo/repo_value_test.go
+  s_14d0f693315efd::t_c724f28546d8d9 5,126-213
+  s_14d0f693315efd::t_20d29f42654794 214
+docs/src/content/docs/en/user-guide/locations.mdx
+  s_14d0f693315efd::t_c724f28546d8d9 60-61,63-65
+docs/public/api/openapi-3.0.json
+  s_14d0f693315efd::t_c724f28546d8d9 29407-29415,29545-29550
+  s_14d0f693315efd::t_3ad1dfd271ef20 29551-29553
+frontend/locales/en.json
+  s_14d0f693315efd::t_c724f28546d8d9 2839-2846,3836,3839,3841-3842
+frontend/test/e2e/garage.browser.spec.ts
+  s_14d0f693315efd::t_c724f28546d8d9 737
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_14d0f693315efd::t_c724f28546d8d9 1-186
+frontend/components/Garage/MeterPanel.vue
+  s_14d0f693315efd::t_c724f28546d8d9 227
+backend/app/api/static/docs/docs.go
+  s_14d0f693315efd::t_c724f28546d8d9 28201-28209,28339-28344
+  s_14d0f693315efd::t_d850c1493ff4bd 28345-28347
+frontend/test/e2e/value.browser.spec.ts
+  s_14d0f693315efd::t_c724f28546d8d9 59-60,62,70,77,82,98-105,107-121,131
+frontend/composables/use-detail-tabs.ts
+  s_14d0f693315efd::t_c724f28546d8d9 1-63
+frontend/test/e2e/legacy-labels.browser.spec.ts
+  s_14d0f693315efd::t_c724f28546d8d9 62,79
+frontend/test/e2e/garage-ownership.browser.spec.ts
+  s_14d0f693315efd::t_c724f28546d8d9 240
+frontend/components/Detail/TabList.vue
+  s_14d0f693315efd::t_c724f28546d8d9 1-36
+frontend/components/Value/ItemTable.vue
+  s_14d0f693315efd::t_c724f28546d8d9 21-23,36-83
+frontend/components/Item/CableBatchForm.vue
+  s_14d0f693315efd::t_c724f28546d8d9 105-109
+backend/app/api/static/docs/openapi-3.json
+  s_14d0f693315efd::t_c724f28546d8d9 29407-29415,29545-29550
+  s_14d0f693315efd::t_fa7ab3fc2a853e 29551-29553
+backend/app/api/static/docs/openapi-3.yaml
+  s_14d0f693315efd::t_c724f28546d8d9 19022-19026,19112-19117
+docs/public/api/swagger-2.0.json
+  s_14d0f693315efd::t_c724f28546d8d9 28198-28206,28336-28341
+  s_14d0f693315efd::t_81d044c20b049c 28342-28344
+frontend/components/Garage/OwnershipPanel.vue
+  s_14d0f693315efd::t_c724f28546d8d9 82-85,89
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_14d0f693315efd::t_c724f28546d8d9 118,166,194,228,271,280,294,305,325,362,389,424,430,432,444
+frontend/test/e2e/pdf-viewer.browser.spec.ts
+  s_14d0f693315efd::t_c724f28546d8d9 146-150,171,186,203-207,237,258,272,286,298,464,472
+frontend/components/Item/CablePanel.vue
+  s_14d0f693315efd::t_c724f28546d8d9 45-52,54-55,57-83,86,161,166,172-173,176,233
+frontend/pages/cables.vue
+  s_14d0f693315efd::t_c724f28546d8d9 594,626
+docs/public/api/swagger-2.0.yaml
+  s_14d0f693315efd::t_c724f28546d8d9 10210-10214,10301-10305
+  s_14d0f693315efd::t_392e93ad6116f5 10306
+frontend/components/Garage/WheelsPanel.vue
+  s_14d0f693315efd::t_c724f28546d8d9 209
+docs/public/api/openapi-3.0.yaml
+  s_14d0f693315efd::t_c724f28546d8d9 19022-19026,19112-19117
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_14d0f693315efd::t_c724f28546d8d9 374
+frontend/components/Item/CableFinder.vue
+  s_14d0f693315efd::t_c724f28546d8d9 243-246,251
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_14d0f693315efd::t_c724f28546d8d9 431
+backend/app/api/static/docs/swagger.json
+  s_14d0f693315efd::t_c724f28546d8d9 28198-28206,28336-28341
+  s_14d0f693315efd::t_556846c8880a98 28342-28344
+frontend/components/Item/WireStock.vue
+  s_14d0f693315efd::t_c724f28546d8d9 121-123
+frontend/components/Garage/PartsPanel.vue
+  s_14d0f693315efd::t_c724f28546d8d9 218-219,223,237,286-288
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "897564906cee179d7813f50ba3adff0608eb35b2",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
