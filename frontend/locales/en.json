@@ -2811,6 +2811,14 @@
             "uninsured": "Uninsured"
         }
     },
+    "detail_tabs": {
+        "contents": "Contents",
+        "equipment": "Equipment",
+        "financial": "Financial",
+        "item_label": "Item sections",
+        "location_label": "Location sections",
+        "no_subitems": "No subitems."
+    },
     "items": {
         "add": "Add",
         "advanced": "Advanced",
