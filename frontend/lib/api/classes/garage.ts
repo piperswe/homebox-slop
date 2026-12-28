@@ -1446,25 +1446,28 @@ export class GarageAPI extends BaseAPI {
     });
   }
 
-  saveServiceInvoice(tenant: string, id: string | undefined, body: ServiceInvoiceInput) {
+  saveServiceInvoice(tenant: string, id: string | undefined, body: ServiceInvoiceInput, signal?: AbortSignal) {
     const headers = { "X-Tenant": tenant };
     return id
       ? this.http.put<ServiceInvoiceInput, ServiceInvoiceView>({
           url: route(`/garage/service-invoices/${id}`),
           headers,
           body,
+          signal,
         })
       : this.http.post<ServiceInvoiceInput, ServiceInvoiceView>({
           url: route("/garage/service-invoices"),
           headers,
           body,
+          signal,
         });
   }
 
-  deleteServiceInvoice(tenant: string, id: string, command: ServiceCommand) {
+  deleteServiceInvoice(tenant: string, id: string, command: ServiceCommand, signal?: AbortSignal) {
     return this.http.delete<void>({
       url: route(`/garage/service-invoices/${id}`, { ...command }),
       headers: { "X-Tenant": tenant },
+      signal,
     });
   }
 }

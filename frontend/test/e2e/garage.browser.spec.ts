@@ -830,3 +830,262 @@ test("bulk deletion warns and confirms for an ordinary item with meter history",
     await expect.poll(async () => (await request.get(`/api/v1/entities/${id}`, { headers })).status()).toBe(404);
   }
 });
+
+// Connector lifecycle regressions use only the disposable Homebox API. No BMW
+// account, vehicle, adapter service or real connector credential is required.
+async function openConnectorLifecycleFixture(page: Page, request: APIRequestContext) {
+  await page.setViewportSize({ width: 360, height: 760 });
+  const { session, headers } = await setupGarage(request, "UTC");
+  const created = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Connector lifecycle fixture", quantity: 1 },
+  });
+  expect(created.ok()).toBeTruthy();
+  const { id } = await created.json();
+  const path = `/api/v1/entities/${id}`;
+  expect(
+    (
+      await request.put(`${path}/vehicle`, {
+        headers,
+        data: { kind: "automobile", requestKey: "lifecycle-profile" },
+      })
+    ).ok()
+  ).toBeTruthy();
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${id}?tab=imports`);
+  const panel = page.getByRole("region", { name: "Data connections" });
+  await expect(panel).toBeVisible();
+  return { path, panel, headers };
+}
+
+// Clicking a lower connector button can scroll the shell's main element,
+// not the window. Start a genuine pull from its top, as the gesture requires.
+async function pullConnectorRefresh(page: Page) {
+  await page
+    .locator("main")
+    .first()
+    .evaluate(async main => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      for (let el: Element | null = main; el && el !== document.body; el = el.parentElement) el.scrollTop = 0;
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    });
+  await pullToRefresh(page);
+}
+
+test.describe("connector lifecycle", () => {
+  // Network failures here are explicit route fixtures. A registered PWA
+  // worker can otherwise intercept a request before Playwright sees it.
+  test.use({ serviceWorkers: "block" });
+
+  test("connector meter failure does not claim a meter is missing and cancel clears the alert", async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(90_000);
+    const { path, panel } = await openConnectorLifecycleFixture(page, request);
+    const meters = `**${path}/meters*`;
+    await page.route(meters, async route => {
+      await route.fulfill({ status: 500, json: { error: "Synthetic failure" } });
+    });
+    await panel.getByRole("button", { name: "Connect BMW CarData" }).click();
+    await expect(panel.getByRole("alert")).toBeVisible();
+    await expect.soft(panel.getByText("Set up a primary distance meter before connecting BMW CarData.")).toHaveCount(0);
+    await panel.getByRole("button", { name: "Cancel" }).click();
+    await expect.soft(panel.getByRole("alert")).toHaveCount(0);
+    await page.unroute(meters);
+    await panel.getByRole("button", { name: "Connect BMW CarData" }).click();
+    await expect(panel.getByText("Set up a primary distance meter before connecting BMW CarData.")).toBeVisible();
+    await expect(panel.getByRole("alert")).toHaveCount(0);
+  });
+
+  test("connector one-time secret survives unrelated draft dismissal and failed revoke but not successful revoke", async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(90_000);
+    const { path, panel, headers } = await openConnectorLifecycleFixture(page, request);
+    await panel.getByRole("button", { name: "Connect OBD-II" }).click();
+    await panel.getByLabel(/I authorize the selected access/).check();
+    await panel.getByRole("button", { name: "Generate secret" }).click();
+    const field = panel.getByRole("textbox", { name: /Copy this secret/ });
+    await expect(field).toBeVisible();
+    const syntheticSecret = await field.inputValue();
+    await expect(panel.getByRole("button", { name: "Disconnect and revoke" })).toBeEnabled();
+    // A separate permitted binding can be created/revoked locally without
+    // changing the one-time secret for the OBD grant currently on screen.
+    const meter = await request.post(`${path}/meters`, {
+      headers,
+      data: {
+        name: "Synthetic distance meter",
+        dimension: "distance",
+        mode: "counter",
+        displayUnit: "km",
+        primary: true,
+        requestKey: "other-grant-meter",
+      },
+    });
+    expect(meter.ok()).toBeTruthy();
+    const { id: meterId } = await meter.json();
+    expect(
+      (
+        await request.post(`${path}/connectors`, {
+          headers,
+          data: {
+            source: "bmw-cardata",
+            meterId,
+            allowReadings: true,
+            allowSummary: false,
+            consent: true,
+            expiresAt: new Date(Date.now() + 86400_000).toISOString(),
+          },
+        })
+      ).ok()
+    ).toBeTruthy();
+    await pullConnectorRefresh(page);
+    const otherGrant = panel
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("heading", { name: "BMW CarData (experimental)", exact: true }) });
+    await otherGrant.getByRole("button", { name: "Disconnect and revoke" }).click();
+    await expect(otherGrant.getByText("Disconnected", { exact: true })).toBeVisible();
+    await expect(field).toHaveValue(syntheticSecret);
+    const sample = {
+      observedAt: new Date(Date.now() - 5000).toISOString(),
+      codes: ["P0133"],
+    };
+    const submitted = await request.post("/api/v1/garage/integration/diagnostic-drafts", {
+      headers: { Authorization: `Bearer ${syntheticSecret}` },
+      data: sample,
+    });
+    expect(await submitted.json()).toEqual({ status: "quarantined" });
+    await pullConnectorRefresh(page);
+    await expect(panel.getByText("P0133", { exact: true })).toBeVisible();
+
+    const drafts = `**${path}/connector-drafts/*`;
+    await page.route(drafts, async route => {
+      if (route.request().method() === "DELETE")
+        await route.fulfill({
+          status: 500,
+          json: { error: "Synthetic failure" },
+        });
+      else await route.continue();
+    });
+    await panel.getByRole("button", { name: "Dismiss" }).click();
+    await expect(panel.getByRole("alert")).toBeVisible();
+    await expect.soft(field).toHaveValue(syntheticSecret, { timeout: 3000 });
+    await pullConnectorRefresh(page);
+    await expect.soft(panel.getByRole("alert")).toHaveCount(0);
+    await expect(field).toHaveValue(syntheticSecret);
+    await page.unroute(drafts);
+    await panel.getByRole("button", { name: "Dismiss" }).click();
+    await expect(panel.getByText("P0133", { exact: true })).toHaveCount(0);
+    await expect(field).toHaveValue(syntheticSecret);
+
+    const revokes = `**${path}/connectors/*`;
+    await page.route(revokes, async route => {
+      if (route.request().method() === "DELETE")
+        await route.fulfill({
+          status: 500,
+          json: { error: "Synthetic failure" },
+        });
+      else await route.continue();
+    });
+    await panel.getByRole("button", { name: "Disconnect and revoke" }).click();
+    await expect(panel.getByRole("alert")).toBeVisible();
+    await expect(field).toHaveValue(syntheticSecret);
+    await page.unroute(revokes);
+    await panel.getByRole("button", { name: "Disconnect and revoke" }).click();
+    await expect(
+      panel
+        .getByRole("listitem")
+        .filter({ has: page.getByRole("heading", { name: "ELM327 OBD-II (experimental)", exact: true }) })
+        .getByText("Disconnected", { exact: true })
+    ).toBeVisible();
+    await expect(field).toHaveCount(0);
+  });
+
+  test("connector forbidden refresh is hidden success and never restores a previously issued secret", async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(90_000);
+    const { path, panel } = await openConnectorLifecycleFixture(page, request);
+    await panel.getByRole("button", { name: "Connect OBD-II" }).click();
+    await panel.getByLabel(/I authorize the selected access/).check();
+    await panel.getByRole("button", { name: "Generate secret" }).click();
+    const field = panel.getByRole("textbox", { name: /Copy this secret/ });
+    await expect(field).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Disconnect and revoke" })).toBeEnabled();
+    let refreshStatus = 403;
+    await page.route(`**${path}/connectors*`, async route => {
+      if (refreshStatus !== 200 && route.request().method() === "GET") {
+        await route.fulfill({
+          status: refreshStatus,
+          json: { error: "Synthetic permission change" },
+        });
+      } else await route.continue();
+    });
+    const denied = page.waitForResponse(
+      response =>
+        new URL(response.url()).pathname === `${path}/connectors` &&
+        response.request().method() === "GET" &&
+        response.status() === 403
+    );
+    await pullConnectorRefresh(page);
+    expect((await denied).status()).toBe(403);
+    await expect(panel).toHaveCount(0);
+    await expect(page.getByText("Could not refresh. Showing what was loaded before.")).toHaveCount(0);
+    refreshStatus = 200;
+    const restored = page.waitForResponse(
+      response =>
+        new URL(response.url()).pathname === `${path}/connectors` &&
+        response.request().method() === "GET" &&
+        response.status() === 200
+    );
+    await pullConnectorRefresh(page);
+    expect((await restored).ok()).toBeTruthy();
+    await expect(panel.getByText("Grant active")).toBeVisible();
+    await expect(field).toHaveCount(0);
+    // Hold a rotation response while permissions are lost. Even a late success
+    // from the old scope must not resurrect a secret or configure form.
+    let release!: () => void;
+    const held = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    let responseStarted!: () => void;
+    const started = new Promise<void>(resolve => {
+      responseStarted = resolve;
+    });
+    await page.route(`**${path}/connectors/*/rotate`, async route => {
+      const response = await route.fetch();
+      responseStarted();
+      await held;
+      await route.fulfill({ response }).catch(() => undefined);
+    });
+    try {
+      await panel.getByRole("button", { name: "Replace secret" }).click();
+      await panel.getByLabel(/I authorize the selected access/).check();
+      await panel.getByRole("button", { name: "Generate secret" }).click();
+      await started;
+      refreshStatus = 403;
+      await pullConnectorRefresh(page);
+      await expect(panel).toHaveCount(0);
+      refreshStatus = 200;
+    } finally {
+      release();
+    }
+    await pullConnectorRefresh(page);
+    await expect(panel.getByText("Grant active")).toBeVisible();
+    await expect(field).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: "Generate secret" })).toHaveCount(0);
+
+    // A genuine load error is still reported, rather than being treated as a
+    // successfully hidden panel; a subsequent successful refresh clears it.
+    refreshStatus = 500;
+    await pullConnectorRefresh(page);
+    await expect(panel.getByRole("alert")).toBeVisible();
+    await expect(page.getByText("Could not refresh. Showing what was loaded before.")).toBeVisible();
+    refreshStatus = 200;
+    await pullConnectorRefresh(page);
+    await expect(panel.getByRole("alert")).toHaveCount(0);
+  });
+});

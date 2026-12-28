@@ -722,7 +722,7 @@
     } as unknown as EntityFieldData);
   }
 
-  const { query, results, isLoading, triggerSearch } = useItemSearch(api, {
+  const { query, results, isLoading, searchOutcome, triggerSearch } = useItemSearch(api, {
     immediate: false,
   });
   const parent = ref();
@@ -950,6 +950,7 @@
               no-results-text="Type to search..."
               :exclude-items="[item]"
               :is-loading="isLoading"
+              :search-outcome="searchOutcome"
               :trigger-search="triggerSearch"
               @update:model-value="maybeSyncWithParentLocation()"
             />

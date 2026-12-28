@@ -171,20 +171,19 @@ func groupTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regis
 			Description: "Get item value over time statistics (uses estimatedMarketValue when present, otherwise purchasePrice).",
 			Write:       false,
 			InputSchema: schemaObj(map[string]any{
-				"start": propStr("Optional RFC3339 or YYYY-MM-DD start date"),
-				"end":   propStr("Optional RFC3339 or YYYY-MM-DD end date"),
+				"start": propStr("Optional RFC3339 instant or YYYY-MM-DD UTC start day"),
+				"end":   propStr("Optional exclusive RFC3339 instant or inclusive YYYY-MM-DD UTC end day"),
 			}),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				sc, err := authContext(ctx)
 				if err != nil {
 					return nil, err
 				}
-				// Same defaults as GET /groups/statistics/purchase-price.
-				start, err := timeArg(args, "start", time.Now().AddDate(0, -1, 0))
-				if err != nil {
-					return nil, err
-				}
-				end, err := timeArg(args, "end", time.Now())
+				// Same calendar-date semantics and defaults as the HTTP report,
+				// while preserving the MCP tool's exact timestamp support.
+				startText, _ := getString(args, "start")
+				endText, _ := getString(args, "end")
+				start, end, err := repo.PurchasePriceRange(startText, endText, time.Now(), true)
 				if err != nil {
 					return nil, err
 				}
