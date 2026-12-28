@@ -42,6 +42,35 @@ describe("attachment preview regressions", () => {
     expect(first?.[1]).toBeCloseTo(50.8);
   });
 
+  it.each([
+    [";FILE_FORMAT=2:5", "INCH,TZ", "X0100000Y0200000", 25.4, 50.8, (0.032 * 25.4) / 2],
+    [";FILE_FORMAT=4:4", "METRIC,LZ", "X001Y002", 10, 20, 0.032 / 2],
+  ])(
+    "preserves declared drill precision %s and accepts tool feeds and speeds",
+    (format, units, coordinates, x, y, radius) => {
+      const result = excellon(`M48\n${format}\n${units}\nT1F00S00C0.03200\n%\nT1\n${coordinates}\nM30`);
+      const first = result.paths?.[0]?.points[0];
+      expect(first?.[0]).toBeCloseTo(Number(x) + Number(radius));
+      expect(first?.[1]).toBeCloseTo(Number(y));
+    }
+  );
+
+  it("rotates KiCad symbols before applying mirror and omits hidden labels", () => {
+    const result = kicad(
+      `(kicad_sch
+      (lib_symbols (symbol "Fixture" (symbol "Fixture_0_1" (polyline (pts (xy 0 0) (xy 1 2))))))
+      (symbol (lib_id "Fixture") (at 0 0 90) (mirror x)
+        (property "Footprint" "Hidden" (at 4 4 0) (effects (hide yes)))))`,
+      "schematic"
+    );
+    expect(result.paths?.some(path => path.label === "Hidden")).toBe(false);
+    const end = result.paths?.[0]?.points.at(-1);
+    expect(end?.[0]).toBeCloseTo(-2);
+    expect(end?.[1]).toBeCloseTo(1);
+    const board = kicad('(kicad_pcb (module Resistor (at 4 5) (fp_text reference "R1" (at 1 1))))', "pcb");
+    expect(board.paths?.[0]?.label).toBe("R1");
+  });
+
   it("renders R12 bulges and a quadratic spline in a DXF without a header", () => {
     const source = [
       "0",

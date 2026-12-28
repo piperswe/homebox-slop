@@ -189,12 +189,6 @@
       imageFallback.value = 0;
       if (props.showPreview || inspect.value || kind !== "binary") identifying = identify();
       else identifying = undefined;
-      if (props.autoRaster) {
-        const signal = active.value.signal;
-        void nextTick(() => {
-          if (!signal.aborted) void loadPreview();
-        });
-      }
     },
     { immediate: true, flush: "sync" }
   );
@@ -312,6 +306,11 @@
     }
   }
 
+  function nativeRasterFailed() {
+    imageFallback.value++;
+    if (imageFallback.value === 1) void loadPreview();
+  }
+
   async function loadPreview(next = 0) {
     if (busy.value || !active.value) return;
     const signal = active.value.signal;
@@ -366,7 +365,7 @@
   <div class="min-h-0 overflow-auto px-1">
     <div class="flex flex-wrap gap-2">
       <Button
-        v-if="(showPreview || detected === 'raw') && !result && !mediaURL"
+        v-if="(showPreview || detected === 'raw') && (!autoRaster || imageFallback > 0) && !result && !mediaURL"
         variant="outline"
         :disabled="busy"
         @click="loadPreview()"
@@ -389,7 +388,7 @@
       :src="imageFallback === 0 ? source : thumbnailSrc"
       :alt="title"
       class="mx-auto max-h-[55svh] max-w-full object-contain"
-      @error="imageFallback++"
+      @error="nativeRasterFailed"
     />
     <div v-if="inspect" class="my-2 space-y-2 rounded border p-3 text-sm">
       <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">

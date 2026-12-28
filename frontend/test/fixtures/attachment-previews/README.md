@@ -31,3 +31,9 @@ The review fixtures are synthetic. `make-packages.py` generates the external-com
 Broadcom RAW8 trailer to a JPEG thumbnail. The 48 MP HEIC is an ImageMagick
 gradient. The binary HTML MSG contains one recipient and date in a compound file
 with the HTML body stored as a binary MAPI stream.
+
+The indented two-hour GPX includes Garmin heart-rate, cadence and temperature
+extensions. `oriented.avif` was encoded with `avifenc --irot 1 --imir 1`.
+`matrix-linear.dng` uses `make-dng.py --linear --orientation 6 --camera-wb --nonidentity`.
+Generate the large monochrome cases locally with `make-dng.py --monochrome` at
+8368 × 5584 for desktop and 6000 × 4000 for compact mode.

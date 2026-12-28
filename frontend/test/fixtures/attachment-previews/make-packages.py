@@ -2,6 +2,7 @@
 from pathlib import Path
 from struct import pack
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+import gzip
 import json
 import plistlib
 import zlib
@@ -142,7 +143,7 @@ archive("slicer-components.3mf", {
 
 archive("structured-review.docx", {
     "[Content_Types].xml": CONTENT,
-    "word/document.xml": '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Technical data</w:t></w:r></w:p><w:p><w:r><w:t>Torque</w:t><w:tab/><w:t>12 Nm</w:t><w:br/><w:t>Next</w:t></w:r></w:p></w:body></w:document>',
+    "word/document.xml": '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Technical data</w:t></w:r></w:p><w:p><w:pPr><w:tabs><w:tab w:val="left" w:pos="180"/><w:tab w:val="right" w:pos="360"/></w:tabs></w:pPr><w:r><w:t>Torque</w:t><w:tab/><w:t>12 Nm</w:t><w:br/><w:t>Next</w:t></w:r></w:p></w:body></w:document>',
 })
 archive("headings-review.odt", {
     "mimetype": "application/vnd.oasis.opendocument.text",
@@ -156,11 +157,13 @@ long_book["book/chapter.xhtml"] = b"<html><body><h1>Chapter one</h1>" + "".join(
 ).encode() + b"</body></html>"
 archive("large-chapter.epub", long_book)
 
-(ROOT / "two-hour-track.gpx").write_text(
-    '<gpx version="1.1"><wpt lat="45" lon="-120"/><trk><trkseg>' +
+(ROOT / "two-hour-track.gpx.gz").write_bytes(gzip.compress((
+    '<gpx version="1.1" xmlns:gpxtr="http://www.garmin.com/xmlschemas/TrackPointExtension/v1">\n  <wpt lat="45" lon="-120"/>\n  <trk><trkseg>\n' +
     "".join(
-        f'<trkpt lat="{45 + index / 10000000:.7f}" lon="{-120 + index / 10000000:.7f}">'
-        f'<ele>{200 + index % 30}</ele><time>2030-01-02T{index // 3600:02d}:{index // 60 % 60:02d}:{index % 60:02d}Z</time></trkpt>'
+        f'    <trkpt lat="{45 + index / 10000000:.7f}" lon="{-120 + index / 10000000:.7f}">\n'
+        f'      <ele>{200 + index % 30}</ele><time>2030-01-02T{index // 3600:02d}:{index // 60 % 60:02d}:{index % 60:02d}Z</time>\n'
+        f'      <extensions><gpxtr:TrackPointExtension><gpxtr:hr>{110 + index % 30}</gpxtr:hr>'
+        f'<gpxtr:cad>76</gpxtr:cad><gpxtr:atemp>17</gpxtr:atemp></gpxtr:TrackPointExtension></extensions>\n    </trkpt>\n'
         for index in range(7201)
     ) + "</trkseg></trk></gpx>"
-)
+).encode(), mtime=0))

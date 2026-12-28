@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { gunzipSync } from "node:zlib";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { setSessionCookies } from "./session";
 
@@ -287,37 +288,52 @@ test("decodes hard format fixtures with the production worker policy", async ({ 
   expect(stdout).toContain("PASS basic_test_ppt_file.ppt");
 });
 
-test("shows a native AVIF immediately, then handles stale decoder assets", async ({ page, request, browserName }) => {
-  test.skip(browserName !== "chromium", "Checks native AVIF decoding before the worker runs");
+test("keeps correctly oriented native AVIF and orients the worker fallback", async ({ page, request, browserName }) => {
+  test.skip(browserName !== "chromium", "Checks native AVIF orientation and fallback");
   const fixture = await createFixture(request);
-  await fixture.upload(
-    fixture.itemId,
-    "scan.avif",
-    "photo",
-    await readFile(fixtureFile("gradient.avif")),
-    "image/avif"
-  );
+  const avif = await readFile(fixtureFile("oriented.avif"));
+  await fixture.upload(fixture.itemId, "scan.avif", "photo", avif, "image/avif");
+  await fixture.upload(fixture.itemId, "fallback.avif", "photo", avif, "image/avif");
+  await fixture.upload(fixture.itemId, "stale.avif", "photo", avif, "image/avif");
   await setSessionCookies(page, fixture.session);
-  let release!: () => void;
-  const deferred = new Promise<void>(resolve => {
-    release = resolve;
-  });
+  let wasmRequests = 0;
+  let failWorker = false;
   await page.route(/\/attachment-decoders\/avif\.[a-f\d]+\.wasm$/, async route => {
-    await deferred;
-    await route.fulfill({ status: 404, contentType: "text/plain", body: "Missing decoder" });
+    wasmRequests++;
+    if (failWorker) await route.fulfill({ status: 404, contentType: "text/plain", body: "Missing decoder" });
+    else await route.continue();
   });
-  try {
-    await page.goto(`/item/${fixture.itemId}`);
-    await page.getByRole("button", { name: "scan.avif", exact: true }).click();
-    const dialog = page.getByRole("dialog");
-    const image = dialog.getByRole("img", { name: "scan.avif" });
-    await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(64);
-    release();
-    await expect(dialog.getByText("The preview decoder could not load. Reload HomeBox and try again.")).toBeVisible();
-    await expect(image).toBeVisible();
-  } finally {
-    release();
-  }
+  await page.goto(`/item/${fixture.itemId}`);
+  const photo = page.getByRole("button", { name: "scan.avif", exact: true });
+  await photo.click();
+  const dialog = page.getByRole("dialog");
+  await expect
+    .poll(() => dialog.locator("img").evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight]))
+    .toEqual([64, 96]);
+  const nativeTopLeft = await dialog.locator("img").evaluate((image: HTMLImageElement) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    return context.getImageData(0, 0, 1, 1).data[0]!;
+  });
+  expect(wasmRequests).toBe(0);
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "fallback.avif", exact: true }).click();
+  await dialog.locator("img").dispatchEvent("error");
+  await expect
+    .poll(() => dialog.locator("canvas").evaluate((canvas: HTMLCanvasElement) => [canvas.width, canvas.height]))
+    .toEqual([64, 96]);
+  const fallbackTopLeft = await dialog
+    .locator("canvas")
+    .evaluate((canvas: HTMLCanvasElement) => canvas.getContext("2d")!.getImageData(0, 0, 1, 1).data[0]!);
+  expect(Math.abs(nativeTopLeft - fallbackTopLeft)).toBeLessThan(12);
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  failWorker = true;
+  await page.getByRole("button", { name: "stale.avif", exact: true }).click();
+  await dialog.locator("img").dispatchEvent("error");
+  await expect(dialog.getByText("The preview decoder could not load. Reload HomeBox and try again.")).toBeVisible();
 });
 
 test("preserves literal text and renders a long GPX track without an oversized waypoint", async ({ page, request }) => {
@@ -328,7 +344,7 @@ test("preserves literal text and renders a long GPX track without an oversized w
     fixture.itemId,
     "two-hour-track.gpx",
     "attachment",
-    await readFile(fixtureFile("two-hour-track.gpx")),
+    gunzipSync(await readFile(fixtureFile("two-hour-track.gpx.gz"))),
     "application/gpx+xml"
   );
   await fixture.upload(
@@ -338,7 +354,7 @@ test("preserves literal text and renders a long GPX track without an oversized w
     await readFile(fixtureFile("raspberry-pi.jpg")),
     "image/jpeg"
   );
-  const longKml = `<kml><LineString><coordinates>${"-120,45,200 ".repeat(10001)}</coordinates></LineString></kml>`;
+  const longKml = `<kml><LineString><coordinates>${"-120,45,200 -120.0001,45.0001,201 ".repeat(5000)}-120,45,200</coordinates></LineString></kml>`;
   await fixture.upload(
     fixture.itemId,
     "over-limit.kml",

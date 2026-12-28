@@ -23,6 +23,21 @@ describe("route preview limits", () => {
     expect(result.partial).toBe(size > 10000);
   });
 
+  it("streams indented Garmin extension-heavy GPX tracks without materializing the XML tree", () => {
+    const point = `<trkpt lat="45" lon="-120">
+      <ele>200</ele>
+      <extensions>
+        <g:TrackPointExtension><g:hr>110</g:hr><g:cad>76</g:cad><g:atemp>17</g:atemp></g:TrackPointExtension>
+      </extensions>
+    </trkpt>\n`;
+    const result = structured(
+      "gpx",
+      bytes(`<gpx xmlns:g="urn:fixture:garmin"><trk><trkseg>${point.repeat(7201)}</trkseg></trk></gpx>`)
+    );
+    expect(result.paths?.[0]?.points).toHaveLength(7201);
+    expect(result.partial).toBe(false);
+  });
+
   it("keeps partial status from a long GPX route when a later waypoint fits", () => {
     const points = '<rtept lat="45" lon="-120"/>'.repeat(10001);
     const result = structured("gpx", bytes(`<gpx><rte>${points}</rte><wpt lat="45" lon="-120"/></gpx>`));

@@ -142,8 +142,15 @@ export function kicad(text: string, format: "schematic" | "pcb"): DecodedPreview
       }
     }
     if (["text", "label", "global_label", "hierarchical_label", "property", "text_box"].includes(kind)) {
+      const effects = get(node, "effects");
+      const hidden =
+        node.includes("hide") ||
+        effects.includes("hide") ||
+        get(effects, "hide")[1] === "yes" ||
+        get(node, "hide")[1] === "yes";
       const at = convert(point(get(node, "at")));
-      const label = String(node[kind === "property" ? 2 : 1] ?? "").slice(0, 256);
+      const label = String(node[kind === "property" || node[0] === "fp_text" ? 2 : 1] ?? "").slice(0, 256);
+      if (hidden) return;
       if (label && at.every(Number.isFinite) && paths.length < 50_000) paths.push({ points: [at], layer, label });
     }
     if (kind === "circle" || kind === "via" || kind === "junction" || kind === "pad") {
@@ -169,9 +176,13 @@ export function kicad(text: string, format: "schematic" | "pcb"): DecodedPreview
       const symbol = symbols.get(get(node, "lib_id")[1]);
       if (!symbol) continue;
       const at = get(node, "at");
-      const position = transform(point(at), Number(at[3] ?? 0), true);
+      const origin = point(at);
+      const rotate = transform([0, 0], Number(at[3] ?? 0), true);
       const mirror = get(node, "mirror")[1];
-      const convert = ([x, y]: Point) => position([mirror === "y" ? -x : x, mirror === "x" ? -y : y]);
+      const convert = (point: Point): Point => {
+        const [x, y] = rotate(point);
+        return [origin[0] + (mirror === "y" ? -x : x), origin[1] + (mirror === "x" ? -y : y)];
+      };
       for (const label of children(node, "property")) geometry(label);
       const unit = Number(get(node, "unit")[1] ?? 1);
       for (const part of children(symbol, "symbol")) {
@@ -272,6 +283,7 @@ export function excellon(text: string): DecodedPreview {
   let unit = 1;
   let digits = 3;
   let integerDigits = 3;
+  let explicitFormat = false;
   let trailingOmitted = false;
   let position: Point = [0, 0];
   let partial = false;
@@ -280,18 +292,23 @@ export function excellon(text: string): DecodedPreview {
     const line = raw.trim().toUpperCase();
     if (line.startsWith("INCH") || line === "M72") {
       unit = 25.4;
-      digits = 4;
-      integerDigits = 2;
+      if (!explicitFormat) {
+        digits = 4;
+        integerDigits = 2;
+      }
     }
     if (line.startsWith("METRIC") || line === "M71") {
       unit = 1;
-      digits = 3;
-      integerDigits = 3;
+      if (!explicitFormat) {
+        digits = 3;
+        integerDigits = 3;
+      }
     }
     if (/^(?:INCH|METRIC)(?:,|$)/.test(line)) {
       trailingOmitted = /,LZ(?:,|$)/.test(line);
       const format = /,(0+)\.(0+)$/.exec(line);
       if (format) {
+        explicitFormat = true;
         integerDigits = format[1]!.length;
         digits = format[2]!.length;
       }
@@ -299,12 +316,13 @@ export function excellon(text: string): DecodedPreview {
     }
     const format = /^;\s*FILE_FORMAT=(\d+):(\d+)$/.exec(line);
     if (format) {
+      explicitFormat = true;
       integerDigits = Number(format[1]);
       digits = Number(format[2]);
       continue;
     }
     if (line.startsWith(";")) continue;
-    const change = /^T(\d+)(?:C([\d.]+))?/.exec(line);
+    const change = /^T(\d+)(?:(?:[FS][\d.]+)*C([\d.]+))?/.exec(line);
     if (change) {
       tool = Number(change[1]);
       if (change[2]) tools.set(tool, (Number(change[2]) * unit) / 2);
@@ -380,7 +398,7 @@ export function dxf(text: string): DecodedPreview {
       }
     } else if (record && code === 2) record.name = value;
     else if (record && code === 8) record.layer = value;
-    else if (record && code >= 10 && code <= 79) {
+    else if (record && ((code >= 10 && code <= 79) || [210, 220, 230].includes(code))) {
       const list = record.values.get(code) ?? [];
       if (list.length >= 50_000) throw new Error("DXF entity limit exceeded");
       list.push(Number(value));
@@ -399,6 +417,7 @@ export function dxf(text: string): DecodedPreview {
     for (let index = 0; index < entities.length; index++) {
       if (++expanded > 100_000 || paths.length >= 50_000) throw new Error("DXF geometry limit exceeded");
       const entity = entities[index]!;
+      if (valueAt(entity, 210) !== 0 || valueAt(entity, 220) !== 0 || valueAt(entity, 230, 1) !== 1) partial = true;
       const a = coordinate(entity);
       const get = (code: number, fallback = 0) => valueAt(entity, code, fallback);
       const layer = entity.layer === "0" ? (parentLayer ?? entity.layer) : entity.layer;

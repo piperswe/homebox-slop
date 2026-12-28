@@ -3,6 +3,7 @@ import decodeJxl, { init as initJxl } from "@jsquash/jxl/decode.js";
 import initHeif from "libheif-js/libheif-wasm/libheif.js";
 // @ts-expect-error UTIF has no bundled declaration.
 import UTIF from "utif";
+import { orientAvif } from "./parsers/avif-orientation";
 import { checkDimensions, scaleImage } from "./parsers/raster";
 import type { DecodedPreview, PreviewLimits } from "./parsers/types";
 
@@ -84,7 +85,8 @@ async function decode({ format, input, wasm, limits, page = 0 }: RasterRequest) 
   }
 
   checkDimensions(source.width, source.height, maxDecodePixels);
-  return { format, pages, image: scaleImage(source, limits.pixels) };
+  const image = scaleImage(source, limits.pixels);
+  return { format, pages, image: format === "avif" ? orientAvif(input, image) : image };
 }
 
 self.onmessage = async ({ data }: MessageEvent<RasterRequest>) => {

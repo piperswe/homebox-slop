@@ -4,7 +4,7 @@ from struct import pack
 import argparse
 
 
-def generate(path, width, height, linear, monochrome=False, orientation=1, camera_wb=False):
+def generate(path, width, height, linear, monochrome=False, orientation=1, camera_wb=False, nonidentity=False):
     def shorts(*values):
         return pack("<" + "H" * len(values), *values)
 
@@ -13,7 +13,8 @@ def generate(path, width, height, linear, monochrome=False, orientation=1, camer
 
     channels = 3 if linear and not monochrome else 1
     row_bytes = width * channels * 2
-    matrix = b"".join(pack("<ii", value, 1) for value in (1, 0, 0, 0, 1, 0, 0, 0, 1))
+    numerators = (8, 1, 1, 1, 8, 1, 1, 1, 8) if nonidentity else (1, 0, 0, 0, 1, 0, 0, 0, 1)
+    matrix = b"".join(pack("<ii", value, 10 if nonidentity else 1) for value in numerators)
     fields = {
         256: (4, longs(width)),
         257: (4, longs(height)),
@@ -62,7 +63,7 @@ def generate(path, width, height, linear, monochrome=False, orientation=1, camer
                     extras.append(0)
         file.write(longs(0))
         file.write(extras)
-        factors = (0.5, 1, 2 / 3) if camera_wb else (1,) * channels
+        factors = (0.55, 1, 0.6) if nonidentity else (0.5, 1, 2 / 3) if camera_wb else (1,) * channels
         row = shorts(*(round((8192 + 49151 * x // width) * factor) for x in range(width) for factor in factors))
         for _ in range(height):
             file.write(row)
@@ -77,8 +78,9 @@ if __name__ == "__main__":
     parser.add_argument("--monochrome", action="store_true")
     parser.add_argument("--orientation", type=int, default=1)
     parser.add_argument("--camera-wb", action="store_true")
+    parser.add_argument("--nonidentity", action="store_true")
     args = parser.parse_args()
-    generate(args.path, args.width, args.height, args.linear or args.monochrome, args.monochrome, args.orientation, args.camera_wb)
+    generate(args.path, args.width, args.height, args.linear or args.monochrome, args.monochrome, args.orientation, args.camera_wb, args.nonidentity)
 
 
 def raspberry_pi_jpeg(jpeg, path):

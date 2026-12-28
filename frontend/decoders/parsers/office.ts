@@ -213,6 +213,7 @@ export function legacyPresentation(bytes: Uint8Array): DecodedPreview {
 }
 
 function paragraphText(node: XMLNode, word: boolean): string {
+  if (word && node.name === "pPr") return "";
   if (["tab"].includes(node.name)) return "\t";
   if (["br", "cr", "line-break"].includes(node.name)) return "\n";
   if (node.name === "s" && !word) return " ".repeat(Math.min(2000, Number(node.attrs["text:c"]) || 1));

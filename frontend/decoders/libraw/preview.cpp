@@ -25,7 +25,8 @@ std::vector<unsigned char> reduced;
 const Preview *reduce_linear(unsigned width, unsigned height, unsigned max_pixels) {
     const auto &sizes = raw.imgdata.sizes;
     const auto &data = raw.imgdata.rawdata;
-    if (raw.imgdata.idata.filters || (!data.color3_image && !data.float3_image))
+    const bool mono = raw.imgdata.idata.colors == 1 && (data.raw_image || data.float_image);
+    if (raw.imgdata.idata.filters || (!mono && !data.color3_image && !data.float3_image))
         return nullptr;
     const double scale = std::min(1., std::sqrt(double(max_pixels) / (double(width) * height)));
     const auto out_width = std::max(1u, unsigned(width * scale));
@@ -33,8 +34,10 @@ const Preview *reduce_linear(unsigned width, unsigned height, unsigned max_pixel
     const auto &color = raw.imgdata.color;
     const auto black = color.black;
     const auto white = std::max(black + 1, color.maximum);
-    const auto sample_bytes = data.float3_image ? sizeof(float) : sizeof(unsigned short);
-    if (sizes.raw_pitch < size_t(sizes.raw_width) * 3 * sample_bytes)
+    const auto channels = mono ? 1u : 3u;
+    const auto sample_bytes = (mono ? data.float_image != nullptr : data.float3_image != nullptr)
+        ? sizeof(float) : sizeof(unsigned short);
+    if (sizes.raw_pitch < size_t(sizes.raw_width) * channels * sample_bytes)
         return nullptr;
     const bool camera_wb = std::isfinite(color.cam_mul[0]) && color.cam_mul[0] > 0 &&
                            std::isfinite(color.cam_mul[2]) && color.cam_mul[2] > 0;
@@ -58,15 +61,16 @@ const Preview *reduce_linear(unsigned width, unsigned height, unsigned max_pixel
             const auto col = size_t(sizes.left_margin) + size_t(sx) * width / out_width;
             if (row >= sizes.raw_height || col >= sizes.raw_width)
                 return nullptr;
-            const auto index = row * sizes.raw_pitch / sample_bytes + col * 3;
+            const auto index = row * sizes.raw_pitch / sample_bytes + col * channels;
             double corrected[3];
             for (unsigned c = 0; c < 3; ++c) {
-                const double value = data.float3_image
+                const double value = mono ? (data.float_image ? double(data.float_image[index]) : data.raw_image[index])
+                    : data.float3_image
                     ? reinterpret_cast<const float *>(data.float3_image)[index + c]
                     : reinterpret_cast<const unsigned short *>(data.color3_image)[index + c];
-                const auto value_black = double(black) + color.cblack[c];
+                const auto value_black = double(black) + color.cblack[mono ? 0 : c];
                 corrected[c] = std::isfinite(value)
-                    ? std::clamp((value - value_black) * balance[c] / (neutral * (white - black)), 0., 1.) : 0.;
+                    ? std::clamp((value - value_black) * (mono ? 1. : balance[c] / neutral) / (white - black), 0., 1.) : 0.;
             }
             for (unsigned c = 0; c < 3; ++c) {
                 auto value = corrected[c];

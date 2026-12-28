@@ -38,6 +38,7 @@ try {
               ...info,
               bytes: rgb?.byteLength,
               first: rgb?.[0],
+              firstPixel: rgb ? [...rgb.slice(0, 3)] : undefined,
               last: rgb?.[rgb.length - 1],
               imports,
             });
@@ -64,6 +65,10 @@ try {
   assert.equal(result.bytes, result.width * result.height * 3);
   assert.ok(result.width >= 64 && result.height >= 64);
   if (fixture.endsWith("small.dng") || fixture.endsWith("45mp.dng") || fixture.endsWith("linear.dng")) {
+    assert.ok(result.last > result.first);
+  }
+  if (/mono-(?:24|47)mp\.dng$/.test(fixture)) {
+    assert.ok(result.firstPixel.every(channel => channel === result.first));
     assert.ok(result.last > result.first);
   }
   assert.equal(result.capabilities & Number(requiredCaps), Number(requiredCaps));

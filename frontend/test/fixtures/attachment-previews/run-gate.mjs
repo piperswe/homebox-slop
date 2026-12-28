@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { gunzipSync } from "node:zlib";
 import { readFile } from "node:fs/promises";
 import { withDecoderBrowser } from "./probe-worker.mjs";
 
@@ -80,6 +81,18 @@ const cases = [
 
 cases.push(
   [
+    "raw-512",
+    "raw",
+    "matrix-linear.dng",
+    result =>
+      result.width === 48 &&
+      result.height === 64 &&
+      result.rawPixels.firstPixel.every((value, index) => Math.abs(value - [116, 84, 83][index]) <= 3),
+    undefined,
+    3072,
+  ],
+  ["avif", "avif", "oriented.avif", result => result.image.width === 64 && result.image.height === 96],
+  [
     "structured",
     "msg",
     "binary-html.msg",
@@ -136,15 +149,19 @@ cases.push(
   [
     "structured",
     "gpx",
-    "two-hour-track.gpx",
-    result => result.paths[0].points.length === 7201 && result.paths[1].points.length === 1,
+    "two-hour-track.gpx.gz",
+    result =>
+      !result.partial &&
+      result.paths.some(path => path.points.length === 7201) &&
+      result.paths.some(path => path.points.length === 1),
   ],
   [
     "structured",
     "docx",
     "structured-review.docx",
     result =>
-      result.sections[0].text.includes("Torque\t12 Nm\nNext") &&
+      result.sections[0].text.split("\n")[1] === "Torque\t12 Nm" &&
+      result.sections[0].text.endsWith("\nNext") &&
       result.sections[0].html.includes("<h1>Technical data</h1>"),
   ],
   ["structured", "odt", "headings-review.odt", result => result.sections[0].html.includes("<h2>Technical data</h2>")],
@@ -233,9 +250,8 @@ await withDecoderBrowser(base.href, async inspect => {
   for (const [key, format, fixture, verify, source, maxPixels = 24e6, resultFormat = format] of cases) {
     try {
       const { worker, wasm } = manifest[key];
-      const input = (
-        source === undefined ? await readFile(new URL(fixture, import.meta.url)) : Buffer.from(source)
-      ).toString("base64");
+      const file = source === undefined ? await readFile(new URL(fixture, import.meta.url)) : Buffer.from(source);
+      const input = (fixture.endsWith(".gz") ? gunzipSync(file) : file).toString("base64");
       const result = await inspect(
         worker,
         {
