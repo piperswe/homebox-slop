@@ -68,7 +68,7 @@ func (r *GarageRepository) ApplyAppointmentCompletion(ctx context.Context, tx *e
 	if snapshot.ProjectionLimited {
 		return uuid.Nil, ErrScheduleProjectionLimit
 	}
-	if err := validateAppointmentCompletion(appointment, in, appointmentStatuses(snapshot.Statuses)); err != nil {
+	if err := validateAppointmentCompletion(ctx, tx.Client(), appointment, in, w.readingID, appointmentStatuses(snapshot.Statuses)); err != nil {
 		return uuid.Nil, err
 	}
 	w.appointmentEntry = appointment.EntryID
@@ -96,7 +96,7 @@ func (r *GarageRepository) ApplyAppointmentCompletion(ctx context.Context, tx *e
 		SetState(serviceappointment.StateCompleted).AddRevision(1).Exec(ctx)
 }
 
-func validateAppointmentCompletion(appointment *ent.ServiceAppointment, in ServiceAppointmentCompletion, statuses map[garage.ServiceOccurrenceKey]garage.ServicePlanProgress) error {
+func validateAppointmentCompletion(ctx context.Context, db *ent.Client, appointment *ent.ServiceAppointment, in ServiceAppointmentCompletion, readingID *uuid.UUID, statuses map[garage.ServiceOccurrenceKey]garage.ServicePlanProgress) error {
 	targets := make(map[uuid.UUID]*ent.ServiceAppointmentTarget, len(appointment.Edges.Targets))
 	for _, target := range appointment.Edges.Targets {
 		targets[target.ID] = target
@@ -114,8 +114,13 @@ func validateAppointmentCompletion(appointment *ent.ServiceAppointment, in Servi
 		if !intact || !appointmentStatusAvailable(status) || status.State == garage.ScheduleWaiting {
 			return fmt.Errorf("%w: this booked occurrence is unavailable; refresh the appointment", ErrServiceRevision)
 		}
-		if status.Baseline != nil && in.Visit.Date <= status.Baseline.Latest {
+		if status.Baseline != nil && in.Visit.Date < status.Baseline.Latest {
 			return fmt.Errorf("%w: the performed work predates this service occurrence", garage.ErrServiceInput)
+		}
+		if status.Baseline != nil && in.Visit.Date == status.Baseline.Latest {
+			if err := validateSameDayAppointmentEvidence(ctx, db, readingID, status.BaselineID, in.Visit.Date); err != nil {
+				return err
+			}
 		}
 		if optionalScheduleID(performed.ExpectedLink) != status.ChecklistLinkID {
 			return fmt.Errorf("%w: the service completion link changed", ErrServiceRevision)
@@ -124,6 +129,34 @@ func validateAppointmentCompletion(appointment *ent.ServiceAppointment, in Servi
 		if line.OperationKey != status.Target.Operation || optionalScheduleID(line.RoleID) != status.Target.RoleID {
 			return fmt.Errorf("%w: the performed line must match the booked service and position", garage.ErrServiceInput)
 		}
+	}
+	return nil
+}
+
+func validateSameDayAppointmentEvidence(ctx context.Context, db *ent.Client, readingID *uuid.UUID, baselineID uuid.UUID, day string) error {
+	unordered := fmt.Errorf("%w: same-day work requires a reading later than the service baseline", garage.ErrServiceInput)
+	if readingID == nil || baselineID == uuid.Nil {
+		return unordered
+	}
+	baseline, err := db.ServiceLine.Query().Where(serviceline.ID(baselineID)).
+		WithVisit(func(q *ent.ServiceVisitQuery) { q.WithEntry().WithReading() }).Only(ctx)
+	if ent.IsNotFound(err) {
+		return unordered
+	}
+	if err != nil {
+		return err
+	}
+	reading, err := db.UsageReading.Get(ctx, *readingID)
+	if err != nil {
+		return err
+	}
+	_, evidence := scheduleServiceEvidence(baseline)
+	point := garage.ServicePoint{
+		Dates: garage.ServiceDateRange{Earliest: day, Latest: day},
+		Order: reading.DayOrder, OrderMeter: reading.MeterID, LocalTime: reading.ObservedTime,
+	}
+	if reading.ObservedDate != day || !point.After(evidence.At) {
+		return unordered
 	}
 	return nil
 }

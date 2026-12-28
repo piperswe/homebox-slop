@@ -95,12 +95,80 @@ func TestAppointmentsAndRemindersDatabaseParity(t *testing.T) {
 		t.Run(dialect, func(t *testing.T) {
 			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 			t.Run("partial appointment completion", func(t *testing.T) { verifyAppointmentLifecycle(t, f) })
+			t.Run("same-day appointment completion", func(t *testing.T) { verifySameDayAppointmentCompletion(t, f) })
 			t.Run("delivery retry and tenant isolation", func(t *testing.T) { verifyReminderDispatch(t, f) })
 			t.Run("claim lifecycle and interruption", func(t *testing.T) { verifyReminderClaims(t, f) })
 			t.Run("reading snooze and skip", func(t *testing.T) { verifyReadingSnooze(t, f) })
 			t.Run("limited schedule preserves its booking deadline", func(t *testing.T) { verifyLimitedAppointmentProjection(t, f) })
 		})
 	}
+}
+
+func verifySameDayAppointmentCompletion(t *testing.T, f garageFixture) {
+	t.Helper()
+	sc, item := usageFixture(t, f)
+	g := f.svc.Garage
+	meter, err := g.SaveMeter(sc, item.ID, uuid.Nil, repo.MeterUpdate{
+		MeterSettings: repo.MeterSettings{Name: "Engine hours", Dimension: garage.Duration, Mode: garage.Counter, DisplayUnit: "h"},
+		RequestKey:    "same-day-meter",
+	}, usageTestNow)
+	require.NoError(t, err)
+	recordReading := func(key, clock, value string, order int) uuid.UUID {
+		t.Helper()
+		change := testCounterReading(item.ID, meter.ID, appointmentDay, value, "h", key)
+		change.Update.At.Time, change.Update.At.Order = clock, order
+		reading, err := g.RecordReading(sc, change, usageTestNow)
+		require.NoError(t, err)
+		return reading.ID
+	}
+	earlier := recordReading("same-day-baseline-reading", "08:00", "100", 1)
+	later := recordReading("same-day-completion-reading", "14:00", "120", 2)
+	visit := repo.ServiceVisitInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "same-day-baseline-visit"},
+		Title:          "Morning oil change", Date: appointmentDay,
+		ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost},
+		Reading:     &repo.VisitReading{ReadingID: &earlier},
+		Lines:       []repo.ServiceLineInput{serviceLine(scheduleOil, nil)},
+	}
+	_, err = g.SaveServiceVisit(sc, item.ID, uuid.Nil, visit, false, usageTestNow)
+	require.NoError(t, err)
+	plan, err := g.SaveSchedulePlan(sc, item.ID, uuid.Nil, repo.SchedulePlanUpdate{
+		SchedulePlanSettings: repo.SchedulePlanSettings{Name: "Engine service", Basis: garage.ServicePlanPreventive, Enabled: true},
+		RequestKey:           "same-day-plan",
+	}, usageTestNow)
+	require.NoError(t, err)
+	_, err = g.SaveScheduleRule(sc, item.ID, plan.ID, uuid.Nil, repo.ScheduleRuleUpdate{
+		RequestKey: "same-day-rule",
+		ScheduleRuleDefinition: repo.ScheduleRuleDefinition{
+			Name: "Change oil", Target: garage.ServiceTarget{Operation: scheduleOil, Effect: appointmentFluid}, OperationRevision: 1,
+			Mode: "rolling", Confirmed: true,
+			Limits: []repo.ScheduleLimitSettings{{Variant: "subsequent", MeterID: &meter.ID, Unit: "h", Amount: "10"}},
+		},
+	}, usageTestNow)
+	require.NoError(t, err)
+	snapshot, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, snapshot.Statuses, 1)
+	require.Equal(t, garage.ScheduleOverdue, snapshot.Statuses[0].State)
+	booking, err := g.SaveServiceAppointment(sc, item.ID, uuid.Nil, repo.ServiceAppointmentUpdate{
+		Name: "Afternoon oil change", ScheduledDate: appointmentDay,
+		Targets: []garage.ServiceOccurrenceKey{snapshot.Statuses[0].Occurrence}, RequestKey: "same-day-booking",
+	}, usageTestNow)
+	require.NoError(t, err)
+	visit.Title, visit.Reading = booking.Name, nil
+	completion := repo.ServiceAppointmentCompletion{
+		Visit: visit, ExpectedRevision: booking.Revision, RequestKey: "same-day-completion",
+		Performed: []repo.AppointmentPerformedWork{{TargetID: booking.Targets[0].ID, LineIndex: 0}},
+	}
+	_, err = g.CompleteServiceAppointment(sc, item.ID, booking.ID, completion, false, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrServiceInput)
+
+	completion.Visit.Reading = &repo.VisitReading{ReadingID: &later}
+	_, err = g.CompleteServiceAppointment(sc, item.ID, booking.ID, completion, false, usageTestNow)
+	require.NoError(t, err)
+	completed, err := g.ServiceAppointment(sc, item.ID, booking.ID, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, "completed", completed.State)
 }
 
 func verifyLimitedAppointmentProjection(t *testing.T, f garageFixture) {
