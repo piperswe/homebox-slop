@@ -4,12 +4,14 @@ import type { EntityDeletionPreview, GarageVehicleKind, VehicleActivity } from "
 export function vehicleKindName(
   kinds: GarageVehicleKind[],
   key: string | null | undefined,
-  t: (key: string) => string
+  t: (key: string) => string,
+  te: (key: string, locale?: string) => boolean
 ) {
   if (!key) return "";
   const translation = `garage.kinds.${key}`;
-  const localized = t(translation);
-  return localized === translation ? (kinds.find(kind => kind.key === key)?.name ?? key) : localized;
+  return te(translation) || te(translation, "en")
+    ? t(translation)
+    : (kinds.find(kind => kind.key === key)?.name ?? key);
 }
 
 export function garagePhotoURL(attachmentURL: string) {

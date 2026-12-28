@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../playwright";
 import { randomUUID } from "node:crypto";
 import { setSessionCookies } from "./session";
 import type { IndexCounts, SearchIndexProgress } from "../../lib/api/classes/stats";

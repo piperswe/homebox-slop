@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../playwright";
 import type { ValueReport } from "../../lib/api/types/data-contracts";
 
 // Playwright cannot intercept a request a service worker makes, and the outage

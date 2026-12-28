@@ -15,7 +15,7 @@
   import { garagePhotoURL, vehicleKindName } from "~/lib/garage";
 
   definePageMeta({ middleware: ["auth"] });
-  const { t } = useI18n();
+  const { t, te } = useI18n();
   const { garage: api, items } = useUserApi();
   const { tenant, session, readOnly } = useGarageContext();
   const page = ref<VehiclePage>();
@@ -47,7 +47,7 @@
             vehicle.modelYear,
             vehicle.manufacturer,
             vehicle.model,
-            vehicleKindName(kinds.value, vehicle.kind, t),
+            vehicleKindName(kinds.value, vehicle.kind, t, te),
             vehicle.openIssues ? t("garage.issues.open_count", vehicle.openIssues) : undefined,
           ]
             .filter(Boolean)
@@ -241,7 +241,7 @@
           >
             <option value="">{{ $t("garage.all_kinds") }}</option>
             <option v-for="entry in kinds" :key="entry.key" :value="entry.key">
-              {{ vehicleKindName(kinds, entry.key, t) }}
+              {{ vehicleKindName(kinds, entry.key, t, te) }}
             </option>
           </select>
         </div>

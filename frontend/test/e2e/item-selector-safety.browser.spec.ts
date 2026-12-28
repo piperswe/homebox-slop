@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../playwright";
 import { randomUUID } from "node:crypto";
 import { setSessionCookies } from "./session";
 import type { EntityListResult } from "../../lib/api/types/data-contracts";

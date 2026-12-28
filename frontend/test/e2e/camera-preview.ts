@@ -1,5 +1,5 @@
 import type { Locator } from "@playwright/test";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../playwright";
 
 export async function expectPlayingCamera(video: Locator) {
   await expect(video).toBeVisible();

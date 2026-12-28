@@ -7,7 +7,7 @@
  * from running during normal E2E test runs.
  */
 
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../playwright";
 import * as fs from "fs";
 
 // Load test data created by the setup script
