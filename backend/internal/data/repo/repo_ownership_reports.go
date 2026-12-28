@@ -65,22 +65,26 @@ type DispositionProceeds struct {
 	ExcludedByDate int                    `json:"excludedByDate"`
 }
 
-func (p *DispositionProceeds) record(d *garage.Disposition, period garage.CostPeriod, category garage.CostCategory) {
-	if d == nil || category != "" {
-		return
+func (p *DispositionProceeds) record(d *garage.Disposition, period garage.CostPeriod, category garage.CostCategory) error {
+	if d == nil {
+		return nil
 	}
-	days, _ := d.Bounds()
+	days, err := d.Bounds()
+	if err != nil || category != "" {
+		return err
+	}
 	if !period.Includes(days.From, days.To) {
 		if period.Overlaps(days.From, days.To) {
 			p.ExcludedByDate++
 		}
-		return
+		return nil
 	}
 	if d.Proceeds == nil {
 		p.MissingAmounts++
 	} else {
 		p.Amounts = append(p.Amounts, garage.CurrencyTotal{Currency: d.Proceeds.Currency, Amount: d.Proceeds.Decimal()})
 	}
+	return nil
 }
 
 type OwnershipReport struct {
@@ -178,11 +182,12 @@ func newOwnershipReport(scope ownershipScope, ledger garage.CostLedger, period g
 	ytd, _ := garage.CostYear(year)
 	ytd.To = scope.today
 	events := ledger.Events(period, f.Category)
+	annual, spansYears := annualOwnershipCosts(events, f.Category)
 	out := OwnershipReport{GroupID: scope.group.ID, Currency: scope.group.Currency, CurrencyExponent: exponent, Today: scope.today,
 		Exclusions: garage.OwnershipExclusions(), Period: period, CanWrite: scope.group.GarageEnabled && !paused,
 		DispositionProceeds: DispositionProceeds{Amounts: []garage.CurrencyTotal{}},
 		Totals:              ledger.Total(period, f.Category), MaintenanceYTD: ledger.Total(ytd, garage.CostMaintenance),
-		Annual: annualOwnershipCosts(&ledger, period, f.Category), Events: []garage.CostEvent{}, Projects: []OwnershipProjectReport{}, Valuations: []OwnershipValuation{}, Warnings: []string{}}
+		Annual: annual, Events: []garage.CostEvent{}, Projects: []OwnershipProjectReport{}, Valuations: []OwnershipValuation{}, Warnings: []string{}}
 	if f.Offset < len(events) {
 		end := min(f.Offset+100, len(events))
 		out.Events = events[f.Offset:end]
@@ -190,8 +195,11 @@ func newOwnershipReport(scope ownershipScope, ledger garage.CostLedger, period g
 			out.NextOffset = &end
 		}
 	}
-	if period.From == "" || period.To == "" || period.To > scope.today {
+	if (period.From == "") != (period.To == "") || period.To > scope.today {
 		out.Warnings = append(out.Warnings, "partial_period")
+	}
+	if spansYears {
+		out.Warnings = append(out.Warnings, "annual_date_exclusions")
 	}
 	if exponent > garage.MaxCurrencyExponent {
 		out.Warnings = append(out.Warnings, "unsupported_currency_precision")
@@ -199,11 +207,16 @@ func newOwnershipReport(scope ownershipScope, ledger garage.CostLedger, period g
 	return out
 }
 
-func annualOwnershipCosts(ledger *garage.CostLedger, filter garage.CostPeriod, category garage.CostCategory) []AnnualOwnershipCost {
+func annualOwnershipCosts(events []garage.CostEvent, category garage.CostCategory) ([]AnnualOwnershipCost, bool) {
 	// Use only the years with included, dated events. A missing year is a gap.
 	byYear := make(map[int]*garage.CostLedger)
-	for _, event := range ledger.Events(filter, category) {
-		if len(event.Date) < 4 || len(event.DateTo) < 4 || event.Date[:4] != event.DateTo[:4] {
+	spansYears := false
+	for _, event := range events {
+		if event.Date == "" || event.DateTo == "" {
+			continue
+		}
+		if event.Date[:4] != event.DateTo[:4] {
+			spansYears = true
 			continue
 		}
 		year := types.DateFromString(event.Date).Time().Year()
@@ -217,7 +230,7 @@ func annualOwnershipCosts(ledger *garage.CostLedger, filter garage.CostPeriod, c
 		out = append(out, AnnualOwnershipCost{Year: year, Totals: sources.Total(garage.CostPeriod{}, category)})
 	}
 	slices.SortFunc(out, func(a, b AnnualOwnershipCost) int { return cmp.Compare(b.Year, a.Year) })
-	return out
+	return out, spansYears
 }
 
 func (s ownershipScope) itemCosts(ctx context.Context, db *ent.Client, out *OwnershipReport, ledger *garage.CostLedger, meterID *uuid.UUID, category garage.CostCategory) error {
@@ -226,7 +239,9 @@ func (s ownershipScope) itemCosts(ctx context.Context, db *ent.Client, out *Owne
 	out.PurchaseDate, out.SaleDate = types.DateFromDBTime(item.PurchaseDate).String(), types.DateFromDBTime(item.SoldDate).String()
 	out.Purchase = garage.InventoryAmount(item.PurchasePrice, out.Currency, out.CurrencyExponent, item.GaragePurchasePriceKnown)
 	out.Disposition = itemDisposition(item, out.Currency, out.CurrencyExponent)
-	out.DispositionProceeds.record(out.Disposition, out.Period, category)
+	if err := out.DispositionProceeds.record(out.Disposition, out.Period, category); err != nil {
+		return err
+	}
 	sold := out.Disposition != nil
 	if sold && out.SaleDate != "" {
 		out.Sale = out.Disposition.Proceeds
@@ -299,19 +314,16 @@ func measuredOwnershipTravel(ctx context.Context, db *ent.Client, scope ownershi
 	if err != nil {
 		return nil, err
 	}
-	if period.From == "" || period.To == "" || period.From >= period.To {
+	if period.From == "" || period.To == "" || period.From > period.To {
 		return nil, nil
 	}
 	dimension := garage.Dimension(state.meter.Dimension)
-	if dimension != garage.Distance && dimension != garage.Duration {
-		return nil, nil
-	}
 	history, err := state.replay()
 	if err != nil {
 		return nil, err
 	}
 	first, last := confirmedCostBoundaries(history.Samples, period)
-	if first == nil || last == nil || first.Continuity != last.Continuity {
+	if first == nil || last == nil || first == last || first.Continuity != last.Continuity {
 		return nil, nil
 	}
 	start, _ := new(big.Rat).SetString(first.Known)
@@ -389,7 +401,10 @@ func (r *GarageRepository) OwnershipCostEvents(ctx context.Context, gid, itemID 
 		for _, item := range items {
 			d := itemDisposition(item, scope.group.Currency, exponent)
 			if d != nil {
-				days, _ := d.Bounds()
+				days, err := d.Bounds()
+				if err != nil {
+					return nil, nil, period, err
+				}
 				if period.Includes(days.From, days.To) {
 					dispositions = append(dispositions, garage.DispositionExportRow{ItemID: item.ID, Disposition: *d})
 				}

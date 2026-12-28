@@ -995,3 +995,115 @@ func verifyDisposedInventoryStats(t *testing.T, f garageFixture) {
 	_, err = f.repos.Groups.GroupUpdate(sc, sc.GID, repo.GroupUpdate{Name: collection.Name, Currency: "JPY"})
 	require.ErrorIs(t, err, repo.ErrGarageCurrencyLocked)
 }
+
+func TestOwnershipReportBoundsDatabaseParity(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			sc, item := garageOwnershipFixture(t, f)
+			checkSameDayOwnershipMeasurements(t, f.svc.Garage, sc, item.ID)
+			checkOwnershipYearAndDispositionBounds(t, f, sc, item.ID)
+		})
+	}
+}
+
+func checkSameDayOwnershipMeasurements(t *testing.T, g *GarageService, sc Context, item uuid.UUID) {
+	t.Helper()
+	_, err := g.SaveGarageExpense(sc, item, uuid.Nil, repo.GarageExpenseInput{
+		Date: ownershipTestDay, Category: garage.CostMaintenance, Kind: garage.ExpenseCharge,
+		Title: "Measured day expense", AmountMinor: new(int64(1000)), Currency: "USD",
+		RequestKey: "ownership-same-day-expense",
+	}, usageTestNow)
+	require.NoError(t, err)
+	for _, fixture := range []struct {
+		dimension garage.Dimension
+		unit      string
+	}{
+		{garage.Distance, "km"},
+		{garage.Volume, "L"},
+		{garage.Cycles, "cycles"},
+	} {
+		name := string(fixture.dimension)
+		meter, err := g.SaveMeter(sc, item, uuid.Nil, repo.MeterUpdate{
+			RequestKey: "ownership-same-day-meter-" + name,
+			MeterSettings: repo.MeterSettings{
+				Name: name, DisplayUnit: fixture.unit, Mode: garage.Counter, Dimension: fixture.dimension,
+				Primary: fixture.dimension == garage.Distance, PriorKnown: true,
+			},
+		}, usageTestNow)
+		require.NoError(t, err)
+		filter := repo.OwnershipFilter{From: ownershipTestDay, To: ownershipTestDay, MeterID: &meter.ID}
+		for i, total := range []string{"5", "9"} {
+			reading := testCounterReading(item, meter.ID, ownershipTestDay, total, fixture.unit, name+"-reading-"+total)
+			reading.Update.At.Order = i + 1
+			_, err = g.RecordReading(sc, reading, usageTestNow)
+			require.NoError(t, err)
+			report, err := g.OwnershipCosts(sc, item, filter, usageTestNow)
+			require.NoError(t, err)
+			if i == 0 {
+				require.Nil(t, report.Measurement)
+			} else {
+				require.NotNil(t, report.Measurement)
+				require.Equal(t, "4", report.Measurement.Quantity)
+				require.Equal(t, fixture.unit, report.Measurement.Unit)
+				require.Equal(t, []garage.CurrencyTotal{{Currency: "usd", Amount: "2.500000"}}, report.Measurement.Rate)
+			}
+		}
+	}
+	report, err := g.OwnershipCosts(sc, uuid.Nil, repo.OwnershipFilter{From: ownershipTestDay, To: ownershipTestDay}, usageTestNow)
+	require.NoError(t, err)
+	require.NotNil(t, report.Portfolio)
+	require.Equal(t, 1, report.Portfolio.RateVehicles)
+}
+
+func checkOwnershipYearAndDispositionBounds(t *testing.T, f garageFixture, sc Context, item uuid.UUID) {
+	t.Helper()
+	g := f.svc.Garage
+	_, err := g.SaveHistoricalService(sc, item, uuid.Nil, repo.HistoricalServiceInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "cross-year-report-fixture"},
+		Title:          "Workshop cost spanning two years",
+		HistoricalDate: garage.HistoricalDate{Precision: "range", DateFrom: "2024-12-30", DateTo: "2025-01-02"},
+		Confidence:     verifiedServiceEvidence,
+		Provenance:     testInvoiceSource,
+		ServiceCost: garage.ServiceCost{
+			Payer: testServiceCurrentOwner, CostKind: testServiceActual, Currency: "USD", TotalMinor: new(int64(2500)),
+		},
+		Lines: []repo.ServiceLineInput{serviceLine(scheduleOil, nil)},
+	}, usageTestNow)
+	require.NoError(t, err)
+	report, err := g.OwnershipCosts(sc, item, repo.OwnershipFilter{}, usageTestNow)
+	require.NoError(t, err)
+	require.Contains(t, report.Warnings, "annual_date_exclusions")
+	require.NotContains(t, report.Warnings, "partial_period")
+	require.Len(t, report.Annual, 1)
+	require.Equal(t, []garage.CurrencyTotal{{Currency: "usd", Amount: "10.00"}}, report.Annual[0].Totals.Amounts)
+	require.Equal(t, []garage.CurrencyTotal{{Currency: "usd", Amount: "35.00"}}, report.Totals.Amounts)
+	crossYear, err := g.OwnershipCosts(sc, item, repo.OwnershipFilter{From: "2024-12-30", To: "2025-01-02"}, usageTestNow)
+	require.NoError(t, err)
+	require.Empty(t, crossYear.Annual)
+	require.Contains(t, crossYear.Warnings, "annual_date_exclusions")
+	partial, err := g.OwnershipCosts(sc, item, repo.OwnershipFilter{From: "2024-01-01"}, usageTestNow)
+	require.NoError(t, err)
+	require.Contains(t, partial.Warnings, "partial_period")
+
+	report, err = g.SaveDisposition(sc, item, repo.DispositionInput{
+		DispositionFields: garage.DispositionFields{Kind: garage.DispositionSale, Precision: garage.DispositionUndated},
+		AmountMinor:       new(int64), ExpectedUpdatedAt: *report.ItemUpdatedAt,
+		RequestKey: "ownership-undated-sale", ReviewDisposition: true,
+	}, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, []garage.CurrencyTotal{{Currency: "usd", Amount: "0.00"}}, report.DispositionProceeds.Amounts)
+	var csv bytes.Buffer
+	require.NoError(t, g.OwnershipCSV(sc, &csv, item, repo.OwnershipFilter{}, usageTestNow))
+	require.Contains(t, csv.String(), "Workshop cost spanning two years")
+
+	require.NoError(t, f.client.Entity.UpdateOneID(item).SetGarageDispositionDate("2025-02-31").Exec(sc))
+	for _, id := range []uuid.UUID{item, uuid.Nil} {
+		_, err = g.OwnershipCosts(sc, id, repo.OwnershipFilter{Category: garage.CostMaintenance}, usageTestNow)
+		require.ErrorIs(t, err, garage.ErrOwnershipCost)
+		csv.Reset()
+		err = g.OwnershipCSV(sc, &csv, id, repo.OwnershipFilter{}, usageTestNow)
+		require.ErrorIs(t, err, garage.ErrOwnershipCost)
+		require.Zero(t, csv.Len())
+	}
+}
