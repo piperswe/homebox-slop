@@ -579,6 +579,8 @@ func registerMimes() {
 	}
 }
 
+const attachmentWorkerCSP = "default-src 'none'; connect-src 'none'; script-src 'wasm-unsafe-eval'; worker-src 'none'"
+
 // notFoundHandler perform the main logic around handling the internal SPA embed and ensuring that
 // the client side routing is handled correctly.
 func notFoundHandler(fsys fs.FS, base string) errchain.HandlerFunc {
@@ -594,7 +596,23 @@ func notFoundHandler(fsys fs.FS, base string) errchain.HandlerFunc {
 			return ErrDir
 		}
 
-		contentType := mime.TypeByExtension(filepath.Ext(requestedPath))
+		extension := filepath.Ext(requestedPath)
+		contentType := mime.TypeByExtension(extension)
+		if strings.HasPrefix(requestedPath, "/attachment-decoders/") {
+			switch extension {
+			case ".js":
+				contentType = "text/javascript; charset=utf-8"
+				w.Header().Set("Content-Security-Policy", attachmentWorkerCSP)
+			case ".wasm":
+				contentType = "application/wasm"
+			}
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+			if extension == ".js" || extension == ".wasm" {
+				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			} else {
+				w.Header().Set("Cache-Control", "no-cache")
+			}
+		}
 		w.Header().Set("Content-Type", contentType)
 		_, err = io.Copy(w, f)
 		return err
@@ -644,6 +662,11 @@ func notFoundHandler(fsys fs.FS, base string) errchain.HandlerFunc {
 			filePath = "/" + strings.TrimPrefix(filePath, base)
 		}
 
+		if strings.HasPrefix(path.Clean(filePath), "/attachment-decoders/") && filePath != path.Clean(filePath) {
+			http.NotFound(w, r)
+			return nil
+		}
+
 		// Try to serve the actual file. index.html is never served raw, it
 		// goes to the SPA fallback below to get the patched version.
 		err := fs.ErrNotExist
@@ -651,6 +674,10 @@ func notFoundHandler(fsys fs.FS, base string) errchain.HandlerFunc {
 			err = tryRead(fsys, "static/public", filePath, w)
 		}
 		if err != nil {
+			if filePath == "/attachment-decoders" || strings.HasPrefix(filePath, "/attachment-decoders/") {
+				http.NotFound(w, r)
+				return nil
+			}
 			// SPA fallback: serve patched index.html
 			if indexHTML == nil {
 				http.Error(w, "index.html not available", http.StatusInternalServerError)

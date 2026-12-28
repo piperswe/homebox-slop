@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { withDecoderBrowser } from "./probe-worker.mjs";
+
+const base = new URL(process.argv[2]);
+const manifest = await fetch(new URL("attachment-decoders/manifest.json", base)).then(response => response.json());
+
+const cases = [
+  ["structured", "doc", "simple-list.doc", result => result.sections[0].text.includes("First item")],
+  ["structured", "sheet", "Simple.xls", result => result.sections[0].rows[0][0] === "replaceMe"],
+  ["structured", "ppt", "basic_test_ppt_file.ppt", result => result.sections[1].text.includes("page two")],
+  ["structured", "docx", "office.docx", result => result.sections[0].text === "Fixture paragraph"],
+  ["structured", "odt", "office.odt", result => result.sections[0].text === "Fixture paragraph"],
+  ["structured", "sheet", "cells.xlsx", result => result.sections[0].rows[0][0] === "Fixture cell"],
+  ["structured", "sheet", "cells.ods", result => result.sections[1].rows[0][0] === "Second sheet"],
+  ["structured", "pptx", "office.pptx", result => result.sections[0].text === "Fixture slide"],
+  ["structured", "odp", "office.odp", result => result.sections[0].text === "Page body"],
+  ["structured", "epub", "book.epub", result => result.sections[0].html.includes("Chapter one")],
+  ["structured", "zip", "listing.zip", result => result.sections[0].rows.some(row => row[0] === "folder/first.txt")],
+  [
+    "structured",
+    "pcb",
+    "board.kicad_pcb",
+    result => result.paths.some(path => path.layer === "Edge.Cuts" && path.closed),
+  ],
+  ["structured", "schematic", "wires.kicad_sch", result => result.paths.length === 2],
+  ["structured", "gerber", "plot.gbr", result => result.paths.length === 2],
+  ["structured", "drill", "hole.drl", result => result.paths.length === 2],
+  ["structured", "stl", "triangle.stl", result => result.mesh.indices === 3],
+  ["structured", "obj", "triangle.obj", result => result.mesh.indices === 3],
+  ["structured", "glb", "triangle.glb", result => result.mesh.indices === 3],
+  ["structured", "3mf", "triangle.3mf", result => result.mesh.indices === 3],
+  ["structured", "gpx", "route.gpx", result => result.paths[0].points.length === 2],
+  ["structured", "kml", "route.kml", result => result.paths[0].points.length === 2],
+  ["structured", "plist", "values.plist", result => result.sections[0].text.includes("Fixture plist")],
+  ["structured", "pcap", "packet.pcap", result => result.sections[0].rows[0].includes("UDP")],
+  ["structured", "pkg", "index.pkg", result => result.sections[0].rows[0].includes("PackageInfo")],
+  ["structured", "ihex", "firmware.hex", result => result.sections[0].rows[0][2] === "01 02 03 04"],
+  ["structured", "uf2", "firmware.uf2", result => result.sections[0].rows[0][1] === "0x10000000"],
+  ["occt-512", "step", "cube.step", result => result.mesh.indices === 36],
+  ["occt-512", "iges", "cube.iges", result => result.mesh.indices === 36],
+  ["dwg-512", "dwg", "circle-2018.dwg", result => result.paths.some(path => path.closed && path.points.length >= 24)],
+  ["dwg-512", "dxf", "circle.dxf", result => result.paths.some(path => path.closed && path.points.length >= 24)],
+  [
+    "heif",
+    "heif",
+    "gradient.heic",
+    result => result.image.width === 64 && result.image.first[0] < result.image.last[0],
+  ],
+  [
+    "avif",
+    "avif",
+    "gradient.avif",
+    result => result.image.width === 64 && result.image.first[0] < result.image.last[0],
+  ],
+  ["jxl", "jxl", "color-chart.jxl", result => result.image.width === 64 && result.image.bytes === 64 * 48 * 4],
+];
+
+let failure = false;
+await withDecoderBrowser(base.href, async inspect => {
+  for (const [key, format, fixture, verify] of cases) {
+    try {
+      const { worker, wasm } = manifest[key];
+      const input = (await readFile(new URL(fixture, import.meta.url))).toString("base64");
+      const result = await inspect(
+        worker,
+        { format, input, limits: { pixels: 24e6, expansion: 128 * 1024 ** 2, triangles: 2e6 } },
+        wasm
+      );
+      assert.equal(result.error, undefined);
+      assert.equal(result.format, format);
+      assert.ok(verify(result), `Unexpected preview output: ${JSON.stringify(result).slice(0, 200)}`);
+      console.log(`PASS ${fixture}`);
+    } catch (error) {
+      failure = true;
+      console.error(`FAIL ${fixture}: ${error.message}`);
+    }
+  }
+});
+if (failure) process.exitCode = 1;

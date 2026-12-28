@@ -1,0 +1,100 @@
+# Local attachment preview decoders
+
+HomeBox serves one content-addressed classic worker per decoder family. The browser fetches the
+packaged WebAssembly and transfers a copy to the worker together with the original file bytes.
+The worker has no credentials or original URL. The response policy disables network access,
+importScripts, dynamic JavaScript compilation, and nested workers. Worker code is outside the
+Nuxt module graph and the service worker precache.
+
+## Building native decoders
+
+From the repository root, build with the pinned Emscripten image.
+
+```sh
+docker buildx build --build-arg JOBS=6 -f frontend/decoders/native/Dockerfile \
+  --output type=local,dest=frontend/.attachment-native frontend/decoders
+cd frontend
+mise exec -- pnpm install --frozen-lockfile
+mise exec -- node decoders/build-assets.mjs
+```
+
+The last step bundles the frontend workers, assigns hashes and writes the manifest. To use a
+different native build directory, set `HOMEBOX_DECODER_NATIVE`. Both desktop and compact builds
+use one WebAssembly memory, a 32 MiB initial allocation and a 512 or 256 MiB maximum. They do
+not use SharedArrayBuffer. The npm raster artifacts use their published WASM heaps. Input and
+output dimensions, timeouts, and worker termination bound those previews.
+
+## Native source and relinking
+
+`native/build.sh` records every compiler and linker option. Emscripten 6.0.0 is pinned by the
+OCI manifest SHA-256. The LibRaw, DNG SDK and libjpeg-turbo downloads are SHA-256 checked, and
+GoPro GPR, LibreDWG, OCCT import JS and their submodules are pinned by Git object ID.
+
+| Component | Version | Terms |
+| --- | --- | --- |
+| LibRaw | 0.22.3 | LGPL 2.1 option |
+| Adobe DNG SDK | 1.7.1 build 2835 | Adobe DNG SDK license, includes source modification and redistribution |
+| GPR SDK | 446c736a38fb14f51343605c0780d347dc602f89 | MIT option |
+| libjpeg-turbo | 3.1.3 | IJG, BSD and zlib |
+| zlib | Emscripten 6.0.0 port | zlib |
+| libjxl, Highway, Brotli, skcms | Adobe SDK bundled revisions | BSD-3-Clause, Apache-2.0, MIT, BSD-3-Clause respectively |
+| OCCT import JS / OCCT | 0.0.23 / 7.6.1 | LGPL 2.1 and OCCT exception |
+| LibreDWG Web | 0.10.1 | GPL 3.0 or later |
+
+HomeBox supplies the decoder source archives and notices under
+`attachment-decoders/licenses/`. The raw module uses static linking with
+`USE_X3FTOOLS`, `USE_6BY9RPI`, `USE_ZLIB`, `USE_JPEG`, `USE_JPEG8`, `USE_DNGSDK`
+and `USE_GPRSDK`. Rebuild with a modified LibRaw by replacing its source directory before the
+`emmake` step. To relink independently of the bridge, extract `raw-relink.tar.gz`, build a
+replacement `libraw.a` with the same flags and compiler, and run the two linker invocations
+from `native/build.sh` using the extracted bridge and supplementary archives.
+Update the decoder manifest by running `build-assets.mjs` with the rebuilt output.
+
+The JavaScript libraries and their licenses are pinned in the frontend lockfile.
+
+## Feasibility verification
+
+Run the browser fixture gate against a CGO-disabled HomeBox build that embeds the
+generated frontend. The base can be the root or a subpath and must end in `/`.
+
+```sh
+cd frontend
+mise exec -- node test/fixtures/attachment-previews/run-gate.mjs http://127.0.0.1:7745/
+```
+
+The gate asserts decoded content or geometry in a Chromium classic worker
+with the exact production policy on its response. It covers binary DOC, XLS
+and PPT, OOXML and OpenDocument documents, EPUB chapters, ZIP entries, ASCII
+STL, OBJ, GLB and 3MF triangles, KiCad outlines and schematic wiring, Gerber
+and Excellon, STEP and IGES solids, DXF and AC1032 DWG circles, HEIC, AVIF and
+JXL pixels, route plots, binary plists, capture metadata, XAR indexes and
+firmware addresses. See the [fixture provenance](../test/fixtures/attachment-previews/README.md)
+for corresponding files.
+
+LibRaw reports capability mask 246 for the six required options. Tests
+developed the following sensor or linear buffers rather than using the embedded
+thumbnails. The desktop builds keep both the 512 MiB WASM heap and 24 MP
+output limit.
+
+| Input | Source dimensions | Preview dimensions | Decode path |
+| --- | ---: | ---: | --- |
+| Synthetic Bayer DNG | 128 × 96 | 128 × 96 | Packed DNG |
+| Synthetic 45 MP Bayer DNG | 8256 × 5504 | 4128 × 2752 | Packed DNG, half size |
+| 115 MiB synthetic linear RGB DNG | 5504 × 3664 | 5504 × 3664 | Packed DNG |
+| Adobe JPEG XL linear RGB DNG | 9504 × 6336 | 6000 × 3999 | Adobe SDK/JPEG XL, RGB decimation |
+| Adobe JPEG XL Bayer DNG | 9600 × 6376 | 4800 × 3188 | Adobe SDK/JPEG XL, half size |
+| GoPro HERO5 GPR | 4000 × 3000 | 4000 × 3000 | GoPro VC-5 |
+
+The browser harness inspects WASM imports and checks that none supply an
+external memory. A test worker using the same Go route confirmed that fetch,
+XMLHttpRequest, WebSocket, `importScripts` and dynamic JavaScript compilation
+were blocked while WASM compilation succeeded. Nuxt development serves the
+same CSP and returns HTTP 404 for missing decoder scripts.
+
+Support follows LibRaw's pinned decoder table. A camera model in that table
+can still have compression modes that LibRaw does not implement. The public
+fixture set does not cover every raw sensor, enhancement variant, camera
+specific container, HEIF codec, TIFF compression, DWG entity, or Office
+version. The preview supports developed pixels, text and geometry within the
+active memory, input, expansion and rendering limits. Always retain the original
+when a preview has been reduced or reports a partial result.

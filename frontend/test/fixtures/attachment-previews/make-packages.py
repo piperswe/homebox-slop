@@ -1,0 +1,86 @@
+"""Generate small deterministic format fixtures (Python 3 standard library)."""
+from pathlib import Path
+from struct import pack
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+import json
+import plistlib
+import zlib
+
+ROOT = Path(__file__).resolve().parent
+
+
+def archive(name, entries):
+    with ZipFile(ROOT / name, "w") as output:
+        for path, data in entries.items():
+            info = ZipInfo(path, (2000, 1, 1, 0, 0, 0))
+            info.compress_type = ZIP_DEFLATED if path != "mimetype" else 0
+            output.writestr(info, data)
+
+
+CONTENT = """<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>"""
+archive("office.docx", {
+    "[Content_Types].xml": CONTENT,
+    "word/document.xml": '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Fixture paragraph</w:t></w:r></w:p></w:body></w:document>',
+})
+archive("office.pptx", {
+    "[Content_Types].xml": CONTENT,
+    "ppt/presentation.xml": '<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst></p:presentation>',
+    "ppt/_rels/presentation.xml.rels": '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Target="slides/slide1.xml" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide"/></Relationships>',
+    "ppt/slides/slide1.xml": '<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Fixture slide</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>',
+})
+ODF = '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"><office:body>{}</office:body></office:document-content>'
+archive("office.odt", {
+    "mimetype": "application/vnd.oasis.opendocument.text",
+    "content.xml": ODF.format("<office:text><text:p>Fixture paragraph</text:p></office:text>"),
+})
+archive("office.odp", {
+    "mimetype": "application/vnd.oasis.opendocument.presentation",
+    "content.xml": ODF.format('<office:presentation><draw:page draw:name="Fixture slide"><draw:frame><draw:text-box><text:p>Page body</text:p></draw:text-box></draw:frame></draw:page></office:presentation>'),
+})
+archive("book.epub", {
+    "mimetype": "application/epub+zip",
+    "META-INF/container.xml": '<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>',
+    "book/content.opf": '<package xmlns="http://www.idpf.org/2007/opf" unique-identifier="id" version="3.0"><manifest><item id="chapter" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="chapter"/></spine></package>',
+    "book/chapter.xhtml": '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Fixture</title></head><body><h1>Chapter one</h1><p>Local book fixture</p></body></html>',
+})
+archive("triangle.3mf", {
+    "[Content_Types].xml": CONTENT,
+    "3D/3dmodel.model": '<model xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" unit="millimeter"><resources><object id="1" type="model"><mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="1" y="0" z="0"/><vertex x="0" y="1" z="0"/></vertices><triangles><triangle v1="0" v2="1" v3="2"/></triangles></mesh></object></resources><build><item objectid="1"/></build></model>',
+})
+archive("listing.zip", {"folder/first.txt": "Fixture entry", "folder/second.txt": "Another file"})
+
+(ROOT / "triangle.stl").write_text(
+    "solid triangle\n facet normal 0 0 1\n  outer loop\n   vertex 0 0 0\n   vertex 1 0 0\n   vertex 0 1 0\n  endloop\n endfacet\nendsolid triangle\n"
+)
+(ROOT / "triangle.obj").write_text("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n")
+model = json.dumps({
+    "asset": {"version": "2.0"},
+    "buffers": [{"byteLength": 36}],
+    "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 36}],
+    "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [0, 0, 0], "max": [1, 1, 0]}],
+    "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+    "nodes": [{"mesh": 0}],
+    "scenes": [{"nodes": [0]}],
+    "scene": 0,
+}, separators=(",", ":")).encode()
+model += b" " * (-len(model) % 4)
+vertices = pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
+(ROOT / "triangle.glb").write_bytes(
+    pack("<4sII", b"glTF", 2, 28 + len(model) + len(vertices)) +
+    pack("<I4s", len(model), b"JSON") + model + pack("<I4s", len(vertices), b"BIN\0") + vertices
+)
+(ROOT / "plot.gbr").write_text("%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,0.6*%\nD10*\nX000000Y000000D02*\nX100000Y100000D01*\nX100000Y000000D03*\nM02*\n")
+(ROOT / "hole.drl").write_text("M48\nMETRIC,LZ\nT01C0.8\n%\nT01\nX3.5Y5.5\nX7.5Y5.5\nM30\n")
+(ROOT / "route.gpx").write_text('<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg><trkpt lat="42" lon="-87"/><trkpt lat="42.01" lon="-87.03"/></trkseg></trk></gpx>')
+(ROOT / "route.kml").write_text('<kml xmlns="http://www.opengis.net/kml/2.2"><Placemark><LineString><coordinates>-87,42,0 -87.03,42.01,0</coordinates></LineString></Placemark></kml>')
+(ROOT / "values.plist").write_bytes(plistlib.dumps({"title": "Fixture plist", "values": [1, True, "two"]}, fmt=plistlib.FMT_BINARY))
+(ROOT / "firmware.hex").write_text(":0400000001020304F2\n:00000001FF\n")
+(ROOT / "firmware.uf2").write_bytes(pack("<IIIIIIII", 0x0A324655, 0x9E5D5157, 0x2000, 0x10000000, 4, 0, 1, 0xE48BFF56) + b"\1\2\3\4" + bytes(472) + pack("<I", 0x0AB16F30))
+packet = bytes.fromhex("00000000000100000000000208004500001c0000000040110000c0000201c6336401c000003500080000")
+(ROOT / "packet.pcap").write_bytes(
+    pack("<IHHIIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1) +
+    pack("<IIII", 1700000000, 500, len(packet), len(packet)) + packet
+)
+index = b'<xar><toc><file id="1"><name>PackageInfo</name><type>file</type><data><size>10</size></data></file></toc></xar>'
+compressed = zlib.compress(index)
+(ROOT / "index.pkg").write_bytes(pack(">4sHHQQI", b"xar!", 28, 1, len(compressed), len(index), 0) + compressed)

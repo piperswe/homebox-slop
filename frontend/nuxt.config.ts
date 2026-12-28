@@ -66,6 +66,16 @@ export default defineNuxtConfig({
     },
   },
 
+  routeRules: {
+    "/attachment-decoders/**": {
+      headers: {
+        "Content-Security-Policy":
+          "default-src 'none'; connect-src 'none'; script-src 'wasm-unsafe-eval'; worker-src 'none'",
+        "X-Content-Type-Options": "nosniff",
+      },
+    },
+  },
+
   nitro: {
     publicAssets: pdfjsAssets,
 
@@ -105,7 +115,7 @@ export default defineNuxtConfig({
       // The app shell. Per-route copies of index.html are not needed, and the
       // pdf.js data is too large to fetch before anyone opens a PDF.
       globPatterns: ["index.html", "_nuxt/**/*.{js,mjs,css,json,wasm,woff2}", "*.{png,svg,ico,jpg,js,webmanifest}"],
-      globIgnores: ["sw.js", "workbox-*.js", "garage-cache-upgrade.js"],
+      globIgnores: ["sw.js", "workbox-*.js", "garage-cache-upgrade.js", "attachment-decoders/**"],
       importScripts: ["garage-cache-upgrade.js"],
       maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
       // The module's default rewrites index.html to "/", which is the wrong
