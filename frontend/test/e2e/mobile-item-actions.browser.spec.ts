@@ -90,7 +90,7 @@ test("item actions and bulk operations on a phone", async ({ page }) => {
   const saved = await (await page.request.get(`/api/v1/entities/${firstId}`)).json();
   expect(saved).toMatchObject({ archived: true, quantity: 2 });
   await page.unroute(itemApi);
-  await page.getByRole("link", { name: "Details", exact: true }).click();
+  await page.getByRole("link", { name: "Overview", exact: true }).click();
 
   // A change still waiting its turn must survive leaving the page. The one ahead of it fails, so nothing
   // refills the unmounted page before it runs, as when a bulk run on the sub-items is ahead.
