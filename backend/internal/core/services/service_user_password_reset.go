@@ -165,13 +165,9 @@ func (svc *UserService) ResetPassword(ctx context.Context, rawToken, newPassword
 		return err
 	}
 
-	// ConsumeAndChangePassword runs the atomic conditional claim of the token
-	// (used_at IS NULL → now) and the password update in a single ent
-	// transaction, so a transient DB failure can never leave us in the bad
-	// state where the token is burned but the password is unchanged. The
-	// conditional UPDATE still defends against the concurrent-reset race —
-	// a racer sees 0 rows affected and gets ErrPasswordResetTokenAlreadyClaimed.
-	// Session revocation runs only after the commit succeeds.
+	// Reset token claim, sibling-token invalidation, password update and
+	// session revocation all commit together; any failure leaves the old
+	// password and outstanding credentials unchanged.
 	if err := svc.repos.PasswordResetTokens.ConsumeAndChangePassword(ctx, tok.ID, tok.UserID, hashed); err != nil {
 		if errors.Is(err, repo.ErrPasswordResetTokenAlreadyClaimed) {
 			span.SetAttributes(attribute.String("reset.outcome", "claim_race_lost"))
@@ -182,20 +178,7 @@ func (svc *UserService) ResetPassword(ctx context.Context, rawToken, newPassword
 		return err
 	}
 
-	revoked, err := svc.repos.AuthTokens.DeleteAllByUser(ctx, tok.UserID)
-	if err != nil {
-		// The password is already changed and the token consumed; logging the
-		// session-revocation failure is more useful than failing the whole
-		// reset and leaving the user unable to log in with their new password.
-		log.Err(err).Str("user.id", tok.UserID.String()).Msg("failed to revoke sessions after password reset")
-		span.SetAttributes(attribute.String("reset.outcome", "success_revoke_failed"))
-		return nil
-	}
-
-	span.SetAttributes(
-		attribute.String("reset.outcome", "success"),
-		attribute.Int("sessions.revoked.count", revoked),
-	)
+	span.SetAttributes(attribute.String("reset.outcome", "success"))
 	return nil
 }
 

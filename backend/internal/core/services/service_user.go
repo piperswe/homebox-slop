@@ -246,10 +246,15 @@ func (svc *UserService) UpdateSelf(ctx context.Context, id uuid.UUID, data repo.
 // User Authentication
 
 func (svc *UserService) createSessionToken(ctx context.Context, userID uuid.UUID, extendedSession bool) (UserAuthTokenDetail, error) {
-	return svc.createSessionPair(ctx, userID, extendedSession, "")
+	return svc.createSessionPair(ctx, userID, extendedSession, "", nil)
 }
 
-func (svc *UserService) createSessionPair(ctx context.Context, userID uuid.UUID, extendedSession bool, priorRaw string) (UserAuthTokenDetail, error) {
+type passwordLoginCheck struct {
+	verifiedHash    string
+	replacementHash string
+}
+
+func (svc *UserService) createSessionPair(ctx context.Context, userID uuid.UUID, extendedSession bool, priorRaw string, password *passwordLoginCheck) (UserAuthTokenDetail, error) {
 	ctx, span := entityServiceTracer().Start(ctx, "service.UserService.createSessionToken",
 		trace.WithAttributes(
 			attribute.String("user.id", userID.String()),
@@ -268,11 +273,14 @@ func (svc *UserService) createSessionPair(ctx context.Context, userID uuid.UUID,
 		priorHash = hasher.HashToken(priorRaw)
 		priorAttachmentHash = hasher.DeriveAttachmentToken(priorRaw).Hash
 	}
-	err := svc.repos.AuthTokens.CreateSessionPair(ctx,
-		repo.UserAuthTokenCreate{UserID: userID, TokenHash: userToken.Hash, ExpiresAt: expiresAt},
-		repo.UserAuthTokenCreate{UserID: userID, TokenHash: attachmentToken.Hash, ExpiresAt: expiresAt},
-		priorHash, priorAttachmentHash,
-	)
+	session := repo.UserAuthTokenCreate{UserID: userID, TokenHash: userToken.Hash, ExpiresAt: expiresAt}
+	attachment := repo.UserAuthTokenCreate{UserID: userID, TokenHash: attachmentToken.Hash, ExpiresAt: expiresAt}
+	var err error
+	if password != nil {
+		err = svc.repos.AuthTokens.CreatePasswordSessionPair(ctx, session, attachment, password.verifiedHash, password.replacementHash)
+	} else {
+		err = svc.repos.AuthTokens.CreateSessionPair(ctx, session, attachment, priorHash, priorAttachmentHash)
+	}
 	if err != nil {
 		recordServiceSpanError(span, err)
 		return UserAuthTokenDetail{}, err
@@ -337,6 +345,7 @@ func (svc *UserService) Login(ctx context.Context, username, password string, ex
 		return UserAuthTokenDetail{}, ErrorInvalidLogin
 	}
 
+	var replacementHash string
 	if rehash {
 		rehashCtx, rehashSpan := entityServiceTracer().Start(ctx, "service.UserService.Login.rehash",
 			trace.WithAttributes(attribute.String("user.id", usr.ID.String())))
@@ -348,20 +357,19 @@ func (svc *UserService) Login(ctx context.Context, username, password string, ex
 			log.Err(err).Msg("Failed to hash password")
 			return UserAuthTokenDetail{}, err
 		}
-		err = svc.repos.Users.ChangePassword(rehashCtx, usr.ID, hash)
-		if err != nil {
-			recordServiceSpanError(rehashSpan, err)
-			rehashSpan.End()
-			recordServiceSpanError(span, err)
-			return UserAuthTokenDetail{}, err
-		}
+		replacementHash = hash
 		rehashSpan.End()
 	}
 
-	span.SetAttributes(attribute.String("login.outcome", "success"))
-	out, err := svc.createSessionToken(ctx, usr.ID, extendedSession)
+	out, err := svc.createSessionPair(ctx, usr.ID, extendedSession, "", &passwordLoginCheck{usr.PasswordHash, replacementHash})
+	if errors.Is(err, repo.ErrPasswordChangedSinceAuthentication) {
+		span.SetAttributes(attribute.String("login.outcome", "password_changed"))
+		return UserAuthTokenDetail{}, ErrorInvalidLogin
+	}
 	if err != nil {
 		recordServiceSpanError(span, err)
+	} else {
+		span.SetAttributes(attribute.String("login.outcome", "success"))
 	}
 	return out, err
 }
@@ -697,7 +705,7 @@ func (svc *UserService) RenewToken(ctx context.Context, token string) (UserAuthT
 		attribute.String("user.id", dbToken.ID.String()),
 	)
 
-	out, err := svc.createSessionPair(ctx, dbToken.ID, false, token)
+	out, err := svc.createSessionPair(ctx, dbToken.ID, false, token, nil)
 	if err != nil {
 		recordServiceSpanError(span, err)
 		return out, err
