@@ -77,6 +77,8 @@ func verifyScheduleContextLocalDay(t *testing.T, f garageFixture, test scheduleZ
 	require.Equal(t, test.collectionDay, out.Today)
 	require.Equal(t, scheduleTestZone, out.TimeZone)
 	status := out.Statuses[0]
+	require.NotNil(t, status.CompletionToday)
+	require.Equal(t, test.localDay, *status.CompletionToday)
 	require.Equal(t, event.ID, status.Occurrence.ContextID)
 	require.Equal(t, string(test.phase), status.Occurrence.Phase)
 	require.Equal(t, test.session, status.Occurrence.Session)

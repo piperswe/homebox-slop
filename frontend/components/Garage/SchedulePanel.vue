@@ -79,6 +79,11 @@
   const rulePlanId = ref("");
   const ruleEditId = ref<string>();
   const rulePreview = shallowRef<GarageServicePlanProgress[]>();
+  const previewRuleNames = shallowRef<Record<string, string>>({});
+  const previewPlanNames = shallowRef<Record<string, string>>({});
+  const previewContextNames = shallowRef<Record<string, string>>({});
+  const revisionsLoading = ref(false);
+  const previewLoading = ref(false);
   const revisionHistory = shallowRef<{
     rule: ScheduleRuleView;
     rules: ScheduleRuleView[];
@@ -103,7 +108,12 @@
     if (!status) return [];
     const context = data.value?.contexts.find(row => row.id === status.occurrence.contextId);
     const earliest = status.window?.earliest || context?.date || "";
-    const latest = status.occurrence.phase === "preparation" ? status.window?.latest : undefined;
+    const today = status.completionToday ?? data.value?.today;
+    if (!today) return [];
+    const latest =
+      status.occurrence.phase === "preparation" && status.window?.latest && status.window.latest < today
+        ? status.window.latest
+        : today;
     return [...(history.value?.visits ?? []), ...(history.value?.historical ?? [])].flatMap(visit => {
       const from = "date" in visit ? visit.date : visit.confidence === "verified" ? visit.dateFrom : undefined;
       const through = "date" in visit ? visit.date : visit.dateTo;
@@ -124,13 +134,28 @@
 
   let requests: AbortController | undefined;
   let readRequest: AbortController | undefined;
+  let previewRequest: AbortController | undefined;
+  let revisionRequest: AbortController | undefined;
+  function clearPreview() {
+    previewRequest?.abort();
+    previewRequest = undefined;
+    previewLoading.value = false;
+    rulePreview.value = undefined;
+  }
+  function closeRevisions() {
+    revisionRequest?.abort();
+    revisionRequest = undefined;
+    revisionsLoading.value = false;
+    revisionHistory.value = undefined;
+  }
+  watch(ruleDraft, clearPreview, { deep: true, flush: "sync" });
   const finishedCursor = "ffffffff-ffff-ffff-ffff-ffffffffffff";
   function closeEditors() {
     planDraft.value = undefined;
     clone.value = undefined;
     ruleDraft.value = undefined;
-    rulePreview.value = undefined;
-    revisionHistory.value = undefined;
+    clearPreview();
+    closeRevisions();
     contextDraft.value = undefined;
     conditionDraft.value = undefined;
     occurrence.value = undefined;
@@ -174,7 +199,7 @@
     }
     if (result.data.groupId !== groupId || result.data.itemId !== itemId) return;
     data.value = result.data;
-    rulePreview.value = undefined;
+    clearPreview();
     refreshOccurrence(result.data.statuses);
     if (result.data.projectionLimited) closeEditors();
     if (!result.data.enabled || result.data.projectionLimited) return;
@@ -279,6 +304,8 @@
   onScopeDispose(() => {
     requests?.abort();
     readRequest?.abort();
+    clearPreview();
+    closeRevisions();
   });
   defineExpose({ refresh: load });
 
@@ -404,33 +431,84 @@
 
   async function previewRule() {
     const draft = rulePayload();
-    if (!draft) return;
-    return run(
-      (id, item, signal) => api.garage.previewScheduleRule(id, item, rulePlanId.value, ruleEditId.value, draft, signal),
-      result => {
-        const id =
-          ruleEditId.value ??
-          result.plans.find(plan => plan.id === rulePlanId.value)?.rules.find(rule => rule.name === draft.name)?.id;
-        rulePreview.value = result.statuses.filter(status => status.ruleId === id);
+    const group = tenant.value;
+    const item = props.itemId;
+    const plan = rulePlanId.value;
+    const rule = ruleEditId.value;
+    if (!draft || !group || !canWrite.value || busy.value || data.value?.groupId !== group) return;
+    clearPreview();
+    const controller = new AbortController();
+    previewRequest = controller;
+    previewLoading.value = true;
+    error.value = "";
+    try {
+      const result = await garageRequest(
+        api.garage.previewScheduleRule(group, item, plan, rule, draft, controller.signal),
+        controller.signal
+      );
+      if (!result || previewRequest !== controller) return;
+      if (result.error || result.data.groupId !== group || result.data.itemId !== item || !result.data.previewRuleId) {
+        error.value = t("garage.schedules.save_error");
+        return;
       }
-    );
+      const snapshot = result.data;
+      const previewed = snapshot.plans.find(p => p.id === plan)?.rules.find(r => r.id === snapshot.previewRuleId);
+      if (!previewed || (rule && previewed.id !== rule)) {
+        error.value = t("garage.schedules.save_error");
+        return;
+      }
+      previewRuleNames.value = { [previewed.id]: previewed.name };
+      previewPlanNames.value = Object.fromEntries(snapshot.plans.map(p => [p.id, p.name]));
+      previewContextNames.value = Object.fromEntries(snapshot.contexts.map(context => [context.id, context.name]));
+      rulePreview.value = snapshot.statuses.filter(status => status.ruleId === previewed.id);
+    } catch {
+      if (previewRequest === controller && !controller.signal.aborted) error.value = t("garage.schedules.save_error");
+    } finally {
+      if (previewRequest === controller) {
+        previewRequest = undefined;
+        previewLoading.value = false;
+      }
+    }
   }
 
   async function showRevisions(rule: ScheduleRuleView, before?: number) {
     const group = tenant.value;
-    const scope = requests;
-    if (!group || !scope || data.value?.groupId !== group) return;
-    const result = await garageRequest(
-      api.garage.scheduleRuleRevisions(group, props.itemId, rule.planId, rule.id, before, scope.signal),
-      scope.signal
-    );
-    if (result?.error) error.value = t("garage.load_error");
-    else if (result)
+    const item = props.itemId;
+    if (!group || data.value?.groupId !== group) return;
+    if (
+      before &&
+      (revisionsLoading.value || revisionHistory.value?.rule.id !== rule.id || revisionHistory.value.next !== before)
+    )
+      return;
+    revisionRequest?.abort();
+    if (!before) revisionHistory.value = { rule, rules: [], next: 0 };
+    const controller = new AbortController();
+    revisionRequest = controller;
+    revisionsLoading.value = true;
+    try {
+      const result = await garageRequest(
+        api.garage.scheduleRuleRevisions(group, item, rule.planId, rule.id, before, controller.signal),
+        controller.signal
+      );
+      if (!result || revisionRequest !== controller || revisionHistory.value?.rule.id !== rule.id) return;
+      if (result.error) {
+        error.value = t("garage.load_error");
+        return;
+      }
+      const rows = before ? [...revisionHistory.value.rules, ...result.data.rules] : result.data.rules;
       revisionHistory.value = {
         rule,
-        rules: before ? [...(revisionHistory.value?.rules ?? []), ...result.data.rules] : result.data.rules,
-        next: result.data.nextBefore,
+        rules: [...new Map(rows.map(row => [row.revisionId, row])).values()],
+        next: result.data.nextBefore !== before ? result.data.nextBefore : 0,
       };
+    } catch {
+      if (revisionRequest === controller && !controller.signal.aborted) error.value = t("garage.load_error");
+    } finally {
+      if (revisionRequest === controller) {
+        revisionRequest = undefined;
+        revisionsLoading.value = false;
+      }
+    }
   }
 
   function editContext(context?: ScheduleContextView) {
@@ -816,14 +894,21 @@
       :operations="operations"
       :roles="roles"
       :meters="meters"
-      :busy="busy"
+      :busy="busy || previewLoading"
       @save="saveRule"
       @preview="previewRule"
       @cancel="closeEditors"
     />
     <section v-if="rulePreview" class="rounded border p-3" aria-live="polite">
       <h3 class="font-medium">{{ t("garage.schedules.preview_rule") }}</h3>
-      <ScheduleStatusList :item-id="itemId" :statuses="rulePreview" :rule-names="ruleNames" :plan-names="planNames" />
+      <ScheduleStatusList
+        :item-id="itemId"
+        :statuses="rulePreview"
+        :rule-names="previewRuleNames"
+        :plan-names="previewPlanNames"
+        :role-names="roleNames"
+        :context-names="previewContextNames"
+      />
     </section>
     <section v-if="revisionHistory" class="space-y-2 rounded border p-3">
       <h3 class="font-medium">{{ revisionHistory.rule.name }} · {{ t("garage.schedules.revisions") }}</h3>
@@ -861,12 +946,13 @@
       </ul>
       <Button
         v-if="revisionHistory.next"
+        :disabled="revisionsLoading"
         size="sm"
         variant="outline"
         @click="showRevisions(revisionHistory.rule, revisionHistory.next)"
         >{{ t("garage.schedules.load_more") }}</Button
       >
-      <Button size="sm" variant="ghost" @click="revisionHistory = undefined">{{ t("global.close") }}</Button>
+      <Button size="sm" variant="ghost" @click="closeRevisions">{{ t("global.close") }}</Button>
     </section>
     <details class="space-y-2" :open="!!contextDraft || !!data?.projectionLimited">
       <summary class="cursor-pointer font-medium">{{ t("garage.schedules.events_storage") }}</summary>

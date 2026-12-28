@@ -24,6 +24,7 @@ import (
 )
 
 type ServiceScheduleSnapshot struct {
+	PreviewRuleID     *uuid.UUID                    `json:"previewRuleId,omitempty"     extensions:"x-nullable,x-omitempty"`
 	GroupID           uuid.UUID                     `json:"groupId"`
 	ItemID            uuid.UUID                     `json:"itemId"`
 	Today             string                        `json:"today"`

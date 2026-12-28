@@ -275,6 +275,18 @@ func verifyScheduleCalculation(t *testing.T, f garageFixture, sc Context, item u
 		}, RequestKey: "rule-" + name}
 		preview, err := g.PreviewScheduleRule(sc, item, plan.ID, uuid.Nil, rule, usageTestNow)
 		require.NoError(t, err)
+		require.NotNil(t, preview.PreviewRuleID)
+		var found bool
+		for _, previewPlan := range preview.Plans {
+			for _, previewRule := range previewPlan.Rules {
+				if previewRule.ID == *preview.PreviewRuleID {
+					require.Equal(t, plan.ID, previewPlan.ID)
+					require.Equal(t, "Oil change", previewRule.Name)
+					found = true
+				}
+			}
+		}
+		require.True(t, found)
 		require.Equal(t, "2.5", preview.Statuses[len(preview.Statuses)-1].Usage.Remaining)
 		saved, err := g.SaveScheduleRule(sc, item, plan.ID, uuid.Nil, rule, usageTestNow)
 		require.NoError(t, err)
