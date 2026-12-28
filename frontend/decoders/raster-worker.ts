@@ -32,12 +32,13 @@ interface RasterRequest {
 async function decode({ format, input, wasm, limits, page = 0 }: RasterRequest) {
   const maxDecodePixels = format === "tiff" ? Math.floor(limits.expansion / 4) : 50_000_000;
   let source: PixelImage;
-  let pages = 1;
+  const pageLimit = 100;
+  let totalPages = 1;
   if (RASTER === "tiff") {
     const directories = UTIF.decode(input);
-    pages = Math.min(directories.length, 100);
+    totalPages = directories.length;
     const directory = directories[page];
-    if (!directory || page >= pages) throw new Error("TIFF page is unavailable");
+    if (!directory || page >= pageLimit) throw new Error("TIFF page is unavailable");
     const width = Number(directory.t256?.[0]),
       height = Number(directory.t257?.[0]);
     checkDimensions(width, height, maxDecodePixels);
@@ -55,10 +56,10 @@ async function decode({ format, input, wasm, limits, page = 0 }: RasterRequest) 
       };
       const decoder = new heif.HeifDecoder();
       const images = decoder.decode(new Uint8Array(input));
-      pages = Math.min(images.length, 100);
+      totalPages = images.length;
       const image = images[page];
-      if (!image || page >= pages) throw new Error("HEIF image is unavailable");
       try {
+        if (!image || page >= pageLimit) throw new Error("HEIF image is unavailable");
         const width = image.get_width(),
           height = image.get_height();
         checkDimensions(width, height, maxDecodePixels);
@@ -88,7 +89,12 @@ async function decode({ format, input, wasm, limits, page = 0 }: RasterRequest) 
 
   checkDimensions(source.width, source.height, maxDecodePixels);
   const image = scaleImage(source, limits.pixels);
-  return { format, pages, image: RASTER === "avif" ? orientAvif(input, image) : image };
+  return {
+    format,
+    pages: Math.min(totalPages, pageLimit),
+    partial: totalPages > pageLimit,
+    image: RASTER === "avif" ? orientAvif(input, image) : image,
+  };
 }
 
 self.onmessage = async ({ data }: MessageEvent<RasterRequest>) => {

@@ -261,6 +261,36 @@ await withDecoderBrowser(base.href, async inspect => {
   assert.equal(limited.format, "zip");
   console.log("PASS 3MF archive routing");
 
+  for (const [format, suffix] of [
+    ["tiff", "tiff"],
+    ["heif", "heic"],
+  ]) {
+    const { worker, wasm } = manifest[format];
+    for (const count of [100, 101]) {
+      const bytes = await readFile(new URL(`page-limit-${count}.${suffix}`, import.meta.url));
+      const input = bytes.toString("base64");
+      for (const page of [0, 99, 100]) {
+        const result = await inspect(
+          worker,
+          {
+            format,
+            input,
+            page,
+            limits: { pixels: 24e6, expansion: 128 * 1024 ** 2, triangles: 2e6 },
+          },
+          wasm
+        );
+        if (page === 100) assert.match(result.error ?? "", /page is unavailable|image is unavailable/);
+        else {
+          assert.equal(result.pages, 100);
+          assert.equal(result.partial, count > 100);
+          assert.ok(result.image.width > 0);
+        }
+      }
+      console.log(`PASS ${format} ${count}-page navigation limit`);
+    }
+  }
+
   for (const [key, format, fixture, verify, source, maxPixels = 24e6, resultFormat = format] of cases) {
     try {
       const parser = ["doc", "ppt"].includes(format)

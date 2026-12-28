@@ -37,3 +37,7 @@ extensions. `oriented.avif` was encoded with `avifenc --irot 1 --imir 1`.
 `matrix-linear.dng` uses `make-dng.py --linear --orientation 6 --camera-wb --nonidentity`.
 Generate the large monochrome cases locally with `make-dng.py --monochrome` at
 8368 × 5584 for desktop and 6000 × 4000 for compact mode.
+
+The `page-limit-100` and `page-limit-101` TIFF and HEIC fixtures repeat a
+synthetic 16 × 16 ImageMagick gradient. The TIFFs use ZIP compression and
+the HEICs use libheif 1.23.7's `heif-enc -q 40`.
