@@ -6,12 +6,14 @@ import (
 	"encoding/json"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentcatalog"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -52,13 +54,20 @@ func TestAttachmentOrganizationArchive(t *testing.T) {
 			const filename = "Vendor_01.02b.zip"
 			version := "01.02b"
 			targets := []attachmentcatalog.Target{{Platform: "pc", OS: "windows", Architecture: "x64"}, {Platform: "pc", OS: "windows", Architecture: "arm64"}}
-			driver, outcome, err := f.repos.Attachments.Upload(ctx, ctx.GID, item.ID,
-				repo.ItemCreateAttachment{Title: filename, Content: bytes.NewReader(data.Bytes())}, attachment.TypeDriver, false,
-				repo.AttachmentUploadOptions{Filename: filename, Edit: repo.AttachmentEdit{
-					Version: repo.OptionalAttachmentField[string]{Present: true, Value: &version},
-					Targets: repo.OptionalAttachmentField[[]attachmentcatalog.Target]{Present: true, Value: &targets},
-				}})
+			options := repo.AttachmentUploadOptions{Filename: filename, Deduplicate: true, Edit: repo.AttachmentEdit{
+				Version: repo.OptionalAttachmentField[string]{Present: true, Value: &version},
+				Targets: repo.OptionalAttachmentField[[]attachmentcatalog.Target]{Present: true, Value: &targets},
+			}}
+			upload := func() (*ent.Attachment, repo.AttachmentUploadOutcome, error) {
+				return f.repos.Attachments.Upload(ctx, ctx.GID, item.ID,
+					repo.ItemCreateAttachment{Title: filename, Content: bytes.NewReader(data.Bytes())}, attachment.TypeDriver, false, options)
+			}
+			driver, outcome, err := upload()
 			require.NoError(t, err)
+			_, replay, err := upload()
+			require.NoError(t, err)
+			require.True(t, replay.Deduplicated)
+			require.Equal(t, driver.ID, replay.AttachmentID)
 			title := "Renamed vendor package"
 			_, err = f.repos.Attachments.EditDetails(ctx, ctx.GID, item.ID, driver.ID, repo.AttachmentEdit{
 				ExpectedRevision: &driver.Revision, Title: repo.OptionalAttachmentField[string]{Present: true, Value: &title},
@@ -149,5 +158,33 @@ func TestBuyerHistoryOmitsPrivateAttachmentMetadata(t *testing.T) {
 			require.NotContains(t, file.Name, private)
 			require.NotContains(t, string(content), private)
 		}
+	}
+}
+
+func TestAttachmentOrganizationArchiveRejectsMalformedRows(t *testing.T) {
+	spool := t.TempDir()
+	for _, file := range []string{"attachment_categories.json", "attachment_targets.json"} {
+		require.NoError(t, os.WriteFile(filepath.Join(spool, file), nil, 0o600))
+	}
+	manifest := Manifest{SchemaVersion: attachmentOrganizationArchiveVersion, GroupID: uuid.New()}
+	base := func() map[string]any {
+		return map[string]any{"id": uuid.NewString(), "revision": json.Number("1"),
+			"type": "driver", "title": "Synthetic driver", "filename": "file.zip", "mime_type": "application/zip",
+			"metadata": "{}"}
+	}
+	require.NoError(t, validateAttachmentOrganizationArchive(spool, manifest, []map[string]any{base()}))
+	for _, check := range []struct {
+		field string
+		value any
+	}{
+		{"revision", json.Number("0")}, {"revision", true}, {"metadata", json.Number("10")},
+		{"metadata", "null"}, {"description", false}, {"document_date", json.Number("20260101")},
+		{"legacy_filename", json.Number("2")}, {"filename", "../file.zip"}, {"custom_category_id", uuid.NewString()},
+	} {
+		t.Run(check.field, func(t *testing.T) {
+			row := base()
+			row[check.field] = check.value
+			require.Error(t, validateAttachmentOrganizationArchive(spool, manifest, []map[string]any{row}))
+		})
 	}
 }

@@ -60,7 +60,13 @@ func (r *AttachmentRepo) Upload(ctx context.Context, gid, itemID uuid.UUID, inpu
 func comparableAttachment(gid, itemID uuid.UUID, size int64) predicate.Attachment {
 	return attachment.And(attachment.TypeNEQ(attachment.TypeThumbnail),
 		func(selector *sql.Selector) {
-			selector.Where(sql.ExprP("LOWER(TRIM("+selector.C(attachment.FieldMimeType)+")) NOT LIKE ?", MimeTypeLinkURL+"%"))
+			selector.Where(sql.P(func(builder *sql.Builder) {
+				column := "LOWER(TRIM(" + selector.C(attachment.FieldMimeType) + "))"
+				builder.WriteString("(").WriteString(column).WriteOp(sql.OpNEQ).Arg(MimeTypeLinkURL).
+					WriteString(" AND ").WriteString(column).WriteString(" NOT LIKE ").Arg(MimeTypeLinkURL + ";%").
+					WriteString(" AND ").WriteString(column).WriteString(" NOT LIKE ").Arg(MimeTypeLinkURL + " %").
+					WriteString(")")
+			}))
 		},
 		attachment.HasEntityWith(entity.ID(itemID), entity.HasGroupWith(group.ID(gid))),
 		attachment.Or(attachment.SizeIsNil(), attachment.SizeEQ(size)))
