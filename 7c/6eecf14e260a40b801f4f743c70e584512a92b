@@ -1,0 +1,18 @@
+backend/internal/core/garage/installation_usage.go
+  h_cb7f8177e9a94f 170,247,251-309,459-465
+backend/internal/core/garage/installation_usage_test.go
+  h_cb7f8177e9a94f 226-332
+backend/internal/core/services/service_mounted_usage_precedence_test.go
+  h_cb7f8177e9a94f 1-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7c6eecf14e260a40b801f4f743c70e584512a92b",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
