@@ -277,6 +277,25 @@ test.describe("mobile media", () => {
     await expect(page.getByRole("button", { name: /Attachment text: second-unique-document.txt/ })).toBeVisible();
   });
 
+  test("keeps filters available on a photo-only location with no matches", async ({ page, request }) => {
+    const fixture = await seed(request);
+    const response = await request.post(`/api/v1/entities/${fixture.locationId}/attachments`, {
+      headers: { Authorization: fixture.token },
+      multipart: { file: { name: "location-photo.png", mimeType: "image/png", buffer: PNG }, type: "photo" },
+    });
+    expect(response.ok()).toBe(true);
+    await login(page, fixture);
+    await page.goto(`/location/${fixture.locationId}?tab=attachments`);
+    await expect(page.getByRole("button", { name: "location-photo.png" })).toBeVisible();
+    await page.locator("summary").filter({ hasText: "Search attachments" }).click();
+    const filters = page.locator("details").filter({ has: page.locator("summary").getByText("Search attachments") });
+    await filters.getByRole("combobox", { name: "Attachment category" }).selectOption("driver");
+    await filters.getByRole("button", { name: "Search attachments" }).click();
+    await expect(page.getByText("No attachments match these filters.")).toBeVisible();
+    await filters.getByRole("button", { name: "Show all" }).click();
+    await expect(page.getByRole("button", { name: "location-photo.png" })).toBeVisible();
+  });
+
   test("deletes a video from the location page's viewer", async ({ page, request }) => {
     const fixture = await seed(request);
     const response = await request.post(`/api/v1/entities/${fixture.locationId}/attachments`, {

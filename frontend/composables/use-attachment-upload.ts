@@ -40,7 +40,10 @@ export function useAttachmentUploadWithChoice(entityKind: "item" | "location" = 
   const preferences = useViewPreferences();
   // Keep a retry token only while the outcome of an explicitly confirmed upload is unknown.
   const keptBothKeys = new Map<string, { key: string; expires: number }>();
-  watch([() => auth.sessionVersion, () => preferences.value.collectionId], () => keptBothKeys.clear());
+  watch(
+    () => auth.sessionVersion,
+    () => keptBothKeys.clear()
+  );
 
   async function fileRetryKey(
     id: string,
@@ -85,6 +88,7 @@ export function useAttachmentUploadWithChoice(entityKind: "item" | "location" = 
     if (filename !== file.name) file = new File([file], filename, { type: file.type, lastModified: file.lastModified });
     const session = auth.sessionVersion;
     const collection = preferences.value.collectionId;
+    const requestTenant = tenant ?? collection ?? undefined;
     const isCurrent = () =>
       !signal?.aborted &&
       session === auth.sessionVersion &&
@@ -95,7 +99,7 @@ export function useAttachmentUploadWithChoice(entityKind: "item" | "location" = 
     }
     let retryIndex: string | undefined;
     if (keptBothKeys.size) {
-      retryIndex = await fileRetryKey(id, file, type, customCategoryId, primary, tenant);
+      retryIndex = await fileRetryKey(id, file, type, customCategoryId, primary, requestTenant);
       const previous = keptBothKeys.get(retryIndex);
       if (previous) {
         const result = await api.items.attachments.add(
@@ -105,7 +109,7 @@ export function useAttachmentUploadWithChoice(entityKind: "item" | "location" = 
           details ? null : type,
           primary,
           signal,
-          tenant,
+          requestTenant,
           {
             details,
             deduplicate: false,
@@ -123,7 +127,7 @@ export function useAttachmentUploadWithChoice(entityKind: "item" | "location" = 
       details ? null : type,
       primary,
       signal,
-      tenant,
+      requestTenant,
       { details }
     );
     const differs = result.status === 409 && !!result.data.differences?.length;
@@ -141,7 +145,7 @@ export function useAttachmentUploadWithChoice(entityKind: "item" | "location" = 
     if (!isCurrent()) return result;
     if (answer.isCanceled) {
       if (!differs) return result;
-      const current = await api.items.getLive(id, tenant, signal);
+      const current = await api.items.getLive(id, requestTenant, signal);
       if (current.error || !current.data.attachments.some(attachment => attachment.id === existing)) return result;
       return {
         ...current,
@@ -149,7 +153,7 @@ export function useAttachmentUploadWithChoice(entityKind: "item" | "location" = 
       };
     }
     const key = cableUUID();
-    retryIndex ??= await fileRetryKey(id, file, type, customCategoryId, primary, tenant);
+    retryIndex ??= await fileRetryKey(id, file, type, customCategoryId, primary, requestTenant);
     if (!isCurrent()) return result;
     keptBothKeys.set(retryIndex, { key, expires: Date.now() + 24 * 60 * 60 * 1000 });
     const kept = await api.items.attachments.add(id, file, file.name, details ? null : type, primary, signal, tenant, {

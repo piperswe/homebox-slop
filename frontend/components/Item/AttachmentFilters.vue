@@ -99,7 +99,8 @@
   watch([() => props.entityId, () => prefs.value.collectionId, () => auth.sessionVersion], () => {
     scope++;
     catalog.value = undefined;
-    clear();
+    if (props.entityId) clear();
+    else if (props.entitySearch) void loadCatalog();
   });
 </script>
 
