@@ -1,3 +1,5 @@
+import type { EmbeddedMetadata } from "../../decoders/parsers/metadata";
+import { isLinuxPackage } from "./package-preview";
 import { detectAttachmentSignature } from "./preview-formats";
 import type { DecodedPreview, PreviewLimits } from "../../decoders/parsers/types";
 import { isOrdinaryTiff, type PreviewFormat } from "./preview-formats";
@@ -205,9 +207,14 @@ export function attachmentDecoderClient(appBase: string, limits: Limits, signal:
         return await invoke(`dwg-${limits.memory}`, format, input);
       }
     }
+    if (isLinuxPackage(format)) return await invoke(format, format, input);
     if (format === "step" || format === "iges") return await invoke(`occt-${limits.memory}`, format, input);
     return await parse(format, input);
   }
 
-  return { decode };
+  function metadata(kind: "photo" | "audio", input: Uint8Array) {
+    return invoke<EmbeddedMetadata | undefined>(`${kind}-metadata`, kind === "photo" ? "image" : "audio", input);
+  }
+
+  return { decode, metadata };
 }

@@ -1,3 +1,4 @@
+import { embeddedMetadata } from "./metadata";
 import { Vector4 } from "three";
 import { NURBSCurve } from "three/addons/curves/NURBSCurve.js";
 import type { DecodedPreview, PreviewPath } from "./types";
@@ -198,7 +199,18 @@ export function kicad(text: string, format: "schematic" | "pcb"): DecodedPreview
       for (const shape of children(node)) geometry(shape, convert, String(get(node, "layer")[1] ?? "Footprints"));
     } else geometry(node);
   }
-  return { format, paths, partial: true };
+  const titleBlock = get(root, "title_block");
+  return {
+    format,
+    paths,
+    partial: true,
+    metadata: embeddedMetadata({
+      title: get(titleBlock, "title")[1],
+      company: get(titleBlock, "company")[1],
+      revision: get(titleBlock, "rev")[1],
+      created: get(titleBlock, "date")[1],
+    }),
+  };
 }
 
 export function gerber(text: string): DecodedPreview {

@@ -2,6 +2,7 @@ import type { PDFDocumentLoadingTask } from "pdfjs-dist";
 
 export type OpenPdf = {
   task: PDFDocumentLoadingTask;
+  parseDate: (value: string) => Date | null;
   destroy: () => Promise<void>;
 };
 
@@ -37,6 +38,7 @@ export async function openPdf(url: string, baseURL: string): Promise<OpenPdf> {
       let disposal: Promise<void> | undefined;
       return {
         task,
+        parseDate: value => pdfjs.PDFDateString.toDateObject(value),
         destroy: () =>
           (disposal ??= (async () => {
             try {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { definePreviewViewer } from "~/lib/attachments/async-viewer";
+  import type { EmbeddedMetadata } from "~/decoders/parsers/metadata";
   import AttachmentInspector from "./AttachmentInspector.vue";
   import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
   import { Button, buttonVariants } from "@/components/ui/button";
@@ -17,6 +18,7 @@
   const api = useUserApi();
 
   const detected = ref<PreviewFormat | "cfb">();
+  const pdfMetadata = shallowRef<EmbeddedMetadata>();
   const selected = reactive<DialogParamsMap[DialogID.ItemDocument] & { src: string }>({
     attachmentId: "",
     itemId: "",
@@ -59,6 +61,7 @@
       selected.originalFilename = params.originalFilename;
       selected.kind = params.kind;
       detected.value = undefined;
+      pdfMetadata.value = undefined;
       selected.mimeType = params.mimeType;
       selected.thumbnailSrc =
         params.thumbnailSrc ??
@@ -126,12 +129,14 @@
         :auto-preview="autoPreview"
         :show-preview="detected !== undefined && !nativePreview"
         :open="selected.kind === 'binary'"
+        :embedded-metadata="nativePreview ? pdfMetadata : undefined"
         @detected="detected = $event"
       />
       <PdfViewer
         v-if="activeDialog === DialogID.ItemDocument && nativePreview && selected.kind === 'pdf'"
         :key="selected.src"
         :src="selected.src"
+        @metadata="pdfMetadata = $event"
       />
       <TextViewer
         v-else-if="activeDialog === DialogID.ItemDocument && nativePreview && selected.kind === 'text'"

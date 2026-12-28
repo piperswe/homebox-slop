@@ -1,3 +1,4 @@
+import { embeddedMetadata, type EmbeddedMetadata } from "./metadata";
 import { Matrix4, Vector3, type BufferGeometry, type Mesh, type Object3D } from "three";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
 import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
@@ -71,6 +72,7 @@ export async function manufacturingModel(archive: PreviewArchive, limit: number)
   type ModelObject = { vertices: number[]; faces: number[]; components: Attributes[] };
   type Model = { objects: Map<string, ModelObject>; items: Attributes[] };
   const models = new Map<string, Model>();
+  const metadata: EmbeddedMetadata = {};
   const origin = "https://3mf.invalid";
   function resolveModel(reference: string, containing = "") {
     const url = new URL(reference, origin + "/" + containing);
@@ -99,6 +101,15 @@ export async function manufacturingModel(archive: PreviewArchive, limit: number)
     if (cached) return cached;
     const model: Model = { objects: new Map(), items: [] };
     let object: ModelObject | undefined;
+    let metadataKey: keyof EmbeddedMetadata | undefined;
+    const metadataFields: Readonly<Record<string, keyof EmbeddedMetadata>> = Object.freeze({
+      Title: "title",
+      Designer: "author",
+      Description: "description",
+      LicenseTerms: "license",
+      CreationDate: "created",
+      ModificationDate: "modified",
+    });
     const stack: string[] = [];
     const parser = new SaxesParser({ xmlns: false });
     parser.on("doctype", () => {
@@ -109,6 +120,10 @@ export async function manufacturingModel(archive: PreviewArchive, limit: number)
       const parent = stack.at(-1);
       if (stack.length >= 64) throw new Error("3MF nesting exceeds the preview limits");
       stack.push(name);
+      if (path === rootPath && stack.length === 2 && parent === "model" && name === "metadata") {
+        const key = attributes.name;
+        if (key && Object.hasOwn(metadataFields, key)) metadataKey = metadataFields[key];
+      }
       if (name === "object" && parent === "resources") {
         if (!attributes.id || model.objects.has(attributes.id) || model.objects.size >= 5000)
           throw new Error("Invalid 3MF object");
@@ -128,7 +143,15 @@ export async function manufacturingModel(archive: PreviewArchive, limit: number)
         model.items.push(attributes);
       }
     });
+    const appendMetadata = (text: string) => {
+      if (!metadataKey || stack.length !== 2) return;
+      const previous = metadata[metadataKey] ?? "";
+      metadata[metadataKey] = previous + text.slice(0, 4096 - previous.length);
+    };
+    parser.on("text", appendMetadata);
+    parser.on("cdata", appendMetadata);
     parser.on("closetag", () => {
+      if (stack.length === 2) metadataKey = undefined;
       if (stack.pop() === "object") object = undefined;
     });
     parser.write(await archive.text(path, 96 * 1024 * 1024)).close();
@@ -187,7 +210,7 @@ export async function manufacturingModel(archive: PreviewArchive, limit: number)
   }
 
   for (const item of root.items) await instance(rootPath, item.objectid, transform(item.transform), 0);
-  return { format: "3mf", mesh: combine(meshes, limit), partial: true };
+  return { format: "3mf", mesh: combine(meshes, limit), partial: true, metadata: embeddedMetadata(metadata) };
 }
 
 interface GlbJSON {

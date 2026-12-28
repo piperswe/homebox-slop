@@ -115,6 +115,23 @@ func registerRecurringTasks(app *app, cfg *config.Config, runner *graceful.Runne
 
 	registerPurgeTasks(app, runner)
 
+	var attachmentSizeCursor uuid.UUID
+	var nextAttachmentSizeSweep time.Time
+	runner.AddPlugin(NewTask("attachment-size-backfill", 15*time.Second, func(ctx context.Context) {
+		if time.Now().Before(nextAttachmentSizeSweep) {
+			return
+		}
+		next, done, err := app.repos.Attachments.BackfillSizes(ctx, attachmentSizeCursor)
+		attachmentSizeCursor = next
+		if done {
+			attachmentSizeCursor = uuid.Nil
+			nextAttachmentSizeSweep = time.Now().Add(10 * time.Minute)
+		}
+		if err != nil && !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
+			log.Warn().Err(err).Msg("could not backfill attachment sizes")
+		}
+	}))
+
 	runner.AddPlugin(NewTask("send-notifications", time.Hour, func(ctx context.Context) {
 		now := time.Now()
 		if now.Hour() == 8 {

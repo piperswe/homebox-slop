@@ -1,6 +1,7 @@
 <!-- eslint-disable @typescript-eslint/no-explicit-any -->
 <script setup lang="ts">
-  import { attachmentFilename, attachmentCategoryLabel } from "~/lib/attachments/organization";
+  import ItemAttachmentFileDetails from "~/components/Item/AttachmentFileDetails.vue";
+  import { attachmentCategoryLabel } from "~/lib/attachments/organization";
   import ItemVideoUploadDialog from "~/components/Item/VideoUploadDialog.vue";
   import ItemAttachmentUploadControls from "~/components/Item/AttachmentUploadControls.vue";
   import ItemAttachmentMetadataEditor from "~/components/Item/AttachmentMetadataEditor.vue";
@@ -492,12 +493,8 @@
                 class="grid grid-cols-6 justify-between py-3 pl-3 pr-4 text-sm"
               >
                 <p class="col-span-4 my-auto">
-                  {{ attachment.title }}
-                  <span
-                    v-if="attachmentFilename(attachment) !== attachment.title"
-                    class="block text-sm text-muted-foreground"
-                    >{{ attachmentFilename(attachment) }}</span
-                  >
+                  <span>{{ attachment.title }}</span>
+                  <ItemAttachmentFileDetails :attachment="attachment" />
                 </p>
                 <p class="my-auto">
                   {{ attachmentCategoryLabel(attachment, $t) }}

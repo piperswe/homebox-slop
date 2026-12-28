@@ -16,9 +16,9 @@ export function compoundFile(bytes: Uint8Array) {
       return entry.type === 2 && path === root + entry.name;
     }).map(entry => [entry.name, entry])
   );
-  const stream = (name: string) => {
+  const stream = (name: string, limit = Infinity) => {
     const value = byName.get(name)?.content;
-    if (!value) throw new Error("Required compound file stream is missing");
+    if (!value || value.length > limit) throw new Error("Required compound file stream is missing");
     return new Uint8Array(value as Uint8Array);
   };
   const format = byName.has("WordDocument")
