@@ -35,7 +35,8 @@
       const result = await api.user.self();
       if (!disposed && !result.error && result.data?.item) {
         auth.user = result.data.item;
-        quickAdd.value = nuxt.runWithContext(() => scope.run(() => useQuickAdd()));
+        const restored = await nuxt.runWithContext(() => scope.run(() => useQuickAdd()));
+        if (!disposed) quickAdd.value = restored;
       }
     } catch (error) {
       console.warn("Unable to restore the Quick Add user", error);
