@@ -1,0 +1,23 @@
+backend/app/api/auth_request_regression_test.go
+  s_63cfe4bc05be83::t_31a00619376a03 18-19,39,55,93
+backend/app/api/mcp_auth_test.go
+  s_63cfe4bc05be83::t_a6afdb9848f260 71
+backend/app/api/middleware_passkeys_test.go
+  s_63cfe4bc05be83::t_9f993ab2ccd339 263,277
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "650f5623e9d3eb3d2865915245c7776ccdcc6e3c",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
