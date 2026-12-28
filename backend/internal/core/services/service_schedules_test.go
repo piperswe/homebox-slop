@@ -808,10 +808,11 @@ func checkHistoricalServiceUsageBaseline(t *testing.T, f garageFixture) {
 	})
 	require.Equal(t, "3", get().Usage.Elapsed)
 
+	const afterRolloverDay = "2026-12-25"
 	recordReading("2026-12-24", "1", &garage.CounterTransition{Kind: garage.Rollover, Unit: "h", Capacity: "10"})
-	recordReading("2026-12-25", "4", nil)
+	recordReading(afterRolloverDay, "4", nil)
 	save("historical-after-rollover", func(in *repo.HistoricalServiceInput) {
-		in.HistoricalDate = garage.HistoricalDate{Precision: "day", DateFrom: "2026-12-25", DateTo: "2026-12-25"}
+		in.HistoricalDate = garage.HistoricalDate{Precision: "day", DateFrom: afterRolloverDay, DateTo: afterRolloverDay}
 		in.ReportedReading = "180"
 	})
 	require.Equal(t, "1", get().Usage.Elapsed)
@@ -824,7 +825,7 @@ func checkHistoricalServiceUsageBaseline(t *testing.T, f garageFixture) {
 	require.True(t, status.Usage == nil || status.Usage.Elapsed == "", "%+v", status.Usage)
 
 	save("historical-known-second-meter", func(in *repo.HistoricalServiceInput) {
-		in.HistoricalDate = garage.HistoricalDate{Precision: "day", DateFrom: "2026-12-25", DateTo: "2026-12-25"}
+		in.HistoricalDate = garage.HistoricalDate{Precision: "day", DateFrom: afterRolloverDay, DateTo: afterRolloverDay}
 	})
 	require.Equal(t, "1", get().Usage.Elapsed)
 	meter("Unreferenced counter of the same dimension", garage.Counter)
