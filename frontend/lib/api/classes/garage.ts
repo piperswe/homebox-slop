@@ -523,6 +523,14 @@ export class GarageAPI extends BaseAPI {
     });
   }
 
+  wheelPositionsAt(tenant: string, id: string, date: string, order: number, signal: AbortSignal) {
+    return this.http.get<TireSetsPage>({
+      url: route(`/entities/${id}/tire-sets`, { positionDate: date, positionOrder: order }),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
   wheelItem(tenant: string, id: string, signal?: AbortSignal) {
     return this.http.get<WheelItemView | null>({
       url: route(`/entities/${id}/wheel-item`),

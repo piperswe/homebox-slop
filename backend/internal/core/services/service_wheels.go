@@ -5,16 +5,22 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 )
 
 func (s *GarageService) TireSets(ctx Context, item, cursor uuid.UUID, limit int, now time.Time) (repo.TireSetsPage, error) {
+	return s.TireSetsAt(ctx, item, cursor, limit, now, nil)
+}
+
+// TireSetsAt reads wheel positions at an optional installation boundary.
+func (s *GarageService) TireSetsAt(ctx Context, item, cursor uuid.UUID, limit int, now time.Time, point *garage.UsagePoint) (repo.TireSetsPage, error) {
 	size, err := usagePageSize(limit)
 	if err != nil {
 		return repo.TireSetsPage{}, err
 	}
-	return s.repos.Garage.TireSets(ctx, ctx.GID, item, cursor, size, now, s.emergencyStop)
+	return s.repos.Garage.TireSets(ctx, ctx.GID, item, cursor, size, now, s.emergencyStop, point)
 }
 
 func (s *GarageService) WheelItem(ctx Context, item uuid.UUID) (*repo.WheelItemView, error) {

@@ -18303,6 +18303,14 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: Calendar date for historical positions
+        in: query
+        name: positionDate
+        type: string
+      - description: Event order on the position date
+        in: query
+        name: positionOrder
+        type: integer
       responses:
         "200":
           description: OK

@@ -68,6 +68,8 @@
   const destination = computed(() => (transfer.value ? picked.value?.id : props.hostId));
   const destinationRows = shallowRef<WheelPositionView[]>([]);
   const destinationProfile = shallowRef<WheelItemView | null>();
+  const destinationLoading = ref(false);
+  const destinationReady = ref(false);
   const destinationPositions = computed(() => {
     if (!destination.value || destinationProfile.value === undefined) return [];
     if (destinationProfile.value && destinationProfile.value.kind !== "tire_set") {
@@ -137,20 +139,16 @@
       if (transfer.value) {
         destinationRows.value = [];
         destinationProfile.value = undefined;
+        destinationReady.value = false;
         destinationReadings.value = [];
         position.value = "";
-        const [result, target] = await Promise.all([
-          api.garage.tireSets(props.tenant, item.id),
-          api.garage.wheelItem(props.tenant, item.id),
-        ]);
+        const target = await api.garage.wheelItem(props.tenant, item.id);
         if (!current()) return;
-        if (result.error || target.error || result.data.groupId !== props.tenant) {
+        if (target.error || target.fromCache) {
           error.value = t("garage_wheels.load_error");
           return;
         }
-        destinationRows.value = result.data.positions;
         destinationProfile.value = target.data;
-        position.value = destinationPositions.value[0] ?? "";
       } else {
         const result = await api.garage.wheelItem(props.tenant, item.id);
         if (!current()) return;
@@ -163,6 +161,43 @@
       if (current()) loading.value = false;
     }
   }
+
+  watch(
+    [destination, destinationProfile, () => at.value.date, () => at.value.order, activeTenant, session, readOnly],
+    async ([id, spec, day, order, , user], _, cleanup) => {
+      destinationLoading.value = false;
+      destinationReady.value = false;
+      destinationRows.value = [];
+      if (!transfer.value || !id || spec === undefined || !user || !stillCurrent(user)) return;
+      if (!day || !Number.isInteger(order) || order < 1 || order > 1_000_000) return;
+      const request = new AbortController();
+      cleanup(() => request.abort());
+      const current = () =>
+        !request.signal.aborted &&
+        stillCurrent(user) &&
+        id === destination.value &&
+        day === at.value.date &&
+        order === at.value.order;
+      destinationLoading.value = true;
+      error.value = "";
+      try {
+        const result = await api.garage.wheelPositionsAt(props.tenant, id, day, order, request.signal);
+        if (!current()) return;
+        if (result.error || result.fromCache || result.data.groupId !== props.tenant) {
+          error.value = t("garage_wheels.load_error");
+          return;
+        }
+        destinationRows.value = result.data.positions;
+        if (!destinationPositions.value.includes(position.value)) position.value = destinationPositions.value[0] ?? "";
+        destinationReady.value = true;
+      } catch {
+        if (current()) error.value = t("garage_wheels.load_error");
+      } finally {
+        if (current()) destinationLoading.value = false;
+      }
+    },
+    { flush: "sync" }
+  );
 
   watch(
     [activeTenant, session, readOnly],
@@ -269,7 +304,7 @@
     let changes: WheelFitmentChange[];
     if (props.initial) {
       if (transfer.value) {
-        if (!destination.value || destinationProfile.value === undefined) return;
+        if (!destination.value || destinationProfile.value === undefined || !destinationReady.value) return;
         const slot = targetSlot(
           props.movingKind,
           destination.value,
@@ -364,7 +399,7 @@
 
   async function submit(isPreview: boolean) {
     const user = session.value;
-    if (!user || !stillCurrent(user) || busy.value || loading.value) return;
+    if (!user || !stillCurrent(user) || busy.value || loading.value || destinationLoading.value) return;
     const key = requestKey.value;
     const current = () => stillCurrent(user) && requestKey.value === key;
     error.value = "";
@@ -407,7 +442,7 @@
           >{{ item.name }}</Button
         >
       </div>
-      <p v-if="loading" role="status">{{ t("global.loading") }}</p>
+      <p v-if="loading || destinationLoading" role="status">{{ t("global.loading") }}</p>
       <p v-if="picked && transfer" class="text-sm">{{ picked.name }}</p>
       <Button v-if="picked && profile === null && !register" variant="outline" @click="register = true">{{
         t("garage_wheels.register")
@@ -533,9 +568,17 @@
         >
       </div>
       <div class="flex flex-wrap gap-2">
-        <Button type="submit" :disabled="busy || loading || (!!preview?.warnings.length && !confirmed)">{{
-          t(preview ? "global.save" : "garage_wheels.preview")
-        }}</Button>
+        <Button
+          type="submit"
+          :disabled="
+            busy ||
+            loading ||
+            destinationLoading ||
+            (!!transfer && !destinationReady) ||
+            (!!preview?.warnings.length && !confirmed)
+          "
+          >{{ t(preview ? "global.save" : "garage_wheels.preview") }}</Button
+        >
         <Button type="button" variant="outline" :disabled="busy" @click="emit('cancel')">{{
           t("global.cancel")
         }}</Button>

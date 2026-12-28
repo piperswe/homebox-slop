@@ -43,7 +43,7 @@ type TireSetsPage struct {
 	NextCursor  *uuid.UUID          `json:"nextCursor,omitempty" extensions:"x-nullable,x-omitempty"`
 }
 
-func (r *GarageRepository) TireSets(ctx context.Context, gid, item, cursor uuid.UUID, limit int, now time.Time, emergencyStop bool) (TireSetsPage, error) {
+func (r *GarageRepository) TireSets(ctx context.Context, gid, item, cursor uuid.UUID, limit int, now time.Time, emergencyStop bool, point *garage.UsagePoint) (TireSetsPage, error) {
 	page := TireSetsPage{GroupID: gid, Positions: []WheelPositionView{}, TireSets: []TireSetView{}, MountedSets: []TireSetView{}}
 	tx, err := usageReadTx(ctx, r.db)
 	if err != nil {
@@ -62,6 +62,13 @@ func (r *GarageRepository) TireSets(ctx context.Context, gid, item, cursor uuid.
 	page.Today, err = serviceDay(settings.GarageTimeZone, now)
 	if err != nil {
 		return page, err
+	}
+	at := garage.UsagePoint{Date: page.Today, Order: 1_000_000}
+	if point != nil {
+		if err := point.Validate(page.Today); err != nil {
+			return page, err
+		}
+		at = *point
 	}
 	page.CanWrite = settings.GarageEnabled && !emergencyStop && itemLifecycle(host) == garage.Active
 	states, err := readInstallationTimeline(ctx, db, gid)
@@ -82,7 +89,6 @@ func (r *GarageRepository) TireSets(ctx context.Context, gid, item, cursor uuid.
 		page.Layout = profile.WheelLayout
 		positions = garage.FindWheelLayout(page.Layout).Positions
 	}
-	at := garage.UsagePoint{Date: page.Today, Order: 1_000_000}
 	visible := make(map[string][]installationState)
 	covered := make(map[string]uuid.UUID)
 	var mountedSetIDs []uuid.UUID

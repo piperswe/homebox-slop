@@ -8910,6 +8910,18 @@ const docTemplate = `{
                         "description": "Page size",
                         "name": "limit",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Calendar date for historical positions",
+                        "name": "positionDate",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Event order on the position date",
+                        "name": "positionOrder",
+                        "in": "query"
                     }
                 ],
                 "responses": {

@@ -5842,6 +5842,16 @@ paths:
           in: query
           schema:
             type: integer
+        - description: Calendar date for historical positions
+          name: positionDate
+          in: query
+          schema:
+            type: string
+        - description: Event order on the position date
+          name: positionOrder
+          in: query
+          schema:
+            type: integer
       responses:
         "200":
           description: OK

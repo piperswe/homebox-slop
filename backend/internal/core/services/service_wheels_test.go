@@ -45,6 +45,42 @@ func TestGarageWheelsDatabaseParity(t *testing.T) {
 	}
 }
 
+func TestWheelPositionsAtInstallationBoundary(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			sc, vehicle := usageFixture(t, f)
+			registerWheelVehicle(t, f, sc, vehicle.ID, wheelTestAutomobile)
+			older := wheelFixture(t, f, sc, "Original wheel", garage.WheelSpec{Kind: garage.WheelKind}, nil)
+			newer := wheelFixture(t, f, sc, "Replacement wheel", garage.WheelSpec{Kind: garage.WheelKind}, nil)
+			const corner = "front_left"
+			const day = "2026-05-03"
+			original := saveWheelFit(t, f, sc, wheelFit(older.ItemID, vehicle.ID, corner, day, 1))
+			saveWheelFit(t, f, sc, wheelRemove(wheelActionPart(t, original, older.ItemID), day, 3),
+				wheelFit(newer.ItemID, vehicle.ID, corner, day, 3))
+
+			check := func(order int, expected uuid.UUID) {
+				t.Helper()
+				point := &garage.UsagePoint{Date: day, Order: order}
+				page, err := f.svc.Garage.TireSetsAt(sc, vehicle.ID, uuid.Nil, 20, usageTestNow, point)
+				require.NoError(t, err)
+				for _, position := range page.Positions {
+					if position.Position == corner {
+						require.Len(t, position.Mounted, 1)
+						require.Equal(t, expected, position.Mounted[0].PartID)
+						return
+					}
+				}
+				t.Fatal("front-left corner is missing")
+			}
+			check(2, older.ItemID)
+			check(4, newer.ItemID)
+			_, err := f.svc.Garage.TireSetsAt(sc, vehicle.ID, uuid.Nil, 20, usageTestNow, &garage.UsagePoint{Date: day, Order: 0})
+			require.ErrorIs(t, err, garage.ErrUsageInput)
+		})
+	}
+}
+
 func TestNestedWheelServiceOnRemovalDay(t *testing.T) {
 	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(driver, func(t *testing.T) {
