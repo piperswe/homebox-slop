@@ -1,0 +1,32 @@
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  s_63cfe4bc05be83::t_12a8c810d8e863 654-677,679-686
+  s_63cfe4bc05be83::t_bf83a5577af7f5 678,691-692
+frontend/components/App/ScannerModal.vue
+  s_63cfe4bc05be83::t_12a8c810d8e863 175,186,295-298,302-304,306-307,440,452-458
+frontend/lib/scan/deskew.test.ts
+  s_63cfe4bc05be83::t_da7b098f910d64 47
+frontend/package.json
+  s_63cfe4bc05be83::t_d16e89330e33e0 25,40
+frontend/pnpm-lock.yaml
+  s_63cfe4bc05be83::t_be8b038862ae54 245-247,287-289,2705-2707,5613-5616,9939-9942,13355-13356,14389
+frontend/test/e2e/barcode.test.ts
+  s_63cfe4bc05be83::t_ca8df87b2db964 1-23
+frontend/test/e2e/barcode.ts
+  s_63cfe4bc05be83::t_51aaa9170545dc 3,22-30,32-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6915e5189f59c06ef8ba5c8220cbf37dd488340b",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
