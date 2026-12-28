@@ -1,0 +1,16 @@
+backend/internal/core/services/service_garage_document_immutable_test.go
+  h_cb7f8177e9a94f 1-92
+backend/internal/data/ent/schema/templates/garage_document_immutable.tmpl
+  h_cb7f8177e9a94f 1-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2006ee79d6334d89c1f15eb48030d092c81e56d0",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
