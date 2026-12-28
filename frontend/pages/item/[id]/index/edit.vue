@@ -10,7 +10,8 @@
     GarageVehicleDefinitions,
     ItemDetailContext,
   } from "~/lib/api/types/data-contracts";
-  import { attachmentFilename, attachmentCategoryLabel } from "~/lib/attachments/organization";
+  import ItemAttachmentFileDetails from "~/components/Item/AttachmentFileDetails.vue";
+  import { attachmentCategoryLabel } from "~/lib/attachments/organization";
   import ItemAttachmentMetadataEditor from "~/components/Item/AttachmentMetadataEditor.vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
@@ -1303,12 +1304,8 @@
               >
                 <!-- On a phone the name takes its own line, so the buttons never crowd it. -->
                 <p class="min-w-0 basis-full break-words sm:flex-1 sm:basis-0">
-                  {{ attachment.title }}
-                  <span
-                    v-if="attachmentFilename(attachment) !== attachment.title"
-                    class="block text-sm text-muted-foreground"
-                    >{{ attachmentFilename(attachment) }}</span
-                  >
+                  <span>{{ attachment.title }}</span>
+                  <ItemAttachmentFileDetails :attachment="attachment" />
                 </p>
                 <p class="mr-auto sm:mr-2">
                   {{ attachmentCategoryLabel(attachment, $t) }}

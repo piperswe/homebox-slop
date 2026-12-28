@@ -66,3 +66,34 @@ and packet-capture summaries. Use **Load preview** for formats that need a local
 decoder. Image pages and document sections can be selected separately. A partial
 preview may omit unsupported drawing features or show a smaller image. Use the
 download action to retrieve the original.
+
+### File sizes and embedded metadata
+
+Attachment lists show the stored file size next to the filename. HomeBox fills
+in missing sizes for older uploads in the background. External links have no
+file size.
+
+Open an attachment preview and expand **Embedded metadata** to see fields
+supplied by the file, when present.
+
+- Windows EXE and MSI files can show product names, companies, and versions.
+  Flat macOS PKG files can show the installer title, component identifiers and
+  versions, and declared macOS requirements.
+- Debian and RPM packages can show names, versions, descriptions, and
+  architectures. HomeBox reads the package headers or control archive.
+  Debian control archives can be uncompressed or compressed with gzip, XZ,
+  or Zstandard. XZ dictionaries may be up to 64 MiB, including the highest
+  standard XZ compression preset.
+- PDFs, EPUBs, and Word, Excel, PowerPoint, and OpenDocument files can show
+  titles, authors, dates, and other document properties. EPUBs can also show
+  the publisher and identifier.
+- KiCad schematics and boards can show their title block. 3MF files can show
+  the model title, designer, and license.
+- JPEG, TIFF, PNG, HEIF, AVIF, and DNG photos can show available EXIF camera
+  and exposure fields. Tagged MP3, FLAC, M4A, Ogg Vorbis, Opus, and WAV files
+  can show track tags.
+
+Preview limits apply. EXE, MSI, and PKG inspection uses the existing 48 MiB
+compact or 128 MiB desktop limit. A native photo preview reads a limited
+prefix for EXIF. When HomeBox has already loaded the image for decoding, it
+can read tags elsewhere in the file. Use the download action for the original.

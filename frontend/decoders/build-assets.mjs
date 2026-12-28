@@ -23,6 +23,10 @@ async function emit(name, extension, data) {
 
 const isolatedPackages = {
   xlsx: ["sheet"],
+  fzstd: ["deb"],
+  "xz-decompress": ["deb"],
+  exifreader: ["photo"],
+  "music-metadata": ["audio"],
   three: ["dxf", "obj", "stl", "glb", "3mf"],
   "markdown-it": ["markdown"],
   yaml: ["yaml"],
@@ -68,7 +72,7 @@ async function bundle(entry, defines = {}) {
       },
     ],
   });
-  const key = JSON.parse(defines.PARSER ?? defines.RASTER ?? "null");
+  const key = JSON.parse(defines.PARSER ?? defines.RASTER ?? defines.MEDIA_METADATA ?? "null");
   if (key) {
     for (const output of Object.values(result.metafile.outputs)) {
       for (const [input, { bytesInOutput }] of Object.entries(output.inputs)) {
@@ -100,6 +104,8 @@ try {
   ]);
   for (const key of [
     "core",
+    "deb",
+    "rpm",
     "compound",
     "zip",
     "glb",
@@ -119,6 +125,16 @@ try {
     "dxf",
   ]) {
     assets[key] = { worker: await emit(key, "js", await bundle("parser-worker.ts", { PARSER: JSON.stringify(key) })) };
+  }
+  for (const kind of ["photo", "audio"]) {
+    const key = `${kind}-metadata`;
+    assets[key] = {
+      worker: await emit(
+        key,
+        "js",
+        await bundle(`${kind}-metadata-worker.ts`, { MEDIA_METADATA: JSON.stringify(kind) })
+      ),
+    };
   }
   for (const [key, file] of Object.entries({
     tiff: null,
@@ -164,6 +180,9 @@ try {
     "yaml",
     "saxes",
     "xlsx",
+    "exifreader",
+    "music-metadata",
+    "fzstd",
   ];
   const seen = new Set();
   async function copyNotices(directory) {
@@ -187,6 +206,10 @@ try {
     }
   }
   for (const name of previewPackages) await copyNotices(join(frontend, "node_modules", name));
+  await writeFile(
+    join(notices, "xz-decompress.txt"),
+    await readFile(join(frontend, "decoders/licenses/xz-decompress.txt"))
+  );
   const heifNotice = join(frontend, "node_modules/libheif-js/libheif-wasm/LICENSE");
   await writeFile(join(notices, "libheif-wasm.txt"), await readFile(heifNotice));
   await writeFile(join(notices, "README.md"), await readFile(join(frontend, "decoders/README.md")));

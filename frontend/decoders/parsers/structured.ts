@@ -1,3 +1,5 @@
+import { propertyText } from "./document-metadata";
+import { embeddedMetadata } from "./metadata";
 import { SaxesParser } from "saxes";
 import type { PreviewArchive } from "./archive";
 import { descendants, elements, nodeText, parseXML, type XMLNode } from "./xml";
@@ -350,6 +352,27 @@ export async function ebook(archive: PreviewArchive): Promise<DecodedPreview> {
   }
   return {
     format: "epub",
+    metadata: (() => {
+      const meta = elements(root, "metadata")[0];
+      return (
+        meta &&
+        embeddedMetadata({
+          title: propertyText(meta, "title"),
+          author: elements(meta, "creator").map(nodeText).join(", "),
+          publisher: propertyText(meta, "publisher"),
+          language: propertyText(meta, "language"),
+          identifier:
+            elements(meta, "identifier")
+              .find(node => node.attrs.id === root.attrs["unique-identifier"])
+              ?.children.filter(child => typeof child === "string")
+              .join("") ?? propertyText(meta, "identifier"),
+          subject: propertyText(meta, "subject"),
+          description: propertyText(meta, "description"),
+          created: propertyText(meta, "date"),
+          modified: elements(meta, "meta").find(node => node.attrs.property === "dcterms:modified")?.children[0],
+        })
+      );
+    })(),
     sections,
     partial: partial || sections.length === MAX_PAGES || size > MAX_TEXT * 4,
   };

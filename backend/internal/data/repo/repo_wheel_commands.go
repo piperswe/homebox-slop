@@ -12,6 +12,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/equipmentrole"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecompatibilityevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
@@ -96,28 +97,47 @@ func (r *GarageRepository) prepareWheelFitmentCommand(ctx context.Context, tx *e
 func wheelCompatibilityWarnings(ctx context.Context, db *ent.Client, gid uuid.UUID, changes []InstallationChangeInput) ([]string, error) {
 	type fit struct{ part, role uuid.UUID }
 	fitments := make(map[fit]bool)
-	var parts, roles []uuid.UUID
+	var roleIDs []uuid.UUID
 	for _, change := range changes {
 		if change.RoleID != nil {
 			fitments[fit{change.PartID, *change.RoleID}] = true
-			parts = append(parts, change.PartID)
-			roles = append(roles, *change.RoleID)
+			roleIDs = append(roleIDs, *change.RoleID)
 		}
 	}
-	if len(parts) == 0 {
+	if len(roleIDs) == 0 {
 		return nil, nil
 	}
+	roles, err := db.EquipmentRole.Query().Where(equipmentrole.IDIn(roleIDs...)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	destinations := make(map[uuid.UUID]*ent.EquipmentRole, len(roles))
+	for _, role := range roles {
+		destinations[role.ID] = role
+	}
+
+	// Distinct active roles can name the same physical slot, just as in
+	// validateInstallationPositions. Match the part against that slot while
+	// retaining exact role matching and excluding retired aliases.
+	matches := make([]predicate.GarageCompatibilityEvidence, 0, len(fitments))
+	for target := range fitments {
+		roleMatch := garagecompatibilityevidence.RoleID(target.role)
+		if role := destinations[target.role]; role != nil && !role.Retired && role.Position != "" {
+			roleMatch = garagecompatibilityevidence.Or(roleMatch, garagecompatibilityevidence.HasRoleWith(
+				equipmentrole.EntityID(role.EntityID), equipmentrole.Component(role.Component),
+				equipmentrole.Position(role.Position), equipmentrole.Retired(false),
+			))
+		}
+		matches = append(matches, garagecompatibilityevidence.And(garagecompatibilityevidence.PartID(target.part), roleMatch))
+	}
 	rows, err := db.GarageCompatibilityEvidence.Query().Where(garagecompatibilityevidence.GroupID(gid),
-		garagecompatibilityevidence.PartIDIn(parts...), garagecompatibilityevidence.RoleIDIn(roles...),
+		garagecompatibilityevidence.Or(matches...),
 		garagecompatibilityevidence.StateIn(garagecompatibilityevidence.StateIncompatible, garagecompatibilityevidence.StateConditional)).All(ctx)
 	if err != nil {
 		return nil, err
 	}
 	var warnings []string
 	for _, entry := range rows {
-		if !fitments[fit{entry.PartID, entry.RoleID}] {
-			continue
-		}
 		if entry.State == garagecompatibilityevidence.StateIncompatible {
 			warnings = append(warnings, "recorded_incompatibility")
 		} else {

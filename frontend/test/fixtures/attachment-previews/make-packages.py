@@ -21,6 +21,7 @@ def archive(name, entries):
 CONTENT = """<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>"""
 archive("office.docx", {
     "[Content_Types].xml": CONTENT,
+    "docProps/core.xml": '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Fixture Office title</dc:title><dc:creator>Fixture Office author</dc:creator></cp:coreProperties>',
     "word/document.xml": '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Fixture paragraph</w:t></w:r></w:p></w:body></w:document>',
 })
 archive("office.pptx", {
@@ -32,6 +33,7 @@ archive("office.pptx", {
 ODF = '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"><office:body>{}</office:body></office:document-content>'
 archive("office.odt", {
     "mimetype": "application/vnd.oasis.opendocument.text",
+    "meta.xml": '<office:document-meta xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><office:meta><dc:title>Fixture OpenDocument title</dc:title><meta:initial-creator>Fixture original author</meta:initial-creator><dc:creator>Fixture editor</dc:creator></office:meta></office:document-meta>',
     "content.xml": ODF.format("<office:text><text:p>Fixture paragraph</text:p></office:text>"),
 })
 archive("office.odp", {
@@ -41,12 +43,12 @@ archive("office.odp", {
 archive("book.epub", {
     "mimetype": "application/epub+zip",
     "META-INF/container.xml": '<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>',
-    "book/content.opf": '<package xmlns="http://www.idpf.org/2007/opf" unique-identifier="id" version="3.0"><manifest><item id="chapter" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="chapter"/></spine></package>',
+    "book/content.opf": '<package xmlns="http://www.idpf.org/2007/opf" unique-identifier="id" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Fixture EPUB title</dc:title><dc:identifier id="id">urn:fixture:epub</dc:identifier><dc:publisher>Fixture EPUB publisher</dc:publisher></metadata><manifest><item id="chapter" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="chapter"/></spine></package>',
     "book/chapter.xhtml": '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Fixture</title></head><body><h1>Chapter one</h1><p>Local book fixture</p></body></html>',
 })
 archive("triangle.3mf", {
     "[Content_Types].xml": CONTENT,
-    "3D/3dmodel.model": '<model xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" unit="millimeter"><resources><object id="1" type="model"><mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="1" y="0" z="0"/><vertex x="0" y="1" z="0"/></vertices><triangles><triangle v1="0" v2="1" v3="2"/></triangles></mesh></object></resources><build><item objectid="1"/></build></model>',
+    "3D/3dmodel.model": '<model xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" unit="millimeter"><metadata name="Title">Fixture 3MF title</metadata><metadata name="Designer">Fixture 3MF designer</metadata><resources><object id="1" type="model"><mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="1" y="0" z="0"/><vertex x="0" y="1" z="0"/></vertices><triangles><triangle v1="0" v2="1" v3="2"/></triangles></mesh></object></resources><build><item objectid="1"/></build></model>',
 })
 archive("listing.zip", {"folder/first.txt": "Fixture entry", "folder/second.txt": "Another file"})
 
@@ -82,9 +84,17 @@ packet = bytes.fromhex("00000000000100000000000208004500001c0000000040110000c000
     pack("<IHHIIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1) +
     pack("<IIII", 1700000000, 500, len(packet), len(packet)) + packet
 )
-index = b'<xar><toc><file id="1"><name>PackageInfo</name><type>file</type><data><size>10</size></data></file></toc></xar>'
+pkg_info = b'<pkg-info identifier="invalid.example.fixture" version="2.3"/>'
+distribution = b'<installer-gui-script><title>Fixture macOS installer</title><allowed-os-versions><os-version min="13.0"/></allowed-os-versions></installer-gui-script>'
+heap = bytearray()
+entries = []
+for name, metadata in [("PackageInfo", pkg_info), ("Distribution", distribution)]:
+    payload = zlib.compress(metadata)
+    entries.append(f'<file><name>{name}</name><type>file</type><data><offset>{len(heap)}</offset><length>{len(payload)}</length><size>{len(metadata)}</size><encoding style="application/x-gzip"/></data></file>')
+    heap.extend(payload)
+index = ("<xar><toc>" + "".join(entries) + "</toc></xar>").encode()
 compressed = zlib.compress(index)
-(ROOT / "index.pkg").write_bytes(pack(">4sHHQQI", b"xar!", 28, 1, len(compressed), len(index), 0) + compressed)
+(ROOT / "index.pkg").write_bytes(pack(">4sHHQQI", b"xar!", 28, 1, len(compressed), len(index), 0) + compressed + heap)
 
 
 def pcapng_block(kind, body):
@@ -106,18 +116,34 @@ objects = [
     b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 150] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
     b"<< /Length " + str(len(commands)).encode() + b" >>\nstream\n" + commands + b"\nendstream",
     b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    b"<< /Title (Fixture PDF title) /Author (Fixture PDF author) >>",
 ]
-pdf = bytearray(b"%PDF-1.4\n")
-offsets = []
-for index, obj in enumerate(objects, 1):
-    offsets.append(len(pdf))
-    pdf.extend(f"{index} 0 obj\n".encode() + obj + b"\nendobj\n")
-xref = len(pdf)
-pdf.extend(f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode())
-for offset in offsets:
-    pdf.extend(f"{offset:010} 00000 n \n".encode())
-pdf.extend(f"trailer\n<< /Size {len(objects)+1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
-(ROOT / "document.pdf").write_bytes(pdf)
+def write_pdf(name, entries):
+    pdf = bytearray(b"%PDF-1.4\n")
+    offsets = []
+    for index, obj in enumerate(entries, 1):
+        offsets.append(len(pdf))
+        pdf.extend(f"{index} 0 obj\n".encode() + obj + b"\nendobj\n")
+    xref = len(pdf)
+    pdf.extend(f"xref\n0 {len(entries) + 1}\n0000000000 65535 f \n".encode())
+    for offset in offsets:
+        pdf.extend(f"{offset:010} 00000 n \n".encode())
+    pdf.extend(f"trailer\n<< /Size {len(entries)+1} /Root 1 0 R /Info 6 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
+    (ROOT / name).write_bytes(pdf)
+
+
+write_pdf("document.pdf", objects)
+xmp = b"""<x:xmpmeta xmlns:x="adobe:ns:meta/">
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+<rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/" rdf:about="">
+<dc:creator><rdf:Seq><rdf:li>Fixture XMP first author</rdf:li><rdf:li>Fixture XMP second author</rdf:li></rdf:Seq></dc:creator>
+</rdf:Description></rdf:RDF></x:xmpmeta>"""
+xmp_objects = objects.copy()
+xmp_objects[0] = b"<< /Type /Catalog /Pages 2 0 R /Metadata 7 0 R >>"
+xmp_objects[5] = b"<< /Title (Fixture PDF title) /Author (Fixture Info fallback) /CreationDate (D:20250102030405Z) >>"
+xmp_objects.append(b"<< /Type /Metadata /Subtype /XML /Length " + str(len(xmp)).encode() + b" >>\nstream\n" + xmp + b"\nendstream")
+write_pdf("document-xmp.pdf", xmp_objects)
+
 
 # Place an external component before the OPC root, as slicers commonly do.
 component_vertices = "".join(

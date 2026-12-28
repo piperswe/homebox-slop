@@ -1,3 +1,5 @@
+import type { EmbeddedMetadata } from "./metadata";
+
 export interface PreviewSection {
   title: string;
   text?: string;
@@ -15,6 +17,7 @@ export interface PreviewPath {
 
 export interface DecodedPreview {
   format: string;
+  metadata?: EmbeddedMetadata;
   sections?: PreviewSection[];
   paths?: PreviewPath[];
   image?: { width: number; height: number; rgba: Uint8ClampedArray };

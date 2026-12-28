@@ -40,12 +40,8 @@
         <div class="flex w-0 flex-1 items-center">
           <MdiPaperclip class="size-5 shrink-0 text-foreground/50" aria-hidden="true" />
           <span class="ml-2 w-0 flex-1 truncate">
-            {{ attachment.title }}
-            <small
-              v-if="attachmentFilename(attachment) !== attachment.title"
-              class="block truncate text-muted-foreground"
-              >{{ attachmentFilename(attachment) }}</small
-            >
+            <span class="block truncate">{{ attachment.title }}</span>
+            <ItemAttachmentFileDetails :attachment="attachment" />
           </span>
         </div>
         <div class="ml-4 flex shrink-0 gap-2">
@@ -80,6 +76,7 @@
 </template>
 
 <script setup lang="ts">
+  import ItemAttachmentFileDetails from "~/components/Item/AttachmentFileDetails.vue";
   import { attachmentFilename } from "~/lib/attachments/organization";
   import ItemDocumentPreviewButton from "~/components/Item/DocumentPreviewButton.vue";
   import { isExternalURLAttachment } from "~/lib/attachments/media";

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import ItemAttachmentFileDetails from "~/components/Item/AttachmentFileDetails.vue";
   import BaseContainer from "~/components/Base/Container.vue";
   import ItemImageDialog from "~/components/Item/ImageDialog.vue";
   import ItemVideoDialog from "~/components/Item/VideoDialog.vue";
@@ -153,9 +154,7 @@
             >{{ $t("attachment_catalog.open_owner") }}</NuxtLink
           >
           <p class="text-sm text-muted-foreground">{{ attachmentCategoryLabel(entry, t) }}</p>
-          <p v-if="attachmentFilename(entry) !== entry.title" class="break-all text-sm">
-            {{ attachmentFilename(entry) }}
-          </p>
+          <ItemAttachmentFileDetails :attachment="entry" />
         </div>
         <ItemDocumentPreviewButton :item-id="entry.entityId" :attachment="entry" />
         <Button v-if="entry.mimeType === 'link/url'" as-child variant="outline">
