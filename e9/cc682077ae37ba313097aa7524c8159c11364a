@@ -1,0 +1,27 @@
+frontend/components/Item/AttachmentFilters.vue
+  s_14d0f693315efd::t_83ff7c64e51ab7 102-103
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_14d0f693315efd::t_b6cbab25a1aa7d 280-296
+  s_14d0f693315efd::t_a9bb292f56de65 297-298
+frontend/composables/use-attachment-upload.ts
+  s_14d0f693315efd::t_83ff7c64e51ab7 43-46
+  s_14d0f693315efd::t_c27954e6f1c03e 91,102,112,130,148,156
+frontend/test/e2e/quick-add.browser.spec.ts
+  s_14d0f693315efd::t_911861f4284863 37-38,126-127,131-140,142-143,145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e9cc682077ae37ba313097aa7524c8159c11364a",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
