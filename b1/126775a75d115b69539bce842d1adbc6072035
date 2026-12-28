@@ -1,0 +1,91 @@
+backend/app/api/routes.go
+  s_769f8d9d801a56::t_619dc86836d188 261-262
+frontend/lib/api/classes/items.ts
+  s_769f8d9d801a56::t_f2357683446afe 32-34,327-330,332-339,341-342
+  s_769f8d9d801a56::t_750953a97b8e07 331,340,343
+frontend/locales/en.json
+  s_769f8d9d801a56::t_f2357683446afe 3121-3127
+frontend/components/Detail/ItemShell.vue
+  s_769f8d9d801a56::t_f2357683446afe 1139-1140,1210,1212-1217,1219-1221,1269-1271,1273-1274
+  s_769f8d9d801a56::t_226d2bb3a2c813 1138,1218,1272
+frontend/components/Garage/ProfileForm.vue
+  s_769f8d9d801a56::t_f2357683446afe 13-16,18,43-78,177-181,183,246-249,266,273
+  s_769f8d9d801a56::t_2eb8f2dcec49b1 17
+backend/internal/core/services/service_item_edit_test.go
+  s_769f8d9d801a56::t_705db4ce28ebb3 195-227
+  s_769f8d9d801a56::t_be440cac1c4661 104,118
+  s_769f8d9d801a56::t_ab89787f2c3164 1-103,105-117,119-194
+frontend/test/e2e/adaptive-item.browser.spec.ts
+  s_769f8d9d801a56::t_1ecf6d9818b35e 151-152,154
+  s_769f8d9d801a56::t_7b268e1a2dc7a7 60,64,72,143,147,150,155-161,163-176,178-185,189,191-193,201
+  s_769f8d9d801a56::t_f56660b3ebc7f8 153,162,177,186-188,190,194-200,202-213
+backend/internal/core/services/service_item_edit.go
+  s_769f8d9d801a56::t_619dc86836d188 1-67
+docs/superpowers/plans/adaptive-item-handoff.md
+  s_769f8d9d801a56::t_213e4a1e21d7d5 30-39
+backend/app/api/handlers/v1/v1_ctrl_item_edit.go
+  s_769f8d9d801a56::t_619dc86836d188 1-37,45-53,64-69
+  s_769f8d9d801a56::t_56bcbba6504ba8 38-44,54-63
+backend/internal/data/repo/repo_item_edit.go
+  s_769f8d9d801a56::t_031c3f2d27b00c 1-31,33-37,41-44,46-51,53-156,167-341
+  s_769f8d9d801a56::t_be440cac1c4661 32,38-40,45,52,157-158,160-166
+  s_769f8d9d801a56::t_778c114655c4b9 159
+backend/app/api/recurring.go
+  s_769f8d9d801a56::t_0b02cb81cf8a04 70-74
+backend/app/api/static/docs/docs.go
+  s_769f8d9d801a56::t_6336dc44a0ead7 3733-3814,21843-21928,22119-22139
+backend/app/api/static/docs/openapi-3.json
+  s_769f8d9d801a56::t_88635bc751db95 4152-4242,23179-23264,23455-23475
+backend/app/api/static/docs/openapi-3.yaml
+  s_769f8d9d801a56::t_b1c44dd12d1763 2510-2563,14669-14720,14861-14875
+backend/app/api/static/docs/swagger.json
+  s_769f8d9d801a56::t_68adba04dd0866 3730-3811,21840-21925,22116-22136
+backend/app/api/static/docs/swagger.yaml
+  s_769f8d9d801a56::t_46090a247de955 5207-5258,5397-5411,15191-15241
+backend/internal/core/services/service_exports.go
+  s_769f8d9d801a56::t_752b7a15947ace 2654-2656
+backend/internal/data/ent/hook/hook.go
+  s_769f8d9d801a56::t_6b0913846d4358 996-1007
+backend/internal/data/ent/itemeditreceipt/itemeditreceipt.go
+  s_769f8d9d801a56::t_bba70bb391342d 1-167
+backend/internal/data/ent/itemeditreceipt/where.go
+  s_769f8d9d801a56::t_c181c8f8ce88e8 1-595
+backend/internal/data/ent/migrate/schema.go
+  s_769f8d9d801a56::t_83e4d2957d5b2e 4379-4418,6123,6443
+backend/internal/data/ent/predicate/predicate.go
+  s_769f8d9d801a56::t_c5521b1ba73174 255-257
+backend/internal/data/ent/schema/item_edit_receipt.go
+  s_769f8d9d801a56::t_0c166959336c97 1-46
+backend/internal/data/migrations/postgres/20261231000033_item_edit_receipts.sql
+  s_769f8d9d801a56::t_6cc65f4b4cf892 1-18
+backend/internal/data/migrations/sqlite3/20261231000033_item_edit_receipts.sql
+  s_769f8d9d801a56::t_1034ff433fdbe7 1-18
+backend/internal/data/repo/repo_entities.go
+  s_769f8d9d801a56::t_db3b0ec4f2c8f4 32,2202-2204
+docs/public/api/openapi-3.0.json
+  s_769f8d9d801a56::t_68fbe4421ea498 4152-4242,23179-23264,23455-23475
+docs/public/api/openapi-3.0.yaml
+  s_769f8d9d801a56::t_9189e2d8a901e2 2510-2563,14669-14720,14861-14875
+docs/public/api/swagger-2.0.json
+  s_769f8d9d801a56::t_c4d206bd9f024e 3730-3811,21840-21925,22116-22136
+docs/public/api/swagger-2.0.yaml
+  s_769f8d9d801a56::t_05830aed1ccced 5207-5258,5397-5411,15191-15241
+frontend/pages/item/[id]/index/edit.vue
+  s_769f8d9d801a56::t_376ba00e265504 3-11,72-73,75-97,117-129,135,139,199,211,241-387,390-394,444-451,949,996-997,1024-1027,1030,1033,1035-1045,1081,1108-1116
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b1126775a75d115b69539bce842d1adbc6072035",
+  "prompts": {},
+  "sessions": {
+    "s_769f8d9d801a56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be80-d74c-7a82-bb68-41ef1a2c350d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
