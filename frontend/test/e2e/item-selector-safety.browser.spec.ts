@@ -145,37 +145,70 @@ async function holdQuery(
   return { begun: begun.promise, release: release.resolve };
 }
 
+// A held HTTP response cannot control when its debounced request *starts*.
+// Pause the browser clock before typing in mid-press tests so slower CI
+// cannot consume the 250ms debounce before the real pointer-down event.
+async function controlledDebounceFixture(page: Page) {
+  await page.clock.install();
+  return fixture(page);
+}
+
+async function pauseBeforeSearch(page: Page) {
+  const list = page.getByRole("listbox", { name: "Parent Item" });
+  await expect(list).toHaveAttribute("aria-busy", "false");
+  await list.evaluate(async el => {
+    const popover = el.closest('[data-state="open"]');
+    await Promise.all((popover?.getAnimations() ?? []).map(animation => animation.finished.catch(() => {})));
+  });
+  // The page is already loaded and idle. Jump to a future clock instant
+  // before the test enters the query, then freeze timers during the press.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5_000));
+  await expect(list).toHaveAttribute("aria-busy", "false");
+}
+
+async function startDebounceAfterPress(page: Page) {
+  // Advance the actual debounce timer only after pointer-down was delivered.
+  await page.clock.runFor(250);
+  await page.clock.resume();
+}
+
 async function pressOption(page: Page, name: string, allowPending = false) {
   const option = page.getByRole("option", { name, exact: true });
   await expect(option).toBeVisible();
   if (!allowPending) expect(await option.getAttribute("aria-disabled")).not.toBe("true");
   const before = await option.boundingBox();
   expect(before).not.toBeNull();
+  await option.evaluate(el => {
+    el.addEventListener(
+      "pointerdown",
+      event => {
+        el.setAttribute("data-test-pointer-down", `${event.isTrusted}:${el.getAttribute("aria-disabled") === "true"}`);
+      },
+      { once: true }
+    );
+  });
   await page.mouse.move(before!.x + before!.width / 2, before!.y + before!.height / 2);
   await page.mouse.down();
+  await expect(option).toHaveAttribute("data-test-pointer-down", `true:${allowPending}`);
   return { option, before: before! };
 }
 
 test("a legitimate pointer press spanning a debounced response keeps geometry and resolves the pressed key", async ({
   page,
 }) => {
-  const { parent } = await fixture(page);
+  const { parent } = await controlledDebounceFixture(page);
   await parent.click();
   const search = page.getByPlaceholder("Type to search…");
   const list = page.getByRole("listbox", { name: "Parent Item" });
   await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
-  // Ignore the popover's normal opening animation and measure the actual
-  // pending-search transition instead.
-  await list.evaluate(async el => {
-    const popover = el.closest('[data-state="open"]');
-    await Promise.all((popover?.getAnimations() ?? []).map(animation => animation.finished.catch(() => {})));
-  });
+  await pauseBeforeSearch(page);
   const held = await holdQuery(page, itemName(3));
   try {
     await search.fill(itemName(3));
-    await page.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+    await page.clock.runFor(32);
     const { option, before } = await pressOption(page, itemName(3));
     const listBefore = (await list.boundingBox())!;
+    await startDebounceAfterPress(page);
     await held.begun;
     await expect(list).toHaveAttribute("aria-busy", "true");
     await page.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
@@ -197,11 +230,12 @@ test("a legitimate pointer press spanning a debounced response keeps geometry an
 });
 
 test("pointer choice is retained by stable key when a response reorders the virtual rows", async ({ page }) => {
-  const { parent, parents } = await fixture(page);
+  const { parent, parents } = await controlledDebounceFixture(page);
   await parent.click();
   const list = page.getByRole("listbox", { name: "Parent Item" });
   const search = page.getByPlaceholder("Type to search…");
   await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
+  await pauseBeforeSearch(page);
   let pressedId = "";
   const movedName = "Parent fixture moved target";
   // The same logical ID still exists, but is renamed and ranked after 49
@@ -216,12 +250,14 @@ test("pointer choice is retained by stable key when a response reorders the virt
   try {
     await search.fill("Parent fixture");
     await search.press("Home");
+    await page.clock.runFor(32);
     const highlighted = list.locator('[role="option"][data-highlighted]');
     await expect(highlighted).toBeVisible();
     const pressedName = (await highlighted.innerText()).trim();
     pressedId = parents[Number(pressedName.slice(-2))]!;
     expect(pressedId).toBeTruthy();
     await pressOption(page, pressedName);
+    await startDebounceAfterPress(page);
     await held.begun;
     await expect(list).toHaveAttribute("aria-busy", "true");
     held.release();
@@ -239,10 +275,11 @@ test("pointer choice is retained by stable key when a response reorders the virt
 
 for (const mode of ["empty", "excluded", "failed"] as const) {
   test(`a ${mode} response cannot commit a previously released pointer`, async ({ page }) => {
-    const { parent, child } = await fixture(page);
+    const { parent, child } = await controlledDebounceFixture(page);
     await parent.click();
     const list = page.getByRole("listbox", { name: "Parent Item" });
     await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
+    await pauseBeforeSearch(page);
     // Same display text but the editor's explicitly excluded own item ID is
     // not the originally pressed eligible ID.
     const held = await holdQuery(
@@ -257,7 +294,9 @@ for (const mode of ["empty", "excluded", "failed"] as const) {
     );
     try {
       await page.getByPlaceholder("Type to search…").fill(itemName(3));
+      await page.clock.runFor(32);
       await pressOption(page, itemName(3));
+      await startDebounceAfterPress(page);
       await held.begun;
       await expect(list).toHaveAttribute("aria-busy", "true");
       await page.mouse.up();
@@ -366,15 +405,18 @@ for (const mode of ["normal", "failed"] as const) {
 
 for (const boundary of ["query", "popover"] as const) {
   test(`a released pointer cannot leak across a changed ${boundary}`, async ({ page }) => {
-    const { parent } = await fixture(page);
+    const { parent } = await controlledDebounceFixture(page);
     await parent.click();
     const search = page.getByPlaceholder("Type to search…");
     const list = page.getByRole("listbox", { name: "Parent Item" });
     await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
+    await pauseBeforeSearch(page);
     const held = await holdQuery(page, itemName(3));
     try {
       await search.fill(itemName(3));
+      await page.clock.runFor(32);
       await pressOption(page, itemName(3));
+      await startDebounceAfterPress(page);
       await held.begun;
       await expect(list).toHaveAttribute("aria-busy", "true");
       await page.mouse.up();
