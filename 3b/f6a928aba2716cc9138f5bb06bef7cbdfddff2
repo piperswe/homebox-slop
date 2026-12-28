@@ -1,0 +1,41 @@
+frontend/package.json
+  s_63cfe4bc05be83::t_ea0edac5fe5ace 14-15
+frontend/test/test_passkeys_runner.py
+  s_63cfe4bc05be83::t_56a3e396ffbcf8 27,46
+.github/workflows/update-currencies.yml
+  s_63cfe4bc05be83::t_167cf2585b66ba 7-11,19,24,28,35-36,40,46-49,51,53-56,91,104-108
+  s_63cfe4bc05be83::t_cf2de8617071fb 109
+.github/scripts/upgrade-test/fixture.py
+  s_63cfe4bc05be83::t_507dd50906f74f 154
+.github/scripts/upgrade-test/test_fixture.py
+  s_63cfe4bc05be83::t_a32978c47aba3b 1-8,11-37,69-146
+  s_63cfe4bc05be83::t_a19870247bcc84 147
+Taskfile.yml
+  s_63cfe4bc05be83::t_ea0edac5fe5ace 182
+.github/workflows/partial-backend.yaml
+  s_63cfe4bc05be83::t_ea0edac5fe5ace 14-15,38,40-41
+backend/.golangci.yml
+  s_63cfe4bc05be83::t_ea0edac5fe5ace 57-58
+.github/scripts/go-lint.sh
+  s_63cfe4bc05be83::t_ea0edac5fe5ace 1-16
+backend/internal/core/services/reporting/csv_names.go
+  s_63cfe4bc05be83::t_b4a6bcc838393b 11-12
+.github/scripts/upgrade-test/README.md
+  s_63cfe4bc05be83::t_7f02c15b53f2f2 1-20,23,25-26,29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3bf6a928aba2716cc9138f5bb06bef7cbdfddff2",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
