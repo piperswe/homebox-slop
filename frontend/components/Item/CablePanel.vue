@@ -33,6 +33,7 @@
     adaptive?: boolean;
     canSetup?: boolean;
     portsOnly?: boolean;
+    readonly?: boolean;
   }>();
   const api = useUserApi();
   const catalog = ref<CablesCatalog>();
@@ -229,7 +230,7 @@
       $t("cables.ui.reload")
     }}</Button>
     <template v-else-if="ready && catalog && !draft">
-      <CablePorts v-if="item.quantity === 1" :item-id="item.id" :catalog="catalog" />
+      <CablePorts v-if="item.quantity === 1" :readonly="readonly" :item-id="item.id" :catalog="catalog" />
       <template v-if="!portsOnly">
         <div v-if="saved" class="space-y-1">
           <p>
@@ -461,8 +462,7 @@
             <template v-if="p.converter">
               <label>Converter details<input v-model="p.converter.details" /></label>
               <label v-for="f in fields" :key="f"
-                >{{ f
-                }}<input
+                >{{ $t("detail_tabs." + f) }} ({{ f === "fuseMa" ? "mA" : "mV" }})<input
                   type="number"
                   min="0"
                   :value="p.converter[f]"

@@ -43,7 +43,15 @@ type CableSave struct {
 	ExpectedRevision int64          `json:"expectedRevision"`
 	Profile          cables.Profile `json:"profile"`
 }
+type CableOverview struct {
+	Current     []CableResult `json:"current"`
+	Installed   []string      `json:"installed"`
+	RemainingMM *int64        `json:"remainingMm" extensions:"x-nullable"`
+	Snapshot    string        `json:"snapshot"`
+}
+
 type CableDetail struct {
+	Overview          *CableOverview `json:"overview,omitempty" extensions:"x-nullable,x-omitempty"`
 	ID                uuid.UUID      `json:"id"`
 	EntityID          uuid.UUID      `json:"entityId"`
 	Revision          int64          `json:"revision"`
@@ -102,6 +110,59 @@ func (r *EntityRepository) CableProfile(ctx context.Context, gid, id uuid.UUID) 
 		return CableDetail{}, err
 	}
 	return readCable(ctx, r.db, gid, id)
+}
+
+// CableProfileOverview projects the assessed results, never the evidence timeline.
+// Assessment needs the entire correction chain even when only four facts are shown.
+func (r *EntityRepository) CableProfileOverview(ctx context.Context, gid, id uuid.UUID) (CableDetail, error) {
+	tx, err := usageReadTx(ctx, r.db)
+	if err != nil {
+		return CableDetail{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	db := tx.Client()
+	if err = cableEnabled(ctx, db, gid, false); err != nil {
+		return CableDetail{}, err
+	}
+	d, err := readCable(ctx, db, gid, id)
+	if err != nil {
+		return CableDetail{}, err
+	}
+	rows, err := readCableResults(ctx, db, gid, []uuid.UUID{d.ID})
+	if err != nil {
+		return CableDetail{}, err
+	}
+	o := &CableOverview{Current: []CableResult{}, Installed: []string{}}
+	for _, row := range rows[d.ID] {
+		if row.Current {
+			row.Notes = ""
+			row.Setup = ""
+			o.Current = append(o.Current, CableResult{Reading: row.Reading, Assessment: row.Assessment})
+			if len(o.Current) == 4 {
+				break
+			}
+		}
+	}
+	if d.Profile.Kind == cables.Spool {
+		latest, e := db.CableStockMovement.Query().Where(cablestockmovement.GroupID(gid), cablestockmovement.SpoolID(id)).Order(ent.Desc(cablestockmovement.FieldSequenceNo)).First(ctx)
+		if e != nil && !ent.IsNotFound(e) {
+			return CableDetail{}, e
+		}
+		if latest != nil {
+			o.RemainingMM = latest.RemainingMm
+			o.Snapshot = latest.Snapshot
+		}
+	} else {
+		links, e := itemLinks(db, gid, id).Where(cablelink.DisconnectedAtIsNil()).Order(ent.Desc(cablelink.FieldConnectedAt, cablelink.FieldID)).All(ctx)
+		if e != nil {
+			return CableDetail{}, e
+		}
+		for _, l := range links {
+			o.Installed = append(o.Installed, l.Snapshot)
+		}
+	}
+	d.Overview = o
+	return d, tx.Commit()
 }
 
 func readCable(ctx context.Context, db *ent.Client, gid, id uuid.UUID) (CableDetail, error) {

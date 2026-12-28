@@ -332,6 +332,9 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
       await panel.getByText("Confirm test").click();
       await expect(panel.getByText("Cable test saved.")).toBeVisible();
       await cableTab(page, "Stock");
+      await expect(panel.getByText("Record measurement")).toBeDisabled();
+      await panel.getByText("Stock changed. Use the updated balance").click();
+      await expect(panel.getByLabel("Measurement source", { exact: true })).toHaveValue("Reel empty");
       await panel.getByText("Record measurement").click();
       await expect(panel.getByText("Remaining · 0 mm")).toBeVisible();
       await panel.getByText("Measure wire stock").click();
@@ -509,10 +512,17 @@ test("Cable Library previews a mixed test and preserves correction history", asy
   await panel.getByRole("button", { name: "Record cable test" }).press("Enter");
   await expect(panel.getByLabel("Test preset")).toBeFocused();
   await panel.getByLabel("Setup, target and orientation").fill("Port A to B");
+  if (adaptiveDetail) await page.route("**/cable-profile?**", r => r.fulfill({ status: 503, json: {} }), { times: 1 });
   await panel
     .getByLabel("Upload evidence to item")
     .setInputFiles({ name: "meter.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
   await expect(panel.getByText("Attachment saved on item.")).toBeVisible();
+  if (adaptiveDetail) {
+    const failure = page.getByRole("alert").filter({ hasText: "Could not load cable details." });
+    await failure.getByRole("button").click();
+    await expect(failure).toHaveCount(0);
+    await expect(panel.getByLabel("Setup, target and orientation")).toHaveValue("Port A to B");
+  }
   const marker = panel.getByRole("group", { name: "Measurement 1" });
   await marker.getByRole("combobox", { name: "Property", exact: true }).selectOption("power.rating");
   await marker.getByRole("combobox", { name: "Support", exact: true }).selectOption("supported");
@@ -778,6 +788,24 @@ test("Cable Library finds a directional lead from a device port and records hist
   await panel.getByLabel("Port connector").selectOption("usb.c");
   await panel.getByLabel("Port role").selectOption("source");
   await panel.getByText("Save port").click();
+  if (adaptiveDetail) {
+    await expect(panel.getByText("Desk output", { exact: true })).toBeVisible();
+    await page.route(
+      "**/entities/" + device + "/detail-context",
+      async route => {
+        const response = await route.fetch();
+        await route.fulfill({
+          response,
+          json: { ...(await response.json()), cableAccess: "read", canSetupCable: false },
+        });
+      },
+      { times: 1 }
+    );
+    await page.reload();
+    await panel.getByText("Device ports and connections").click();
+    await expect(panel.getByText("Desk output", { exact: true })).toBeVisible();
+    await expect(panel.getByRole("button", { name: /Add port|Edit port|Connect cable/ })).toHaveCount(0);
+  }
   await panel.getByText("Find a cable", { exact: true }).click();
   const find = page.getByRole("button", { name: "Find compatible cables" });
   await expect(page.getByRole("combobox", { name: "source port", exact: true }).locator("option:checked")).toHaveText(

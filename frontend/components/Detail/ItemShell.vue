@@ -1,10 +1,8 @@
 <script setup lang="ts">
   import { itemPath, resolveItemLink, itemTabs, type DetailFeatures, type ItemTab } from "~/lib/item-detail";
   import { createReusableTemplate } from "@vueuse/core";
-  import FileUses from "./FileUses.vue";
   import DetailStatus from "./Status.vue";
   import VehicleOverview from "./VehicleOverview.vue";
-  import VehiclePanels from "./VehiclePanels.vue";
   import ItemAttachmentFilters from "~/components/Item/AttachmentFilters.vue";
   import { TabsContent, TabsRoot } from "reka-ui";
   import DetailTabList from "~/components/Detail/TabList.vue";
@@ -95,6 +93,8 @@
   const { openDialog, closeDialog } = useDialog();
 
   const [DefineFinancialDetails, FinancialDetails] = createReusableTemplate();
+  const FileUses = defineAsyncComponent(() => import("./FileUses.vue"));
+  const VehiclePanels = defineAsyncComponent(() => import("./VehiclePanels.vue"));
   const props = defineProps<{ adaptive: boolean }>();
   const emit = defineEmits<{ offlineInventory: [] }>();
   const { tenant, session, readOnly } = useGarageContext();
@@ -110,6 +110,7 @@
   }
   const cablePage = computed(() => context.value?.profile === "cable");
   const { data: cableData, failed: cableFailed } = useCableDetail(context);
+  const cableBlocked = computed(() => readOnly.value || cableFailed.value || failed.value);
   const spool = computed(() => context.value?.cableKind === "bulk_wire_spool");
   const stockGeneration = ref(0);
   function stockChanged() {
@@ -251,9 +252,10 @@
   function reloadItemDetail() {
     const id = itemId.value;
     return itemWrites.run(async () => {
-      const shown = item.value;
       const data = unwrap(await keepingUploads(() => readItem(id)));
-      if (itemId.value === id && item.value === shown) {
+      // The serialized refresh owns inventory fields. Concurrent uploads replace
+      // the object too, and keepingUploads has already reconciled their rows.
+      if (!scope.signal.aborted && itemId.value === id && item.value?.id === id) {
         item.value = data;
       }
     });
@@ -1418,7 +1420,7 @@
         </template>
       </VehiclePanels>
       <template v-if="cablePage && cableData && !hasNested">
-        <TabsContent value="specifications" class="space-y-3">
+        <TabsContent :inert="cableBlocked" value="specifications" class="space-y-3">
           <section
             :aria-label="$t('cables.ui.profile')"
             class="space-y-3 rounded-lg bg-card p-4 text-card-foreground shadow"
@@ -1451,19 +1453,29 @@
             />
           </section>
         </TabsContent>
-        <TabsContent v-if="opened.has('testing')" value="testing">
+        <TabsContent v-if="opened.has('testing')" :inert="cableBlocked" value="testing">
           <CableTests
             :item="item"
             :detail="cableData.detail"
             :catalog="cableData.catalog"
-            :initial="cableData.history"
+            adaptive
             :readonly="context?.cableAccess !== 'write'"
             @changed="testChanged"
             @uploaded="reload"
           />
         </TabsContent>
-        <TabsContent v-if="!spool && opened.has('compatibility')" value="compatibility" class="space-y-4">
-          <CablePorts :item-id="item.id" :catalog="cableData.catalog" @changed="reload" />
+        <TabsContent
+          v-if="!spool && opened.has('compatibility')"
+          :inert="cableBlocked"
+          value="compatibility"
+          class="space-y-4"
+        >
+          <CablePorts
+            :readonly="context?.cableAccess !== 'write'"
+            :item-id="item.id"
+            :catalog="cableData.catalog"
+            @changed="reload"
+          />
           <CableFinder
             :catalog="cableData.catalog"
             :query="cableQuery"
@@ -1471,7 +1483,7 @@
             :revision="cableData.detail.revision"
           />
         </TabsContent>
-        <TabsContent v-if="spool && opened.has('stock')" value="stock">
+        <TabsContent v-if="spool && opened.has('stock')" :inert="cableBlocked" value="stock">
           <WireStock
             :key="stockGeneration"
             :revision="cableData.detail.revision"
@@ -1627,10 +1639,16 @@
             item &&
             item.quantity >= 1 &&
             !item.entityType?.isLocation &&
-            (!adaptive || (!hasNested && !cablePage && context?.cableAccess === 'write' && !context.identityLocked))
+            (!adaptive ||
+              (!hasNested &&
+                !cablePage &&
+                (context?.cableAccess === 'write' || context?.cableAccess === 'read') &&
+                !context.identityLocked))
           "
           ref="cable"
           :key="`cable-${itemId}`"
+          :ports-only="adaptive && context?.cableAccess === 'read'"
+          :readonly="adaptive && context?.cableAccess !== 'write'"
           :adaptive="adaptive"
           :can-setup="context?.canSetupCable"
           :item="item"
@@ -1639,6 +1657,7 @@
         />
         <CablePorts
           v-if="cablePage && spool && cableData"
+          :readonly="context?.cableAccess !== 'write'"
           :item-id="item.id"
           :catalog="cableData.catalog"
           @changed="reload"

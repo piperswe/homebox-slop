@@ -2545,6 +2545,12 @@ const docTemplate = `{
                 "summary": "Get an item's cable profile",
                 "parameters": [
                     {
+                        "type": "boolean",
+                        "description": "Include current cable facts",
+                        "name": "overview",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "description": "Item ID",
                         "name": "id",
@@ -20497,6 +20503,15 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "overview": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.CableOverview"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "profile": {
                     "$ref": "#/definitions/cables.Profile"
                 },
@@ -20547,6 +20562,30 @@ const docTemplate = `{
                 "source": {
                     "type": "string",
                     "maxLength": 255
+                }
+            }
+        },
+        "repo.CableOverview": {
+            "type": "object",
+            "properties": {
+                "current": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.CableResult"
+                    }
+                },
+                "installed": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "remainingMm": {
+                    "type": "integer",
+                    "x-nullable": true
+                },
+                "snapshot": {
+                    "type": "string"
                 }
             }
         },
@@ -26428,6 +26467,9 @@ const docTemplate = `{
         "repo.ItemDetailContext": {
             "type": "object",
             "properties": {
+                "activityUnavailable": {
+                    "type": "boolean"
+                },
                 "cableAccess": {
                     "type": "string",
                     "enum": [

@@ -13,7 +13,7 @@
   const { t } = useI18n();
   const { optionLabel } = useCableDisplay();
   const emit = defineEmits<{ changed: [] }>();
-  const props = defineProps<{ itemId: string; catalog: CablesCatalog }>();
+  const props = defineProps<{ itemId: string; readonly?: boolean; catalog: CablesCatalog }>();
   const api = useUserApi();
   const data = ref<CableConnections>();
   const draft = ref<DevicePort>();
@@ -166,6 +166,7 @@
         <span v-if="occupied(p.id)">{{ $t("cables.ui.in_use") }}</span>
         <template v-else>
           <Button
+            v-if="!readonly"
             type="button"
             variant="outline"
             class="h-auto min-h-9 whitespace-normal border-foreground/70"
@@ -173,6 +174,7 @@
             >{{ $t("cables.ui.connect") }}</Button
           >
           <Button
+            v-if="!readonly"
             type="button"
             variant="outline"
             class="h-auto min-h-9 whitespace-normal border-foreground/70"
@@ -185,13 +187,14 @@
         </template>
       </div>
       <Button
+        v-if="!readonly"
         type="button"
         variant="outline"
         class="h-auto min-h-9 whitespace-normal border-foreground/70"
         @click="edit()"
         >{{ $t("cables.ui.add_port") }}</Button
       >
-      <form v-if="draft" @submit.prevent="send({ action: 'save_port', port: draft })">
+      <form v-if="draft && !readonly" @submit.prevent="send({ action: 'save_port', port: draft })">
         <fieldset :disabled="busy" class="grid gap-2 sm:grid-cols-2">
           <label class="cable-label"
             >Port label<input
@@ -274,7 +277,7 @@
         </fieldset>
       </form>
       <form
-        v-if="target"
+        v-if="target && !readonly"
         @submit.prevent="
           send({
             action: 'connect',
@@ -322,7 +325,7 @@
           $t("cables.ui.disconnected", { date: fmtDate(link.disconnectedAt, "short", "datetime") })
         }}</span>
         <Button
-          v-else
+          v-else-if="!readonly"
           type="button"
           variant="outline"
           class="h-auto min-h-9 whitespace-normal border-foreground/70"

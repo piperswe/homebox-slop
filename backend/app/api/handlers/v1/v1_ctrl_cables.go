@@ -50,6 +50,7 @@ func (ctrl *V1Controller) HandleCableCatalog() errchain.HandlerFunc {
 // HandleCableGet godoc
 //
 //	@Summary	Get an item's cable profile
+//	@Param		overview query bool false "Include current cable facts"
 //	@Tags		Cables
 //	@Produce	json
 //	@Param		id	path		string	true	"Item ID"
@@ -59,7 +60,11 @@ func (ctrl *V1Controller) HandleCableCatalog() errchain.HandlerFunc {
 func (ctrl *V1Controller) HandleCableGet() errchain.HandlerFunc {
 	return adapters.CommandID("id", func(r *http.Request, id uuid.UUID) (repo.CableDetail, error) {
 		ctx := services.NewContext(r.Context())
-		out, err := ctrl.repo.Entities.CableProfile(ctx, ctx.GID, id)
+		get := ctrl.repo.Entities.CableProfile
+		if r.URL.Query().Get("overview") == "true" {
+			get = ctrl.repo.Entities.CableProfileOverview
+		}
+		out, err := get(ctx, ctx.GID, id)
 		return out, cableError(err)
 	}, http.StatusOK)
 }

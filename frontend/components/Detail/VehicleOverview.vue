@@ -157,11 +157,12 @@
     </dl>
 
     <button
-      v-if="detail.activity.length"
+      v-if="detail.activity.length || context.activityUnavailable"
       class="flex w-full flex-wrap justify-between gap-2 border-t pt-3 text-left text-sm hover:underline"
       @click="$emit('select', 'more')"
     >
       <span class="font-medium">{{ t("garage.activity") }}</span>
+      <span v-if="context.activityUnavailable">{{ t("garage.load_error") }}</span>
       <span v-for="event in detail.activity.slice(0, 1)" :key="event.at.toString()">
         {{ event.name || t("garage.events." + event.kind) }} · {{ formatVehicleDate(event, locale, detail.timeZone) }}
       </span>

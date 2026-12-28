@@ -105,12 +105,12 @@ test.describe("image attachment entry points", () => {
         for (const file of files) await fixture.upload(id, file.name, file.type, png, file.mime);
         if (view === "detail") await fixture.upload(id, "gallery.png", "photo", png, "image/png");
         await setSessionCookies(page, fixture.session);
-        await page.route(/\/api\/v1\/entities\/[^/?]+(?:\?.*)?$/, async route => {
+        await page.route(/\/api\/v1\/entities\/[^/?]+(?:\/detail-(?:context|edit))?(?:\?.*)?$/, async route => {
           if (route.request().method() !== "GET") return route.continue();
           const response = await route.fetch();
           if (!response.ok()) return route.fulfill({ response });
           const data = await response.json();
-          for (const attachment of data.attachments ?? []) {
+          for (const attachment of (data.item ?? data).attachments ?? []) {
             if (attachment.title === "general.PNG") attachment.mimeType = "application/octet-stream";
           }
           await route.fulfill({ response, json: data });
@@ -162,12 +162,12 @@ test.describe("renamed raster originals", () => {
       }))
     );
     await setSessionCookies(page, fixture.session);
-    await page.route(/\/api\/v1\/entities\/[^/?]+(?:\?.*)?$/, async route => {
+    await page.route(/\/api\/v1\/entities\/[^/?]+(?:\/detail-(?:context|edit))?(?:\?.*)?$/, async route => {
       if (route.request().method() !== "GET") return route.continue();
       const response = await route.fetch();
       if (!response.ok()) return route.fulfill({ response });
       const data = await response.json();
-      for (const attachment of data.attachments ?? []) {
+      for (const attachment of (data.item ?? data).attachments ?? []) {
         const entry = entries.find(({ original }) => original === attachment.id);
         if (entry) {
           Object.assign(attachment, {

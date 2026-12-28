@@ -10,8 +10,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceinvoice"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 )
 
@@ -144,7 +146,11 @@ type InvoiceRejection struct {
 // already used as evidence cannot create another charge even if its number
 // is edited or cleared. Each independent scan also retains its content-based source key.
 func CheckNewInvoice(ctx context.Context, tx *ent.Tx, draft *ent.CaptureDraft, number string, rejected []InvoiceRejection) error {
-	used, err := tx.ServiceEvidence.Query().Where(serviceevidence.AttachmentID(draft.AttachmentID), serviceevidence.HasVisitWith(servicevisit.EntityID(draft.EntityID), servicevisit.GroupID(draft.GroupID))).Exist(ctx)
+	used, err := tx.ServiceEvidence.Query().Where(serviceevidence.AttachmentID(draft.AttachmentID), serviceevidence.Or(
+		serviceevidence.HasVisitWith(servicevisit.EntityID(draft.EntityID), servicevisit.GroupID(draft.GroupID)),
+		serviceevidence.HasHistoricalEventWith(historicalevent.GroupID(draft.GroupID), historicalevent.EntityID(draft.EntityID)),
+		serviceevidence.HasInvoiceWith(serviceinvoice.GroupID(draft.GroupID)),
+	)).Exist(ctx)
 	if err != nil {
 		return err
 	}

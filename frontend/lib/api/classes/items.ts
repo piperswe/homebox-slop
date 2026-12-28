@@ -425,8 +425,10 @@ export class ItemsApi extends BaseAPI {
     return this.http.get<CablesCatalog>({ url: route("/cable-definitions", { live: 1 }) });
   }
 
-  cableProfile(id: string) {
-    return this.http.get<CableDetail>({ url: route(`/entities/${id}/cable-profile`, { live: 1 }) });
+  cableProfile(id: string, overview = false) {
+    return this.http.get<CableDetail>({
+      url: route(`/entities/${id}/cable-profile`, { live: 1, ...(overview ? { overview: "true" } : {}) }),
+    });
   }
 
   saveCable(id: string, body: CableSave) {

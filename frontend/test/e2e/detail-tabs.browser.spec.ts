@@ -322,3 +322,32 @@ test("US04 keeps unsaved inventory edits through a connectivity transition", asy
   await expect(page.getByTestId("offline-banner")).toHaveCount(0, { timeout: 15000 });
   await expect(name).toHaveValue("Unsaved name");
 });
+
+test("legacy presentation opens links saved during the adaptive pilot", async ({ page }) => {
+  test.skip(adaptiveDetail, "Legacy and force-legacy presentations only");
+  await collection(page);
+  const id = await cableItem(page);
+  await page.goto("/item/" + id + "?qr&tab=testing");
+  await expect(page.getByRole("tab", { name: "Equipment" })).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/\?qr&tab=equipment#cable-profile$/);
+  await page.goto("/item/" + id + "?tab=files");
+  await expect(page.getByRole("tab", { name: "Attachments" })).toHaveAttribute("aria-selected", "true");
+  const group = await (await page.request.get("/api/v1/groups")).json();
+  expect(
+    (
+      await page.request.put("/api/v1/groups", {
+        data: { name: group.name, currency: group.currency, garage: { enabled: true, timeZone: "UTC" } },
+      })
+    ).ok()
+  ).toBeTruthy();
+  expect(
+    (
+      await page.request.put("/api/v1/entities/" + id + "/vehicle", {
+        data: { kind: "automobile", requestKey: crypto.randomUUID() },
+      })
+    ).ok()
+  ).toBeTruthy();
+  await page.goto("/item/" + id + "?tab=more&section=activity");
+  await expect(page).toHaveURL(new RegExp("/garage/" + id + "\\?tab=activity$"));
+  await expect(page.getByRole("tab", { name: "Activity" })).toHaveAttribute("aria-selected", "true");
+});

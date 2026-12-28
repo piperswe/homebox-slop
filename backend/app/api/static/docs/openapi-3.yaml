@@ -1726,6 +1726,11 @@ paths:
         - Cables
       summary: Get an item's cable profile
       parameters:
+        - description: Include current cable facts
+          name: overview
+          in: query
+          schema:
+            type: boolean
         - description: Item ID
           name: id
           in: path
@@ -13763,6 +13768,11 @@ components:
           type: string
         id:
           type: string
+        overview:
+          allOf:
+            - $ref: "#/components/schemas/repo.CableOverview"
+          x-omitempty: true
+          nullable: true
         profile:
           $ref: "#/components/schemas/cables.Profile"
         revision:
@@ -13798,6 +13808,22 @@ components:
         source:
           type: string
           maxLength: 255
+    repo.CableOverview:
+      type: object
+      properties:
+        current:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.CableResult"
+        installed:
+          type: array
+          items:
+            type: string
+        remainingMm:
+          type: integer
+          nullable: true
+        snapshot:
+          type: string
     repo.CablePage:
       type: object
       properties:
@@ -17856,6 +17882,8 @@ components:
     repo.ItemDetailContext:
       type: object
       properties:
+        activityUnavailable:
+          type: boolean
         cableAccess:
           type: string
           enum:

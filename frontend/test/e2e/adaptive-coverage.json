@@ -1,0 +1,431 @@
+{
+  "US01": {
+    "frontend/test/e2e/adaptive-item.browser.spec.ts": [
+      "A01 US01 US05 one vehicle page from Garage and inventory with private reveal"
+    ],
+    "backend/internal/core/services/service_item_detail_test.go": [
+      "TestItemDetailContext"
+    ]
+  },
+  "US02": {
+    "frontend/test/e2e/adaptive-item.browser.spec.ts": [
+      "A02 US02 cancel and resume setup on an eligible ordinary item"
+    ],
+    "backend/internal/core/services/service_vehicles_test.go": [
+      "TestVehicleLifecycleDatabaseParity"
+    ]
+  },
+  "US03": {
+    "frontend/test/e2e/adaptive-item.browser.spec.ts": [
+      "US03 Vehicle sections load on demand and retain a single item header"
+    ],
+    "backend/internal/core/services/service_schedules_test.go": [
+      "TestServiceScheduleDatabaseParity"
+    ]
+  },
+  "US04": {
+    "frontend/test/e2e/adaptive-item.browser.spec.ts": [
+      "A12 US04 retry a committed save after losing the response"
+    ],
+    "backend/internal/core/services/service_item_edit_test.go": [
+      "TestAtomicDetailEdit",
+      "TestAtomicCableDetailEdit",
+      "TestAtomicDetailConcurrentEditors",
+      "TestAtomicDetailFaults"
+    ]
+  },
+  "US05": {
+    "frontend/test/e2e/adaptive-item.browser.spec.ts": [
+      "A01 US01 US05 one vehicle page from Garage and inventory with private reveal"
+    ],
+    "backend/app/api/garage_credential_policy_test.go": [
+      "TestGaragePrivateAccessMatchesRESTAndMCP"
+    ]
+  },
+  "US06": {
+    "frontend/test/e2e/mobile-item-actions.browser.spec.ts": [
+      "item actions and bulk operations on a phone"
+    ],
+    "backend/internal/core/services/service_vehicles_test.go": [
+      "TestVehicleLifecycleDatabaseParity"
+    ]
+  },
+  "US07": {
+    "frontend/test/e2e/garage-service.browser.spec.ts": [
+      "logs a detailed visit on a phone and opens the same visit from Maintenance"
+    ],
+    "backend/internal/core/services/service_maintenance_garage_test.go": [
+      "TestServiceVisitDatabaseParity"
+    ]
+  },
+  "US08": {
+    "frontend/test/e2e/garage-capture.browser.spec.ts": [
+      "finds and completes an older pending booking from invoice review"
+    ],
+    "backend/internal/core/services/service_appointments_test.go": [
+      "TestAppointmentsAndRemindersDatabaseParity"
+    ]
+  },
+  "US09": {
+    "frontend/test/e2e/garage-service.browser.spec.ts": [
+      "edits allocated operations and retains visit links when correcting the invoice split"
+    ],
+    "backend/internal/core/services/service_receipt_details_test.go": [
+      "TestGarageReceiptDetailsDatabaseParity"
+    ]
+  },
+  "US10": {
+    "backend/internal/core/services/service_maintenance_garage_test.go": [
+      "TestServiceVisitDatabaseParity"
+    ],
+    "backend/internal/core/services/service_garage_multiyear_test.go": [
+      "TestGarageReleaseMultiyear"
+    ]
+  },
+  "US11": {
+    "frontend/test/e2e/garage-schedules.browser.spec.ts": [
+      "previews a service rule and shows a corrected interval in item and global Maintenance"
+    ],
+    "backend/internal/core/services/service_schedules_test.go": [
+      "TestServiceScheduleDatabaseParity"
+    ]
+  },
+  "US12": {
+    "frontend/test/e2e/garage-catalog.browser.spec.ts": [
+      "keeps replacement links when confirming the fitted assembly again on the same day"
+    ],
+    "backend/internal/core/services/service_catalog_test.go": [
+      "TestCatalogAdoptionDatabaseParity"
+    ]
+  },
+  "US13": {
+    "frontend/test/e2e/garage-issues.browser.spec.ts": [
+      "confirms a failed measured check and retains the linked visit on reopening"
+    ],
+    "backend/internal/core/services/service_issues_test.go": [
+      "TestGarageIssuesLifecycleAndArchive"
+    ],
+    "backend/internal/core/services/service_issue_visit_correction_test.go": [
+      "TestGarageIssueVisitCorrections"
+    ]
+  },
+  "US14": {
+    "frontend/test/e2e/garage-issues.browser.spec.ts": [
+      "keeps partial restoration work and its storage label without adding a repair charge"
+    ],
+    "backend/internal/core/services/service_issues_test.go": [
+      "TestGarageIssueInspectionsUseRecordedDates"
+    ]
+  },
+  "US15": {
+    "frontend/test/e2e/garage-service.browser.spec.ts": [
+      "attributes backdated work to a transferred part on the original host"
+    ],
+    "backend/internal/core/services/service_parts_test.go": [
+      "TestGaragePartsDatabaseParity"
+    ]
+  },
+  "US16": {
+    "frontend/test/e2e/garage-wheels.browser.spec.ts": [
+      "changes a seasonal set and records pressure from the keyboard on a narrow screen"
+    ],
+    "backend/internal/core/services/service_wheels_test.go": [
+      "TestGarageWheelsDatabaseParity"
+    ],
+    "backend/internal/core/garage/installation_usage_test.go": [
+      "TestAdaptiveWinterDistance"
+    ]
+  },
+  "US17": {
+    "frontend/test/e2e/adaptive-item.browser.spec.ts": [
+      "US17 ordinary meter changes refresh the mounted Maintenance schedule"
+    ],
+    "backend/internal/core/services/service_usage_test.go": [
+      "TestUsagePersistenceDatabaseParity"
+    ],
+    "backend/internal/core/garage/usage_test.go": [
+      "TestUsageRolloverAndReplacement"
+    ]
+  },
+  "US18": {
+    "frontend/test/e2e/adaptive-item.browser.spec.ts": [
+      "A04 US17 US18 linked fuel and reading appear once in All and in each filter"
+    ],
+    "backend/internal/core/services/service_energy_test.go": [
+      "TestEnergyPersistenceDatabaseParity"
+    ]
+  },
+  "US19": {
+    "frontend/test/e2e/garage-ownership-costs.browser.spec.ts": [
+      "records costs, filters the ledger and downloads a redacted buyer history from a phone"
+    ],
+    "backend/internal/core/services/service_ownership_costs_test.go": [
+      "TestOwnershipDatabaseParity"
+    ],
+    "backend/internal/core/garage/ownership_costs_test.go": [
+      "TestAdaptiveOwnershipExample"
+    ]
+  },
+  "US20": {
+    "backend/internal/core/services/service_garage_ownership_test.go": [
+      "TestGarageOwnershipDatabaseParity"
+    ],
+    "backend/internal/core/services/service_garage_coverage_wheels_test.go": [
+      "TestGarageOwnershipMountedWarrantyDatabaseParity"
+    ]
+  },
+  "US21": {
+    "frontend/test/e2e/garage-ownership-costs.browser.spec.ts": [
+      "records, corrects and clears a vehicle disposition without inventing dates or proceeds"
+    ],
+    "backend/internal/core/services/service_garage_disposition_test.go": [
+      "TestGarageDispositionImportRestore"
+    ],
+    "backend/internal/core/services/service_vehicles_test.go": [
+      "TestVehicleLifecycleDatabaseParity"
+    ]
+  },
+  "US22": {
+    "frontend/test/e2e/garage-ownership-costs.browser.spec.ts": [
+      "buyer history omits external links and downloads selected stored originals"
+    ],
+    "backend/internal/core/services/service_archive_attachment_organization_test.go": [
+      "TestBuyerHistoryOmitsPrivateAttachmentMetadata"
+    ]
+  },
+  "US23": {
+    "frontend/test/e2e/adaptive-item.browser.spec.ts": [
+      "A12 US23 independent uploads survive cancellation and atomic vehicle save"
+    ],
+    "backend/internal/core/services/service_garage_test.go": [
+      "TestGarageAttachmentRollbackAndCleanup"
+    ]
+  },
+  "US24": {
+    "frontend/test/e2e/garage-issues.browser.spec.ts": [
+      "reuses an indexed document across an issue and a restoration project"
+    ],
+    "backend/internal/core/services/service_issue_documents_test.go": [
+      "TestGarageIssueIndexedDocuments"
+    ],
+    "backend/internal/core/services/service_archive_attachments_test.go": [
+      "TestGarageArchiveAttachmentReferences"
+    ]
+  },
+  "US25": {
+    "frontend/test/e2e/adaptive-item.browser.spec.ts": [
+      "US25 A07 More pages activity and separates retryable Contents from installed equipment"
+    ],
+    "backend/internal/core/services/service_item_detail_test.go": [
+      "TestItemDetailContext"
+    ]
+  },
+  "US26": {
+    "frontend/test/e2e/garage-capture.browser.spec.ts": [
+      "finds and completes an older pending booking from invoice review"
+    ],
+    "backend/internal/core/services/service_garage_capture_test.go": [
+      "TestGarageCaptureDatabaseParity"
+    ]
+  },
+  "US27": {
+    "frontend/test/e2e/garage-capture.browser.spec.ts": [
+      "A08 US26 US27 compares and rejects a similar invoice, links a distinct scan without spend"
+    ],
+    "backend/internal/core/services/service_garage_capture_test.go": [
+      "TestGarageCaptureDatabaseParity"
+    ]
+  },
+  "US28": {
+    "frontend/test/e2e/garage.browser.spec.ts": [
+      "reviews BMW access, keeps the grant secret transient, and revokes it"
+    ],
+    "backend/internal/core/services/service_garage_connectors_test.go": [
+      "TestConnectorMigrationsAndArchive"
+    ]
+  },
+  "US29": {
+    "frontend/test/e2e/garage-settings.browser.spec.ts": [
+      "Cable Library is opt-in and independent of Garage"
+    ],
+    "backend/internal/core/services/service_item_detail_test.go": [
+      "TestItemDetailContext",
+      "TestCableDetailAccess"
+    ]
+  },
+  "US30": {
+    "frontend/test/e2e/garage-issues.browser.spec.ts": [
+      "shows issue, inspection and restoration history for former vehicles without a profile"
+    ],
+    "backend/internal/core/services/service_issues_test.go": [
+      "TestGarageIssuesLifecycleAndArchive"
+    ]
+  },
+  "US31": {
+    "frontend/test/e2e/garage-settings.browser.spec.ts": [
+      "Cable Library previews a mixed test and preserves correction history"
+    ],
+    "backend/internal/core/services/service_cable_test.go": [
+      "TestCableFoundation"
+    ]
+  },
+  "US32": {
+    "frontend/test/e2e/garage-settings.browser.spec.ts": [
+      "Cable Library saves a branching converter and an endpoint-free spool"
+    ],
+    "backend/internal/core/services/service_item_edit_test.go": [
+      "TestAtomicCableDetailEdit"
+    ]
+  },
+  "US33": {
+    "frontend/test/e2e/garage-settings.browser.spec.ts": [
+      "Cable Library previews a mixed test and preserves correction history"
+    ],
+    "backend/internal/core/services/service_cable_test.go": [
+      "TestCableTestHistory",
+      "TestCableCorrectionUpgrade"
+    ]
+  },
+  "US34": {
+    "frontend/test/e2e/garage-settings.browser.spec.ts": [
+      "Cable Library restores exact filters and keeps declarations separate from verification"
+    ],
+    "backend/internal/core/services/service_cable_search_test.go": [
+      "TestCableLibrarySearch"
+    ],
+    "backend/internal/core/cables/finder_test.go": [
+      "TestFinderChain",
+      "TestFinderReservesPhysicalTipsAcrossChain"
+    ]
+  },
+  "US35": {
+    "frontend/test/e2e/garage-settings.browser.spec.ts": [
+      "Cable Library finds a directional lead from a device port and records history"
+    ],
+    "backend/internal/core/services/service_cable_test.go": [
+      "TestCableConnections",
+      "TestCableConcurrentInventory"
+    ]
+  },
+  "US36": {
+    "frontend/test/e2e/garage-settings.browser.spec.ts": [
+      "Cable Library saves a branching converter and an endpoint-free spool"
+    ],
+    "backend/internal/core/services/service_cable_test.go": [
+      "TestCableSpoolCut",
+      "TestCableUnknownBalanceCut"
+    ]
+  },
+  "US37": {
+    "frontend/test/e2e/garage-settings.browser.spec.ts": [
+      "Cable Library converts a pair and retains the chosen identity"
+    ],
+    "backend/internal/core/services/service_cable_test.go": [
+      "TestCableBatch"
+    ]
+  },
+  "US38": {
+    "backend/internal/core/services/service_cable_test.go": [
+      "TestCableCredentialPermissions",
+      "TestCableArchive",
+      "TestDisabledCableLifecycle"
+    ],
+    "backend/app/api/cables_test.go": [
+      "TestCableRESTAccess"
+    ]
+  },
+  "A01": [
+    "US01",
+    "US03",
+    "US05"
+  ],
+  "A02": [
+    "US02",
+    "US04"
+  ],
+  "A03": [
+    "US07",
+    "US13",
+    "US14",
+    "US19"
+  ],
+  "A04": [
+    "US16",
+    "US17",
+    "US18"
+  ],
+  "A05": [
+    "US09",
+    "US18",
+    "US19"
+  ],
+  "A06": [
+    "US07",
+    "US08",
+    "US10",
+    "US11",
+    "US12"
+  ],
+  "A07": [
+    "US15",
+    "US16",
+    "US25"
+  ],
+  "A08": [
+    "US23",
+    "US24",
+    "US26",
+    "US27"
+  ],
+  "A09": [
+    "US20",
+    "US21",
+    "US22"
+  ],
+  "A10": [
+    "US04",
+    "US05",
+    "US23",
+    "US28"
+  ],
+  "A11": [
+    "US06",
+    "US17",
+    "US20",
+    "US25",
+    "US30",
+    "US38"
+  ],
+  "A12": [
+    "US04",
+    "US23",
+    "US32"
+  ],
+  "A13": [
+    "US13",
+    "US14",
+    "US30"
+  ],
+  "A14": [
+    "US01",
+    "US29",
+    "US31",
+    "US38"
+  ],
+  "A15": [
+    "US31",
+    "US32",
+    "US33"
+  ],
+  "A16": [
+    "US34",
+    "US35"
+  ],
+  "A17": [
+    "US36",
+    "US37"
+  ],
+  "A18": [
+    "US38"
+  ]
+}

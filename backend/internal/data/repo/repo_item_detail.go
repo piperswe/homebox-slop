@@ -21,22 +21,23 @@ type DetailInventory struct {
 }
 
 type ItemDetailContext struct {
-	Latest             *ReadingView    `json:"latest,omitempty"        extensions:"x-nullable,x-omitempty"`
-	ReadingStale       bool            `json:"readingStale"`
-	ReadingUnavailable bool            `json:"readingUnavailable"`
-	NextWork           []DetailWork    `json:"nextWork"`
-	WorkDeferred       bool            `json:"workDeferred"`
-	WorkLimited        bool            `json:"workLimited"`
-	WorkUnavailable    bool            `json:"workUnavailable"`
-	Item               DetailInventory `json:"item"`
-	Profile            string          `json:"profile"                 enums:"ordinary,vehicle,cable,conflict"`
-	Garage             VehicleDetail   `json:"garage"`
-	CableAccess        string          `json:"cableAccess"             enums:"disabled,denied,read,write"`
-	CableKind          string          `json:"cableKind,omitempty"     extensions:"x-nullable,x-omitempty"`
-	CableRevision      int64           `json:"cableRevision,omitempty" extensions:"x-nullable,x-omitempty"`
-	CanSetupCable      bool            `json:"canSetupCable"`
-	CanCreateIssue     bool            `json:"canCreateIssue"`
-	IdentityLocked     bool            `json:"identityLocked"`
+	ActivityUnavailable bool            `json:"activityUnavailable"`
+	Latest              *ReadingView    `json:"latest,omitempty"        extensions:"x-nullable,x-omitempty"`
+	ReadingStale        bool            `json:"readingStale"`
+	ReadingUnavailable  bool            `json:"readingUnavailable"`
+	NextWork            []DetailWork    `json:"nextWork"`
+	WorkDeferred        bool            `json:"workDeferred"`
+	WorkLimited         bool            `json:"workLimited"`
+	WorkUnavailable     bool            `json:"workUnavailable"`
+	Item                DetailInventory `json:"item"`
+	Profile             string          `json:"profile"                 enums:"ordinary,vehicle,cable,conflict"`
+	Garage              VehicleDetail   `json:"garage"`
+	CableAccess         string          `json:"cableAccess"             enums:"disabled,denied,read,write"`
+	CableKind           string          `json:"cableKind,omitempty"     extensions:"x-nullable,x-omitempty"`
+	CableRevision       int64           `json:"cableRevision,omitempty" extensions:"x-nullable,x-omitempty"`
+	CanSetupCable       bool            `json:"canSetupCable"`
+	CanCreateIssue      bool            `json:"canCreateIssue"`
+	IdentityLocked      bool            `json:"identityLocked"`
 }
 
 // Resolve membership even for an unprofiled item, so the access result does

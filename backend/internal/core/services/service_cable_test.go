@@ -634,6 +634,16 @@ func TestCableTestHistory(t *testing.T) {
 			again, err := record()
 			require.NoError(t, err)
 			require.Equal(t, saved, again)
+			summary, err := e.CableProfileOverview(ctx, g.ID, item.ID)
+			require.NoError(t, err)
+			require.Len(t, summary.Overview.Current, 2)
+			for _, row := range summary.Overview.Current {
+				require.Nil(t, row.RunID)
+				require.Empty(t, row.Conditions)
+			}
+			plain, err := e.CableProfile(ctx, g.ID, item.ID)
+			require.NoError(t, err)
+			require.Nil(t, plain.Overview)
 			require.Equal(t, 1, f.client.CableRun.Query().CountX(ctx))
 			for _, r := range saved.Results {
 				require.Equal(t, r.Source == "load", r.Verified)
@@ -1047,10 +1057,29 @@ func TestCableConnections(t *testing.T) {
 			require.NoError(t, err)
 			require.Len(t, routes.Routes, 1)
 			require.Equal(t, lead.ID, routes.Routes[0].Segments[0].ID)
+			kind, err := f.client.Entity.GetX(ctx, lead.ID).QueryEntityType().OnlyID(ctx)
+			require.NoError(t, err)
+			seedCableSearch(t, f.client, g.ID, kind, 502, 501)
+			constrained := find
+			constrained.RequiredItemID = &lead.ID
+			routes, err = e.FindCables(ctx, g.ID, constrained)
+			require.NoError(t, err)
+			require.Len(t, routes.Routes, 1)
+			require.Equal(t, lead.ID, routes.Routes[0].Segments[0].ID)
+			row := f.client.CableProfile.Query().Where(cableprofile.EntityID(lead.ID)).OnlyX(ctx)
+			f.client.CableProfile.UpdateOne(row).SetReserved(true).ExecX(ctx)
+			routes, err = e.FindCables(ctx, g.ID, constrained)
+			require.NoError(t, err)
+			require.Empty(t, routes.Routes)
+			f.client.CableProfile.UpdateOne(row).SetReserved(false).ExecX(ctx)
 			foreign, err := f.repos.Groups.GroupCreate(ctx, "Other", uuid.Nil)
 			require.NoError(t, err)
 			other, err := e.Create(ctx, foreign.ID, repo.EntityCreate{Name: "Foreign device", Quantity: 1})
 			require.NoError(t, err)
+			constrained.RequiredItemID = &other.ID
+			routes, err = e.FindCables(ctx, g.ID, constrained)
+			require.NoError(t, err)
+			require.Empty(t, routes.Routes)
 			_, err = e.ChangeConnection(ctx, g.ID, other.ID, repo.ConnectionCommand{Action: "save_port", RequestKey: uuid.NewString(), Port: &port})
 			require.Error(t, err)
 			connect := func(i int) error {

@@ -1,65 +1,36 @@
-import type {
-  CableDetail,
-  CablesCatalog,
-  CableConnections,
-  CableHistory,
-  CableStock,
-  ItemDetailContext,
-} from "~/lib/api/types/data-contracts";
+import type { CableDetail, CablesCatalog, ItemDetailContext } from "~/lib/api/types/data-contracts";
 
 export function useCableDetail(context: Ref<ItemDetailContext | undefined>) {
   const { items } = useUserApi();
   const { readOnly } = useGarageContext();
-  const data = shallowRef<{
-    detail: CableDetail;
-    catalog: CablesCatalog;
-    history: CableHistory;
-    connections: CableConnections;
-    stock?: CableStock;
-  }>();
+  const data = shallowRef<{ detail: CableDetail; catalog: CablesCatalog }>();
   const failed = ref(false);
   let version = 0;
   async function load() {
     const current = context.value;
     const request = ++version;
     failed.value = false;
-    if (!current || current.profile !== "cable" || readOnly.value) {
+    // ItemShell is keyed by collection, session and item. Retain mounted forms
+    // through transient failures but discard data immediately on revoked access.
+    if (!current || current.profile !== "cable" || data.value?.detail.entityId !== current.item.id)
       data.value = undefined;
-      return;
-    }
-    const id = current.item.id;
-    const spool = current.cableKind === "bulk_wire_spool";
+    if (!current || current.profile !== "cable" || readOnly.value) return;
     try {
-      const [catalog, detail, history, connections, stock] = await Promise.all([
-        items.cableCatalog(),
-        items.cableProfile(id),
-        items.cableHistory(id),
-        items.cableConnections(id),
-        spool ? items.wireStock(id) : undefined,
-      ]);
+      const [catalog, detail] = await Promise.all([items.cableCatalog(), items.cableProfile(current.item.id, true)]);
       if (request !== version) return;
+      if (catalog.error || detail.error) {
+        if ([catalog, detail].some(r => [401, 403, 404].includes(r.status))) data.value = undefined;
+        throw new Error();
+      }
       if (
-        catalog.error ||
-        detail.error ||
-        history.error ||
-        connections.error ||
-        stock?.error ||
-        detail.data.entityId !== id ||
+        !detail.data.overview ||
+        detail.data.entityId !== current.item.id ||
         detail.data.profile.kind !== current.cableKind
       )
         throw new Error();
-      data.value = {
-        catalog: catalog.data,
-        detail: detail.data,
-        history: history.data,
-        connections: connections.data,
-        stock: stock?.data,
-      };
+      data.value = { catalog: catalog.data, detail: detail.data };
     } catch {
-      if (request === version) {
-        failed.value = true;
-        data.value = undefined;
-      }
+      if (request === version) failed.value = true;
     }
   }
   watch([context, readOnly], load, { immediate: true, flush: "sync" });

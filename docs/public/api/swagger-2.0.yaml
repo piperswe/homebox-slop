@@ -4208,6 +4208,11 @@ definitions:
         type: string
       id:
         type: string
+      overview:
+        allOf:
+        - $ref: '#/definitions/repo.CableOverview'
+        x-nullable: true
+        x-omitempty: true
       profile:
         $ref: '#/definitions/cables.Profile'
       revision:
@@ -4243,6 +4248,22 @@ definitions:
     required:
     - requestKey
     - source
+    type: object
+  repo.CableOverview:
+    properties:
+      current:
+        items:
+          $ref: '#/definitions/repo.CableResult'
+        type: array
+      installed:
+        items:
+          type: string
+        type: array
+      remainingMm:
+        type: integer
+        x-nullable: true
+      snapshot:
+        type: string
     type: object
   repo.CablePage:
     properties:
@@ -8291,6 +8312,8 @@ definitions:
     type: object
   repo.ItemDetailContext:
     properties:
+      activityUnavailable:
+        type: boolean
       cableAccess:
         enum:
         - disabled
@@ -14596,6 +14619,10 @@ paths:
   /v1/entities/{id}/cable-profile:
     get:
       parameters:
+      - description: Include current cable facts
+        in: query
+        name: overview
+        type: boolean
       - description: Item ID
         in: path
         name: id

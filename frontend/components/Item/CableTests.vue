@@ -20,7 +20,7 @@
     item: EntityOut;
     detail: CableDetail;
     catalog: CablesCatalog;
-    initial?: CableHistory;
+    adaptive?: boolean;
     readonly?: boolean;
   }>();
   const emit = defineEmits<{ changed: [revision: number]; uploaded: [] }>();
@@ -126,15 +126,12 @@
     history.value = result.data;
   }
   watch(
-    () => props.initial,
-    value => {
-      if (value) history.value = value;
+    () => props.detail.revision,
+    revision => {
+      if (history.value?.revision !== revision) void load();
     },
     { immediate: true }
   );
-  onMounted(() => {
-    if (!props.initial) void load();
-  });
   function start(r?: CableResult) {
     if (!history.value) return;
     notice.value = "";
@@ -172,7 +169,7 @@
       attachmentId: r?.attachmentId,
       correctsId: r?.runId,
       observedAt: r?.observedAt ?? new Date().toISOString(),
-      expectedRevision: props.detail.revision,
+      expectedRevision: history.value!.revision,
       measurements,
       requestKey: cableUUID(),
       preview: true,
@@ -265,7 +262,7 @@
             </p>
             <p>
               {{ r.citation }} {{ r.notes }} {{ r.rawText }}
-              <NuxtLink v-if="initial && r.attachmentId" class="underline" :to="'/item/' + item.id + '?tab=files'">{{
+              <NuxtLink v-if="adaptive && r.attachmentId" class="underline" :to="'/item/' + item.id + '?tab=files'">{{
                 attachments?.find(a => a.id === r.attachmentId)?.title || $t("detail_tabs.files")
               }}</NuxtLink>
               <span v-else>{{ attachments?.find(a => a.id === r.attachmentId)?.title }}</span>

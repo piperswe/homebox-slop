@@ -1,37 +1,28 @@
 <script setup lang="ts">
-  import type {
-    CableDetail,
-    CablesCatalog,
-    CableConnections,
-    CableHistory,
-    CableStock,
-  } from "~/lib/api/types/data-contracts";
+  import type { CableDetail, CablesCatalog } from "~/lib/api/types/data-contracts";
   import CableScan from "~/components/Item/CableScan.vue";
   const props = defineProps<{
     data: {
       detail: CableDetail;
       catalog: CablesCatalog;
-      history: CableHistory;
-      connections: CableConnections;
-      stock?: CableStock;
     };
     summary?: boolean;
   }>();
   const emit = defineEmits<{ select: [tab: string] }>();
-  const { optionLabel, length, observation } = useCableDisplay();
+  const { optionLabel, length, observation, quantity } = useCableDisplay();
   const profile = computed(() => props.data.detail.profile);
-  const current = computed(() => props.data.history.results.filter(r => r.current));
-  const installed = computed(() => props.data.connections.links.filter(link => !link.disconnectedAt));
+  const current = computed(() => props.data.detail.overview?.current ?? []);
+  const installed = computed(() => props.data.detail.overview?.installed ?? []);
   const end = (id: string) => profile.value.endpoints.find(e => e.id === id)?.label;
   const connector = (id: string) => props.data.catalog.connectors.find(e => e.key === id)?.label ?? id;
 </script>
 <template>
   <div class="space-y-3 break-words">
-    <div v-if="summary && data.stock">
+    <div v-if="summary && profile.kind === 'bulk_wire_spool'">
       <button type="button" class="text-lg font-semibold underline" @click="emit('select', 'stock')">
-        {{ $t("cables.ui.remaining", { length: length(data.stock.movements[0]?.remainingMm) }) }}
+        {{ $t("cables.ui.remaining", { length: length(data.detail.overview?.remainingMm) }) }}
       </button>
-      <p>{{ data.stock.movements[0]?.snapshot }}</p>
+      <p>{{ data.detail.overview?.snapshot }}</p>
     </div>
     <button
       v-if="summary"
@@ -70,7 +61,9 @@
         <p v-if="path.converter">
           {{ path.converter.details }}
           <template v-for="key in ['inputMinMv', 'inputMaxMv', 'outputMv', 'cutoffMv', 'fuseMa'] as const" :key="key"
-            ><span v-if="path.converter[key] != null"> · {{ key }} {{ path.converter[key] }}</span></template
+            ><span v-if="path.converter[key] != null">
+              · {{ $t("detail_tabs." + key) }} {{ quantity(path.converter[key], key === "fuseMa" ? "mA" : "mV") }}</span
+            ></template
           >
         </p>
         <p v-for="(ch, i) in path.channels" :key="ch.id ?? i">
@@ -89,10 +82,15 @@
       </div>
     </template>
     <template v-else>
-      <button v-if="!data.stock" type="button" class="underline" @click="emit('select', 'compatibility')">
+      <button
+        v-if="profile.kind !== 'bulk_wire_spool'"
+        type="button"
+        class="underline"
+        @click="emit('select', 'compatibility')"
+      >
         {{ $t("detail_tabs.connections", { count: installed.length }) }}
       </button>
-      <p v-for="link in installed" :key="link.id">{{ link.snapshot }}</p>
+      <p v-for="(link, i) in installed" :key="i">{{ link }}</p>
       <div class="border-t pt-3">
         <button type="button" class="font-medium underline" @click="emit('select', 'testing')">
           {{ $t("cables.ui.capabilities_evidence") }}

@@ -130,6 +130,7 @@
     <CablePanel
       v-if="context.cableAccess === 'write' || context.cableAccess === 'read'"
       :item="context.item as EntityOut"
+      :readonly="context.cableAccess !== 'write'"
       ports-only
     />
     <WheelsPanel

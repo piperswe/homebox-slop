@@ -2420,6 +2420,7 @@ export interface CableDetail {
   definitionVersion: number;
   entityId: string;
   id: string;
+  overview?: CableOverview | null;
   profile: CablesProfile;
   revision: number;
 }
@@ -2438,6 +2439,13 @@ export interface CableMeasurement {
   restock: boolean;
   /** @maxLength 255 */
   source: string;
+}
+
+export interface CableOverview {
+  current: CableResult[];
+  installed: string[];
+  remainingMm?: number | null;
+  snapshot: string;
 }
 
 export interface CablePage {
@@ -4363,6 +4371,7 @@ export interface ItemAttachmentUpdate {
 }
 
 export interface ItemDetailContext {
+  activityUnavailable: boolean;
   cableAccess: "disabled" | "denied" | "read" | "write";
   cableKind?: string | null;
   cableRevision?: number | null;

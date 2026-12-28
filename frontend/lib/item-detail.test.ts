@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { itemPath, itemTabs, resolveItemLink, type DetailFeatures } from "./item-detail";
+import { legacyItemPath, itemPath, itemTabs, resolveItemLink, type DetailFeatures } from "./item-detail";
 
 const ordinary: DetailFeatures = {
   profile: "ordinary",
@@ -122,4 +122,16 @@ describe("A01, A02, A14 entry points", () => {
       "/item/i?x=%2f&tab=more&section=contents#custom"
     );
   });
+});
+
+it.each([
+  ["files", false, "/item/i?qr&tab=attachments"],
+  ["testing", false, "/item/i?qr&tab=equipment#cable-profile"],
+  ["service", false, "/item/i/maintenance?qr"],
+  ["service", true, "/garage/i?qr&tab=service"],
+  ["more&section=imports", true, "/garage/i?qr&tab=imports"],
+  ["more&section=contents", true, "/item/i?qr&tab=contents"],
+  ["equipment", true, undefined],
+] as const)("resolves pilot tab %s after rollback", (tab, vehicle, expected) => {
+  expect(legacyItemPath("/item/i?qr&tab=" + tab + "&vin=private", "i", vehicle)).toBe(expected);
 });

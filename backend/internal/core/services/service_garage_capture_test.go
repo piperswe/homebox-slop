@@ -252,6 +252,13 @@ func runCaptureParity(t *testing.T, multiple bool) {
 			checkCaptureVisit(t, f, ctx, item, meter.ID)
 			if multiple {
 				checkInvoiceMatch(t, f, ctx, item)
+				checkManualHistoryEvidence(t, f, ctx, item)
+				fsys, err := migrations.Migrations(dialect)
+				require.NoError(t, err)
+				goose.SetBaseFS(fsys)
+				require.NoError(t, goose.SetDialect(dialect))
+				require.Error(t, goose.DownTo(f.client.Sql(), dialect, 20261231000033))
+				require.Equal(t, 11, f.client.CaptureSource.Query().CountX(ctx))
 				checkCaptureArchive(t, f, ctx, 11)
 			} else {
 				checkCaptureArchive(t, f, ctx, 10)
@@ -879,4 +886,36 @@ func checkInvoiceMatch(t *testing.T, f garageFixture, ctx Context, item repo.Ent
 	require.EqualValues(t, 12500, *visit.TotalMinor)
 	_, err = s.CaptureDraft(ctx, item.ID, draft.ID, usageTestNow)
 	require.True(t, ent.IsNotFound(err))
+}
+
+func checkManualHistoryEvidence(t *testing.T, f garageFixture, ctx Context, item repo.EntityOut) {
+	t.Helper()
+	s := f.svc.Garage
+	var buf bytes.Buffer
+	require.NoError(t, png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 126, 87))))
+	file := captureAttachmentFixture(t, f, ctx, item, "paid.png", buf.Bytes())
+	original, err := s.SaveGarageDocument(ctx, item.ID, uuid.Nil, repo.GarageDocumentUpdate{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "manual-index"}, GarageDocumentFields: repo.GarageDocumentFields{AttachmentID: file, Title: "Paid", Category: captureInvoiceCategory}}, usageTestNow)
+	require.NoError(t, err)
+	event, err := s.SaveHistoricalService(ctx, item.ID, uuid.Nil, repo.HistoricalServiceInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "paid-repair"}, Title: "Paid repair",
+		HistoricalDate: garage.HistoricalDate{Precision: "year", DateFrom: "2021-01-01", DateTo: "2021-12-31"},
+		Confidence:     captureReportedConfidence, Provenance: testInvoiceSource,
+		ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: testServiceActual, Currency: "usd", TotalMinor: new(int64(18450))},
+	}, usageTestNow)
+	require.NoError(t, err)
+	_, err = s.LinkGarageDocument(ctx, item.ID, original.ID, repo.GarageDocumentLinkUpdate{RequestKey: "paid-link", Target: repo.GarageDocumentTarget{Kind: "historical_event", ID: event.ID, ExpectedRevision: event.Revision}}, usageTestNow)
+	require.NoError(t, err)
+	before, err := s.OwnershipCosts(ctx, item.ID, repo.OwnershipFilter{}, usageTestNow)
+	require.NoError(t, err)
+	preview, err := s.PreviewCapture(ctx, item.ID, CaptureSelection{AttachmentID: file, Task: config.CaptureInvoice})
+	require.NoError(t, err)
+	draft, err := s.RunCapture(ctx, item.ID, CaptureRun{CaptureSelection: preview.CaptureSelection, Provider: preview.Provider, Token: preview.Token, Consent: true}, usageTestNow)
+	require.NoError(t, err)
+	_, err = s.ConfirmCapture(ctx, item.ID, draft.ID, CaptureConfirmation{Reviewed: true, RequestKey: "duplicate-repair", Decisions: []CaptureDecision{{Visit: &repo.ServiceVisitInput{InvoiceNumber: "manual"}}}}, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrCaptureAlreadyUsed)
+	after, err := s.OwnershipCosts(ctx, item.ID, repo.OwnershipFilter{}, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, before.Totals, after.Totals)
+	require.NoError(t, s.DismissCaptureDraft(ctx, item.ID, draft.ID))
 }

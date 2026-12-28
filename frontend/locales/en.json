@@ -3141,6 +3141,12 @@
         }
     },
     "detail_tabs": {
+        "inputMinMv": "Minimum input",
+        "inputMaxMv": "Maximum input",
+        "outputMv": "Output voltage",
+        "cutoffMv": "Cutoff voltage",
+        "fuseMa": "Fuse rating",
+        "review_balance": "Stock changed. Use the updated balance",
         "testing": "Testing",
         "specifications": "Specifications",
         "compatibility": "Compatibility",

@@ -322,7 +322,7 @@
     if (!draft.value || !groupId || editorRequest.signal.aborted) return;
     const id = itemId.value;
     const cable = editingCable.value ? cableForm.value?.command() : undefined;
-    if (editingCable.value && !cable) {
+    if ((setupCable || cableForm.value?.changed()) && !cable) {
       saveError.value = t("cables.ui.load_details");
       return;
     }

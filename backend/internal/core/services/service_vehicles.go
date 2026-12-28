@@ -97,7 +97,9 @@ func (s *GarageService) ItemDetail(ctx Context, id uuid.UUID) (repo.ItemDetailCo
 	// include private activity in a workload identity response.
 	out.Garage.Activity = []repo.VehicleActivity{}
 	if RequireGaragePrivateAccess(ctx) == nil {
-		if page, e := s.repos.Garage.DetailActivity(ctx, ctx.GID, id, "", 1); e == nil {
+		page, activityErr := s.repos.Garage.DetailActivity(ctx, ctx.GID, id, "", 1)
+		out.ActivityUnavailable = activityErr != nil
+		if activityErr == nil {
 			for _, event := range page.Events {
 				out.Garage.Activity = append(out.Garage.Activity, repo.VehicleActivity{Kind: event.Kind, At: event.At, Name: event.Name})
 			}
