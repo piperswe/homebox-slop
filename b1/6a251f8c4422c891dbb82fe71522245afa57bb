@@ -1,0 +1,123 @@
+frontend/decoders/parsers/document-metadata.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 1-110
+frontend/lib/attachments/package-preview.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 1-97
+frontend/pages/location/[id]/index/edit.vue
+  s_769f8d9d801a56::t_5586f5e501f84a 3-4,474-475
+frontend/test/fixtures/attachment-previews/make-packages.py
+  s_769f8d9d801a56::t_5586f5e501f84a 24,36,46,51,87-95,97,119,121-146
+backend/app/api/recurring.go
+  s_769f8d9d801a56::t_5586f5e501f84a 123-139
+frontend/lib/format-bytes.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 1-11
+frontend/decoders/parsers/rpm.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 1-47
+backend/internal/core/services/service_wheel_compatibility_test.go
+  s_769f8d9d801a56::t_5586f5e501f84a 1-129
+frontend/decoders/parsers/deb.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 1-227
+frontend/decoders/parsers/office.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 19,21
+frontend/package.json
+  s_769f8d9d801a56::t_5586f5e501f84a 38,84,87,94,114
+frontend/decoders/parsers/structured.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 1-2,355-375
+frontend/decoders/audio-metadata-worker.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 1-29
+frontend/lib/attachments/preview-formats.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 52-53,131-132,201-202
+frontend/decoders/check-assets.mjs
+  s_769f8d9d801a56::t_5586f5e501f84a 11,15,32,35
+frontend/components/Item/AttachmentEmbeddedMetadata.vue
+  s_769f8d9d801a56::t_5586f5e501f84a 1-21
+frontend/decoders/build-assets.mjs
+  s_769f8d9d801a56::t_5586f5e501f84a 26-29,75,107-108,129-138,183-185,209-212
+frontend/lib/offline/cache.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 116
+frontend/pages/attachment-search.vue
+  s_769f8d9d801a56::t_5586f5e501f84a 2,157
+frontend/test/e2e/attachment-previews.browser.spec.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 219-225,395,603-604,862-905
+  s_769f8d9d801a56::t_6de274194207ac 906
+frontend/decoders/parsers/msi-metadata.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 1-78
+frontend/components/Item/AttachmentInspector.vue
+  s_769f8d9d801a56::t_5586f5e501f84a 28-30,47,74-75,83,94,96,138-143,196,345-373,383-399,421-422,430-440,572-576,584
+docs/src/content/docs/en/user-guide/items.mdx
+  s_769f8d9d801a56::t_5586f5e501f84a 69-99
+frontend/components/Item/AttachmentFileDetails.vue
+  s_769f8d9d801a56::t_5586f5e501f84a 1-37
+frontend/decoders/licenses/xz-decompress.txt
+  s_769f8d9d801a56::t_5586f5e501f84a 1-58
+frontend/decoders/parsers/metadata.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 1-58
+frontend/decoders/photo-metadata-worker.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 1-46
+frontend/test/fixtures/attachment-previews/probe-worker.mjs
+  s_769f8d9d801a56::t_5586f5e501f84a 46,56,66
+frontend/decoders/parsers/types.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 1-2,20
+backend/internal/data/repo/repo_attachment_size.go
+  s_769f8d9d801a56::t_5586f5e501f84a 1-115
+frontend/lib/attachments/package-preview.test.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 1-75
+frontend/decoders/parser-worker.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 1-2,4-5,28-29,48-50,56-57,62-64,70-77,147-151
+frontend/decoders/parsers/pe-metadata.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 1-144
+backend/internal/data/repo/repo_wheel_commands.go
+  s_769f8d9d801a56::t_5586f5e501f84a 15,100,104,107,110-132,134
+frontend/components/Item/PdfViewer.vue
+  s_769f8d9d801a56::t_5586f5e501f84a 2,15,67-101
+frontend/test/fixtures/attachment-previews/run-gate.mjs
+  s_769f8d9d801a56::t_5586f5e501f84a 13-24,29-35,41,49-54,60-66,77-86,343-350
+  s_769f8d9d801a56::t_1593df9ae57aff 351-352
+frontend/lib/attachments/decoder-client.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 1-2,210,215-219
+frontend/components/Item/DocumentDialog.vue
+  s_769f8d9d801a56::t_5586f5e501f84a 3,21,64,132,139
+frontend/decoders/README.md
+  s_769f8d9d801a56::t_5586f5e501f84a 178-186
+frontend/lib/pdf/load.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 5,41
+frontend/pages/item/[id]/index/edit.vue
+  s_769f8d9d801a56::t_5586f5e501f84a 13-14,1307-1308
+frontend/locales/en.json
+  s_769f8d9d801a56::t_5586f5e501f84a 633-668
+frontend/decoders/parsers/binary.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 1-2,5,208,278-348,357
+backend/internal/data/repo/repo_attachment_size_test.go
+  s_769f8d9d801a56::t_5586f5e501f84a 1-83
+frontend/test/fixtures/attachment-previews/README.md
+  s_769f8d9d801a56::t_5586f5e501f84a 44-51
+frontend/test/fixtures/attachment-previews/board.kicad_pcb
+  s_769f8d9d801a56::t_5586f5e501f84a 2
+frontend/decoders/parsers/drawing.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 1,202-213
+frontend/components/Item/AttachmentsList.vue
+  s_769f8d9d801a56::t_5586f5e501f84a 43-44,79
+frontend/test/fixtures/attachment-previews/make-metadata.py
+  s_769f8d9d801a56::t_5586f5e501f84a 1-76
+frontend/test/fixtures/attachment-previews/make-msi-metadata.mjs
+  s_769f8d9d801a56::t_5586f5e501f84a 1-38
+frontend/decoders/parsers/mesh.ts
+  s_769f8d9d801a56::t_5586f5e501f84a 1,75,104-112,123-126,146-152,154,213
+frontend/pnpm-lock.yaml
+  s_769f8d9d801a56::t_fa1558f3a7297c 90,111,114,136-138,145-147,166-168,213,219,222,226-228,238,247,250,265,274,277,280,293-295,298,313,316,884-886,2677-2679,3169-3172,4225-4228,4401-4403,5158-5161,5262-5265,6252-6255,6414-6417,7146-7148,7242-7245,8032-8033,8107,8110,8117,8314,8316,8321,8325,8327,8331,8349,8356,8391,8393,8530,8532,8758,8769,8792,8794,8796,8809,8812,8815,8819-8825,8827-8834,8838,8848,8851-8852,8859,8861-8865,8867,8869,8874,8932,8951,8966,8985,9000,9002-9003,9013,9017-9018,9020,9028-9029,9097,9100-9101,9110,9115,9117,9127-9128,9169,9171,9177,9179,9195,9207,9248,9250,9254-9255,9261,9563,9565,9865,9867,9869,9905-9906,9977,9980,9982-9983,9985,9995,10002,10027,10031,10033,10058,10060,10064,10076,10080-10081,10086,10096,10100-10101,10106,10116,10118-10120,10123,10139,10141-10143,10146,10244,10249,10284,10290,10499,10505,10510,10514,10568-10570,11422,11424-11425,11427,11429,11436,11441,11453,11455,11457,11459,11461,11467-11468,11475-11476,11481,11489,11501,11503,11509,11511,11513,11516,11530,11532,11540,11554,11556-11557,11562,11565-11566,11568,11571,11583,11585,11595,11597,11632,11708-11711,11872-11873,12111,12116,12130,12135,12694-12695,12775-12784,12790,12830,12894,12992,12994,12996,12998-13001,13003-13006,13023,13030,13049,13051-13053,13059,14096-14099,14306-14311,14414,14418,14420,14424,14439,14442,14444,14456,14459,14461,14491,14505,14520,14531,14547,14558,14609,14619,14621,14631,14759,14768,14773,14777,14779,14781,14786,14792,14803,14824,14827,14844,14867,14870,14887,14895,14900,14912,14914,14916,15024-15025,15170-15171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b16a251f8c4422c891dbb82fe71522245afa57bb",
+  "prompts": {},
+  "sessions": {
+    "s_769f8d9d801a56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be80-d74c-7a82-bb68-41ef1a2c350d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
