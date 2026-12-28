@@ -6143,6 +6143,11 @@ func init() {
 	GarageValuationPointsTable.ForeignKeys[0].RefTable = GroupsTable
 	GarageValuationPointsTable.ForeignKeys[1].RefTable = EntitiesTable
 	GarageWheelItemsTable.ForeignKeys[0].RefTable = EntitiesTable
+	GarageWheelItemsTable.Annotation = &entsql.Annotation{}
+	GarageWheelItemsTable.Annotation.Checks = map[string]string{
+		"garage_wheel_items_revision_check":        "revision > 0",
+		"garage_wheel_items_warranty_months_check": "warranty_months BETWEEN 0 AND 1200",
+	}
 	GarageWheelMeasurementsTable.ForeignKeys[0].RefTable = GroupsTable
 	GarageWheelMeasurementsTable.ForeignKeys[1].RefTable = EntitiesTable
 	GarageWheelMeasurementsTable.ForeignKeys[2].RefTable = EntitiesTable
