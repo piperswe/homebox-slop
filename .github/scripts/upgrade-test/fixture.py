@@ -40,6 +40,7 @@ class API:
                 payload = response.read()
                 return payload if raw else json.loads(payload) if payload else None
         except HTTPError as exc:
+            exc.close()
             if missing and exc.code == 404:
                 return None
             # Do not dump tokens, passwords or response bodies to CI logs.
