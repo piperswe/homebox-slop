@@ -1,5 +1,6 @@
 <script setup lang="ts">
-  import { Dialog, DialogContent } from "@/components/ui/dialog";
+  import AttachmentInspector from "./AttachmentInspector.vue";
+  import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
   import { Button, buttonVariants } from "@/components/ui/button";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
@@ -7,27 +8,54 @@
   import MdiDownload from "~icons/mdi/download";
   import MdiDelete from "~icons/mdi/delete";
 
-  const { closeDialog, registerOpenDialogCallback } = useDialog();
+  const { activeDialog, closeDialog, registerOpenDialogCallback } = useDialog();
 
   const api = useUserApi();
 
   const image = reactive<{
     attachmentId: string;
+    title: string;
+    fallback: boolean;
+    failed: boolean;
+    decoded: boolean;
     itemId: string;
     originalSrc: string;
     originalType?: string;
     thumbnailSrc?: string;
   }>({
     attachmentId: "",
+    title: "",
+    fallback: false,
+    failed: false,
+    decoded: false,
     itemId: "",
     originalSrc: "",
   });
 
   const { opened, deleteAttachment, deletionPending } = useAttachmentViewerDeletion(DialogID.ItemImage, () => image);
 
+  const auth = useAuthContext();
+  const prefs = useViewPreferences();
+  watch(
+    [() => auth.sessionVersion, () => prefs.value.collectionId],
+    () => {
+      if (activeDialog.value === DialogID.ItemImage) closeDialog(DialogID.ItemImage);
+    },
+    { flush: "sync" }
+  );
+
+  function unavailable() {
+    if (!image.fallback && image.thumbnailSrc && image.originalSrc !== image.thumbnailSrc) image.fallback = true;
+    else image.failed = true;
+  }
+
   onMounted(() => {
     const cleanup = registerOpenDialogCallback(DialogID.ItemImage, params => {
       opened();
+      image.title = params.title ?? "";
+      image.fallback = false;
+      image.failed = false;
+      image.decoded = false;
       image.attachmentId = params.attachmentId;
       image.itemId = params.itemId;
       if (params.type === "preloaded") {
@@ -60,17 +88,30 @@
 <template>
   <Dialog :dialog-id="DialogID.ItemImage">
     <DialogContent
-      class="max-h-[90svh] w-auto max-w-[min(calc(100vw_-_1rem),32rem)] border-transparent bg-transparent p-0 md:max-w-lg"
+      class="max-h-[90svh] w-auto max-w-[min(calc(100vw_-_1rem),32rem)] overflow-auto border-transparent bg-transparent p-0 md:max-w-lg"
       disable-close
     >
-      <picture>
-        <source :srcset="image.originalSrc" :type="image.originalType" />
-        <img
-          :src="image.thumbnailSrc"
-          alt="attachment image"
-          class="min-w-64 max-w-[min(calc(100vw_-_1rem),32rem)] md:w-auto md:max-w-lg"
+      <DialogTitle class="sr-only">{{ image.title || $t("items.photo") }}</DialogTitle>
+      <DialogDescription class="sr-only">{{ $t("components.item.attachment_preview.description") }}</DialogDescription>
+      <img
+        v-if="activeDialog === DialogID.ItemImage && !image.failed && !image.decoded"
+        :key="image.originalSrc"
+        :src="image.fallback ? image.thumbnailSrc : image.originalSrc"
+        :alt="image.title || $t('items.photo')"
+        class="max-h-[74svh] min-w-64 max-w-[min(calc(100vw_-_1rem),32rem)] object-contain md:w-auto md:max-w-lg"
+        @error="unavailable"
+      />
+      <div v-if="activeDialog === DialogID.ItemImage && image.originalSrc" class="min-w-64 rounded bg-background p-2">
+        <AttachmentInspector
+          :key="image.originalSrc"
+          :source="image.originalSrc"
+          :title="image.title"
+          :mime-type="image.originalType"
+          :kind="image.failed ? 'binary' : 'image'"
+          :show-preview="image.fallback || image.failed"
+          @image-decoded="image.decoded = true"
         />
-      </picture>
+      </div>
       <Button
         v-write-guard
         variant="destructive"
@@ -85,7 +126,7 @@
       <a
         :class="buttonVariants({ size: 'icon' })"
         :href="image.originalSrc"
-        download
+        :download="image.title"
         class="absolute right-11 top-1"
         :aria-label="$t('global.download')"
       >

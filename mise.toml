@@ -24,11 +24,27 @@ pnpm = "10.28.0"
 # Label printing WASM (version matches ptouch-wasm/rust-toolchain.toml)
 rust = { version = "1.100.1", targets = ["wasm32-unknown-unknown"] }
 
+# Host tools for the attachment preview WASM packages
+cmake = "4.2.3"
+
 # Documentation site deployment (docs/package.json)
 wrangler = "4.177.0"
 
 # Currency update script (.github/scripts/update_currencies.py)
 python = "3.13"
+sccache = "0.23.0"
+
+# The Emscripten release archives contain both the compiler and Binaryen.
+[tools."http:emscripten"]
+version = "6.0.0"
+strip_components = 1
+bin_path = "emscripten"
+
+[tools."http:emscripten".platforms]
+linux-arm64 = { url = "https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/772bb4648be4a897ca062d6adc65bc70223d2703/wasm-binaries-arm64.tar.xz", checksum = "sha256:88348221e50491cdc2765c5a76da7dcc51ff885ec86d10b2cd264426981e84fd" }
+linux-x64 = { url = "https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/772bb4648be4a897ca062d6adc65bc70223d2703/wasm-binaries.tar.xz", checksum = "sha256:b5ed0963521f1d35b8967f20b1776327980bcfd5133166b40e018f27f2380e89" }
+macos-arm64 = { url = "https://storage.googleapis.com/webassembly/emscripten-releases-builds/mac/772bb4648be4a897ca062d6adc65bc70223d2703/wasm-binaries-arm64.tar.xz", checksum = "sha256:0bc00bbcf271faf035990b836b6990d2a1db356ae17649dedcdf0b403abb7024" }
+macos-x64 = { url = "https://storage.googleapis.com/webassembly/emscripten-releases-builds/mac/772bb4648be4a897ca062d6adc65bc70223d2703/wasm-binaries.tar.xz", checksum = "sha256:5cf9b635e8952cc41fb63f7977c38013a6f2a521b4e061182f78d318b2c0e474" }
 
 [bootstrap.packages]
 # Native image codec libraries used by the backend (loaded dynamically by the
@@ -37,12 +53,21 @@ python = "3.13"
 "brew:libavif" = { os = "macos" }
 "brew:libheif" = { os = "macos" }
 "brew:jpeg-xl" = { os = "macos" }
+"brew:autoconf" = { os = "macos" }
+"brew:automake" = { os = "macos" }
+"brew:libtool" = { os = "macos" }
+"brew:texinfo" = { os = "macos" }
 
 "apt:build-essential" = { os = "linux" }
 "apt:libwebp-dev" = { os = "linux" }
 "apt:libavif-dev" = { os = "linux" }
 "apt:libheif-dev" = { os = "linux" }
 "apt:libjxl-dev" = { os = "linux" }
+"apt:autoconf" = { os = "linux" }
+"apt:automake" = { os = "linux" }
+"apt:libtool" = { os = "linux" }
+"apt:texinfo" = { os = "linux" }
+"apt:unzip" = { os = "linux" }
 
 "dnf:gcc" = { os = "linux" }
 "dnf:gcc-c++" = { os = "linux" }
@@ -51,9 +76,19 @@ python = "3.13"
 "dnf:libavif-devel" = { os = "linux" }
 "dnf:libheif-devel" = { os = "linux" }
 "dnf:libjxl-devel" = { os = "linux" }
+"dnf:autoconf" = { os = "linux" }
+"dnf:automake" = { os = "linux" }
+"dnf:libtool" = { os = "linux" }
+"dnf:texinfo" = { os = "linux" }
+"dnf:unzip" = { os = "linux" }
 
 "apk:build-base" = { os = "linux" }
 "apk:webp-dev" = { os = "linux" }
 "apk:libavif-dev" = { os = "linux" }
 "apk:libheif-dev" = { os = "linux" }
 "apk:libjxl-dev" = { os = "linux" }
+"apk:autoconf" = { os = "linux" }
+"apk:automake" = { os = "linux" }
+"apk:libtool" = { os = "linux" }
+"apk:texinfo" = { os = "linux" }
+"apk:unzip" = { os = "linux" }

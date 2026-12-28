@@ -2,6 +2,53 @@
 
 lockfile_version = 5
 
+[[tools.cmake]]
+version = "4.2.3"
+backend = "aqua:Kitware/CMake"
+specifiers = ["4.2.3"]
+
+[tools.cmake."platforms.linux-arm64"]
+checksum = "sha256:e529c75f18f27ba27c52b329efe7b1f98dc32ccc0c6d193c7ab343f888962672"
+checksum_source = "mise-versions"
+url = "https://github.com/Kitware/CMake/releases/download/v4.2.3/cmake-4.2.3-linux-aarch64.tar.gz"
+url_api = "https://api.github.com/repos/Kitware/CMake/releases/assets/346725044"
+
+[tools.cmake."platforms.linux-arm64-musl"]
+checksum = "sha256:e529c75f18f27ba27c52b329efe7b1f98dc32ccc0c6d193c7ab343f888962672"
+checksum_source = "mise-versions"
+url = "https://github.com/Kitware/CMake/releases/download/v4.2.3/cmake-4.2.3-linux-aarch64.tar.gz"
+url_api = "https://api.github.com/repos/Kitware/CMake/releases/assets/346725044"
+
+[tools.cmake."platforms.linux-x64"]
+checksum = "sha256:5bb505d5e0cca0480a330f7f27ccf52c2b8b5214c5bba97df08899f5ef650c23"
+checksum_source = "mise-versions"
+url = "https://github.com/Kitware/CMake/releases/download/v4.2.3/cmake-4.2.3-linux-x86_64.tar.gz"
+url_api = "https://api.github.com/repos/Kitware/CMake/releases/assets/346725817"
+
+[tools.cmake."platforms.linux-x64-musl"]
+checksum = "sha256:5bb505d5e0cca0480a330f7f27ccf52c2b8b5214c5bba97df08899f5ef650c23"
+checksum_source = "mise-versions"
+url = "https://github.com/Kitware/CMake/releases/download/v4.2.3/cmake-4.2.3-linux-x86_64.tar.gz"
+url_api = "https://api.github.com/repos/Kitware/CMake/releases/assets/346725817"
+
+[tools.cmake."platforms.macos-arm64"]
+checksum = "sha256:c2302d3e9c48daabee5ea7c4db4b2b93b989bcc89dae8b760880e00120641b5b"
+checksum_source = "mise-versions"
+url = "https://github.com/Kitware/CMake/releases/download/v4.2.3/cmake-4.2.3-macos-universal.tar.gz"
+url_api = "https://api.github.com/repos/Kitware/CMake/releases/assets/346726716"
+
+[tools.cmake."platforms.macos-x64"]
+checksum = "sha256:c2302d3e9c48daabee5ea7c4db4b2b93b989bcc89dae8b760880e00120641b5b"
+checksum_source = "mise-versions"
+url = "https://github.com/Kitware/CMake/releases/download/v4.2.3/cmake-4.2.3-macos-universal.tar.gz"
+url_api = "https://api.github.com/repos/Kitware/CMake/releases/assets/346726716"
+
+[tools.cmake."platforms.windows-x64"]
+checksum = "sha256:eb4ebf5155dbb05436d675706b2a08189430df58904257ae5e91bcba4c86933c"
+checksum_source = "mise-versions"
+url = "https://github.com/Kitware/CMake/releases/download/v4.2.3/cmake-4.2.3-windows-x86_64.zip"
+url_api = "https://api.github.com/repos/Kitware/CMake/releases/assets/346729860"
+
 [[tools.go]]
 version = "1.27.5"
 backend = "core:go"
@@ -86,6 +133,30 @@ checksum = "sha256:56481aba18cd0c47d93598c85e369090375e83c0ee1da0b4e08f381d6cec8
 url = "https://github.com/golangci/golangci-lint/releases/download/v2.16.0/golangci-lint-2.16.0-windows-amd64.zip"
 url_api = "https://api.github.com/repos/golangci/golangci-lint/releases/assets/855358401"
 provenance = "github-attestations"
+
+[[tools."http:emscripten"]]
+version = "6.0.0"
+backend = "http:emscripten"
+specifiers = ["6.0.0"]
+
+[tools."http:emscripten".options]
+strip_components = "1"
+
+[tools."http:emscripten"."platforms.linux-arm64"]
+checksum = "sha256:88348221e50491cdc2765c5a76da7dcc51ff885ec86d10b2cd264426981e84fd"
+url = "https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/772bb4648be4a897ca062d6adc65bc70223d2703/wasm-binaries-arm64.tar.xz"
+
+[tools."http:emscripten"."platforms.linux-x64"]
+checksum = "sha256:b5ed0963521f1d35b8967f20b1776327980bcfd5133166b40e018f27f2380e89"
+url = "https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/772bb4648be4a897ca062d6adc65bc70223d2703/wasm-binaries.tar.xz"
+
+[tools."http:emscripten"."platforms.macos-arm64"]
+checksum = "sha256:0bc00bbcf271faf035990b836b6990d2a1db356ae17649dedcdf0b403abb7024"
+url = "https://storage.googleapis.com/webassembly/emscripten-releases-builds/mac/772bb4648be4a897ca062d6adc65bc70223d2703/wasm-binaries-arm64.tar.xz"
+
+[tools."http:emscripten"."platforms.macos-x64"]
+checksum = "sha256:5cf9b635e8952cc41fb63f7977c38013a6f2a521b4e061182f78d318b2c0e474"
+url = "https://storage.googleapis.com/webassembly/emscripten-releases-builds/mac/772bb4648be4a897ca062d6adc65bc70223d2703/wasm-binaries.tar.xz"
 
 [[tools.node]]
 version = "24.24.0"
@@ -214,6 +285,52 @@ specifiers = ["1.100.1"]
 
 [tools.rust.options]
 targets = "wasm32-unknown-unknown"
+
+[[tools.sccache]]
+version = "0.23.0"
+backend = "aqua:mozilla/sccache"
+specifiers = ["0.23.0"]
+
+[tools.sccache."platforms.linux-arm64"]
+checksum = "sha256:1fbb6f1e11cd2ffff123b448c45d4b436f79f308a7134a9f1bfb3f1138109007"
+checksum_source = "mise-versions"
+url = "https://github.com/mozilla/sccache/releases/download/v0.23.0/sccache-v0.23.0-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/mozilla/sccache/releases/assets/930061587"
+
+[tools.sccache."platforms.linux-arm64-musl"]
+checksum = "sha256:1fbb6f1e11cd2ffff123b448c45d4b436f79f308a7134a9f1bfb3f1138109007"
+checksum_source = "mise-versions"
+url = "https://github.com/mozilla/sccache/releases/download/v0.23.0/sccache-v0.23.0-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/mozilla/sccache/releases/assets/930061587"
+
+[tools.sccache."platforms.linux-x64"]
+checksum = "sha256:14a7dbbc66390341a5107c442d01e2c79b384d9730eaa5e480c7fbb75133fecb"
+checksum_source = "mise-versions"
+url = "https://github.com/mozilla/sccache/releases/download/v0.23.0/sccache-v0.23.0-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/mozilla/sccache/releases/assets/930063804"
+
+[tools.sccache."platforms.linux-x64-musl"]
+checksum = "sha256:14a7dbbc66390341a5107c442d01e2c79b384d9730eaa5e480c7fbb75133fecb"
+checksum_source = "mise-versions"
+url = "https://github.com/mozilla/sccache/releases/download/v0.23.0/sccache-v0.23.0-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/mozilla/sccache/releases/assets/930063804"
+
+[tools.sccache."platforms.macos-arm64"]
+checksum = "sha256:7fb58b9f629842d2922912ba81ef27b06c41f32e2b5b44db389b4a98da55753b"
+url = "https://github.com/mozilla/sccache/releases/download/v0.23.0/sccache-v0.23.0-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/mozilla/sccache/releases/assets/930061164"
+
+[tools.sccache."platforms.macos-x64"]
+checksum = "sha256:39bb185430daf7bb3fce6e1ddc5be4d97a1cb6824031818d29a1e10ebd1ebf37"
+checksum_source = "mise-versions"
+url = "https://github.com/mozilla/sccache/releases/download/v0.23.0/sccache-v0.23.0-x86_64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/mozilla/sccache/releases/assets/930063295"
+
+[tools.sccache."platforms.windows-x64"]
+checksum = "sha256:46af930d69ee37e5a2153813d726b77597517c77a01d0744c56e2d19a4e7bc9d"
+checksum_source = "mise-versions"
+url = "https://github.com/mozilla/sccache/releases/download/v0.23.0/sccache-v0.23.0-x86_64-pc-windows-msvc.tar.gz"
+url_api = "https://api.github.com/repos/mozilla/sccache/releases/assets/930063640"
 
 [[tools.swag]]
 version = "1.16.6"

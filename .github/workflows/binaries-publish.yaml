@@ -18,17 +18,21 @@ jobs:
       - name: Set up mise
         uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
-          install_args: node pnpm rust
+          install_args: node pnpm rust http:emscripten cmake python task
           cache_save: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: Build label printing WASM
-        run: ./ptouch-wasm/build.sh
+      - name: Build browser WASM on the runner
+        run: |
+          mise bootstrap packages apply --yes apt:build-essential apt:autoconf apt:automake apt:libtool apt:texinfo apt:unzip
+          mise exec -- task wasm:build
 
       - name: Build Frontend
         working-directory: frontend
         run: |
-          pnpm install
+          pnpm install --frozen-lockfile
+          node decoders/build-assets.mjs
           pnpm run build
+          node decoders/check-assets.mjs .output/public
 
       - name: Upload Frontend Artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

@@ -42,16 +42,6 @@
         </div>
         <div class="ml-4 flex shrink-0 gap-2">
           <ItemDocumentPreviewButton :item-id="itemId" :attachment="attachment" />
-          <TooltipProvider v-if="isVideoAttachment(attachment)" :delay-duration="0">
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <Button size="icon" :aria-label="$t('items.edit.view_video')" @click="openVideoDialog(attachment)">
-                  <MdiPlayCircleOutline aria-hidden="true" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent> {{ $t("items.edit.view_video") }} </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
           <TooltipProvider :delay-duration="0">
             <Tooltip>
               <TooltipTrigger as-child>
@@ -81,17 +71,14 @@
 </template>
 
 <script setup lang="ts">
-  import { useDialog } from "@/components/ui/dialog-provider";
-  import { DialogID } from "~/components/ui/dialog-provider/utils";
   import ItemDocumentPreviewButton from "~/components/Item/DocumentPreviewButton.vue";
-  import { isExternalURLAttachment, isVideoAttachment } from "~/lib/attachments/media";
-  import MdiPlayCircleOutline from "~icons/mdi/play-circle-outline";
+  import { isExternalURLAttachment } from "~/lib/attachments/media";
   import type { ItemAttachment } from "~~/lib/api/types/data-contracts";
   import MdiPaperclip from "~icons/mdi/paperclip";
   import MdiLinkVariant from "~icons/mdi/link-variant";
   import MdiDownload from "~icons/mdi/download";
   import MdiOpenInNew from "~icons/mdi/open-in-new";
-  import { Button, buttonVariants } from "@/components/ui/button";
+  import { buttonVariants } from "@/components/ui/button";
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
   const props = defineProps({
@@ -106,13 +93,6 @@
   });
 
   const api = useUserApi();
-  const { openDialog } = useDialog();
-
-  function openVideoDialog(attachment: ItemAttachment) {
-    openDialog(DialogID.ItemVideo, {
-      params: { itemId: props.itemId, attachmentId: attachment.id, title: attachment.title },
-    });
-  }
 
   function attachmentURL(attachmentId: string) {
     return api.authURL(`/entities/${props.itemId}/attachments/${attachmentId}`);

@@ -1,0 +1,4 @@
+# Preserve upstream CAD fixture bytes, including line endings and padding.
+*.dxf binary
+*.step binary
+*.iges binary

@@ -89,3 +89,37 @@ func TestNotFoundHandler(t *testing.T) {
 		})
 	}
 }
+
+func TestAttachmentDecoderAssets(t *testing.T) {
+	files := testSPAFS()
+	files["static/public/attachment-decoders/decoder-123.js"] = &fstest.MapFile{Data: []byte("self.close()")}
+	files["static/public/attachment-decoders/decoder-456.wasm"] = &fstest.MapFile{Data: []byte("\x00asm")}
+
+	for _, base := range []string{"/", testBase} {
+		handler := notFoundHandler(files, base)
+		for _, asset := range []struct {
+			name, contentType, csp string
+			status                 int
+		}{
+			{"decoder-123.js", "text/javascript; charset=utf-8", attachmentWorkerCSP, http.StatusOK},
+			{"decoder-456.wasm", "application/wasm", "", http.StatusOK},
+			{"missing.js", "text/plain; charset=utf-8", "", http.StatusNotFound},
+			{"../index.html", "text/plain; charset=utf-8", "", http.StatusNotFound},
+		} {
+			t.Run(base+asset.name, func(t *testing.T) {
+				w := httptest.NewRecorder()
+				if err := handler(w, httptest.NewRequest(http.MethodGet, base+"attachment-decoders/"+asset.name, nil)); err != nil {
+					t.Fatal(err)
+				}
+				if w.Code != asset.status || w.Header().Get("Content-Type") != asset.contentType ||
+					w.Header().Get("Content-Security-Policy") != asset.csp {
+					t.Fatalf("status = %d, headers = %v", w.Code, w.Header())
+				}
+				if asset.status == http.StatusOK && (w.Header().Get("Cache-Control") != "public, max-age=31536000, immutable" ||
+					w.Header().Get("X-Content-Type-Options") != "nosniff") {
+					t.Fatalf("unexpected asset cache or MIME policy: %v", w.Header())
+				}
+			})
+		}
+	}
+}

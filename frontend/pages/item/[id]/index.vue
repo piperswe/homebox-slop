@@ -54,7 +54,7 @@
   import ItemVideoDialog from "~/components/Item/VideoDialog.vue";
   import ItemVideoUploadDialog from "~/components/Item/VideoUploadDialog.vue";
   import ItemAttachmentUploadControls from "~/components/Item/AttachmentUploadControls.vue";
-  import { isTextAttachment, isVideoAttachment } from "~/lib/attachments/media";
+  import { initialAttachmentFormat, isGalleryPhoto } from "~/lib/attachments/preview-formats";
   import { withAdded } from "~/lib/attachments/upload";
   import ItemDuplicateSettings from "~/components/Item/DuplicateSettings.vue";
   import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -249,6 +249,8 @@
     originalSrc: string;
     attachmentId: string;
     originalType?: string;
+    title: string;
+    format: ReturnType<typeof initialAttachmentFormat>;
   };
 
   const itemTags = computed(() => {
@@ -261,16 +263,18 @@
     }
     return (
       item.value.attachments.reduce((acc, cur) => {
-        if (cur.type === "photo" && !isVideoAttachment(cur) && !isTextAttachment(cur)) {
+        if (isGalleryPhoto(cur)) {
           const photo: Photo = {
             originalSrc: api.authURL(`/entities/${item.value!.id}/attachments/${cur.id}`),
             originalType: cur.mimeType,
+            title: cur.title,
+            format: initialAttachmentFormat(cur),
             attachmentId: cur.id,
           };
           if (cur.thumbnail) {
             photo.thumbnailSrc = api.authURL(`/entities/${item.value!.id}/attachments/${cur.thumbnail.id}`);
           } else {
-            photo.thumbnailSrc = photo.originalSrc; // fallback to itself if no thumbnail
+            photo.thumbnailSrc = photo.format === "image" ? photo.originalSrc : undefined;
           }
           acc.push(photo);
         }
@@ -556,12 +560,6 @@
     };
   }
 
-  // The viewer belongs to this page even when the edit tab opened it.
-  function onVideoDeleted(attachmentId: string) {
-    removeAttachment(attachmentId);
-    uploader.remove(attachmentId);
-  }
-
   onViewerAttachmentDeleted(target => {
     if (itemId.value !== target.itemId) return;
     uploader.remove(target.attachmentId);
@@ -569,11 +567,26 @@
   });
 
   function openImageDialog(img: Photo, itemId: string) {
+    const kind = img.format;
+    if (kind !== "external" && kind !== "image") {
+      openDialog(DialogID.ItemDocument, {
+        params: {
+          itemId: itemId,
+          attachmentId: img.attachmentId,
+          title: img.title,
+          mimeType: img.originalType,
+          kind,
+          thumbnailSrc: img.thumbnailSrc,
+        },
+      });
+      return;
+    }
     openDialog(DialogID.ItemImage, {
       params: {
         type: "preloaded",
         originalSrc: img.originalSrc,
         originalType: img.originalType,
+        title: img.title,
         thumbnailSrc: img.thumbnailSrc,
         attachmentId: img.attachmentId,
         itemId,
@@ -889,7 +902,7 @@
 
     <ItemImageDialog />
     <ItemDocumentDialog />
-    <ItemVideoDialog @deleted="onVideoDeleted" />
+    <ItemVideoDialog />
     <ItemVideoUploadDialog />
     <Dialog :dialog-id="DialogID.DuplicateTemporarySettings">
       <DialogContent>
@@ -1176,8 +1189,18 @@
         <BaseCard v-if="photos && photos.length > 0">
           <template #title> {{ $t("items.photos") }} </template>
           <div class="scroll-bg container mx-auto flex max-h-[500px] flex-wrap gap-2 overflow-y-scroll border-t p-4">
-            <button v-for="(img, i) in photos" :key="i" @click="openImageDialog(img, item.id)">
-              <img class="max-h-[200px] rounded" :src="img.thumbnailSrc" :alt="$t('items.photo')" loading="lazy" />
+            <button
+              v-for="img in photos"
+              :key="img.attachmentId"
+              :aria-label="img.title"
+              @click="openImageDialog(img, item.id)"
+            >
+              <img
+                class="max-h-[200px] rounded"
+                :src="img.thumbnailSrc || useAppBase() + 'no-image.jpg'"
+                :alt="$t('items.photo')"
+                loading="lazy"
+              />
             </button>
           </div>
         </BaseCard>
