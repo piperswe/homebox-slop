@@ -6,7 +6,13 @@
   import ItemAttachmentMetadataEditor from "~/components/Item/AttachmentMetadataEditor.vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
-  import type { ItemAttachment, EntityFieldData, EntityOut, EntityUpdate } from "~~/lib/api/types/data-contracts";
+  import type {
+    ItemAttachment,
+    EntityFieldData,
+    EntityOut,
+    EntitySummary,
+    EntityUpdate,
+  } from "~~/lib/api/types/data-contracts";
   import { AttachmentTypes } from "~~/lib/api/types/non-generated";
   import { useTagStore } from "~/stores/tags";
   import MdiLoading from "~icons/mdi/loading";
@@ -51,7 +57,24 @@
   const entityTypeStore = useEntityTypeStore();
 
   const locationId = computed<string>(() => route.params.id as string);
+  const pageContext = useItemDetailContext(locationId);
   const viewerDeletedIds = new Set<string>();
+  const item = ref<EntityOut & { tagIds: string[] }>(null as never);
+  const parent = ref<EntitySummary | null>(null);
+  const saving = ref(false);
+  const formToken = shallowRef(Symbol("location-edit"));
+  const editingAttachment = shallowRef<ItemAttachment>();
+  watch(
+    [locationId, pageContext.scopeCurrent],
+    () => {
+      item.value = null as never;
+      parent.value = null;
+      saving.value = false;
+      editingAttachment.value = undefined;
+      formToken.value = Symbol("location-edit");
+    },
+    { flush: "sync" }
+  );
 
   const tagStore = useTagStore();
   const tags = computed(() => tagStore.tags);
@@ -62,87 +85,81 @@
     data: nullableItem,
     refresh,
     pending: requestPending,
-  } = useAsyncData(async () => {
-    await itemWrites.idle();
-    const result = await api.items.get(locationId.value);
-    if (unavailable(result)) return;
-    const { data, error } = result;
-    if (error) {
-      toast.error(t("locations.toast.failed_load_location"));
-      navigateTo("/home");
-      return;
+  } = useAsyncData(
+    () => `location-edit:${pageContext.scopeKey}:${locationId.value}`,
+    async () => {
+      const target = pageContext.capture(locationId.value);
+      await itemWrites.idle();
+      if (!target.current()) return;
+      const result = await api.items.get(target.id).catch(() => null);
+      if (!target.current() || (result && unavailable(result))) return;
+      if (!result || result.error || result.data?.id !== target.id) {
+        toast.error(t("locations.toast.failed_load_location"));
+        return;
+      }
+      return { ...result.data, attachments: result.data.attachments.filter(a => !viewerDeletedIds.has(a.id)) };
     }
+  );
 
-    if (data.parent) {
-      parent.value = data.parent;
-    }
-
-    return { ...data, attachments: data.attachments.filter(a => !viewerDeletedIds.has(a.id)) };
-  });
-
-  const item = ref<EntityOut & { tagIds: string[] }>(null as never);
   const serially = useSerialEntitySave();
   onViewerAttachmentDeleted(target => {
-    if (locationId.value !== target.itemId) return;
+    if (!pageContext.scopeCurrent.value || locationId.value !== target.itemId) return;
     viewerDeletedIds.add(target.attachmentId);
     if (item.value?.id === target.itemId) {
       item.value.attachments = item.value.attachments.filter(a => a.id !== target.attachmentId);
     }
   });
 
-  watchEffect(() => {
-    if (nullableItem.value) {
+  watch(
+    nullableItem,
+    fetched => {
+      if (!fetched || !pageContext.scopeCurrent.value || fetched.id !== locationId.value) return;
+      parent.value = fetched.parent ?? null;
       item.value = {
-        ...nullableItem.value,
-        fields: nullableItem.value.fields ?? [],
-        tagIds: nullableItem.value.tags?.map(l => l.id) ?? [],
+        ...fetched,
+        fields: fetched.fields ?? [],
+        tagIds: fetched.tags?.map(tag => tag.id) ?? [],
       };
-    }
-  });
+    },
+    { immediate: true }
+  );
 
-  onMounted(() => {
-    refresh();
-  });
+  function saveLocation(redirect: boolean) {
+    const target = pageContext.capture(locationId.value);
+    return serially(() => putLocation(target, redirect));
+  }
 
-  const saving = ref(false);
-  const parent = ref<any>({});
-
-  const saveLocation = (redirect: boolean) => serially(() => putLocation(redirect));
-
-  async function putLocation(redirect: boolean) {
-    const fields = item.value.fields;
-    saving.value = true;
-
-    const isConvertingToItem = !item.value.entityType?.isLocation;
-
+  async function putLocation(target: ReturnType<typeof pageContext.capture>, redirect: boolean) {
+    if (!target.current() || item.value?.id !== target.id) return;
+    const draft = item.value;
+    const isConvertingToItem = !draft.entityType?.isLocation;
     const payload: EntityUpdate = {
-      ...item.value,
+      ...draft,
       parentId: parent.value?.id || null,
-      tagIds: item.value.tagIds,
-      assetId: item.value.assetId,
-      purchasePrice: item.value.purchasePrice || 0,
-      estimatedMarketValue: item.value.estimatedMarketValue ?? null,
-      soldPrice: item.value.soldPrice || 0,
-      // Date-only fields stay as YYYY-MM-DD strings via the spread above.
-      syncChildEntityLocations: item.value.syncChildEntityLocations,
-      entityTypeId: item.value.entityType!.id,
-      fields,
+      tagIds: draft.tagIds,
+      assetId: draft.assetId,
+      purchasePrice: draft.purchasePrice || 0,
+      estimatedMarketValue: draft.estimatedMarketValue ?? null,
+      soldPrice: draft.soldPrice || 0,
+      syncChildEntityLocations: draft.syncChildEntityLocations,
+      entityTypeId: draft.entityType!.id,
+      fields: draft.fields,
     };
 
-    const { error } = await api.items.update(locationId.value, payload);
-
+    saving.value = true;
+    const result = await api.items.update(target.id, payload).catch(() => null);
+    if (!target.current()) return;
     saving.value = false;
-
-    if (error) {
+    if (!result || result.error || result.data?.id !== target.id) {
       toast.error(t("locations.toast.failed_update_location"));
       return;
     }
 
     toast.success(t("locations.toast.location_updated"));
     if (isConvertingToItem) {
-      navigateTo("/item/" + locationId.value);
+      navigateTo("/item/" + target.id);
     } else if (redirect) {
-      navigateTo("/location/" + locationId.value);
+      navigateTo("/location/" + target.id);
     }
   }
 
@@ -205,32 +222,38 @@
   const builtinCategories = new Set<string>(Object.values(AttachmentTypes));
 
   async function pastePhotos(files: File[]) {
-    await uploader.upload(files, AttachmentTypes.Photo);
+    if (pageContext.scopeCurrent.value && item.value?.id === locationId.value) {
+      await uploader.upload(files, AttachmentTypes.Photo, { form: formToken.value });
+    }
   }
 
   usePasteImage(pastePhotos, () => !activeDialog.value && activeAlerts.value.length === 0);
 
   watch(uploader.stored, upload => {
     if (
+      pageContext.scopeCurrent.value &&
       upload?.itemId === locationId.value &&
-      item.value &&
+      item.value?.id === upload.itemId &&
       !item.value.attachments.some(entry => entry.id === upload.attachment.id)
     ) {
       item.value.attachments.push(upload.attachment);
     }
   });
   watch(uploader.finished, async batch => {
-    if (batch?.itemId === locationId.value) await saveLocation(false);
+    if (pageContext.scopeCurrent.value && batch?.itemId === locationId.value && batch.form === formToken.value) {
+      await saveLocation(false);
+    }
   });
 
   async function dropLocationAttachment(event: DragEvent) {
     const transfer = event.dataTransfer;
-    if (!transfer) return;
+    const target = pageContext.capture(locationId.value);
+    if (!transfer || !target.current() || item.value?.id !== target.id) return;
     const choice = attachmentCategory.value;
     const customCategoryId = builtinCategories.has(choice) ? undefined : choice;
     const type = customCategoryId ? AttachmentTypes.Attachment : (choice as AttachmentTypes);
     if (transfer.files.length > 0) {
-      await uploader.upload(Array.from(transfer.files), type, { customCategoryId });
+      await uploader.upload(Array.from(transfer.files), type, { customCategoryId, form: formToken.value });
       return;
     }
     const dropped =
@@ -240,30 +263,31 @@
         .find(line => line && !line.startsWith("#")) ?? transfer.getData("text/plain");
     const url = URL.parse(dropped.trim());
     if (!url || !["http:", "https:"].includes(url.protocol) || readOnly.value) return;
-    const result = await api.items.attachments.addExternalLink(
-      locationId.value,
-      "link",
-      url.href,
-      url.hostname + url.pathname,
-      type,
-      customCategoryId ? { customCategoryId } : undefined
-    );
-    if (result.error) toast.error(t("items.toast.failed_upload_attachment"));
+    const result = await api.items.attachments
+      .addExternalLink(
+        target.id,
+        "link",
+        url.href,
+        url.hostname + url.pathname,
+        type,
+        customCategoryId ? { customCategoryId } : undefined
+      )
+      .catch(() => null);
+    if (!target.current() || item.value?.id !== target.id) return;
+    if (!result || result.error) toast.error(t("items.toast.failed_upload_attachment"));
     else item.value.attachments = result.data.attachments;
   }
 
   const confirm = useConfirm();
 
   async function deleteAttachment(attachmentId: string) {
+    const target = pageContext.capture(locationId.value);
     const confirmed = await confirm.open(t("items.delete_attachment_confirm"));
+    if (confirmed.isCanceled || !target.current() || item.value?.id !== target.id) return;
 
-    if (confirmed.isCanceled) {
-      return;
-    }
-
-    const { error } = await api.items.attachments.delete(locationId.value, attachmentId);
-
-    if (error) {
+    const result = await api.items.attachments.delete(target.id, attachmentId).catch(() => null);
+    if (!target.current() || item.value?.id !== target.id) return;
+    if (!result || result.status !== 204) {
       toast.error(t("items.toast.failed_delete_attachment"));
       return;
     }
@@ -271,8 +295,6 @@
     toast.success(t("items.toast.attachment_deleted"));
     item.value.attachments = item.value.attachments.filter(a => a.id !== attachmentId);
   }
-
-  const editingAttachment = shallowRef<ItemAttachment>();
 
   function openAttachmentEditDialog(attachment: ItemAttachment) {
     editingAttachment.value = attachment;
@@ -292,7 +314,7 @@
   }
 
   async function keyboardSave(e: KeyboardEvent) {
-    if ((e.metaKey || e.ctrlKey) && e.key === "s") {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s" && !e.repeat) {
       e.preventDefault();
       await saveLocation(!e.shiftKey);
     }
@@ -454,7 +476,7 @@
           </div>
           <div class="border-t p-4">
             <div class="flex flex-col items-center gap-2">
-              <ItemAttachmentUploadControls v-model="attachmentCategory" dropzone />
+              <ItemAttachmentUploadControls :key="item.id" v-model="attachmentCategory" :form="formToken" dropzone />
               <div v-write-guard class="contents">
                 <PasteImageButton @paste="pastePhotos" />
               </div>
