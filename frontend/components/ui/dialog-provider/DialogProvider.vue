@@ -7,6 +7,7 @@
   } from './utils';
   import { toast } from '@/components/ui/sonner';
   import { useConnectivity } from '~~/composables/use-connectivity';
+  import { quickAddScannerCamera } from '@/lib/camera/handoff';
 
   const activeDialog = ref<DialogID | null>(null);
   const activeAlerts = reactive<string[]>([]);
@@ -59,7 +60,7 @@
   ]);
 
   const openDialog = <T extends DialogID>(dialogId: T, options?: any) => {
-    if (activeAlerts.length > 0) return;
+    if (activeAlerts.length > 0 || (dialogId === DialogID.Scanner && quickAddScannerCamera.navigating.value)) return;
     if (readOnly.value && writeDialogs.has(dialogId)) {
       toast.error(($i18nGlobal as { t: (key: string) => string }).t('offline.write_blocked'), {
         id: 'offline-read-only',

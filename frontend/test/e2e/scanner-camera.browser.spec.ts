@@ -651,38 +651,43 @@ test.describe("scanner camera", () => {
     await expect.poll(async () => (await stubState(page)).busyRejections).toBe(0);
   });
 
-  test("reopening the scanner cancels a navigation still waiting in a route guard", async ({ page }) => {
-    const start = new URL(page.url()).pathname;
-    await page.evaluate(() => {
-      const root = document.querySelector("#__nuxt") as HTMLElement & {
-        __vue_app__: { config: { globalProperties: { $router: import("vue-router").Router } } };
-      };
-      const router = root.__vue_app__.config.globalProperties.$router;
-      const guard = Promise.withResolvers<void>();
-      router.beforeEach(async to => {
-        if (to.path !== "/locations") return;
-        document.body.dataset.scannerNavigationWaiting = "true";
-        await guard.promise;
-      });
-      router.afterEach(to => {
-        if (to.path === "/locations") document.body.dataset.scannerNavigationFinished = "true";
-      });
-      document.body.addEventListener("release-scanner-navigation", () => guard.resolve(), { once: true });
-    });
+  for (const redirect of [false, true]) {
+    test(`scanner stays paused during a guarded navigation (${redirect ? "redirect" : "success"})`, async ({
+      page,
+    }) => {
+      await page.evaluate(shouldRedirect => {
+        const root = document.querySelector("#__nuxt") as HTMLElement & {
+          __vue_app__: { config: { globalProperties: { $router: import("vue-router").Router } } };
+        };
+        const router = root.__vue_app__.config.globalProperties.$router;
+        const guard = Promise.withResolvers<void>();
+        router.beforeEach(async to => {
+          if (to.path !== "/locations") return;
+          document.body.dataset.scannerNavigationWaiting = "true";
+          await guard.promise;
+          if (shouldRedirect) return "/profile";
+        });
+        document.body.addEventListener("release-scanner-navigation", () => guard.resolve(), { once: true });
+      }, redirect);
 
-    const target = `${new URL(page.url()).origin}/locations`;
-    await page.evaluate(b => window.__hbCameraStub?.setBarcode(b), await renderBarcode(target));
-    await page.getByRole("button", { name: "Scanner", exact: true }).click();
-    await expect(page.locator("body")).toHaveAttribute("data-scanner-navigation-waiting", "true");
-    await expect(scannerDialog(page)).toBeHidden();
-    await page.evaluate(() => window.__hbCameraStub?.clearBarcode());
-    await page.getByRole("button", { name: "Scanner", exact: true }).click();
-    await expect(scannerDialog(page)).toBeVisible();
-    await page.evaluate(() => document.body.dispatchEvent(new Event("release-scanner-navigation")));
-    await expect(page.locator("body")).toHaveAttribute("data-scanner-navigation-finished", "true");
-    expect(new URL(page.url()).pathname).toBe(start);
-    await expectSingleLivePreview(page);
-  });
+      const target = `${new URL(page.url()).origin}/locations`;
+      await page.evaluate(b => window.__hbCameraStub?.setBarcode(b), await renderBarcode(target));
+      const scanner = page.getByRole("button", { name: "Scanner", exact: true });
+      await scanner.click();
+      await expect(page.locator("body")).toHaveAttribute("data-scanner-navigation-waiting", "true");
+      await expect(scannerDialog(page)).toBeHidden();
+      await page.evaluate(() => window.__hbCameraStub?.clearBarcode());
+      const idle = await stubState(page);
+      await scanner.click();
+      await expect(scannerDialog(page)).toBeHidden();
+      expect((await stubState(page)).acquisitions).toEqual(idle.acquisitions);
+      await page.evaluate(() => document.body.dispatchEvent(new Event("release-scanner-navigation")));
+      await expect.poll(() => new URL(page.url()).pathname).toBe(redirect ? "/profile" : "/locations");
+      await scanner.click();
+      await expect(scannerDialog(page)).toBeVisible();
+      await expectSingleLivePreview(page);
+    });
+  }
 
   test.describe("live barcode feedback", () => {
     const payload = "/item/a6de2c36-b2e3-452f-afa3-5acddd149135";

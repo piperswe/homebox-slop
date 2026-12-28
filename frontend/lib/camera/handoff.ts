@@ -8,6 +8,7 @@ interface CameraOwner {
 /** Serializes camera handoff between the Quick Add capture and scanner dialog. */
 export function createCameraHandoff() {
   const scanning = ref(false);
+  const navigating = ref(false);
   let capture: CameraOwner | undefined;
   let drained = Promise.resolve();
   let revision = 0;
@@ -19,6 +20,15 @@ export function createCameraHandoff() {
 
   return {
     scanning: readonly(scanning),
+    navigating: readonly(navigating),
+    async runNavigation(navigate: () => Promise<unknown>) {
+      navigating.value = true;
+      try {
+        await navigate();
+      } finally {
+        navigating.value = false;
+      }
+    },
     register(owner: CameraOwner) {
       capture = owner;
       if (!scanning.value) owner.resume();
