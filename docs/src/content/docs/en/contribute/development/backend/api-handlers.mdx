@@ -377,17 +377,22 @@ File uploads require manual handling since adapters cannot process multipart for
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleItemAttachmentCreate() errchain.HandlerFunc {
     return func(w http.ResponseWriter, r *http.Request) error {
-        err := r.ParseMultipartForm(ctrl.maxUploadSize << 20)
-        if err != nil {
-            return validate.NewRequestError(
-                errors.New("failed to parse multipart form"),
-                http.StatusBadRequest,
-            )
+        defer func() {
+            if r.MultipartForm != nil {
+                _ = r.MultipartForm.RemoveAll()
+            }
+        }()
+        if err := r.ParseMultipartForm(min(max(ctrl.maxParseMemory, 0), 4) << 20); err != nil {
+            return multipartFormError(err)
         }
 
-        file, _, err := r.FormFile("file")
+        file, header, err := r.FormFile("file")
         if err != nil {
-            // handle error...
+            return validate.NewRequestError(err, http.StatusBadRequest)
+        }
+        defer func() { _ = file.Close() }()
+        if limit := ctrl.maxUploadSize; limit > 0 && limit <= math.MaxInt64>>20 && header.Size > limit<<20 {
+            return multipartFormError(&http.MaxBytesError{Limit: limit << 20})
         }
 
         attachmentName := r.FormValue("name")

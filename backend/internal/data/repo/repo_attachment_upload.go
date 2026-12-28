@@ -3,12 +3,15 @@ package repo
 import (
 	"context"
 	"crypto/md5"
+	"encoding/hex"
 	"errors"
 	"io"
+	"os"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
+	"github.com/zeebo/blake3"
 	"gocloud.dev/blob"
 
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
@@ -24,13 +27,55 @@ type stagedAttachment struct {
 	token uuid.UUID
 }
 
+// Check cancellation between reads, including for local files whose writes
+// only check the context on Close. Hide WriterTo and ReaderFrom fast paths.
+type uploadReader struct {
+	ctx context.Context
+	src io.Reader
+}
+
+func (r uploadReader) Read(p []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return r.src.Read(p)
+}
+
 func (r *AttachmentRepo) stageAttachment(ctx context.Context, gid uuid.UUID, content io.Reader) (stagedAttachment, error) {
-	data, err := io.ReadAll(content)
+	// The key must be known before claiming storage. Reuse multipart's
+	// backing file for the second pass, spooling only one-shot streams.
+	digest := blake3.NewDeriveKey(gid.String())
+	checksum := md5.New()
+	sink := io.MultiWriter(digest, checksum)
+	source, ok := content.(io.ReadSeeker)
+	var start int64
+	var err error
+	if ok {
+		start, err = source.Seek(0, io.SeekCurrent)
+	}
+	if !ok || err != nil {
+		tmp, err := os.CreateTemp("", "homebox-upload-*")
+		if err != nil {
+			return stagedAttachment{}, err
+		}
+		defer func() { _ = tmp.Close(); _ = os.Remove(tmp.Name()) }()
+		source, start = tmp, 0
+		sink = io.MultiWriter(sink, tmp)
+	}
+
+	stream := io.TeeReader(uploadReader{ctx, content}, sink)
+	head, err := io.ReadAll(io.LimitReader(stream, 512))
 	if err != nil {
 		return stagedAttachment{}, err
 	}
-	path, _ := r.ComputeContentPath(gid, data)
-	staged := stagedAttachment{UploadResult{Path: path, ContentType: detectContentType(data)}, uuid.New()}
+	if _, err := io.Copy(io.Discard, stream); err != nil {
+		return stagedAttachment{}, err
+	}
+	if _, err := source.Seek(start, io.SeekStart); err != nil {
+		return stagedAttachment{}, err
+	}
+	path := r.path(gid, hex.EncodeToString(digest.Sum(nil)))
+	staged := stagedAttachment{UploadResult{Path: path, ContentType: detectContentType(head)}, uuid.New()}
 
 	// Even a caller with no deadline cannot hold a claim indefinitely.
 	uploadCtx, cancel := context.WithTimeout(ctx, 15*time.Minute)
@@ -51,12 +96,20 @@ func (r *AttachmentRepo) stageAttachment(ctx context.Context, gid uuid.UUID, con
 		return stagedAttachment{}, err
 	}
 	if !exists {
-		sum := md5.Sum(data)
-		if err := bucket.WriteAll(uploadCtx, key, data, &blob.WriterOptions{
-			ContentType: staged.ContentType, ContentMD5: sum[:],
-		}); err != nil {
-			// The result may be ambiguous. Expiry makes the key eligible
-			// for cleanup after the request has had time to drain.
+		// A failed write may have reached storage. Leave the claim in
+		// quarantine until expiry rather than racing a delayed completion.
+		writer, err := bucket.NewWriter(uploadCtx, key, &blob.WriterOptions{
+			ContentType: staged.ContentType, ContentMD5: checksum.Sum(nil),
+		})
+		if err != nil {
+			return stagedAttachment{}, err
+		}
+		if _, err := io.Copy(struct{ io.Writer }{writer}, uploadReader{uploadCtx, source}); err != nil {
+			cancel()
+			_ = writer.Close()
+			return stagedAttachment{}, err
+		}
+		if err := writer.Close(); err != nil {
 			return stagedAttachment{}, err
 		}
 	}
