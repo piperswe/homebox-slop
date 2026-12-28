@@ -1,0 +1,73 @@
+backend/app/api/asset_ids_test.go
+  s_63cfe4bc05be83::t_d88e0da4f1797f 65
+backend/app/api/handlers/v1/v1_ctrl_assets.go
+  s_63cfe4bc05be83::t_ec976dc1558d93 45-48
+backend/app/api/handlers/v1/v1_ctrl_user.go
+  s_63cfe4bc05be83::t_f422d474c63565 72,147
+backend/app/api/logger.go
+  s_63cfe4bc05be83::t_15afdbdf575952 22
+backend/app/api/middleware.go
+  s_63cfe4bc05be83::t_a38a2eda05fec0 905-909,921,930,936,939,953-955
+backend/app/api/request_validation_test.go
+  s_63cfe4bc05be83::t_d96e4f498bf787 13-14,77-97
+backend/app/api/routes.go
+  s_63cfe4bc05be83::t_87861b711f4ba7 660-663
+backend/app/api/routes_spa_test.go
+  s_63cfe4bc05be83::t_a481b2eaae2c3c 44-46
+backend/internal/core/services/service_issues.go
+  s_63cfe4bc05be83::t_bbc9543cfe5601 120
+backend/internal/core/services/service_user.go
+  s_63cfe4bc05be83::t_86ccb93757f8cc 146
+backend/internal/data/repo/repo_disposition.go
+  s_63cfe4bc05be83::t_41fdadc885aee0 160
+backend/internal/data/repo/repo_garage.go
+  s_63cfe4bc05be83::t_63a6305d54eeb2 214-216,218,245-247,251
+backend/internal/data/repo/repo_group.go
+  s_63cfe4bc05be83::t_e510d95482923d 10,34-46,771
+backend/internal/data/repo/repo_inspection_views.go
+  s_63cfe4bc05be83::t_37ebcd8bf871b1 132,265
+backend/internal/data/repo/repo_inspections.go
+  s_63cfe4bc05be83::t_39389508dfaaaf 7,39-50,55
+backend/internal/data/repo/repo_item_attachments.go
+  s_63cfe4bc05be83::t_819da8247236d3 806-807,809,811
+backend/internal/data/repo/repo_label_templates.go
+  s_63cfe4bc05be83::t_c2bca2eddcc477 379
+backend/internal/data/repo/repo_maintenance_entry.go
+  s_63cfe4bc05be83::t_db42b5bee7ab2c 193-195
+backend/internal/data/repo/repo_notifier.go
+  s_63cfe4bc05be83::t_55e5f5fa3b9134 157-160
+backend/internal/data/search/embed/regions.go
+  s_63cfe4bc05be83::t_6fd8cf1a1945ed 75-77
+backend/internal/data/search/robust.go
+  s_63cfe4bc05be83::t_cd8107b7e9a1ad 326,364,421,444,470,486-488,494-502
+backend/internal/data/search/robust_test.go
+  s_63cfe4bc05be83::t_a6e63ce72ea3c4 424-455
+backend/internal/data/search/tokenize.go
+  s_63cfe4bc05be83::t_de2e8da111c9a0 42
+backend/internal/data/search/tokenize_test.go
+  s_63cfe4bc05be83::t_d777d42d0051aa 36-40
+backend/internal/sys/analytics/analytics.go
+  s_63cfe4bc05be83::t_8dc918520054be 7,85-87
+backend/internal/sys/otel/zerolog_bridge.go
+  s_63cfe4bc05be83::t_85954e9893e81e 66
+backend/internal/web/adapters/decoders.go
+  s_63cfe4bc05be83::t_b58c016aa7aa89 53-55
+ptouch-wasm/src/session.rs
+  s_63cfe4bc05be83::t_c71580d387ce74 236
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c49452fbd72edc44a9d3fc0822cd98eefefed9a6",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
