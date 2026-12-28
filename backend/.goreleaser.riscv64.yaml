@@ -13,7 +13,6 @@ builds:
       - CGO_ENABLED=0
     goos:
       - linux
-      - freebsd
     goarch:
       - riscv64
     flags:
@@ -24,10 +23,7 @@ builds:
       - -X main.commit={{.Commit}}
       - -X main.date={{.Date}}
     tags:
-      - >-
-        {{- if eq .Arch "riscv64" }}nodynamic
-        {{- else if eq .Os "freebsd" }}nodynamic
-        {{ end }}
+      - nodynamic
 
 archives:
   - formats: [ 'tar.gz' ]

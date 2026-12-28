@@ -12,11 +12,19 @@ func TestResetBaseURL(t *testing.T) {
 		{"example.com", testBase, "https://example.com/homebox"},
 		{"example.com/", testBase, "https://example.com/homebox"},
 		{"http://example.com", testBase, "http://example.com/homebox"},
+		{"HTTP://example.com", testBase, "http://example.com/homebox"},
 		{"https://example.com", "/app/inventory/", "https://example.com/app/inventory"},
 	}
 	for _, tt := range tests {
 		if got := resetBaseURL(tt.hostname, tt.appBase); got != tt.want {
 			t.Errorf("resetBaseURL(%q, %q) = %q, want %q", tt.hostname, tt.appBase, got, tt.want)
 		}
+	}
+}
+
+func TestResetPasswordHelpSucceedsBeforeSetup(t *testing.T) {
+	handled, code := runResetPasswordCLI([]string{"homebox", "reset-password", "--help"})
+	if !handled || code != 0 {
+		t.Fatalf("help: handled = %v, exit = %d", handled, code)
 	}
 }

@@ -79,6 +79,7 @@ enum Phase {
     Idle,
     Drain {
         seen: usize,
+        deadline: f64,
     },
     SendInit,
     SendStatus,
@@ -131,12 +132,15 @@ impl Session {
     }
 
     /// Reset the printer and check what it is.
-    pub fn connect(&mut self, _now: f64) -> Action {
+    pub fn connect(&mut self, now: f64) -> Action {
         self.label = None;
         self.open = None;
         self.job_started = false;
         self.frames.clear();
-        self.phase = Phase::Drain { seen: 0 };
+        self.phase = Phase::Drain {
+            seen: 0,
+            deadline: now + f64::from(DRAIN_TIMEOUT_MS),
+        };
         Action::Read {
             timeout_ms: DRAIN_TIMEOUT_MS,
         }
@@ -219,18 +223,17 @@ impl Session {
 
     pub fn data(&mut self, bytes: &[u8], now: f64) -> Action {
         match std::mem::replace(&mut self.phase, Phase::Idle) {
-            Phase::Drain { seen } => {
-                let seen = seen + bytes.len();
-                if seen >= DRAIN_LIMIT {
+            Phase::Drain { seen, deadline } => {
+                let seen = seen.saturating_add(bytes.len());
+                let remaining = deadline - now;
+                if seen >= DRAIN_LIMIT || remaining <= 0.0 || !remaining.is_finite() {
                     return self.fail(
                         FailKind::Printer,
                         "The printer is still sending data".into(),
                     );
                 }
-                self.phase = Phase::Drain { seen };
-                Action::Read {
-                    timeout_ms: DRAIN_TIMEOUT_MS,
-                }
+                self.phase = Phase::Drain { seen, deadline };
+                read(remaining)
             }
             Phase::AwaitStatus { deadline, reply } => self.status_data(bytes, deadline, reply, now),
             Phase::AwaitPage {

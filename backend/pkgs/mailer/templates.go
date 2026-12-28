@@ -23,6 +23,9 @@ type TemplateProps struct {
 }
 
 func (tp *TemplateProps) Set(key, value string) {
+	if tp.Data == nil {
+		tp.Data = make(map[string]string)
+	}
 	tp.Data[key] = value
 }
 

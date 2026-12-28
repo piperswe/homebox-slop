@@ -44,6 +44,9 @@ func runResetPasswordCLI(args []string) (handled bool, exitCode int) {
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(args[2:]); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return true, 0
+		}
 		return true, 2
 	}
 	trimmedEmail := strings.TrimSpace(*email)
@@ -141,7 +144,9 @@ func resetBaseURL(hostname, appBase string) string {
 	if baseURL == "" {
 		return strings.TrimSuffix(appBase, "/")
 	}
-	if !strings.HasPrefix(baseURL, "http://") && !strings.HasPrefix(baseURL, "https://") {
+	if scheme, suffix, found := strings.Cut(baseURL, "://"); found && (strings.EqualFold(scheme, "http") || strings.EqualFold(scheme, "https")) {
+		baseURL = strings.ToLower(scheme) + "://" + suffix
+	} else {
 		// Hostname without a scheme: assume https. The CLI has no request to
 		// inspect for r.TLS, and https is the safer default to print.
 		baseURL = "https://" + baseURL
