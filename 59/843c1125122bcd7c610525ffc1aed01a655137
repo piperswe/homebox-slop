@@ -1,0 +1,27 @@
+frontend/lib/box-finder/target.test.ts
+  s_63cfe4bc05be83::t_ce067a8c4c9184 4,87-95
+frontend/lib/box-finder/target.ts
+  s_63cfe4bc05be83::t_5b3eedda0630d3 27-35,39-44
+frontend/pages/box-finder.vue
+  s_63cfe4bc05be83::t_4dffd15ca003a9 134,209-210
+frontend/test/e2e/box-finder.browser.spec.ts
+  s_63cfe4bc05be83::t_f3374cd7752521 449-461
+frontend/test/e2e/template-flags.browser.spec.ts
+  s_63cfe4bc05be83::t_5321ed0f2e6491 164-166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "59843c1125122bcd7c610525ffc1aed01a655137",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
