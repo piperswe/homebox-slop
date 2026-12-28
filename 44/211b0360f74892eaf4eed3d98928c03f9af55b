@@ -1,0 +1,19 @@
+.github/AGENTS.md
+  s_45cbe176d2ff96::t_0a785421483f8b 15-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "44211b0360f74892eaf4eed3d98928c03f9af55b",
+  "prompts": {},
+  "sessions": {
+    "s_45cbe176d2ff96": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bdd7-7832-71a1-b471-7a2fddb9d403",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
