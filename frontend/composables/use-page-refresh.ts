@@ -33,4 +33,5 @@ export function onDataRefresh<T>(target: Ref<T>, pending: Ref<boolean>, load: ()
   const { handler, dispose } = createDataRefresh(target, load, key, settled);
   onPageRefresh(handler);
   onScopeDispose(dispose);
+  return handler;
 }

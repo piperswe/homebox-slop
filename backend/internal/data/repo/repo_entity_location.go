@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"entgo.io/ent/dialect/sql"
@@ -316,12 +317,7 @@ func effectiveLocationIn(gid uuid.UUID, ids []uuid.UUID) predicate.Entity {
 	return func(s *sql.Selector) {
 		s.Where(sql.P(func(b *sql.Builder) {
 			b.Ident(s.C(entity.FieldID)).WriteString(" IN (")
-			for i, part := range strings.Split(effectiveLocationCTE, "$1") {
-				if i > 0 {
-					b.Arg(gid)
-				}
-				b.WriteString(part)
-			}
+			writeEffectiveLocationCTE(b, gid)
 			b.WriteString("SELECT item_id FROM effective_location WHERE location_id IN (")
 			for i, id := range ids {
 				if i > 0 {
@@ -332,6 +328,59 @@ func effectiveLocationIn(gid uuid.UUID, ids []uuid.UUID) predicate.Entity {
 			b.WriteString("))")
 		}))
 	}
+}
+
+func writeEffectiveLocationCTE(b *sql.Builder, gid uuid.UUID) {
+	for i, part := range strings.Split(effectiveLocationCTE, "$1") {
+		if i > 0 {
+			b.Arg(gid)
+		}
+		b.WriteString(part)
+	}
+}
+
+func (r *EntityRepository) entitySubtreeValue(ctx context.Context, gid, id uuid.UUID, isLocation bool) (float64, error) {
+	return r.db.Entity.Query().Where(
+		entity.HasGroupWith(group.ID(gid)),
+		entity.HasEntityTypeWith(entitytype.IsLocation(false)),
+		vehicleActivePredicate(),
+		func(s *sql.Selector) {
+			s.Where(sql.P(func(b *sql.Builder) {
+				b.Ident(s.C(entity.FieldID)).WriteString(" IN (")
+				if isLocation {
+					writeEffectiveLocationCTE(b, gid)
+					b.WriteString(", ")
+				} else {
+					b.WriteString("WITH RECURSIVE ")
+				}
+				b.WriteString("subtree(id) AS (SELECT id FROM entities WHERE id = ").Arg(id).
+					WriteString(" AND group_entities = ").Arg(gid)
+				// UNION keeps each descendant once and terminates on legacy cycles.
+				if isLocation {
+					b.WriteString(`
+						UNION
+						SELECT child.id FROM subtree
+						JOIN effective_location p ON p.location_id = subtree.id
+						JOIN entities child ON child.id = p.item_id
+						JOIN entity_types ct ON ct.id = child.entity_type_entities AND ct.is_location = true
+						)
+						SELECT p.item_id FROM effective_location p JOIN subtree ON subtree.id = p.location_id
+					`)
+				} else {
+					b.WriteString(`
+						UNION
+						SELECT child.id FROM subtree
+						JOIN entities child ON child.entity_children = subtree.id
+						JOIN entity_types ct ON ct.id = child.entity_type_entities AND ct.is_location = false
+						WHERE child.group_entities = `).Arg(gid).WriteString(") SELECT id FROM subtree")
+				}
+				b.WriteString(")")
+			}))
+		},
+	).Aggregate(func(s *sql.Selector) string {
+		return fmt.Sprintf("COALESCE(SUM(COALESCE(%s, %s)), 0)",
+			s.C(entity.FieldEstimatedMarketValue), s.C(entity.FieldPurchasePrice))
+	}).Float64(ctx)
 }
 
 // clearChildLocationOverrides drops direct children's overrides so they go back
