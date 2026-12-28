@@ -62,6 +62,10 @@ func SetUserCtx(ctx context.Context, user *repo.UserOut, token string) context.C
 			scope = repo.CableWrite
 		}
 		ctx = repo.WithCableActor(ctx, user.ID, scope)
+	} else {
+		// Context values are inherited. Mask any cable actor associated with
+		// the removed user, rather than leaving its authorization behind.
+		ctx = repo.WithCableActor(ctx, uuid.Nil, repo.CableNone)
 	}
 	ctx = context.WithValue(ctx, ContextUser, user)
 	ctx = context.WithValue(ctx, ContextUserToken, token)
