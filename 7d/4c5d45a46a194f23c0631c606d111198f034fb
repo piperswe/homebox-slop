@@ -1,0 +1,33 @@
+frontend/locales/en.json
+  s_63cfe4bc05be83::t_4263d07f7c9a5c 553
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_63cfe4bc05be83::t_1dac18d5c23f06 906,917,935-936,941-942,946,974,982-1089
+  s_63cfe4bc05be83::t_3c350951ac1222 904-905,907-916,918-934,937-940,943-945,947-973,975-981
+frontend/pages/collection/index/entity-types.vue
+  s_63cfe4bc05be83::t_4263d07f7c9a5c 35-37,39,43-87,97-98,101,115-116,127,130-150,164,167,174-181,186-187,194,199,202-226,231-238,240-248
+  s_63cfe4bc05be83::t_25957685baeb07 249-253,287-289,322-324,339-343,396
+backend/app/api/garage_foundation_test.go
+  s_63cfe4bc05be83::t_5b14728e2b2a70 6,326-367
+backend/app/api/handlers/v1/v1_ctrl_group.go
+  s_63cfe4bc05be83::t_2539adf385b543 77-79
+backend/internal/data/repo/repo_group.go
+  s_63cfe4bc05be83::t_b30fb00a3659ec 494,499-500
+frontend/pages/collection/index/settings.vue
+  s_63cfe4bc05be83::t_b3f2e1fc77329e 30,39-40,45-73,98,117,144,147-148,151,156-158,160-162,164-165,173-182,186,278-284
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7d4c5d45a46a194f23c0631c606d111198f034fb",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
