@@ -610,7 +610,8 @@ func TestOEMServiceTargetsKeepIndependentBaselines(t *testing.T) {
 			require.NoError(t, err)
 			targets := []string{"pdk_gearbox_oil.replace", "pdk_clutch_oil.replace", "transmission_fluid.replace",
 				"bmw_inspection_i.inspect", "bmw_inspection_ii.inspect", "factory_intermediate_inspection.inspect",
-				"factory_major_inspection.inspect", "accessory_belt.inspect", "accessory_belt.replace", "oxygen_sensor.replace"}
+				"factory_major_inspection.inspect", "accessory_belt.inspect", "accessory_belt.replace", "oxygen_sensor.replace",
+				"chassis_mounts_and_bellows.inspect", "cabin_recirculation_filter.replace"}
 			const manualDay = "2026-01-01"
 			for _, key := range targets {
 				def, ok := garage.BuiltinOperation(key)
@@ -642,7 +643,8 @@ func TestOEMServiceTargetsKeepIndependentBaselines(t *testing.T) {
 			}
 			both := visit("2026-02-01", targets[0], targets[1])
 			clutch := visit("2026-03-01", targets[1])
-			visit("2026-04-01", "vehicle.inspect")
+			visit("2026-08-01", "vehicle.inspect", "suspension.inspect", "engine_mount.replace", "cabin_air_filter.replace")
+			specificMount := visit("2026-06-01", targets[10])
 			history, err := g.SaveHistoricalService(ctx, item.ID, uuid.Nil, repo.HistoricalServiceInput{
 				ServiceCommand: repo.ServiceCommand{RequestKey: "inspection-history"}, Title: "Factory records",
 				HistoricalDate: garage.HistoricalDate{Precision: "day", DateFrom: "2026-05-01", DateTo: "2026-05-01"},
@@ -663,6 +665,8 @@ func TestOEMServiceTargetsKeepIndependentBaselines(t *testing.T) {
 					recordID, kind, title, day = clutch.ID, captureVisitKind, clutch.Title, clutch.Date
 				case targets[3], targets[5], targets[7]:
 					recordID, kind, title, day = history.ID, "historical", history.Title, history.DateFrom
+				case targets[10]:
+					recordID, kind, title, day = specificMount.ID, captureVisitKind, specificMount.Title, specificMount.Date
 				default:
 					require.Nil(t, status.BaselineSource, key)
 					require.Equal(t, manualDay, status.Baseline.Earliest, key)
@@ -672,6 +676,15 @@ func TestOEMServiceTargetsKeepIndependentBaselines(t *testing.T) {
 				def, _ := garage.BuiltinOperation(key)
 				require.Equal(t, garage.ServiceBaselineSource{RecordID: recordID, Kind: kind, Title: title, Label: def.Label}, *status.BaselineSource, key)
 				require.Equal(t, day, status.Baseline.Earliest, key)
+			}
+			recirculation := visit("2026-07-01", targets[11])
+			snapshot, err = g.ServiceSchedules(ctx, item.ID, usageTestNow)
+			require.NoError(t, err)
+			for _, status := range snapshot.Statuses {
+				if status.Target.Operation == targets[11] {
+					require.NotNil(t, status.BaselineSource)
+					require.Equal(t, recirculation.ID, status.BaselineSource.RecordID)
+				}
 			}
 		})
 	}

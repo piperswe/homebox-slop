@@ -5336,6 +5336,12 @@
                 "bleed": "Bleed hydraulic brakes",
                 "inspect": "Inspect brake system"
             },
+            "cabin_recirculation_filter": {
+                "replace": "Replace cabin recirculation air filter"
+            },
+            "chassis_mounts_and_bellows": {
+                "inspect": "Inspect chassis and assembly rubber mounts and bellows"
+            },
             "cabin_air_filter": {
                 "replace": "Replace cabin air filter"
             },
