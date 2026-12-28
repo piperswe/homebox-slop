@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import update_currencies
@@ -138,6 +140,43 @@ class CountriesToCurrenciesTests(unittest.TestCase):
             ], {})
 
 
+    def test_rejects_falsey_non_list_currencies(self):
+        for malformed in ({}, "", False, 0):
+            with self.subTest(value=malformed), self.assertRaisesRegex(ValueError, 'currencies must be a JSON list'):
+                update_currencies.countries_to_currencies([{'currencies': malformed}], {})
+        self.assertEqual([], update_currencies.countries_to_currencies([{}, {'currencies': None}], {}))
+
+    def test_canonicalizes_gbp_to_united_kingdom(self):
+        rows = update_currencies.countries_to_currencies([
+            {'names': {'common': 'United Kingdom'}, 'currencies': [{'code': 'GBP', 'name': 'British pound'}]},
+            {'names': {'common': 'Wales'}, 'currencies': [{'code': 'GBP', 'name': 'Pound'}]},
+        ], {'GBP': 2})
+        self.assertEqual(['United Kingdom', 'United Kingdom'], [row['local'] for row in rows])
+        self.assertEqual(['British pound', 'British pound'], [row['name'] for row in rows])
+
+
+class CurrencySaveTests(unittest.TestCase):
+    def test_failed_serialization_preserves_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'currencies.json'
+            path.write_bytes(b'original')
+            with self.assertRaises(TypeError):
+                update_currencies.save_currencies([{}, object()], path)
+            self.assertEqual(b'original', path.read_bytes())
+            self.assertEqual([path], list(path.parent.iterdir()))
+
+    def test_success_preserves_mode_and_writes_utf8(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'currencies.json'
+            path.touch(mode=0o640)
+            path.chmod(0o640)
+            data = [{'currency': '£'}]
+            update_currencies.save_currencies(data, path)
+            self.assertEqual(data, update_currencies.load_existing(path))
+            self.assertEqual(0o640, path.stat().st_mode & 0o777)
+            self.assertEqual([path], list(path.parent.iterdir()))
+
+
 class FetchCurrenciesTests(unittest.TestCase):
     class FakeResponse:
         def __init__(self, payload):
@@ -169,6 +208,24 @@ class FetchCurrenciesTests(unittest.TestCase):
                     return_value=iso_data or {},
                 ):
             return update_currencies.fetch_currencies(), session
+
+    def test_unavailable_iso_metadata_aborts_before_country_fetch(self):
+        session = mock.Mock()
+        session.get.side_effect = update_currencies.requests.exceptions.Timeout
+        with mock.patch.dict(update_currencies.os.environ, {update_currencies.API_KEY_ENV: 'test-key'}), \
+                mock.patch.object(update_currencies, 'create_session', return_value=session):
+            self.assertIsNone(update_currencies.fetch_currencies())
+        session.get.assert_called_once()
+        self.assertEqual(update_currencies.ISO_4217_URL, session.get.call_args.args[0])
+
+    def test_iso_requires_valid_headings_and_numeric_metadata(self):
+        session = mock.Mock()
+        with mock.patch.object(update_currencies, 'create_session', return_value=session):
+            for body in (b'other,columns\nKWD,3\n', b'AlphabeticCode,MinorUnit\nKWD,N.A.\n'):
+                session.get.return_value.content = body
+                self.assertIsNone(update_currencies.fetch_iso_4217_data())
+            session.get.return_value.content = b'AlphabeticCode,MinorUnit\nKWD,3\nXXX,N.A.\n'
+            self.assertEqual({'KWD': 3}, update_currencies.fetch_iso_4217_data())
 
     def test_fetches_every_page_with_authentication(self):
         pages = [

@@ -4,7 +4,9 @@ import io
 import json
 import logging
 import os
+import stat
 import sys
+import tempfile
 from pathlib import Path
 
 import requests
@@ -32,6 +34,7 @@ CURRENCY_DECIMAL_OVERRIDES = {
 # such as "Krone" for DKK/NOK after runtime deduplication by code.
 CANONICAL_CURRENCY_LOCALS = {
     "DKK": "Denmark",
+    "GBP": "United Kingdom",
     "NOK": "Norway",
 }
 
@@ -88,51 +91,43 @@ def get_currency_decimals(code, iso_data):
 
 
 def fetch_iso_4217_data():
-    """
-    Fetch ISO 4217 currency data to get minor units (decimal places).
-    Returns a dict mapping currency code to minor units.
-    """
-    # Log the resolved URL for transparency
+    """Return ISO 4217 minor units by code, or None if the source is unusable."""
     logging.info("Fetching ISO 4217 data from: %s", ISO_4217_URL)
     if not ISO_4217_URL.lower().startswith("https://"):
         logging.error("Refusing non-HTTPS ISO_4217_URL: %s", ISO_4217_URL)
-        return {}
-    
-    session = create_session()
+        return None
 
+    session = create_session()
     try:
-        # Add Accept header for CSV content
-        headers = {'Accept': 'text/csv'}
-        resp = session.get(ISO_4217_URL, timeout=TIMEOUT, headers=headers)
+        resp = session.get(ISO_4217_URL, timeout=TIMEOUT, headers={'Accept': 'text/csv'})
         resp.raise_for_status()
     except requests.exceptions.RequestException as e:
         logging.error("Failed to fetch ISO 4217 data: %s", e)
-        return {}
+        return None
 
-    # Parse CSV data
-    iso_data = {}
     try:
-        # Decode with utf-8-sig to strip BOM if present
         csv_content = resp.content.decode('utf-8-sig')
-        csv_reader = csv.DictReader(io.StringIO(csv_content))
-        
+        csv_reader = csv.DictReader(io.StringIO(csv_content), strict=True)
+        if not {'AlphabeticCode', 'MinorUnit'}.issubset(csv_reader.fieldnames or []):
+            raise ValueError("missing AlphabeticCode or MinorUnit column")
+
+        iso_data = {}
         for row in csv_reader:
-            code = row.get('AlphabeticCode', '').strip()
-            minor_unit = row.get('MinorUnit', '').strip()
-            
-            if code and minor_unit != 'N.A.':
-                try:
-                    # Convert minor unit to int (decimal places)
-                    iso_data[code] = int(minor_unit) if minor_unit.isdigit() else 2
-                except (ValueError, TypeError):
-                    iso_data[code] = 2  # Default to 2 if parsing fails
-                    
-        logging.info("Successfully loaded decimal data for %d currencies from ISO 4217", len(iso_data))
-        return iso_data
-        
-    except Exception as e:
+            if row['AlphabeticCode'] is None or row['MinorUnit'] is None:
+                raise ValueError("incomplete ISO 4217 row")
+            code = row['AlphabeticCode'].strip()
+            minor_unit = row['MinorUnit'].strip()
+            if code and minor_unit.isascii() and minor_unit.isdecimal():
+                iso_data[code] = int(minor_unit)
+
+        if not iso_data:
+            raise ValueError("no numeric minor units")
+    except (csv.Error, ValueError) as e:
         logging.error("Failed to parse ISO 4217 CSV data: %s", e)
-        return {}
+        return None
+
+    logging.info("Successfully loaded decimal data for %d currencies from ISO 4217", len(iso_data))
+    return iso_data
 
 
 def parse_country_page(payload):
@@ -195,7 +190,9 @@ def countries_to_currencies(countries, iso_data):
             raise ValueError("country entry must be a JSON object")
 
         names = country.get('names') or {}
-        currencies = country.get('currencies') or []
+        currencies = country.get('currencies')
+        if currencies is None:
+            currencies = []
         if not isinstance(names, dict):
             raise ValueError("country names must be a JSON object")
         if not isinstance(currencies, list):
@@ -248,6 +245,8 @@ def fetch_currencies():
 
     # First, fetch ISO 4217 data for decimal places
     iso_data = fetch_iso_4217_data()
+    if iso_data is None:
+        return None
     session = create_session()
     countries = []
     offset = 0
@@ -321,8 +320,18 @@ def load_existing(path: Path):
 
 def save_currencies(data, path: Path):
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open('w', encoding='utf-8') as f:
-        json.dump(data, f, ensure_ascii=False, indent=4)
+    mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o644
+    with tempfile.NamedTemporaryFile(
+        mode='w', encoding='utf-8', dir=path.parent, prefix=f'.{path.name}.', delete=False,
+    ) as file:
+        staged = Path(file.name)
+        try:
+            json.dump(data, file, ensure_ascii=False, indent=4)
+            file.close()
+            staged.chmod(mode)
+            staged.replace(path)
+        finally:
+            staged.unlink(missing_ok=True)
     logging.info("Wrote %d entries to %s", len(data), path)
 
 
