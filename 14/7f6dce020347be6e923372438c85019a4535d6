@@ -1,0 +1,29 @@
+backend/internal/core/services/service_background.go
+  s_14d0f693315efd::t_68f51659cadfb0 16,141-152,160
+backend/internal/data/repo/repo_garage_reminder_store.go
+  s_14d0f693315efd::t_1adb1e06159ebd 93-94,99,102-106,110-111
+backend/app/api/notifier_membership_test.go
+  s_14d0f693315efd::t_fef157c25a09f0 1-47
+backend/internal/core/services/service_exports_test.go
+  s_14d0f693315efd::t_e3ef3cbf55f02d 773,1034
+backend/internal/core/services/service_notifier_membership_test.go
+  s_14d0f693315efd::t_b6f2e9af7dec73 1-162
+backend/internal/data/repo/repo_notifier.go
+  s_14d0f693315efd::t_9faaa0ac0d9048 7,11,67,85,92-113,120-128,157,176-177,191-202,205
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "147f6dce020347be6e923372438c85019a4535d6",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
