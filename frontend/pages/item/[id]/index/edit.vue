@@ -290,9 +290,12 @@
       response = await api.items.update(id, { ...payload, confirmGarageResume: true }).catch(() => null);
     }
     if (target.current()) {
-      const sale = await confirmGarageSale(id, String(payload.soldDate ?? ""), response);
-      if (sale && target.current()) {
-        response = await api.items.update(id, { ...payload, ...sale }).catch(() => null);
+      const sale = await confirmGarageSale(id, String(payload.soldDate ?? ""), response, () => target.current());
+      if (sale.status === "confirmed" && target.current()) {
+        response = await api.items.update(id, { ...payload, ...sale.parts }).catch(() => null);
+      } else if (sale.status === "canceled" || sale.status === "stale") {
+        saving.value = false;
+        return;
       }
     }
 

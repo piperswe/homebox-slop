@@ -290,10 +290,18 @@ test("pages both service record types without discarding a selected link", async
   const index = await stored.json();
   expect(index.documents[0].links).toEqual(
     expect.arrayContaining([
-      expect.objectContaining({ kind: "visit", targetId: visit.id }),
-      expect.objectContaining({ kind: "historical_event", targetId: historical.id }),
+      expect.objectContaining({ kind: "visit", targetId: visit.id, label: "Oldest visit fixture" }),
+      expect.objectContaining({
+        kind: "historical_event",
+        targetId: historical.id,
+        label: "Oldest historical fixture",
+      }),
     ])
   );
+  await page.reload();
+  await expect(article.getByRole("listitem").filter({ hasText: "Oldest visit fixture" })).toBeVisible();
+  await expect(article.getByRole("listitem").filter({ hasText: "Oldest historical fixture" })).toBeVisible();
+  await expect(linkForm).toHaveCount(0);
 });
 
 test("pages warranty meters and retains the linked meter, starting reading and dates", async ({ page, request }) => {
