@@ -8,8 +8,10 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageexpense"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceevidence"
@@ -151,6 +153,13 @@ func CheckNewInvoice(ctx context.Context, tx *ent.Tx, draft *ent.CaptureDraft, n
 		serviceevidence.HasHistoricalEventWith(historicalevent.GroupID(draft.GroupID), historicalevent.EntityID(draft.EntityID)),
 		serviceevidence.HasInvoiceWith(serviceinvoice.GroupID(draft.GroupID)),
 	)).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if used {
+		return ErrCaptureAlreadyUsed
+	}
+	used, err = tx.GarageExpense.Query().Where(garageexpense.GroupID(draft.GroupID), garageexpense.EntityID(draft.EntityID), garageexpense.AttachmentID(draft.AttachmentID), garageexpense.Kind(garage.ExpenseCharge)).Exist(ctx)
 	if err != nil {
 		return err
 	}

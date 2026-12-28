@@ -7,31 +7,49 @@ const ids = (prefix: string, count: number) =>
   Array.from({ length: count }, (_, i) => prefix + String(i + 1).padStart(2, "0"));
 const stories = ids("US", 38);
 const journeys = ids("A", 18);
-const manifest: Record<string, string[] | Record<string, string[]>> = requirements;
+type Tests = Record<string, string[]>;
+type Scenario = { stories: string[]; tests: Tests };
+const manifest: Record<string, Tests | Scenario> = requirements;
+function mapped(id: string) {
+  const entry = manifest[id];
+  if (!entry) throw Error(id);
+  return (id.startsWith("A") ? (entry as Scenario).tests : entry) as Tests;
+}
+
 describe("adaptive item acceptance coverage", () => {
   it("maps every story and scenario, including no extra or orphaned IDs", () => {
     expect(Object.keys(manifest).sort()).toEqual([...journeys, ...stories]);
     const used = new Set<string>();
     for (const id of journeys) {
-      const entries = manifest[id];
-      if (!Array.isArray(entries)) throw new Error(id);
-      expect(entries.length).toBeGreaterThan(0);
-      for (const story of entries) {
+      const scenario = manifest[id] as Scenario;
+      expect(scenario.stories.length).toBeGreaterThan(0);
+      for (const story of scenario.stories) {
         expect(stories).toContain(story);
         used.add(story);
+        expect(
+          Object.entries(mapped(story)).some(([path, names]) =>
+            names.some(name => scenario.tests[path]?.includes(name))
+          ),
+          id + " " + story
+        ).toBe(true);
       }
     }
     expect([...used].sort()).toEqual(stories);
   });
-  it.each(stories)("%s resolves to registered tests", id => {
-    const entries = manifest[id];
-    if (!entries || Array.isArray(entries)) throw new Error(id);
+  it.each([...stories, ...journeys])("%s resolves to registered tests", id => {
     let count = 0;
-    for (const [file, names] of Object.entries(entries)) {
+    for (const [file, names] of Object.entries(mapped(id))) {
       const text = readFileSync(resolve(__dirname, "../..", file), "utf8");
       for (const title of names) {
-        const registration = file.endsWith(".go") ? "func " + title + "(t *testing.T) {" : 'test("' + title + '",';
-        expect(text, file + " · " + title).toContain(registration);
+        if (file.endsWith(".go")) {
+          expect(text, file).toContain("func " + title + "(t *testing.T) {");
+        } else {
+          const registration = 'test("' + title + '",';
+          const start = text.indexOf(registration);
+          expect(start, file + " · " + title).toBeGreaterThanOrEqual(0);
+          const body = text.slice(start).split(/\n\s*test\s*\(/, 1)[0]!;
+          expect(body, title).not.toMatch(/test\.(skip|fixme)\(\s*(?:true\b|["']|\))/);
+        }
         count++;
       }
     }

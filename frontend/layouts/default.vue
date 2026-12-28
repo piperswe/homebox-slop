@@ -638,7 +638,9 @@
       cableNavigation.setEnabled(tenant, response.data.cablesEnabled);
       // The cached flags restore navigation only. Rollout mode requires a live response.
       if (response.fromCache || offline) {
-        presentation.result.value ??= { tenant, session, mode: "legacy" };
+        // A cached response cannot re-enable live profile requests after a
+        // transient online signal. Mounted forms keep their own presentation.
+        presentation.result.value = { tenant, session, mode: "legacy" };
         return;
       }
       presentation.result.value = {

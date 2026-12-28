@@ -178,8 +178,11 @@ export function legacyItemPath(fullPath: string, id: string, vehicle: boolean) {
   if (tab === "more" && section === "contents") return itemPath(fullPath, id, { tab: "contents" });
   if (tab === "ownership" && ["purchase", "financial", "valuation"].includes(section ?? ""))
     return itemPath(fullPath, id, { tab: "financial" });
-  if (!vehicle && tab === "service") return itemPath(fullPath, id).replace(path, path + "/maintenance");
-  if (!vehicle) return;
+  if (!vehicle && (tab === "service" || tab === "maintenance")) {
+    const { record } = resolveItemLink(fullPath, { profile: "ordinary", issues: true, inventory: [] });
+    return itemPath(fullPath, id, { tab: "overview" }, record).replace(path, path + "/maintenance");
+  }
+  if (!vehicle && tab !== "issues") return;
   const dest = tab === "more" ? (section === "imports" || section === "connections" ? "imports" : "activity") : tab;
   if (
     !["issues", "service", "usage", "imports", "activity"].includes(dest ?? "") &&

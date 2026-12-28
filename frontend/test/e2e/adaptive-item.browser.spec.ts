@@ -563,3 +563,80 @@ test("A12 US23 independent uploads survive cancellation and atomic vehicle save"
     if (save) expect(result.vehicle.trim).toBe("Touring");
   }
 });
+
+test("A17 A15 US36 US33 reconcile a second writer while retaining spool and test drafts", async ({ page, request }) => {
+  const { session, headers, group } = await setupGarage(request);
+  expect(
+    (
+      await request.put("/api/v1/groups", {
+        headers,
+        data: { name: group.name, currency: group.currency, cablesEnabled: true },
+      })
+    ).ok()
+  ).toBe(true);
+  const { id } = await (
+    await request.post("/api/v1/entities", { headers, data: { name: "Shared spool", quantity: 1 } })
+  ).json();
+  const root = "/api/v1/entities/" + id;
+  expect(
+    (
+      await request.put(root + "/cable-profile", {
+        headers,
+        data: {
+          requestKey: crypto.randomUUID(),
+          profile: { kind: "bulk_wire_spool", lengthMm: 10000, lengthEvidence: "marked" },
+        },
+      })
+    ).ok()
+  ).toBe(true);
+  const measure = async (remainingMm: number) => {
+    const { revision } = await (await request.get(root + "/wire-stock", { headers })).json();
+    const saved = await request.post(root + "/wire-stock", {
+      headers,
+      data: { remainingMm, expectedRevision: revision, source: "Other session", requestKey: crypto.randomUUID() },
+    });
+    expect(saved.ok(), await saved.text()).toBeTruthy();
+  };
+  await setSessionCookies(page, session);
+  const inactive: string[] = [];
+  page.on("request", req => {
+    if (/\/(wire-stock|cable-tests|cable-connections)$/.test(new URL(req.url()).pathname)) inactive.push(req.url());
+  });
+  await page.goto("/item/" + id);
+  await expect(page.getByText(/Remaining ·/).first()).toBeVisible();
+  expect(inactive).toEqual([]);
+  await measure(9000);
+  await page.getByRole("tab", { name: "Stock", exact: true }).click();
+  const panel = page.getByRole("tabpanel", { name: "Stock" });
+  const accept = panel.getByRole("button", { name: /Stock changed/ });
+  await accept.click();
+  await panel.getByText("Measure wire stock").click();
+  await panel.getByLabel("Remaining millimetres").fill("6000");
+  await panel.getByLabel("Measurement source", { exact: true }).fill("My measurement");
+  await measure(7900);
+  const save = panel.getByText("Record measurement");
+  await save.click();
+  await expect(accept).toBeVisible();
+  await expect(save).toBeDisabled();
+  await expect(panel.getByText("Remaining · 7.9 m")).toBeVisible();
+  await expect(panel.getByLabel("Remaining millimetres")).toHaveValue("6000");
+  await accept.click();
+  await save.click();
+  await expect(panel.getByText("Remaining · 6 m")).toBeVisible();
+  await page.route("**/cable-tests?**", route => route.fulfill({ status: 503, json: {} }), { times: 1 });
+  await page.getByRole("tab", { name: "Testing", exact: true }).click();
+  const tests = page.getByRole("region", { name: "Cable evidence" });
+  await tests.getByRole("button", { name: "Retry" }).click();
+  await tests.getByText("Record cable test").click();
+  await tests.getByRole("combobox", { name: "Test preset" }).selectOption("Documented claim");
+  await tests.getByRole("combobox", { name: "Property", exact: true }).selectOption("wire.gauge");
+  await tests.getByRole("combobox", { name: "Support", exact: true }).selectOption("supported");
+  await tests.getByLabel("Value (AWG)").fill("16");
+  await measure(5000);
+  await tests.getByText("Preview test").click();
+  await tests.getByRole("button", { name: /Review this draft against revision/ }).click();
+  await expect(tests.getByLabel("Value (AWG)")).toHaveValue("16");
+  await tests.getByText("Preview test").click();
+  await tests.getByText("Confirm test").click();
+  await expect(tests.getByText("Cable test saved.")).toBeVisible();
+});

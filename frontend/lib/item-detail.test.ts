@@ -135,3 +135,13 @@ it.each([
 ] as const)("resolves pilot tab %s after rollback", (tab, vehicle, expected) => {
   expect(legacyItemPath("/item/i?qr&tab=" + tab + "&vin=private", "i", vehicle)).toBe(expected);
 });
+
+it.each(["maintenance", "service"])("keeps ordinary %s record links after rollback", tab => {
+  const id = "01234567-89ab-cdef-0123-456789abcdef";
+  for (const key of ["visit", "appointment"]) {
+    expect(legacyItemPath("/item/i?tab=" + tab + "&" + key + "=" + id, "i", false)).toBe(
+      "/item/i/maintenance?" + key + "=" + id
+    );
+  }
+  expect(legacyItemPath("/item/i?tab=issues", "i", false)).toBe("/garage/i?tab=issues");
+});

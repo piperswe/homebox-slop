@@ -5,7 +5,7 @@
   import type { CableStock, CableCut, CablesCutPlan } from "~/lib/api/types/data-contracts";
   const { length, optionLabel } = useCableDisplay();
   const props = defineProps<{ itemId: string; revision: number; readonly?: boolean }>();
-  const emit = defineEmits<{ changed: [] }>();
+  const emit = defineEmits<{ changed: []; observed: [revision: number] }>();
   const api = useUserApi();
   const stock = ref<CableStock>();
   const remaining = ref<number | "">("");
@@ -20,6 +20,7 @@
     last = "";
   const loading = ref(false);
   const review = ref(false);
+  const failed = ref(false);
   let generation = 0;
   async function refresh() {
     const seq = ++generation;
@@ -27,21 +28,29 @@
     const result = await api.items.wireStock(props.itemId);
     if (seq !== generation) return;
     loading.value = false;
+    failed.value = result.error || result.data.revision < props.revision;
     if (result.error || result.data.revision < props.revision) {
       error.value = "Could not load stock.";
       return;
     }
-    if (stock.value && stock.value.revision !== result.data.revision) {
+    if (result.data.revision > props.revision || (stock.value && stock.value.revision !== result.data.revision)) {
       review.value = true;
       reverse.value = correction.value = restock.value = false;
       pending.value = undefined;
     }
     stock.value = result.data;
+    if (result.data.revision > props.revision) emit("observed", result.data.revision);
     error.value = "";
   }
-  watch(() => props.revision, refresh, { immediate: true });
+  watch(
+    () => props.revision,
+    revision => {
+      if (stock.value?.revision !== revision) void refresh();
+    },
+    { immediate: true }
+  );
   const blocked = computed(
-    () => props.readonly || loading.value || review.value || stock.value?.revision !== props.revision
+    () => props.readonly || failed.value || loading.value || review.value || stock.value?.revision !== props.revision
   );
   const lead = reactive({ name: "", lengthMm: 1, wasteMm: 0, source: "" });
   const pending = ref<{ input: CableCut; plan: CablesCutPlan }>();
@@ -68,6 +77,11 @@
     try {
       const result = await api.items.cutWire(props.itemId, { ...input, confirm: preview?.plan });
       if (result.error) {
+        if (result.status === 409) {
+          pending.value = undefined;
+          await refresh();
+          if (review.value || failed.value) return;
+        }
         error.value =
           result.status === 409
             ? "Stock changed. Reload before cutting."
@@ -98,6 +112,11 @@
     try {
       const result = await api.items.measureWire(props.itemId, { ...payload, requestKey: key });
       if (result.error) {
+        if (result.status === 409) {
+          pending.value = undefined;
+          await refresh();
+          if (review.value || failed.value) return;
+        }
         error.value = result.status === 409 ? "Stock changed. Reload before recording." : "Could not record stock.";
         return;
       }
@@ -110,7 +129,7 @@
 </script>
 <template>
   <p role="status">{{ error }}</p>
-  <Button v-if="!loading && (!stock || stock.revision !== revision)" type="button" @click="refresh">{{
+  <Button v-if="!loading && (failed || !stock || stock.revision !== revision)" type="button" @click="refresh">{{
     $t("global.retry")
   }}</Button>
   <form v-if="stock" @submit.prevent="measure">

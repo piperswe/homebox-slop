@@ -251,9 +251,16 @@
             v-if="saved.profile.kind === 'bulk_wire_spool'"
             :revision="saved.revision"
             :item-id="item.id"
+            @observed="saved.revision = $event"
             @changed="refreshItemAndProfile"
           />
-          <CableTests :item="item" :detail="saved" :catalog="catalog" @changed="saved.revision = $event" />
+          <CableTests
+            :item="item"
+            :detail="saved"
+            :catalog="catalog"
+            @observed="saved.revision = $event"
+            @changed="saved.revision = $event"
+          />
         </div>
         <div v-else class="space-y-2">
           <p>

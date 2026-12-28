@@ -14,7 +14,7 @@
     [scope, resolved, readOnly, () => route.matched.some(record => record.path.endsWith("/edit"))],
     ([key, current, offline, editing], previous) => {
       const mounted = previous?.[0] === key && (mode.value === "legacy" || mode.value === "adaptive");
-      if (mounted && (editing || offline)) return;
+      if (mounted && (editing || offline || (current === "legacy" && mode.value === "adaptive"))) return;
       mode.value = offline ? "legacy" : current;
     },
     { immediate: true, flush: "sync" }

@@ -113,9 +113,9 @@
   const cableBlocked = computed(() => readOnly.value || cableFailed.value || failed.value);
   const spool = computed(() => context.value?.cableKind === "bulk_wire_spool");
   const stockGeneration = ref(0);
-  function stockChanged() {
+  async function stockChanged() {
+    await reload();
     stockGeneration.value++;
-    void reload();
   }
   function testChanged(revision: number) {
     if (cableData.value) cableData.value = { ...cableData.value, detail: { ...cableData.value.detail, revision } };
@@ -1396,7 +1396,11 @@
         :page-key="itemId"
       />
       <VehiclePanels
-        v-if="context && (!hasNested || isEditing || vehicle)"
+        v-if="
+          context &&
+          (!hasNested || isEditing || vehicle) &&
+          (vehicle || opened.has('maintenance') || opened.has('issues'))
+        "
         :context="context"
         :opened="opened"
         :meter-revision="meterRevision"
@@ -1460,6 +1464,7 @@
             :catalog="cableData.catalog"
             adaptive
             :readonly="context?.cableAccess !== 'write'"
+            @observed="testChanged"
             @changed="testChanged"
             @uploaded="reload"
           />
@@ -1489,6 +1494,7 @@
             :revision="cableData.detail.revision"
             :item-id="item.id"
             :readonly="context?.cableAccess !== 'write'"
+            @observed="testChanged"
             @changed="stockChanged"
           />
         </TabsContent>

@@ -3177,6 +3177,7 @@
         }
     },
     "detail_tabs": {
+        "review_test": "Cable changed. Review this draft against revision {revision}",
         "inputMinMv": "Minimum input",
         "inputMaxMv": "Maximum input",
         "outputMv": "Output voltage",
