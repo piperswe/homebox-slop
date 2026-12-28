@@ -1296,6 +1296,7 @@
             "missing": "Unknown · {properties}",
             "last_test": "Last test · {date}",
             "no_evidence": "No evidence recorded",
+            "conditions": "Conditions",
             "observations": "{count, plural, one {# observation} other {# observations}}",
             "matched": "Matched",
             "pages": "Cable pages",

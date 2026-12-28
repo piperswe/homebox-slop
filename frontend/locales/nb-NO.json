@@ -1280,6 +1280,7 @@
             "missing": "Ukjent · {properties}",
             "last_test": "Siste test · {date}",
             "no_evidence": "Ingen dokumentasjon registrert",
+            "conditions": "Betingelser",
             "observations": "{count, plural, one {# observasjon} other {# observasjoner}}",
             "matched": "Samsvar",
             "pages": "Kabelsider",
