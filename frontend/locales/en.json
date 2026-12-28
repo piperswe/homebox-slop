@@ -550,6 +550,7 @@
             },
             "toasts": {
                 "create_failed": "Failed to create entity type",
+                "refresh_failed": "Could not refresh entity types.",
                 "create_success": "Entity type created",
                 "delete_confirm_failed": "Failed to delete entity type. Make sure no entities are using it.",
                 "delete_success": "Entity type deleted",

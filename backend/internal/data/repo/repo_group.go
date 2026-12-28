@@ -491,12 +491,13 @@ func garageZoneOnSettingsUpdate(ctx context.Context, tx *ent.Tx, current *ent.Gr
 		return nil, err
 	}
 	if *in.Enabled && in.TimeZone == nil {
-		return new(initialGarageTimeZone()), nil
+		return new(InitialGarageTimeZone()), nil
 	}
 	return in.TimeZone, nil
 }
 
-func initialGarageTimeZone() string {
+// InitialGarageTimeZone resolves the server's configured IANA zone, falling back to UTC.
+func InitialGarageTimeZone() string {
 	localtime, _ := os.Readlink("/etc/localtime")
 	timezoneFile, _ := os.ReadFile("/etc/timezone")
 	for _, zone := range []string{strings.TrimPrefix(os.Getenv("TZ"), ":"), time.Local.String(), localtime, strings.TrimSpace(string(timezoneFile))} {

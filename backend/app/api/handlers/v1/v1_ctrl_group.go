@@ -74,6 +74,9 @@ func (ctrl *V1Controller) HandleGroupUpdate() errchain.HandlerFunc {
 			)
 		}
 
+		if body.Garage != nil && body.Garage.TimeZone != nil && *body.Garage.TimeZone == "" {
+			body.Garage.TimeZone = new(repo.InitialGarageTimeZone())
+		}
 		return ctrl.svc.Group.UpdateGroup(auth, body)
 	}
 
