@@ -25,6 +25,7 @@ jobs:
         with:
           path: |
             ptouch-wasm/target/debug
+            ptouch-wasm/target/release
             ptouch-wasm/target/wasm32-unknown-unknown
             ~/.cargo/registry
           key: ptouch-cargo-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ptouch-wasm/rust-toolchain.toml', 'ptouch-wasm/Cargo.lock') }}-${{ hashFiles('ptouch-wasm/src/**', 'ptouch-wasm/tests/**', 'ptouch-wasm/vendor/**', 'ptouch-wasm/Cargo.toml') }}
@@ -41,9 +42,9 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.SCCACHE_DIR }}
-          key: ptouch-sccache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ptouch-wasm/rust-toolchain.toml') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ptouch-sccache-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ptouch-wasm/rust-toolchain.toml', 'ptouch-wasm/Cargo.lock') }}-${{ hashFiles('ptouch-wasm/src/**', 'ptouch-wasm/tests/**', 'ptouch-wasm/vendor/**', 'ptouch-wasm/Cargo.toml') }}
           restore-keys: |
-            ptouch-sccache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ptouch-wasm/rust-toolchain.toml') }}-
+            ptouch-sccache-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ptouch-wasm/rust-toolchain.toml', 'ptouch-wasm/Cargo.lock') }}-
       - run: mise exec -- task ptouch:build
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -55,10 +56,13 @@ jobs:
       - run: cargo test --locked
         working-directory: ptouch-wasm
       - name: Log label printing compiler stats
+        id: rust-stats
         if: ${{ !cancelled() }}
-        run: sccache --show-stats
+        run: |
+          sccache --show-stats
+          sccache --show-stats --stats-format=json | python3 -c 'import json, sys; print("writes=" + str(json.load(sys.stdin)["stats"]["cache_writes"]))' >> "$GITHUB_OUTPUT"
       - name: Save label printing compiler objects
-        if: ${{ !cancelled() }}
+        if: steps.rust-objects.outputs.cache-hit != 'true' && fromJSON(steps.rust-stats.outputs.writes || '0') > 0
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.SCCACHE_DIR }}
