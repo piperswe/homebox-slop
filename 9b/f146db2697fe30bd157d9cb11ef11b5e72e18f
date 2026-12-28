@@ -1,0 +1,118 @@
+frontend/components/Detail/ItemShell.vue
+  s_769f8d9d801a56::t_8195760651841c 196
+  s_769f8d9d801a56::t_824924b742d9a5 193-195
+  s_769f8d9d801a56::t_69463ed5ad48d1 91-93,148,151,157,161-163,189-192,237-238,240-244,249,260-267,275,279-285,308-315,324,855-858,1048,1054,1253
+  s_769f8d9d801a56::t_9347b284afbf29 252,305
+frontend/lib/vehicle-log.ts
+  s_769f8d9d801a56::t_b2bfb9cfd5648f 14-19,32-63
+frontend/layouts/default.vue
+  s_769f8d9d801a56::t_69463ed5ad48d1 625-628,631,634,639-643
+frontend/components/Garage/MeterPanel.vue
+  s_769f8d9d801a56::t_b2bfb9cfd5648f 202-205,234
+frontend/composables/use-item-detail.ts
+  s_769f8d9d801a56::t_69463ed5ad48d1 14-16
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_769f8d9d801a56::t_20083f25cbf7c9 288-295,301,303-305,308,310-311
+  s_769f8d9d801a56::t_859bf873295da4 1,296-300,306,309,312
+  s_769f8d9d801a56::t_584fb66f958eb8 302
+backend/app/api/static/docs/docs.go
+  s_769f8d9d801a56::t_69463ed5ad48d1 26188-26190
+frontend/lib/offline/sw-plugins.ts
+  s_769f8d9d801a56::t_69463ed5ad48d1 16-18
+frontend/lib/vehicle-log.test.ts
+  s_769f8d9d801a56::t_b2bfb9cfd5648f 31-38,40-48
+  s_769f8d9d801a56::t_558470b926d5c4 39
+frontend/components/Garage/IssuePanel.vue
+  s_769f8d9d801a56::t_9a70346be122dc 196
+frontend/components/Garage/BuyerHistoryPanel.vue
+  s_769f8d9d801a56::t_9a70346be122dc 69
+frontend/components/Garage/IssueInspectionsPanel.vue
+  s_769f8d9d801a56::t_9a70346be122dc 116
+frontend/components/Garage/OwnershipExpenseForm.vue
+  s_769f8d9d801a56::t_9a70346be122dc 87
+frontend/components/Garage/CapturePanel.vue
+  s_769f8d9d801a56::t_9a70346be122dc 168
+frontend/components/Garage/ServicePanel.vue
+  s_769f8d9d801a56::t_d63942cb55887e 164,166,187,291-294,305,333-336,366,376,538-540
+  s_769f8d9d801a56::t_9a70346be122dc 233
+frontend/components/Detail/VehicleOverview.vue
+  s_769f8d9d801a56::t_69463ed5ad48d1 11,27,30,105
+backend/app/api/static/docs/swagger.json
+  s_769f8d9d801a56::t_69463ed5ad48d1 26185-26187
+frontend/components/Garage/RestorationPanel.vue
+  s_769f8d9d801a56::t_9a70346be122dc 154
+frontend/lib/offline/cache.ts
+  s_769f8d9d801a56::t_c436381176ac53 193-196,199
+  s_769f8d9d801a56::t_8195760651841c 197-198
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_769f8d9d801a56::t_661c233697c5b3 1,100-102,117-119,121-122,156-157,188-202,294-311
+  s_769f8d9d801a56::t_3fec955cbc3780 98,312
+frontend/locales/en.json
+  s_769f8d9d801a56::t_69463ed5ad48d1 3140
+  s_769f8d9d801a56::t_b2bfb9cfd5648f 3121
+frontend/components/Detail/VehiclePanels.vue
+  s_769f8d9d801a56::t_b2bfb9cfd5648f 35-39,43,48,65
+frontend/components/Maintenance/ListView.vue
+  s_769f8d9d801a56::t_d63942cb55887e 134-143,149,337,405-410,435,455-462
+frontend/components/Garage/OwnershipDocuments.vue
+  s_769f8d9d801a56::t_9a70346be122dc 147
+frontend/test/e2e/adaptive-item.browser.spec.ts
+  s_769f8d9d801a56::t_d63942cb55887e 279-288,291-292,299-300,304-314,317-318
+  s_769f8d9d801a56::t_661c233697c5b3 25-27
+  s_769f8d9d801a56::t_9347b284afbf29 173-177
+  s_769f8d9d801a56::t_560366128582cc 289-290
+frontend/components/Garage/ServiceInvoiceForm.vue
+  s_769f8d9d801a56::t_9a70346be122dc 189
+backend/app/api/static/docs/swagger.yaml
+  s_769f8d9d801a56::t_69463ed5ad48d1 8222-8223
+frontend/lib/api/classes/items.ts
+  s_769f8d9d801a56::t_9a70346be122dc 365-374
+  s_769f8d9d801a56::t_69463ed5ad48d1 352-359,462,465-466
+frontend/composables/use-detail-meters.ts
+  s_769f8d9d801a56::t_b2bfb9cfd5648f 16-18,22-23
+frontend/lib/offline/cache.test.ts
+  s_769f8d9d801a56::t_c436381176ac53 91,110-111
+  s_769f8d9d801a56::t_8195760651841c 92-109
+frontend/components/Garage/EnergyPanel.vue
+  s_769f8d9d801a56::t_b2bfb9cfd5648f 33,69,71,107,145-146
+  s_769f8d9d801a56::t_f86d94884418b5 70
+frontend/components/Detail/VehicleUsage.vue
+  s_769f8d9d801a56::t_b2bfb9cfd5648f 19,26-33,45-50,52,75,81
+  s_769f8d9d801a56::t_034ae89496c9c1 51,73-74
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  s_769f8d9d801a56::t_3a4646ccdfa1cc 375-377,531-533
+backend/app/api/static/docs/openapi-3.json
+  s_769f8d9d801a56::t_005087f5b8b3f0 27524-27526
+backend/app/api/static/docs/openapi-3.yaml
+  s_769f8d9d801a56::t_f6b6a9364245ea 17695-17696
+backend/internal/data/repo/repo_item_detail.go
+  s_769f8d9d801a56::t_084be5608b4245 28,131-133,138-142
+backend/internal/data/repo/repo_item_detail_test.go
+  s_769f8d9d801a56::t_f570154726e762 22-31
+docs/public/api/openapi-3.0.json
+  s_769f8d9d801a56::t_57a89e12bda444 27524-27526
+docs/public/api/openapi-3.0.yaml
+  s_769f8d9d801a56::t_31120e77c2c4ea 17695-17696
+docs/public/api/swagger-2.0.json
+  s_769f8d9d801a56::t_9c139ea951af0d 26185-26187
+docs/public/api/swagger-2.0.yaml
+  s_769f8d9d801a56::t_d6600aa2d916f4 8222-8223
+docs/superpowers/plans/adaptive-item-handoff.md
+  s_769f8d9d801a56::t_57fe3f4dc6ca53 50-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9bf146db2697fe30bd157d9cb11ef11b5e72e18f",
+  "prompts": {},
+  "sessions": {
+    "s_769f8d9d801a56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be80-d74c-7a82-bb68-41ef1a2c350d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
