@@ -596,6 +596,30 @@ func verifyReadingSnooze(t *testing.T, f garageFixture) {
 	require.Equal(t, garage.ScheduleDue, before.Statuses[0].State)
 	require.NotNil(t, before.Statuses[0].Decision)
 	require.Empty(t, reminders.Notices(before.Today, before.Statuses, nil))
+	require.NotNil(t, before.Statuses[0].Decision.UntilUsage)
+	decimalSnooze := *before.Statuses[0].Decision.UntilUsage
+	decimalSnooze.Quantity = "120.5"
+	_, err = g.ApplyScheduleDecision(sc, item.ID, repo.ScheduleDecisionUpdate{
+		ServiceOccurrenceDecision: garage.ServiceOccurrenceDecision{
+			Occurrence: key, Kind: garage.ServiceSnooze, UntilUsage: &decimalSnooze,
+		},
+		RequestKey: "snooze-by-decimal-total",
+	}, usageTestNow)
+	require.NoError(t, err)
+	destination, err := f.repos.Groups.GroupCreate(sc, "Restore snooze", sc.UID)
+	require.NoError(t, err)
+	dest := sc
+	dest.GID = destination.ID
+	finished := importReminderFixture(t, f, dest, exportReminderFixture(t, f, sc))
+	require.Equal(t, "completed", finished.Status, finished.Error)
+	restoredItem, err := f.client.Entity.Query().Where(entity.Name(item.Name), entity.HasGroupWith(group.ID(dest.GID))).Only(sc)
+	require.NoError(t, err)
+	restoredSchedule, err := g.ServiceSchedules(dest, restoredItem.ID, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, restoredSchedule.Statuses, 1)
+	require.NotNil(t, restoredSchedule.Statuses[0].Decision)
+	require.NotNil(t, restoredSchedule.Statuses[0].Decision.UntilUsage)
+	require.Equal(t, decimalSnooze.Quantity, restoredSchedule.Statuses[0].Decision.UntilUsage.Quantity)
 	later := usageTestNow.Add(time.Minute)
 	_, _, err = store.RetryItems(sc, sc.GID, uuid.Nil, later)
 	require.NoError(t, err)

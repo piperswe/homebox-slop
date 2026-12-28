@@ -228,11 +228,8 @@ func validateScheduleDecision(ctx context.Context, db *ent.Client, gid, itemID u
 		}
 		if decision.UntilUsage != nil {
 			until := decision.UntilUsage
-			if len(until.Quantity) > 128 || until.Continuity < 0 {
-				return garage.ErrServiceInterval
-			}
-			value, ok := new(big.Rat).SetString(until.Quantity)
-			if !ok || value.Sign() < 0 {
+			value, ok := parseScheduleSnoozeQuantity(until.Quantity)
+			if !ok || until.Continuity < 0 {
 				return garage.ErrServiceInterval
 			}
 			history, err := loadMeterHistory(ctx, usageMetersForItem(db, gid, itemID).Where(usagemeter.ID(until.MeterID)))
@@ -252,6 +249,14 @@ func validateScheduleDecision(ctx context.Context, db *ent.Client, gid, itemID u
 		return garage.ErrServiceInterval
 	}
 	return nil
+}
+
+func parseScheduleSnoozeQuantity(raw string) (*big.Rat, bool) {
+	if len(raw) > 128 {
+		return nil, false
+	}
+	value, ok := new(big.Rat).SetString(raw)
+	return value, ok && value.Sign() >= 0
 }
 
 func (r *GarageRepository) LinkScheduleCompletion(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID, in ScheduleCompletionUpdate, now time.Time) (uuid.UUID, error) {

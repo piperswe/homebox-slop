@@ -252,10 +252,11 @@ func validRestoredScheduleDecision(row *ent.ScheduleDecision) bool {
 	case garage.ServiceSkip, garage.ServiceClear:
 		return row.UntilDate == "" && row.UntilMeterID == nil && row.UntilQuantity == "" && row.UntilContinuity == 0
 	case garage.ServiceSnooze:
+		_, validQuantity := parseScheduleSnoozeQuantity(row.UntilQuantity)
 		return (row.UntilDate != "" || row.UntilMeterID != nil) &&
 			(row.UntilDate == "" || garage.ValidServiceDay(row.UntilDate)) &&
 			((row.UntilMeterID == nil && row.UntilQuantity == "" && row.UntilContinuity == 0) ||
-				(row.UntilMeterID != nil && row.UntilContinuity >= 0 && validRestoredScheduleQuantity(row.UntilQuantity)))
+				(row.UntilMeterID != nil && row.UntilContinuity >= 0 && validQuantity))
 	default:
 		return false
 	}
