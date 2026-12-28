@@ -1105,6 +1105,7 @@
         "api_failure": "Kallet til serverens API mislyktes: "
     },
     "capture": {
+        "more_documents": "Last inn flere dokumenter",
         "title": "Registrer dokumenter og kilometerstand",
         "task": "Registreringstype",
         "invoice": "Faktura eller servicedokumentasjon",

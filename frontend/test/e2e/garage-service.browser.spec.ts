@@ -233,6 +233,42 @@ test("fits an inventory part and undoes the fit from the Garage component panel"
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 });
 
+test("retries installation history and keeps selected inventory visible while searching", async ({ page, request }) => {
+  const { session, headers } = await serviceSession(request);
+  const host = await serviceFixtureItem(request, headers, "Installation picker test vehicle");
+  const add = async (name: string) => {
+    const response = await request.post("/api/v1/entities", { headers, data: { name, quantity: 1 } });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return (await response.json()).id as string;
+  };
+  const amplifier = await add("Fixture amplifier");
+  const adapter = await add("Fixture harness adapter");
+  const path = `**/api/v1/entities/${host.id}/installations`;
+  await page.route(path, route => route.fulfill({ status: 503, json: { error: "Installation list unavailable" } }));
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${host.id}?tab=equipment`);
+  const panel = page.getByRole("region", { name: "Components", exact: true });
+  await expect(panel.getByRole("alert").filter({ hasText: "Could not load the installation history." })).toBeVisible();
+  await expect(panel.getByText("No installation history yet.")).toHaveCount(0);
+  await page.unroute(path);
+  await panel.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(panel.getByText("No installation history yet.")).toBeVisible();
+  await expect(panel.getByRole("alert").filter({ hasText: "Could not load the installation history." })).toHaveCount(0);
+
+  await panel.getByRole("button", { name: "Fit existing part" }).click();
+  const search = panel.getByLabel("Search inventory", { exact: true });
+  const partSelect = panel.getByRole("combobox", { name: "Part", exact: true });
+  const adapterSelect = panel.getByRole("combobox", { name: "Adapter item", exact: true });
+  await search.fill("Fixture amplifier");
+  await partSelect.selectOption(amplifier);
+  await search.fill("Fixture harness adapter");
+  await adapterSelect.selectOption(adapter);
+  await expect(partSelect).toHaveValue(amplifier);
+  await partSelect.selectOption(adapter);
+  await expect(adapterSelect).toHaveValue("");
+  await expect(partSelect).toHaveValue(adapter);
+});
+
 test("pull to refresh reloads Garage components and preserves an open fitment draft", async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const { session, headers } = await serviceSession(request);

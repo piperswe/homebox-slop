@@ -27,6 +27,10 @@
   const cursor = ref<string | null>(null);
   const canWrite = ref(false);
   const error = ref("");
+  const listError = ref(false);
+  const profilesError = ref(false);
+  const failedRead = ref<{ cursor?: string | null; preserve: boolean }>();
+  const listReady = ref(false);
   const loading = ref(false);
   const today = ref("");
   const draft = ref<InstallationCommandInput>();
@@ -36,6 +40,11 @@
   const query = ref("");
   const candidates = ref<EntitySummary[]>([]);
   const roles = ref<ServiceRole[]>([]);
+  const selected = shallowReactive(new Map<string, Pick<EntitySummary, "id" | "name">>());
+  const inventoryOptions = computed(() => {
+    const options = new Map(candidates.value.map(row => [row.id, row]));
+    return [...options.values(), ...Array.from(selected.values()).filter(row => !options.has(row.id))];
+  });
   const heading = useId();
   const change = computed(() => draft.value?.changes?.[0]);
   const pickingPart = computed(() => change.value?.kind === FitAction.FitPart);
@@ -54,7 +63,7 @@
       const result = await api.garage.components(group, item, next, signal);
       if (signal?.aborted || !stillCurrent(group, user, item)) return;
       if (result.error || result.fromCache) {
-        error.value = t("garage_parts.load_error");
+        profilesError.value = true;
         return;
       }
       results.push(...result.data.components);
@@ -65,6 +74,7 @@
   }
 
   let listRequest: AbortController | undefined;
+  let submitRequest: AbortController | undefined;
   let deferredRefresh = false;
 
   async function load(next?: string | null, preserve = false) {
@@ -81,7 +91,13 @@
       return result.data;
     };
     loading.value = true;
-    error.value = "";
+    listError.value = false;
+    failedRead.value = undefined;
+    if (!next) profilesError.value = false;
+    const failPage = () => {
+      listError.value = true;
+      failedRead.value = { cursor: next, preserve };
+    };
     try {
       const [page] = await Promise.all([
         preserve && !next
@@ -96,17 +112,22 @@
               entries.value.length
             )
           : readPage(next),
-        next ? null : loadComponentProfiles(group, user, item, signal),
+        next
+          ? null
+          : loadComponentProfiles(group, user, item, signal).catch(() => {
+              if (current()) profilesError.value = true;
+            }),
       ]);
       if (!current()) return;
       if (!page) {
-        error.value = t("garage_parts.load_error");
+        failPage();
         return;
       }
+      listReady.value = true;
       entries.value = next ? [...entries.value, ...page.installations] : page.installations;
       cursor.value = page.nextCursor ?? null;
     } catch {
-      if (current()) error.value = t("garage_parts.load_error");
+      if (current()) failPage();
     } finally {
       if (listRequest === request) loading.value = false;
     }
@@ -116,6 +137,8 @@
     [tenant, session, () => props.itemId, readOnly],
     async ([group, user, item, offline], _, cleanup) => {
       listRequest?.abort();
+      submitRequest?.abort();
+      busy.value = false;
       deferredRefresh = false;
       entries.value = [];
       components.value = [];
@@ -125,19 +148,28 @@
       draft.value = undefined;
       preview.value = undefined;
       error.value = "";
+      listError.value = false;
+      profilesError.value = false;
+      failedRead.value = undefined;
+      listReady.value = false;
       loading.value = false;
+      candidates.value = [];
+      selected.clear();
+      today.value = "";
       if (!group || !user || offline) return;
       const controller = new AbortController();
       cleanup(() => controller.abort());
-      const result = await garageRequest(
-        api.garage.meters(group, item, undefined, controller.signal),
-        controller.signal
-      );
-      if (result && !result.error && stillCurrent(group, user, item)) {
-        canWrite.value = result.data.canWrite;
-        today.value = result.data.today;
+      try {
+        const result = await api.garage.meters(group, item, undefined, controller.signal);
+        if (!controller.signal.aborted && !result.error && !result.fromCache && stillCurrent(group, user, item)) {
+          canWrite.value = result.data.canWrite;
+          today.value = result.data.today;
+        }
+      } catch {
+        if (!controller.signal.aborted && stillCurrent(group, user, item)) canWrite.value = false;
+      } finally {
+        if (!controller.signal.aborted && stillCurrent(group, user, item)) await load();
       }
-      if (!controller.signal.aborted) await load();
     },
     { immediate: true, flush: "sync" }
   );
@@ -153,42 +185,88 @@
   watch([draft, busy], () => {
     if (deferredRefresh && !draft.value && !busy.value) void refreshSnapshots();
   });
-  onScopeDispose(() => listRequest?.abort());
+  onScopeDispose(() => {
+    listRequest?.abort();
+    submitRequest?.abort();
+  });
   onPageRefresh(async () => {
     await refreshSnapshots();
-    if (error.value) throw new Error(error.value);
+    if (listError.value || profilesError.value) throw new Error(t("garage_parts.load_error"));
   });
 
   watch(
-    [query, fitting, () => props.itemId],
-    async ([text, activeForm], _, cleanup) => {
-      const [group, user, item] = [tenant.value, session.value, props.itemId];
-      if (!group || !user || !activeForm || readOnly.value) return;
-      let active = true;
-      cleanup(() => {
-        active = false;
-      });
-      const result = await api.items.getAll({ q: text, pageSize: 40, isLocation: false, live: 1 }, group);
-      if (active && stillCurrent(group, user, item) && !result.error) {
-        candidates.value = result.data.items.filter(row => row.quantity === 1 && !row.archived);
+    [query, fitting, tenant, session, () => props.itemId, readOnly, () => draft.value?.requestKey],
+    async ([text, activeForm, group, user, item, offline, requestKey], _, cleanup) => {
+      candidates.value = [];
+      if (!group || !user || !activeForm || offline) return;
+      const request = new AbortController();
+      cleanup(() => request.abort());
+      try {
+        const result = await api.items.getAll(
+          { q: text, pageSize: 40, isLocation: false, live: 1 },
+          group,
+          request.signal
+        );
+        if (
+          !request.signal.aborted &&
+          requestKey === draft.value?.requestKey &&
+          text === query.value &&
+          stillCurrent(group, user, item) &&
+          !result.error &&
+          !result.fromCache
+        ) {
+          candidates.value = result.data.items.filter(row => row.quantity === 1 && !row.archived);
+        }
+      } catch {
+        // Keep selected rows visible when this search cannot be completed.
       }
     },
     { immediate: true }
   );
 
   watch(
-    () => change.value?.hostId,
-    async (host, _, cleanup) => {
+    [() => change.value?.hostId, () => draft.value?.requestKey, tenant, session, () => props.itemId, readOnly],
+    async ([host, requestKey, group, user, item, offline], _, cleanup) => {
       roles.value = [];
-      const [group, user, item] = [tenant.value, session.value, props.itemId];
-      if (!group || !user || !host || readOnly.value) return;
-      const controller = new AbortController();
-      cleanup(() => controller.abort());
-      const result = await garageRequest(api.garage.equipmentRoles(group, host, controller.signal), controller.signal);
-      if (result && stillCurrent(group, user, item) && !result.error)
-        roles.value = result.data.filter(role => !role.retired || role.id === original.value?.roleId);
+      if (!group || !user || !host || offline) return;
+      const request = new AbortController();
+      cleanup(() => request.abort());
+      try {
+        const result = await api.garage.equipmentRoles(group, host, request.signal);
+        if (
+          !request.signal.aborted &&
+          requestKey === draft.value?.requestKey &&
+          host === change.value?.hostId &&
+          stillCurrent(group, user, item) &&
+          !result.error &&
+          !result.fromCache
+        ) {
+          roles.value = result.data.filter(
+            role => !role.retired || (correcting.value && role.id === original.value?.roleId)
+          );
+        }
+      } catch {
+        // An unavailable directory provides no selectable roles.
+      }
     }
   );
+
+  function retainSelection(id?: string | null) {
+    const row = candidates.value.find(row => row.id === id);
+    if (row) selected.set(row.id, { id: row.id, name: row.name });
+  }
+
+  function changeTarget(kind: "part" | "host") {
+    const input = change.value;
+    if (!input) return;
+    retainSelection(input.partId);
+    retainSelection(input.hostId);
+    if (input.adapterId === input.partId || input.adapterId === input.hostId) input.adapterId = undefined;
+    if (kind === "host") {
+      input.roleId = undefined;
+      input.fitReadings = [];
+    }
+  }
 
   watch(
     draft,
@@ -201,6 +279,7 @@
   function edit(kind: FitAction, row?: InstallationView) {
     query.value = "";
     error.value = "";
+    selected.clear();
     original.value = row;
     const correction = kind === FitAction.CorrectFit && row;
     draft.value = {
@@ -240,25 +319,40 @@
   async function submit(predict: boolean) {
     const [group, user, item, input] = [tenant.value, session.value, props.itemId, draft.value];
     if (!group || !user || !input || !canWrite.value || busy.value || !stillCurrent(group, user, item)) return;
+    const request = new AbortController();
+    submitRequest = request;
+    const current = () => !request.signal.aborted && stillCurrent(group, user, item) && input === draft.value;
     busy.value = true;
     error.value = "";
     try {
-      const result = await api.garage.changeInstallations(group, input, predict);
-      if (!stillCurrent(group, user, item) || input !== draft.value) return;
-      if (result.error) {
+      const result = await api.garage.changeInstallations(group, input, predict, request.signal);
+      if (!current()) return;
+      if (result.error || result.fromCache) {
         error.value = t("garage_parts.save_error");
       } else if (predict) {
         preview.value = result.data;
       } else {
         draft.value = undefined;
         emit("changed", item);
-        await load();
+        await load(undefined, true);
       }
+    } catch {
+      if (current()) error.value = t("garage_parts.save_error");
     } finally {
-      busy.value = false;
+      if (submitRequest === request) {
+        submitRequest = undefined;
+        busy.value = false;
+      }
     }
   }
-  const panelVisible = computed(() => props.showEmpty || entries.value.length > 0 || components.value.length > 0);
+  const panelVisible = computed(
+    () =>
+      props.showEmpty ||
+      listError.value ||
+      profilesError.value ||
+      entries.value.length > 0 ||
+      components.value.length > 0
+  );
   defineExpose({ panelVisible, refreshSnapshots });
 </script>
 
@@ -271,9 +365,21 @@
       }}</Button>
     </div>
     <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
+    <div v-if="listError || profilesError" class="flex items-center gap-2">
+      <p role="alert" class="text-sm text-destructive">{{ t("garage_parts.load_error") }}</p>
+      <Button
+        type="button"
+        variant="outline"
+        :disabled="loading"
+        @click="load(failedRead?.cursor, failedRead?.preserve ?? true)"
+        >{{ t("global.retry") }}</Button
+      >
+    </div>
     <p v-if="loading" role="status" class="text-sm text-muted-foreground">{{ t("service_log.loading") }}</p>
-    <p v-else-if="!entries.length" class="text-sm text-muted-foreground">{{ t("garage_parts.empty") }}</p>
-    <ul v-else class="divide-y">
+    <p v-if="!loading && listReady && !entries.length" class="text-sm text-muted-foreground">
+      {{ t("garage_parts.empty") }}
+    </p>
+    <ul v-if="entries.length" class="divide-y">
       <li v-for="row in entries" :key="row.id" class="flex flex-wrap justify-between gap-2 py-3">
         <div class="space-y-1">
           <NuxtLink
@@ -346,10 +452,15 @@
           /></label>
           <label v-if="pickingPart" class="grid gap-1"
             >{{ t("garage_parts.part") }}
-            <select v-model="change.partId" class="rounded-md border bg-background p-2" required>
+            <select
+              v-model="change.partId"
+              class="rounded-md border bg-background p-2"
+              required
+              @change="changeTarget('part')"
+            >
               <option value="">{{ t("service_log.choose") }}</option>
               <option
-                v-for="item in candidates.filter(row => row.id !== change?.hostId)"
+                v-for="item in inventoryOptions.filter(row => row.id !== change?.hostId)"
                 :key="item.id"
                 :value="item.id"
               >
@@ -363,14 +474,11 @@
               v-model="change.hostId"
               class="rounded-md border bg-background p-2"
               required
-              @change="
-                change.roleId = undefined;
-                change.fitReadings = [];
-              "
+              @change="changeTarget('host')"
             >
               <option value="">{{ t("service_log.choose") }}</option>
               <option
-                v-for="item in candidates.filter(row => row.id !== change?.partId)"
+                v-for="item in inventoryOptions.filter(row => row.id !== change?.partId)"
                 :key="item.id"
                 :value="item.id"
               >
@@ -380,16 +488,20 @@
           </label>
           <label v-if="fitting" class="grid gap-1">
             {{ t("garage_parts.adapter") }}
-            <select v-model="change.adapterId" class="rounded-md border bg-background p-2">
+            <select
+              v-model="change.adapterId"
+              class="rounded-md border bg-background p-2"
+              @change="retainSelection(change.adapterId)"
+            >
               <option :value="undefined">{{ t("service_log.choose") }}</option>
               <option
-                v-if="change.adapterId && !candidates.some(row => row.id === change?.adapterId)"
+                v-if="change.adapterId && !inventoryOptions.some(row => row.id === change?.adapterId)"
                 :value="change.adapterId"
               >
                 {{ change.adapterId }}
               </option>
               <option
-                v-for="item in candidates.filter(row => row.id !== change?.partId && row.id !== change?.hostId)"
+                v-for="item in inventoryOptions.filter(row => row.id !== change?.partId && row.id !== change?.hostId)"
                 :key="item.id"
                 :value="item.id"
               >

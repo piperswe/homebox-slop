@@ -32,6 +32,7 @@
   );
   const rows = shallowRef<ServiceAppointmentView[]>([]);
   const bookedTargets = shallowRef<BookingTarget[]>([]);
+  const bookingSummaryReady = ref(false);
   const nextCursor = ref<string>();
   const draft = ref<Omit<ServiceAppointmentUpdate, "scheduledDate"> & { scheduledDate: string }>();
   const editId = ref<string>();
@@ -88,6 +89,7 @@
     const controller = new AbortController();
     request = controller;
     loading.value = true;
+    if (!cursor) bookingSummaryReady.value = false;
     try {
       const result = await garageRequest(
         api.garage.serviceAppointments(groupId, itemId, cursor, controller.signal),
@@ -97,7 +99,10 @@
       loadFailed.value = !!result.error;
       if (!result.error) {
         rows.value = cursor ? [...rows.value, ...result.data.items] : result.data.items;
-        if (!cursor) bookedTargets.value = result.data.bookedTargets ?? [];
+        if (!cursor) {
+          bookedTargets.value = result.data.bookedTargets ?? [];
+          bookingSummaryReady.value = true;
+        }
         nextCursor.value = result.data.nextCursor ?? undefined;
       }
       return !loadFailed.value;
@@ -143,6 +148,7 @@
       !props.canWrite ||
       props.projectionLimited ||
       !draft.value ||
+      !bookingSummaryReady.value ||
       busy.value ||
       invalidTargets.value.length
     )
@@ -206,6 +212,7 @@
         request?.abort();
         rows.value = [];
         bookedTargets.value = [];
+        bookingSummaryReady.value = false;
         draft.value = undefined;
         nextCursor.value = undefined;
         loading.value = false;
@@ -302,7 +309,11 @@
           </label>
         </fieldset>
         <div class="flex flex-wrap gap-2">
-          <Button type="submit" size="sm" :disabled="!draft.targets.length || !!invalidTargets.length">
+          <Button
+            type="submit"
+            size="sm"
+            :disabled="!bookingSummaryReady || !draft.targets.length || !!invalidTargets.length"
+          >
             {{ t("garage.appointments.save") }}
           </Button>
           <Button type="button" size="sm" variant="ghost" @click="discardDraft">{{ t("service_log.cancel") }}</Button>

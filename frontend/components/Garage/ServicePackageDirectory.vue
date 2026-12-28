@@ -30,6 +30,8 @@
   let generation = 0;
   let resetting = false;
   let dirty = false;
+  let originalKinds: string[] = [];
+  let originalOperations = new Set<string>();
   function operationApplies(operation: ServiceOperation) {
     return (
       !operation.retired &&
@@ -115,7 +117,9 @@
     expectedRevision.value = entry?.revision ?? 0;
     name.value = entry?.name ?? "";
     retired.value = entry?.retired ?? false;
-    kinds.value = [...(entry?.kinds ?? [])];
+    originalKinds = [...(entry?.kinds ?? [])];
+    originalOperations = new Set(entry?.steps.map(step => step.operation));
+    kinds.value = [...originalKinds];
     steps.value = (entry?.steps ?? []).map(step => ({ ...step, id: crypto.randomUUID() }));
     requestKey.value = crypto.randomUUID();
     dirty = false;
@@ -161,10 +165,14 @@
 
   async function save() {
     if (!current.value || busy.value || !name.value.trim()) return;
+    const kindsUnchanged =
+      kinds.value.length === originalKinds.length && kinds.value.every(kind => originalKinds.includes(kind));
     if (
       !validSteps.value ||
       steps.value.some(
-        step => !props.operations.some(operation => operation.key === step.operation && operationApplies(operation))
+        step =>
+          !(kindsUnchanged && originalOperations.has(step.operation)) &&
+          !props.operations.some(operation => operation.key === step.operation && operationApplies(operation))
       )
     ) {
       error.value = t("service_log.invalid_package_steps");

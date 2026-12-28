@@ -99,6 +99,7 @@
 
   function load(append = false) {
     const key = filter.value;
+    if (!append) preview.value = undefined;
     if (!append && pendingPage?.controller === page && pendingPage?.filter === key) return pendingPage.result;
     const result = fetchPage(append, key);
     const controller = page;
@@ -230,6 +231,9 @@
         error.value = t("garage.ownership.write_failed");
         return;
       }
+      page?.abort();
+      pendingPage = undefined;
+      loading.value = false;
       draft.value = undefined;
       closeLinks();
       emit("changed");

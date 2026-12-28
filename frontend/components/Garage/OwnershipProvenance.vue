@@ -34,6 +34,7 @@
   const part = ref<{ id: string; name: string } | null>(null);
   const recordId = ref<string>();
   const approximate = ref("");
+  let lastDatedPrecision = "";
   const { pending, error, save } = useGarageOwnershipWrite(
     () => props.ownership.canWrite,
     () => {
@@ -52,6 +53,7 @@
     recordId.value = row?.id;
     part.value = row?.partId ? { id: row.partId, name: row.partName } : null;
     approximate.value = row?.dateFrom?.slice(0, row.precision === "year" ? 4 : 7) ?? "";
+    lastDatedPrecision = row?.precision === "unknown" ? "" : (row?.precision ?? "");
     error.value = "";
     draft.value = {
       kind: row?.kind ?? "originality",
@@ -72,11 +74,16 @@
     () => draft.value?.precision,
     (next, previous) => {
       const form = draft.value;
-      if (!form || !previous) return;
+      if (!form || !previous || !next || next === "unknown") return;
+      const before = previous === "unknown" ? lastDatedPrecision : previous;
+      const previousWasApproximate = before === "month" || before === "year";
       if (next === "month" || next === "year") {
-        const current = previous === "month" || previous === "year" ? approximate.value : form.dateFrom;
+        const current = previousWasApproximate ? approximate.value : form.dateFrom;
         approximate.value = current.slice(0, next === "year" ? 4 : 7);
+      } else if (previousWasApproximate && !form.dateFrom.startsWith(approximate.value)) {
+        form.dateFrom = "";
       }
+      lastDatedPrecision = next;
     }
   );
 

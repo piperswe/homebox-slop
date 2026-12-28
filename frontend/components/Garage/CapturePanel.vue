@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { isExternalURLAttachment } from "~/lib/attachments/media";
   import { attachmentFilename } from "~/lib/attachments/organization";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
@@ -41,27 +42,39 @@
   const pageInput = ref("");
   const consent = ref(false);
   const file = ref<File>();
+  const fileInput = ref<HTMLInputElement>();
+  const pageCount = ref(0);
   const error = ref("");
   const feedback = ref("");
   const mapping = ref<Record<string, string>>({});
   let request: AbortController | undefined;
 
   const models = computed(() => (task.value === "csv" ? [] : (options.value?.[task.value] ?? [])));
+  const mime = (value?: string) => value?.split(";", 1)[0]?.trim().toLowerCase() ?? "";
   const isCSV = (item: Pick<ItemAttachment, "title" | "mimeType" | "filename" | "legacyFilename">) =>
-    /\.csv$/i.test(attachmentFilename(item) ?? "") || item.mimeType?.includes("text/csv");
+    /\.csv$/i.test(attachmentFilename(item) ?? "") || ["text/csv", "text/plain"].includes(mime(item.mimeType));
   const isImage = (item: Pick<ItemAttachment, "title" | "mimeType" | "filename" | "legacyFilename">) =>
-    /\.(jpe?g|png)$/i.test(attachmentFilename(item) ?? "") || /^image\/(jpeg|png)$/.test(item.mimeType ?? "");
-  const documentByAttachment = computed(() => new Map(documents.value.map(doc => [doc.attachmentId, doc])));
+    /\.(jpe?g|png)$/i.test(attachmentFilename(item) ?? "") || /^image\/(jpeg|png)$/.test(mime(item.mimeType));
+  const usableDocuments = computed(() => documents.value.filter(doc => !doc.external && !isExternalURLAttachment(doc)));
+  const documentByAttachment = computed(() => new Map(usableDocuments.value.map(doc => [doc.attachmentId, doc])));
+  const source = computed(() => ({
+    attachmentId: attachmentId.value,
+    documentId: documentByAttachment.value.get(attachmentId.value)?.id,
+  }));
   const candidates = computed(() =>
     [
-      ...attachments.value,
-      ...documents.value
-        .filter(doc => !doc.external && doc.originalItemId !== props.itemId)
+      ...attachments.value.filter(
+        attachment => attachment.type !== "thumbnail" && !isExternalURLAttachment(attachment)
+      ),
+      ...usableDocuments.value
+        .filter(doc => doc.originalItemId !== props.itemId)
         .map(doc => ({ id: doc.attachmentId, title: doc.title, mimeType: doc.mimeType })),
     ].filter(item => {
       if (task.value === "csv") return isCSV(item);
       if (task.value === "odometer") return isImage(item);
-      return isImage(item) || /\.pdf$/i.test(attachmentFilename(item) ?? "") || item.mimeType === "application/pdf";
+      return (
+        isImage(item) || /\.pdf$/i.test(attachmentFilename(item) ?? "") || mime(item.mimeType) === "application/pdf"
+      );
     })
   );
   const mapFields = [
@@ -79,14 +92,18 @@
   ];
   const inputClass = "min-w-0 rounded-md border bg-background px-3 py-2 text-sm";
   const original = computed(() => {
-    if (!active.value) return "";
-    const url = new URL(
-      api.authURL(`/entities/${active.value.originalItemId || props.itemId}/attachments/${active.value.attachmentId}`),
-      window.location.origin
+    if (!active.value || !tenant.value) return "";
+    return api.garage.serviceEvidenceURL(
+      tenant.value,
+      active.value.originalItemId || props.itemId,
+      active.value.attachmentId
     );
-    url.searchParams.set("garageEvidence", "true");
-    return url.href;
   });
+
+  function clearFile() {
+    file.value = undefined;
+    if (fileInput.value) fileInput.value.value = "";
+  }
 
   function reset() {
     request?.abort();
@@ -106,7 +123,8 @@
     model.value = "";
     pageInput.value = "";
     consent.value = false;
-    file.value = undefined;
+    clearFile();
+    pageCount.value = 0;
     mapping.value = {};
     error.value = "";
     feedback.value = "";
@@ -115,7 +133,19 @@
   onScopeDispose(reset);
 
   watch(
-    [task, attachmentId, model, pageInput],
+    [task, attachmentId, () => source.value.documentId],
+    () => {
+      mapping.value = {};
+      pageCount.value = 0;
+      pageInput.value = "";
+      preview.value = undefined;
+      consent.value = false;
+    },
+    { flush: "sync" }
+  );
+
+  watch(
+    [model, pageInput],
     () => {
       preview.value = undefined;
       consent.value = false;
@@ -199,7 +229,7 @@
     attachmentId.value = "";
     model.value = "";
     pageInput.value = "";
-    file.value = undefined;
+    clearFile();
     mapping.value = {};
   }
 
@@ -219,36 +249,39 @@
       if (result.error) throw new Error(fail(result.data));
       attachments.value = result.data.attachments ?? [];
       attachmentId.value = candidates.value.find(item => item.id === result.data.attachmentId)?.id ?? "";
-      file.value = undefined;
+      clearFile();
       feedback.value = t(result.data.deduplicated ? "attachment_catalog.already_attached" : "capture.uploaded");
     });
   }
 
   function prepare() {
     void perform(async (gid, signal) => {
-      const source = {
-        attachmentId: attachmentId.value,
-        documentId: documentByAttachment.value.get(attachmentId.value)?.id,
-      };
+      const original = source.value;
       if (task.value === "csv") {
-        const result = await api.garage.captureCSV(gid, props.itemId, { ...source, mapping: mapping.value }, signal);
+        const result = await api.garage.captureCSV(gid, props.itemId, { ...original, mapping: mapping.value }, signal);
         if (signal.aborted) return;
         if (result.error) throw new Error(fail(result.data));
         showDraft(result.data);
         return;
       }
       const pages = pageInput.value.trim() ? pageInput.value.split(",").map(part => Number(part.trim())) : [];
-      if (pages.length > 6 || pages.some(n => !Number.isInteger(n) || n < 1))
+      if (
+        pages.length > 6 ||
+        new Set(pages).size !== pages.length ||
+        pages.some(n => !Number.isInteger(n) || n < 1 || (pageCount.value > 0 && n > pageCount.value))
+      ) {
         throw new Error(t("capture.invalid_pages"));
+      }
       const result = await api.garage.capturePreview(
         gid,
         props.itemId,
-        { ...source, task: task.value, model: model.value, pages },
+        { ...original, task: task.value, model: model.value, pages },
         signal
       );
       if (signal.aborted) return;
       if (result.error) throw new Error(fail(result.data));
       preview.value = result.data;
+      pageCount.value = result.data.pageCount;
     });
   }
 
@@ -381,9 +414,14 @@
           <label class="grid min-w-0 gap-1"
             >{{ t("capture.add_original") }}
             <input
+              ref="fileInput"
               type="file"
               :accept="
-                task === 'csv' ? '.csv,text/csv' : task === 'odometer' ? '.jpg,.jpeg,.png' : '.pdf,.jpg,.jpeg,.png'
+                task === 'csv'
+                  ? '.csv,text/csv,text/plain'
+                  : task === 'odometer'
+                    ? '.jpg,.jpeg,.png'
+                    : '.pdf,.jpg,.jpeg,.png'
               "
               @change="file = ($event.target as HTMLInputElement).files?.[0]"
             />
@@ -405,7 +443,15 @@
             t("capture.template")
           }}</Button>
         </div>
-        <div v-if="task === 'csv' && active?.attachmentId === attachmentId && active.headers?.length" class="space-y-2">
+        <div
+          v-if="
+            task === 'csv' &&
+            active?.attachmentId === attachmentId &&
+            (active.documentId ?? undefined) === source.documentId &&
+            active.headers?.length
+          "
+          class="space-y-2"
+        >
           <h3 class="font-semibold">{{ t("capture.mapping") }}</h3>
           <div class="grid gap-2 sm:grid-cols-2">
             <label v-for="field in mapFields" :key="field" class="grid gap-1">
@@ -431,8 +477,8 @@
           <label class="flex gap-2"><input v-model="consent" type="checkbox" />{{ t("capture.consent") }}</label>
           <Button type="button" :disabled="!consent" @click="run">{{ t("capture.extract") }}</Button>
         </div>
-        <p v-else-if="preview?.pageCount" role="status">
-          {{ t("capture.choose_pages", { count: preview.pageCount }) }}
+        <p v-else-if="pageCount" role="status">
+          {{ t("capture.choose_pages", { count: pageCount }) }}
         </p>
         <div v-if="drafts.length" class="flex flex-wrap gap-2">
           <Button

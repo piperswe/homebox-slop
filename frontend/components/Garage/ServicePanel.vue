@@ -28,6 +28,8 @@
       showHistory?: boolean;
     }>(),
     {
+      itemId: undefined,
+      maintenance: false,
       showHistory: true,
     }
   );
@@ -313,6 +315,7 @@
 
   async function openReadOnly(id: string, visit: boolean, recordItem = props.itemId) {
     close();
+    error.value = "";
     const request = editorRequest;
     const groupId = tenant.value;
     const user = session.value;

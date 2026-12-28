@@ -48,7 +48,10 @@
   const conversionSource = ref(props.expense?.conversionSource ?? "");
   const attachmentId = ref(props.expense?.attachmentId ?? "");
   const creditVisit = ref(props.expense?.creditVisitId ?? "");
-  const stockItem = ref(props.expense?.purchaseItemId ?? "");
+  const savedStock = props.expense?.purchaseItemId;
+  const stockItem = ref<{ id: string; name: string } | null>(
+    savedStock ? { id: savedStock, name: t("ownership.current_link") } : null
+  );
   const renewalTerm = ref(props.expense?.renewalTermId ?? "");
   const coverageTerm = ref(props.expense?.coverageTermId ?? "");
   const projectId = ref(props.expense?.projectId ?? "");
@@ -63,14 +66,23 @@
   const nextVisit = ref<string | null>();
   const visitsLoading = ref(false);
   const visitsError = ref(false);
-  const stockSearch = ref("");
-  const results = ref<{ id: string; name: string }[]>([]);
+  const initialLoadError = ref(false);
   const termOwnerSearch = ref("");
   const termOwners = ref<{ id: string; name: string }[]>([]);
   const currentTermOwner = ref({ id: itemId, name: "" });
   const termOwnerError = ref(false);
   let termOwnerRequest: AbortController | undefined;
+  let termSearchRequest: AbortController | undefined;
+  let initialization = 0;
   const request = new AbortController();
+  const stockSearch = useItemSearch(api, { liveScope: { tenant: groupId, signal: request.signal, current } });
+  const stockResults = computed(() =>
+    stockSearch.results.value
+      .filter(item => item.id !== itemId && !item.entityType?.isLocation)
+      .map(({ id, name }) => ({ id, name }))
+  );
+  const savedCurrency = props.expense?.currency.toLowerCase();
+  let deleteIntent: { id: string; revision: number; key: string } | undefined;
   const key = crypto.randomUUID();
   const categories = Object.values(GarageCostCategory).filter(value => value !== GarageCostCategory.CostLegacy);
   const foreign = computed(() => currency.value !== props.report.currency.toLowerCase());
@@ -81,23 +93,54 @@
     return currencyChoices.value.find(candidate => candidate.code.toLowerCase() === currency.value)?.decimals ?? -1;
   });
 
-  onMounted(async () => {
-    const [registry, item, ownership] = await Promise.all([
-      api.group.currencies(),
-      api.items.getLive(itemId, groupId),
-      api.garage.ownership(groupId, itemId, request.signal),
-    ]);
+  async function initialize() {
     if (!current() || request.signal.aborted) return;
-    if (!registry.error) currencyChoices.value = registry.data;
-    if (!item.error) attachments.value = item.data.attachments ?? [];
-    if (!ownership.error && currentTermOwner.value.id === itemId) {
-      renewals.value = ownership.data.terms;
-      warranties.value = ownership.data.warranties;
+    const attempt = ++initialization;
+    const olderOwnerRequest = termOwnerRequest;
+    const existingStock = stockItem.value;
+    const active = () => current() && !request.signal.aborted && initialization === attempt;
+    initialLoadError.value = false;
+    const [registry, item, ownership, stock] = await Promise.allSettled([
+      api.group.currencies(),
+      api.items.getLive(itemId, groupId, request.signal),
+      api.garage.ownership(groupId, itemId, request.signal),
+      savedStock && existingStock?.id === savedStock
+        ? api.items.getLive(savedStock, groupId, request.signal)
+        : undefined,
+    ]);
+    if (!active()) return;
+    if (registry.status === "fulfilled" && !registry.value.error) currencyChoices.value = registry.value.data;
+    else initialLoadError.value = true;
+    if (item.status === "fulfilled" && !item.value.error && item.value.data.id === itemId) {
+      attachments.value = item.value.data.attachments ?? [];
+    } else initialLoadError.value = true;
+    if (currentTermOwner.value.id === itemId && termOwnerRequest === olderOwnerRequest) {
+      if (
+        ownership.status === "fulfilled" &&
+        !ownership.value.error &&
+        ownership.value.data.groupId === groupId &&
+        ownership.value.data.itemId === itemId
+      ) {
+        renewals.value = ownership.value.data.terms;
+        warranties.value = ownership.value.data.warranties;
+      } else initialLoadError.value = true;
     }
-  });
+    if (
+      stock.status === "fulfilled" &&
+      stock.value &&
+      !stock.value.error &&
+      stock.value.data.id === savedStock &&
+      stockItem.value === existingStock
+    ) {
+      stockItem.value = { id: stock.value.data.id, name: stock.value.data.name };
+    }
+  }
+
+  onMounted(initialize);
   onBeforeUnmount(() => {
     request.abort();
     termOwnerRequest?.abort();
+    termSearchRequest?.abort();
   });
 
   async function loadVisits() {
@@ -140,37 +183,46 @@
   );
 
   async function findTermOwners() {
+    termSearchRequest?.abort();
+    const lookup = new AbortController();
+    termSearchRequest = lookup;
     const query = termOwnerSearch.value;
-    const result = await api.items.getAll({ q: query, pageSize: 25, live: 1 }, groupId);
-    if (!current() || request.signal.aborted || termOwnerSearch.value !== query) return;
-    termOwnerError.value = result.error;
-    termOwners.value = result.error
-      ? []
-      : result.data.items.filter(item => item.id !== itemId).map(item => ({ id: item.id, name: item.name }));
-  }
-
-  async function chooseTermOwner(owner: { id: string; name: string }) {
-    termOwnerRequest?.abort();
-    const select = new AbortController();
-    termOwnerRequest = select;
-    const result = await api.garage.ownership(groupId, owner.id, select.signal);
-    if (!current() || select.signal.aborted) return;
-    termOwnerError.value = result.error;
-    if (!result.error) {
-      currentTermOwner.value = owner;
-      termOwners.value = [];
-      renewals.value = result.data.terms;
-      warranties.value = result.data.warranties;
+    const active = () =>
+      current() && !request.signal.aborted && termSearchRequest === lookup && termOwnerSearch.value === query;
+    termOwnerError.value = false;
+    try {
+      const result = await api.items.getAll({ q: query, pageSize: 25, live: 1 }, groupId, lookup.signal);
+      if (!active()) return;
+      termOwnerError.value = result.error;
+      termOwners.value = result.error
+        ? []
+        : result.data.items.filter(item => item.id !== itemId).map(item => ({ id: item.id, name: item.name }));
+    } catch {
+      if (active()) termOwnerError.value = true;
     }
   }
 
-  async function findStock() {
-    const result = await api.items.getAll({ q: stockSearch.value, pageSize: 30, live: 1 }, groupId);
-    if (!current() || request.signal.aborted || result.error) return false;
-    results.value = result.data.items
-      .filter(item => item.id !== itemId)
-      .map(item => ({ id: item.id, name: item.name }));
-    return true;
+  async function chooseTermOwner(owner: { id: string; name: string }) {
+    termSearchRequest?.abort();
+    termSearchRequest = undefined;
+    termOwnerRequest?.abort();
+    const select = new AbortController();
+    termOwnerRequest = select;
+    const active = () => current() && !request.signal.aborted && termOwnerRequest === select && !select.signal.aborted;
+    termOwnerError.value = false;
+    try {
+      const result = await api.garage.ownership(groupId, owner.id, select.signal);
+      if (!active()) return;
+      termOwnerError.value = result.error || result.data.groupId !== groupId || result.data.itemId !== owner.id;
+      if (!result.error && !termOwnerError.value) {
+        currentTermOwner.value = owner;
+        termOwners.value = [];
+        renewals.value = result.data.terms;
+        warranties.value = result.data.warranties;
+      }
+    } catch {
+      if (active()) termOwnerError.value = true;
+    }
   }
 
   async function save() {
@@ -201,7 +253,7 @@
           conversionSource: convertedMinor == null ? "" : conversionSource.value,
           attachmentId: attachmentId.value || null,
           creditVisitId: kind.value === "credit" ? creditVisit.value || null : null,
-          purchaseItemId: kind.value === "expense" ? stockItem.value || null : null,
+          purchaseItemId: kind.value === "expense" ? (stockItem.value?.id ?? null) : null,
           renewalTermId: category.value === GarageCostCategory.CostRegistration ? renewalTerm.value || null : null,
           coverageTermId: coverageTerm.value || null,
           projectId: projectId.value || null,
@@ -224,24 +276,31 @@
   }
 
   async function remove() {
-    if (!props.expense || !current() || saving.value) return;
+    const target = props.expense;
+    if (!target || !current() || saving.value) return;
+    const { id, revision } = target;
+    const active = () =>
+      current() && !request.signal.aborted && props.expense?.id === id && props.expense.revision === revision;
     const { isCanceled } = await confirm.open(t("ownership.delete_expense"));
-    if (isCanceled || !current() || request.signal.aborted) return;
+    if (isCanceled || !active() || saving.value) return;
+    if (deleteIntent?.id !== id || deleteIntent.revision !== revision) {
+      deleteIntent = { id, revision, key: crypto.randomUUID() };
+    }
     saving.value = true;
+    error.value = "";
     try {
       const result = await api.garage.deleteExpense(
         groupId,
         itemId,
-        props.expense.id,
-        {
-          expectedRevision: props.expense.revision,
-          requestKey: crypto.randomUUID(),
-        },
+        id,
+        { expectedRevision: revision, requestKey: deleteIntent.key },
         request.signal
       );
-      if (!current() || request.signal.aborted) return;
-      if (result.error) error.value = t("ownership.reload");
+      if (!active()) return;
+      if (result.error) error.value = result.status === 409 ? t("ownership.reload") : t("ownership.save_error");
       else emit("saved");
+    } catch {
+      if (active()) error.value = t("ownership.save_error");
     } finally {
       saving.value = false;
     }
@@ -253,6 +312,10 @@
     <h3 class="font-semibold">
       {{ t(expense ? "ownership.edit_expense" : "ownership.add_expense") }}
     </h3>
+    <p v-if="initialLoadError" role="alert" class="text-sm text-destructive">
+      {{ t("ownership.load_error") }}
+      <Button type="button" variant="ghost" size="sm" @click="initialize">{{ t("components.overview.retry") }}</Button>
+    </p>
     <fieldset :disabled="saving" class="grid gap-3 sm:grid-cols-2">
       <label class="grid gap-1 text-sm"
         >{{ t("ownership.expense_kind") }}
@@ -286,10 +349,14 @@
             {{ report.currency.toUpperCase() }}
           </option>
           <option
-            v-if="expense && foreign && !currencyChoices.some(item => item.code.toLowerCase() === currency)"
-            :value="currency"
+            v-if="
+              savedCurrency &&
+              savedCurrency !== report.currency.toLowerCase() &&
+              !currencyChoices.some(item => item.code.toLowerCase() === savedCurrency)
+            "
+            :value="savedCurrency"
           >
-            {{ currency.toUpperCase() }}
+            {{ savedCurrency.toUpperCase() }}
           </option>
           <option
             v-for="choice in currencyChoices.filter(item => item.code.toLowerCase() !== report.currency.toLowerCase())"
@@ -419,14 +486,15 @@
         </div>
         <ItemSelector
           v-else
-          v-model:search="stockSearch"
-          :model-value="stockItem"
+          v-model:search="stockSearch.query.value"
+          v-model="stockItem"
           :label="t('ownership.stock_purchase')"
-          :items="results"
+          :items="stockResults"
           item-text="name"
           item-value="id"
-          :trigger-search="findStock"
-          @update:model-value="stockItem = String($event ?? '')"
+          :is-loading="stockSearch.isLoading.value"
+          :search-outcome="stockSearch.searchOutcome.value"
+          :trigger-search="stockSearch.triggerSearch"
         />
       </details>
     </fieldset>

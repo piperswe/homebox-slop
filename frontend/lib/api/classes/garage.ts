@@ -1317,7 +1317,14 @@ export class GarageAPI extends BaseAPI {
         });
   }
 
-  serviceAnswerSuggestion(tenant: string, itemId: string, operation: string, revision: number, roleId?: string) {
+  serviceAnswerSuggestion(
+    tenant: string,
+    itemId: string,
+    operation: string,
+    revision: number,
+    roleId?: string,
+    signal?: AbortSignal
+  ) {
     return this.http.get<ServiceAnswerSuggestion>({
       url: route(`/entities/${itemId}/service-operations/answers`, {
         operation,
@@ -1325,6 +1332,7 @@ export class GarageAPI extends BaseAPI {
         ...(roleId ? { roleId } : {}),
       }),
       headers: { "X-Tenant": tenant },
+      signal,
     });
   }
 

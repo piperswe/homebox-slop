@@ -11,7 +11,7 @@
     selected: string;
     canWrite: boolean;
   }>();
-  const emit = defineEmits<{ changed: [] }>();
+  const emit = defineEmits<{ changed: []; editing: [active: boolean] }>();
   const api = useUserApi();
   const { tenant, session, readOnly } = useGarageContext();
   const { t, locale } = useI18n();
@@ -37,7 +37,14 @@
     busy.value = false;
   }
 
-  watch(draft, cancelSave, { flush: "sync" });
+  watch(
+    draft,
+    value => {
+      cancelSave();
+      emit("editing", !!value);
+    },
+    { flush: "sync" }
+  );
 
   function current(group: string, user: string, item: string) {
     return group === tenant.value && user === session.value && item === props.itemId && !readOnly.value;

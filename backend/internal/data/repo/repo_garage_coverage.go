@@ -300,6 +300,15 @@ func coverageSuccessorEffective(successor *ent.GarageCoverageTerm, today string)
 	return successor != nil && (successor.StartsOn == "" || successor.StartsOn <= today)
 }
 
+func normalizeCoverageFlags(fields *GarageCoverageFields) {
+	if strings.TrimSpace(fields.UsageLimit) == "" {
+		fields.UsageInclusive = false
+	}
+	if fields.Lifetime {
+		fields.Remind = false
+	}
+}
+
 func (r *GarageRepository) SaveGarageCoverage(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, in GarageCoverageUpdate, now time.Time) (uuid.UUID, error) {
 	item, err := checkedOwnershipItem(ctx, tx.Client(), gid, itemID)
 	if err != nil {
@@ -309,6 +318,9 @@ func (r *GarageRepository) SaveGarageCoverage(ctx context.Context, tx *ent.Tx, g
 	isLinked, err := prepareCoverageEdit(ctx, tx, gid, item, id, &in, now)
 	if err != nil {
 		return uuid.Nil, err
+	}
+	if !isLinked {
+		normalizeCoverageFlags(&in.GarageCoverageFields)
 	}
 	dimension, err := validateGarageCoverage(in.GarageCoverageFields, isLinked)
 	if err != nil {

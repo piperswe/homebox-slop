@@ -33,6 +33,7 @@
     physicalHost?: WheelItemView | null;
     externalSource?: boolean;
     movingKind?: string;
+    originalSlot?: { hostId: string; position: string };
   }>();
   const emit = defineEmits<{ saved: []; cancel: [] }>();
   const { t, locale } = useI18n();
@@ -65,8 +66,33 @@
   const transfer = computed(() => props.initial?.find(change => change.kind === Change.TransferPart && !change.hostId));
   const conditional = computed(() => !props.initial || !!transfer.value);
   const destination = computed(() => (transfer.value ? picked.value?.id : props.hostId));
-  const destinationPositions = ref<string[]>([]);
-  const room = computed(() => props.positions.find(row => row.position === position.value));
+  const destinationRows = shallowRef<WheelPositionView[]>([]);
+  const destinationProfile = shallowRef<WheelItemView | null>();
+  const destinationPositions = computed(() => {
+    if (!destination.value || destinationProfile.value === undefined) return [];
+    if (destinationProfile.value && destinationProfile.value.kind !== "tire_set") {
+      const slot = targetSlot(
+        props.movingKind,
+        destination.value,
+        destinationProfile.value,
+        "mounted",
+        destinationRows.value
+      );
+      return slot && !isOriginalSlot(slot) ? ["mounted"] : [];
+    }
+    return destinationRows.value
+      .map(row => row.position)
+      .filter(position => {
+        const slot = targetSlot(
+          props.movingKind,
+          destination.value!,
+          destinationProfile.value,
+          position,
+          destinationRows.value
+        );
+        return slot && !isOriginalSlot(slot);
+      });
+  });
 
   let mounted = true;
   let selectionRequest = 0;
@@ -89,9 +115,8 @@
     try {
       const result = await api.items.getAll({ q: text, pageSize: 25, isLocation: false, live: 1 }, props.tenant);
       if (active && stillCurrent(user) && !result.error) {
-        candidates.value = result.data.items.filter(
-          row => row.quantity === 1 && !row.archived && row.id !== props.hostId
-        );
+        const excluded = transfer.value?.partId ?? props.hostId;
+        candidates.value = result.data.items.filter(row => row.quantity === 1 && !row.archived && row.id !== excluded);
       }
     } catch {
       if (active && stillCurrent(user)) error.value = t("garage_wheels.load_error");
@@ -110,7 +135,10 @@
     loading.value = true;
     try {
       if (transfer.value) {
-        destinationPositions.value = [];
+        destinationRows.value = [];
+        destinationProfile.value = undefined;
+        destinationReadings.value = [];
+        position.value = "";
         const [result, target] = await Promise.all([
           api.garage.tireSets(props.tenant, item.id),
           api.garage.wheelItem(props.tenant, item.id),
@@ -120,11 +148,9 @@
           error.value = t("garage_wheels.load_error");
           return;
         }
-        destinationPositions.value = result.data.positions.map(row => row.position);
-        if (target.data && ["wheel", "tire"].includes(target.data.kind)) destinationPositions.value = ["mounted"];
-        if (props.movingKind === "tire_set") destinationPositions.value = [];
+        destinationRows.value = result.data.positions;
+        destinationProfile.value = target.data;
         position.value = destinationPositions.value[0] ?? "";
-        destinationReadings.value = [];
       } else {
         const result = await api.garage.wheelItem(props.tenant, item.id);
         if (!current()) return;
@@ -208,46 +234,63 @@
     { immediate: true, flush: "sync" }
   );
 
-  const fittingPosition = computed(() => {
-    if (props.physicalHost && props.physicalHost.kind !== "tire_set") return "mounted";
-    if (!profile.value || profile.value.kind === "tire_set") return "";
-    if (
-      profile.value.kind === "inner_tube" ||
-      (profile.value.kind === "tire" && room.value?.mounted.some(item => item.kind === "wheel"))
-    )
-      return "mounted";
-    return position.value;
-  });
+  function isOriginalSlot(slot: { hostId: string; position: string }) {
+    return slot.hostId === props.originalSlot?.hostId && slot.position === props.originalSlot.position;
+  }
 
-  const fittingHost = computed(() => {
+  function targetSlot(
+    kind: string | undefined,
+    hostId: string,
+    host: WheelItemView | null | undefined,
+    position: string,
+    rows: WheelPositionView[]
+  ) {
+    if (kind === "tire_set") return host ? undefined : { hostId, position: "" };
     if (
-      profile.value?.kind === "tire_set" ||
-      props.physicalHost?.kind === "wheel" ||
-      props.physicalHost?.kind === "tire"
-    )
-      return props.hostId;
-    const wheel = room.value?.mounted.find(item => item.kind === "wheel");
-    const tire = room.value?.mounted.find(item => item.kind === "tire");
-    if (profile.value?.kind === "inner_tube") return tire?.partId ?? wheel?.partId;
-    if (profile.value?.kind === "tire" && wheel) return wheel.partId;
-    return room.value?.setId ?? props.hostId;
-  });
+      (host?.kind === "wheel" && (kind === "tire" || kind === "inner_tube")) ||
+      (host?.kind === "tire" && kind === "inner_tube")
+    ) {
+      return { hostId, position: "mounted" };
+    }
+    if (host && host.kind !== "tire_set") return;
+    const corner = rows.find(row => row.position === position);
+    if (!corner) return;
+    const wheel = corner.mounted.find(item => item.kind === "wheel");
+    const tire = corner.mounted.find(item => item.kind === "tire");
+    if (kind === "inner_tube") {
+      const assembly = tire ?? wheel;
+      return assembly && { hostId: assembly.partId, position: "mounted" };
+    }
+    if (kind === "tire" && wheel) return { hostId: wheel.partId, position: "mounted" };
+    if (kind === "tire" || kind === "wheel") return { hostId: corner.setId ?? hostId, position };
+  }
 
   function payload(): WheelFitmentInput | undefined {
     let changes: WheelFitmentChange[];
     if (props.initial) {
-      if (transfer.value && !picked.value) return;
-      changes = props.initial.map(change =>
-        change === transfer.value ? { ...change, hostId: destination.value, position: position.value } : { ...change }
-      );
+      if (transfer.value) {
+        if (!destination.value || destinationProfile.value === undefined) return;
+        const slot = targetSlot(
+          props.movingKind,
+          destination.value,
+          destinationProfile.value,
+          position.value,
+          destinationRows.value
+        );
+        if (!slot || slot.hostId === transfer.value.partId || isOriginalSlot(slot)) return;
+        changes = props.initial.map(change => (change === transfer.value ? { ...change, ...slot } : { ...change }));
+      } else {
+        changes = props.initial.map(change => ({ ...change }));
+      }
     } else {
-      if (!profile.value || !fittingHost.value) return;
+      if (!profile.value) return;
+      const slot = targetSlot(profile.value.kind, props.hostId, props.physicalHost, position.value, props.positions);
+      if (!slot || slot.hostId === profile.value.itemId) return;
       changes = [
         {
           kind: Change.FitPart,
           partId: profile.value.itemId,
-          hostId: fittingHost.value,
-          position: fittingPosition.value,
+          ...slot,
           observed: observe.value,
           expectedRevision: 0,
           at: { ...at.value },
@@ -452,7 +495,7 @@
           :label="t('garage_wheels.link_readings')"
         />
         <FitmentReadings
-          v-if="transfer && destination"
+          v-if="transfer && destination && destinationProfile !== undefined"
           v-model="destinationReadings"
           :tenant="tenant"
           :host-id="destination"
