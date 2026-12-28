@@ -251,6 +251,30 @@ func TestGarageCaptureDatabaseParity(t *testing.T) {
 	}
 }
 
+func TestPrepareCaptureCSVRejectsNonGarageItem(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			ctx, single := usageFixture(t, f)
+			multiple, err := f.repos.Entities.Create(ctx, ctx.GID, repo.EntityCreate{Name: "Multiple items", Quantity: 2})
+			require.NoError(t, err)
+			location, err := f.repos.Entities.CreateContainer(ctx, ctx.GID, repo.EntityCreate{Name: "Workshop"})
+			require.NoError(t, err)
+			const csv = "kind,date,title\nhistory,2025-01-02,Documented work\n"
+			for _, item := range []repo.EntityOut{multiple, location} {
+				id := captureAttachmentFixture(t, f, ctx, item, "fixture-history.csv", []byte(csv))
+				_, err := f.svc.Garage.PrepareCaptureCSV(ctx, item.ID, CaptureCSVInput{AttachmentID: id}, usageTestNow)
+				require.ErrorIs(t, err, repo.ErrGarageIdentity)
+			}
+			require.Zero(t, f.client.CaptureDraft.Query().CountX(ctx))
+			id := captureAttachmentFixture(t, f, ctx, single, "fixture-history.csv", []byte(csv))
+			draft, err := f.svc.Garage.PrepareCaptureCSV(ctx, single.ID, CaptureCSVInput{AttachmentID: id}, usageTestNow)
+			require.NoError(t, err)
+			require.Len(t, draft.CSVRows, 1)
+		})
+	}
+}
+
 func checkCaptureMigration(t *testing.T, dialect string, f garageFixture, ctx Context) {
 	t.Helper()
 	db := f.client.Sql()

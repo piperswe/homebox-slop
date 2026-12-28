@@ -7,6 +7,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/notifier"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/user"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usergroup"
 )
 
 type NotifierRepository struct {
@@ -80,7 +82,8 @@ func (r *NotifierRepository) GetByGroup(ctx context.Context, groupID uuid.UUID) 
 
 func (r *NotifierRepository) GetActiveByGroup(ctx context.Context, groupID uuid.UUID) ([]NotifierOut, error) {
 	notifier, err := r.db.Notifier.Query().
-		Where(notifier.GroupID(groupID), notifier.IsActive(true)).
+		Where(notifier.GroupID(groupID), notifier.IsActive(true),
+			notifier.HasUserWith(user.HasUserGroupsWith(usergroup.GroupID(groupID)))).
 		Order(ent.Asc(notifier.FieldName)).
 		All(ctx)
 
@@ -124,6 +127,13 @@ func (r *NotifierRepository) Update(ctx context.Context, userID uuid.UUID, id uu
 	owned, err := tx.Notifier.Query().Where(notifier.ID(id), notifier.UserID(userID)).Only(ctx)
 	if err != nil {
 		return NotifierOut{}, err
+	}
+	member, err := tx.UserGroup.Query().Where(usergroup.UserID(userID), usergroup.GroupID(owned.GroupID)).Exist(ctx)
+	if err != nil {
+		return NotifierOut{}, err
+	}
+	if !member {
+		return NotifierOut{}, &ent.NotFoundError{}
 	}
 
 	q := tx.Notifier.

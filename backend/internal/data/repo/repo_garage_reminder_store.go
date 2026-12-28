@@ -92,11 +92,14 @@ func (s GarageReminderStore) Claim(ctx context.Context, scope reminders.Scope, s
 	return dispatch, nil
 }
 
-// CanSend rechecks the current collection and item after claiming, before a
-// queued dispatch is handed to the notifier.
+// CanSend rechecks the destination, collection and item before delivery.
 func (s GarageReminderStore) CanSend(ctx context.Context, scope reminders.Scope) (bool, error) {
 	if s.emergencyStop {
 		return false, nil
+	}
+	destination, err := currentReminderDestination(ctx, s.db, scope)
+	if err != nil || destination == nil {
+		return false, err
 	}
 	return s.db.Entity.Query().Where(entity.ID(scope.ItemID), entity.HasGroupWith(
 		group.ID(scope.GroupID), group.GarageEnabled(true), group.GarageEffectsPaused(false)),

@@ -423,6 +423,49 @@ func garageOwnershipFixture(t *testing.T, f garageFixture) (Context, repo.Entity
 	return ctx, item
 }
 
+func TestOwnershipWritesRejectPreInventoryDates(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			sc, item := garageOwnershipFixture(t, f)
+			g := f.svc.Garage
+			before, err := f.client.Entity.Get(sc, item.ID)
+			require.NoError(t, err)
+			const invalidDate = "0050-01-01"
+			const earliestDate = "0100-01-01"
+			for _, sale := range []bool{false, true} {
+				_, err := g.SaveOwnershipTransaction(sc, item.ID, repo.OwnershipTransactionInput{Date: invalidDate, ReviewSale: sale,
+					AmountMinor: new(int64(100)), ExpectedUpdatedAt: before.UpdatedAt, RequestKey: "invalid-transaction-date"}, sale, usageTestNow)
+				require.ErrorIs(t, err, garage.ErrOwnershipCost)
+			}
+			input := repo.OwnershipValuationInput{Date: invalidDate, AmountMinor: 100, Source: "Inventory record",
+				ServiceCommand: repo.ServiceCommand{RequestKey: "invalid-valuation-date"}}
+			_, err = g.OwnershipValuationSave(sc, item.ID, uuid.Nil, input, usageTestNow)
+			require.ErrorIs(t, err, garage.ErrOwnershipCost)
+			after, err := f.client.Entity.Get(sc, item.ID)
+			require.NoError(t, err)
+			require.Equal(t, before.UpdatedAt, after.UpdatedAt)
+			require.Equal(t, before.PurchaseDate, after.PurchaseDate)
+			require.InDelta(t, before.PurchasePrice, after.PurchasePrice, 0)
+			require.Equal(t, before.SoldDate, after.SoldDate)
+			require.InDelta(t, before.SoldPrice, after.SoldPrice, 0)
+			require.Equal(t, before.EstimatedMarketValue, after.EstimatedMarketValue)
+			require.Zero(t, f.client.GarageValuationPoint.Query().CountX(sc))
+
+			input.Date, input.RequestKey = earliestDate, "earliest-valuation"
+			_, err = g.OwnershipValuationSave(sc, item.ID, uuid.Nil, input, usageTestNow)
+			require.NoError(t, err)
+			for _, sale := range []bool{false, true} {
+				current, err := f.client.Entity.Get(sc, item.ID)
+				require.NoError(t, err)
+				_, err = g.SaveOwnershipTransaction(sc, item.ID, repo.OwnershipTransactionInput{Date: earliestDate, ReviewSale: sale,
+					AmountMinor: new(int64(100)), ExpectedUpdatedAt: current.UpdatedAt, RequestKey: "earliest-transaction-date"}, sale, usageTestNow)
+				require.NoError(t, err)
+			}
+		})
+	}
+}
+
 func checkOwnershipLifecycle(t *testing.T, f garageFixture, ctx Context, item repo.EntityOut) {
 	t.Helper()
 	g := f.svc.Garage

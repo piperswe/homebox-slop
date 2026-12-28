@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -12,7 +13,49 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
+
+func TestMaintenanceRequestValidationPreservesEntry(t *testing.T) {
+	f := newConnectorFixture(t)
+	ctx := t.Context()
+	entry, err := f.owner.a.repos.MaintEntry.Create(ctx, f.owner.gid, f.item, repo.MaintenanceEntryCreate{
+		Name: "Original maintenance", ScheduledDate: types.DateFromString(testDate),
+	})
+	require.NoError(t, err)
+	for _, endpoint := range []struct{ method, path string }{
+		{http.MethodPost, f.path + "/maintenance"},
+		{http.MethodPut, "/api/v1/maintenance/" + entry.ID.String()},
+	} {
+		for _, tc := range []struct {
+			name, description, date string
+			status                  int
+		}{
+			{"Entry", "", "", http.StatusBadRequest},
+			{"", "", testDate, http.StatusUnprocessableEntity},
+			{strings.Repeat("é", 128), "", testDate, http.StatusUnprocessableEntity},
+			{"Entry", strings.Repeat("x", 2501), testDate, http.StatusUnprocessableEntity},
+		} {
+			body := map[string]string{"name": tc.name, keyDescription: tc.description}
+			if tc.date != "" {
+				body["scheduledDate"] = tc.date
+			}
+			data, err := json.Marshal(body)
+			require.NoError(t, err)
+			req := httptest.NewRequest(endpoint.method, endpoint.path, bytes.NewReader(data))
+			req.Header.Set("Authorization", "Bearer "+f.owner.token)
+			req.Header.Set("Content-Type", "application/json")
+			rec := httptest.NewRecorder()
+			f.owner.r.ServeHTTP(rec, req)
+			require.Equal(t, tc.status, rec.Code, rec.Body.String())
+		}
+	}
+	unchanged, err := f.owner.a.db.MaintenanceEntry.Get(ctx, entry.ID)
+	require.NoError(t, err)
+	require.Equal(t, entry.Name, unchanged.Name)
+	require.Equal(t, entry.Description, unchanged.Description)
+	require.True(t, entry.ScheduledDate.Time().Equal(unchanged.ScheduledDate))
+}
 
 func TestInventoryRequestValidation(t *testing.T) {
 	f := newConnectorFixture(t)
