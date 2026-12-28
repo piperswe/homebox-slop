@@ -30,6 +30,9 @@ func TestSlowSubscriberDoesNotBlockPublishOrDropInvalidations(t *testing.T) {
 	bus.Subscribe(EventTagMutation, func(data any) {
 		received <- eventData{event: EventTagMutation, data: data.(GroupMutationEvent)}
 	})
+	bus.Subscribe(EventAttachmentMutation, func(data any) {
+		received <- eventData{event: EventAttachmentMutation, data: data.(GroupMutationEvent)}
+	})
 	done := make(chan error, 1)
 	go func() { done <- bus.Run(ctx) }()
 	bus.Publish(EventEntityMutation, first)
@@ -51,6 +54,7 @@ func TestSlowSubscriberDoesNotBlockPublishOrDropInvalidations(t *testing.T) {
 			bus.Publish(EventEntityMutation, first)
 			bus.Publish(EventEntityMutation, second)
 			bus.Publish(EventTagMutation, first)
+			bus.Publish(EventAttachmentMutation, second)
 		}
 		close(published)
 	}()
@@ -65,6 +69,7 @@ func TestSlowSubscriberDoesNotBlockPublishOrDropInvalidations(t *testing.T) {
 	assert.Equal(t, eventData{event: EventEntityMutation, data: first}, get())
 	assert.Equal(t, eventData{event: EventEntityMutation, data: second}, get())
 	assert.Equal(t, eventData{event: EventTagMutation, data: first}, get())
+	assert.Equal(t, eventData{event: EventAttachmentMutation, data: second}, get())
 	cancel()
 	require.NoError(t, <-done)
 	// Publishing after shutdown cannot fill a stale bus queue.

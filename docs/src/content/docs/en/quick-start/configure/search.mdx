@@ -451,13 +451,23 @@ rich-text vectors. It changes retrieval and ranking, not inventory records.
   raw query strings) are cached in the database per collection, entity,
   attachment, content path, model/crop configuration and sanitized identity hash.
   Attachments/entities/group deletion cascade to cached rows; stale versions
-  are bounded to 4,096 entries per collection. Cold/missing entries are filled
-  by a bounded background pass, using existing provider privacy controls. A
-  foreground search uses a complete eligible visual index or falls back to
-  deterministic text retrieval; it does not rank a UUID-ordered partial prefix.
-  A degraded/oversized index is logged without query content. Full coverage
-  may require multiple warm-up passes, and results can improve once the visual
-  index becomes ready. This is a cache, not a guarantee of immediate indexing.
+  are bounded to 4,096 entries per collection. Grounded photo embeddings for
+  active non-location items are processed continuously in the background
+  (after startup storage migrations and the initial text indexing attempt),
+  on item, tag, attachment, and thumbnail mutations (debounced so uploads
+  usually wait for thumbnail generation), and with automatic retry backoff
+  after transient or rate-limit failures. Renaming tags or locations changes
+  the identity text and triggers background photo re-embedding automatically,
+  which can incur provider inference cost even without searches. The legacy
+  in-memory image cache still warms on search only. A foreground search uses
+  a complete eligible visual index or falls back to deterministic text
+  retrieval (and may still trigger a filter-scoped background warm-up for
+  archived items, locations with photos, or subsets of oversized collections);
+  it does not rank a UUID-ordered partial prefix. Oversized collections are
+  logged once and skipped until modified. Separate worker retry timers isolate
+  transient failures between text and photo indexing, though shared-account
+  daily quotas still affect every stage using that account. This is a cache,
+  not a guarantee of immediate indexing.
 - **Confidence:** the local second stage uses continuous similarities and
   identifiable textual evidence instead of blindly accepting all RRF ranks;
   weak single-modality candidates without supporting evidence can be discarded.
@@ -601,13 +611,17 @@ hosts or for inference servers that handle one request at a time.
 
 Workers AI has a shared daily free Neuron allocation. Usage above it on a paid
 plan may incur cost. Free-quota error 3036 pauses inference for the affected
-account until the next UTC day. Foreground native clients retain their one-minute
-cooldown after an ordinary 429. Searches retain local and text fallback when a
-remote stage is unavailable. Grounded photo work interrupted by a detector
-rate limit remains pending. Subsequent searches resume index
-warm-up after the quota resets. Changing encoder or detector invalidates the
-relevant photo cache, while successful entries survive restart. The progress
-page shows completed and pending entries. See [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/).
+account until the next UTC day. Because the daily quota is shared per account,
+the photo worker waits for the initial text indexing attempt to finish before
+starting background photo work, though if that first attempt fails a photo
+backlog can still consume the remaining quota. Foreground native clients retain
+their one-minute cooldown after an ordinary 429. Searches retain local and text
+fallback when a remote stage is unavailable. Grounded photo work interrupted
+by a rate limit or quota exhaustion remains pending and resumes automatically
+in the background after the backoff or quota reset. Changing encoder or
+detector invalidates the relevant photo cache, while successful entries
+survive restart. The progress page shows completed and pending entries. See
+[Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/).
 
 For model-enabled local deployment, `backend/tools/search_grounding_adapter.py`
 is a reference adapter using an already-downloaded

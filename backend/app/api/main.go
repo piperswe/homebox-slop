@@ -206,6 +206,9 @@ func run(cfg *config.Config) error {
 	var captureLimits *embed.InferenceLimits
 	if embedding, ok := searchEngine.(*search.EmbeddingEngine); ok {
 		captureLimits = embedding.InferenceLimits()
+		// Start continuous grounded photo indexing only after startup storage
+		// migrations (e.g. Windows legacy path rename) have completed.
+		embedding.StartPhotoWorker()
 	}
 	app.services = services.New(
 		app.repos,
