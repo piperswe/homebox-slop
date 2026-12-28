@@ -1,0 +1,27 @@
+backend/internal/core/garage/service_interval_usage.go
+  s_63cfe4bc05be83::t_b28846d986a21b 6,93-129
+backend/internal/core/services/service_schedules_test.go
+  s_63cfe4bc05be83::t_b811949810b82f 793-832
+backend/internal/data/repo/repo_catalog_adoption.go
+  s_63cfe4bc05be83::t_d5f05e14ac99ce 260
+backend/internal/data/repo/repo_schedule_evidence.go
+  s_63cfe4bc05be83::t_9870f7c4f4d601 183,197-200
+backend/internal/data/repo/repo_schedule_status.go
+  s_63cfe4bc05be83::t_479fdc0c8ae796 478
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aa134d539f125542a4371467f49b88266f70f499",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
