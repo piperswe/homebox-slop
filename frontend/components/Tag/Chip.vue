@@ -1,5 +1,6 @@
 <script setup lang="ts">
-  import type { TagOut, TagSummary } from "~~/lib/api/types/data-contracts";
+  import { NuxtLink } from "#components";
+  import type { TagSummary } from "~~/lib/api/types/data-contracts";
   import MdiArrowUp from "~icons/mdi/arrow-up";
   import { getContrastTextColor } from "~/lib/utils";
   import { getIconComponent } from "~/lib/icons";
@@ -7,7 +8,7 @@
   export type sizes = "sm" | "md" | "lg" | "xl";
   const props = defineProps({
     tag: {
-      type: Object as () => TagOut | TagSummary,
+      type: Object as () => Pick<TagSummary, "id" | "name" | "icon" | "color">,
       required: true,
     },
     size: {
@@ -19,6 +20,10 @@
       default: false,
     },
     ancestors: {
+      type: Boolean,
+      default: false,
+    },
+    filter: {
       type: Boolean,
       default: false,
     },
@@ -44,8 +49,10 @@
 </script>
 
 <template>
-  <NuxtLink
-    class="group/tag-chip flex gap-2 rounded-full border shadow transition duration-300"
+  <component
+    :is="filter ? 'button' : NuxtLink"
+    v-bind="filter ? { type: 'button' } : { to: `/tag/${tag.id}` }"
+    class="group/tag-chip inline-flex min-w-0 max-w-full items-center gap-1 whitespace-nowrap rounded-full border shadow transition duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     :class="{
       'p-4 py-1 text-base': size === 'lg',
       'p-3 py-1 text-sm': size !== 'sm' && size !== 'lg',
@@ -57,20 +64,19 @@
       'hover:bg-[linear-gradient(var(--chip-hover-overlay),var(--chip-hover-overlay))]': tag.color,
     }"
     :style="customColorStyle"
-    :to="`/tag/${tag.id}`"
   >
     <template v-if="!hideIcon">
-      <div class="relative">
+      <span class="relative shrink-0" aria-hidden="true">
         <component :is="chipIcon" class="invisible" /><!-- hack to ensure the size is correct -->
 
-        <div
+        <span
           class="absolute inset-0 flex items-center justify-center transition-transform duration-300 group-hover/tag-chip:rotate-90"
         >
           <component :is="chipIcon" class="group-hover/tag-chip:hidden" />
           <MdiArrowUp class="hidden group-hover/tag-chip:block" />
-        </div>
-      </div>
+        </span>
+      </span>
     </template>
-    {{ tag.name }}
-  </NuxtLink>
+    <span class="min-w-0 truncate">{{ tag.name }}</span>
+  </component>
 </template>

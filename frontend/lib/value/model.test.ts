@@ -11,7 +11,27 @@ import {
   summarize,
   toCsv,
   treeOptions,
+  valueParent,
 } from "./model";
+
+test("moves up only when the value hierarchy can reach a root", () => {
+  const nodes = new Map(
+    Object.entries({
+      root: {},
+      child: { parentId: "root" },
+      self: { parentId: "self" },
+      a: { parentId: "b" },
+      b: { parentId: "a" },
+      belowCycle: { parentId: "a" },
+      orphan: { parentId: "deleted" },
+      belowOrphan: { parentId: "orphan" },
+    })
+  );
+  expect(valueParent(nodes, "child")).toBe("root");
+  for (const id of ["root", "self", "a", "b", "belowCycle", "orphan", "belowOrphan", "deleted"]) {
+    expect(valueParent(nodes, id)).toBe("");
+  }
+});
 
 const tag = (id: string, name: string, parentId?: string, isVehicle = false) => ({
   id,

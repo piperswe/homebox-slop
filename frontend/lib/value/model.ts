@@ -50,6 +50,13 @@ function chain(map: Map<string, { parentId?: string | null }>, id: string | null
   return [...seen];
 }
 
+export function valueParent(map: Map<string, { parentId?: string | null }> | undefined, id: string): string {
+  if (!map) return "";
+  const ancestors = chain(map, id);
+  const last = ancestors.at(-1);
+  return last && !map.get(last)?.parentId ? (ancestors[1] ?? "") : "";
+}
+
 export function buildIndex(report: ValueReport): Index {
   const locations = new Map(report.locations.map(l => [l.id, l]));
   const tags = new Map(report.tags.map(t => [t.id, t]));
