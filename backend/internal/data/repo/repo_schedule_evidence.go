@@ -180,7 +180,7 @@ func scheduleServiceEvidence(line *ent.ServiceLine) (uuid.UUID, garage.ServiceCo
 	return uuid.Nil, completion
 }
 
-func scheduleEvidenceWithHistoricalUsage(line *ent.ServiceLine, meters map[historicalMeterKey]uuid.UUID) (uuid.UUID, garage.ServiceCompletion) {
+func scheduleEvidenceWithHistoricalUsage(line *ent.ServiceLine, meters map[historicalMeterKey]uuid.UUID, histories map[uuid.UUID]garage.ServiceMeterHistory) (uuid.UUID, garage.ServiceCompletion) {
 	owner, completion := scheduleServiceEvidence(line)
 	history := line.Edges.HistoricalEvent
 	if history == nil || !completion.Verified || len(meters) == 0 ||
@@ -194,7 +194,10 @@ func scheduleEvidenceWithHistoricalUsage(line *ent.ServiceLine, meters map[histo
 		meter := meters[historicalMeterKey{owner, unit.Dimension}]
 		if meter != uuid.Nil {
 			if value, err := garage.NormalizeQuantity(history.ReportedReading, unit.Key, unit.Dimension); err == nil {
-				completion.Usage = map[uuid.UUID]garage.ServiceUsageAnchor{meter: {Lifetime: value}}
+				lifetime := histories[meter].Usage.HistoricalCounterLifetime(completion.At.Dates, value)
+				if lifetime != "" {
+					completion.Usage = map[uuid.UUID]garage.ServiceUsageAnchor{meter: {Lifetime: lifetime}}
+				}
 			}
 		}
 		break

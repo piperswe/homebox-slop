@@ -787,10 +787,47 @@ func checkHistoricalServiceUsageBaseline(t *testing.T, f garageFixture) {
 	require.True(t, status.Usage == nil || status.Usage.Elapsed == "", "%+v", status.Usage)
 	save("historical-verified-again", func(in *repo.HistoricalServiceInput) { in.HistoricalDate = dates })
 	require.Equal(t, "47.5", get().Usage.Elapsed)
-	meter("Unreferenced counter of the same dimension", garage.Counter)
-	status = get()
-	require.True(t, status.Usage == nil || status.Usage.Elapsed == "", "%+v", status.Usage)
 	after, err := g.MeterHistory(sc, item.ID, hours.ID, uuid.Nil, 20, usageTestNow)
 	require.NoError(t, err)
 	require.Equal(t, before, after)
+
+	recordReading := func(day, raw string, change *garage.CounterTransition) {
+		t.Helper()
+		reading := testCounterReading(item.ID, hours.ID, day, raw, "h", "hours-"+day)
+		reading.Update.Transition = change
+		_, err := g.RecordReading(sc, reading, usageTestNow)
+		require.NoError(t, err)
+	}
+	recordReading("2026-12-21", "1", &garage.CounterTransition{
+		Kind: garage.Replacement, Unit: "h", PriorFinal: "150", NewStart: "0",
+	})
+	recordReading("2026-12-23", "5", nil)
+	save("historical-after-replacement", func(in *repo.HistoricalServiceInput) {
+		in.HistoricalDate = garage.HistoricalDate{Precision: "day", DateFrom: "2026-12-22", DateTo: "2026-12-22"}
+		in.ReportedReading = "120"
+	})
+	require.Equal(t, "3", get().Usage.Elapsed)
+
+	recordReading("2026-12-24", "1", &garage.CounterTransition{Kind: garage.Rollover, Unit: "h", Capacity: "10"})
+	recordReading("2026-12-25", "4", nil)
+	save("historical-after-rollover", func(in *repo.HistoricalServiceInput) {
+		in.HistoricalDate = garage.HistoricalDate{Precision: "day", DateFrom: "2026-12-25", DateTo: "2026-12-25"}
+		in.ReportedReading = "180"
+	})
+	require.Equal(t, "1", get().Usage.Elapsed)
+	save("historical-on-rollover-day", func(in *repo.HistoricalServiceInput) {
+		in.HistoricalDate = garage.HistoricalDate{Precision: "day", DateFrom: "2026-12-24", DateTo: "2026-12-24"}
+	})
+	status = get()
+	require.NotNil(t, status.BaselineSource)
+	require.Equal(t, recordID, status.BaselineSource.RecordID)
+	require.True(t, status.Usage == nil || status.Usage.Elapsed == "", "%+v", status.Usage)
+
+	save("historical-known-second-meter", func(in *repo.HistoricalServiceInput) {
+		in.HistoricalDate = garage.HistoricalDate{Precision: "day", DateFrom: "2026-12-25", DateTo: "2026-12-25"}
+	})
+	require.Equal(t, "1", get().Usage.Elapsed)
+	meter("Unreferenced counter of the same dimension", garage.Counter)
+	status = get()
+	require.True(t, status.Usage == nil || status.Usage.Elapsed == "", "%+v", status.Usage)
 }

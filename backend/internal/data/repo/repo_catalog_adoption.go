@@ -257,7 +257,7 @@ func loadCatalogPreviewEvidence(ctx context.Context, db *ent.Client, gid, itemID
 		return out, err
 	}
 	for _, line := range lines {
-		_, completion := scheduleEvidenceWithHistoricalUsage(line, historicalMeters)
+		_, completion := scheduleEvidenceWithHistoricalUsage(line, historicalMeters, out.Meters)
 		out.Completions[completion.ID] = completion
 	}
 	for _, condition := range data.conditions[itemID] {
