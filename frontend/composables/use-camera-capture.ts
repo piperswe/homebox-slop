@@ -1,4 +1,5 @@
-import { onScopeDispose, ref, shallowRef } from "vue";
+import { onScopeDispose, ref, shallowRef, watch } from "vue";
+import { acquireStream } from "../lib/camera/stream";
 
 export type CameraStatus =
   "idle" | "starting" | "live" | "interrupted" | "denied" | "unsupported" | "no-camera" | "error";
@@ -8,67 +9,123 @@ export function useCameraCapture() {
   const video = shallowRef<HTMLVideoElement | null>(null);
   const status = ref<CameraStatus>("idle");
   let stream: MediaStream | null = null;
-  /** Makes a stream that arrives after it stopped being wanted get closed at once. */
+  let attached: HTMLVideoElement | null = null;
+  let opening: Promise<void> | undefined;
+  let acquiring: Promise<MediaStream | null> | undefined;
   let generation = 0;
   let wanted = false;
 
   function release() {
     generation++;
+    if (attached && stream && attached.srcObject === stream) attached.srcObject = null;
     stream?.getTracks().forEach(track => track.stop());
     stream = null;
-    if (video.value) video.value.srcObject = null;
+    attached = null;
+    opening = undefined;
   }
 
-  async function open() {
-    release();
-    const current = generation;
+  async function open(element: HTMLVideoElement, current: () => boolean) {
+    if (acquiring) await acquiring.catch(() => null);
+    if (!current()) return;
+    const acquisition = acquireStream(
+      {
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } },
+        audio: false,
+      },
+      current
+    );
+    acquiring = acquisition;
+    let acquired: MediaStream | null;
+    try {
+      acquired = await acquisition;
+    } catch (error) {
+      fail(error, current, true);
+      return;
+    } finally {
+      if (acquiring === acquisition) acquiring = undefined;
+    }
+    if (!acquired || !current()) {
+      acquired?.getTracks().forEach(track => track.stop());
+      return;
+    }
 
+    stream = acquired;
+    const track = stream.getVideoTracks()[0];
+    if (!track) {
+      fail(new Error("camera returned no video track"), current, false);
+      return;
+    }
+    track.onmute = () => {
+      if (current()) status.value = "interrupted";
+    };
+    track.onunmute = () => {
+      if (current() && track.readyState === "live") status.value = "live";
+    };
+    track.onended = () => {
+      if (current()) {
+        release();
+        status.value = "error";
+      }
+    };
+
+    try {
+      element.srcObject = acquired;
+      await element.play();
+      if (!current()) return;
+      if (track.readyState !== "live") {
+        release();
+        status.value = "error";
+      } else {
+        status.value = track.muted ? "interrupted" : "live";
+      }
+    } catch (error) {
+      fail(error, current, false);
+    }
+  }
+
+  function fail(error: unknown, current: () => boolean, permissionStage: boolean) {
+    if (!current()) return;
+    console.warn("camera unavailable", error);
+    release();
+    const name = (error as { name?: string })?.name;
+    if (permissionStage && (name === "NotAllowedError" || name === "SecurityError")) status.value = "denied";
+    else if (permissionStage && (name === "NotFoundError" || name === "OverconstrainedError"))
+      status.value = "no-camera";
+    else status.value = "error";
+  }
+
+  function synchronize() {
+    const element = video.value;
+    if (!wanted || globalThis.document?.visibilityState === "hidden") return;
     if (!globalThis.navigator?.mediaDevices?.getUserMedia) {
       status.value = "unsupported";
       return;
     }
-
-    status.value = "starting";
-    try {
-      const acquired = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } },
-        audio: false,
-      });
-      if (current !== generation || !video.value) {
-        acquired.getTracks().forEach(track => track.stop());
-        return;
-      }
-
-      stream = acquired;
-      const track = acquired.getVideoTracks()[0]!;
-      // iOS mutes rather than ends the track when something else takes the camera.
-      track.onmute = () => current === generation && (status.value = "interrupted");
-      track.onunmute = () => current === generation && (status.value = "live");
-      track.onended = () => current === generation && (status.value = "error");
-
-      video.value.srcObject = acquired;
-      await video.value.play();
-      if (current === generation) status.value = track.muted ? "interrupted" : "live";
-    } catch (error) {
-      if (current !== generation) return;
-      console.warn("camera unavailable", error);
-      release();
-      const name = (error as { name?: string }).name;
-      if (name === "NotAllowedError" || name === "SecurityError") status.value = "denied";
-      else if (name === "NotFoundError" || name === "OverconstrainedError") status.value = "no-camera";
-      else status.value = "error";
+    if (!element) {
+      status.value = "idle";
+      return;
     }
+    if (attached === element) return opening;
+    attached = element;
+    const attempt = ++generation;
+    status.value = "starting";
+    opening = open(element, () => attempt === generation && attached === element);
+    return opening;
   }
 
   function start() {
     wanted = true;
-    return open();
+    return synchronize();
   }
 
   function stop() {
     wanted = false;
     release();
     status.value = "idle";
+    return acquiring?.then(
+      () => {},
+      () => {}
+    );
   }
 
   /** The current frame as a JPEG, or null when there is none to be had. */
@@ -98,6 +155,16 @@ export function useCameraCapture() {
     });
   }
 
+  watch(
+    video,
+    () => {
+      release();
+      status.value = "idle";
+      void synchronize();
+    },
+    { flush: "sync" }
+  );
+
   // Phones take the camera from a hidden page; give it up and get it back.
   function onVisibility() {
     if (!wanted) return;
@@ -105,7 +172,7 @@ export function useCameraCapture() {
       release();
       status.value = "idle";
     } else {
-      void open();
+      void synchronize();
     }
   }
   globalThis.document?.addEventListener("visibilitychange", onVisibility);

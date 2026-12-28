@@ -1,8 +1,9 @@
-import { onBeforeUnmount, ref, shallowRef, watch, type Ref } from "vue";
+import { onScopeDispose, ref, shallowRef, watch, type Ref } from "vue";
 import { useDocumentVisibility } from "@vueuse/core";
-import { setTorch as applyTorch, torchSupported } from "~~/lib/camera/torch";
-import { acquireBarcodeDecoder, BarcodeDecoderFatalError, type BarcodeDecoder } from "~~/lib/scan/decoder";
-import type { ScanFrame } from "~~/lib/scan/result";
+import { setTorch as applyTorch, torchSupported } from "../lib/camera/torch";
+import { acquireBarcodeDecoder, BarcodeDecoderFatalError, type BarcodeDecoder } from "../lib/scan/decoder";
+import { acquireStream } from "../lib/camera/stream";
+import type { ScanFrame } from "../lib/scan/result";
 
 /** Minimum time between frames sent to the shared WASM worker. */
 const SCAN_INTERVAL = 100;
@@ -24,11 +25,17 @@ export function useBoxCamera(
   const canSwitch = ref(false);
 
   let stream: MediaStream | null = null;
+  let attached: HTMLVideoElement | undefined;
+  let acquiring: Promise<MediaStream | null> | undefined;
+  let opening: Promise<void> | undefined;
+  let wanted = false;
   let decoder: BarcodeDecoder | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let session = 0;
   let cameras: MediaDeviceInfo[] = [];
   let deviceId: string | null = null;
+  let observedDeviceId: string | null = null;
+  const visibility = useDocumentVisibility();
 
   function release() {
     onRelease();
@@ -40,21 +47,23 @@ export function useBoxCamera(
     hasTorch.value = false;
     decoder?.dispose();
     decoder = null;
+    if (attached && stream && attached.srcObject === stream) attached.srcObject = null;
     // Stopping the track also turns the torch off.
     stream?.getTracks().forEach(track => track.stop());
     stream = null;
-    if (videoRef.value) videoRef.value.srcObject = null;
+    attached = undefined;
+    opening = undefined;
   }
 
   function stop() {
+    wanted = false;
     session++;
     release();
   }
 
-  function loop(mine: number) {
+  function loop(mine: number, video: HTMLVideoElement) {
     timer = setTimeout(async () => {
-      const video = videoRef.value;
-      if (mine !== session || !decoder || !video) return;
+      if (mine !== session || !decoder) return;
       try {
         if (video.readyState >= 2) {
           const frame = await decoder.decode(video);
@@ -74,73 +83,114 @@ export function useBoxCamera(
         }
         console.debug("[box-finder] frame skipped", e);
       }
-      if (mine === session) loop(mine);
+      if (mine === session) loop(mine, video);
     }, SCAN_INTERVAL);
   }
 
-  async function start() {
-    const mine = ++session;
+  function cameraFailure(errorValue: unknown, current: () => boolean, permissionStage: boolean) {
+    if (!current()) return;
+    console.error("[box-finder] camera failed", errorValue);
     release();
-    error.value = null;
+    deviceId = null;
+    error.value =
+      permissionStage && (errorValue as { name?: string })?.name === "NotAllowedError"
+        ? "scanner.permission_denied"
+        : "scanner.error";
+  }
 
-    if (!navigator.mediaDevices?.getUserMedia) {
-      error.value = "scanner.unsupported";
+  async function open(video: HTMLVideoElement, mine: number) {
+    const current = () => mine === session && attached === video;
+    if (acquiring) await acquiring.catch(() => null);
+    if (!current()) return;
+
+    let nextDecoder: BarcodeDecoder;
+    try {
+      nextDecoder = acquireBarcodeDecoder();
+    } catch (errorValue) {
+      cameraFailure(errorValue, current, false);
       return;
     }
-
-    isStarting.value = true;
-    const nextDecoder = acquireBarcodeDecoder();
     decoder = nextDecoder;
     const decoderReady = nextDecoder.ready();
     decoderReady.catch(() => {});
 
-    try {
-      const acquired = await navigator.mediaDevices.getUserMedia({
+    const pending = acquireStream(
+      {
         video: {
           ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: "environment" } }),
           width: { ideal: 1920 },
           height: { ideal: 1080 },
         },
-      });
-      if (mine !== session) {
-        acquired.getTracks().forEach(track => track.stop());
-        return;
-      }
-      stream = acquired;
+      },
+      current
+    );
+    acquiring = pending;
+    let acquired: MediaStream | null;
+    try {
+      acquired = await pending;
+    } catch (errorValue) {
+      cameraFailure(errorValue, current, true);
+      return;
+    } finally {
+      if (acquiring === pending) acquiring = undefined;
+    }
+    if (!acquired || !current()) {
+      acquired?.getTracks().forEach(track => track.stop());
+      return;
+    }
+    stream = acquired;
 
-      const video = videoRef.value;
-      if (!video) return;
+    try {
       video.srcObject = acquired;
       await video.play();
-      if (mine !== session) return;
-      // Some browsers only report the torch once the camera is playing.
-      hasTorch.value = torchSupported(acquired.getVideoTracks()[0]);
+      if (!current()) return;
+      const track = acquired.getVideoTracks()[0];
+      if (track) observedDeviceId = track.getSettings().deviceId ?? deviceId;
+      hasTorch.value = torchSupported(track);
 
       const devices = await navigator.mediaDevices.enumerateDevices();
-      if (mine !== session) return;
-      cameras = devices.filter(d => d.kind === "videoinput");
+      if (!current()) return;
+      cameras = devices.filter(device => device.kind === "videoinput");
       canSwitch.value = cameras.length > 1;
 
       await decoderReady;
-      if (mine !== session) return;
+      if (!current()) return;
       isStarting.value = false;
       isScanning.value = true;
-      loop(mine);
-    } catch (e) {
-      if (mine !== session) return;
-      console.error("[box-finder] camera failed", e);
-      release();
-      deviceId = null;
-      error.value = e instanceof Error && e.name === "NotAllowedError" ? "scanner.permission_denied" : "scanner.error";
+      loop(mine, video);
+    } catch (errorValue) {
+      cameraFailure(errorValue, current, false);
     }
   }
 
-  async function switchCamera() {
+  function synchronize(force = false) {
+    const video = videoRef.value;
+    if (!wanted || !video || visibility.value === "hidden") return;
+    if (!force && attached === video) return opening;
+    const mine = ++session;
+    release();
+    error.value = null;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      error.value = "scanner.unsupported";
+      return;
+    }
+
+    attached = video;
+    isStarting.value = true;
+    opening = open(video, mine);
+    return opening;
+  }
+
+  function start() {
+    wanted = true;
+    return synchronize();
+  }
+
+  function switchCamera() {
     if (cameras.length < 2) return;
-    const current = stream?.getVideoTracks()[0]?.getSettings().deviceId;
-    const index = cameras.findIndex(c => c.deviceId === current);
+    const index = cameras.findIndex(camera => camera.deviceId === (deviceId ?? observedDeviceId));
     deviceId = cameras[(index + 1) % cameras.length]!.deviceId;
-    await start();
+    return synchronize(true);
   }
 
   async function setTorch(on: boolean) {
@@ -153,14 +203,25 @@ export function useBoxCamera(
     }
   }
 
-  // The camera is released while the app is in the background.
-  const visibility = useDocumentVisibility();
+  watch(
+    videoRef,
+    () => {
+      session++;
+      release();
+      void synchronize();
+    },
+    { flush: "sync" }
+  );
   watch(visibility, value => {
-    if (value === "hidden") stop();
-    else void start();
+    if (value === "hidden") {
+      session++;
+      release();
+    } else {
+      void synchronize();
+    }
   });
 
-  onBeforeUnmount(stop);
+  onScopeDispose(stop);
 
   return { error, isStarting, isScanning, scanFrame, hasTorch, canSwitch, start, stop, switchCamera, setTorch };
 }

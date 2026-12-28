@@ -166,6 +166,7 @@
   import { parseScanResult } from "@/composables/utils";
   import type { ScanFrame } from "@/lib/scan/result";
   import { setTorch, torchSupported, videoTrack } from "@/lib/camera/torch";
+  import { quickAddScannerCamera } from "@/lib/camera/handoff";
   import { createScanSession } from "@/lib/camera/scan-session";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { parseProductBarcode, type ProductBarcode } from "@/lib/product-barcode";
@@ -180,6 +181,9 @@
   const video = ref<HTMLVideoElement>();
   const scanFrame = shallowRef<ScanFrame | null>(null);
   const scan = createScanSession(undefined, { observeEmptyFrames: true });
+  let permissionRequest: Promise<void> | undefined;
+  let navigationFinished: Promise<void> | undefined;
+  let cameraCleanup = Promise.resolve();
   const errorMessage = ref<string | null>(null);
   const detectedBarcode = ref<string>("");
   const detectedBarcodeType = ref<string>("");
@@ -286,9 +290,17 @@
     detectedBarcodeType.value = barcode.symbology;
   };
 
-  function leaveFor(to: Parameters<typeof navigateTo>[0]) {
+  async function leaveFor(to: Parameters<typeof navigateTo>[0]) {
+    const navigation = Promise.withResolvers<void>();
+    navigationFinished = navigation.promise;
     closeDialog(DialogID.Scanner);
-    navigateTo(to);
+    try {
+      await cameraCleanup;
+      await navigateTo(to);
+    } finally {
+      if (navigationFinished === navigation.promise) navigationFinished = undefined;
+      navigation.resolve();
+    }
   }
 
   /** Forgets the lookup in progress: its camera is gone or was swapped. */
@@ -326,7 +338,7 @@
     if (own || parseAssetId(raw, format)) {
       const path = scanDestination(raw, format, useAppBase());
       if (path) {
-        leaveFor(path);
+        await leaveFor(path);
         return;
       }
     }
@@ -347,20 +359,15 @@
     else errorMessage.value = t("components.item.product_import.error_invalid_barcode");
   }
 
-  const openArMode = () => {
-    closeDialog(DialogID.Scanner);
-    navigateTo("/scanner-ar");
-  };
-
-  const openBoxFinder = () => {
-    closeDialog(DialogID.Scanner);
-    navigateTo("/box-finder");
-  };
+  const openArMode = () => leaveFor("/scanner-ar");
+  const openBoxFinder = () => leaveFor("/box-finder");
 
   const startScanner = async () => {
     const generation = ++permissionGeneration;
     const isCurrent = () => open.value && permissionGeneration === generation;
     errorMessage.value = null;
+    await quickAddScannerCamera.enter();
+    if (!isCurrent()) return;
     if (!(navigator && navigator.mediaDevices && "enumerateDevices" in navigator.mediaDevices)) {
       errorMessage.value = t("scanner.unsupported");
       return;
@@ -369,8 +376,15 @@
     try {
       // Request camera permission first
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-        stream.getTracks().forEach(track => track.stop());
+        const acquisition = navigator.mediaDevices.getUserMedia({ video: true }).then(stream => {
+          stream.getTracks().forEach(track => track.stop());
+        });
+        permissionRequest = acquisition;
+        try {
+          await acquisition;
+        } finally {
+          if (permissionRequest === acquisition) permissionRequest = undefined;
+        }
         if (!isCurrent()) return;
       } catch (err: unknown) {
         if (!isCurrent()) return;
@@ -415,7 +429,11 @@
     permissionGeneration++;
     bulk.stop();
     dropLookup();
-    scan.stop();
+    const pending = scan.stop();
+    cameraCleanup = quickAddScannerCamera.leave(
+      Promise.allSettled([pending, permissionRequest]).then(() => {}),
+      navigationFinished
+    );
     scanFrame.value = null;
     resetTorch();
     sources.value = [];
@@ -450,9 +468,11 @@
 
     try {
       const constraints = { video: { deviceId: { exact: newSource } } };
+      const element = video.value;
+      if (!element) return;
       const started = await scan.start(
         constraints,
-        video.value!,
+        element,
         frame => {
           if (!open.value) return;
           if (visibility.value !== "hidden") scanFrame.value = frame;

@@ -4,7 +4,13 @@ import { describe, expect, it, vi } from "vitest";
 import { prepareZXingModule, readBarcodes } from "zxing-wasm/reader";
 import { renderBarcode } from "../../test/e2e/barcode";
 import { createDeskewReader, DESKEW_ANGLES, rotateFrame, type PixelFrame } from "./deskew";
-import { DEFAULT_READER_OPTIONS, mapReadResults, type DetectedBarcode } from "./result";
+import {
+  DEFAULT_READER_OPTIONS,
+  mapReadResults,
+  mapUnreadableResults,
+  type BarcodeGeometry,
+  type DetectedBarcode,
+} from "./result";
 
 const require = createRequire(import.meta.url);
 const wasm = readFileSync(require.resolve("zxing-wasm/reader/zxing_reader.wasm"));
@@ -20,16 +26,35 @@ const read = async (frame: PixelFrame) =>
 /** A wide, short 1D tape label, with quiet zones, against a camera-sized backdrop. */
 async function tapeLabel(): Promise<PixelFrame> {
   const symbol = await renderBarcode("123-456", "Code128");
+  const start = Math.floor(symbol.height / 2) * symbol.width;
+  const line = symbol.pixels.slice(start, start + symbol.width);
   const width = 640;
   const height = 480;
   const data = new Uint8ClampedArray(width * height * 4).fill(255);
   const labelWidth = 448;
   for (let y = 0; y < 34; y++) {
     for (let x = 0; x < labelWidth; x++) {
-      const v =
-        symbol.pixels[Math.floor(symbol.height / 2) * symbol.width + Math.floor((x * symbol.width) / labelWidth)]!;
+      const v = line[Math.floor((x * symbol.width) / labelWidth)]!;
       const i = 4 * ((180 + y) * width + 96 + x);
       data[i] = data[i + 1] = data[i + 2] = v;
+    }
+  }
+  return { width, height, data };
+}
+
+/** A QR symbol whose finder pattern remains, but whose data has a missing block. */
+async function damagedLabel(hole: number): Promise<PixelFrame> {
+  const symbol = await renderBarcode("Damaged inventory code fixture");
+  const width = 200;
+  const height = 172;
+  const scaled = 66;
+  const data = new Uint8ClampedArray(width * height * 4).fill(255);
+  for (let y = 0; y < scaled; y++) {
+    for (let x = 0; x < scaled; x++) {
+      if (x >= 16 && x < 16 + hole && y >= 22 && y < 22 + hole) continue;
+      const source = Math.floor((y * symbol.height) / scaled) * symbol.width + Math.floor((x * symbol.width) / scaled);
+      const destination = 4 * ((45 + y) * width + 55 + x);
+      data[destination] = data[destination + 1] = data[destination + 2] = symbol.pixels[source]!;
     }
   }
   return { width, height, data };
@@ -57,6 +82,35 @@ describe("barcode deskew", () => {
       expect(p.y).toBeGreaterThan(0);
       expect(p.y).toBeLessThan(tilted.height);
     }
+  });
+
+  it.each([
+    [11, 20],
+    [-11, 32],
+  ])("finds unreadable geometry on a damaged label tilted %d degrees", async (degrees, hole) => {
+    const diagnose = async (frame: PixelFrame) =>
+      mapUnreadableResults(await readBarcodes(frame as ImageData, { ...DEFAULT_READER_OPTIONS, returnErrors: true }));
+    const tilted = rotateFrame(await damagedLabel(hole), degrees)!.frame;
+    expect(await diagnose(tilted)).toEqual([]);
+    const decode = createDeskewReader(read);
+    const diagnoseWithDeskew = createDeskewReader(diagnose);
+    let unreadable: BarcodeGeometry[] = [];
+    for (let i = 0; i < DESKEW_ANGLES.length * 2; i++) {
+      expect(await decode(tilted)).toEqual([]);
+      if (i % 2 === 0) {
+        const current = await diagnoseWithDeskew(tilted);
+        if (current.length) unreadable = current;
+      }
+    }
+    expect(unreadable).toHaveLength(1);
+    expect(unreadable[0]!.boundingBox.width).toBeGreaterThan(60);
+    for (const point of unreadable[0]!.cornerPoints) {
+      expect(point.x).toBeGreaterThan(0);
+      expect(point.x).toBeLessThan(tilted.width);
+      expect(point.y).toBeGreaterThan(0);
+      expect(point.y).toBeLessThan(tilted.height);
+    }
+    expect(await decode(await tapeLabel())).toMatchObject([{ rawValue: "123-456" }]);
   });
 
   it("returns ordinary detections directly without extra passes", async () => {

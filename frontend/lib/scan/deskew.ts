@@ -1,4 +1,4 @@
-import type { DetectedBarcode } from "./result";
+import type { BarcodeGeometry } from "./result";
 
 /** Extra angles beyond ZXing's built-in 90-degree rotations. */
 export const DESKEW_ANGLES = [-10, 10, -15, 15] as const;
@@ -51,7 +51,7 @@ export function rotateFrame(source: PixelFrame, degrees: number): RotatedFrame |
 }
 
 /** Preserve frame coordinates for the AR scanner's overlays. */
-function mapBack(barcode: DetectedBarcode, toOriginal: (point: Point) => Point): DetectedBarcode {
+function mapBack<T extends BarcodeGeometry>(barcode: T, toOriginal: (point: Point) => Point): T {
   const cornerPoints = barcode.cornerPoints.map(toOriginal);
   const xs = cornerPoints.map(point => point.x);
   const ys = cornerPoints.map(point => point.y);
@@ -74,9 +74,9 @@ function mapBack(barcode: DetectedBarcode, toOriginal: (point: Point) => Point):
  * just one extra angle, cycling over successive frames. A stationary label
  * gets all four attempts without making every camera frame five times slower.
  */
-export function createDeskewReader(read: (frame: PixelFrame) => Promise<DetectedBarcode[]>) {
+export function createDeskewReader<T extends BarcodeGeometry>(read: (frame: PixelFrame) => Promise<T[]>) {
   let nextAngle = 0;
-  return async (frame: PixelFrame): Promise<DetectedBarcode[]> => {
+  return async (frame: PixelFrame): Promise<T[]> => {
     const original = await read(frame);
     if (original.length) return original;
     const angle = DESKEW_ANGLES[nextAngle]!;

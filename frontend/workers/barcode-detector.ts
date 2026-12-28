@@ -42,6 +42,10 @@ const decodeFrame = createDeskewReader(async frame => {
   return mapReadResults(results);
 });
 
+const diagnoseFrame = createDeskewReader(async frame =>
+  mapUnreadableResults(await readBarcodes(frame as ImageData, { ...readerOptions, returnErrors: true }))
+);
+
 let canvas: OffscreenCanvas | null = null;
 let ctx: OffscreenCanvasRenderingContext2D | null = null;
 if (typeof OffscreenCanvas !== "undefined") {
@@ -110,9 +114,7 @@ self.onmessage = async (event: MessageEvent<WorkerMessage>) => {
       // read and deskew authoritative, then look for visual feedback on alternate misses.
       if (!barcodes.length && msg.diagnoseMiss) {
         try {
-          frame.unreadable = mapUnreadableResults(
-            await readBarcodes(imageData, { ...readerOptions, returnErrors: true })
-          );
+          frame.unreadable = await diagnoseFrame(imageData);
         } catch (error) {
           console.debug("[scanner] unreadable-code diagnostics skipped", error);
         }
