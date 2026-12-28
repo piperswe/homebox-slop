@@ -785,32 +785,45 @@ func (r *AttachmentRepo) readThumbnailSource(ctx context.Context, title, key str
 		return nil, 0, err
 	}
 
-	if stats.Size() > 100*1024*1024 {
-		return nil, 0, fmt.Errorf("original file %s is too large to create a thumbnail", title)
-	}
+	return r.decodeThumbnailSource(title, origFile, stats.Size())
+}
 
-	log.Debug().Msg("reading original file content")
-	// Use LimitReader as a safety measure to prevent reading more than 100MB
-	// even if the stat size is incorrect or tampered
-	limitedReader := io.LimitReader(origFile, 100*1024*1024)
-	contentBytes, err := io.ReadAll(limitedReader)
+const (
+	mimeAVIF = "image/avif"
+	mimeJXL  = "image/jxl"
+)
+
+func (r *AttachmentRepo) decodeThumbnailSource(title string, src io.Reader, size int64) (image.Image, uint16, error) {
+	head, err := io.ReadAll(io.LimitReader(src, 512))
 	if err != nil {
-		log.Err(err).Msg("failed to read original file content")
 		return nil, 0, err
 	}
-
-	log.Debug().Msg("detecting content type of original file")
-	contentType := http.DetectContentType(contentBytes[:min(512, len(contentBytes))])
-
+	contentType := http.DetectContentType(head)
 	if contentType == "application/octet-stream" {
 		switch strings.ToLower(filepath.Ext(title)) {
 		case ".heic", ".heif":
 			contentType = "image/heic"
 		case ".avif":
-			contentType = "image/avif"
+			contentType = mimeAVIF
 		case ".jxl":
-			contentType = "image/jxl"
+			contentType = mimeJXL
 		}
+	}
+
+	if !isImageFile(contentType) {
+		switch contentType {
+		case "image/webp", mimeAVIF, "image/heic", "image/heif", mimeJXL:
+		default:
+			return nil, 0, fmt.Errorf("%w: %s", ErrThumbnailNotSupported, title)
+		}
+	}
+	const maxSize = 100 << 20
+	if size > maxSize {
+		return nil, 0, fmt.Errorf("original file %s is too large to create a thumbnail", title)
+	}
+	contentBytes, err := io.ReadAll(io.LimitReader(io.MultiReader(bytes.NewReader(head), src), maxSize))
+	if err != nil {
+		return nil, 0, err
 	}
 
 	// Read the declared dimensions before decoding. Decoded memory scales with
@@ -825,7 +838,7 @@ func (r *AttachmentRepo) readThumbnailSource(ctx context.Context, title, key str
 	// Pre-read orientation once for all image types that support it
 	// This avoids re-decoding the metadata for each image type
 	var orientation uint16 = 1 // Default orientation
-	if contentType != "image/avif" && contentType != "image/jxl" {
+	if contentType != mimeAVIF && contentType != mimeJXL {
 		imageMeta, err := imagemeta.Decode(bytes.NewReader(contentBytes))
 		if err == nil {
 			// imagemeta v1 groups the primary image tags under IFD0 rather than
@@ -842,11 +855,11 @@ func (r *AttachmentRepo) readThumbnailSource(ctx context.Context, title, key str
 		img, _, err = image.Decode(reader)
 	case contentType == "image/webp":
 		img, err = webp.Decode(reader)
-	case contentType == "image/avif":
+	case contentType == mimeAVIF:
 		img, err = avif.Decode(reader)
 	case contentType == "image/heic" || contentType == "image/heif":
 		img, err = heic.Decode(reader)
-	case contentType == "image/jxl":
+	case contentType == mimeJXL:
 		img, err = jpegxl.Decode(reader)
 	default:
 		return nil, 0, fmt.Errorf("%w: %s (or document thumbnails are disabled)", ErrThumbnailNotSupported, title)
@@ -958,11 +971,11 @@ func checkThumbnailSourceDimensions(contentType string, data []byte, maxPixels i
 		cfg, _, err = image.DecodeConfig(bytes.NewReader(data))
 	case contentType == "image/webp":
 		cfg, err = webp.DecodeConfig(bytes.NewReader(data))
-	case contentType == "image/avif":
+	case contentType == mimeAVIF:
 		cfg, err = avif.DecodeConfig(bytes.NewReader(data))
 	case contentType == "image/heic" || contentType == "image/heif":
 		cfg, err = heic.DecodeConfig(bytes.NewReader(data))
-	case contentType == "image/jxl":
+	case contentType == mimeJXL:
 		cfg, err = jpegxl.DecodeConfig(bytes.NewReader(data))
 	default:
 		return nil

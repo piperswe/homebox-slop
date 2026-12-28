@@ -2,6 +2,7 @@ package v1
 
 import (
 	"errors"
+	"math"
 	"mime"
 	"net/http"
 	"path/filepath"
@@ -58,7 +59,15 @@ func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
 		allowSlowUpload(w, r)
 
 		_, parseSpan := startEntityCtrlSpan(spanCtx, "controller.V1.HandleEntityAttachmentCreate.parseForm")
-		err := r.ParseMultipartForm(ctrl.maxUploadSize << 20)
+		// ParseMultipartForm may populate MultipartForm even on a query parse error.
+		defer func() {
+			if r.MultipartForm != nil {
+				_ = r.MultipartForm.RemoveAll()
+			}
+		}()
+		// The request middleware allows an extra MiB for multipart framing.
+		// Keep the in-memory file budget independent of the upload limit.
+		err := r.ParseMultipartForm(min(max(ctrl.maxParseMemory, 0), 4) << 20)
 		if err != nil {
 			recordCtrlSpanError(parseSpan, err)
 			parseSpan.End()
@@ -69,7 +78,7 @@ func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
 
 		errs := validate.NewFieldErrors()
 
-		file, _, err := r.FormFile("file")
+		file, header, err := r.FormFile("file")
 		if err != nil {
 			switch {
 			case errors.Is(err, http.ErrMissingFile):
@@ -86,6 +95,10 @@ func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
 
 		if file != nil {
 			defer func() { _ = file.Close() }()
+			if limit := ctrl.maxUploadSize; limit > 0 && limit <= math.MaxInt64>>20 && header.Size > limit<<20 {
+				parseSpan.End()
+				return multipartFormError(&http.MaxBytesError{Limit: limit << 20})
+			}
 		}
 		attachmentName := strings.TrimSpace(sanitizeAttachmentName(r.FormValue("name")))
 		if attachmentName == "" {
