@@ -114,6 +114,7 @@ describe("useQuickAdd", () => {
   });
 
   it("keeps the draft if upload claim storage is unavailable", async () => {
+    vi.stubGlobal("navigator", {});
     const quickAdd = await session();
     const write = localStorage.setItem;
     vi.spyOn(localStorage, "setItem").mockImplementation((key, value) => {
