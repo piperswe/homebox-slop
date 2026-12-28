@@ -1,0 +1,25 @@
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_c05465a1a709f6::t_b7dd71c5156882 33-49,87-88
+  s_c05465a1a709f6::t_8e607c18381397 51
+  s_c05465a1a709f6::t_6573367bab757b 32,52-53,109,117
+  s_c05465a1a709f6::t_964b17b2a64b2a 2,50,54-86,89-108,110-116,118
+  s_c05465a1a709f6::t_9b471c0e65e509 119
+frontend/components/Detail/TabList.vue
+  s_c05465a1a709f6::t_d88e5648ed8d09 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ae7f904b94f8985de401e83a185b5950e3cf20ef",
+  "prompts": {},
+  "sessions": {
+    "s_c05465a1a709f6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be30-3214-7ac3-af8e-1cf6aaf6fde5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
