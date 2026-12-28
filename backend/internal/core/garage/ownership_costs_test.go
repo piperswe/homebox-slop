@@ -114,3 +114,23 @@ func TestOwnershipCSVFiltersCategoriesAndQuotesSpreadsheetInput(t *testing.T) {
 	require.NotContains(t, s, ",maintenance,expense")
 	require.Contains(t, s, "excluded,financing,separate_tax_accounting,tolls,parking,insurance")
 }
+
+func TestReviewUnknownMixedVisitAppearsInEachCategory(t *testing.T) {
+	var ledger CostLedger
+	const day = "2025-02-01"
+	lines := []CostPortion{{Category: CostRepair}, {Category: CostMaintenance}, {Category: CostRepair}}
+	event := CostEvent{CostEventKey: CostEventKey{Source: CostVisitSource, ID: uuid.New()}, Date: day, DateTo: day,
+		Portions: ServiceCostPortions(nil, lines)}
+	require.Equal(t, []CostPortion{{Category: CostRepair}, {Category: CostMaintenance}}, event.Portions)
+	ledger.Record(event)
+	ledger.Record(event)
+	for _, category := range []CostCategory{"", CostRepair, CostMaintenance} {
+		require.Len(t, ledger.Events(CostPeriod{}, category), 1)
+		totals := ledger.Total(CostPeriod{}, category)
+		require.Equal(t, 1, totals.MissingAmounts)
+		require.Empty(t, totals.Amounts)
+	}
+	require.Empty(t, ledger.Events(CostPeriod{}, CostModification))
+	require.Zero(t, ledger.Total(CostPeriod{}, CostModification).MissingAmounts)
+	require.Equal(t, []CostPortion{{Category: CostMaintenance}}, ServiceCostPortions(nil, nil))
+}
