@@ -42,7 +42,7 @@
     BreadcrumbList,
     BreadcrumbSeparator,
   } from "@/components/ui/breadcrumb";
-  import { Button, ButtonGroup } from "@/components/ui/button";
+  import { Button } from "@/components/ui/button";
   import { Badge } from "@/components/ui/badge";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { Label } from "@/components/ui/label";
@@ -615,30 +615,6 @@
     });
   }
 
-  const currentPath = computed(() => {
-    return route.path;
-  });
-
-  const tabs = computed(() => {
-    return [
-      {
-        id: "details",
-        name: "global.details",
-        to: `/item/${itemId.value}`,
-      },
-      {
-        id: "log",
-        name: "global.maintenance",
-        to: `/item/${itemId.value}/maintenance`,
-      },
-      {
-        id: "edit",
-        name: "global.edit",
-        to: `/item/${itemId.value}/edit`,
-      },
-    ];
-  });
-
   const fullpath = computedAsync(async () => {
     if (!item.value) {
       return [];
@@ -1106,40 +1082,32 @@
           <Markdown class="text-base" :source="item.description" />
         </div>
       </Card>
-
-      <div class="mb-6 mt-3 flex flex-wrap items-center justify-between">
-        <ButtonGroup>
-          <Button
-            v-for="tab in tabs"
-            :key="tab.id"
-            as-child
-            :variant="tab.to === currentPath ? 'default' : 'outline'"
-            size="sm"
-          >
-            <NuxtLink v-write-guard="tab.id === 'edit'" :to="tab.to">
-              {{ $t(tab.name) }}
-            </NuxtLink>
-          </Button>
-        </ButtonGroup>
-      </div>
     </section>
-
-    <NuxtPage :item="item" :page-key="itemId" />
 
     <TabsRoot
       :model-value="selectedTab"
       :unmount-on-hide="false"
       activation-mode="manual"
-      class="space-y-4"
+      class="mt-3 space-y-4"
       @update:model-value="selectTab"
     >
       <DetailTabList
-        v-if="!hasNested"
+        :link-base="hasNested ? `/item/${itemId}` : undefined"
         :tabs="detailTabs"
         :selected="selectedTab"
         :label="$t('detail_tabs.item_label')"
         @select="selectTab"
-      />
+      >
+        <template #default="{ tabClass }">
+          <NuxtLink :to="`/item/${itemId}/maintenance`" :class="tabClass">
+            {{ $t("global.maintenance") }}
+          </NuxtLink>
+          <NuxtLink v-write-guard :to="`/item/${itemId}/edit`" :class="tabClass">
+            {{ $t("global.edit") }}
+          </NuxtLink>
+        </template>
+      </DetailTabList>
+      <NuxtPage :item="item" :page-key="itemId" />
       <TabsContent v-if="!hasNested" value="overview">
         <BaseCard collapsable>
           <template #title> {{ $t("items.details") }} </template>
