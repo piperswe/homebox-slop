@@ -1,0 +1,16 @@
+backend/internal/core/services/service_attachment_cleanup_paths_test.go
+  h_cb7f8177e9a94f 1-87
+backend/internal/data/repo/repo_attachment_storage.go
+  h_cb7f8177e9a94f 235-246
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a66ee4a1894c8ef37230a8295f12c2ee57004a83",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
