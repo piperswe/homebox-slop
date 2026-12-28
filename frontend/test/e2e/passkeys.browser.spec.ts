@@ -82,6 +82,18 @@ test.describe("Passkeys & unified MCP OAuth", () => {
 
     // 3. Register a passkey on /profile.
     await page.goto("/profile");
+    await page.route(
+      "**/api/v1/users/self/passkeys/register/finish",
+      async route => {
+        const expired = await route.fetch({
+          postData: { ...route.request().postDataJSON(), challengeId: "expired-registration" },
+        });
+        expect(expired.status()).toBe(400);
+        expect(expired.headers()["set-cookie"]).toBeUndefined();
+        await route.continue();
+      },
+      { times: 1 }
+    );
     await page.getByTestId("add-passkey-button").click();
     await page.getByTestId("passkey-name-input").locator("input").fill("Laptop Touch ID");
     await page.getByTestId("passkey-submit-button").click();
@@ -96,6 +108,18 @@ test.describe("Passkeys & unified MCP OAuth", () => {
     // 5. Authenticate via explicit "Sign in with a passkey" button.
     await page.goto("/");
     await expect(page.getByTestId("passkey-login-button")).toBeVisible();
+    await page.route(
+      "**/api/v1/users/login/passkey/finish",
+      async route => {
+        const expired = await route.fetch({
+          postData: { ...route.request().postDataJSON(), challengeId: "expired-login" },
+        });
+        expect(expired.status()).toBe(401);
+        expect(expired.headers()["set-cookie"]).toBeUndefined();
+        await route.continue();
+      },
+      { times: 1 }
+    );
     await page.getByTestId("passkey-login-button").click();
     await expect(page).toHaveURL(/\/home$/);
 

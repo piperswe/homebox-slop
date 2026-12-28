@@ -12499,14 +12499,20 @@ const docTemplate = `{
                         "Bearer": []
                     }
                 ],
-                "description": "handleAuthRefresh returns a handler that will issue a new token from an existing token.\nThis does not validate that the user still exists within the database.",
+                "description": "Rotate a live session token and its attachment token, preserving the session duration.",
+                "produces": [
+                    "application/json"
+                ],
                 "tags": [
                     "Authentication"
                 ],
                 "summary": "User Token Refresh",
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/v1.TokenResponse"
+                        }
                     }
                 }
             }

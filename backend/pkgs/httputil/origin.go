@@ -15,6 +15,28 @@ const (
 	schemeHTTPS = "https"
 )
 
+// CookieDomain returns an explicit DNS domain when the origin supports one.
+// Local names and IP literals use host-only cookies.
+func CookieDomain(origin string) string {
+	normalized, ok := NormalizeOrigin(origin)
+	if !ok {
+		return ""
+	}
+	parsed, err := url.Parse(normalized)
+	if err != nil {
+		return ""
+	}
+	hostname := parsed.Hostname()
+	localName := strings.TrimSuffix(hostname, ".")
+	if !strings.Contains(localName, ".") || strings.HasSuffix(localName, ".localhost") {
+		return ""
+	}
+	if _, err := netip.ParseAddr(localName); err == nil {
+		return ""
+	}
+	return hostname
+}
+
 // GetScheme returns "https" if the request arrived over TLS directly, or via a
 // trusted proxy whose first X-Forwarded-Proto hop is "https". Otherwise "http".
 func GetScheme(r *http.Request, trustProxy bool) string {

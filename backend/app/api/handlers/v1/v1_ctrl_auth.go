@@ -106,7 +106,7 @@ type AuthProvider interface {
 
 func (ctrl *V1Controller) issueSessionResponse(w http.ResponseWriter, r *http.Request, newToken services.UserAuthTokenDetail, stayLoggedIn bool) error {
 	w.Header().Set("Cache-Control", "no-store")
-	ctrl.setCookies(w, r, noPort(r.Host), newToken.Raw, newToken.ExpiresAt, stayLoggedIn, newToken.AttachmentToken)
+	ctrl.setCookies(w, r, newToken.Raw, newToken.ExpiresAt, stayLoggedIn, newToken.AttachmentToken)
 	return server.JSON(w, http.StatusOK, TokenResponse{
 		Token:           "Bearer " + newToken.Raw,
 		ExpiresAt:       newToken.ExpiresAt,
@@ -378,7 +378,7 @@ func (ctrl *V1Controller) HandleAuthLogout() errchain.HandlerFunc {
 		}
 
 		span.SetAttributes(attribute.String("logout.outcome", "success"))
-		ctrl.unsetCookies(w, r, noPort(r.Host))
+		ctrl.unsetCookies(w, r)
 		return server.JSON(w, http.StatusNoContent, nil)
 	}
 }
@@ -413,7 +413,7 @@ func (ctrl *V1Controller) HandleAuthLogoutAll() errchain.HandlerFunc {
 			attribute.Int("logout_all.sessions_revoked", revoked),
 			attribute.String("logout_all.outcome", "success"),
 		)
-		ctrl.unsetCookies(w, r, noPort(r.Host))
+		ctrl.unsetCookies(w, r)
 		return server.JSON(w, http.StatusNoContent, nil)
 	}
 }
@@ -421,10 +421,10 @@ func (ctrl *V1Controller) HandleAuthLogoutAll() errchain.HandlerFunc {
 // HandleAuthRefresh godoc
 //
 //	@Summary		User Token Refresh
-//	@Description	handleAuthRefresh returns a handler that will issue a new token from an existing token.
-//	@Description	This does not validate that the user still exists within the database.
+//	@Description	Rotate a live session token and its attachment token, preserving the session duration.
 //	@Tags			Authentication
-//	@Success		200
+//	@Produce		json
+//	@Success		200	{object}	TokenResponse
 //	@Router			/v1/users/refresh [GET]
 //	@Security		Bearer
 func (ctrl *V1Controller) HandleAuthRefresh() errchain.HandlerFunc {
@@ -461,8 +461,7 @@ func (ctrl *V1Controller) HandleAuthRefresh() errchain.HandlerFunc {
 			attribute.String("refresh.outcome", "success"),
 			attribute.String("refresh.expires_at", newToken.ExpiresAt.Format(time.RFC3339)),
 		)
-		ctrl.setCookies(w, r, noPort(r.Host), newToken.Raw, newToken.ExpiresAt, false, newToken.AttachmentToken)
-		return server.JSON(w, http.StatusOK, newToken)
+		return ctrl.issueSessionResponse(w, r, newToken, newToken.Remembered)
 	}
 }
 
@@ -475,12 +474,13 @@ func (ctrl *V1Controller) secureCookies(r *http.Request) bool {
 	return httputil.IsSecureRequest(r, ctrl.cookieSecure, ctrl.config.Options.Hostname, ctrl.config.Options.TrustProxy)
 }
 
-func noPort(host string) string {
-	return strings.Split(host, ":")[0]
+func (ctrl *V1Controller) cookieDomain(r *http.Request) string {
+	return httputil.CookieDomain(httputil.CanonicalRequestOrigin(r, ctrl.config.Options.Hostname, ctrl.config.Options.TrustProxy))
 }
 
-func (ctrl *V1Controller) setCookies(w http.ResponseWriter, r *http.Request, domain, token string, expires time.Time, remember bool, attachmentToken string) {
+func (ctrl *V1Controller) setCookies(w http.ResponseWriter, r *http.Request, token string, expires time.Time, remember bool, attachmentToken string) {
 	secure := ctrl.secureCookies(r)
+	domain := ctrl.cookieDomain(r)
 
 	http.SetCookie(w, &http.Cookie{
 		Name:     cookieNameRemember,
@@ -532,7 +532,8 @@ func (ctrl *V1Controller) setCookies(w http.ResponseWriter, r *http.Request, dom
 	}
 }
 
-func (ctrl *V1Controller) unsetCookies(w http.ResponseWriter, r *http.Request, domain string) {
+func (ctrl *V1Controller) unsetCookies(w http.ResponseWriter, r *http.Request) {
+	domain := ctrl.cookieDomain(r)
 	secure := ctrl.secureCookies(r)
 
 	http.SetCookie(w, &http.Cookie{
@@ -689,7 +690,7 @@ func (ctrl *V1Controller) HandleOIDCCallback() errchain.HandlerFunc {
 			attribute.String("oidc.outcome", "success"),
 			attribute.String("session.expires_at", newToken.ExpiresAt.Format(time.RFC3339)),
 		)
-		ctrl.setCookies(w, r, noPort(r.Host), newToken.Raw, newToken.ExpiresAt, true, newToken.AttachmentToken)
+		ctrl.setCookies(w, r, newToken.Raw, newToken.ExpiresAt, true, newToken.AttachmentToken)
 		if hasMCPIntent && ctrl.config.MCP.Enabled {
 			http.Redirect(w, r, strings.TrimRight(ctrl.config.Web.AppBase, "/")+"/mcp/oauth/oidc/complete?request="+url.QueryEscape(mcpHandle), http.StatusFound)
 			return nil

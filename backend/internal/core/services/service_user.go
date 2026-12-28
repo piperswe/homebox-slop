@@ -80,6 +80,7 @@ type (
 		Raw             string    `json:"raw"`
 		AttachmentToken string    `json:"attachmentToken"`
 		ExpiresAt       time.Time `json:"expiresAt"`
+		Remembered      bool      `json:"-"`
 	}
 	LoginForm struct {
 		Username string `json:"username"`
@@ -286,7 +287,7 @@ func (svc *UserService) createSessionPair(ctx context.Context, userID uuid.UUID,
 		return UserAuthTokenDetail{}, err
 	}
 
-	return UserAuthTokenDetail{Raw: userToken.Raw, AttachmentToken: attachmentToken.Raw, ExpiresAt: expiresAt}, nil
+	return UserAuthTokenDetail{Raw: userToken.Raw, AttachmentToken: attachmentToken.Raw, ExpiresAt: expiresAt, Remembered: extendedSession}, nil
 }
 
 // Login is the main local-credential login path. The span and its sub-spans capture
@@ -689,7 +690,7 @@ func (svc *UserService) RenewToken(ctx context.Context, token string) (UserAuthT
 
 	hash := hasher.HashToken(token)
 
-	dbToken, err := svc.repos.AuthTokens.GetUserFromToken(ctx, hash)
+	dbToken, err := svc.repos.AuthTokens.GetSessionToken(ctx, hash)
 	if err != nil {
 		span.SetAttributes(
 			attribute.Bool("user.found", false),
@@ -702,10 +703,14 @@ func (svc *UserService) RenewToken(ctx context.Context, token string) (UserAuthT
 	}
 	span.SetAttributes(
 		attribute.Bool("user.found", true),
-		attribute.String("user.id", dbToken.ID.String()),
+		attribute.String("user.id", dbToken.UserID.String()),
 	)
 
-	out, err := svc.createSessionPair(ctx, dbToken.ID, false, token, nil)
+	// Locally issued sessions last one or four weeks, including rows created
+	// before attachment credentials were paired. Delegated grants last longer.
+	ttl := dbToken.ExpiresAt.Sub(dbToken.CreatedAt)
+	remembered := ttl >= 27*24*time.Hour && ttl <= 29*24*time.Hour
+	out, err := svc.createSessionPair(ctx, dbToken.UserID, remembered, token, nil)
 	if err != nil {
 		recordServiceSpanError(span, err)
 		return out, err
