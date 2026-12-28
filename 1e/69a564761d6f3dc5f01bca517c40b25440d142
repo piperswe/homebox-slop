@@ -1,0 +1,72 @@
+.github/scripts/test_ci_profile.py
+  h_cb7f8177e9a94f 1-163
+.github/workflows/pull-requests.yaml
+  h_cb7f8177e9a94f 24-25,31-32,40-41,43-54,58-71,155,157,166,170
+backend/app/api/item_patch_placement_test.go
+  h_cb7f8177e9a94f 1-73
+backend/app/api/search_progress_test.go
+  h_cb7f8177e9a94f 8,10,30-36,43-46,58-69,75-78
+backend/app/api/static/docs/docs.go
+  h_cb7f8177e9a94f 29409-29411,29432-29467
+backend/app/api/static/docs/openapi-3.json
+  h_cb7f8177e9a94f 30615-30617,30638-30673
+backend/app/api/static/docs/openapi-3.yaml
+  h_cb7f8177e9a94f 19844-19845,19857-19883
+backend/app/api/static/docs/swagger.json
+  h_cb7f8177e9a94f 29406-29408,29429-29464
+backend/app/api/static/docs/swagger.yaml
+  h_cb7f8177e9a94f 11030-11031,11044-11070
+backend/internal/core/services/service_patch_placement_test.go
+  h_cb7f8177e9a94f 1-89
+backend/internal/data/repo/repo_entities.go
+  h_cb7f8177e9a94f 2739,2796-2804,2825-2827,2829-2830,2850
+backend/internal/data/repo/repo_entity_location.go
+  h_cb7f8177e9a94f 271-278,280,283,285,291-298,300,302,304-307,309-313,316-319
+backend/internal/data/search/embed/admission.go
+  h_cb7f8177e9a94f 161-179,181-183
+backend/internal/data/search/embed/provider.go
+  h_cb7f8177e9a94f 9,215-216,218,221
+backend/internal/data/search/embedding.go
+  h_cb7f8177e9a94f 145-147,161-162,345,383,743,749,757-761,800,805,921,932,946,957,989
+backend/internal/data/search/progress.go
+  h_cb7f8177e9a94f 24-30,102,105
+backend/internal/data/search/worker_progress.go
+  h_cb7f8177e9a94f 1-130
+backend/internal/data/search/worker_progress_test.go
+  h_cb7f8177e9a94f 1-236
+backend/internal/mcp/oauth/provider.go
+  h_cb7f8177e9a94f 11,83-88,378,418,497,655-657,659,665
+backend/internal/mcp/oauth/provider_integrity_test.go
+  h_cb7f8177e9a94f 1-139
+backend/internal/mcp/oauth/tokens.go
+  h_cb7f8177e9a94f 13,155-159,162-168
+docs/public/api/openapi-3.0.json
+  h_cb7f8177e9a94f 30615-30617,30638-30673
+docs/public/api/openapi-3.0.yaml
+  h_cb7f8177e9a94f 19844-19845,19857-19883
+docs/public/api/swagger-2.0.json
+  h_cb7f8177e9a94f 29406-29408,29429-29464
+docs/public/api/swagger-2.0.yaml
+  h_cb7f8177e9a94f 11030-11031,11044-11070
+frontend/lib/api/classes/stats.ts
+  h_cb7f8177e9a94f 4-18,26
+frontend/locales/en.json
+  h_cb7f8177e9a94f 3639,3643-3659
+frontend/locales/nb-NO.json
+  h_cb7f8177e9a94f 3611,3615-3631
+frontend/pages/reports/search-index.vue
+  h_cb7f8177e9a94f 72,143-167
+frontend/test/e2e/search-index-progress.browser.spec.ts
+  h_cb7f8177e9a94f 1-198
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1e69a564761d6f3dc5f01bca517c40b25440d142",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
