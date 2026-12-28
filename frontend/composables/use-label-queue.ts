@@ -1,8 +1,9 @@
+import { computed, ref, shallowReactive, type Ref } from "vue";
 import { addEntries, consumeCopy, sanitize, setCopies, type NewEntry, type QueueEntry } from "~~/lib/label-queue";
 
-// crypto.randomUUID needs a secure context, which a plain-HTTP server is not.
 export const labelQueueRuns = shallowReactive(new Map<string, AbortController>());
 
+// crypto.randomUUID needs a secure context, which a plain-HTTP server is not.
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 /** Bumped whenever a stored queue changes, here or in another tab. */
