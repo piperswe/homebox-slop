@@ -74,7 +74,7 @@
         !import.meta.dev &&
         currentVersion &&
         latestVersion &&
-        available !== hidden &&
+        latestVersion !== valid(hidden ?? "") &&
         lt(currentVersion, latestVersion)
       );
     },

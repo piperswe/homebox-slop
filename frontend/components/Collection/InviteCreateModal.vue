@@ -128,7 +128,9 @@
         const body = res.data;
         const serverError = body && typeof body === "object" && "error" in body ? body.error : undefined;
         toast.error(
-          typeof serverError === "string" && serverError ? serverError : `${t("errors.api_failure")} ${res.status}`
+          typeof serverError === "string" && serverError
+            ? serverError
+            : `${t("errors.api_failure").trimEnd()} ${res.status}`
         );
         return;
       }

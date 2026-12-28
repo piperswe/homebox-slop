@@ -54,7 +54,7 @@
                   target="_blank"
                   rel="noopener noreferrer"
                   class="overflow-hidden break-all text-primary underline hover:text-primary/80"
-                  >{{ url.text }}</a
+                  >{{ url.text || url.url }}</a
                 >
                 <span v-else class="overflow-hidden break-all">{{ detail.text }}</span>
                 <span
