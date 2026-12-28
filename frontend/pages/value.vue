@@ -47,6 +47,7 @@
 
   /** Says how this attempt went; "superseded" when a newer one took over. */
   async function load(): Promise<"ok" | "failed" | "superseded"> {
+    stopReload();
     const attempt = ++latest;
     request?.abort();
     const controller = new AbortController();

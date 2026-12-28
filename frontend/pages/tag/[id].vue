@@ -316,7 +316,7 @@
           >
             <component :is="tagIcon" class="size-7" />
           </div>
-          <div>
+          <div class="min-w-0 max-w-full">
             <div v-if="tag?.parentId" class="flex flex-wrap items-center gap-2">
               <template v-for="parent in getBreadcrumbPath()" :key="parent.id">
                 <TagChip :tag="parent" size="sm" />

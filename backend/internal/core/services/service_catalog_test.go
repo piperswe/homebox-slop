@@ -715,10 +715,14 @@ func TestCatalogUpdatePreservesExactLifetime(t *testing.T) {
 					in.PreviewToken = preview.Token
 					in.Selections[0].Limits[0].BaselineLifetime = tc.echo
 					_, err = updated.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
-					require.Error(t, err)
+					require.ErrorIs(t, err, repo.ErrServiceRevision)
 					echoPreview, err := updated.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
 					require.NoError(t, err)
-					in.Selections[0].Limits[0].BaselineLifetime = "9999"
+					change := "1609.345"
+					if tc.dimension == garage.Duration {
+						change = "0.02"
+					}
+					in.Selections[0].Limits[0].BaselineLifetime = change
 					_, err = updated.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
 					require.ErrorIs(t, err, catalog.ErrInput)
 					in.Selections[0].Limits[0].BaselineLifetime, in.PreviewToken = tc.echo, echoPreview.Token

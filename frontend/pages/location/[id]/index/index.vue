@@ -289,7 +289,7 @@
             >
               <component :is="getIconComponent(location.entityType?.icon, MdiMapMarker)" class="size-7" />
             </div>
-            <div>
+            <div class="min-w-0 max-w-full">
               <Breadcrumb v-if="location?.parent">
                 <BreadcrumbList>
                   <BreadcrumbItem>

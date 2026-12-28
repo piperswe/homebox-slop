@@ -215,6 +215,25 @@ test("inventory rows are ranked before pagination", async ({ page }) => {
   await page.getByPlaceholder("Search items").fill("Toolbox");
   await expect(toolbox).toBeVisible();
   await expect(hint).toBeHidden();
+
+  const started = page.waitForRequest(request => new URL(request.url()).pathname === "/api/v1/value");
+  let aborted = false;
+  page.on("requestfailed", request => {
+    if (new URL(request.url()).pathname === "/api/v1/value") aborted = true;
+  });
+  await page.route("**/api/v1/value", () => {
+    // Keep the live reload pending until navigation cancels it.
+  });
+  events.send(JSON.stringify({ event: "entity.mutation" }));
+  await started;
+  const received = page.waitForEvent("console", {
+    predicate: message => message.text().startsWith("received event") && message.text().includes("tag.mutation"),
+  });
+  events.send(JSON.stringify({ event: "tag.mutation" }));
+  await received;
+  await page.getByRole("link", { name: "Search", exact: true }).click();
+  await expect(page).toHaveURL("/search");
+  await expect.poll(() => aborted).toBe(true);
 });
 
 test("inventory tag chips stay compact and filter from the keyboard", async ({ page }) => {

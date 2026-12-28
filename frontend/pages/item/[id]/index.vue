@@ -946,7 +946,7 @@
             >
               <component :is="getIconComponent(item.entityType?.icon, MdiPackageVariant)" class="size-7" />
             </div>
-            <div>
+            <div class="min-w-0 max-w-full">
               <Breadcrumb v-if="fullpath && fullpath.length > 0">
                 <BreadcrumbList>
                   <BreadcrumbItem v-for="(part, idx) in fullpath" :key="part.id">
