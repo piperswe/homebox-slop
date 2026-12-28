@@ -323,7 +323,7 @@ func (ctrl *V1Controller) HandleLabelTemplatesRender() errchain.HandlerFunc {
 		var sheetLayout *labelmaker.SheetLayout
 		// A saved sheet preset cannot override unsaved live-preview dimensions.
 		if !preview {
-			sheetLayout = sheetLayoutFor(template, templateData)
+			sheetLayout = sheetLayoutFor(template)
 		}
 
 		// Handle PDF format
@@ -496,17 +496,15 @@ func (ctrl *V1Controller) fetchEntitiesData(ctx context.Context, gid uuid.UUID, 
 // sheetLayoutFor returns the page layout for printing several labels per
 // sheet: the template's own layout if it has one, else its preset's. The
 // template's print offset is folded into the margins. Returns nil when the
-// template isn't laid out on sheets. Sheet presets also fix the label size.
-func sheetLayoutFor(template repo.LabelTemplateOut, templateData *labelmaker.TemplateData) *labelmaker.SheetLayout {
+// template isn't laid out on sheets. Preset cell sizes describe the stock.
+func sheetLayoutFor(template repo.LabelTemplateOut) *labelmaker.SheetLayout {
 	var base *labelmaker.SheetLayout
 	if template.SheetLayout != nil {
 		base = template.SheetLayout
 	} else if template.Preset != nil && *template.Preset != "" {
 		if preset := labelmaker.GetPresetByKey(*template.Preset); preset != nil && preset.SheetLayout != nil {
-			// Use preset's exact dimensions for proper sheet alignment
-			templateData.Width = preset.Width
-			templateData.Height = preset.Height
-			base = preset.SheetLayout
+			stockLayout := preset.SheetLayout.WithStockSize(preset.Width, preset.Height)
+			base = &stockLayout
 		}
 	}
 
@@ -555,6 +553,9 @@ func pdfOptionsFor(template repo.LabelTemplateOut, pageSize string, showCutGuide
 func renderLabelsPDF(w http.ResponseWriter, renderer *labelmaker.TemplateRenderer, templateData *labelmaker.TemplateData, entities []*labelmaker.EntityData, pdfOpts labelmaker.PDFRenderOptions, sheetLayout *labelmaker.SheetLayout, filename string) error {
 	pdfData, err := renderer.RenderToPDFWithSheetLayout(templateData, entities, pdfOpts, sheetLayout)
 	if err != nil {
+		if errors.Is(err, labelmaker.ErrSheetArtworkFit) {
+			return validate.NewRequestError(err, http.StatusBadRequest)
+		}
 		return err
 	}
 
@@ -575,6 +576,9 @@ func renderLabelsPNGSheet(w http.ResponseWriter, renderer *labelmaker.TemplateRe
 	}
 	sheet, err := renderer.RenderToSheetWithSkip(templateData, items, sheetLayout, skip)
 	if err != nil {
+		if errors.Is(err, labelmaker.ErrSheetArtworkFit) {
+			return validate.NewRequestError(err, http.StatusBadRequest)
+		}
 		return err
 	}
 
@@ -903,7 +907,7 @@ func (ctrl *V1Controller) HandleLabelTemplatesRenderAssets() errchain.HandlerFun
 			DPI:        template.DPI,
 			CanvasData: template.CanvasData,
 		}
-		sheetLayout := sheetLayoutFor(template, templateData)
+		sheetLayout := sheetLayoutFor(template)
 		baseURL := ctrl.appURL(r)
 
 		start, end := repo.AssetID(req.StartAssetID), repo.AssetID(req.EndAssetID)
@@ -1041,7 +1045,7 @@ func (ctrl *V1Controller) HandleLabelTemplatesRenderLocations() errchain.Handler
 				return validate.NewRequestError(fmt.Errorf("no valid locations found"), http.StatusBadRequest)
 			}
 
-			sheetLayout := sheetLayoutFor(template, templateData)
+			sheetLayout := sheetLayoutFor(template)
 			if err := validatePDFPageSize(req.PageSize, sheetLayout); err != nil {
 				return err
 			}
@@ -1052,7 +1056,7 @@ func (ctrl *V1Controller) HandleLabelTemplatesRenderLocations() errchain.Handler
 		// PNG format: render all selected locations when one sheet can hold
 		// them, otherwise reject instead of silently dropping the rest.
 		if len(req.LocationIDs) > 1 || req.SkipLabels > 0 {
-			sheetLayout := sheetLayoutFor(template, templateData)
+			sheetLayout := sheetLayoutFor(template)
 			if sheetLayout == nil {
 				return validate.NewRequestError(errors.New("multiple labels or skipped slots require a sheet layout for PNG; use PDF"), http.StatusBadRequest)
 			}
