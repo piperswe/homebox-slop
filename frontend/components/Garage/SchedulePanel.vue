@@ -37,6 +37,7 @@
     type ScheduleContextDraft,
   } from "~/lib/garage-schedules";
 
+  const emit = defineEmits<{ changed: [] }>();
   const props = defineProps<{ itemId: string }>();
   const { t, locale } = useI18n();
   const api = useUserApi();
@@ -396,6 +397,7 @@
   ) {
     return run(action, async () => {
       closeEditors();
+      emit("changed");
       await load();
     });
   }
@@ -754,7 +756,10 @@
       :roles="roles"
       :operations="operations"
       :can-write="canWrite"
-      @saved="load()"
+      @saved="
+        emit('changed');
+        load();
+      "
     />
     <AppointmentsPanel
       v-if="data?.enabled && session"

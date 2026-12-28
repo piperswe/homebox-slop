@@ -1172,8 +1172,17 @@ test("drops the hidden skip reason and replays an unchanged snooze decision afte
   const save = panel.getByRole("button", { name: "Save", exact: true });
   await save.click();
   await expect(panel.getByRole("alert").filter({ hasText: "Synthetic lost decision response" })).toBeVisible();
+  const updated = adaptiveDetail
+    ? page.waitForResponse(r => new URL(r.url()).pathname === root + "/detail-context" && r.ok())
+    : undefined;
   await save.click();
   await expect(action).toHaveCount(0);
+  if (updated) {
+    const summary = await (await updated).json();
+    await page.getByRole("tab", { name: "Overview", exact: true }).click();
+    if (summary.workDeferred) await expect(page.getByText("Scheduled work is deferred")).toBeVisible();
+    expect(summary.workUnavailable).toBe(false);
+  }
   expect(commands).toHaveLength(2);
   expect(commands[0]?.reason).toBe("");
   expect(commands[1]).toEqual(commands[0]);

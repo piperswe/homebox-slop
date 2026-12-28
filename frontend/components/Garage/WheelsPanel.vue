@@ -206,7 +206,7 @@
     emit("changed");
     await load();
   }
-  defineExpose({ panelVisible: isVisible, refreshDistance: () => distanceRevision.value++ });
+  defineExpose({ panelVisible: isVisible, refresh: () => load(), refreshDistance: () => distanceRevision.value++ });
 </script>
 
 <template>

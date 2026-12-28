@@ -29,6 +29,8 @@ import type {
   EntitySummary,
   EntityUpdate,
   ItemDetailContext,
+  DetailActivity,
+  DetailReferences,
   DetailEdit,
   DetailDraft,
   DetailResult,
@@ -337,6 +339,21 @@ export class ItemsApi extends BaseAPI {
       url: route(`/entities/${id}/detail-edit`),
       headers: { "X-Tenant": tenant },
       body,
+      signal,
+    });
+  }
+
+  fileUses(id: string, attachmentId: string, tenant: string, cursor: string, signal: AbortSignal) {
+    return this.http.get<DetailReferences>({
+      url: route(`/entities/${id}/detail-context/references`, { attachmentId, cursor }),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+  detailActivity(id: string, tenant: string, cursor: string, signal: AbortSignal) {
+    return this.http.get<DetailActivity>({
+      url: route(`/entities/${id}/detail-context/activity`, { cursor }),
+      headers: { "X-Tenant": tenant },
       signal,
     });
   }

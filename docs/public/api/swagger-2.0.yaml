@@ -5204,6 +5204,21 @@ definitions:
       state:
         $ref: '#/definitions/garage.IssueState'
     type: object
+  repo.DetailActivity:
+    properties:
+      events:
+        items:
+          $ref: '#/definitions/repo.DetailEvent'
+        type: array
+      groupId:
+        type: string
+      itemId:
+        type: string
+      nextCursor:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
   repo.DetailDraft:
     properties:
       cable:
@@ -5255,6 +5270,33 @@ definitions:
     required:
     - fieldToken
     - requestKey
+    type: object
+  repo.DetailEvent:
+    properties:
+      at:
+        type: string
+      dateFrom:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      dateTo:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      kind:
+        type: string
+      name:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      precision:
+        type: string
+      recordId:
+        type: string
+      visitId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
     type: object
   repo.DetailInventory:
     properties:
@@ -5393,6 +5435,34 @@ definitions:
         type: string
       warrantyExpires:
         type: string
+    type: object
+  repo.DetailReference:
+    properties:
+      id:
+        type: string
+      itemId:
+        type: string
+      kind:
+        type: string
+      recordId:
+        type: string
+    type: object
+  repo.DetailReferences:
+    properties:
+      attachmentId:
+        type: string
+      groupId:
+        type: string
+      nextCursor:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      ownerId:
+        type: string
+      uses:
+        items:
+          $ref: '#/definitions/repo.DetailReference'
+        type: array
     type: object
   repo.DetailResult:
     properties:
@@ -15188,6 +15258,59 @@ paths:
       - Bearer: []
       summary: Read inventory and authorized profile facts without revealing vehicle
         identifiers
+      tags:
+      - Entities
+  /v1/entities/{id}/detail-context/activity:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Next cursor from the preceding page
+        in: query
+        name: cursor
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.DetailActivity'
+      security:
+      - Bearer: []
+      summary: Read a vehicle's activity in descending order
+      tags:
+      - Entities
+  /v1/entities/{id}/detail-context/references:
+    get:
+      parameters:
+      - description: Original owner item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Original attachment ID
+        in: query
+        name: attachmentId
+        required: true
+        type: string
+      - description: Next cursor from the preceding page
+        in: query
+        name: cursor
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.DetailReferences'
+      security:
+      - Bearer: []
+      summary: List accessible uses of an inventory original
       tags:
       - Entities
   /v1/entities/{id}/detail-edit:

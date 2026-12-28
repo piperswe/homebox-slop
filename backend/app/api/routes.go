@@ -261,6 +261,8 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Get("/entities/{id}/detail-edit", chain.ToHandlerFunc(v1Ctrl.HandleDetailDraft(), userMW...))
 		r.Put("/entities/{id}/detail-edit", chain.ToHandlerFunc(v1Ctrl.HandleDetailEdit(), userMW...))
 		r.Get("/entities/{id}/detail-context", chain.ToHandlerFunc(v1Ctrl.HandleItemDetail(), userMW...))
+		r.Get("/entities/{id}/detail-context/activity", chain.ToHandlerFunc(v1Ctrl.HandleDetailActivity(), userMW...))
+		r.Get("/entities/{id}/detail-context/references", chain.ToHandlerFunc(v1Ctrl.HandleDetailReferences(), userMW...))
 		r.Get("/entities/{id}/vehicle", chain.ToHandlerFunc(v1Ctrl.HandleVehicleGet(), userMW...))
 		r.Put("/entities/{id}/vehicle", chain.ToHandlerFunc(v1Ctrl.HandleVehiclePut(), userMW...))
 		r.Post("/entities/{id}/vehicle/preview", chain.ToHandlerFunc(v1Ctrl.HandleVehiclePreview(), userMW...))

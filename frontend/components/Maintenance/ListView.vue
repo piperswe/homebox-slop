@@ -185,7 +185,7 @@
       toast.error(t("maintenance.toast.failed_to_delete"));
       return;
     }
-    refresh();
+    serviceChanged();
   }
 
   async function completeEntry(maintenanceEntry: MaintenanceEntryWithDetails) {
@@ -214,7 +214,7 @@
     if (error) {
       toast.error(t("maintenance.toast.failed_to_update"));
     }
-    refresh();
+    serviceChanged();
   }
 </script>
 
@@ -279,7 +279,7 @@
             params: { type: 'create', itemId: props.currentItemId },
             onClose: result => {
               if (result) {
-                refresh();
+                serviceChanged();
               }
             },
           })
@@ -443,7 +443,7 @@
                   params: { type: 'update', maintenanceEntry: e },
                   onClose: result => {
                     if (result) {
-                      refresh();
+                      serviceChanged();
                     }
                   },
                 })
@@ -476,7 +476,7 @@
                   },
                   onClose: result => {
                     if (result) {
-                      refresh();
+                      serviceChanged();
                     }
                   },
                 })
@@ -502,7 +502,7 @@
               params: { type: 'create', itemId: props.currentItemId },
               onClose: result => {
                 if (result) {
-                  refresh();
+                  serviceChanged();
                 }
               },
             })

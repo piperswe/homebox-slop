@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { itemPath, resolveItemLink, itemTabs, type DetailFeatures, type ItemTab } from "~/lib/item-detail";
   import { createReusableTemplate } from "@vueuse/core";
+  import FileUses from "./FileUses.vue";
   import DetailStatus from "./Status.vue";
   import VehicleOverview from "./VehicleOverview.vue";
   import VehiclePanels from "./VehiclePanels.vue";
@@ -88,6 +89,7 @@
 
   const [DefineFinancialDetails, FinancialDetails] = createReusableTemplate();
   const props = defineProps<{ adaptive: boolean }>();
+  const emit = defineEmits<{ offlineInventory: [] }>();
   const { tenant, session, readOnly } = useGarageContext();
   const groupAtMount = tenant.value;
   const sessionAtMount = session.value;
@@ -95,8 +97,12 @@
   const context = shallowRef<ItemDetailContext>();
   const vehicle = computed(() => (context.value?.profile === "vehicle" ? context.value.garage : undefined));
   const failed = ref(false);
+  const missingNetwork = ref(false);
   const scope = new AbortController();
   onScopeDispose(() => scope.abort());
+  watch([missingNetwork, readOnly], ([error, offline]) => {
+    if (props.adaptive && error && offline && !context.value && !scope.signal.aborted) emit("offlineInventory");
+  });
 
   const route = useRoute();
   const api = useUserApi();
@@ -145,6 +151,7 @@
     if (!props.adaptive) return api.items.get(id);
     const group = tenant.value;
     if (!group) throw new Error("Missing collection");
+    missingNetwork.value = false;
     const response = await api.items.detailContext(id, group, scope.signal).catch(() => null);
     if (
       scope.signal.aborted ||
@@ -154,6 +161,7 @@
       response.data.item.id !== id
     ) {
       failed.value = true;
+      missingNetwork.value = !response || response.networkError || response.status === 0;
       if (response && [401, 403, 404].includes(response.status)) context.value = undefined;
       throw new Error(t("items.toast.failed_load_item"));
     }
@@ -193,7 +201,18 @@
   // A bulk operation may still be writing when the user opens a result.
   // Let them navigate immediately. The editor waits for itemWrites.idle()
   // before reading the authoritative draft, and mutations remain serialized.
-  onMounted(() => (props.adaptive ? refresh() : reload()));
+  onMounted(() => {
+    if (!props.adaptive) return reload();
+    const reconcile = itemWrites.busy;
+    const initial = refresh();
+    // Reserve our place before another click can enqueue an absolute PATCH.
+    if (reconcile)
+      void itemWrites.run(async () => {
+        await initial;
+        if (!scope.signal.aborted) await refresh();
+      });
+    return initial;
+  });
 
   // By route record: the URL may carry a trailing slash or a query.
   const isEditing = computed(() => route.matched.some(record => record.path.endsWith("/edit")));
@@ -831,6 +850,14 @@
       ? new URL(router.resolve(itemPath(route.fullPath, itemId.value)).href, window.location.origin).href
       : legacy.shareUrl.value
   );
+  const previousMore = ref<string>();
+  watch(
+    target,
+    value => {
+      if (value.tab === "more") previousMore.value = value.section;
+    },
+    { immediate: true }
+  );
   const opened = ref(new Set<string>());
   watch(
     [selectedTab, context, hasNested],
@@ -862,7 +889,9 @@
     if (target.value.focus || target.value.record) {
       if (await router.replace(itemPath(path, itemId.value, target.value))) return;
     }
-    await router.push(itemPath(path, itemId.value, { tab: tab as ItemTab }));
+    await router.push(
+      itemPath(path, itemId.value, { tab: tab as ItemTab, section: tab === "more" ? previousMore.value : undefined })
+    );
   }
   watch([context, () => route.fullPath], ([detail, path]) => {
     if (!detail || isEditing.value || route.params.id !== itemId.value || router.currentRoute.value.fullPath !== path)
@@ -1315,18 +1344,28 @@
         :page-key="itemId"
       />
       <VehiclePanels
-        v-if="context && !hasNested"
+        v-if="context"
         :context="context"
         :opened="opened"
+        :meter-revision="meterRevision"
+        :active-tab="selectedTab"
+        :section="target.section"
         :accept-record-link="!!target.record"
         @record-link-handled="consumeRecord"
         @refresh="reload"
         @meter-changed="meterChanged"
       >
         <template #financial><FinancialDetails /></template>
-        <template #contents
-          ><ItemViewSelectable v-if="items?.length" :items="items" @refresh="refreshSubitems"
-        /></template>
+        <template #contents>
+          <p v-if="itemListFailed" role="alert">
+            {{ $t("items.toast.failed_load_items") }}
+            <Button variant="outline" :disabled="itemsPending" @click="refreshItemList()">{{
+              $t("global.retry")
+            }}</Button>
+          </p>
+          <ItemViewSelectable v-else-if="items?.length" :items="items" @refresh="refreshSubitems" />
+          <p v-else role="status">{{ $t(itemsPending ? "global.loading" : "detail_tabs.no_subitems") }}</p>
+        </template>
       </VehiclePanels>
       <TabsContent v-if="!hasNested" value="overview">
         <VehicleOverview
@@ -1396,6 +1435,7 @@
         <NuxtLink class="text-sm underline" to="/attachment-search">{{
           $t("attachment_catalog.browse_attachments")
         }}</NuxtLink>
+        <OwnershipPanel v-if="vehicle && opened.has('files')" mode="documents" :item-id="itemId" show-offline />
         <ItemAttachmentFilters :entity-id="item.id" @filtered="attachmentMatches = $event" />
         <BaseCard collapsable>
           <template #title>
@@ -1429,7 +1469,11 @@
           <template #title> {{ $t("items.attachments") }} </template>
           <DetailsSection v-if="attachmentDetails.length > 0" :details="attachmentDetails">
             <template v-for="group in attachmentGroups" :key="group.type" #[group.type]>
-              <ItemAttachmentsList :attachments="group.attachments" :item-id="item.id" />
+              <ItemAttachmentsList :attachments="group.attachments" :item-id="item.id">
+                <template v-if="adaptive && opened.has(vehicle ? 'files' : 'attachments')" #uses="{ file }"
+                  ><FileUses :file="file" :owner="item.id"
+                /></template>
+              </ItemAttachmentsList>
             </template>
           </DetailsSection>
           <div v-else>

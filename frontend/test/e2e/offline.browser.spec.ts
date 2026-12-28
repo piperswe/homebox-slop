@@ -130,6 +130,12 @@ test("browses cached data read-only while the server is out of reach", async ({ 
   expect(created.ok()).toBeTruthy();
   const itemId = ((await created.json()) as { id: string }).id;
 
+  const child = await request.post("/api/v1/entities", {
+    headers: { Authorization: session.token },
+    data: { name: "Lantern bulb", quantity: 1, parentId: itemId },
+  });
+  expect(child.ok()).toBeTruthy();
+  const childId = (await child.json()).id;
   // The app under test is only there when the built frontend is served.
   const worker = await request.get("/sw.js");
   test.skip(!worker.headers()["content-type"]?.includes("javascript"), "needs the built app");
@@ -142,12 +148,25 @@ test("browses cached data read-only while the server is out of reach", async ({ 
     const cookies = await page.context().cookies();
     await page.context().addCookies(cookies.map(c => ({ ...c, domain: "localhost" })));
 
-    await throughWorker(page, `${origin}/item/${itemId}`);
+    await throughWorker(page, `${origin}/item/${childId}`);
+    await page.goto(`${origin}/item/${itemId}`);
+    await page.waitForLoadState("networkidle");
     await expect(page.getByRole("heading", { name: "Offline lantern" })).toBeVisible();
     await expect(page.getByTestId("offline-banner")).toHaveCount(0);
 
     proxy.cut();
     proxy.state.writes.length = 0;
+    await page.context().setOffline(true);
+    await expect(page.getByTestId("offline-banner")).toBeVisible({ timeout: 15000 });
+    await page.getByRole("tab", { name: "Contents", exact: true }).click();
+    await page
+      .getByRole("link", { name: /Lantern bulb/ })
+      .first()
+      .click();
+    await expect(page.getByRole("heading", { name: "Lantern bulb", exact: true })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole("heading", { name: "Offline lantern", exact: true })).toBeVisible();
+    await page.context().setOffline(false);
     await page.reload();
 
     // The app shell and the item both come from the cache.

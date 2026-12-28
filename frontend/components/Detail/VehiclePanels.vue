@@ -1,8 +1,10 @@
 <script setup lang="ts">
+  import { itemPath } from "~/lib/item-detail";
+  import { Button } from "~/components/ui/button";
   import { TabsContent } from "reka-ui";
-  import { useI18n } from "vue-i18n";
+  import Activity from "./Activity.vue";
   import { GarageLifecycle, type ItemDetailContext } from "~/lib/api/types/data-contracts";
-  import { formatVehicleDate } from "~/lib/garage";
+
   import MaintenanceListView from "~/components/Maintenance/ListView.vue";
   import OwnershipCostPanel from "~/components/Garage/OwnershipCostPanel.vue";
   import IssueWorkspace from "~/components/Garage/IssueWorkspace.vue";
@@ -14,7 +16,14 @@
   import PartsPanel from "~/components/Garage/PartsPanel.vue";
   import WheelsPanel from "~/components/Garage/WheelsPanel.vue";
 
-  const props = defineProps<{ context: ItemDetailContext; opened: Set<string>; acceptRecordLink: boolean }>();
+  const props = defineProps<{
+    context: ItemDetailContext;
+    opened: Set<string>;
+    acceptRecordLink: boolean;
+    section?: string;
+    activeTab: string;
+    meterRevision: number;
+  }>();
   const emit = defineEmits<{
     refresh: [];
     meterChanged: [id: string];
@@ -22,19 +31,51 @@
   }>();
   const detail = computed(() => props.context.garage);
   const id = computed(() => props.context.item.id);
+  const route = useRoute();
+  const router = useRouter();
+  const destinations = {
+    activity: "garage.activity",
+    contents: "detail_tabs.contents",
+    imports: "garage.tabs.imports",
+    connections: "garage.connectors.title",
+  };
+  const more = ref("activity");
+  const visited = ref(new Set<string>());
+  watch(
+    () => [props.activeTab, props.section],
+    () => {
+      if (props.activeTab !== "more") return;
+      more.value = props.section || "activity";
+      visited.value.add(more.value);
+      if (more.value === "imports") visited.value.add("connections");
+    },
+    { immediate: true }
+  );
+  function selectMore(section: string) {
+    if (section !== more.value) void router.push(itemPath(route.fullPath, id.value, { tab: "more", section }));
+  }
   const invalidateMeters = provideDetailMeters(id);
   const wheels = ref<InstanceType<typeof WheelsPanel>>();
   const parts = ref<InstanceType<typeof PartsPanel>>();
   const coverage = ref<InstanceType<typeof OwnershipPanel>>();
-  const { locale } = useI18n();
+
   const issueWorkspace = ref<InstanceType<typeof IssueWorkspace>>();
   const schedulePanel = ref<InstanceType<typeof SchedulePanel>>();
   const energyPanel = ref<InstanceType<typeof VehicleUsage>>();
   const ownershipPanel = ref<InstanceType<typeof OwnershipCostPanel>>();
 
+  watch(
+    () => props.meterRevision,
+    () => {
+      if (detail.value.profile) return;
+      invalidateMeters();
+      void schedulePanel.value?.refresh();
+    }
+  );
   function refreshVehicleService(fromReading = false) {
     invalidateMeters();
-    wheels.value?.refreshDistance();
+    if (fromReading) wheels.value?.refreshDistance();
+    else void wheels.value?.refresh();
     void parts.value?.refresh().catch(() => undefined);
     void coverage.value?.load();
     emit("refresh");
@@ -56,7 +97,7 @@
     :value="detail.profile ? 'service' : 'maintenance'"
     class="space-y-4"
   >
-    <SchedulePanel ref="schedulePanel" :item-id="id" />
+    <SchedulePanel ref="schedulePanel" :item-id="id" @changed="emit('refresh')" />
     <MaintenanceListView
       :current-item-id="id"
       :vehicle="!!detail.profile"
@@ -118,7 +159,7 @@
   </TabsContent>
   <TabsContent v-if="detail.profile && opened.has('ownership')" value="ownership" class="space-y-4">
     <slot name="financial" />
-    <OwnershipPanel ref="coverage" :item-id="id" show-offline />
+    <OwnershipPanel ref="coverage" mode="coverage" :item-id="id" show-offline />
     <OwnershipCostPanel
       ref="ownershipPanel"
       :item-id="id"
@@ -128,41 +169,33 @@
   </TabsContent>
 
   <TabsContent v-if="detail.profile && opened.has('more')" value="more" class="space-y-4">
-    <section class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
-      <h2 class="text-lg font-semibold">{{ $t("garage.activity") }}</h2>
-      <div v-if="detail.disposition && detail.disposition.precision !== 'day'" class="rounded-md border p-3 text-sm">
-        <p class="font-medium">{{ $t(`ownership.disposition.kinds.${detail.disposition.kind}`) }}</p>
-        <p>{{ detail.disposition.date || $t("ownership.disposition.dates.unknown") }}</p>
-      </div>
-      <ol class="divide-y">
-        <li
-          v-for="(event, index) in detail.activity"
-          :key="index"
-          class="flex flex-wrap items-baseline justify-between gap-2 py-2"
-        >
-          <span class="min-w-0 break-words">{{
-            event.kind === "disposition" && detail.disposition
-              ? $t(`ownership.disposition.kinds.${detail.disposition.kind}`)
-              : event.name || $t(`garage.events.${event.kind}`)
-          }}</span>
-          <time :datetime="event.at" class="text-sm text-muted-foreground">{{
-            formatVehicleDate(event, locale, detail.timeZone)
-          }}</time>
-        </li>
-      </ol>
-    </section>
+    <nav class="flex flex-wrap gap-2" :aria-label="$t('detail_tabs.more')">
+      <Button
+        v-for="(label, key) in destinations"
+        :key="key"
+        :variant="more === key ? 'default' : 'outline'"
+        :aria-pressed="more === key"
+        @click="selectMore(key)"
+        >{{ $t(label) }}</Button
+      >
+    </nav>
+    <Activity v-if="visited.has('activity')" v-show="more === 'activity'" :item-id="id" :time-zone="detail.timeZone" />
 
-    <section v-if="$slots.contents" class="space-y-3">
+    <section v-if="visited.has('contents')" v-show="more === 'contents'" class="space-y-3">
       <h2 class="text-lg font-semibold">{{ $t("detail_tabs.contents") }}</h2>
       <slot name="contents" />
     </section>
-    <CapturePanel v-if="detail.canWrite" :item-id="id" :currency="detail.currency" @changed="runPageRefresh" />
-    <p v-else class="rounded-lg border bg-card p-4">{{ $t("garage.tabs.imports_unavailable") }}</p>
-    <ConnectorPanel
-      :item-id="id"
-      :time-zone="detail.timeZone"
-      :can-connect="detail.canWrite && detail.lifecycle === GarageLifecycle.Active"
-      @observation-confirmed="issueWorkspace?.refreshObservation($event)"
-    />
+    <div v-if="visited.has('imports')" v-show="more === 'imports'">
+      <CapturePanel v-if="detail.canWrite" :item-id="id" :currency="detail.currency" @changed="runPageRefresh" />
+      <p v-else class="rounded-lg border bg-card p-4">{{ $t("garage.tabs.imports_unavailable") }}</p>
+    </div>
+    <div v-if="visited.has('connections')" v-show="more === 'connections' || more === 'imports'">
+      <ConnectorPanel
+        :item-id="id"
+        :time-zone="detail.timeZone"
+        :can-connect="detail.canWrite && detail.lifecycle === GarageLifecycle.Active"
+        @observation-confirmed="issueWorkspace?.refreshObservation($event)"
+      />
+    </div>
   </TabsContent>
 </template>

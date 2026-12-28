@@ -4149,6 +4149,103 @@
                 }
             }
         },
+        "/v1/entities/{id}/detail-context/activity": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Entities"
+                ],
+                "summary": "Read a vehicle's activity in descending order",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Next cursor from the preceding page",
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.DetailActivity"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/detail-context/references": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Entities"
+                ],
+                "summary": "List accessible uses of an inventory original",
+                "parameters": [
+                    {
+                        "description": "Original owner item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Original attachment ID",
+                        "name": "attachmentId",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Next cursor from the preceding page",
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.DetailReferences"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/detail-edit": {
             "get": {
                 "security": [
@@ -23176,6 +23273,28 @@
                     }
                 }
             },
+            "repo.DetailActivity": {
+                "type": "object",
+                "properties": {
+                    "events": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.DetailEvent"
+                        }
+                    },
+                    "groupId": {
+                        "type": "string"
+                    },
+                    "itemId": {
+                        "type": "string"
+                    },
+                    "nextCursor": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    }
+                }
+            },
             "repo.DetailDraft": {
                 "type": "object",
                 "properties": {
@@ -23257,6 +23376,43 @@
                                 "$ref": "#/components/schemas/repo.VehicleUpdate"
                             }
                         ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    }
+                }
+            },
+            "repo.DetailEvent": {
+                "type": "object",
+                "properties": {
+                    "at": {
+                        "type": "string"
+                    },
+                    "dateFrom": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "dateTo": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "precision": {
+                        "type": "string"
+                    },
+                    "recordId": {
+                        "type": "string"
+                    },
+                    "visitId": {
+                        "type": "string",
                         "x-omitempty": true,
                         "nullable": true
                     }
@@ -23449,6 +23605,48 @@
                     },
                     "warrantyExpires": {
                         "type": "string"
+                    }
+                }
+            },
+            "repo.DetailReference": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "itemId": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "recordId": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.DetailReferences": {
+                "type": "object",
+                "properties": {
+                    "attachmentId": {
+                        "type": "string"
+                    },
+                    "groupId": {
+                        "type": "string"
+                    },
+                    "nextCursor": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "ownerId": {
+                        "type": "string"
+                    },
+                    "uses": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.DetailReference"
+                        }
                     }
                 }
             },

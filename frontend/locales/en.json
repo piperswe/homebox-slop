@@ -2752,6 +2752,7 @@
             "more_corrections": "Older corrections",
             "sources": {
                 "manual": "Manual",
+                "capture": "Imported reading",
                 "BMW CarData": "BMW CarData",
                 "OBD-II (ELM327)": "OBD-II (ELM327)"
             },
@@ -2791,6 +2792,11 @@
         "events": {
             "disposition": "Disposition recorded",
             "correction": "History corrected",
+            "reading": "Meter reading recorded",
+            "energy": "Energy logged",
+            "issue": "Issue opened",
+            "document": "Document indexed",
+            "historical": "Service history added",
             "enabled": "Vehicle added to Garage",
             "maintenance": "Maintenance completed",
             "profile_updated": "Vehicle profile updated",
@@ -3118,6 +3124,31 @@
         }
     },
     "detail_tabs": {
+        "uses": {
+            "title": "Where used",
+            "owner": "View original item",
+            "failed": "Could not load references.",
+            "empty": "No visible references.",
+            "issue": "Issue",
+            "project": "Project",
+            "task": "Project task",
+            "inspection": "Inspection",
+            "observation": "Issue observation",
+            "document": "Indexed document",
+            "historical": "Service history",
+            "visit": "Service visit",
+            "invoice": "Invoice",
+            "expense": "Expense",
+            "draft": "Import draft",
+            "capture": "Imported record",
+            "cable": "Cable evidence",
+            "coverage": "Warranty",
+            "renewal": "Registration or inspection",
+            "provenance": "Provenance",
+            "component_observation": "Component observation"
+        },
+        "recorded": "Recorded",
+        "activity_failed": "Could not load activity.",
         "energy_period": "Energy date filter",
         "open_meters": "View meters and readings in Usage",
         "all": "All",

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
@@ -73,6 +75,33 @@ func TestItemDetailContext(t *testing.T) {
 			for _, secret := range []string{"serialNumber", "private-serial", fixtureVIN, "frameNumber", "itemSerial"} {
 				require.NotContains(t, string(encoded), secret)
 			}
+			// US25: ties must survive a page boundary without skipping records.
+			for i := 0; i < 37; i++ {
+				require.NoError(t, f.client.MaintenanceEntry.Create().SetEntityID(item.ID).SetName("Inspect").SetDate(time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)).SetCost(0).Exec(ctx))
+			}
+			seen := map[uuid.UUID]bool{}
+			cursor := ""
+			for n := 0; n < 15; n++ {
+				page, err := f.repos.Garage.DetailActivity(auth, g.ID, item.ID, cursor, 5)
+				require.NoError(t, err)
+				require.LessOrEqual(t, len(page.Events), 5)
+				for _, event := range page.Events {
+					if event.Kind == "maintenance" {
+						require.False(t, seen[event.RecordID])
+						seen[event.RecordID] = true
+					}
+				}
+				cursor = page.NextCursor
+				if cursor == "" {
+					break
+				}
+				_, err = f.repos.Garage.DetailActivity(auth, other.ID, item.ID, cursor, 5)
+				require.ErrorIs(t, err, repo.ErrActivityCursor)
+			}
+			require.Empty(t, cursor)
+			require.Len(t, seen, 37)
+			_, err = f.repos.Garage.DetailActivity(auth, other.ID, item.ID, "", 5)
+			require.True(t, ent.IsNotFound(err))
 			enable(false)
 			historical := get()
 			require.Equal(t, "vehicle", historical.Profile)
@@ -117,6 +146,31 @@ func TestCableDetailAccess(t *testing.T) {
 				require.Equal(t, "cable", d.Profile)
 				require.Equal(t, int64(3), d.CableRevision)
 			}
+			// US24: uses are scoped to the original and authorized again on every page.
+			file, err := f.repos.Attachments.Create(ctx, item.ID, repo.ItemCreateAttachment{Title: "Scope", Content: strings.NewReader("measurement")}, attachment.TypeManual, false)
+			require.NoError(t, err)
+			profile, err := f.client.CableProfile.Query().Only(ctx)
+			require.NoError(t, err)
+			for range 3 {
+				require.NoError(t, f.client.CableEvidence.Create().SetProfileID(profile.ID).SetGroupID(g.ID).SetAttachmentID(file.ID).SetSourceClass("marker").SetObservedAt(time.Now()).SetNotes("").SetCitation("").Exec(ctx))
+			}
+			access := repo.WithCableActor(ctx, owner.ID, repo.CableRead)
+			enabled, err := f.repos.Groups.GroupByID(ctx, g.ID)
+			require.NoError(t, err)
+			first, err := f.repos.Entities.DetailReferences(access, enabled, item.ID, file.ID, "", 2)
+			require.NoError(t, err)
+			require.Len(t, first.Uses, 2)
+			require.NotEmpty(t, first.NextCursor)
+			second, err := f.repos.Entities.DetailReferences(access, enabled, item.ID, file.ID, first.NextCursor, 2)
+			require.NoError(t, err)
+			require.Len(t, second.Uses, 1)
+			require.Empty(t, second.NextCursor)
+			require.NotEqual(t, first.Uses[1].ID, second.Uses[0].ID)
+			hidden, err := f.repos.Entities.DetailReferences(repo.WithCableActor(ctx, owner.ID, repo.CableNone), enabled, item.ID, file.ID, first.NextCursor, 2)
+			require.NoError(t, err)
+			require.Empty(t, hidden.Uses)
+			_, err = f.repos.Entities.DetailReferences(access, enabled, uuid.New(), file.ID, "", 2)
+			require.True(t, ent.IsNotFound(err))
 			candidates, err := f.repos.Garage.ListVehicleCandidates(ctx, g.ID, repo.VehicleQuery{}, false)
 			require.NoError(t, err)
 			require.Empty(t, candidates.Vehicles)

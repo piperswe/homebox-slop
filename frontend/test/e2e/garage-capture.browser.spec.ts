@@ -1,4 +1,4 @@
-import { vehicleTab } from "./garage-fixture";
+import { adaptiveDetail, vehicleTab } from "./garage-fixture";
 import { expect, test } from "../playwright";
 import { setSessionCookies } from "./session";
 import type {
@@ -68,6 +68,7 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
   const meterValue = page.getByLabel("Value shown on the counter", { exact: true });
   await meterValue.fill("8300");
   await page.getByRole("tab", { name: vehicleTab("Imports"), exact: true }).click();
+  if (adaptiveDetail) await page.getByRole("button", { name: "Imports", exact: true }).click();
   await page.getByRole("button", { name: "Capture documents and mileage" }).click();
   const panel = page
     .locator("section")
@@ -113,7 +114,7 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
   await checked.focus();
   await page.keyboard.press("Space");
   await expect(checked).toBeChecked();
-  const vehiclePath = `${root}/vehicle`;
+  const vehiclePath = `${root}/${adaptiveDetail ? "detail-context" : "vehicle"}`;
   await page.route(
     url => url.pathname === vehiclePath,
     route => route.fulfill({ status: 503, json: { error: "Vehicle refresh unavailable" } })

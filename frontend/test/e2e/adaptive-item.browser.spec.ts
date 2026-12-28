@@ -380,3 +380,98 @@ test("A12 US04 correct negative quantity and check the saved version after a ser
   const after = await request.get("/api/v1/entities/" + id, { headers });
   expect((await after.json()).quantity).toBe(3);
 });
+
+test("A14 retries the Garage redirect after a transient error", async ({ page, request }) => {
+  const { headers, session } = await setupGarage(request);
+  const { id } = await (
+    await request.post("/api/v1/entities", { headers, data: { name: "Retry garage", quantity: 1 } })
+  ).json();
+  await setSessionCookies(page, session);
+  await page.route("**/entities/" + id + "/detail-context", route => route.fulfill({ status: 503, json: {} }), {
+    times: 1,
+  });
+  await page.goto("/garage/" + id);
+  await page.getByRole("alert").getByRole("button", { name: "Try again" }).click();
+  await expect(page).toHaveURL(url => url.pathname === "/item/" + id);
+  await expect(page.getByRole("heading", { name: "Retry garage", exact: true })).toBeVisible();
+});
+
+test("US04 reconciles queued quantity on return before applying another change", async ({ page, request }) => {
+  const { headers, session } = await setupGarage(request);
+  const { id } = await (
+    await request.post("/api/v1/entities", { headers, data: { name: "Washers", quantity: 5 } })
+  ).json();
+  const root = "/api/v1/entities/" + id;
+  await setSessionCookies(page, session);
+  await page.goto("/item/" + id);
+  const gate = Promise.withResolvers<void>();
+  await page.route(
+    url => url.pathname === root,
+    async route => {
+      if (route.request().method() === "PATCH") await gate.promise;
+      await route.continue();
+    }
+  );
+  const plus = page.getByRole("button", { name: "Increase quantity" });
+  try {
+    await plus.click();
+    await plus.click();
+    await plus.click();
+    await page.getByRole("link", { name: "Home", exact: true }).first().click();
+    await expect(page).toHaveURL("/home");
+    await page.goBack();
+    await plus.click();
+  } finally {
+    gate.resolve();
+  }
+  await expect.poll(async () => (await (await request.get(root, { headers })).json()).quantity).toBe(9);
+  await expect(plus.locator("..").locator("..")).toContainText("9");
+});
+
+test("US17 ordinary meter changes refresh the mounted Maintenance schedule", async ({ page, request }) => {
+  const { headers, session } = await setupGarage(request);
+  const { id } = await (
+    await request.post("/api/v1/entities", { headers, data: { name: "Workshop press", quantity: 1 } })
+  ).json();
+  const root = "/api/v1/entities/" + id;
+  await setSessionCookies(page, session);
+  const first = page.waitForResponse(r => new URL(r.url()).pathname === root + "/schedules");
+  await page.goto("/item/" + id + "?tab=maintenance");
+  await first;
+  await page.getByRole("tab", { name: "Equipment" }).click();
+  await page.getByRole("button", { name: "Add meter" }).click();
+  await page.getByLabel("Meter name").fill("Press counter");
+  const reloaded = page.waitForResponse(r => new URL(r.url()).pathname === root + "/schedules" && r.ok());
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await reloaded;
+  await page.getByRole("tab", { name: "Maintenance" }).click();
+  await expect(page.getByTestId("service-schedules")).toBeVisible();
+});
+
+test("US25 A07 More pages activity and separates retryable Contents from installed equipment",async({page,request})=>{
+ const {headers,session}=await setupGarage(request);
+ const {id}=await (await request.post("/api/v1/entities",{headers,data:{name:"Service wagon",quantity:1}})).json();
+ const root="/api/v1/entities/"+id;
+ const vehicle=await request.put(root+"/vehicle",{headers,data:{kind:"automobile",requestKey:"vehicle"}});
+ expect(vehicle.ok()).toBeTruthy();
+ const child=await request.post("/api/v1/entities",{headers,data:{name:"First aid kit",quantity:1,parentId:id}});
+ expect(child.ok()).toBeTruthy();
+ for(let i=0;i<31;i++){
+  const entry=await request.post(root+"/maintenance",{headers,data:{name:"Check "+i,completedDate:"2025-02-28",cost:"1"}});
+  expect(entry.ok()).toBeTruthy();
+ }
+ await setSessionCookies(page,session);
+ await page.route(url=>url.pathname==="/api/v1/entities" && url.search.includes(id),route=>route.fulfill({status:503,json:{}}),{times:1});
+ await page.goto("/item/"+id+"?tab=activity");
+ const activity=page.getByRole("region",{name:"Recent activity",exact:true});
+ await expect(activity.getByRole("listitem")).toHaveCount(30);
+ await activity.getByRole("button",{name:"Load more"}).click();
+ await expect(activity.getByText(/^Check \d+$/)).toHaveCount(31);
+ const more=page.getByRole("navigation",{name:"More",exact:true});
+ await more.getByRole("button",{name:"Contents"}).click();
+ await expect(page).toHaveURL(/tab=more&section=contents/);
+ await page.getByRole("alert").getByRole("button",{name:"Retry"}).click();
+ await expect(page.getByRole("link",{name:/First aid kit/}).first()).toBeVisible();
+ await page.goBack();
+ await expect(activity.getByText(/^Check \d+$/)).toHaveCount(31);
+});

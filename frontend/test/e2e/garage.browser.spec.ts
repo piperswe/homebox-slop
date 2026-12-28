@@ -1,4 +1,4 @@
-import { vehicleTab, setupGarage } from "./garage-fixture";
+import { adaptiveDetail, vehicleTab, setupGarage } from "./garage-fixture";
 import { expect, test, type APIRequestContext, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 import { GarageLifecycle, type VehicleListEntry } from "../../lib/api/types/data-contracts";
@@ -93,23 +93,32 @@ test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, requ
   await expect(page.getByRole("link", { name: /Untagged bike/ })).toHaveCount(0);
   await page.getByRole("link", { name: /1965 Fixture/ }).click();
   const issuePanel = page.getByRole("region", { name: "Issues and restoration" });
-  await expect(page.getByRole("tablist")).toHaveCount(0);
+  await expect(page.getByRole("tablist")).toHaveCount(adaptiveDetail ? 1 : 0);
   await issuePanel.getByRole("button", { name: "Add issue", exact: true }).click();
   const issueTitle = issuePanel.getByLabel("Issue title", { exact: true });
   await issueTitle.fill("Unsaved setup inspection");
-  await page.getByRole("button", { name: "Set up vehicle" }).click();
+  await page.getByRole(adaptiveDetail ? "link" : "button", { name: "Set up vehicle" }).click();
   await page.getByLabel("Model year").fill("1965");
   await page.getByLabel("VIN", { exact: true }).fill(fixtureVIN);
-  await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByRole("alert")).toContainText("nonstandard format");
-  await page.getByRole("button", { name: "Save with these warnings" }).click();
-  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await page.getByRole("button", { name: adaptiveDetail ? "Save changes" : "Save profile" }).click();
+  if (adaptiveDetail) {
+    await expect(page.getByRole("alertdialog")).toContainText("identifiers need review");
+    await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+  } else {
+    await expect(page.getByRole("alert")).toContainText("nonstandard format");
+    await page.getByRole("button", { name: "Save with these warnings" }).click();
+  }
+  await expect(
+    page.getByRole(adaptiveDetail ? "tabpanel" : "heading", { name: "Overview", exact: true })
+  ).toBeVisible();
   await expect(page.getByText(fixtureVIN, { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Show identifiers" }).press("Enter");
   await expect(page.getByText(fixtureVIN, { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Edit profile" }).click();
+  await page
+    .getByRole(adaptiveDetail ? "link" : "button", { name: adaptiveDetail ? "Edit" : "Edit profile", exact: true })
+    .click();
   await page.getByLabel("Trim", { exact: true }).fill("Original trim");
-  await page.getByRole("button", { name: "Save profile" }).click();
+  await page.getByRole("button", { name: adaptiveDetail ? "Save changes" : "Save profile" }).click();
   await expect(page.getByText("Original trim", { exact: true })).toBeVisible();
   const screenFits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   expect(screenFits).toBeTruthy();
@@ -120,14 +129,16 @@ test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, requ
   await page.getByRole("button", { name: "Add vehicle" }).click();
   await page.getByRole("button", { name: "All eligible items" }).first().click();
   await page.getByRole("heading", { name: "Untagged bike", exact: true }).click();
-  await page.getByRole("button", { name: "Set up vehicle" }).click();
+  await page.getByRole(adaptiveDetail ? "link" : "button", { name: "Set up vehicle" }).click();
   await page.getByLabel("Vehicle type").selectOption("bicycle");
   await expect(page.getByRole("textbox", { name: "Frame number" })).toBeVisible();
   await expect(page.getByLabel("VIN", { exact: true })).toHaveCount(0);
   await page.getByRole("textbox", { name: "Frame number" }).fill("fixture bicycle frame");
-  await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
-  await expect(page).toHaveURL(new RegExp(`/garage/${bike.id}$`));
+  await page.getByRole("button", { name: adaptiveDetail ? "Save changes" : "Save profile" }).click();
+  await expect(
+    page.getByRole(adaptiveDetail ? "tabpanel" : "heading", { name: "Overview", exact: true })
+  ).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/${adaptiveDetail ? "item" : "garage"}/${bike.id}$`));
 
   // Rename, remove the vehicle tag and sell the same inventory item.
   const sold = await request.put(`/api/v1/entities/${car.id}`, {
@@ -154,7 +165,7 @@ test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, requ
     .getByRole("link", { name: /Former fixture car/ })
     .click();
   await expect(page.getByRole("heading", { name: "Former fixture car" })).toBeVisible();
-  await expect(page).toHaveURL(new RegExp(`/garage/${car.id}$`));
+  await expect(page).toHaveURL(new RegExp(`/${adaptiveDetail ? "item" : "garage"}/${car.id}$`));
   await page.getByRole("tab", { name: vehicleTab("Activity"), exact: true }).click();
   await expect(page.getByText("Vehicle sold")).toBeVisible();
 });
@@ -176,13 +187,15 @@ test("navigates vehicle tabs by keyboard and restores them with browser history"
   expect(setup.ok()).toBeTruthy();
 
   await setSessionCookies(page, session);
-  const paths = [`${root}/vehicle`, `${root}/service-history`, `${root}/garage-ownership`];
+  const paths = adaptiveDetail
+    ? [`${root}/detail-context`]
+    : [`${root}/vehicle`, `${root}/service-history`, `${root}/garage-ownership`];
   const ready = Promise.all(
     paths.map(path => page.waitForResponse(response => new URL(response.url()).pathname === path))
   );
   await page.goto(`/garage/${id}?tab=invalid&source=test`);
   await ready;
-  const tablist = page.getByRole("tablist", { name: "Vehicle sections" });
+  const tablist = page.getByRole("tablist", { name: adaptiveDetail ? "Item sections" : "Vehicle sections" });
   const overview = tablist.getByRole("tab", { name: "Overview", exact: true });
   const service = tablist.getByRole("tab", { name: "Service", exact: true });
   const usage = tablist.getByRole("tab", { name: vehicleTab("Usage & Energy"), exact: true });
@@ -200,7 +213,7 @@ test("navigates vehicle tabs by keyboard and restores them with browser history"
   await overview.press("ArrowRight");
   await expect(service).toBeFocused();
   await expect(overview).toHaveAttribute("aria-selected", "true");
-  await expect(page).toHaveURL(url => url.searchParams.get("tab") === "invalid");
+  await expect(page).toHaveURL(url => url.searchParams.get("tab") === (adaptiveDetail ? null : "invalid"));
   await service.press("Enter");
   await expect(service).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel", { name: "Service" })).toBeVisible();
@@ -216,7 +229,9 @@ test("navigates vehicle tabs by keyboard and restores them with browser history"
   await page.goForward();
   await expect(service).toHaveAttribute("aria-selected", "true");
 
-  for (const label of ["Issues", "Wheels & Parts", "Usage & Energy", "Ownership", "Imports", "Activity", "Overview"]) {
+  for (const label of adaptiveDetail
+    ? ["Issues", "Equipment", "Usage", "Ownership", "Files", "More", "Overview"]
+    : ["Issues", "Wheels & Parts", "Usage & Energy", "Ownership", "Imports", "Activity", "Overview"]) {
     await tablist.getByRole("tab", { name: label, exact: true }).click();
     await expect(page.getByRole("tabpanel", { name: label, exact: true })).toBeVisible();
     await expect(page.getByRole("tabpanel")).toHaveCount(1);
@@ -230,14 +245,15 @@ test("navigates vehicle tabs by keyboard and restores them with browser history"
   await page.goto(`/garage/${id}#garage-ownership`);
   await expect(page.getByRole("tabpanel", { name: "Ownership" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Warranties", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Documents", exact: true }).click();
+  if (adaptiveDetail) await tablist.getByRole("tab", { name: "Files", exact: true }).click();
+  else await page.getByRole("button", { name: "Documents", exact: true }).click();
   await page.getByRole("button", { name: "Index an attachment", exact: true }).click();
   const documentTitle = page.getByLabel("Document title", { exact: true });
   await documentTitle.fill("Unsaved ownership document");
   await overview.click();
   await expect(page).toHaveURL(url => !url.hash && !url.search);
   await page.goBack();
-  await expect(page).toHaveURL(url => url.search === "?tab=ownership" && !url.hash);
+  await expect(page).toHaveURL(url => url.search === (adaptiveDetail ? "?tab=files" : "?tab=ownership") && !url.hash);
   await expect(documentTitle).toBeVisible();
   await expect(documentTitle).toHaveValue("Unsaved ownership document");
 });
@@ -266,7 +282,7 @@ test("switches collections without exposing a vehicle from the previous collecti
   const collectionPicker = page.getByRole("combobox", { name: "Select Collection" });
   await collectionPicker.click();
   await page.getByRole("option", { name: "Other Garage collection" }).click();
-  await expect(page.getByRole("alert")).toContainText("Could not load Garage");
+  await expect(page.getByRole("alert")).toContainText(adaptiveDetail ? "Failed to load item" : "Could not load Garage");
   await expect(page.getByRole("heading", { name: "Vehicle in first collection" })).toHaveCount(0);
   await expect(connectors).toHaveCount(0);
   await collectionPicker.click();
@@ -511,10 +527,12 @@ test.describe("collection recovery on a mounted Garage page", () => {
     });
     expect(setup.ok()).toBeTruthy();
     await page.route(
-      url => url.pathname === `${root}/vehicle`,
+      url => url.pathname === `${root}/${adaptiveDetail ? "detail-context" : "vehicle"}`,
       async route => {
         const response = await route.fetch();
-        await route.fulfill({ response, json: { ...(await response.json()), canWrite: false } });
+        const json = await response.json();
+        (adaptiveDetail ? json.garage : json).canWrite = false;
+        await route.fulfill({ response, json });
       }
     );
     await page.route(
@@ -651,7 +669,10 @@ test.describe("collection recovery on a mounted Garage page", () => {
       expect(src.pathname).toContain(`/entities/${vehicle.entityId}/attachments/${attachmentId}`);
       expect(src.searchParams.get("garagePhoto")).toBe("true");
     }
-    await expect(rows.first().getByRole("link")).toHaveAttribute("href", `/garage/${first[0]!.entityId}`);
+    await expect(rows.first().getByRole("link")).toHaveAttribute(
+      "href",
+      `/${adaptiveDetail ? "item" : "garage"}/${first[0]!.entityId}`
+    );
     await more.click();
     await expect(page.getByRole("alert")).toContainText("Could not load Garage");
     await expect(rows).toHaveCount(12);
@@ -666,7 +687,7 @@ test.describe("collection recovery on a mounted Garage page", () => {
     await expect(rows.first().getByText(/2 open issues/)).toBeVisible();
     await expect(rows.last().getByRole("link", { name: /Next vehicle/ })).toHaveAttribute(
       "href",
-      `/garage/${extra.entityId}`
+      `/${adaptiveDetail ? "item" : "garage"}/${extra.entityId}`
     );
     await expect(page.getByRole("main").getByRole("checkbox")).toHaveCount(0);
     await expect(page.getByRole("main").getByRole("button", { name: "Table settings" })).toHaveCount(1);
@@ -693,7 +714,7 @@ test.describe("usage forecasts", () => {
     expect(enabled.ok()).toBeTruthy();
     await setSessionCookies(page, session);
     await page.goto(`/garage/${id}?tab=usage`);
-    const usage = page.getByRole("region", { name: "Usage" });
+    const usage = page.getByRole("region", { name: "Usage", exact: true });
     await usage.getByRole("button", { name: "Add meter" }).press("Enter");
     await usage.getByLabel("Meter name").fill("Odometer");
     await usage.getByRole("button", { name: "Save", exact: true }).click();
@@ -714,6 +735,7 @@ test.describe("usage forecasts", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 
     await page.goto(`/item/${id}?tab=equipment`);
+    if (adaptiveDetail) await page.getByRole("tab", { name: "Usage", exact: true }).click();
     const latest = usage.getByRole("listitem").filter({ hasText: "Counter rolled over" });
     await latest.getByRole("button", { name: "Correct reading" }).click();
     await usage.getByLabel("Value shown on the counter").fill("00027");

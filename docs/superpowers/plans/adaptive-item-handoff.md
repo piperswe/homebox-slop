@@ -53,3 +53,9 @@ Move indexed evidence to Files, retain one review queue and distinguish empty Co
 - Kept a resolved presentation mounted through reconnects, separated the initial detail read from queued writes, and retained the editor's queue barrier. Adaptive reads prime a redacted inventory snapshot only under the current owner and tenant. A background refresh failure preserves the active draft.
 - Usage merges complete days across the two cursors. Only a scope change cancels shared meter requests. Completion and enrichment wait for the editor. A failed service preparation keeps the record link and offers Retry.
 - Three-engine runs of tabs, mobile bulk actions, offline and energy plus adaptive cases passed 77 adaptive and 44 legacy checks, with Firefox mobile emulation skipped in each. The additional wheel journey covering a failed refresh and editor preparation retry passed on all three engines. 155 focused unit checks passed. Rerun the full matrix after remaining integration.
+
+### M5 integration and second review follow-up
+
+- More has addressable sections with retained imports and connections, child retry and a paged activity feed. Tied dates and cross-collection denial passed on SQLite and PostgreSQL. History uses recording time when the underlying date is imprecise.
+- Indexed documents are in Files. Where used queries resolve each original under collection scope and paginate by relationship source and ID. Cable authorization and revocation, page boundaries and mismatched owner tests passed on both engines.
+- Rechecked the Opus findings on returning to queued work, Garage redirect retries, navigation to cached child items, meter changes on ordinary items and schedule invalidation. Three-engine runs covered reconnect and navigation, imported readings, warranty edits and indexing on both widths, corrected meters, Garage enrollment, schedule retry and More paging. The full matrix, lifecycle rehearsals and reference protection checks remain.

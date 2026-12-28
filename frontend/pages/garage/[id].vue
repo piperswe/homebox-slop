@@ -8,10 +8,10 @@
   const router = useRouter();
   const api = useUserApi();
   const { tenant, session } = useGarageContext();
-  const { mode, retry } = useDetailPresentation();
+  const { mode, retry, attempt } = useDetailPresentation();
   const failed = ref(false);
   watch(
-    [mode, tenant, session, () => route.fullPath],
+    [mode, tenant, session, () => route.fullPath, attempt],
     async ([state, group, user, path], _, onCleanup) => {
       failed.value = false;
       if (state !== "adaptive" || !group || !user) return;

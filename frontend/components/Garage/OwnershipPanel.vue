@@ -8,7 +8,7 @@
   import { ServerEvent, onServerEvent } from "~/composables/use-server-events";
   import type { GarageOwnershipSnapshot } from "~~/lib/api/types/data-contracts";
 
-  const props = defineProps<{ itemId: string; showOffline?: boolean }>();
+  const props = defineProps<{ itemId: string; showOffline?: boolean; mode?: "documents" | "coverage" }>();
   const api = useUserApi();
   const { tenant, session, readOnly } = useGarageContext();
   const data = shallowRef<GarageOwnershipSnapshot>();
@@ -16,8 +16,12 @@
   const failed = ref(false);
   const busy = ref(false);
   const route = useRoute();
-  const sections = ["documents", "warranties", "renewals", "provenance"] as const;
-  const section = ref<(typeof sections)[number]>(route.hash === "#garage-ownership" ? "warranties" : "documents");
+  const options = ["documents", "warranties", "renewals", "provenance"] as const;
+  const sections = computed(() => options.filter(option => props.mode !== "coverage" || option !== "documents"));
+  const files = computed(() => props.mode === "documents");
+  const section = ref<(typeof options)[number]>(
+    props.mode === "coverage" || (!files.value && route.hash === "#garage-ownership") ? "warranties" : "documents"
+  );
   let controller: AbortController | undefined;
   let current = true;
 
@@ -72,7 +76,7 @@
   watch(
     () => route.hash,
     hash => {
-      if (hash === "#garage-ownership") section.value = "warranties";
+      if (!files.value && hash === "#garage-ownership") section.value = "warranties";
     }
   );
   onBeforeUnmount(() => {
@@ -86,8 +90,12 @@
 </script>
 
 <template>
-  <section v-if="panelVisible" id="garage-ownership" class="space-y-4 rounded-lg border bg-card p-4">
-    <h2 class="text-lg font-semibold">{{ $t("garage.ownership.title") }}</h2>
+  <section
+    v-if="panelVisible"
+    :id="files ? 'garage-documents' : 'garage-ownership'"
+    class="space-y-4 rounded-lg border bg-card p-4"
+  >
+    <h2 class="text-lg font-semibold">{{ $t(files ? "garage.ownership.documents" : "garage.ownership.title") }}</h2>
     <p v-if="readOnly" role="status">{{ $t("garage.offline") }}</p>
     <p v-else-if="failed" role="alert" class="text-sm text-destructive">
       {{ $t("garage.ownership.load_failed") }}
@@ -95,7 +103,7 @@
     </p>
     <p v-else-if="busy && !data" role="status">{{ $t("global.loading") }}</p>
     <div v-if="data && tenant && visible && !readOnly" :key="`${tenant}:${session}:${itemId}`" class="space-y-4">
-      <nav class="flex flex-wrap gap-2" :aria-label="$t('garage.ownership.title')">
+      <nav v-if="!files" class="flex flex-wrap gap-2" :aria-label="$t('garage.ownership.title')">
         <Button
           v-for="option in sections"
           :key="option"
@@ -112,6 +120,7 @@
       <OwnershipDocuments
         v-if="section === 'documents'"
         ref="documentsPanel"
+        :show-uses="files"
         :item-id="itemId"
         :tenant="tenant"
         :ownership="data"

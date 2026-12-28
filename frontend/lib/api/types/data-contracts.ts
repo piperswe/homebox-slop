@@ -2894,6 +2894,13 @@ export interface CustomerIssueEvidence {
   state: GarageIssueState;
 }
 
+export interface DetailActivity {
+  events: DetailEvent[];
+  groupId: string;
+  itemId: string;
+  nextCursor?: string | null;
+}
+
 export interface DetailDraft {
   cable?: CableDetail | null;
   canEditCable: boolean;
@@ -2912,6 +2919,17 @@ export interface DetailEdit {
   item?: EntityUpdate | null;
   requestKey: string;
   vehicle?: VehicleUpdate | null;
+}
+
+export interface DetailEvent {
+  at: string;
+  dateFrom?: string | null;
+  dateTo?: string | null;
+  kind: string;
+  name?: string | null;
+  precision: string;
+  recordId: string;
+  visitId?: string | null;
 }
 
 export interface DetailInventory {
@@ -2975,6 +2993,21 @@ export interface DetailInventory {
   updatedAt: Date | string;
   warrantyDetails: string;
   warrantyExpires: Date | string;
+}
+
+export interface DetailReference {
+  id: string;
+  itemId: string;
+  kind: string;
+  recordId: string;
+}
+
+export interface DetailReferences {
+  attachmentId: string;
+  groupId: string;
+  nextCursor?: string | null;
+  ownerId: string;
+  uses: DetailReference[];
 }
 
 export interface DetailResult {
