@@ -1,0 +1,76 @@
+frontend/components/Detail/ItemShell.vue
+  s_769f8d9d801a56::t_e131f19d138bd9 1435-1437,1440
+  s_769f8d9d801a56::t_3a13a795786da6 1438-1439
+backend/app/api/static/docs/swagger.json
+  s_769f8d9d801a56::t_a6550d1a17b89a 2974-3025,25681-25728,31985-31993,32386-32416
+backend/app/api/static/docs/swagger.yaml
+  s_769f8d9d801a56::t_a6550d1a17b89a 7785-7816,12065-12069,12331-12350,14792-14822
+  s_769f8d9d801a56::t_c48e2abb093b54 14823-14824
+frontend/components/Garage/CapturePanel.vue
+  s_769f8d9d801a56::t_e131f19d138bd9 311
+frontend/lib/api/classes/garage.ts
+  s_769f8d9d801a56::t_e131f19d138bd9 12-13,198-202,204-205
+  s_769f8d9d801a56::t_57b6fc9a29bf69 203
+frontend/test/e2e/garage-capture.browser.spec.ts
+  s_769f8d9d801a56::t_6913e997d43a7a 1,514
+  s_769f8d9d801a56::t_a2867acda4b111 515-593
+  s_769f8d9d801a56::t_de96380a76c067 594
+backend/app/api/static/docs/docs.go
+  s_769f8d9d801a56::t_a6550d1a17b89a 2977-3028,25684-25731,31988-31996,32389-32419
+frontend/locales/en.json
+  s_769f8d9d801a56::t_e131f19d138bd9 1417-1432
+backend/app/api/routes.go
+  s_769f8d9d801a56::t_07d314e0ebb84b 260
+backend/internal/core/services/service_garage_capture_test.go
+  s_769f8d9d801a56::t_6913e997d43a7a 766
+  s_769f8d9d801a56::t_602a1bc9ab931b 250,765,767-826
+  s_769f8d9d801a56::t_dd3a339a68ebdc 21
+  s_769f8d9d801a56::t_70c997c574e6de 827
+backend/app/api/static/docs/openapi-3.json
+  s_769f8d9d801a56::t_a6550d1a17b89a 3312-3367,27036-27083,33340-33348,33739-33769
+frontend/components/Garage/CaptureReview.vue
+  s_769f8d9d801a56::t_e131f19d138bd9 9-10,84-127,129-132,134-142,144-149,153-155,656-679,681-687,689-692,694-695,697-704
+  s_769f8d9d801a56::t_aefaa9cfa5058f 128,133,143,680,688,693,696
+backend/internal/core/services/service_garage_capture_confirm.go
+  s_769f8d9d801a56::t_07d314e0ebb84b 41,67,108-112,382-422
+backend/app/api/static/docs/openapi-3.yaml
+  s_769f8d9d801a56::t_a6550d1a17b89a 2006-2039,17349-17380,21635-21639,21900-21919
+backend/app/api/handlers/v1/v1_ctrl_garage_capture.go
+  s_769f8d9d801a56::t_07d314e0ebb84b 198-213
+docs/public/api/openapi-3.0.json
+  s_769f8d9d801a56::t_a6550d1a17b89a 3312-3367,27036-27083,33340-33348,33739-33769
+docs/public/api/swagger-2.0.json
+  s_769f8d9d801a56::t_a6550d1a17b89a 2974-3025,25681-25728,31985-31993,32386-32416
+docs/public/api/swagger-2.0.yaml
+  s_769f8d9d801a56::t_a6550d1a17b89a 7785-7816,12065-12069,12331-12350,14792-14822
+  s_769f8d9d801a56::t_ec97f99e4353c8 14823-14824
+docs/public/api/openapi-3.0.yaml
+  s_769f8d9d801a56::t_a6550d1a17b89a 2006-2039,17349-17380,21635-21639,21900-21919
+backend/internal/data/repo/repo_capture_matches.go
+  s_769f8d9d801a56::t_dd3a339a68ebdc 5-7
+  s_769f8d9d801a56::t_c51edab2401649 134-139
+  s_769f8d9d801a56::t_b8ff35c9bf40d5 54-58,60-73,75-80
+  s_769f8d9d801a56::t_07d314e0ebb84b 1-4,8-53,59,74,81-133,140-141
+docs/superpowers/plans/adaptive-item-handoff.md
+  s_769f8d9d801a56::t_3655e3422d156f 62-65
+frontend/test/e2e/adaptive-item.browser.spec.ts
+  s_769f8d9d801a56::t_af1083d8f50c70 451-494
+frontend/test/e2e/garage-ownership.browser.spec.ts
+  s_769f8d9d801a56::t_c1fb74931e2017 76-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8a287a7c2cf619a35b55b62e8c54ce269bc4f7f4",
+  "prompts": {},
+  "sessions": {
+    "s_769f8d9d801a56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be80-d74c-7a82-bb68-41ef1a2c350d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
