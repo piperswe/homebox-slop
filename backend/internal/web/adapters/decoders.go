@@ -50,6 +50,9 @@ func (r *requestBodyReader) Read(p []byte) (int, error) {
 // DecodeJSON distinguishes invalid JSON values from failures reading the
 // request stream, including errors returned by custom unmarshaling methods.
 func DecodeJSON(r *http.Request, dest any) error {
+	if r.Body == nil {
+		return validate.NewRequestError(errors.New("request body is required"), http.StatusBadRequest)
+	}
 	body := requestBodyReader{Reader: r.Body}
 	err := json.NewDecoder(&body).Decode(dest)
 	if err == nil {

@@ -233,7 +233,7 @@ impl Session {
                     );
                 }
                 self.phase = Phase::Drain { seen, deadline };
-                read(remaining)
+                read(remaining.min(f64::from(DRAIN_TIMEOUT_MS)))
             }
             Phase::AwaitStatus { deadline, reply } => self.status_data(bytes, deadline, reply, now),
             Phase::AwaitPage {

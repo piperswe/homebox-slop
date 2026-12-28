@@ -10,6 +10,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 )
 
 func TestInventoryRequestValidation(t *testing.T) {
@@ -70,5 +72,26 @@ func TestInventoryImportInvalidFile(t *testing.T) {
 			o.r.ServeHTTP(rec, req)
 			require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
 		})
+	}
+}
+
+func TestUserEmailConflictResponse(t *testing.T) {
+	o := newMCPOwner(t)
+	owner, err := o.a.repos.Users.GetOneID(t.Context(), o.uid)
+	require.NoError(t, err)
+	const otherEmail = "other@example.invalid"
+	_, err = o.a.services.User.RegisterUser(t.Context(), services.UserRegistration{
+		Name: "Other", Email: otherEmail, Password: "ordinary test password",
+	})
+	require.NoError(t, err)
+	create := o.rest(http.MethodPost, "/users/register", "", services.UserRegistration{
+		Name: "Duplicate", Email: owner.Email, Password: "ordinary test password",
+	})
+	update := o.rest(http.MethodPut, "/users/self", o.token, repo.UserUpdate{Name: "Owner", Email: otherEmail})
+	for _, rec := range []*httptest.ResponseRecorder{create, update} {
+		require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), repo.ErrUserEmailConflict.Error())
+		require.NotContains(t, rec.Body.String(), "users.email")
+		require.NotContains(t, rec.Body.String(), "constraint")
 	}
 }

@@ -42,6 +42,10 @@ func (ctrl *V1Controller) HandleAssetGet() errchain.HandlerFunc {
 				(pageSize != -1 && (pageSize < 1 || (page-1)*pageSize > math.MaxInt32)) {
 				return server.JSON(w, http.StatusBadRequest, "Invalid page or page size")
 			}
+			// An explicitly unbounded page size always returns the whole result.
+			if pageSize == -1 {
+				page = -1
+			}
 		}
 
 		items, err := ctrl.repo.Entities.QueryByAssetID(r.Context(), ctx.GID, assetID, int(page), int(pageSize))

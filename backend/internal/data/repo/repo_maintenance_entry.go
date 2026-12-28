@@ -190,6 +190,9 @@ func (r *MaintenanceEntryRepository) Delete(ctx context.Context, gid uuid.UUID, 
 // Complete sets only the completion date, conditional on ownership and an empty
 // date. A false result returns the date already recorded by another writer.
 func (r *MaintenanceEntryRepository) Complete(ctx context.Context, gid, id uuid.UUID, date types.Date) (types.Date, bool, error) {
+	if date.Time().IsZero() {
+		return types.Date{}, false, validate.NewRequestError(errors.New("completion date is required"), http.StatusBadRequest)
+	}
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return types.Date{}, false, err

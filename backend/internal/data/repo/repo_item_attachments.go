@@ -803,12 +803,12 @@ func (r *AttachmentRepo) readThumbnailSource(ctx context.Context, title, key str
 	contentType := http.DetectContentType(contentBytes[:min(512, len(contentBytes))])
 
 	if contentType == "application/octet-stream" {
-		switch {
-		case strings.HasSuffix(title, ".heic") || strings.HasSuffix(title, ".heif"):
+		switch strings.ToLower(filepath.Ext(title)) {
+		case ".heic", ".heif":
 			contentType = "image/heic"
-		case strings.HasSuffix(title, ".avif"):
+		case ".avif":
 			contentType = "image/avif"
-		case strings.HasSuffix(title, ".jxl"):
+		case ".jxl":
 			contentType = "image/jxl"
 		}
 	}

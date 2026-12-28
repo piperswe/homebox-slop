@@ -211,8 +211,11 @@ func garageHistoryCount(ctx context.Context, db *ent.Client, gid uuid.UUID, enti
 		return 0, err
 	}
 	ownership, err := countOwnershipHistory(ctx, db, gid, entityIDs)
+	if err != nil {
+		return 0, err
+	}
 	return ownership + corrections + profiles + meters + service.ServiceVisits + service.HistoricalServices + service.EquipmentRoles +
-		schedules.SchedulePlans + schedules.ScheduleContexts + schedules.ScheduleConditions + schedules.ServiceAppointments + terms.total() + parts + issues.total(), err
+		schedules.SchedulePlans + schedules.ScheduleContexts + schedules.ScheduleConditions + schedules.ServiceAppointments + terms.total() + parts + issues.total(), nil
 }
 
 // ValidateGarageShape prevents a history-bearing item from losing its identity.
@@ -239,10 +242,13 @@ func validateGarageShape(ctx context.Context, db *ent.Client, gid, id uuid.UUID,
 		return err
 	}
 	count, err := garageHistoryCount(ctx, db, gid, id)
+	if err != nil {
+		return err
+	}
 	if count > 0 {
 		return ErrGarageIdentity
 	}
-	return err
+	return nil
 }
 
 // HasGarageHistory checks a caller-visible item. Tagged candidates remain

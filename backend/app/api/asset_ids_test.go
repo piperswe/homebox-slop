@@ -62,6 +62,7 @@ func TestAssetIDQueriesAndClear(t *testing.T) {
 	require.Equal(t, second, page.Items[0].ID)
 	all := query(assetPath + "?page=2&pageSize=-1")
 	require.Equal(t, 2, all.Total)
+	require.Equal(t, -1, all.Page)
 	require.Len(t, all.Items, 2)
 	require.Empty(t, query("/api/v1/assets/000-000").Items)
 

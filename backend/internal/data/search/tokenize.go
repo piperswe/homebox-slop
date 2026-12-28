@@ -39,9 +39,7 @@ func Tokenize(query string) []string {
 	for _, r := range query {
 		switch {
 		case r == '"':
-			if inQuotes {
-				flush()
-			}
+			flush()
 			inQuotes = !inQuotes
 		case !inQuotes && unicode.IsSpace(r):
 			flush()

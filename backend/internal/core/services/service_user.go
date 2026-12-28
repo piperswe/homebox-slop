@@ -143,7 +143,7 @@ func (svc *UserService) RegisterUser(ctx context.Context, data UserRegistration,
 
 	if data.GroupToken == "" {
 		usr, err := svc.repos.Users.CreatePersonal(ctx, usrCreate, repo.PersonalCollectionSeed{
-			Name: fmt.Sprintf("%s's Home", data.Name), Tags: defaultTags(), Locations: defaultLocations(),
+			Name: repo.PersonalCollectionName(data.Name), Tags: defaultTags(), Locations: defaultLocations(),
 		})
 		if err != nil {
 			recordServiceSpanError(span, err)

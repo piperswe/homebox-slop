@@ -69,7 +69,7 @@ func (ctrl *V1Controller) HandleUserRegistration() errchain.HandlerFunc {
 			case regData.GroupToken != "" && (ent.IsNotFound(err) || errors.Is(err, repo.ErrInvitationExpired) || errors.Is(err, repo.ErrInvitationUsed)):
 				return validate.NewRequestError(errors.New("invalid or expired invitation"), http.StatusBadRequest)
 			case errors.Is(err, repo.ErrUserEmailConflict):
-				return validate.NewRequestError(err, http.StatusConflict)
+				return validate.NewRequestError(repo.ErrUserEmailConflict, http.StatusConflict)
 			default:
 				return err
 			}
@@ -144,7 +144,7 @@ func (ctrl *V1Controller) HandleUserSelfUpdate() errchain.HandlerFunc {
 			recordCtrlSpanError(span, err)
 			span.SetAttributes(attribute.String("update.outcome", "service_failed"))
 			if errors.Is(err, repo.ErrUserEmailConflict) {
-				return validate.NewRequestError(err, http.StatusConflict)
+				return validate.NewRequestError(repo.ErrUserEmailConflict, http.StatusConflict)
 			}
 			return err
 		}

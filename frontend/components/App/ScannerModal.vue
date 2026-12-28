@@ -215,7 +215,6 @@
 
   const resetTorch = () => {
     torchGeneration++;
-    torchRequests = Promise.resolve();
     desiredTorch = false;
     torchAvailable.value = false;
     torchOn.value = false;
