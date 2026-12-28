@@ -28,7 +28,8 @@ func TestContinuousWorkerProgressFailureAndRecovery(t *testing.T) {
 	other, _ := newTestFixture(t, db)
 	item, err := db.Entity.Create().SetName("synthetic-private-item").SetGroup(g).SetEntityType(et).Save(ctx)
 	require.NoError(t, err)
-	photo, err := db.Attachment.Create().SetEntity(item).SetType(attachment.TypePhoto).SetTitle("synthetic photo").SetPath("test.png").SetMimeType("image/png").Save(ctx)
+	photo, err := db.Attachment.Create().SetEntity(item).SetType(attachment.TypePhoto).SetTitle("synthetic photo").
+		SetPath(g.ID.String() + "/documents/test.png").SetMimeType("image/png").Save(ctx)
 	require.NoError(t, err)
 	var imageData bytes.Buffer
 	require.NoError(t, png.Encode(&imageData, image.NewRGBA(image.Rect(0, 0, 4, 4))))

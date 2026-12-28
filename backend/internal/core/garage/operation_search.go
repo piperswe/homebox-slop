@@ -36,7 +36,7 @@ func OperationAliases(key string) []string {
 func OperationEquipmentMatches(key, propulsion, finalDrive, suspension string) bool {
 	metadata := operationSearchData[key]
 	matches := func(value string, allowed []string) bool {
-		return value == "" || value == "other" || len(allowed) == 0 || slices.Contains(allowed, value)
+		return value == "" || len(allowed) == 0 || slices.Contains(allowed, value)
 	}
 	return matches(propulsion, metadata.Propulsion) &&
 		matches(finalDrive, metadata.FinalDrive) && matches(suspension, metadata.Suspension)

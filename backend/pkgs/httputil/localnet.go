@@ -2,6 +2,7 @@
 package httputil
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -10,6 +11,8 @@ import (
 	"syscall"
 	"time"
 )
+
+var ErrNonLocalHTTP = errors.New("refusing insecure http connection to a non-local address")
 
 // RejectNonLocalNetwork returns a net.Dialer Control hook that fails any dial
 // whose resolved peer IP does not satisfy isLocal. Checking the resolved
@@ -23,7 +26,7 @@ func RejectNonLocalNetwork(isLocal func(net.IP) bool) func(string, string, sysca
 		}
 		ip, err := netip.ParseAddr(host)
 		if err != nil || !isLocal(net.IP(ip.AsSlice())) {
-			return fmt.Errorf("refusing insecure http connection to non-local address %s: use https", host)
+			return fmt.Errorf("%w %s: use https", ErrNonLocalHTTP, host)
 		}
 		return nil
 	}

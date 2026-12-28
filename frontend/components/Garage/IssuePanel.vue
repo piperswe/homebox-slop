@@ -21,11 +21,22 @@
   } from "~/lib/api/types/data-contracts";
   import { usageDate } from "~/lib/garage-usage";
 
-  const props = defineProps<{ groupId: string; itemId: string; canWrite: boolean; initialIssue?: string }>();
+  const props = defineProps<{ groupId: string; itemId: string; canWrite: boolean }>();
   const emit = defineEmits<{ count: [count: number] }>();
   const { locale } = useI18n();
   const api = useUserApi();
-  const { run, busy, error } = useGarageRecordScope(props.groupId);
+  const { run, busy: recordBusy, error } = useGarageRecordScope(props.groupId);
+  const listScope = useGarageRecordScope(props.groupId);
+  const attachmentsScope = useGarageRecordScope(props.groupId);
+  const metersScope = useGarageRecordScope(props.groupId);
+  const busy = computed(
+    () => recordBusy.value || listScope.busy.value || attachmentsScope.busy.value || metersScope.busy.value
+  );
+  const errors = computed(() => [
+    ...new Set(
+      [error.value, listScope.error.value, attachmentsScope.error.value, metersScope.error.value].filter(Boolean)
+    ),
+  ]);
   const group = props.groupId;
   const item = props.itemId;
   const data = shallowRef<IssuePage>();
@@ -70,10 +81,12 @@
     observation.value = undefined;
     followup.value = undefined;
     error.value = "";
+    attachmentsScope.error.value = "";
+    metersScope.error.value = "";
   }
 
   async function load(cursor?: string | null) {
-    const page = await run(signal =>
+    const page = await listScope.run(signal =>
       api.garage.issues(group, item, { cursor: cursor ?? undefined, open: openOnly.value }, signal)
     );
     if (!page) return;
@@ -125,6 +138,9 @@
   }
 
   defineExpose({
+    openIssue: async (id: string) => {
+      if (selection.value !== id || !detail.value) await Promise.all([select(id), load()]);
+    },
     refreshObservation: async (issueId: string) => {
       if (selection.value === issueId) await readIssue(issueId);
     },
@@ -140,11 +156,7 @@
     await readIssue(id);
   }
 
-  async function ready() {
-    await load();
-    if (props.initialIssue) await select(props.initialIssue);
-  }
-  onMounted(() => void ready());
+  onMounted(() => void load());
 
   function edit(current?: IssueDetail) {
     closeEditor();
@@ -176,9 +188,15 @@
     readings.value = [];
     readingCursor.value = undefined;
     action.value = "observe";
-    const result = await run(() => api.items.getLive(item, group));
-    if (result) attachments.value = result.attachments ?? [];
-    const meterList = await run(signal => api.garage.meters(group, item, undefined, signal));
+    attachments.value = [];
+    meters.value = [];
+    const key = observation.value.requestKey;
+    const [result, meterList] = await Promise.all([
+      attachmentsScope.run(() => api.items.getLive(item, group)),
+      metersScope.run(signal => api.garage.meters(group, item, undefined, signal)),
+    ]);
+    if (observation.value?.requestKey !== key) return;
+    attachments.value = result?.attachments ?? [];
     meters.value = meterList?.meters ?? [];
   }
 
@@ -190,7 +208,7 @@
       if (observation.value) observation.value.readingId = undefined;
     }
     if (!id) return;
-    const history = await run(signal => api.garage.meterHistory(group, item, id, cursor, signal));
+    const history = await metersScope.run(signal => api.garage.meterHistory(group, item, id, cursor, signal));
     if (!history || meter.value !== id) return;
     readings.value = [...(cursor ? readings.value : []), ...history.readings];
     readingCursor.value = history.nextCursor ?? undefined;
@@ -313,7 +331,7 @@
       </label>
       <Button v-if="canWrite" type="button" :disabled="busy" @click="edit()">{{ $t("garage.issues.add") }}</Button>
     </div>
-    <p v-if="error" role="alert">{{ error }}</p>
+    <p v-for="message in errors" :key="message" role="alert">{{ message }}</p>
     <p v-if="busy" role="status">{{ $t("global.loading") }}</p>
     <p v-if="data && !data.issues.length" class="text-sm text-muted-foreground">{{ $t("garage.issues.empty") }}</p>
     <ul v-if="data?.issues.length" class="space-y-2">

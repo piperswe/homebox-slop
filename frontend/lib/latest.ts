@@ -19,3 +19,16 @@ export function createLatestGuard() {
     };
   };
 }
+
+/** Use independent request ordering for each store instance. */
+export function createScopedLatestGuard() {
+  const guards = new WeakMap<object, ReturnType<typeof createLatestGuard>>();
+  return (instance: object) => {
+    let guard = guards.get(instance);
+    if (!guard) {
+      guard = createLatestGuard();
+      guards.set(instance, guard);
+    }
+    return guard();
+  };
+}

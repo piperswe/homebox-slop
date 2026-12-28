@@ -5,6 +5,7 @@ import (
 
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentref"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -63,7 +64,7 @@ func (e *EmbeddingEngine) Progress(ctx context.Context, gid uuid.UUID) (IndexPro
 	query := e.db.Entity.Query().Where(entity.HasGroupWith(group.ID(gid))).Order(ent.Asc(entity.FieldID)).WithTag().WithFields().WithParent().WithEntityType().WithLocation()
 	if out.Photos.Enabled {
 		query.WithAttachments(func(aq *ent.AttachmentQuery) {
-			aq.Where(attachment.TypeEQ(attachment.TypePhoto)).Order(ent.Desc("primary"), ent.Asc("id")).WithThumbnail()
+			aq.Where(attachment.TypeEQ(attachment.TypePhoto)).Order(ent.Desc("primary"), ent.Asc("id")).WithThumbnail(attachmentref.WithThumbnailRelationships)
 		})
 	}
 	rows, err := query.All(ctx)
@@ -109,9 +110,11 @@ func (e *EmbeddingEngine) Progress(ctx context.Context, gid uuid.UUID) (IndexPro
 
 func (e *EmbeddingEngine) photoProgress(ctx context.Context, gid uuid.UUID, rows []*ent.Entity, docs map[uuid.UUID]experimentalDoc) (IndexCounts, error) {
 	out := IndexCounts{Enabled: true}
-	// Read the keys and vector lengths in one tenant-scoped query. Do not
-	// deserialize the vectors or count obsolete identities/crop settings.
-	sel := entsql.Dialect(e.dialect).Select("cache_key").AppendSelectExpr(entsql.Expr("LENGTH(vector)")).From(entsql.Table(groundedTable)).Where(entsql.EQ("group_id", gid))
+	// Bound the bytes read even when inspecting corrupt stored vector values.
+	sel := entsql.Dialect(e.dialect).Select("cache_key", "vector").From(entsql.Table(groundedTable)).
+		Where(entsql.And(entsql.EQ("group_id", gid), entsql.P(func(b *entsql.Builder) {
+			b.WriteString("LENGTH(vector) <= ").Arg(maxGroundedVectorBytes)
+		})))
 	q, args := sel.Query()
 	cached, err := e.db.Sql().QueryContext(ctx, q, args...)
 	if err != nil {
@@ -121,11 +124,15 @@ func (e *EmbeddingEngine) photoProgress(ctx context.Context, gid uuid.UUID, rows
 	sizes := map[string]int{}
 	for cached.Next() {
 		var key string
-		var size int
-		if err := cached.Scan(&key, &size); err != nil {
+		var encoded []byte
+		if err := cached.Scan(&key, &encoded); err != nil {
 			return out, err
 		}
-		sizes[key] = size
+		if len(encoded) == 0 {
+			sizes[key] = 0
+		} else if _, valid := decodeGroundedVector(encoded); valid {
+			sizes[key] = len(encoded)
+		}
 	}
 	if err := cached.Err(); err != nil {
 		return out, err
@@ -136,24 +143,23 @@ func (e *EmbeddingEngine) photoProgress(ctx context.Context, gid uuid.UUID, rows
 			continue
 		}
 		identity := docs[row.ID].rich()
-		for _, original := range row.Edges.Attachments[:min(3, len(row.Edges.Attachments))] {
-			a := original
-			if thumb := original.Edges.Thumbnail; thumb != nil {
-				a = thumb
-			}
-			// link/url is a link attachment, not a locally stored photo.
-			if a.Path == "" || a.MimeType == "link/url" {
-				continue
-			}
-			out.Total++
-			size, ok := sizes[e.groundedKey(row.ID, original.ID, a.Path, identity)]
+		collected := 0
+		for _, original := range row.Edges.Attachments {
+			pair, ok := attachmentref.PathsForPhoto(gid, original)
 			if !ok {
 				continue
 			}
-			if size == 0 {
-				out.NoSignal++
-			} else if size <= maxGroundedVectorBytes && size%4 == 0 {
-				out.Indexed++
+			out.Total++
+			collected++
+			if size, ok := sizes[e.groundedKey(row.ID, original.ID, pair.Primary, identity)]; ok {
+				if size == 0 {
+					out.NoSignal++
+				} else {
+					out.Indexed++
+				}
+			}
+			if collected == 3 {
+				break
 			}
 		}
 	}

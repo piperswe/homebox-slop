@@ -15,6 +15,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/export"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedcredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedtoken"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/templatefield"
 )
@@ -101,4 +102,34 @@ func TestEntQueryInterceptorsPreserveScanAndErrorType(t *testing.T) {
 	require.Equal(t, "replacement", scan.Name)
 	_, err = isolated.Group.Query().All(ctx)
 	require.ErrorContains(t, err, "unexpected type repo.row")
+}
+
+func TestEntCountHonorsWindowAndProjectedDistinct(t *testing.T) {
+	ctx := t.Context()
+	collection := useEmptyTestGroup(t)
+	for range 3 {
+		require.NoError(t, tClient.GarageCommandReceipt.Create().SetGroupID(collection.ID).
+			SetCaller("fixture").SetCommand("test").SetRequestKey(uuid.NewString()).
+			SetPayloadDigest("fixture").SetResultRef("fixture").SetExpiresAt(time.Now().Add(time.Hour)).Exec(ctx))
+	}
+	query := tClient.GarageCommandReceipt.Query().Where(garagecommandreceipt.GroupID(collection.ID))
+	for _, test := range []struct{ offset, limit, want int }{{1, 10, 2}, {1, 0, 0}, {5, 10, 0}, {1, 1, 1}} {
+		count, err := query.Clone().Offset(test.offset).Limit(test.limit).Count(ctx)
+		require.NoError(t, err)
+		require.Equal(t, test.want, count)
+	}
+
+	account := useTestUser(t, userFactory())
+	for _, name := range []string{"One", "Two"} {
+		require.NoError(t, tClient.FederatedCredential.Create().SetUserID(account.ID).SetName(name).
+			SetIssuer("https://issuer.example.invalid").SetSubject("fixture").SetAudience("fixture").Exec(ctx))
+	}
+	projection := tClient.FederatedCredential.Query().Where(federatedcredential.UserID(account.ID)).
+		Select(federatedcredential.FieldIssuer, federatedcredential.FieldAudience)
+	count, err := projection.Clone().Count(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 2, count)
+	count, err = projection.Clone().Unique(true).Count(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, count)
 }

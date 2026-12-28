@@ -112,6 +112,8 @@ func (r *GarageRepository) SaveEquipmentRole(ctx context.Context, tx *ent.Tx, gi
 		return uuid.Nil, err
 	}
 	in.Name = strings.TrimSpace(in.Name)
+	in.Component = strings.TrimSpace(in.Component)
+	in.Position = strings.TrimSpace(in.Position)
 	if !garage.ServiceText(in.Name, 200, true) || !garage.ServiceText(in.Component, 80, true) ||
 		!garage.ServiceText(in.Position, 80, false) {
 		return uuid.Nil, fmt.Errorf("%w: provide a valid role, component and position", garage.ErrServiceInput)
@@ -159,6 +161,13 @@ func (r *GarageRepository) SaveServiceOperation(ctx context.Context, tx *ent.Tx,
 	if !strings.HasPrefix(def.Key, "custom.") {
 		return uuid.Nil, fmt.Errorf("%w: custom operation keys must use the custom. prefix", garage.ErrServiceInput)
 	}
+	def.Revision = 1
+	if def.Fields == nil {
+		def.Fields = []garage.ServiceField{}
+	}
+	if err := def.Validate(); err != nil {
+		return uuid.Nil, err
+	}
 	old, err := latestOperation(ctx, tx.Client(), gid, def.Key)
 	if err != nil && !ent.IsNotFound(err) {
 		return uuid.Nil, err
@@ -171,12 +180,6 @@ func (r *GarageRepository) SaveServiceOperation(ctx context.Context, tx *ent.Tx,
 		return uuid.Nil, err
 	}
 	def.Revision = version + 1
-	if def.Fields == nil {
-		def.Fields = []garage.ServiceField{}
-	}
-	if err := def.Validate(); err != nil {
-		return uuid.Nil, err
-	}
 	raw, err := json.Marshal(def)
 	if err != nil {
 		return uuid.Nil, err
@@ -283,11 +286,11 @@ func operationSuggested(def garage.OperationDefinition, profile *ent.VehicleProf
 	electric := profile.Propulsion == "electric" || profile.Propulsion == "electric_assist" || profile.Propulsion == "hybrid"
 	switch def.Component {
 	case "drive_chain":
-		return profile.FinalDrive == "chain" || profile.FinalDrive == "other"
+		return profile.FinalDrive == "chain" || profile.FinalDrive == ""
 	case "drive_belt":
-		return profile.FinalDrive == "belt" || profile.FinalDrive == "other"
+		return profile.FinalDrive == "belt" || profile.FinalDrive == ""
 	case "engine_oil", "engine_oil_filter", "fuel_filter", "spark_plug", "carburetor", "engine_compression":
-		return profile.Propulsion == "combustion" || profile.Propulsion == "hybrid" || profile.Propulsion == "other"
+		return profile.Propulsion == "combustion" || profile.Propulsion == "hybrid" || profile.Propulsion == ""
 	case "registration":
 		return profile.Registration
 	case "fork_lower_legs", "suspension_fork":

@@ -123,7 +123,6 @@ func (b Bundle) validate(namespace string) error {
 		identities[key] = true
 	}
 	keys := make(map[string]bool, len(b.Rules))
-	byOperation := make(map[string][]Rule)
 	for _, rule := range b.Rules {
 		if rule.Namespace() != namespace || keys[rule.Key] {
 			return fmt.Errorf("%w: duplicate or wrong-namespace rule %q", ErrInput, rule.Key)
@@ -132,6 +131,13 @@ func (b Bundle) validate(namespace string) error {
 		if err := rule.Validate(); err != nil {
 			return fmt.Errorf("rule %q: %w", rule.Key, err)
 		}
+	}
+	return validateRuleOverlap(b.Rules)
+}
+
+func validateRuleOverlap(rules []Rule) error {
+	byOperation := make(map[string][]Rule)
+	for _, rule := range rules {
 		bucket := rule.Applies.modelKey() + "\x00" + rule.Operation
 		for _, peer := range byOperation[bucket] {
 			if overlap(rule.Applies, peer.Applies) && (rule.Alternative == "" || rule.Alternative != peer.Alternative) {
@@ -144,8 +150,8 @@ func (b Bundle) validate(namespace string) error {
 }
 
 func (r Rule) Validate() error {
-	namespace := r.Namespace()
-	if !keyPattern.MatchString(r.Key) || (namespace != BuiltinNamespace && namespace != LocalNamespace) || r.Key == namespace || r.Revision < 1 ||
+	namespace, name, hasNamespace := strings.Cut(r.Key, ".")
+	if !hasNamespace || slices.Contains(strings.Split(name, "."), "") || !keyPattern.MatchString(r.Key) || (namespace != BuiltinNamespace && namespace != LocalNamespace) || r.Key == namespace || r.Revision < 1 ||
 		len(r.Sources) == 0 || len(r.Sources) > 16 || (r.Group != "" && !keyPattern.MatchString(r.Group)) ||
 		(r.Alternative != "" && !keyPattern.MatchString(r.Alternative)) || (r.PartialGroup && r.Group == "") || len(r.Notes) > 8 {
 		return fmt.Errorf("%w: invalid rule identity or source records", ErrInput)
@@ -207,7 +213,7 @@ func (r Rule) validateSchedule() error {
 		signal := r.Condition
 		rule := garage.ServiceConditionRule{ID: id, RevisionID: id, Target: target, Signal: signal.Signal, Comparison: signal.Comparison}
 		if v := signal.Threshold; v != nil {
-			if !slices.Contains([]string{"mm", "in", "percent"}, v.Unit) || !positive(v.Amount) {
+			if !validCatalogConditionThreshold(signal.Signal, *v) {
 				return fmt.Errorf("%w: unsupported condition amount or unit", ErrInput)
 			}
 			rule.Threshold, rule.Unit = v.Amount, v.Unit
@@ -264,6 +270,19 @@ func (r Rule) validateSchedule() error {
 	return nil
 }
 
+func validCatalogConditionThreshold(signal string, value Value) bool {
+	if !positive(value.Amount) {
+		return false
+	}
+	switch signal {
+	case "cold_pressure", "tread_depth":
+		_, _, err := garage.NormalizeWheelQuantity(signal, value.Amount, value.Unit)
+		return err == nil
+	default:
+		return slices.Contains([]string{"mm", "in", "percent"}, value.Unit)
+	}
+}
+
 func (l Limit) CalendarInterval() (months, days int, err error) {
 	if len(l.Calendar) > 1 {
 		return 0, 0, fmt.Errorf("%w: an interval can contain one published calendar threshold", ErrInput)
@@ -280,14 +299,21 @@ func (l Limit) CalendarInterval() (months, days int, err error) {
 	case "day":
 		return 0, n, nil
 	case "week":
-		return 0, 7 * n, nil
+		if n <= 36_600/7 {
+			return 0, 7 * n, nil
+		}
 	case "month":
-		return n, 0, nil
+		if n <= 1200 {
+			return n, 0, nil
+		}
 	case "year":
-		return 12 * n, 0, nil
+		if n <= 1200/12 {
+			return 12 * n, 0, nil
+		}
 	default:
 		return 0, 0, fmt.Errorf("%w: invalid calendar unit", ErrInput)
 	}
+	return 0, 0, fmt.Errorf("%w: converted calendar interval is outside the supported range", ErrInput)
 }
 
 func (l Limit) validateUsage() error {

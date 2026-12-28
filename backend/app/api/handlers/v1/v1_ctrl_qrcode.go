@@ -30,14 +30,19 @@ var qrcodeLogo []byte
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleGenerateQRCode() errchain.HandlerFunc {
 	type query struct {
-		// 4,296 characters is the maximum length of a QR code
-		Data string `schema:"data" validate:"required,max=4296"`
+		Data string `schema:"data" validate:"required"`
 	}
 
 	return func(w http.ResponseWriter, r *http.Request) error {
 		q, err := adapters.DecodeQuery[query](r)
 		if err != nil {
 			return err
+		}
+
+		// Reject oversized input before encoding. The encoder applies the
+		// actual level-Q limit for numeric, alphanumeric, and byte mode.
+		if len(q.Data) > 4296 {
+			return validate.NewRequestError(fmt.Errorf("QR code data exceeds 4296 bytes"), http.StatusBadRequest)
 		}
 
 		image, err := png.Decode(bytes.NewReader(qrcodeLogo))

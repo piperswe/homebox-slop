@@ -3,11 +3,8 @@ package embed
 import (
 	"bytes"
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"image"
-	"image/jpeg"
 	"io"
 	"math"
 	"net/http"
@@ -57,25 +54,15 @@ func (p *GeminiImageProvider) EmbedJoint(ctx context.Context, text string, data 
 	return p.embedImage(ctx, text, data)
 }
 func (p *GeminiImageProvider) embedImage(ctx context.Context, text string, data []byte) ([]float32, error) {
-	if _, err := (LocalImageProvider{}).EmbedImage(ctx, data); err != nil {
-		return nil, err
-	}
-	img, _, err := image.Decode(bytes.NewReader(data))
+	uri, err := boundedJPEGDataURI(ctx, data)
 	if err != nil {
-		return nil, fmt.Errorf("invalid image")
-	}
-	var jpegData bytes.Buffer
-	if err = jpeg.Encode(&jpegData, img, &jpeg.Options{Quality: 85}); err != nil {
 		return nil, err
-	}
-	if jpegData.Len() > MaxImageBytes {
-		return nil, fmt.Errorf("encoded image exceeds limit")
 	}
 	parts := []map[string]any{}
 	if text != "" {
 		parts = append(parts, map[string]any{"type": "text", "text": text})
 	}
-	parts = append(parts, map[string]any{"type": "image_url", "image_url": map[string]string{"url": "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(jpegData.Bytes())}})
+	parts = append(parts, map[string]any{"type": "image_url", "image_url": map[string]string{"url": uri}})
 	return p.embed(ctx, []map[string]any{{"content": parts}})
 }
 func (p *GeminiImageProvider) embed(ctx context.Context, input any) ([]float32, error) {

@@ -3,6 +3,7 @@ package schema
 import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -13,6 +14,14 @@ import (
 type GarageComponent struct{ ent.Schema }
 
 func (GarageComponent) Mixin() []ent.Mixin { return []ent.Mixin{mixins.BaseMixin{}} }
+
+func (GarageComponent) Annotations() []schema.Annotation {
+	return []schema.Annotation{entsql.Checks(map[string]string{
+		"garage_components_revision_check":        "revision > 0",
+		"garage_components_original_host_check":   "original_host_id IS NULL OR (original_host_id <> part_id AND origin = 'factory')",
+		"garage_components_designated_host_check": "designated_host_id IS NULL OR designated_host_id <> part_id",
+	})}
+}
 
 func (GarageComponent) Fields() []ent.Field {
 	return []ent.Field{

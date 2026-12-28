@@ -107,12 +107,14 @@ func GetHBURL(r *http.Request, options *config.Options, fallback string) string 
 
 	// 3. Fall back to Referer header
 	if referer := r.Header.Get("Referer"); referer != "" {
-		return stripPathFromURL(referer)
+		if base := stripPathFromURL(referer); base != "" {
+			return base
+		}
 	}
 
 	// 4. Fall back to the controller's URL
-	if fallback != "" {
-		return stripPathFromURL(fallback)
+	if fallback = strings.TrimSpace(fallback); fallback != "" {
+		return stripPathFromURL(ensureScheme(fallback, r, options.TrustProxy))
 	}
 
 	return ""
@@ -200,7 +202,11 @@ func stripPathFromURL(rawURL string) string {
 		return ""
 	}
 
-	strippedURL := url.URL{Scheme: parsedURL.Scheme, Host: parsedURL.Host}
+	scheme := strings.ToLower(parsedURL.Scheme)
+	if (scheme != "http" && scheme != "https") || parsedURL.Hostname() == "" || parsedURL.User != nil {
+		return ""
+	}
+	strippedURL := url.URL{Scheme: scheme, Host: parsedURL.Host}
 
 	return strippedURL.String()
 }

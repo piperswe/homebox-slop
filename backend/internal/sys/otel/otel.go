@@ -35,11 +35,12 @@ import (
 
 // Provider wraps the OpenTelemetry providers with additional functionality.
 type Provider struct {
-	tp       *sdktrace.TracerProvider
-	mp       *sdkmetric.MeterProvider
-	lp       *sdklog.LoggerProvider
-	cfg      *config.OTelConfig
-	shutdown func(context.Context) error
+	tp             *sdktrace.TracerProvider
+	mp             *sdkmetric.MeterProvider
+	lp             *sdklog.LoggerProvider
+	cfg            *config.OTelConfig
+	shutdown       func(context.Context) error
+	serviceVersion string
 }
 
 // TracerProvider returns the underlying OpenTelemetry TracerProvider.
@@ -234,10 +235,11 @@ func NewProvider(ctx context.Context, cfg *config.OTelConfig, buildVersion strin
 	}
 
 	return &Provider{
-		tp:  tp,
-		mp:  mp,
-		lp:  lp,
-		cfg: cfg,
+		serviceVersion: serviceVersion,
+		tp:             tp,
+		mp:             mp,
+		lp:             lp,
+		cfg:            cfg,
 		shutdown: func(ctx context.Context) error {
 			ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 			defer cancel()

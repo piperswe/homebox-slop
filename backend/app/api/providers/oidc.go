@@ -54,6 +54,13 @@ type OIDCClaims struct {
 }
 
 func NewOIDCProvider(service *services.UserService, config *config.OIDCConf, options *config.Options, webConfig *config.WebConfig, cookieSecure bool, flowSecret string) (*OIDCProvider, error) {
+	return NewOIDCProviderContext(context.Background(), service, config, options, webConfig, cookieSecure, flowSecret)
+}
+
+func NewOIDCProviderContext(baseCtx context.Context, service *services.UserService, config *config.OIDCConf, options *config.Options, webConfig *config.WebConfig, cookieSecure bool, flowSecret string) (*OIDCProvider, error) {
+	if err := baseCtx.Err(); err != nil {
+		return nil, err
+	}
 	if !config.Enabled {
 		return nil, fmt.Errorf("OIDC is not enabled")
 	}
@@ -77,7 +84,6 @@ func NewOIDCProvider(service *services.UserService, config *config.OIDCConf, opt
 	// Discover from the discovery URL when one is set. This allows Homebox to reach a provider
 	// on another address than its public issuer URL. ID tokens must still come from the issuer.
 	discoveryURL := config.IssuerURL
-	baseCtx := context.Background()
 	if config.DiscoveryURL != "" {
 		discoveryURL = config.DiscoveryURL
 		baseCtx = oidc.InsecureIssuerURLContext(baseCtx, config.IssuerURL)
@@ -86,10 +92,10 @@ func NewOIDCProvider(service *services.UserService, config *config.OIDCConf, opt
 	// Attempt to create OIDC provider with retry logic for Docker Compose environments
 	// Retries up to 4 times with exponential backoff delays
 	var provider *oidc.Provider
-	maxRetries := 4
 	delays := []time.Duration{0, 500 * time.Millisecond, 2 * time.Second, 5 * time.Second}
 
-	for attempt := 1; attempt <= maxRetries; attempt++ {
+	attempts := len(delays) + 1
+	for attempt := 1; attempt <= attempts; attempt++ {
 		ctx, cancel := context.WithTimeout(baseCtx, config.RequestTimeout)
 		provider, err = oidc.NewProvider(ctx, discoveryURL)
 		cancel()
@@ -103,19 +109,28 @@ func NewOIDCProvider(service *services.UserService, config *config.OIDCConf, opt
 		}
 
 		// Log the error and prepare for retry if we have more attempts
-		if attempt < maxRetries {
+		if err := baseCtx.Err(); err != nil {
+			return nil, err
+		}
+		if attempt < attempts {
 			delay := delays[attempt-1]
 			log.Warn().
 				Err(err).
 				Int("attempt", attempt).
 				Dur("retrying_in", delay).
 				Msg("failed to create OIDC provider, retrying...")
-			time.Sleep(delay)
+			timer := time.NewTimer(delay)
+			select {
+			case <-timer.C:
+			case <-baseCtx.Done():
+				timer.Stop()
+				return nil, baseCtx.Err()
+			}
 		}
 	}
 
 	if err != nil {
-		return nil, fmt.Errorf("failed to create OIDC provider from issuer URL after %d attempts: %w", maxRetries, err)
+		return nil, fmt.Errorf("failed to create OIDC provider from issuer URL after %d attempts: %w", attempts, err)
 	}
 
 	// Create ID token verifier
@@ -506,10 +521,9 @@ func (p *OIDCProvider) startFlow(w http.ResponseWriter, r *http.Request, linkUID
 
 	// Get base URL from request
 	baseURL := p.getBaseURL(r)
-	u, _ := url.Parse(baseURL)
-	domain := u.Hostname()
-	if domain == "" {
-		domain = noPort(r.Host)
+	domain, err := oidcCookieDomain(baseURL, r.Host)
+	if err != nil {
+		return "", err
 	}
 
 	// Store state in session cookie for validation
@@ -599,10 +613,9 @@ func (p *OIDCProvider) HandleLinkCallback(w http.ResponseWriter, r *http.Request
 func (p *OIDCProvider) checkCallback(w http.ResponseWriter, r *http.Request, link bool) (baseURL, nonce, pkceVerifier, validatedState string, err error) {
 	// Helper to clear state cookie using computed domain
 	baseURL = p.getBaseURL(r)
-	u, _ := url.Parse(baseURL)
-	domain := u.Hostname()
-	if domain == "" {
-		domain = noPort(r.Host)
+	domain, err := oidcCookieDomain(baseURL, r.Host)
+	if err != nil {
+		return "", "", "", "", err
 	}
 	clearCookies := func() {
 		http.SetCookie(w, &http.Cookie{
@@ -740,6 +753,17 @@ func generatePKCEChallenge(verifier string) string {
 
 func noPort(host string) string {
 	return strings.Split(host, ":")[0]
+}
+
+func oidcCookieDomain(baseURL, host string) (string, error) {
+	parsed, err := url.Parse(baseURL)
+	if err != nil {
+		return "", fmt.Errorf("invalid OIDC callback origin: %w", err)
+	}
+	if domain := parsed.Hostname(); domain != "" {
+		return domain, nil
+	}
+	return noPort(host), nil
 }
 
 func (p *OIDCProvider) getBaseURL(r *http.Request) string {

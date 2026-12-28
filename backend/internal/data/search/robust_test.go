@@ -453,3 +453,102 @@ func TestExplicitObjectAccessories(t *testing.T) {
 		}
 	}
 }
+
+func TestResolveIntentLocationUsesTheQualifiedOccurrence(t *testing.T) {
+	locationType := &ent.EntityType{IsLocation: true}
+	root := &ent.Entity{ID: uuid.New(), Name: "Private root"}
+	place := func(name string) *ent.Entity {
+		return &ent.Entity{ID: uuid.New(), Name: name, Edges: ent.EntityEdges{Parent: root, EntityType: locationType}}
+	}
+	dining, numbered, garage := place("Dining Room"), place("Room 2"), place("Garage")
+	rows := []*ent.Entity{root, dining, numbered, garage}
+	for _, tc := range []struct {
+		query string
+		rest  string
+		want  uuid.UUID
+	}{
+		{"dining room table in dining room", "dining room table", dining.ID},
+		{"camera at the garage", "camera", garage.ID},
+		{"camera inside our room 2", "camera", numbered.ID},
+		{"camera from my room 2", "camera", numbered.ID},
+		{"camera without lens in the dining room", "camera without lens", dining.ID},
+		{"dining room table not in dining room", "dining room table not in dining room", uuid.Nil},
+		{"dining room table excluding the dining room", "dining room table excluding the dining room", uuid.Nil},
+		{"cable excluding the dining room", "cable excluding the dining room", uuid.Nil},
+		{"cable not in room 2", "cable not in room 2", uuid.Nil},
+		{"cable outside the garage", "cable outside the garage", uuid.Nil},
+		{"garage", "garage", uuid.Nil},
+	} {
+		t.Run(tc.query, func(t *testing.T) {
+			query, places := resolveIntentLocation(tc.query, rows)
+			require.Equal(t, tc.rest, query)
+			if tc.want == uuid.Nil {
+				require.Empty(t, places)
+			} else {
+				require.Equal(t, map[uuid.UUID]bool{tc.want: true}, places)
+			}
+		})
+	}
+}
+
+func TestRobustColorSynonymsAndPlainAccessorySearch(t *testing.T) {
+	intent := buildRobustIntent("crimson camera without grey", nil)
+	require.Equal(t, []string{"red"}, intent.colors)
+	require.Equal(t, []string{"gray"}, intent.excludedColors)
+
+	require.Equal(t, "accessory:documentation", buildRobustIntent("manual", nil).kind)
+	require.Equal(t, "accessory:packaging", buildRobustIntent("box", nil).kind)
+	require.Equal(t, "tool-case", buildRobustIntent("tool box", nil).kind)
+	require.Equal(t, termCamera, buildRobustIntent("camera with box", nil).kind)
+}
+
+func TestRobustNegatedColorsAndAccessoryRanking(t *testing.T) {
+	for _, test := range []struct {
+		query string
+		want  []string
+	}{
+		{"camera no black", []string{"black"}},
+		{"camera not a black one", []string{"black"}},
+		{"camera without black and red", []string{"black", "red"}},
+		{"camera without off-white", []string{"off-white"}},
+	} {
+		t.Run(test.query, func(t *testing.T) {
+			intent := buildRobustIntent(test.query, nil)
+			require.Equal(t, test.want, intent.excludedColors)
+			require.Empty(t, intent.colors)
+			require.Equal(t, []string{"camera"}, intent.terms)
+		})
+	}
+	camera := &ent.Entity{ID: uuid.New(), Name: "Compact Camera"}
+	bundle := &ent.Entity{ID: uuid.New(), Name: "Canon Camera with Lens"}
+	rows := []*ent.Entity{bundle, camera}
+	for _, query := range []string{"camera without lens", "camera not lens"} {
+		intent := buildRobustIntent(query, rows)
+		eligible := map[uuid.UUID]bool{camera.ID: true, bundle.ID: true}
+		ids := robustRerank(intent, rows, nil, eligible, nil, nil, nil, nil, nil, nil, nil, .3, .3)
+		require.Equal(t, []uuid.UUID{camera.ID, bundle.ID}, ids)
+	}
+}
+
+func TestIndexJobsStopConsumingWhenRequested(t *testing.T) {
+	started := make(chan struct{}, 4)
+	release := make(chan struct{})
+	go func() {
+		for range cap(started) {
+			<-started
+		}
+		close(release)
+	}()
+	consumed := 0
+	RunIndexJobs(t.Context(), cap(started), 10, func(i int) int {
+		if i < cap(started) {
+			started <- struct{}{}
+			<-release
+		}
+		return i
+	}, func(int) bool {
+		consumed++
+		return false
+	})
+	require.Equal(t, 1, consumed)
+}

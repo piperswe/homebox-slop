@@ -8,9 +8,13 @@ import (
 	"testing"
 )
 
+const testCombustion = "combustion"
+
+const testPowertrainSelector = "powertrain"
+
 func TestBundledCatalogExactApplicability(t *testing.T) {
 	index := BuiltIn()
-	vehicle := Vehicle{Kind: "automobile", Make: "BMW", Model: "M3", Market: "US", Year: 2026, Profile: map[string]string{"trim": "base", "powertrain": "gasoline", "drivetrain": "RWD", propulsionSelector: "combustion"}}
+	vehicle := Vehicle{Kind: "automobile", Make: "BMW", Model: "M3", Market: "US", Year: 2026, Profile: map[string]string{"trim": "base", testPowertrainSelector: "gasoline", "drivetrain": "RWD", propulsionSelector: testCombustion}}
 	matches := index.Match(vehicle, map[string]string{"transmission": "manual"}, Normal)
 	if len(matches) != 3 {
 		t.Fatalf("expected three distinct M3 running-in rules, got %d", len(matches))
@@ -21,7 +25,7 @@ func TestBundledCatalogExactApplicability(t *testing.T) {
 		}
 	}
 	for _, change := range []func(*Vehicle){
-		func(v *Vehicle) { v.Year = 2025 }, func(v *Vehicle) { v.Market = "CA" }, func(v *Vehicle) { v.Profile = map[string]string{"powertrain": "diesel"} },
+		func(v *Vehicle) { v.Year = 2025 }, func(v *Vehicle) { v.Market = "CA" }, func(v *Vehicle) { v.Profile = map[string]string{testPowertrainSelector: "diesel"} },
 	} {
 		other := vehicle
 		change(&other)
@@ -36,7 +40,7 @@ func TestBundledCatalogExactApplicability(t *testing.T) {
 
 func TestBundledCatalogPairedUnitsAndVehicleKinds(t *testing.T) {
 	index := BuiltIn()
-	rebel := Vehicle{Kind: "motorcycle", Make: "Honda", Model: "Rebel 500", Market: "US", Year: 2021, Profile: map[string]string{propulsionSelector: "combustion"}}
+	rebel := Vehicle{Kind: "motorcycle", Make: "Honda", Model: "Rebel 500", Market: "US", Year: 2021, Profile: map[string]string{propulsionSelector: testCombustion}}
 	answers := map[string]string{"engine": "471 cc", "modelCode": "CMX500"}
 	if got := index.Match(rebel, answers, Severe); len(got) != 0 {
 		t.Fatalf("normal-only guidance leaked to severe use: %+v", got)
@@ -72,18 +76,18 @@ func TestBundleValidationRejectsUnknownFieldsAndNamespaces(t *testing.T) {
 
 func TestVolvoApplicabilityUsesConfirmedPowertrainGroup(t *testing.T) {
 	index := BuiltIn()
-	vehicle := Vehicle{Kind: "automobile", Make: "Volvo", Model: "XC40", Market: "US", Year: 2023, Profile: map[string]string{propulsionSelector: "combustion"}}
+	vehicle := Vehicle{Kind: "automobile", Make: "Volvo", Model: "XC40", Market: "US", Year: 2023, Profile: map[string]string{propulsionSelector: testCombustion}}
 	match := index.Match(vehicle, nil, Normal)
-	if len(match) == 0 || !containsLabel(match[0].Missing, "powertrain") {
+	if len(match) == 0 || !containsLabel(match[0].Missing, testPowertrainSelector) {
 		t.Fatalf("ambiguous XC40 matched: %+v", match)
 	}
-	vehicle.Profile["powertrain"] = "internal combustion"
+	vehicle.Profile[testPowertrainSelector] = "internal combustion"
 	match = index.Match(vehicle, nil, Normal)
 	if len(match) == 0 || len(match[0].Missing) != 0 {
 		t.Fatalf("confirmed combustion XC40 failed to match: %+v", match)
 	}
 	for _, profile := range []map[string]string{
-		{propulsionSelector: "electric", "powertrain": "Recharge Pure Electric"}, {propulsionSelector: "combustion", "powertrain": "plug-in hybrid"},
+		{propulsionSelector: "electric", testPowertrainSelector: "Recharge Pure Electric"}, {propulsionSelector: testCombustion, testPowertrainSelector: "plug-in hybrid"},
 	} {
 		vehicle.Profile = profile
 		if got := index.Match(vehicle, nil, Normal); len(got) > 0 {
@@ -105,6 +109,56 @@ func TestReleaseMatchesIndependentReview(t *testing.T) {
 	const approved = "1669c085872d74442a3fbf5d1935882fff99861a96bba2876b772d39f84b715c"
 	if got := fmt.Sprintf("%x", sha256.Sum256(release)); got != approved {
 		t.Fatalf("catalog bytes differ from the independently approved release: %s", got)
+	}
+}
+
+func TestCatalogRuleSnapshotsAreIndependent(t *testing.T) {
+	base := BuiltIn()
+	vehicle := Vehicle{Kind: "automobile", Make: "BMW", Model: "M3", Market: "US", Year: 2026,
+		Profile: map[string]string{"trim": "base", testPowertrainSelector: "gasoline", "drivetrain": "RWD", propulsionSelector: testCombustion}}
+	found := base.Match(vehicle, map[string]string{"transmission": "manual"}, Normal)
+	if len(found) == 0 {
+		t.Fatal("no fixture matches")
+	}
+	key := found[0].Rule.Key
+	match := found[0].Rule
+	match.Applies.Profile["trim"] = "changed"
+	match.Limits[0].Usage[0].Amount = "0"
+	rule, ok := base.Rule(key)
+	if !ok || rule.Applies.Profile["trim"] == "changed" || rule.Limits[0].Usage[0].Amount == "0" {
+		t.Fatal("mutation of match changed catalog storage")
+	}
+	rule.Applies.Years[0] = 1900
+	rule.Limits[0].Usage[0].Amount = "0"
+	again, ok := base.Rule(key)
+	if !ok || again.Applies.Years[0] == 1900 || again.Limits[0].Usage[0].Amount == "0" {
+		t.Fatal("mutation of lookup changed catalog storage")
+	}
+}
+
+func TestCatalogOverlapUsesComponentAndPowertrainSelectors(t *testing.T) {
+	base := Scope{Kind: "automobile", Make: "Example", Model: "Model", Market: "US",
+		Powertrains: []Powertrain{{Propulsion: "hybrid", Label: "Hybrid 2"}},
+		Component:   &Component{Make: "Example", Model: "Unit", Assembly: "motor", Positions: []string{"front"}}}
+	same := cloneRule(Rule{Applies: base}).Applies
+	same.Component.Positions = []string{"front", "rear"}
+	same.Powertrains[0].Label = "HYBRID   2"
+	if !overlap(base, same) {
+		t.Fatal("overlapping selectors failed to match")
+	}
+	same.Component.Positions = []string{"rear"}
+	if overlap(base, same) {
+		t.Fatal("disjoint positions overlapped")
+	}
+	same.Component = nil
+	same.Powertrains = nil
+	same.Profile = map[string]string{propulsionSelector: testCombustion}
+	if overlap(base, same) || overlap(same, base) {
+		t.Fatal("disjoint profile propulsion overlapped")
+	}
+	vehicle := Vehicle{Kind: base.Kind, Make: base.Make, Model: base.Model, Market: base.Market, Profile: same.Profile}
+	if _, compatible := base.Match(vehicle, nil, Normal); compatible {
+		t.Fatal("incompatible supplied propulsion matched despite missing powertrain label")
 	}
 }
 

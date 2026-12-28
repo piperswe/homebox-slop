@@ -4,41 +4,50 @@ import type { TResponse } from "~/lib/requests";
 export function useGarageRecordScope(groupId: string) {
   const { tenant, session, readOnly } = useGarageContext();
   const { t } = useI18n();
-  const user = session.value;
-  const controller = new AbortController();
+  let controller = new AbortController();
+  let disposed = false;
+  let latest = 0;
   const pending = ref(0);
   const busy = computed(() => pending.value > 0);
   const error = ref("");
-  const active = () =>
-    !!user && tenant.value === groupId && session.value === user && !readOnly.value && !controller.signal.aborted;
+  const active = () => !disposed && !!session.value && tenant.value === groupId && !readOnly.value;
   watch(
     [tenant, session, readOnly],
     () => {
-      if (!active()) controller.abort();
+      controller.abort();
+      controller = new AbortController();
+      pending.value = 0;
+      error.value = "";
     },
     { flush: "sync" }
   );
-  onScopeDispose(() => controller.abort());
+  onScopeDispose(() => {
+    disposed = true;
+    controller.abort();
+    pending.value = 0;
+  });
 
   async function run<T>(call: (signal: AbortSignal) => Promise<TResponse<T>>): Promise<T | undefined> {
     if (!active()) return;
+    const ticket = ++latest;
+    const { signal } = controller;
     pending.value++;
     error.value = "";
     try {
-      const result = await garageRequest(call(controller.signal), controller.signal);
-      if (!result || !active()) return;
+      const result = await garageRequest(call(signal), signal);
+      if (!result || signal.aborted || !active()) return;
       if (result.error) {
         const response = result.data as { error?: string };
-        error.value = response?.error || t("garage.issues.request_error");
+        if (ticket === latest) error.value = response?.error || t("garage.issues.request_error");
         return;
       }
       if (result.data && typeof result.data === "object" && "groupId" in result.data && result.data.groupId !== groupId)
         return;
       return result.data;
     } catch {
-      if (active()) error.value = t("garage.issues.request_error");
+      if (!signal.aborted && active() && ticket === latest) error.value = t("garage.issues.request_error");
     } finally {
-      pending.value--;
+      if (!signal.aborted) pending.value--;
     }
   }
 

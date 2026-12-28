@@ -18,7 +18,7 @@ func (GarageCorrection) Mixin() []ent.Mixin { return []ent.Mixin{mixins.BaseMixi
 func (GarageCorrection) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("entity_id", uuid.UUID{}).Immutable(),
-		field.UUID("actor_id", uuid.UUID{}).Optional().Nillable(),
+		field.UUID("actor_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.String("actor_label").NotEmpty().MaxLen(255).Immutable(),
 		field.Bool("historical").Default(false).Immutable(),
 		field.String("reason").NotEmpty().MaxLen(2000).Immutable(),
@@ -31,7 +31,7 @@ func (GarageCorrection) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.To("entity", Entity.Type).Field("entity_id").Unique().Required().Immutable().
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
-		edge.To("actor", User.Type).Field("actor_id").Unique().
+		edge.To("actor", User.Type).Field("actor_id").Unique().Immutable().
 			Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
 	}
 }

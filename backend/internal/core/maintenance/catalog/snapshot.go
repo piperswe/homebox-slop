@@ -24,7 +24,7 @@ func (s Snapshot) Validate() error {
 	if err := s.Rule.Validate(); err != nil {
 		return err
 	}
-	if err := validateSelectors(s.Vehicle.Profile, profileKeys); err != nil {
+	if err := validateProfileSelectors(s.Vehicle.Profile); err != nil {
 		return err
 	}
 	if err := CheckAnswers(s.Answers); err != nil {

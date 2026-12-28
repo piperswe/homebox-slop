@@ -125,7 +125,21 @@ WORKDIR /app
 # Shell logic normalizes HBOX_WEB_APP_BASE to always have leading+trailing
 # slash (e.g. "homebox" -> "/homebox/") to match Go's normalizePath().
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-    CMD sh -c 'B="${HBOX_WEB_APP_BASE:-/}"; B="/${B#/}"; B="${B%/}/"; wget --no-verbose --tries=1 -O - "http://localhost:7745${B}api/v1/status"'
+    CMD xargs -0 sh -c '\
+        port="${HBOX_WEB_PORT:-7745}"; \
+        shift; \
+        while [ "$#" -gt 0 ]; do \
+            case "$1" in \
+                --web-port=*) port="${1#*=}";; \
+                --web-port) shift; port="${1-}";; \
+                --) break;; \
+            esac; \
+            [ "$#" -gt 0 ] && shift; \
+        done; \
+        case "$port" in ""|*[!0-9]*) exit 1;; esac; \
+        [ "$port" -ge 1 ] && [ "$port" -le 65535 ] || exit 1; \
+        base="${HBOX_WEB_APP_BASE:-/}"; base="/${base#/}"; base="${base%/}/"; \
+        exec wget --no-verbose --tries=1 -O - "http://localhost:${port}${base}api/v1/status"' healthcheck < /proc/1/cmdline
 
 # Persist volume for data
 VOLUME [ "/data" ]

@@ -113,6 +113,10 @@
     decimalAmount(props.visit?.converted?.amountMinor, props.visit?.converted?.currencyExponent ?? props.exponent)
   );
   const conversionSource = ref(props.visit?.conversionSource ?? "");
+  watch(transactionCurrency, () => {
+    converted.value = "";
+    conversionSource.value = "";
+  });
   const convertedExponent = computed(() =>
     convertedPriceExponent(transactionCurrency.value, props.currency, props.exponent, props.visit)
   );

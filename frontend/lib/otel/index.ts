@@ -47,6 +47,7 @@ const defaultConfig: OTelConfig = {
 
 // Global provider instance
 let provider: WebTracerProvider | null = null;
+let unregisterInstrumentation: (() => void) | undefined;
 let isInitialized = false;
 
 /**
@@ -212,7 +213,7 @@ export function initializeOTel(config: Partial<OTelConfig> = {}): void {
   });
 
   // Register auto-instrumentations
-  registerInstrumentations({
+  unregisterInstrumentation = registerInstrumentations({
     instrumentations: [
       new FetchInstrumentation({
         // Only propagate trace headers to same-origin requests to prevent leaking
@@ -345,8 +346,16 @@ export function isOTelInitialized(): boolean {
  * Call this during app cleanup.
  */
 export async function shutdownOTel(): Promise<void> {
-  if (provider) {
-    await provider.shutdown();
+  const current = provider;
+  if (!current) return;
+  try {
+    unregisterInstrumentation?.();
+    context.disable();
+    propagation.disable();
+    trace.disable();
+    await current.shutdown();
+  } finally {
+    unregisterInstrumentation = undefined;
     provider = null;
     isInitialized = false;
   }

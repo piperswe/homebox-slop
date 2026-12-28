@@ -247,8 +247,14 @@ func (ctrl *V1Controller) HandleUserSelfSettingsUpdate() errchain.HandlerFunc {
 			return validate.NewRequestError(err, http.StatusInternalServerError)
 		}
 
-		ctx := services.NewContext(spanCtx)
-		ctrl.bus.Publish(eventbus.EventUserMutation, eventbus.GroupMutationEvent{GID: ctx.GID})
+		groups, err := ctrl.repo.Users.MembershipGroupIDs(spanCtx, actor.ID)
+		if err != nil {
+			log.Err(err).Msg("failed to read memberships for settings notification")
+			groups = []uuid.UUID{services.NewContext(spanCtx).GID}
+		}
+		for _, gid := range groups {
+			ctrl.bus.Publish(eventbus.EventUserMutation, eventbus.GroupMutationEvent{GID: gid})
+		}
 
 		newSettings, err := ctrl.svc.User.GetSettings(spanCtx, actor.ID)
 		if err != nil {

@@ -29,7 +29,11 @@ var receiptDetails = func() []ReceiptDetail {
 }()
 
 func ReceiptDetails() []ReceiptDetail {
-	return append([]ReceiptDetail(nil), receiptDetails...)
+	out := append([]ReceiptDetail(nil), receiptDetails...)
+	for i := range out {
+		out[i].OperationDefinition = cloneOperationDefinition(out[i].OperationDefinition)
+	}
+	return out
 }
 
 func IsReceiptDetail(key string) bool { return strings.HasPrefix(key, ReceiptPrefix) }
@@ -37,6 +41,7 @@ func IsReceiptDetail(key string) bool { return strings.HasPrefix(key, ReceiptPre
 func ReceiptDetailByKey(key string) (ReceiptDetail, bool) {
 	for _, detail := range receiptDetails {
 		if detail.Key == key {
+			detail.OperationDefinition = cloneOperationDefinition(detail.OperationDefinition)
 			return detail, true
 		}
 	}

@@ -77,6 +77,8 @@
         form.inviteCode = pendingInviteCode.value;
         pendingInviteCode.value = "";
         focused.value = true;
+      } else {
+        focused.value = false;
       }
     }
   );
@@ -92,10 +94,15 @@
       return;
     }
 
-    // remove everything before the first '?' character
-    const code = form.inviteCode.includes("?")
-      ? form.inviteCode.split("?")[1]?.replace("token=", "").trim()
-      : form.inviteCode.trim();
+    const input = form.inviteCode.trim();
+    let code: string | undefined = input;
+    if (input.includes("?")) {
+      try {
+        code = new URL(input, window.location.origin).searchParams.get("token")?.trim();
+      } catch {
+        code = undefined;
+      }
+    }
 
     if (!code || code.length !== 26) {
       toast.error(t("components.collection.join_modal.toast.please_enter_valid_join_code"));

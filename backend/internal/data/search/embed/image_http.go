@@ -105,15 +105,20 @@ func (p *HTTPImageProvider) send(req *http.Request) ([]float32, error) {
 		return nil, inferenceTransportError(fmt.Errorf("%w: image provider response failed", ErrImageProvider), err)
 	}
 	var result struct {
-		Model     string    `json:"model"`
-		Embedding []float32 `json:"embedding"`
+		Model     string     `json:"model"`
+		Embedding []*float32 `json:"embedding"`
 	}
 	if err = json.Unmarshal(raw, &result); err != nil || result.Model != p.model || len(result.Embedding) != p.dimensions {
 		return nil, fmt.Errorf("%w: image provider response has invalid model or dimensions", ErrImageProvider)
 	}
 	var norm float64
-	for _, v := range result.Embedding {
-		x := float64(v)
+	vec := make([]float32, len(result.Embedding))
+	for i, v := range result.Embedding {
+		if v == nil {
+			return nil, fmt.Errorf("%w: image provider returned a null embedding element", ErrImageProvider)
+		}
+		vec[i] = *v
+		x := float64(*v)
 		if math.IsNaN(x) || math.IsInf(x, 0) {
 			return nil, fmt.Errorf("%w: image provider returned non-finite vector", ErrImageProvider)
 		}
@@ -122,5 +127,5 @@ func (p *HTTPImageProvider) send(req *http.Request) ([]float32, error) {
 	if norm == 0 {
 		return nil, fmt.Errorf("%w: image provider returned zero vector", ErrImageProvider)
 	}
-	return Normalize(result.Embedding), nil
+	return Normalize(vec), nil
 }

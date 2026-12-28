@@ -70,7 +70,8 @@
           </Button>
         </div>
 
-        <p v-if="itemTable.unavailable" class="ml-2 text-sm">{{ $t("offline.not_cached") }}</p>
+        <p v-if="itemTable.loading" class="ml-2 text-sm">{{ $t("global.loading") }}</p>
+        <p v-else-if="itemTable.unavailable" class="ml-2 text-sm">{{ $t("offline.not_cached") }}</p>
         <p v-else-if="itemTable.items.length === 0" class="ml-2 text-sm">{{ $t("items.no_results") }}</p>
         <BaseCard v-else-if="breakpoints.lg">
           <Table :items="itemTable.items" />
@@ -82,7 +83,9 @@
 
       <section>
         <Subtitle> {{ $t("home.storage_locations") }} </Subtitle>
-        <p v-if="locations.length === 0" class="ml-2 text-sm">{{ $t("locations.no_results") }}</p>
+        <p v-if="locationStore.parents !== null && locations.length === 0" class="ml-2 text-sm">
+          {{ $t("locations.no_results") }}
+        </p>
         <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
           <LocationCard v-for="location in locations" :key="location.id" :location="location" />
         </div>
@@ -90,7 +93,7 @@
 
       <section>
         <Subtitle> {{ $t("home.tags") }} </Subtitle>
-        <p v-if="tags.length === 0" class="ml-2 text-sm">{{ $t("tags.no_results") }}</p>
+        <p v-if="tagsStore.allTags !== null && tags.length === 0" class="ml-2 text-sm">{{ $t("tags.no_results") }}</p>
         <div v-else class="flex flex-wrap gap-4">
           <TagChip v-for="tag in tags" :key="tag.id" size="lg" :tag="tag" class="shadow-md" />
         </div>

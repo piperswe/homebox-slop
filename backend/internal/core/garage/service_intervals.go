@@ -349,11 +349,15 @@ func plannedIntervalLimits(first, next ServiceIntervalLimit, slot int) (plannedI
 	}
 	out := plannedInterval{leadDays: limit.LeadDays, usage: limit.Usage}
 	if limit.Calendar != nil {
-		out.calendar = ServiceCalendarInterval{Months: repeat * limit.Calendar.Months, Days: repeat * limit.Calendar.Days}
+		var initial ServiceCalendarInterval
 		if slot > 1 && first.Calendar != nil {
-			out.calendar.Months += first.Calendar.Months
-			out.calendar.Days += first.Calendar.Days
+			initial = *first.Calendar
 		}
+		span, err := repeatCalendarInterval(*limit.Calendar, repeat, initial)
+		if err != nil {
+			return plannedInterval{}, err
+		}
+		out.calendar = span
 	}
 	if limit.Usage != nil {
 		amount, lead, err := limit.Usage.quantities()

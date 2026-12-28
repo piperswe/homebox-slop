@@ -18,27 +18,27 @@ func wheelServiceApplies(kind, operation string) bool {
 		return operation == changeoverOperation
 	case garage.WheelKind:
 		switch operation {
-		case "wheel.adjust", "wheel.align", "wheel.balance", "wheel.inspect", "wheel.true", rotateTiresOperation:
+		case changeoverOperation, "wheel.adjust", "wheel.align", "wheel.balance", "wheel.build", "wheel.inspect", "wheel.replace", "wheel.true", rotateTiresOperation:
 			return true
 		default:
 			return false
 		}
 	case garage.TireKind:
 		switch operation {
-		case "tire.inspect", "tire.measure", "tire.repair", replaceTireOperation, rotateTiresOperation:
+		case changeoverOperation, "tire.dismount", "tire.inspect", "tire.measure", "tire.mount", "tire.repair", replaceTireOperation, rotateTiresOperation:
 			return true
 		default:
 			return false
 		}
 	case garage.InnerTubeKind:
-		return operation == "inner_tube.replace"
+		return operation == "inner_tube.replace" || operation == "inner_tube.repair"
 	default:
 		return false
 	}
 }
 
 func wheelWholeAssemblyLine(operation string) bool {
-	return operation == rotateTiresOperation || operation == replaceTireOperation || operation == changeoverOperation
+	return operation == rotateTiresOperation || operation == replaceTireOperation || operation == changeoverOperation || operation == "inner_tube.replace"
 }
 
 func wheelServiceRoleMatches(line *ent.ServiceLine, position string, explicitPart bool) bool {

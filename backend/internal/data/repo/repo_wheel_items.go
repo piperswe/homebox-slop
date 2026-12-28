@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -35,6 +36,26 @@ type WheelItemInput struct {
 	WarrantyMonths   *int                   `json:"warrantyMonths,omitempty"   extensions:"x-nullable,x-omitempty"`
 	WarrantyNotes    *string                `json:"warrantyNotes,omitempty"    extensions:"x-nullable,x-omitempty"`
 	StartingDistance *WheelStartingDistance `json:"startingDistance,omitempty" extensions:"x-nullable,x-omitempty"`
+}
+
+// MarshalJSON includes warranty facts supplied by Go callers in the same wire
+// fields as JSON callers, so both are covered by command receipt comparison.
+func (in WheelItemInput) MarshalJSON() ([]byte, error) {
+	type wire WheelItemInput
+	out := wire(in)
+	out.WarrantyDistance = wheelWarrantyValue(in.WarrantyDistance, in.WheelSpec.WarrantyDistance)
+	out.WarrantyUnit = wheelWarrantyValue(in.WarrantyUnit, in.WheelSpec.WarrantyUnit)
+	out.WarrantyMonths = wheelWarrantyValue(in.WarrantyMonths, in.WheelSpec.WarrantyMonths)
+	out.WarrantyNotes = wheelWarrantyValue(in.WarrantyNotes, in.WheelSpec.WarrantyNotes)
+	return json.Marshal(out)
+}
+
+func wheelWarrantyValue[T comparable](posted *T, embedded T) *T {
+	var zero T
+	if posted == nil && embedded != zero {
+		return &embedded
+	}
+	return posted
 }
 
 type WheelItemView struct {
@@ -93,7 +114,7 @@ func (r *GarageRepository) WheelItem(ctx context.Context, gid, id uuid.UUID) (*W
 
 func wheelViewQuery(db *ent.Client, gid uuid.UUID) *ent.GarageWheelItemQuery {
 	return wheelItems(db, gid).WithItem(func(q *ent.EntityQuery) {
-		q.WithLocation().WithParent(func(q *ent.EntityQuery) { q.WithEntityType() })
+		q.WithLocation(validLocationOverride(gid)).WithParent(func(q *ent.EntityQuery) { q.WithEntityType() })
 	})
 }
 
@@ -183,11 +204,8 @@ func checkReportedWheelWarranty(in WheelItemInput, old *ent.GarageWheelItem) err
 }
 
 func warrantyFactChanged[T comparable](submitted *T, embedded, stored T) bool {
-	if submitted != nil {
-		return *submitted != stored
-	}
-	var zero T
-	return embedded != zero && embedded != stored
+	value := wheelWarrantyValue(submitted, embedded)
+	return value != nil && *value != stored
 }
 
 func checkWheelSpecEdit(item *ent.Entity, old *ent.GarageWheelItem, spec garage.WheelSpec, revision int, states map[uuid.UUID]installationState) error {

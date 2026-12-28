@@ -42,9 +42,13 @@ func appHelperTools(env *Env) []ToolDef {
 				if grp, gErr := env.Repos.Groups.GroupByID(ctx, sc.GID); gErr == nil {
 					currency = grp.Currency
 				}
+				webURL := strings.TrimRight(env.Config.WebURL, "/")
+				if webURL == "" {
+					webURL = strings.TrimRight(originFrom(ctx), "/")
+				}
 				return map[string]any{
 					"readonly":    env.Config.Readonly,
-					"webUrl":      strings.TrimRight(env.Config.WebURL, "/"),
+					"webUrl":      webURL,
 					"appBase":     env.Config.AppBase,
 					"tenantId":    sc.GID.String(),
 					currencyField: currency,

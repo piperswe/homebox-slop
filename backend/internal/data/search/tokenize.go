@@ -26,7 +26,7 @@ func Tokenize(query string) []string {
 	flush := func() {
 		tok := current.String()
 		current.Reset()
-		if tok == "" {
+		if strings.TrimSpace(tok) == "" {
 			return
 		}
 		if _, dup := seen[tok]; dup {

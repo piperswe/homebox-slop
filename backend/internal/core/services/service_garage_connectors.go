@@ -35,10 +35,16 @@ func (s *GarageService) IssueConnectorGrant(ctx Context, itemID, rotateID uuid.U
 }
 
 func (s *GarageService) RevokeConnectorGrant(ctx Context, itemID, id uuid.UUID, now time.Time) error {
+	if s.emergencyStop {
+		return repo.ErrGarageEmergencyStop
+	}
 	return s.repos.Garage.RevokeConnectorGrant(ctx, ctx.GID, itemID, id, now)
 }
 
 func (s *GarageService) DismissConnectorDraft(ctx Context, itemID, id uuid.UUID, now time.Time) error {
+	if s.emergencyStop {
+		return repo.ErrGarageEmergencyStop
+	}
 	return s.repos.Garage.DismissConnectorDraft(ctx, ctx.GID, itemID, id, now)
 }
 

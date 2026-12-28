@@ -17,59 +17,42 @@ export function valueUpdater<T extends Updater<any>>(updaterOrValue: T, ref: Ref
  * Accepts hex (#RRGGBB or #RGB) or rgb(a) strings.
  */
 export function getContrastTextColor(bgColor: string): string {
-  let r = 0;
-  let g = 0;
-  let b = 0;
-  if (bgColor.startsWith("#")) {
-    let hex = bgColor.slice(1);
-    if (hex.length === 3) {
-      hex = hex
-        .split("")
-        .map(x => x + x)
-        .join("");
-    }
-    r = parseInt(hex.slice(0, 2), 16);
-    g = parseInt(hex.slice(2, 4), 16);
-    b = parseInt(hex.slice(4, 6), 16);
-  } else if (bgColor.startsWith("rgb")) {
-    const match = bgColor.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/) as [string, string, string, string];
-    if (match) {
-      r = parseInt(match[1]);
-      g = parseInt(match[2]);
-      b = parseInt(match[3]);
+  const color = bgColor.trim().toLowerCase();
+  let channels = [0, 0, 0];
+  if (/^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/.test(color)) {
+    let hex = color.slice(1);
+    if (hex.length === 3) hex = Array.from(hex, digit => digit + digit).join("");
+    channels = [0, 2, 4].map(index => Number.parseInt(hex.slice(index, index + 2), 16) / 255);
+  } else {
+    const rgb = color.match(/^rgba?\(\s*([^/)]+)[^)]*\)$/)?.[1];
+    const values = rgb
+      ?.trim()
+      .split(/[,\s]+/)
+      .slice(0, 3);
+    if (values?.length === 3 && values.every(value => /^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)%?$/.test(value))) {
+      channels = values.map(value =>
+        Math.min(1, Math.max(0, Number.parseFloat(value) / (value.endsWith("%") ? 100 : 255)))
+      );
     }
   }
-  // Calculate luminance
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.5 ? "#000" : "#fff";
+  const [r = 0, g = 0, b = 0] = channels.map(value =>
+    value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+  );
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? "#000" : "#fff";
 }
 
 export const camelToSnakeCase = (str: string) => str.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
 
 export function getNameOrValue(value: unknown): string | unknown {
-  const nameEvaluation: string | false =
-    value !== null &&
-    value !== undefined &&
-    typeof value === "object" &&
-    "name" in value &&
-    typeof value.name === "string" &&
-    value.name;
-
-  return nameEvaluation ? nameEvaluation : value;
+  if (value !== null && typeof value === "object" && "name" in value && typeof value.name === "string") {
+    return value.name;
+  }
+  return value;
 }
 
 export function formatArrayAsString(value: unknown): string {
-  let str = "";
-
-  if (Array.isArray(value)) {
-    value.map(item => {
-      str = `${str}${str ? "," : ""}${formatArrayAsString(item)}`;
-    });
-  } else {
-    str = String(getNameOrValue(value) ?? "");
-  }
-
-  return str;
+  return Array.isArray(value) ? Array.from(value, formatArrayAsString).join(",") : String(getNameOrValue(value) ?? "");
 }
 
 export function formatValueAsCsvField(value: unknown): string {
@@ -82,7 +65,7 @@ export function formatValueAsCsvField(value: unknown): string {
   }
 
   // Mitigate formula injection
-  str = neutralizeCsvCell(str);
+  if (typeof value !== "number" || !Number.isFinite(value)) str = neutralizeCsvCell(str);
   // Escape double quotes
   str = str.replace(/"/g, '""');
 

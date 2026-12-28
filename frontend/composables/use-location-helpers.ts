@@ -55,9 +55,17 @@ export function filterLocations(search: string, locations: FlatTreeItem[]): Flat
   const isAssetIdSearch = term.startsWith("#");
   const query = (isAssetIdSearch ? term.slice(1) : term).trim();
   if (!query) return locations;
-  const keys = isAssetIdSearch ? ["assetId"] : ["name", "treeString"];
+  if (isAssetIdSearch) {
+    const assetId = normalizeLocationAssetId(query);
+    return assetId === null ? [] : locations.filter(location => normalizeLocationAssetId(location.assetId) === assetId);
+  }
+  return fuzzysort.go(query, locations, { keys: ["name", "treeString"], all: true }).map(result => result.obj);
+}
 
-  return fuzzysort.go(query, locations, { keys, all: true }).map(result => result.obj);
+function normalizeLocationAssetId(value: string) {
+  if (!/^[0-9]+(?:-[0-9]+)?$/.test(value)) return null;
+  const digits = value.replace("-", "").replace(/^0+(?=[0-9])/, "");
+  return digits.length > 19 || (digits.length === 19 && digits > "9223372036854775807") ? null : digits;
 }
 
 /** Resolve an eligible displayed location to its full summary, never a tree projection. */
@@ -107,6 +115,6 @@ export function useFlatLocations(
     const excludedId = toValue(excludeSubtreeForLocation)?.id;
     const filteredTree = excludedId ? filterOutSubtree(locations.tree, excludedId) : locations.tree;
 
-    return withAssetIds(flatTree(filteredTree), locations.allLocations);
+    return withAssetIds(flatTree(filteredTree), locations.locationsWithArchived);
   });
 }

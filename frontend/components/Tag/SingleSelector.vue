@@ -33,8 +33,8 @@
           </span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent class="w-[--reka-popper-anchor-width] p-0">
-        <Command :ignore-filter="true">
+      <PopoverContent class="w-[--reka-popper-anchor-width] p-0" @keydown.escape="open = false">
+        <Command :ignore-filter="true" :model-value="value?.id ?? ''">
           <CommandInput
             v-model="search"
             :placeholder="$t('components.tag.selector.select_tags')"
@@ -102,7 +102,7 @@
   }
 
   const filteredTags = computed(() => {
-    const filtered = fuzzysort.go(search.value, props.tags, { key: "name", all: true }).map(i => i.obj);
+    const filtered = fuzzysort.go(search.value.trim(), props.tags, { key: "name", all: true }).map(i => i.obj);
 
     return filtered;
   });

@@ -70,6 +70,13 @@ func (GarageInspection) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("entity_id", "date", "created_at", "id"), index.Fields("checklist_id"), index.Fields("visit_id")}
 }
 
+func (GarageIssueEvidence) Annotations() []schema.Annotation {
+	return []schema.Annotation{entsql.Checks(map[string]string{
+		"garage_issue_evidences_kind_check":  "kind IN ('evidence', 'before', 'after')",
+		"garage_issue_evidences_owner_check": "(CASE WHEN observation_id IS NULL THEN 0 ELSE 1 END) + (CASE WHEN inspection_id IS NULL THEN 0 ELSE 1 END) + (CASE WHEN task_id IS NULL THEN 0 ELSE 1 END) = 1",
+	})}
+}
+
 func (GarageIssueEvidence) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("observation_id", uuid.UUID{}).Optional().Nillable().Immutable(),

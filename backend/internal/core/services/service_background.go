@@ -134,6 +134,9 @@ func (svc *BackgroundService) sendLegacyNotifiers(ctx context.Context, group rep
 
 	var sendErrs []error
 	for i := range notifiers {
+		if ctx.Err() != nil {
+			break
+		}
 		// Validate notifier URL before sending
 		if err := validate.ValidateNotifierURLContext(ctx, notifiers[i].URL, svc.notifierConfig); err != nil {
 			log.Error().

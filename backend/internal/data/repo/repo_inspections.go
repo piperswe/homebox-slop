@@ -36,6 +36,8 @@ type IssueInspectionInput struct {
 	Evidence          []EvidenceLink            `json:"evidence"`
 }
 
+const maxIssueEvidence = 25
+
 func (in IssueChecklistInput) Normalized() IssueChecklistInput {
 	in.Name = strings.TrimSpace(in.Name)
 	in.Checks = slices.Clone(in.Checks)
@@ -130,7 +132,7 @@ type issueEvidenceParent struct {
 }
 
 func writeIssueEvidence(ctx context.Context, tx *ent.Tx, gid uuid.UUID, owner issueEvidenceParent, links []EvidenceLink) error {
-	if len(links) > 25 {
+	if len(links) > maxIssueEvidence {
 		return fmt.Errorf("%w: link at most 25 evidence files", garage.ErrIssueInput)
 	}
 	seen := make(map[struct {

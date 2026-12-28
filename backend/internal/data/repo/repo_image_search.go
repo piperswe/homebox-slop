@@ -7,11 +7,14 @@ import (
 	"sort"
 
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentref"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 	"gocloud.dev/blob"
+	"gocloud.dev/gcerrors"
 )
 
 var ErrImageSearchDisabled = errors.New("experimental image search is disabled")
@@ -132,7 +135,7 @@ type photoVectorScan struct {
 
 type photoVectorJob struct {
 	id     uuid.UUID
-	paths  []string
+	paths  []attachmentref.PhotoPaths
 	budget int
 }
 
@@ -145,7 +148,7 @@ type photoVectorResult struct {
 
 func (r *EntityRepository) scanPhotoVectors(ctx context.Context, gid uuid.UUID, qb *ent.EntityQuery, qvec []float32, local bool, minScore float32, identities map[uuid.UUID]string, warm bool) ([]uuid.UUID, error) {
 	engine := r.search.(*search.EmbeddingEngine)
-	rows, err := qb.Clone().Order(ent.Asc("id")).Limit(maxVisualCandidates).WithAttachments(func(aq *ent.AttachmentQuery) {
+	rows, err := qb.Clone().Where(entity.HasAttachmentsWith(attachment.TypeEQ(attachment.TypePhoto))).Order(ent.Asc("id")).Limit(maxVisualCandidates).WithAttachments(func(aq *ent.AttachmentQuery) {
 		aq.Where(attachment.TypeEQ(attachment.TypePhoto)).Order(ent.Asc("id")).Limit(maxVisualCandidates).WithThumbnail(WithThumbnailRelationships)
 	}).All(ctx)
 	if err != nil {
@@ -206,17 +209,13 @@ func (s photoVectorScan) run(ctx context.Context, rows []*ent.Entity, minScore f
 	return scores, scanErr
 }
 
-// Reserve one potential text fallback per joint job. If a job might use the
-// rest of the budget, let earlier jobs finish before deciding its exact limit.
+// Let earlier jobs finish before assigning the last job its exact budget.
 func (s photoVectorScan) planJobs(rows []*ent.Entity, budget, waveSize int) ([]photoVectorJob, int) {
 	jobs := make([]photoVectorJob, 0, waveSize)
 	consumed := 0
 	for _, row := range rows {
 		paths := photoVectorPaths(s.gid, row)
 		cost := len(paths)
-		if s.identities != nil {
-			cost++
-		}
 		if len(jobs) > 0 && cost > budget {
 			break
 		}
@@ -233,29 +232,34 @@ func (s photoVectorScan) planJobs(rows []*ent.Entity, budget, waveSize int) ([]p
 	return jobs, consumed
 }
 
-func photoVectorPaths(gid uuid.UUID, row *ent.Entity) []string {
-	var paths []string
+func photoVectorPaths(gid uuid.UUID, row *ent.Entity) []attachmentref.PhotoPaths {
+	var paths []attachmentref.PhotoPaths
 	for _, original := range row.Edges.Attachments {
-		if a, ok := photoBlobAttachment(gid, original); ok {
-			paths = append(paths, a.Path)
+		if pair, ok := attachmentref.PathsForPhoto(gid, original); ok {
+			paths = append(paths, pair)
 		}
 	}
 	return paths
 }
 
-func photoBlobAttachment(gid uuid.UUID, original *ent.Attachment) (*ent.Attachment, bool) {
-	if original.Edges.Thumbnail != nil {
-		if thumb, err := AttachmentThumbnail(gid, original); err == nil {
-			return thumb, true
-		}
+// readSearchPhoto uses the original when its thumbnail cannot be read or decoded.
+// The provider is called only after this storage decision.
+func readSearchPhoto(ctx context.Context, paths attachmentref.PhotoPaths, read func(string) ([]byte, error)) ([]byte, error) {
+	data, err := read(paths.Primary)
+	if cancel := ctx.Err(); cancel != nil {
+		return nil, cancel
 	}
-	_, err := LocalAttachmentPath(gid, original.Path, original.MimeType)
-	return original, err == nil
+	if paths.Fallback == "" || (err != nil && gcerrors.Code(err) != gcerrors.NotFound) {
+		return data, err
+	}
+	if err == nil && embed.CheckPhoto(data) == nil {
+		return data, nil
+	}
+	return read(paths.Fallback)
 }
 
 func (s photoVectorScan) fillEntity(ctx context.Context, job photoVectorJob, warm bool) photoVectorResult {
 	result := photoVectorResult{id: job.id, score: -1}
-	usable := false
 	for _, path := range job.paths[:min(len(job.paths), job.budget)] {
 		result.processed++
 		vectors, err := s.fillPhoto(ctx, job.id, path)
@@ -267,23 +271,8 @@ func (s photoVectorScan) fillEntity(ctx context.Context, job photoVectorJob, war
 			result.err = err
 			return result
 		}
-		if err == nil {
-			usable = true
-			if !warm {
-				result.score = max(result.score, embed.BestRegionScore(s.query, vectors))
-			}
-		}
-	}
-	if !usable && s.identities != nil && result.processed < job.budget {
-		result.processed++
-		vectors, err := s.engine.JointTextVector(ctx, s.gid, job.id, s.identities[job.id])
-		switch {
-		case ctx.Err() != nil:
-			result.err = ctx.Err()
-		case warm && embed.IsRateLimited(err):
-			result.err = err
-		case err == nil && !warm:
-			result.score = embed.BestRegionScore(s.query, vectors)
+		if err == nil && !warm {
+			result.score = max(result.score, embed.BestRegionScore(s.query, vectors))
 		}
 	}
 	return result
@@ -299,8 +288,8 @@ func photoScanFailed(err error, warm bool) bool {
 	return errors.Is(err, embed.ErrImageProvider)
 }
 
-func (s photoVectorScan) fillPhoto(ctx context.Context, id uuid.UUID, path string) ([][]float32, error) {
-	load := func() ([]byte, error) {
+func (s photoVectorScan) fillPhoto(ctx context.Context, id uuid.UUID, paths attachmentref.PhotoPaths) ([][]float32, error) {
+	read := func(path string) ([]byte, error) {
 		reader, err := s.bucket.NewReader(ctx, s.repo.attachments.GetFullPath(path), nil)
 		if err != nil {
 			return nil, err
@@ -308,8 +297,9 @@ func (s photoVectorScan) fillPhoto(ctx context.Context, id uuid.UUID, path strin
 		defer func() { _ = reader.Close() }()
 		return io.ReadAll(io.LimitReader(reader, embed.MaxImageBytes+1))
 	}
+	load := func() ([]byte, error) { return readSearchPhoto(ctx, paths, read) }
 	if s.identities != nil {
-		return s.engine.JointDocumentVectors(ctx, s.gid, path, s.identities[id], load)
+		return s.engine.JointDocumentVectors(ctx, s.gid, paths.Primary, s.identities[id], load)
 	}
-	return s.engine.ImageDocumentVectors(ctx, s.gid, path, s.local, load)
+	return s.engine.ImageDocumentVectors(ctx, s.gid, paths.Primary, s.local, load)
 }

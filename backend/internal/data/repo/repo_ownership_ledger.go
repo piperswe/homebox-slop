@@ -193,6 +193,9 @@ func (s ownershipScope) visitsCosts(ctx context.Context, db *ent.Client, ledger 
 	}
 	for _, row := range rows {
 		cost := visitStoredCost(row)
+		if cost.CostKind == "estimate" {
+			continue
+		}
 		day := types.DateFromDBTime(row.Edges.Entry.Date).String()
 		key := garage.CostEventKey{Source: garage.CostVisitSource, ID: row.ID}
 		if allocation := byVisit[row.ID]; allocation != nil {
@@ -217,6 +220,9 @@ func (s ownershipScope) historicalCosts(ctx context.Context, db *ent.Client, led
 	}
 	for _, row := range rows {
 		cost := visitAsCost(row.Payer, row.CostKind, row.PriceCurrency, row.TotalMinor)
+		if cost.CostKind == "estimate" {
+			continue
+		}
 		key := garage.CostEventKey{Source: garage.CostHistorySource, ID: row.ID}
 		ledger.Record(serviceCostEvent(cost, row.CurrencyExponent, key, row.EntityID, row.DateFrom, row.DateTo, row.Title, lines[row.ID]))
 	}

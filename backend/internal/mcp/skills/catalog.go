@@ -4,9 +4,12 @@ package skills
 import (
 	"crypto/sha256"
 	"embed"
+	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"path"
+	"slices"
 	"strings"
 	"sync"
 
@@ -41,9 +44,7 @@ type Skill struct {
 	Resources   []Resource  `json:"resources"`
 }
 
-// Catalog returns immutable, name-sorted manifests. Never share mutable SDK
-// results between requests, as the SDK annotates them during serialization.
-var Catalog = sync.OnceValue(func() []Skill {
+var loadCatalog = sync.OnceValue(func() []Skill {
 	entries, err := load(files)
 	if err != nil {
 		// Only embedded, build-time inputs can fail here.
@@ -51,6 +52,15 @@ var Catalog = sync.OnceValue(func() []Skill {
 	}
 	return entries
 })
+
+// Catalog returns an independent copy of the name-sorted manifests.
+func Catalog() []Skill {
+	entries := slices.Clone(loadCatalog())
+	for i := range entries {
+		entries[i].Resources = slices.Clone(entries[i].Resources)
+	}
+	return entries
+}
 
 func load(source fs.FS) ([]Skill, error) {
 	common, err := fs.ReadFile(source, "conventions.md")
@@ -93,6 +103,10 @@ func parseFrontmatter(text, name string) (Frontmatter, error) {
 	decoder.KnownFields(true)
 	if err := decoder.Decode(&meta); err != nil {
 		return meta, err
+	}
+	var extra any
+	if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
+		return meta, fmt.Errorf("expected one YAML frontmatter document")
 	}
 	if meta.Name != name || strings.TrimSpace(meta.Description) == "" {
 		return meta, fmt.Errorf("expected name %q and nonempty description", name)

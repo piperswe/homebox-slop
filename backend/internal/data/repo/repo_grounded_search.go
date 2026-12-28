@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentref"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -138,11 +139,11 @@ func (r *EntityRepository) groundedPhotoScores(ctx context.Context, gid uuid.UUI
 	consecutiveFailures := 0
 	search.RunIndexJobs(ctx, concurrency, len(jobs), func(i int) groundedPhotoResult {
 		job := jobs[i]
-		load := func() ([]byte, error) {
+		read := func(path string) ([]byte, error) {
 			if !prepare {
 				return nil, search.ErrGroundedIndexIncomplete
 			}
-			reader, err := bucket.NewReader(ctx, r.attachments.GetFullPath(job.path), nil)
+			reader, err := bucket.NewReader(ctx, r.attachments.GetFullPath(path), nil)
 			if err != nil {
 				if gcerrors.Code(err) == gcerrors.NotFound {
 					return nil, nil
@@ -152,7 +153,8 @@ func (r *EntityRepository) groundedPhotoScores(ctx context.Context, gid uuid.UUI
 			defer func() { _ = reader.Close() }()
 			return io.ReadAll(io.LimitReader(reader, embed.MaxImageBytes+1))
 		}
-		v, err := engine.GroundedPhotoVector(ctx, gid, job.entity, job.attachment, job.path, identities[job.entity], prepare, load)
+		load := func() ([]byte, error) { return readSearchPhoto(ctx, job.paths, read) }
+		v, err := engine.GroundedPhotoVector(ctx, gid, job.entity, job.attachment, job.paths.Primary, identities[job.entity], prepare, load)
 		return groundedPhotoResult{entity: job.entity, vector: v, err: err}
 	}, func(result groundedPhotoResult) bool {
 		if result.err != nil {
@@ -189,7 +191,7 @@ func (r *EntityRepository) groundedPhotoScores(ctx context.Context, gid uuid.UUI
 
 type groundedPhotoJob struct {
 	entity, attachment uuid.UUID
-	path               string
+	paths              attachmentref.PhotoPaths
 }
 
 type groundedPhotoResult struct {
@@ -202,15 +204,20 @@ func groundedPhotoJobs(gid uuid.UUID, rows []*ent.Entity) ([]groundedPhotoJob, e
 	var jobs []groundedPhotoJob
 	for _, row := range rows {
 		// Use primary plus at most two identity-grounded alternate views.
-		for _, original := range row.Edges.Attachments[:min(3, len(row.Edges.Attachments))] {
-			a, ok := photoBlobAttachment(gid, original)
+		collected := 0
+		for _, original := range row.Edges.Attachments {
+			paths, ok := attachmentref.PathsForPhoto(gid, original)
 			if !ok {
 				continue
 			}
 			if len(jobs) == maxVisualCandidates {
 				return nil, fmtIndexTooLarge()
 			}
-			jobs = append(jobs, groundedPhotoJob{row.ID, original.ID, a.Path})
+			jobs = append(jobs, groundedPhotoJob{row.ID, original.ID, paths})
+			collected++
+			if collected == 3 {
+				break
+			}
 		}
 	}
 	return jobs, nil

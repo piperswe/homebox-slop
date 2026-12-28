@@ -3,11 +3,9 @@ package embed
 import (
 	"bytes"
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"image/jpeg"
 	"io"
 	"math"
 	"net/http"
@@ -43,10 +41,10 @@ func NewWorkersAIClient(cfg config.EmbeddingConf, model string, timeout time.Dur
 
 func (c *WorkersAIClient) Call(ctx context.Context, input, output any) error {
 	c.mu.Lock()
-	blocked := time.Now().Before(c.blockedUntil)
+	blockedUntil := c.blockedUntil
 	c.mu.Unlock()
-	if blocked && !BackgroundInference(ctx) {
-		return errWorkersAICooldown
+	if time.Now().Before(blockedUntil) && !BackgroundInference(ctx) {
+		return &inferenceDelay{cause: errWorkersAICooldown, at: blockedUntil, rateLimit: true, suppressed: true}
 	}
 	body, err := json.Marshal(input)
 	if err != nil {
@@ -103,18 +101,6 @@ func (c *WorkersAIClient) send(req *http.Request, output any) error {
 	return nil
 }
 
-func workersAIImageURI(data []byte) (string, error) {
-	im, err := decodeBoundedImage(data)
-	if err != nil {
-		return "", err
-	}
-	var jpegData bytes.Buffer
-	if err = jpeg.Encode(&jpegData, im, &jpeg.Options{Quality: 85}); err != nil || jpegData.Len() > MaxImageBytes {
-		return "", fmt.Errorf("workers AI image encoding failed")
-	}
-	return "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(jpegData.Bytes()), nil
-}
-
 // WorkersAIRegionProvider uses Moondream's native open-vocabulary detect skill.
 type WorkersAIRegionProvider struct{ inference *WorkersAIClient }
 
@@ -143,7 +129,7 @@ func (p *WorkersAIRegionProvider) RegionsForIdentity(ctx context.Context, data [
 	if len(identity) > 512 {
 		return nil, fmt.Errorf("invalid grounding identity length")
 	}
-	uri, err := workersAIImageURI(data)
+	uri, err := boundedJPEGDataURI(ctx, data)
 	if err != nil {
 		return nil, err
 	}
@@ -177,7 +163,7 @@ func (p *WorkersAIRegionProvider) RegionsForIdentity(ctx context.Context, data [
 	regions := []Region{}
 	validCoordinates := 0
 	for _, b := range *response.Objects {
-		if b.XMin == nil || b.YMin == nil || b.XMax == nil || b.YMax == nil || *b.XMax > 1 || *b.YMax > 1 {
+		if b.XMin == nil || b.YMin == nil || b.XMax == nil || b.YMax == nil {
 			continue
 		}
 		// Moondream supplies no confidence. Give detected boxes the same
@@ -245,7 +231,7 @@ func (p *WorkersAIImageProvider) EmbedJoint(ctx context.Context, text string, da
 }
 
 func (p *WorkersAIImageProvider) embedImage(ctx context.Context, text string, data []byte) ([]float32, error) {
-	uri, err := workersAIImageURI(data)
+	uri, err := boundedJPEGDataURI(ctx, data)
 	if err != nil {
 		return nil, err
 	}
@@ -268,22 +254,22 @@ func (p *WorkersAIImageProvider) embed(ctx context.Context, input map[string]any
 		} `json:"data"`
 	}
 	if err := p.inference.Call(ctx, input, &result); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrImageProvider, err)
 	}
 	if len(result.Data) != 1 || result.Data[0].Index == nil || *result.Data[0].Index != 0 || len(result.Data[0].Embedding) != p.dimensions || (result.Model != "" && result.Model != config.WorkersAIImageModel) {
-		return nil, fmt.Errorf("invalid Workers AI embedding shape")
+		return nil, fmt.Errorf("%w: invalid Workers AI embedding shape", ErrImageProvider)
 	}
 	vec := result.Data[0].Embedding
 	var norm float64
 	for _, v := range vec {
 		f := float64(v)
 		if math.IsNaN(f) || math.IsInf(f, 0) {
-			return nil, fmt.Errorf("invalid Workers AI vector")
+			return nil, fmt.Errorf("%w: invalid Workers AI vector", ErrImageProvider)
 		}
 		norm += f * f
 	}
 	if norm == 0 {
-		return nil, fmt.Errorf("zero Workers AI vector")
+		return nil, fmt.Errorf("%w: zero Workers AI vector", ErrImageProvider)
 	}
 	return Normalize(vec), nil
 }

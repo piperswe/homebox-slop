@@ -22,7 +22,7 @@
           </div>
           <Checkbox :model-value="true" @update:model-value="_ => (selected = selected.filter(s => s.id !== v.id))" />
         </Label>
-        <hr v-if="selected.length > 0" />
+        <hr v-if="selectedView.length > 0 && unselected.length > 0" />
         <Label
           v-for="v in unselected"
           :key="v.id"
@@ -42,6 +42,7 @@
 </template>
 
 <script setup lang="ts">
+  import { useI18n } from "vue-i18n";
   import MdiChevronDown from "~icons/mdi/chevron-down";
   import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
   import { Button } from "@/components/ui/button";
@@ -63,8 +64,9 @@
     }[];
   };
 
+  const { t } = useI18n();
   const search = ref("");
-  const searchFold = computed(() => search.value.toLowerCase());
+  const searchFold = computed(() => search.value.trim().toLowerCase());
 
   const emit = defineEmits(["update:modelValue"]);
   const props = withDefaults(defineProps<Props>(), {
@@ -76,23 +78,12 @@
     return selected.value.length > 0 ? `(${selected.value.length})` : "";
   });
 
-  const selectedView = computed(() => {
-    return selected.value.filter(o => {
-      if (searchFold.value.length > 0) {
-        return o.name.toLowerCase().includes(searchFold.value);
-      }
-      return true;
-    });
-  });
-
   const selected = useVModel(props, "modelValue", emit);
+  const matches = (option: Props["options"][number]) =>
+    [option.name, t(option.name), option.treeString ?? ""].some(text => text.toLowerCase().includes(searchFold.value));
 
-  const unselected = computed(() => {
-    return props.options.filter(o => {
-      if (searchFold.value.length > 0) {
-        return o.name.toLowerCase().includes(searchFold.value) && selected.value.every(s => s.id !== o.id);
-      }
-      return selected.value.every(s => s.id !== o.id);
-    });
-  });
+  const selectedView = computed(() => selected.value.filter(matches));
+  const unselected = computed(() =>
+    props.options.filter(option => matches(option) && selected.value.every(value => value.id !== option.id))
+  );
 </script>

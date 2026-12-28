@@ -708,6 +708,18 @@ func (_c *GarageRestorationTaskCreateBulk) Save(ctx context.Context) ([]*GarageR
 	}
 	specs := make([]*sqlgraph.CreateSpec, len(_c.builders))
 	nodes := make([]*GarageRestorationTask, len(_c.builders))
+	results := make([]*GarageRestorationTask, len(_c.builders))
+	storeResult := func(i int, v Value, err error) error {
+		if err != nil {
+			return err
+		}
+		node, ok := v.(*GarageRestorationTask)
+		if !ok {
+			return fmt.Errorf("unexpected node type %T returned for bulk row %d", v, i)
+		}
+		results[i] = node
+		return nil
+	}
 	mutators := make([]Mutator, len(_c.builders))
 	for i := range _c.builders {
 		func(i int) {
@@ -728,7 +740,9 @@ func (_c *GarageRestorationTaskCreateBulk) Save(ctx context.Context) ([]*GarageR
 				var err error
 				nodes[i], specs[i] = builder.createSpec()
 				if i < len(mutators)-1 {
-					_, err = mutators[i+1].Mutate(ctx, _c.builders[i+1].mutation)
+					var value Value
+					value, err = mutators[i+1].Mutate(ctx, _c.builders[i+1].mutation)
+					err = storeResult(i+1, value, err)
 				} else {
 					spec := &sqlgraph.BatchCreateSpec{Nodes: specs}
 					// Invoke the actual operation on the latest mutation in the chain.
@@ -752,11 +766,12 @@ func (_c *GarageRestorationTaskCreateBulk) Save(ctx context.Context) ([]*GarageR
 		}(i)
 	}
 	if len(mutators) > 0 {
-		if _, err := mutators[0].Mutate(ctx, _c.builders[0].mutation); err != nil {
+		value, err := mutators[0].Mutate(ctx, _c.builders[0].mutation)
+		if err := storeResult(0, value, err); err != nil {
 			return nil, err
 		}
 	}
-	return nodes, nil
+	return results, nil
 }
 
 // SaveX is like Save, but panics if an error occurs.

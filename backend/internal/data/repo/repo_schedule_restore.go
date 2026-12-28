@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"fmt"
 	"math/big"
+	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -15,8 +17,11 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecompletion"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduledecision"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleplan"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerule"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulerevision"
@@ -100,7 +105,10 @@ func ValidateRestoredSchedules(ctx context.Context, tx *sql.Tx, dbDialect string
 	if err := validateRestoredSchedulePlans(ctx, db, gid); err != nil {
 		return err
 	}
-	return validateRestoredScheduleContexts(ctx, db, gid)
+	if err := validateRestoredScheduleContexts(ctx, db, gid); err != nil {
+		return err
+	}
+	return validateRestoredScheduleActions(ctx, db, gid)
 }
 
 func validateRestoredSchedulePlans(ctx context.Context, db *ent.Client, gid uuid.UUID) error {
@@ -139,7 +147,8 @@ func validateRestoredSchedulePlans(ctx context.Context, db *ent.Client, gid uuid
 		if err != nil {
 			return err
 		}
-		if role := row.Edges.Role; role != nil && role.Component != operation.Component {
+		if role := row.Edges.Role; role != nil && (role.Component != operation.Component ||
+			(role.Position != "" && len(operation.Positions) > 0 && !slices.Contains(operation.Positions, role.Position))) {
 			return fmt.Errorf("%w: operation and role do not match", garage.ErrServiceInterval)
 		}
 		def := scheduleDefinitionFromRow(row)
@@ -156,11 +165,8 @@ func validateRestoredSchedulePlans(ctx context.Context, db *ent.Client, gid uuid
 }
 
 func validateRestoredScheduleLimit(limit ScheduleLimitSettings) error {
-	if limit.BaselineTotal != "" {
-		quantity, ok := new(big.Rat).SetString(limit.BaselineTotal)
-		if !ok || quantity.Sign() < 0 {
-			return garage.ErrServiceInterval
-		}
+	if limit.BaselineTotal != "" && !validRestoredScheduleQuantity(limit.BaselineTotal) {
+		return garage.ErrServiceInterval
 	}
 	if limit.SourceAmount != "" {
 		_, err := garage.NormalizeQuantity(limit.SourceAmount, limit.SourceUnit, limit.Dimension)
@@ -178,7 +184,11 @@ func validateRestoredScheduleContexts(ctx context.Context, db *ent.Client, gid u
 	for _, row := range contexts {
 		settings := scheduleContextView(row).ScheduleContextSettings
 		// Import retains dates even if the destination's collection date differs.
-		clock := time.Date(9999, 12, 30, 0, 0, 0, 0, time.UTC)
+		location, err := time.LoadLocation(settings.TimeZone)
+		if err != nil {
+			return err
+		}
+		clock := time.Date(9999, time.December, 31, 12, 0, 0, 0, location)
 		if err := validateScheduleContext(ctx, db, gid, row.EntityID, row.ID, settings, clock); err != nil {
 			return err
 		}
@@ -197,4 +207,57 @@ func validateRestoredScheduleContexts(ctx context.Context, db *ent.Client, gid u
 		}
 	}
 	return nil
+}
+
+var restoredScheduleQuantity = regexp.MustCompile("^[0-9]+(/[1-9][0-9]*)?$")
+
+func validRestoredScheduleQuantity(raw string) bool {
+	if len(raw) > 128 || !restoredScheduleQuantity.MatchString(raw) {
+		return false
+	}
+	quantity, ok := new(big.Rat).SetString(raw)
+	return ok && quantity.RatString() == raw
+}
+
+func validateRestoredScheduleActions(ctx context.Context, db *ent.Client, gid uuid.UUID) error {
+	scope := []predicate.ScheduleRuleRevision{schedulerulerevision.HasRuleWith(schedulerule.HasPlanWith(
+		scheduleplan.HasEntityWith(entity.HasGroupWith(group.ID(gid)))))}
+	completions, err := db.ScheduleCompletion.Query().Where(schedulecompletion.HasScheduleRevisionWith(scope...)).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, row := range completions {
+		if !validScheduleBaseline(garage.ServiceDateRange{Earliest: row.WindowFrom, Latest: row.WindowThrough}) {
+			return fmt.Errorf("%w: invalid restored completion window", garage.ErrServiceInterval)
+		}
+	}
+	decisions, err := db.ScheduleDecision.Query().Where(scheduledecision.HasScheduleRevisionWith(scope...)).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, row := range decisions {
+		if !validRestoredScheduleDecision(row) {
+			return fmt.Errorf("%w: invalid restored decision", garage.ErrServiceInterval)
+		}
+	}
+	return nil
+}
+
+func validRestoredScheduleDecision(row *ent.ScheduleDecision) bool {
+	kind := garage.ServiceDecisionKind(row.Kind)
+	if !garage.ServiceText(row.Reason, 800, kind == garage.ServiceSkip) {
+		return false
+	}
+	switch kind {
+	case garage.ServiceSkip, garage.ServiceClear:
+		return row.UntilDate == "" && row.UntilMeterID == nil && row.UntilQuantity == "" && row.UntilContinuity == 0
+	case garage.ServiceSnooze:
+		_, validQuantity := parseScheduleSnoozeQuantity(row.UntilQuantity)
+		return (row.UntilDate != "" || row.UntilMeterID != nil) &&
+			(row.UntilDate == "" || garage.ValidServiceDay(row.UntilDate)) &&
+			((row.UntilMeterID == nil && row.UntilQuantity == "" && row.UntilContinuity == 0) ||
+				(row.UntilMeterID != nil && row.UntilContinuity >= 0 && validQuantity))
+	default:
+		return false
+	}
 }

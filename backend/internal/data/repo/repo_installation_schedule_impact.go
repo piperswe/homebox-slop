@@ -135,7 +135,8 @@ func readInstallationAppointments(ctx context.Context, db *ent.Client, gid, item
 }
 
 func installationDeadlineState(progress garage.ServicePlanProgress) *InstallationDeadlineState {
-	if progress.RuleID == uuid.Nil {
+	if progress.RuleID == uuid.Nil || progress.Suppression != "" ||
+		(progress.Decision != nil && (progress.Decision.Kind == garage.ServiceSkip || progress.Decision.Kind == garage.ServiceSnooze)) {
 		return nil
 	}
 	state := InstallationDeadlineState{State: progress.State, Review: progress.ApplicabilityReview}
@@ -185,8 +186,10 @@ func compareInstallationDeadlines(before, after []garage.ServicePlanProgress) []
 	}
 	for _, progress := range before {
 		if _, removed := oldStatuses[progress.Occurrence]; removed {
-			changes = append(changes, InstallationDeadlineImpact{Occurrence: progress.Occurrence, RuleName: progress.RuleName,
-				Before: installationDeadlineState(progress)})
+			if state := installationDeadlineState(progress); state != nil {
+				changes = append(changes, InstallationDeadlineImpact{Occurrence: progress.Occurrence, RuleName: progress.RuleName,
+					Before: state})
+			}
 		}
 	}
 	return changes

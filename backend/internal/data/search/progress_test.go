@@ -2,6 +2,7 @@ package search
 
 import (
 	"context"
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -19,9 +20,9 @@ func TestEmbeddingProgressCurrentDocumentAndTenant(t *testing.T) {
 	require.NoError(t, err)
 	_, err = db.Entity.Create().SetName("Other item").SetGroup(other).SetEntityType(otherType).Save(ctx)
 	require.NoError(t, err)
-	photo, err := db.Attachment.Create().SetEntity(item).SetType(attachment.TypePhoto).SetTitle("photo").SetPath("one").SetMimeType("image/png").Save(ctx)
+	photo, err := db.Attachment.Create().SetEntity(item).SetType(attachment.TypePhoto).SetTitle("photo").SetPath(g.ID.String() + "/documents/one").SetMimeType("image/png").Save(ctx)
 	require.NoError(t, err)
-	second, err := db.Attachment.Create().SetEntity(item).SetType(attachment.TypePhoto).SetTitle("second").SetPath("two").SetMimeType("image/png").Save(ctx)
+	second, err := db.Attachment.Create().SetEntity(item).SetType(attachment.TypePhoto).SetTitle("second").SetPath(g.ID.String() + "/documents/two").SetMimeType("image/png").Save(ctx)
 	require.NoError(t, err)
 	prov := &fakeEmbedProvider{name: "fake", model: "test", dims: 2, maxBatch: 4, minScore: .3, vecFor: func(string) []float32 { return []float32{1, 0} }}
 	cfg := config.EmbeddingConf{Experimental: true, ImageSearch: true, ImageEndpoint: "http://127.0.0.1:1/embed", ImageModel: "mock", ImageDimensions: 2, ImageCrossModal: true, ImageJoint: true, ImageJointWeight: 1}
@@ -52,6 +53,14 @@ func TestEmbeddingProgressCurrentDocumentAndTenant(t *testing.T) {
 	require.True(t, ready.Photos.Ready)
 	require.Equal(t, calls, prov.docCalls, "polling does not invoke provider")
 	require.Zero(t, prov.queryCalls)
+	for _, invalid := range []float32{float32(math.NaN()), float32(math.Inf(1)), float32(math.Inf(-1))} {
+		require.NoError(t, e.persistGrounded(ctx, g.ID, item.ID, photo.ID, e.groundedKey(item.ID, photo.ID, photo.Path, identity), []float32{invalid}))
+		corrupt, err := e.Progress(ctx, g.ID)
+		require.NoError(t, err)
+		require.Zero(t, corrupt.Photos.Indexed)
+		require.Equal(t, 1, corrupt.Photos.NoSignal)
+		require.False(t, corrupt.Photos.Ready)
+	}
 	foreign, err := e.Progress(ctx, other.ID)
 	require.NoError(t, err)
 	require.Equal(t, 1, foreign.Text.Total)
