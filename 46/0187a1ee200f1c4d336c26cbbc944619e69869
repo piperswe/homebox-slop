@@ -1,0 +1,24 @@
+backend/internal/core/services/reporting/io_identity.go
+  h_cb7f8177e9a94f 1-115
+backend/internal/core/services/reporting/io_sheet.go
+  h_cb7f8177e9a94f 368-369,380,389,435
+backend/internal/core/services/service_csv_identity.go
+  h_cb7f8177e9a94f 1-49
+backend/internal/core/services/service_csv_unreferenced_test.go
+  h_cb7f8177e9a94f 1-182
+backend/internal/core/services/service_entities.go
+  h_cb7f8177e9a94f 173-175
+docs/src/content/docs/en/advanced/import-csv.mdx
+  h_cb7f8177e9a94f 36-37,95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "460187a1ee200f1c4d336c26cbbc944619e69869",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+frontend/test/e2e/item-selector-safety.browser.spec.ts
+  h_cb7f8177e9a94f 178-184,194-208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a70398ad64d345790906b04cf947ad54e99bc677",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
