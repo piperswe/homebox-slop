@@ -33,3 +33,18 @@ export function rulerTicks(length: number, pixels: number, unit: RulerUnit) {
     },
   );
 }
+
+export function rulerLabels(ticks: ReturnType<typeof rulerTicks>, pixels: number, vertical: boolean) {
+  const labels: { text: string; position: number; index: number }[] = [];
+  let spaceUsed = 0;
+  for (const tick of ticks) {
+    if (!tick.label) continue;
+    const size = vertical ? 10 : tick.label.length * 6 + 2;
+    if (size > pixels) continue;
+    const start = Math.min(tick.position, pixels - size);
+    if (start < spaceUsed) continue;
+    labels.push({ text: tick.label, position: start + (vertical ? 8 : 1), index: tick.index });
+    spaceUsed = start + size;
+  }
+  return labels;
+}

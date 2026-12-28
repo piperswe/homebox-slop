@@ -104,6 +104,20 @@ test.describe("label template editor", () => {
       expect(axis.every(Boolean)).toBe(true);
     }
 
+    await page.getByRole("button", { name: "100%", exact: true }).click();
+    const zoomOut = page.getByRole("button", { name: "Zoom out", exact: true });
+    for (let step = 0; step < 20 && (await zoomOut.isEnabled()); step++) await zoomOut.click();
+    await expect(zoomOut).toBeDisabled();
+    for (const axis of await rulers.all()) {
+      const positions = await axis.locator("text").evaluateAll(labels => labels.map(label => label.getBoundingClientRect().toJSON()));
+      expect(positions.length).toBeGreaterThan(0);
+      for (let index = 1; index < positions.length; index++) {
+        const previous = positions[index - 1];
+        const next = positions[index];
+        expect(previous.right <= next.left || previous.bottom <= next.top).toBe(true);
+      }
+    }
+
     const rulerToggle = page.getByRole("checkbox", { name: "Rulers", exact: true });
     await rulerToggle.uncheck();
     await expect(rulers).toHaveCount(0);

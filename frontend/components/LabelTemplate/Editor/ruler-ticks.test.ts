@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { rulerTicks } from "./ruler-ticks";
+import { rulerTicks, rulerLabels } from "./ruler-ticks";
 
 it("places the last imperial tick at an exact fractional or whole inch", () => {
   const quarterInches = rulerTicks(0.75 * 25.4, 72, "imperial");
@@ -19,4 +19,13 @@ it("rejects invalid dimensions per axis and bounds the tick count", () => {
   const oversized = rulerTicks(Number.MAX_VALUE, 100, "metric");
   expect(oversized).toHaveLength(2000);
   expect(oversized.every(tick => Number.isFinite(tick.position))).toBe(true);
+});
+
+it("keeps legible labels at small zoom without stacking or clipping", () => {
+  const imperial = rulerTicks(0.75 * 25.4, 18, "imperial");
+  expect(rulerLabels(imperial, 18, false)).toMatchObject([{ text: "0", position: 1 }]);
+  const horizontal = rulerLabels(rulerTicks(30, 28.35, "metric"), 28.35, false);
+  expect(horizontal.map(label => label.text)).toEqual(["0", "10"]);
+  const vertical = rulerLabels(rulerTicks(20, 19, "metric"), 19, true);
+  expect(vertical.map(label => label.text)).toEqual(["0"]);
 });

@@ -6,7 +6,7 @@ export const RULER_SIZE = 20;
 </script>
 
 <script setup lang="ts">
-import { rulerTicks } from "./ruler-ticks";
+import { rulerTicks, rulerLabels } from "./ruler-ticks";
 const props = withDefaults(
   defineProps<{
     width: number; // in mm
@@ -42,6 +42,8 @@ const horizontalTicks = computed(() =>
 const verticalTicks = computed(() =>
   rulerTicks(props.height, rulerHeight.value, props.unit),
 );
+const horizontalLabels = computed(() => rulerLabels(horizontalTicks.value, rulerWidth.value, false));
+const verticalLabels = computed(() => rulerLabels(verticalTicks.value, rulerHeight.value, true));
 </script>
 
 <template>
@@ -77,21 +79,16 @@ const verticalTicks = computed(() =>
             class="text-muted-foreground"
             stroke-width="0.5"
           />
-          <text
-            v-if="tick.label && rulerWidth >= 24"
-            :x="
-              tick.position + 22 > rulerWidth
-                ? tick.position - 2
-                : tick.position + 2
-            "
-            :text-anchor="tick.position + 22 > rulerWidth ? 'end' : 'start'"
-            y="8"
-            class="fill-muted-foreground text-[8px]"
-            font-size="8"
-          >
-            {{ tick.label }}
-          </text>
-        </g>
+          </g>
+        <text
+          v-for="label in horizontalLabels"
+          :key="label.index"
+          :x="label.position" y="8"
+          class="fill-muted-foreground text-[8px]"
+          font-size="8"
+        >
+          {{ label.text }}
+        </text>
       </svg>
     </div>
 
@@ -117,16 +114,16 @@ const verticalTicks = computed(() =>
             class="text-muted-foreground"
             stroke-width="0.5"
           />
-          <text
-            v-if="tick.label && rulerHeight >= 10"
-            x="2"
-            :y="Math.min(tick.position + 8, rulerHeight - 2)"
-            class="fill-muted-foreground text-[8px]"
-            font-size="8"
-          >
-            {{ tick.label }}
-          </text>
-        </g>
+          </g>
+        <text
+          v-for="label in verticalLabels"
+          :key="label.index"
+          x="1" :y="label.position"
+          class="fill-muted-foreground text-[8px]"
+          font-size="8"
+        >
+          {{ label.text }}
+        </text>
       </svg>
     </div>
 
