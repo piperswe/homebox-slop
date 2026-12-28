@@ -24,7 +24,7 @@ class PasskeyRunnerTest(unittest.TestCase):
         shutil.copyfile(ROOT / "frontend/test/run-passkeys.sh", self.frontend / "test/run-passkeys.sh")
         self.env = {**os.environ, "PATH": f"{self.bin}:{os.environ['PATH']}",
                     "TMPDIR": str(self.tmp), "FIXTURE": str(self.root),
-                    "TEST_SHUTDOWN_API_SERVER": "true", "HOMEBOX_TEST_PORT": "19045"}
+                    "HOMEBOX_TEST_PORT": "19045"}
         self.command("openssl", "printf 'synthetic-pepper\\n'\n")
         self.command("go", '''[ "$1" = build ] && [ "$2" = -o ] || exit 91
 printf '%s\\n' "$3" > "$FIXTURE/binary"
@@ -43,8 +43,7 @@ chmod +x "$3"
         self.command("curl", '''if [ "${FIXTURE_FAILURE:-}" = occupied ]; then exit 0; fi
 [ -f "$FIXTURE/server-pid" ] && [ "${FIXTURE_FAILURE:-}" != startup ]
 ''')
-        self.command("pnpm", '''[ -z "${TEST_SHUTDOWN_API_SERVER+x}" ] || exit 97
-[ "$E2E_PASSKEYS" = true ] && [ "$E2E_BASE_URL" = http://localhost:19045 ] || exit 98
+        self.command("pnpm", '''[ "$E2E_PASSKEYS" = true ] && [ "$E2E_BASE_URL" = http://localhost:19045 ] || exit 98
 printf '%s\\n' "$@" > "$FIXTURE/playwright-args"
 [ "${FIXTURE_FAILURE:-}" != test ] || exit 44
 ''')

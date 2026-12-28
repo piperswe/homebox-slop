@@ -179,7 +179,7 @@ tasks:
     desc: Runs golangci-lint
     dir: backend
     cmds:
-      - golangci-lint run ./...
+      - sh ../.github/scripts/go-lint.sh
 
   go:all:
     desc: Runs all go test and lint related tasks

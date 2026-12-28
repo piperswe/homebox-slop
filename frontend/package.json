@@ -11,8 +11,8 @@
     "lint:ci": "eslint --ext \".ts,.js,.vue\" --ignore-pattern \"components/ui\" . --max-warnings 1",
     "typecheck": "pnpm nuxi typecheck --noEmit",
     "test:ci": "vitest --run --config ./test/vitest.config.ts --no-file-parallelism",
-    "test:local": "TEST_SHUTDOWN_API_SERVER=false && vitest --run --config ./test/vitest.config.ts",
-    "test:watch": " TEST_SHUTDOWN_API_SERVER=false vitest --config ./test/vitest.config.ts"
+    "test:local": "vitest --run --config ./test/vitest.config.ts",
+    "test:watch": "vitest --config ./test/vitest.config.ts"
   },
   "devDependencies": {
     "@eslint/compat": "^1.4.1",

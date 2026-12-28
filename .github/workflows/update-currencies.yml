@@ -4,6 +4,11 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      verify_only:
+        description: Run currency tests on the selected ref
+        type: boolean
+        default: false
   pull_request:
     branches: [ main ]
     paths:
@@ -11,34 +16,44 @@ on:
       - ".github/workflows/update-currencies/**"
       - ".github/scripts/update_currencies.py"
       - ".github/scripts/test_update_currencies.py"
+      - "backend/internal/core/currencies/currencies.json"
       - "mise.toml"
       - "mise.lock"
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   test-currencies:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.verify_only)
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - name: Checkout code
         uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          persist-credentials: false
       - name: Set up mise
         uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
-          install_args: python
+          install_args: python go
       - name: Install dependencies
         run: python -m pip install -r .github/workflows/update-currencies/requirements.txt
       - name: Test currency update script
         run: python -m unittest discover -s .github/scripts -p "test_*.py"
 
+      - name: Test generated currency registry
+        working-directory: backend
+        run: go test ./internal/core/currencies/...
+
   update-currencies:
-    if: github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.verify_only))
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
 
     steps:
       - name: Checkout code
@@ -73,6 +88,7 @@ jobs:
           fi
 
       - name: Create Pull Request
+        id: cpr
         if: env.changed == 'true'
         uses: peter-evans/create-pull-request@98357b18bf14b5342f975ff684046ec3b2a07725
         with:
@@ -84,6 +100,12 @@ jobs:
           path: .  
           add-paths: |
             backend/internal/core/currencies/currencies.json
+
+      - name: Start validation on the pull request branch
+        if: steps.cpr.outputs.pull-request-operation == 'created' || steps.cpr.outputs.pull-request-operation == 'updated'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run update-currencies.yml --repo "$GITHUB_REPOSITORY" --ref update-currencies -f verify_only=true
 
       - name: No updates needed
         if: env.changed == 'false'

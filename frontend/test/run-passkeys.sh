@@ -60,6 +60,5 @@ done
 
 cd "$frontend_dir"
 # This script owns its server; do not enable the global broad process teardown.
-unset TEST_SHUTDOWN_API_SERVER
 E2E_PASSKEYS=true E2E_BASE_URL="$base_url" \
   pnpm exec playwright test -c ./test/playwright.config.ts --project=chromium passkeys.browser.spec.ts "$@"

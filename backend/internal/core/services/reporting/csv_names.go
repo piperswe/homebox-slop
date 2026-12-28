@@ -8,6 +8,8 @@ import (
 )
 
 const (
+	// CSVLocationPathJSON and CSVTagsJSON preserve names that would be
+	// ambiguous in the editable location and tag columns.
 	CSVLocationPathJSON = "HB.location_path_json"
 	CSVTagsJSON         = "HB.tags_json"
 	maxCSVNameListBytes = 16 << 10

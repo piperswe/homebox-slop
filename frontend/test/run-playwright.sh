@@ -62,6 +62,5 @@ echo "Playwright API server ready at $base_url"
 # Upstream demo seeding completes asynchronously after the server is listening.
 sleep 10
 cd "$frontend_dir"
-unset TEST_SHUTDOWN_API_SERVER
 E2E_GARAGE_CONDITION_CATALOG=true E2E_BASE_URL="$base_url" \
   ./node_modules/.bin/playwright test -c ./test/playwright.config.ts "$@"
