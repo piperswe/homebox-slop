@@ -447,6 +447,47 @@ func TestGarageNotifierOutcomesOnLoopback(t *testing.T) {
 	}
 }
 
+func TestGarageReminderSendHonorsCancellation(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	started := make(chan struct{})
+	finished := make(chan struct{})
+	stop := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		defer close(finished)
+		_, _ = io.Copy(io.Discard, r.Body)
+		close(started)
+		select {
+		case <-r.Context().Done():
+		case <-stop:
+		}
+	}))
+	defer server.Close()
+	defer close(stop)
+	worker := BackgroundService{notifierConfig: &config.NotifierConf{AllowNets: []string{"127.0.0.1/32"}}}
+	dispatch := reminders.Dispatch{URL: "generic+" + server.URL, ItemName: "Garage cancellation fixture"}
+	result := make(chan reminders.Result, 1)
+	go func() { result <- worker.sendGarageReminder(ctx, dispatch) }()
+	select {
+	case <-started:
+	case <-ctx.Done():
+		t.Fatal("notification delivery did not start")
+	}
+	cancel()
+	select {
+	case got := <-result:
+		require.Equal(t, reminders.Unknown, got)
+	case <-time.After(time.Second):
+		t.Fatal("notification delivery did not return after cancellation")
+	}
+	select {
+	case <-finished:
+	case <-time.After(time.Second):
+		t.Fatal("notification HTTP request was not canceled")
+	}
+	require.Equal(t, reminders.Rejected, worker.sendGarageReminder(ctx, dispatch))
+}
+
 func TestGarageFirstEnableUsesServerZone(t *testing.T) {
 	t.Setenv("TZ", "America/New_York")
 	f := newGarageFixture(t, config.DriverSqlite3, "", 0)

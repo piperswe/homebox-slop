@@ -7,6 +7,19 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestPasskeysResolveRejectsUnsupportedRelyingPartyIDs(t *testing.T) {
+	for _, raw := range []string{"127.0.0.1", "::1", "[::1]", "homebox", "example.com."} {
+		t.Run(raw, func(t *testing.T) {
+			require.Error(t, validateRPID(raw))
+			conf := PasskeysConf{Enabled: true, RPID: raw}
+			_, _, _, ok := conf.ResolveRP(Options{})
+			require.False(t, ok)
+		})
+	}
+	require.NoError(t, validateRPID(" LOCALHOST "))
+	require.NoError(t, validateRPID("WWW.EXAMPLE.COM"))
+}
+
 func TestPasskeysConfig_EnvParsing(t *testing.T) {
 	t.Run("defaults enabled and unconfigured", func(t *testing.T) {
 		cfg, err := New("test", "test")

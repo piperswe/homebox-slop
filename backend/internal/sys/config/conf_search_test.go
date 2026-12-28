@@ -172,6 +172,38 @@ func Test_EmbeddingConf_RedactsAPIKey(t *testing.T) {
 	assert.Contains(t, string(out), sentinel)
 }
 
+func TestGeminiKeyTrimsProviderAndBaseURL(t *testing.T) {
+	conf := EmbeddingConf{Provider: " OpenRouter ", BaseURL: " ", APIKey: " synthetic-key "}
+	require.Equal(t, "synthetic-key", conf.GeminiKey())
+}
+
+func TestEmbeddingLocalHTTPRemainsAvailableWithRemoteConsent(t *testing.T) {
+	cfg, err := New("test", "test")
+	require.NoError(t, err)
+	conf := cfg.Search.Embedding
+	conf.APIKey = "synthetic-key"
+	conf.Experimental = true
+	conf.ExperimentalStrategy = "recommended"
+	conf.ImageSearch = true
+	conf.ImageRegions = true
+	conf.ImageAllowRemote = true
+	conf.RobustRerankAllowRemote = true
+	conf.ImageModel = "local-image"
+	conf.ImageRegionModel = "local-regions"
+	conf.RobustRerankModel = "local-rerank"
+	conf.ImageDimensions = 256
+	conf.ImageEndpoint = "http://127.0.0.1:8989/embed"
+	conf.ImageRegionEndpoint = "http://10.10.0.1:8990/regions"
+	conf.RobustRerankEndpoint = "http://local-reranker:8991/rerank"
+	require.NoError(t, conf.Validate())
+	for _, endpoint := range []*string{&conf.ImageEndpoint, &conf.ImageRegionEndpoint, &conf.RobustRerankEndpoint} {
+		local := *endpoint
+		*endpoint = "http://192.0.2.1/unavailable"
+		require.ErrorContains(t, conf.Validate(), "https")
+		*endpoint = local
+	}
+}
+
 func TestRobustRerankerConfigAndPrivacy(t *testing.T) {
 	var cfg Config
 	_, err := conf.Parse("HBOXTEST", &cfg)
