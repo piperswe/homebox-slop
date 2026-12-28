@@ -202,7 +202,6 @@
             v-model="form.name"
             :label="$t('profile.passkeys.name')"
             :placeholder="$t('profile.passkeys.name_placeholder')"
-            :max-length="255"
             data-testid="passkey-name-input"
           />
 
