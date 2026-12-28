@@ -2800,6 +2800,7 @@
         "title": "Organize and Tag Your Stuff",
         "toast": {
             "invalid_email": "Invalid email address",
+            "forgot_password_failed": "Could not request a password reset. Try again.",
             "invalid_email_password": "Invalid email or password",
             "login_success": "Logged in successfully",
             "oidc_access_denied": "Access denied: Your account does not have the required role/group membership",

@@ -87,7 +87,11 @@ func loadServiceOperations() []OperationDefinition {
 var serviceOperations = loadServiceOperations()
 
 func Operations() []OperationDefinition {
-	return slices.Clone(serviceOperations)
+	out := slices.Clone(serviceOperations)
+	for i := range out {
+		out[i] = cloneOperationDefinition(out[i])
+	}
+	return out
 }
 
 func BuiltinOperation(key string) (OperationDefinition, bool) {
@@ -97,7 +101,18 @@ func BuiltinOperation(key string) (OperationDefinition, bool) {
 	if !found {
 		return OperationDefinition{}, false
 	}
-	return serviceOperations[i], true
+	return cloneOperationDefinition(serviceOperations[i]), true
+}
+
+func cloneOperationDefinition(definition OperationDefinition) OperationDefinition {
+	definition.Kinds = slices.Clone(definition.Kinds)
+	definition.Positions = slices.Clone(definition.Positions)
+	definition.Fields = slices.Clone(definition.Fields)
+	for i := range definition.Fields {
+		definition.Fields[i].Units = slices.Clone(definition.Fields[i].Units)
+		definition.Fields[i].Choices = slices.Clone(definition.Fields[i].Choices)
+	}
+	return definition
 }
 
 func (d OperationDefinition) Validate() error {

@@ -9,22 +9,27 @@ import (
 )
 
 type imageFlight struct {
-	done       chan struct{}
-	changed    chan struct{}
-	background bool
-	waiting    error
-	vectors    [][]float32
-	err        error
+	done              chan struct{}
+	changed           chan struct{}
+	background        bool
+	waiting           error
+	vectors           [][]float32
+	err               error
+	producerCancelled bool
 }
 
 // fillImageCache coalesces work for identical scoped document keys. Waiting
 // requests may cancel independently; only complete vectors enter the cache.
 func (e *EmbeddingEngine) fillImageCache(ctx context.Context, key string, build func(context.Context) ([][]float32, error)) ([][]float32, error) {
-	for ctx.Err() == nil {
+	for {
 		e.imageCacheMu.Lock()
 		if v, ok := e.imageCache[key]; ok {
 			e.imageCacheMu.Unlock()
 			return v, nil
+		}
+		if err := ctx.Err(); err != nil {
+			e.imageCacheMu.Unlock()
+			return nil, err
 		}
 		flight, existing := e.imageFlights[key]
 		if !existing {
@@ -35,14 +40,14 @@ func (e *EmbeddingEngine) fillImageCache(ctx context.Context, key string, build 
 		if !existing {
 			return e.buildImageFlight(ctx, key, flight, build)
 		}
-		v, err := e.awaitImageFlight(ctx, flight)
-		if err == nil || !embed.BackgroundInference(ctx) || flight.background {
+		v, err, producerCancelled := e.awaitImageFlight(ctx, flight)
+		backgroundRetry := embed.BackgroundInference(ctx) && !flight.background
+		if err == nil || ctx.Err() != nil || (!producerCancelled && !backgroundRetry) {
 			return v, err
 		}
-		// A foreground producer may have a shorter deadline or use fallback.
-		// A background waiter can start its own attempt with its own budget.
+		// Retry with the waiter's context when the producer was cancelled or
+		// when background work can continue with a different inference budget.
 	}
-	return nil, ctx.Err()
 }
 
 func (e *EmbeddingEngine) buildImageFlight(ctx context.Context, key string, flight *imageFlight, build func(context.Context) ([][]float32, error)) ([][]float32, error) {
@@ -61,13 +66,14 @@ func (e *EmbeddingEngine) buildImageFlight(ctx context.Context, key string, flig
 	}
 	e.imageCacheMu.Lock()
 	flight.vectors, flight.err = v, err
+	flight.producerCancelled = ctx.Err() != nil
 	delete(e.imageFlights, key)
 	close(flight.done)
 	e.imageCacheMu.Unlock()
 	return v, err
 }
 
-func (e *EmbeddingEngine) awaitImageFlight(ctx context.Context, flight *imageFlight) ([][]float32, error) {
+func (e *EmbeddingEngine) awaitImageFlight(ctx context.Context, flight *imageFlight) ([][]float32, error, bool) {
 	background := embed.BackgroundInference(ctx)
 	defer embed.SignalInferenceWait(ctx, nil)
 	for {
@@ -75,14 +81,14 @@ func (e *EmbeddingEngine) awaitImageFlight(ctx context.Context, flight *imageFli
 		waiting, changed := flight.waiting, flight.changed
 		e.imageCacheMu.Unlock()
 		if !background && waiting != nil {
-			return nil, waiting
+			return nil, waiting, false
 		}
 		embed.SignalInferenceWait(ctx, waiting)
 		select {
 		case <-ctx.Done():
-			return nil, ctx.Err()
+			return nil, ctx.Err(), false
 		case <-flight.done:
-			return flight.vectors, flight.err
+			return flight.vectors, flight.err, flight.producerCancelled
 		case <-changed:
 		}
 	}

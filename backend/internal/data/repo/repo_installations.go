@@ -46,7 +46,6 @@ type InstallationCommandInput struct {
 type installationState struct {
 	garage.Installation
 	RoleID, AdapterID, FitLineID, RemovalLineID *uuid.UUID
-	rowID                                       uuid.UUID
 }
 
 type installationBatch struct {
@@ -74,7 +73,7 @@ func readInstallationTimeline(ctx context.Context, db *ent.Client, gid uuid.UUID
 }
 
 func readInstallationState(row *ent.GarageInstallation, rev *ent.GarageInstallationRevision) installationState {
-	state := installationState{RoleID: rev.RoleID, AdapterID: rev.AdapterID, FitLineID: rev.StartLineID, RemovalLineID: rev.EndLineID, rowID: rev.ID}
+	state := installationState{RoleID: rev.RoleID, AdapterID: rev.AdapterID, FitLineID: rev.StartLineID, RemovalLineID: rev.EndLineID}
 	state.Installation = garage.Installation{
 		ID: row.ID, PartID: row.PartID, HostID: row.HostID, PositionID: optionalID(rev.RoleID),
 		Start:    garage.UsagePoint{Date: rev.StartDate, Time: rev.StartTime, Order: rev.StartOrder},
@@ -238,6 +237,20 @@ func planInstallationUndo(ctx context.Context, db *ent.Client, gid uuid.UUID, ti
 		if optionalID(state.AdapterID) != optionalID(current.AdapterID) || optionalID(state.FitLineID) != optionalID(current.FitLineID) ||
 			optionalID(state.RemovalLineID) != optionalID(current.RemovalLineID) {
 			return nil, fmt.Errorf("%w: the installation has dependent changes", garage.ErrInstallationConflict)
+		}
+		if current.Revision > rev.Revision {
+			activeLaterChange, err := db.GarageInstallationRevision.Query().Where(
+				garageinstallationrevision.InstallationID(state.ID),
+				garageinstallationrevision.RevisionGT(rev.Revision),
+				garageinstallationrevision.HasActionWith(garageinstallationaction.KindNEQ("undo"),
+					garageinstallationaction.Not(garageinstallationaction.HasUndoneBy())),
+			).Exist(ctx)
+			if err != nil {
+				return nil, err
+			}
+			if activeLaterChange {
+				return nil, fmt.Errorf("%w: the installation has dependent changes", garage.ErrInstallationConflict)
+			}
 		}
 		change := garage.InstallationRevision{After: state.Installation}
 		if rev.Revision > 1 {

@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -116,6 +117,14 @@ func Load(localPath string) (*Catalog, error) {
 	for _, rule := range builtIn.rules {
 		combined.addRule(rule)
 	}
+	var rules []Rule
+	for _, key := range slices.Sorted(maps.Keys(builtIn.rules)) {
+		rules = append(rules, builtIn.rules[key])
+	}
+	rules = append(rules, bundle.Rules...)
+	if err := validateRuleOverlap(rules); err != nil {
+		return nil, err
+	}
 	combined.add(bundle)
 	combined.digest = Digest([]string{builtIn.digest, Digest(bundle)})
 	return combined, nil
@@ -180,9 +189,41 @@ func (c *Catalog) add(bundle Bundle) {
 }
 
 func (c *Catalog) addRule(rule Rule) {
+	rule = cloneRule(rule)
 	c.rules[rule.Key] = rule
 	key := rule.Applies.modelKey()
 	c.byModel[key] = append(c.byModel[key], rule)
+}
+
+func cloneRule(rule Rule) Rule {
+	rule.Applies.Years = slices.Clone(rule.Applies.Years)
+	rule.Applies.Profile = maps.Clone(rule.Applies.Profile)
+	rule.Applies.Confirm = maps.Clone(rule.Applies.Confirm)
+	rule.Applies.Powertrains = slices.Clone(rule.Applies.Powertrains)
+	if rule.Applies.Component != nil {
+		component := *rule.Applies.Component
+		component.Positions = slices.Clone(component.Positions)
+		rule.Applies.Component = &component
+	}
+	rule.Limits = slices.Clone(rule.Limits)
+	for i := range rule.Limits {
+		rule.Limits[i].Calendar = slices.Clone(rule.Limits[i].Calendar)
+		rule.Limits[i].Usage = slices.Clone(rule.Limits[i].Usage)
+	}
+	if rule.Condition != nil {
+		condition := *rule.Condition
+		if condition.Threshold != nil {
+			threshold := *condition.Threshold
+			condition.Threshold = &threshold
+		}
+		rule.Condition = &condition
+	}
+	rule.Sources = slices.Clone(rule.Sources)
+	for i := range rule.Sources {
+		rule.Sources[i].Related = slices.Clone(rule.Sources[i].Related)
+	}
+	rule.Notes = slices.Clone(rule.Notes)
+	return rule
 }
 
 func (c *Catalog) Digest() string { return c.digest }
@@ -191,7 +232,7 @@ func (c *Catalog) Version(namespace string) string { return c.versions[namespace
 
 func (c *Catalog) Rule(key string) (Rule, bool) {
 	rule, ok := c.rules[key]
-	return rule, ok
+	return cloneRule(rule), ok
 }
 
 func (c *Catalog) Search(kind, query string, offset, limit int) IdentityPage {

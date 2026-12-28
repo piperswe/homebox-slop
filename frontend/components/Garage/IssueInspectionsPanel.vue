@@ -153,8 +153,8 @@
     } else if (proposal.value) {
       const input = proposal.value;
       const result = await run(signal => api.garage.saveIssue(group, item, undefined, input, signal));
-      if (result) emit("issue", result.id);
-      return;
+      if (!result) return;
+      emit("issue", result.id);
     } else {
       return;
     }

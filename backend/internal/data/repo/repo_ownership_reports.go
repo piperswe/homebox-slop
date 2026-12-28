@@ -249,7 +249,11 @@ func (s ownershipScope) itemCosts(ctx context.Context, db *ent.Client, out *Owne
 	}
 	result := ledger.LifecycleCost(garage.CostPeriod{From: out.PurchaseDate, To: out.Today}, out.Purchase, recovery, sold)
 	out.Lifecycle = &result
-	if out.PurchaseDate == "" || out.Period.From != "" && out.Period.From < out.PurchaseDate || sold && (out.Disposition.Precision == garage.DispositionUndated || (dispositionLastDay(item) != "" && out.Period.To > dispositionLastDay(item))) {
+	lastDay := dispositionLastDay(item)
+	ownership := garage.CostPeriod{From: out.PurchaseDate, To: lastDay}
+	if out.PurchaseDate == "" || !ownership.Overlaps(out.Period.From, out.Period.To) ||
+		(out.Period.From != "" && out.Period.From < out.PurchaseDate) ||
+		(sold && (out.Disposition.Precision == garage.DispositionUndated || (lastDay != "" && out.Period.To > lastDay))) {
 		out.Warnings = append(out.Warnings, "ownership_period_gap")
 	}
 	if meterID != nil || out.Period.From != "" && out.Period.To != "" {

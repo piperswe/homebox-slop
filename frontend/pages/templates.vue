@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
-  import { toast } from "@/components/ui/sonner";
+  import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
   import MdiPlus from "~icons/mdi/plus";
   import { Button } from "@/components/ui/button";
   import { useDialog } from "@/components/ui/dialog-provider";
@@ -23,19 +23,21 @@
   const api = useUserApi();
   const { openDialog } = useDialog();
 
-  const { data: templates, refresh } = useAsyncData("templates", async () => {
-    const { data, error } = await api.templates.getAll();
-    if (error) {
-      toast.error(t("components.template.toast.load_failed"));
-      return [];
+  const loadTemplates = async () => unwrap(await api.templates.getAll());
+  const { data: templates, pending, error } = useAsyncData("templates", loadTemplates);
+  const refreshFailed = ref(false);
+  const refresh = onDataRefresh(templates, pending, async () => {
+    try {
+      const data = await loadTemplates();
+      refreshFailed.value = false;
+      return data;
+    } catch (error) {
+      refreshFailed.value = true;
+      throw error;
     }
-    return data;
   });
-
-  // Wrapper functions to match event signatures
-  const handleRefresh = () => refresh();
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const handleDuplicated = (_id: string) => refresh();
+  const handleRefresh = () => void refresh().catch(() => {});
+  onServerEvent(ServerEvent.EntityMutation, handleRefresh);
 </script>
 <template>
   <BaseContainer>
@@ -49,17 +51,18 @@
 
     <TemplateCreateModal @created="handleRefresh" />
 
+    <p v-if="(error && !templates) || refreshFailed" role="alert">{{ $t("components.template.toast.load_failed") }}</p>
     <div v-if="templates && templates.length > 0" class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       <TemplateCard
         v-for="tpl in templates"
         :key="tpl.id"
         :template="tpl"
         @deleted="handleRefresh"
-        @duplicated="handleDuplicated"
+        @duplicated="handleRefresh"
       />
     </div>
 
-    <div v-else class="flex flex-col items-center justify-center py-12 text-center">
+    <div v-else-if="templates && !pending" class="flex flex-col items-center justify-center py-12 text-center">
       <p class="mb-4 text-muted-foreground">{{ $t("pages.templates.no_templates") }}</p>
       <Button v-write-guard @click="openDialog(DialogID.CreateTemplate)">
         <MdiPlus class="mr-2" />

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"time"
 
@@ -218,6 +219,7 @@ func (r *GarageRepository) saveScheduleRule(ctx context.Context, tx *ent.Tx, gid
 		return uuid.Nil, err
 	}
 	def := in.ScheduleRuleDefinition
+	def.Limits = slices.Clone(def.Limits)
 	def.Name = strings.TrimSpace(def.Name)
 	var previousMode string
 	if previous != nil {
@@ -383,9 +385,17 @@ func resolveScheduleLimit(ctx context.Context, db *ent.Client, gid, itemID uuid.
 	return readingDay, nil
 }
 
+func validScheduleBaseline(date garage.ServiceDateRange) bool {
+	return date == (garage.ServiceDateRange{}) ||
+		(garage.ValidServiceDay(date.Earliest) && garage.ValidServiceDay(date.Latest) && date.Earliest <= date.Latest)
+}
+
 func validateScheduleDefinition(id uuid.UUID, def ScheduleRuleDefinition, today string) error {
 	if !garage.ServiceText(def.Name, 200, true) || !garage.ServiceText(def.SourceName, 255, false) || !garage.ServiceText(def.SourceReference, 500, false) ||
 		def.TaskDays < 0 || def.TaskDays > 36600 || def.BaselineOrder < 0 || def.BaselineOrder > 1_000_000 || def.Baseline.Latest > today {
+		return garage.ErrServiceInterval
+	}
+	if !validScheduleBaseline(def.Baseline) {
 		return garage.ErrServiceInterval
 	}
 	if def.EffectiveFrom != "" {
@@ -410,7 +420,8 @@ func validateScheduleDefinition(id uuid.UUID, def ScheduleRuleDefinition, today 
 			}
 		}
 	case scheduleConditionMode:
-		if len(def.Limits) != 0 {
+		if len(def.Limits) != 0 || !garage.ServiceText(def.ConditionSignal, 120, true) ||
+			!garage.ServiceText(def.ConditionUnit, 30, false) {
 			return garage.ErrServiceInterval
 		}
 		return def.condition(id, id).Validate()

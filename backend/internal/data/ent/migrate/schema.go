@@ -14,7 +14,7 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "cable_scope", Type: field.TypeString, Default: "none"},
+		{Name: "cable_scope", Type: field.TypeString, Size: 8, Default: "none"},
 		{Name: "name", Type: field.TypeString, Size: 255},
 		{Name: "token", Type: field.TypeBytes, Unique: true},
 		{Name: "expires_at", Type: field.TypeTime, Nullable: true},
@@ -35,11 +35,6 @@ var (
 			},
 		},
 		Indexes: []*schema.Index{
-			{
-				Name:    "apikey_token",
-				Unique:  false,
-				Columns: []*schema.Column{APIKeysColumns[5]},
-			},
 			{
 				Name:    "apikey_user_id",
 				Unique:  false,
@@ -1841,11 +1836,6 @@ var (
 			},
 		},
 		Indexes: []*schema.Index{
-			{
-				Name:    "federatedtoken_token",
-				Unique:  false,
-				Columns: []*schema.Column{FederatedTokensColumns[3]},
-			},
 			{
 				Name:    "federatedtoken_expires_at",
 				Unique:  false,
@@ -5937,6 +5927,10 @@ var (
 
 func init() {
 	APIKeysTable.ForeignKeys[0].RefTable = UsersTable
+	APIKeysTable.Annotation = &entsql.Annotation{}
+	APIKeysTable.Annotation.Checks = map[string]string{
+		"api_keys_cable_scope_check": "cable_scope IN ('none','read','write')",
+	}
 	AttachmentsTable.ForeignKeys[0].RefTable = AttachmentsTable
 	AttachmentsTable.ForeignKeys[1].RefTable = EntitiesTable
 	AuthRolesTable.ForeignKeys[0].RefTable = AuthTokensTable
@@ -6020,6 +6014,13 @@ func init() {
 	EntitiesTable.ForeignKeys[1].RefTable = EntitiesTable
 	EntitiesTable.ForeignKeys[2].RefTable = EntityTypesTable
 	EntitiesTable.ForeignKeys[3].RefTable = GroupsTable
+	EntitiesTable.Annotation = &entsql.Annotation{}
+	EntitiesTable.Annotation.Checks = map[string]string{
+		"entities_garage_disposition_date_check":      "((garage_disposition_precision IN ('', 'unknown') AND garage_disposition_date = '') OR (substr(garage_disposition_date, 1, 4) BETWEEN '0100' AND '9999' AND length(garage_disposition_date) = CASE garage_disposition_precision WHEN 'day' THEN 10 WHEN 'month' THEN 7 WHEN 'year' THEN 4 END))",
+		"entities_garage_disposition_kind_check":      "garage_disposition_kind IN ('', 'sale', 'gift', 'other', 'unknown')",
+		"entities_garage_disposition_notes_check":     "length(garage_disposition_notes) <= 1000 AND ((garage_disposition_kind = '' AND garage_disposition_precision = '' AND garage_disposition_notes = '') OR (garage_disposition_kind <> '' AND garage_disposition_precision <> '' AND ((garage_disposition_kind = 'sale' AND garage_disposition_precision = 'day' AND sold_date IS NOT NULL) OR ((garage_disposition_kind <> 'sale' OR garage_disposition_precision <> 'day') AND sold_date IS NULL))))",
+		"entities_garage_disposition_precision_check": "garage_disposition_precision IN ('', 'day', 'month', 'year', 'unknown')",
+	}
 	EntityFieldsTable.ForeignKeys[0].RefTable = EntitiesTable
 	EntityTemplatesTable.ForeignKeys[0].RefTable = EntitiesTable
 	EntityTemplatesTable.ForeignKeys[1].RefTable = GroupsTable
@@ -6037,11 +6038,26 @@ func init() {
 	GarageComponentsTable.ForeignKeys[0].RefTable = EntitiesTable
 	GarageComponentsTable.ForeignKeys[1].RefTable = EntitiesTable
 	GarageComponentsTable.ForeignKeys[2].RefTable = EntitiesTable
+	GarageComponentsTable.Annotation = &entsql.Annotation{}
+	GarageComponentsTable.Annotation.Checks = map[string]string{
+		"garage_components_designated_host_check": "designated_host_id IS NULL OR designated_host_id <> part_id",
+		"garage_components_original_host_check":   "original_host_id IS NULL OR (original_host_id <> part_id AND origin = 'factory')",
+		"garage_components_revision_check":        "revision > 0",
+	}
 	GarageComponentPriorUsagesTable.ForeignKeys[0].RefTable = GarageComponentsTable
 	GarageConnectorDraftsTable.ForeignKeys[0].RefTable = GarageConnectorGrantsTable
+	GarageConnectorDraftsTable.Annotation = &entsql.Annotation{}
+	GarageConnectorDraftsTable.Annotation.Checks = map[string]string{
+		"garage_connector_drafts_fingerprint_check": "length(fingerprint) = 64",
+		"garage_connector_drafts_payload_check":     "((reason = 'diagnostics' AND codes IS NOT NULL AND value = '' AND unit = '') OR (reason <> 'diagnostics' AND codes IS NULL AND length(value) > 0 AND unit IN ('km', 'mi')))",
+	}
 	GarageConnectorGrantsTable.ForeignKeys[0].RefTable = GroupsTable
 	GarageConnectorGrantsTable.ForeignKeys[1].RefTable = EntitiesTable
 	GarageConnectorGrantsTable.ForeignKeys[2].RefTable = UsageMetersTable
+	GarageConnectorGrantsTable.Annotation = &entsql.Annotation{}
+	GarageConnectorGrantsTable.Annotation.Checks = map[string]string{
+		"garage_connector_grants_rate_count_check": "rate_count BETWEEN 0 AND 12",
+	}
 	GarageCorrectionsTable.ForeignKeys[0].RefTable = EntitiesTable
 	GarageCorrectionsTable.ForeignKeys[1].RefTable = UsersTable
 	GarageCoverageTermsTable.ForeignKeys[0].RefTable = EntitiesTable
@@ -6124,6 +6140,11 @@ func init() {
 	GarageIssueEvidencesTable.ForeignKeys[1].RefTable = GarageInspectionsTable
 	GarageIssueEvidencesTable.ForeignKeys[2].RefTable = GarageRestorationTasksTable
 	GarageIssueEvidencesTable.ForeignKeys[3].RefTable = AttachmentsTable
+	GarageIssueEvidencesTable.Annotation = &entsql.Annotation{}
+	GarageIssueEvidencesTable.Annotation.Checks = map[string]string{
+		"garage_issue_evidences_kind_check":  "kind IN ('evidence', 'before', 'after')",
+		"garage_issue_evidences_owner_check": "(CASE WHEN observation_id IS NULL THEN 0 ELSE 1 END) + (CASE WHEN inspection_id IS NULL THEN 0 ELSE 1 END) + (CASE WHEN task_id IS NULL THEN 0 ELSE 1 END) = 1",
+	}
 	GarageIssueFollowupsTable.ForeignKeys[0].RefTable = GarageIssuesTable
 	GarageIssueTransitionsTable.ForeignKeys[0].RefTable = GarageIssuesTable
 	GarageIssueVisitsTable.ForeignKeys[0].RefTable = GarageIssuesTable

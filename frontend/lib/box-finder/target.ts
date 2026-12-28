@@ -27,7 +27,7 @@ export function assetIdFromLabel(value: string): string | null {
 /** Typed input may also be the six digits without the dash. */
 export function assetIdFromInput(value: string): string | null {
   const text = value.trim();
-  return /^\d{6}$/.test(text) ? normalizeAssetId(text) : assetIdFromLabel(text);
+  return /^\d{6,}$/.test(text) ? normalizeAssetId(text) : assetIdFromLabel(text);
 }
 
 export type ScannedUrl = {
@@ -39,12 +39,24 @@ export type ScannedUrl = {
 export function parseEntityUrl(raw: string): ScannedUrl | null {
   const text = raw.trim();
   let pathname: string;
-  let sameOrigin = true;
-  if (text.startsWith("/") && !text.startsWith("//")) {
-    pathname = text.split(/[?#]/)[0]!;
+  let sameOrigin: boolean;
+  if (text.startsWith("/")) {
+    const origin = globalThis.location?.origin ?? "http://localhost";
+    if (
+      text.includes("\\") ||
+      Array.from(text).some(character => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127)
+    ) {
+      return null;
+    }
+    try {
+      const url = new URL(text, origin);
+      pathname = url.pathname;
+      sameOrigin = url.origin === origin;
+    } catch {
+      return null;
+    }
   } else {
-    // "//host/path" names another host, not a path on this one.
-    const url = parseScanResult(text.replace(/^\/\//, ""));
+    const url = parseScanResult(text);
     if (!url) return null;
     pathname = url.pathname;
     sameOrigin = url.origin === globalThis.location?.origin;

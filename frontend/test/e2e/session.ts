@@ -7,11 +7,13 @@ export async function setSessionCookies(
 ) {
   // WebKit rejects Domain=localhost cookies from HTTP responses. Install the
   // API login's session directly before loading an authenticated page.
-  const origin = new URL(baseURL).origin;
+  const base = new URL(baseURL);
+  const path = base.pathname.endsWith("/") ? base.pathname : base.pathname + "/";
+  const domain = base.hostname;
   const cookie = (name: string, value: string, httpOnly: boolean) => ({
     name,
     value,
-    url: origin,
+    ...(path === "/" ? { url: base.origin } : { domain, path }),
     httpOnly,
     sameSite: "Lax" as const,
   });

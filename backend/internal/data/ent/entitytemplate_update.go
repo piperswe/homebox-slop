@@ -438,6 +438,11 @@ func (_u *EntityTemplateUpdate) check() error {
 			return &ValidationError{Name: "notes", err: fmt.Errorf(`ent: validator failed for field "EntityTemplate.notes": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.DefaultQuantity(); ok {
+		if err := entitytemplate.DefaultQuantityValidator(v); err != nil {
+			return &ValidationError{Name: "default_quantity", err: fmt.Errorf(`ent: validator failed for field "EntityTemplate.default_quantity": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.DefaultName(); ok {
 		if err := entitytemplate.DefaultNameValidator(v); err != nil {
 			return &ValidationError{Name: "default_name", err: fmt.Errorf(`ent: validator failed for field "EntityTemplate.default_name": %w`, err)}
@@ -1100,6 +1105,11 @@ func (_u *EntityTemplateUpdateOne) check() error {
 	if v, ok := _u.mutation.Notes(); ok {
 		if err := entitytemplate.NotesValidator(v); err != nil {
 			return &ValidationError{Name: "notes", err: fmt.Errorf(`ent: validator failed for field "EntityTemplate.notes": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DefaultQuantity(); ok {
+		if err := entitytemplate.DefaultQuantityValidator(v); err != nil {
+			return &ValidationError{Name: "default_quantity", err: fmt.Errorf(`ent: validator failed for field "EntityTemplate.default_quantity": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.DefaultName(); ok {

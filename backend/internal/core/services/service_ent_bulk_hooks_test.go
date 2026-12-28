@@ -182,3 +182,29 @@ func TestTagCreateBulkPreservesHookOrderAndValidation(t *testing.T) {
 		})
 	}
 }
+
+func TestGarageRestorationBulkReturnsEachHookResult(t *testing.T) {
+	f, task := restorationHookFixture(t, config.DriverSqlite3)
+	f.client.GarageRestorationTask.Use(func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, mutation ent.Mutation) (ent.Value, error) {
+			result, err := next.Mutate(ctx, mutation)
+			if err != nil {
+				return nil, err
+			}
+			replacement := *result.(*ent.GarageRestorationTask)
+			replacement.Name += " returned"
+			return &replacement, nil
+		})
+	})
+	ctx := t.Context()
+	rows, err := f.client.GarageRestorationTask.CreateBulk(task("First", 0), task("Second", 1)).Save(ctx)
+	require.NoError(t, err)
+	require.Len(t, rows, 2)
+	require.Equal(t, "First returned", rows[0].Name)
+	require.Equal(t, "Second returned", rows[1].Name)
+	for _, row := range rows {
+		stored, err := f.client.GarageRestorationTask.Get(ctx, row.ID)
+		require.NoError(t, err)
+		require.NotEqual(t, row.Name, stored.Name)
+	}
+}

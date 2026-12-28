@@ -302,6 +302,11 @@ func createTemplateField(ctx context.Context, tx *ent.Tx, id uuid.UUID, field Te
 
 // Create creates a new template
 func (r *EntityTemplatesRepository) Create(ctx context.Context, gid uuid.UUID, data EntityTemplateCreate) (EntityTemplateOut, error) {
+	if data.DefaultQuantity != nil {
+		if err := validateQuantity("create template", *data.DefaultQuantity); err != nil {
+			return EntityTemplateOut{}, err
+		}
+	}
 	if err := validateTemplateFields(data.Fields); err != nil {
 		return EntityTemplateOut{}, err
 	}
@@ -364,6 +369,11 @@ func (r *EntityTemplatesRepository) Create(ctx context.Context, gid uuid.UUID, d
 
 // Update updates an existing template
 func (r *EntityTemplatesRepository) Update(ctx context.Context, gid uuid.UUID, data EntityTemplateUpdate) (EntityTemplateOut, error) {
+	if data.DefaultQuantity != nil {
+		if err := validateQuantity("update template", *data.DefaultQuantity); err != nil {
+			return EntityTemplateOut{}, err
+		}
+	}
 	if err := validateTemplateFields(data.Fields); err != nil {
 		return EntityTemplateOut{}, err
 	}

@@ -51,6 +51,7 @@
   const presetGroups = computed(() => {
     const brandMap: Record<string, Record<PresetCategory, LabelmakerLabelPreset[]>> = {};
     for (const preset of props.presets) {
+      if (preset.key === "custom") continue;
       const brand = preset.brand || t("components.label_template.form.brand_custom");
       brandMap[brand] ??= { sheet: [], continuous: [], "die-cut": [] };
       brandMap[brand][categoryOf(preset)].push(preset);
@@ -84,7 +85,9 @@
     return groups;
   });
 
-  const selectedPreset = computed(() => props.presets.find(p => p.key === settings.value.preset) ?? null);
+  const selectedPreset = computed(
+    () => props.presets.find(p => p.key !== "custom" && p.key === settings.value.preset) ?? null
+  );
   // Tape presets fix the height (the printable width of the tape) and leave the length free.
   const isTape = computed(() => !!selectedPreset.value?.tapeMm);
   const isWidthLocked = computed(() => !!selectedPreset.value && !isTape.value);

@@ -2,14 +2,14 @@
   <div
     ref="el"
     class="grid h-24 w-full place-content-center border-2 border-dashed border-primary"
-    :class="isOverDropZone ? 'bg-primary bg-opacity-10' : ''"
+    :class="highlighted ? 'bg-primary bg-opacity-10' : ''"
   >
     <slot />
   </div>
 </template>
 
 <script setup lang="ts">
-  defineProps({
+  const props = defineProps({
     modelValue: {
       type: Boolean,
       required: false,
@@ -23,8 +23,17 @@
     emit("drop", files);
   });
 
-  watch(isOverDropZone, () => {
-    emit("update:modelValue", isOverDropZone.value);
+  const highlighted = ref(props.modelValue);
+  watch(
+    () => props.modelValue,
+    value => (highlighted.value = value)
+  );
+  watch(isOverDropZone, value => {
+    highlighted.value = value;
+    emit("update:modelValue", value);
+  });
+  onBeforeUnmount(() => {
+    if (isOverDropZone.value) emit("update:modelValue", false);
   });
 </script>
 

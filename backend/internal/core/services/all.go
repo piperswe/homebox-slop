@@ -127,6 +127,7 @@ func WithPasskeysConfig(cfg config.PasskeysConf, appOpts config.Options, oidcCfg
 // This ensures SSRF protections are enabled when WithNotifierConfig is not provided.
 func defaultNotifierConf() *config.NotifierConf {
 	return &config.NotifierConf{
+		BlockLocalhost:     true,
 		BlockBogonNets:     true,                                       // default:true per conf tag
 		BlockCloudMetadata: true,                                       // default:true per conf tag
 		Dns64Nets:          []string{"64:ff9b::/96", "64:ff9b:1::/48"}, // default per conf tag

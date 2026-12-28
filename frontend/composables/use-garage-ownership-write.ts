@@ -4,23 +4,28 @@ export function useGarageOwnershipWrite(canWrite: () => boolean, committed: () =
   const pending = ref(false);
   const error = ref("");
   let active: AbortController | undefined;
-  onBeforeUnmount(() => active?.abort());
+  let disposed = false;
+  onBeforeUnmount(() => {
+    disposed = true;
+    active?.abort();
+  });
 
   async function save(run: (signal: AbortSignal) => Promise<{ error: boolean }>) {
-    if (pending.value || !canWrite()) return;
+    if (disposed || pending.value || !canWrite()) return;
     const ctl = new AbortController();
     active = ctl;
     error.value = "";
     pending.value = true;
     try {
       const result = await garageRequest(run(ctl.signal), ctl.signal);
-      if (!result) return;
+      if (!result || disposed) return;
       if (result.error) error.value = t("garage.ownership.write_failed");
       else committed();
     } catch {
-      if (!ctl.signal.aborted) error.value = t("garage.ownership.write_failed");
+      if (!disposed && !ctl.signal.aborted) error.value = t("garage.ownership.write_failed");
     } finally {
-      if (!ctl.signal.aborted) pending.value = false;
+      active = undefined;
+      pending.value = false;
     }
   }
 

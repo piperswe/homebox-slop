@@ -15,17 +15,19 @@ const stored = useLocalStorage<Record<string, unknown>>("homebox/product-lookup"
 export function useProductLookupSettings() {
   const auth = useAuthContext();
 
+  const storedSettings = () =>
+    stored.value && typeof stored.value === "object" && !Array.isArray(stored.value) ? stored.value : {};
+
   return customRef<ProductLookupSettings>((track, trigger) => ({
     get() {
       track();
-      // The user is not reactive, so it is looked up on every read.
       const id = auth.user?.id;
-      return id ? sanitizeLookupSettings(stored.value[id]) : defaultLookupSettings();
+      return id ? sanitizeLookupSettings(storedSettings()[id]) : defaultLookupSettings();
     },
     set(value) {
       const id = auth.user?.id;
       if (!id) return;
-      stored.value = { ...stored.value, [id]: value };
+      stored.value = { ...storedSettings(), [id]: value };
       trigger();
     },
   }));

@@ -16,9 +16,28 @@ type ServiceSlotRange struct {
 	Last  int `json:"last"`
 }
 
+func minimumIntervalDays(interval ServiceCalendarInterval) int {
+	monthLengths := [...]int{31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
+	remainder := interval.Months % len(monthLengths)
+	shortest := remainder * 31
+	for start := range monthLengths {
+		var days int
+		for offset := range remainder {
+			days += monthLengths[(start+offset)%len(monthLengths)]
+		}
+		shortest = min(shortest, days)
+	}
+	return interval.Days + interval.Months/len(monthLengths)*365 + shortest
+}
+
 func (r ServiceIntervalRule) validateFixed() error {
 	if r.FixedFirstSlot < 0 || r.FixedFirstSlot > maxServiceSlot || r.FixedEarlyDays < 0 || r.FixedEarlyDays > 36600 {
 		return fmt.Errorf("%w: invalid fixed occurrence or early window", ErrServiceInterval)
+	}
+	if r.FixedEarlyDays != 0 && (r.Subsequent.Calendar == nil ||
+		r.FixedEarlyDays >= minimumIntervalDays(*r.Subsequent.Calendar) ||
+		(r.Initial != nil && r.Initial.Calendar != nil && r.FixedEarlyDays >= minimumIntervalDays(*r.Initial.Calendar))) {
+		return fmt.Errorf("%w: the early calendar window must be smaller than the interval", ErrServiceInterval)
 	}
 	if r.Initial != nil && r.Initial.Usage != nil && r.Subsequent.Usage != nil {
 		if r.Initial.Usage.MeterID != r.Subsequent.Usage.MeterID || r.Initial.Usage.Dimension != r.Subsequent.Usage.Dimension {
@@ -206,6 +225,9 @@ func evaluateFixedInterval(rule ServiceIntervalRule, input ServiceIntervalInputs
 		return ServiceIntervalProgress{}, err
 	}
 	result.Occurrence.Slot, result.Missed = nextFixedServiceSlot(rule.FixedFirstSlot, filled)
+	if result.Occurrence.Slot > maxServiceSlot {
+		return ServiceIntervalProgress{}, fmt.Errorf("%w: fixed occurrences exhausted", ErrServiceInterval)
+	}
 	advanceServiceSkips(&result, input.Decisions, true)
 	limit, err := rule.fixedLimits(result.Occurrence.Slot)
 	if err != nil {

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -24,6 +25,7 @@ type robustIntent struct {
 	kind           string
 	colors         []string
 	excludedColors []string
+	disclaimed     []string
 	size           *sizeConstraint
 	large          bool
 }
@@ -187,56 +189,87 @@ func physicalAncestors(row *ent.Entity, byID map[uuid.UUID]*ent.Entity) []uuid.U
 // location names are a union; competing different named locations are left to
 // the ranker unless there is a single unambiguous longest phrase.
 func resolveIntentLocation(query string, rows []*ent.Entity) (string, map[uuid.UUID]bool) {
-	q := normPhrase(query)
-	if oneOf(q, "not in", "not on", "outside", "except", "without") {
+	words := normWords(query)
+	type match struct {
+		name       string
+		start, end int
+		qualified  bool
+		ids        map[uuid.UUID]bool
+	}
+	matches := map[string]match{}
+	negatedNames := make(map[string]bool)
+	for _, row := range rows {
+		if !locationRow(row) || row.Archived || row.Edges.Parent == nil {
+			continue
+		}
+		parts := normWords(row.Name)
+		if len(parts) == 0 || len(parts) > len(words) {
+			continue
+		}
+		name := strings.Join(parts, " ")
+		entry := matches[name]
+		for start := 0; start+len(parts) <= len(words); start++ {
+			end := start + len(parts)
+			if !slices.Equal(words[start:end], parts) {
+				continue
+			}
+			left, qualified, negated := locationQualifier(words, start)
+			if negated {
+				negatedNames[name] = true
+				continue
+			}
+			if !qualified && len(parts) == 1 {
+				continue
+			}
+			if entry.ids == nil {
+				entry = match{name: name, start: left, end: end, qualified: qualified, ids: map[uuid.UUID]bool{}}
+			} else if qualified && !entry.qualified {
+				entry.start, entry.end, entry.qualified = left, end, true
+			}
+			entry.ids[row.ID] = true
+		}
+		if entry.ids != nil {
+			matches[name] = entry
+		}
+	}
+	var best match
+	for name := range negatedNames {
+		delete(matches, name)
+	}
+	for _, entry := range matches {
+		if len(entry.name) > len(best.name) {
+			best = entry
+		}
+	}
+	if best.ids == nil {
 		return query, nil
 	}
-	best := ""
-	byName := map[string]map[uuid.UUID]bool{}
-	for _, r := range rows {
-		if !locationRow(r) || r.Archived {
-			continue
-		}
-		name := normPhrase(semanticLocation(r.Name))
-		if name == "" || !phrase(q, name) {
-			continue
-		}
-		if r.Edges.Parent == nil {
-			continue
-		} // ignore private root labels
-		if !strings.Contains(name, " ") && !oneOf(q, "in "+name, "in the "+name, "in my "+name, "on "+name, "on the "+name, "on my "+name, "at "+name, "inside "+name, "from "+name) {
-			continue
-		}
-		if byName[name] == nil {
-			byName[name] = map[uuid.UUID]bool{}
-		}
-		byName[name][r.ID] = true
-		if len(name) > len(best) {
-			best = name
-		}
-	}
-	for name := range byName {
-		if name == best {
-			continue
-		}
-		if !phrase(best, name) {
+	for name := range matches {
+		if !phrase(best.name, name) {
 			return query, nil
 		}
 	}
-	locs := byName[best]
-	if best == "" {
-		return query, nil
+	remaining := append(slices.Clone(words[:best.start]), words[best.end:]...)
+	return strings.Join(remaining, " "), best.ids
+}
+
+func locationQualifier(words []string, start int) (int, bool, bool) {
+	left := start
+	if left > 0 && slices.Contains([]string{"the", "my", "our"}, words[left-1]) {
+		left--
 	}
-	// Do not send the location label to the embedding provider. Strip only a
-	// complete normalized phrase, and keep the rest for object retrieval.
-	trimmed := strings.Replace(" "+q+" ", " "+best+" ", " ", 1)
-	return strings.TrimSpace(trimmed), locs
+	qualified := left > 0 && slices.Contains([]string{"in", "on", "at", "inside", "from"}, words[left-1])
+	if qualified {
+		left--
+	}
+	negated := left > 0 && slices.Contains([]string{"not", "no", "without", "excluding", "except", "outside"}, words[left-1])
+	return left, qualified, negated
 }
 
 func buildRobustIntent(q string, rows []*ent.Entity) robustIntent {
 	query, locs := resolveIntentLocation(q, rows)
 	n := normPhrase(query)
-	i := robustIntent{query: query, terms: informativeTerms(query), locations: locs, large: oneOf(n, "large", "big", "huge")}
+	i := robustIntent{query: query, locations: locs, large: oneOf(n, "large", "big", "huge")}
 	switch {
 	case oneOf(n, "power tools", "power tool", "powered tools", "cordless tools", "electric tools", "cordless drill"):
 		i.kind = "power-tool"
@@ -268,26 +301,7 @@ func buildRobustIntent(q string, rows []*ent.Entity) robustIntent {
 		i.kind = "book"
 	}
 	i.kind = explicitAccessoryKind(i.kind, query)
-	for _, c := range []string{"black", "white", "red", "green", "blue", "purple", "pink", "orange", "yellow", "gray", "grey", "silver", "gold", "brown", "clear"} {
-		if oneOf(n, "not "+c, "without "+c, "excluding "+c, "except "+c) {
-			i.excludedColors = append(i.excludedColors, normalTerm(c))
-		} else if phrase(n, c) {
-			i.colors = append(i.colors, normalTerm(c))
-		}
-	}
-	if len(i.excludedColors) > 0 {
-		filtered := i.terms[:0]
-		for _, t := range i.terms {
-			excluded := t == "not" || t == "without" || t == "except" || t == "excluding"
-			for _, c := range i.excludedColors {
-				excluded = excluded || t == c
-			}
-			if !excluded {
-				filtered = append(filtered, t)
-			}
-		}
-		i.terms = filtered
-	}
+	i.readQualifiers(query)
 	if m := sizePattern.FindStringSubmatch(q); len(m) > 0 {
 		if value, err := strconv.ParseFloat(m[2], 64); err == nil && value > 0 {
 			i.size = &sizeConstraint{op: strings.ToLower(m[1]), value: value}
@@ -296,18 +310,78 @@ func buildRobustIntent(q string, rows []*ent.Entity) robustIntent {
 	return i
 }
 
+var searchColors = []string{"black", "white", "red", "green", "blue", "purple", "pink", "orange", "yellow", "gray", "silver", "gold", "brown", "clear", "off-white", "blue-green", "gray-blue", "yellow-green"}
+
+func qualifierWords(text string) []string {
+	words := strings.FieldsFunc(textutils.Fold(text), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '-'
+	})
+	result := make([]string, 0, len(words))
+	for _, word := range words {
+		word = strings.Trim(word, "-")
+		if slices.Contains(searchColors, word) {
+			result = append(result, word)
+		} else {
+			result = append(result, normWords(word)...)
+		}
+	}
+	return result
+}
+
+func (i *robustIntent) readQualifiers(query string) {
+	var positive []string
+	negated, colorList := false, false
+	for _, word := range qualifierWords(query) {
+		word = normalTerm(word)
+		switch word {
+		case "without", "not", "no", "except", "excluding":
+			negated, colorList = true, false
+			continue
+		case "with", "plus", "including", "but", "on", "in", "at", "from", "inside":
+			negated, colorList = false, false
+		case "and", "or", "nor", "a", "an", "the", "any":
+			continue
+		case "one", "ones":
+			if negated {
+				negated, colorList = false, false
+				continue
+			}
+		}
+		if slices.Contains(searchColors, word) {
+			if negated {
+				if !slices.Contains(i.excludedColors, word) {
+					i.excludedColors = append(i.excludedColors, word)
+				}
+				colorList = true
+				continue
+			}
+			if !slices.Contains(i.colors, word) {
+				i.colors = append(i.colors, word)
+			}
+		}
+		if negated && (!colorList || slices.Contains([]string{"lens", "case", "bag", "battery", "strap", "mount", "stand", "remote", "nozzle", termCharger}, word)) {
+			i.disclaimed = append(i.disclaimed, word)
+			continue
+		}
+		negated, colorList = false, false
+		positive = append(positive, word)
+	}
+	i.terms = informativeTerms(strings.Join(positive, " "))
+}
+
+func colorTerms(text string) map[string]bool {
+	colors := map[string]bool{}
+	for _, word := range qualifierWords(text) {
+		colors[normalTerm(word)] = true
+	}
+	return colors
+}
+
 // Accessory nouns can be the actual object, rather than incidental device
 // modifiers. Never replace a more specific charger or power-supply intent.
 func explicitAccessoryKind(kind, query string) string {
-	rule, ok := objectClasses[kind]
-	if !ok || kind == kindCameraCharger || kind == kindPowerSupply {
+	if kind == kindCameraCharger || kind == kindPowerSupply || kind == "tool-case" || kind == "filament-dryer" {
 		return kind
-	}
-	allowed := map[string]bool{}
-	for _, negative := range rule.negative {
-		for term := range termSet(negative) {
-			allowed[term] = true
-		}
 	}
 	// Only consider the head phrase before descriptive/negated clauses.
 	// "camera lens" and "lens for camera" request a lens, whereas
@@ -315,10 +389,20 @@ func explicitAccessoryKind(kind, query string) string {
 	head := accessoryHead(query)
 	// Explicit packaging or documentation is a target in its own right.
 	switch {
-	case oneOf(head, "empty box", "retail box", "empty carton", "carton", "packaging"):
+	case oneOf(head, "box", "empty box", "retail box", "empty carton", "carton", "packaging"):
 		return "accessory:packaging"
 	case oneOf(head, "manual", "manuals", "documentation"):
 		return "accessory:documentation"
+	}
+	rule, ok := objectClasses[kind]
+	if !ok {
+		return kind
+	}
+	allowed := map[string]bool{}
+	for _, negative := range rule.negative {
+		for term := range termSet(negative) {
+			allowed[term] = true
+		}
 	}
 	target := kind
 	for _, word := range normWords(head) {
@@ -568,7 +652,7 @@ func colorEvidence(i robustIntent, row *ent.Entity) float64 {
 	if len(i.colors) == 0 {
 		return 0
 	}
-	name := termSet(row.Name)
+	name := colorTerms(row.Name)
 	count := 0
 	for _, c := range i.colors {
 		if name[c] {
@@ -580,7 +664,7 @@ func colorEvidence(i robustIntent, row *ent.Entity) float64 {
 	}
 	// Only explicit other colors in the name support a contradiction. Do not
 	// infer absent colors from text (the photo can show them).
-	for _, c := range []string{"black", "white", "red", "green", "blue", "purple", "pink", "orange", "yellow", "gray", "silver", "gold", "brown"} {
+	for _, c := range searchColors {
 		if name[c] {
 			return -.35
 		}
@@ -625,7 +709,7 @@ func rankPrior(ids []uuid.UUID) map[uuid.UUID]float64 {
 }
 
 func excludesColor(i robustIntent, row *ent.Entity) bool {
-	colors := termSet(row.Name)
+	colors := colorTerms(row.Name)
 	for _, c := range i.excludedColors {
 		if colors[c] {
 			return true
@@ -700,6 +784,15 @@ func robustRerank(i robustIntent, rows []*ent.Entity, docs map[uuid.UUID]experim
 			continue
 		}
 		score := scoreEvidence(ev, signals) + 1.2*tp[row.ID] + .9*jp[row.ID] + .55*pp[row.ID] + .45*lp[row.ID]
+		if len(i.disclaimed) != 0 {
+			name := termSet(row.Name)
+			for _, term := range i.disclaimed {
+				if name[term] {
+					score -= 3
+					break
+				}
+			}
+		}
 		ranked = append(ranked, rankedScore{row.ID, score})
 	}
 	return descending(ranked)

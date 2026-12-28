@@ -45,7 +45,6 @@ func (FederatedToken) Edges() []ent.Edge {
 
 func (FederatedToken) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("token"),
 		index.Fields("expires_at"),
 	}
 }

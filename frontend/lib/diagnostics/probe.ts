@@ -106,6 +106,7 @@ export async function runProbe(probe: Probe, options: ProbeOptions = {}): Promis
     if (!result.passed) {
       const headers = Object.entries(sanitizeHeaders(response.headers)).map(([name, value]) => `${name}: ${value}`);
       const body = await describeErrorBody(response);
+      controller.signal.throwIfAborted();
       return { ...result, detail: [body, ...headers].filter(Boolean).join("\n") };
     }
 
@@ -113,12 +114,12 @@ export async function runProbe(probe: Probe, options: ProbeOptions = {}): Promis
     if (!EXPECTED[probe.key](body)) {
       return { ...result, category: "unexpected_content", passed: false, detail: summarize(probe.key, body) };
     }
-    if (probe.key === "status" && (body as { health: boolean }).health !== true) {
-      return { ...result, category: "server_error", passed: false, detail: summarize(probe.key, body) };
-    }
-    const build = (body as { build?: { version?: unknown; commit?: unknown } }).build;
+    const statusBody = body as { health: boolean; build?: { version?: unknown; commit?: unknown } };
+    const build = statusBody.build;
+    const unhealthy = probe.key === "status" && statusBody.health !== true;
     return {
       ...result,
+      ...(unhealthy ? { category: "server_error" as const, passed: false } : {}),
       detail: summarize(probe.key, body),
       ...(probe.key === "status" && build
         ? { server: { version: safeVersion(build.version), commit: safeVersion(build.commit) } }

@@ -116,6 +116,11 @@ func sameCatalogProfile(current, adopted map[string]string) bool {
 			return false
 		}
 	}
+	for key, value := range current {
+		if value != "" && !catalog.EqualLabel(value, adopted[key]) {
+			return false
+		}
+	}
 	return true
 }
 
@@ -129,6 +134,10 @@ func checkCatalogSchedule(ctx context.Context, db *ent.Client, gid uuid.UUID, it
 	}
 	if def.Target.Operation != snapshot.Rule.Operation || def.Target.Effect != snapshot.Rule.Effect || def.OperationRevision != snapshot.Rule.OperationRevision || def.Mode != snapshot.Rule.Mode {
 		return fmt.Errorf("%w: keep the adopted operation and mode or create a separate manual rule", catalog.ErrInput)
+	}
+	if condition := snapshot.Rule.Condition; condition != nil &&
+		(def.ConditionSignal != condition.Signal || def.ConditionCompare != condition.Comparison) {
+		return fmt.Errorf("%w: keep the adopted condition signal and comparison", catalog.ErrInput)
 	}
 	data, err := loadCatalogStatus(ctx, db, gid, item.ID)
 	if err != nil {
@@ -151,10 +160,22 @@ func preserveCatalogSource(def *ScheduleRuleDefinition, snapshot *catalog.Snapsh
 		return
 	}
 	for i := range def.Limits {
+		current := &def.Limits[i]
+		current.SourceMonths, current.SourceDays = 0, 0
+		current.SourceAmount, current.SourceUnit = "", ""
+		for _, limit := range snapshot.Rule.Limits {
+			if limit.Variant == current.Variant {
+				current.SourceMonths, current.SourceDays, _ = limit.CalendarInterval()
+				if usage, ok := limit.SelectUsage(current.Unit); ok {
+					current.SourceAmount, current.SourceUnit = usage.Amount, usage.Unit
+				}
+			}
+		}
 		for _, limit := range previous.Edges.Limits {
-			if limit.Variant == def.Limits[i].Variant {
-				def.Limits[i].SourceMonths, def.Limits[i].SourceDays = limit.SourceMonths, limit.SourceDays
-				def.Limits[i].SourceAmount, def.Limits[i].SourceUnit = limit.SourceAmount, limit.SourceUnit
+			if limit.Variant == current.Variant {
+				current.SourceMonths, current.SourceDays = limit.SourceMonths, limit.SourceDays
+				current.SourceAmount, current.SourceUnit = limit.SourceAmount, limit.SourceUnit
+				break
 			}
 		}
 	}

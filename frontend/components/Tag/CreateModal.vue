@@ -8,6 +8,7 @@
         :label="$t('components.tag.create_modal.tag_name')"
         :max-length="50"
         :min-length="1"
+        :required="true"
       />
       <FormTextArea
         v-model="form.description"
@@ -46,17 +47,19 @@
   import { Button, ButtonGroup } from "~/components/ui/button";
   import TagSingleSelector from "~/components/Tag/SingleSelector.vue";
   import type { TagOut } from "~~/lib/api/types/data-contracts";
+  import { utf8Length } from "~/lib/utils";
   import { useTagStore } from "~/stores/tags";
 
   const { t } = useI18n();
 
-  const { closeDialog, registerOpenDialogCallback } = useDialog();
+  const { activeDialog, closeDialog, registerOpenDialogCallback } = useDialog();
   const tagStore = useTagStore();
 
   useDialogHotkey(DialogID.CreateTag, { code: "Digit3", shift: true });
 
   const loading = ref(false);
   const focused = ref(false);
+  let opening = 0;
   const form = reactive({
     name: "",
     description: "",
@@ -85,9 +88,9 @@
 
   onMounted(() => {
     const cleanup = registerOpenDialogCallback(DialogID.CreateTag, () => {
-      const pending = loading.value;
+      opening++;
       reset();
-      loading.value = pending;
+      focused.value = true;
     });
     onUnmounted(cleanup);
   });
@@ -100,23 +103,27 @@
       toast.error(t("components.tag.create_modal.toast.already_creating"));
       return;
     }
-    if (form.name.length > 50) {
+    const name = form.name.trim();
+    if (!name) return;
+    if (utf8Length(name) > 50) {
       toast.error(t("components.tag.create_modal.toast.tag_name_too_long"));
       return;
     }
 
+    const generation = opening;
     loading.value = true;
 
     if (shift?.value) close = false;
 
     const { error, data } = await api.tags.create({
-      name: form.name,
+      name,
       description: form.description,
       color: form.color,
       icon: form.icon,
       parentId: form.parentTag?.id,
     });
 
+    if (opening !== generation || activeDialog.value !== DialogID.CreateTag) return;
     if (error) {
       toast.error(t("components.tag.create_modal.toast.create_failed"));
       loading.value = false;

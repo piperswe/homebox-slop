@@ -638,7 +638,7 @@ func (r *EntityRepository) getOneTx(ctx context.Context, tx *ent.Tx, where ...pr
 			eq.WithEntityType()
 		}).
 		WithLocation(func(eq *ent.EntityQuery) {
-			eq.WithEntityType()
+			eq.WithEntityType().WithGroup()
 		}).
 		WithEntityType().
 		WithGroup().
@@ -658,6 +658,10 @@ func (r *EntityRepository) getOneTx(ctx context.Context, tx *ent.Tx, where ...pr
 		return EntityOut{}, err
 	}
 
+	if e.Edges.Location != nil && (e.Edges.Location.Edges.Group == nil || e.Edges.Group == nil ||
+		e.Edges.Location.Edges.Group.ID != e.Edges.Group.ID || !hasResolvedLocationOverride(e)) {
+		e.Edges.Location = nil
+	}
 	out := mapEntityOut(e)
 
 	var client *ent.EntityClient

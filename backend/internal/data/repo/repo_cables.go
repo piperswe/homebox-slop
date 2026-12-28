@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -270,8 +271,7 @@ func (r *EntityRepository) writeCable(ctx context.Context, tx *ent.Tx, gid, id u
 		if err != nil {
 			return err
 		}
-		p := saved.Profile
-		if reflect.DeepEqual(p.Endpoints, in.Profile.Endpoints) && reflect.DeepEqual(p.Paths, in.Profile.Paths) && reflect.DeepEqual(p.Configurations, in.Profile.Configurations) {
+		if sameCableTopology(saved.Profile, in.Profile) {
 			return nil
 		}
 		if err := clearTopology(ctx, db, gid, profileID); err != nil {
@@ -279,6 +279,24 @@ func (r *EntityRepository) writeCable(ctx context.Context, tx *ent.Tx, gid, id u
 		}
 	}
 	return writeTopology(ctx, db, gid, id, profileID, in.Profile)
+}
+
+func sameCableTopology(a, b cables.Profile) bool {
+	equalPaths := slices.EqualFunc(a.Paths, b.Paths, func(left, right cables.Path) bool {
+		if !slices.Equal(left.Protocols, right.Protocols) ||
+			!slices.EqualFunc(left.Channels, right.Channels, func(x, y cables.Channel) bool { return reflect.DeepEqual(x, y) }) {
+			return false
+		}
+		left.Protocols, right.Protocols = nil, nil
+		left.Channels, right.Channels = nil, nil
+		return reflect.DeepEqual(left, right)
+	})
+	equalConfigurations := slices.EqualFunc(a.Configurations, b.Configurations, func(left, right cables.Configuration) bool {
+		return left.ID == right.ID && left.Label == right.Label &&
+			slices.EqualFunc(left.Tips, right.Tips, func(x, y cables.Tip) bool { return reflect.DeepEqual(x, y) })
+	})
+	return equalPaths && equalConfigurations &&
+		slices.EqualFunc(a.Endpoints, b.Endpoints, func(x, y cables.Endpoint) bool { return reflect.DeepEqual(x, y) })
 }
 
 func upsertCable(ctx context.Context, db *ent.Client, gid, id uuid.UUID, in CableSave) (uuid.UUID, error) {

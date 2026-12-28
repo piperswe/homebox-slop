@@ -3,6 +3,7 @@ package schema
 import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -14,10 +15,17 @@ type GarageConnectorDraft struct{ ent.Schema }
 
 func (GarageConnectorDraft) Mixin() []ent.Mixin { return []ent.Mixin{mixins.BaseMixin{}} }
 
+func (GarageConnectorDraft) Annotations() []schema.Annotation {
+	return []schema.Annotation{entsql.Checks(map[string]string{
+		"garage_connector_drafts_fingerprint_check": "length(fingerprint) = 64",
+		"garage_connector_drafts_payload_check":     "((reason = 'diagnostics' AND codes IS NOT NULL AND value = '' AND unit = '') OR (reason <> 'diagnostics' AND codes IS NULL AND length(value) > 0 AND unit IN ('km', 'mi')))",
+	})}
+}
+
 func (GarageConnectorDraft) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("grant_id", uuid.UUID{}).Immutable(),
-		field.String("fingerprint").MaxLen(64).NotEmpty().Immutable(),
+		field.String("fingerprint").MinLen(64).MaxLen(64).NotEmpty().Immutable(),
 		field.Time("observed_at").Immutable(),
 		field.Time("expires_at").Immutable(),
 		field.String("value").MaxLen(20).Default("").Immutable(),

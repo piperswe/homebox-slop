@@ -28,7 +28,10 @@ func (s ServiceEventSeries) Date(occurrence int) (string, error) {
 	if err := s.Repeat.validate(); err != nil {
 		return "", err
 	}
-	span := ServiceCalendarInterval{Months: s.Repeat.Months * (occurrence - 1), Days: s.Repeat.Days * (occurrence - 1)}
+	span, err := repeatCalendarInterval(*s.Repeat, occurrence-1, ServiceCalendarInterval{})
+	if err != nil {
+		return "", err
+	}
 	return span.after(first)
 }
 
@@ -264,6 +267,11 @@ func EvaluatePreRideTask(task ServiceContextTask, rideID uuid.UUID, ride Service
 	}
 	if _, err := parseScheduleDay(input.Today); err != nil {
 		return ServiceTaskProgress{}, err
+	}
+	if storage != nil {
+		if err := storage.Validate(); err != nil {
+			return ServiceTaskProgress{}, err
+		}
 	}
 	result, err := newContextTaskProgress(task, rideID, input.Suppression)
 	if err != nil {

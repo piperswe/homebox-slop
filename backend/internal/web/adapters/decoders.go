@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"reflect"
 
 	"github.com/pkg/errors"
 
@@ -17,7 +18,11 @@ var queryDecoder = schema.NewDecoder()
 
 func DecodeQuery[T any](r *http.Request) (T, error) {
 	var v T
-	err := queryDecoder.Decode(&v, r.URL.Query())
+	query := r.URL.Query()
+	// Authentication and tenant selection already consume these routing parameters.
+	query.Del("access_token")
+	query.Del("tenant")
+	err := queryDecoder.Decode(&v, query)
 	if err != nil {
 		return v, validate.NewRequestError(errors.Wrap(err, "query decoding error"), http.StatusBadRequest)
 	}
@@ -27,7 +32,7 @@ func DecodeQuery[T any](r *http.Request) (T, error) {
 		return v, errors.Wrap(err, "validation error")
 	}
 
-	return v, nil
+	return v, runValidator(&v)
 }
 
 type Validator interface {
@@ -81,14 +86,28 @@ func DecodeBody[T any](r *http.Request) (T, error) {
 		return val, err
 	}
 
-	if v, ok := any(val).(Validator); ok {
-		err = v.Validate()
-		if err != nil {
-			return val, errors.Wrap(err, "validation error")
-		}
-	}
+	err = runValidator(&val)
+	return val, err
+}
 
-	return val, nil
+func runValidator[T any](val *T) error {
+	validator, ok := any(*val).(Validator)
+	if !ok {
+		validator, ok = any(val).(Validator)
+	}
+	if !ok {
+		return nil
+	}
+	rv := reflect.ValueOf(validator)
+	if rv.Kind() == reflect.Pointer && rv.IsNil() {
+		return nil
+	}
+	err := validator.Validate()
+	if err == nil || validate.IsFieldError(err) || validate.IsRequestError(err) ||
+		validate.IsUnauthorizedError(err) || validate.IsInvalidRouteKeyError(err) {
+		return err
+	}
+	return validate.NewRequestError(errors.Wrap(err, "validation error"), http.StatusBadRequest)
 }
 
 func RouteUUID(r *http.Request, key string) (uuid.UUID, error) {

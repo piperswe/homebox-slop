@@ -178,6 +178,11 @@ func (_u *APIKeyUpdate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *APIKeyUpdate) check() error {
+	if v, ok := _u.mutation.CableScope(); ok {
+		if err := apikey.CableScopeValidator(v); err != nil {
+			return &ValidationError{Name: "cable_scope", err: fmt.Errorf(`ent: validator failed for field "APIKey.cable_scope": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Name(); ok {
 		if err := apikey.NameValidator(v); err != nil {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "APIKey.name": %w`, err)}
@@ -435,6 +440,11 @@ func (_u *APIKeyUpdateOne) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *APIKeyUpdateOne) check() error {
+	if v, ok := _u.mutation.CableScope(); ok {
+		if err := apikey.CableScopeValidator(v); err != nil {
+			return &ValidationError{Name: "cable_scope", err: fmt.Errorf(`ent: validator failed for field "APIKey.cable_scope": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Name(); ok {
 		if err := apikey.NameValidator(v); err != nil {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "APIKey.name": %w`, err)}

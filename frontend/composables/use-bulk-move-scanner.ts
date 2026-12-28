@@ -72,6 +72,8 @@ export function useBulkMoveScanner(onInvalidated: () => void) {
   function stop() {
     const shouldRefresh = dirty && inventory && sameInventory(inventory);
     resetPhase();
+    held.clear();
+    visible = [];
     active.value = false;
     moving.value = false;
     destination.value = null;
@@ -88,6 +90,8 @@ export function useBulkMoveScanner(onInvalidated: () => void) {
     const owner = auth.user?.id;
     if (!available.value || !tenant || !owner || writing.value) return;
     resetPhase();
+    held.clear();
+    visible = [];
     inventory = {
       tenant,
       owner,
@@ -203,6 +207,7 @@ export function useBulkMoveScanner(onInvalidated: () => void) {
     }
     if (!outcome || !sameInventory(scope)) return;
     if (sameRound()) {
+      if (outcome === "unconfirmed" && dispatched) dirty = true;
       if (outcome === "moved") {
         seenMoves.add(entity.id);
         moved.value = seenMoves.size;
@@ -220,6 +225,7 @@ export function useBulkMoveScanner(onInvalidated: () => void) {
         toast.success(message);
         refresh();
       } else {
+        if (outcome === "unconfirmed") refresh();
         toast.error(message);
       }
     }

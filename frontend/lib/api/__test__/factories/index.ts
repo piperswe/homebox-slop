@@ -87,10 +87,10 @@ function publicClient(): PublicApi {
   return new PublicApi(requests);
 }
 
-function userClient(token: string): UserClient {
+function userClient(token: string, attachmentToken = ""): UserClient {
   overrideParts(config.BASE_URL, "/api/v1");
   const requests = new Requests("", token);
-  return new UserClient(requests, "");
+  return new UserClient(requests, attachmentToken);
 }
 
 type TestUser = {

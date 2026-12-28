@@ -106,7 +106,10 @@
   let searched: ProductBarcode | null = null;
   let pending: AbortController | null = null;
 
-  const barcodeFromInput = () => (scanned && input.value === scanned.raw ? scanned : parseProductBarcode(input.value));
+  const barcodeFromInput = () =>
+    scanned && input.value.replace(/[\s-]/g, "") === scanned.raw.replace(/[\s-]/g, "")
+      ? { ...scanned, raw: input.value.trim() }
+      : parseProductBarcode(input.value);
 
   function cancel() {
     pending?.abort();
@@ -124,6 +127,7 @@
 
   // Results, and the create button, belong to the barcode they were found with.
   watch(input, () => {
+    errorMessage.value = null;
     if (searched && barcodeFromInput()?.code !== searched.code) reset();
   });
 

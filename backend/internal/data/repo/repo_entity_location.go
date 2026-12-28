@@ -167,8 +167,8 @@ func isPlacedInside(ctx context.Context, c *ent.EntityClient, gid, id, container
 		}
 		entities, err := c.Query().
 			Where(entity.IDIn(level...), entity.HasGroupWith(group.ID(gid))).
-			WithParent().
-			WithLocation().
+			WithParent(func(q *ent.EntityQuery) { q.Where(entity.HasGroupWith(group.ID(gid))) }).
+			WithLocation(validLocationOverride(gid)).
 			All(ctx)
 		if err != nil {
 			return false, err
@@ -319,10 +319,20 @@ func resolvePatchPlacement(ctx context.Context, db *ent.Client, gid, id uuid.UUI
 	return patchPlacement{parent: parent, override: override}, nil
 }
 
+func validLocationOverride(gid uuid.UUID) func(*ent.EntityQuery) {
+	return func(q *ent.EntityQuery) {
+		q.Where(entity.HasGroupWith(group.ID(gid)), entity.HasEntityTypeWith(entitytype.IsLocation(true))).WithEntityType()
+	}
+}
+
+func hasResolvedLocationOverride(e *ent.Entity) bool {
+	return e.Edges.Location != nil && e.Edges.Location.Edges.EntityType != nil && e.Edges.Location.Edges.EntityType.IsLocation
+}
+
 // resolveEntityLocation returns e's override if set, else the nearest location
 // ancestor. Needs the Location and Parent edges loaded.
 func resolveEntityLocation(ctx context.Context, c *ent.EntityClient, e *ent.Entity) (*EntitySummary, error) {
-	if e.Edges.Location != nil {
+	if hasResolvedLocationOverride(e) {
 		s := mapEntitySummary(e.Edges.Location)
 		return &s, nil
 	}
@@ -443,9 +453,11 @@ func locationOrParentColumn(table string) string {
 // The following query may join effective_location(item_id, location_id).
 const effectiveLocationCTE = `
 WITH RECURSIVE placement(item_id, ancestor_id, depth) AS (
-	SELECT id, COALESCE(entity_location_entities, entity_children), 0
-	FROM entities WHERE group_entities = $1
-	AND COALESCE(entity_location_entities, entity_children) IS NOT NULL
+	SELECT e.id, COALESCE(override.id, e.entity_children), 0
+	FROM entities e
+	LEFT JOIN entities override ON override.id = e.entity_location_entities AND override.group_entities = e.group_entities
+		AND EXISTS (SELECT 1 FROM entity_types kind WHERE kind.id = override.entity_type_entities AND kind.is_location = true)
+	WHERE e.group_entities = $1 AND COALESCE(override.id, e.entity_children) IS NOT NULL
 	UNION ALL
 	SELECT p.item_id, e.entity_children, p.depth + 1
 	FROM placement p

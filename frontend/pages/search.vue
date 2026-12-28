@@ -259,7 +259,9 @@
 
   const locationFlatTree = useFlatLocations();
 
-  const locations = computed(() => locationsStore.allLocations);
+  const locations = computed(() =>
+    includeArchived.value ? locationsStore.locationsWithArchived : locationsStore.allLocations
+  );
 
   const tagStore = useTagStore();
   const tags = computed(() => tagStore.tags);
@@ -282,29 +284,15 @@
     return entityTypes.value.map(t => t.id);
   });
 
-  function parseAssetIDString(d: string) {
-    d = d.replace(/"/g, "").replace(/-/g, "");
-
-    const aidInt = parseInt(d);
-    if (isNaN(aidInt)) {
-      return [-1, false];
-    }
-
-    return [aidInt, true];
-  }
-
   const byAssetId = computed(() => query.value?.startsWith("#") || false);
   const parsedAssetId = computed(() => {
-    if (!byAssetId.value) {
-      return "";
-    } else {
-      const [aid, valid] = parseAssetIDString(query.value.replace("#", ""));
-      if (!valid) {
-        return t("items.invalid_asset_id");
-      } else {
-        return aid;
-      }
-    }
+    if (!byAssetId.value) return "";
+    const input = query.value.slice(1);
+    if (!/^[0-9]+(?:-[0-9]+)?$/.test(input)) return t("items.invalid_asset_id");
+    const digits = input.replace("-", "").replace(/^0+(?=[0-9])/, "");
+    return digits.length > 19 || (digits.length === 19 && digits > "9223372036854775807")
+      ? t("items.invalid_asset_id")
+      : digits;
   });
 
   const fieldTuples = ref<[string, string][]>([]);
@@ -321,7 +309,9 @@
   });
 
   watch(includeArchived, (newV, oldV) => {
+    if (searchLocked.value) return;
     if (newV !== oldV) {
+      page.value = 1;
       search();
     }
   });
@@ -334,13 +324,17 @@
   });
 
   watch(negateTags, (newV, oldV) => {
+    if (searchLocked.value) return;
     if (newV !== oldV) {
+      page.value = 1;
       search();
     }
   });
 
   watch(matchAllTags, (newV, oldV) => {
+    if (searchLocked.value) return;
     if (newV !== oldV) {
+      page.value = 1;
       search();
     }
   });
@@ -351,6 +345,7 @@
       // this triggers the watch on onlyWithPhoto
       onlyWithPhoto.value = false;
     } else if (newV !== oldV) {
+      page.value = 1;
       search();
     }
   });
@@ -361,18 +356,23 @@
       // this triggers the watch on onlyWithoutPhoto
       onlyWithoutPhoto.value = false;
     } else if (newV !== oldV) {
+      page.value = 1;
       search();
     }
   });
 
   watch(orderBy, (newV, oldV) => {
+    if (searchLocked.value) return;
     if (newV !== oldV) {
+      page.value = 1;
       search();
     }
   });
 
   watch(orderDirection, (newV, oldV) => {
+    if (searchLocked.value) return;
     if (newV !== oldV) {
+      page.value = 1;
       search();
     }
   });

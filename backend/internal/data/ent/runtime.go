@@ -143,6 +143,8 @@ func init() {
 	apikeyDescCableScope := apikeyFields[0].Descriptor()
 	// apikey.DefaultCableScope holds the default value on creation for the cable_scope field.
 	apikey.DefaultCableScope = apikeyDescCableScope.Default.(string)
+	// apikey.CableScopeValidator is a validator for the "cable_scope" field. It is called by the builders before save.
+	apikey.CableScopeValidator = apikeyDescCableScope.Validators[0].(func(string) error)
 	// apikeyDescName is the schema descriptor for name field.
 	apikeyDescName := apikeyFields[1].Descriptor()
 	// apikey.NameValidator is a validator for the "name" field. It is called by the builders before save.
@@ -1001,6 +1003,8 @@ func init() {
 	entitytemplateDescDefaultQuantity := entitytemplateFields[1].Descriptor()
 	// entitytemplate.DefaultDefaultQuantity holds the default value on creation for the default_quantity field.
 	entitytemplate.DefaultDefaultQuantity = entitytemplateDescDefaultQuantity.Default.(float64)
+	// entitytemplate.DefaultQuantityValidator is a validator for the "default_quantity" field. It is called by the builders before save.
+	entitytemplate.DefaultQuantityValidator = entitytemplateDescDefaultQuantity.Validators[0].(func(float64) error)
 	// entitytemplateDescDefaultInsured is the schema descriptor for default_insured field.
 	entitytemplateDescDefaultInsured := entitytemplateFields[2].Descriptor()
 	// entitytemplate.DefaultDefaultInsured holds the default value on creation for the default_insured field.
@@ -1535,6 +1539,7 @@ func init() {
 		fns := [...]func(string) error{
 			validators[0].(func(string) error),
 			validators[1].(func(string) error),
+			validators[2].(func(string) error),
 		}
 		return func(fingerprint string) error {
 			for _, fn := range fns {
@@ -1581,7 +1586,21 @@ func init() {
 	// garageconnectorgrant.DefaultRateCount holds the default value on creation for the rate_count field.
 	garageconnectorgrant.DefaultRateCount = garageconnectorgrantDescRateCount.Default.(int)
 	// garageconnectorgrant.RateCountValidator is a validator for the "rate_count" field. It is called by the builders before save.
-	garageconnectorgrant.RateCountValidator = garageconnectorgrantDescRateCount.Validators[0].(func(int) error)
+	garageconnectorgrant.RateCountValidator = func() func(int) error {
+		validators := garageconnectorgrantDescRateCount.Validators
+		fns := [...]func(int) error{
+			validators[0].(func(int) error),
+			validators[1].(func(int) error),
+		}
+		return func(rate_count int) error {
+			for _, fn := range fns {
+				if err := fn(rate_count); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	// garageconnectorgrantDescID is the schema descriptor for id field.
 	garageconnectorgrantDescID := garageconnectorgrantMixinFields0[0].Descriptor()
 	// garageconnectorgrant.DefaultID holds the default value on creation for the id field.

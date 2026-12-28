@@ -1,9 +1,11 @@
+import { useDebounceFn } from "@vueuse/core";
+import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
 import { useI18n } from "vue-i18n";
 import type { UserClient } from "~~/lib/api/user";
 
 type StatCard = {
   label: string;
-  value: number;
+  value: number | null;
   type: "currency" | "number";
 };
 
@@ -21,28 +23,32 @@ export function statCardData(api: UserClient) {
     }
   );
 
-  onDataRefresh(statistics, pending, async () => unwrap(await api.stats.group()));
+  const refresh = onDataRefresh(statistics, pending, async () => unwrap(await api.stats.group()));
+  const refreshOnEvent = useDebounceFn(() => refresh().catch(() => {}), 150);
+  onServerEvent(ServerEvent.EntityMutation, refreshOnEvent);
+  onServerEvent(ServerEvent.TagMutation, refreshOnEvent);
+  onServerEvent(ServerEvent.ImportMutation, refreshOnEvent);
 
   return computed(() => {
     return [
       {
         label: t("home.total_value"),
-        value: statistics.value?.totalItemPrice || 0,
+        value: statistics.value?.totalItemPrice ?? null,
         type: "currency",
       },
       {
         label: t("home.total_items"),
-        value: statistics.value?.totalItems || 0,
+        value: statistics.value?.totalItems ?? null,
         type: "number",
       },
       {
         label: t("home.total_locations"),
-        value: statistics.value?.totalLocations || 0,
+        value: statistics.value?.totalLocations ?? null,
         type: "number",
       },
       {
         label: t("home.total_tags"),
-        value: statistics.value?.totalTags || 0,
+        value: statistics.value?.totalTags ?? null,
         type: "number",
       },
     ] as StatCard[];

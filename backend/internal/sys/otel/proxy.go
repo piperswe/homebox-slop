@@ -1,6 +1,7 @@
 package otel
 
 import (
+	"bytes"
 	"context"
 	"encoding/hex"
 	"encoding/json"
@@ -110,7 +111,9 @@ func (p *Provider) ProxyHandler() http.HandlerFunc {
 		}
 
 		var payload TelemetryPayload
-		if err := json.Unmarshal(body, &payload); err != nil {
+		decoder := json.NewDecoder(bytes.NewReader(body))
+		decoder.UseNumber()
+		if err := decoder.Decode(&payload); err != nil || decoder.Decode(new(any)) != io.EOF {
 			log.Error().Err(err).Msg("failed to parse telemetry payload")
 			http.Error(w, "Invalid JSON payload", http.StatusBadRequest)
 			return
@@ -209,7 +212,9 @@ func (p *Provider) convertToOTLPSpans(payload TelemetryPayload) ([]*tracepb.Reso
 	})
 
 	for k, v := range payload.ResourceAttributes {
-		resourceAttrs = append(resourceAttrs, convertAttributeToProto(k, v))
+		if k != "service.name" {
+			resourceAttrs = append(resourceAttrs, convertAttributeToProto(k, v))
+		}
 	}
 
 	// Convert all spans
@@ -222,6 +227,11 @@ func (p *Provider) convertToOTLPSpans(payload TelemetryPayload) ([]*tracepb.Reso
 		otlpSpans = append(otlpSpans, otlpSpan)
 	}
 
+	serviceVersion := p.serviceVersion
+	if serviceVersion == "" {
+		serviceVersion = p.cfg.ServiceVersion
+	}
+
 	// Create the resource spans structure
 	resourceSpans := []*tracepb.ResourceSpans{
 		{
@@ -232,7 +242,7 @@ func (p *Provider) convertToOTLPSpans(payload TelemetryPayload) ([]*tracepb.Reso
 				{
 					Scope: &commonpb.InstrumentationScope{
 						Name:    serviceName,
-						Version: p.cfg.ServiceVersion,
+						Version: serviceVersion,
 					},
 					Spans: otlpSpans,
 				},
@@ -355,6 +365,9 @@ func decodeHexID(raw string, expectedLen int, label string) ([]byte, error) {
 	if len(decoded) != expectedLen {
 		return nil, fmt.Errorf("invalid %s length: got %d bytes, want %d", label, len(decoded), expectedLen)
 	}
+	if bytes.Count(decoded, []byte{0}) == expectedLen {
+		return nil, fmt.Errorf("invalid %s: all bytes are zero", label)
+	}
 	return decoded, nil
 }
 
@@ -370,9 +383,30 @@ func millisToNanos(ms int64, field string) (uint64, error) {
 
 // convertAttributeToProto converts an attribute to OTLP protobuf format
 func convertAttributeToProto(key string, value interface{}) *commonpb.KeyValue {
-	var anyValue *commonpb.AnyValue
+	return &commonpb.KeyValue{Key: key, Value: attributeValueToProto(value)}
+}
 
+func attributeValueToProto(value any) *commonpb.AnyValue {
+	var anyValue *commonpb.AnyValue
 	switch v := value.(type) {
+	case nil:
+		anyValue = &commonpb.AnyValue{}
+	case json.Number:
+		if integer, err := v.Int64(); err == nil {
+			return attributeValueToProto(integer)
+		}
+		if floating, err := v.Float64(); err == nil {
+			return attributeValueToProto(floating)
+		}
+		return attributeValueToProto(v.String())
+	case []any:
+		values := make([]*commonpb.AnyValue, 0, len(v))
+		for _, item := range v {
+			values = append(values, attributeValueToProto(item))
+		}
+		anyValue = &commonpb.AnyValue{Value: &commonpb.AnyValue_ArrayValue{
+			ArrayValue: &commonpb.ArrayValue{Values: values},
+		}}
 	case string:
 		anyValue = &commonpb.AnyValue{Value: &commonpb.AnyValue_StringValue{StringValue: v}}
 	case int:
@@ -387,8 +421,5 @@ func convertAttributeToProto(key string, value interface{}) *commonpb.KeyValue {
 		anyValue = &commonpb.AnyValue{Value: &commonpb.AnyValue_StringValue{StringValue: fmt.Sprintf("%v", v)}}
 	}
 
-	return &commonpb.KeyValue{
-		Key:   key,
-		Value: anyValue,
-	}
+	return anyValue
 }

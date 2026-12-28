@@ -2,6 +2,8 @@ package schema
 
 import (
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schema/mixins"
@@ -23,9 +25,15 @@ func (APIKey) Mixin() []ent.Mixin {
 	}
 }
 
+func (APIKey) Annotations() []schema.Annotation {
+	return []schema.Annotation{entsql.Checks(map[string]string{
+		"api_keys_cable_scope_check": "cable_scope IN ('none','read','write')",
+	})}
+}
+
 func (APIKey) Fields() []ent.Field {
 	return []ent.Field{
-		field.String("cable_scope").Default("none").StructTag(`json:"-" swaggerignore:"true"`),
+		field.String("cable_scope").MaxLen(8).Default("none").StructTag(`json:"-" swaggerignore:"true"`),
 		field.String("name").
 			MaxLen(255).
 			NotEmpty(),
@@ -43,7 +51,6 @@ func (APIKey) Fields() []ent.Field {
 
 func (APIKey) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("token"),
 		index.Fields("user_id"),
 	}
 }

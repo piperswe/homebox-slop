@@ -13,6 +13,7 @@
 
   const md = new MarkdownIt({
     html: true,
+    breaks: true,
     linkify: true,
     typographer: true,
   }).use(imgSize);
@@ -34,6 +35,7 @@
     overflow-wrap: break-word; /*Fix for long words going out of emelent bounds and issue #407 */
   }
   .markdown {
+    --y-gap: 0.65rem;
     max-width: 100%;
     overflow: hidden; /*Fix for long words going out of emelent bounds and issue #407 */
   }

@@ -77,29 +77,16 @@
         @update:page="val => setPage(val)"
       >
         <PaginationList v-slot="{ items: pageItems }" class="flex items-center gap-1">
-          <PaginationFirst @click="() => setPage(1)" />
+          <PaginationFirst />
           <template v-for="(item, index) in pageItems">
             <PaginationListItem v-if="item.type === 'page'" :key="index" :value="item.value" as-child>
-              <Button
-                class="size-10 p-0"
-                :variant="item.value === page ? 'default' : 'outline'"
-                @click="() => setPage(item.value)"
-              >
+              <Button class="size-10 p-0" :variant="item.value === page ? 'default' : 'outline'">
                 {{ item.value }}
               </Button>
             </PaginationListItem>
             <PaginationEllipsis v-else :key="item.type" :index="index" />
           </template>
-          <PaginationLast
-            @click="
-              () =>
-                setPage(
-                  externalPagination
-                    ? Math.ceil(externalPagination.totalSize / externalPagination.pageSize)
-                    : table.getPageCount()
-                )
-            "
-          />
+          <PaginationLast />
         </PaginationList>
       </Pagination>
     </div>

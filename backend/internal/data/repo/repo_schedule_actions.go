@@ -84,7 +84,7 @@ func (r *GarageRepository) ApplyScheduleDecision(ctx context.Context, tx *ent.Tx
 	}
 	key := in.Occurrence
 	id := uuid.New()
-	created := now
+	created := now.Truncate(time.Millisecond)
 	previous, err := tx.ScheduleDecision.Query().Where(scheduledecision.ScheduleRevisionID(key.RevisionID)).
 		Order(ent.Desc(scheduledecision.FieldCreatedAt, scheduledecision.FieldID)).First(ctx)
 	if err != nil && !ent.IsNotFound(err) {
@@ -125,6 +125,22 @@ func (r *GarageRepository) ApplyScheduleDecision(ctx context.Context, tx *ent.Tx
 	return id, checkScheduleBudget(ctx, tx.Client(), gid, itemID)
 }
 
+func latestSnoozeSample(history meterHistory, today string) (garage.UsageSample, error) {
+	replay, err := history.replay()
+	if err != nil {
+		return garage.UsageSample{}, err
+	}
+	if err := history.validateStored(replay); err != nil {
+		return garage.UsageSample{}, err
+	}
+	for i := len(replay.Samples) - 1; i >= 0; i-- {
+		if replay.Samples[i].Date <= today {
+			return replay.Samples[i], nil
+		}
+	}
+	return garage.UsageSample{}, fmt.Errorf("%w: record a reading before snoozing by usage", garage.ErrServiceInterval)
+}
+
 func snoozeReadingGoal(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, in ScheduleSnoozeReading, today string) (garage.ServiceSnoozeUsage, error) {
 	history, err := loadMeterHistory(ctx, usageMetersForItem(db, gid, itemID).Where(usagemeter.ID(in.MeterID)))
 	if err != nil {
@@ -135,18 +151,10 @@ func snoozeReadingGoal(ctx context.Context, db *ent.Client, gid, itemID uuid.UUI
 	if err != nil {
 		return garage.ServiceSnoozeUsage{}, fmt.Errorf("%w: enter a valid total in the selected meter's units", garage.ErrServiceInterval)
 	}
-	replay, err := history.replay()
+	latest, err := latestSnoozeSample(history, today)
 	if err != nil {
 		return garage.ServiceSnoozeUsage{}, err
 	}
-	samples := replay.Samples
-	for len(samples) != 0 && samples[len(samples)-1].Date > today {
-		samples = samples[:len(samples)-1]
-	}
-	if len(samples) == 0 {
-		return garage.ServiceSnoozeUsage{}, fmt.Errorf("%w: record a reading before snoozing by usage", garage.ErrServiceInterval)
-	}
-	latest := samples[len(samples)-1]
 	observed, _ := new(big.Rat).SetString(latest.Known)
 	until, _ := new(big.Rat).SetString(quantity)
 	if until.Cmp(observed) <= 0 {
@@ -220,20 +228,35 @@ func validateScheduleDecision(ctx context.Context, db *ent.Client, gid, itemID u
 		}
 		if decision.UntilUsage != nil {
 			until := decision.UntilUsage
-			if len(until.Quantity) > 128 || until.Continuity < 0 {
+			value, ok := parseScheduleSnoozeQuantity(until.Quantity)
+			if !ok || until.Continuity < 0 {
 				return garage.ErrServiceInterval
 			}
-			value, ok := new(big.Rat).SetString(until.Quantity)
-			if !ok || value.Sign() < 0 {
-				return garage.ErrServiceInterval
+			history, err := loadMeterHistory(ctx, usageMetersForItem(db, gid, itemID).Where(usagemeter.ID(until.MeterID)))
+			if err != nil {
+				return err
 			}
-			_, err := usageMetersForItem(db, gid, itemID).Where(usagemeter.ID(until.MeterID)).OnlyID(ctx)
-			return err
+			latest, err := latestSnoozeSample(history, today)
+			if err != nil {
+				return err
+			}
+			observed, _ := new(big.Rat).SetString(latest.Known)
+			if until.Continuity != latest.Continuity || value.Cmp(observed) <= 0 {
+				return fmt.Errorf("%w: enter a total above the latest confirmed usage on the current continuity", garage.ErrServiceInterval)
+			}
 		}
 	default:
 		return garage.ErrServiceInterval
 	}
 	return nil
+}
+
+func parseScheduleSnoozeQuantity(raw string) (*big.Rat, bool) {
+	if len(raw) > 128 {
+		return nil, false
+	}
+	value, ok := new(big.Rat).SetString(raw)
+	return value, ok && value.Sign() >= 0
 }
 
 func (r *GarageRepository) LinkScheduleCompletion(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID, in ScheduleCompletionUpdate, now time.Time) (uuid.UUID, error) {

@@ -49,7 +49,7 @@ func catalogScheduleDraft(ctx context.Context, db *ent.Client, gid, itemID uuid.
 		if condition.Threshold != nil {
 			def.ConditionThreshold, def.ConditionUnit = condition.Threshold.Amount, condition.Threshold.Unit
 		}
-		if previous != nil && previous.CatalogSource.Rule.Condition != nil {
+		if condition.Threshold != nil && previous != nil && previous.CatalogSource.Rule.Condition != nil {
 			old := previous.CatalogSource.Rule.Condition.Threshold
 			if old != nil && (previous.ConditionThreshold != old.Amount || previous.ConditionUnit != old.Unit) {
 				def.ConditionThreshold, def.ConditionUnit = previous.ConditionThreshold, previous.ConditionUnit
@@ -100,10 +100,8 @@ func catalogScheduleLimit(ctx context.Context, db *ent.Client, gid, itemID uuid.
 			return out, fmt.Errorf("%w: an update preserves the selected meter and baseline", catalog.ErrInput)
 		}
 		out.MeterID, out.BaselineReading, out.BaselineTotal = old.MeterID, old.BaselineReading, old.BaselineTotal
-		out.LeadDays, out.LeadUsage = old.LeadDays, old.LeadUsage
-		if old.Months != old.SourceMonths || old.Days != old.SourceDays {
-			out.Months, out.Days = old.Months, old.Days
-		}
+		out.LeadUsage = old.LeadUsage
+		preserveCatalogCalendarOverride(&out, old)
 	}
 	if len(limit.Usage) > 0 {
 		meter, err := chooseCatalogMeter(ctx, db, gid, itemID, out.MeterID, limit.Dimension)
@@ -134,10 +132,35 @@ func catalogScheduleLimit(ctx context.Context, db *ent.Client, gid, itemID uuid.
 	if err := applyCatalogThresholdOverride(&out, choice.Override); err != nil {
 		return out, err
 	}
+	if err := convertCatalogLeadUsage(&out, old); err != nil {
+		return out, err
+	}
 	if old == nil {
 		out.BaselineTotal = choice.BaselineLifetime
 	}
 	return out, nil
+}
+
+func preserveCatalogCalendarOverride(out, old *ScheduleLimitSettings) {
+	if out.SourceMonths == 0 && out.SourceDays == 0 {
+		return
+	}
+	out.LeadDays = old.LeadDays
+	if (old.SourceMonths > 0 || old.SourceDays > 0) && (old.Months != old.SourceMonths || old.Days != old.SourceDays) {
+		out.Months, out.Days = old.Months, old.Days
+	}
+}
+
+func convertCatalogLeadUsage(out, old *ScheduleLimitSettings) error {
+	if old == nil || out.Unit == old.Unit || out.LeadUsage == "" {
+		return nil
+	}
+	normalized, err := garage.NormalizeQuantity(out.LeadUsage, old.Unit, out.Dimension)
+	if err != nil {
+		return err
+	}
+	out.LeadUsage, err = garage.DisplayQuantity(normalized, out.Unit, out.Dimension)
+	return err
 }
 
 func applyCatalogThresholdOverride(out *ScheduleLimitSettings, edit *CatalogLimitOverride) error {

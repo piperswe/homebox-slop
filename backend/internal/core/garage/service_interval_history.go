@@ -50,6 +50,12 @@ func usageSchedulePoint(point UsagePoint, meterID uuid.UUID) ServicePoint {
 	return out
 }
 
+// After reports whether the evidence establishes p as later than other.
+func (p ServicePoint) After(other ServicePoint) bool {
+	order, known := compareServicePoints(p, other)
+	return known && order > 0
+}
+
 func compareServicePoints(a, b ServicePoint) (order int, known bool) {
 	if a.Visit != uuid.Nil && a.Visit == b.Visit && a.Dates == b.Dates {
 		return 0, true

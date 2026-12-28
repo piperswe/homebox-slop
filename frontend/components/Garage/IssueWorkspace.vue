@@ -8,12 +8,13 @@
   const emit = defineEmits<{ count: [n: number] }>();
   const sections = ["issues", "inspections", "restoration"] as const;
   const section = ref<(typeof sections)[number]>("issues");
-  const selected = ref<string>();
+  const opened = reactive(new Set<(typeof sections)[number]>(["issues"]));
+  watch(section, value => opened.add(value));
   const issuePanel = ref<InstanceType<typeof IssuePanel>>();
   const heading = useId();
   function showIssue(id: string) {
-    selected.value = id;
     section.value = "issues";
+    void issuePanel.value?.openIssue(id);
   }
 
   defineExpose({ refreshObservation: (issueId: string) => issuePanel.value?.refreshObservation(issueId) });
@@ -35,21 +36,28 @@
       </Button>
     </div>
     <IssuePanel
-      v-if="section === 'issues'"
+      v-show="section === 'issues'"
       ref="issuePanel"
       :group-id="groupId"
       :item-id="itemId"
       :can-write="canWrite"
-      :initial-issue="selected"
       @count="value => emit('count', value)"
     />
     <IssueInspectionsPanel
-      v-else-if="section === 'inspections'"
+      v-if="opened.has('inspections')"
+      v-show="section === 'inspections'"
       :group-id="groupId"
       :item-id="itemId"
       :can-write="canWrite"
       @issue="showIssue"
     />
-    <RestorationPanel v-else :group-id="groupId" :item-id="itemId" :can-write="canWrite" :currency="currency" />
+    <RestorationPanel
+      v-if="opened.has('restoration')"
+      v-show="section === 'restoration'"
+      :group-id="groupId"
+      :item-id="itemId"
+      :can-write="canWrite"
+      :currency="currency"
+    />
   </section>
 </template>

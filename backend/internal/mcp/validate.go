@@ -3,7 +3,7 @@ package mcp
 import (
 	"encoding/json"
 	"fmt"
-	"slices"
+	"strings"
 	"sync"
 
 	"github.com/google/jsonschema-go/jsonschema"
@@ -12,6 +12,7 @@ import (
 
 // argSchema is a tool's input schema, resolved once and reused across requests.
 type argSchema struct {
+	source   string
 	resolved *jsonschema.Resolved
 	// nullable lists the properties where an explicit null means something
 	// ("clear this"). For every other property null is the same as absent.
@@ -21,12 +22,13 @@ type argSchema struct {
 var argSchemas sync.Map // tool name -> *argSchema
 
 func schemaFor(tool tools.ToolDef) (*argSchema, error) {
-	if cached, ok := argSchemas.Load(tool.Name); ok {
-		return cached.(*argSchema), nil
-	}
 	raw, err := json.Marshal(tool.InputSchema)
 	if err != nil {
 		return nil, err
+	}
+	source := string(raw)
+	if cached, ok := argSchemas.Load(tool.Name); ok && cached.(*argSchema).source == source {
+		return cached.(*argSchema), nil
 	}
 	var schema jsonschema.Schema
 	if err := json.Unmarshal(raw, &schema); err != nil {
@@ -36,11 +38,20 @@ func schemaFor(tool tools.ToolDef) (*argSchema, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := &argSchema{resolved: resolved, nullable: map[string]bool{}}
-	for name, prop := range schema.Properties {
-		if slices.Contains(prop.Types, "null") {
-			out.nullable[name] = true
+	out := &argSchema{source: source, resolved: resolved, nullable: map[string]bool{}}
+	escapePointer := strings.NewReplacer("~", "~0", "/", "~1")
+	for name := range schema.Properties {
+		property := jsonschema.Schema{
+			Ref:         "#/properties/" + escapePointer.Replace(name),
+			Defs:        schema.Defs,
+			Definitions: schema.Definitions,
+			Properties:  schema.Properties,
 		}
+		validator, err := property.Resolve(nil)
+		if err != nil {
+			return nil, err
+		}
+		out.nullable[name] = validator.Validate(nil) == nil
 	}
 	argSchemas.Store(tool.Name, out)
 	return out, nil

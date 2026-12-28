@@ -39,8 +39,10 @@
       <!-- Grid of icon buttons -->
       <div class="grid w-fit grid-cols-6 gap-1">
         <Button
-          v-for="icon in availableIcons"
+          v-for="(icon, index) in availableIcons"
+          :id="index === 0 ? id : undefined"
           :key="icon.name"
+          :aria-pressed="value === icon.name"
           type="button"
           :variant="value === icon.name ? 'default' : 'outline'"
           class="flex size-10 items-center justify-center p-0 text-lg [&_svg]:size-6"

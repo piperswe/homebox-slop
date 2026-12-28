@@ -226,8 +226,11 @@ func GenerateLabelContext(ctx context.Context, w io.Writer, params *GeneratePara
 	}
 
 	bodyText := params.DescriptionText
-	if params.AdditionalInformation != nil {
-		bodyText = bodyText + "\n" + *params.AdditionalInformation
+	if params.AdditionalInformation != nil && *params.AdditionalInformation != "" {
+		if bodyText != "" {
+			bodyText += "\n"
+		}
+		bodyText += *params.AdditionalInformation
 	}
 
 	// Create QR code
@@ -543,7 +546,7 @@ func PrintLabel(ctx context.Context, cfg *config.Config, params *GenerateParamet
 		return err
 	}
 
-	if cfg.LabelMaker.PrintCommand == nil {
+	if cfg == nil || cfg.LabelMaker.PrintCommand == nil || strings.TrimSpace(*cfg.LabelMaker.PrintCommand) == "" {
 		return fmt.Errorf("no print command specified")
 	}
 
@@ -582,7 +585,7 @@ func PrintLabel(ctx context.Context, cfg *config.Config, params *GenerateParamet
 // the command references .Copies it runs once with Copies=copies, otherwise it
 // runs copies times with Copies=1.
 func PrintPNG(ctx context.Context, cfg *config.Config, png []byte, data map[string]string, copies int) error {
-	if cfg.LabelMaker.PrintCommand == nil || *cfg.LabelMaker.PrintCommand == "" {
+	if cfg == nil || cfg.LabelMaker.PrintCommand == nil || strings.TrimSpace(*cfg.LabelMaker.PrintCommand) == "" {
 		return fmt.Errorf("no print command specified")
 	}
 	if copies < 1 {
@@ -636,7 +639,7 @@ const printCommandTimeout = 60 * time.Second
 
 // runPrintCommand renders cfg.LabelMaker.PrintCommand with data and executes it.
 func runPrintCommand(ctx context.Context, cfg *config.Config, templateData map[string]string) error {
-	if cfg.LabelMaker.PrintCommand == nil {
+	if cfg == nil || cfg.LabelMaker.PrintCommand == nil || strings.TrimSpace(*cfg.LabelMaker.PrintCommand) == "" {
 		return fmt.Errorf("no print command specified")
 	}
 
@@ -666,7 +669,7 @@ func runPrintCommand(ctx context.Context, cfg *config.Config, templateData map[s
 		}
 	}
 	if len(commandParts) == 0 {
-		return nil
+		return fmt.Errorf("no print command specified")
 	}
 
 	cmdCtx, cancel := context.WithTimeout(ctx, printCommandTimeout)
@@ -676,7 +679,10 @@ func runPrintCommand(ctx context.Context, cfg *config.Config, templateData map[s
 	// direct child is killed; stop waiting on them shortly after the deadline.
 	command.WaitDelay = 5 * time.Second
 
-	if _, err := command.CombinedOutput(); err != nil {
+	if output, err := command.CombinedOutput(); err != nil {
+		if message := strings.TrimSpace(string(output)); message != "" {
+			log.Printf("print command output: %s", message)
+		}
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			// The caller's context ended first (request cancelled or its own deadline).
 			return fmt.Errorf("print command aborted: %w", ctxErr)

@@ -3,7 +3,7 @@
      guard to the entities whose update contracts are covered here. */}}
 {{ define "dialect/sql/update/spec/update_contracts" -}}
     {{- $mutation := print $.Scope.Receiver ".mutation" }}
-    {{- if eq $.Name "GarageWheelMeasurement" "GarageWheelItem" "GarageWorkDocument" "GarageValuationPoint" "GarageRestorationTask" "GarageReminderRun" "GarageProvider" "GarageIssueFollowup" "GarageConnectorDraft" "GarageDeadline" "GarageCoverageTerm" "GarageCommandReceipt" "Export" }}
+    {{- if eq $.Name "CableReceipt" "GarageCorrection" "GarageWheelMeasurement" "GarageWheelItem" "GarageWorkDocument" "GarageValuationPoint" "GarageRestorationTask" "GarageReminderRun" "GarageProvider" "GarageIssueFollowup" "GarageConnectorDraft" "GarageDeadline" "GarageCoverageTerm" "GarageCommandReceipt" "Export" }}
         {{- range $edge := $.EdgesWithID }}
             {{- if $edge.Immutable }}
                 if {{ $mutation }}.{{ $edge.MutationCleared }}() || len({{ $mutation }}.{{ $edge.StructField }}IDs()) > 0{{ if not $edge.Unique }} || len({{ $mutation }}.Removed{{ $edge.StructField }}IDs()) > 0{{ end }} {

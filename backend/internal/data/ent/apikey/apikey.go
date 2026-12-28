@@ -76,6 +76,8 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DefaultCableScope holds the default value on creation for the "cable_scope" field.
 	DefaultCableScope string
+	// CableScopeValidator is a validator for the "cable_scope" field. It is called by the builders before save.
+	CableScopeValidator func(string) error
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.

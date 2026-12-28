@@ -372,7 +372,9 @@ func TestMCPOAuthConsentExpandedScopes(t *testing.T) {
 }
 
 func TestMCPAppsResourcesMetadataAndHelpers(t *testing.T) {
-	a, r, _, apiKeyTok := newMCPTestRouter(t)
+	a, r, _, apiKeyTok := newMCPTestRouter(t, func(c *config.Config) {
+		c.Options.Hostname = "hb.example"
+	})
 
 	// Unauthenticated resources/list and resources/read return 401.
 	rec := mcpPost(r, "", map[string]any{mcpJSONRPCKey: "2.0", "id": 1, mcpMethodKey: "resources/list"})
@@ -462,6 +464,7 @@ func TestMCPAppsResourcesMetadataAndHelpers(t *testing.T) {
 	}
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &cfgResp))
 	require.Equal(t, false, cfgResp.Result.StructuredContent["readonly"])
+	require.Equal(t, "http://hb.example", cfgResp.Result.StructuredContent["webUrl"])
 	require.NotEmpty(t, cfgResp.Result.StructuredContent["tenantId"])
 
 	// reporting_spend_summary returns both content and structuredContent.

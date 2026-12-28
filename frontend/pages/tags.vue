@@ -30,25 +30,14 @@
 
   const api = useUserApi();
 
-  const {
-    data: allTags,
-    pending,
-    refresh,
-  } = useAsyncData(async () => {
-    const { data, error } = await api.tags.getAll();
-
-    if (error) {
-      return [];
-    }
-
-    return data;
-  });
-
-  onDataRefresh(allTags, pending, async () => unwrap(await api.tags.getAll()));
+  const loadTags = async () => unwrap(await api.tags.getAll());
+  const { data: allTags, pending } = useAsyncData(loadTags);
+  const refresh = onDataRefresh(allTags, pending, loadTags);
+  const refreshOnEvent = () => void refresh().catch(() => {});
 
   // Item counts change with both.
-  onServerEvent(ServerEvent.EntityMutation, () => void refresh());
-  onServerEvent(ServerEvent.TagMutation, () => void refresh());
+  onServerEvent(ServerEvent.EntityMutation, refreshOnEvent);
+  onServerEvent(ServerEvent.TagMutation, refreshOnEvent);
 
   function buildTagTree(tags: TagOut[]): TagTreeItem[] {
     const nodes = new Map<string, TagTreeItem>();
@@ -124,23 +113,30 @@
 
     if (query && query[tagTreeId]) {
       const data = parseTreeState(query[tagTreeId]);
-      if (data) Object.assign(treeState.value, data);
+      if (data) treeState.value = data;
     }
   });
 
-  watch(
-    treeState,
-    () => {
-      route.replace({
-        query: {
-          [tagTreeId]: JSON.stringify(treeState.value),
-        },
-      });
-    },
-    { deep: true }
-  );
+  function syncTreeState() {
+    const { query, hash } = route.currentRoute.value;
+    void route.replace({
+      query: {
+        ...query,
+        [tagTreeId]: JSON.stringify(treeState.value),
+      },
+      hash,
+    });
+  }
+
+  watch(treeState, syncTreeState, { deep: true });
+
+  let pendingExpandAll = false;
+  watch(allTags, () => {
+    if (pendingExpandAll) openAll();
+  });
 
   function closeAll() {
+    pendingExpandAll = false;
     for (const key in treeState.value) {
       treeState.value[key] = false;
     }
@@ -156,7 +152,11 @@
   }
 
   function openAll() {
-    if (!tree.value) return;
+    if (!allTags.value) {
+      pendingExpandAll = true;
+      return;
+    }
+    pendingExpandAll = false;
 
     openTagChildren(tree.value);
   }

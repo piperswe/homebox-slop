@@ -34,90 +34,6 @@ func (_u *CableReceiptUpdate) SetUpdatedAt(v time.Time) *CableReceiptUpdate {
 	return _u
 }
 
-// SetCaller sets the "caller" field.
-func (_u *CableReceiptUpdate) SetCaller(v string) *CableReceiptUpdate {
-	_u.mutation.SetCaller(v)
-	return _u
-}
-
-// SetNillableCaller sets the "caller" field if the given value is not nil.
-func (_u *CableReceiptUpdate) SetNillableCaller(v *string) *CableReceiptUpdate {
-	if v != nil {
-		_u.SetCaller(*v)
-	}
-	return _u
-}
-
-// SetCommand sets the "command" field.
-func (_u *CableReceiptUpdate) SetCommand(v string) *CableReceiptUpdate {
-	_u.mutation.SetCommand(v)
-	return _u
-}
-
-// SetNillableCommand sets the "command" field if the given value is not nil.
-func (_u *CableReceiptUpdate) SetNillableCommand(v *string) *CableReceiptUpdate {
-	if v != nil {
-		_u.SetCommand(*v)
-	}
-	return _u
-}
-
-// SetRequestKey sets the "request_key" field.
-func (_u *CableReceiptUpdate) SetRequestKey(v string) *CableReceiptUpdate {
-	_u.mutation.SetRequestKey(v)
-	return _u
-}
-
-// SetNillableRequestKey sets the "request_key" field if the given value is not nil.
-func (_u *CableReceiptUpdate) SetNillableRequestKey(v *string) *CableReceiptUpdate {
-	if v != nil {
-		_u.SetRequestKey(*v)
-	}
-	return _u
-}
-
-// SetDigest sets the "digest" field.
-func (_u *CableReceiptUpdate) SetDigest(v string) *CableReceiptUpdate {
-	_u.mutation.SetDigest(v)
-	return _u
-}
-
-// SetNillableDigest sets the "digest" field if the given value is not nil.
-func (_u *CableReceiptUpdate) SetNillableDigest(v *string) *CableReceiptUpdate {
-	if v != nil {
-		_u.SetDigest(*v)
-	}
-	return _u
-}
-
-// SetResultRef sets the "result_ref" field.
-func (_u *CableReceiptUpdate) SetResultRef(v string) *CableReceiptUpdate {
-	_u.mutation.SetResultRef(v)
-	return _u
-}
-
-// SetNillableResultRef sets the "result_ref" field if the given value is not nil.
-func (_u *CableReceiptUpdate) SetNillableResultRef(v *string) *CableReceiptUpdate {
-	if v != nil {
-		_u.SetResultRef(*v)
-	}
-	return _u
-}
-
-// SetExpiresAt sets the "expires_at" field.
-func (_u *CableReceiptUpdate) SetExpiresAt(v time.Time) *CableReceiptUpdate {
-	_u.mutation.SetExpiresAt(v)
-	return _u
-}
-
-// SetNillableExpiresAt sets the "expires_at" field if the given value is not nil.
-func (_u *CableReceiptUpdate) SetNillableExpiresAt(v *time.Time) *CableReceiptUpdate {
-	if v != nil {
-		_u.SetExpiresAt(*v)
-	}
-	return _u
-}
-
 // Mutation returns the CableReceiptMutation object of the builder.
 func (_u *CableReceiptUpdate) Mutation() *CableReceiptMutation {
 	return _u.mutation
@@ -182,23 +98,29 @@ func (_u *CableReceiptUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(cablereceipt.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.Caller(); ok {
-		_spec.SetField(cablereceipt.FieldCaller, field.TypeString, value)
+	if _u.mutation.GroupCleared() || len(_u.mutation.GroupIDs()) > 0 {
+		return _node, &ValidationError{Name: "group", err: errors.New("immutable CableReceipt.group edge cannot be updated")}
 	}
-	if value, ok := _u.mutation.Command(); ok {
-		_spec.SetField(cablereceipt.FieldCommand, field.TypeString, value)
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable CableReceipt.created_at field cannot be updated")}
 	}
-	if value, ok := _u.mutation.RequestKey(); ok {
-		_spec.SetField(cablereceipt.FieldRequestKey, field.TypeString, value)
+	if _, set := _u.mutation.Caller(); set {
+		return _node, &ValidationError{Name: "caller", err: errors.New("immutable CableReceipt.caller field cannot be updated")}
 	}
-	if value, ok := _u.mutation.Digest(); ok {
-		_spec.SetField(cablereceipt.FieldDigest, field.TypeString, value)
+	if _, set := _u.mutation.Command(); set {
+		return _node, &ValidationError{Name: "command", err: errors.New("immutable CableReceipt.command field cannot be updated")}
 	}
-	if value, ok := _u.mutation.ResultRef(); ok {
-		_spec.SetField(cablereceipt.FieldResultRef, field.TypeString, value)
+	if _, set := _u.mutation.RequestKey(); set {
+		return _node, &ValidationError{Name: "request_key", err: errors.New("immutable CableReceipt.request_key field cannot be updated")}
 	}
-	if value, ok := _u.mutation.ExpiresAt(); ok {
-		_spec.SetField(cablereceipt.FieldExpiresAt, field.TypeTime, value)
+	if _, set := _u.mutation.Digest(); set {
+		return _node, &ValidationError{Name: "digest", err: errors.New("immutable CableReceipt.digest field cannot be updated")}
+	}
+	if _, set := _u.mutation.ResultRef(); set {
+		return _node, &ValidationError{Name: "result_ref", err: errors.New("immutable CableReceipt.result_ref field cannot be updated")}
+	}
+	if _, set := _u.mutation.ExpiresAt(); set {
+		return _node, &ValidationError{Name: "expires_at", err: errors.New("immutable CableReceipt.expires_at field cannot be updated")}
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -223,90 +145,6 @@ type CableReceiptUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *CableReceiptUpdateOne) SetUpdatedAt(v time.Time) *CableReceiptUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
-	return _u
-}
-
-// SetCaller sets the "caller" field.
-func (_u *CableReceiptUpdateOne) SetCaller(v string) *CableReceiptUpdateOne {
-	_u.mutation.SetCaller(v)
-	return _u
-}
-
-// SetNillableCaller sets the "caller" field if the given value is not nil.
-func (_u *CableReceiptUpdateOne) SetNillableCaller(v *string) *CableReceiptUpdateOne {
-	if v != nil {
-		_u.SetCaller(*v)
-	}
-	return _u
-}
-
-// SetCommand sets the "command" field.
-func (_u *CableReceiptUpdateOne) SetCommand(v string) *CableReceiptUpdateOne {
-	_u.mutation.SetCommand(v)
-	return _u
-}
-
-// SetNillableCommand sets the "command" field if the given value is not nil.
-func (_u *CableReceiptUpdateOne) SetNillableCommand(v *string) *CableReceiptUpdateOne {
-	if v != nil {
-		_u.SetCommand(*v)
-	}
-	return _u
-}
-
-// SetRequestKey sets the "request_key" field.
-func (_u *CableReceiptUpdateOne) SetRequestKey(v string) *CableReceiptUpdateOne {
-	_u.mutation.SetRequestKey(v)
-	return _u
-}
-
-// SetNillableRequestKey sets the "request_key" field if the given value is not nil.
-func (_u *CableReceiptUpdateOne) SetNillableRequestKey(v *string) *CableReceiptUpdateOne {
-	if v != nil {
-		_u.SetRequestKey(*v)
-	}
-	return _u
-}
-
-// SetDigest sets the "digest" field.
-func (_u *CableReceiptUpdateOne) SetDigest(v string) *CableReceiptUpdateOne {
-	_u.mutation.SetDigest(v)
-	return _u
-}
-
-// SetNillableDigest sets the "digest" field if the given value is not nil.
-func (_u *CableReceiptUpdateOne) SetNillableDigest(v *string) *CableReceiptUpdateOne {
-	if v != nil {
-		_u.SetDigest(*v)
-	}
-	return _u
-}
-
-// SetResultRef sets the "result_ref" field.
-func (_u *CableReceiptUpdateOne) SetResultRef(v string) *CableReceiptUpdateOne {
-	_u.mutation.SetResultRef(v)
-	return _u
-}
-
-// SetNillableResultRef sets the "result_ref" field if the given value is not nil.
-func (_u *CableReceiptUpdateOne) SetNillableResultRef(v *string) *CableReceiptUpdateOne {
-	if v != nil {
-		_u.SetResultRef(*v)
-	}
-	return _u
-}
-
-// SetExpiresAt sets the "expires_at" field.
-func (_u *CableReceiptUpdateOne) SetExpiresAt(v time.Time) *CableReceiptUpdateOne {
-	_u.mutation.SetExpiresAt(v)
-	return _u
-}
-
-// SetNillableExpiresAt sets the "expires_at" field if the given value is not nil.
-func (_u *CableReceiptUpdateOne) SetNillableExpiresAt(v *time.Time) *CableReceiptUpdateOne {
-	if v != nil {
-		_u.SetExpiresAt(*v)
-	}
 	return _u
 }
 
@@ -404,23 +242,29 @@ func (_u *CableReceiptUpdateOne) sqlSave(ctx context.Context) (_node *CableRecei
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(cablereceipt.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.Caller(); ok {
-		_spec.SetField(cablereceipt.FieldCaller, field.TypeString, value)
+	if _u.mutation.GroupCleared() || len(_u.mutation.GroupIDs()) > 0 {
+		return _node, &ValidationError{Name: "group", err: errors.New("immutable CableReceipt.group edge cannot be updated")}
 	}
-	if value, ok := _u.mutation.Command(); ok {
-		_spec.SetField(cablereceipt.FieldCommand, field.TypeString, value)
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable CableReceipt.created_at field cannot be updated")}
 	}
-	if value, ok := _u.mutation.RequestKey(); ok {
-		_spec.SetField(cablereceipt.FieldRequestKey, field.TypeString, value)
+	if _, set := _u.mutation.Caller(); set {
+		return _node, &ValidationError{Name: "caller", err: errors.New("immutable CableReceipt.caller field cannot be updated")}
 	}
-	if value, ok := _u.mutation.Digest(); ok {
-		_spec.SetField(cablereceipt.FieldDigest, field.TypeString, value)
+	if _, set := _u.mutation.Command(); set {
+		return _node, &ValidationError{Name: "command", err: errors.New("immutable CableReceipt.command field cannot be updated")}
 	}
-	if value, ok := _u.mutation.ResultRef(); ok {
-		_spec.SetField(cablereceipt.FieldResultRef, field.TypeString, value)
+	if _, set := _u.mutation.RequestKey(); set {
+		return _node, &ValidationError{Name: "request_key", err: errors.New("immutable CableReceipt.request_key field cannot be updated")}
 	}
-	if value, ok := _u.mutation.ExpiresAt(); ok {
-		_spec.SetField(cablereceipt.FieldExpiresAt, field.TypeTime, value)
+	if _, set := _u.mutation.Digest(); set {
+		return _node, &ValidationError{Name: "digest", err: errors.New("immutable CableReceipt.digest field cannot be updated")}
+	}
+	if _, set := _u.mutation.ResultRef(); set {
+		return _node, &ValidationError{Name: "result_ref", err: errors.New("immutable CableReceipt.result_ref field cannot be updated")}
+	}
+	if _, set := _u.mutation.ExpiresAt(); set {
+		return _node, &ValidationError{Name: "expires_at", err: errors.New("immutable CableReceipt.expires_at field cannot be updated")}
 	}
 	_node = &CableReceipt{config: _u.config}
 	_spec.Assign = _node.assignValues

@@ -73,6 +73,22 @@ func validateSelectors(values map[string]string, keys []string) error {
 	return nil
 }
 
+func validateProfileSelectors(values map[string]string) error {
+	if err := validateSelectors(values, profileKeys); err != nil {
+		return err
+	}
+	for key, value := range values {
+		if key == propulsionSelector {
+			if !garage.ServiceText(value, 32, true) || !slices.Contains(garage.Definitions().Options.Propulsions, value) {
+				return fmt.Errorf("%w: invalid selector %q", ErrInput, key)
+			}
+		} else if !garage.ServiceText(value, 64, true) {
+			return fmt.Errorf("%w: invalid selector %q", ErrInput, key)
+		}
+	}
+	return nil
+}
+
 func normalized(s string) string {
 	return strings.ToLower(strings.Join(strings.Fields(s), " "))
 }
@@ -108,7 +124,7 @@ func (s Scope) validate() error {
 	if s.Duty != "" && s.Duty != Normal && s.Duty != Severe {
 		return fmt.Errorf("%w: invalid operating duty", ErrInput)
 	}
-	if err := validateSelectors(s.Profile, profileKeys); err != nil {
+	if err := validateProfileSelectors(s.Profile); err != nil {
 		return err
 	}
 	if len(s.Powertrains) > 6 || (len(s.Powertrains) > 0 && (s.Profile["powertrain"] != "" || s.Profile[propulsionSelector] != "")) {
@@ -116,7 +132,10 @@ func (s Scope) validate() error {
 	}
 	for i, variant := range s.Powertrains {
 		if !slices.Contains(garage.Definitions().Options.Propulsions, variant.Propulsion) || !garage.ServiceText(variant.Label, 64, true) ||
-			slices.Contains(s.Powertrains[:i], variant) {
+			strings.TrimSpace(variant.Label) != variant.Label ||
+			slices.ContainsFunc(s.Powertrains[:i], func(previous Powertrain) bool {
+				return previous.Propulsion == variant.Propulsion && EqualLabel(previous.Label, variant.Label)
+			}) {
 			return fmt.Errorf("%w: invalid powertrain applicability", ErrInput)
 		}
 	}
@@ -150,13 +169,12 @@ func (s Scope) Match(vehicle Vehicle, answers map[string]string, duty string) (m
 		}
 	}
 	if len(s.Powertrains) > 0 {
-		propulsion, powertrain := vehicle.Profile[propulsionSelector], vehicle.Profile["powertrain"]
+		propulsion, powertrain := normalized(vehicle.Profile[propulsionSelector]), normalized(vehicle.Profile["powertrain"])
+		if !matchesPowertrain(s.Powertrains, propulsion, powertrain) {
+			return missing, false
+		}
 		if propulsion == "" || powertrain == "" {
 			missing = append(missing, "powertrain")
-		} else if !slices.ContainsFunc(s.Powertrains, func(variant Powertrain) bool {
-			return variant.Propulsion == propulsion && EqualLabel(variant.Label, powertrain)
-		}) {
-			return missing, false
 		}
 	}
 	for _, pair := range []struct{ required, actual map[string]string }{{s.Profile, vehicle.Profile}, {s.Confirm, answers}} {
@@ -177,7 +195,7 @@ func (c *Catalog) Match(vehicle Vehicle, answers map[string]string, duty string)
 	for _, rule := range c.byModel[modelKey(vehicle.Kind, vehicle.Make, vehicle.Model)] {
 		missing, fits := rule.Applies.Match(vehicle, answers, duty)
 		if fits {
-			out = append(out, Match{Rule: rule, Missing: missing})
+			out = append(out, Match{Rule: cloneRule(rule), Missing: missing})
 		}
 	}
 	slices.SortFunc(out, func(a, b Match) int { return strings.Compare(a.Rule.Key, b.Rule.Key) })
@@ -185,7 +203,7 @@ func (c *Catalog) Match(vehicle Vehicle, answers map[string]string, duty string)
 }
 
 func overlap(a, b Scope) bool {
-	if a.modelKey() != b.modelKey() || a.Market != b.Market || (a.Duty != "" && b.Duty != "" && a.Duty != b.Duty) {
+	if a.modelKey() != b.modelKey() || marketKey(a.Market) != marketKey(b.Market) || (a.Duty != "" && b.Duty != "" && a.Duty != b.Duty) {
 		return false
 	}
 	if len(a.Years) > 0 && len(b.Years) > 0 && !slices.ContainsFunc(a.Years, func(year int) bool { return slices.Contains(b.Years, year) }) {
@@ -198,8 +216,37 @@ func overlap(a, b Scope) bool {
 			}
 		}
 	}
+	if !powertrainScopesOverlap(a, b) {
+		return false
+	}
 	if a.Component != nil && b.Component != nil {
-		return normalized(a.Component.Model) == normalized(b.Component.Model) && normalized(a.Component.Make) == normalized(b.Component.Make)
+		return EqualLabel(a.Component.Model, b.Component.Model) && EqualLabel(a.Component.Make, b.Component.Make) &&
+			a.Component.Assembly == b.Component.Assembly &&
+			slices.ContainsFunc(a.Component.Positions, func(position string) bool {
+				return slices.Contains(b.Component.Positions, position)
+			})
 	}
 	return true
+}
+
+func matchesPowertrain(variants []Powertrain, propulsion, label string) bool {
+	return slices.ContainsFunc(variants, func(variant Powertrain) bool {
+		return (propulsion == "" || variant.Propulsion == propulsion) &&
+			(label == "" || EqualLabel(variant.Label, label))
+	})
+}
+
+func powertrainScopesOverlap(a, b Scope) bool {
+	switch {
+	case len(a.Powertrains) != 0 && len(b.Powertrains) != 0:
+		return slices.ContainsFunc(a.Powertrains, func(variant Powertrain) bool {
+			return matchesPowertrain(b.Powertrains, variant.Propulsion, variant.Label)
+		})
+	case len(a.Powertrains) != 0:
+		return matchesPowertrain(a.Powertrains, normalized(b.Profile[propulsionSelector]), normalized(b.Profile["powertrain"]))
+	case len(b.Powertrains) != 0:
+		return matchesPowertrain(b.Powertrains, normalized(a.Profile[propulsionSelector]), normalized(a.Profile["powertrain"]))
+	default:
+		return true
+	}
 }
