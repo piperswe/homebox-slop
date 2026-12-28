@@ -175,9 +175,13 @@ async function startDebounceAfterPress(page: Page) {
 async function pressOption(page: Page, name: string, allowPending = false) {
   const option = page.getByRole("option", { name, exact: true });
   await expect(option).toBeVisible();
-  if (!allowPending) expect(await option.getAttribute("aria-disabled")).not.toBe("true");
-  const before = await option.boundingBox();
-  expect(before).not.toBeNull();
+  if (!allowPending) {
+    // Local filtering can shrink/flip the popover before the debounce starts.
+    // Use Playwright's native stability and hit-target checks without clicking.
+    // The frozen application clock still prevents the pending request here.
+    await option.click({ trial: true });
+    expect(await option.getAttribute("aria-disabled")).not.toBe("true");
+  }
   await option.evaluate(el => {
     el.addEventListener(
       "pointerdown",
@@ -187,7 +191,21 @@ async function pressOption(page: Page, name: string, allowPending = false) {
       { once: true }
     );
   });
-  await page.mouse.move(before!.x + before!.width / 2, before!.y + before!.height / 2);
+  // A raw pointer gesture must begin at a current hit-tested coordinate,
+  // including the intentionally disabled pending rows (which cannot use trial).
+  let before: Awaited<ReturnType<typeof option.boundingBox>> = null;
+  await expect
+    .poll(async () => {
+      const bounds = await option.boundingBox();
+      if (!bounds) return false;
+      const point = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+      await page.mouse.move(point.x, point.y);
+      const hits = await option.evaluate((el, { x, y }) => el.contains(document.elementFromPoint(x, y)), point);
+      if (hits) before = bounds;
+      return hits;
+    })
+    .toBe(true);
+  expect(before).not.toBeNull();
   await page.mouse.down();
   await expect(option).toHaveAttribute("data-test-pointer-down", `true:${allowPending}`);
   return { option, before: before! };

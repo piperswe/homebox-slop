@@ -3,6 +3,7 @@ package schema
 import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
+	entschema "entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -36,6 +37,16 @@ func (GarageWheelItem) Fields() []ent.Field {
 		field.String("warranty_notes").MaxLen(1000).Default(""),
 		field.Int("revision").Positive().Default(1),
 	}
+}
+
+// Match the checks already present in migration 000012 on both engines.
+// Field validators check Set operations, not the resulting value of atomic
+// Add operations, including concurrent and multi-row updates.
+func (GarageWheelItem) Annotations() []entschema.Annotation {
+	return []entschema.Annotation{entsql.Annotation{Checks: map[string]string{
+		"garage_wheel_items_warranty_months_check": "warranty_months BETWEEN 0 AND 1200",
+		"garage_wheel_items_revision_check":        "revision > 0",
+	}}}
 }
 
 func (GarageWheelItem) Edges() []ent.Edge {
