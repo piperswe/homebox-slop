@@ -338,6 +338,14 @@ test("preserves literal text and renders a long GPX track without an oversized w
     await readFile(fixtureFile("raspberry-pi.jpg")),
     "image/jpeg"
   );
+  const longKml = `<kml><LineString><coordinates>${"-120,45,200 ".repeat(10001)}</coordinates></LineString></kml>`;
+  await fixture.upload(
+    fixture.itemId,
+    "over-limit.kml",
+    "attachment",
+    Buffer.from(longKml),
+    "application/vnd.google-earth.kml+xml"
+  );
   await setSessionCookies(page, fixture.session);
   await page.goto(`/item/${fixture.itemId}`);
   let dialog = await openRow(page, "notes.txt", "View text file");
@@ -349,6 +357,12 @@ test("preserves literal text and renders a long GPX track without an oversized w
   await expect(map.locator("polyline")).toBeVisible();
   await expect(map.locator("path")).toHaveAttribute("vector-effect", "non-scaling-stroke");
   await expect(map.locator("path")).toHaveAttribute("stroke-width", "6");
+  await expect(dialog.getByText("This preview shows a subset of the file.")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  dialog = await openRow(page, "over-limit.kml", "View attachment");
+  await dialog.getByRole("button", { name: "Load preview" }).click();
+  await expect(dialog.locator('svg[role="img"] polyline')).toBeVisible();
+  await expect(dialog.getByText("This preview shows a subset of the file.")).toBeVisible();
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
   dialog = await openRow(page, "raspberry-pi.jpg", "View Image");
   await dialog.getByRole("button", { name: "Load preview" }).click();

@@ -198,40 +198,40 @@ function contacts(text: string): PreviewSection[] {
 
 function mapTrack(format: "gpx" | "kml", root: XMLNode): DecodedPreview {
   const paths: PreviewPath[] = [];
-  const add = (coords: [number, number][]) => {
-    const points = coords
-      .slice(0, 10_000)
-      .filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y) && Math.abs(x) <= 180 && Math.abs(y) <= 90);
+  let partial = false;
+  const maxPoints = 10_000;
+  function add(coords: Iterable<[number, number]>) {
+    const points: [number, number][] = [];
+    for (const [lon, lat] of coords) {
+      if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lon) > 180 || Math.abs(lat) > 90) continue;
+      if (paths.length >= MAX_PAGES || points.length >= maxPoints) {
+        partial = true;
+        break;
+      }
+      points.push([lon, lat]);
+    }
     if (points.length) paths.push({ points });
-  };
-  if (format === "gpx") {
-    for (const segment of descendants(root, "trkseg")) {
-      if (paths.length === MAX_PAGES) break;
-      add(elements(segment, "trkpt").map(point => [Number(point.attrs.lon), Number(point.attrs.lat)]));
-    }
-    for (const route of descendants(root, "rte")) {
-      if (paths.length === MAX_PAGES) break;
-      add(elements(route, "rtept").map(point => [Number(point.attrs.lon), Number(point.attrs.lat)]));
-    }
-    const waypoints = [...descendants(root, "wpt")].slice(0, MAX_ROWS);
-    for (const waypoint of waypoints.slice(0, MAX_PAGES - paths.length))
-      add([[Number(waypoint.attrs.lon), Number(waypoint.attrs.lat)]]);
-  } else {
-    for (const list of descendants(root, "coordinates")) {
-      if (paths.length === MAX_PAGES) break;
-      add(
-        nodeText(list)
-          .trim()
-          .split(/\s+/)
-          .slice(0, 10_000)
-          .map(tuple => {
-            const [lon, lat] = tuple.split(",").map(Number);
-            return [lon ?? NaN, lat ?? NaN];
-          })
-      );
+  }
+  const position = (point: XMLNode): [number, number] => [Number(point.attrs.lon), Number(point.attrs.lat)];
+  function* gpxPoints(parent: XMLNode, tag: string) {
+    for (const point of parent.children) {
+      if (typeof point !== "string" && point.name === tag) yield position(point);
     }
   }
-  return { format, paths, partial: paths.length === MAX_PAGES };
+  function* kmlPoints(list: XMLNode): Generator<[number, number]> {
+    for (const match of nodeText(list).matchAll(/\S+/g)) {
+      const [lon, lat] = match[0].split(",", 2);
+      yield [Number(lon || NaN), Number(lat || NaN)];
+    }
+  }
+  if (format === "gpx") {
+    for (const segment of descendants(root, "trkseg")) add(gpxPoints(segment, "trkpt"));
+    for (const route of descendants(root, "rte")) add(gpxPoints(route, "rtept"));
+    for (const waypoint of descendants(root, "wpt")) add([position(waypoint)]);
+  } else {
+    for (const list of descendants(root, "coordinates")) add(kmlPoints(list));
+  }
+  return { format, paths, partial };
 }
 
 function xmlPlist(node: XMLNode): unknown {

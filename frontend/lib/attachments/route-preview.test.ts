@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { structured } from "../../decoders/parsers/structured";
+
+const bytes = (markup: string) => new TextEncoder().encode(markup);
+
+function trackPoints(size: number) {
+  return '<trkpt lat="45" lon="-120"/>'.repeat(size);
+}
+
+describe("route preview limits", () => {
+  it.each([10000, 10001])("marks a GPX track of %i points only when points are omitted", size => {
+    const result = structured("gpx", bytes(`<gpx><trk><trkseg>${trackPoints(size)}</trkseg></trk></gpx>`));
+    expect(result.paths?.[0]?.points).toHaveLength(10000);
+    expect(result.partial).toBe(size > 10000);
+  });
+
+  it.each([10000, 10001])("marks a KML line of %i points only when points are omitted", size => {
+    const result = structured(
+      "kml",
+      bytes(`<kml><LineString><coordinates>${"-120,45,200 ".repeat(size)}</coordinates></LineString></kml>`)
+    );
+    expect(result.paths?.[0]?.points).toHaveLength(10000);
+    expect(result.partial).toBe(size > 10000);
+  });
+
+  it("keeps partial status from a long GPX route when a later waypoint fits", () => {
+    const points = '<rtept lat="45" lon="-120"/>'.repeat(10001);
+    const result = structured("gpx", bytes(`<gpx><rte>${points}</rte><wpt lat="45" lon="-120"/></gpx>`));
+    expect(result.paths?.map(path => path.points.length)).toEqual([10000, 1]);
+    expect(result.partial).toBe(true);
+  });
+
+  it.each([99, 100])("handles %i GPX paths plus a waypoint at the page boundary", count => {
+    const segment = `<trkseg>${trackPoints(2)}</trkseg>`;
+    const result = structured("gpx", bytes(`<gpx><trk>${segment.repeat(count)}</trk><wpt lat="45" lon="-120"/></gpx>`));
+    expect(result.paths).toHaveLength(100);
+    expect(result.partial).toBe(count === 100);
+  });
+
+  it.each([100, 101])("handles %i KML paths at the page boundary", count => {
+    const line = "<LineString><coordinates>-120,45 -121,46</coordinates></LineString>";
+    const result = structured("kml", bytes(`<kml><MultiGeometry>${line.repeat(count)}</MultiGeometry></kml>`));
+    expect(result.paths).toHaveLength(100);
+    expect(result.partial).toBe(count === 101);
+  });
+});
