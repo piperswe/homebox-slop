@@ -20,7 +20,7 @@ func TestMCPToolRateLimiterEvictsIdleBuckets(t *testing.T) {
 	}
 	_, allowed := limiter.allow("new fixture", now.Add(24*time.Hour))
 	require.True(t, allowed)
-	require.Equal(t, 1, len(limiter.buckets))
+	require.Len(t, limiter.buckets, 1)
 }
 
 func TestMCPToolRateLimiterPreservesPartlyRefilledBucket(t *testing.T) {
@@ -33,7 +33,7 @@ func TestMCPToolRateLimiterPreservesPartlyRefilledBucket(t *testing.T) {
 	after := now.Add(10 * time.Minute)
 	_, allowed := limiter.allow("sweep fixture", after)
 	require.True(t, allowed)
-	require.Equal(t, 2, len(limiter.buckets))
+	require.Len(t, limiter.buckets, 2)
 	for range 10 {
 		_, allowed := limiter.allow("slow fixture", after)
 		require.True(t, allowed)
@@ -65,7 +65,7 @@ func TestMCPToolRateLimiterCapacityDoesNotResetActiveBuckets(t *testing.T) {
 	}
 	group.Wait()
 	require.Zero(t, extraAllowed.Load())
-	require.Equal(t, maxMCPToolBuckets, len(limiter.buckets))
+	require.Len(t, limiter.buckets, maxMCPToolBuckets)
 	_, allowed = limiter.allow("fixture:0", now)
 	require.True(t, allowed)
 	retry, allowed = limiter.allow("fixture:0", now)
@@ -74,7 +74,7 @@ func TestMCPToolRateLimiterCapacityDoesNotResetActiveBuckets(t *testing.T) {
 
 	_, allowed = limiter.allow("extra fixture", now.Add(24*time.Hour))
 	require.True(t, allowed)
-	require.Equal(t, 1, len(limiter.buckets))
+	require.Len(t, limiter.buckets, 1)
 }
 
 func TestMCPToolRateLimiterConcurrentQuota(t *testing.T) {
@@ -93,7 +93,7 @@ func TestMCPToolRateLimiterConcurrentQuota(t *testing.T) {
 	}
 	group.Wait()
 	require.Equal(t, int32(30), allowed.Load())
-	require.Equal(t, 1, len(limiter.buckets))
+	require.Len(t, limiter.buckets, 1)
 	// A large synthetic identity is still consistently throttled.
 	longKey := strings.Repeat("x", 100000)
 	for range 30 {
