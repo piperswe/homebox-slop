@@ -120,6 +120,60 @@ func (_u *GarageDeadlineUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if value, ok := _u.mutation.QuietThroughStage(); ok {
 		_spec.SetField(garagedeadline.FieldQuietThroughStage, field.TypeString, value)
 	}
+	if _u.mutation.EntityCleared() || len(_u.mutation.EntityIDs()) > 0 {
+		return _node, &ValidationError{Name: "entity", err: errors.New("immutable GarageDeadline.entity edge cannot be updated")}
+	}
+	if _u.mutation.AppointmentCleared() || len(_u.mutation.AppointmentIDs()) > 0 {
+		return _node, &ValidationError{Name: "appointment", err: errors.New("immutable GarageDeadline.appointment edge cannot be updated")}
+	}
+	if _u.mutation.IssueFollowupCleared() || len(_u.mutation.IssueFollowupIDs()) > 0 {
+		return _node, &ValidationError{Name: "issue_followup", err: errors.New("immutable GarageDeadline.issue_followup edge cannot be updated")}
+	}
+	if _u.mutation.ScheduleRevisionCleared() || len(_u.mutation.ScheduleRevisionIDs()) > 0 {
+		return _node, &ValidationError{Name: "schedule_revision", err: errors.New("immutable GarageDeadline.schedule_revision edge cannot be updated")}
+	}
+	if _u.mutation.RenewalTermCleared() || len(_u.mutation.RenewalTermIDs()) > 0 {
+		return _node, &ValidationError{Name: "renewal_term", err: errors.New("immutable GarageDeadline.renewal_term edge cannot be updated")}
+	}
+	if _u.mutation.CoverageTermCleared() || len(_u.mutation.CoverageTermIDs()) > 0 {
+		return _node, &ValidationError{Name: "coverage_term", err: errors.New("immutable GarageDeadline.coverage_term edge cannot be updated")}
+	}
+	if _u.mutation.BaselineLineCleared() || len(_u.mutation.BaselineLineIDs()) > 0 {
+		return _node, &ValidationError{Name: "baseline_line", err: errors.New("immutable GarageDeadline.baseline_line edge cannot be updated")}
+	}
+	if _u.mutation.ContextCleared() || len(_u.mutation.ContextIDs()) > 0 {
+		return _node, &ValidationError{Name: "context", err: errors.New("immutable GarageDeadline.context edge cannot be updated")}
+	}
+	if _u.mutation.ConditionReportCleared() || len(_u.mutation.ConditionReportIDs()) > 0 {
+		return _node, &ValidationError{Name: "condition_report", err: errors.New("immutable GarageDeadline.condition_report edge cannot be updated")}
+	}
+	if _u.mutation.WheelMeasurementCleared() || len(_u.mutation.WheelMeasurementIDs()) > 0 {
+		return _node, &ValidationError{Name: "wheel_measurement", err: errors.New("immutable GarageDeadline.wheel_measurement edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageDeadline.created_at field cannot be updated")}
+	}
+	if _, set := _u.mutation.StartingBaseline(); set {
+		return _node, &ValidationError{Name: "starting_baseline", err: errors.New("immutable GarageDeadline.starting_baseline field cannot be updated")}
+	}
+	if _, set := _u.mutation.Slot(); set {
+		return _node, &ValidationError{Name: "slot", err: errors.New("immutable GarageDeadline.slot field cannot be updated")}
+	}
+	if _, added := _u.mutation.AddedSlot(); added {
+		return _node, &ValidationError{Name: "slot", err: errors.New("immutable GarageDeadline.slot field cannot be updated")}
+	}
+	if _, set := _u.mutation.Phase(); set {
+		return _node, &ValidationError{Name: "phase", err: errors.New("immutable GarageDeadline.phase field cannot be updated")}
+	}
+	if _, set := _u.mutation.Session(); set {
+		return _node, &ValidationError{Name: "session", err: errors.New("immutable GarageDeadline.session field cannot be updated")}
+	}
+	if _, added := _u.mutation.AddedSession(); added {
+		return _node, &ValidationError{Name: "session", err: errors.New("immutable GarageDeadline.session field cannot be updated")}
+	}
+	if _, set := _u.mutation.OccurrenceKey(); set {
+		return _node, &ValidationError{Name: "occurrence_key", err: errors.New("immutable GarageDeadline.occurrence_key field cannot be updated")}
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{garagedeadline.Label}
@@ -261,6 +315,60 @@ func (_u *GarageDeadlineUpdateOne) sqlSave(ctx context.Context) (_node *GarageDe
 	}
 	if value, ok := _u.mutation.QuietThroughStage(); ok {
 		_spec.SetField(garagedeadline.FieldQuietThroughStage, field.TypeString, value)
+	}
+	if _u.mutation.EntityCleared() || len(_u.mutation.EntityIDs()) > 0 {
+		return _node, &ValidationError{Name: "entity", err: errors.New("immutable GarageDeadline.entity edge cannot be updated")}
+	}
+	if _u.mutation.AppointmentCleared() || len(_u.mutation.AppointmentIDs()) > 0 {
+		return _node, &ValidationError{Name: "appointment", err: errors.New("immutable GarageDeadline.appointment edge cannot be updated")}
+	}
+	if _u.mutation.IssueFollowupCleared() || len(_u.mutation.IssueFollowupIDs()) > 0 {
+		return _node, &ValidationError{Name: "issue_followup", err: errors.New("immutable GarageDeadline.issue_followup edge cannot be updated")}
+	}
+	if _u.mutation.ScheduleRevisionCleared() || len(_u.mutation.ScheduleRevisionIDs()) > 0 {
+		return _node, &ValidationError{Name: "schedule_revision", err: errors.New("immutable GarageDeadline.schedule_revision edge cannot be updated")}
+	}
+	if _u.mutation.RenewalTermCleared() || len(_u.mutation.RenewalTermIDs()) > 0 {
+		return _node, &ValidationError{Name: "renewal_term", err: errors.New("immutable GarageDeadline.renewal_term edge cannot be updated")}
+	}
+	if _u.mutation.CoverageTermCleared() || len(_u.mutation.CoverageTermIDs()) > 0 {
+		return _node, &ValidationError{Name: "coverage_term", err: errors.New("immutable GarageDeadline.coverage_term edge cannot be updated")}
+	}
+	if _u.mutation.BaselineLineCleared() || len(_u.mutation.BaselineLineIDs()) > 0 {
+		return _node, &ValidationError{Name: "baseline_line", err: errors.New("immutable GarageDeadline.baseline_line edge cannot be updated")}
+	}
+	if _u.mutation.ContextCleared() || len(_u.mutation.ContextIDs()) > 0 {
+		return _node, &ValidationError{Name: "context", err: errors.New("immutable GarageDeadline.context edge cannot be updated")}
+	}
+	if _u.mutation.ConditionReportCleared() || len(_u.mutation.ConditionReportIDs()) > 0 {
+		return _node, &ValidationError{Name: "condition_report", err: errors.New("immutable GarageDeadline.condition_report edge cannot be updated")}
+	}
+	if _u.mutation.WheelMeasurementCleared() || len(_u.mutation.WheelMeasurementIDs()) > 0 {
+		return _node, &ValidationError{Name: "wheel_measurement", err: errors.New("immutable GarageDeadline.wheel_measurement edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageDeadline.created_at field cannot be updated")}
+	}
+	if _, set := _u.mutation.StartingBaseline(); set {
+		return _node, &ValidationError{Name: "starting_baseline", err: errors.New("immutable GarageDeadline.starting_baseline field cannot be updated")}
+	}
+	if _, set := _u.mutation.Slot(); set {
+		return _node, &ValidationError{Name: "slot", err: errors.New("immutable GarageDeadline.slot field cannot be updated")}
+	}
+	if _, added := _u.mutation.AddedSlot(); added {
+		return _node, &ValidationError{Name: "slot", err: errors.New("immutable GarageDeadline.slot field cannot be updated")}
+	}
+	if _, set := _u.mutation.Phase(); set {
+		return _node, &ValidationError{Name: "phase", err: errors.New("immutable GarageDeadline.phase field cannot be updated")}
+	}
+	if _, set := _u.mutation.Session(); set {
+		return _node, &ValidationError{Name: "session", err: errors.New("immutable GarageDeadline.session field cannot be updated")}
+	}
+	if _, added := _u.mutation.AddedSession(); added {
+		return _node, &ValidationError{Name: "session", err: errors.New("immutable GarageDeadline.session field cannot be updated")}
+	}
+	if _, set := _u.mutation.OccurrenceKey(); set {
+		return _node, &ValidationError{Name: "occurrence_key", err: errors.New("immutable GarageDeadline.occurrence_key field cannot be updated")}
 	}
 	_node = &GarageDeadline{config: _u.config}
 	_spec.Assign = _node.assignValues

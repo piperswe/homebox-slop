@@ -1,7 +1,6 @@
 package repo
 
 import (
-	"context"
 	"database/sql"
 	"path/filepath"
 	"testing"
@@ -24,10 +23,12 @@ import (
 // the gap between the lookup and the claim, the UPDATE must still refuse to
 // burn it.
 func TestPasswordResetTokens_AtomicClaim_RejectsExpired(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
+	user := useTestUser(t, userFactory())
+	tokenHash := uuid.New()
 
 	// Create a token that's already expired by the time we try to claim it.
-	tok, err := tRepos.PasswordResetTokens.Create(ctx, tUser.ID, []byte("hash-1-claim-test"), time.Now().Add(-time.Minute))
+	tok, err := tRepos.PasswordResetTokens.Create(ctx, user.ID, tokenHash[:], time.Now().Add(-time.Minute))
 	require.NoError(t, err)
 
 	err = tRepos.PasswordResetTokens.MarkUsed(ctx, tok.ID, time.Now())
@@ -44,20 +45,22 @@ func TestPasswordResetTokens_AtomicClaim_RejectsExpired(t *testing.T) {
 }
 
 func TestPasswordResetTokens_ConsumeAndChangePassword_RejectsExpired(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
+	user := useTestUser(t, userFactory())
+	tokenHash := uuid.New()
 
-	tok, err := tRepos.PasswordResetTokens.Create(ctx, tUser.ID, []byte("hash-2-consume-test"), time.Now().Add(-time.Minute))
+	tok, err := tRepos.PasswordResetTokens.Create(ctx, user.ID, tokenHash[:], time.Now().Add(-time.Minute))
 	require.NoError(t, err)
 
-	originalHash, err := tRepos.Users.GetOneID(ctx, tUser.ID)
+	originalHash, err := tRepos.Users.GetOneID(ctx, user.ID)
 	require.NoError(t, err)
 
-	err = tRepos.PasswordResetTokens.ConsumeAndChangePassword(ctx, tok.ID, tUser.ID, "new-hash-should-not-stick")
+	err = tRepos.PasswordResetTokens.ConsumeAndChangePassword(ctx, tok.ID, user.ID, "new-hash-should-not-stick")
 	require.ErrorIs(t, err, ErrPasswordResetTokenAlreadyClaimed)
 
 	// The user's password must NOT have changed — the whole tx should have
 	// rolled back when the conditional UPDATE matched zero rows.
-	after, err := tRepos.Users.GetOneID(ctx, tUser.ID)
+	after, err := tRepos.Users.GetOneID(ctx, user.ID)
 	require.NoError(t, err)
 	assert.Equal(t, originalHash.PasswordHash, after.PasswordHash,
 		"password must be unchanged when the token claim is rejected")
@@ -160,7 +163,8 @@ func TestPasswordResetTokens_OffsetExpiry(t *testing.T) {
 func TestPasswordResetTokens_MarkUsedRejectsStaleClaimTime(t *testing.T) {
 	ctx := t.Context()
 	now := time.Now()
-	tok, err := tRepos.PasswordResetTokens.Create(ctx, tUser.ID, []byte(uuid.NewString()), now.Add(-time.Minute))
+	owner := useTestUser(t, userFactory())
+	tok, err := tRepos.PasswordResetTokens.Create(ctx, owner.ID, []byte(uuid.NewString()), now.Add(-time.Minute))
 	require.NoError(t, err)
 	require.ErrorIs(t, tRepos.PasswordResetTokens.MarkUsed(ctx, tok.ID, now.Add(-time.Hour)), ErrPasswordResetTokenAlreadyClaimed)
 	row, err := tClient.PasswordResetTokens.Get(ctx, tok.ID)
@@ -208,11 +212,11 @@ func TestPasswordResetTokens_PostgresExpiryPredicate(t *testing.T) {
 
 func TestPasswordResetTokens_ConsumeRequiresTokenOwner(t *testing.T) {
 	ctx := t.Context()
-	other, err := tRepos.Users.Create(ctx, userFactory())
-	require.NoError(t, err)
+	owner := useTestUser(t, userFactory())
+	other := useTestUser(t, userFactory())
 	before, err := tClient.User.Get(ctx, other.ID)
 	require.NoError(t, err)
-	tok, err := tRepos.PasswordResetTokens.Create(ctx, tUser.ID, []byte(uuid.NewString()), time.Now().Add(time.Hour))
+	tok, err := tRepos.PasswordResetTokens.Create(ctx, owner.ID, []byte(uuid.NewString()), time.Now().Add(time.Hour))
 	require.NoError(t, err)
 	require.ErrorIs(t, tRepos.PasswordResetTokens.ConsumeAndChangePassword(ctx, tok.ID, other.ID, "wrong-owner"), ErrPasswordResetTokenAlreadyClaimed)
 	after, err := tClient.User.Get(ctx, other.ID)

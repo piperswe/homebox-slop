@@ -2,8 +2,8 @@
 package types
 
 import (
+	"encoding/json"
 	"errors"
-	"strings"
 	"time"
 )
 
@@ -25,6 +25,9 @@ func (d Date) Time() time.Time {
 // DateFromTime returns a Date type from a time.Time type by stripping
 // the time and timezone information.
 func DateFromTime(t time.Time) Date {
+	if t.IsZero() {
+		return Date{}
+	}
 	dateOnlyTime := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
 	return Date(dateOnlyTime)
 }
@@ -98,9 +101,11 @@ func (d Date) MarshalJSON() ([]byte, error) {
 }
 
 func (d *Date) UnmarshalJSON(data []byte) (err error) {
-	// unescape the string if necessary `\"` -> `"`
-	str := strings.Trim(string(data), "\"")
-	if str == "" || str == "null" || str == `""` {
+	var str string
+	if err := json.Unmarshal(data, &str); err != nil {
+		return err
+	}
+	if str == "" {
 		*d = Date{}
 		return nil
 	}

@@ -671,6 +671,21 @@ func (_u *GarageCoverageTermUpdate) sqlSave(ctx context.Context) (_node int, err
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.EntityCleared() || len(_u.mutation.EntityIDs()) > 0 {
+		return _node, &ValidationError{Name: "entity", err: errors.New("immutable GarageCoverageTerm.entity edge cannot be updated")}
+	}
+	if _u.mutation.PreviousCleared() || len(_u.mutation.PreviousIDs()) > 0 {
+		return _node, &ValidationError{Name: "previous", err: errors.New("immutable GarageCoverageTerm.previous edge cannot be updated")}
+	}
+	if _u.mutation.NextCleared() || len(_u.mutation.NextIDs()) > 0 {
+		return _node, &ValidationError{Name: "next", err: errors.New("immutable GarageCoverageTerm.next edge cannot be updated")}
+	}
+	if _u.mutation.WheelSourceCleared() || len(_u.mutation.WheelSourceIDs()) > 0 {
+		return _node, &ValidationError{Name: "wheel_source", err: errors.New("immutable GarageCoverageTerm.wheel_source edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageCoverageTerm.created_at field cannot be updated")}
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{garagecoverageterm.Label}
@@ -1360,6 +1375,21 @@ func (_u *GarageCoverageTermUpdateOne) sqlSave(ctx context.Context) (_node *Gara
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.EntityCleared() || len(_u.mutation.EntityIDs()) > 0 {
+		return _node, &ValidationError{Name: "entity", err: errors.New("immutable GarageCoverageTerm.entity edge cannot be updated")}
+	}
+	if _u.mutation.PreviousCleared() || len(_u.mutation.PreviousIDs()) > 0 {
+		return _node, &ValidationError{Name: "previous", err: errors.New("immutable GarageCoverageTerm.previous edge cannot be updated")}
+	}
+	if _u.mutation.NextCleared() || len(_u.mutation.NextIDs()) > 0 {
+		return _node, &ValidationError{Name: "next", err: errors.New("immutable GarageCoverageTerm.next edge cannot be updated")}
+	}
+	if _u.mutation.WheelSourceCleared() || len(_u.mutation.WheelSourceIDs()) > 0 {
+		return _node, &ValidationError{Name: "wheel_source", err: errors.New("immutable GarageCoverageTerm.wheel_source edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageCoverageTerm.created_at field cannot be updated")}
 	}
 	_node = &GarageCoverageTerm{config: _u.config}
 	_spec.Assign = _node.assignValues

@@ -37,6 +37,7 @@ describe("unreadable barcode geometry", () => {
   it("drops a phantom rMQR strip and still accepts valid rMQR barcodes", () => {
     const expected = { x: 782, y: 341, width: 206, height: 207 };
     expect(mapUnreadableResults([strip, qr]).map(box => box.boundingBox)).toEqual([expected]);
+    expect(mapUnreadableResults([strip])).toHaveLength(1);
     const valid = { ...strip, isValid: true };
     expect(mapUnreadableResults([valid])).toEqual([]);
     expect(mapReadResults([valid])[0]).toMatchObject({ format: "RMQRCode", rawValue: "LABEL" });

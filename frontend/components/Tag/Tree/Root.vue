@@ -43,7 +43,7 @@
       </template>
     </div>
 
-    <ul role="tree" :aria-labelledby="treeId" class="space-y-1">
+    <ul role="tree" :aria-label="$t('global.tags')" class="space-y-1">
       <li v-for="item in tags" :key="item.id" role="treeitem">
         <TagTreeNode :item="item" :tree-id="treeId" />
       </li>

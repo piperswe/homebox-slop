@@ -78,6 +78,9 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 	base := a.conf.Web.AppBase
 
 	r.Get(base+"swagger/doc.json", a.swaggerDocHandler)
+	r.Get(base+"swagger", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, base+"swagger/index.html", http.StatusFound)
+	})
 
 	r.Get(base+"swagger/*", httpSwagger.Handler(
 		httpSwagger.URL(base+"swagger/doc.json"),
@@ -96,7 +99,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		v1.WithMaxParseMemory(a.conf.Web.MaxParseMemory),
 		v1.WithRegistration(a.conf.Options.AllowRegistration),
 		v1.WithDemoStatus(a.conf.Demo), // Disable Password Change in Demo Mode
-		v1.WithURL(fmt.Sprintf("%s:%s", a.conf.Web.Host, a.conf.Web.Port)),
+		v1.WithURL(webAddress(a.conf.Web.Host, a.conf.Web.Port)),
 	)
 
 	r.Route(strings.TrimRight(base, "/")+prefix+"/v1", func(r chi.Router) {
@@ -595,7 +598,9 @@ func notFoundHandler(fsys fs.FS, base string) errchain.HandlerFunc {
 		}
 
 		contentType := mime.TypeByExtension(filepath.Ext(requestedPath))
-		w.Header().Set("Content-Type", contentType)
+		if contentType != "" {
+			w.Header().Set("Content-Type", contentType)
+		}
 		_, err = io.Copy(w, f)
 		return err
 	}
@@ -628,7 +633,8 @@ func notFoundHandler(fsys fs.FS, base string) errchain.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		// Redirect root to app base when running under a subpath
 		if base != "/" && (r.URL.Path == "/" || r.URL.Path == strings.TrimSuffix(base, "/")) {
-			http.Redirect(w, r, base, http.StatusFound)
+			target := (&url.URL{Path: base, RawQuery: r.URL.RawQuery, ForceQuery: r.URL.ForceQuery}).String()
+			http.Redirect(w, r, target, http.StatusFound)
 			return nil
 		}
 

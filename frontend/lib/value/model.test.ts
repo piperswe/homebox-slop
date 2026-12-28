@@ -215,4 +215,6 @@ test.each(["=", "+", "-", "@", " =", "\n+", "\t-", "\r\n@", "\t", "\r", "'=", "'
 test("barWidth is a share of the largest group, never negative", () => {
   expect(barWidth(5, 10)).toBe("50%");
   expect(barWidth(-5, 10)).toBe("0%");
+  expect(barWidth(0, 0)).toBe("0%");
+  expect(barWidth(0.25, 0.5)).toBe("50%");
 });

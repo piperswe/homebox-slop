@@ -55,12 +55,17 @@ export async function inTurn<T>(
   claimLifetimeMs?: number
 ): Promise<T> {
   const deadline = Date.now() + timeoutMs;
-  for (;;) {
-    const turn = await exclusively(name, async granted => (granted ? { result: await task() } : null), claimLifetimeMs);
+  while (Date.now() < deadline) {
+    const turn = await exclusively(
+      name,
+      async granted => (granted && Date.now() < deadline ? { result: await task() } : null),
+      claimLifetimeMs
+    );
     if (turn) return turn.result;
-    if (Date.now() >= deadline) throw new Error("timed out waiting for another tab");
-    await new Promise(resolve => setTimeout(resolve, SETTLE_MS));
+    const remaining = deadline - Date.now();
+    if (remaining > 0) await new Promise(resolve => setTimeout(resolve, Math.min(remaining, SETTLE_MS)));
   }
+  throw new Error("timed out waiting for another tab");
 }
 
 /**

@@ -47,7 +47,12 @@
       {{ $t("pages.quick_add.next_item", { name: nextName }) }}
     </p>
 
-    <Button type="submit" size="lg" :disabled="!!problem" :aria-describedby="problem ? 'quick-add-problem' : undefined">
+    <Button
+      type="submit"
+      size="lg"
+      :disabled="locked || !!problem"
+      :aria-describedby="problem ? 'quick-add-problem' : undefined"
+    >
       {{ $t("pages.quick_add.start") }}
     </Button>
   </form>
@@ -73,6 +78,6 @@
   const { location, number, setNumber } = useQuickAddFields(props.quickAdd);
 
   function start() {
-    if (!problem.value) props.quickAdd.setActive(true);
+    if (!locked.value && !problem.value) props.quickAdd.setActive(true);
   }
 </script>

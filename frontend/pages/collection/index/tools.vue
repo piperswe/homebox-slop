@@ -542,7 +542,9 @@
       toast.success(t("tools.toast.restore_started"));
     } catch {
       if (!signal.aborted) toast.error(t("tools.toast.restore_failed"));
+      return;
     }
+    await refreshBackups();
   }
 
   const wipeInventory = async () => {

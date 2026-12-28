@@ -6,6 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
@@ -111,4 +113,27 @@ func TestSwaggerDocBasePath(t *testing.T) {
 			t.Errorf("base %q: basePath = %q, want %q", base, spec.BasePath, want)
 		}
 	}
+}
+
+func TestSwaggerRootAndStatusUnderAppBase(t *testing.T) {
+	a, router, _, _ := newFullPasskeyTestRouter(t, func(cfg *config.Config) { cfg.Web.AppBase = testBase })
+	handler := middleware.StripSlashes(router)
+	base := a.conf.Web.AppBase
+	for _, suffix := range []string{"swagger", "swagger/"} {
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, base+suffix, nil))
+		require.Equal(t, http.StatusFound, rec.Code)
+		require.Equal(t, base+"swagger/index.html", rec.Header().Get("Location"))
+	}
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, base+"swagger/index.html", nil))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, base+"api/v1/status", nil))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var reply struct {
+		Versions []string `json:"versions"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &reply))
+	require.Equal(t, []string{"v1"}, reply.Versions)
 }

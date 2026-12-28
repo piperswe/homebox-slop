@@ -44,6 +44,17 @@ func useItemEntityType(t *testing.T) EntityTypeSummary {
 	return et
 }
 
+func useEmptyTestGroup(t *testing.T) Group {
+	t.Helper()
+	g, err := tRepos.Groups.GroupCreate(t.Context(), t.Name(), uuid.Nil)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, err := tRepos.Groups.GroupDelete(context.Background(), g.ID)
+		require.NoError(t, err)
+	})
+	return g
+}
+
 func useEntities(t *testing.T, count int) []EntityOut {
 	t.Helper()
 
@@ -523,6 +534,7 @@ func TestEntityRepository_EstimatedMarketValue_ZeroVsNilAndDuplicate(t *testing.
 	// Duplicate preserves all three fields
 	dup, err := tRepos.Entities.Duplicate(ctx, tGroup.ID, e.ID, DuplicateOptions{CopyPrefix: "Copy of "})
 	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, tRepos.Entities.Delete(context.Background(), dup.ID)) })
 	require.NotNil(t, dup.EstimatedMarketValue)
 	assert.InDelta(t, 0.0, *dup.EstimatedMarketValue, 0.001)
 	assert.Equal(t, "2026-12-01", dup.EstimatedMarketValueDate.String())
@@ -541,8 +553,7 @@ func TestEntityRepository_EstimatedMarketValue_ZeroVsNilAndDuplicate(t *testing.
 
 func TestEntityRepository_SortByEstimatedMarketValue_NullsLast(t *testing.T) {
 	ctx := context.Background()
-	g, err := tRepos.Groups.GroupCreate(ctx, "sort-market-val", uuid.Nil)
-	require.NoError(t, err)
+	g := useEmptyTestGroup(t)
 
 	mk := func(name string, est *float64) {
 		e, err := tRepos.Entities.Create(ctx, g.ID, EntityCreate{Name: name, Quantity: 1})
@@ -716,11 +727,13 @@ func TestEntityRepository_CreateFromTemplate_UsesSelectedEntityType(t *testing.T
 	cf.EntityTypeID = containerET.ID
 	container, err := tRepos.Entities.Create(context.Background(), tGroup.ID, cf)
 	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, tRepos.Entities.Delete(context.Background(), container.ID)) })
 
 	selectedET, err := tRepos.EntityTypes.Create(context.Background(), tGroup.ID, EntityTypeCreate{
 		Name: fk.Str(10),
 	})
 	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, tRepos.EntityTypes.Delete(context.Background(), tGroup.ID, selectedET.ID)) })
 
 	out, err := tRepos.Entities.CreateFromTemplate(context.Background(), tGroup.ID, EntityCreateFromTemplate{
 		Name:         fk.Str(10),
@@ -730,14 +743,9 @@ func TestEntityRepository_CreateFromTemplate_UsesSelectedEntityType(t *testing.T
 		EntityTypeID: selectedET.ID,
 	})
 	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, tRepos.Entities.Delete(context.Background(), out.ID)) })
 	require.NotNil(t, out.EntityType)
 	assert.Equal(t, selectedET.ID, out.EntityType.ID)
-
-	// Cleanup
-	err = tRepos.Entities.Delete(context.Background(), out.ID)
-	require.NoError(t, err)
-	err = tRepos.Entities.Delete(context.Background(), container.ID)
-	require.NoError(t, err)
 }
 
 func TestEntityRepository_GetAllCustomFields(t *testing.T) {
@@ -867,32 +875,35 @@ func TestEntityRepository_DeleteByGroupWithAttachments(t *testing.T) {
 }
 
 func TestEntityRepository_WipeInventory(t *testing.T) {
-	containerET := useContainerEntityType(t)
-	itemET := useItemEntityType(t)
+	g := useEmptyTestGroup(t)
+	containerET, err := tRepos.EntityTypes.GetDefault(t.Context(), g.ID, true)
+	require.NoError(t, err)
+	itemET, err := tRepos.EntityTypes.GetDefault(t.Context(), g.ID, false)
+	require.NoError(t, err)
 
 	// Create containers
 	c1f := containerFactory()
 	c1f.EntityTypeID = containerET.ID
 	c1f.Name = "Test Container 1"
 	c1f.Description = "Test container for wipe test"
-	container1, err := tRepos.Entities.Create(context.Background(), tGroup.ID, c1f)
+	container1, err := tRepos.Entities.Create(context.Background(), g.ID, c1f)
 	require.NoError(t, err)
 
 	c2f := containerFactory()
 	c2f.EntityTypeID = containerET.ID
 	c2f.Name = "Test Container 2"
 	c2f.Description = "Another test container"
-	container2, err := tRepos.Entities.Create(context.Background(), tGroup.ID, c2f)
+	container2, err := tRepos.Entities.Create(context.Background(), g.ID, c2f)
 	require.NoError(t, err)
 
 	// Create tags
-	tag1, err := tRepos.Tags.Create(context.Background(), tGroup.ID, TagCreate{
+	tag1, err := tRepos.Tags.Create(context.Background(), g.ID, TagCreate{
 		Name:        "Test Tag 1",
 		Description: "Test tag for wipe test",
 	})
 	require.NoError(t, err)
 
-	tag2, err := tRepos.Tags.Create(context.Background(), tGroup.ID, TagCreate{
+	tag2, err := tRepos.Tags.Create(context.Background(), g.ID, TagCreate{
 		Name:        "Test Tag 2",
 		Description: "Another test tag",
 	})
@@ -905,7 +916,7 @@ func TestEntityRepository_WipeInventory(t *testing.T) {
 	i1f.Name = "Test Item 1"
 	i1f.Description = "Test item for wipe test"
 	i1f.TagIDs = []uuid.UUID{tag1.ID}
-	entity1, err := tRepos.Entities.Create(context.Background(), tGroup.ID, i1f)
+	entity1, err := tRepos.Entities.Create(context.Background(), g.ID, i1f)
 	require.NoError(t, err)
 
 	i2f := entityFactory()
@@ -914,11 +925,11 @@ func TestEntityRepository_WipeInventory(t *testing.T) {
 	i2f.Name = "Test Item 2"
 	i2f.Description = "Another test item"
 	i2f.TagIDs = []uuid.UUID{tag2.ID}
-	entity2, err := tRepos.Entities.Create(context.Background(), tGroup.ID, i2f)
+	entity2, err := tRepos.Entities.Create(context.Background(), g.ID, i2f)
 	require.NoError(t, err)
 
 	// Create maintenance entries
-	_, err = tRepos.MaintEntry.Create(context.Background(), tGroup.ID, entity1.ID, MaintenanceEntryCreate{
+	_, err = tRepos.MaintEntry.Create(context.Background(), g.ID, entity1.ID, MaintenanceEntryCreate{
 		CompletedDate: types.DateFromTime(time.Now()),
 		Name:          "Test Maintenance 1",
 		Description:   "Test maintenance entry",
@@ -926,7 +937,7 @@ func TestEntityRepository_WipeInventory(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	_, err = tRepos.MaintEntry.Create(context.Background(), tGroup.ID, entity2.ID, MaintenanceEntryCreate{
+	_, err = tRepos.MaintEntry.Create(context.Background(), g.ID, entity2.ID, MaintenanceEntryCreate{
 		CompletedDate: types.DateFromTime(time.Now()),
 		Name:          "Test Maintenance 2",
 		Description:   "Another test maintenance entry",
@@ -936,55 +947,58 @@ func TestEntityRepository_WipeInventory(t *testing.T) {
 
 	// Test: Wipe inventory with all options enabled
 	t.Run("wipe all including tags, containers, and maintenance", func(t *testing.T) {
-		deleted, err := tRepos.Entities.WipeInventory(context.Background(), tGroup.ID, true, true, true)
+		deleted, err := tRepos.Entities.WipeInventory(context.Background(), g.ID, true, true, true)
 		require.NoError(t, err)
 		assert.Positive(t, deleted, "Should have deleted at least some entities")
 
 		// Verify items are deleted
-		_, err = tRepos.Entities.GetOneByGroup(context.Background(), tGroup.ID, entity1.ID)
+		_, err = tRepos.Entities.GetOneByGroup(context.Background(), g.ID, entity1.ID)
 		require.Error(t, err, "Entity 1 should be deleted")
 
-		_, err = tRepos.Entities.GetOneByGroup(context.Background(), tGroup.ID, entity2.ID)
+		_, err = tRepos.Entities.GetOneByGroup(context.Background(), g.ID, entity2.ID)
 		require.Error(t, err, "Entity 2 should be deleted")
 
 		// Verify containers are deleted
-		_, err = tRepos.Entities.GetOneByGroup(context.Background(), tGroup.ID, container1.ID)
+		_, err = tRepos.Entities.GetOneByGroup(context.Background(), g.ID, container1.ID)
 		require.Error(t, err, "Container 1 should be deleted")
 
-		_, err = tRepos.Entities.GetOneByGroup(context.Background(), tGroup.ID, container2.ID)
+		_, err = tRepos.Entities.GetOneByGroup(context.Background(), g.ID, container2.ID)
 		require.Error(t, err, "Container 2 should be deleted")
 
 		// Verify maintenance entries are deleted
-		maint1List, err := tRepos.MaintEntry.GetMaintenanceByItemID(context.Background(), tGroup.ID, entity1.ID, MaintenanceFilters{})
+		maint1List, err := tRepos.MaintEntry.GetMaintenanceByItemID(context.Background(), g.ID, entity1.ID, MaintenanceFilters{})
 		require.NoError(t, err)
 		assert.Empty(t, maint1List, "Maintenance entry 1 should be deleted")
 
-		maint2List, err := tRepos.MaintEntry.GetMaintenanceByItemID(context.Background(), tGroup.ID, entity2.ID, MaintenanceFilters{})
+		maint2List, err := tRepos.MaintEntry.GetMaintenanceByItemID(context.Background(), g.ID, entity2.ID, MaintenanceFilters{})
 		require.NoError(t, err)
 		assert.Empty(t, maint2List, "Maintenance entry 2 should be deleted")
 
 		// Verify tags are deleted
-		_, err = tRepos.Tags.GetOneByGroup(context.Background(), tGroup.ID, tag1.ID)
+		_, err = tRepos.Tags.GetOneByGroup(context.Background(), g.ID, tag1.ID)
 		require.Error(t, err, "Tag 1 should be deleted")
 
-		_, err = tRepos.Tags.GetOneByGroup(context.Background(), tGroup.ID, tag2.ID)
+		_, err = tRepos.Tags.GetOneByGroup(context.Background(), g.ID, tag2.ID)
 		require.Error(t, err, "Tag 2 should be deleted")
 	})
 }
 
 func TestEntityRepository_WipeInventory_OnlyItems(t *testing.T) {
-	containerET := useContainerEntityType(t)
-	itemET := useItemEntityType(t)
+	g := useEmptyTestGroup(t)
+	containerET, err := tRepos.EntityTypes.GetDefault(t.Context(), g.ID, true)
+	require.NoError(t, err)
+	itemET, err := tRepos.EntityTypes.GetDefault(t.Context(), g.ID, false)
+	require.NoError(t, err)
 
 	// Create test data
 	cf := containerFactory()
 	cf.EntityTypeID = containerET.ID
 	cf.Name = "Test Container"
 	cf.Description = "Test container for wipe test"
-	container, err := tRepos.Entities.Create(context.Background(), tGroup.ID, cf)
+	container, err := tRepos.Entities.Create(context.Background(), g.ID, cf)
 	require.NoError(t, err)
 
-	tagObj, err := tRepos.Tags.Create(context.Background(), tGroup.ID, TagCreate{
+	tagObj, err := tRepos.Tags.Create(context.Background(), g.ID, TagCreate{
 		Name:        "Test Tag",
 		Description: "Test tag for wipe test",
 	})
@@ -996,10 +1010,10 @@ func TestEntityRepository_WipeInventory_OnlyItems(t *testing.T) {
 	ef.Name = "Test Item"
 	ef.Description = "Test item for wipe test"
 	ef.TagIDs = []uuid.UUID{tagObj.ID}
-	e, err := tRepos.Entities.Create(context.Background(), tGroup.ID, ef)
+	e, err := tRepos.Entities.Create(context.Background(), g.ID, ef)
 	require.NoError(t, err)
 
-	_, err = tRepos.MaintEntry.Create(context.Background(), tGroup.ID, e.ID, MaintenanceEntryCreate{
+	_, err = tRepos.MaintEntry.Create(context.Background(), g.ID, e.ID, MaintenanceEntryCreate{
 		CompletedDate: types.DateFromTime(time.Now()),
 		Name:          "Test Maintenance",
 		Description:   "Test maintenance entry",
@@ -1008,29 +1022,26 @@ func TestEntityRepository_WipeInventory_OnlyItems(t *testing.T) {
 	require.NoError(t, err)
 
 	// Test: Wipe inventory with only items (no tags, containers, or maintenance)
-	deleted, err := tRepos.Entities.WipeInventory(context.Background(), tGroup.ID, false, false, false)
+	deleted, err := tRepos.Entities.WipeInventory(context.Background(), g.ID, false, false, false)
 	require.NoError(t, err)
 	assert.Positive(t, deleted, "Should have deleted at least the entity")
 
 	// Verify item entity is deleted
-	_, err = tRepos.Entities.GetOneByGroup(context.Background(), tGroup.ID, e.ID)
+	_, err = tRepos.Entities.GetOneByGroup(context.Background(), g.ID, e.ID)
 	require.Error(t, err, "Entity should be deleted")
 
 	// Verify maintenance entry is deleted due to cascade
-	maintList, err := tRepos.MaintEntry.GetMaintenanceByItemID(context.Background(), tGroup.ID, e.ID, MaintenanceFilters{})
+	maintList, err := tRepos.MaintEntry.GetMaintenanceByItemID(context.Background(), g.ID, e.ID, MaintenanceFilters{})
 	require.NoError(t, err)
 	assert.Empty(t, maintList, "Maintenance entry should be cascade deleted with entity")
 
 	// Verify tag still exists
-	_, err = tRepos.Tags.GetOneByGroup(context.Background(), tGroup.ID, tagObj.ID)
+	_, err = tRepos.Tags.GetOneByGroup(context.Background(), g.ID, tagObj.ID)
 	require.NoError(t, err, "Tag should still exist")
 
 	// Verify container still exists
-	_, err = tRepos.Entities.GetOneByGroup(context.Background(), tGroup.ID, container.ID)
+	_, err = tRepos.Entities.GetOneByGroup(context.Background(), g.ID, container.ID)
 	require.NoError(t, err, "Container should still exist")
-
-	// Cleanup
-	_ = tRepos.Tags.DeleteByGroup(context.Background(), tGroup.ID, tagObj.ID)
 }
 
 // mustCreateEntity is a helper for the hierarchy tests below: creates an

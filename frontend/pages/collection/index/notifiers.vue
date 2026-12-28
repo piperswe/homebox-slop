@@ -133,7 +133,7 @@
     <Dialog :dialog-id="DialogID.CreateNotifier">
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{{ $t("profile.notifier_modal", { type: notifier != null }) }}</DialogTitle>
+          <DialogTitle>{{ $t("profile.notifier_modal", { type: Boolean(targetID) }) }}</DialogTitle>
         </DialogHeader>
 
         <form @submit.prevent="createNotifier">

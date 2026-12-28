@@ -180,7 +180,10 @@ describe("printBatch", () => {
     const broken = async () => {
       throw new Error("render failed");
     };
-    await expect(run(session, link, { labels: [image, broken] })).rejects.toThrow("render failed");
+    await expect(run(session, link, { labels: [image, broken] })).rejects.toMatchObject({
+      message: "render failed",
+      printed: 1,
+    });
     expect(session.finish).toHaveBeenCalledTimes(1);
     expect(link.close).toHaveBeenCalledTimes(1);
   });

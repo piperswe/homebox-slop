@@ -492,6 +492,15 @@ func (_u *GarageWheelItemUpdate) sqlSave(ctx context.Context) (_node int, err er
 	if value, ok := _u.mutation.AddedRevision(); ok {
 		_spec.AddField(garagewheelitem.FieldRevision, field.TypeInt, value)
 	}
+	if _u.mutation.ItemCleared() || len(_u.mutation.ItemIDs()) > 0 {
+		return _node, &ValidationError{Name: "item", err: errors.New("immutable GarageWheelItem.item edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageWheelItem.created_at field cannot be updated")}
+	}
+	if _, set := _u.mutation.Kind(); set {
+		return _node, &ValidationError{Name: "kind", err: errors.New("immutable GarageWheelItem.kind field cannot be updated")}
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{garagewheelitem.Label}
@@ -1005,6 +1014,15 @@ func (_u *GarageWheelItemUpdateOne) sqlSave(ctx context.Context) (_node *GarageW
 	}
 	if value, ok := _u.mutation.AddedRevision(); ok {
 		_spec.AddField(garagewheelitem.FieldRevision, field.TypeInt, value)
+	}
+	if _u.mutation.ItemCleared() || len(_u.mutation.ItemIDs()) > 0 {
+		return _node, &ValidationError{Name: "item", err: errors.New("immutable GarageWheelItem.item edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageWheelItem.created_at field cannot be updated")}
+	}
+	if _, set := _u.mutation.Kind(); set {
+		return _node, &ValidationError{Name: "kind", err: errors.New("immutable GarageWheelItem.kind field cannot be updated")}
 	}
 	_node = &GarageWheelItem{config: _u.config}
 	_spec.Assign = _node.assignValues

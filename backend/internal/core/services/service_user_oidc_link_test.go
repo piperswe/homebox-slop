@@ -64,9 +64,10 @@ func TestLoginOIDC_AutoLinkVerifiedEmailLinksUnlinkedAccount(t *testing.T) {
 	ctx := context.Background()
 	usr := newTestUserWithPassword(t, "autolink-ok-pw")
 
+	subject := "autolink-sub-" + fk.Str(12)
 	out, err := tSvc.User.LoginOIDC(ctx, OIDCIdentity{
 		Issuer:        testOIDCIssuer,
-		Subject:       "autolink-sub",
+		Subject:       subject,
 		Email:         usr.Email,
 		EmailVerified: true,
 	}, true)
@@ -76,10 +77,10 @@ func TestLoginOIDC_AutoLinkVerifiedEmailLinksUnlinkedAccount(t *testing.T) {
 	iss, sub := oidcIdentityOf(t, ctx, usr.Email)
 	require.NotNil(t, sub)
 	assert.Equal(t, testOIDCIssuer, *iss)
-	assert.Equal(t, "autolink-sub", *sub)
+	assert.Equal(t, subject, *sub)
 
 	// The same identity now signs straight in.
-	_, err = tSvc.User.LoginOIDC(ctx, OIDCIdentity{Issuer: testOIDCIssuer, Subject: "autolink-sub", Email: usr.Email}, false)
+	_, err = tSvc.User.LoginOIDC(ctx, OIDCIdentity{Issuer: testOIDCIssuer, Subject: subject, Email: usr.Email}, false)
 	require.NoError(t, err)
 }
 
@@ -88,7 +89,8 @@ func TestLoginOIDC_AutoLinkVerifiedEmailLinksUnlinkedAccount(t *testing.T) {
 func TestLoginOIDC_AutoLinkNeverReplacesIdentity(t *testing.T) {
 	ctx := context.Background()
 	usr := newTestUserWithPassword(t, "autolink-replace-pw")
-	require.NoError(t, tSvc.User.LinkOIDC(ctx, usr.ID, OIDCIdentity{Issuer: testOIDCIssuer, Subject: "owner-sub"}))
+	subject := "owner-sub-" + fk.Str(12)
+	require.NoError(t, tSvc.User.LinkOIDC(ctx, usr.ID, OIDCIdentity{Issuer: testOIDCIssuer, Subject: subject}))
 
 	_, err := tSvc.User.LoginOIDC(ctx, OIDCIdentity{
 		Issuer:        testOIDCIssuer,
@@ -100,7 +102,7 @@ func TestLoginOIDC_AutoLinkNeverReplacesIdentity(t *testing.T) {
 
 	_, sub := oidcIdentityOf(t, ctx, usr.Email)
 	require.NotNil(t, sub)
-	assert.Equal(t, "owner-sub", *sub, "existing identity must be untouched")
+	assert.Equal(t, subject, *sub, "existing identity must be untouched")
 }
 
 func TestLoginOIDC_NewEmailRegistersUser(t *testing.T) {

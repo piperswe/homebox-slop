@@ -99,3 +99,10 @@ func TestActivationListenerReturnsUnixSocket(t *testing.T) {
 
 	assert.Equal(t, "unix", listener.Addr().Network())
 }
+
+func TestWebAddressAcceptsIPv6WithOrWithoutBrackets(t *testing.T) {
+	for _, host := range []string{"::1", "[::1]"} {
+		require.Equal(t, "[::1]:7745", webAddress(host, "7745"))
+	}
+	require.Equal(t, "192.0.2.1:7745", webAddress("192.0.2.1", "7745"))
+}

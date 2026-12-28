@@ -7,6 +7,7 @@ import (
 	"strings"
 	"unicode"
 
+	"golang.org/x/text/cases"
 	"golang.org/x/text/unicode/norm"
 )
 
@@ -46,13 +47,13 @@ func SearchOperation(def OperationDefinition, aliases []string, query string) bo
 		return strings.Map(func(r rune) rune {
 			switch {
 			case unicode.IsLetter(r), unicode.IsDigit(r):
-				return unicode.ToLower(r)
+				return r
 			case unicode.IsMark(r):
 				return -1
 			default:
 				return ' '
 			}
-		}, norm.NFKD.String(text))
+		}, cases.Fold().String(norm.NFKD.String(text)))
 	}
 	words := strings.Fields(normalize(query))
 	if len(words) == 0 {

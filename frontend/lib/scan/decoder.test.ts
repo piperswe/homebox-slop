@@ -364,3 +364,38 @@ describe("zxing-wasm unified reader round-trip", () => {
     });
   });
 });
+
+test("shutdown immediately terminates a worker that has not finished starting", async () => {
+  const first = makeFakeWorker(),
+    second = makeFakeWorker();
+  const factory = vi.fn().mockReturnValueOnce(first.worker).mockReturnValueOnce(second.worker);
+  const pool = createBarcodeDecoderPool(factory);
+  const starting = pool.acquire().ready();
+  const rejected = expect(starting).rejects.toThrow("shut down");
+  pool.shutdown();
+  expect(first.terminated).toHaveBeenCalledTimes(1);
+  await pool.acquire().ready();
+  await rejected;
+  expect(second.terminated).not.toHaveBeenCalled();
+  pool.shutdown();
+});
+
+test("an old frame rejection does not invalidate replacement startup", async () => {
+  const sent = Promise.withResolvers<void>();
+  const workers: ReturnType<typeof makeFakeWorker>[] = [];
+  const factory = vi.fn(() => {
+    const next = makeFakeWorker({ hasOffscreenCanvas: false, onDetect: () => sent.resolve() });
+    workers.push(next);
+    return next.worker;
+  });
+  const pool = createBarcodeDecoderPool(factory, { captureImageData: () => fakeImageData() });
+  const decoding = pool.acquire().decode(video);
+  const rejected = expect(decoding).rejects.toThrow("shut down");
+  await sent.promise;
+  pool.shutdown();
+  await pool.acquire().ready();
+  await rejected;
+  expect(workers[1]!.terminated).not.toHaveBeenCalled();
+  expect(factory).toHaveBeenCalledTimes(2);
+  pool.shutdown();
+});
