@@ -1,10 +1,12 @@
 <script setup lang="ts">
+  import { isExternalURLAttachment } from "~/lib/attachments/media";
   import { Button } from "~/components/ui/button";
   import type { EvidenceLink, ItemAttachment } from "~/lib/api/types/data-contracts";
 
   const props = defineProps<{
     groupId: string;
     itemId: string;
+    recordKey?: string;
     attachments: ItemAttachment[];
     task?: boolean;
     disabled?: boolean;
@@ -13,10 +15,25 @@
   const api = useUserApi();
   const id = ref("");
   const kind = ref("evidence");
+  const eligibleAttachments = computed(() =>
+    props.attachments.filter(attachment => attachment.type !== "thumbnail" && !isExternalURLAttachment(attachment))
+  );
+  watch([() => props.groupId, () => props.itemId, () => props.recordKey], () => {
+    id.value = "";
+    kind.value = "evidence";
+  });
+  watch(eligibleAttachments, attachments => {
+    if (!attachments.some(attachment => attachment.id === id.value)) id.value = "";
+  });
   const exists = computed(() => value.value.some(link => link.attachmentId === id.value && link.kind === kind.value));
 
   function add() {
-    if (!id.value || exists.value || value.value.length >= 25) return;
+    if (
+      !eligibleAttachments.value.some(attachment => attachment.id === id.value) ||
+      exists.value ||
+      value.value.length >= 25
+    )
+      return;
     value.value = [...value.value, { attachmentId: id.value, kind: kind.value }];
     id.value = "";
   }
@@ -47,12 +64,12 @@
         <Button type="button" variant="outline" size="sm" @click="remove(index)">{{ $t("global.remove") }}</Button>
       </li>
     </ul>
-    <div v-if="attachments.length" class="flex flex-wrap items-end gap-2">
+    <div v-if="eligibleAttachments.length" class="flex flex-wrap items-end gap-2">
       <label class="grid flex-1 gap-1 text-sm">
         {{ $t("service_log.attachment") }}
         <select v-model="id" class="h-9 w-full rounded-md border bg-background px-2">
           <option value="">{{ $t("garage.issues.select_attachment") }}</option>
-          <option v-for="attachment in attachments" :key="attachment.id" :value="attachment.id">
+          <option v-for="attachment in eligibleAttachments" :key="attachment.id" :value="attachment.id">
             {{ attachment.title }}
           </option>
         </select>

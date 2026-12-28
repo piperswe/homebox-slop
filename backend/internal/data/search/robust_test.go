@@ -421,3 +421,35 @@ func TestWorkersAIGroundedCacheIdentity(t *testing.T) {
 	cfg.ImageProvider = config.WorkersAIProvider
 	require.NotEqual(t, region, groundedConfigFingerprint(cfg))
 }
+
+func TestExplicitObjectAccessories(t *testing.T) {
+	for _, tc := range []struct {
+		query, kind string
+	}{
+		{"power tool charger", "accessory:charger"},
+		{"power tool case", "accessory:case"},
+		{"power tool with case", "power-tool"},
+	} {
+		if got := buildRobustIntent(tc.query, nil).kind; got != tc.kind {
+			t.Errorf("query %q classified as %q, want %q", tc.query, got, tc.kind)
+		}
+	}
+	for _, tc := range []struct {
+		kind, name, description string
+		positive                bool
+	}{
+		{"tv", "Acme TV", "Includes a streaming media player", true},
+		{"tv", "TV streaming player", "", false},
+		{"tv", "TV Mount with Remote", "", false},
+		{"tv", "TV Stand with Remote", "", false},
+		{"tv", "Acme OLED TV with Remote", "", true},
+		{"storage", "Network Storage Switch", "", false},
+		{"storage", "Network Storage Server with Switch", "", true},
+		{kindPowerSupply, "Power Supply Cord", "", false},
+		{kindPowerSupply, "Power Supply with Cord", "", true},
+	} {
+		if got := kindEvidence(tc.kind, &ent.Entity{Name: tc.name, Description: tc.description}); (got > 0) != tc.positive {
+			t.Errorf("%q evidence for %s = %v, positive want %v", tc.name, tc.kind, got, tc.positive)
+		}
+	}
+}

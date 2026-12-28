@@ -10,12 +10,30 @@
   });
 
   const { openDialog } = useDialog();
+  const { collections, refreshing, load } = useCollections();
+  let navigating = false;
+  watch(
+    [collections, refreshing],
+    async ([available, loading]) => {
+      if (loading || !available.length || navigating) return;
+      navigating = true;
+      try {
+        await navigateTo("/home", { replace: true });
+      } finally {
+        navigating = false;
+      }
+    },
+    { immediate: true }
+  );
+  onMounted(() => {
+    if (!collections.value.length && !refreshing.value) void load();
+  });
 </script>
 
 <template>
   <BaseContainer class="flex justify-center">
     <div class="w-full">
-      <BaseCard>
+      <BaseCard plain-title>
         <template #title>
           <h2 class="text-center text-xl font-semibold tracking-tight">
             {{ $t("collection.no_collections.title") }}

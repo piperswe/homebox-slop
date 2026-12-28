@@ -17,7 +17,13 @@ const STATUS_API_TIMEOUT_MS = 3000;
  */
 async function fetchBackendTelemetryStatus(debug: boolean): Promise<boolean> {
   // With no server to ask, waiting would only delay opening cached data.
-  if (!navigator.onLine || sessionStorage.getItem("hb.offline.unreachable") === "1") {
+  let unreachable = false;
+  try {
+    unreachable = sessionStorage.getItem("hb.offline.unreachable") === "1";
+  } catch {
+    // The browser may block access to session storage.
+  }
+  if (!navigator.onLine || unreachable) {
     return false;
   }
 

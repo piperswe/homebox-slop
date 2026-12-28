@@ -682,7 +682,9 @@ func notFoundHandler(fsys fs.FS, base string) errchain.HandlerFunc {
 			err = tryRead(fsys, "static/public", filePath, w)
 		}
 		if err != nil {
-			if filePath == "/attachment-decoders" || strings.HasPrefix(filePath, "/attachment-decoders/") {
+			cleanPath := path.Clean(filePath)
+			if cleanPath == "/attachment-decoders" || strings.HasPrefix(cleanPath, "/attachment-decoders/") ||
+				strings.HasPrefix(cleanPath, "/_nuxt/") {
 				http.NotFound(w, r)
 				return nil
 			}

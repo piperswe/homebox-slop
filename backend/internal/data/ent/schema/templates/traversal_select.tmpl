@@ -1,0 +1,7 @@
+{{ define "dialect/sql/query/selector/traversal_unique" -}}
+	{{- if eq $.Name "Export" "FederatedCredential" "EntityTemplate" }}
+		if {{ $.Scope.Receiver }}.ctx.Unique == nil && {{ $.Scope.Receiver }}.path != nil {
+			selector.Distinct()
+		}
+	{{- end }}
+{{- end }}

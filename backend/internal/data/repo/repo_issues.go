@@ -141,6 +141,11 @@ func (r *GarageRepository) SaveIssue(ctx context.Context, tx *ent.Tx, gid, itemI
 	if err := checkInspectionProposal(ctx, tx.Client(), itemID, &in); err != nil {
 		return uuid.Nil, err
 	}
+	if in.FirstDate != "" {
+		if err := garage.IssueDate(in.FirstDate, day); err != nil {
+			return uuid.Nil, err
+		}
+	}
 	row, err := tx.GarageIssue.Create().SetEntityID(itemID).SetTitle(in.Title).SetSymptoms(in.Symptoms).
 		SetSeverity(in.Severity).SetFirstDate(in.FirstDate).SetNillableInspectionID(in.InspectionID).
 		SetNillableInspectionCheck(in.InspectionCheck).SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
@@ -273,16 +278,16 @@ func (r *GarageRepository) RecordIssueObservation(ctx context.Context, tx *ent.T
 }
 
 func issueObservationCodes(input []string) ([]string, error) {
-	if len(input) > 30 {
-		return nil, fmt.Errorf("%w: supply at most 30 diagnostic codes", garage.ErrIssueInput)
-	}
-	codes := make([]string, 0, len(input))
+	codes := make([]string, 0, min(len(input), 30))
 	for _, code := range input {
+		code = strings.TrimSpace(code)
 		if err := garage.IssueText("diagnostic code", code, 50, true); err != nil {
 			return nil, err
 		}
-		code = strings.TrimSpace(code)
 		if !slices.Contains(codes, code) {
+			if len(codes) == 30 {
+				return nil, fmt.Errorf("%w: supply at most 30 diagnostic codes", garage.ErrIssueInput)
+			}
 			codes = append(codes, code)
 		}
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -35,17 +36,25 @@ type IssueInspectionInput struct {
 	Evidence          []EvidenceLink            `json:"evidence"`
 }
 
+func (in IssueChecklistInput) Normalized() IssueChecklistInput {
+	in.Name = strings.TrimSpace(in.Name)
+	in.Checks = slices.Clone(in.Checks)
+	for i := range in.Checks {
+		check := &in.Checks[i]
+		check.Name = strings.TrimSpace(check.Name)
+		check.Unit = strings.TrimSpace(check.Unit)
+		check.Method = strings.TrimSpace(check.Method)
+	}
+	return in
+}
+
 func (r *GarageRepository) SaveIssueChecklist(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, in IssueChecklistInput, now time.Time) (uuid.UUID, error) {
 	if err := checkIssueWritable(ctx, tx.Client(), gid, itemID); err != nil {
 		return uuid.Nil, err
 	}
+	in = in.Normalized()
 	if err := errors.Join(garage.IssueText("checklist name", in.Name, 200, true), garage.ValidateInspectionChecks(in.Checks)); err != nil {
 		return uuid.Nil, err
-	}
-	in.Name = strings.TrimSpace(in.Name)
-	for i, check := range in.Checks {
-		in.Checks[i] = garage.InspectionCheck{Name: strings.TrimSpace(check.Name),
-			Unit: strings.TrimSpace(check.Unit), Method: strings.TrimSpace(check.Method)}
 	}
 	if id == uuid.Nil {
 		if err := checkServiceRevision(0, in.ExpectedRevision); err != nil {

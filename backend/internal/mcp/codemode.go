@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"runtime/debug"
 	"sort"
 	"strconv"
@@ -217,19 +218,16 @@ func encodeJSONBounded(w *limitedWriter, v any, depth int) error {
 		if len(x)+2 > w.max-w.buf.Len() {
 			return errJSONLimitExceeded
 		}
-		b, err := json.Marshal(x)
-		if err != nil {
-			return err
+		return writeMarshaledJSON(w, x)
+	case float32:
+		return encodeJSONBounded(w, float64(x), depth)
+	case float64:
+		if math.IsNaN(x) || math.IsInf(x, 0) {
+			return w.writeString("null")
 		}
-		_, err = w.Write(b)
-		return err
-	case int, int64, int32, uint, uint64, uint32, float64, float32:
-		b, err := json.Marshal(x)
-		if err != nil {
-			return err
-		}
-		_, err = w.Write(b)
-		return err
+		return writeMarshaledJSON(w, x)
+	case int, int64, int32, uint, uint64, uint32:
+		return writeMarshaledJSON(w, x)
 	case []any:
 		if err := w.writeByte('['); err != nil {
 			return err
@@ -276,13 +274,17 @@ func encodeJSONBounded(w *limitedWriter, v any, depth int) error {
 		}
 		return w.writeByte('}')
 	default:
-		b, err := json.Marshal(x)
-		if err != nil {
-			return err
-		}
-		_, err = w.Write(b)
+		return writeMarshaledJSON(w, x)
+	}
+}
+
+func writeMarshaledJSON(w *limitedWriter, v any) error {
+	data, err := json.Marshal(v)
+	if err != nil {
 		return err
 	}
+	_, err = w.Write(data)
+	return err
 }
 
 type codemodeLimits struct {
@@ -782,13 +784,15 @@ func formatCodemodeError(ctx context.Context, limits codemodeLimits, runErr erro
 // called while the interrupt watcher is still active so getters cannot loop
 // past the timeout.
 func exportCodemodeResult(ctx context.Context, val goja.Value, limits codemodeLimits) (result any, err error) {
-	if val == nil || goja.IsUndefined(val) || goja.IsNull(val) {
-		return nil, nil
+	if ctx.Err() != nil {
+		return nil, formatCodemodeError(ctx, limits, ctx.Err())
 	}
 	var b []byte
+	var panicked bool
 	func() {
 		defer func() {
 			if rec := recover(); rec != nil {
+				panicked = true
 				if e, ok := rec.(error); ok {
 					err = formatCodemodeError(ctx, limits, e)
 				} else {
@@ -803,6 +807,9 @@ func exportCodemodeResult(ctx context.Context, val goja.Value, limits codemodeLi
 	}
 	if errors.Is(ctx.Err(), context.Canceled) {
 		return nil, errors.New("codemode execution canceled")
+	}
+	if panicked {
+		return nil, err
 	}
 	if errors.Is(err, errJSONLimitExceeded) {
 		return nil, fmt.Errorf("script return value exceeds maximum size (%d bytes)", limits.maxResultBytes)
@@ -853,16 +860,8 @@ func runCodemode(ctx context.Context, reg codemodeRegistry, limits codemodeLimit
 			}
 			panic(vm.NewGoError(fmt.Errorf("tool %q is not available", name)))
 		}
-		callCount++
-		if callCount > limits.maxCalls {
+		if callCount >= limits.maxCalls {
 			panic(vm.NewGoError(fmt.Errorf("exceeded maximum nested tool calls (%d)", limits.maxCalls)))
-		}
-
-		if err := checkToolAttempt(execCtx, attempt, target); err != nil {
-			exception := vm.NewGoError(err)
-			_ = exception.Set("code", err.Code)
-			_ = exception.Set("retryAfterSeconds", err.RetryAfterSeconds)
-			panic(exception)
 		}
 
 		rawJSON := json.RawMessage(`{}`)
@@ -883,13 +882,23 @@ func runCodemode(ctx context.Context, reg codemodeRegistry, limits codemodeLimit
 			panic(vm.NewGoError(fmt.Errorf("invalid arguments for tool %q: %w", name, err)))
 		}
 
+		if err := checkToolAttempt(execCtx, attempt, target); err != nil {
+			exception := vm.NewGoError(err)
+			_ = exception.Set("code", err.Code)
+			_ = exception.Set("retryAfterSeconds", err.RetryAfterSeconds)
+			panic(exception)
+		}
+
+		callCount++
 		res, err := invokeToolHandler(execCtx, target, parsedArgs)
 		if err != nil {
 			exception := vm.NewGoError(fmt.Errorf("tool %q failed: %w", name, err))
 			var structured *tools.StructuredError
-			if errors.As(err, &structured) && structured.RetryAfterSeconds > 0 {
+			if errors.As(err, &structured) {
 				_ = exception.Set("code", structured.Code)
-				_ = exception.Set("retryAfterSeconds", structured.RetryAfterSeconds)
+				if structured.RetryAfterSeconds > 0 {
+					_ = exception.Set("retryAfterSeconds", structured.RetryAfterSeconds)
+				}
 			}
 			panic(exception)
 		}

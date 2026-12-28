@@ -278,8 +278,9 @@ func (_q *AuthRolesQuery) Clone() *AuthRolesQuery {
 		predicates: append([]predicate.AuthRoles{}, _q.predicates...),
 		withToken:  _q.withToken.Clone(),
 		// clone intermediate query.
-		sql:  _q.sql.Clone(),
-		path: _q.path,
+		sql:     _q.sql.Clone(),
+		path:    _q.path,
+		withFKs: _q.withFKs,
 	}
 }
 
@@ -607,6 +608,9 @@ func (_s *AuthRolesSelect) sqlScan(ctx context.Context, root *AuthRolesQuery, v 
 	}
 	rows := &sql.Rows{}
 	query, args := selector.Query()
+	if err := selector.Err(); err != nil {
+		return err
+	}
 	if err := _s.driver.Query(ctx, query, args, rows); err != nil {
 		return err
 	}

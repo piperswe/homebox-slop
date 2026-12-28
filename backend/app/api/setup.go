@@ -29,7 +29,7 @@ func setupDatabase(cfg *config.Config, otelProvider *otel.Provider) (*ent.Client
 		return nil, "", err
 	}
 
-	driver := strings.ToLower(cfg.Database.Driver)
+	driver := normalizeDatabaseDriver(cfg.Database.Driver)
 	if driver == config.DriverPostgres {
 		if !validatePostgresSSLMode(cfg.Database.SslMode) {
 			log.Error().Str("sslmode", cfg.Database.SslMode).Msg("invalid sslmode")
@@ -72,14 +72,22 @@ func setupDatabase(cfg *config.Config, otelProvider *otel.Provider) (*ent.Client
 // resolveDriver maps the configured driver name onto the (database/sql, ent
 // dialect) pair we use throughout the app.
 func resolveDriver(driver string) (sqlDriverName, entDialect string, err error) {
-	switch driver {
+	switch normalizeDatabaseDriver(driver) {
 	case config.DriverPostgres:
 		return "pgx", dialect.Postgres, nil
-	case config.DriverSqlite3, "sqlite":
+	case config.DriverSqlite3:
 		return "sqlite3", dialect.SQLite, nil
 	default:
 		return "", "", fmt.Errorf("unsupported driver: %s", driver)
 	}
+}
+
+func normalizeDatabaseDriver(driver string) string {
+	driver = strings.ToLower(strings.TrimSpace(driver))
+	if driver == "sqlite" {
+		return config.DriverSqlite3
+	}
+	return driver
 }
 
 // runMigrations applies all pending goose migrations for the given driver.
@@ -125,8 +133,8 @@ func setupStorageDir(cfg *config.Config) error {
 // setupDatabaseURL returns the database URL and ensures any required directories exist.
 func setupDatabaseURL(cfg *config.Config) (string, error) {
 	databaseURL := ""
-	switch strings.ToLower(cfg.Database.Driver) {
-	case config.DriverSqlite3, "sqlite":
+	switch normalizeDatabaseDriver(cfg.Database.Driver) {
+	case config.DriverSqlite3:
 		databaseURL = cfg.Database.SqlitePath
 		dbFilePath, err := sqliteFilesystemPath(databaseURL)
 		if err != nil {

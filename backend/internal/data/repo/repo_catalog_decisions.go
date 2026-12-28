@@ -27,9 +27,21 @@ func catalogLiveDecisions(statuses []garage.ServicePlanProgress, decisions map[g
 	return out
 }
 
+func validateCatalogDecisionChoice(choice string) error {
+	switch choice {
+	case "", "carry", "clear":
+		return nil
+	default:
+		return fmt.Errorf("%w: choose whether to carry or clear the existing schedule decisions", catalog.ErrInput)
+	}
+}
+
 func (r *GarageRepository) reconcileCatalogDecisions(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID, action catalogAction, previous map[garage.ServiceOccurrenceKey]garage.ServiceOccurrenceDecision, statuses []garage.ServicePlanProgress, now time.Time, apply bool) error {
-	decisions := catalogLiveDecisions(action.status, previous)
 	choice := action.input.DecisionChoice
+	if err := validateCatalogDecisionChoice(choice); err != nil {
+		return err
+	}
+	decisions := catalogLiveDecisions(action.status, previous)
 	if len(decisions) == 0 && choice == "carry" {
 		return fmt.Errorf("%w: no live decision is available to carry", catalog.ErrInput)
 	}

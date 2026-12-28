@@ -177,3 +177,13 @@ func TestFold(t *testing.T) {
 		})
 	}
 }
+
+func TestFoldCherokeeUsesCanonicalUppercase(t *testing.T) {
+	for _, pair := range [][2]string{{"Ꭰ", "ꭰ"}, {"Ꮿ", "ꮿ"}, {"Ᏸ", "ᏸ"}, {"Ᏽ", "ᏽ"}} {
+		for _, value := range pair {
+			if got := Fold(value); got != pair[0] || Fold(got) != got {
+				t.Errorf("Fold(%q) = %q, want stable %q", value, got, pair[0])
+			}
+		}
+	}
+}

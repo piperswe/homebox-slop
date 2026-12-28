@@ -63,6 +63,9 @@ func (in CatalogAdoptionInput) ValidateSelections() error {
 		return catalog.ErrInput
 	}
 	for _, selection := range in.Selections {
+		if err := validateCatalogDecisionChoice(selection.DecisionChoice); err != nil {
+			return err
+		}
 		if err := validateScheduleLimitVariants(selection.Limits, func(limit CatalogLimitChoice) string { return limit.Variant }); err != nil {
 			return fmt.Errorf("%w: %w", catalog.ErrInput, err)
 		}

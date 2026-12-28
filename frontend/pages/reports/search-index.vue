@@ -12,7 +12,7 @@
   const { t } = useI18n();
   useHead({ title: computed(() => "HomeBox | " + t("search_index.title")) });
 
-  const api = useUserApi();
+  const api = useUserApi(null);
   const prefs = useViewPreferences();
   const progress = shallowRef<SearchIndexProgress | null>(null);
   const loading = ref(false);
@@ -28,7 +28,7 @@
     const attempt = ++generation;
     loading.value = true;
     try {
-      const { data, error } = await api.stats.searchIndex();
+      const { data, error } = await api.stats.searchIndex(prefs.value.collectionId);
       if (attempt !== generation) {
         return;
       }

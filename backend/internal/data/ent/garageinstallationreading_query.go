@@ -749,6 +749,9 @@ func (_s *GarageInstallationReadingSelect) sqlScan(ctx context.Context, root *Ga
 	}
 	rows := &sql.Rows{}
 	query, args := selector.Query()
+	if err := selector.Err(); err != nil {
+		return err
+	}
 	if err := _s.driver.Query(ctx, query, args, rows); err != nil {
 		return err
 	}

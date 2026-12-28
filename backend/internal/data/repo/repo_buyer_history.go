@@ -24,8 +24,8 @@ func (r *GarageRepository) BuyerHistory(ctx context.Context, gid, itemID uuid.UU
 	if err := fields.Validate(); err != nil {
 		return out, nil, err
 	}
-	if len(fields.AttachmentIDs) > 25 {
-		return out, nil, garage.ErrOwnershipCost
+	if err := validateBuyerAttachmentIDs(fields.AttachmentIDs); err != nil {
+		return out, nil, err
 	}
 	tx, err := usageReadTx(ctx, r.db)
 	if err != nil {
@@ -91,7 +91,8 @@ func buyerServiceEntries(ctx context.Context, db *ent.Client, gid, itemID uuid.U
 	visits := db.ServiceVisit.Query().Where(servicevisit.GroupID(gid), servicevisit.EntityID(itemID),
 		servicevisit.HasEntryWith(completedMaintenance(types.DateFromString(today).Time()))).
 		WithEntry().Order(ent.Asc(servicevisit.FieldID))
-	history := db.HistoricalEvent.Query().Where(historicalevent.GroupID(gid), historicalevent.EntityID(itemID), historicalevent.ReconciledVisitIDIsNil()).
+	history := db.HistoricalEvent.Query().Where(historicalevent.GroupID(gid), historicalevent.EntityID(itemID), historicalevent.ReconciledVisitIDIsNil(),
+		historicalevent.Or(historicalevent.DateFrom(""), historicalevent.DateFromLTE(today))).
 		Order(ent.Asc(historicalevent.FieldID))
 	legacy := db.MaintenanceEntry.Query().Where(maintenanceentry.EntityID(itemID), completedMaintenance(types.DateFromString(today).Time()),
 		withoutStructuredCostVisit).Order(ent.Asc(maintenanceentry.FieldID))

@@ -143,7 +143,7 @@ func (svc *UserService) RegisterUser(ctx context.Context, data UserRegistration,
 
 	if data.GroupToken == "" {
 		usr, err := svc.repos.Users.CreatePersonal(ctx, usrCreate, repo.PersonalCollectionSeed{
-			Name: fmt.Sprintf("%s's Home", data.Name), Tags: defaultTags(), Locations: defaultLocations(),
+			Name: repo.PersonalCollectionName(data.Name), Tags: defaultTags(), Locations: defaultLocations(),
 		})
 		if err != nil {
 			recordServiceSpanError(span, err)
@@ -159,10 +159,10 @@ func (svc *UserService) RegisterUser(ctx context.Context, data UserRegistration,
 		return repo.UserOut{}, err
 	}
 	if token.ExpiresAt.Before(time.Now()) {
-		return repo.UserOut{}, errors.New("invitation expired")
+		return repo.UserOut{}, repo.ErrInvitationExpired
 	}
 	if token.Uses <= 0 {
-		return repo.UserOut{}, errors.New("invitation used up")
+		return repo.UserOut{}, repo.ErrInvitationUsed
 	}
 	usrCreate.DefaultGroupID = token.Group.ID
 	// Claim one invitation use atomically and refund if creation fails.

@@ -15,6 +15,12 @@ type GarageDocument struct{ ent.Schema }
 
 func (GarageDocument) Mixin() []ent.Mixin { return []ent.Mixin{mixins.BaseMixin{}} }
 
+func (GarageDocument) Annotations() []schema.Annotation {
+	return []schema.Annotation{entsql.Checks(map[string]string{
+		"garage_documents_revision_check": "revision > 0",
+	})}
+}
+
 func (GarageDocument) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("entity_id", uuid.UUID{}).Immutable(),

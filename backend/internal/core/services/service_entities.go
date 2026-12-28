@@ -364,7 +364,7 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 		if svc.autoIncrementAssetID && row.AssetID.Nil() && createRequired {
 			if highestAID == repo.AssetID(math.MaxInt64) {
 				rowSpan.End()
-				return 0, fmt.Errorf("CSV row %d: no asset IDs remain", i+2)
+				return 0, fmt.Errorf("%w: CSV row %d: no asset IDs remain", reporting.ErrInvalidCSV, i+2)
 			}
 			effAID = highestAID + 1
 			highestAID++
@@ -378,7 +378,7 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 		switch {
 		case createRequired:
 			quantity := row.Quantity
-			if !sheet.Has("HB.quantity") {
+			if !sheet.HasQuantity(i) {
 				quantity = 1
 			}
 			newEntity := repo.EntityCreate{

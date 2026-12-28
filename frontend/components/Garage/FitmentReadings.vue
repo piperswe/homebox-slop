@@ -13,14 +13,24 @@
   const observations = ref<ReadingView[]>([]);
   const loadingMeters = ref(false);
   const loadingReadings = ref(false);
-  const loadError = ref(false);
+  const meterError = ref(false);
+  const readingError = ref(false);
+  const loadError = computed(() => meterError.value || readingError.value);
+
+  watch(
+    [() => props.tenant, () => props.hostId, () => props.day, () => props.time || ""],
+    () => {
+      if (readings.value.length) readings.value = [];
+    },
+    { flush: "sync" }
+  );
 
   watch(
     [open, () => props.hostId, () => props.tenant],
     async ([expanded, host, tenant], _, cleanup) => {
       meters.value = [];
       meter.value = "";
-      loadError.value = false;
+      meterError.value = false;
       loadingMeters.value = false;
       if (!expanded || !host) return;
       const controller = new AbortController();
@@ -34,7 +44,7 @@
         );
         if (!result) return;
         if (result.error) {
-          loadError.value = true;
+          meterError.value = true;
           break;
         }
         meters.value.push(...result.data.meters);
@@ -50,10 +60,10 @@
     async ([expanded, id, host, tenant, day, clock], _, cleanup) => {
       observations.value = [];
       loadingReadings.value = false;
+      readingError.value = false;
       if (!expanded || !id || !host || !day) return;
       const controller = new AbortController();
       cleanup(() => controller.abort());
-      loadError.value = false;
       loadingReadings.value = true;
       let cursor: string | null | undefined;
       do {
@@ -63,7 +73,7 @@
         );
         if (!result) return;
         if (result.error) {
-          loadError.value = true;
+          readingError.value = true;
           break;
         }
         const rows = result.data.readings;
@@ -116,7 +126,9 @@
     </label>
     <p
       v-if="
-        open && !loadError && !loadingMeters && !loadingReadings && (!meters.length || (meter && !observations.length))
+        open &&
+        ((!loadingMeters && !meterError && !meters.length) ||
+          (meter && !loadingReadings && !readingError && !observations.length))
       "
       class="text-sm text-muted-foreground"
     >

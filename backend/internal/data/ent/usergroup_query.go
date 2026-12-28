@@ -596,6 +596,9 @@ func (_s *UserGroupSelect) sqlScan(ctx context.Context, root *UserGroupQuery, v 
 	}
 	rows := &sql.Rows{}
 	query, args := selector.Query()
+	if err := selector.Err(); err != nil {
+		return err
+	}
 	if err := _s.driver.Query(ctx, query, args, rows); err != nil {
 		return err
 	}

@@ -48,6 +48,7 @@
   const stationEdited = ref(false);
   const stationError = ref(false);
   const busy = ref(false);
+  defineExpose({ busy });
   const fetching = ref(false);
   const sourceError = ref(false);
   const error = ref("");
@@ -332,7 +333,9 @@
     <p v-if="error" role="alert" class="text-sm">{{ error }}</p>
     <div class="flex flex-wrap gap-2">
       <Button type="submit" :disabled="!canWrite || !at || busy">{{ $t("global.save") }}</Button>
-      <Button type="button" variant="outline" @click="$emit('cancel')">{{ $t("global.cancel") }}</Button>
+      <Button type="button" variant="outline" :disabled="busy" @click="$emit('cancel')">{{
+        $t("global.cancel")
+      }}</Button>
     </div>
   </form>
 </template>

@@ -29,8 +29,9 @@ type DispositionExportRow struct {
 
 func WriteOwnershipCSV(w io.Writer, period CostPeriod, category CostCategory, events []CostEvent, dispositions ...DispositionExportRow) error {
 	writer := csv.NewWriter(w)
-	if err := writer.Write([]string{"item_id", "date_from", "date_to", "source", "source_id", "title", "category", "kind",
-		"original_amount", "original_currency", "confirmed_amount", "confirmed_currency", "legacy_omitted", "disposition_type", "date_precision", "disposition_date", "source_notes"}); err != nil {
+	header := []string{"item_id", "date_from", "date_to", "source", "source_id", "title", "category", "kind",
+		"original_amount", "original_currency", "confirmed_amount", "confirmed_currency", "legacy_omitted", "disposition_type", "date_precision", "disposition_date", "source_notes"}
+	if err := writer.Write(header); err != nil {
 		return err
 	}
 	for _, event := range events {
@@ -66,10 +67,15 @@ func WriteOwnershipCSV(w io.Writer, period CostPeriod, category CostCategory, ev
 			return err
 		}
 	}
-	if err := writer.Write([]string{"period", period.From, period.To}); err != nil {
+	periodRow := make([]string, len(header))
+	copy(periodRow, []string{"period", period.From, period.To})
+	if err := writer.Write(periodRow); err != nil {
 		return err
 	}
-	if err := writer.Write(append([]string{"excluded"}, ownershipExclusions...)); err != nil {
+	excludedRow := make([]string, len(header))
+	excludedRow[0] = "excluded"
+	copy(excludedRow[1:], ownershipExclusions)
+	if err := writer.Write(excludedRow); err != nil {
 		return err
 	}
 	writer.Flush()

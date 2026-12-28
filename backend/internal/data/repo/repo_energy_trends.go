@@ -12,6 +12,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageenergyevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageexpense"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/metersegment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
 )
@@ -171,26 +172,30 @@ func energyTrendEdge(ctx context.Context, query *ent.GarageEnergyEventQuery, bud
 }
 
 func energyReadingHistory(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, period garage.EnergyPeriod, events []*ent.GarageEnergyEvent) (map[uuid.UUID]*garage.EnergyReading, bool, error) {
-	meterIDs, readingIDs := map[uuid.UUID]bool{}, map[uuid.UUID]bool{}
-	var lastReadingDate string
+	bounds := map[uuid.UUID]*ent.UsageReading{}
+	readingIDs := map[uuid.UUID]bool{}
 	for _, event := range events {
 		reading := event.Edges.Reading
 		// An out-of-period observation provides boundary context but never a distance endpoint.
 		if reading != nil && period.Includes(event.LocalDate) && reading.ObservedDate == event.LocalDate &&
 			(reading.ObservedTime == "" || reading.ObservedTime == event.LocalTime) {
-			meterIDs[reading.MeterID], readingIDs[reading.ID] = true, true
-			lastReadingDate = max(lastReadingDate, reading.ObservedDate)
+			readingIDs[reading.ID] = true
+			previous := bounds[reading.MeterID]
+			if previous == nil || previous.ObservedDate < reading.ObservedDate ||
+				(previous.ObservedDate == reading.ObservedDate && previous.DayOrder < reading.DayOrder) {
+				bounds[reading.MeterID] = reading
+			}
 		}
 	}
 	readings := make(map[uuid.UUID]*garage.EnergyReading, len(readingIDs))
 	if len(readingIDs) == 0 {
 		return readings, false, nil
 	}
-	meters, err := energyReadingMeters(db, gid, itemID).Where(usagemeter.IDIn(slices.Collect(maps.Keys(meterIDs))...)).All(ctx)
+	meters, err := energyReadingMeters(db, gid, itemID).Where(usagemeter.IDIn(slices.Collect(maps.Keys(bounds))...)).All(ctx)
 	if err != nil {
 		return nil, false, err
 	}
-	limited, err := loadEnergyMeterHistories(ctx, db, meters, lastReadingDate)
+	limited, err := loadEnergyMeterHistories(ctx, db, meters, bounds)
 	if err != nil || limited {
 		return nil, limited, err
 	}
@@ -217,14 +222,22 @@ func energyReadingHistory(ctx context.Context, db *ent.Client, gid, itemID uuid.
 	return readings, false, nil
 }
 
-func loadEnergyMeterHistories(ctx context.Context, db *ent.Client, meters []*ent.UsageMeter, lastReadingDate string) (bool, error) {
+func loadEnergyMeterHistories(ctx context.Context, db *ent.Client, meters []*ent.UsageMeter, bounds map[uuid.UUID]*ent.UsageReading) (bool, error) {
+	if len(meters) == 0 {
+		return false, nil
+	}
 	byID := make(map[uuid.UUID]*ent.UsageMeter, len(meters))
+	filters := make([]predicate.UsageReading, 0, len(meters))
 	for _, meter := range meters {
 		byID[meter.ID] = meter
+		bound := bounds[meter.ID]
+		filters = append(filters, usagereading.And(usagereading.MeterID(meter.ID), usagereading.Or(
+			usagereading.ObservedDateLT(bound.ObservedDate),
+			usagereading.And(usagereading.ObservedDate(bound.ObservedDate), usagereading.DayOrderLTE(bound.DayOrder)),
+		)))
 	}
 	ids := slices.Collect(maps.Keys(byID))
-	readings, err := db.UsageReading.Query().Where(usagereading.MeterIDIn(ids...),
-		usagereading.ObservedDateLTE(lastReadingDate)).Limit(maxEnergyTrendReadings + 1).All(ctx)
+	readings, err := db.UsageReading.Query().Where(usagereading.Or(filters...)).Limit(maxEnergyTrendReadings + 1).All(ctx)
 	if err != nil || len(readings) > maxEnergyTrendReadings {
 		return len(readings) > maxEnergyTrendReadings, err
 	}

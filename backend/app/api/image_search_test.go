@@ -155,6 +155,13 @@ func TestExperimentalImageSearchAPI(t *testing.T) {
 	for _, item := range result.Items {
 		require.NotEqual(t, d.ID, item.ID)
 	}
+	for _, assetQuery := range []string{"#001-234", "#bad"} {
+		rec = post(o.token, "?q="+url.QueryEscape(assetQuery), red)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &result))
+		require.Len(t, result.Items, 2, rec.Body.String())
+	}
+
 	textResult := func(q string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(http.MethodGet, "/api/v1/entities?parentIds="+room.String()+"&q="+url.QueryEscape(q), nil)
 		req.Header.Set("Authorization", "Bearer "+o.token)

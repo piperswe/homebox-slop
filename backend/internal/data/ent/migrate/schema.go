@@ -5987,6 +5987,10 @@ func init() {
 	CableStockMovementsTable.ForeignKeys[1].RefTable = EntitiesTable
 	CableStockMovementsTable.ForeignKeys[2].RefTable = EntitiesTable
 	CableStockMovementsTable.ForeignKeys[3].RefTable = CableStockMovementsTable
+	CableStockMovementsTable.Annotation = &entsql.Annotation{}
+	CableStockMovementsTable.Annotation.Checks = map[string]string{
+		"cable_stock_movements_sequence_no_check": "sequence_no > 0",
+	}
 	CableTipsTable.ForeignKeys[0].RefTable = GroupsTable
 	CableTipsTable.ForeignKeys[1].RefTable = CableConfigurationsTable
 	CableTipsTable.ForeignKeys[2].RefTable = CableEndpointsTable
@@ -6064,6 +6068,10 @@ func init() {
 	GarageDeliveriesTable.ForeignKeys[1].RefTable = NotifiersTable
 	GarageDocumentsTable.ForeignKeys[0].RefTable = EntitiesTable
 	GarageDocumentsTable.ForeignKeys[1].RefTable = AttachmentsTable
+	GarageDocumentsTable.Annotation = &entsql.Annotation{}
+	GarageDocumentsTable.Annotation.Checks = map[string]string{
+		"garage_documents_revision_check": "revision > 0",
+	}
 	GarageDocumentEvidencesTable.ForeignKeys[0].RefTable = GarageDocumentsTable
 	GarageDocumentEvidencesTable.ForeignKeys[1].RefTable = GarageProvenancesTable
 	GarageDocumentEvidencesTable.ForeignKeys[2].RefTable = GarageRenewalTermsTable
@@ -6092,6 +6100,10 @@ func init() {
 	GarageInspectionsTable.ForeignKeys[1].RefTable = GarageInspectionChecklistsTable
 	GarageInspectionsTable.ForeignKeys[2].RefTable = ServiceVisitsTable
 	GarageInspectionChecklistsTable.ForeignKeys[0].RefTable = EntitiesTable
+	GarageInspectionChecklistsTable.Annotation = &entsql.Annotation{}
+	GarageInspectionChecklistsTable.Annotation.Checks = map[string]string{
+		"garage_inspection_checklists_revision_check": "revision > 0",
+	}
 	GarageInstallationsTable.ForeignKeys[0].RefTable = GroupsTable
 	GarageInstallationsTable.ForeignKeys[1].RefTable = EntitiesTable
 	GarageInstallationsTable.ForeignKeys[2].RefTable = EntitiesTable

@@ -51,12 +51,18 @@ func TestAssetIDQueriesAndClear(t *testing.T) {
 		rec := request(http.MethodGet, "/api/v1/assets/"+malformed, nil)
 		require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
 	}
+	for _, params := range []string{"?page=2", "?pageSize=1", "?page=1&pageSize=-2", "?page=-2&pageSize=1", "?page=2147483647&pageSize=3"} {
+		rec := request(http.MethodGet, assetPath+params, nil)
+		require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+	}
+	require.Len(t, query(assetPath+"?page=-1&pageSize=-1").Items, 2)
 	page := query(assetPath + "?page=2&pageSize=1")
 	require.Equal(t, 2, page.Total)
 	require.Len(t, page.Items, 1)
 	require.Equal(t, second, page.Items[0].ID)
 	all := query(assetPath + "?page=2&pageSize=-1")
 	require.Equal(t, 2, all.Total)
+	require.Equal(t, -1, all.Page)
 	require.Len(t, all.Items, 2)
 	require.Empty(t, query("/api/v1/assets/000-000").Items)
 

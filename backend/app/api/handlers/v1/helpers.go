@@ -213,7 +213,7 @@ func inventoryConflict(err error) error {
 	}
 	for _, reason := range []error{
 		repo.ErrCableIdentity, repo.ErrCableAsset, repo.ErrCableLinks, repo.ErrGarageIdentity, repo.ErrRestorationReferenceType, repo.ErrGarageReview, repo.ErrGarageDelete,
-		repo.ErrGarageMerge, repo.ErrGarageResume, repo.ErrDispositionConflict, repo.ErrAttachmentReferenced, repo.ErrPartsHistory, repo.ErrPartsSale, garage.ErrInstallationConflict, garage.ErrStockConflict,
+		repo.ErrGarageMerge, repo.ErrGarageResume, repo.ErrDispositionConflict, repo.ErrEntityTypeInUse, repo.ErrAttachmentReferenced, repo.ErrPartsHistory, repo.ErrPartsSale, garage.ErrInstallationConflict, garage.ErrStockConflict,
 	} {
 		if errors.Is(err, reason) {
 			return validate.NewRequestError(reason, http.StatusConflict)

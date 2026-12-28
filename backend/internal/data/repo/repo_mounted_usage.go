@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -83,11 +84,11 @@ func componentUsageInSnapshot(ctx context.Context, db *ent.Client, gid, part uui
 		return out, err
 	}
 	timeline, hosts := connectedInstallationHosts(part, states)
-	priorMeasure, options, err := wheelMountedUsageOptions(ctx, db, gid, part, hosts, dimension, measure, options)
+	isWheel, options, err := wheelMountedUsageOptions(ctx, db, gid, part, hosts, dimension, options)
 	if err != nil {
 		return out, err
 	}
-	meters, err := selectMountMeters(ctx, db, gid, hosts, dimension, measure)
+	meters, meterNames, err := selectMountMeters(ctx, db, gid, hosts, dimension, measure)
 	if err != nil {
 		return out, err
 	}
@@ -114,35 +115,71 @@ func componentUsageInSnapshot(ctx context.Context, db *ent.Client, gid, part uui
 		return out, err
 	}
 	if component != nil {
-		for _, prior := range component.Edges.PriorUsage {
-			if garage.Dimension(prior.Dimension) == dimension && prior.Measure == priorMeasure {
-				out.Prior = &ComponentPriorUsage{Measure: prior.Measure, Dimension: dimension, Value: prior.RawValue, Unit: prior.RawUnit, Complete: prior.Complete}
-				break
-			}
+		priorMeasure := measure
+		if priorMeasure == "" && !isWheel {
+			priorMeasure = commonMountMeterName(meterNames)
+		}
+		if priorMeasure != "" {
+			out.Prior = findPriorUsage(component.Edges.PriorUsage, dimension, priorMeasure)
+		}
+		if out.Prior == nil && isWheel {
+			out.Prior = findPriorUsage(component.Edges.PriorUsage, dimension, wheelDistanceMeasure)
 		}
 	}
 	return out, nil
 }
 
-func wheelMountedUsageOptions(ctx context.Context, db *ent.Client, gid, part uuid.UUID, hosts []uuid.UUID, dimension garage.Dimension, measure string, options garage.MountedUsageOptions) (string, garage.MountedUsageOptions, error) {
+func commonMountMeterName(names map[uuid.UUID]string) string {
+	var common string
+	for _, name := range names {
+		if common != "" && !strings.EqualFold(common, name) {
+			return ""
+		}
+		if common == "" || name < common {
+			common = name
+		}
+	}
+	return common
+}
+
+func findPriorUsage(rows []*ent.GarageComponentPriorUsage, dimension garage.Dimension, measure string) *ComponentPriorUsage {
+	var best *ent.GarageComponentPriorUsage
+	for _, row := range rows {
+		if garage.Dimension(row.Dimension) != dimension || !strings.EqualFold(row.Measure, measure) {
+			continue
+		}
+		if row.Measure == measure {
+			best = row
+			break
+		}
+		if best == nil || row.Measure < best.Measure {
+			best = row
+		}
+	}
+	if best == nil {
+		return nil
+	}
+	return &ComponentPriorUsage{Measure: best.Measure, Dimension: dimension, Value: best.RawValue, Unit: best.RawUnit, Complete: best.Complete}
+}
+
+func wheelMountedUsageOptions(ctx context.Context, db *ent.Client, gid, part uuid.UUID, hosts []uuid.UUID, dimension garage.Dimension, options garage.MountedUsageOptions) (bool, garage.MountedUsageOptions, error) {
 	if dimension != garage.Distance {
-		return measure, options, nil
+		return false, options, nil
 	}
 	ids := append([]uuid.UUID{part}, hosts...)
 	rows, err := wheelItems(db, gid).Where(garagewheelitem.ItemIDIn(ids...)).All(ctx)
 	if err != nil || len(rows) == 0 {
-		return measure, options, err
+		return false, options, err
 	}
 	passive := make(map[uuid.UUID]bool, len(options.PassiveHosts)+len(rows))
 	maps.Copy(passive, options.PassiveHosts)
+	isWheel := false
 	for _, wheel := range rows {
-		if wheel.ItemID == part && measure == "" {
-			measure = wheelDistanceMeasure
-		}
 		passive[wheel.ItemID] = true
+		isWheel = isWheel || wheel.ItemID == part
 	}
 	options.PassiveHosts = passive
-	return measure, options, nil
+	return isWheel, options, nil
 }
 
 func connectedInstallationHosts(part uuid.UUID, states map[uuid.UUID]installationState) ([]garage.Installation, []uuid.UUID) {
@@ -174,10 +211,11 @@ func connectedInstallationHosts(part uuid.UUID, states map[uuid.UUID]installatio
 // Without a named measure use the primary meter or the only meter for the
 // dimension on each host. A named measure selects one exact meter name on each
 // host so hours spent riding, engine hours and other timers remain independent.
-func selectMountMeters(ctx context.Context, db *ent.Client, gid uuid.UUID, hosts []uuid.UUID, dimension garage.Dimension, measure string) (map[uuid.UUID]garage.MountMeter, error) {
+func selectMountMeters(ctx context.Context, db *ent.Client, gid uuid.UUID, hosts []uuid.UUID, dimension garage.Dimension, measure string) (map[uuid.UUID]garage.MountMeter, map[uuid.UUID]string, error) {
 	result := make(map[uuid.UUID]garage.MountMeter)
+	names := make(map[uuid.UUID]string)
 	if len(hosts) == 0 {
-		return result, nil
+		return result, names, nil
 	}
 	query := db.UsageMeter.Query().Where(usagemeter.EntityIDIn(hosts...), usagemeter.DimensionEQ(usagemeter.Dimension(dimension)),
 		usagemeter.HasEntityWith(entity.HasGroupWith(group.ID(gid))))
@@ -186,7 +224,7 @@ func selectMountMeters(ctx context.Context, db *ent.Client, gid uuid.UUID, hosts
 	}
 	rows, err := query.Order(ent.Desc(usagemeter.FieldIsPrimary), ent.Asc(usagemeter.FieldID)).All(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	selected := make(map[uuid.UUID]*ent.UsageMeter)
 	for _, row := range rows {
@@ -203,19 +241,20 @@ func selectMountMeters(ctx context.Context, db *ent.Client, gid uuid.UUID, hosts
 		}
 		state, err := loadMeterHistory(ctx, db.UsageMeter.Query().Where(usagemeter.ID(meter.ID)))
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		history, err := state.replay()
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		mount, err := garage.NewMountMeter(meter.ID, state.records, history)
 		if err != nil {
-			return nil, fmt.Errorf("mounted usage on host %s: %w", host, err)
+			return nil, nil, fmt.Errorf("mounted usage on host %s: %w", host, err)
 		}
 		result[host] = mount
+		names[host] = meter.Name
 	}
-	return result, nil
+	return result, names, nil
 }
 
 func describeMountedUsageGaps(gaps garage.MountedUsageGap) []string {

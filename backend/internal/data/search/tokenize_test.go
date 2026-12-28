@@ -34,6 +34,11 @@ func TestTokenize(t *testing.T) {
 			expected: []string{"red", "tool box"},
 		},
 		{
+			name:     "opening quote separates the preceding token",
+			input:    "red\"tool box\"",
+			expected: []string{"red", "tool box"},
+		},
+		{
 			name:     "unterminated quote",
 			input:    `red "tool box`,
 			expected: []string{"red", "tool box"},

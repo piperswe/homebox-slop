@@ -9,7 +9,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceoperationrevision"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicepackage"
 )
 
@@ -98,7 +97,7 @@ func (r *GarageRepository) ServicePackage(ctx context.Context, gid, id uuid.UUID
 	return mapServicePackage(row)
 }
 
-func validateServicePackage(ctx context.Context, db *ent.Client, gid uuid.UUID, name string, def ServicePackageDefinition) error {
+func validateServicePackage(ctx context.Context, db *ent.Client, gid uuid.UUID, name string, def ServicePackageDefinition, restoring bool) error {
 	if !garage.ServiceText(name, 200, true) || len(def.Steps) == 0 || len(def.Steps) > 25 || len(def.Kinds) > 3 {
 		return fmt.Errorf("%w: enter a package name and between 1 and 25 steps", garage.ErrServiceInput)
 	}
@@ -122,11 +121,11 @@ func validateServicePackage(ctx context.Context, db *ent.Client, gid uuid.UUID, 
 		if !strings.HasPrefix(step.Operation, "custom.") {
 			return garage.ErrServiceInput
 		}
-		exists, err := operationRevisions(db, gid).Where(serviceoperationrevision.Key(step.Operation)).Exist(ctx)
-		if err != nil {
+		revision, err := latestOperation(ctx, db, gid, step.Operation)
+		if err != nil && !ent.IsNotFound(err) {
 			return err
 		}
-		if !exists {
+		if revision == nil || (!restoring && revision.Retired) {
 			return fmt.Errorf("%w: package operation is unavailable", garage.ErrServiceInput)
 		}
 	}
@@ -138,7 +137,7 @@ func validateServicePackage(ctx context.Context, db *ent.Client, gid uuid.UUID, 
 
 func (r *GarageRepository) SaveServicePackage(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, input ServicePackageInput) (uuid.UUID, error) {
 	input.Name = strings.TrimSpace(input.Name)
-	if err := validateServicePackage(ctx, tx.Client(), gid, input.Name, input.ServicePackageDefinition); err != nil {
+	if err := validateServicePackage(ctx, tx.Client(), gid, input.Name, input.ServicePackageDefinition, false); err != nil {
 		return uuid.Nil, err
 	}
 	raw, err := json.Marshal(input.ServicePackageDefinition)
@@ -172,7 +171,7 @@ func validateRestoredPackages(ctx context.Context, db *ent.Client, gid uuid.UUID
 		if err != nil {
 			return err
 		}
-		if err := validateServicePackage(ctx, db, gid, mapped.Name, mapped.ServicePackageDefinition); err != nil {
+		if err := validateServicePackage(ctx, db, gid, mapped.Name, mapped.ServicePackageDefinition, true); err != nil {
 			return err
 		}
 	}

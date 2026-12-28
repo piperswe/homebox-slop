@@ -157,7 +157,11 @@ func applyCatalogThresholdOverride(out *ScheduleLimitSettings, edit *CatalogLimi
 func chooseCatalogMeter(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, selected *uuid.UUID, dimension garage.Dimension) (*ent.UsageMeter, error) {
 	query := usageMetersForItem(db, gid, itemID).Where(usagemeter.DimensionEQ(usagemeter.Dimension(dimension)))
 	if selected != nil {
-		return query.Where(usagemeter.ID(*selected)).Only(ctx)
+		meter, err := query.Where(usagemeter.ID(*selected)).Only(ctx)
+		if ent.IsNotFound(err) {
+			return nil, fmt.Errorf("%w: choose a %s meter for this vehicle", catalog.ErrInput, dimension)
+		}
+		return meter, err
 	}
 	meters, err := query.Order(ent.Desc(usagemeter.FieldIsPrimary)).Limit(2).All(ctx)
 	if err != nil {

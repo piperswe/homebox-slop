@@ -113,6 +113,21 @@ func validateRestoredSchedulePlans(ctx context.Context, db *ent.Client, gid uuid
 			return err
 		}
 	}
+	var counts []struct {
+		PlanID uuid.UUID `json:"plan_id"`
+		Count  int
+	}
+	err = db.ScheduleRule.Query().Where(schedulerule.HasPlanWith(
+		scheduleplan.HasEntityWith(entity.HasGroupWith(group.ID(gid))))).
+		GroupBy(schedulerule.FieldPlanID).Aggregate(ent.Count()).Scan(ctx, &counts)
+	if err != nil {
+		return err
+	}
+	for _, count := range counts {
+		if count.Count > maxPlanScheduleRules {
+			return ErrScheduleProjectionLimit
+		}
+	}
 	rows, err := db.ScheduleRuleRevision.Query().Where(schedulerulerevision.HasRuleWith(schedulerule.HasPlanWith(
 		scheduleplan.HasEntityWith(entity.HasGroupWith(group.ID(gid)))))).
 		WithLimits(func(q *ent.ScheduleRuleLimitQuery) { q.WithMeter() }).WithRole().All(ctx)

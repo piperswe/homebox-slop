@@ -20,6 +20,14 @@ export function createLiveTree(load: () => Promise<TreeItem[] | null>, subscribe
   let pending: Promise<void> | null = null;
   let again = false;
 
+  async function readTree() {
+    try {
+      return await load();
+    } catch {
+      return null;
+    }
+  }
+
   function refresh(): Promise<void> {
     if (pending) {
       again = true;
@@ -27,24 +35,21 @@ export function createLiveTree(load: () => Promise<TreeItem[] | null>, subscribe
     }
 
     pending = (async () => {
-      do {
-        again = false;
-        let data: TreeItem[] | null;
-        try {
-          data = await load();
-        } catch {
-          data = null;
-        }
-        failed.value = data === null;
-        if (data) {
-          tree.value = data;
-        } else if (tree.value === null) {
-          tree.value = [];
-        }
-      } while (again);
-    })().finally(() => {
-      pending = null;
-    });
+      try {
+        do {
+          again = false;
+          const data = await readTree();
+          failed.value = data === null;
+          if (data) {
+            tree.value = data;
+          } else if (tree.value === null) {
+            tree.value = [];
+          }
+        } while (again);
+      } finally {
+        pending = null;
+      }
+    })();
 
     return pending;
   }

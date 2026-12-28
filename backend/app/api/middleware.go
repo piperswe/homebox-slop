@@ -902,10 +902,14 @@ func (rl *simpleRateLimiter) Stop() {
 
 // allow checks if the request should be allowed based on the rate limit.
 func (rl *simpleRateLimiter) allow(clientIP string) bool {
+	allowed, _ := rl.allowWithRetry(clientIP, time.Now())
+	return allowed
+}
+
+func (rl *simpleRateLimiter) allowWithRetry(clientIP string, now time.Time) (bool, time.Duration) {
 	rl.mu.Lock()
 	defer rl.mu.Unlock()
 
-	now := time.Now()
 	entry, exists := rl.limiters[clientIP]
 
 	if !exists {
@@ -914,7 +918,7 @@ func (rl *simpleRateLimiter) allow(clientIP string) bool {
 			tokens:     rl.rate - 1,
 			lastRefill: now,
 		}
-		return true
+		return true, 0
 	}
 
 	// Refill tokens based on elapsed time
@@ -923,16 +927,16 @@ func (rl *simpleRateLimiter) allow(clientIP string) bool {
 		// Full refill
 		entry.tokens = rl.rate - 1
 		entry.lastRefill = now
-		return true
+		return true, 0
 	}
 
 	// Check if tokens are available
 	if entry.tokens > 0 {
 		entry.tokens--
-		return true
+		return true, 0
 	}
 
-	return false
+	return false, rl.window - elapsed
 }
 
 // getClientIP extracts the client IP from the request.
@@ -946,8 +950,9 @@ func (rl *simpleRateLimiter) middleware(next errchain.Handler) errchain.Handler 
 	return errchain.HandlerFunc(func(w http.ResponseWriter, r *http.Request) error {
 		clientIP := rl.getClientIP(r, rl.trustProxy)
 
-		if !rl.allow(clientIP) {
-			w.Header().Set("Retry-After", strconv.Itoa(int(rl.window.Seconds())))
+		if allowed, retry := rl.allowWithRetry(clientIP, time.Now()); !allowed {
+			seconds := max(1, int((retry+time.Second-1)/time.Second))
+			w.Header().Set("Retry-After", strconv.Itoa(seconds))
 			return validate.NewRequestError(errors.New("rate limit exceeded"), http.StatusTooManyRequests)
 		}
 

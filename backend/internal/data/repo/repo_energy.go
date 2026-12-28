@@ -138,12 +138,12 @@ func (r *GarageRepository) ApplyEnergy(ctx context.Context, tx *ent.Tx, gid, ite
 			day, clock = old.LocalDate, old.LocalTime
 		}
 	}
-	if item.GarageDispositionKind != "" && old == nil {
+	if dispositionFields(item) != nil {
 		today, err := usageLocalDay(ctx, tx.Client(), gid, now)
 		if err != nil {
 			return uuid.Nil, err
 		}
-		if day == today {
+		if day == today && (old == nil || old.LocalDate != today) {
 			return uuid.Nil, fmt.Errorf("%w: only historical energy records can be added for a former vehicle", garage.ErrEnergyInput)
 		}
 	}

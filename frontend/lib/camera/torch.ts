@@ -2,7 +2,7 @@
 export function torchSupported(track: MediaStreamTrack | null | undefined): boolean {
   // A boolean in older browsers, a list of the settable values in newer ones.
   const torch = (track?.getCapabilities?.() as { torch?: boolean | boolean[] } | undefined)?.torch;
-  return Array.isArray(torch) ? torch.includes(true) : torch === true;
+  return Array.isArray(torch) ? torch.includes(true) && torch.includes(false) : torch === true;
 }
 
 export function setTorch(track: MediaStreamTrack, on: boolean): Promise<void> {

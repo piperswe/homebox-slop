@@ -155,11 +155,11 @@ func latestIntervalBaseline(target ServiceTarget, start *ServiceStartingBaseline
 			return intervalBaseline{}, err
 		}
 		bounds := line.At.Dates
-		if bounds.Earliest > today || (eligibleFrom != "" && (bounds.Latest == "" || bounds.Latest < eligibleFrom)) {
+		if bounds.Earliest > today || (eligibleFrom != "" && bounds.Latest != "" && bounds.Latest < eligibleFrom) {
 			continue
 		}
 		candidate := completedIntervalBaseline(line)
-		candidate.verified = candidate.verified && bounds.Latest <= today && (eligibleFrom == "" || bounds.Earliest >= eligibleFrom)
+		candidate.verified = candidate.verified && bounds.Latest != "" && bounds.Latest <= today && (eligibleFrom == "" || bounds.Earliest >= eligibleFrom)
 		candidates = append(candidates, candidate)
 	}
 	if len(candidates) == 0 {

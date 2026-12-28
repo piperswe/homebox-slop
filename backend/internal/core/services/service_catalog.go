@@ -66,6 +66,7 @@ func catalogPlanID(in repo.CatalogAdoptionInput) uuid.UUID {
 }
 
 func (s *GarageService) SaveCatalogObservation(ctx Context, itemID, roleID uuid.UUID, in repo.CatalogObservationUpdate, now time.Time) (ScheduleWriteResult, error) {
+	in = in.Normalize()
 	payload := scheduleResourceWrite[repo.CatalogObservationUpdate]{ItemID: itemID, ParentID: roleID, Input: in}
 	id, err := s.usageCommand(ctx, now, "schedule_catalog_observe", in.RequestKey, payload, func(tx *ent.Tx) (uuid.UUID, error) {
 		return s.repos.Garage.SaveCatalogObservation(ctx, tx, ctx.GID, itemID, roleID, in, now)

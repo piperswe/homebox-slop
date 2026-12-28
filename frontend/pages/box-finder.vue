@@ -8,7 +8,7 @@
     <video ref="videoEl" class="size-full object-cover" autoplay muted playsinline poster="data:image/gif,AAAA" />
     <ScannerScanFeedback :video="videoEl" :frame="camera.scanFrame.value" :status-target="scanStatus" />
 
-    <BoxFinderFlashOverlay :kind="feedback.flash.value" />
+    <BoxFinderFlashOverlay :kind="feedback.flash.value" :sequence="feedback.flashSequence.value" />
 
     <div class="pointer-events-none absolute inset-0 z-20 flex flex-col">
       <header class="pointer-events-auto flex flex-col gap-2 bg-background/80 p-3 backdrop-blur-sm">

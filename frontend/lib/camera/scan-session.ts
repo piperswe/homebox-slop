@@ -109,7 +109,8 @@ export function createScanSession(
     let acquired: MediaStream | null = null;
     try {
       acquired = await acquireStream(constraints, isCurrent, options.media);
-      if (!acquired) {
+      if (!acquired || !isCurrent()) {
+        acquired?.getTracks().forEach(track => track.stop());
         nextDecoder.dispose();
         return false;
       }

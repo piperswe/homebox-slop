@@ -17,6 +17,7 @@
             "request": "launch",
             "mode": "debug",
             "program": "${workspaceFolder}/backend/app/api/",
+            "cwd": "${workspaceFolder}/backend",
             "args": [],
             "env": {
                 "HBOX_DEMO": "true",

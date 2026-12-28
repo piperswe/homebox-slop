@@ -181,6 +181,9 @@ func (_u *CatalogComponentObservationUpdate) sqlSave(ctx context.Context) (_node
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.AccountedLinesCleared() || len(_u.mutation.AccountedLinesIDs()) > 0 || len(_u.mutation.RemovedAccountedLinesIDs()) > 0 {
+		return _node, &ValidationError{Name: "accounted_lines", err: errors.New("catalog observation lines cannot be reassigned")}
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{catalogcomponentobservation.Label}
@@ -381,6 +384,9 @@ func (_u *CatalogComponentObservationUpdateOne) sqlSave(ctx context.Context) (_n
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.AccountedLinesCleared() || len(_u.mutation.AccountedLinesIDs()) > 0 || len(_u.mutation.RemovedAccountedLinesIDs()) > 0 {
+		return _node, &ValidationError{Name: "accounted_lines", err: errors.New("catalog observation lines cannot be reassigned")}
 	}
 	_node = &CatalogComponentObservation{config: _u.config}
 	_spec.Assign = _node.assignValues

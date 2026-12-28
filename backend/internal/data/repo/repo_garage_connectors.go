@@ -1,8 +1,10 @@
 package repo
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"entgo.io/ent/dialect"
@@ -94,21 +96,28 @@ func (r *GarageRepository) Connectors(ctx context.Context, gid, itemID uuid.UUID
 	}
 	rows, err := connectorGrants(r.db, gid, itemID).Order(ent.Asc(garageconnectorgrant.FieldSource)).
 		WithDrafts(func(query *ent.GarageConnectorDraftQuery) {
-			query.Where(garageconnectordraft.StateEQ(garageconnectordraft.StatePending), garageconnectordraft.Not(expiredConnectorDraft(now))).
-				Order(ent.Desc(garageconnectordraft.FieldCreatedAt), ent.Desc(garageconnectordraft.FieldID))
+			query.Where(garageconnectordraft.StateEQ(garageconnectordraft.StatePending), garageconnectordraft.Not(expiredConnectorDraft(now)))
 		}).All(ctx)
 	if err != nil {
 		return ConnectorView{}, err
 	}
+	created := make(map[uuid.UUID]time.Time)
 	out := ConnectorView{Grants: []ConnectorGrantView{}, Drafts: []ConnectorDraftView{}}
 	for _, row := range rows {
 		out.Grants = append(out.Grants, connectorGrantView(row))
 		for _, draft := range row.Edges.Drafts {
+			created[draft.ID] = draft.CreatedAt
 			out.Drafts = append(out.Drafts, ConnectorDraftView{ID: draft.ID, Source: garage.ConnectorSource(row.Source),
 				MeterID: row.MeterID, ObservedAt: draft.ObservedAt, ExpiresAt: draft.ExpiresAt, Reason: string(draft.Reason),
 				Value: draft.Value, Unit: draft.Unit, Codes: append([]string{}, draft.Codes...)})
 		}
 	}
+	slices.SortFunc(out.Drafts, func(a, b ConnectorDraftView) int {
+		if order := created[b.ID].Compare(created[a.ID]); order != 0 {
+			return order
+		}
+		return bytes.Compare(b.ID[:], a.ID[:])
+	})
 	return out, nil
 }
 
@@ -254,14 +263,14 @@ func expiredConnectorDraft(now time.Time) predicate.GarageConnectorDraft {
 			garageconnectordraft.ExpiresAtLTE(now)(s)
 			return
 		}
-		// SQLite may have persisted a different offset or the Go driver's default
-		// time.String format when the DSN omitted _time_format=sqlite.
-		column := s.C(garageconnectordraft.FieldExpiresAt)
-		offsetStart := "(instr(substr(" + column + ", 12), ' ') + 12)"
-		legacy := "substr(" + column + ", 1, " + offsetStart + " - 2) || " +
-			"substr(" + column + ", " + offsetStart + ", 3) || ':' || substr(" + column + ", " + offsetStart + " + 3, 2)"
-		s.Where(sql.ExprP("coalesce(julianday("+column+"), julianday("+legacy+")) <= julianday(?)", now.Format(time.RFC3339Nano)))
+		whereSQLiteInstantLTE(s, garageconnectordraft.FieldExpiresAt, now)
 	}
+}
+
+// SQLite may store RFC3339 timestamps or Go time.String values with an offset.
+// julianday normalizes offsets, with the sub-millisecond precision of SQLite's date parser.
+func whereSQLiteInstantLTE(s *sql.Selector, field string, now time.Time) {
+	s.Where(sql.ExprP(statsTimeExpr(dialect.SQLite, s.C(field))+" <= julianday(?)", statsTimeArg(dialect.SQLite, now)))
 }
 
 func pendingConnectorDraft(ctx context.Context, tx *ent.Tx, gid, itemID, draftID uuid.UUID, now time.Time) (*ent.GarageConnectorDraft, error) {

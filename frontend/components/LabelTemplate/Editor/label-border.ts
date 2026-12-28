@@ -31,7 +31,10 @@ export function readLabelBorder(canvasData: Record<string, unknown> | null | und
   const num = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : fallback);
   return {
     enabled: o.enabled === true,
-    width: num(o.width, DEFAULT_LABEL_BORDER.width),
+    width:
+      typeof o.width === "number" && Number.isFinite(o.width) && o.width > 0
+        ? Math.min(10, Math.max(0.1, o.width))
+        : DEFAULT_LABEL_BORDER.width,
     inset: num(o.inset, DEFAULT_LABEL_BORDER.inset),
     color: typeof o.color === "string" && o.color ? o.color : DEFAULT_LABEL_BORDER.color,
   };

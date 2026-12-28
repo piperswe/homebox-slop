@@ -376,7 +376,7 @@ func (r *LabelTemplatesRepository) Duplicate(ctx context.Context, gid, uid, id u
 		SetHeight(source.Height).
 		SetIsShared(false). // Copies are private by default
 		SetOutputFormat(source.OutputFormat).
-		SetDpi(source.Dpi).
+		SetDpi(resolutionFor(&source.Preset, source.Dpi)).
 		SetOffsetX(source.OffsetX).
 		SetOffsetY(source.OffsetY).
 		SetOwnerID(uid).

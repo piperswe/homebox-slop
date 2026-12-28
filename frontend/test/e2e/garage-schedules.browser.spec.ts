@@ -1135,7 +1135,8 @@ test("drops the hidden skip reason and replays an unchanged snooze decision afte
   const { session, headers, root, itemId } = await scheduleVehicle(request);
   await addPreparationChecklist(request, root, headers);
   const initial = await (await request.get(root + "/schedules", { headers })).json();
-  const tomorrow = new Date(Date.parse(initial.today + "T00:00:00Z") + 86_400_000).toISOString().slice(0, 10);
+  // The event is in UTC. Allow for its date to be a day ahead of the collection date.
+  const snoozeDay = new Date(Date.parse(initial.today + "T00:00:00Z") + 2 * 86_400_000).toISOString().slice(0, 10);
   const commands: Record<string, unknown>[] = [];
   await page.route(
     url => url.pathname.endsWith("/schedules/decisions"),
@@ -1156,7 +1157,7 @@ test("drops the hidden skip reason and replays an unchanged snooze decision afte
   await action.selectOption("skip");
   await panel.getByLabel("Reason", { exact: true }).fill("Ignore this hidden fixture reason");
   await action.selectOption("snooze");
-  await panel.getByLabel("Snooze until", { exact: true }).fill(tomorrow);
+  await panel.getByLabel("Snooze until", { exact: true }).fill(snoozeDay);
   const save = panel.getByRole("button", { name: "Save", exact: true });
   await save.click();
   await expect(panel.getByRole("alert").filter({ hasText: "Synthetic lost decision response" })).toBeVisible();
@@ -1173,8 +1174,9 @@ test("reapplies a superseded snooze date as a new intent after a lost acknowledg
   const initial = await (await request.get(root + "/schedules", { headers })).json();
   const day = (offset: number) =>
     new Date(Date.parse(initial.today + "T00:00:00Z") + offset * 86_400_000).toISOString().slice(0, 10);
-  const a = day(1);
-  const b = day(2);
+  // Dates must be in the future in both the event zone and the collection zone.
+  const a = day(2);
+  const b = day(3);
   const commands: Record<string, unknown>[] = [];
   await page.route(
     url => url.pathname.endsWith("/schedules/decisions"),

@@ -8,6 +8,7 @@ const OWNER_KEY = "hb.offline.owner";
 
 const status = ref<ConnectivityStatus>("online");
 const reconnectListeners = new Set<() => void>();
+const confirmedOnlineListeners = new Set<() => void>();
 let monitor: ConnectivityMonitor | null = null;
 
 export const staleData = createStaleTracker();
@@ -87,6 +88,20 @@ export function publishStatus(next: ConnectivityStatus, previous: ConnectivitySt
 export function onReconnect(listener: () => void): () => void {
   reconnectListeners.add(listener);
   return () => reconnectListeners.delete(listener);
+}
+
+/** Runs when a successful probe confirms connectivity without a status transition. */
+export function publishConfirmedOnline() {
+  confirmedOnlineListeners.forEach(listener => listener());
+}
+
+export function onVerifiedReachability(listener: () => void): () => void {
+  const stopReconnect = onReconnect(listener);
+  confirmedOnlineListeners.add(listener);
+  return () => {
+    stopReconnect();
+    confirmedOnlineListeners.delete(listener);
+  };
 }
 
 export function useConnectivity() {

@@ -1,5 +1,9 @@
 <template>
-  <BaseModal :dialog-id="DialogID.CreateLabelTemplate" :title="$t('components.label_template.create_modal.title')">
+  <BaseModal
+    hide-footer
+    :dialog-id="DialogID.CreateLabelTemplate"
+    :title="$t('components.label_template.create_modal.title')"
+  >
     <!-- Converted units rarely land on the inputs' step, so native validation is off. -->
     <form class="flex flex-col gap-4" novalidate @submit.prevent="handleSubmit">
       <div class="space-y-2">

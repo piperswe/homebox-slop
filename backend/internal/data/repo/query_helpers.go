@@ -16,8 +16,7 @@ func statsTimeExpr(dialectName, expr string) string {
 	if dialectName == dialect.SQLite {
 		// When _time_format=sqlite is absent, modernc can persist time.String()
 		// (including the compact numeric offset and zone abbreviation). Strip
-		// the abbreviation and insert a colon in the offset, like the
-		// existing connector-draft expiration predicate.
+		// the abbreviation and insert a colon in the offset.
 		offsetStart := "(instr(substr(" + expr + ", 12), ' ') + 12)"
 		legacy := "substr(" + expr + ", 1, " + offsetStart + " - 2) || " +
 			"substr(" + expr + ", " + offsetStart + ", 3) || ':' || substr(" + expr + ", " + offsetStart + " + 3, 2)"
