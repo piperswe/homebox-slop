@@ -23,7 +23,7 @@ export function onViewerAttachmentDeleted(handler: (target: AttachmentTarget) =>
 }
 
 export function useAttachmentViewerDeletion(
-  dialogId: DialogID.ItemImage | DialogID.ItemDocument,
+  dialogId: DialogID.ItemImage | DialogID.ItemDocument | DialogID.ItemVideo,
   selected: () => AttachmentTarget
 ) {
   const { t } = useI18n();

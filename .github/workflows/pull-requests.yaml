@@ -70,7 +70,7 @@ jobs:
         run: python3 .github/scripts/test_ci_profile.py
 
   wasm:
-    name: Build label printing WASM
+    name: Build WebAssembly modules
     needs: [changes]
     if: needs.changes.outputs.profile != 'docs'
     uses: ./.github/workflows/partial-wasm-build.yaml

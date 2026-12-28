@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   wasm:
-    name: Build label printing WASM
+    name: Build WebAssembly modules
     uses: ./.github/workflows/partial-wasm-build.yaml
 
   frontend-assets:

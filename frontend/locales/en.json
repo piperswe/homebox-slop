@@ -354,6 +354,32 @@
             }
         },
         "item": {
+      "attachment_preview": {
+        "open": "View attachment",
+        "description": "Attachment preview and file information",
+        "load": "Load preview",
+        "loading": "Loading preview…",
+        "inspect": "File information",
+        "name": "Name",
+        "type": "Content type",
+        "detected": "Detected format",
+        "size": "Size",
+        "bytes": "{bytes} bytes",
+        "hex": "Hexadecimal and ASCII file bytes",
+        "offset": "Byte offset",
+        "jump": "Go to offset",
+        "previous": "Previous",
+        "next": "Next",
+        "hash": "Compute SHA-256 for the whole file",
+        "read_failed": "File information could not be read.",
+        "reload": "The preview decoder could not load. Reload HomeBox and try again.",
+        "unavailable": "This preview is unavailable. The file may be unsupported, encrypted, incomplete, or above the preview limits.",
+        "partial": "This preview shows a subset of the file.",
+        "section": "Section",
+        "zoom_in": "Zoom in",
+        "zoom_out": "Zoom out",
+        "webgl": "WebGL is unavailable on this device."
+      },
             "attachments_list": {
                 "download": "Download",
                 "open_new_tab": "Open in new tab"

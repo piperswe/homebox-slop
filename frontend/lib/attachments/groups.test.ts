@@ -10,7 +10,7 @@ test("groups every public non-photo category separately, excluding thumbnails", 
   const types = Object.values(AttachmentTypes).filter(type => type !== AttachmentTypes.Photo);
   const groups = groupAttachments([
     ...types.map(type => attachment(type)),
-    attachment("photo"),
+    attachment("photo", "image/png"),
     attachment("thumbnail"),
   ]);
   expect(groups.map(group => group.type).sort()).toEqual(types.sort());

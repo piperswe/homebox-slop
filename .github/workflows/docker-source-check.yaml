@@ -7,8 +7,12 @@ permissions:
   contents: read
 
 jobs:
+  wasm:
+    uses: ./.github/workflows/partial-wasm-build.yaml
+
   build:
     name: Source build (${{ matrix.image.file }})
+    needs: [wasm]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -22,6 +26,15 @@ jobs:
             cache-suffix: "-hardened"
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: label-printing-wasm
+          path: frontend/lib/ptouch/pkg
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: attachment-native-*
+          merge-multiple: true
+          path: frontend/.attachment-native
       - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435
         with:
           cleanup: false
@@ -39,9 +52,19 @@ jobs:
 
   playwright:
     name: Source build (Playwright)
+    needs: [wasm]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: label-printing-wasm
+          path: frontend/lib/ptouch/pkg
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: attachment-native-*
+          merge-multiple: true
+          path: frontend/.attachment-native
       - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435
         with:
           cleanup: false

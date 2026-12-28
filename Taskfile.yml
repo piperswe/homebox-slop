@@ -133,9 +133,10 @@ tasks:
     dir: frontend
     deps:
       - ptouch:build
+      - attachment-decoders:build
     cmds:
-      - pnpm install
       - pnpm run build
+      - rm -rf ../backend/app/api/static/public/attachment-decoders
       - cp -r ./.output/public ../backend/app/api/static/
 
   go:test:
@@ -203,6 +204,40 @@ tasks:
       # Relative to `dir:` above, not the repo root.
       - "./data/ent/schema/**/*"
 
+  wasm:build:
+    desc: Build label printing and attachment preview WASM on the host
+    deps:
+      - ptouch:build
+      - attachment-decoders:native
+
+  attachment-decoders:native:
+    desc: Rebuild the pinned browser attachment decoders on the host
+    cmds:
+      - mise exec -- bash frontend/decoders/native/build.sh frontend/.attachment-native
+    sources:
+      - frontend/decoders/native/**/*
+      - frontend/decoders/libraw/preview.cpp
+      - mise.toml
+      - mise.lock
+    generates:
+      - frontend/.attachment-native/libraw-512.wasm
+      - frontend/.attachment-native/occt-512.wasm
+      - frontend/.attachment-native/dwg-512.wasm
+
+  attachment-decoders:build:
+    desc: Build and package local attachment decoders on the host
+    deps:
+      - attachment-decoders:native
+    cmds:
+      - task: attachment-decoders:assets
+
+  attachment-decoders:assets:
+    desc: Bundle attachment workers with the prebuilt native modules
+    dir: frontend
+    cmds:
+      - pnpm install --frozen-lockfile
+      - node decoders/build-assets.mjs
+
   ptouch:build:
     desc: Builds the label printing WASM the frontend imports
     dir: ptouch-wasm
@@ -225,13 +260,16 @@ tasks:
     desc: Run frontend development server
     dir: frontend
     deps:
-      - ptouch:build
+      - attachment-decoders:assets
     cmds:
+      - test -s lib/ptouch/pkg/ptouch_wasm_bg.wasm
       - pnpm dev --no-fork
 
   ui:ci:
     desc: Run frontend build in CI mode
     dir: frontend
+    deps:
+      - attachment-decoders:assets
     cmds:
       - pnpm dev &
     silent: true
@@ -310,11 +348,13 @@ tasks:
     dir: frontend
     deps:
       - ptouch:build
+      - attachment-decoders:build
       - mcp-apps:build
     cmds:
       - pnpm install --frozen-lockfile
       - pnpm exec playwright install chromium
       - pnpm run build
+      - rm -rf ../backend/app/api/static/public/attachment-decoders
       - cp -r ./.output/public ../backend/app/api/static/
       - sh ./test/run-passkeys.sh {{ .CLI_ARGS }}
 

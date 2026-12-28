@@ -4,8 +4,7 @@
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
   import type { ItemAttachment } from "~/lib/api/types/data-contracts";
-  import { isExternalURLAttachment, isTextAttachment } from "~/lib/attachments/media";
-  import { isPdfAttachment } from "~/lib/pdf/is-pdf";
+  import { initialAttachmentFormat, isPreviewImage } from "~/lib/attachments/preview-formats";
   import MdiFileEyeOutline from "~icons/mdi/file-eye-outline";
 
   const props = defineProps<{
@@ -15,29 +14,42 @@
   }>();
 
   const { openDialog } = useDialog();
-  const kind = computed(() => {
-    if (isExternalURLAttachment(props.attachment)) return null;
-    if (isPdfAttachment(props.attachment)) return "pdf";
-    if (isTextAttachment(props.attachment)) return "text";
-    return null;
+  const kind = computed(() =>
+    props.attachment.type === "thumbnail" ? "external" : initialAttachmentFormat(props.attachment)
+  );
+  const label = computed(() => {
+    if (kind.value === "pdf") return "items.edit.view_pdf";
+    if (kind.value === "text") return "items.edit.view_text";
+    if (kind.value === "video") return "items.edit.view_video";
+    if (isPreviewImage(kind.value)) return "items.edit.view_image";
+    return "components.item.attachment_preview.open";
   });
-  const label = computed(() => (kind.value === "pdf" ? "items.edit.view_pdf" : "items.edit.view_text"));
 
   function preview() {
-    if (!kind.value) return;
-    openDialog(DialogID.ItemDocument, {
-      params: {
-        itemId: props.itemId,
-        attachmentId: props.attachment.id,
-        title: props.attachment.title,
-        kind: kind.value,
-      },
-    });
+    if (kind.value === "external") return;
+    const { id: attachmentId, title, mimeType, thumbnail } = props.attachment;
+    const target = { itemId: props.itemId, attachmentId, title };
+    if (kind.value === "image") {
+      openDialog(DialogID.ItemImage, {
+        params: {
+          ...target,
+          type: "attachment",
+          thumbnailId: thumbnail?.id,
+          mimeType,
+        },
+      });
+    } else if (kind.value === "video") {
+      openDialog(DialogID.ItemVideo, { params: target });
+    } else {
+      openDialog(DialogID.ItemDocument, {
+        params: { ...target, kind: kind.value, mimeType, thumbnailId: thumbnail?.id },
+      });
+    }
   }
 </script>
 
 <template>
-  <TooltipProvider v-if="kind" :delay-duration="0">
+  <TooltipProvider v-if="kind !== 'external'" :delay-duration="0">
     <Tooltip>
       <TooltipTrigger as-child>
         <Button :variant="variant" size="icon" :aria-label="$t(label)" @click="preview">

@@ -2,14 +2,25 @@
 title: Get Started
 ---
 
-You will need several tools and dependencies to work on Homebox.
-- [Go](https://go.dev/dl/)
-- [NodeJS](https://nodejs.org/en/download/)
-- [PNPM](https://pnpm.io/installation)
-- [Task](https://taskfile.dev/#/installation)
+Install the tools and native dependencies from the repository root with mise.
+```sh
+mise install
+mise bootstrap packages apply
+mise exec -- task setup
+```
 
-Once you have these tools and dependencies installed, you can run `task setup` to install package dependencies and the remaining
-required tools.
+Build the browser WebAssembly packages directly on your host.
+
+```sh
+mise exec -- task wasm:build
+```
+
+This builds the label printing module and the attachment preview decoders.
+The app build requires no container engine. If you package a container image,
+run the host WebAssembly task first so the Dockerfile can copy its artifacts.
+For devcontainer development, run the same host task before opening or
+rebuilding the devcontainer. Its frontend server uses the artifacts in the
+mounted workspace.
 
 Homebox is split into two parts:
 - Backend
@@ -29,8 +40,8 @@ The frontend is written in Vue.js with Vite and Nuxt and is located in the `fron
 
 ## Running Locally
 To run Homebox locally, for development purposes, you'll need to run both the backend and frontend. You can run them in two separate terminals:
-- `task go:run`
-- `task ui:dev`
+- `mise exec -- task go:run`
+- `mise exec -- task ui:dev`
 
 This will start both the backend and frontend locally. The frontend will be available at `http://localhost:3000`, and will
 automatically proxy API request to the backend at `http://localhost:7745`.

@@ -32,8 +32,22 @@ jobs:
           name: label-printing-wasm
           path: frontend/lib/ptouch/pkg
 
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: attachment-native-*
+          merge-multiple: true
+          path: frontend/.attachment-native
+
+      - name: Package attachment decoders
+        run: node decoders/build-assets.mjs
+        working-directory: frontend
+
       - name: Run Lint
         run: pnpm run lint:ci
+        working-directory: frontend
+
+      - name: Run attachment preview unit tests
+        run: pnpm exec vitest run lib/attachments
         working-directory: frontend
 
       - name: Run Typecheck

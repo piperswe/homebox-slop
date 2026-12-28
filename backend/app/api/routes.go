@@ -582,6 +582,8 @@ func registerMimes() {
 	}
 }
 
+const attachmentWorkerCSP = "default-src 'none'; connect-src 'none'; script-src 'wasm-unsafe-eval'; worker-src 'none'"
+
 // notFoundHandler perform the main logic around handling the internal SPA embed and ensuring that
 // the client side routing is handled correctly.
 func notFoundHandler(fsys fs.FS, base string) errchain.HandlerFunc {
@@ -597,7 +599,23 @@ func notFoundHandler(fsys fs.FS, base string) errchain.HandlerFunc {
 			return ErrDir
 		}
 
-		contentType := mime.TypeByExtension(filepath.Ext(requestedPath))
+		extension := filepath.Ext(requestedPath)
+		contentType := mime.TypeByExtension(extension)
+		if strings.HasPrefix(requestedPath, "/attachment-decoders/") {
+			switch extension {
+			case ".js":
+				contentType = "text/javascript; charset=utf-8"
+				w.Header().Set("Content-Security-Policy", attachmentWorkerCSP)
+			case ".wasm":
+				contentType = "application/wasm"
+			}
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+			if extension == ".js" || extension == ".wasm" {
+				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			} else {
+				w.Header().Set("Cache-Control", "no-cache")
+			}
+		}
 		if contentType != "" {
 			w.Header().Set("Content-Type", contentType)
 		}
@@ -650,6 +668,13 @@ func notFoundHandler(fsys fs.FS, base string) errchain.HandlerFunc {
 			filePath = "/" + strings.TrimPrefix(filePath, base)
 		}
 
+		const decoderAssets = "/attachment-decoders/"
+		cleanPath := path.Clean(filePath)
+		if filePath != cleanPath && (strings.HasPrefix(filePath, decoderAssets) || strings.HasPrefix(cleanPath, decoderAssets)) {
+			http.NotFound(w, r)
+			return nil
+		}
+
 		// Try to serve the actual file. index.html is never served raw, it
 		// goes to the SPA fallback below to get the patched version.
 		err := fs.ErrNotExist
@@ -657,7 +682,9 @@ func notFoundHandler(fsys fs.FS, base string) errchain.HandlerFunc {
 			err = tryRead(fsys, "static/public", filePath, w)
 		}
 		if err != nil {
-			if strings.HasPrefix(path.Clean(filePath), "/_nuxt/") {
+			cleanPath := path.Clean(filePath)
+			if cleanPath == "/attachment-decoders" || strings.HasPrefix(cleanPath, "/attachment-decoders/") ||
+				strings.HasPrefix(cleanPath, "/_nuxt/") {
 				http.NotFound(w, r)
 				return nil
 			}

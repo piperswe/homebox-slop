@@ -310,7 +310,7 @@ test("views a photo from the location edit page", async ({ page, request }) => {
   await upload(request, fixture.token, fixture.locationId, "shelf.png", PNG, { mimeType: "image/png", type: "photo" });
 
   await openAuthenticatedPage(page, fixture, `/location/${fixture.locationId}/edit`);
-  await page.locator("li", { hasText: "shelf.png" }).locator("button:not([aria-label])").click();
+  await page.locator("li", { hasText: "shelf.png" }).getByRole("button", { name: "View Image", exact: true }).click();
 
   await expect(page.getByRole("dialog").locator("img")).toBeVisible();
 });
@@ -375,7 +375,7 @@ test.describe("viewer delete response ownership", () => {
       await openAuthenticatedPage(page, fixture, `/item/${fixture.itemId}/edit`);
       const row = page.locator("li", { hasText: name });
       if (kind === "pdf") await row.getByRole("button", { name: "View PDF" }).click();
-      else await row.locator("button:not([aria-label])").click();
+      else await row.getByRole("button", { name: "View Image", exact: true }).click();
       const dialog = page.getByRole("dialog");
       await dialog.getByRole("button", { name: "Delete", exact: true }).click();
       await page.getByRole("button", { name: "Confirm", exact: true }).click();
@@ -413,7 +413,7 @@ test.describe("viewer delete response ownership", () => {
       const open = async (name: string) => {
         const row = page.locator("li", { hasText: `${name}.${ext}` });
         if (kind === "pdf") await row.getByRole("button", { name: "View PDF" }).click();
-        else await row.locator("button:not([aria-label])").click();
+        else await row.getByRole("button", { name: "View Image", exact: true }).click();
       };
       await open("first");
       const dialog = page.getByRole("dialog");
@@ -423,7 +423,7 @@ test.describe("viewer delete response ownership", () => {
       // target while the global confirmation alert owns the foreground.
       const secondOpener = page
         .locator("li", { hasText: `second.${ext}` })
-        .locator(kind === "pdf" ? 'button[aria-label="View PDF"]' : "button:not([aria-label])");
+        .getByRole("button", { name: kind === "pdf" ? "View PDF" : "View Image", exact: true, includeHidden: true });
       await secondOpener.dispatchEvent("click");
       expect(deletes).toEqual([]);
       await page.getByRole("button", { name: "Confirm", exact: true }).click();
@@ -464,7 +464,10 @@ test.describe("viewer delete response ownership", () => {
     await openAuthenticatedPage(page, fixture, `/item/${fixture.itemId}?tab=attachments`);
     await expect(page.getByRole("img", { name: "Photo", exact: true })).toHaveCount(1);
     await page.getByRole("link", { name: "Edit", exact: true }).click();
-    await page.locator("li", { hasText: "cross-tab.png" }).locator("button:not([aria-label])").click();
+    await page
+      .locator("li", { hasText: "cross-tab.png" })
+      .getByRole("button", { name: "View Image", exact: true })
+      .click();
     await page.goBack();
     await expect(page).toHaveURL(`/item/${fixture.itemId}?tab=attachments`);
     const dialog = page.getByRole("dialog");

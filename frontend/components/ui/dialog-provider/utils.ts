@@ -1,3 +1,4 @@
+import type { PreviewFormat } from "~/lib/attachments/preview-formats";
 import { computed, type ComputedRef } from "vue";
 import { createContext } from "reka-ui";
 import { useMagicKeys, useActiveElement } from "@vueuse/core";
@@ -84,8 +85,9 @@ export type DialogParamsMap = {
   ) & {
     itemId: string;
     attachmentId: string;
+    title?: string;
   };
-  [DialogID.ItemDocument]: { itemId: string; attachmentId: string; title: string; kind: "pdf" | "text" };
+  [DialogID.ItemDocument]: { itemId: string; attachmentId: string; title: string; kind: PreviewFormat; mimeType?: string; thumbnailSrc?: string; thumbnailId?: string };
   [DialogID.ItemVideo]: { itemId: string; attachmentId: string; title: string };
   [DialogID.ItemVideoUpload]: { category: AttachmentTypes; form?: symbol };
   [DialogID.CreateEntity]:
