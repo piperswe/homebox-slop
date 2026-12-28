@@ -22,8 +22,22 @@ describe("Garage presentation", () => {
   });
 
   it("uses stable kind keys for translation and future kind display", () => {
-    expect(vehicleKindName([], "automobile", () => "Auto")).toBe("Auto");
-    expect(vehicleKindName([], "fixture-tricycle", key => key)).toBe("fixture-tricycle");
+    expect(
+      vehicleKindName(
+        [],
+        "automobile",
+        () => "Auto",
+        () => true
+      )
+    ).toBe("Auto");
+    expect(
+      vehicleKindName(
+        [],
+        "fixture-tricycle",
+        key => key,
+        () => false
+      )
+    ).toBe("fixture-tricycle");
   });
 
   it.each([

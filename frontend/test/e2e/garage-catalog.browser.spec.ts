@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "../playwright";
 import { setSessionCookies } from "./session";
 
 test("adopts an edited offline catalog interval and retains its published value", async ({ page, request }) => {

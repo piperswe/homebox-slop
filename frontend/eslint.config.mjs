@@ -12,6 +12,35 @@ export default withNuxt([
   includeIgnoreFile(gitignorePath, "Imported ../.gitignore patterns"),
   ...tailwind.configs["flat/recommended"],
   {
+    files: ["test/**/*.{ts,js}"],
+    ignores: ["test/playwright.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@playwright/test",
+              importNames: ["test"],
+              message: "Use the shared test/playwright fixture to check for missing translations.",
+            },
+          ],
+        },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.object.name='browser'][callee.property.name=/^new(Context|Page)$/]",
+          message: "Use the guarded context fixture to open browser pages.",
+        },
+        {
+          selector: "CallExpression[callee.object.name=/^(chromium|firefox|webkit)$/][callee.property.name=/^launch/]",
+          message: "Use the Playwright browser fixtures to keep the translation guard active.",
+        },
+      ],
+    },
+  },
+  {
     plugins: {
       prettier,
     },

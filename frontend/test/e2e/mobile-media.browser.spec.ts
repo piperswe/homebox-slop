@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../playwright";
 
 /** One second of 16x16 red VP8, which every test browser can play. */
 const WEBM = Buffer.from(
@@ -427,7 +427,7 @@ test.describe("mobile media", () => {
       releaseRefresh();
 
       // The new quantity shows that the older answer has been applied.
-      await page.getByRole("tab", { name: "Overview" }).click();
+      await page.getByRole("tab", { name: "Overview", exact: true }).click();
       await expect(page.getByRole("definition").filter({ hasText: /^7/ })).toBeVisible();
       await page.getByRole("tab", { name: "Attachments" }).click();
       await expect(page.getByRole("button", { name: "View video" })).toBeVisible();

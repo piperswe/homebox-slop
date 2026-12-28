@@ -23,6 +23,11 @@ export default defineNuxtPlugin(({ vueApp }) => {
     return matched;
   }
   const preferences = useViewPreferences();
+  const reportMissing = (
+    globalThis as typeof globalThis & {
+      __homeboxReportMissingTranslation?: (locale: string, activeLocale: string, key: string) => Promise<void>;
+    }
+  ).__homeboxReportMissingTranslation;
   const i18n = createI18n({
     fallbackLocale: "en",
     globalInjection: true,
@@ -30,6 +35,14 @@ export default defineNuxtPlugin(({ vueApp }) => {
     locale: translationLocale(preferences.value.language || checkDefaultLanguage() || "en"),
     messageCompiler,
     messages: messages(),
+    missing:
+      typeof reportMissing === "function"
+        ? (locale, key, _instance, type) => {
+            if (type === "translate") {
+              void reportMissing(locale, i18n.global.locale.value, key).catch(() => {});
+            }
+          }
+        : undefined,
   });
   vueApp.use(i18n);
 
