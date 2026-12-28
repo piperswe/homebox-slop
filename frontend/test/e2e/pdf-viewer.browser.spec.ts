@@ -130,6 +130,65 @@ function hasInk(canvas: HTMLCanvasElement): boolean {
 // Concurrent attachment writes hit SQLITE_BUSY against a sqlite backend.
 test.describe.configure({ mode: "serial" });
 
+test.describe("Text attachment viewer", () => {
+  test.use({ serviceWorkers: "block" });
+  const content = "<script>Example</script>\nRésumé\n  Indented line";
+
+  for (const view of ["item", "item edit", "location", "location edit"] as const) {
+    test(`displays text from the ${view} page`, async ({ page, request }) => {
+      const fixture = await seed(request);
+      const id = view.startsWith("item") ? fixture.itemId : fixture.locationId;
+      await upload(request, fixture.token, id, "notes.TXT", Buffer.from(content), {
+        mimeType: "text/plain",
+        type: view.startsWith("location") ? "photo" : "manual",
+      });
+
+      await openAuthenticatedPage(page, fixture, `/${view.split(" ")[0]}/${id}${view.endsWith("edit") ? "/edit" : ""}`);
+      await page.getByRole("button", { name: "View text file" }).click();
+
+      const dialog = page.getByRole("dialog", { name: "notes.TXT" });
+      const text = dialog.locator("pre");
+      await expect(text).toBeVisible();
+      expect(await text.textContent()).toBe(content);
+      await expect(text.locator("script")).toHaveCount(0);
+      await expect(dialog.getByRole("link", { name: "Download" })).toHaveAttribute("download", "notes.TXT");
+      await dialog.getByRole("button", { name: "Close" }).click();
+      await expect(dialog).toBeHidden();
+    });
+  }
+
+  test("keeps an SVG photo in the location gallery", async ({ page, request }) => {
+    const fixture = await seed(request);
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24"/></svg>';
+    await upload(request, fixture.token, fixture.locationId, "logo.svg", Buffer.from(svg), {
+      mimeType: "image/svg+xml",
+      type: "photo",
+    });
+    await openAuthenticatedPage(page, fixture, `/location/${fixture.locationId}`);
+    const photo = page.locator('img[src*="/attachments/"]').first();
+    await expect(photo).toBeVisible();
+    await expect.poll(() => photo.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(24);
+    await expect(page.getByRole("button", { name: "View text file" })).toHaveCount(0);
+  });
+
+  test("offers a download when the text preview request fails", async ({ page, request }) => {
+    const fixture = await seed(request);
+    await upload(request, fixture.token, fixture.itemId, "unavailable.txt", Buffer.from("Workshop notes"), {
+      mimeType: "text/plain",
+    });
+    await page.route(`**/api/v1/entities/${fixture.itemId}/attachments/*`, route =>
+      route.fulfill({ status: 200, contentType: "text/html", body: "Sign in" })
+    );
+    await openAuthenticatedPage(page, fixture, `/item/${fixture.itemId}`);
+    await page.getByRole("button", { name: "View text file" }).click();
+    const dialog = page.getByRole("dialog", { name: "unavailable.txt" });
+    await expect(dialog.getByRole("alert")).toHaveText(
+      "This text file could not be displayed. You can still download it."
+    );
+    await expect(dialog.getByRole("link", { name: "Download" })).toBeVisible();
+  });
+});
+
 test.describe("PDF attachment viewer", () => {
   for (const view of ["item", "item edit", "location", "location edit"] as const) {
     test(`renders a PDF from the ${view} page`, async ({ page, request }) => {

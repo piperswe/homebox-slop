@@ -33,7 +33,7 @@ export enum DialogID {
   EditMaintenance = "edit-maintenance",
   Import = "import",
   ItemImage = "item-image",
-  ItemPdf = "item-pdf",
+  ItemDocument = "item-document",
   ItemVideo = "item-video",
   ItemVideoUpload = "item-video-upload",
   ItemTableSettings = "item-table-settings",
@@ -85,7 +85,7 @@ export type DialogParamsMap = {
     itemId: string;
     attachmentId: string;
   };
-  [DialogID.ItemPdf]: { itemId: string; attachmentId: string; title: string };
+  [DialogID.ItemDocument]: { itemId: string; attachmentId: string; title: string; kind: "pdf" | "text" };
   [DialogID.ItemVideo]: { itemId: string; attachmentId: string; title: string };
   [DialogID.ItemVideoUpload]: { category: AttachmentTypes; form?: symbol };
   [DialogID.CreateEntity]:
@@ -151,7 +151,7 @@ export type DialogParamsMap = {
  */
 export type DialogResultMap = {
   [DialogID.ItemImage]?: { action: "delete"; id: string };
-  [DialogID.ItemPdf]?: { action: "delete"; id: string };
+  [DialogID.ItemDocument]?: { action: "delete"; id: string };
   [DialogID.EditMaintenance]?: boolean;
   [DialogID.ItemChangeDetails]?: boolean;
   [DialogID.WipeInventory]?: {
