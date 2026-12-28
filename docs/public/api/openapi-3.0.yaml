@@ -8064,6 +8064,34 @@ paths:
       responses:
         "204":
           description: No Content
+  "/v1/maintenance/{id}/complete":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Maintenance
+      summary: Complete Maintenance Entry
+      parameters:
+        - description: Maintenance ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.MaintenanceCompletion"
+        description: Completion date
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.MaintenanceCompletion"
   /v1/notifiers:
     get:
       security:
@@ -11234,6 +11262,9 @@ components:
     ent.MaintenanceEntry:
       type: object
       properties:
+        actual_cost:
+          description: ActualCost holds the value of the "actual_cost" field.
+          type: number
         cost:
           description: Cost holds the value of the "cost" field.
           type: number
@@ -11256,8 +11287,14 @@ components:
         entity_id:
           description: EntityID holds the value of the "entity_id" field.
           type: string
+        estimated_cost:
+          description: EstimatedCost holds the value of the "estimated_cost" field.
+          type: number
         id:
           description: ID of the ent.
+          type: string
+        legacy_cost_status:
+          description: LegacyCostStatus holds the value of the "legacy_cost_status" field.
           type: string
         name:
           description: Name holds the value of the "name" field.
@@ -17571,9 +17608,18 @@ components:
         width:
           type: number
           maximum: 1000
+    repo.MaintenanceCompletion:
+      type: object
+      properties:
+        completedDate:
+          type: string
     repo.MaintenanceEntry:
       type: object
       properties:
+        actualCost:
+          type: number
+          x-omitempty: true
+          nullable: true
         completedDate:
           type: string
         cost:
@@ -17581,8 +17627,14 @@ components:
           example: "0"
         description:
           type: string
+        estimatedCost:
+          type: number
+          x-omitempty: true
+          nullable: true
         id:
           type: string
+        legacyCostEligible:
+          type: boolean
         name:
           type: string
         scheduledDate:
@@ -17592,6 +17644,10 @@ components:
       required:
         - name
       properties:
+        actualCost:
+          type: number
+          x-omitempty: true
+          nullable: true
         completedDate:
           type: string
         cost:
@@ -17599,6 +17655,10 @@ components:
           example: "0"
         description:
           type: string
+        estimatedCost:
+          type: number
+          x-omitempty: true
+          nullable: true
         name:
           type: string
         scheduledDate:
@@ -17608,6 +17668,10 @@ components:
       required:
         - name
       properties:
+        actualCost:
+          type: number
+          x-omitempty: true
+          nullable: true
         completedDate:
           type: string
         cost:
@@ -17615,6 +17679,10 @@ components:
           example: "0"
         description:
           type: string
+        estimatedCost:
+          type: number
+          x-omitempty: true
+          nullable: true
         name:
           type: string
         scheduledDate:
@@ -17622,6 +17690,10 @@ components:
     repo.MaintenanceEntryWithDetails:
       type: object
       properties:
+        actualCost:
+          type: number
+          x-omitempty: true
+          nullable: true
         appointmentId:
           type: string
           x-omitempty: true
@@ -17641,12 +17713,18 @@ components:
           type: string
         effectiveStatus:
           $ref: "#/components/schemas/repo.MaintenanceFilterStatus"
+        estimatedCost:
+          type: number
+          x-omitempty: true
+          nullable: true
         id:
           type: string
         itemID:
           type: string
         itemName:
           type: string
+        legacyCostEligible:
+          type: boolean
         legacyCostOmitted:
           type: boolean
         name:
@@ -17668,6 +17746,10 @@ components:
           nullable: true
         serviceVisitId:
           type: string
+          x-omitempty: true
+          nullable: true
+        spendAmount:
+          type: number
           x-omitempty: true
           nullable: true
         timeZone:

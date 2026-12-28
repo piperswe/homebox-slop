@@ -1,5 +1,6 @@
 import { BaseAPI, route } from "../base";
 import type {
+  MaintenanceCompletion,
   MaintenanceEntry,
   MaintenanceEntryUpdate,
   MaintenanceEntryWithDetails,
@@ -30,6 +31,14 @@ export class MaintenanceAPI extends BaseAPI {
     return this.http.delete<void>({
       url: route("/maintenance/" + id),
       headers: tenant ? { "X-Tenant": tenant } : undefined,
+    });
+  }
+
+  complete(id: string, body: MaintenanceCompletion, tenant?: string) {
+    return this.http.post<MaintenanceCompletion, MaintenanceCompletion>({
+      url: route(`/maintenance/${id}/complete`),
+      headers: tenant ? { "X-Tenant": tenant } : undefined,
+      body,
     });
   }
 

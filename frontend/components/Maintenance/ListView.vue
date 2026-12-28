@@ -171,10 +171,10 @@
   const stats = computed(() => {
     const count = maintenanceDataList.value.length;
     const included = maintenanceDataList.value.filter(row => row.countsAsSpend);
-    const total = included.reduce((sum, row) => sum + parseFloat(row.cost), 0);
+    const total = included.reduce((sum, row) => sum + (row.spendAmount ?? parseFloat(row.cost)), 0);
     const completed = included.filter(row => isCompleted(row) && dateOrEmpty(row.completedDate));
     const months = new Set(completed.map(row => dateOrEmpty(row.completedDate).slice(0, 7)));
-    const completedSpend = completed.reduce((sum, row) => sum + parseFloat(row.cost), 0);
+    const completedSpend = completed.reduce((sum, row) => sum + (row.spendAmount ?? parseFloat(row.cost)), 0);
     const average = months.size ? completedSpend / months.size : 0;
 
     return [
@@ -241,15 +241,9 @@
         });
       return;
     }
-    const { error, refused } = await action.api.maintenance.update(
+    const { error, refused } = await action.api.maintenance.complete(
       entry.id,
-      {
-        name: entry.name,
-        completedDate: entry.today || toDateOnlyString(new Date()),
-        scheduledDate: (entry.scheduledDate as string) ?? "",
-        description: entry.description,
-        cost: entry.cost,
-      },
+      { completedDate: entry.today || toDateOnlyString(new Date()) },
       action.collection
     );
     if (!action.current() || refused) return;
@@ -367,7 +361,12 @@
       </form>
     </details>
     <div class="container space-y-6">
-      <BaseCard v-for="e in maintenanceDataList" :key="e.id" :class="{ 'border-destructive': isOverdue(e) }">
+      <BaseCard
+        v-for="e in maintenanceDataList"
+        :key="e.id"
+        :data-testid="`maintenance-entry-${e.id}`"
+        :class="{ 'border-destructive': isOverdue(e) }"
+      >
         <BaseSectionHeader class="border-b p-6">
           <span class="mb-2">
             <span v-if="!props.currentItemId">
@@ -405,6 +404,12 @@
                   }}
                 </span>
               </Badge>
+              <Badge v-if="!e.serviceCost && e.estimatedCost != null" variant="outline">
+                {{ t("maintenance.modal.estimated_cost") }} · <Currency :amount="e.estimatedCost" />
+              </Badge>
+              <Badge v-if="!e.serviceCost && Number(e.cost) && !e.legacyCostEligible" variant="outline">
+                {{ t("maintenance.modal.legacy_cost") }} · <Currency :amount="e.cost" />
+              </Badge>
               <TooltipProvider v-if="e.countsAsSpend" :delay-duration="0">
                 <Tooltip>
                   <TooltipTrigger>
@@ -417,7 +422,12 @@
                           getLocaleCode()
                         )
                       }}</span>
-                      <Currency v-else :amount="e.cost" />
+                      <span v-else>
+                        {{
+                          t(e.actualCost != null ? "maintenance.modal.actual_cost" : "maintenance.modal.legacy_cost")
+                        }}
+                        · <Currency :amount="e.spendAmount ?? e.cost" />
+                      </span>
                     </Badge>
                   </TooltipTrigger>
                   <TooltipContent> {{ $t("maintenance.modal.cost") }} </TooltipContent>

@@ -2,10 +2,14 @@ package main
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -202,4 +206,127 @@ func TestMCPMaintenanceConcurrentPartialChanges(t *testing.T) {
 	require.Len(t, maintenance.Entries, 1)
 	require.Equal(t, "Renamed service", maintenance.Entries[0].Name)
 	require.InDelta(t, 125, maintenance.Entries[0].Cost, 0.001)
+}
+
+func TestMaintenanceEstimateAndActualSpend(t *testing.T) {
+	o := newContactOwner(t)
+	const (
+		estimatedCost = "estimatedCost"
+		actualCost    = "actualCost"
+		legacyCost    = "cost"
+		scheduled     = "2026-02-08"
+		completed     = "2026-02-09"
+	)
+	item := o.item("Fixtures with planned and paid maintenance", uuid.Nil)
+	root := "/api/v1/entities/" + item.String() + "/maintenance"
+	create := func(body map[string]any) uuid.UUID {
+		t.Helper()
+		created := appointmentRequest(t, o, http.MethodPost, root, o.gid, body)
+		require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+		var entry repo.MaintenanceEntry
+		require.NoError(t, json.Unmarshal(created.Body.Bytes(), &entry))
+		return entry.ID
+	}
+	planned := create(map[string]any{
+		"name": "Replacement estimate", dayKey: scheduled, estimatedCost: 50, legacyCost: "0",
+	})
+	paid := o.create("items_maintenance_create", map[string]any{
+		"id": item, "name": "Paid repair", keyCompletedDate: completed, actualCost: 75,
+	})
+	legacyPlanned := create(map[string]any{"name": "Legacy estimate", dayKey: scheduled, legacyCost: "12"})
+	legacyPaid := create(map[string]any{"name": "Legacy completed", keyCompletedDate: completed, legacyCost: "20"})
+
+	list := func() map[uuid.UUID]repo.MaintenanceEntryWithDetails {
+		t.Helper()
+		result := appointmentRequest(t, o, http.MethodGet, root, o.gid, nil)
+		require.Equal(t, http.StatusOK, result.Code, result.Body.String())
+		var rows []repo.MaintenanceEntryWithDetails
+		require.NoError(t, json.Unmarshal(result.Body.Bytes(), &rows))
+		entries := make(map[uuid.UUID]repo.MaintenanceEntryWithDetails, len(rows))
+		for _, row := range rows {
+			entries[row.ID] = row
+		}
+		return entries
+	}
+	entries := list()
+	require.InDelta(t, 50, *entries[planned].EstimatedCost, 0.001)
+	require.False(t, entries[planned].CountsAsSpend)
+	require.True(t, entries[paid].CountsAsSpend)
+	require.InDelta(t, 75, *entries[paid].SpendAmount, 0.001)
+	require.InDelta(t, 20, *entries[legacyPaid].SpendAmount, 0.001)
+	require.False(t, entries[legacyPlanned].CountsAsSpend)
+	require.InDelta(t, 12, entries[legacyPlanned].Cost, 0.001)
+
+	completeURL := "/api/v1/maintenance/" + planned.String() + "/complete"
+	complete := appointmentRequest(t, o, http.MethodPost, completeURL, o.gid, map[string]any{keyCompletedDate: completed})
+	require.Equal(t, http.StatusOK, complete.Code, complete.Body.String())
+	conflict := appointmentRequest(t, o, http.MethodPost, completeURL, o.gid, map[string]any{keyCompletedDate: scheduled})
+	require.Equal(t, http.StatusConflict, conflict.Code, conflict.Body.String())
+	o.fails(maintenanceComplete, map[string]any{"id": planned, keyCompletedDate: scheduled}, "conflict")
+	oldSave := appointmentRequest(t, o, http.MethodPut, "/api/v1/maintenance/"+legacyPlanned.String(), o.gid,
+		map[string]any{"name": "Legacy estimate", dayKey: scheduled, keyCompletedDate: completed, legacyCost: "12"})
+	require.Equal(t, http.StatusOK, oldSave.Code, oldSave.Body.String())
+	notesOnly := appointmentRequest(t, o, http.MethodPut, "/api/v1/maintenance/"+legacyPaid.String(), o.gid,
+		map[string]any{"name": "Legacy completed", keyCompletedDate: completed, legacyCost: "20", keyDescription: "Notes only"})
+	require.Equal(t, http.StatusOK, notesOnly.Code, notesOnly.Body.String())
+
+	entries = list()
+	require.Equal(t, completed, entries[planned].CompletedDate.String())
+	require.InDelta(t, 50, *entries[planned].EstimatedCost, 0.001)
+	require.False(t, entries[planned].CountsAsSpend)
+	require.False(t, entries[legacyPlanned].CountsAsSpend)
+	require.InDelta(t, 20, *entries[legacyPaid].SpendAmount, 0.001)
+
+	o.ok(maintenanceUpdate, map[string]any{"id": planned, actualCost: 0})
+	zero := list()[planned]
+	require.True(t, zero.CountsAsSpend)
+	require.NotNil(t, zero.ActualCost)
+	require.Zero(t, *zero.SpendAmount)
+
+	o.ok(maintenanceUpdate, map[string]any{"id": legacyPaid, actualCost: 0})
+	o.ok(maintenanceUpdate, map[string]any{"id": legacyPaid, actualCost: nil})
+	cleared := list()[legacyPaid]
+	require.InDelta(t, 20, cleared.Cost, 0.001)
+	require.False(t, cleared.LegacyCostEligible)
+	require.False(t, cleared.CountsAsSpend)
+
+	concurrent := create(map[string]any{"name": "Concurrent completion", dayKey: scheduled, estimatedCost: 15})
+	start := make(chan struct{})
+	type winner struct {
+		day     string
+		changed bool
+	}
+	done := make(chan winner, 2)
+	completeRequest := httptest.NewRequest(http.MethodPost, "/api/v1/maintenance/"+concurrent.String()+"/complete",
+		strings.NewReader(`{"completedDate":"`+completed+`"}`))
+	completeRequest.Header.Set("Content-Type", "application/json")
+	completeRequest.Header.Set("Authorization", "Bearer "+o.token)
+	completeRequest.Header.Set("X-Tenant", o.gid.String())
+	go func() {
+		<-start
+		res := httptest.NewRecorder()
+		o.r.ServeHTTP(res, completeRequest)
+		if res.Code != http.StatusOK {
+			assert.Equal(t, http.StatusConflict, res.Code, res.Body.String())
+		}
+		done <- winner{completed, res.Code == http.StatusOK}
+	}()
+	go func() {
+		<-start
+		result, failed := o.callAs(o.token, maintenanceComplete, map[string]any{"id": concurrent, keyCompletedDate: scheduled})
+		if failed {
+			assert.Contains(t, result, "conflict")
+		}
+		done <- winner{scheduled, !failed}
+	}()
+	close(start)
+	first, second := <-done, <-done
+	require.NotEqual(t, first.changed, second.changed)
+	winningDay := first.day
+	if second.changed {
+		winningDay = second.day
+	}
+	persisted := list()[concurrent]
+	require.Equal(t, winningDay, persisted.CompletedDate.String())
+	require.False(t, persisted.CountsAsSpend)
 }

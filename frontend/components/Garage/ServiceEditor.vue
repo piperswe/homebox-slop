@@ -65,9 +65,23 @@
   const providerId = ref(existing?.providerId ?? "");
   const invoiceNumber = ref(props.visit?.invoiceNumber ?? "");
   const payer = ref(existing?.payer ?? (props.historical ? "unknown" : "current_owner"));
-  const costKind = ref(existing?.costKind ?? (props.legacy && Number(props.legacy.cost) > 0 ? "actual" : "unknown"));
+  const legacyActual =
+    props.legacy?.actualCost ?? (props.legacy?.legacyCostEligible ? Number(props.legacy.cost) : undefined);
+  const legacyEstimate = props.legacy?.estimatedCost;
+  const costKind = ref(
+    existing?.costKind ??
+      (legacyActual != null
+        ? legacyActual === 0
+          ? "no_charge"
+          : "actual"
+        : legacyEstimate != null
+          ? "estimate"
+          : "unknown")
+  );
   const amount = ref(
-    existing ? decimalAmount(existing.totalMinor, existing.currencyExponent) : (props.legacy?.cost ?? "")
+    existing
+      ? decimalAmount(existing.totalMinor, existing.currencyExponent)
+      : ((legacyActual ?? legacyEstimate)?.toString() ?? "")
   );
   const precision = ref(props.history?.precision ?? "unknown");
   const historicalDate = ref(
@@ -260,6 +274,22 @@
           : costKind.value === "no_charge"
             ? 0
             : minorUnits(String(amount.value), priceExponent.value, locale.value);
+      const noCharge = costKind.value === "no_charge";
+      if (
+        noCharge &&
+        lines.value.some(line =>
+          serviceLinePriceFields.some(
+            field => line[field] !== "" && minorUnits(line[field], priceExponent.value, locale.value) !== 0
+          )
+        )
+      )
+        throw new Error(t("service_log.invalid_no_charge_prices"));
+      const retainZeroConversion =
+        noCharge &&
+        props.visit?.costKind === "no_charge" &&
+        props.visit.converted?.amountMinor === 0 &&
+        converted.value !== "" &&
+        minorUnits(converted.value, convertedExponent.value, locale.value) === 0;
       const common = {
         requestKey: key.value,
         expectedRevision: existing?.revision ?? 0,
@@ -269,7 +299,7 @@
         costKind: costKind.value,
         currency: total == null ? undefined : transactionCurrency.value,
         ...(total != null &&
-        costKind.value !== "no_charge" &&
+        (!noCharge || retainZeroConversion) &&
         !props.historical &&
         foreign.value &&
         converted.value !== ""
@@ -672,7 +702,7 @@
           :item-id="itemId"
           :day="date"
           :price-exponent="priceExponent"
-          :price-lines="costKind !== 'unknown'"
+          :price-lines="costKind !== 'unknown' && costKind !== 'no_charge'"
           :operations="operations"
           :roles="roles"
           :historical="historical"

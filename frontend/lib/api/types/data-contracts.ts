@@ -1277,6 +1277,8 @@ export interface EntLabelTemplateEdges {
 }
 
 export interface EntMaintenanceEntry {
+  /** ActualCost holds the value of the "actual_cost" field. */
+  actual_cost: number;
   /** Cost holds the value of the "cost" field. */
   cost: number;
   /** CreatedAt holds the value of the "created_at" field. */
@@ -1292,8 +1294,12 @@ export interface EntMaintenanceEntry {
   edges: EntMaintenanceEntryEdges;
   /** EntityID holds the value of the "entity_id" field. */
   entity_id: string;
+  /** EstimatedCost holds the value of the "estimated_cost" field. */
+  estimated_cost: number;
   /** ID of the ent. */
   id: string;
+  /** LegacyCostStatus holds the value of the "legacy_cost_status" field. */
+  legacy_cost_status: string;
   /** Name holds the value of the "name" field. */
   name: string;
   /** ScheduledDate holds the value of the "scheduled_date" field. */
@@ -4334,35 +4340,47 @@ export interface LabelTemplateUpdate {
   width: number;
 }
 
+export interface MaintenanceCompletion {
+  completedDate: Date | string;
+}
+
 export interface MaintenanceEntry {
+  actualCost?: number | null;
   completedDate: Date | string;
   /** @example "0" */
   cost: string;
   description: string;
+  estimatedCost?: number | null;
   id: string;
+  legacyCostEligible: boolean;
   name: string;
   scheduledDate: Date | string;
 }
 
 export interface MaintenanceEntryCreate {
+  actualCost?: number | null;
   completedDate: Date | string;
   /** @example "0" */
   cost: string;
   description: string;
+  estimatedCost?: number | null;
   name: string;
   scheduledDate: Date | string;
 }
 
 export interface MaintenanceEntryUpdate {
+  actualCost?: number | null;
   completedDate: Date | string;
   /** @example "0" */
   cost: string;
   description: string;
+  estimatedCost?: number | null;
   name: string;
   scheduledDate: Date | string;
 }
 
 export interface MaintenanceEntryWithDetails {
+  actualCost?: number | null;
   appointmentId?: string | null;
   completedDate: Date | string;
   /** @example "0" */
@@ -4371,9 +4389,11 @@ export interface MaintenanceEntryWithDetails {
   currencyExponent?: number | null;
   description: string;
   effectiveStatus: MaintenanceFilterStatus;
+  estimatedCost?: number | null;
   id: string;
   itemID: string;
   itemName: string;
+  legacyCostEligible: boolean;
   legacyCostOmitted: boolean;
   name: string;
   providerId?: string | null;
@@ -4381,6 +4401,7 @@ export interface MaintenanceEntryWithDetails {
   scheduledDate: Date | string;
   serviceCost?: GarageServiceCost | null;
   serviceVisitId?: string | null;
+  spendAmount?: number | null;
   timeZone: string;
   today: string;
 }

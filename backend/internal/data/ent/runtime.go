@@ -4094,6 +4094,10 @@ func init() {
 	maintenanceentryDescCost := maintenanceentryFields[5].Descriptor()
 	// maintenanceentry.DefaultCost holds the default value on creation for the cost field.
 	maintenanceentry.DefaultCost = maintenanceentryDescCost.Default.(float64)
+	// maintenanceentryDescLegacyCostStatus is the schema descriptor for legacy_cost_status field.
+	maintenanceentryDescLegacyCostStatus := maintenanceentryFields[8].Descriptor()
+	// maintenanceentry.DefaultLegacyCostStatus holds the default value on creation for the legacy_cost_status field.
+	maintenanceentry.DefaultLegacyCostStatus = maintenanceentryDescLegacyCostStatus.Default.(string)
 	// maintenanceentryDescID is the schema descriptor for id field.
 	maintenanceentryDescID := maintenanceentryMixinFields0[0].Descriptor()
 	// maintenanceentry.DefaultID holds the default value on creation for the id field.

@@ -4471,6 +4471,9 @@ var (
 		{Name: "name", Type: field.TypeString, Size: 255},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 2500},
 		{Name: "cost", Type: field.TypeFloat64, Default: 0},
+		{Name: "estimated_cost", Type: field.TypeFloat64, Nullable: true},
+		{Name: "actual_cost", Type: field.TypeFloat64, Nullable: true},
+		{Name: "legacy_cost_status", Type: field.TypeString, Default: "unclassified"},
 		{Name: "entity_id", Type: field.TypeUUID},
 	}
 	// MaintenanceEntriesTable holds the schema information for the "maintenance_entries" table.
@@ -4481,7 +4484,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "maintenance_entries_entities_maintenance_entries",
-				Columns:    []*schema.Column{MaintenanceEntriesColumns[8]},
+				Columns:    []*schema.Column{MaintenanceEntriesColumns[11]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.Cascade,
 			},

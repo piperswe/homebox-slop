@@ -33,6 +33,7 @@ type MaintenanceEntryWithDetails struct {
 	ProviderName      string                  `json:"providerName,omitempty"     extensions:"x-nullable,x-omitempty"`
 	ServiceCost       *garage.ServiceCost     `json:"serviceCost,omitempty"      extensions:"x-nullable,x-omitempty"`
 	CurrencyExponent  int                     `json:"currencyExponent,omitempty" extensions:"x-nullable,x-omitempty"`
+	SpendAmount       *float64                `json:"spendAmount,omitempty"      extensions:"x-nullable,x-omitempty"`
 	CountsAsSpend     bool                    `json:"countsAsSpend"`
 	LegacyCostOmitted bool                    `json:"legacyCostOmitted"`
 }
@@ -232,16 +233,20 @@ func (r *MaintenanceEntryRepository) maintenanceDetails(ctx context.Context, gid
 	out := make([]MaintenanceEntryWithDetails, 0, len(rows))
 	for _, row := range rows {
 		mapped := MaintenanceEntryWithDetails{MaintenanceEntry: mapMaintenanceEntry(row), ItemName: row.Edges.Entity.Name,
-			ItemID: row.EntityID, Today: today, TimeZone: zone, EffectiveStatus: MaintenanceFilterStatusScheduled, CountsAsSpend: true}
+			ItemID: row.EntityID, Today: today, TimeZone: zone, EffectiveStatus: MaintenanceFilterStatusScheduled}
 		if day := mapped.CompletedDate.String(); garage.HasInventoryDate(mapped.CompletedDate.Time()) && day <= today {
 			mapped.EffectiveStatus = MaintenanceFilterStatusCompleted
+		}
+		mapped.SpendAmount = mapped.ActualCost
+		if mapped.SpendAmount == nil && mapped.LegacyCostEligible && mapped.EffectiveStatus == MaintenanceFilterStatusCompleted {
+			mapped.SpendAmount = &mapped.Cost
 		}
 		if zone == "" {
 			mapped.Today = ""
 		}
 		if id := booked[row.ID]; id != nil {
 			mapped.AppointmentID = id
-			mapped.CountsAsSpend = false
+			mapped.SpendAmount = nil
 		}
 		v := byEntry[row.ID]
 		var visitID uuid.UUID
@@ -251,8 +256,12 @@ func (r *MaintenanceEntryRepository) maintenanceDetails(ctx context.Context, gid
 			mapped.ServiceVisitID, mapped.ServiceCost = &v.ID, &cost
 			mapped.ProviderID, mapped.ProviderName, mapped.CurrencyExponent = v.ProviderID, v.ProviderName, v.CurrencyExponent
 			mapped.LegacyCostOmitted = cost.CountsAsSpend() && v.TransactionCurrency != nil && cost.Converted == nil
-			mapped.CountsAsSpend = cost.CountsAsSpend() && !mapped.LegacyCostOmitted
+			mapped.SpendAmount = nil
+			if cost.CountsAsSpend() && !mapped.LegacyCostOmitted {
+				mapped.SpendAmount = &mapped.Cost
+			}
 		}
+		mapped.CountsAsSpend = mapped.SpendAmount != nil
 		if matcher.matches(mapped, v, withOperation[visitID]) {
 			out = append(out, mapped)
 		}

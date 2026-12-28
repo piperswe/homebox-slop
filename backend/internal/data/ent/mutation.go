@@ -93931,23 +93931,28 @@ func (m *LabelTemplateMutation) ResetEdge(name string) error {
 // MaintenanceEntryMutation represents an operation that mutates the MaintenanceEntry nodes in the graph.
 type MaintenanceEntryMutation struct {
 	config
-	op             Op
-	typ            string
-	id             *uuid.UUID
-	created_at     *time.Time
-	updated_at     *time.Time
-	date           *time.Time
-	scheduled_date *time.Time
-	name           *string
-	description    *string
-	cost           *float64
-	addcost        *float64
-	clearedFields  map[string]struct{}
-	entity         *uuid.UUID
-	clearedentity  bool
-	done           bool
-	oldValue       func(context.Context) (*MaintenanceEntry, error)
-	predicates     []predicate.MaintenanceEntry
+	op                 Op
+	typ                string
+	id                 *uuid.UUID
+	created_at         *time.Time
+	updated_at         *time.Time
+	date               *time.Time
+	scheduled_date     *time.Time
+	name               *string
+	description        *string
+	cost               *float64
+	addcost            *float64
+	estimated_cost     *float64
+	addestimated_cost  *float64
+	actual_cost        *float64
+	addactual_cost     *float64
+	legacy_cost_status *string
+	clearedFields      map[string]struct{}
+	entity             *uuid.UUID
+	clearedentity      bool
+	done               bool
+	oldValue           func(context.Context) (*MaintenanceEntry, error)
+	predicates         []predicate.MaintenanceEntry
 }
 
 var _ ent.Mutation = (*MaintenanceEntryMutation)(nil)
@@ -94401,6 +94406,182 @@ func (m *MaintenanceEntryMutation) ResetCost() {
 	m.addcost = nil
 }
 
+// SetEstimatedCost sets the "estimated_cost" field.
+func (m *MaintenanceEntryMutation) SetEstimatedCost(f float64) {
+	m.estimated_cost = &f
+	m.addestimated_cost = nil
+}
+
+// EstimatedCost returns the value of the "estimated_cost" field in the mutation.
+func (m *MaintenanceEntryMutation) EstimatedCost() (r float64, exists bool) {
+	v := m.estimated_cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEstimatedCost returns the old "estimated_cost" field's value of the MaintenanceEntry entity.
+// If the MaintenanceEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MaintenanceEntryMutation) OldEstimatedCost(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEstimatedCost is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEstimatedCost requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEstimatedCost: %w", err)
+	}
+	return oldValue.EstimatedCost, nil
+}
+
+// AddEstimatedCost adds f to the "estimated_cost" field.
+func (m *MaintenanceEntryMutation) AddEstimatedCost(f float64) {
+	if m.addestimated_cost != nil {
+		*m.addestimated_cost += f
+	} else {
+		m.addestimated_cost = &f
+	}
+}
+
+// AddedEstimatedCost returns the value that was added to the "estimated_cost" field in this mutation.
+func (m *MaintenanceEntryMutation) AddedEstimatedCost() (r float64, exists bool) {
+	v := m.addestimated_cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearEstimatedCost clears the value of the "estimated_cost" field.
+func (m *MaintenanceEntryMutation) ClearEstimatedCost() {
+	m.estimated_cost = nil
+	m.addestimated_cost = nil
+	m.clearedFields[maintenanceentry.FieldEstimatedCost] = struct{}{}
+}
+
+// EstimatedCostCleared returns if the "estimated_cost" field was cleared in this mutation.
+func (m *MaintenanceEntryMutation) EstimatedCostCleared() bool {
+	_, ok := m.clearedFields[maintenanceentry.FieldEstimatedCost]
+	return ok
+}
+
+// ResetEstimatedCost resets all changes to the "estimated_cost" field.
+func (m *MaintenanceEntryMutation) ResetEstimatedCost() {
+	m.estimated_cost = nil
+	m.addestimated_cost = nil
+	delete(m.clearedFields, maintenanceentry.FieldEstimatedCost)
+}
+
+// SetActualCost sets the "actual_cost" field.
+func (m *MaintenanceEntryMutation) SetActualCost(f float64) {
+	m.actual_cost = &f
+	m.addactual_cost = nil
+}
+
+// ActualCost returns the value of the "actual_cost" field in the mutation.
+func (m *MaintenanceEntryMutation) ActualCost() (r float64, exists bool) {
+	v := m.actual_cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldActualCost returns the old "actual_cost" field's value of the MaintenanceEntry entity.
+// If the MaintenanceEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MaintenanceEntryMutation) OldActualCost(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldActualCost is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldActualCost requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldActualCost: %w", err)
+	}
+	return oldValue.ActualCost, nil
+}
+
+// AddActualCost adds f to the "actual_cost" field.
+func (m *MaintenanceEntryMutation) AddActualCost(f float64) {
+	if m.addactual_cost != nil {
+		*m.addactual_cost += f
+	} else {
+		m.addactual_cost = &f
+	}
+}
+
+// AddedActualCost returns the value that was added to the "actual_cost" field in this mutation.
+func (m *MaintenanceEntryMutation) AddedActualCost() (r float64, exists bool) {
+	v := m.addactual_cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearActualCost clears the value of the "actual_cost" field.
+func (m *MaintenanceEntryMutation) ClearActualCost() {
+	m.actual_cost = nil
+	m.addactual_cost = nil
+	m.clearedFields[maintenanceentry.FieldActualCost] = struct{}{}
+}
+
+// ActualCostCleared returns if the "actual_cost" field was cleared in this mutation.
+func (m *MaintenanceEntryMutation) ActualCostCleared() bool {
+	_, ok := m.clearedFields[maintenanceentry.FieldActualCost]
+	return ok
+}
+
+// ResetActualCost resets all changes to the "actual_cost" field.
+func (m *MaintenanceEntryMutation) ResetActualCost() {
+	m.actual_cost = nil
+	m.addactual_cost = nil
+	delete(m.clearedFields, maintenanceentry.FieldActualCost)
+}
+
+// SetLegacyCostStatus sets the "legacy_cost_status" field.
+func (m *MaintenanceEntryMutation) SetLegacyCostStatus(s string) {
+	m.legacy_cost_status = &s
+}
+
+// LegacyCostStatus returns the value of the "legacy_cost_status" field in the mutation.
+func (m *MaintenanceEntryMutation) LegacyCostStatus() (r string, exists bool) {
+	v := m.legacy_cost_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLegacyCostStatus returns the old "legacy_cost_status" field's value of the MaintenanceEntry entity.
+// If the MaintenanceEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MaintenanceEntryMutation) OldLegacyCostStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLegacyCostStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLegacyCostStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLegacyCostStatus: %w", err)
+	}
+	return oldValue.LegacyCostStatus, nil
+}
+
+// ResetLegacyCostStatus resets all changes to the "legacy_cost_status" field.
+func (m *MaintenanceEntryMutation) ResetLegacyCostStatus() {
+	m.legacy_cost_status = nil
+}
+
 // ClearEntity clears the "entity" edge to the Entity entity.
 func (m *MaintenanceEntryMutation) ClearEntity() {
 	m.clearedentity = true
@@ -94462,7 +94643,7 @@ func (m *MaintenanceEntryMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MaintenanceEntryMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, maintenanceentry.FieldCreatedAt)
 	}
@@ -94486,6 +94667,15 @@ func (m *MaintenanceEntryMutation) Fields() []string {
 	}
 	if m.cost != nil {
 		fields = append(fields, maintenanceentry.FieldCost)
+	}
+	if m.estimated_cost != nil {
+		fields = append(fields, maintenanceentry.FieldEstimatedCost)
+	}
+	if m.actual_cost != nil {
+		fields = append(fields, maintenanceentry.FieldActualCost)
+	}
+	if m.legacy_cost_status != nil {
+		fields = append(fields, maintenanceentry.FieldLegacyCostStatus)
 	}
 	return fields
 }
@@ -94511,6 +94701,12 @@ func (m *MaintenanceEntryMutation) Field(name string) (ent.Value, bool) {
 		return m.Description()
 	case maintenanceentry.FieldCost:
 		return m.Cost()
+	case maintenanceentry.FieldEstimatedCost:
+		return m.EstimatedCost()
+	case maintenanceentry.FieldActualCost:
+		return m.ActualCost()
+	case maintenanceentry.FieldLegacyCostStatus:
+		return m.LegacyCostStatus()
 	}
 	return nil, false
 }
@@ -94536,6 +94732,12 @@ func (m *MaintenanceEntryMutation) OldField(ctx context.Context, name string) (e
 		return m.OldDescription(ctx)
 	case maintenanceentry.FieldCost:
 		return m.OldCost(ctx)
+	case maintenanceentry.FieldEstimatedCost:
+		return m.OldEstimatedCost(ctx)
+	case maintenanceentry.FieldActualCost:
+		return m.OldActualCost(ctx)
+	case maintenanceentry.FieldLegacyCostStatus:
+		return m.OldLegacyCostStatus(ctx)
 	}
 	return nil, fmt.Errorf("unknown MaintenanceEntry field %s", name)
 }
@@ -94601,6 +94803,27 @@ func (m *MaintenanceEntryMutation) SetField(name string, value ent.Value) error 
 		}
 		m.SetCost(v)
 		return nil
+	case maintenanceentry.FieldEstimatedCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEstimatedCost(v)
+		return nil
+	case maintenanceentry.FieldActualCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetActualCost(v)
+		return nil
+	case maintenanceentry.FieldLegacyCostStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLegacyCostStatus(v)
+		return nil
 	}
 	return fmt.Errorf("unknown MaintenanceEntry field %s", name)
 }
@@ -94612,6 +94835,12 @@ func (m *MaintenanceEntryMutation) AddedFields() []string {
 	if m.addcost != nil {
 		fields = append(fields, maintenanceentry.FieldCost)
 	}
+	if m.addestimated_cost != nil {
+		fields = append(fields, maintenanceentry.FieldEstimatedCost)
+	}
+	if m.addactual_cost != nil {
+		fields = append(fields, maintenanceentry.FieldActualCost)
+	}
 	return fields
 }
 
@@ -94622,6 +94851,10 @@ func (m *MaintenanceEntryMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case maintenanceentry.FieldCost:
 		return m.AddedCost()
+	case maintenanceentry.FieldEstimatedCost:
+		return m.AddedEstimatedCost()
+	case maintenanceentry.FieldActualCost:
+		return m.AddedActualCost()
 	}
 	return nil, false
 }
@@ -94637,6 +94870,20 @@ func (m *MaintenanceEntryMutation) AddField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddCost(v)
+		return nil
+	case maintenanceentry.FieldEstimatedCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddEstimatedCost(v)
+		return nil
+	case maintenanceentry.FieldActualCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddActualCost(v)
 		return nil
 	}
 	return fmt.Errorf("unknown MaintenanceEntry numeric field %s", name)
@@ -94654,6 +94901,12 @@ func (m *MaintenanceEntryMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(maintenanceentry.FieldDescription) {
 		fields = append(fields, maintenanceentry.FieldDescription)
+	}
+	if m.FieldCleared(maintenanceentry.FieldEstimatedCost) {
+		fields = append(fields, maintenanceentry.FieldEstimatedCost)
+	}
+	if m.FieldCleared(maintenanceentry.FieldActualCost) {
+		fields = append(fields, maintenanceentry.FieldActualCost)
 	}
 	return fields
 }
@@ -94677,6 +94930,12 @@ func (m *MaintenanceEntryMutation) ClearField(name string) error {
 		return nil
 	case maintenanceentry.FieldDescription:
 		m.ClearDescription()
+		return nil
+	case maintenanceentry.FieldEstimatedCost:
+		m.ClearEstimatedCost()
+		return nil
+	case maintenanceentry.FieldActualCost:
+		m.ClearActualCost()
 		return nil
 	}
 	return fmt.Errorf("unknown MaintenanceEntry nullable field %s", name)
@@ -94709,6 +94968,15 @@ func (m *MaintenanceEntryMutation) ResetField(name string) error {
 		return nil
 	case maintenanceentry.FieldCost:
 		m.ResetCost()
+		return nil
+	case maintenanceentry.FieldEstimatedCost:
+		m.ResetEstimatedCost()
+		return nil
+	case maintenanceentry.FieldActualCost:
+		m.ResetActualCost()
+		return nil
+	case maintenanceentry.FieldLegacyCostStatus:
+		m.ResetLegacyCostStatus()
 		return nil
 	}
 	return fmt.Errorf("unknown MaintenanceEntry field %s", name)

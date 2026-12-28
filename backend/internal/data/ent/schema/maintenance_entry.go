@@ -33,6 +33,9 @@ func (MaintenanceEntry) Fields() []ent.Field {
 			Optional(),
 		field.Float("cost").
 			Default(0.0),
+		field.Float("estimated_cost").Optional().Nillable(),
+		field.Float("actual_cost").Optional().Nillable(),
+		field.String("legacy_cost_status").Default("unclassified"),
 	}
 }
 

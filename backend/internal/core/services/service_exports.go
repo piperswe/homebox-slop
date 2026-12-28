@@ -37,7 +37,8 @@ import (
 
 // ExportSchemaVersion is the on-disk version of the export zip layout.
 // Bump this when older importers would omit records or misinterpret the layout.
-const ExportSchemaVersion = wheelWarningsArchiveVersion
+const ExportSchemaVersion = maintenanceCostArchiveVersion
+const maintenanceCostArchiveVersion = 24
 const wheelWarningsArchiveVersion = 23
 const attachmentOrganizationArchiveVersion = 22
 const labelContactArchiveVersion = 21
@@ -220,7 +221,7 @@ var exportTables = slices.Concat([]tableSpec{
 		fkCols: map[string]string{"entity_fields": entitiesTable},
 	},
 	{
-		name:   "maintenance_entries",
+		name:   maintenanceArchiveTable,
 		scope:  "entity_id IN (SELECT id FROM entities WHERE group_entities = ?)",
 		pkCol:  "id",
 		fkCols: map[string]string{"entity_id": entitiesTable},
@@ -309,6 +310,7 @@ type ContactArchiveSettings struct {
 const (
 	archiveGroupColumn      = "group_id"
 	archiveAttachmentColumn = "attachment_id"
+	maintenanceArchiveTable = "maintenance_entries"
 )
 
 type Manifest struct {
@@ -1636,12 +1638,25 @@ func readManifest(zr *zip.Reader, readBudget *importReadBudget) (Manifest, error
 			return mf, err
 		}
 		defer func() { _ = r.Close() }()
+		type manifestFields Manifest
+		wire := struct {
+			*manifestFields
+			ExportedAt json.RawMessage `json:"exportedAt"`
+		}{manifestFields: (*manifestFields)(&mf)}
 		dec := json.NewDecoder(r)
-		if err := dec.Decode(&mf); err != nil {
+		if err := dec.Decode(&wire); err != nil {
 			return mf, err
 		}
 		if err := requireJSONEOF(dec); err != nil {
 			return mf, err
+		}
+		if len(wire.ExportedAt) != 0 {
+			if err := json.Unmarshal(wire.ExportedAt, &mf.ExportedAt); err != nil {
+				if mf.SchemaVersion >= maintenanceCostArchiveVersion {
+					return mf, err
+				}
+				mf.ExportedAt = time.Time{}
+			}
 		}
 		return mf, nil
 	}
@@ -2394,6 +2409,7 @@ func (idMap archiveRowIDs) remapForeignKey(target string, v any) (any, error) {
 // first INSERT can succeed before the referenced row exists.
 func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool string, gid, userID uuid.UUID, currency string, manifest Manifest, attachmentRows []map[string]any) error {
 	version := manifest.SchemaVersion
+	legacyCostCutoff := maintenanceArchiveCutoff(manifest.ExportedAt)
 	idMap := make(archiveRowIDs)
 	deletedStockSources := make(map[string]string)
 
@@ -2412,7 +2428,7 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 		var scalarTypes map[string]string
 		initialized := false
 		err := forEachRestoreRow(spool, spec.name, attachmentRows, func(row map[string]any) error {
-			if err := prepareArchiveRow(spec, version, row); err != nil {
+			if err := prepareArchiveRow(spec, version, legacyCostCutoff, row); err != nil {
 				return err
 			}
 			if spec.currencyFK != "" && row[spec.currencyFK] != nil && row[spec.currencyFK] != currency {
@@ -2502,7 +2518,29 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 	return nil
 }
 
-func prepareArchiveRow(spec tableSpec, version int, row map[string]any) error {
+func maintenanceArchiveCutoff(exportedAt time.Time) string {
+	if exportedAt.IsZero() {
+		return ""
+	}
+	return min(exportedAt.UTC().Format(time.DateOnly), time.Now().UTC().Format(time.DateOnly))
+}
+
+func restoreLegacyMaintenanceCost(row map[string]any, cutoff string) {
+	delete(row, "estimated_cost")
+	delete(row, "actual_cost")
+	row["legacy_cost_status"] = "unclassified"
+	raw, ok := row["date"].(string)
+	cost, costErr := strconv.ParseFloat(fmt.Sprint(row["cost"]), 64)
+	if !ok || costErr != nil || cost == 0 || cutoff == "" {
+		return
+	}
+	at, err := parseArchiveTime(raw)
+	if err == nil && at.Year() >= 100 && at.UTC().Format(time.DateOnly) <= cutoff {
+		row["legacy_cost_status"] = "historical"
+	}
+}
+
+func prepareArchiveRow(spec tableSpec, version int, legacyCostCutoff string, row map[string]any) error {
 	if strings.HasPrefix(spec.name, "cable_") {
 		for _, col := range []string{"created_at", "updated_at", "occurred_at", "observed_at", "connected_at", "disconnected_at"} {
 			if raw, ok := row[col].(string); ok {
@@ -2532,8 +2570,13 @@ func prepareArchiveRow(spec tableSpec, version int, row map[string]any) error {
 		}
 	case "garage_corrections":
 		row["historical"] = true
-	case "maintenance_entries":
-		return normalizeArchiveDates(row, version, "date", "scheduled_date")
+	case maintenanceArchiveTable:
+		if err := normalizeArchiveDates(row, version, "date", "scheduled_date"); err != nil {
+			return err
+		}
+		if version < maintenanceCostArchiveVersion {
+			restoreLegacyMaintenanceCost(row, legacyCostCutoff)
+		}
 	case "entity_fields":
 		normalizeLegacyCustomFieldTime(row, version)
 	case entitiesTable:

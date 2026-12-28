@@ -12428,6 +12428,48 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/maintenance/{id}/complete": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Maintenance"
+                ],
+                "summary": "Complete Maintenance Entry",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Maintenance ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Completion date",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.MaintenanceCompletion"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.MaintenanceCompletion"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/notifiers": {
             "get": {
                 "security": [
@@ -16844,6 +16886,10 @@ const docTemplate = `{
         "ent.MaintenanceEntry": {
             "type": "object",
             "properties": {
+                "actual_cost": {
+                    "description": "ActualCost holds the value of the \"actual_cost\" field.",
+                    "type": "number"
+                },
                 "cost": {
                     "description": "Cost holds the value of the \"cost\" field.",
                     "type": "number"
@@ -16872,8 +16918,16 @@ const docTemplate = `{
                     "description": "EntityID holds the value of the \"entity_id\" field.",
                     "type": "string"
                 },
+                "estimated_cost": {
+                    "description": "EstimatedCost holds the value of the \"estimated_cost\" field.",
+                    "type": "number"
+                },
                 "id": {
                     "description": "ID of the ent.",
+                    "type": "string"
+                },
+                "legacy_cost_status": {
+                    "description": "LegacyCostStatus holds the value of the \"legacy_cost_status\" field.",
                     "type": "string"
                 },
                 "name": {
@@ -26003,9 +26057,22 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.MaintenanceCompletion": {
+            "type": "object",
+            "properties": {
+                "completedDate": {
+                    "type": "string"
+                }
+            }
+        },
         "repo.MaintenanceEntry": {
             "type": "object",
             "properties": {
+                "actualCost": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "completedDate": {
                     "type": "string"
                 },
@@ -26016,8 +26083,16 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
+                "estimatedCost": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "id": {
                     "type": "string"
+                },
+                "legacyCostEligible": {
+                    "type": "boolean"
                 },
                 "name": {
                     "type": "string"
@@ -26033,6 +26108,11 @@ const docTemplate = `{
                 "name"
             ],
             "properties": {
+                "actualCost": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "completedDate": {
                     "type": "string"
                 },
@@ -26042,6 +26122,11 @@ const docTemplate = `{
                 },
                 "description": {
                     "type": "string"
+                },
+                "estimatedCost": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "name": {
                     "type": "string"
@@ -26057,6 +26142,11 @@ const docTemplate = `{
                 "name"
             ],
             "properties": {
+                "actualCost": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "completedDate": {
                     "type": "string"
                 },
@@ -26066,6 +26156,11 @@ const docTemplate = `{
                 },
                 "description": {
                     "type": "string"
+                },
+                "estimatedCost": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "name": {
                     "type": "string"
@@ -26078,6 +26173,11 @@ const docTemplate = `{
         "repo.MaintenanceEntryWithDetails": {
             "type": "object",
             "properties": {
+                "actualCost": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "appointmentId": {
                     "type": "string",
                     "x-nullable": true,
@@ -26104,6 +26204,11 @@ const docTemplate = `{
                 "effectiveStatus": {
                     "$ref": "#/definitions/repo.MaintenanceFilterStatus"
                 },
+                "estimatedCost": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "id": {
                     "type": "string"
                 },
@@ -26112,6 +26217,9 @@ const docTemplate = `{
                 },
                 "itemName": {
                     "type": "string"
+                },
+                "legacyCostEligible": {
+                    "type": "boolean"
                 },
                 "legacyCostOmitted": {
                     "type": "boolean"
@@ -26143,6 +26251,11 @@ const docTemplate = `{
                 },
                 "serviceVisitId": {
                     "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "spendAmount": {
+                    "type": "number",
                     "x-nullable": true,
                     "x-omitempty": true
                 },

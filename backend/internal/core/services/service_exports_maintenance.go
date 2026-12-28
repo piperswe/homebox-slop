@@ -37,7 +37,7 @@ var serviceArchiveTables = []tableSpec{
 	serviceArchiveTable(serviceOperationTable, "group_id = ?", true, false, nil),
 	serviceArchiveTable(serviceInvoiceTable, "group_id = ?", true, true, map[string]string{"provider_id": serviceProviderTable}),
 	serviceArchiveTable(serviceVisitTable, "group_id = ?", true, true, map[string]string{
-		maintenanceentry.FieldEntityID: entitiesTable, "entry_id": "maintenance_entries", "provider_id": serviceProviderTable, "reading_id": "usage_readings",
+		maintenanceentry.FieldEntityID: entitiesTable, "entry_id": maintenanceArchiveTable, "provider_id": serviceProviderTable, "reading_id": "usage_readings",
 	}),
 	serviceArchiveTable(historicalEventTable, "group_id = ?", true, true, map[string]string{
 		maintenanceentry.FieldEntityID: entitiesTable, "reconciled_visit_id": serviceVisitTable, "provider_id": serviceProviderTable,

@@ -14,7 +14,7 @@ var appointmentArchiveTables = []tableSpec{
 	{
 		name: serviceAppointmentTable, firstVersion: appointmentArchiveVersion, pkCol: "id",
 		scope:  scheduleItemScope,
-		fkCols: map[string]string{maintenanceentry.FieldEntityID: entitiesTable, "entry_id": "maintenance_entries"},
+		fkCols: map[string]string{maintenanceentry.FieldEntityID: entitiesTable, "entry_id": maintenanceArchiveTable},
 	},
 	{
 		name: serviceappointmenttarget.Table, firstVersion: appointmentArchiveVersion, pkCol: "id",

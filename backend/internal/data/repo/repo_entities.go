@@ -3496,6 +3496,9 @@ func (r *EntityRepository) duplicateInTx(ctx context.Context, tx *ent.Tx, gid, i
 					SetName(entry.Name).
 					SetDescription(entry.Description).
 					SetCost(entry.Cost).
+					SetNillableEstimatedCost(entry.EstimatedCost).
+					SetNillableActualCost(entry.ActualCost).
+					SetLegacyCostStatus(entry.LegacyCostStatus).
 					Save(maintCtx)
 				if err != nil {
 					recordSpanError(maintSpan, err)

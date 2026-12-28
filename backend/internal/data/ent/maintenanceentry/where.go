@@ -96,6 +96,21 @@ func Cost(v float64) predicate.MaintenanceEntry {
 	return predicate.MaintenanceEntry(sql.FieldEQ(FieldCost, v))
 }
 
+// EstimatedCost applies equality check predicate on the "estimated_cost" field. It's identical to EstimatedCostEQ.
+func EstimatedCost(v float64) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldEQ(FieldEstimatedCost, v))
+}
+
+// ActualCost applies equality check predicate on the "actual_cost" field. It's identical to ActualCostEQ.
+func ActualCost(v float64) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldEQ(FieldActualCost, v))
+}
+
+// LegacyCostStatus applies equality check predicate on the "legacy_cost_status" field. It's identical to LegacyCostStatusEQ.
+func LegacyCostStatus(v string) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldEQ(FieldLegacyCostStatus, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.MaintenanceEntry {
 	return predicate.MaintenanceEntry(sql.FieldEQ(FieldCreatedAt, v))
@@ -474,6 +489,171 @@ func CostLT(v float64) predicate.MaintenanceEntry {
 // CostLTE applies the LTE predicate on the "cost" field.
 func CostLTE(v float64) predicate.MaintenanceEntry {
 	return predicate.MaintenanceEntry(sql.FieldLTE(FieldCost, v))
+}
+
+// EstimatedCostEQ applies the EQ predicate on the "estimated_cost" field.
+func EstimatedCostEQ(v float64) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldEQ(FieldEstimatedCost, v))
+}
+
+// EstimatedCostNEQ applies the NEQ predicate on the "estimated_cost" field.
+func EstimatedCostNEQ(v float64) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldNEQ(FieldEstimatedCost, v))
+}
+
+// EstimatedCostIn applies the In predicate on the "estimated_cost" field.
+func EstimatedCostIn(vs ...float64) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldIn(FieldEstimatedCost, vs...))
+}
+
+// EstimatedCostNotIn applies the NotIn predicate on the "estimated_cost" field.
+func EstimatedCostNotIn(vs ...float64) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldNotIn(FieldEstimatedCost, vs...))
+}
+
+// EstimatedCostGT applies the GT predicate on the "estimated_cost" field.
+func EstimatedCostGT(v float64) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldGT(FieldEstimatedCost, v))
+}
+
+// EstimatedCostGTE applies the GTE predicate on the "estimated_cost" field.
+func EstimatedCostGTE(v float64) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldGTE(FieldEstimatedCost, v))
+}
+
+// EstimatedCostLT applies the LT predicate on the "estimated_cost" field.
+func EstimatedCostLT(v float64) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldLT(FieldEstimatedCost, v))
+}
+
+// EstimatedCostLTE applies the LTE predicate on the "estimated_cost" field.
+func EstimatedCostLTE(v float64) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldLTE(FieldEstimatedCost, v))
+}
+
+// EstimatedCostIsNil applies the IsNil predicate on the "estimated_cost" field.
+func EstimatedCostIsNil() predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldIsNull(FieldEstimatedCost))
+}
+
+// EstimatedCostNotNil applies the NotNil predicate on the "estimated_cost" field.
+func EstimatedCostNotNil() predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldNotNull(FieldEstimatedCost))
+}
+
+// ActualCostEQ applies the EQ predicate on the "actual_cost" field.
+func ActualCostEQ(v float64) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldEQ(FieldActualCost, v))
+}
+
+// ActualCostNEQ applies the NEQ predicate on the "actual_cost" field.
+func ActualCostNEQ(v float64) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldNEQ(FieldActualCost, v))
+}
+
+// ActualCostIn applies the In predicate on the "actual_cost" field.
+func ActualCostIn(vs ...float64) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldIn(FieldActualCost, vs...))
+}
+
+// ActualCostNotIn applies the NotIn predicate on the "actual_cost" field.
+func ActualCostNotIn(vs ...float64) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldNotIn(FieldActualCost, vs...))
+}
+
+// ActualCostGT applies the GT predicate on the "actual_cost" field.
+func ActualCostGT(v float64) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldGT(FieldActualCost, v))
+}
+
+// ActualCostGTE applies the GTE predicate on the "actual_cost" field.
+func ActualCostGTE(v float64) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldGTE(FieldActualCost, v))
+}
+
+// ActualCostLT applies the LT predicate on the "actual_cost" field.
+func ActualCostLT(v float64) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldLT(FieldActualCost, v))
+}
+
+// ActualCostLTE applies the LTE predicate on the "actual_cost" field.
+func ActualCostLTE(v float64) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldLTE(FieldActualCost, v))
+}
+
+// ActualCostIsNil applies the IsNil predicate on the "actual_cost" field.
+func ActualCostIsNil() predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldIsNull(FieldActualCost))
+}
+
+// ActualCostNotNil applies the NotNil predicate on the "actual_cost" field.
+func ActualCostNotNil() predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldNotNull(FieldActualCost))
+}
+
+// LegacyCostStatusEQ applies the EQ predicate on the "legacy_cost_status" field.
+func LegacyCostStatusEQ(v string) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldEQ(FieldLegacyCostStatus, v))
+}
+
+// LegacyCostStatusNEQ applies the NEQ predicate on the "legacy_cost_status" field.
+func LegacyCostStatusNEQ(v string) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldNEQ(FieldLegacyCostStatus, v))
+}
+
+// LegacyCostStatusIn applies the In predicate on the "legacy_cost_status" field.
+func LegacyCostStatusIn(vs ...string) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldIn(FieldLegacyCostStatus, vs...))
+}
+
+// LegacyCostStatusNotIn applies the NotIn predicate on the "legacy_cost_status" field.
+func LegacyCostStatusNotIn(vs ...string) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldNotIn(FieldLegacyCostStatus, vs...))
+}
+
+// LegacyCostStatusGT applies the GT predicate on the "legacy_cost_status" field.
+func LegacyCostStatusGT(v string) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldGT(FieldLegacyCostStatus, v))
+}
+
+// LegacyCostStatusGTE applies the GTE predicate on the "legacy_cost_status" field.
+func LegacyCostStatusGTE(v string) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldGTE(FieldLegacyCostStatus, v))
+}
+
+// LegacyCostStatusLT applies the LT predicate on the "legacy_cost_status" field.
+func LegacyCostStatusLT(v string) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldLT(FieldLegacyCostStatus, v))
+}
+
+// LegacyCostStatusLTE applies the LTE predicate on the "legacy_cost_status" field.
+func LegacyCostStatusLTE(v string) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldLTE(FieldLegacyCostStatus, v))
+}
+
+// LegacyCostStatusContains applies the Contains predicate on the "legacy_cost_status" field.
+func LegacyCostStatusContains(v string) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldContains(FieldLegacyCostStatus, v))
+}
+
+// LegacyCostStatusHasPrefix applies the HasPrefix predicate on the "legacy_cost_status" field.
+func LegacyCostStatusHasPrefix(v string) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldHasPrefix(FieldLegacyCostStatus, v))
+}
+
+// LegacyCostStatusHasSuffix applies the HasSuffix predicate on the "legacy_cost_status" field.
+func LegacyCostStatusHasSuffix(v string) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldHasSuffix(FieldLegacyCostStatus, v))
+}
+
+// LegacyCostStatusEqualFold applies the EqualFold predicate on the "legacy_cost_status" field.
+func LegacyCostStatusEqualFold(v string) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldEqualFold(FieldLegacyCostStatus, v))
+}
+
+// LegacyCostStatusContainsFold applies the ContainsFold predicate on the "legacy_cost_status" field.
+func LegacyCostStatusContainsFold(v string) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldContainsFold(FieldLegacyCostStatus, v))
 }
 
 // HasEntity applies the HasEdge predicate on the "entity" edge.

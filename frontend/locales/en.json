@@ -3425,6 +3425,9 @@
             "new": "New"
         },
         "modal": {
+            "estimated_cost": "Estimated cost",
+            "actual_cost": "Actual cost",
+            "legacy_cost": "Legacy cost",
             "completed_date": "Completed Date",
             "cost": "Cost",
             "delete_confirmation": "Are you sure you want to delete this entry?",
@@ -4640,6 +4643,7 @@
         }
     },
     "service_log": {
+      "invalid_no_charge_prices": "A no-charge visit cannot include a nonzero line price.",
       "invalid_operation_fields": "Keep up to 25 fields and enter at least one choice for each choice field.",
       "invalid_package_steps": "Choose compatible operations and enter 1 to 25 units per step, up to 100 units in total.",
       "invalid_reading_order": "Enter a reading order between 1 and 1,000,000.",

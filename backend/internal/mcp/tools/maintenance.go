@@ -18,6 +18,8 @@ import (
 const (
 	keyPageSize              = "pageSize"
 	maintenanceCompletedDate = "completedDate"
+	maintenanceEstimatedCost = "estimatedCost"
+	maintenanceActualCost    = "actualCost"
 )
 
 func maintenanceTools(env *Env) []ToolDef {
@@ -64,7 +66,9 @@ func maintenanceTools(env *Env) []ToolDef {
 				"id":                     propSafeID("Maintenance entry UUID, not the item UUID"),
 				"name":                   propStr("New name; nonblank and at most 255 UTF-8 bytes"),
 				keyDescription:           propStr("New notes; empty text clears the notes"),
-				"cost":                   propNum("New amount in the collection currency, including explicit zero"),
+				"cost":                   propNum("Legacy amount in the collection currency"),
+				maintenanceEstimatedCost: propNullableNum("Planned estimate in the collection currency, or null to clear"),
+				maintenanceActualCost:    propNullableNum("Actual expense in the collection currency, including zero, or null to clear"),
 				"scheduledDate":          propNullableStr("Scheduled date (YYYY-MM-DD), or null to clear"),
 				maintenanceCompletedDate: propNullableStr("Completion date (YYYY-MM-DD), or null to clear"),
 			}, "id"),
@@ -148,6 +152,22 @@ func maintenancePatch(args map[string]any) (repo.MaintenanceEntryPatch, error) {
 	}
 	if amount, ok := getFloat(args, "cost"); ok {
 		out.Cost = &amount
+	}
+	for key, destination := range map[string]*repo.OptionalMaintenanceCost{
+		maintenanceEstimatedCost: &out.EstimatedCost, maintenanceActualCost: &out.ActualCost,
+	} {
+		value, included := args[key]
+		if !included {
+			continue
+		}
+		destination.Present = true
+		if value != nil {
+			amount, ok := getFloat(args, key)
+			if !ok {
+				return out, NewStructuredError(errCodeValidation, key+" must be a number or null")
+			}
+			destination.Value = &amount
+		}
 	}
 	for field, destination := range map[string]**types.Date{
 		"scheduledDate": &out.ScheduledDate, maintenanceCompletedDate: &out.CompletedDate,

@@ -12,7 +12,17 @@
         <DatePicker v-model="entry.completedDate" :label="$t('maintenance.modal.completed_date')" />
         <DatePicker v-model="entry.scheduledDate" :label="$t('maintenance.modal.scheduled_date')" />
         <FormTextArea v-model="entry.description" :label="$t('maintenance.modal.notes')" />
-        <FormTextField v-model="entry.cost" autofocus :label="$t('maintenance.modal.cost')" />
+        <FormTextField
+          v-model="entry.estimatedCost"
+          :label="$t('maintenance.modal.estimated_cost')"
+          @update:model-value="estimateTouched = true"
+        />
+        <FormTextField
+          v-model="entry.actualCost"
+          :label="$t('maintenance.modal.actual_cost')"
+          @update:model-value="actualTouched = true"
+        />
+        <FormTextField v-if="showLegacyCost" v-model="entry.cost" :label="$t('maintenance.modal.cost')" />
 
         <p v-if="validationError" role="alert" class="text-sm text-destructive">{{ validationError }}</p>
         <p v-if="unknownCount" role="alert" class="text-sm text-destructive">
@@ -57,6 +67,9 @@
   const unknownCount = ref(0);
   const validationError = ref("");
   const hasRetriedTargets = ref(false);
+  const estimateTouched = ref(false);
+  const actualTouched = ref(false);
+  const showLegacyCost = ref(false);
   let invocation: { controller: AbortController; group: string; sessionVersion: number } | undefined;
 
   const entry = reactive({
@@ -66,6 +79,8 @@
     scheduledDate: "",
     description: "",
     cost: "",
+    estimatedCost: "",
+    actualCost: "",
     itemIds: null as string[] | null,
   });
 
@@ -121,8 +136,27 @@
       return;
     }
 
+    function typedCost(raw: string) {
+      if (!raw.trim()) return null;
+      const valid = decimalCost(raw);
+      return valid !== null && Number(valid) >= 0 ? Number(valid) : undefined;
+    }
+    const estimatedCost = typedCost(entry.estimatedCost);
+    const actualCost = typedCost(entry.actualCost);
+    if (estimatedCost === undefined || actualCost === undefined) {
+      validationError.value = t("maintenance.modal.invalid_cost");
+      return;
+    }
     const { id, name, completedDate, scheduledDate, description } = entry;
-    const body = { name, completedDate, scheduledDate, description, cost };
+    const body = {
+      name,
+      completedDate,
+      scheduledDate,
+      description,
+      cost,
+      ...(estimateTouched.value ? { estimatedCost } : {}),
+      ...(actualTouched.value ? { actualCost } : {}),
+    };
     const ids = id ? [id] : (entry.itemIds ?? []);
     busy.value = true;
     try {
@@ -167,6 +201,11 @@
       unknownCount.value = 0;
       validationError.value = "";
       hasRetriedTargets.value = false;
+      estimateTouched.value = false;
+      actualTouched.value = false;
+      showLegacyCost.value = false;
+      entry.estimatedCost = "";
+      entry.actualCost = "";
       if (tenant.value)
         invocation = {
           controller: new AbortController(),
@@ -194,6 +233,9 @@
           entry.scheduledDate = (params.maintenanceEntry.scheduledDate as string) ?? "";
           entry.description = params.maintenanceEntry.description;
           entry.cost = params.maintenanceEntry.cost;
+          showLegacyCost.value = Number(entry.cost) !== 0;
+          entry.estimatedCost = params.maintenanceEntry.estimatedCost?.toString() ?? "";
+          entry.actualCost = params.maintenanceEntry.actualCost?.toString() ?? "";
           entry.itemIds = null;
           break;
         case "duplicate":
@@ -202,7 +244,9 @@
           entry.completedDate = "";
           entry.scheduledDate = "";
           entry.description = params.maintenanceEntry.description;
-          entry.cost = params.maintenanceEntry.cost;
+          entry.cost = "";
+          entry.estimatedCost = params.maintenanceEntry.estimatedCost?.toString() ?? "";
+          estimateTouched.value = entry.estimatedCost !== "";
           entry.itemIds = [params.itemId];
           break;
       }

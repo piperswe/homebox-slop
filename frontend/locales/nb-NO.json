@@ -3076,6 +3076,9 @@
             "new": "Ny"
         },
         "modal": {
+            "estimated_cost": "Anslått kostnad",
+            "actual_cost": "Faktisk kostnad",
+            "legacy_cost": "Tidligere kostnad",
             "completed_date": "Fullføringsdato",
             "cost": "Kostnad",
             "delete_confirmation": "Vil du slette denne oppføringen?",
@@ -4277,6 +4280,7 @@
         }
     },
     "service_log": {
+      "invalid_no_charge_prices": "Et kostnadsfritt besøk kan ikke ha en linjepris ulik null.",
       "invalid_operation_fields": "Bruk opptil 25 felt og angi minst ett valg for hvert valgfelt.",
       "invalid_package_steps": "Velg kompatible operasjoner og angi 1 til 25 enheter per trinn, opptil 100 enheter totalt.",
       "invalid_reading_order": "Angi en avlesningsrekkefølge mellom 1 og 1 000 000.",

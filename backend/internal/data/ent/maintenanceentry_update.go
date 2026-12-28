@@ -145,6 +145,74 @@ func (_u *MaintenanceEntryUpdate) AddCost(v float64) *MaintenanceEntryUpdate {
 	return _u
 }
 
+// SetEstimatedCost sets the "estimated_cost" field.
+func (_u *MaintenanceEntryUpdate) SetEstimatedCost(v float64) *MaintenanceEntryUpdate {
+	_u.mutation.ResetEstimatedCost()
+	_u.mutation.SetEstimatedCost(v)
+	return _u
+}
+
+// SetNillableEstimatedCost sets the "estimated_cost" field if the given value is not nil.
+func (_u *MaintenanceEntryUpdate) SetNillableEstimatedCost(v *float64) *MaintenanceEntryUpdate {
+	if v != nil {
+		_u.SetEstimatedCost(*v)
+	}
+	return _u
+}
+
+// AddEstimatedCost adds value to the "estimated_cost" field.
+func (_u *MaintenanceEntryUpdate) AddEstimatedCost(v float64) *MaintenanceEntryUpdate {
+	_u.mutation.AddEstimatedCost(v)
+	return _u
+}
+
+// ClearEstimatedCost clears the value of the "estimated_cost" field.
+func (_u *MaintenanceEntryUpdate) ClearEstimatedCost() *MaintenanceEntryUpdate {
+	_u.mutation.ClearEstimatedCost()
+	return _u
+}
+
+// SetActualCost sets the "actual_cost" field.
+func (_u *MaintenanceEntryUpdate) SetActualCost(v float64) *MaintenanceEntryUpdate {
+	_u.mutation.ResetActualCost()
+	_u.mutation.SetActualCost(v)
+	return _u
+}
+
+// SetNillableActualCost sets the "actual_cost" field if the given value is not nil.
+func (_u *MaintenanceEntryUpdate) SetNillableActualCost(v *float64) *MaintenanceEntryUpdate {
+	if v != nil {
+		_u.SetActualCost(*v)
+	}
+	return _u
+}
+
+// AddActualCost adds value to the "actual_cost" field.
+func (_u *MaintenanceEntryUpdate) AddActualCost(v float64) *MaintenanceEntryUpdate {
+	_u.mutation.AddActualCost(v)
+	return _u
+}
+
+// ClearActualCost clears the value of the "actual_cost" field.
+func (_u *MaintenanceEntryUpdate) ClearActualCost() *MaintenanceEntryUpdate {
+	_u.mutation.ClearActualCost()
+	return _u
+}
+
+// SetLegacyCostStatus sets the "legacy_cost_status" field.
+func (_u *MaintenanceEntryUpdate) SetLegacyCostStatus(v string) *MaintenanceEntryUpdate {
+	_u.mutation.SetLegacyCostStatus(v)
+	return _u
+}
+
+// SetNillableLegacyCostStatus sets the "legacy_cost_status" field if the given value is not nil.
+func (_u *MaintenanceEntryUpdate) SetNillableLegacyCostStatus(v *string) *MaintenanceEntryUpdate {
+	if v != nil {
+		_u.SetLegacyCostStatus(*v)
+	}
+	return _u
+}
+
 // SetEntity sets the "entity" edge to the Entity entity.
 func (_u *MaintenanceEntryUpdate) SetEntity(v *Entity) *MaintenanceEntryUpdate {
 	return _u.SetEntityID(v.ID)
@@ -256,6 +324,27 @@ func (_u *MaintenanceEntryUpdate) sqlSave(ctx context.Context) (_node int, err e
 	}
 	if value, ok := _u.mutation.AddedCost(); ok {
 		_spec.AddField(maintenanceentry.FieldCost, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.EstimatedCost(); ok {
+		_spec.SetField(maintenanceentry.FieldEstimatedCost, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedEstimatedCost(); ok {
+		_spec.AddField(maintenanceentry.FieldEstimatedCost, field.TypeFloat64, value)
+	}
+	if _u.mutation.EstimatedCostCleared() {
+		_spec.ClearField(maintenanceentry.FieldEstimatedCost, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.ActualCost(); ok {
+		_spec.SetField(maintenanceentry.FieldActualCost, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedActualCost(); ok {
+		_spec.AddField(maintenanceentry.FieldActualCost, field.TypeFloat64, value)
+	}
+	if _u.mutation.ActualCostCleared() {
+		_spec.ClearField(maintenanceentry.FieldActualCost, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.LegacyCostStatus(); ok {
+		_spec.SetField(maintenanceentry.FieldLegacyCostStatus, field.TypeString, value)
 	}
 	if _u.mutation.EntityCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -421,6 +510,74 @@ func (_u *MaintenanceEntryUpdateOne) AddCost(v float64) *MaintenanceEntryUpdateO
 	return _u
 }
 
+// SetEstimatedCost sets the "estimated_cost" field.
+func (_u *MaintenanceEntryUpdateOne) SetEstimatedCost(v float64) *MaintenanceEntryUpdateOne {
+	_u.mutation.ResetEstimatedCost()
+	_u.mutation.SetEstimatedCost(v)
+	return _u
+}
+
+// SetNillableEstimatedCost sets the "estimated_cost" field if the given value is not nil.
+func (_u *MaintenanceEntryUpdateOne) SetNillableEstimatedCost(v *float64) *MaintenanceEntryUpdateOne {
+	if v != nil {
+		_u.SetEstimatedCost(*v)
+	}
+	return _u
+}
+
+// AddEstimatedCost adds value to the "estimated_cost" field.
+func (_u *MaintenanceEntryUpdateOne) AddEstimatedCost(v float64) *MaintenanceEntryUpdateOne {
+	_u.mutation.AddEstimatedCost(v)
+	return _u
+}
+
+// ClearEstimatedCost clears the value of the "estimated_cost" field.
+func (_u *MaintenanceEntryUpdateOne) ClearEstimatedCost() *MaintenanceEntryUpdateOne {
+	_u.mutation.ClearEstimatedCost()
+	return _u
+}
+
+// SetActualCost sets the "actual_cost" field.
+func (_u *MaintenanceEntryUpdateOne) SetActualCost(v float64) *MaintenanceEntryUpdateOne {
+	_u.mutation.ResetActualCost()
+	_u.mutation.SetActualCost(v)
+	return _u
+}
+
+// SetNillableActualCost sets the "actual_cost" field if the given value is not nil.
+func (_u *MaintenanceEntryUpdateOne) SetNillableActualCost(v *float64) *MaintenanceEntryUpdateOne {
+	if v != nil {
+		_u.SetActualCost(*v)
+	}
+	return _u
+}
+
+// AddActualCost adds value to the "actual_cost" field.
+func (_u *MaintenanceEntryUpdateOne) AddActualCost(v float64) *MaintenanceEntryUpdateOne {
+	_u.mutation.AddActualCost(v)
+	return _u
+}
+
+// ClearActualCost clears the value of the "actual_cost" field.
+func (_u *MaintenanceEntryUpdateOne) ClearActualCost() *MaintenanceEntryUpdateOne {
+	_u.mutation.ClearActualCost()
+	return _u
+}
+
+// SetLegacyCostStatus sets the "legacy_cost_status" field.
+func (_u *MaintenanceEntryUpdateOne) SetLegacyCostStatus(v string) *MaintenanceEntryUpdateOne {
+	_u.mutation.SetLegacyCostStatus(v)
+	return _u
+}
+
+// SetNillableLegacyCostStatus sets the "legacy_cost_status" field if the given value is not nil.
+func (_u *MaintenanceEntryUpdateOne) SetNillableLegacyCostStatus(v *string) *MaintenanceEntryUpdateOne {
+	if v != nil {
+		_u.SetLegacyCostStatus(*v)
+	}
+	return _u
+}
+
 // SetEntity sets the "entity" edge to the Entity entity.
 func (_u *MaintenanceEntryUpdateOne) SetEntity(v *Entity) *MaintenanceEntryUpdateOne {
 	return _u.SetEntityID(v.ID)
@@ -562,6 +719,27 @@ func (_u *MaintenanceEntryUpdateOne) sqlSave(ctx context.Context) (_node *Mainte
 	}
 	if value, ok := _u.mutation.AddedCost(); ok {
 		_spec.AddField(maintenanceentry.FieldCost, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.EstimatedCost(); ok {
+		_spec.SetField(maintenanceentry.FieldEstimatedCost, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedEstimatedCost(); ok {
+		_spec.AddField(maintenanceentry.FieldEstimatedCost, field.TypeFloat64, value)
+	}
+	if _u.mutation.EstimatedCostCleared() {
+		_spec.ClearField(maintenanceentry.FieldEstimatedCost, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.ActualCost(); ok {
+		_spec.SetField(maintenanceentry.FieldActualCost, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedActualCost(); ok {
+		_spec.AddField(maintenanceentry.FieldActualCost, field.TypeFloat64, value)
+	}
+	if _u.mutation.ActualCostCleared() {
+		_spec.ClearField(maintenanceentry.FieldActualCost, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.LegacyCostStatus(); ok {
+		_spec.SetField(maintenanceentry.FieldLegacyCostStatus, field.TypeString, value)
 	}
 	if _u.mutation.EntityCleared() {
 		edge := &sqlgraph.EdgeSpec{
