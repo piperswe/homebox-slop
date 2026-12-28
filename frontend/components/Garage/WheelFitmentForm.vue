@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import { FINISHED_SERVICE_HISTORY_CURSOR } from "~/lib/garage-service";
   import { inputUsageDecimal } from "~/lib/garage-usage";
   import { Button } from "~/components/ui/button";
   import FitmentReadings from "~/components/Garage/FitmentReadings.vue";
@@ -23,6 +24,7 @@
     hostId: string;
     layout: string;
     today: string;
+    distanceUnit: "mi" | "km";
     layouts: GarageWheelLayout[];
     positions: WheelPositionView[];
     selected: string;
@@ -66,8 +68,14 @@
   const destinationPositions = ref<string[]>([]);
   const room = computed(() => props.positions.find(row => row.position === position.value));
 
+  let mounted = true;
+  let selectionRequest = 0;
+  onBeforeUnmount(() => {
+    mounted = false;
+  });
+
   function stillCurrent(user: string) {
-    return activeTenant.value === props.tenant && session.value === user && !readOnly.value;
+    return mounted && activeTenant.value === props.tenant && session.value === user && !readOnly.value;
   }
 
   watch(query, async (text, _, cleanup) => {
@@ -78,42 +86,56 @@
     cleanup(() => {
       active = false;
     });
-    const result = await api.items.getAll({ q: text, pageSize: 25, isLocation: false, live: 1 }, props.tenant);
-    if (active && stillCurrent(user) && !result.error)
-      candidates.value = result.data.items.filter(
-        row => row.quantity === 1 && !row.archived && row.id !== props.hostId
-      );
+    try {
+      const result = await api.items.getAll({ q: text, pageSize: 25, isLocation: false, live: 1 }, props.tenant);
+      if (active && stillCurrent(user) && !result.error) {
+        candidates.value = result.data.items.filter(
+          row => row.quantity === 1 && !row.archived && row.id !== props.hostId
+        );
+      }
+    } catch {
+      if (active && stillCurrent(user)) error.value = t("garage_wheels.load_error");
+    }
   });
 
   async function select(item: EntitySummary) {
     const user = session.value;
-    if (!user || !stillCurrent(user)) return;
+    if (!user || !stillCurrent(user) || busy.value) return;
+    const request = ++selectionRequest;
+    const current = () => selectionRequest === request && stillCurrent(user);
     picked.value = item;
     register.value = false;
     profile.value = undefined;
     error.value = "";
     loading.value = true;
-    if (transfer.value) {
-      const [result, target] = await Promise.all([
-        api.garage.tireSets(props.tenant, item.id),
-        api.garage.wheelItem(props.tenant, item.id),
-      ]);
-      if (!stillCurrent(user) || picked.value?.id !== item.id) return;
-      destinationPositions.value = result.error ? [] : result.data.positions.map(row => row.position);
-      if (!target.error && target.data && ["wheel", "tire"].includes(target.data.kind))
-        destinationPositions.value = ["mounted"];
-      if (props.movingKind === "tire_set") destinationPositions.value = [];
-      position.value = destinationPositions.value[0] ?? "";
-      destinationReadings.value = [];
-      loading.value = false;
-      if (result.error) error.value = t("garage_wheels.load_error");
-      return;
+    try {
+      if (transfer.value) {
+        destinationPositions.value = [];
+        const [result, target] = await Promise.all([
+          api.garage.tireSets(props.tenant, item.id),
+          api.garage.wheelItem(props.tenant, item.id),
+        ]);
+        if (!current()) return;
+        if (result.error || target.error || result.data.groupId !== props.tenant) {
+          error.value = t("garage_wheels.load_error");
+          return;
+        }
+        destinationPositions.value = result.data.positions.map(row => row.position);
+        if (target.data && ["wheel", "tire"].includes(target.data.kind)) destinationPositions.value = ["mounted"];
+        if (props.movingKind === "tire_set") destinationPositions.value = [];
+        position.value = destinationPositions.value[0] ?? "";
+        destinationReadings.value = [];
+      } else {
+        const result = await api.garage.wheelItem(props.tenant, item.id);
+        if (!current()) return;
+        if (result.error) error.value = t("garage_wheels.load_error");
+        else profile.value = result.data;
+      }
+    } catch {
+      if (current()) error.value = t("garage_wheels.load_error");
+    } finally {
+      if (current()) loading.value = false;
     }
-    const result = await api.garage.wheelItem(props.tenant, item.id);
-    if (!stillCurrent(user) || picked.value?.id !== item.id) return;
-    loading.value = false;
-    if (result.error) error.value = t("garage_wheels.load_error");
-    else profile.value = result.data;
   }
 
   watch(
@@ -123,14 +145,15 @@
       if (!group || !user || offline || props.physicalHost) return;
       const controller = new AbortController();
       cleanup(() => controller.abort());
-      const result = await garageRequest(
-        api.garage.meters(group, props.hostId, undefined, controller.signal),
-        controller.signal
-      );
-      if (!result || result.error || controller.signal.aborted || !stillCurrent(user)) return;
-      const meters = result.data.meters.filter(value => value.dimension === "distance" && value.mode === "counter");
-      distanceMeter.value = meters.find(value => value.primary) ?? (meters.length === 1 ? meters[0] : undefined);
-      if (distanceMeter.value) odometerUnit.value = distanceMeter.value.displayUnit;
+      try {
+        const result = await api.garage.allMeters(group, props.hostId, controller.signal);
+        if (!result || controller.signal.aborted || !stillCurrent(user)) return;
+        const meters = result.filter(value => value.dimension === "distance" && value.mode === "counter");
+        distanceMeter.value = meters.find(value => value.primary) ?? (meters.length === 1 ? meters[0] : undefined);
+        if (distanceMeter.value) odometerUnit.value = distanceMeter.value.displayUnit;
+      } catch {
+        if (!controller.signal.aborted && stillCurrent(user)) error.value = t("garage_wheels.load_error");
+      }
     },
     { immediate: true, flush: "sync" }
   );
@@ -143,20 +166,44 @@
       if (!group || !user || offline || !day || props.physicalHost) return;
       const controller = new AbortController();
       cleanup(() => controller.abort());
-      const result = await garageRequest(
-        api.garage.serviceHistory(group, props.hostId, { limit: 100 }, controller.signal),
-        controller.signal
-      );
-      if (!result || result.error || controller.signal.aborted || !stillCurrent(user)) return;
-      visitOptions.value = result.data.visits.flatMap(visit =>
-        String(visit.date).slice(0, 10) === day
-          ? visit.lines
-              .filter(line =>
+      const options: typeof visitOptions.value = [];
+      let cursor: string | null | undefined;
+      try {
+        do {
+          const result = await api.garage.serviceHistory(
+            group,
+            props.hostId,
+            {
+              limit: 100,
+              cursor: cursor ?? undefined,
+              historicalCursor: FINISHED_SERVICE_HISTORY_CURSOR,
+            },
+            controller.signal
+          );
+          if (controller.signal.aborted || !stillCurrent(user)) return;
+          if (result.error || result.data.groupId !== group) {
+            error.value = t("garage_wheels.load_error");
+            return;
+          }
+          for (const visit of result.data.visits) {
+            const date = String(visit.date).slice(0, 10);
+            if (date !== day) continue;
+            for (const line of visit.lines) {
+              if (
                 ["tire_set.changeover", "tire.rotate", "tire.replace", "inner_tube.replace"].includes(line.operationKey)
-              )
-              .map(line => ({ id: line.id, title: `${visit.title} · ${operationLabel(line.definition, line)}` }))
-          : []
-      );
+              ) {
+                options.push({ id: line.id, title: `${visit.title} · ${operationLabel(line.definition, line)}` });
+              }
+            }
+          }
+          cursor = result.data.visits.some(visit => String(visit.date).slice(0, 10) < day)
+            ? undefined
+            : result.data.nextVisit;
+        } while (cursor);
+        visitOptions.value = options;
+      } catch {
+        if (!controller.signal.aborted && stillCurrent(user)) error.value = t("garage_wheels.load_error");
+      }
     },
     { immediate: true, flush: "sync" }
   );
@@ -274,20 +321,28 @@
 
   async function submit(isPreview: boolean) {
     const user = session.value;
-    if (!user || !stillCurrent(user) || busy.value) return;
-    const input = payload();
-    if (!input) {
-      error.value = t("garage_wheels.choose_component");
-      return;
-    }
+    if (!user || !stillCurrent(user) || busy.value || loading.value) return;
+    const key = requestKey.value;
+    const current = () => stillCurrent(user) && requestKey.value === key;
     error.value = "";
     busy.value = true;
-    const result = await api.garage.changeWheelFitment(props.tenant, input, isPreview);
-    if (!stillCurrent(user)) return;
-    busy.value = false;
-    if (result.error) error.value = result.status === 409 ? t("garage_wheels.conflict") : t("garage_wheels.save_error");
-    else if (isPreview) preview.value = result.data;
-    else emit("saved");
+    try {
+      const input = payload();
+      if (!input) {
+        error.value = t("garage_wheels.choose_component");
+        return;
+      }
+      const result = await api.garage.changeWheelFitment(props.tenant, input, isPreview);
+      if (!current()) return;
+      if (result.error)
+        error.value = result.status === 409 ? t("garage_wheels.conflict") : t("garage_wheels.save_error");
+      else if (isPreview) preview.value = result.data;
+      else emit("saved");
+    } catch {
+      if (current()) error.value = t("garage_wheels.save_error");
+    } finally {
+      busy.value = false;
+    }
   }
 </script>
 
@@ -296,7 +351,7 @@
     <div v-if="conditional" class="space-y-2">
       <label class="grid gap-1 text-sm"
         >{{ t(transfer ? "garage_wheels.find_destination" : "garage_wheels.find_component") }}
-        <input v-model="query" type="search" class="rounded border bg-background p-2" />
+        <input v-model="query" type="search" :disabled="busy" class="rounded border bg-background p-2" />
       </label>
       <div v-if="candidates.length" class="flex flex-wrap gap-2">
         <Button
@@ -304,6 +359,7 @@
           :key="item.id"
           type="button"
           :variant="picked?.id === item.id ? 'default' : 'outline'"
+          :disabled="busy"
           @click="select(item)"
           >{{ item.name }}</Button
         >
@@ -320,6 +376,8 @@
         :item-id="picked.id"
         :layouts="layouts"
         :default-layout="layout"
+        :today="today"
+        :distance-unit="distanceUnit"
         @saved="
           profile = $event;
           register = false;

@@ -1,5 +1,6 @@
 import { formatGarageTotal, GARAGE_MAX_CURRENCY_EXPONENT } from "./garage-ownership";
 import { inputUsageDecimal } from "./garage-usage";
+import { parseDateOnly } from "./datelib/dateOnly";
 import type {
   GarageCostAmount,
   GarageOperationDefinition,
@@ -82,17 +83,23 @@ export function formattedServiceAmount(amount: number, exponent: number, currenc
   return formatGarageTotal(decimalAmount(amount, exponent), currency, locale);
 }
 
-export function historicalBounds(precision: string, date: string, end: string) {
+export function historicalBounds(precision: string, date: string, end: string, invalid = "Invalid historical date") {
   if (precision === "unknown") return {};
+  const year = Number(date.slice(0, 4));
+  if (year < 100) throw new Error(invalid);
   if (precision === "year" && /^\d{4}$/.test(date)) {
     return { dateFrom: `${date}-01-01`, dateTo: `${date}-12-31` };
   }
-  if (precision === "month" && /^\d{4}-\d{2}$/.test(date)) {
-    const [year = 0, month = 0] = date.split("-").map(Number);
+  if (precision === "month" && /^\d{4}-(0[1-9]|1[0-2])$/.test(date)) {
+    const month = Number(date.slice(5));
     const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
     return { dateFrom: `${date}-01`, dateTo: `${date}-${last}` };
   }
-  return { dateFrom: date, dateTo: precision === "range" ? end : date };
+  if (precision === "day" && parseDateOnly(date)) return { dateFrom: date, dateTo: date };
+  if (precision === "range" && date < end && parseDateOnly(date) && parseDateOnly(end)) {
+    return { dateFrom: date, dateTo: end };
+  }
+  throw new Error(invalid);
 }
 
 export type ServiceLineDraft = {

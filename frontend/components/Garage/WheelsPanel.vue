@@ -58,7 +58,10 @@
   );
   const isVisible = computed(
     () =>
-      !!props.vehicleKind || !!physical.value || (!!props.canRegister && !!page.value?.canWrite && !page.value.layout)
+      !!props.vehicleKind ||
+      !!physical.value ||
+      (!!props.canRegister &&
+        (readOnly.value || initialLoading.value || !!error.value || (!!page.value?.canWrite && !page.value.layout)))
   );
   let controller: AbortController | undefined;
 
@@ -120,6 +123,7 @@
       if (definitions) loadedLayouts.value = definitions.data.options.wheelLayouts;
       if (!page.value.positions.some(row => row.position === selected.value))
         selected.value = page.value.positions[0]?.position ?? "";
+      return true;
     } catch {
       if (!control.signal.aborted && current(group, user, item)) error.value = t("garage_wheels.load_error");
     } finally {
@@ -137,7 +141,8 @@
       return;
     }
     pendingRefresh = false;
-    await load(false, true);
+    if (readOnly.value || !tenant.value || !session.value) return false;
+    return await load(false, true);
   }
 
   watch(
@@ -161,11 +166,12 @@
     if (pendingRefresh && !editing.value && !fitting.value) void refreshSnapshots();
   });
   onPageRefresh(async () => {
-    await refreshSnapshots();
-    if (error.value) throw new Error(error.value);
+    const refreshed = await refreshSnapshots();
+    if (refreshed !== true) throw new Error(error.value || t("garage_wheels.load_error"));
   });
 
   function begin(input: typeof fitting.value) {
+    if (editing.value || fitting.value) return;
     fitting.value = input;
     formRevision.value++;
   }
@@ -288,6 +294,8 @@
         :item="physical"
         :layouts="availableLayouts"
         :default-layout="page.layout"
+        :today="page.today"
+        :distance-unit="unit"
         @saved="saved"
         @cancel="editing = false"
       />
@@ -297,6 +305,7 @@
         :tenant="tenant"
         :host-id="itemId"
         :today="page.today"
+        :distance-unit="unit"
         :layout="page.layout"
         :layouts="availableLayouts"
         :positions="page.positions"
@@ -377,6 +386,7 @@
               :class="{ 'col-span-2': ['front', 'rear'].includes(row.position) }"
               :aria-pressed="selected === row.position"
               :aria-controls="tableId"
+              :disabled="!!fitting || editing"
               @click="selected = row.position"
             >
               {{ t(`garage_wheels.position.${row.position}`) }}
@@ -421,7 +431,7 @@
                         :unit="unit"
                         :refresh-version="distanceRevision"
                       />
-                      <div v-if="page.canWrite && !fitting" class="flex flex-wrap gap-1">
+                      <div v-if="page.canWrite && !fitting && !editing" class="flex flex-wrap gap-1">
                         <Button size="sm" variant="ghost" @click="beginPositionChange(part, Change.RemovePart)">{{
                           t("garage_wheels.dismount")
                         }}</Button>
@@ -454,7 +464,7 @@
             </p>
             <p v-else class="text-muted-foreground">{{ t("garage_wheels.no_storage") }}</p>
             <WheelDistance :item-id="set.itemId" :unit="unit" :refresh-version="distanceRevision" />
-            <div v-if="page.canWrite && !fitting" class="flex flex-wrap gap-2">
+            <div v-if="page.canWrite && !fitting && !editing" class="flex flex-wrap gap-2">
               <template v-if="set.mount?.hostId === itemId">
                 <Button
                   size="sm"

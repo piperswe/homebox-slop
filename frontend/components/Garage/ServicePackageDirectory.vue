@@ -23,6 +23,20 @@
   const operation = ref("");
   const requestKey = ref(crypto.randomUUID());
   const error = ref("");
+  const listError = ref(false);
+  const listLoading = ref(false);
+  const expectedRevision = ref(0);
+  let listRequest: AbortController | undefined;
+  let generation = 0;
+  let resetting = false;
+  let dirty = false;
+  function operationApplies(operation: ServiceOperation) {
+    return (
+      !operation.retired &&
+      (!operation.kinds?.length ||
+        (kinds.value.length > 0 && kinds.value.every(kind => operation.kinds?.includes(kind))))
+    );
+  }
   const busy = ref(false);
   const selectedPackage = computed(() => packages.value.find(item => item.id === selected.value));
   function packageLabel(operation: ServiceOperation) {
@@ -33,38 +47,92 @@
     return operation ? packageLabel(operation) : key;
   }
   const search = computed(() =>
-    searchServiceOperations(
-      props.operations.filter(item => !item.retired),
-      query.value,
-      packageLabel
-    )
+    searchServiceOperations(props.operations.filter(operationApplies), query.value, packageLabel)
   );
+
+  const validSteps = computed(
+    () =>
+      steps.value.length > 0 &&
+      steps.value.length <= 25 &&
+      steps.value.every(step => Number.isInteger(step.quantity) && step.quantity >= 1 && step.quantity <= 25) &&
+      steps.value.reduce((sum, step) => sum + step.quantity, 0) <= 100
+  );
+
+  async function reload() {
+    listRequest?.abort();
+    if (!current.value) return;
+    const group = props.groupId;
+    const scope = generation;
+    const controller = new AbortController();
+    listRequest = controller;
+    listError.value = false;
+    listLoading.value = true;
+    const active = () =>
+      scope === generation &&
+      group === props.groupId &&
+      current.value &&
+      listRequest === controller &&
+      !controller.signal.aborted;
+    try {
+      const result = await api.garage.servicePackages(group, controller.signal);
+      if (!active()) return;
+      if (result.error) listError.value = true;
+      else {
+        packages.value = result.data;
+        if (!dirty && !busy.value) load();
+      }
+    } catch {
+      if (active()) listError.value = true;
+    } finally {
+      if (active()) listLoading.value = false;
+    }
+  }
 
   watch(
-    current,
-    async (allowed, _, onCleanup) => {
-      if (!allowed) return;
-      const controller = new AbortController();
-      onCleanup(() => controller.abort());
-      const result = await api.garage.servicePackages(props.groupId, controller.signal);
-      if (!current.value || controller.signal.aborted) return;
-      if (result.error) error.value = t("service_log.load_error");
-      else packages.value = result.data;
+    [tenant, session, readOnly, () => props.groupId],
+    () => {
+      generation++;
+      listRequest?.abort();
+      listLoading.value = false;
+      listError.value = false;
+      busy.value = false;
+      packages.value = [];
+      selected.value = "";
+      load();
+      void reload();
     },
-    { immediate: true }
+    { immediate: true, flush: "sync" }
   );
 
+  onBeforeUnmount(() => {
+    generation++;
+    listRequest?.abort();
+  });
+
   function load() {
+    resetting = true;
     const entry = selectedPackage.value;
+    expectedRevision.value = entry?.revision ?? 0;
     name.value = entry?.name ?? "";
     retired.value = entry?.retired ?? false;
     kinds.value = [...(entry?.kinds ?? [])];
     steps.value = (entry?.steps ?? []).map(step => ({ ...step, id: crypto.randomUUID() }));
+    requestKey.value = crypto.randomUUID();
+    dirty = false;
     error.value = "";
+    resetting = false;
   }
 
+  watch(
+    search,
+    items => {
+      if (operation.value && !items.some(item => item.key === operation.value)) operation.value = "";
+    },
+    { flush: "sync" }
+  );
+
   function append() {
-    if (!operation.value || steps.value.length >= 25) return;
+    if (!search.value.some(item => item.key === operation.value) || steps.value.length >= 25) return;
     steps.value.push({
       id: crypto.randomUUID(),
       operation: operation.value,
@@ -84,13 +152,27 @@
   watch(
     [name, retired, kinds, steps],
     () => {
+      if (resetting) return;
+      dirty = true;
       requestKey.value = crypto.randomUUID();
     },
     { deep: true, flush: "sync" }
   );
 
   async function save() {
-    if (!current.value || busy.value || !name.value.trim() || !steps.value.length) return;
+    if (!current.value || busy.value || !name.value.trim()) return;
+    if (
+      !validSteps.value ||
+      steps.value.some(
+        step => !props.operations.some(operation => operation.key === step.operation && operationApplies(operation))
+      )
+    ) {
+      error.value = t("service_log.invalid_package_steps");
+      return;
+    }
+    const group = props.groupId;
+    const scope = generation;
+    const active = () => scope === generation && group === props.groupId && current.value;
     busy.value = true;
     error.value = "";
     try {
@@ -105,25 +187,35 @@
           quantity,
           optional,
         })),
-        expectedRevision: selectedPackage.value?.revision ?? 0,
+        expectedRevision: expectedRevision.value,
         requestKey: requestKey.value,
       });
-      if (!current.value) return;
+      if (!active()) return;
       if (result.error) {
         error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
         return;
       }
+      listRequest?.abort();
+      listLoading.value = false;
+      listError.value = false;
       packages.value = [...packages.value.filter(item => item.id !== result.data.id), result.data];
       selected.value = result.data.id;
       load();
+    } catch {
+      if (active()) error.value = t("service_log.save_error");
     } finally {
-      busy.value = false;
+      if (active()) busy.value = false;
     }
   }
 </script>
 
 <template>
   <fieldset :disabled="!current || busy" class="space-y-3">
+    <p v-if="listLoading" role="status">{{ t("global.loading") }}</p>
+    <p v-if="listError" role="alert" class="text-destructive">
+      {{ t("service_log.load_error") }}
+      <Button type="button" size="sm" variant="ghost" @click="reload">{{ t("components.overview.retry") }}</Button>
+    </p>
     <label class="grid gap-1">
       {{ t("service_log.service_package") }}
       <select v-model="selected" class="rounded border bg-background p-2" @change="load">
@@ -162,6 +254,7 @@
           <input
             v-model.number="step.quantity"
             type="number"
+            required
             min="1"
             max="25"
             class="min-w-0 rounded border bg-background p-2"

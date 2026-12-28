@@ -48,13 +48,16 @@
     () => dimension.value === GarageDimension.Distance && mode.value === GarageMeterMode.Counter
   );
   const availablePrimary = computed(
-    () => !props.data.meters.some(meter => meter.primary && meter.id !== props.meter?.id)
+    () => !!props.meter?.primary || (!props.data.hasPrimaryMeter && !props.data.meters.some(meter => meter.primary))
   );
   const controller = new AbortController();
   let pending: { body: string; key: string } | undefined;
 
-  watch(units, options => {
-    if (!options.some(unit => unit.key === display.value)) display.value = options[0]?.key ?? "";
+  const unitsByDimension = new Map<GarageDimension, string>();
+  watch(dimension, (next, previous) => {
+    unitsByDimension.set(previous, display.value);
+    const preferred = unitsByDimension.get(next) ?? (next === GarageDimension.Distance ? props.vehicleUnit : "");
+    display.value = units.value.find(unit => unit.key === preferred)?.key ?? units.value[0]?.key ?? "";
   });
   onScopeDispose(() => controller.abort());
 

@@ -5,7 +5,8 @@
   import ServiceInvoiceForm from "~/components/Garage/ServiceInvoiceForm.vue";
   import { Button } from "~/components/ui/button";
   import { GarageLifecycle } from "~/lib/api/types/data-contracts";
-  import { formattedServiceAmount } from "~/lib/garage-service";
+  import { FINISHED_SERVICE_HISTORY_CURSOR, formattedServiceAmount } from "~/lib/garage-service";
+  import { parseDateOnly } from "~/lib/datelib/dateOnly";
   import type {
     HistoricalService,
     ItemAttachment,
@@ -85,6 +86,13 @@
     ].sort((a, b) => b.day.localeCompare(a.day) || a.id.localeCompare(b.id))
   );
   let controller: AbortController | undefined;
+  let editorLoad: AbortController | undefined;
+  let pendingHistory: Promise<void> | undefined;
+  const reconciliationMax = computed(() => {
+    const today = history.value?.today ?? "";
+    const bound = reconcile.value?.dateTo;
+    return bound && bound < today ? bound : today;
+  });
   let disposed = false;
   let editorRequest = 0;
 
@@ -94,6 +102,7 @@
 
   function close() {
     editorRequest++;
+    editorLoad?.abort();
     busy.value = false;
     mode.value = undefined;
     editVisit.value = undefined;
@@ -117,7 +126,16 @@
     await router.replace({ path: currentRoute.path, query, hash: currentRoute.hash });
   }
 
-  async function load(reset = true) {
+  function load(reset = true): Promise<void> {
+    const running = fetchHistory(reset);
+    pendingHistory = running;
+    void running.finally(() => {
+      if (pendingHistory === running) pendingHistory = undefined;
+    });
+    return running;
+  }
+
+  async function fetchHistory(reset: boolean): Promise<void> {
     controller?.abort();
     const ctl = new AbortController();
     controller = ctl;
@@ -128,33 +146,70 @@
     error.value = "";
     loading.value = false;
     const groupId = tenant.value;
-    if (!groupId || !session.value || readOnly.value) return;
+    const user = session.value;
+    const item = props.itemId;
+    if (!groupId || !user || readOnly.value) return;
+    const current = () =>
+      panelIsCurrent() &&
+      controller === ctl &&
+      !ctl.signal.aborted &&
+      groupId === tenant.value &&
+      session.value === user &&
+      item === props.itemId &&
+      !readOnly.value;
     loading.value = true;
     const previous = history.value;
     const params = previous
       ? {
-          cursor: previous.nextVisit || "ffffffff-ffff-ffff-ffff-ffffffffffff",
-          historicalCursor: previous.nextHistorical || "ffffffff-ffff-ffff-ffff-ffffffffffff",
+          cursor: !props.maintenance
+            ? previous.nextVisit || FINISHED_SERVICE_HISTORY_CURSOR
+            : FINISHED_SERVICE_HISTORY_CURSOR,
+          historicalCursor: props.showHistory
+            ? previous.nextHistorical || FINISHED_SERVICE_HISTORY_CURSOR
+            : FINISHED_SERVICE_HISTORY_CURSOR,
         }
       : {};
-    const result = await garageRequest(
-      api.garage.serviceHistory(groupId, props.itemId, params, ctl.signal),
-      ctl.signal
-    );
-    if (!result || groupId !== tenant.value) return;
-    loading.value = false;
-    if (result.error || result.data.groupId !== groupId) {
-      error.value = t("service_log.load_error");
-      return;
+    try {
+      const result = await garageRequest(api.garage.serviceHistory(groupId, item, params, ctl.signal), ctl.signal);
+      if (!result || !current()) return;
+      if (result.error || result.data.groupId !== groupId) {
+        error.value = t("service_log.load_error");
+        return;
+      }
+      history.value = previous
+        ? {
+            ...result.data,
+            visits: [...previous.visits, ...result.data.visits],
+            historical: [...previous.historical, ...result.data.historical],
+          }
+        : result.data;
+      if (reset) await openRequestedRecord();
+    } catch {
+      if (current()) error.value = t("service_log.load_error");
+    } finally {
+      if (current()) loading.value = false;
     }
-    history.value = previous
-      ? {
-          ...result.data,
-          visits: [...previous.visits, ...result.data.visits],
-          historical: [...previous.historical, ...result.data.historical],
-        }
-      : result.data;
-    if (reset) await openRequestedRecord();
+  }
+
+  async function waitForInitialHistory() {
+    if (history.value || !pendingHistory) return panelIsCurrent();
+    const request = ++editorRequest;
+    const item = props.itemId;
+    const group = tenant.value;
+    const user = session.value;
+    while (!history.value && pendingHistory) {
+      const running: Promise<void> = pendingHistory;
+      await running;
+      if (running === pendingHistory) break;
+    }
+    return (
+      request === editorRequest &&
+      panelIsCurrent() &&
+      item === props.itemId &&
+      group === tenant.value &&
+      user === session.value &&
+      !readOnly.value
+    );
   }
 
   async function openRequestedRecord() {
@@ -189,6 +244,7 @@
   onScopeDispose(() => {
     disposed = true;
     controller?.abort();
+    editorLoad?.abort();
   });
   watch([() => route.query.appointment, () => route.query.visit], () => void openRequestedRecord());
   onPageRefresh(async () => {
@@ -209,33 +265,32 @@
       !readOnly.value;
     busy.value = true;
     error.value = "";
+    editorLoad?.abort();
+    const ctl = new AbortController();
+    editorLoad = ctl;
     try {
       const [catalog, shops, components, usage, item] = await Promise.all([
         api.garage.serviceOperations(groupId, itemId),
         api.garage.serviceProviders(groupId),
         api.garage.equipmentRoles(groupId, itemId),
-        api.garage.meters(groupId, itemId),
-        api.items.getLive(itemId),
+        api.garage.allMeters(groupId, itemId, ctl.signal),
+        api.items.getLive(itemId, groupId, ctl.signal),
       ]);
       if (!contextMatches()) return false;
-      if (
-        catalog.error ||
-        shops.error ||
-        components.error ||
-        usage.error ||
-        item.error ||
-        usage.data.groupId !== groupId
-      ) {
+      if (catalog.error || shops.error || components.error || !usage || item.error || item.data.id !== itemId) {
         error.value = t("service_log.load_error");
         return false;
       }
       operations.value = catalog.data;
       providers.value = shops.data;
       roles.value = components.data;
-      meters.value = usage.data.meters.filter(m => m.mode === "counter");
+      meters.value = usage.filter(m => m.mode === "counter");
       attachments.value = item.data.attachments ?? [];
       editorKey.value++;
       return true;
+    } catch {
+      if (contextMatches()) error.value = t("service_log.load_error");
+      return false;
     } finally {
       if (request === editorRequest) busy.value = false;
     }
@@ -282,6 +337,7 @@
     return formattedServiceAmount(record.totalMinor, record.currencyExponent, record.currency, getLocaleCode());
   }
   async function openVisit(id: string) {
+    if (!history.value && !(await waitForInitialHistory())) return;
     if (!canWrite.value) return openReadOnly(id, true);
     close();
     const request = editorRequest;
@@ -324,6 +380,7 @@
   }
 
   async function openAppointment(id: string) {
+    if (!history.value && !(await waitForInitialHistory())) return;
     close();
     const request = editorRequest;
     const groupId = tenant.value;
@@ -389,7 +446,15 @@
     const user = session.value;
     const itemId = props.itemId;
     const source = reconcile.value;
-    if (!canWrite.value || !groupId || !itemId || !source || !exactDate.value) return;
+    if (busy.value || !canWrite.value || !groupId || !itemId || !source) return;
+    if (
+      !parseDateOnly(exactDate.value) ||
+      exactDate.value > reconciliationMax.value ||
+      (source.dateFrom && exactDate.value < source.dateFrom)
+    ) {
+      error.value = t("service_log.invalid_history_date");
+      return;
+    }
     busy.value = true;
     const result = await api.garage.reconcileHistoricalService(groupId, itemId, source.id, {
       date: exactDate.value,
@@ -613,14 +678,14 @@
           type="date"
           required
           :min="reconcile.dateFrom ?? undefined"
-          :max="history.today"
+          :max="reconciliationMax"
           class="rounded border bg-background p-2"
         />
       </label>
       <Button v-write-guard type="submit" :disabled="busy">{{ t("service_log.reconcile") }}</Button>
       <Button type="button" variant="ghost" @click="dismissEditor">{{ t("service_log.cancel") }}</Button>
     </form>
-    <p v-if="!readOnly && !loading && !records.length && !maintenance" class="text-sm text-muted-foreground">
+    <p v-if="history && !readOnly && !loading && !records.length && !maintenance" class="text-sm text-muted-foreground">
       {{ t("service_log.empty") }}
     </p>
     <ol v-if="records.length" class="divide-y">
@@ -673,7 +738,7 @@
       </li>
     </ol>
     <Button
-      v-if="history?.nextHistorical || (!maintenance && history?.nextVisit)"
+      v-if="(showHistory && history?.nextHistorical) || (!maintenance && history?.nextVisit)"
       size="sm"
       variant="outline"
       :disabled="loading"

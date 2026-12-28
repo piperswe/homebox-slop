@@ -959,6 +959,25 @@ export class GarageAPI extends BaseAPI {
     });
   }
 
+  async allMeters(tenant: string, id: string, signal: AbortSignal) {
+    const meters: MeterSummary[] = [];
+    let cursor: string | null | undefined;
+    do {
+      const result = await this.meters(tenant, id, cursor, signal);
+      if (
+        signal.aborted ||
+        result.error ||
+        result.fromCache ||
+        result.data.groupId !== tenant ||
+        result.data.entityId !== id
+      )
+        return;
+      meters.push(...result.data.meters);
+      cursor = result.data.nextCursor;
+    } while (cursor);
+    return meters;
+  }
+
   energy(tenant: string, id: string, params: Record<string, QueryValue>, signal?: AbortSignal) {
     return this.http.get<EnergyPage>({
       url: route(`/entities/${id}/energy`, params),

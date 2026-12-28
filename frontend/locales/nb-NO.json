@@ -2343,7 +2343,9 @@
                 "unknown_fixed_adoption_slot": "Bekreft den første faste milepælen",
                 "uncertain_measurement_chronology": "Rekkefølgen på observasjonene må gjennomgås",
                 "unmeasured_condition": "Ingen bekreftet måling etter service",
-                "condition_reported_due": "Indikatoren viser at service må utføres",
+        "missing_condition_measurement": "Målingen må kontrolleres",
+        "condition_not_due": "Indikatoren melder ikke om servicebehov",
+        "condition_reported_due": "Indikatoren viser at service må utføres",
                 "incompatible_condition_measurement": "Observasjonen bruker en annen måleenhet",
                 "condition_threshold_exceeded": "Målingen har overskredet grenseverdien",
                 "condition_threshold_reached": "Målingen har nådd grenseverdien",
@@ -3838,6 +3840,8 @@
         "window_days": "{days} dager"
     },
     "garage_wheels": {
+        "marking_length": "Hjulmerking kan ikke overstige 80 byte.",
+        "invalid_manufactured_date": "Angi en produksjonsdato mellom 1800 og i dag.",
         "title": "Hjul og dekk",
         "item_kind": "Objekttype",
         "edit_specs": "Rediger spesifikasjoner",
@@ -3956,6 +3960,7 @@
         }
     },
     "garage_parts": {
+        "no_host_roles": "Dette objektet har ingen tilgjengelige utstyrsroller.",
       "inventory_load_failed": "Kunne ikke laste lagergjenstander.",
       "history_load_failed": "Kunne ikke laste installasjonshistorikken.",
       "choose_valid_part": "Velg en gyldig del for hver installasjonsendring.",
@@ -4272,6 +4277,10 @@
         }
     },
     "service_log": {
+      "invalid_operation_fields": "Bruk opptil 25 felt og angi minst ett valg for hvert valgfelt.",
+      "invalid_package_steps": "Velg kompatible operasjoner og angi 1 til 25 enheter per trinn, opptil 100 enheter totalt.",
+      "invalid_reading_order": "Angi en avlesningsrekkefølge mellom 1 og 1 000 000.",
+      "invalid_history_date": "Angi en gyldig historisk dato eller et stigende datointervall.",
         "field_labels": {
             "window_film": {
                 "install": {

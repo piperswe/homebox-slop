@@ -2670,6 +2670,8 @@
         "unknown_fixed_adoption_slot": "Confirm the first fixed milestone",
         "uncertain_measurement_chronology": "Observation chronology needs review",
         "unmeasured_condition": "No confirmed measurement after service",
+        "missing_condition_measurement": "Measurement needs review",
+        "condition_not_due": "Indicator does not report service due",
         "condition_reported_due": "The indicator reports service due",
         "incompatible_condition_measurement": "The observation uses a different unit",
         "condition_threshold_exceeded": "The measured condition exceeded the threshold",
@@ -4201,6 +4203,8 @@
         "window_days": "{days} days"
     },
     "garage_wheels": {
+        "marking_length": "Keep wheel markings within 80 bytes.",
+        "invalid_manufactured_date": "Enter a manufacture date between 1800 and today.",
         "title": "Wheels & tires",
         "item_kind": "Inventory kind",
         "edit_specs": "Edit specifications",
@@ -4319,6 +4323,7 @@
         }
     },
     "garage_parts": {
+        "no_host_roles": "This item has no available equipment roles.",
       "inventory_load_failed": "Could not load inventory items.",
       "history_load_failed": "Could not load installation history.",
       "choose_valid_part": "Choose an eligible part for every installation change.",
@@ -4635,6 +4640,10 @@
         }
     },
     "service_log": {
+      "invalid_operation_fields": "Keep up to 25 fields and enter at least one choice for each choice field.",
+      "invalid_package_steps": "Choose compatible operations and enter 1 to 25 units per step, up to 100 units in total.",
+      "invalid_reading_order": "Enter a reading order between 1 and 1,000,000.",
+      "invalid_history_date": "Enter a valid historical date or an increasing date range.",
         "field_labels": {
             "window_film": {
                 "install": {
