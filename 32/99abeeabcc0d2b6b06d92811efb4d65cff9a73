@@ -1,0 +1,71 @@
+backend/internal/data/search/embed/backoff_regression_test.go
+  s_63cfe4bc05be83::t_6f4b6d78c40946 1-190
+mcp-apps/src/shared/appConfig.ts
+  s_63cfe4bc05be83::t_6f4b6d78c40946 1-33
+backend/internal/data/repo/repo_garage_reminder_store.go
+  s_63cfe4bc05be83::t_6f4b6d78c40946 93-94,99,102-106,110-111
+mcp-apps/tests/appConfig.test.ts
+  s_63cfe4bc05be83::t_6f4b6d78c40946 1-57
+backend/internal/data/search/embed/admission.go
+  s_63cfe4bc05be83::t_6f4b6d78c40946 186,256-259,261-262,355-358,370-377
+mcp-apps/src/apps/inventory-explorer/InventoryExplorer.vue
+  s_63cfe4bc05be83::t_6f4b6d78c40946 22,86
+frontend/test/e2e/oauth-state-safety.browser.spec.ts
+  s_63cfe4bc05be83::t_6f4b6d78c40946 1-385
+backend/internal/core/services/service_background.go
+  s_63cfe4bc05be83::t_6f4b6d78c40946 16,141-152,160
+frontend/test/e2e/account-switch.browser.spec.ts
+  s_63cfe4bc05be83::t_6f4b6d78c40946 40-45,58
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_63cfe4bc05be83::t_6f4b6d78c40946 368-369,675-676
+backend/internal/core/services/service_user_identity_invariants_test.go
+  s_63cfe4bc05be83::t_6f4b6d78c40946 1-144
+backend/internal/data/repo/repo_users.go
+  s_63cfe4bc05be83::t_6f4b6d78c40946 54-73,283,455-456,467-468,470,472,483-498
+  s_63cfe4bc05be83::t_a371499ac9f8fd 452-454,457,460,466
+backend/internal/data/repo/repo_catalog_fixed_early.go
+  s_63cfe4bc05be83::t_6f4b6d78c40946 1-65
+backend/app/api/request_validation_test.go
+  s_63cfe4bc05be83::t_6f4b6d78c40946 141-170
+backend/internal/core/services/service_catalog_fixed_early_test.go
+  s_63cfe4bc05be83::t_6f4b6d78c40946 1-153
+backend/internal/core/services/service_notifier_membership_test.go
+  s_63cfe4bc05be83::t_6f4b6d78c40946 5,9,11,16,24-160,162-165
+  s_63cfe4bc05be83::t_dbb107caa85865 161,166
+backend/internal/data/repo/repo_catalog_draft.go
+  s_63cfe4bc05be83::t_6f4b6d78c40946 32-33,74-76,90-109
+backend/internal/data/repo/repo_notifier.go
+  s_63cfe4bc05be83::t_6f4b6d78c40946 7,74,92,99-120,127-135,162,168,176,179-180,185-186,200-211,214
+frontend/composables/use-auth-context.test.ts
+  s_63cfe4bc05be83::t_6f4b6d78c40946 67-83
+frontend/pages/index.vue
+  s_63cfe4bc05be83::t_6f4b6d78c40946 30,91,95-111,146-153,175,180-181,188-198,200,216-218,235-241,247,250,271,289-291,293,297,299,318-321,323-331,334-335,344-347,356,361-363,366-367,370,375,380-383,387,393,398-404,406-410,413,417-419,422,424,427,451-461,463-467,469-471,517-525,527,560,566-568,599-600,682,879,1010
+backend/internal/core/services/service_exports_test.go
+  s_63cfe4bc05be83::t_6f4b6d78c40946 773,1034
+backend/internal/data/search/embed/capture_request.go
+  s_63cfe4bc05be83::t_6f4b6d78c40946 7,14-16,23,30,32-46,53-61
+mcp-apps/src/shared/useMcpApp.ts
+  s_63cfe4bc05be83::t_6f4b6d78c40946 9,17,33,145-146
+frontend/composables/use-auth-context.ts
+  s_63cfe4bc05be83::t_6f4b6d78c40946 179
+backend/app/api/notifier_membership_test.go
+  s_63cfe4bc05be83::t_6f4b6d78c40946 1-47
+backend/app/api/mcp_tools_test.go
+  s_63cfe4bc05be83::t_ae5623a8733fbe 78,80-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3299abeeabcc0d2b6b06d92811efb4d65cff9a73",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
