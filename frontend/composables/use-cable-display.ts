@@ -24,7 +24,7 @@ export function useCableDisplay() {
     return value == null ? t("cables.ui.unknown_length") : quantity(value, "mm");
   }
 
-  function observation(result: CableResult, properties?: readonly CablesProperty[]) {
+  function observationValue(result: CableResult) {
     let value = result.keyValue ?? result.members?.join(", ");
     if (result.keyValue && ["marker.state", "power.polarity"].includes(result.property)) {
       value = optionLabel(result.keyValue);
@@ -51,20 +51,30 @@ export function useCableDisplay() {
       const bounds = (lowerInclusive ? "[" : "(") + values.join(" – ") + (upperInclusive ? "]" : ")");
       value = [bounds, unit].filter(Boolean).join(" ");
     }
+    return value;
+  }
+
+  function observationFlags(result: CableResult) {
     return [
-      propertyLabel(result.property, properties),
-      value,
-      optionLabel(result.source),
-      optionLabel(result.status),
-      optionLabel(result.outcome),
       result.verified && t("cables.values.verified"),
       result.conflict && t("cables.ui.conflict"),
       result.needsRetest && t("cables.ui.needs_retest"),
       result.corrected && t("cables.ui.corrected"),
+    ].filter(Boolean);
+  }
+
+  function observation(result: CableResult, properties?: readonly CablesProperty[]) {
+    return [
+      propertyLabel(result.property, properties),
+      observationValue(result),
+      optionLabel(result.source),
+      optionLabel(result.status),
+      optionLabel(result.outcome),
+      ...observationFlags(result),
     ]
       .filter(Boolean)
       .join(" · ");
   }
 
-  return { optionLabel, propertyLabel, quantity, length, observation };
+  return { optionLabel, propertyLabel, quantity, length, observation, observationValue, observationFlags };
 }
