@@ -3,8 +3,8 @@
  * Provides convenience methods for creating spans and tracking operations.
  */
 
-import { withSpan, startSpan, getCurrentTraceContext, isOTelInitialized } from "~~/lib/otel";
-import { SpanKind } from "@opentelemetry/api";
+import { withSpan, startSpan, getCurrentTraceContext, isOTelInitialized } from "../lib/otel";
+import { INVALID_SPAN_CONTEXT, SpanKind, trace as otelTrace } from "@opentelemetry/api";
 import type { Span } from "@opentelemetry/api";
 
 export function useOTel() {
@@ -25,7 +25,7 @@ export function useOTel() {
   ): Promise<T> {
     if (!isEnabled.value) {
       // If OTel is disabled, just run the function
-      return fn({} as Span);
+      return fn(otelTrace.wrapSpanContext(INVALID_SPAN_CONTEXT));
     }
     return withSpan(name, fn, options);
   }
@@ -42,10 +42,8 @@ export function useOTel() {
   ): { span: Span; end: () => void } {
     if (!isEnabled.value) {
       // Return a no-op span if OTel is disabled
-      return {
-        span: {} as Span,
-        end: () => {},
-      };
+      const span = otelTrace.wrapSpanContext(INVALID_SPAN_CONTEXT);
+      return { span, end: () => span.end() };
     }
     return startSpan(name, options);
   }
@@ -64,10 +62,6 @@ export function useOTel() {
    * Trace a page navigation.
    */
   function tracePage(pageName: string, attributes?: Record<string, string | number | boolean>) {
-    if (!isEnabled.value) {
-      return { end: () => {} };
-    }
-
     return trace(`page:${pageName}`, {
       kind: SpanKind.INTERNAL,
       attributes: {

@@ -80,6 +80,7 @@ export type RequestArgs<T> = {
   body?: T;
   data?: FormData;
   signal?: AbortSignal;
+  cache?: RequestCache;
   headers?: Record<string, string>;
 };
 
@@ -162,6 +163,7 @@ export class Requests {
     for (const [name, value] of Object.entries(this.headers)) headers.set(name, value);
 
     const payload: RequestInit = { method, signal: rargs.signal, headers };
+    if (rargs.cache) payload.cache = rargs.cache;
     if (this.methodSupportsBody(method)) {
       if (rargs.data) {
         payload.body = rargs.data;

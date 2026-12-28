@@ -6,8 +6,8 @@
  * by querying the /api/v1/status endpoint.
  */
 
-import { initializeOTel } from "~~/lib/otel";
-import { usePublicApi } from "~~/composables/use-api";
+import { initializeOTel } from "../lib/otel";
+import { usePublicApi } from "../composables/use-api";
 
 // Timeout for the status API call to prevent blocking the app
 const STATUS_API_TIMEOUT_MS = 3000;
@@ -16,28 +16,15 @@ const STATUS_API_TIMEOUT_MS = 3000;
  * Fetch backend status with a timeout to prevent blocking app startup.
  */
 async function fetchBackendTelemetryStatus(debug: boolean): Promise<boolean> {
-  // With no server to ask, waiting would only delay opening cached data.
-  let unreachable = false;
-  try {
-    unreachable = sessionStorage.getItem("hb.offline.unreachable") === "1";
-  } catch {
-    // The browser may block access to session storage.
-  }
-  if (!navigator.onLine || unreachable) {
-    return false;
-  }
+  if (!navigator.onLine) return false;
 
   const api = usePublicApi();
-
-  // Create a promise that rejects after timeout
-  const timeoutPromise = new Promise<never>((_, reject) => {
-    setTimeout(() => reject(new Error("Status API timeout")), STATUS_API_TIMEOUT_MS);
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), STATUS_API_TIMEOUT_MS);
 
   try {
-    // Race between the API call and the timeout
-    const { data } = await Promise.race([api.status(), timeoutPromise]);
-    const enabled = data?.telemetry?.enabled ?? false;
+    const { data, error, fromCache } = await api.status({ signal: controller.signal, cache: "no-store" });
+    const enabled = !error && !fromCache && !controller.signal.aborted && data?.telemetry?.enabled === true;
 
     if (debug) {
       console.log("[OTel] Backend telemetry status:", enabled);
@@ -48,6 +35,8 @@ async function fetchBackendTelemetryStatus(debug: boolean): Promise<boolean> {
       console.warn("[OTel] Failed to fetch backend status:", error);
     }
     return false;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
