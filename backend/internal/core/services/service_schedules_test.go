@@ -592,7 +592,10 @@ func TestScheduleRuleLimitValidationBeforeDatabase(t *testing.T) {
 	}
 }
 
-const verifiedServiceEvidence = "verified"
+const (
+	verifiedServiceEvidence = "verified"
+	serviceBookEvidence     = "service_book"
+)
 
 func TestOEMServiceTargetsKeepIndependentBaselines(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
@@ -643,7 +646,7 @@ func TestOEMServiceTargetsKeepIndependentBaselines(t *testing.T) {
 			history, err := g.SaveHistoricalService(ctx, item.ID, uuid.Nil, repo.HistoricalServiceInput{
 				ServiceCommand: repo.ServiceCommand{RequestKey: "inspection-history"}, Title: "Factory records",
 				HistoricalDate: garage.HistoricalDate{Precision: "day", DateFrom: "2026-05-01", DateTo: "2026-05-01"},
-				ServiceCost:    cost, Confidence: verifiedServiceEvidence, Provenance: "service_book", Lines: lines(targets[3], targets[5], targets[7]),
+				ServiceCost:    cost, Confidence: verifiedServiceEvidence, Provenance: serviceBookEvidence, Lines: lines(targets[3], targets[5], targets[7]),
 			}, usageTestNow)
 			require.NoError(t, err)
 			snapshot, err := g.ServiceSchedules(ctx, item.ID, usageTestNow)
@@ -722,7 +725,7 @@ func checkHistoricalServiceUsageBaseline(t *testing.T, f garageFixture) {
 	dates := garage.HistoricalDate{Precision: releaseHistoricalPrecision, DateFrom: "2026-09-01", DateTo: "2026-09-30"}
 	in := repo.HistoricalServiceInput{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "historical-oil-work"}, Title: "Archived engine-oil record",
-		HistoricalDate: dates, Provenance: "maintenance record", Confidence: verifiedServiceEvidence,
+		HistoricalDate: dates, Provenance: serviceBookEvidence, Confidence: verifiedServiceEvidence,
 		ReportedReading: "6000", ReadingUnit: "min",
 		ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost},
 		Lines:       []repo.ServiceLineInput{serviceLine(scheduleOil, nil)},
