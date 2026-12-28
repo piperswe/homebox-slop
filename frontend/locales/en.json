@@ -3118,9 +3118,18 @@
         }
     },
     "detail_tabs": {
+        "open_meters": "View meters and readings in Usage",
+        "all": "All",
+        "log": "Usage log",
+        "readings": "Readings",
+        "incomplete": "Some entries could not be loaded. Retry in the affected section below.",
+        "no_events": "No readings or energy entries yet.",
         "edit_identifiers": "Edit vehicle identifiers",
         "edit_serial": "Edit item serial number",
         "save_changes": "Save changes",
+        "check_version": "Check saved version",
+        "unchanged": "The saved version is unchanged. You can edit your draft.",
+        "retry_original": "Retry original save",
         "discard": "Discard unsaved changes?",
         "review": "The item or profile changed. Review the latest version before saving.",
         "review_identifiers": "The vehicle identifiers need review. Save them as entered?",

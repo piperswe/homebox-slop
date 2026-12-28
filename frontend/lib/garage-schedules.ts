@@ -170,7 +170,8 @@ export function maintenanceRecordLocation(
   id: string,
   route: Pick<RouteLocationNormalizedLoaded, "path" | "query" | "hash">
 ) {
-  const path = `/item/${itemId}/maintenance`;
+  const itemPath = `/item/${itemId}`;
+  const path = route.path === itemPath && route.query.tab === "service" ? itemPath : itemPath + "/maintenance";
   if (route.path !== path) return { path, query: { [kind]: id } };
   const query = { ...route.query };
   delete query.appointment;

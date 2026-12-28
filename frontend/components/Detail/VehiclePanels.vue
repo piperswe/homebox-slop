@@ -6,14 +6,13 @@
   import MaintenanceListView from "~/components/Maintenance/ListView.vue";
   import OwnershipCostPanel from "~/components/Garage/OwnershipCostPanel.vue";
   import IssueWorkspace from "~/components/Garage/IssueWorkspace.vue";
-  import MeterPanel from "~/components/Garage/MeterPanel.vue";
+  import VehicleUsage from "./VehicleUsage.vue";
   import ConnectorPanel from "~/components/Garage/ConnectorPanel.vue";
   import OwnershipPanel from "~/components/Garage/OwnershipPanel.vue";
   import SchedulePanel from "~/components/Garage/SchedulePanel.vue";
   import CapturePanel from "~/components/Garage/CapturePanel.vue";
   import PartsPanel from "~/components/Garage/PartsPanel.vue";
   import WheelsPanel from "~/components/Garage/WheelsPanel.vue";
-  import EnergyPanel from "~/components/Garage/EnergyPanel.vue";
 
   const props = defineProps<{ context: ItemDetailContext; opened: Set<string>; acceptRecordLink: boolean }>();
   const emit = defineEmits<{
@@ -23,10 +22,14 @@
   }>();
   const detail = computed(() => props.context.garage);
   const id = computed(() => props.context.item.id);
+  const invalidateMeters = provideDetailMeters(id);
+  const wheels = ref<InstanceType<typeof WheelsPanel>>();
+  const parts = ref<InstanceType<typeof PartsPanel>>();
+  const coverage = ref<InstanceType<typeof OwnershipPanel>>();
   const { locale } = useI18n();
   const issueWorkspace = ref<InstanceType<typeof IssueWorkspace>>();
   const schedulePanel = ref<InstanceType<typeof SchedulePanel>>();
-  const energyPanel = ref<InstanceType<typeof EnergyPanel>>();
+  const energyPanel = ref<InstanceType<typeof VehicleUsage>>();
   const ownershipPanel = ref<InstanceType<typeof OwnershipCostPanel>>();
 
   function refreshVehicleService() {
@@ -37,6 +40,10 @@
   }
 
   function readingChanged(item: string) {
+    invalidateMeters();
+    wheels.value?.refreshDistance();
+    void parts.value?.refresh().catch(() => undefined);
+    void coverage.value?.load();
     emit("meterChanged", item);
     refreshVehicleService();
   }
@@ -73,8 +80,14 @@
     />
   </TabsContent>
   <TabsContent v-if="detail.profile && opened.has('equipment')" value="equipment" class="space-y-4">
+    <NuxtLink
+      :to="{ path: '/item/' + id, query: { ...$route.query, tab: 'usage', section: undefined } }"
+      class="inline-flex min-h-10 items-center font-medium underline underline-offset-4"
+      >{{ $t("detail_tabs.open_meters") }}</NuxtLink
+    >
     <WheelsPanel
       v-if="detail.profile.capabilities.wheelLayout !== 'none'"
+      ref="wheels"
       :key="`wheels-${id}-${detail.profile.capabilities.wheelLayout}-${detail.lifecycle}`"
       :item-id="id"
       :vehicle-kind="detail.profile.kind"
@@ -82,6 +95,7 @@
       @changed="refreshVehicleService()"
     />
     <PartsPanel
+      ref="parts"
       :key="`parts-${id}`"
       :item-id="id"
       :show-empty="detail.enabled || detail.profile.capabilities.wheelLayout === 'none'"
@@ -89,18 +103,22 @@
     />
   </TabsContent>
   <TabsContent v-if="detail.profile && opened.has('usage')" value="usage" class="space-y-4">
-    <MeterPanel
+    <VehicleUsage
+      ref="energyPanel"
       :key="`${id}:${detail.lifecycle}`"
       :item-id="id"
       :vehicle-unit="detail.profile.capabilities.distanceUnit"
-      show-offline
-      @changed="readingChanged"
+      :propulsion="detail.profile.capabilities.propulsion"
+      @reading="readingChanged"
+      @energy="
+        ownershipPanel?.refresh();
+        emit('refresh');
+      "
     />
-    <EnergyPanel ref="energyPanel" :key="`energy-${id}`" :item-id="id" @changed="ownershipPanel?.refresh()" />
   </TabsContent>
   <TabsContent v-if="detail.profile && opened.has('ownership')" value="ownership" class="space-y-4">
     <slot name="financial" />
-    <OwnershipPanel :item-id="id" show-offline />
+    <OwnershipPanel ref="coverage" :item-id="id" show-offline />
     <OwnershipCostPanel
       ref="ownershipPanel"
       :item-id="id"
@@ -134,7 +152,10 @@
       </ol>
     </section>
 
-    <slot name="contents" />
+    <section v-if="$slots.contents" class="space-y-3">
+      <h2 class="text-lg font-semibold">{{ $t("detail_tabs.contents") }}</h2>
+      <slot name="contents" />
+    </section>
     <CapturePanel v-if="detail.canWrite" :item-id="id" :currency="detail.currency" @changed="runPageRefresh" />
     <p v-else class="rounded-lg border bg-card p-4">{{ $t("garage.tabs.imports_unavailable") }}</p>
     <ConnectorPanel

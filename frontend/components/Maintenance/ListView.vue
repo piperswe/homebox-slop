@@ -28,8 +28,6 @@
   import { maintenanceUrgency, urgencyCounts } from "~~/lib/overview/maintenance";
   import { DialogID } from "../ui/dialog-provider/utils";
 
-  const maintenanceFilterStatus = ref(MaintenanceFilterStatus.MaintenanceFilterStatusScheduled);
-
   const api = useUserApi();
   const { t } = useI18n();
   const confirm = useConfirm();
@@ -44,6 +42,11 @@
     },
   });
 
+  const maintenanceFilterStatus = ref(
+    props.vehicle
+      ? MaintenanceFilterStatus.MaintenanceFilterStatusBoth
+      : MaintenanceFilterStatus.MaintenanceFilterStatusScheduled
+  );
   const { tenant, session, readOnly } = useGarageContext();
   const emit = defineEmits<{ serviceChanged: []; recordLinkHandled: [kind: "appointment" | "visit", id: string] }>();
   const garageNavigation = useGarageNavigation();
@@ -74,9 +77,13 @@
       const query = { ...filters, localDate: today.value };
       return item ? api.items.maintenance.getLog(item, query, groupId) : api.maintenance.getAll(query, groupId);
     };
+    const entries = get({ ...applied.value, status: maintenanceFilterStatus.value });
+    const unfiltered =
+      maintenanceFilterStatus.value === MaintenanceFilterStatus.MaintenanceFilterStatusBoth &&
+      !Object.values(applied.value).some(value => value != null && value !== "");
     const [list, summary] = await Promise.all([
-      get({ ...applied.value, status: maintenanceFilterStatus.value }),
-      get({ status: MaintenanceFilterStatus.MaintenanceFilterStatusBoth }),
+      entries,
+      unfiltered ? entries : get({ status: MaintenanceFilterStatus.MaintenanceFilterStatusBoth }),
     ]);
     if (
       token !== refreshId ||
@@ -315,8 +322,13 @@
         <Button type="submit" size="sm">{{ t("service_log.apply_filters") }}</Button>
       </form>
     </details>
-    <div class="container space-y-6">
-      <BaseCard v-for="e in maintenanceDataList" :key="e.id" :class="{ 'border-destructive': isOverdue(e) }">
+    <div class="container space-y-6" :role="vehicle ? 'list' : undefined">
+      <BaseCard
+        v-for="e in maintenanceDataList"
+        :key="e.id"
+        :role="vehicle ? 'listitem' : undefined"
+        :class="{ 'border-destructive': isOverdue(e) }"
+      >
         <BaseSectionHeader class="border-b p-6">
           <span class="mb-2">
             <span v-if="!props.currentItemId">
@@ -386,9 +398,13 @@
             </Button>
           </template>
           <template v-else-if="e.serviceVisitId">
-            <Button v-if="props.currentItemId" size="sm" @click="servicePanel?.openVisit(e.serviceVisitId)">{{
-              t("service_log.details")
-            }}</Button>
+            <Button
+              v-if="props.currentItemId"
+              size="sm"
+              :disabled="!servicePanel?.ready"
+              @click="servicePanel?.openVisit(e.serviceVisitId)"
+              >{{ t("service_log.details") }}</Button
+            >
             <Button v-else as-child size="sm">
               <NuxtLink :to="{ path: `/item/${e.itemID}/maintenance`, query: { visit: e.serviceVisitId } }">{{
                 t("service_log.details")

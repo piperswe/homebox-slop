@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hay-kot/httpkit/errchain"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 	"github.com/sysadminsmedia/homebox/backend/internal/web/adapters"
@@ -17,6 +18,10 @@ func detailEditError(err error) error {
 	switch {
 	case errors.Is(err, repo.ErrOptimisticConflict), errors.Is(err, repo.ErrCableIdentity):
 		return validate.NewRequestError(repo.ErrOptimisticConflict, http.StatusConflict)
+	case validate.IsFieldError(err):
+		return err
+	case ent.IsValidationError(err):
+		return validate.NewRequestError(repo.ErrInvalidDetailEdit, http.StatusUnprocessableEntity)
 	case errors.Is(err, repo.ErrInvalidDetailEdit):
 		return validate.NewRequestError(err, http.StatusBadRequest)
 	}

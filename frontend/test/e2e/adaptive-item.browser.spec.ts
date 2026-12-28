@@ -204,10 +204,147 @@ test("A12 US04 retry a committed save after losing the response", async ({ page,
   const save = page.getByRole("button", { name: "Save changes" });
   await save.click();
   await expect(page.getByRole("alert").filter({ hasText: "could not be confirmed" })).toBeFocused();
-  await save.click();
+  const retry = page.getByRole("button", { name: "Retry original save" });
+  await page.context().setOffline(true);
+  await expect(page.getByTestId("offline-banner")).toBeVisible({ timeout: 10000 });
+  await expect(retry).toBeDisabled();
+  await page.context().setOffline(false);
+  await page
+    .getByTestId("offline-banner")
+    .getByRole("button", { name: "Retry connection" })
+    .click({ timeout: 1500 })
+    .catch(() => undefined);
+  await expect(retry).toBeEnabled({ timeout: 10000 });
+  await expect(page.getByLabel("Trim", { exact: true })).toHaveValue("Touring");
+  await retry.click();
   await expect(page.getByRole("tab", { name: "Overview" })).toBeVisible();
   expect(writes).toHaveLength(2);
   expect(writes[1]).toBe(writes[0]);
   const after = await request.get("/api/v1/entities/" + id + "/detail-context", { headers });
   expect((await after.json()).garage.profile).toMatchObject({ revision: 1, trim: "Touring" });
+});
+
+test("A04 US17 US18 linked fuel and reading appear once in All and in each filter", async ({ page, request }) => {
+  const { headers, session } = await setupGarage(request, "America/Chicago");
+  const created = await request.post("/api/v1/entities", { headers, data: { name: "Hybrid car", quantity: 1 } });
+  const { id } = await created.json();
+  const root = "/api/v1/entities/" + id;
+  const profile = await request.put(root + "/vehicle", {
+    headers,
+    data: { kind: "automobile", requestKey: crypto.randomUUID() },
+  });
+  expect(profile.ok()).toBeTruthy();
+  const meter = await request.post(root + "/meters", {
+    headers,
+    data: {
+      name: "Odometer",
+      dimension: "distance",
+      mode: "counter",
+      displayUnit: "mi",
+      primary: true,
+      requestKey: "meter",
+    },
+  });
+  const observation = await request.post(root + "/meters/" + (await meter.json()).id + "/readings", {
+    headers,
+    data: {
+      at: { date: "2026-12-26", order: 1, time: "12:00" },
+      rawValue: "41820",
+      unit: "mi",
+      requestKey: "stop-reading",
+    },
+  });
+  expect(observation.ok()).toBeTruthy();
+  const fuel = await request.post(root + "/energy", {
+    headers,
+    data: {
+      at: "2026-12-26T18:00:00Z",
+      stream: "fuel",
+      energyType: "gasoline",
+      basis: "dispensed",
+      quantity: "12.1",
+      unit: "gal_us",
+      readingId: (await observation.json()).id,
+      price: { amount: "42.35" },
+      requestKey: "stop",
+    },
+  });
+  expect(fuel.ok(), await fuel.text()).toBeTruthy();
+  await setSessionCookies(page, session);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/item/" + id + "?tab=usage");
+  const log = page.getByRole("region", { name: "Usage log", exact: true });
+  await expect(log).toContainText("41,820");
+  await expect(log).toContainText("42.35");
+  await expect(log.getByRole("listitem")).toHaveCount(1);
+  const filters = page.getByRole("group", { name: "Usage", exact: true });
+  await filters.getByRole("button", { name: "Readings" }).click();
+  await expect(page.getByRole("region", { name: "Usage", exact: true })).toContainText("41,820");
+  await filters.getByRole("button", { name: "Fuel", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Fuel and charging" })).toBeVisible();
+  await filters.getByRole("button", { name: "All", exact: true }).click();
+  await expect(log.getByRole("listitem")).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+});
+
+for (const control of ["tag", "checkbox", "switch"]) {
+  test("A10 US04 discard guard for a single " + control + " change", async ({ page, request }) => {
+    const { headers, session } = await setupGarage(request);
+    const created = await request.post("/api/v1/entities", { headers, data: { name: "Inspection kit", quantity: 1 } });
+    const { id } = await created.json();
+    const tag = await request.post("/api/v1/tags", {
+      headers,
+      data: { name: "Equipment label", description: "", color: "", icon: "" },
+    });
+    expect(tag.ok()).toBeTruthy();
+    await setSessionCookies(page, session);
+    await page.goto("/item/" + id + "/edit");
+    if (control === "tag") {
+      await page.getByRole("combobox", { name: "Tags", exact: true }).click();
+      await page.getByRole("option", { name: "Equipment label" }).click();
+      await page.keyboard.press("Escape");
+    } else if (control === "switch") {
+      await page.locator("#sync-child-locations").click();
+    } else {
+      await page.getByRole("checkbox", { name: "Insured", exact: true }).click();
+    }
+    await page.getByRole("button", { name: "Cancel", exact: true }).first().click();
+    const prompt = page.getByRole("alertdialog");
+    await expect(prompt).toContainText("Discard unsaved changes?");
+    await prompt.getByRole("button", { name: "Confirm" }).click();
+    await expect(page).toHaveURL(url => url.pathname === "/item/" + id);
+  });
+}
+
+test("A12 US04 correct negative quantity and check the saved version after a server failure", async ({
+  page,
+  request,
+}) => {
+  const { headers, session } = await setupGarage(request);
+  const created = await request.post("/api/v1/entities", { headers, data: { name: "Spare kit", quantity: 1 } });
+  const { id } = await created.json();
+  await setSessionCookies(page, session);
+  await page.goto("/item/" + id + "/edit");
+  const quantity = page.getByRole("spinbutton", { name: /Quantity/ });
+  await quantity.fill("-1");
+  const save = page.getByRole("button", { name: "Save changes" });
+  const invalid = page.waitForResponse(r => r.request().method() === "PUT" && r.url().includes("/detail-edit"));
+  await save.click();
+  expect((await invalid).status()).toBeGreaterThanOrEqual(400);
+  expect((await invalid).status()).toBeLessThan(500);
+  await expect(page.getByRole("alert").filter({ hasText: "Quantity must" })).toBeVisible();
+  await quantity.fill("2");
+  await page.route(
+    "**/entities/" + id + "/detail-edit*",
+    route => route.fulfill({ status: 503, json: { error: "unavailable" } }),
+    { times: 1 }
+  );
+  await save.click();
+  await page.getByRole("button", { name: "Check saved version" }).click();
+  await expect(quantity).toHaveValue("2");
+  await quantity.fill("3");
+  await save.click();
+  await expect(page).toHaveURL(url => url.pathname === "/item/" + id);
+  const after = await request.get("/api/v1/entities/" + id, { headers });
+  expect((await after.json()).quantity).toBe(3);
 });

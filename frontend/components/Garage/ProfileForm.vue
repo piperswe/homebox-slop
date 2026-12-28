@@ -75,7 +75,11 @@
     if (profile && JSON.stringify(vehicle) === initial && !changeVin && !changeFrame) return;
     return { vehicle, changeVin, changeFrame };
   }
-  defineExpose({ draft });
+  function changed() {
+    const delta = draft();
+    return !!delta && (delta.changeVin || delta.changeFrame || JSON.stringify(delta.vehicle) !== initial);
+  }
+  defineExpose({ draft, changed });
   const options = props.definitions.options;
   const descriptionFields = ["market", "generation", "trim", "powertrain", "drivetrain", "paintCode"] as const;
   const capabilityFields: {

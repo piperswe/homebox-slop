@@ -1,0 +1,102 @@
+<script setup lang="ts">
+  import { useI18n } from "vue-i18n";
+  import { Button } from "~/components/ui/button";
+  import MeterPanel from "~/components/Garage/MeterPanel.vue";
+  import EnergyPanel from "~/components/Garage/EnergyPanel.vue";
+  import { vehicleLog } from "~/lib/vehicle-log";
+  import { usageDate, usageDecimal } from "~/lib/garage-usage";
+  import { formatEnergyAmount } from "~/lib/garage-energy";
+
+  const props = defineProps<{ itemId: string; vehicleUnit: string; propulsion: string }>();
+  const emit = defineEmits<{ reading: [id: string]; energy: [] }>();
+  const meter = ref<InstanceType<typeof MeterPanel>>();
+  const energy = ref<InstanceType<typeof EnergyPanel>>();
+  const { locale } = useI18n();
+  const section = ref("all");
+  const streams = computed(() =>
+    ["fuel", "charging"].filter(
+      stream =>
+        energy.value?.page?.events.some(entry => entry.stream === stream) ||
+        (stream === "fuel"
+          ? ["combustion", "hybrid", "other"]
+          : ["electric", "electric_assist", "hybrid", "other"]
+        ).includes(props.propulsion)
+    )
+  );
+  const log = computed(() => vehicleLog(meter.value?.history?.readings ?? [], energy.value?.page?.events ?? []));
+  const busy = computed(() => meter.value?.loading || energy.value?.loading);
+  const failed = computed(() => meter.value?.failed || energy.value?.failed);
+  const more = computed(() => meter.value?.history?.nextCursor || energy.value?.page?.nextCursor);
+  function select(value: string) {
+    section.value = value;
+    if (value !== "readings") energy.value?.filterStream(value === "all" ? "" : value);
+  }
+  function older() {
+    meter.value?.older();
+    energy.value?.older();
+  }
+  defineExpose({ refresh: () => energy.value?.refresh() });
+</script>
+<template>
+  <div class="space-y-4">
+    <div class="flex flex-wrap gap-2" role="group" :aria-label="$t('detail_tabs.usage')">
+      <Button
+        v-for="value in ['all', 'readings', ...streams]"
+        :key="value"
+        :aria-pressed="section === value"
+        :variant="section === value ? 'default' : 'outline'"
+        @click="select(value)"
+      >
+        {{
+          value === "all"
+            ? $t("detail_tabs.all")
+            : value === "readings"
+              ? $t("detail_tabs.readings")
+              : $t("garage.energy." + value)
+        }}
+      </Button>
+    </div>
+    <section v-if="section === 'all'" class="rounded-lg border bg-card p-4 sm:p-5" :aria-label="$t('detail_tabs.log')">
+      <h2 class="text-lg font-semibold">{{ $t("detail_tabs.log") }}</h2>
+      <p v-if="meter?.history" class="text-sm text-muted-foreground">{{ meter.history.meter.name }}</p>
+      <p v-if="failed" role="alert">{{ $t("detail_tabs.incomplete") }}</p>
+      <p v-else-if="busy" role="status">{{ $t("global.loading") }}</p>
+      <p v-else-if="!log.length" class="text-sm text-muted-foreground">{{ $t("detail_tabs.no_events") }}</p>
+      <ol class="divide-y">
+        <li v-for="row in log" :key="row.id" class="flex flex-wrap items-baseline justify-between gap-2 py-3 text-sm">
+          <time :datetime="row.day" class="text-muted-foreground">{{ usageDate(row.day, locale) }} {{ row.time }}</time>
+          <div class="flex flex-wrap gap-x-4 gap-y-1">
+            <button v-if="row.reading" class="font-medium underline underline-offset-4" @click="select('readings')">
+              {{ usageDecimal(row.reading.rawValue, locale) }} {{ $t("garage.usage.units." + row.reading.unit) }}
+            </button>
+            <button
+              v-for="event in row.events"
+              :key="event.id"
+              class="underline underline-offset-4"
+              @click="select(event.stream)"
+            >
+              {{ $t("garage.energy." + event.stream) }} · {{ usageDecimal(event.quantity, locale) }}
+              {{ $t("garage.energy.units." + event.unit) }}
+              <span v-if="event.expense.amount != null">
+                · {{ formatEnergyAmount(event.expense.amount, event.expense.currency, locale) }}</span
+              >
+            </button>
+          </div>
+        </li>
+      </ol>
+      <Button v-if="more" variant="outline" :disabled="busy" @click="older">{{ $t("garage.usage.older") }}</Button>
+    </section>
+    <div v-show="section === 'readings' || section === 'all'">
+      <MeterPanel
+        ref="meter"
+        :item-id="itemId"
+        :vehicle-unit="vehicleUnit"
+        show-offline
+        @changed="emit('reading', $event)"
+      />
+    </div>
+    <div v-show="section !== 'readings' && (streams.length || energy?.failed || energy?.page?.events.length)">
+      <EnergyPanel ref="energy" :item-id="itemId" @changed="emit('energy')" />
+    </div>
+  </div>
+</template>

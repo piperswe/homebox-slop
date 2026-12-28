@@ -22,3 +22,11 @@ export async function setupGarage(request: APIRequestContext, timeZone?: string)
   ).toBeTruthy();
   return { session, headers, group };
 }
+
+export const adaptiveDetail =
+  process.env.HBOX_ADAPTIVE_ITEM_DETAIL === "true" && process.env.HBOX_FORCE_LEGACY_ITEM_DETAIL !== "true";
+
+export function vehicleTab(label: "Wheels & Parts" | "Usage & Energy" | "Activity" | "Imports") {
+  if (!adaptiveDetail) return label;
+  return { "Wheels & Parts": "Equipment", "Usage & Energy": "Usage", Activity: "More", Imports: "More" }[label];
+}

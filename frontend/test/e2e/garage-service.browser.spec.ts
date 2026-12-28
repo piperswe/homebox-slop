@@ -1,3 +1,4 @@
+import { adaptiveDetail } from "./garage-fixture";
 import { expect, test, type APIRequestContext, type Page } from "../playwright";
 import type {
   HistoricalService,
@@ -286,7 +287,9 @@ test("pull to refresh reloads Garage components and preserves an open fitment dr
   const draftSearch = panel.getByLabel("Search inventory", { exact: true });
   await draftSearch.fill("Spare dashboard unit");
   const refresh = page.waitForResponse(
-    response => new URL(response.url()).pathname === `/api/v1/entities/${host.id}/vehicle`
+    response =>
+      new URL(response.url()).pathname ===
+      `/api/v1/entities/${host.id}/${adaptiveDetail ? "detail-context" : "vehicle"}`
   );
   await pullToRefresh();
   await refresh;
@@ -537,11 +540,16 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/maintenance");
   await page.getByRole("button", { name: "Completed", exact: true }).click();
-  await page.getByRole("link", { name: "Service details" }).click();
+  const detailsLink = page.getByRole("link", { name: "Service details" });
+  const target = new URL((await detailsLink.getAttribute("href"))!, page.url());
+  await detailsLink.click();
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Oil service fixture");
 
   const visitPath = new URL(page.url()).pathname;
-  const visitId = new URL(page.url()).searchParams.get("visit");
+  const visitId = target.searchParams.get("visit");
+  if (adaptiveDetail)
+    await expect(page).toHaveURL(url => url.pathname === "/item/" + item.id && url.search === "?tab=service");
+  else expect(new URL(page.url()).searchParams.get("visit")).toBe(visitId);
   expect(visitId).toBeTruthy();
   const deletePath = `/api/v1/entities/${item.id}/visits/${visitId}`;
   await page.evaluate(path => {

@@ -1,4 +1,4 @@
-import { setupGarage } from "./garage-fixture";
+import { vehicleTab, setupGarage } from "./garage-fixture";
 import { expect, test, type APIRequestContext, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 import { GarageLifecycle, type VehicleListEntry } from "../../lib/api/types/data-contracts";
@@ -155,7 +155,7 @@ test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, requ
     .click();
   await expect(page.getByRole("heading", { name: "Former fixture car" })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/garage/${car.id}$`));
-  await page.getByRole("tab", { name: "Activity", exact: true }).click();
+  await page.getByRole("tab", { name: vehicleTab("Activity"), exact: true }).click();
   await expect(page.getByText("Vehicle sold")).toBeVisible();
 });
 
@@ -185,7 +185,7 @@ test("navigates vehicle tabs by keyboard and restores them with browser history"
   const tablist = page.getByRole("tablist", { name: "Vehicle sections" });
   const overview = tablist.getByRole("tab", { name: "Overview", exact: true });
   const service = tablist.getByRole("tab", { name: "Service", exact: true });
-  const usage = tablist.getByRole("tab", { name: "Usage & Energy", exact: true });
+  const usage = tablist.getByRole("tab", { name: vehicleTab("Usage & Energy"), exact: true });
   await expect(overview).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel")).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "Service history" })).toBeHidden();
@@ -328,7 +328,7 @@ test("reviews BMW access, keeps the grant secret transient, and revokes it", asy
   await panel.getByRole("button", { name: "Disconnect and revoke" }).click();
   await expect(panel.getByText("Disconnected", { exact: true })).toBeVisible();
   expect((await request.post(readings, { headers: apiSecret, data: sample })).status()).toBe(401);
-  await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
+  await page.getByRole("tab", { name: vehicleTab("Usage & Energy"), exact: true }).click();
   await expect(
     page
       .getByRole("region", { name: "Usage" })
@@ -393,7 +393,7 @@ test("reviews stored OBD-II codes on an existing issue", async ({ page, request 
   await issues.getByRole("button", { name: "Add observation" }).click();
   const finding = issues.getByLabel("Technician finding");
   await finding.fill("Unsaved manual finding");
-  await page.getByRole("tab", { name: "Imports", exact: true }).click();
+  await page.getByRole("tab", { name: vehicleTab("Imports"), exact: true }).click();
   await expect(panel.getByText("Never", { exact: true })).toBeVisible();
 
   const sample = { observedAt, codes: ["P0133"] };
@@ -412,12 +412,12 @@ test("reviews stored OBD-II codes on an existing issue", async ({ page, request 
   await pullToRefresh(page);
   await page.getByRole("tab", { name: "Issues", exact: true }).click();
   await expect(issues.getByText("P0133", { exact: true })).toHaveCount(0);
-  await page.getByRole("tab", { name: "Imports", exact: true }).click();
+  await page.getByRole("tab", { name: vehicleTab("Imports"), exact: true }).click();
   await expect(panel.getByText("P0133", { exact: true })).toBeVisible();
   await expect(panel.getByText("Never", { exact: true })).toHaveCount(0);
   await page.getByRole("tab", { name: "Issues", exact: true }).click();
   await expect(finding).toHaveValue("Unsaved manual finding");
-  await page.getByRole("tab", { name: "Imports", exact: true }).click();
+  await page.getByRole("tab", { name: vehicleTab("Imports"), exact: true }).click();
   await panel.getByRole("button", { name: "Review stored codes" }).click();
   const targetIssue = panel.getByLabel("Existing issue");
   const approval = panel.getByLabel(/I reviewed these codes/);
@@ -433,7 +433,7 @@ test("reviews stored OBD-II codes on an existing issue", async ({ page, request 
   await expect(approval).toBeChecked();
   await page.getByRole("tab", { name: "Issues", exact: true }).click();
   await expect(finding).toHaveValue("Unsaved manual finding");
-  await page.getByRole("tab", { name: "Imports", exact: true }).click();
+  await page.getByRole("tab", { name: vehicleTab("Imports"), exact: true }).click();
   const refreshedTimeline = page.waitForResponse(response => {
     const url = new URL(response.url());
     return (
@@ -525,7 +525,7 @@ test.describe("collection recovery on a mounted Garage page", () => {
     const denied = page.waitForResponse(response => new URL(response.url()).pathname === `${root}/connectors`);
     await page.goto(`/garage/${id}?tab=imports`);
     expect((await denied).status()).toBe(403);
-    const imports = page.getByRole("tabpanel", { name: "Imports" });
+    const imports = page.getByRole("tabpanel", { name: vehicleTab("Imports") });
     await expect(imports.getByText("Document and mileage imports are unavailable for this vehicle.")).toBeVisible();
     await expect(imports.getByRole("region", { name: "Data connections" })).toHaveCount(0);
   });

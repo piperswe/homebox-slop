@@ -1,3 +1,4 @@
+import { vehicleTab } from "./garage-fixture";
 import { expect, test, type APIRequestContext } from "../playwright";
 import { setSessionCookies } from "./session";
 
@@ -161,7 +162,7 @@ test("reviews the sale and keeps a former vehicle's history", async ({ page, req
   const partsReview = page.getByRole("alertdialog");
   await expect(partsReview.getByText(/Retained original carburetor/)).toBeVisible();
   await partsReview.getByRole("button", { name: "Confirm", exact: true }).click();
-  await page.getByRole("tab", { name: "Activity", exact: true }).click();
+  await page.getByRole("tab", { name: vehicleTab("Activity"), exact: true }).click();
   await expect(page.getByText("Vehicle sold", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Ownership", exact: true }).click();
   await page.getByRole("button", { name: "Show costs" }).click();
@@ -436,7 +437,7 @@ test("records, corrects and clears a vehicle disposition without inventing dates
   await edit.getByLabel("Source notes").fill("Donation receipt without a date");
   await edit.getByText("I’ve reviewed pending work and retained parts.").click();
   await edit.getByRole("button", { name: "Save", exact: true }).click();
-  await page.getByRole("tab", { name: "Activity", exact: true }).click();
+  await page.getByRole("tab", { name: vehicleTab("Activity"), exact: true }).click();
   await expect(page.getByText("Date unknown", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Ownership", exact: true }).click();
   const saved = await (await request.get(`${path}/ownership-costs`, { headers })).json();
@@ -449,7 +450,7 @@ test("records, corrects and clears a vehicle disposition without inventing dates
   await edit.getByLabel("Proceeds (USD)").clear();
   await edit.getByText("I’ve reviewed pending work and retained parts.").click();
   await edit.getByRole("button", { name: "Save", exact: true }).click();
-  await page.getByRole("tab", { name: "Activity", exact: true }).click();
+  await page.getByRole("tab", { name: vehicleTab("Activity"), exact: true }).click();
   await expect(page.getByText("2025-02", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Ownership", exact: true }).click();
   const corrected = await (await request.get(`${path}/ownership-costs`, { headers })).json();
@@ -465,7 +466,7 @@ test("records, corrects and clears a vehicle disposition without inventing dates
   await edit.getByLabel("Date", { exact: true }).fill("2025-02-03");
   await edit.getByText("I’ve reviewed pending work and retained parts.").click();
   await edit.getByRole("button", { name: "Save", exact: true }).click();
-  await page.getByRole("tab", { name: "Activity", exact: true }).click();
+  await page.getByRole("tab", { name: vehicleTab("Activity"), exact: true }).click();
   const activity = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Recent activity", exact: true }) });

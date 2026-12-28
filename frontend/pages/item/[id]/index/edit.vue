@@ -71,6 +71,9 @@
 
   const props = defineProps<{ adaptiveContext?: ItemDetailContext }>();
   const adaptive = !!props.adaptiveContext;
+  const { readOnly } = useGarageContext();
+  let pristine = "";
+  let originalSerial = "";
   const route = useRoute();
   const router = useRouter();
   const groupId = props.adaptiveContext?.garage.groupId;
@@ -180,6 +183,7 @@
         tagIds: fetched.tags.map(l => l.id) ?? [],
       };
 
+      if (adaptive) pristine = fieldSnapshot();
       // Files stored while this was loading may be missing from it.
       const missed = uploader.storedSince(uploadSeqAtFetch.get(fetched) ?? 0, fetched.id);
       item.value.attachments = uploader.withoutRemoved(withAdded(item.value.attachments, missed));
@@ -239,7 +243,24 @@
   }
 
   let leaving = false;
-  const dirty = ref(false);
+  function fieldSnapshot() {
+    const { attachments, serialNumber, tagIds, ...fields } = item.value;
+    return JSON.stringify([
+      fields,
+      [...tagIds].sort(),
+      draft.value?.vehicle ? undefined : serialNumber,
+      parent.value?.id,
+      location.value?.id,
+      locationExplicit.value,
+    ]);
+  }
+  const dirty = computed(
+    () =>
+      !!item.value &&
+      (fieldSnapshot() !== pristine ||
+        profileForm.value?.changed() ||
+        (serialVisible.value && item.value.serialNumber !== originalSerial))
+  );
   onBeforeRouteLeave(async () => {
     if (!adaptive || leaving || !dirty.value) return true;
     return !!(await confirm.open(t("detail_tabs.discard"))).data;
@@ -260,6 +281,7 @@
       return;
     }
     item.value.serialNumber = result.data.itemSerial ?? "";
+    originalSerial = item.value.serialNumber;
     serialVisible.value = true;
   }
 
@@ -270,9 +292,27 @@
       errorNotice.value?.focus();
     }
   });
-  let uncertain: string | undefined;
+  const uncertain = ref<string>();
   let intent = "",
     lastBody = "";
+  async function checkSavedVersion() {
+    if (!groupId || !draft.value || !uncertain.value || saving.value || readOnly.value) return;
+    saving.value = true;
+    try {
+      const result = await api.items.editDraft(itemId.value, groupId, editorRequest.signal).catch(() => null);
+      if (!result || result.error || editorRequest.signal.aborted || result.data.item.id !== itemId.value) return;
+      if (result.data.fieldToken !== draft.value.fieldToken) {
+        saveError.value = t("detail_tabs.review");
+        return;
+      }
+      // The stored state still matches the original draft. Changing the payload
+      // now creates a fresh intent, with the original stale-field guard intact.
+      uncertain.value = undefined;
+      saveError.value = t("detail_tabs.unchanged");
+    } finally {
+      saving.value = false;
+    }
+  }
   async function saveAdaptive(payload: EntityUpdate) {
     if (!draft.value || !groupId || editorRequest.signal.aborted) return;
     const id = itemId.value;
@@ -328,7 +368,7 @@
     const fingerprint = JSON.stringify(command);
     // Retry the exact accepted payload, including any warning acknowledgements.
     // Switching intent after a lost response requires first reviewing persisted data.
-    if (uncertain && lastBody !== fingerprint) {
+    if (uncertain.value && lastBody !== fingerprint) {
       saveError.value = t("detail_tabs.unknown_save");
       return;
     }
@@ -338,18 +378,22 @@
     }
     command.requestKey = intent;
     if (command.vehicle) command.vehicle.requestKey = intent;
-    if (uncertain) command = JSON.parse(uncertain) as DetailEdit;
+    if (uncertain.value) command = JSON.parse(uncertain.value) as DetailEdit;
     saveError.value = "";
-    const send = () => api.items.saveDetail(id, groupId, command, editorRequest.signal).catch(() => null);
+    const send = async () => {
+      const response = await api.items.saveDetail(id, groupId, command, editorRequest.signal).catch(() => null);
+      if (response && response.status > 0 && response.status < 500) uncertain.value = undefined;
+      return response;
+    };
     let result = await send();
     if (editorRequest.signal.aborted) return;
     if (await confirmGarageResume(id, result)) {
-      fields.confirmGarageResume = true;
+      command.item!.confirmGarageResume = true;
       result = await send();
     }
     const sale = await confirmGarageSale(id, String(fields.soldDate ?? ""), result);
     if (sale) {
-      Object.assign(fields, sale);
+      Object.assign(command.item!, sale);
       result = await send();
     }
     if (
@@ -362,12 +406,18 @@
       result = await send();
     }
     if (editorRequest.signal.aborted) return;
-    const unknown = !result || result.networkError || result.status >= 500;
-    uncertain = unknown ? JSON.stringify(command) : undefined;
+    const unknown = !result || result.networkError || result.status === 0 || result.status >= 500;
+    uncertain.value = unknown ? JSON.stringify(command) : undefined;
     if (!result || result.error) {
-      saveError.value = t(
-        unknown ? "detail_tabs.unknown_save" : result?.status === 409 ? "detail_tabs.review" : "items.toast.failed_save"
-      );
+      const reason = result?.data as { error?: string; fields?: string | Record<string, string> } | undefined;
+      const messages =
+        typeof reason?.fields === "string" ? reason.fields : Object.values(reason?.fields ?? {}).join(" ");
+      const conflict = result?.status === 409 && /revision|concurrent|changed/i.test(reason?.error ?? "");
+      saveError.value = unknown
+        ? t("detail_tabs.unknown_save")
+        : conflict
+          ? t("detail_tabs.review")
+          : messages || reason?.error || t("items.toast.failed_save");
       return;
     }
     leaving = true;
@@ -382,7 +432,7 @@
   }
 
   const saveItem = (redirect: boolean) => {
-    if (saving.value || (adaptive && uploader.busy.value)) return;
+    if (saving.value || (adaptive && (readOnly.value || uploader.busy.value))) return;
     return serially(() => putItem(redirect));
   };
 
@@ -994,7 +1044,7 @@
 
 <template>
   <DetailStatus v-if="adaptive && (!item || draftError)" :failed="!!draftError" @retry="refresh()" />
-  <div v-else-if="item" class="pb-8" @input="dirty = true" @change="dirty = true">
+  <div v-else-if="item" class="pb-8">
     <ItemAttachmentMetadataEditor
       :entity-id="itemId"
       :attachment="editingAttachment"
@@ -1024,14 +1074,23 @@
         <Button v-if="adaptive" size="sm" variant="outline" :disabled="saving" @click="navigateTo(destination())">{{
           t("global.cancel")
         }}</Button>
-        <Button v-write-guard size="sm" :disabled="saving || (adaptive && uploader.busy.value)" @click="saveItem(true)">
+        <Button
+          v-write-guard
+          size="sm"
+          :disabled="saving || (adaptive && (readOnly || uploader.busy.value))"
+          @click="saveItem(true)"
+        >
           <MdiLoading v-if="saving" class="animate-spin" />
           <MdiContentSaveOutline v-else />
-          {{ $t(adaptive ? "detail_tabs.save_changes" : "global.save") }}
+          {{ $t(uncertain ? "detail_tabs.retry_original" : adaptive ? "detail_tabs.save_changes" : "global.save") }}
         </Button>
       </div>
       <p v-if="saveError" ref="errorNotice" tabindex="-1" role="alert" class="mb-3 text-destructive">{{ saveError }}</p>
-      <div v-if="!requestPending" class="space-y-6">
+      <Button v-if="uncertain" :disabled="saving || readOnly" variant="outline" @click="checkSavedVersion">{{
+        t("detail_tabs.check_version")
+      }}</Button>
+      <p v-if="adaptive && readOnly" role="status">{{ t("garage.offline") }}</p>
+      <div v-if="!requestPending" class="space-y-6" :inert="adaptive && (readOnly || saving || !!uncertain)">
         <ProfileForm
           v-if="editingVehicle && definitions"
           ref="profileForm"

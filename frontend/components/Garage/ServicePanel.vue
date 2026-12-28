@@ -37,6 +37,7 @@
   const { t } = useI18n();
   const { operationLabel } = useServiceOperationLabels();
   const api = useUserApi();
+  const readMeters = useDetailMeters();
   const confirm = useConfirm();
   const route = useRoute();
   const router = useRouter();
@@ -174,13 +175,14 @@
     }
     if (!props.itemId || !history.value || confirmedQuery.value === requested) return;
     confirmedQuery.value = requested;
+    let transientFailure = false;
     try {
-      if (appointment) await openAppointment(appointment);
-      else await openVisit(visit);
+      const outcome = appointment ? await openAppointment(appointment) : await openVisit(visit);
+      transientFailure = outcome === "retry";
     } finally {
       if (confirmedQuery.value === requested) {
         if (!mode.value && !readDetails.value) confirmedQuery.value = "";
-        emit("recordLinkHandled", appointment ? "appointment" : "visit", appointment || visit);
+        if (!transientFailure) emit("recordLinkHandled", appointment ? "appointment" : "visit", appointment || visit);
       }
     }
   }
@@ -224,7 +226,7 @@
         api.garage.serviceOperations(groupId, itemId),
         api.garage.serviceProviders(groupId),
         api.garage.equipmentRoles(groupId, itemId),
-        api.garage.meters(groupId, itemId),
+        readMeters(groupId, itemId),
         api.items.getLive(itemId),
       ]);
       if (!contextMatches()) return false;
@@ -311,6 +313,7 @@
       return;
     if (result.error) {
       error.value = t("service_log.load_error");
+      if (result.status === 0 || result.status >= 500) return "retry";
     } else if (result.data.invoiceId) {
       const invoice = await api.garage.serviceInvoice(groupId, result.data.invoiceId);
       if (
@@ -351,6 +354,7 @@
     if (!sameContext()) return;
     if (result.error) {
       error.value = t("garage.appointments.load_error");
+      if (result.status === 0 || result.status >= 500) return "retry";
     } else if (result.data.visitId) {
       await openVisit(result.data.visitId);
     } else if (
@@ -488,7 +492,7 @@
     void load();
   }
 
-  defineExpose({ enrich, openVisit, openAppointment });
+  defineExpose({ enrich, openVisit, openAppointment, ready: computed(() => !!history.value && !loading.value) });
 </script>
 
 <template>

@@ -116,7 +116,29 @@
     if ((await refresh()) === false) throw new Error(t("garage.energy.load_error"));
   });
   onScopeDispose(() => request?.abort());
-  defineExpose({ refresh });
+  function filterStream(value: string) {
+    if (
+      stream.value === value &&
+      requestedPeriod.value.stream === value &&
+      !from.value &&
+      !through.value &&
+      !requestedPeriod.value.from &&
+      !requestedPeriod.value.through
+    )
+      return;
+    stream.value = value;
+    from.value = "";
+    through.value = "";
+    void applyPeriod();
+  }
+  defineExpose({
+    refresh,
+    page,
+    loading,
+    failed: computed(() => !!error.value),
+    filterStream,
+    older: () => page.value?.nextCursor && load(page.value.nextCursor),
+  });
 
   const displayUnit = computed(() => display.value || (page.value?.distanceUnit === "mi" ? "mi" : "km"));
   const costDistance = computed(() => (displayUnit.value === "km" ? "km" : "mi"));

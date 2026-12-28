@@ -37,3 +37,13 @@ Use repo_item_detail.go, paired migrations, transaction-aware Garage and Cable h
 ## M3 · Equipment and Usage
 
 Use VehiclePanels, MeterPanel, EnergyPanel, WheelsPanel and PartsPanel. Reconcile linked observations by ID. Check same-day order, page boundaries, streams, gaps and correction refresh. Verify transfers and host history with A04 and A07.
+
+### M2 review fixes and M3–M4 integration
+
+- Opus identified disconnect, uncertain response, validation and non-text edit problems. Added scope-bound editor retention, retry with the accepted payload, a saved-version check, explicit quantity validation and normalized discard checks. The handler test passed. All three browsers passed 18 focused cases including reconnection and non-text controls. The next nine checks included real negative quantity correction and an injected 503, reconnect and the full appointment workflow.
+- Six database parity suites for parts, wheels, meter precision, usage, overrides and energy passed on both engines. The joined log uses linked IDs for the selected meter and loaded energy pages. The combined log and prior energy controls passed 30 adaptive browser cases. The shared meter loader lives only for the current detail scope.
+- The Service workspace defaults to both completed and scheduled entries, shares exact links and retries transient appointment lookup failures. The expanded Chromium run passed 51/54 cases, with the three failures fixed and retested across the three engines. The review run had 82 Vitest cases, clean Go lint and frontend typecheck. Remaining verification includes cross-page ordering, full A03–A07 fixtures, and all three engines for the full suite.
+
+## M5–M7 · Files, More and Ownership
+
+Move indexed evidence to Files, retain one review queue and distinguish empty Contents from failures. Verify paginated activity, evidence protections and private exports. Recheck disabled history, scopes, capture limits, duplicate review and transient credentials.

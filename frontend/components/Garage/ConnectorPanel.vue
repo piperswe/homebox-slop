@@ -15,6 +15,7 @@
   const { t, locale } = useI18n();
   const { tenant, session, readOnly } = useGarageContext();
   const api = useUserApi();
+  const readMeters = useDetailMeters();
   const view = ref<ConnectorView>();
   const primary = ref<MeterSummary>();
   const source = ref(GarageConnectorSource.ConnectorBMW);
@@ -215,9 +216,7 @@
     busy.value = true;
     let cursor: string | null | undefined;
     do {
-      const result = await garageRequest(api.garage.meters(groupId, itemId, cursor, signal), signal).catch(
-        () => undefined
-      );
+      const result = await garageRequest(readMeters(groupId, itemId, cursor, signal), signal).catch(() => undefined);
       if (signal.aborted) return;
       if (!result || result.error) {
         meterLookupFailed.value = true;

@@ -1,6 +1,7 @@
 package services
 
 import (
+	"math"
 	"time"
 
 	"github.com/google/uuid"
@@ -34,6 +35,9 @@ func (s *GarageService) SaveDetail(ctx Context, id uuid.UUID, in repo.DetailEdit
 		return repo.DetailResult{}, repo.ErrInvalidDetailEdit
 	}
 	if in.Item != nil {
+		if q := in.Item.Quantity; q < 0 || math.IsNaN(q) || math.IsInf(q, 0) {
+			return repo.DetailResult{}, validate.NewFieldErrors(validate.NewFieldError("quantity", "Quantity must be a finite number of zero or more."))
+		}
 		item := *in.Item
 		item.ID = id
 		if !in.ChangeSerial {

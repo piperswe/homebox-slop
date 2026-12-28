@@ -20,6 +20,7 @@
   const { t } = useI18n();
   const { tenant, session, readOnly } = useGarageContext();
   const api = useUserApi();
+  const readMeters = useDetailMeters();
   const entries = ref<InstallationView[]>([]);
   const components = ref<ComponentView[]>([]);
   const componentProfilesLoaded = ref(false);
@@ -96,10 +97,7 @@
       if (!group || !user || offline) return;
       const controller = new AbortController();
       cleanup(() => controller.abort());
-      const result = await garageRequest(
-        api.garage.meters(group, item, undefined, controller.signal),
-        controller.signal
-      );
+      const result = await garageRequest(readMeters(group, item, undefined, controller.signal), controller.signal);
       if (result && !result.error && stillCurrent(group, user, item)) {
         canWrite.value = result.data.canWrite;
         today.value = result.data.today;
@@ -109,12 +107,13 @@
     { immediate: true, flush: "sync" }
   );
 
-  onPageRefresh(async () => {
+  async function refreshParts() {
     if (draft.value || busy.value || loading.value) return;
     error.value = "";
     await load();
     if (error.value) throw new Error(error.value);
-  });
+  }
+  onPageRefresh(refreshParts);
 
   watch(
     [query, fitting, () => props.itemId],
@@ -216,7 +215,7 @@
     }
   }
   const panelVisible = computed(() => props.showEmpty || entries.value.length > 0 || components.value.length > 0);
-  defineExpose({ panelVisible });
+  defineExpose({ panelVisible, refresh: refreshParts });
 </script>
 
 <template>

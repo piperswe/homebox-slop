@@ -1,3 +1,4 @@
+import { vehicleTab } from "./garage-fixture";
 import { expect, test } from "../playwright";
 import { setSessionCookies } from "./session";
 import type {
@@ -62,11 +63,11 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
   await servicePanel.getByRole("button", { name: "Log service visit" }).click();
   const serviceTitle = servicePanel.getByLabel("Title", { exact: true });
   await serviceTitle.fill("Unsaved inspection notes");
-  await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
+  await page.getByRole("tab", { name: vehicleTab("Usage & Energy"), exact: true }).click();
   await page.getByRole("button", { name: "Record reading", exact: true }).click();
   const meterValue = page.getByLabel("Value shown on the counter", { exact: true });
   await meterValue.fill("8300");
-  await page.getByRole("tab", { name: "Imports", exact: true }).click();
+  await page.getByRole("tab", { name: vehicleTab("Imports"), exact: true }).click();
   await page.getByRole("button", { name: "Capture documents and mileage" }).click();
   const panel = page
     .locator("section")
@@ -134,7 +135,7 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
   await expect(panel.getByRole("status").filter({ hasText: "Saved 4 reviewed record(s)." })).toBeVisible();
   await page.getByRole("tab", { name: "Service", exact: true }).click();
   await expect(serviceTitle).toHaveValue("Unsaved inspection notes");
-  await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
+  await page.getByRole("tab", { name: vehicleTab("Usage & Energy"), exact: true }).click();
   await expect(meterValue).toHaveValue("8300");
 });
 
