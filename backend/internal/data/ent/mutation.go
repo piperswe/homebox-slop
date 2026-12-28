@@ -32612,6 +32612,14 @@ type EntityMutation struct {
 	op                                   Op
 	typ                                  string
 	id                                   *uuid.UUID
+	search_fold_name                     *[]byte
+	search_fold_description              *[]byte
+	search_fold_serial_number            *[]byte
+	search_fold_model_number             *[]byte
+	search_fold_manufacturer             *[]byte
+	search_fold_notes                    *[]byte
+	search_fold_purchase_from            *[]byte
+	search_fold_write                    *string
 	created_at                           *time.Time
 	updated_at                           *time.Time
 	name                                 *string
@@ -32796,6 +32804,398 @@ func (m *EntityMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
 	default:
 		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
 	}
+}
+
+// SetSearchFoldName sets the "search_fold_name" field.
+func (m *EntityMutation) SetSearchFoldName(b []byte) {
+	m.search_fold_name = &b
+}
+
+// SearchFoldName returns the value of the "search_fold_name" field in the mutation.
+func (m *EntityMutation) SearchFoldName() (r []byte, exists bool) {
+	v := m.search_fold_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSearchFoldName returns the old "search_fold_name" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldSearchFoldName(ctx context.Context) (v []byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSearchFoldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSearchFoldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSearchFoldName: %w", err)
+	}
+	return oldValue.SearchFoldName, nil
+}
+
+// ClearSearchFoldName clears the value of the "search_fold_name" field.
+func (m *EntityMutation) ClearSearchFoldName() {
+	m.search_fold_name = nil
+	m.clearedFields[entity.FieldSearchFoldName] = struct{}{}
+}
+
+// SearchFoldNameCleared returns if the "search_fold_name" field was cleared in this mutation.
+func (m *EntityMutation) SearchFoldNameCleared() bool {
+	_, ok := m.clearedFields[entity.FieldSearchFoldName]
+	return ok
+}
+
+// ResetSearchFoldName resets all changes to the "search_fold_name" field.
+func (m *EntityMutation) ResetSearchFoldName() {
+	m.search_fold_name = nil
+	delete(m.clearedFields, entity.FieldSearchFoldName)
+}
+
+// SetSearchFoldDescription sets the "search_fold_description" field.
+func (m *EntityMutation) SetSearchFoldDescription(b []byte) {
+	m.search_fold_description = &b
+}
+
+// SearchFoldDescription returns the value of the "search_fold_description" field in the mutation.
+func (m *EntityMutation) SearchFoldDescription() (r []byte, exists bool) {
+	v := m.search_fold_description
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSearchFoldDescription returns the old "search_fold_description" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldSearchFoldDescription(ctx context.Context) (v []byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSearchFoldDescription is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSearchFoldDescription requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSearchFoldDescription: %w", err)
+	}
+	return oldValue.SearchFoldDescription, nil
+}
+
+// ClearSearchFoldDescription clears the value of the "search_fold_description" field.
+func (m *EntityMutation) ClearSearchFoldDescription() {
+	m.search_fold_description = nil
+	m.clearedFields[entity.FieldSearchFoldDescription] = struct{}{}
+}
+
+// SearchFoldDescriptionCleared returns if the "search_fold_description" field was cleared in this mutation.
+func (m *EntityMutation) SearchFoldDescriptionCleared() bool {
+	_, ok := m.clearedFields[entity.FieldSearchFoldDescription]
+	return ok
+}
+
+// ResetSearchFoldDescription resets all changes to the "search_fold_description" field.
+func (m *EntityMutation) ResetSearchFoldDescription() {
+	m.search_fold_description = nil
+	delete(m.clearedFields, entity.FieldSearchFoldDescription)
+}
+
+// SetSearchFoldSerialNumber sets the "search_fold_serial_number" field.
+func (m *EntityMutation) SetSearchFoldSerialNumber(b []byte) {
+	m.search_fold_serial_number = &b
+}
+
+// SearchFoldSerialNumber returns the value of the "search_fold_serial_number" field in the mutation.
+func (m *EntityMutation) SearchFoldSerialNumber() (r []byte, exists bool) {
+	v := m.search_fold_serial_number
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSearchFoldSerialNumber returns the old "search_fold_serial_number" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldSearchFoldSerialNumber(ctx context.Context) (v []byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSearchFoldSerialNumber is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSearchFoldSerialNumber requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSearchFoldSerialNumber: %w", err)
+	}
+	return oldValue.SearchFoldSerialNumber, nil
+}
+
+// ClearSearchFoldSerialNumber clears the value of the "search_fold_serial_number" field.
+func (m *EntityMutation) ClearSearchFoldSerialNumber() {
+	m.search_fold_serial_number = nil
+	m.clearedFields[entity.FieldSearchFoldSerialNumber] = struct{}{}
+}
+
+// SearchFoldSerialNumberCleared returns if the "search_fold_serial_number" field was cleared in this mutation.
+func (m *EntityMutation) SearchFoldSerialNumberCleared() bool {
+	_, ok := m.clearedFields[entity.FieldSearchFoldSerialNumber]
+	return ok
+}
+
+// ResetSearchFoldSerialNumber resets all changes to the "search_fold_serial_number" field.
+func (m *EntityMutation) ResetSearchFoldSerialNumber() {
+	m.search_fold_serial_number = nil
+	delete(m.clearedFields, entity.FieldSearchFoldSerialNumber)
+}
+
+// SetSearchFoldModelNumber sets the "search_fold_model_number" field.
+func (m *EntityMutation) SetSearchFoldModelNumber(b []byte) {
+	m.search_fold_model_number = &b
+}
+
+// SearchFoldModelNumber returns the value of the "search_fold_model_number" field in the mutation.
+func (m *EntityMutation) SearchFoldModelNumber() (r []byte, exists bool) {
+	v := m.search_fold_model_number
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSearchFoldModelNumber returns the old "search_fold_model_number" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldSearchFoldModelNumber(ctx context.Context) (v []byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSearchFoldModelNumber is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSearchFoldModelNumber requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSearchFoldModelNumber: %w", err)
+	}
+	return oldValue.SearchFoldModelNumber, nil
+}
+
+// ClearSearchFoldModelNumber clears the value of the "search_fold_model_number" field.
+func (m *EntityMutation) ClearSearchFoldModelNumber() {
+	m.search_fold_model_number = nil
+	m.clearedFields[entity.FieldSearchFoldModelNumber] = struct{}{}
+}
+
+// SearchFoldModelNumberCleared returns if the "search_fold_model_number" field was cleared in this mutation.
+func (m *EntityMutation) SearchFoldModelNumberCleared() bool {
+	_, ok := m.clearedFields[entity.FieldSearchFoldModelNumber]
+	return ok
+}
+
+// ResetSearchFoldModelNumber resets all changes to the "search_fold_model_number" field.
+func (m *EntityMutation) ResetSearchFoldModelNumber() {
+	m.search_fold_model_number = nil
+	delete(m.clearedFields, entity.FieldSearchFoldModelNumber)
+}
+
+// SetSearchFoldManufacturer sets the "search_fold_manufacturer" field.
+func (m *EntityMutation) SetSearchFoldManufacturer(b []byte) {
+	m.search_fold_manufacturer = &b
+}
+
+// SearchFoldManufacturer returns the value of the "search_fold_manufacturer" field in the mutation.
+func (m *EntityMutation) SearchFoldManufacturer() (r []byte, exists bool) {
+	v := m.search_fold_manufacturer
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSearchFoldManufacturer returns the old "search_fold_manufacturer" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldSearchFoldManufacturer(ctx context.Context) (v []byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSearchFoldManufacturer is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSearchFoldManufacturer requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSearchFoldManufacturer: %w", err)
+	}
+	return oldValue.SearchFoldManufacturer, nil
+}
+
+// ClearSearchFoldManufacturer clears the value of the "search_fold_manufacturer" field.
+func (m *EntityMutation) ClearSearchFoldManufacturer() {
+	m.search_fold_manufacturer = nil
+	m.clearedFields[entity.FieldSearchFoldManufacturer] = struct{}{}
+}
+
+// SearchFoldManufacturerCleared returns if the "search_fold_manufacturer" field was cleared in this mutation.
+func (m *EntityMutation) SearchFoldManufacturerCleared() bool {
+	_, ok := m.clearedFields[entity.FieldSearchFoldManufacturer]
+	return ok
+}
+
+// ResetSearchFoldManufacturer resets all changes to the "search_fold_manufacturer" field.
+func (m *EntityMutation) ResetSearchFoldManufacturer() {
+	m.search_fold_manufacturer = nil
+	delete(m.clearedFields, entity.FieldSearchFoldManufacturer)
+}
+
+// SetSearchFoldNotes sets the "search_fold_notes" field.
+func (m *EntityMutation) SetSearchFoldNotes(b []byte) {
+	m.search_fold_notes = &b
+}
+
+// SearchFoldNotes returns the value of the "search_fold_notes" field in the mutation.
+func (m *EntityMutation) SearchFoldNotes() (r []byte, exists bool) {
+	v := m.search_fold_notes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSearchFoldNotes returns the old "search_fold_notes" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldSearchFoldNotes(ctx context.Context) (v []byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSearchFoldNotes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSearchFoldNotes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSearchFoldNotes: %w", err)
+	}
+	return oldValue.SearchFoldNotes, nil
+}
+
+// ClearSearchFoldNotes clears the value of the "search_fold_notes" field.
+func (m *EntityMutation) ClearSearchFoldNotes() {
+	m.search_fold_notes = nil
+	m.clearedFields[entity.FieldSearchFoldNotes] = struct{}{}
+}
+
+// SearchFoldNotesCleared returns if the "search_fold_notes" field was cleared in this mutation.
+func (m *EntityMutation) SearchFoldNotesCleared() bool {
+	_, ok := m.clearedFields[entity.FieldSearchFoldNotes]
+	return ok
+}
+
+// ResetSearchFoldNotes resets all changes to the "search_fold_notes" field.
+func (m *EntityMutation) ResetSearchFoldNotes() {
+	m.search_fold_notes = nil
+	delete(m.clearedFields, entity.FieldSearchFoldNotes)
+}
+
+// SetSearchFoldPurchaseFrom sets the "search_fold_purchase_from" field.
+func (m *EntityMutation) SetSearchFoldPurchaseFrom(b []byte) {
+	m.search_fold_purchase_from = &b
+}
+
+// SearchFoldPurchaseFrom returns the value of the "search_fold_purchase_from" field in the mutation.
+func (m *EntityMutation) SearchFoldPurchaseFrom() (r []byte, exists bool) {
+	v := m.search_fold_purchase_from
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSearchFoldPurchaseFrom returns the old "search_fold_purchase_from" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldSearchFoldPurchaseFrom(ctx context.Context) (v []byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSearchFoldPurchaseFrom is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSearchFoldPurchaseFrom requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSearchFoldPurchaseFrom: %w", err)
+	}
+	return oldValue.SearchFoldPurchaseFrom, nil
+}
+
+// ClearSearchFoldPurchaseFrom clears the value of the "search_fold_purchase_from" field.
+func (m *EntityMutation) ClearSearchFoldPurchaseFrom() {
+	m.search_fold_purchase_from = nil
+	m.clearedFields[entity.FieldSearchFoldPurchaseFrom] = struct{}{}
+}
+
+// SearchFoldPurchaseFromCleared returns if the "search_fold_purchase_from" field was cleared in this mutation.
+func (m *EntityMutation) SearchFoldPurchaseFromCleared() bool {
+	_, ok := m.clearedFields[entity.FieldSearchFoldPurchaseFrom]
+	return ok
+}
+
+// ResetSearchFoldPurchaseFrom resets all changes to the "search_fold_purchase_from" field.
+func (m *EntityMutation) ResetSearchFoldPurchaseFrom() {
+	m.search_fold_purchase_from = nil
+	delete(m.clearedFields, entity.FieldSearchFoldPurchaseFrom)
+}
+
+// SetSearchFoldWrite sets the "search_fold_write" field.
+func (m *EntityMutation) SetSearchFoldWrite(s string) {
+	m.search_fold_write = &s
+}
+
+// SearchFoldWrite returns the value of the "search_fold_write" field in the mutation.
+func (m *EntityMutation) SearchFoldWrite() (r string, exists bool) {
+	v := m.search_fold_write
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSearchFoldWrite returns the old "search_fold_write" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldSearchFoldWrite(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSearchFoldWrite is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSearchFoldWrite requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSearchFoldWrite: %w", err)
+	}
+	return oldValue.SearchFoldWrite, nil
+}
+
+// ClearSearchFoldWrite clears the value of the "search_fold_write" field.
+func (m *EntityMutation) ClearSearchFoldWrite() {
+	m.search_fold_write = nil
+	m.clearedFields[entity.FieldSearchFoldWrite] = struct{}{}
+}
+
+// SearchFoldWriteCleared returns if the "search_fold_write" field was cleared in this mutation.
+func (m *EntityMutation) SearchFoldWriteCleared() bool {
+	_, ok := m.clearedFields[entity.FieldSearchFoldWrite]
+	return ok
+}
+
+// ResetSearchFoldWrite resets all changes to the "search_fold_write" field.
+func (m *EntityMutation) ResetSearchFoldWrite() {
+	m.search_fold_write = nil
+	delete(m.clearedFields, entity.FieldSearchFoldWrite)
 }
 
 // SetCreatedAt sets the "created_at" field.
@@ -35067,7 +35467,31 @@ func (m *EntityMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *EntityMutation) Fields() []string {
-	fields := make([]string, 0, 35)
+	fields := make([]string, 0, 43)
+	if m.search_fold_name != nil {
+		fields = append(fields, entity.FieldSearchFoldName)
+	}
+	if m.search_fold_description != nil {
+		fields = append(fields, entity.FieldSearchFoldDescription)
+	}
+	if m.search_fold_serial_number != nil {
+		fields = append(fields, entity.FieldSearchFoldSerialNumber)
+	}
+	if m.search_fold_model_number != nil {
+		fields = append(fields, entity.FieldSearchFoldModelNumber)
+	}
+	if m.search_fold_manufacturer != nil {
+		fields = append(fields, entity.FieldSearchFoldManufacturer)
+	}
+	if m.search_fold_notes != nil {
+		fields = append(fields, entity.FieldSearchFoldNotes)
+	}
+	if m.search_fold_purchase_from != nil {
+		fields = append(fields, entity.FieldSearchFoldPurchaseFrom)
+	}
+	if m.search_fold_write != nil {
+		fields = append(fields, entity.FieldSearchFoldWrite)
+	}
 	if m.created_at != nil {
 		fields = append(fields, entity.FieldCreatedAt)
 	}
@@ -35181,6 +35605,22 @@ func (m *EntityMutation) Fields() []string {
 // schema.
 func (m *EntityMutation) Field(name string) (ent.Value, bool) {
 	switch name {
+	case entity.FieldSearchFoldName:
+		return m.SearchFoldName()
+	case entity.FieldSearchFoldDescription:
+		return m.SearchFoldDescription()
+	case entity.FieldSearchFoldSerialNumber:
+		return m.SearchFoldSerialNumber()
+	case entity.FieldSearchFoldModelNumber:
+		return m.SearchFoldModelNumber()
+	case entity.FieldSearchFoldManufacturer:
+		return m.SearchFoldManufacturer()
+	case entity.FieldSearchFoldNotes:
+		return m.SearchFoldNotes()
+	case entity.FieldSearchFoldPurchaseFrom:
+		return m.SearchFoldPurchaseFrom()
+	case entity.FieldSearchFoldWrite:
+		return m.SearchFoldWrite()
 	case entity.FieldCreatedAt:
 		return m.CreatedAt()
 	case entity.FieldUpdatedAt:
@@ -35260,6 +35700,22 @@ func (m *EntityMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *EntityMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
+	case entity.FieldSearchFoldName:
+		return m.OldSearchFoldName(ctx)
+	case entity.FieldSearchFoldDescription:
+		return m.OldSearchFoldDescription(ctx)
+	case entity.FieldSearchFoldSerialNumber:
+		return m.OldSearchFoldSerialNumber(ctx)
+	case entity.FieldSearchFoldModelNumber:
+		return m.OldSearchFoldModelNumber(ctx)
+	case entity.FieldSearchFoldManufacturer:
+		return m.OldSearchFoldManufacturer(ctx)
+	case entity.FieldSearchFoldNotes:
+		return m.OldSearchFoldNotes(ctx)
+	case entity.FieldSearchFoldPurchaseFrom:
+		return m.OldSearchFoldPurchaseFrom(ctx)
+	case entity.FieldSearchFoldWrite:
+		return m.OldSearchFoldWrite(ctx)
 	case entity.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
 	case entity.FieldUpdatedAt:
@@ -35339,6 +35795,62 @@ func (m *EntityMutation) OldField(ctx context.Context, name string) (ent.Value, 
 // type.
 func (m *EntityMutation) SetField(name string, value ent.Value) error {
 	switch name {
+	case entity.FieldSearchFoldName:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSearchFoldName(v)
+		return nil
+	case entity.FieldSearchFoldDescription:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSearchFoldDescription(v)
+		return nil
+	case entity.FieldSearchFoldSerialNumber:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSearchFoldSerialNumber(v)
+		return nil
+	case entity.FieldSearchFoldModelNumber:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSearchFoldModelNumber(v)
+		return nil
+	case entity.FieldSearchFoldManufacturer:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSearchFoldManufacturer(v)
+		return nil
+	case entity.FieldSearchFoldNotes:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSearchFoldNotes(v)
+		return nil
+	case entity.FieldSearchFoldPurchaseFrom:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSearchFoldPurchaseFrom(v)
+		return nil
+	case entity.FieldSearchFoldWrite:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSearchFoldWrite(v)
+		return nil
 	case entity.FieldCreatedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -35677,6 +36189,30 @@ func (m *EntityMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *EntityMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(entity.FieldSearchFoldName) {
+		fields = append(fields, entity.FieldSearchFoldName)
+	}
+	if m.FieldCleared(entity.FieldSearchFoldDescription) {
+		fields = append(fields, entity.FieldSearchFoldDescription)
+	}
+	if m.FieldCleared(entity.FieldSearchFoldSerialNumber) {
+		fields = append(fields, entity.FieldSearchFoldSerialNumber)
+	}
+	if m.FieldCleared(entity.FieldSearchFoldModelNumber) {
+		fields = append(fields, entity.FieldSearchFoldModelNumber)
+	}
+	if m.FieldCleared(entity.FieldSearchFoldManufacturer) {
+		fields = append(fields, entity.FieldSearchFoldManufacturer)
+	}
+	if m.FieldCleared(entity.FieldSearchFoldNotes) {
+		fields = append(fields, entity.FieldSearchFoldNotes)
+	}
+	if m.FieldCleared(entity.FieldSearchFoldPurchaseFrom) {
+		fields = append(fields, entity.FieldSearchFoldPurchaseFrom)
+	}
+	if m.FieldCleared(entity.FieldSearchFoldWrite) {
+		fields = append(fields, entity.FieldSearchFoldWrite)
+	}
 	if m.FieldCleared(entity.FieldDescription) {
 		fields = append(fields, entity.FieldDescription)
 	}
@@ -35739,6 +36275,30 @@ func (m *EntityMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *EntityMutation) ClearField(name string) error {
 	switch name {
+	case entity.FieldSearchFoldName:
+		m.ClearSearchFoldName()
+		return nil
+	case entity.FieldSearchFoldDescription:
+		m.ClearSearchFoldDescription()
+		return nil
+	case entity.FieldSearchFoldSerialNumber:
+		m.ClearSearchFoldSerialNumber()
+		return nil
+	case entity.FieldSearchFoldModelNumber:
+		m.ClearSearchFoldModelNumber()
+		return nil
+	case entity.FieldSearchFoldManufacturer:
+		m.ClearSearchFoldManufacturer()
+		return nil
+	case entity.FieldSearchFoldNotes:
+		m.ClearSearchFoldNotes()
+		return nil
+	case entity.FieldSearchFoldPurchaseFrom:
+		m.ClearSearchFoldPurchaseFrom()
+		return nil
+	case entity.FieldSearchFoldWrite:
+		m.ClearSearchFoldWrite()
+		return nil
 	case entity.FieldDescription:
 		m.ClearDescription()
 		return nil
@@ -35795,6 +36355,30 @@ func (m *EntityMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *EntityMutation) ResetField(name string) error {
 	switch name {
+	case entity.FieldSearchFoldName:
+		m.ResetSearchFoldName()
+		return nil
+	case entity.FieldSearchFoldDescription:
+		m.ResetSearchFoldDescription()
+		return nil
+	case entity.FieldSearchFoldSerialNumber:
+		m.ResetSearchFoldSerialNumber()
+		return nil
+	case entity.FieldSearchFoldModelNumber:
+		m.ResetSearchFoldModelNumber()
+		return nil
+	case entity.FieldSearchFoldManufacturer:
+		m.ResetSearchFoldManufacturer()
+		return nil
+	case entity.FieldSearchFoldNotes:
+		m.ResetSearchFoldNotes()
+		return nil
+	case entity.FieldSearchFoldPurchaseFrom:
+		m.ResetSearchFoldPurchaseFrom()
+		return nil
+	case entity.FieldSearchFoldWrite:
+		m.ResetSearchFoldWrite()
+		return nil
 	case entity.FieldCreatedAt:
 		m.ResetCreatedAt()
 		return nil
@@ -36281,25 +36865,27 @@ func (m *EntityMutation) ResetEdge(name string) error {
 // EntityFieldMutation represents an operation that mutates the EntityField nodes in the graph.
 type EntityFieldMutation struct {
 	config
-	op              Op
-	typ             string
-	id              *uuid.UUID
-	created_at      *time.Time
-	updated_at      *time.Time
-	name            *string
-	description     *string
-	_type           *entityfield.Type
-	text_value      *string
-	number_value    *int
-	addnumber_value *int
-	boolean_value   *bool
-	time_value      *time.Time
-	clearedFields   map[string]struct{}
-	entity          *uuid.UUID
-	clearedentity   bool
-	done            bool
-	oldValue        func(context.Context) (*EntityField, error)
-	predicates      []predicate.EntityField
+	op                     Op
+	typ                    string
+	id                     *uuid.UUID
+	search_fold_text_value *[]byte
+	search_fold_write      *string
+	created_at             *time.Time
+	updated_at             *time.Time
+	name                   *string
+	description            *string
+	_type                  *entityfield.Type
+	text_value             *string
+	number_value           *int
+	addnumber_value        *int
+	boolean_value          *bool
+	time_value             *time.Time
+	clearedFields          map[string]struct{}
+	entity                 *uuid.UUID
+	clearedentity          bool
+	done                   bool
+	oldValue               func(context.Context) (*EntityField, error)
+	predicates             []predicate.EntityField
 }
 
 var _ ent.Mutation = (*EntityFieldMutation)(nil)
@@ -36404,6 +36990,104 @@ func (m *EntityFieldMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
 	default:
 		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
 	}
+}
+
+// SetSearchFoldTextValue sets the "search_fold_text_value" field.
+func (m *EntityFieldMutation) SetSearchFoldTextValue(b []byte) {
+	m.search_fold_text_value = &b
+}
+
+// SearchFoldTextValue returns the value of the "search_fold_text_value" field in the mutation.
+func (m *EntityFieldMutation) SearchFoldTextValue() (r []byte, exists bool) {
+	v := m.search_fold_text_value
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSearchFoldTextValue returns the old "search_fold_text_value" field's value of the EntityField entity.
+// If the EntityField object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityFieldMutation) OldSearchFoldTextValue(ctx context.Context) (v []byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSearchFoldTextValue is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSearchFoldTextValue requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSearchFoldTextValue: %w", err)
+	}
+	return oldValue.SearchFoldTextValue, nil
+}
+
+// ClearSearchFoldTextValue clears the value of the "search_fold_text_value" field.
+func (m *EntityFieldMutation) ClearSearchFoldTextValue() {
+	m.search_fold_text_value = nil
+	m.clearedFields[entityfield.FieldSearchFoldTextValue] = struct{}{}
+}
+
+// SearchFoldTextValueCleared returns if the "search_fold_text_value" field was cleared in this mutation.
+func (m *EntityFieldMutation) SearchFoldTextValueCleared() bool {
+	_, ok := m.clearedFields[entityfield.FieldSearchFoldTextValue]
+	return ok
+}
+
+// ResetSearchFoldTextValue resets all changes to the "search_fold_text_value" field.
+func (m *EntityFieldMutation) ResetSearchFoldTextValue() {
+	m.search_fold_text_value = nil
+	delete(m.clearedFields, entityfield.FieldSearchFoldTextValue)
+}
+
+// SetSearchFoldWrite sets the "search_fold_write" field.
+func (m *EntityFieldMutation) SetSearchFoldWrite(s string) {
+	m.search_fold_write = &s
+}
+
+// SearchFoldWrite returns the value of the "search_fold_write" field in the mutation.
+func (m *EntityFieldMutation) SearchFoldWrite() (r string, exists bool) {
+	v := m.search_fold_write
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSearchFoldWrite returns the old "search_fold_write" field's value of the EntityField entity.
+// If the EntityField object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityFieldMutation) OldSearchFoldWrite(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSearchFoldWrite is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSearchFoldWrite requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSearchFoldWrite: %w", err)
+	}
+	return oldValue.SearchFoldWrite, nil
+}
+
+// ClearSearchFoldWrite clears the value of the "search_fold_write" field.
+func (m *EntityFieldMutation) ClearSearchFoldWrite() {
+	m.search_fold_write = nil
+	m.clearedFields[entityfield.FieldSearchFoldWrite] = struct{}{}
+}
+
+// SearchFoldWriteCleared returns if the "search_fold_write" field was cleared in this mutation.
+func (m *EntityFieldMutation) SearchFoldWriteCleared() bool {
+	_, ok := m.clearedFields[entityfield.FieldSearchFoldWrite]
+	return ok
+}
+
+// ResetSearchFoldWrite resets all changes to the "search_fold_write" field.
+func (m *EntityFieldMutation) ResetSearchFoldWrite() {
+	m.search_fold_write = nil
+	delete(m.clearedFields, entityfield.FieldSearchFoldWrite)
 }
 
 // SetCreatedAt sets the "created_at" field.
@@ -36863,7 +37547,13 @@ func (m *EntityFieldMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *EntityFieldMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 11)
+	if m.search_fold_text_value != nil {
+		fields = append(fields, entityfield.FieldSearchFoldTextValue)
+	}
+	if m.search_fold_write != nil {
+		fields = append(fields, entityfield.FieldSearchFoldWrite)
+	}
 	if m.created_at != nil {
 		fields = append(fields, entityfield.FieldCreatedAt)
 	}
@@ -36899,6 +37589,10 @@ func (m *EntityFieldMutation) Fields() []string {
 // schema.
 func (m *EntityFieldMutation) Field(name string) (ent.Value, bool) {
 	switch name {
+	case entityfield.FieldSearchFoldTextValue:
+		return m.SearchFoldTextValue()
+	case entityfield.FieldSearchFoldWrite:
+		return m.SearchFoldWrite()
 	case entityfield.FieldCreatedAt:
 		return m.CreatedAt()
 	case entityfield.FieldUpdatedAt:
@@ -36926,6 +37620,10 @@ func (m *EntityFieldMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *EntityFieldMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
+	case entityfield.FieldSearchFoldTextValue:
+		return m.OldSearchFoldTextValue(ctx)
+	case entityfield.FieldSearchFoldWrite:
+		return m.OldSearchFoldWrite(ctx)
 	case entityfield.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
 	case entityfield.FieldUpdatedAt:
@@ -36953,6 +37651,20 @@ func (m *EntityFieldMutation) OldField(ctx context.Context, name string) (ent.Va
 // type.
 func (m *EntityFieldMutation) SetField(name string, value ent.Value) error {
 	switch name {
+	case entityfield.FieldSearchFoldTextValue:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSearchFoldTextValue(v)
+		return nil
+	case entityfield.FieldSearchFoldWrite:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSearchFoldWrite(v)
+		return nil
 	case entityfield.FieldCreatedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -37061,6 +37773,12 @@ func (m *EntityFieldMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *EntityFieldMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(entityfield.FieldSearchFoldTextValue) {
+		fields = append(fields, entityfield.FieldSearchFoldTextValue)
+	}
+	if m.FieldCleared(entityfield.FieldSearchFoldWrite) {
+		fields = append(fields, entityfield.FieldSearchFoldWrite)
+	}
 	if m.FieldCleared(entityfield.FieldDescription) {
 		fields = append(fields, entityfield.FieldDescription)
 	}
@@ -37084,6 +37802,12 @@ func (m *EntityFieldMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *EntityFieldMutation) ClearField(name string) error {
 	switch name {
+	case entityfield.FieldSearchFoldTextValue:
+		m.ClearSearchFoldTextValue()
+		return nil
+	case entityfield.FieldSearchFoldWrite:
+		m.ClearSearchFoldWrite()
+		return nil
 	case entityfield.FieldDescription:
 		m.ClearDescription()
 		return nil
@@ -37101,6 +37825,12 @@ func (m *EntityFieldMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *EntityFieldMutation) ResetField(name string) error {
 	switch name {
+	case entityfield.FieldSearchFoldTextValue:
+		m.ResetSearchFoldTextValue()
+		return nil
+	case entityfield.FieldSearchFoldWrite:
+		m.ResetSearchFoldWrite()
+		return nil
 	case entityfield.FieldCreatedAt:
 		m.ResetCreatedAt()
 		return nil
@@ -122300,30 +123030,32 @@ func (m *ServiceVisitMutation) ResetEdge(name string) error {
 // TagMutation represents an operation that mutates the Tag nodes in the graph.
 type TagMutation struct {
 	config
-	op              Op
-	typ             string
-	id              *uuid.UUID
-	created_at      *time.Time
-	updated_at      *time.Time
-	name            *string
-	description     *string
-	color           *string
-	icon            *string
-	is_vehicle      *bool
-	clearedFields   map[string]struct{}
-	group           *uuid.UUID
-	clearedgroup    bool
-	entities        map[uuid.UUID]struct{}
-	removedentities map[uuid.UUID]struct{}
-	clearedentities bool
-	parent          *uuid.UUID
-	clearedparent   bool
-	children        map[uuid.UUID]struct{}
-	removedchildren map[uuid.UUID]struct{}
-	clearedchildren bool
-	done            bool
-	oldValue        func(context.Context) (*Tag, error)
-	predicates      []predicate.Tag
+	op                Op
+	typ               string
+	id                *uuid.UUID
+	search_fold_name  *[]byte
+	search_fold_write *string
+	created_at        *time.Time
+	updated_at        *time.Time
+	name              *string
+	description       *string
+	color             *string
+	icon              *string
+	is_vehicle        *bool
+	clearedFields     map[string]struct{}
+	group             *uuid.UUID
+	clearedgroup      bool
+	entities          map[uuid.UUID]struct{}
+	removedentities   map[uuid.UUID]struct{}
+	clearedentities   bool
+	parent            *uuid.UUID
+	clearedparent     bool
+	children          map[uuid.UUID]struct{}
+	removedchildren   map[uuid.UUID]struct{}
+	clearedchildren   bool
+	done              bool
+	oldValue          func(context.Context) (*Tag, error)
+	predicates        []predicate.Tag
 }
 
 var _ ent.Mutation = (*TagMutation)(nil)
@@ -122428,6 +123160,104 @@ func (m *TagMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
 	default:
 		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
 	}
+}
+
+// SetSearchFoldName sets the "search_fold_name" field.
+func (m *TagMutation) SetSearchFoldName(b []byte) {
+	m.search_fold_name = &b
+}
+
+// SearchFoldName returns the value of the "search_fold_name" field in the mutation.
+func (m *TagMutation) SearchFoldName() (r []byte, exists bool) {
+	v := m.search_fold_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSearchFoldName returns the old "search_fold_name" field's value of the Tag entity.
+// If the Tag object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TagMutation) OldSearchFoldName(ctx context.Context) (v []byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSearchFoldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSearchFoldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSearchFoldName: %w", err)
+	}
+	return oldValue.SearchFoldName, nil
+}
+
+// ClearSearchFoldName clears the value of the "search_fold_name" field.
+func (m *TagMutation) ClearSearchFoldName() {
+	m.search_fold_name = nil
+	m.clearedFields[tag.FieldSearchFoldName] = struct{}{}
+}
+
+// SearchFoldNameCleared returns if the "search_fold_name" field was cleared in this mutation.
+func (m *TagMutation) SearchFoldNameCleared() bool {
+	_, ok := m.clearedFields[tag.FieldSearchFoldName]
+	return ok
+}
+
+// ResetSearchFoldName resets all changes to the "search_fold_name" field.
+func (m *TagMutation) ResetSearchFoldName() {
+	m.search_fold_name = nil
+	delete(m.clearedFields, tag.FieldSearchFoldName)
+}
+
+// SetSearchFoldWrite sets the "search_fold_write" field.
+func (m *TagMutation) SetSearchFoldWrite(s string) {
+	m.search_fold_write = &s
+}
+
+// SearchFoldWrite returns the value of the "search_fold_write" field in the mutation.
+func (m *TagMutation) SearchFoldWrite() (r string, exists bool) {
+	v := m.search_fold_write
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSearchFoldWrite returns the old "search_fold_write" field's value of the Tag entity.
+// If the Tag object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TagMutation) OldSearchFoldWrite(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSearchFoldWrite is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSearchFoldWrite requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSearchFoldWrite: %w", err)
+	}
+	return oldValue.SearchFoldWrite, nil
+}
+
+// ClearSearchFoldWrite clears the value of the "search_fold_write" field.
+func (m *TagMutation) ClearSearchFoldWrite() {
+	m.search_fold_write = nil
+	m.clearedFields[tag.FieldSearchFoldWrite] = struct{}{}
+}
+
+// SearchFoldWriteCleared returns if the "search_fold_write" field was cleared in this mutation.
+func (m *TagMutation) SearchFoldWriteCleared() bool {
+	_, ok := m.clearedFields[tag.FieldSearchFoldWrite]
+	return ok
+}
+
+// ResetSearchFoldWrite resets all changes to the "search_fold_write" field.
+func (m *TagMutation) ResetSearchFoldWrite() {
+	m.search_fold_write = nil
+	delete(m.clearedFields, tag.FieldSearchFoldWrite)
 }
 
 // SetCreatedAt sets the "created_at" field.
@@ -122941,7 +123771,13 @@ func (m *TagMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TagMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 9)
+	if m.search_fold_name != nil {
+		fields = append(fields, tag.FieldSearchFoldName)
+	}
+	if m.search_fold_write != nil {
+		fields = append(fields, tag.FieldSearchFoldWrite)
+	}
 	if m.created_at != nil {
 		fields = append(fields, tag.FieldCreatedAt)
 	}
@@ -122971,6 +123807,10 @@ func (m *TagMutation) Fields() []string {
 // schema.
 func (m *TagMutation) Field(name string) (ent.Value, bool) {
 	switch name {
+	case tag.FieldSearchFoldName:
+		return m.SearchFoldName()
+	case tag.FieldSearchFoldWrite:
+		return m.SearchFoldWrite()
 	case tag.FieldCreatedAt:
 		return m.CreatedAt()
 	case tag.FieldUpdatedAt:
@@ -122994,6 +123834,10 @@ func (m *TagMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *TagMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
+	case tag.FieldSearchFoldName:
+		return m.OldSearchFoldName(ctx)
+	case tag.FieldSearchFoldWrite:
+		return m.OldSearchFoldWrite(ctx)
 	case tag.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
 	case tag.FieldUpdatedAt:
@@ -123017,6 +123861,20 @@ func (m *TagMutation) OldField(ctx context.Context, name string) (ent.Value, err
 // type.
 func (m *TagMutation) SetField(name string, value ent.Value) error {
 	switch name {
+	case tag.FieldSearchFoldName:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSearchFoldName(v)
+		return nil
+	case tag.FieldSearchFoldWrite:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSearchFoldWrite(v)
+		return nil
 	case tag.FieldCreatedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -123096,6 +123954,12 @@ func (m *TagMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *TagMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(tag.FieldSearchFoldName) {
+		fields = append(fields, tag.FieldSearchFoldName)
+	}
+	if m.FieldCleared(tag.FieldSearchFoldWrite) {
+		fields = append(fields, tag.FieldSearchFoldWrite)
+	}
 	if m.FieldCleared(tag.FieldDescription) {
 		fields = append(fields, tag.FieldDescription)
 	}
@@ -123119,6 +123983,12 @@ func (m *TagMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *TagMutation) ClearField(name string) error {
 	switch name {
+	case tag.FieldSearchFoldName:
+		m.ClearSearchFoldName()
+		return nil
+	case tag.FieldSearchFoldWrite:
+		m.ClearSearchFoldWrite()
+		return nil
 	case tag.FieldDescription:
 		m.ClearDescription()
 		return nil
@@ -123136,6 +124006,12 @@ func (m *TagMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *TagMutation) ResetField(name string) error {
 	switch name {
+	case tag.FieldSearchFoldName:
+		m.ResetSearchFoldName()
+		return nil
+	case tag.FieldSearchFoldWrite:
+		m.ResetSearchFoldWrite()
+		return nil
 	case tag.FieldCreatedAt:
 		m.ResetCreatedAt()
 		return nil

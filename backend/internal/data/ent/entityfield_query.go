@@ -301,12 +301,12 @@ func (_q *EntityFieldQuery) WithEntity(opts ...func(*EntityQuery)) *EntityFieldQ
 // Example:
 //
 //	var v []struct {
-//		CreatedAt time.Time `json:"created_at,omitempty"`
+//		SearchFoldTextValue []byte `json:"-"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.EntityField.Query().
-//		GroupBy(entityfield.FieldCreatedAt).
+//		GroupBy(entityfield.FieldSearchFoldTextValue).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *EntityFieldQuery) GroupBy(field string, fields ...string) *EntityFieldGroupBy {
@@ -324,11 +324,11 @@ func (_q *EntityFieldQuery) GroupBy(field string, fields ...string) *EntityField
 // Example:
 //
 //	var v []struct {
-//		CreatedAt time.Time `json:"created_at,omitempty"`
+//		SearchFoldTextValue []byte `json:"-"`
 //	}
 //
 //	client.EntityField.Query().
-//		Select(entityfield.FieldCreatedAt).
+//		Select(entityfield.FieldSearchFoldTextValue).
 //		Scan(ctx, &v)
 func (_q *EntityFieldQuery) Select(fields ...string) *EntityFieldSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)

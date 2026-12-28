@@ -6976,7 +6976,8 @@ func (c *EntityClient) QueryAttachments(_m *Entity) *AttachmentQuery {
 
 // Hooks returns the client hooks.
 func (c *EntityClient) Hooks() []Hook {
-	return c.hooks.Entity
+	hooks := c.hooks.Entity
+	return append(hooks[:len(hooks):len(hooks)], entity.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -7125,7 +7126,8 @@ func (c *EntityFieldClient) QueryEntity(_m *EntityField) *EntityQuery {
 
 // Hooks returns the client hooks.
 func (c *EntityFieldClient) Hooks() []Hook {
-	return c.hooks.EntityField
+	hooks := c.hooks.EntityField
+	return append(hooks[:len(hooks):len(hooks)], entityfield.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -20684,7 +20686,8 @@ func (c *TagClient) QueryChildren(_m *Tag) *TagQuery {
 
 // Hooks returns the client hooks.
 func (c *TagClient) Hooks() []Hook {
-	return c.hooks.Tag
+	hooks := c.hooks.Tag
+	return append(hooks[:len(hooks):len(hooks)], tag.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.

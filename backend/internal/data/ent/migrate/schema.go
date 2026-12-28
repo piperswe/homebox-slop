@@ -1703,6 +1703,14 @@ var (
 	// EntitiesColumns holds the columns for the "entities" table.
 	EntitiesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
+		{Name: "search_fold_name", Type: field.TypeBytes, Nullable: true},
+		{Name: "search_fold_description", Type: field.TypeBytes, Nullable: true},
+		{Name: "search_fold_serial_number", Type: field.TypeBytes, Nullable: true},
+		{Name: "search_fold_model_number", Type: field.TypeBytes, Nullable: true},
+		{Name: "search_fold_manufacturer", Type: field.TypeBytes, Nullable: true},
+		{Name: "search_fold_notes", Type: field.TypeBytes, Nullable: true},
+		{Name: "search_fold_purchase_from", Type: field.TypeBytes, Nullable: true},
+		{Name: "search_fold_write", Type: field.TypeString, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "name", Type: field.TypeString, Size: 255},
@@ -1751,25 +1759,25 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "entities_entities_children",
-				Columns:    []*schema.Column{EntitiesColumns[36]},
+				Columns:    []*schema.Column{EntitiesColumns[44]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "entities_entities_location_entities",
-				Columns:    []*schema.Column{EntitiesColumns[37]},
+				Columns:    []*schema.Column{EntitiesColumns[45]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "entities_entity_types_entities",
-				Columns:    []*schema.Column{EntitiesColumns[38]},
+				Columns:    []*schema.Column{EntitiesColumns[46]},
 				RefColumns: []*schema.Column{EntityTypesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "entities_groups_entities",
-				Columns:    []*schema.Column{EntitiesColumns[39]},
+				Columns:    []*schema.Column{EntitiesColumns[47]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -1778,38 +1786,40 @@ var (
 			{
 				Name:    "entity_name",
 				Unique:  false,
-				Columns: []*schema.Column{EntitiesColumns[3]},
+				Columns: []*schema.Column{EntitiesColumns[11]},
 			},
 			{
 				Name:    "entity_manufacturer",
 				Unique:  false,
-				Columns: []*schema.Column{EntitiesColumns[14]},
+				Columns: []*schema.Column{EntitiesColumns[22]},
 			},
 			{
 				Name:    "entity_model_number",
 				Unique:  false,
-				Columns: []*schema.Column{EntitiesColumns[13]},
+				Columns: []*schema.Column{EntitiesColumns[21]},
 			},
 			{
 				Name:    "entity_serial_number",
 				Unique:  false,
-				Columns: []*schema.Column{EntitiesColumns[12]},
+				Columns: []*schema.Column{EntitiesColumns[20]},
 			},
 			{
 				Name:    "entity_archived",
 				Unique:  false,
-				Columns: []*schema.Column{EntitiesColumns[9]},
+				Columns: []*schema.Column{EntitiesColumns[17]},
 			},
 			{
 				Name:    "entity_asset_id",
 				Unique:  false,
-				Columns: []*schema.Column{EntitiesColumns[10]},
+				Columns: []*schema.Column{EntitiesColumns[18]},
 			},
 		},
 	}
 	// EntityFieldsColumns holds the columns for the "entity_fields" table.
 	EntityFieldsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
+		{Name: "search_fold_text_value", Type: field.TypeBytes, Nullable: true},
+		{Name: "search_fold_write", Type: field.TypeString, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "name", Type: field.TypeString, Size: 255},
@@ -1829,7 +1839,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "entity_fields_entities_fields",
-				Columns:    []*schema.Column{EntityFieldsColumns[10]},
+				Columns:    []*schema.Column{EntityFieldsColumns[12]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -5661,6 +5671,8 @@ var (
 	// TagsColumns holds the columns for the "tags" table.
 	TagsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
+		{Name: "search_fold_name", Type: field.TypeBytes, Nullable: true},
+		{Name: "search_fold_write", Type: field.TypeString, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "name", Type: field.TypeString, Size: 255},
@@ -5679,13 +5691,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "tags_groups_tags",
-				Columns:    []*schema.Column{TagsColumns[8]},
+				Columns:    []*schema.Column{TagsColumns[10]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "tags_tags_children",
-				Columns:    []*schema.Column{TagsColumns[9]},
+				Columns:    []*schema.Column{TagsColumns[11]},
 				RefColumns: []*schema.Column{TagsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},

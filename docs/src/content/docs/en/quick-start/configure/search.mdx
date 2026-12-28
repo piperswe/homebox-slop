@@ -19,8 +19,9 @@ values:
   Greek, etc.) and accent-insensitive (`cafe` matches `café`).
 - Prefix the query with `#` to look an item up by asset ID (`#000-001`).
 
-Accent-insensitivity on PostgreSQL uses the `unaccent` extension; see the
-[Database](./database#accent-insensitive-search-on-postgresql) page.
+SQLite and UTF-8 PostgreSQL use the same Unicode case folding and accent
+handling. See the [Database](./database#postgresql-search) page for PostgreSQL
+upgrade steps and support for other encodings.
 
 ## Meilisearch
 

@@ -19,6 +19,10 @@ type EntityField struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
+	// SearchFoldTextValue holds the value of the "search_fold_text_value" field.
+	SearchFoldTextValue []byte `json:"-"`
+	// SearchFoldWrite holds the value of the "search_fold_write" field.
+	SearchFoldWrite string `json:"-"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
@@ -69,11 +73,13 @@ func (*EntityField) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case entityfield.FieldSearchFoldTextValue:
+			values[i] = new([]byte)
 		case entityfield.FieldBooleanValue:
 			values[i] = new(sql.NullBool)
 		case entityfield.FieldNumberValue:
 			values[i] = new(sql.NullInt64)
-		case entityfield.FieldName, entityfield.FieldDescription, entityfield.FieldType, entityfield.FieldTextValue:
+		case entityfield.FieldSearchFoldWrite, entityfield.FieldName, entityfield.FieldDescription, entityfield.FieldType, entityfield.FieldTextValue:
 			values[i] = new(sql.NullString)
 		case entityfield.FieldCreatedAt, entityfield.FieldUpdatedAt, entityfield.FieldTimeValue:
 			values[i] = new(sql.NullTime)
@@ -101,6 +107,18 @@ func (_m *EntityField) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.ID = *value
+			}
+		case entityfield.FieldSearchFoldTextValue:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field search_fold_text_value", values[i])
+			} else if value != nil {
+				_m.SearchFoldTextValue = *value
+			}
+		case entityfield.FieldSearchFoldWrite:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field search_fold_write", values[i])
+			} else if value.Valid {
+				_m.SearchFoldWrite = value.String
 			}
 		case entityfield.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -204,6 +222,12 @@ func (_m *EntityField) String() string {
 	var builder strings.Builder
 	builder.WriteString("EntityField(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
+	builder.WriteString("search_fold_text_value=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SearchFoldTextValue))
+	builder.WriteString(", ")
+	builder.WriteString("search_fold_write=")
+	builder.WriteString(_m.SearchFoldWrite)
+	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")

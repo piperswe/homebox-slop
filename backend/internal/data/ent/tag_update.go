@@ -31,6 +31,38 @@ func (_u *TagUpdate) Where(ps ...predicate.Tag) *TagUpdate {
 	return _u
 }
 
+// SetSearchFoldName sets the "search_fold_name" field.
+func (_u *TagUpdate) SetSearchFoldName(v []byte) *TagUpdate {
+	_u.mutation.SetSearchFoldName(v)
+	return _u
+}
+
+// ClearSearchFoldName clears the value of the "search_fold_name" field.
+func (_u *TagUpdate) ClearSearchFoldName() *TagUpdate {
+	_u.mutation.ClearSearchFoldName()
+	return _u
+}
+
+// SetSearchFoldWrite sets the "search_fold_write" field.
+func (_u *TagUpdate) SetSearchFoldWrite(v string) *TagUpdate {
+	_u.mutation.SetSearchFoldWrite(v)
+	return _u
+}
+
+// SetNillableSearchFoldWrite sets the "search_fold_write" field if the given value is not nil.
+func (_u *TagUpdate) SetNillableSearchFoldWrite(v *string) *TagUpdate {
+	if v != nil {
+		_u.SetSearchFoldWrite(*v)
+	}
+	return _u
+}
+
+// ClearSearchFoldWrite clears the value of the "search_fold_write" field.
+func (_u *TagUpdate) ClearSearchFoldWrite() *TagUpdate {
+	_u.mutation.ClearSearchFoldWrite()
+	return _u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *TagUpdate) SetUpdatedAt(v time.Time) *TagUpdate {
 	_u.mutation.SetUpdatedAt(v)
@@ -246,7 +278,9 @@ func (_u *TagUpdate) RemoveChildren(v ...*Tag) *TagUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *TagUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -273,11 +307,15 @@ func (_u *TagUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *TagUpdate) defaults() {
+func (_u *TagUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if tag.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized tag.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := tag.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -319,6 +357,18 @@ func (_u *TagUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.SearchFoldName(); ok {
+		_spec.SetField(tag.FieldSearchFoldName, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldNameCleared() {
+		_spec.ClearField(tag.FieldSearchFoldName, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.SearchFoldWrite(); ok {
+		_spec.SetField(tag.FieldSearchFoldWrite, field.TypeString, value)
+	}
+	if _u.mutation.SearchFoldWriteCleared() {
+		_spec.ClearField(tag.FieldSearchFoldWrite, field.TypeString)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(tag.FieldUpdatedAt, field.TypeTime, value)
@@ -513,6 +563,38 @@ type TagUpdateOne struct {
 	fields   []string
 	hooks    []Hook
 	mutation *TagMutation
+}
+
+// SetSearchFoldName sets the "search_fold_name" field.
+func (_u *TagUpdateOne) SetSearchFoldName(v []byte) *TagUpdateOne {
+	_u.mutation.SetSearchFoldName(v)
+	return _u
+}
+
+// ClearSearchFoldName clears the value of the "search_fold_name" field.
+func (_u *TagUpdateOne) ClearSearchFoldName() *TagUpdateOne {
+	_u.mutation.ClearSearchFoldName()
+	return _u
+}
+
+// SetSearchFoldWrite sets the "search_fold_write" field.
+func (_u *TagUpdateOne) SetSearchFoldWrite(v string) *TagUpdateOne {
+	_u.mutation.SetSearchFoldWrite(v)
+	return _u
+}
+
+// SetNillableSearchFoldWrite sets the "search_fold_write" field if the given value is not nil.
+func (_u *TagUpdateOne) SetNillableSearchFoldWrite(v *string) *TagUpdateOne {
+	if v != nil {
+		_u.SetSearchFoldWrite(*v)
+	}
+	return _u
+}
+
+// ClearSearchFoldWrite clears the value of the "search_fold_write" field.
+func (_u *TagUpdateOne) ClearSearchFoldWrite() *TagUpdateOne {
+	_u.mutation.ClearSearchFoldWrite()
+	return _u
 }
 
 // SetUpdatedAt sets the "updated_at" field.
@@ -743,7 +825,9 @@ func (_u *TagUpdateOne) Select(field string, fields ...string) *TagUpdateOne {
 
 // Save executes the query and returns the updated Tag entity.
 func (_u *TagUpdateOne) Save(ctx context.Context) (*Tag, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -770,11 +854,15 @@ func (_u *TagUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *TagUpdateOne) defaults() {
+func (_u *TagUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if tag.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized tag.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := tag.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -833,6 +921,18 @@ func (_u *TagUpdateOne) sqlSave(ctx context.Context) (_node *Tag, err error) {
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.SearchFoldName(); ok {
+		_spec.SetField(tag.FieldSearchFoldName, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldNameCleared() {
+		_spec.ClearField(tag.FieldSearchFoldName, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.SearchFoldWrite(); ok {
+		_spec.SetField(tag.FieldSearchFoldWrite, field.TypeString, value)
+	}
+	if _u.mutation.SearchFoldWriteCleared() {
+		_spec.ClearField(tag.FieldSearchFoldWrite, field.TypeString)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(tag.FieldUpdatedAt, field.TypeTime, value)

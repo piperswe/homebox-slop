@@ -56,6 +56,46 @@ func IDLTE(id uuid.UUID) predicate.Entity {
 	return predicate.Entity(sql.FieldLTE(FieldID, id))
 }
 
+// SearchFoldName applies equality check predicate on the "search_fold_name" field. It's identical to SearchFoldNameEQ.
+func SearchFoldName(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldSearchFoldName, v))
+}
+
+// SearchFoldDescription applies equality check predicate on the "search_fold_description" field. It's identical to SearchFoldDescriptionEQ.
+func SearchFoldDescription(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldSearchFoldDescription, v))
+}
+
+// SearchFoldSerialNumber applies equality check predicate on the "search_fold_serial_number" field. It's identical to SearchFoldSerialNumberEQ.
+func SearchFoldSerialNumber(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldSearchFoldSerialNumber, v))
+}
+
+// SearchFoldModelNumber applies equality check predicate on the "search_fold_model_number" field. It's identical to SearchFoldModelNumberEQ.
+func SearchFoldModelNumber(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldSearchFoldModelNumber, v))
+}
+
+// SearchFoldManufacturer applies equality check predicate on the "search_fold_manufacturer" field. It's identical to SearchFoldManufacturerEQ.
+func SearchFoldManufacturer(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldSearchFoldManufacturer, v))
+}
+
+// SearchFoldNotes applies equality check predicate on the "search_fold_notes" field. It's identical to SearchFoldNotesEQ.
+func SearchFoldNotes(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldSearchFoldNotes, v))
+}
+
+// SearchFoldPurchaseFrom applies equality check predicate on the "search_fold_purchase_from" field. It's identical to SearchFoldPurchaseFromEQ.
+func SearchFoldPurchaseFrom(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldSearchFoldPurchaseFrom, v))
+}
+
+// SearchFoldWrite applies equality check predicate on the "search_fold_write" field. It's identical to SearchFoldWriteEQ.
+func SearchFoldWrite(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldSearchFoldWrite, v))
+}
+
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.Entity {
 	return predicate.Entity(sql.FieldEQ(FieldCreatedAt, v))
@@ -229,6 +269,431 @@ func GarageDispositionNotes(v string) predicate.Entity {
 // SoldNotes applies equality check predicate on the "sold_notes" field. It's identical to SoldNotesEQ.
 func SoldNotes(v string) predicate.Entity {
 	return predicate.Entity(sql.FieldEQ(FieldSoldNotes, v))
+}
+
+// SearchFoldNameEQ applies the EQ predicate on the "search_fold_name" field.
+func SearchFoldNameEQ(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldSearchFoldName, v))
+}
+
+// SearchFoldNameNEQ applies the NEQ predicate on the "search_fold_name" field.
+func SearchFoldNameNEQ(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldSearchFoldName, v))
+}
+
+// SearchFoldNameIn applies the In predicate on the "search_fold_name" field.
+func SearchFoldNameIn(vs ...[]byte) predicate.Entity {
+	return predicate.Entity(sql.FieldIn(FieldSearchFoldName, vs...))
+}
+
+// SearchFoldNameNotIn applies the NotIn predicate on the "search_fold_name" field.
+func SearchFoldNameNotIn(vs ...[]byte) predicate.Entity {
+	return predicate.Entity(sql.FieldNotIn(FieldSearchFoldName, vs...))
+}
+
+// SearchFoldNameGT applies the GT predicate on the "search_fold_name" field.
+func SearchFoldNameGT(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldGT(FieldSearchFoldName, v))
+}
+
+// SearchFoldNameGTE applies the GTE predicate on the "search_fold_name" field.
+func SearchFoldNameGTE(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldGTE(FieldSearchFoldName, v))
+}
+
+// SearchFoldNameLT applies the LT predicate on the "search_fold_name" field.
+func SearchFoldNameLT(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldLT(FieldSearchFoldName, v))
+}
+
+// SearchFoldNameLTE applies the LTE predicate on the "search_fold_name" field.
+func SearchFoldNameLTE(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldLTE(FieldSearchFoldName, v))
+}
+
+// SearchFoldNameIsNil applies the IsNil predicate on the "search_fold_name" field.
+func SearchFoldNameIsNil() predicate.Entity {
+	return predicate.Entity(sql.FieldIsNull(FieldSearchFoldName))
+}
+
+// SearchFoldNameNotNil applies the NotNil predicate on the "search_fold_name" field.
+func SearchFoldNameNotNil() predicate.Entity {
+	return predicate.Entity(sql.FieldNotNull(FieldSearchFoldName))
+}
+
+// SearchFoldDescriptionEQ applies the EQ predicate on the "search_fold_description" field.
+func SearchFoldDescriptionEQ(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldSearchFoldDescription, v))
+}
+
+// SearchFoldDescriptionNEQ applies the NEQ predicate on the "search_fold_description" field.
+func SearchFoldDescriptionNEQ(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldSearchFoldDescription, v))
+}
+
+// SearchFoldDescriptionIn applies the In predicate on the "search_fold_description" field.
+func SearchFoldDescriptionIn(vs ...[]byte) predicate.Entity {
+	return predicate.Entity(sql.FieldIn(FieldSearchFoldDescription, vs...))
+}
+
+// SearchFoldDescriptionNotIn applies the NotIn predicate on the "search_fold_description" field.
+func SearchFoldDescriptionNotIn(vs ...[]byte) predicate.Entity {
+	return predicate.Entity(sql.FieldNotIn(FieldSearchFoldDescription, vs...))
+}
+
+// SearchFoldDescriptionGT applies the GT predicate on the "search_fold_description" field.
+func SearchFoldDescriptionGT(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldGT(FieldSearchFoldDescription, v))
+}
+
+// SearchFoldDescriptionGTE applies the GTE predicate on the "search_fold_description" field.
+func SearchFoldDescriptionGTE(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldGTE(FieldSearchFoldDescription, v))
+}
+
+// SearchFoldDescriptionLT applies the LT predicate on the "search_fold_description" field.
+func SearchFoldDescriptionLT(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldLT(FieldSearchFoldDescription, v))
+}
+
+// SearchFoldDescriptionLTE applies the LTE predicate on the "search_fold_description" field.
+func SearchFoldDescriptionLTE(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldLTE(FieldSearchFoldDescription, v))
+}
+
+// SearchFoldDescriptionIsNil applies the IsNil predicate on the "search_fold_description" field.
+func SearchFoldDescriptionIsNil() predicate.Entity {
+	return predicate.Entity(sql.FieldIsNull(FieldSearchFoldDescription))
+}
+
+// SearchFoldDescriptionNotNil applies the NotNil predicate on the "search_fold_description" field.
+func SearchFoldDescriptionNotNil() predicate.Entity {
+	return predicate.Entity(sql.FieldNotNull(FieldSearchFoldDescription))
+}
+
+// SearchFoldSerialNumberEQ applies the EQ predicate on the "search_fold_serial_number" field.
+func SearchFoldSerialNumberEQ(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldSearchFoldSerialNumber, v))
+}
+
+// SearchFoldSerialNumberNEQ applies the NEQ predicate on the "search_fold_serial_number" field.
+func SearchFoldSerialNumberNEQ(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldSearchFoldSerialNumber, v))
+}
+
+// SearchFoldSerialNumberIn applies the In predicate on the "search_fold_serial_number" field.
+func SearchFoldSerialNumberIn(vs ...[]byte) predicate.Entity {
+	return predicate.Entity(sql.FieldIn(FieldSearchFoldSerialNumber, vs...))
+}
+
+// SearchFoldSerialNumberNotIn applies the NotIn predicate on the "search_fold_serial_number" field.
+func SearchFoldSerialNumberNotIn(vs ...[]byte) predicate.Entity {
+	return predicate.Entity(sql.FieldNotIn(FieldSearchFoldSerialNumber, vs...))
+}
+
+// SearchFoldSerialNumberGT applies the GT predicate on the "search_fold_serial_number" field.
+func SearchFoldSerialNumberGT(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldGT(FieldSearchFoldSerialNumber, v))
+}
+
+// SearchFoldSerialNumberGTE applies the GTE predicate on the "search_fold_serial_number" field.
+func SearchFoldSerialNumberGTE(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldGTE(FieldSearchFoldSerialNumber, v))
+}
+
+// SearchFoldSerialNumberLT applies the LT predicate on the "search_fold_serial_number" field.
+func SearchFoldSerialNumberLT(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldLT(FieldSearchFoldSerialNumber, v))
+}
+
+// SearchFoldSerialNumberLTE applies the LTE predicate on the "search_fold_serial_number" field.
+func SearchFoldSerialNumberLTE(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldLTE(FieldSearchFoldSerialNumber, v))
+}
+
+// SearchFoldSerialNumberIsNil applies the IsNil predicate on the "search_fold_serial_number" field.
+func SearchFoldSerialNumberIsNil() predicate.Entity {
+	return predicate.Entity(sql.FieldIsNull(FieldSearchFoldSerialNumber))
+}
+
+// SearchFoldSerialNumberNotNil applies the NotNil predicate on the "search_fold_serial_number" field.
+func SearchFoldSerialNumberNotNil() predicate.Entity {
+	return predicate.Entity(sql.FieldNotNull(FieldSearchFoldSerialNumber))
+}
+
+// SearchFoldModelNumberEQ applies the EQ predicate on the "search_fold_model_number" field.
+func SearchFoldModelNumberEQ(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldSearchFoldModelNumber, v))
+}
+
+// SearchFoldModelNumberNEQ applies the NEQ predicate on the "search_fold_model_number" field.
+func SearchFoldModelNumberNEQ(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldSearchFoldModelNumber, v))
+}
+
+// SearchFoldModelNumberIn applies the In predicate on the "search_fold_model_number" field.
+func SearchFoldModelNumberIn(vs ...[]byte) predicate.Entity {
+	return predicate.Entity(sql.FieldIn(FieldSearchFoldModelNumber, vs...))
+}
+
+// SearchFoldModelNumberNotIn applies the NotIn predicate on the "search_fold_model_number" field.
+func SearchFoldModelNumberNotIn(vs ...[]byte) predicate.Entity {
+	return predicate.Entity(sql.FieldNotIn(FieldSearchFoldModelNumber, vs...))
+}
+
+// SearchFoldModelNumberGT applies the GT predicate on the "search_fold_model_number" field.
+func SearchFoldModelNumberGT(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldGT(FieldSearchFoldModelNumber, v))
+}
+
+// SearchFoldModelNumberGTE applies the GTE predicate on the "search_fold_model_number" field.
+func SearchFoldModelNumberGTE(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldGTE(FieldSearchFoldModelNumber, v))
+}
+
+// SearchFoldModelNumberLT applies the LT predicate on the "search_fold_model_number" field.
+func SearchFoldModelNumberLT(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldLT(FieldSearchFoldModelNumber, v))
+}
+
+// SearchFoldModelNumberLTE applies the LTE predicate on the "search_fold_model_number" field.
+func SearchFoldModelNumberLTE(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldLTE(FieldSearchFoldModelNumber, v))
+}
+
+// SearchFoldModelNumberIsNil applies the IsNil predicate on the "search_fold_model_number" field.
+func SearchFoldModelNumberIsNil() predicate.Entity {
+	return predicate.Entity(sql.FieldIsNull(FieldSearchFoldModelNumber))
+}
+
+// SearchFoldModelNumberNotNil applies the NotNil predicate on the "search_fold_model_number" field.
+func SearchFoldModelNumberNotNil() predicate.Entity {
+	return predicate.Entity(sql.FieldNotNull(FieldSearchFoldModelNumber))
+}
+
+// SearchFoldManufacturerEQ applies the EQ predicate on the "search_fold_manufacturer" field.
+func SearchFoldManufacturerEQ(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldSearchFoldManufacturer, v))
+}
+
+// SearchFoldManufacturerNEQ applies the NEQ predicate on the "search_fold_manufacturer" field.
+func SearchFoldManufacturerNEQ(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldSearchFoldManufacturer, v))
+}
+
+// SearchFoldManufacturerIn applies the In predicate on the "search_fold_manufacturer" field.
+func SearchFoldManufacturerIn(vs ...[]byte) predicate.Entity {
+	return predicate.Entity(sql.FieldIn(FieldSearchFoldManufacturer, vs...))
+}
+
+// SearchFoldManufacturerNotIn applies the NotIn predicate on the "search_fold_manufacturer" field.
+func SearchFoldManufacturerNotIn(vs ...[]byte) predicate.Entity {
+	return predicate.Entity(sql.FieldNotIn(FieldSearchFoldManufacturer, vs...))
+}
+
+// SearchFoldManufacturerGT applies the GT predicate on the "search_fold_manufacturer" field.
+func SearchFoldManufacturerGT(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldGT(FieldSearchFoldManufacturer, v))
+}
+
+// SearchFoldManufacturerGTE applies the GTE predicate on the "search_fold_manufacturer" field.
+func SearchFoldManufacturerGTE(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldGTE(FieldSearchFoldManufacturer, v))
+}
+
+// SearchFoldManufacturerLT applies the LT predicate on the "search_fold_manufacturer" field.
+func SearchFoldManufacturerLT(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldLT(FieldSearchFoldManufacturer, v))
+}
+
+// SearchFoldManufacturerLTE applies the LTE predicate on the "search_fold_manufacturer" field.
+func SearchFoldManufacturerLTE(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldLTE(FieldSearchFoldManufacturer, v))
+}
+
+// SearchFoldManufacturerIsNil applies the IsNil predicate on the "search_fold_manufacturer" field.
+func SearchFoldManufacturerIsNil() predicate.Entity {
+	return predicate.Entity(sql.FieldIsNull(FieldSearchFoldManufacturer))
+}
+
+// SearchFoldManufacturerNotNil applies the NotNil predicate on the "search_fold_manufacturer" field.
+func SearchFoldManufacturerNotNil() predicate.Entity {
+	return predicate.Entity(sql.FieldNotNull(FieldSearchFoldManufacturer))
+}
+
+// SearchFoldNotesEQ applies the EQ predicate on the "search_fold_notes" field.
+func SearchFoldNotesEQ(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldSearchFoldNotes, v))
+}
+
+// SearchFoldNotesNEQ applies the NEQ predicate on the "search_fold_notes" field.
+func SearchFoldNotesNEQ(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldSearchFoldNotes, v))
+}
+
+// SearchFoldNotesIn applies the In predicate on the "search_fold_notes" field.
+func SearchFoldNotesIn(vs ...[]byte) predicate.Entity {
+	return predicate.Entity(sql.FieldIn(FieldSearchFoldNotes, vs...))
+}
+
+// SearchFoldNotesNotIn applies the NotIn predicate on the "search_fold_notes" field.
+func SearchFoldNotesNotIn(vs ...[]byte) predicate.Entity {
+	return predicate.Entity(sql.FieldNotIn(FieldSearchFoldNotes, vs...))
+}
+
+// SearchFoldNotesGT applies the GT predicate on the "search_fold_notes" field.
+func SearchFoldNotesGT(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldGT(FieldSearchFoldNotes, v))
+}
+
+// SearchFoldNotesGTE applies the GTE predicate on the "search_fold_notes" field.
+func SearchFoldNotesGTE(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldGTE(FieldSearchFoldNotes, v))
+}
+
+// SearchFoldNotesLT applies the LT predicate on the "search_fold_notes" field.
+func SearchFoldNotesLT(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldLT(FieldSearchFoldNotes, v))
+}
+
+// SearchFoldNotesLTE applies the LTE predicate on the "search_fold_notes" field.
+func SearchFoldNotesLTE(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldLTE(FieldSearchFoldNotes, v))
+}
+
+// SearchFoldNotesIsNil applies the IsNil predicate on the "search_fold_notes" field.
+func SearchFoldNotesIsNil() predicate.Entity {
+	return predicate.Entity(sql.FieldIsNull(FieldSearchFoldNotes))
+}
+
+// SearchFoldNotesNotNil applies the NotNil predicate on the "search_fold_notes" field.
+func SearchFoldNotesNotNil() predicate.Entity {
+	return predicate.Entity(sql.FieldNotNull(FieldSearchFoldNotes))
+}
+
+// SearchFoldPurchaseFromEQ applies the EQ predicate on the "search_fold_purchase_from" field.
+func SearchFoldPurchaseFromEQ(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldSearchFoldPurchaseFrom, v))
+}
+
+// SearchFoldPurchaseFromNEQ applies the NEQ predicate on the "search_fold_purchase_from" field.
+func SearchFoldPurchaseFromNEQ(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldSearchFoldPurchaseFrom, v))
+}
+
+// SearchFoldPurchaseFromIn applies the In predicate on the "search_fold_purchase_from" field.
+func SearchFoldPurchaseFromIn(vs ...[]byte) predicate.Entity {
+	return predicate.Entity(sql.FieldIn(FieldSearchFoldPurchaseFrom, vs...))
+}
+
+// SearchFoldPurchaseFromNotIn applies the NotIn predicate on the "search_fold_purchase_from" field.
+func SearchFoldPurchaseFromNotIn(vs ...[]byte) predicate.Entity {
+	return predicate.Entity(sql.FieldNotIn(FieldSearchFoldPurchaseFrom, vs...))
+}
+
+// SearchFoldPurchaseFromGT applies the GT predicate on the "search_fold_purchase_from" field.
+func SearchFoldPurchaseFromGT(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldGT(FieldSearchFoldPurchaseFrom, v))
+}
+
+// SearchFoldPurchaseFromGTE applies the GTE predicate on the "search_fold_purchase_from" field.
+func SearchFoldPurchaseFromGTE(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldGTE(FieldSearchFoldPurchaseFrom, v))
+}
+
+// SearchFoldPurchaseFromLT applies the LT predicate on the "search_fold_purchase_from" field.
+func SearchFoldPurchaseFromLT(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldLT(FieldSearchFoldPurchaseFrom, v))
+}
+
+// SearchFoldPurchaseFromLTE applies the LTE predicate on the "search_fold_purchase_from" field.
+func SearchFoldPurchaseFromLTE(v []byte) predicate.Entity {
+	return predicate.Entity(sql.FieldLTE(FieldSearchFoldPurchaseFrom, v))
+}
+
+// SearchFoldPurchaseFromIsNil applies the IsNil predicate on the "search_fold_purchase_from" field.
+func SearchFoldPurchaseFromIsNil() predicate.Entity {
+	return predicate.Entity(sql.FieldIsNull(FieldSearchFoldPurchaseFrom))
+}
+
+// SearchFoldPurchaseFromNotNil applies the NotNil predicate on the "search_fold_purchase_from" field.
+func SearchFoldPurchaseFromNotNil() predicate.Entity {
+	return predicate.Entity(sql.FieldNotNull(FieldSearchFoldPurchaseFrom))
+}
+
+// SearchFoldWriteEQ applies the EQ predicate on the "search_fold_write" field.
+func SearchFoldWriteEQ(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteNEQ applies the NEQ predicate on the "search_fold_write" field.
+func SearchFoldWriteNEQ(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteIn applies the In predicate on the "search_fold_write" field.
+func SearchFoldWriteIn(vs ...string) predicate.Entity {
+	return predicate.Entity(sql.FieldIn(FieldSearchFoldWrite, vs...))
+}
+
+// SearchFoldWriteNotIn applies the NotIn predicate on the "search_fold_write" field.
+func SearchFoldWriteNotIn(vs ...string) predicate.Entity {
+	return predicate.Entity(sql.FieldNotIn(FieldSearchFoldWrite, vs...))
+}
+
+// SearchFoldWriteGT applies the GT predicate on the "search_fold_write" field.
+func SearchFoldWriteGT(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldGT(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteGTE applies the GTE predicate on the "search_fold_write" field.
+func SearchFoldWriteGTE(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldGTE(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteLT applies the LT predicate on the "search_fold_write" field.
+func SearchFoldWriteLT(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldLT(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteLTE applies the LTE predicate on the "search_fold_write" field.
+func SearchFoldWriteLTE(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldLTE(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteContains applies the Contains predicate on the "search_fold_write" field.
+func SearchFoldWriteContains(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldContains(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteHasPrefix applies the HasPrefix predicate on the "search_fold_write" field.
+func SearchFoldWriteHasPrefix(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldHasPrefix(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteHasSuffix applies the HasSuffix predicate on the "search_fold_write" field.
+func SearchFoldWriteHasSuffix(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldHasSuffix(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteIsNil applies the IsNil predicate on the "search_fold_write" field.
+func SearchFoldWriteIsNil() predicate.Entity {
+	return predicate.Entity(sql.FieldIsNull(FieldSearchFoldWrite))
+}
+
+// SearchFoldWriteNotNil applies the NotNil predicate on the "search_fold_write" field.
+func SearchFoldWriteNotNil() predicate.Entity {
+	return predicate.Entity(sql.FieldNotNull(FieldSearchFoldWrite))
+}
+
+// SearchFoldWriteEqualFold applies the EqualFold predicate on the "search_fold_write" field.
+func SearchFoldWriteEqualFold(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldEqualFold(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteContainsFold applies the ContainsFold predicate on the "search_fold_write" field.
+func SearchFoldWriteContainsFold(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldContainsFold(FieldSearchFoldWrite, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.

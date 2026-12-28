@@ -22,6 +22,26 @@ type EntityFieldCreate struct {
 	hooks    []Hook
 }
 
+// SetSearchFoldTextValue sets the "search_fold_text_value" field.
+func (_c *EntityFieldCreate) SetSearchFoldTextValue(v []byte) *EntityFieldCreate {
+	_c.mutation.SetSearchFoldTextValue(v)
+	return _c
+}
+
+// SetSearchFoldWrite sets the "search_fold_write" field.
+func (_c *EntityFieldCreate) SetSearchFoldWrite(v string) *EntityFieldCreate {
+	_c.mutation.SetSearchFoldWrite(v)
+	return _c
+}
+
+// SetNillableSearchFoldWrite sets the "search_fold_write" field if the given value is not nil.
+func (_c *EntityFieldCreate) SetNillableSearchFoldWrite(v *string) *EntityFieldCreate {
+	if v != nil {
+		_c.SetSearchFoldWrite(*v)
+	}
+	return _c
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (_c *EntityFieldCreate) SetCreatedAt(v time.Time) *EntityFieldCreate {
 	_c.mutation.SetCreatedAt(v)
@@ -172,7 +192,9 @@ func (_c *EntityFieldCreate) Mutation() *EntityFieldMutation {
 
 // Save creates the EntityField in the database.
 func (_c *EntityFieldCreate) Save(ctx context.Context) (*EntityField, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -199,12 +221,18 @@ func (_c *EntityFieldCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *EntityFieldCreate) defaults() {
+func (_c *EntityFieldCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if entityfield.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized entityfield.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := entityfield.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if entityfield.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized entityfield.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := entityfield.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
@@ -213,13 +241,20 @@ func (_c *EntityFieldCreate) defaults() {
 		_c.mutation.SetBooleanValue(v)
 	}
 	if _, ok := _c.mutation.TimeValue(); !ok {
+		if entityfield.DefaultTimeValue == nil {
+			return fmt.Errorf("ent: uninitialized entityfield.DefaultTimeValue (forgotten import ent/runtime?)")
+		}
 		v := entityfield.DefaultTimeValue()
 		_c.mutation.SetTimeValue(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if entityfield.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized entityfield.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := entityfield.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -296,6 +331,14 @@ func (_c *EntityFieldCreate) createSpec() (*EntityField, *sqlgraph.CreateSpec) {
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = &id
+	}
+	if value, ok := _c.mutation.SearchFoldTextValue(); ok {
+		_spec.SetField(entityfield.FieldSearchFoldTextValue, field.TypeBytes, value)
+		_node.SearchFoldTextValue = value
+	}
+	if value, ok := _c.mutation.SearchFoldWrite(); ok {
+		_spec.SetField(entityfield.FieldSearchFoldWrite, field.TypeString, value)
+		_node.SearchFoldWrite = value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(entityfield.FieldCreatedAt, field.TypeTime, value)

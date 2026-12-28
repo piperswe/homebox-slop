@@ -766,12 +766,12 @@ func (_q *EntityQuery) WithAttachments(opts ...func(*AttachmentQuery)) *EntityQu
 // Example:
 //
 //	var v []struct {
-//		CreatedAt time.Time `json:"created_at,omitempty"`
+//		SearchFoldName []byte `json:"-"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.Entity.Query().
-//		GroupBy(entity.FieldCreatedAt).
+//		GroupBy(entity.FieldSearchFoldName).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *EntityQuery) GroupBy(field string, fields ...string) *EntityGroupBy {
@@ -789,11 +789,11 @@ func (_q *EntityQuery) GroupBy(field string, fields ...string) *EntityGroupBy {
 // Example:
 //
 //	var v []struct {
-//		CreatedAt time.Time `json:"created_at,omitempty"`
+//		SearchFoldName []byte `json:"-"`
 //	}
 //
 //	client.Entity.Query().
-//		Select(entity.FieldCreatedAt).
+//		Select(entity.FieldSearchFoldName).
 //		Scan(ctx, &v)
 func (_q *EntityQuery) Select(fields ...string) *EntitySelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)

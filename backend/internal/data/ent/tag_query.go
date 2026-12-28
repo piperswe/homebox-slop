@@ -408,12 +408,12 @@ func (_q *TagQuery) WithChildren(opts ...func(*TagQuery)) *TagQuery {
 // Example:
 //
 //	var v []struct {
-//		CreatedAt time.Time `json:"created_at,omitempty"`
+//		SearchFoldName []byte `json:"-"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.Tag.Query().
-//		GroupBy(tag.FieldCreatedAt).
+//		GroupBy(tag.FieldSearchFoldName).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *TagQuery) GroupBy(field string, fields ...string) *TagGroupBy {
@@ -431,11 +431,11 @@ func (_q *TagQuery) GroupBy(field string, fields ...string) *TagGroupBy {
 // Example:
 //
 //	var v []struct {
-//		CreatedAt time.Time `json:"created_at,omitempty"`
+//		SearchFoldName []byte `json:"-"`
 //	}
 //
 //	client.Tag.Query().
-//		Select(tag.FieldCreatedAt).
+//		Select(tag.FieldSearchFoldName).
 //		Scan(ctx, &v)
 func (_q *TagQuery) Select(fields ...string) *TagSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)

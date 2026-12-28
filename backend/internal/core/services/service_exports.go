@@ -31,6 +31,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageenergyevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/searchfold"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/utils"
 )
@@ -183,11 +184,12 @@ var exportTables = slices.Concat([]tableSpec{
 		deferCols: map[string]string{"entity_type_default_template": "entity_templates"},
 	},
 	{
-		name:      "tags",
-		scope:     "group_tags = ?",
-		pkCol:     "id",
-		groupCols: []string{"group_tags"},
-		deferCols: map[string]string{"tag_children": "tags"},
+		name:        "tags",
+		omitColumns: searchfold.DerivedColumns("tags"),
+		scope:       "group_tags = ?",
+		pkCol:       "id",
+		groupCols:   []string{"group_tags"},
+		deferCols:   map[string]string{"tag_children": "tags"},
 	},
 	{
 		name:      "entity_templates",
@@ -204,21 +206,23 @@ var exportTables = slices.Concat([]tableSpec{
 	},
 
 	{
-		name:      entitiesTable,
-		scope:     "group_entities = ?",
-		pkCol:     "id",
-		groupCols: []string{"group_entities"},
-		fkCols:    map[string]string{"entity_type_entities": "entity_types"},
+		name:        entitiesTable,
+		omitColumns: searchfold.DerivedColumns(entitiesTable),
+		scope:       "group_entities = ?",
+		pkCol:       "id",
+		groupCols:   []string{"group_entities"},
+		fkCols:      map[string]string{"entity_type_entities": "entity_types"},
 		deferCols: map[string]string{
 			"entity_children":          entitiesTable,
 			"entity_location_entities": entitiesTable,
 		},
 	},
 	{
-		name:   "entity_fields",
-		scope:  "entity_fields IN (SELECT id FROM entities WHERE group_entities = ?)",
-		pkCol:  "id",
-		fkCols: map[string]string{"entity_fields": entitiesTable},
+		name:        "entity_fields",
+		omitColumns: searchfold.DerivedColumns("entity_fields"),
+		scope:       "entity_fields IN (SELECT id FROM entities WHERE group_entities = ?)",
+		pkCol:       "id",
+		fkCols:      map[string]string{"entity_fields": entitiesTable},
 	},
 	{
 		name:   maintenanceArchiveTable,
@@ -2474,6 +2478,7 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 			if err != nil {
 				return fmt.Errorf("insert %s: %w", spec.name, err)
 			}
+			searchfold.Restore(spec.name, row)
 			for col, target := range spec.deferCols {
 				if v, ok := row[col]; ok && v != nil && v != "" {
 					if newID != "" {

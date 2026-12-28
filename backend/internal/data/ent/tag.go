@@ -19,6 +19,10 @@ type Tag struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
+	// SearchFoldName holds the value of the "search_fold_name" field.
+	SearchFoldName []byte `json:"-"`
+	// SearchFoldWrite holds the value of the "search_fold_write" field.
+	SearchFoldWrite string `json:"-"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
@@ -101,9 +105,11 @@ func (*Tag) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case tag.FieldSearchFoldName:
+			values[i] = new([]byte)
 		case tag.FieldIsVehicle:
 			values[i] = new(sql.NullBool)
-		case tag.FieldName, tag.FieldDescription, tag.FieldColor, tag.FieldIcon:
+		case tag.FieldSearchFoldWrite, tag.FieldName, tag.FieldDescription, tag.FieldColor, tag.FieldIcon:
 			values[i] = new(sql.NullString)
 		case tag.FieldCreatedAt, tag.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -133,6 +139,18 @@ func (_m *Tag) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.ID = *value
+			}
+		case tag.FieldSearchFoldName:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field search_fold_name", values[i])
+			} else if value != nil {
+				_m.SearchFoldName = *value
+			}
+		case tag.FieldSearchFoldWrite:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field search_fold_write", values[i])
+			} else if value.Valid {
+				_m.SearchFoldWrite = value.String
 			}
 		case tag.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -246,6 +264,12 @@ func (_m *Tag) String() string {
 	var builder strings.Builder
 	builder.WriteString("Tag(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
+	builder.WriteString("search_fold_name=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SearchFoldName))
+	builder.WriteString(", ")
+	builder.WriteString("search_fold_write=")
+	builder.WriteString(_m.SearchFoldWrite)
+	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")

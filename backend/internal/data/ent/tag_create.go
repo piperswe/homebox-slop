@@ -23,6 +23,26 @@ type TagCreate struct {
 	hooks    []Hook
 }
 
+// SetSearchFoldName sets the "search_fold_name" field.
+func (_c *TagCreate) SetSearchFoldName(v []byte) *TagCreate {
+	_c.mutation.SetSearchFoldName(v)
+	return _c
+}
+
+// SetSearchFoldWrite sets the "search_fold_write" field.
+func (_c *TagCreate) SetSearchFoldWrite(v string) *TagCreate {
+	_c.mutation.SetSearchFoldWrite(v)
+	return _c
+}
+
+// SetNillableSearchFoldWrite sets the "search_fold_write" field if the given value is not nil.
+func (_c *TagCreate) SetNillableSearchFoldWrite(v *string) *TagCreate {
+	if v != nil {
+		_c.SetSearchFoldWrite(*v)
+	}
+	return _c
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (_c *TagCreate) SetCreatedAt(v time.Time) *TagCreate {
 	_c.mutation.SetCreatedAt(v)
@@ -194,7 +214,9 @@ func (_c *TagCreate) Mutation() *TagMutation {
 
 // Save creates the Tag in the database.
 func (_c *TagCreate) Save(ctx context.Context) (*Tag, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -221,12 +243,18 @@ func (_c *TagCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *TagCreate) defaults() {
+func (_c *TagCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if tag.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized tag.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := tag.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if tag.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized tag.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := tag.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
@@ -235,9 +263,13 @@ func (_c *TagCreate) defaults() {
 		_c.mutation.SetIsVehicle(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if tag.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized tag.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := tag.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -311,6 +343,14 @@ func (_c *TagCreate) createSpec() (*Tag, *sqlgraph.CreateSpec) {
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = &id
+	}
+	if value, ok := _c.mutation.SearchFoldName(); ok {
+		_spec.SetField(tag.FieldSearchFoldName, field.TypeBytes, value)
+		_node.SearchFoldName = value
+	}
+	if value, ok := _c.mutation.SearchFoldWrite(); ok {
+		_spec.SetField(tag.FieldSearchFoldWrite, field.TypeString, value)
+		_node.SearchFoldWrite = value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(tag.FieldCreatedAt, field.TypeTime, value)

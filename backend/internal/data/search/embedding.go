@@ -22,6 +22,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/searchfold"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/textutils"
 )
@@ -597,8 +598,16 @@ func (e *EmbeddingEngine) exactMatchPredicate(ctx context.Context, gid uuid.UUID
 		return nil
 	}
 
+	storedFolds := e.fallback.usesStoredFolds(ctx)
 	eqFold := func(col string) func(*entsql.Selector) {
 		return func(s *entsql.Selector) {
+			if storedFolds {
+				s.Where(entsql.P(func(b *entsql.Builder) {
+					postgresFoldedText(b, s.C(searchfold.Column(col)))
+					b.WriteString(" = ").Arg(folded)
+				}))
+				return
+			}
 			if e.dialect == dialect.Postgres {
 				unaccent := e.fallback.unaccentAvailable(ctx)
 				s.Where(entsql.P(func(b *entsql.Builder) {

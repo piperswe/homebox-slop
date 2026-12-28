@@ -16,6 +16,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/searchfold"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/textutils"
 )
 
@@ -43,17 +44,18 @@ var entityColumns = []string{
 //     SQL function (registered by pkgs/cgofreesqlite) that applies Unicode
 //     case folding and strips diacritics. SQLite's native LIKE/lower() are
 //     ASCII-only and silently fail for Cyrillic, Greek, etc.
-//   - PostgreSQL: ILIKE provides Unicode case-insensitivity natively, and the
-//     unaccent extension is used for accent-insensitivity when available
-//     (the engine tries to enable it once and degrades gracefully when the
-//     database user lacks the privilege).
+//   - PostgreSQL in a UTF-8 database compares Go-folded values written with
+//     their source text. Other encodings retain ILIKE and optional unaccent.
 type DatabaseEngine struct {
 	dialect string
 	db      *ent.Client
 
-	unaccentMu      sync.Mutex
-	unaccentChecked bool
-	unaccent        bool
+	unaccentMu        sync.Mutex
+	unaccentChecked   bool
+	unaccent          bool
+	foldEncodingMu    sync.Mutex
+	foldEncodingKnown bool
+	storedFolds       bool
 }
 
 // NewDatabaseEngine returns a database-backed search engine querying through
@@ -69,19 +71,18 @@ func (e *DatabaseEngine) Predicate(ctx context.Context, _ uuid.UUID, query strin
 		return nil, nil
 	}
 
-	match := e.matcher(ctx)
-
 	tokenPreds := make([]predicate.Entity, 0, len(tokens))
 	for _, token := range tokens {
+		match := e.matcher(ctx, token)
 		fieldPreds := make([]predicate.Entity, 0, len(entityColumns)+2)
 		for _, col := range entityColumns {
-			fieldPreds = append(fieldPreds, predicate.Entity(match(col, token)))
+			fieldPreds = append(fieldPreds, predicate.Entity(match(col)))
 		}
 		fieldPreds = append(fieldPreds,
 			// Tag names and custom field values are searchable too
 			// (requested in #1509 and #1380).
-			entity.HasTagWith(predicate.Tag(match(tag.FieldName, token))),
-			entity.HasFieldsWith(predicate.EntityField(match(entityfield.FieldTextValue, token))),
+			entity.HasTagWith(predicate.Tag(match(tag.FieldName))),
+			entity.HasFieldsWith(predicate.EntityField(match(entityfield.FieldTextValue))),
 		)
 		tokenPreds = append(tokenPreds, entity.Or(fieldPreds...))
 	}
@@ -92,19 +93,31 @@ func (e *DatabaseEngine) Predicate(ctx context.Context, _ uuid.UUID, query strin
 // "column contains token" SQL condition. The returned closure is generic over
 // the table being selected (entity, tag, entity_fields), qualifying the
 // column through the active selector.
-func (e *DatabaseEngine) matcher(ctx context.Context) func(col, token string) func(*entsql.Selector) {
-	return func(col, token string) func(*entsql.Selector) {
+func (e *DatabaseEngine) matcher(ctx context.Context, token string) func(string) func(*entsql.Selector) {
+	pattern := foldedLikePattern(token)
+	return func(col string) func(*entsql.Selector) {
 		return func(s *entsql.Selector) {
-			s.Where(e.foldContains(ctx, s.C(col), token))
+			s.Where(e.foldContains(ctx, s.C(col), s.C(searchfold.Column(col)), token, pattern))
 		}
 	}
 }
 
-// foldContains builds a dialect-appropriate, case- and (where available)
-// accent-insensitive "qualified column contains token" predicate. col must
-// already be qualified (e.g. via Selector.C or SelectTable.C). It is the shared
-// core behind both free-text matching and facet-value narrowing.
-func (e *DatabaseEngine) foldContains(ctx context.Context, col, token string) *entsql.Predicate {
+func foldedLikePattern(token string) string {
+	return "%" + escapeLike(textutils.Fold(token)) + "%"
+}
+
+func postgresFoldedText(b *entsql.Builder, column string) {
+	b.WriteString("convert_from(").WriteString(column).WriteString(", 'UTF8') COLLATE \"C\"")
+}
+
+// foldContains narrows any searchable text column using its qualified original and folded names.
+func (e *DatabaseEngine) foldContains(ctx context.Context, col, foldedCol, token, foldedPattern string) *entsql.Predicate {
+	if e.usesStoredFolds(ctx) {
+		return entsql.P(func(b *entsql.Builder) {
+			postgresFoldedText(b, foldedCol)
+			b.WriteString(" LIKE ").Arg(foldedPattern).WriteString(" ESCAPE chr(92)")
+		})
+	}
 	if e.dialect == dialect.Postgres {
 		unaccent := e.unaccentAvailable(ctx)
 		pattern := "%" + escapeLike(token) + "%"
@@ -120,13 +133,28 @@ func (e *DatabaseEngine) foldContains(ctx context.Context, col, token string) *e
 		})
 	}
 
-	// SQLite
-	pattern := "%" + escapeLike(textutils.Fold(token)) + "%"
 	return entsql.P(func(b *entsql.Builder) {
 		b.WriteString("hb_fold(").WriteString(col).WriteString(") LIKE ")
-		b.Arg(pattern)
+		b.Arg(foldedPattern)
 		b.WriteString(" ESCAPE '\\'")
 	})
+}
+
+func (e *DatabaseEngine) usesStoredFolds(ctx context.Context) bool {
+	if e.dialect != dialect.Postgres || e.db == nil {
+		return false
+	}
+	e.foldEncodingMu.Lock()
+	defer e.foldEncodingMu.Unlock()
+	if !e.foldEncodingKnown {
+		var encoding string
+		if err := e.db.Sql().QueryRowContext(ctx, "SHOW server_encoding").Scan(&encoding); err != nil {
+			return false
+		}
+		e.storedFolds = encoding == "UTF8"
+		e.foldEncodingKnown = true
+	}
+	return e.storedFolds
 }
 
 // unaccentAvailable reports whether the PostgreSQL unaccent extension can be
@@ -214,7 +242,7 @@ func (e *DatabaseEngine) SearchTags(ctx context.Context, gid uuid.UUID, query st
 		GroupBy(t.C(tag.FieldName)).
 		OrderBy(entsql.Desc(cnt), entsql.Asc(t.C(tag.FieldName)))
 	if q := strings.TrimSpace(query); q != "" {
-		sel.Where(e.foldContains(ctx, t.C(tag.FieldName), q))
+		sel.Where(e.foldContains(ctx, t.C(tag.FieldName), t.C(searchfold.Column(tag.FieldName)), q, foldedLikePattern(q)))
 	}
 
 	rows, err := e.scanFacets(ctx, sel)
@@ -244,7 +272,7 @@ func (e *DatabaseEngine) SearchFieldValues(ctx context.Context, gid uuid.UUID, f
 		GroupBy(f.C(entityfield.FieldTextValue)).
 		OrderBy(entsql.Desc(cnt), entsql.Asc(f.C(entityfield.FieldTextValue)))
 	if q := strings.TrimSpace(query); q != "" {
-		sel.Where(e.foldContains(ctx, f.C(entityfield.FieldTextValue), q))
+		sel.Where(e.foldContains(ctx, f.C(entityfield.FieldTextValue), f.C(searchfold.Column(entityfield.FieldTextValue)), q, foldedLikePattern(q)))
 	}
 
 	rows, err := e.scanFacets(ctx, sel)

@@ -31,6 +31,62 @@ type EntityCreate struct {
 	hooks    []Hook
 }
 
+// SetSearchFoldName sets the "search_fold_name" field.
+func (_c *EntityCreate) SetSearchFoldName(v []byte) *EntityCreate {
+	_c.mutation.SetSearchFoldName(v)
+	return _c
+}
+
+// SetSearchFoldDescription sets the "search_fold_description" field.
+func (_c *EntityCreate) SetSearchFoldDescription(v []byte) *EntityCreate {
+	_c.mutation.SetSearchFoldDescription(v)
+	return _c
+}
+
+// SetSearchFoldSerialNumber sets the "search_fold_serial_number" field.
+func (_c *EntityCreate) SetSearchFoldSerialNumber(v []byte) *EntityCreate {
+	_c.mutation.SetSearchFoldSerialNumber(v)
+	return _c
+}
+
+// SetSearchFoldModelNumber sets the "search_fold_model_number" field.
+func (_c *EntityCreate) SetSearchFoldModelNumber(v []byte) *EntityCreate {
+	_c.mutation.SetSearchFoldModelNumber(v)
+	return _c
+}
+
+// SetSearchFoldManufacturer sets the "search_fold_manufacturer" field.
+func (_c *EntityCreate) SetSearchFoldManufacturer(v []byte) *EntityCreate {
+	_c.mutation.SetSearchFoldManufacturer(v)
+	return _c
+}
+
+// SetSearchFoldNotes sets the "search_fold_notes" field.
+func (_c *EntityCreate) SetSearchFoldNotes(v []byte) *EntityCreate {
+	_c.mutation.SetSearchFoldNotes(v)
+	return _c
+}
+
+// SetSearchFoldPurchaseFrom sets the "search_fold_purchase_from" field.
+func (_c *EntityCreate) SetSearchFoldPurchaseFrom(v []byte) *EntityCreate {
+	_c.mutation.SetSearchFoldPurchaseFrom(v)
+	return _c
+}
+
+// SetSearchFoldWrite sets the "search_fold_write" field.
+func (_c *EntityCreate) SetSearchFoldWrite(v string) *EntityCreate {
+	_c.mutation.SetSearchFoldWrite(v)
+	return _c
+}
+
+// SetNillableSearchFoldWrite sets the "search_fold_write" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableSearchFoldWrite(v *string) *EntityCreate {
+	if v != nil {
+		_c.SetSearchFoldWrite(*v)
+	}
+	return _c
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (_c *EntityCreate) SetCreatedAt(v time.Time) *EntityCreate {
 	_c.mutation.SetCreatedAt(v)
@@ -752,7 +808,9 @@ func (_c *EntityCreate) Mutation() *EntityMutation {
 
 // Save creates the Entity in the database.
 func (_c *EntityCreate) Save(ctx context.Context) (*Entity, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -779,12 +837,18 @@ func (_c *EntityCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *EntityCreate) defaults() {
+func (_c *EntityCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if entity.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized entity.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := entity.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if entity.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized entity.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := entity.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
@@ -853,9 +917,13 @@ func (_c *EntityCreate) defaults() {
 		_c.mutation.SetGarageDispositionNotes(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if entity.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized entity.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := entity.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -1027,6 +1095,38 @@ func (_c *EntityCreate) createSpec() (*Entity, *sqlgraph.CreateSpec) {
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = &id
+	}
+	if value, ok := _c.mutation.SearchFoldName(); ok {
+		_spec.SetField(entity.FieldSearchFoldName, field.TypeBytes, value)
+		_node.SearchFoldName = value
+	}
+	if value, ok := _c.mutation.SearchFoldDescription(); ok {
+		_spec.SetField(entity.FieldSearchFoldDescription, field.TypeBytes, value)
+		_node.SearchFoldDescription = value
+	}
+	if value, ok := _c.mutation.SearchFoldSerialNumber(); ok {
+		_spec.SetField(entity.FieldSearchFoldSerialNumber, field.TypeBytes, value)
+		_node.SearchFoldSerialNumber = value
+	}
+	if value, ok := _c.mutation.SearchFoldModelNumber(); ok {
+		_spec.SetField(entity.FieldSearchFoldModelNumber, field.TypeBytes, value)
+		_node.SearchFoldModelNumber = value
+	}
+	if value, ok := _c.mutation.SearchFoldManufacturer(); ok {
+		_spec.SetField(entity.FieldSearchFoldManufacturer, field.TypeBytes, value)
+		_node.SearchFoldManufacturer = value
+	}
+	if value, ok := _c.mutation.SearchFoldNotes(); ok {
+		_spec.SetField(entity.FieldSearchFoldNotes, field.TypeBytes, value)
+		_node.SearchFoldNotes = value
+	}
+	if value, ok := _c.mutation.SearchFoldPurchaseFrom(); ok {
+		_spec.SetField(entity.FieldSearchFoldPurchaseFrom, field.TypeBytes, value)
+		_node.SearchFoldPurchaseFrom = value
+	}
+	if value, ok := _c.mutation.SearchFoldWrite(); ok {
+		_spec.SetField(entity.FieldSearchFoldWrite, field.TypeString, value)
+		_node.SearchFoldWrite = value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(entity.FieldCreatedAt, field.TypeTime, value)
