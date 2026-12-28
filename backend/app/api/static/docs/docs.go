@@ -1260,6 +1260,12 @@ const docTemplate = `{
                         "description": "Created",
                         "schema": {
                             "$ref": "#/definitions/repo.EntityOut"
+                        },
+                        "headers": {
+                            "X-Homebox-Attachment-ID": {
+                                "type": "string",
+                                "description": "UUID of the newly created attachment"
+                            }
                         }
                     },
                     "404": {

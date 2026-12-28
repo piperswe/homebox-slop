@@ -47,6 +47,7 @@ func sanitizeAttachmentName(name string) string {
 //	@Param		primary	formData	bool	false	"Is this the primary attachment"
 //	@Param		name	formData	string	true	"name of the file including extension"
 //	@Success	201		{object}	repo.EntityOut
+//	@Header		201		{string}	X-Homebox-Attachment-ID	"UUID of the newly created attachment"
 //	@Failure	422		{object}	validate.ErrorResponse
 //	@Failure	404		{object}	validate.ErrorResponse
 //	@Router		/v1/entities/{id}/attachments [POST]
@@ -148,7 +149,7 @@ func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
 		ctx := services.NewContext(spanCtx)
 		span.SetAttributes(attribute.String("group.id", ctx.GID.String()))
 
-		item, err := ctrl.svc.Entities.AttachmentAdd(
+		item, attachmentID, err := ctrl.svc.Entities.AttachmentAddWithID(
 			ctx,
 			id,
 			attachmentName,
@@ -168,6 +169,7 @@ func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
 			return validate.NewRequestError(err, http.StatusInternalServerError)
 		}
 
+		w.Header().Set("X-Homebox-Attachment-ID", attachmentID.String())
 		return server.JSON(w, http.StatusCreated, item)
 	}
 }

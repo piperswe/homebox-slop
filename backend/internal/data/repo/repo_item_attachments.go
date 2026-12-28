@@ -268,15 +268,17 @@ func (r *AttachmentRepo) ComputeContentPath(gid uuid.UUID, content []byte) (stri
 	return r.path(gid, hashHex), hashHex
 }
 
-// FindByEntityAndPath returns an existing attachment row on the specified entity
-// and group whose stored relative path matches relPath, or nil if none exists.
+// FindByEntityAndPath returns the earliest original with the specified stored
+// relative path on this collection's entity, or nil if none exists.
 func (r *AttachmentRepo) FindByEntityAndPath(ctx context.Context, gid, entityID uuid.UUID, relPath string) (*ent.Attachment, error) {
 	att, err := r.db.Attachment.Query().
 		Where(
 			attachment.Path(relPath),
+			attachment.TypeNEQ(attachment.TypeThumbnail),
 			attachment.HasEntityWith(entity.ID(entityID), entity.HasGroupWith(group.ID(gid))),
 		).
-		WithThumbnail().
+		Order(ent.Asc(attachment.FieldCreatedAt), ent.Asc(attachment.FieldID)).
+		WithThumbnail(WithThumbnailRelationships).
 		First(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
@@ -285,6 +287,19 @@ func (r *AttachmentRepo) FindByEntityAndPath(ctx context.Context, gid, entityID 
 		return nil, err
 	}
 	return att, nil
+}
+
+// ListOriginals loads an entity's attachments with the edges needed to validate thumbnails.
+func (r *AttachmentRepo) ListOriginals(ctx context.Context, gid, entityID uuid.UUID) ([]*ent.Attachment, error) {
+	item, err := r.db.Entity.Query().Where(entity.ID(entityID), entity.HasGroupWith(group.ID(gid))).
+		Select(entity.FieldID).
+		WithAttachments(func(q *ent.AttachmentQuery) {
+			q.Where(attachment.TypeNEQ(attachment.TypeThumbnail)).WithThumbnail(WithThumbnailRelationships)
+		}).Only(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return item.Edges.Attachments, nil
 }
 
 // ErrInvalidAttachmentType rejects user-facing mutations to internal thumbnails.

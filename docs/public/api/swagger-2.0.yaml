@@ -12569,6 +12569,10 @@ paths:
       responses:
         "201":
           description: Created
+          headers:
+            X-Homebox-Attachment-ID:
+              description: UUID of the newly created attachment
+              type: string
           schema:
             $ref: '#/definitions/repo.EntityOut'
         "404":

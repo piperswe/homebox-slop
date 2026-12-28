@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -176,28 +177,21 @@ func readAttachmentBlob(ctx context.Context, env *Env, gid uuid.UUID, att *ent.A
 
 func decodeBase64Payload(raw string) ([]byte, error) {
 	trimmed := strings.TrimSpace(raw)
-	if trimmed == "" {
-		return nil, NewStructuredError(errCodeValidation, "contentBase64 is required")
-	}
 	if strings.HasPrefix(trimmed, "data:") {
 		idx := strings.Index(trimmed, ",")
 		if idx < 0 {
 			return nil, NewStructuredError(errCodeValidation, "invalid data URI in contentBase64")
 		}
-		trimmed = trimmed[idx+1:]
+		trimmed = strings.TrimSpace(trimmed[idx+1:])
+	}
+	if trimmed == "" {
+		return nil, NewStructuredError(errCodeValidation, "contentBase64 is required")
 	}
 	// Try standard base64 first, then raw (unpadded), then URL-safe.
-	if b, err := base64.StdEncoding.DecodeString(trimmed); err == nil {
-		return b, nil
-	}
-	if b, err := base64.RawStdEncoding.DecodeString(trimmed); err == nil {
-		return b, nil
-	}
-	if b, err := base64.URLEncoding.DecodeString(trimmed); err == nil {
-		return b, nil
-	}
-	if b, err := base64.RawURLEncoding.DecodeString(trimmed); err == nil {
-		return b, nil
+	for _, encoding := range []*base64.Encoding{base64.StdEncoding, base64.RawStdEncoding, base64.URLEncoding, base64.RawURLEncoding} {
+		if data, err := encoding.DecodeString(trimmed); err == nil && len(data) > 0 {
+			return data, nil
+		}
 	}
 	return nil, NewStructuredError(errCodeValidation, "contentBase64 is not valid base64")
 }
@@ -240,6 +234,40 @@ func parseAttachmentType(raw string) (attachment.Type, error) {
 	return attachment.Type(t), nil
 }
 
+func attachmentNotFoundError(id uuid.UUID) error {
+	return NewStructuredError(errCodeNotFound, fmt.Sprintf("attachment %s not found", id))
+}
+
+func updateDeduplicatedAttachment(
+	ctx context.Context, attachments *repo.AttachmentRepo, gid uuid.UUID,
+	item repo.EntityOut, existing *ent.Attachment, requestedType *string, requestedPrimary *bool,
+) (*ent.Attachment, error) {
+	typ := existing.Type
+	if requestedType != nil {
+		typ = attachment.Type(*requestedType)
+	}
+	primary := existing.Primary
+	if requestedPrimary != nil {
+		primary = *requestedPrimary
+	}
+	if typ != attachment.TypePhoto {
+		primary = false
+	} else if existing.Primary && !primary && !slices.ContainsFunc(item.Attachments, func(a repo.ItemAttachment) bool {
+		return a.ID != existing.ID && a.Type == attachment.TypePhoto.String()
+	}) {
+		// The sole photo remains primary even when asked to demote it.
+		primary = true
+	}
+	if typ == existing.Type && primary == existing.Primary {
+		return existing, nil
+	}
+	updated, err := attachments.UpdateMetadata(ctx, gid, item.ID, existing.ID, nil, requestedType, requestedPrimary)
+	if ent.IsNotFound(err) {
+		return nil, attachmentNotFoundError(existing.ID)
+	}
+	return updated, err
+}
+
 func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool registration
 	return []ToolDef{
 		{
@@ -260,7 +288,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				if err != nil {
 					return nil, NewStructuredError(errCodeValidation, err.Error())
 				}
-				entOut, err := env.Repos.Entities.GetOneByGroup(ctx, sc.GID, itemID)
+				originals, err := env.Repos.Attachments.ListOriginals(ctx, sc.GID, itemID)
 				if err != nil {
 					return nil, err
 				}
@@ -271,12 +299,22 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 					defer func() { _ = bucket.Close() }()
 				}
 
-				list := make([]attachmentInfo, 0, len(entOut.Attachments))
-				for _, a := range entOut.Attachments {
-					if !includeThumbs && a.Type == attachment.TypeThumbnail.String() {
-						continue
+				list := make([]attachmentInfo, 0, len(originals))
+				seen := make(map[uuid.UUID]bool)
+				for _, original := range originals {
+					info := buildAttachmentInfoFromEnt(ctx, env, bucket, sc.GID, itemID, original)
+					info.ThumbnailID = ""
+					thumb, thumbnailErr := repo.AttachmentThumbnail(sc.GID, original)
+					if thumbnailErr == nil {
+						info.ThumbnailID = thumb.ID.String()
 					}
-					list = append(list, buildAttachmentInfo(ctx, env, bucket, sc.GID, itemID, a))
+					list = append(list, info)
+					if includeThumbs && thumb != nil && !seen[thumb.ID] {
+						shown := buildAttachmentInfoFromEnt(ctx, env, bucket, sc.GID, itemID, thumb)
+						shown.ThumbnailID = ""
+						list = append(list, shown)
+						seen[thumb.ID] = true
+					}
 				}
 				return map[string]any{
 					keyItemID:     itemID.String(),
@@ -401,7 +439,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 		},
 		{
 			Name:        "attachments_upload",
-			Description: "Upload a photo, receipt, manual, or other document via base64. Deduplicates by content hash per item so retries never create duplicate records.",
+			Description: "Upload a photo, receipt, manual, or other document via base64. Reuses identical content on an item by default and applies explicitly requested type and primary status to the existing attachment.",
 			Write:       true,
 			Annotations: &ToolAnnotations{Idempotent: true},
 			InputSchema: schemaObj(map[string]any{
@@ -409,7 +447,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				"filename":          propStr("Original filename to preserve"),
 				"contentBase64":     propStr("File bytes encoded as base64 (or a data: URI)"),
 				"type":              propEnum("Attachment category (default attachment)", attachmentTypeValues...),
-				"primary":           propBool("Set as primary photo (only applies when type=photo)"),
+				"primary":           propBool("Set or clear primary status for a photo, keeping at least one primary when photos exist"),
 				"deduplicate":       propBool("Reuse an existing attachment on this item with identical content hash (default true)"),
 				"expectedSizeBytes": propInt("Optional integrity check: exact decoded byte length", intPtr(0), nil),
 				"expectedSha256":    propStr("Optional integrity check: expected lowercase/uppercase hex SHA-256"),
@@ -428,12 +466,12 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				if filename == "" {
 					return nil, NewStructuredError(errCodeValidation, "filename is required")
 				}
-				rawType, _ := getString(args, "type")
+				rawType, hasType := getString(args, "type")
 				attType, err := parseAttachmentType(rawType)
 				if err != nil {
 					return nil, err
 				}
-				primary, _ := getBool(args, "primary")
+				primary, hasPrimary := getBool(args, "primary")
 				dedup := true
 				if b, ok := getBool(args, "deduplicate"); ok {
 					dedup = b
@@ -447,7 +485,8 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 					return nil, err
 				}
 				// Verify entity belongs to caller's group.
-				if _, err := env.Repos.Entities.GetOneByGroup(ctx, sc.GID, itemID); err != nil {
+				item, err := env.Repos.Entities.GetOneByGroup(ctx, sc.GID, itemID)
+				if err != nil {
 					return nil, NewStructuredError(errCodeNotFound, fmt.Sprintf("item %s not found", itemID))
 				}
 
@@ -461,6 +500,19 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 						return nil, fErr
 					}
 					if existing != nil {
+						var requestedType *string
+						var requestedPrimary *bool
+						if hasType {
+							typ := attType.String()
+							requestedType = &typ
+						}
+						if hasPrimary {
+							requestedPrimary = &primary
+						}
+						existing, err = updateDeduplicatedAttachment(ctx, env.Repos.Attachments, sc.GID, item, existing, requestedType, requestedPrimary)
+						if err != nil {
+							return nil, err
+						}
 						bucket, bErr := blob.OpenBucket(ctx, env.Repos.Attachments.GetConnString())
 						if bErr == nil {
 							defer func() { _ = bucket.Close() }()
@@ -696,13 +748,16 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 					return nil, NewStructuredError(errCodeValidation, err.Error())
 				}
 				att, err := env.Services.Entities.AttachmentPath(ctx, sc.GID, attID)
+				if ent.IsNotFound(err) || errors.Is(err, repo.ErrInvalidAttachmentReference) {
+					return nil, attachmentNotFoundError(attID)
+				}
 				if err != nil {
-					return nil, NewStructuredError(errCodeNotFound, fmt.Sprintf("attachment %s not found", attID))
+					return nil, err
 				}
-				var entityID uuid.UUID
-				if att.Edges.Entity != nil {
-					entityID = att.Edges.Entity.ID
+				if att.Type == attachment.TypeThumbnail || att.Edges.Entity == nil {
+					return nil, attachmentNotFoundError(attID)
 				}
+				entityID := att.Edges.Entity.ID
 				if _, has := args[keyItemID]; has {
 					checkItemID, err := requireUUID(args, keyItemID)
 					if err != nil {
@@ -713,6 +768,9 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 					}
 				}
 				if err := env.Services.Entities.AttachmentDeleteForEntity(ctx, sc.GID, entityID, attID); err != nil {
+					if ent.IsNotFound(err) {
+						return nil, attachmentNotFoundError(attID)
+					}
 					return nil, err
 				}
 				return map[string]any{resDeleted: true, "id": attID.String(), keyItemID: entityID.String()}, nil

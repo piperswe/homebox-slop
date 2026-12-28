@@ -314,6 +314,52 @@ test.describe("mobile media", () => {
     // WebKit does not let page.route see requests from a page with a service worker.
     test.use({ serviceWorkers: "block" });
 
+    test("uses the upload response ID and refreshes when it is missing", async ({ page, request }) => {
+      const fixture = await seed(request);
+      await login(page, fixture);
+      await page.goto(`/item/${fixture.itemId}?tab=attachments`);
+
+      const uploads = (url: URL) => url.pathname.endsWith(`/entities/${fixture.itemId}/attachments`);
+      await page.route(uploads, async route => {
+        const response = await route.fetch();
+        const item = await response.json();
+        const attachment = item.attachments.find(
+          (a: Attachment) => a.id === response.headers()["x-homebox-attachment-id"]
+        );
+        expect(attachment?.title).toBe("identified.webm");
+        await route.fulfill({
+          response,
+          json: {
+            ...item,
+            attachments: [
+              attachment,
+              {
+                ...attachment,
+                id: "600f0222-26f5-4009-a3b5-d05e222ccd2e",
+                title: "other-upload.webm",
+                createdAt: "2099-01-01T00:00:00Z",
+              },
+            ],
+          },
+        });
+      });
+      const input = page.getByTestId("attach-file-input");
+      await input.setInputFiles(video("identified.webm"));
+      await expect(page.getByText("identified.webm", { exact: true })).toBeVisible();
+      await expect(page.getByText("other-upload.webm", { exact: true })).toHaveCount(0);
+
+      await page.unroute(uploads);
+      await page.route(uploads, async route => {
+        const response = await route.fetch();
+        const headers = response.headers();
+        delete headers["x-homebox-attachment-id"];
+        await route.fulfill({ response, headers });
+      });
+      await input.setInputFiles(video("refreshed.webm"));
+      await expect(page.getByText("refreshed.webm", { exact: true })).toBeVisible();
+      await expect(page.getByText("other-upload.webm", { exact: true })).toHaveCount(0);
+    });
+
     test("keeps a video whose delete was answered by something else", async ({ page, request }) => {
       const fixture = await seed(request);
       const response = await request.post(`/api/v1/entities/${fixture.itemId}/attachments`, {

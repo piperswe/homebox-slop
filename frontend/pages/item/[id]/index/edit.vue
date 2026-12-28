@@ -145,18 +145,32 @@
   // stale fields back.
   watch(uploader.stored, upload => {
     if (upload && item.value && upload.itemId === item.value.id) {
-      item.value.attachments = withAdded(item.value.attachments, [upload.attachment]);
+      item.value.attachments = uploader.withoutRemoved(withAdded(item.value.attachments, [upload.attachment]));
     }
   });
+
+  let mounted = true;
+  onBeforeUnmount(() => (mounted = false));
 
   watch(uploader.finished, async batch => {
-    if (batch && batch.form === formToken && batch.itemId === item.value?.id) {
-      await saveItem(false);
+    if (!batch || batch.itemId !== item.value?.id) return;
+    if (batch.form === formToken) await saveItem(false);
+    if (batch.needsRefresh && mounted && batch.itemId === item.value?.id) {
+      try {
+        const seq = uploader.stored.value?.seq ?? 0;
+        const res = await api.items.get(batch.itemId);
+        if (mounted && batch.itemId === item.value?.id && !res.error && res.data.id === batch.itemId) {
+          const missed = uploader.storedSince(seq, batch.itemId);
+          item.value.attachments = uploader.withoutRemoved(withAdded(res.data.attachments, missed));
+        }
+      } catch {
+        if (mounted && batch.itemId === item.value?.id) toast.error(t("items.toast.failed_load_item"));
+      }
     }
   });
 
-  watch(uploader.removed, removal => {
-    if (removal && item.value) {
+  watch(uploader.removed, () => {
+    if (item.value) {
       item.value.attachments = uploader.withoutRemoved(item.value.attachments);
     }
   });
@@ -571,7 +585,7 @@
     }
 
     toast.success(t("items.toast.attachment_uploaded"));
-    item.value.attachments = data.attachments;
+    if (item.value?.id === data.id) item.value.attachments = uploader.withoutRemoved(data.attachments);
   }
 
   async function uploadAttachment(files: File[] | null, type: AttachmentTypes) {
@@ -581,13 +595,14 @@
   const confirm = useConfirm();
 
   async function deleteAttachment(attachmentId: string) {
+    const id = itemId.value;
     const confirmed = await confirm.open(t("items.delete_attachment_confirm"));
 
-    if (confirmed.isCanceled) {
+    if (confirmed.isCanceled || itemId.value !== id || !mounted) {
       return;
     }
 
-    const { error } = await api.items.attachments.delete(itemId.value, attachmentId);
+    const { error } = await api.items.attachments.delete(id, attachmentId);
 
     if (error) {
       toast.error(t("items.toast.failed_delete_attachment"));
@@ -595,7 +610,7 @@
     }
 
     toast.success(t("items.toast.attachment_deleted"));
-    item.value.attachments = item.value.attachments.filter(a => a.id !== attachmentId);
+    uploader.remove(attachmentId);
   }
 
   // - Product barcode
@@ -646,7 +661,7 @@
       toast.error(t("items.toast.failed_upload_attachment"));
       return;
     }
-    item.value.attachments = data.attachments;
+    if (item.value?.id === data.id) item.value.attachments = uploader.withoutRemoved(data.attachments);
     toast.success(t("items.toast.attachment_uploaded"));
   }
 
@@ -693,7 +708,7 @@
         return;
       }
 
-      item.value.attachments = data.attachments;
+      if (item.value?.id === data.id) item.value.attachments = uploader.withoutRemoved(data.attachments);
       closeDialog(DialogID.AttachmentEdit);
       editState.id = "";
       editState.title = "";

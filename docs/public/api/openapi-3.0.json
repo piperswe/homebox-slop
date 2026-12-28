@@ -1374,6 +1374,14 @@
                 "responses": {
                     "201": {
                         "description": "Created",
+                        "headers": {
+                            "X-Homebox-Attachment-ID": {
+                                "description": "UUID of the newly created attachment",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {

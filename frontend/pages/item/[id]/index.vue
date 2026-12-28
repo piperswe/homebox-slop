@@ -165,8 +165,20 @@
     if (upload && item.value?.id === upload.itemId) {
       item.value = {
         ...item.value,
-        attachments: withAdded(item.value.attachments, [upload.attachment]),
+        attachments: uploader.withoutRemoved(withAdded(item.value.attachments, [upload.attachment])),
       };
+    }
+  });
+
+  watch(uploader.removed, () => {
+    if (!item.value) return;
+    const attachments = uploader.withoutRemoved(item.value.attachments);
+    if (attachments.length !== item.value.attachments.length) item.value = { ...item.value, attachments };
+  });
+
+  watch(uploader.finished, batch => {
+    if (batch?.needsRefresh && batch.itemId === itemId.value && !isEditing.value) {
+      void reloadItemDetail().catch(() => toast.error(t("items.toast.failed_load_item")));
     }
   });
 
@@ -553,19 +565,9 @@
     return v;
   });
 
-  // A new object, not an edit in place: a reload still on its way sees the change
-  // and does not bring the attachment back.
-  function removeAttachment(attachmentId: string) {
-    item.value = {
-      ...item.value!,
-      attachments: item.value!.attachments.filter(a => a.id !== attachmentId),
-    };
-  }
-
   onViewerAttachmentDeleted(target => {
     if (itemId.value !== target.itemId) return;
     uploader.remove(target.attachmentId);
-    if (item.value?.id === target.itemId) removeAttachment(target.attachmentId);
   });
 
   function openImageDialog(img: Photo, itemId: string) {

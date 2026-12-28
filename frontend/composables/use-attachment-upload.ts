@@ -1,7 +1,7 @@
 import type { InjectionKey, Ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "@/components/ui/sonner";
-import { newestAttachment, uploadBatch, type UploadBatchResult } from "~/lib/attachments/upload";
+import { uploadBatch, type UploadBatchResult } from "~/lib/attachments/upload";
 import type { AttachmentTypes } from "~~/lib/api/types/non-generated";
 import type { EntityOut, ItemAttachment } from "~~/lib/api/types/data-contracts";
 
@@ -14,6 +14,7 @@ export type StoredUpload = {
 
 export type FinishedBatch = {
   itemId: string;
+  needsRefresh: boolean;
   /** The edit form that started the batch and saves itself afterwards. */
   form?: symbol;
 };
@@ -39,10 +40,9 @@ export function useAttachmentUploader(itemId: Ref<string>) {
   const progress = reactive({ current: 0, total: 0 });
   const stored = shallowRef<StoredUpload | null>(null);
   const finished = shallowRef<FinishedBatch | null>(null);
-  const removed = shallowRef<{ attachmentId: string } | null>(null);
+  const removed = shallowRef<ReadonlySet<string>>(new Set());
   const maxUploadMB = ref<number | null>(null);
   const history: StoredUpload[] = [];
-  const removedIds = new Set<string>();
 
   onMounted(async () => {
     try {
@@ -79,9 +79,9 @@ export function useAttachmentUploader(itemId: Ref<string>) {
       const result = await uploadBatch<EntityOut>(files, category, {
         send: (file, type) => api.items.attachments.add(id, file, file.name, type),
         maxUploadMB: maxUploadMB.value,
-        onStored: entity => {
-          const attachment = newestAttachment(entity.attachments);
-          if (attachment) {
+        onStored: (entity, attachmentId) => {
+          const attachment = entity.attachments.find(a => a.id === attachmentId);
+          if (attachment && entity.id === id && !removed.value.has(attachmentId)) {
             stored.value = { seq: history.length + 1, itemId: id, attachment };
             history.push(stored.value);
           }
@@ -95,7 +95,7 @@ export function useAttachmentUploader(itemId: Ref<string>) {
 
       if (result.uploaded > 0) {
         toast.success(t("items.toast.attachment_uploaded"));
-        finished.value = { itemId: id, form };
+        finished.value = { itemId: id, form, needsRefresh: result.needsRefresh };
       }
       return result;
     } finally {
@@ -105,25 +105,24 @@ export function useAttachmentUploader(itemId: Ref<string>) {
 
   /** Tells whichever tab is mounted that an attachment is gone. */
   function remove(attachmentId: string) {
-    removedIds.add(attachmentId);
-    removed.value = { attachmentId };
+    removed.value = new Set([...removed.value, attachmentId]);
   }
 
   /** Uploads newer than `seq`, for a page whose data was fetched before them. */
   function storedSince(seq: number, forItem: string): ItemAttachment[] {
     return history
-      .filter(entry => entry.seq > seq && entry.itemId === forItem && !removedIds.has(entry.attachment.id))
+      .filter(entry => entry.seq > seq && entry.itemId === forItem && !removed.value.has(entry.attachment.id))
       .map(entry => entry.attachment);
   }
 
-  const withoutRemoved = (attachments: ItemAttachment[]) => attachments.filter(a => !removedIds.has(a.id));
+  const withoutRemoved = (attachments: ItemAttachment[]) => attachments.filter(a => !removed.value.has(a.id));
 
   const uploader = {
     busy,
     progress,
     stored,
     finished,
-    removed,
+    removed: readonly(removed),
     maxUploadMB,
     upload,
     remove,
