@@ -316,9 +316,6 @@ func newEmbeddingEngineWithProvider(prov embed.Provider, cfg config.EmbeddingCon
 			e.regionProvider = embed.NewHTTPRegionProvider(cfg)
 		}
 	}
-	if e.experimental && e.lexicalWeight == 0 && e.semanticWeight == 0 {
-		e.lexicalWeight, e.semanticWeight = 1.2, 1
-	}
 
 	if bus != nil {
 		onMutation := func(data any) {
@@ -470,8 +467,13 @@ func (e *EmbeddingEngine) Rank(ctx context.Context, gid uuid.UUID, query string)
 		return vectorPred, vecIDs, nil
 	}
 
-	combinedPred := entity.Or(vectorPred, dbPred)
-	ranked := e.buildTieredRanking(ctx, gid, trimmed, groupCache, qvec, vecIDs, dbPred)
+	exactIDs, exactErr := e.findExactMatches(ctx, gid, trimmed)
+	if exactErr != nil {
+		log.Warn().Err(exactErr).Msg("embedding search: exact match lookup failed")
+		exactIDs = nil
+	}
+	combinedPred := entity.Or(entity.IDIn(exactIDs...), vectorPred, dbPred)
+	ranked := e.buildTieredRanking(ctx, gid, groupCache, qvec, exactIDs, vecIDs, dbPred)
 	return combinedPred, ranked, nil
 }
 
@@ -511,21 +513,14 @@ func (e *EmbeddingEngine) scoreGroupVectors(groupCache *cachedGroup, qvec []floa
 //  1. Exact matches on name, model_number, or serial_number.
 //  2. Semantic vector hits sorted by descending cosine similarity.
 //  3. Remaining keyword-only hits scored by cached vector similarity.
-func (e *EmbeddingEngine) buildTieredRanking(ctx context.Context, gid uuid.UUID, trimmed string, groupCache *cachedGroup, qvec []float32, vecIDs []uuid.UUID, dbPred predicate.Entity) []uuid.UUID {
-	seen := make(map[uuid.UUID]struct{}, len(vecIDs)+32)
-	ranked := make([]uuid.UUID, 0, len(vecIDs)+32)
+func (e *EmbeddingEngine) buildTieredRanking(ctx context.Context, gid uuid.UUID, groupCache *cachedGroup, qvec []float32, exactIDs, vecIDs []uuid.UUID, dbPred predicate.Entity) []uuid.UUID {
+	seen := make(map[uuid.UUID]struct{}, len(vecIDs)+len(exactIDs)+32)
+	ranked := make([]uuid.UUID, 0, len(vecIDs)+len(exactIDs)+32)
 
 	// Tier 1: exact (case/accent-insensitive) matches on name, model_number, or serial_number.
-	exactIDs, exactErr := e.findExactMatches(ctx, gid, trimmed)
-	if exactErr != nil {
-		log.Warn().Err(exactErr).Msg("embedding search: exact match lookup failed")
-	} else {
-		for _, id := range exactIDs {
-			if _, ok := seen[id]; !ok {
-				seen[id] = struct{}{}
-				ranked = append(ranked, id)
-			}
-		}
+	for _, id := range exactIDs {
+		seen[id] = struct{}{}
+		ranked = append(ranked, id)
 	}
 
 	// Tier 2: semantic vector hits sorted by descending cosine similarity.
@@ -581,7 +576,13 @@ func (e *EmbeddingEngine) buildTieredRanking(ctx context.Context, gid uuid.UUID,
 }
 
 func (e *EmbeddingEngine) findExactMatches(ctx context.Context, gid uuid.UUID, query string) ([]uuid.UUID, error) {
-	folded := textutils.Fold(strings.TrimSpace(query))
+	query = strings.TrimSpace(query)
+	if strings.HasPrefix(query, `"`) {
+		if tokens := Tokenize(query); len(tokens) == 1 {
+			query = strings.TrimSpace(tokens[0])
+		}
+	}
+	folded := textutils.Fold(query)
 	if folded == "" {
 		return nil, nil
 	}
@@ -1447,7 +1448,7 @@ func buildLocationPath(row *ent.Entity, byID map[uuid.UUID]*ent.Entity, skipRoot
 		if next == nil {
 			break
 		}
-		if skipRoot && next.Edges.Parent == nil {
+		if skipRoot && next.Edges.Parent == nil && next.Edges.Location == nil {
 			break
 		}
 		if next.Edges.EntityType != nil && next.Edges.EntityType.IsLocation {

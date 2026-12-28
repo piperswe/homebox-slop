@@ -385,6 +385,49 @@ func TestEmbeddingEngine_TieredHybridRankingAndQueryCache(t *testing.T) {
 	assert.Nil(t, nilRanked)
 }
 
+func TestEmbeddingHybridPredicateIncludesQuotedExactMatch(t *testing.T) {
+	ctx := t.Context()
+	db := openMigratedTestDB(t)
+	grp, typ := newTestFixture(t, db)
+	exact, err := db.Entity.Create().SetName("Power Tool").SetGroup(grp).SetEntityType(typ).Save(ctx)
+	require.NoError(t, err)
+	keyword, err := db.Entity.Create().SetName("Keyword match").SetDescription("Bench power tool accessories").SetGroup(grp).SetEntityType(typ).Save(ctx)
+	require.NoError(t, err)
+	vector, err := db.Entity.Create().SetName("Semantic match").SetGroup(grp).SetEntityType(typ).Save(ctx)
+	require.NoError(t, err)
+	provider := &fakeEmbedProvider{
+		name: "fake", model: fakeEmbedModel, dims: 2, maxBatch: 32,
+		vecFor: func(value string) []float32 {
+			if strings.HasPrefix(value, "Name: Power Tool") || strings.HasPrefix(value, "Name: Keyword match") {
+				return []float32{0, 1}
+			}
+			return []float32{1, 0}
+		},
+	}
+	engine := newEmbeddingEngineWithProvider(provider, config.EmbeddingConf{
+		Hybrid: true, MinScore: .5, MaxHits: 1, QueryTimeout: time.Second, IndexTimeout: time.Second,
+	}, db, nil, false)
+	t.Cleanup(func() { _ = engine.Close() })
+	require.NoError(t, engine.ReindexGroup(ctx, grp.ID))
+
+	predicate, ranked, err := engine.Rank(ctx, grp.ID, `" pówer tool "`)
+	require.NoError(t, err)
+	require.Equal(t, []uuid.UUID{exact.ID}, ranked)
+	visible, err := db.Entity.Query().Where(entity.HasGroupWith(group.ID(grp.ID)), predicate).IDs(ctx)
+	require.NoError(t, err)
+	require.ElementsMatch(t, []uuid.UUID{exact.ID, keyword.ID, vector.ID}, visible)
+}
+
+func TestEmbeddingLocationPathFollowsOverrideFromParentlessItem(t *testing.T) {
+	house := &ent.Entity{ID: uuid.New(), Name: "House", Edges: ent.EntityEdges{EntityType: &ent.EntityType{IsLocation: true}}}
+	cabinet := &ent.Entity{ID: uuid.New(), Name: "Cabinet", Edges: ent.EntityEdges{EntityType: house.Edges.EntityType, Parent: house}}
+	box := &ent.Entity{ID: uuid.New(), Edges: ent.EntityEdges{Location: cabinet}}
+	child := &ent.Entity{ID: uuid.New(), Edges: ent.EntityEdges{Parent: box}}
+	byID := map[uuid.UUID]*ent.Entity{house.ID: house, cabinet.ID: cabinet, box.ID: box}
+	require.Equal(t, "Cabinet", buildLocationPath(child, byID, true, nil))
+	require.Equal(t, "House > Cabinet", buildLocationPath(child, byID, false, nil))
+}
+
 func TestEmbeddingEngine_CircuitBreakerFallback(t *testing.T) {
 	ctx := context.Background()
 	db := openMigratedTestDB(t)
