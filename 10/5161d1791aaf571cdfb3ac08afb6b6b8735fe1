@@ -1,0 +1,30 @@
+frontend/decoders/parser-worker.ts
+  s_14d0f693315efd::t_930cf1fb989ce9 10,75
+frontend/decoders/parsers/structured.ts
+  s_14d0f693315efd::t_930cf1fb989ce9 88,143-154,157,160
+frontend/decoders/parsers/calendar.ts
+  s_14d0f693315efd::t_930cf1fb989ce9 2,4,6,8-20
+frontend/decoders/parsers/mail.ts
+  s_14d0f693315efd::t_834fe894171543 10-15,19-27,29-34,40,42,55-58,62,68,81-87,96
+  s_14d0f693315efd::t_3dea815b0ec3d0 16-18
+frontend/lib/attachments/mail-preview.test.ts
+  s_14d0f693315efd::t_5f5eb26049b69a 1-84
+frontend/test/fixtures/attachment-previews/run-gate.mjs
+  s_14d0f693315efd::t_1f5c405b36f440 294-305
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "105161d1791aaf571cdfb3ac08afb6b6b8735fe1",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
