@@ -1,0 +1,33 @@
+backend/app/api/mcp_maintenance_test.go
+  s_63cfe4bc05be83::t_7693217cb81719 15-20,43,52,68,88,110,115-205
+backend/internal/core/services/service_appointments_test.go
+  s_63cfe4bc05be83::t_0821f7f8bc64fb 795-796
+backend/internal/core/services/service_maintenance_garage_test.go
+  s_63cfe4bc05be83::t_b9430d6302c07d 336-337
+backend/internal/data/repo/repo_maintenance_entry.go
+  s_63cfe4bc05be83::t_0b8af70eb86055 6,8,161-219
+backend/internal/mcp/tools/items.go
+  s_63cfe4bc05be83::t_a6a29a5807b28e 466-471
+backend/internal/mcp/tools/maintenance.go
+  s_63cfe4bc05be83::t_9ccccfbcec5430 7,15,18-21,57-97,104-106,116,131,141-171
+backend/internal/mcp/tools/types.go
+  s_63cfe4bc05be83::t_93bb20b837e25f 196
+backend/internal/mcp/validate.go
+  s_63cfe4bc05be83::t_47e6a2ece0dcad 77-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "21ff9870bbe5feebc42b7b274d99ad984344e19f",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
