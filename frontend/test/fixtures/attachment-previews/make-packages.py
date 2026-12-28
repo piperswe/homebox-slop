@@ -118,17 +118,32 @@ objects = [
     b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
     b"<< /Title (Fixture PDF title) /Author (Fixture PDF author) >>",
 ]
-pdf = bytearray(b"%PDF-1.4\n")
-offsets = []
-for index, obj in enumerate(objects, 1):
-    offsets.append(len(pdf))
-    pdf.extend(f"{index} 0 obj\n".encode() + obj + b"\nendobj\n")
-xref = len(pdf)
-pdf.extend(f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode())
-for offset in offsets:
-    pdf.extend(f"{offset:010} 00000 n \n".encode())
-pdf.extend(f"trailer\n<< /Size {len(objects)+1} /Root 1 0 R /Info 6 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
-(ROOT / "document.pdf").write_bytes(pdf)
+def write_pdf(name, entries):
+    pdf = bytearray(b"%PDF-1.4\n")
+    offsets = []
+    for index, obj in enumerate(entries, 1):
+        offsets.append(len(pdf))
+        pdf.extend(f"{index} 0 obj\n".encode() + obj + b"\nendobj\n")
+    xref = len(pdf)
+    pdf.extend(f"xref\n0 {len(entries) + 1}\n0000000000 65535 f \n".encode())
+    for offset in offsets:
+        pdf.extend(f"{offset:010} 00000 n \n".encode())
+    pdf.extend(f"trailer\n<< /Size {len(entries)+1} /Root 1 0 R /Info 6 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
+    (ROOT / name).write_bytes(pdf)
+
+
+write_pdf("document.pdf", objects)
+xmp = b"""<x:xmpmeta xmlns:x="adobe:ns:meta/">
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+<rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/" rdf:about="">
+<dc:creator><rdf:Seq><rdf:li>Fixture XMP first author</rdf:li><rdf:li>Fixture XMP second author</rdf:li></rdf:Seq></dc:creator>
+</rdf:Description></rdf:RDF></x:xmpmeta>"""
+xmp_objects = objects.copy()
+xmp_objects[0] = b"<< /Type /Catalog /Pages 2 0 R /Metadata 7 0 R >>"
+xmp_objects[5] = b"<< /Title (Fixture PDF title) /Author (Fixture Info fallback) /CreationDate (D:20250102030405Z) >>"
+xmp_objects.append(b"<< /Type /Metadata /Subtype /XML /Length " + str(len(xmp)).encode() + b" >>\nstream\n" + xmp + b"\nendstream")
+write_pdf("document-xmp.pdf", xmp_objects)
+
 
 # Place an external component before the OPC root, as slicers commonly do.
 component_vertices = "".join(

@@ -6,7 +6,8 @@ import type { DecodedPreview } from "./types";
 
 const text = new TextDecoder();
 const maxArchive = 4 * 1024 * 1024;
-const maxWindow = 16 * 1024 * 1024;
+const maxZstdWindow = 16 * 1024 * 1024;
+const maxXzDictionary = 64 * 1024 * 1024;
 
 function checkXZ(bytes: Uint8Array) {
   const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -28,7 +29,6 @@ function checkXZ(bytes: Uint8Array) {
     [0, 0],
     [1, 4],
     [4, 8],
-    [10, 32],
   ]).get(checkType);
   if (
     bytes[0] !== 0xfd ||
@@ -65,7 +65,8 @@ function checkXZ(bytes: Uint8Array) {
       if (j === (flags & 3)) {
         const prop = bytes[filter.at]!;
         const dictionary = (2 + (prop & 1)) * 2 ** ((prop >>> 1) + 11);
-        if (id !== 0x21 || size !== 1 || dictionary > maxWindow) throw new Error("XZ dictionary exceeds preview limit");
+        if (id !== 0x21 || size !== 1 || dictionary > maxXzDictionary)
+          throw new Error("XZ dictionary exceeds preview limit");
       }
       filter.at += size;
     }
@@ -102,7 +103,7 @@ function checkZstd(bytes: Uint8Array) {
   if (!single) {
     const descriptor = bytes[at++]!;
     const base = 2 ** (10 + (descriptor >>> 3));
-    if (base + (base / 8) * (descriptor & 7) > maxWindow) throw new Error("Zstandard window exceeds preview limit");
+    if (base + (base / 8) * (descriptor & 7) > maxZstdWindow) throw new Error("Zstandard window exceeds preview limit");
   }
   const lengthFlag = flags >>> 6;
   const lengthSize = lengthFlag ? 2 ** lengthFlag : Number(single);

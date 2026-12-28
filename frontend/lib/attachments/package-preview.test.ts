@@ -10,16 +10,19 @@ const fixture = (name: string) =>
   Uint8Array.from(readFileSync(new URL(`../../test/fixtures/attachment-previews/${name}`, import.meta.url)));
 
 describe("Linux package metadata range reads", () => {
-  it.each(["gzip", "none", "xz", "zstd"])("reads the %s control member and skips the payload", async compression => {
-    const file = fixture(`fixture-${compression}.deb`);
-    const read = vi.fn(async (length: number, offset: number) => file.slice(offset, offset + length));
-    const prefix = await readLinuxPackage("deb", read);
-    const preview = await debPreview(prefix);
-    expect(detectAttachmentSignature(file)).toBe("deb");
-    expect(preview.metadata).toMatchObject({ title: "homebox-metadata-fixture", version: "2.3-1" });
-    expect(prefix.length).toBeLessThan(file.length);
-    expect(read.mock.calls.at(-1)!.reduce((a, b) => a + b)).toBe(prefix.length);
-  });
+  it.each(["gzip", "none", "xz", "xz9", "zstd"])(
+    "reads the %s control member and skips the payload",
+    async compression => {
+      const file = fixture(`fixture-${compression}.deb`);
+      const read = vi.fn(async (length: number, offset: number) => file.slice(offset, offset + length));
+      const prefix = await readLinuxPackage("deb", read);
+      const preview = await debPreview(prefix);
+      expect(detectAttachmentSignature(file)).toBe("deb");
+      expect(preview.metadata).toMatchObject({ title: "homebox-metadata-fixture", version: "2.3-1" });
+      expect(prefix.length).toBeLessThan(file.length);
+      expect(read.mock.calls.at(-1)!.reduce((a, b) => a + b)).toBe(prefix.length);
+    }
+  );
 
   it("stops after the RPM header even when the payload is large", async () => {
     const header = fixture("metadata.rpm");

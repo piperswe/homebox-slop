@@ -862,7 +862,7 @@ test("organizes a driver archive without changing the original bytes", async ({ 
 
 test("shows embedded metadata and file sizes in the attachment list", async ({ page, request }, testInfo) => {
   const fixture = await createFixture(request);
-  const pdf = await readFile(fixtureFile("document.pdf"));
+  const pdf = await readFile(fixtureFile("document-xmp.pdf"));
   const deb = await readFile(fixtureFile("fixture-xz.deb"));
   const upload = await fixture.upload(
     fixture.itemId,
@@ -901,5 +901,6 @@ test("shows embedded metadata and file sizes in the attachment list", async ({ p
 
   dialog = await openRow(page, "document.pdf", "View PDF");
   await dialog.getByText("Embedded metadata", { exact: true }).click();
-  await expect(dialog.getByText("Fixture PDF author", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Fixture XMP first author, Fixture XMP second author", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("2025-01-02T03:04:05.000Z", { exact: true })).toBeVisible();
 });

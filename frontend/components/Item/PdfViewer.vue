@@ -69,15 +69,30 @@
         .then(({ info, metadata }) => {
           if (closed || opened !== current) return;
           const properties = info as Record<string, unknown>;
+          function xmpText(value: unknown) {
+            if (typeof value === "string") return value.trim() || undefined;
+            if (!Array.isArray(value)) return;
+            return (
+              value
+                .slice(0, 16)
+                .flatMap(entry => (typeof entry === "string" && entry.trim() ? [entry.trim().slice(0, 4096)] : []))
+                .join(", ") || undefined
+            );
+          }
+          function date(xmp: unknown, property: unknown) {
+            return (
+              xmpText(xmp) ?? (typeof property === "string" ? current.parseDate(property)?.toISOString() : undefined)
+            );
+          }
           emit(
             "metadata",
             embeddedMetadata({
-              title: metadata?.get("dc:title") || properties.Title,
-              author: metadata?.get("dc:creator") || properties.Author,
-              subject: metadata?.get("dc:description") || properties.Subject,
-              keywords: metadata?.get("pdf:keywords") || properties.Keywords,
-              created: metadata?.get("xmp:createdate") || properties.CreationDate,
-              modified: metadata?.get("xmp:modifydate") || properties.ModDate,
+              title: xmpText(metadata?.get("dc:title")) ?? properties.Title,
+              author: xmpText(metadata?.get("dc:creator")) ?? properties.Author,
+              subject: xmpText(metadata?.get("dc:description")) ?? properties.Subject,
+              keywords: xmpText(metadata?.get("pdf:keywords")) ?? properties.Keywords,
+              created: date(metadata?.get("xmp:createdate"), properties.CreationDate),
+              modified: date(metadata?.get("xmp:modifydate"), properties.ModDate),
             })
           );
         })

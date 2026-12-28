@@ -77,7 +77,7 @@ const cases = [
   ["structured", "exe", "version-pe32.exe", result => result.metadata?.fileVersion === "1.2.3.4"],
   ["structured", "exe", "version-pe64.exe", result => result.metadata?.title === "Fixture Windows app"],
   ["structured", "msi", "version.msi", result => result.metadata?.company === "Fixture installer vendor"],
-  ...["gzip", "none", "xz", "zstd"].map(compression => [
+  ...["gzip", "none", "xz", "xz9", "zstd"].map(compression => [
     "deb",
     "deb",
     `fixture-${compression}.deb`,
