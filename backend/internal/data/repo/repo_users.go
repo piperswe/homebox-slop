@@ -51,6 +51,26 @@ func normalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
 }
 
+// checkEmailAvailable uses the same case-folded lookup as login. Legacy rows
+// may predate canonicalized writes, so the case-sensitive unique index alone
+// cannot reject all aliases. Callers hold the storage mutation lock through
+// their write, while the unique index remains the final guard for normalized
+// email values. Existing ambiguous accounts are not silently merged or renamed.
+func checkEmailAvailable(ctx context.Context, tx *ent.Tx, email string, exceptID *uuid.UUID) error {
+	q := tx.User.Query().Where(user.EmailEqualFold(email))
+	if exceptID != nil {
+		q.Where(user.IDNEQ(*exceptID))
+	}
+	exists, err := q.Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if exists {
+		return ErrUserEmailConflict
+	}
+	return nil
+}
+
 type (
 	// UserCreate is the Data object contain the requirements of creating a user
 	// in the database. It should to create users from an API unless the user has
@@ -253,10 +273,14 @@ func createUserWithMembershipTx(
 	usr UserCreate,
 	configure func(*ent.UserCreate) *ent.UserCreate,
 ) (uuid.UUID, error) {
+	email := normalizeEmail(usr.Email)
+	if err := checkEmailAvailable(ctx, tx, email, nil); err != nil {
+		return uuid.Nil, err
+	}
 	q := tx.User.
 		Create().
 		SetName(usr.Name).
-		SetEmail(normalizeEmail(usr.Email)).
+		SetEmail(email).
 		SetIsSuperuser(usr.IsSuperuser).
 		SetDefaultGroupID(usr.DefaultGroupID)
 
@@ -404,14 +428,31 @@ func (r *UserRepository) Update(ctx context.Context, id uuid.UUID, data UserUpda
 		trace.WithAttributes(attribute.String("user.id", id.String())))
 	defer span.End()
 
-	q := r.db.User.Update().
-		Where(user.ID(id)).
-		SetName(data.Name).
-		SetEmail(normalizeEmail(data.Email))
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
 
-	_, err := q.Save(ctx)
+	// Report a missing target before checking whether its requested email is
+	// available. Do not mistake a zero-row update for a successful account edit.
+	if _, err := tx.User.Get(ctx, id); err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+	email := normalizeEmail(data.Email)
+	if err := checkEmailAvailable(ctx, tx, email, &id); err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+	if err := tx.User.UpdateOneID(id).SetName(data.Name).SetEmail(email).Exec(ctx); err != nil {
+		recordSpanError(span, err)
+		return userWriteError(err)
+	}
+	err = tx.Commit()
 	recordSpanError(span, err)
-	return userWriteError(err)
+	return err
 }
 
 func (r *UserRepository) UpdateDefaultGroup(ctx context.Context, id uuid.UUID, groupID uuid.UUID) error {
@@ -422,7 +463,22 @@ func (r *UserRepository) UpdateDefaultGroup(ctx context.Context, id uuid.UUID, g
 		))
 	defer span.End()
 
-	err := r.db.User.UpdateOneID(id).SetDefaultGroupID(groupID).Exec(ctx)
+	// Serialize with membership removals and collection deletion so a choice
+	// cannot become the default after the actor has lost that membership.
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if err := tx.User.UpdateOneID(id).
+		Where(user.HasGroupsWith(group.ID(groupID))).
+		SetDefaultGroupID(groupID).Exec(ctx); err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+	err = tx.Commit()
 	recordSpanError(span, err)
 	return err
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -137,8 +138,18 @@ func (svc *BackgroundService) sendLegacyNotifiers(ctx context.Context, group rep
 		if ctx.Err() != nil {
 			break
 		}
-		// Validate notifier URL before sending
-		if err := validate.ValidateNotifierURLContext(ctx, notifiers[i].URL, svc.notifierConfig); err != nil {
+		// The collection's destination list may have been read before a
+		// membership revocation or notifier change during an earlier delivery.
+		// Re-read the active destination and current membership for each send.
+		destination, err := svc.repos.Notifiers.GetActiveDestination(ctx, group.ID, notifiers[i].ID)
+		if ent.IsNotFound(err) {
+			continue
+		}
+		if err != nil {
+			sendErrs = append(sendErrs, fmt.Errorf("notifier %s could not be checked: %w", notifiers[i].ID, err))
+			continue
+		}
+		if err := validate.ValidateNotifierURLContext(ctx, destination.URL, svc.notifierConfig); err != nil {
 			log.Error().
 				Str("notifier_id", notifiers[i].ID.String()).
 				Msg("notifier URL failed validation, skipping")
@@ -146,7 +157,7 @@ func (svc *BackgroundService) sendLegacyNotifiers(ctx context.Context, group rep
 			continue
 		}
 
-		err := validate.SendNotifierMessageContext(ctx, notifiers[i].URL, bldr.String(), svc.notifierConfig)
+		err = validate.SendNotifierMessageContext(ctx, destination.URL, bldr.String(), svc.notifierConfig)
 
 		if err != nil {
 			sendErrs = append(sendErrs, fmt.Errorf("notifier %s failed delivery", notifiers[i].ID))
