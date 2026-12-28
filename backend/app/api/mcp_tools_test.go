@@ -75,6 +75,13 @@ func TestMCPNotifierPatchUsesOwnedCollection(t *testing.T) {
 	_, err = o.a.repos.Groups.RemoveMember(ctx, collection.ID, o.uid, other.ID)
 	require.NoError(t, err)
 	o.fails(update, args, "not_found")
+	stored, err := o.a.repos.Notifiers.GetByUser(ctx, o.uid, collection.ID)
+	require.NoError(t, err)
+	require.Len(t, stored, 1)
+	require.Equal(t, out.Name, stored[0].Name)
+	require.Equal(t, out.URL, stored[0].URL)
+	require.Equal(t, out.IsActive, stored[0].IsActive)
+	require.True(t, out.UpdatedAt.Equal(stored[0].UpdatedAt))
 }
 
 func newMCPOwner(t *testing.T, tune ...func(*config.Config)) *mcpOwner {

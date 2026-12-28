@@ -296,6 +296,10 @@ func TestKeyedLimiterRejectsNonpositiveLimitsWithoutRetainingKeys(t *testing.T) 
 		}
 		require.Empty(t, l.events)
 	}
+	l := NewKeyedLimiter(1, time.Hour)
+	l.maxKeys = 0
+	require.False(t, l.Allow("disabled"))
+	require.Empty(t, l.events)
 }
 
 func TestKeyedLimiterEvictsOldestEvenIfKeyIsEmpty(t *testing.T) {
@@ -310,6 +314,13 @@ func TestKeyedLimiterEvictsOldestEvenIfKeyIsEmpty(t *testing.T) {
 		require.Contains(t, l.events, "newer")
 		require.Contains(t, l.events, "incoming")
 	}
+	l := NewKeyedLimiter(1, time.Hour)
+	l.maxKeys = 2
+	l.events["empty"] = nil
+	l.events["recent"] = []time.Time{now}
+	require.True(t, l.Allow("incoming"))
+	require.NotContains(t, l.events, "empty")
+	require.Contains(t, l.events, "recent")
 }
 func TestRefreshChecksTheGrantSession(t *testing.T) {
 	r, p, client := testRouter(t, nil)

@@ -63,6 +63,7 @@ func TestMCPMaintenanceWorkflow(t *testing.T) {
 	for _, date := range []string{"0001-01-01", "0050-01-01", "2024-02-31", "2024-01-02T00:00:00Z", "01/02/2024", future} {
 		o.fails(maintenanceComplete, map[string]any{"id": first, keyCompletedDate: date}, "UTC")
 	}
+	require.NotContains(t, o.ok(maintenanceQuery, map[string]any{"status": "completed"}), first.String())
 	args := map[string]any{"id": first, keyCompletedDate: "2024-01-05"}
 	other, err := o.a.services.User.Login(t.Context(), mcpTestEmail, mcpTestPassword, false)
 	require.NoError(t, err)
@@ -91,6 +92,7 @@ func TestMCPMaintenanceWorkflow(t *testing.T) {
 	require.Equal(t, "Size A", entry.Description)
 	require.Equal(t, "Replace", entry.Name)
 	require.InDelta(t, 12.5, entry.Cost, 0.001)
+	require.Contains(t, o.ok(maintenanceComplete, map[string]any{"id": second, keyCompletedDate: "0100-01-01"}), "0100-01-01")
 }
 
 func TestMCPMaintenanceReadOnly(t *testing.T) {
