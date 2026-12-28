@@ -22,6 +22,32 @@ const (
 	FieldUpdatedAt = "updated_at"
 	// FieldType holds the string denoting the type field in the database.
 	FieldType = "type"
+	// FieldCustomCategoryID holds the string denoting the custom_category_id field in the database.
+	FieldCustomCategoryID = "custom_category_id"
+	// FieldFilename holds the string denoting the filename field in the database.
+	FieldFilename = "filename"
+	// FieldLegacyFilename holds the string denoting the legacy_filename field in the database.
+	FieldLegacyFilename = "legacy_filename"
+	// FieldTitleIsDefault holds the string denoting the title_is_default field in the database.
+	FieldTitleIsDefault = "title_is_default"
+	// FieldSha256 holds the string denoting the sha256 field in the database.
+	FieldSha256 = "sha256"
+	// FieldSize holds the string denoting the size field in the database.
+	FieldSize = "size"
+	// FieldRevision holds the string denoting the revision field in the database.
+	FieldRevision = "revision"
+	// FieldDescription holds the string denoting the description field in the database.
+	FieldDescription = "description"
+	// FieldDocumentDate holds the string denoting the document_date field in the database.
+	FieldDocumentDate = "document_date"
+	// FieldDateKind holds the string denoting the date_kind field in the database.
+	FieldDateKind = "date_kind"
+	// FieldVersion holds the string denoting the version field in the database.
+	FieldVersion = "version"
+	// FieldMetadataVersion holds the string denoting the metadata_version field in the database.
+	FieldMetadataVersion = "metadata_version"
+	// FieldMetadata holds the string denoting the metadata field in the database.
+	FieldMetadata = "metadata"
 	// FieldPrimary holds the string denoting the primary field in the database.
 	FieldPrimary = "primary"
 	// FieldTitle holds the string denoting the title field in the database.
@@ -32,6 +58,8 @@ const (
 	FieldMimeType = "mime_type"
 	// EdgeEntity holds the string denoting the entity edge name in mutations.
 	EdgeEntity = "entity"
+	// EdgeCustomCategory holds the string denoting the custom_category edge name in mutations.
+	EdgeCustomCategory = "custom_category"
 	// EdgeThumbnail holds the string denoting the thumbnail edge name in mutations.
 	EdgeThumbnail = "thumbnail"
 	// Table holds the table name of the attachment in the database.
@@ -43,6 +71,13 @@ const (
 	EntityInverseTable = "entities"
 	// EntityColumn is the table column denoting the entity relation/edge.
 	EntityColumn = "entity_attachments"
+	// CustomCategoryTable is the table that holds the custom_category relation/edge.
+	CustomCategoryTable = "attachments"
+	// CustomCategoryInverseTable is the table name for the AttachmentCategory entity.
+	// It exists in this package in order to avoid circular dependency with the "attachmentcategory" package.
+	CustomCategoryInverseTable = "attachment_categories"
+	// CustomCategoryColumn is the table column denoting the custom_category relation/edge.
+	CustomCategoryColumn = "custom_category_id"
 	// ThumbnailTable is the table that holds the thumbnail relation/edge.
 	ThumbnailTable = "attachments"
 	// ThumbnailColumn is the table column denoting the thumbnail relation/edge.
@@ -55,6 +90,19 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldUpdatedAt,
 	FieldType,
+	FieldCustomCategoryID,
+	FieldFilename,
+	FieldLegacyFilename,
+	FieldTitleIsDefault,
+	FieldSha256,
+	FieldSize,
+	FieldRevision,
+	FieldDescription,
+	FieldDocumentDate,
+	FieldDateKind,
+	FieldVersion,
+	FieldMetadataVersion,
+	FieldMetadata,
 	FieldPrimary,
 	FieldTitle,
 	FieldPath,
@@ -90,6 +138,36 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultTitleIsDefault holds the default value on creation for the "title_is_default" field.
+	DefaultTitleIsDefault bool
+	// Sha256Validator is a validator for the "sha256" field. It is called by the builders before save.
+	Sha256Validator func(string) error
+	// SizeValidator is a validator for the "size" field. It is called by the builders before save.
+	SizeValidator func(int64) error
+	// DefaultRevision holds the default value on creation for the "revision" field.
+	DefaultRevision int
+	// RevisionValidator is a validator for the "revision" field. It is called by the builders before save.
+	RevisionValidator func(int) error
+	// DefaultDescription holds the default value on creation for the "description" field.
+	DefaultDescription string
+	// DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
+	DescriptionValidator func(string) error
+	// DefaultDocumentDate holds the default value on creation for the "document_date" field.
+	DefaultDocumentDate string
+	// DocumentDateValidator is a validator for the "document_date" field. It is called by the builders before save.
+	DocumentDateValidator func(string) error
+	// DefaultDateKind holds the default value on creation for the "date_kind" field.
+	DefaultDateKind string
+	// DateKindValidator is a validator for the "date_kind" field. It is called by the builders before save.
+	DateKindValidator func(string) error
+	// DefaultVersion holds the default value on creation for the "version" field.
+	DefaultVersion string
+	// VersionValidator is a validator for the "version" field. It is called by the builders before save.
+	VersionValidator func(string) error
+	// DefaultMetadataVersion holds the default value on creation for the "metadata_version" field.
+	DefaultMetadataVersion int
+	// DefaultMetadata holds the default value on creation for the "metadata" field.
+	DefaultMetadata string
 	// DefaultPrimary holds the default value on creation for the "primary" field.
 	DefaultPrimary bool
 	// DefaultTitle holds the default value on creation for the "title" field.
@@ -110,19 +188,57 @@ const DefaultType = TypeAttachment
 
 // Type values.
 const (
-	TypePhoto              Type = "photo"
-	TypeManual             Type = "manual"
-	TypeWarranty           Type = "warranty"
-	TypeAttachment         Type = "attachment"
-	TypeReceipt            Type = "receipt"
-	TypeThumbnail          Type = "thumbnail"
-	TypeTechnicalReference Type = "technical_reference"
-	TypeServiceManual      Type = "service_manual"
-	TypeSafetyRegulatory   Type = "safety_regulatory"
-	TypeProvenance         Type = "provenance"
-	TypeConfiguration      Type = "configuration"
-	TypeServiceHistory     Type = "service_history"
-	TypeVideo              Type = "video"
+	TypeAttachment               Type = "attachment"
+	TypePhoto                    Type = "photo"
+	TypeVideo                    Type = "video"
+	TypeWarranty                 Type = "warranty"
+	TypeReceipt                  Type = "receipt"
+	TypeProvenance               Type = "provenance"
+	TypeOrderConfirmation        Type = "order_confirmation"
+	TypeInvoice                  Type = "invoice"
+	TypeShippingDelivery         Type = "shipping_delivery"
+	TypeAppraisalValuation       Type = "appraisal_valuation"
+	TypeInsurance                Type = "insurance"
+	TypeRegistrationLicensing    Type = "registration_licensing"
+	TypeSaleDisposal             Type = "sale_disposal"
+	TypeManual                   Type = "manual"
+	TypeTechnicalReference       Type = "technical_reference"
+	TypeServiceManual            Type = "service_manual"
+	TypeSafetyRegulatory         Type = "safety_regulatory"
+	TypeDatasheet                Type = "datasheet"
+	TypeSchematic                Type = "schematic"
+	TypeMechanicalDrawing        Type = "mechanical_drawing"
+	TypeModel3d                  Type = "model_3d"
+	TypePcbDesign                Type = "pcb_design"
+	TypeBillOfMaterials          Type = "bill_of_materials"
+	TypePartsCatalog             Type = "parts_catalog"
+	TypeInstallationInstructions Type = "installation_instructions"
+	TypeCompatibilityReference   Type = "compatibility_reference"
+	TypeConfiguration            Type = "configuration"
+	TypeFirmware                 Type = "firmware"
+	TypeDriver                   Type = "driver"
+	TypeSoftware                 Type = "software"
+	TypeSourceCode               Type = "source_code"
+	TypeBackup                   Type = "backup"
+	TypeReleaseNotes             Type = "release_notes"
+	TypeRecoveryMedia            Type = "recovery_media"
+	TypeServiceHistory           Type = "service_history"
+	TypeInspectionReport         Type = "inspection_report"
+	TypeCalibration              Type = "calibration"
+	TypeTestResults              Type = "test_results"
+	TypeDiagnosticData           Type = "diagnostic_data"
+	TypeRepairDocumentation      Type = "repair_documentation"
+	TypeConditionEvidence        Type = "condition_evidence"
+	TypeMaintenanceSchedule      Type = "maintenance_schedule"
+	TypeAudio                    Type = "audio"
+	TypeScreenshot               Type = "screenshot"
+	TypeProductLiterature        Type = "product_literature"
+	TypePackaging                Type = "packaging"
+	TypeIdentification           Type = "identification"
+	TypeCorrespondence           Type = "correspondence"
+	TypeResearchNotes            Type = "research_notes"
+	TypeMapRoute                 Type = "map_route"
+	TypeThumbnail                Type = "thumbnail"
 )
 
 func (_type Type) String() string {
@@ -132,7 +248,7 @@ func (_type Type) String() string {
 // TypeValidator is a validator for the "type" field enum values. It is called by the builders before save.
 func TypeValidator(_type Type) error {
 	switch _type {
-	case TypePhoto, TypeManual, TypeWarranty, TypeAttachment, TypeReceipt, TypeThumbnail, TypeTechnicalReference, TypeServiceManual, TypeSafetyRegulatory, TypeProvenance, TypeConfiguration, TypeServiceHistory, TypeVideo:
+	case TypeAttachment, TypePhoto, TypeVideo, TypeWarranty, TypeReceipt, TypeProvenance, TypeOrderConfirmation, TypeInvoice, TypeShippingDelivery, TypeAppraisalValuation, TypeInsurance, TypeRegistrationLicensing, TypeSaleDisposal, TypeManual, TypeTechnicalReference, TypeServiceManual, TypeSafetyRegulatory, TypeDatasheet, TypeSchematic, TypeMechanicalDrawing, TypeModel3d, TypePcbDesign, TypeBillOfMaterials, TypePartsCatalog, TypeInstallationInstructions, TypeCompatibilityReference, TypeConfiguration, TypeFirmware, TypeDriver, TypeSoftware, TypeSourceCode, TypeBackup, TypeReleaseNotes, TypeRecoveryMedia, TypeServiceHistory, TypeInspectionReport, TypeCalibration, TypeTestResults, TypeDiagnosticData, TypeRepairDocumentation, TypeConditionEvidence, TypeMaintenanceSchedule, TypeAudio, TypeScreenshot, TypeProductLiterature, TypePackaging, TypeIdentification, TypeCorrespondence, TypeResearchNotes, TypeMapRoute, TypeThumbnail:
 		return nil
 	default:
 		return fmt.Errorf("attachment: invalid enum value for type field: %q", _type)
@@ -162,6 +278,71 @@ func ByType(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldType, opts...).ToFunc()
 }
 
+// ByCustomCategoryID orders the results by the custom_category_id field.
+func ByCustomCategoryID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCustomCategoryID, opts...).ToFunc()
+}
+
+// ByFilename orders the results by the filename field.
+func ByFilename(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFilename, opts...).ToFunc()
+}
+
+// ByLegacyFilename orders the results by the legacy_filename field.
+func ByLegacyFilename(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLegacyFilename, opts...).ToFunc()
+}
+
+// ByTitleIsDefault orders the results by the title_is_default field.
+func ByTitleIsDefault(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTitleIsDefault, opts...).ToFunc()
+}
+
+// BySha256 orders the results by the sha256 field.
+func BySha256(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSha256, opts...).ToFunc()
+}
+
+// BySize orders the results by the size field.
+func BySize(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSize, opts...).ToFunc()
+}
+
+// ByRevision orders the results by the revision field.
+func ByRevision(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRevision, opts...).ToFunc()
+}
+
+// ByDescription orders the results by the description field.
+func ByDescription(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDescription, opts...).ToFunc()
+}
+
+// ByDocumentDate orders the results by the document_date field.
+func ByDocumentDate(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDocumentDate, opts...).ToFunc()
+}
+
+// ByDateKind orders the results by the date_kind field.
+func ByDateKind(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDateKind, opts...).ToFunc()
+}
+
+// ByVersion orders the results by the version field.
+func ByVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVersion, opts...).ToFunc()
+}
+
+// ByMetadataVersion orders the results by the metadata_version field.
+func ByMetadataVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMetadataVersion, opts...).ToFunc()
+}
+
+// ByMetadata orders the results by the metadata field.
+func ByMetadata(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMetadata, opts...).ToFunc()
+}
+
 // ByPrimary orders the results by the primary field.
 func ByPrimary(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPrimary, opts...).ToFunc()
@@ -189,6 +370,13 @@ func ByEntityField(field string, opts ...sql.OrderTermOption) OrderOption {
 	}
 }
 
+// ByCustomCategoryField orders the results by custom_category field.
+func ByCustomCategoryField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCustomCategoryStep(), sql.OrderByField(field, opts...))
+	}
+}
+
 // ByThumbnailField orders the results by thumbnail field.
 func ByThumbnailField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -200,6 +388,13 @@ func newEntityStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(EntityInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, EntityTable, EntityColumn),
+	)
+}
+func newCustomCategoryStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CustomCategoryInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, CustomCategoryTable, CustomCategoryColumn),
 	)
 }
 func newThumbnailStep() *sqlgraph.Step {

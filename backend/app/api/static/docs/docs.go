@@ -217,6 +217,482 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/attachment-categories": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attachments"
+                ],
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "description": "Include archived custom categories",
+                        "name": "archived",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/v1.AttachmentCatalogResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attachments"
+                ],
+                "parameters": [
+                    {
+                        "description": "Category name and group",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentCategoryEdit"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentCategoryView"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/attachment-categories/suggestions": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attachments"
+                ],
+                "parameters": [
+                    {
+                        "description": "Files",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/repo.AttachmentSuggestionInput"
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/definitions/repo.AttachmentSuggestion"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/attachment-categories/{category}": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attachments"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Built-in key or custom UUID",
+                        "name": "category",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/v1.AttachmentCategoryResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/attachment-categories/{id}": {
+            "patch": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attachments"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Category ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Category changes and current revision",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentCategoryEdit"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentCategoryView"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/attachment-categories/{id}/archive": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attachments"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Category ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Category changes and current revision",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentCategoryEdit"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentCategoryView"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/attachment-categories/{id}/restore": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attachments"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Category ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Category changes and current revision",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentCategoryEdit"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentCategoryView"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/attachment-preferences": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attachments"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentPreferences"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attachments"
+                ],
+                "parameters": [
+                    {
+                        "description": "Ordered favorites, hidden categories and current revision",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentPreferences"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentPreferences"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attachments"
+                ],
+                "parameters": [
+                    {
+                        "minimum": 0,
+                        "type": "integer",
+                        "description": "Current preference revision",
+                        "name": "revision",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentPreferences"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentConflict"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/attachments/search": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attachments"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Title, filename or description",
+                        "name": "query",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Built-in key or custom UUID",
+                        "name": "category",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Description substring",
+                        "name": "description",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Earliest date",
+                        "name": "dateFrom",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Latest date",
+                        "name": "dateTo",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Version",
+                        "name": "version",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Vendor",
+                        "name": "vendor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Platform",
+                        "name": "platform",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "OS family",
+                        "name": "os",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exact normalized OS version",
+                        "name": "osVersion",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Architecture",
+                        "name": "architecture",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Results to skip",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Results per page, maximum 100",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentSearchResult"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/cable-definitions": {
             "get": {
                 "security": [
@@ -529,6 +1005,72 @@ const docTemplate = `{
                         "description": "order direction; valid values: asc, desc. Defaults to desc for createdAt and updatedAt, asc otherwise",
                         "name": "orderDirection",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search attachment title, filename or description",
+                        "name": "attachmentQuery",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by attachment Category",
+                        "name": "attachmentCategory",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by attachment Description",
+                        "name": "attachmentDescription",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by attachment DateFrom",
+                        "name": "attachmentDateFrom",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by attachment DateTo",
+                        "name": "attachmentDateTo",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by attachment Version",
+                        "name": "attachmentVersion",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by attachment Vendor",
+                        "name": "attachmentVendor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by attachment Platform",
+                        "name": "attachmentPlatform",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by attachment OS",
+                        "name": "attachmentOS",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by attachment OSVersion",
+                        "name": "attachmentOSVersion",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by attachment Architecture",
+                        "name": "attachmentArchitecture",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -536,6 +1078,12 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/repo.EntityListResult"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
                         }
                     }
                 }
@@ -1204,6 +1752,107 @@ const docTemplate = `{
             }
         },
         "/v1/entities/{id}/attachments": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attachments"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Title, filename or description",
+                        "name": "query",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Built-in key or custom UUID",
+                        "name": "category",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Description substring",
+                        "name": "description",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Earliest date",
+                        "name": "dateFrom",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Latest date",
+                        "name": "dateTo",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Version",
+                        "name": "version",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Vendor",
+                        "name": "vendor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Platform",
+                        "name": "platform",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "OS family",
+                        "name": "os",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exact normalized OS version",
+                        "name": "osVersion",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Architecture",
+                        "name": "architecture",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Results to skip",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Results per page, maximum 100",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentSearchResult"
+                        }
+                    }
+                }
+            },
             "post": {
                 "security": [
                     {
@@ -1251,21 +1900,68 @@ const docTemplate = `{
                         "type": "string",
                         "description": "name of the file including extension",
                         "name": "name",
-                        "in": "formData",
-                        "required": true
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Original filename; takes precedence over name",
+                        "name": "filename",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Separate display title",
+                        "name": "title",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Reuse an identical attachment on this entity; defaults to false",
+                        "name": "deduplicate",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Retry key for this upload",
+                        "name": "idempotencyKey",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Custom category UUID",
+                        "name": "customCategoryId",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON attachment metadata",
+                        "name": "details",
+                        "in": "formData"
                     }
                 ],
                 "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.AttachmentUploadResponse"
+                        }
+                    },
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/repo.EntityOut"
+                            "$ref": "#/definitions/services.AttachmentUploadResponse"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentUploadOutcome"
                         }
                     },
                     "422": {
@@ -1317,7 +2013,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/repo.EntityOut"
+                            "$ref": "#/definitions/v1.ExternalAttachmentResponse"
                         }
                     },
                     "400": {
@@ -1328,6 +2024,12 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
                         "schema": {
                             "$ref": "#/definitions/validate.ErrorResponse"
                         }
@@ -1464,6 +2166,161 @@ const docTemplate = `{
                         "description": "Conflict",
                         "schema": {
                             "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/attachments/{attachment_id}/metadata": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attachments"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Entity ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Attachment ID",
+                        "name": "attachment_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentDetails"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attachments"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Entity ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Attachment ID",
+                        "name": "attachment_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Partial metadata changes and current revision",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentEdit"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentDetails"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentConflict"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/attachments/{attachment_id}/replacement": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attachments"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Entity ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Attachment ID",
+                        "name": "attachment_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Replacement bytes",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON replacement decisions and expected revision",
+                        "name": "replacement",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentReplacementResult"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentConflict"
                         }
                     }
                 }
@@ -13308,36 +14165,181 @@ const docTemplate = `{
             "type": "string",
             "enum": [
                 "attachment",
-                "photo",
-                "manual",
-                "warranty",
                 "attachment",
+                "photo",
+                "video",
+                "warranty",
                 "receipt",
-                "thumbnail",
+                "provenance",
+                "order_confirmation",
+                "invoice",
+                "shipping_delivery",
+                "appraisal_valuation",
+                "insurance",
+                "registration_licensing",
+                "sale_disposal",
+                "manual",
                 "technical_reference",
                 "service_manual",
                 "safety_regulatory",
-                "provenance",
+                "datasheet",
+                "schematic",
+                "mechanical_drawing",
+                "model_3d",
+                "pcb_design",
+                "bill_of_materials",
+                "parts_catalog",
+                "installation_instructions",
+                "compatibility_reference",
                 "configuration",
+                "firmware",
+                "driver",
+                "software",
+                "source_code",
+                "backup",
+                "release_notes",
+                "recovery_media",
                 "service_history",
-                "video"
+                "inspection_report",
+                "calibration",
+                "test_results",
+                "diagnostic_data",
+                "repair_documentation",
+                "condition_evidence",
+                "maintenance_schedule",
+                "audio",
+                "screenshot",
+                "product_literature",
+                "packaging",
+                "identification",
+                "correspondence",
+                "research_notes",
+                "map_route",
+                "thumbnail"
             ],
             "x-enum-varnames": [
                 "DefaultType",
-                "TypePhoto",
-                "TypeManual",
-                "TypeWarranty",
                 "TypeAttachment",
+                "TypePhoto",
+                "TypeVideo",
+                "TypeWarranty",
                 "TypeReceipt",
-                "TypeThumbnail",
+                "TypeProvenance",
+                "TypeOrderConfirmation",
+                "TypeInvoice",
+                "TypeShippingDelivery",
+                "TypeAppraisalValuation",
+                "TypeInsurance",
+                "TypeRegistrationLicensing",
+                "TypeSaleDisposal",
+                "TypeManual",
                 "TypeTechnicalReference",
                 "TypeServiceManual",
                 "TypeSafetyRegulatory",
-                "TypeProvenance",
+                "TypeDatasheet",
+                "TypeSchematic",
+                "TypeMechanicalDrawing",
+                "TypeModel3d",
+                "TypePcbDesign",
+                "TypeBillOfMaterials",
+                "TypePartsCatalog",
+                "TypeInstallationInstructions",
+                "TypeCompatibilityReference",
                 "TypeConfiguration",
+                "TypeFirmware",
+                "TypeDriver",
+                "TypeSoftware",
+                "TypeSourceCode",
+                "TypeBackup",
+                "TypeReleaseNotes",
+                "TypeRecoveryMedia",
                 "TypeServiceHistory",
-                "TypeVideo"
+                "TypeInspectionReport",
+                "TypeCalibration",
+                "TypeTestResults",
+                "TypeDiagnosticData",
+                "TypeRepairDocumentation",
+                "TypeConditionEvidence",
+                "TypeMaintenanceSchedule",
+                "TypeAudio",
+                "TypeScreenshot",
+                "TypeProductLiterature",
+                "TypePackaging",
+                "TypeIdentification",
+                "TypeCorrespondence",
+                "TypeResearchNotes",
+                "TypeMapRoute",
+                "TypeThumbnail"
             ]
+        },
+        "attachmentcatalog.Category": {
+            "type": "object",
+            "properties": {
+                "group": {
+                    "type": "string"
+                },
+                "heading": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "label": {
+                    "type": "string"
+                }
+            }
+        },
+        "attachmentcatalog.Profile": {
+            "type": "object",
+            "properties": {
+                "fields": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                }
+            }
+        },
+        "attachmentcatalog.Target": {
+            "type": "object",
+            "properties": {
+                "architecture": {
+                    "type": "string"
+                },
+                "architectureOther": {
+                    "type": "string"
+                },
+                "deviceIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "deviceModel": {
+                    "type": "string"
+                },
+                "hardwareRevision": {
+                    "type": "string"
+                },
+                "os": {
+                    "type": "string"
+                },
+                "osOther": {
+                    "type": "string"
+                },
+                "osVersion": {
+                    "type": "string"
+                },
+                "platform": {
+                    "type": "string"
+                },
+                "platformOther": {
+                    "type": "string"
+                }
+            }
         },
         "authroles.Role": {
             "type": "string",
@@ -14566,6 +15568,22 @@ const docTemplate = `{
                     "description": "CreatedAt holds the value of the \"created_at\" field.",
                     "type": "string"
                 },
+                "custom_category_id": {
+                    "description": "CustomCategoryID holds the value of the \"custom_category_id\" field.",
+                    "type": "string"
+                },
+                "date_kind": {
+                    "description": "DateKind holds the value of the \"date_kind\" field.",
+                    "type": "string"
+                },
+                "description": {
+                    "description": "Description holds the value of the \"description\" field.",
+                    "type": "string"
+                },
+                "document_date": {
+                    "description": "DocumentDate holds the value of the \"document_date\" field.",
+                    "type": "string"
+                },
                 "edges": {
                     "description": "Edges holds the relations/edges for other nodes in the graph.\nThe values are being populated by the AttachmentQuery when eager-loading is set.",
                     "allOf": [
@@ -14574,9 +15592,25 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "filename": {
+                    "description": "Filename holds the value of the \"filename\" field.",
+                    "type": "string"
+                },
                 "id": {
                     "description": "ID of the ent.",
                     "type": "string"
+                },
+                "legacy_filename": {
+                    "description": "LegacyFilename holds the value of the \"legacy_filename\" field.",
+                    "type": "string"
+                },
+                "metadata": {
+                    "description": "Metadata holds the value of the \"metadata\" field.",
+                    "type": "string"
+                },
+                "metadata_version": {
+                    "description": "MetadataVersion holds the value of the \"metadata_version\" field.",
+                    "type": "integer"
                 },
                 "mime_type": {
                     "description": "MimeType holds the value of the \"mime_type\" field.",
@@ -14590,9 +15624,25 @@ const docTemplate = `{
                     "description": "Primary holds the value of the \"primary\" field.",
                     "type": "boolean"
                 },
+                "revision": {
+                    "description": "Revision holds the value of the \"revision\" field.",
+                    "type": "integer"
+                },
+                "sha256": {
+                    "description": "Sha256 holds the value of the \"sha256\" field.",
+                    "type": "string"
+                },
+                "size": {
+                    "description": "Size holds the value of the \"size\" field.",
+                    "type": "integer"
+                },
                 "title": {
                     "description": "Title holds the value of the \"title\" field.",
                     "type": "string"
+                },
+                "title_is_default": {
+                    "description": "TitleIsDefault holds the value of the \"title_is_default\" field.",
+                    "type": "boolean"
                 },
                 "type": {
                     "description": "Type holds the value of the \"type\" field.",
@@ -14605,12 +15655,86 @@ const docTemplate = `{
                 "updated_at": {
                     "description": "UpdatedAt holds the value of the \"updated_at\" field.",
                     "type": "string"
+                },
+                "version": {
+                    "description": "Version holds the value of the \"version\" field.",
+                    "type": "string"
+                }
+            }
+        },
+        "ent.AttachmentCategory": {
+            "type": "object",
+            "properties": {
+                "archived": {
+                    "description": "Archived holds the value of the \"archived\" field.",
+                    "type": "boolean"
+                },
+                "catalog_group": {
+                    "description": "CatalogGroup holds the value of the \"catalog_group\" field.",
+                    "type": "string"
+                },
+                "created_at": {
+                    "description": "CreatedAt holds the value of the \"created_at\" field.",
+                    "type": "string"
+                },
+                "edges": {
+                    "description": "Edges holds the relations/edges for other nodes in the graph.\nThe values are being populated by the AttachmentCategoryQuery when eager-loading is set.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ent.AttachmentCategoryEdges"
+                        }
+                    ]
+                },
+                "group_id": {
+                    "description": "GroupID holds the value of the \"group_id\" field.",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID of the ent.",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Name holds the value of the \"name\" field.",
+                    "type": "string"
+                },
+                "name_key": {
+                    "description": "NameKey holds the value of the \"name_key\" field.",
+                    "type": "string"
+                },
+                "revision": {
+                    "description": "Revision holds the value of the \"revision\" field.",
+                    "type": "integer"
+                },
+                "updated_at": {
+                    "description": "UpdatedAt holds the value of the \"updated_at\" field.",
+                    "type": "string"
+                }
+            }
+        },
+        "ent.AttachmentCategoryEdges": {
+            "type": "object",
+            "properties": {
+                "group": {
+                    "description": "Group holds the value of the group edge.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ent.Group"
+                        }
+                    ]
                 }
             }
         },
         "ent.AttachmentEdges": {
             "type": "object",
             "properties": {
+                "custom_category": {
+                    "description": "CustomCategory holds the value of the custom_category edge.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ent.AttachmentCategory"
+                        }
+                    ]
+                },
                 "entity": {
                     "description": "Entity holds the value of the entity edge.",
                     "allOf": [
@@ -15411,72 +16535,6 @@ const docTemplate = `{
                 }
             }
         },
-        "ent.GarageCommandReceipt": {
-            "type": "object",
-            "properties": {
-                "caller": {
-                    "description": "Caller holds the value of the \"caller\" field.",
-                    "type": "string"
-                },
-                "command": {
-                    "description": "Command holds the value of the \"command\" field.",
-                    "type": "string"
-                },
-                "created_at": {
-                    "description": "CreatedAt holds the value of the \"created_at\" field.",
-                    "type": "string"
-                },
-                "edges": {
-                    "description": "Edges holds the relations/edges for other nodes in the graph.\nThe values are being populated by the GarageCommandReceiptQuery when eager-loading is set.",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/ent.GarageCommandReceiptEdges"
-                        }
-                    ]
-                },
-                "expires_at": {
-                    "description": "ExpiresAt holds the value of the \"expires_at\" field.",
-                    "type": "string"
-                },
-                "group_id": {
-                    "description": "GroupID holds the value of the \"group_id\" field.",
-                    "type": "string"
-                },
-                "id": {
-                    "description": "ID of the ent.",
-                    "type": "string"
-                },
-                "payload_digest": {
-                    "description": "PayloadDigest holds the value of the \"payload_digest\" field.",
-                    "type": "string"
-                },
-                "request_key": {
-                    "description": "RequestKey holds the value of the \"request_key\" field.",
-                    "type": "string"
-                },
-                "result_ref": {
-                    "description": "ResultRef holds the value of the \"result_ref\" field.",
-                    "type": "string"
-                },
-                "updated_at": {
-                    "description": "UpdatedAt holds the value of the \"updated_at\" field.",
-                    "type": "string"
-                }
-            }
-        },
-        "ent.GarageCommandReceiptEdges": {
-            "type": "object",
-            "properties": {
-                "group": {
-                    "description": "Group holds the value of the group edge.",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/ent.Group"
-                        }
-                    ]
-                }
-            }
-        },
         "ent.Group": {
             "type": "object",
             "properties": {
@@ -15559,13 +16617,6 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/ent.Export"
-                    }
-                },
-                "garage_command_receipts": {
-                    "description": "GarageCommandReceipts holds the value of the garage_command_receipts edge.",
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/ent.GarageCommandReceipt"
                     }
                 },
                 "invitation_tokens": {
@@ -18528,6 +19579,366 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.AttachmentCategoryEdit": {
+            "type": "object",
+            "properties": {
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "group": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.AttachmentCategoryView": {
+            "type": "object",
+            "properties": {
+                "archived": {
+                    "type": "boolean"
+                },
+                "group": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repo.AttachmentConflict": {
+            "type": "object",
+            "properties": {
+                "fields": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repo.AttachmentDetails": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "customCategoryId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "customCategoryName": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "date": {
+                    "type": "string"
+                },
+                "dateKind": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "filename": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "id": {
+                    "type": "string"
+                },
+                "legacyFilename": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "metadata": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "metadataVersion": {
+                    "type": "integer"
+                },
+                "mimeType": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "primary": {
+                    "type": "boolean"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "sha256": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "size": {
+                    "type": "integer",
+                    "x-nullable": true
+                },
+                "targets": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/attachmentcatalog.Target"
+                    }
+                },
+                "thumbnail": {
+                    "$ref": "#/definitions/ent.Attachment"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "titleIsDefault": {
+                    "type": "boolean"
+                },
+                "type": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.AttachmentEdit": {
+            "type": "object",
+            "properties": {
+                "customCategoryId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "date": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "dateKind": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "description": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "metadata": {
+                    "type": "object",
+                    "x-nullable": true
+                },
+                "primary": {
+                    "type": "boolean"
+                },
+                "targets": {
+                    "type": "array",
+                    "items": {
+                        "type": "object"
+                    },
+                    "x-nullable": true
+                },
+                "title": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "type": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "version": {
+                    "type": "string",
+                    "x-nullable": true
+                }
+            }
+        },
+        "repo.AttachmentPreferences": {
+            "type": "object",
+            "properties": {
+                "favorites": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "hidden": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "revision": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repo.AttachmentReplacementResult": {
+            "type": "object",
+            "properties": {
+                "attachment": {
+                    "$ref": "#/definitions/repo.AttachmentDetails"
+                },
+                "clearedFields": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "replacedId": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.AttachmentSearchHit": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "customCategoryId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "customCategoryName": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "entityId": {
+                    "type": "string"
+                },
+                "filename": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "id": {
+                    "type": "string"
+                },
+                "isLocation": {
+                    "type": "boolean"
+                },
+                "legacyFilename": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "mimeType": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "primary": {
+                    "type": "boolean"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "size": {
+                    "type": "integer",
+                    "x-nullable": true
+                },
+                "thumbnail": {
+                    "$ref": "#/definitions/ent.Attachment"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.AttachmentSearchResult": {
+            "type": "object",
+            "properties": {
+                "categories": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.AttachmentSearchHit"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repo.AttachmentSuggestion": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string"
+                },
+                "confidence": {
+                    "type": "string"
+                },
+                "evidence": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.AttachmentSuggestionInput": {
+            "type": "object",
+            "properties": {
+                "entityId": {
+                    "type": "string"
+                },
+                "filename": {
+                    "type": "string"
+                },
+                "mimeType": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.AttachmentUploadOutcome": {
+            "type": "object",
+            "properties": {
+                "attachmentId": {
+                    "type": "string"
+                },
+                "deduplicated": {
+                    "type": "boolean"
+                },
+                "differences": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "originalFilenameUnknown": {
+                    "type": "boolean"
+                },
+                "sha256": {
+                    "type": "string"
+                }
+            }
+        },
         "repo.BarcodeProduct": {
             "type": "object",
             "properties": {
@@ -20988,6 +22399,13 @@ const docTemplate = `{
                 "manufacturer": {
                     "type": "string"
                 },
+                "matchingAttachmentIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-omitempty": true
+                },
                 "modelNumber": {
                     "type": "string"
                 },
@@ -21204,6 +22622,13 @@ const docTemplate = `{
                 "manufacturer": {
                     "description": "Identifications, so clients can match a looked-up product against a\nwhole inventory without fetching every entity.",
                     "type": "string"
+                },
+                "matchingAttachmentIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-omitempty": true
                 },
                 "modelNumber": {
                     "type": "string"
@@ -24193,8 +25618,24 @@ const docTemplate = `{
                 "createdAt": {
                     "type": "string"
                 },
+                "customCategoryId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "customCategoryName": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "filename": {
+                    "type": "string",
+                    "x-nullable": true
+                },
                 "id": {
                     "type": "string"
+                },
+                "legacyFilename": {
+                    "type": "string",
+                    "x-nullable": true
                 },
                 "mimeType": {
                     "type": "string"
@@ -24204,6 +25645,13 @@ const docTemplate = `{
                 },
                 "primary": {
                     "type": "boolean"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "size": {
+                    "type": "integer",
+                    "x-nullable": true
                 },
                 "thumbnail": {
                     "$ref": "#/definitions/ent.Attachment"
@@ -24222,6 +25670,13 @@ const docTemplate = `{
         "repo.ItemAttachmentUpdate": {
             "type": "object",
             "properties": {
+                "customCategoryId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
                 "primary": {
                     "type": "boolean"
                 },
@@ -29465,6 +30920,212 @@ const docTemplate = `{
                 }
             }
         },
+        "services.AttachmentUploadResponse": {
+            "type": "object",
+            "properties": {
+                "archived": {
+                    "type": "boolean"
+                },
+                "assetId": {
+                    "type": "string",
+                    "example": "0"
+                },
+                "attachmentId": {
+                    "type": "string"
+                },
+                "attachments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ItemAttachment"
+                    }
+                },
+                "children": {
+                    "description": "Child locations (for entities whose entity_type.is_location = true).",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EntitySummary"
+                    }
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "deduplicated": {
+                    "type": "boolean"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "differences": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "dispositionRecorded": {
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "entityType": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.EntityTypeSummary"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "estimatedMarketValue": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "estimatedMarketValueDate": {
+                    "description": "Estimated Used-Market Value",
+                    "type": "string"
+                },
+                "estimatedMarketValueJustification": {
+                    "type": "string"
+                },
+                "fields": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EntityFieldData"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "imageId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "insured": {
+                    "type": "boolean"
+                },
+                "itemCount": {
+                    "description": "Container-specific (populated when querying locations)",
+                    "type": "number"
+                },
+                "lifetimeWarranty": {
+                    "description": "Warranty",
+                    "type": "boolean"
+                },
+                "location": {
+                    "description": "Location is resolved: this entity's own location, else the nearest\nlocation ancestor. Read-only — write via LocationID.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.EntitySummary"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "locationId": {
+                    "description": "LocationID is set only when this entity has its own location, nil when\ninherited. Same name as the EntityUpdate field so a GET/PUT round trip\ndoesn't pin an inherited location or drop an explicit one.",
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "manufacturer": {
+                    "type": "string"
+                },
+                "matchingAttachmentIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-omitempty": true
+                },
+                "modelNumber": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "notes": {
+                    "description": "Extras",
+                    "type": "string"
+                },
+                "notifyWarrantyExpiration": {
+                    "type": "boolean"
+                },
+                "originalFilenameUnknown": {
+                    "type": "boolean"
+                },
+                "parent": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.EntitySummary"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "purchaseDate": {
+                    "description": "Purchase",
+                    "type": "string"
+                },
+                "purchaseFrom": {
+                    "type": "string"
+                },
+                "purchasePrice": {
+                    "type": "number"
+                },
+                "quantity": {
+                    "type": "number"
+                },
+                "serialNumber": {
+                    "type": "string"
+                },
+                "sha256": {
+                    "type": "string"
+                },
+                "soldDate": {
+                    "description": "Sold",
+                    "type": "string"
+                },
+                "soldNotes": {
+                    "type": "string"
+                },
+                "soldPrice": {
+                    "type": "number"
+                },
+                "soldTo": {
+                    "type": "string"
+                },
+                "syncChildEntityLocations": {
+                    "type": "boolean"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.TagSummary"
+                    }
+                },
+                "thumbnailId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "totalPrice": {
+                    "description": "Active inventory value for this entity's subtree, when computed.",
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "updatedAt": {
+                    "type": "string"
+                },
+                "warrantyDetails": {
+                    "type": "string"
+                },
+                "warrantyExpires": {
+                    "type": "string"
+                }
+            }
+        },
         "services.CaptureAcceptance": {
             "type": "object",
             "properties": {
@@ -30068,6 +31729,93 @@ const docTemplate = `{
                 }
             }
         },
+        "v1.AttachmentCatalogResponse": {
+            "type": "object",
+            "properties": {
+                "architectures": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "builtins": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/attachmentcatalog.Category"
+                    }
+                },
+                "canManage": {
+                    "type": "boolean"
+                },
+                "custom": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.AttachmentCategoryView"
+                    }
+                },
+                "dateKinds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "groups": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "operatingSystems": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "platforms": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "profiles": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/attachmentcatalog.Profile"
+                    }
+                }
+            }
+        },
+        "v1.AttachmentCategoryResponse": {
+            "type": "object",
+            "properties": {
+                "archived": {
+                    "type": "boolean",
+                    "x-omitempty": true
+                },
+                "group": {
+                    "type": "string"
+                },
+                "heading": {
+                    "type": "string",
+                    "x-omitempty": true
+                },
+                "id": {
+                    "type": "string"
+                },
+                "label": {
+                    "type": "string",
+                    "x-omitempty": true
+                },
+                "name": {
+                    "type": "string",
+                    "x-omitempty": true
+                },
+                "revision": {
+                    "type": "integer",
+                    "x-omitempty": true
+                }
+            }
+        },
         "v1.Build": {
             "type": "object",
             "properties": {
@@ -30167,6 +31915,197 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                }
+            }
+        },
+        "v1.ExternalAttachmentResponse": {
+            "type": "object",
+            "properties": {
+                "archived": {
+                    "type": "boolean"
+                },
+                "assetId": {
+                    "type": "string",
+                    "example": "0"
+                },
+                "attachmentId": {
+                    "type": "string"
+                },
+                "attachments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ItemAttachment"
+                    }
+                },
+                "children": {
+                    "description": "Child locations (for entities whose entity_type.is_location = true).",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EntitySummary"
+                    }
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "dispositionRecorded": {
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "entityType": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.EntityTypeSummary"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "estimatedMarketValue": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "estimatedMarketValueDate": {
+                    "description": "Estimated Used-Market Value",
+                    "type": "string"
+                },
+                "estimatedMarketValueJustification": {
+                    "type": "string"
+                },
+                "fields": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EntityFieldData"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "imageId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "insured": {
+                    "type": "boolean"
+                },
+                "itemCount": {
+                    "description": "Container-specific (populated when querying locations)",
+                    "type": "number"
+                },
+                "lifetimeWarranty": {
+                    "description": "Warranty",
+                    "type": "boolean"
+                },
+                "location": {
+                    "description": "Location is resolved: this entity's own location, else the nearest\nlocation ancestor. Read-only — write via LocationID.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.EntitySummary"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "locationId": {
+                    "description": "LocationID is set only when this entity has its own location, nil when\ninherited. Same name as the EntityUpdate field so a GET/PUT round trip\ndoesn't pin an inherited location or drop an explicit one.",
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "manufacturer": {
+                    "type": "string"
+                },
+                "matchingAttachmentIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-omitempty": true
+                },
+                "modelNumber": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "notes": {
+                    "description": "Extras",
+                    "type": "string"
+                },
+                "notifyWarrantyExpiration": {
+                    "type": "boolean"
+                },
+                "parent": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.EntitySummary"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "purchaseDate": {
+                    "description": "Purchase",
+                    "type": "string"
+                },
+                "purchaseFrom": {
+                    "type": "string"
+                },
+                "purchasePrice": {
+                    "type": "number"
+                },
+                "quantity": {
+                    "type": "number"
+                },
+                "serialNumber": {
+                    "type": "string"
+                },
+                "soldDate": {
+                    "description": "Sold",
+                    "type": "string"
+                },
+                "soldNotes": {
+                    "type": "string"
+                },
+                "soldPrice": {
+                    "type": "number"
+                },
+                "soldTo": {
+                    "type": "string"
+                },
+                "syncChildEntityLocations": {
+                    "type": "boolean"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.TagSummary"
+                    }
+                },
+                "thumbnailId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "totalPrice": {
+                    "description": "Active inventory value for this entity's subtree, when computed.",
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "updatedAt": {
+                    "type": "string"
+                },
+                "warrantyDetails": {
+                    "type": "string"
+                },
+                "warrantyExpires": {
+                    "type": "string"
                 }
             }
         },
@@ -30638,6 +32577,9 @@ const docTemplate = `{
             "properties": {
                 "attachment_type": {
                     "type": "string"
+                },
+                "details": {
+                    "$ref": "#/definitions/repo.AttachmentEdit"
                 },
                 "external_id": {
                     "type": "string"

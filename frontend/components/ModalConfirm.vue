@@ -8,16 +8,16 @@
         </AlertDialogDescription>
         <div v-if="href && href !== ''">
           <a :href="href" target="_blank" rel="noopener noreferrer" class="break-all text-sm text-primary underline">
-            {{ href }}
+            {{ linkLabel || href }}
           </a>
         </div>
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel @click="cancel(false)">
-          {{ $t("global.cancel") }}
+          {{ cancelLabel || $t("global.cancel") }}
         </AlertDialogCancel>
         <AlertDialogAction @click="confirm(true)">
-          {{ $t("global.confirm") }}
+          {{ confirmLabel || $t("global.confirm") }}
         </AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>
@@ -37,7 +37,7 @@
     AlertDialogTitle,
   } from "@/components/ui/alert-dialog";
 
-  const { text, href, isRevealed, confirm, cancel } = useConfirm();
+  const { text, href, linkLabel, confirmLabel, cancelLabel, isRevealed, confirm, cancel } = useConfirm();
   const { addAlert, removeAlert } = useDialog();
 
   let registered = false;

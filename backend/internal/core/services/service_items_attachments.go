@@ -45,7 +45,7 @@ func (svc *EntityService) AttachmentUpdate(ctx Context, gid uuid.UUID, entityID 
 	ctx.Context = spanCtx
 
 	updateCtx, updateSpan := entityServiceTracer().Start(spanCtx, "service.EntityService.AttachmentUpdate.update")
-	_, err := svc.repo.Attachments.UpdateMetadata(updateCtx, gid, entityID, data.ID, &data.Title, &data.Type, &data.Primary)
+	_, err := svc.repo.Attachments.UpdateLegacyMetadata(updateCtx, gid, entityID, *data)
 	if err != nil {
 		recordServiceSpanError(updateSpan, err)
 		updateSpan.End()
@@ -169,4 +169,21 @@ func (svc *EntityService) AttachmentDeleteForEntity(ctx context.Context, gid, en
 	}
 
 	return nil
+}
+
+type AttachmentUploadResponse struct {
+	repo.EntityOut
+	repo.AttachmentUploadOutcome
+}
+
+func (svc *EntityService) AttachmentUpload(ctx Context, entityID uuid.UUID, filename string, typ attachment.Type,
+	primary bool, content io.Reader, options repo.AttachmentUploadOptions,
+) (AttachmentUploadResponse, error) {
+	_, outcome, err := svc.repo.Attachments.Upload(ctx, ctx.GID, entityID,
+		repo.ItemCreateAttachment{Title: filename, Content: content}, typ, primary, options)
+	if err != nil {
+		return AttachmentUploadResponse{}, err
+	}
+	entity, err := svc.repo.Entities.GetOneByGroup(ctx, ctx.GID, entityID)
+	return AttachmentUploadResponse{EntityOut: entity, AttachmentUploadOutcome: outcome}, err
 }

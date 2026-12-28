@@ -45,7 +45,7 @@ func TestArchiveSharedLabelsAndContactSettings(t *testing.T) {
 			budget := newImportReadBudget(maxImportManifestBytes + maxImportTableBytes)
 			manifest, err := readManifest(archive, budget)
 			require.NoError(t, err)
-			require.Equal(t, labelContactArchiveVersion, manifest.SchemaVersion)
+			require.Equal(t, ExportSchemaVersion, manifest.SchemaVersion)
 			require.Equal(t, &ContactArchiveSettings{Message: message, Details: details}, manifest.Contact)
 			require.Equal(t, 1, manifest.Counts["label_templates"])
 			count, err := forEachTableJSON(archive, budget, "label_templates.json", func(row map[string]any) error {

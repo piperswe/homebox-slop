@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { attachmentFilename } from "~/lib/attachments/organization";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import CaptureReview from "~/components/Garage/CaptureReview.vue";
@@ -46,10 +47,10 @@
   let request: AbortController | undefined;
 
   const models = computed(() => (task.value === "csv" ? [] : (options.value?.[task.value] ?? [])));
-  const isCSV = (item: Pick<ItemAttachment, "title" | "mimeType">) =>
-    /\.csv$/i.test(item.title) || item.mimeType?.includes("text/csv");
-  const isImage = (item: Pick<ItemAttachment, "title" | "mimeType">) =>
-    /\.(jpe?g|png)$/i.test(item.title) || /^image\/(jpeg|png)$/.test(item.mimeType ?? "");
+  const isCSV = (item: Pick<ItemAttachment, "title" | "mimeType" | "filename" | "legacyFilename">) =>
+    /\.csv$/i.test(attachmentFilename(item) ?? "") || item.mimeType?.includes("text/csv");
+  const isImage = (item: Pick<ItemAttachment, "title" | "mimeType" | "filename" | "legacyFilename">) =>
+    /\.(jpe?g|png)$/i.test(attachmentFilename(item) ?? "") || /^image\/(jpeg|png)$/.test(item.mimeType ?? "");
   const documentByAttachment = computed(() => new Map(documents.value.map(doc => [doc.attachmentId, doc])));
   const candidates = computed(() =>
     [
@@ -60,7 +61,7 @@
     ].filter(item => {
       if (task.value === "csv") return isCSV(item);
       if (task.value === "odometer") return isImage(item);
-      return isImage(item) || /\.pdf$/i.test(item.title) || item.mimeType === "application/pdf";
+      return isImage(item) || /\.pdf$/i.test(attachmentFilename(item) ?? "") || item.mimeType === "application/pdf";
     })
   );
   const mapFields = [
@@ -202,29 +203,24 @@
     mapping.value = {};
   }
 
+  const uploadWithChoice = useAttachmentUploadWithChoice();
+
   function upload() {
     const selected = file.value;
     if (!selected) return;
     void perform(async (gid, signal) => {
       const size = task.value === "csv" ? 256 * 1024 : 8 * 1024 * 1024;
       if (!selected.size || selected.size > size) throw new Error(t("capture.file_size"));
-      const prior = new Set(attachments.value.map(item => item.id));
-      const result = await api.items.attachments.add(
-        props.itemId,
-        selected,
-        selected.name,
-        AttachmentTypes.Attachment,
-        false,
+      const result = await uploadWithChoice(props.itemId, selected, AttachmentTypes.Attachment, {
         signal,
-        gid
-      );
+        tenant: gid,
+      });
       if (signal.aborted) return;
       if (result.error) throw new Error(fail(result.data));
       attachments.value = result.data.attachments ?? [];
-      const added = candidates.value.filter(item => !prior.has(item.id) && item.title === selected.name);
-      if (added.length === 1) attachmentId.value = added[0]?.id ?? "";
+      attachmentId.value = candidates.value.find(item => item.id === result.data.attachmentId)?.id ?? "";
       file.value = undefined;
-      feedback.value = t("capture.uploaded");
+      feedback.value = t(result.data.deduplicated ? "attachment_catalog.already_attached" : "capture.uploaded");
     });
   }
 

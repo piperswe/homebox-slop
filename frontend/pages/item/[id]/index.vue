@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import ItemAttachmentFilters from "~/components/Item/AttachmentFilters.vue";
   import { TabsContent, TabsRoot } from "reka-ui";
   import DetailTabList from "~/components/Detail/TabList.vue";
   import type { DetailTab } from "~/composables/use-detail-tabs";
@@ -67,6 +68,7 @@
   import BaseCard from "@/components/Base/Card.vue";
   import CopyText from "@/components/global/CopyText.vue";
   import DetailsSection from "~/components/global/DetailsSection/DetailsSection.vue";
+  import { attachmentFilename } from "~/lib/attachments/organization";
   import { groupAttachments } from "~/lib/attachments/groups";
   import ItemAttachmentsList from "~/components/Item/AttachmentsList.vue";
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
@@ -245,6 +247,8 @@
   }
 
   type Photo = {
+    filename?: string;
+    originalFilename?: string | null;
     thumbnailSrc?: string;
     originalSrc: string;
     attachmentId: string;
@@ -262,7 +266,7 @@
       return [];
     }
     return (
-      item.value.attachments.reduce((acc, cur) => {
+      displayedAttachments.value.reduce((acc, cur) => {
         if (isGalleryPhoto(cur)) {
           const photo: Photo = {
             originalSrc: api.authURL(`/entities/${item.value!.id}/attachments/${cur.id}`),
@@ -270,6 +274,8 @@
             title: cur.title,
             format: initialAttachmentFormat(cur),
             attachmentId: cur.id,
+            filename: attachmentFilename(cur),
+            originalFilename: cur.filename ?? null,
           };
           if (cur.thumbnail) {
             photo.thumbnailSrc = api.authURL(`/entities/${item.value!.id}/attachments/${cur.thumbnail.id}`);
@@ -283,7 +289,13 @@
     );
   });
 
-  const attachmentGroups = computed(() => groupAttachments(item.value?.attachments ?? []));
+  const attachmentMatches = shallowRef<Set<string> | null>(null);
+  const displayedAttachments = computed(() =>
+    (item.value?.attachments ?? []).filter(
+      attachment => !attachmentMatches.value || attachmentMatches.value.has(attachment.id)
+    )
+  );
+  const attachmentGroups = computed(() => groupAttachments(displayedAttachments.value));
 
   const assetID = computed<Details>(() => {
     if (!item.value) {
@@ -387,7 +399,8 @@
 
   const attachmentDetails = computed(() =>
     attachmentGroups.value.map(group => ({
-      name: group.label,
+      name: group.name || group.label,
+      literalName: Boolean(group.name),
       text: "",
       slot: group.type,
     }))
@@ -574,6 +587,8 @@
           itemId: itemId,
           attachmentId: img.attachmentId,
           title: img.title,
+          filename: img.filename,
+          originalFilename: img.originalFilename,
           mimeType: img.originalType,
           kind,
           thumbnailSrc: img.thumbnailSrc,
@@ -587,6 +602,8 @@
         originalSrc: img.originalSrc,
         originalType: img.originalType,
         title: img.title,
+        filename: img.filename,
+        originalFilename: img.originalFilename,
         thumbnailSrc: img.thumbnailSrc,
         attachmentId: img.attachmentId,
         itemId,
@@ -1177,6 +1194,10 @@
       </TabsContent>
 
       <TabsContent v-if="!hasNested" value="attachments" class="space-y-4">
+        <NuxtLink class="text-sm underline" to="/attachment-search">{{
+          $t("attachment_catalog.browse_attachments")
+        }}</NuxtLink>
+        <ItemAttachmentFilters :entity-id="item.id" @filtered="attachmentMatches = $event" />
         <BaseCard collapsable>
           <template #title>
             {{ $t("components.item.upload_controls.title") }}

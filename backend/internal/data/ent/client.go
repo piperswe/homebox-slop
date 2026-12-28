@@ -18,8 +18,12 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/apikey"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcategory"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcleanupjob"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentpreference"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmenttarget"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentuploadreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableassertion"
@@ -139,10 +143,18 @@ type Client struct {
 	APIKey *APIKeyClient
 	// Attachment is the client for interacting with the Attachment builders.
 	Attachment *AttachmentClient
+	// AttachmentCategory is the client for interacting with the AttachmentCategory builders.
+	AttachmentCategory *AttachmentCategoryClient
 	// AttachmentCleanupJob is the client for interacting with the AttachmentCleanupJob builders.
 	AttachmentCleanupJob *AttachmentCleanupJobClient
 	// AttachmentExportPin is the client for interacting with the AttachmentExportPin builders.
 	AttachmentExportPin *AttachmentExportPinClient
+	// AttachmentPreference is the client for interacting with the AttachmentPreference builders.
+	AttachmentPreference *AttachmentPreferenceClient
+	// AttachmentTarget is the client for interacting with the AttachmentTarget builders.
+	AttachmentTarget *AttachmentTargetClient
+	// AttachmentUploadReceipt is the client for interacting with the AttachmentUploadReceipt builders.
+	AttachmentUploadReceipt *AttachmentUploadReceiptClient
 	// AuthRoles is the client for interacting with the AuthRoles builders.
 	AuthRoles *AuthRolesClient
 	// AuthTokens is the client for interacting with the AuthTokens builders.
@@ -372,8 +384,12 @@ func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
 	c.APIKey = NewAPIKeyClient(c.config)
 	c.Attachment = NewAttachmentClient(c.config)
+	c.AttachmentCategory = NewAttachmentCategoryClient(c.config)
 	c.AttachmentCleanupJob = NewAttachmentCleanupJobClient(c.config)
 	c.AttachmentExportPin = NewAttachmentExportPinClient(c.config)
+	c.AttachmentPreference = NewAttachmentPreferenceClient(c.config)
+	c.AttachmentTarget = NewAttachmentTargetClient(c.config)
+	c.AttachmentUploadReceipt = NewAttachmentUploadReceiptClient(c.config)
 	c.AuthRoles = NewAuthRolesClient(c.config)
 	c.AuthTokens = NewAuthTokensClient(c.config)
 	c.CableAssertion = NewCableAssertionClient(c.config)
@@ -576,8 +592,12 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		config:                      cfg,
 		APIKey:                      NewAPIKeyClient(cfg),
 		Attachment:                  NewAttachmentClient(cfg),
+		AttachmentCategory:          NewAttachmentCategoryClient(cfg),
 		AttachmentCleanupJob:        NewAttachmentCleanupJobClient(cfg),
 		AttachmentExportPin:         NewAttachmentExportPinClient(cfg),
+		AttachmentPreference:        NewAttachmentPreferenceClient(cfg),
+		AttachmentTarget:            NewAttachmentTargetClient(cfg),
+		AttachmentUploadReceipt:     NewAttachmentUploadReceiptClient(cfg),
 		AuthRoles:                   NewAuthRolesClient(cfg),
 		AuthTokens:                  NewAuthTokensClient(cfg),
 		CableAssertion:              NewCableAssertionClient(cfg),
@@ -707,8 +727,12 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		config:                      cfg,
 		APIKey:                      NewAPIKeyClient(cfg),
 		Attachment:                  NewAttachmentClient(cfg),
+		AttachmentCategory:          NewAttachmentCategoryClient(cfg),
 		AttachmentCleanupJob:        NewAttachmentCleanupJobClient(cfg),
 		AttachmentExportPin:         NewAttachmentExportPinClient(cfg),
+		AttachmentPreference:        NewAttachmentPreferenceClient(cfg),
+		AttachmentTarget:            NewAttachmentTargetClient(cfg),
+		AttachmentUploadReceipt:     NewAttachmentUploadReceiptClient(cfg),
 		AuthRoles:                   NewAuthRolesClient(cfg),
 		AuthTokens:                  NewAuthTokensClient(cfg),
 		CableAssertion:              NewCableAssertionClient(cfg),
@@ -847,30 +871,31 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.APIKey, c.Attachment, c.AttachmentCleanupJob, c.AttachmentExportPin,
-		c.AuthRoles, c.AuthTokens, c.CableAssertion, c.CableChannel,
-		c.CableConfiguration, c.CableConverter, c.CableDefinition, c.CableEndpoint,
-		c.CableEvidence, c.CableLink, c.CableMatingRule, c.CablePath, c.CablePort,
-		c.CableProfile, c.CableReceipt, c.CableRun, c.CableStockMovement, c.CableTip,
-		c.CableValue, c.CaptureDraft, c.CaptureSource, c.CatalogComponentObservation,
-		c.CatalogObservationLine, c.Entity, c.EntityField, c.EntityTemplate,
-		c.EntityType, c.EquipmentRole, c.Export, c.FederatedCredential,
-		c.FederatedToken, c.GarageCommandReceipt, c.GarageCompatibilityEvidence,
-		c.GarageComponent, c.GarageComponentPriorUsage, c.GarageConnectorDraft,
-		c.GarageConnectorGrant, c.GarageCorrection, c.GarageCoverageTerm,
-		c.GarageDeadline, c.GarageDelivery, c.GarageDocument, c.GarageDocumentEvidence,
-		c.GarageEnergyEvent, c.GarageExpense, c.GarageInspection,
-		c.GarageInspectionChecklist, c.GarageInstallation, c.GarageInstallationAction,
-		c.GarageInstallationReading, c.GarageInstallationRevision, c.GarageIssue,
-		c.GarageIssueEvidence, c.GarageIssueFollowup, c.GarageIssueTransition,
-		c.GarageIssueVisit, c.GarageObservation, c.GaragePlatePeriod,
-		c.GarageProvenance, c.GarageProvider, c.GarageReminderRun, c.GarageRenewalTerm,
-		c.GarageRestorationProject, c.GarageRestorationTask, c.GarageServiceComponent,
-		c.GarageStockMovement, c.GarageValuationPoint, c.GarageWheelItem,
-		c.GarageWheelMeasurement, c.GarageWorkDocument, c.Group,
-		c.GroupInvitationToken, c.HistoricalEvent, c.InvoiceAllocation,
-		c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment, c.Notifier,
-		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
+		c.APIKey, c.Attachment, c.AttachmentCategory, c.AttachmentCleanupJob,
+		c.AttachmentExportPin, c.AttachmentPreference, c.AttachmentTarget,
+		c.AttachmentUploadReceipt, c.AuthRoles, c.AuthTokens, c.CableAssertion,
+		c.CableChannel, c.CableConfiguration, c.CableConverter, c.CableDefinition,
+		c.CableEndpoint, c.CableEvidence, c.CableLink, c.CableMatingRule, c.CablePath,
+		c.CablePort, c.CableProfile, c.CableReceipt, c.CableRun, c.CableStockMovement,
+		c.CableTip, c.CableValue, c.CaptureDraft, c.CaptureSource,
+		c.CatalogComponentObservation, c.CatalogObservationLine, c.Entity,
+		c.EntityField, c.EntityTemplate, c.EntityType, c.EquipmentRole, c.Export,
+		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
+		c.GarageCompatibilityEvidence, c.GarageComponent, c.GarageComponentPriorUsage,
+		c.GarageConnectorDraft, c.GarageConnectorGrant, c.GarageCorrection,
+		c.GarageCoverageTerm, c.GarageDeadline, c.GarageDelivery, c.GarageDocument,
+		c.GarageDocumentEvidence, c.GarageEnergyEvent, c.GarageExpense,
+		c.GarageInspection, c.GarageInspectionChecklist, c.GarageInstallation,
+		c.GarageInstallationAction, c.GarageInstallationReading,
+		c.GarageInstallationRevision, c.GarageIssue, c.GarageIssueEvidence,
+		c.GarageIssueFollowup, c.GarageIssueTransition, c.GarageIssueVisit,
+		c.GarageObservation, c.GaragePlatePeriod, c.GarageProvenance, c.GarageProvider,
+		c.GarageReminderRun, c.GarageRenewalTerm, c.GarageRestorationProject,
+		c.GarageRestorationTask, c.GarageServiceComponent, c.GarageStockMovement,
+		c.GarageValuationPoint, c.GarageWheelItem, c.GarageWheelMeasurement,
+		c.GarageWorkDocument, c.Group, c.GroupInvitationToken, c.HistoricalEvent,
+		c.InvoiceAllocation, c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment,
+		c.Notifier, c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
 		c.ScheduleCatalogSource, c.ScheduleCompletion, c.ScheduleConditionReport,
 		c.ScheduleContext, c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule,
 		c.ScheduleRuleLimit, c.ScheduleRuleRevision, c.ServiceAppointment,
@@ -888,30 +913,31 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.APIKey, c.Attachment, c.AttachmentCleanupJob, c.AttachmentExportPin,
-		c.AuthRoles, c.AuthTokens, c.CableAssertion, c.CableChannel,
-		c.CableConfiguration, c.CableConverter, c.CableDefinition, c.CableEndpoint,
-		c.CableEvidence, c.CableLink, c.CableMatingRule, c.CablePath, c.CablePort,
-		c.CableProfile, c.CableReceipt, c.CableRun, c.CableStockMovement, c.CableTip,
-		c.CableValue, c.CaptureDraft, c.CaptureSource, c.CatalogComponentObservation,
-		c.CatalogObservationLine, c.Entity, c.EntityField, c.EntityTemplate,
-		c.EntityType, c.EquipmentRole, c.Export, c.FederatedCredential,
-		c.FederatedToken, c.GarageCommandReceipt, c.GarageCompatibilityEvidence,
-		c.GarageComponent, c.GarageComponentPriorUsage, c.GarageConnectorDraft,
-		c.GarageConnectorGrant, c.GarageCorrection, c.GarageCoverageTerm,
-		c.GarageDeadline, c.GarageDelivery, c.GarageDocument, c.GarageDocumentEvidence,
-		c.GarageEnergyEvent, c.GarageExpense, c.GarageInspection,
-		c.GarageInspectionChecklist, c.GarageInstallation, c.GarageInstallationAction,
-		c.GarageInstallationReading, c.GarageInstallationRevision, c.GarageIssue,
-		c.GarageIssueEvidence, c.GarageIssueFollowup, c.GarageIssueTransition,
-		c.GarageIssueVisit, c.GarageObservation, c.GaragePlatePeriod,
-		c.GarageProvenance, c.GarageProvider, c.GarageReminderRun, c.GarageRenewalTerm,
-		c.GarageRestorationProject, c.GarageRestorationTask, c.GarageServiceComponent,
-		c.GarageStockMovement, c.GarageValuationPoint, c.GarageWheelItem,
-		c.GarageWheelMeasurement, c.GarageWorkDocument, c.Group,
-		c.GroupInvitationToken, c.HistoricalEvent, c.InvoiceAllocation,
-		c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment, c.Notifier,
-		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
+		c.APIKey, c.Attachment, c.AttachmentCategory, c.AttachmentCleanupJob,
+		c.AttachmentExportPin, c.AttachmentPreference, c.AttachmentTarget,
+		c.AttachmentUploadReceipt, c.AuthRoles, c.AuthTokens, c.CableAssertion,
+		c.CableChannel, c.CableConfiguration, c.CableConverter, c.CableDefinition,
+		c.CableEndpoint, c.CableEvidence, c.CableLink, c.CableMatingRule, c.CablePath,
+		c.CablePort, c.CableProfile, c.CableReceipt, c.CableRun, c.CableStockMovement,
+		c.CableTip, c.CableValue, c.CaptureDraft, c.CaptureSource,
+		c.CatalogComponentObservation, c.CatalogObservationLine, c.Entity,
+		c.EntityField, c.EntityTemplate, c.EntityType, c.EquipmentRole, c.Export,
+		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
+		c.GarageCompatibilityEvidence, c.GarageComponent, c.GarageComponentPriorUsage,
+		c.GarageConnectorDraft, c.GarageConnectorGrant, c.GarageCorrection,
+		c.GarageCoverageTerm, c.GarageDeadline, c.GarageDelivery, c.GarageDocument,
+		c.GarageDocumentEvidence, c.GarageEnergyEvent, c.GarageExpense,
+		c.GarageInspection, c.GarageInspectionChecklist, c.GarageInstallation,
+		c.GarageInstallationAction, c.GarageInstallationReading,
+		c.GarageInstallationRevision, c.GarageIssue, c.GarageIssueEvidence,
+		c.GarageIssueFollowup, c.GarageIssueTransition, c.GarageIssueVisit,
+		c.GarageObservation, c.GaragePlatePeriod, c.GarageProvenance, c.GarageProvider,
+		c.GarageReminderRun, c.GarageRenewalTerm, c.GarageRestorationProject,
+		c.GarageRestorationTask, c.GarageServiceComponent, c.GarageStockMovement,
+		c.GarageValuationPoint, c.GarageWheelItem, c.GarageWheelMeasurement,
+		c.GarageWorkDocument, c.Group, c.GroupInvitationToken, c.HistoricalEvent,
+		c.InvoiceAllocation, c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment,
+		c.Notifier, c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
 		c.ScheduleCatalogSource, c.ScheduleCompletion, c.ScheduleConditionReport,
 		c.ScheduleContext, c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule,
 		c.ScheduleRuleLimit, c.ScheduleRuleRevision, c.ServiceAppointment,
@@ -932,10 +958,18 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.APIKey.mutate(ctx, m)
 	case *AttachmentMutation:
 		return c.Attachment.mutate(ctx, m)
+	case *AttachmentCategoryMutation:
+		return c.AttachmentCategory.mutate(ctx, m)
 	case *AttachmentCleanupJobMutation:
 		return c.AttachmentCleanupJob.mutate(ctx, m)
 	case *AttachmentExportPinMutation:
 		return c.AttachmentExportPin.mutate(ctx, m)
+	case *AttachmentPreferenceMutation:
+		return c.AttachmentPreference.mutate(ctx, m)
+	case *AttachmentTargetMutation:
+		return c.AttachmentTarget.mutate(ctx, m)
+	case *AttachmentUploadReceiptMutation:
+		return c.AttachmentUploadReceipt.mutate(ctx, m)
 	case *AuthRolesMutation:
 		return c.AuthRoles.mutate(ctx, m)
 	case *AuthTokensMutation:
@@ -1430,6 +1464,22 @@ func (c *AttachmentClient) QueryEntity(_m *Attachment) *EntityQuery {
 	return query
 }
 
+// QueryCustomCategory queries the custom_category edge of a Attachment.
+func (c *AttachmentClient) QueryCustomCategory(_m *Attachment) *AttachmentCategoryQuery {
+	query := (&AttachmentCategoryClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(attachment.Table, attachment.FieldID, id),
+			sqlgraph.To(attachmentcategory.Table, attachmentcategory.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, attachment.CustomCategoryTable, attachment.CustomCategoryColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryThumbnail queries the thumbnail edge of a Attachment.
 func (c *AttachmentClient) QueryThumbnail(_m *Attachment) *AttachmentQuery {
 	query := (&AttachmentClient{config: c.config}).Query()
@@ -1468,6 +1518,155 @@ func (c *AttachmentClient) mutate(ctx context.Context, m *AttachmentMutation) (V
 		return (&AttachmentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Attachment mutation op: %q", m.Op())
+	}
+}
+
+// AttachmentCategoryClient is a client for the AttachmentCategory schema.
+type AttachmentCategoryClient struct {
+	config
+}
+
+// NewAttachmentCategoryClient returns a client for the AttachmentCategory from the given config.
+func NewAttachmentCategoryClient(c config) *AttachmentCategoryClient {
+	return &AttachmentCategoryClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `attachmentcategory.Hooks(f(g(h())))`.
+func (c *AttachmentCategoryClient) Use(hooks ...Hook) {
+	c.hooks.AttachmentCategory = append(c.hooks.AttachmentCategory, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `attachmentcategory.Intercept(f(g(h())))`.
+func (c *AttachmentCategoryClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AttachmentCategory = append(c.inters.AttachmentCategory, interceptors...)
+}
+
+// Create returns a builder for creating a AttachmentCategory entity.
+func (c *AttachmentCategoryClient) Create() *AttachmentCategoryCreate {
+	mutation := newAttachmentCategoryMutation(c.config, OpCreate)
+	return &AttachmentCategoryCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AttachmentCategory entities.
+func (c *AttachmentCategoryClient) CreateBulk(builders ...*AttachmentCategoryCreate) *AttachmentCategoryCreateBulk {
+	return &AttachmentCategoryCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AttachmentCategoryClient) MapCreateBulk(slice any, setFunc func(*AttachmentCategoryCreate, int)) *AttachmentCategoryCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AttachmentCategoryCreateBulk{err: fmt.Errorf("calling to AttachmentCategoryClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AttachmentCategoryCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AttachmentCategoryCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AttachmentCategory.
+func (c *AttachmentCategoryClient) Update() *AttachmentCategoryUpdate {
+	mutation := newAttachmentCategoryMutation(c.config, OpUpdate)
+	return &AttachmentCategoryUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AttachmentCategoryClient) UpdateOne(_m *AttachmentCategory) *AttachmentCategoryUpdateOne {
+	mutation := newAttachmentCategoryMutation(c.config, OpUpdateOne, withAttachmentCategory(_m))
+	return &AttachmentCategoryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AttachmentCategoryClient) UpdateOneID(id uuid.UUID) *AttachmentCategoryUpdateOne {
+	mutation := newAttachmentCategoryMutation(c.config, OpUpdateOne, withAttachmentCategoryID(id))
+	return &AttachmentCategoryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AttachmentCategory.
+func (c *AttachmentCategoryClient) Delete() *AttachmentCategoryDelete {
+	mutation := newAttachmentCategoryMutation(c.config, OpDelete)
+	return &AttachmentCategoryDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AttachmentCategoryClient) DeleteOne(_m *AttachmentCategory) *AttachmentCategoryDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AttachmentCategoryClient) DeleteOneID(id uuid.UUID) *AttachmentCategoryDeleteOne {
+	builder := c.Delete().Where(attachmentcategory.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AttachmentCategoryDeleteOne{builder}
+}
+
+// Query returns a query builder for AttachmentCategory.
+func (c *AttachmentCategoryClient) Query() *AttachmentCategoryQuery {
+	return &AttachmentCategoryQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAttachmentCategory},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AttachmentCategory entity by its id.
+func (c *AttachmentCategoryClient) Get(ctx context.Context, id uuid.UUID) (*AttachmentCategory, error) {
+	return c.Query().Where(attachmentcategory.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AttachmentCategoryClient) GetX(ctx context.Context, id uuid.UUID) *AttachmentCategory {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a AttachmentCategory.
+func (c *AttachmentCategoryClient) QueryGroup(_m *AttachmentCategory) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(attachmentcategory.Table, attachmentcategory.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, attachmentcategory.GroupTable, attachmentcategory.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AttachmentCategoryClient) Hooks() []Hook {
+	return c.hooks.AttachmentCategory
+}
+
+// Interceptors returns the client interceptors.
+func (c *AttachmentCategoryClient) Interceptors() []Interceptor {
+	return c.inters.AttachmentCategory
+}
+
+func (c *AttachmentCategoryClient) mutate(ctx context.Context, m *AttachmentCategoryMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AttachmentCategoryCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AttachmentCategoryUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AttachmentCategoryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AttachmentCategoryDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AttachmentCategory mutation op: %q", m.Op())
 	}
 }
 
@@ -1734,6 +1933,469 @@ func (c *AttachmentExportPinClient) mutate(ctx context.Context, m *AttachmentExp
 		return (&AttachmentExportPinDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown AttachmentExportPin mutation op: %q", m.Op())
+	}
+}
+
+// AttachmentPreferenceClient is a client for the AttachmentPreference schema.
+type AttachmentPreferenceClient struct {
+	config
+}
+
+// NewAttachmentPreferenceClient returns a client for the AttachmentPreference from the given config.
+func NewAttachmentPreferenceClient(c config) *AttachmentPreferenceClient {
+	return &AttachmentPreferenceClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `attachmentpreference.Hooks(f(g(h())))`.
+func (c *AttachmentPreferenceClient) Use(hooks ...Hook) {
+	c.hooks.AttachmentPreference = append(c.hooks.AttachmentPreference, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `attachmentpreference.Intercept(f(g(h())))`.
+func (c *AttachmentPreferenceClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AttachmentPreference = append(c.inters.AttachmentPreference, interceptors...)
+}
+
+// Create returns a builder for creating a AttachmentPreference entity.
+func (c *AttachmentPreferenceClient) Create() *AttachmentPreferenceCreate {
+	mutation := newAttachmentPreferenceMutation(c.config, OpCreate)
+	return &AttachmentPreferenceCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AttachmentPreference entities.
+func (c *AttachmentPreferenceClient) CreateBulk(builders ...*AttachmentPreferenceCreate) *AttachmentPreferenceCreateBulk {
+	return &AttachmentPreferenceCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AttachmentPreferenceClient) MapCreateBulk(slice any, setFunc func(*AttachmentPreferenceCreate, int)) *AttachmentPreferenceCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AttachmentPreferenceCreateBulk{err: fmt.Errorf("calling to AttachmentPreferenceClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AttachmentPreferenceCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AttachmentPreferenceCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AttachmentPreference.
+func (c *AttachmentPreferenceClient) Update() *AttachmentPreferenceUpdate {
+	mutation := newAttachmentPreferenceMutation(c.config, OpUpdate)
+	return &AttachmentPreferenceUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AttachmentPreferenceClient) UpdateOne(_m *AttachmentPreference) *AttachmentPreferenceUpdateOne {
+	mutation := newAttachmentPreferenceMutation(c.config, OpUpdateOne, withAttachmentPreference(_m))
+	return &AttachmentPreferenceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AttachmentPreferenceClient) UpdateOneID(id uuid.UUID) *AttachmentPreferenceUpdateOne {
+	mutation := newAttachmentPreferenceMutation(c.config, OpUpdateOne, withAttachmentPreferenceID(id))
+	return &AttachmentPreferenceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AttachmentPreference.
+func (c *AttachmentPreferenceClient) Delete() *AttachmentPreferenceDelete {
+	mutation := newAttachmentPreferenceMutation(c.config, OpDelete)
+	return &AttachmentPreferenceDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AttachmentPreferenceClient) DeleteOne(_m *AttachmentPreference) *AttachmentPreferenceDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AttachmentPreferenceClient) DeleteOneID(id uuid.UUID) *AttachmentPreferenceDeleteOne {
+	builder := c.Delete().Where(attachmentpreference.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AttachmentPreferenceDeleteOne{builder}
+}
+
+// Query returns a query builder for AttachmentPreference.
+func (c *AttachmentPreferenceClient) Query() *AttachmentPreferenceQuery {
+	return &AttachmentPreferenceQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAttachmentPreference},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AttachmentPreference entity by its id.
+func (c *AttachmentPreferenceClient) Get(ctx context.Context, id uuid.UUID) (*AttachmentPreference, error) {
+	return c.Query().Where(attachmentpreference.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AttachmentPreferenceClient) GetX(ctx context.Context, id uuid.UUID) *AttachmentPreference {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a AttachmentPreference.
+func (c *AttachmentPreferenceClient) QueryGroup(_m *AttachmentPreference) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(attachmentpreference.Table, attachmentpreference.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, attachmentpreference.GroupTable, attachmentpreference.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryUser queries the user edge of a AttachmentPreference.
+func (c *AttachmentPreferenceClient) QueryUser(_m *AttachmentPreference) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(attachmentpreference.Table, attachmentpreference.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, attachmentpreference.UserTable, attachmentpreference.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AttachmentPreferenceClient) Hooks() []Hook {
+	return c.hooks.AttachmentPreference
+}
+
+// Interceptors returns the client interceptors.
+func (c *AttachmentPreferenceClient) Interceptors() []Interceptor {
+	return c.inters.AttachmentPreference
+}
+
+func (c *AttachmentPreferenceClient) mutate(ctx context.Context, m *AttachmentPreferenceMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AttachmentPreferenceCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AttachmentPreferenceUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AttachmentPreferenceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AttachmentPreferenceDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AttachmentPreference mutation op: %q", m.Op())
+	}
+}
+
+// AttachmentTargetClient is a client for the AttachmentTarget schema.
+type AttachmentTargetClient struct {
+	config
+}
+
+// NewAttachmentTargetClient returns a client for the AttachmentTarget from the given config.
+func NewAttachmentTargetClient(c config) *AttachmentTargetClient {
+	return &AttachmentTargetClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `attachmenttarget.Hooks(f(g(h())))`.
+func (c *AttachmentTargetClient) Use(hooks ...Hook) {
+	c.hooks.AttachmentTarget = append(c.hooks.AttachmentTarget, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `attachmenttarget.Intercept(f(g(h())))`.
+func (c *AttachmentTargetClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AttachmentTarget = append(c.inters.AttachmentTarget, interceptors...)
+}
+
+// Create returns a builder for creating a AttachmentTarget entity.
+func (c *AttachmentTargetClient) Create() *AttachmentTargetCreate {
+	mutation := newAttachmentTargetMutation(c.config, OpCreate)
+	return &AttachmentTargetCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AttachmentTarget entities.
+func (c *AttachmentTargetClient) CreateBulk(builders ...*AttachmentTargetCreate) *AttachmentTargetCreateBulk {
+	return &AttachmentTargetCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AttachmentTargetClient) MapCreateBulk(slice any, setFunc func(*AttachmentTargetCreate, int)) *AttachmentTargetCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AttachmentTargetCreateBulk{err: fmt.Errorf("calling to AttachmentTargetClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AttachmentTargetCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AttachmentTargetCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AttachmentTarget.
+func (c *AttachmentTargetClient) Update() *AttachmentTargetUpdate {
+	mutation := newAttachmentTargetMutation(c.config, OpUpdate)
+	return &AttachmentTargetUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AttachmentTargetClient) UpdateOne(_m *AttachmentTarget) *AttachmentTargetUpdateOne {
+	mutation := newAttachmentTargetMutation(c.config, OpUpdateOne, withAttachmentTarget(_m))
+	return &AttachmentTargetUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AttachmentTargetClient) UpdateOneID(id uuid.UUID) *AttachmentTargetUpdateOne {
+	mutation := newAttachmentTargetMutation(c.config, OpUpdateOne, withAttachmentTargetID(id))
+	return &AttachmentTargetUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AttachmentTarget.
+func (c *AttachmentTargetClient) Delete() *AttachmentTargetDelete {
+	mutation := newAttachmentTargetMutation(c.config, OpDelete)
+	return &AttachmentTargetDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AttachmentTargetClient) DeleteOne(_m *AttachmentTarget) *AttachmentTargetDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AttachmentTargetClient) DeleteOneID(id uuid.UUID) *AttachmentTargetDeleteOne {
+	builder := c.Delete().Where(attachmenttarget.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AttachmentTargetDeleteOne{builder}
+}
+
+// Query returns a query builder for AttachmentTarget.
+func (c *AttachmentTargetClient) Query() *AttachmentTargetQuery {
+	return &AttachmentTargetQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAttachmentTarget},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AttachmentTarget entity by its id.
+func (c *AttachmentTargetClient) Get(ctx context.Context, id uuid.UUID) (*AttachmentTarget, error) {
+	return c.Query().Where(attachmenttarget.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AttachmentTargetClient) GetX(ctx context.Context, id uuid.UUID) *AttachmentTarget {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAttachment queries the attachment edge of a AttachmentTarget.
+func (c *AttachmentTargetClient) QueryAttachment(_m *AttachmentTarget) *AttachmentQuery {
+	query := (&AttachmentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(attachmenttarget.Table, attachmenttarget.FieldID, id),
+			sqlgraph.To(attachment.Table, attachment.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, attachmenttarget.AttachmentTable, attachmenttarget.AttachmentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AttachmentTargetClient) Hooks() []Hook {
+	return c.hooks.AttachmentTarget
+}
+
+// Interceptors returns the client interceptors.
+func (c *AttachmentTargetClient) Interceptors() []Interceptor {
+	return c.inters.AttachmentTarget
+}
+
+func (c *AttachmentTargetClient) mutate(ctx context.Context, m *AttachmentTargetMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AttachmentTargetCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AttachmentTargetUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AttachmentTargetUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AttachmentTargetDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AttachmentTarget mutation op: %q", m.Op())
+	}
+}
+
+// AttachmentUploadReceiptClient is a client for the AttachmentUploadReceipt schema.
+type AttachmentUploadReceiptClient struct {
+	config
+}
+
+// NewAttachmentUploadReceiptClient returns a client for the AttachmentUploadReceipt from the given config.
+func NewAttachmentUploadReceiptClient(c config) *AttachmentUploadReceiptClient {
+	return &AttachmentUploadReceiptClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `attachmentuploadreceipt.Hooks(f(g(h())))`.
+func (c *AttachmentUploadReceiptClient) Use(hooks ...Hook) {
+	c.hooks.AttachmentUploadReceipt = append(c.hooks.AttachmentUploadReceipt, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `attachmentuploadreceipt.Intercept(f(g(h())))`.
+func (c *AttachmentUploadReceiptClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AttachmentUploadReceipt = append(c.inters.AttachmentUploadReceipt, interceptors...)
+}
+
+// Create returns a builder for creating a AttachmentUploadReceipt entity.
+func (c *AttachmentUploadReceiptClient) Create() *AttachmentUploadReceiptCreate {
+	mutation := newAttachmentUploadReceiptMutation(c.config, OpCreate)
+	return &AttachmentUploadReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AttachmentUploadReceipt entities.
+func (c *AttachmentUploadReceiptClient) CreateBulk(builders ...*AttachmentUploadReceiptCreate) *AttachmentUploadReceiptCreateBulk {
+	return &AttachmentUploadReceiptCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AttachmentUploadReceiptClient) MapCreateBulk(slice any, setFunc func(*AttachmentUploadReceiptCreate, int)) *AttachmentUploadReceiptCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AttachmentUploadReceiptCreateBulk{err: fmt.Errorf("calling to AttachmentUploadReceiptClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AttachmentUploadReceiptCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AttachmentUploadReceiptCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AttachmentUploadReceipt.
+func (c *AttachmentUploadReceiptClient) Update() *AttachmentUploadReceiptUpdate {
+	mutation := newAttachmentUploadReceiptMutation(c.config, OpUpdate)
+	return &AttachmentUploadReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AttachmentUploadReceiptClient) UpdateOne(_m *AttachmentUploadReceipt) *AttachmentUploadReceiptUpdateOne {
+	mutation := newAttachmentUploadReceiptMutation(c.config, OpUpdateOne, withAttachmentUploadReceipt(_m))
+	return &AttachmentUploadReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AttachmentUploadReceiptClient) UpdateOneID(id uuid.UUID) *AttachmentUploadReceiptUpdateOne {
+	mutation := newAttachmentUploadReceiptMutation(c.config, OpUpdateOne, withAttachmentUploadReceiptID(id))
+	return &AttachmentUploadReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AttachmentUploadReceipt.
+func (c *AttachmentUploadReceiptClient) Delete() *AttachmentUploadReceiptDelete {
+	mutation := newAttachmentUploadReceiptMutation(c.config, OpDelete)
+	return &AttachmentUploadReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AttachmentUploadReceiptClient) DeleteOne(_m *AttachmentUploadReceipt) *AttachmentUploadReceiptDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AttachmentUploadReceiptClient) DeleteOneID(id uuid.UUID) *AttachmentUploadReceiptDeleteOne {
+	builder := c.Delete().Where(attachmentuploadreceipt.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AttachmentUploadReceiptDeleteOne{builder}
+}
+
+// Query returns a query builder for AttachmentUploadReceipt.
+func (c *AttachmentUploadReceiptClient) Query() *AttachmentUploadReceiptQuery {
+	return &AttachmentUploadReceiptQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAttachmentUploadReceipt},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AttachmentUploadReceipt entity by its id.
+func (c *AttachmentUploadReceiptClient) Get(ctx context.Context, id uuid.UUID) (*AttachmentUploadReceipt, error) {
+	return c.Query().Where(attachmentuploadreceipt.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AttachmentUploadReceiptClient) GetX(ctx context.Context, id uuid.UUID) *AttachmentUploadReceipt {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a AttachmentUploadReceipt.
+func (c *AttachmentUploadReceiptClient) QueryGroup(_m *AttachmentUploadReceipt) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(attachmentuploadreceipt.Table, attachmentuploadreceipt.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, attachmentuploadreceipt.GroupTable, attachmentuploadreceipt.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AttachmentUploadReceiptClient) Hooks() []Hook {
+	return c.hooks.AttachmentUploadReceipt
+}
+
+// Interceptors returns the client interceptors.
+func (c *AttachmentUploadReceiptClient) Interceptors() []Interceptor {
+	return c.inters.AttachmentUploadReceipt
+}
+
+func (c *AttachmentUploadReceiptClient) mutate(ctx context.Context, m *AttachmentUploadReceiptMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AttachmentUploadReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AttachmentUploadReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AttachmentUploadReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AttachmentUploadReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AttachmentUploadReceipt mutation op: %q", m.Op())
 	}
 }
 
@@ -21431,23 +22093,24 @@ func (c *VehicleProfileClient) mutate(ctx context.Context, m *VehicleProfileMuta
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		APIKey, Attachment, AttachmentCleanupJob, AttachmentExportPin, AuthRoles,
-		AuthTokens, CableAssertion, CableChannel, CableConfiguration, CableConverter,
-		CableDefinition, CableEndpoint, CableEvidence, CableLink, CableMatingRule,
-		CablePath, CablePort, CableProfile, CableReceipt, CableRun, CableStockMovement,
-		CableTip, CableValue, CaptureDraft, CaptureSource, CatalogComponentObservation,
-		CatalogObservationLine, Entity, EntityField, EntityTemplate, EntityType,
-		EquipmentRole, Export, FederatedCredential, FederatedToken,
-		GarageCommandReceipt, GarageCompatibilityEvidence, GarageComponent,
-		GarageComponentPriorUsage, GarageConnectorDraft, GarageConnectorGrant,
-		GarageCorrection, GarageCoverageTerm, GarageDeadline, GarageDelivery,
-		GarageDocument, GarageDocumentEvidence, GarageEnergyEvent, GarageExpense,
-		GarageInspection, GarageInspectionChecklist, GarageInstallation,
-		GarageInstallationAction, GarageInstallationReading,
-		GarageInstallationRevision, GarageIssue, GarageIssueEvidence,
-		GarageIssueFollowup, GarageIssueTransition, GarageIssueVisit,
-		GarageObservation, GaragePlatePeriod, GarageProvenance, GarageProvider,
-		GarageReminderRun, GarageRenewalTerm, GarageRestorationProject,
+		APIKey, Attachment, AttachmentCategory, AttachmentCleanupJob,
+		AttachmentExportPin, AttachmentPreference, AttachmentTarget,
+		AttachmentUploadReceipt, AuthRoles, AuthTokens, CableAssertion, CableChannel,
+		CableConfiguration, CableConverter, CableDefinition, CableEndpoint,
+		CableEvidence, CableLink, CableMatingRule, CablePath, CablePort, CableProfile,
+		CableReceipt, CableRun, CableStockMovement, CableTip, CableValue, CaptureDraft,
+		CaptureSource, CatalogComponentObservation, CatalogObservationLine, Entity,
+		EntityField, EntityTemplate, EntityType, EquipmentRole, Export,
+		FederatedCredential, FederatedToken, GarageCommandReceipt,
+		GarageCompatibilityEvidence, GarageComponent, GarageComponentPriorUsage,
+		GarageConnectorDraft, GarageConnectorGrant, GarageCorrection,
+		GarageCoverageTerm, GarageDeadline, GarageDelivery, GarageDocument,
+		GarageDocumentEvidence, GarageEnergyEvent, GarageExpense, GarageInspection,
+		GarageInspectionChecklist, GarageInstallation, GarageInstallationAction,
+		GarageInstallationReading, GarageInstallationRevision, GarageIssue,
+		GarageIssueEvidence, GarageIssueFollowup, GarageIssueTransition,
+		GarageIssueVisit, GarageObservation, GaragePlatePeriod, GarageProvenance,
+		GarageProvider, GarageReminderRun, GarageRenewalTerm, GarageRestorationProject,
 		GarageRestorationTask, GarageServiceComponent, GarageStockMovement,
 		GarageValuationPoint, GarageWheelItem, GarageWheelMeasurement,
 		GarageWorkDocument, Group, GroupInvitationToken, HistoricalEvent,
@@ -21462,23 +22125,24 @@ type (
 		UsageReading, User, UserGroup, ValueSnapshot, VehicleProfile []ent.Hook
 	}
 	inters struct {
-		APIKey, Attachment, AttachmentCleanupJob, AttachmentExportPin, AuthRoles,
-		AuthTokens, CableAssertion, CableChannel, CableConfiguration, CableConverter,
-		CableDefinition, CableEndpoint, CableEvidence, CableLink, CableMatingRule,
-		CablePath, CablePort, CableProfile, CableReceipt, CableRun, CableStockMovement,
-		CableTip, CableValue, CaptureDraft, CaptureSource, CatalogComponentObservation,
-		CatalogObservationLine, Entity, EntityField, EntityTemplate, EntityType,
-		EquipmentRole, Export, FederatedCredential, FederatedToken,
-		GarageCommandReceipt, GarageCompatibilityEvidence, GarageComponent,
-		GarageComponentPriorUsage, GarageConnectorDraft, GarageConnectorGrant,
-		GarageCorrection, GarageCoverageTerm, GarageDeadline, GarageDelivery,
-		GarageDocument, GarageDocumentEvidence, GarageEnergyEvent, GarageExpense,
-		GarageInspection, GarageInspectionChecklist, GarageInstallation,
-		GarageInstallationAction, GarageInstallationReading,
-		GarageInstallationRevision, GarageIssue, GarageIssueEvidence,
-		GarageIssueFollowup, GarageIssueTransition, GarageIssueVisit,
-		GarageObservation, GaragePlatePeriod, GarageProvenance, GarageProvider,
-		GarageReminderRun, GarageRenewalTerm, GarageRestorationProject,
+		APIKey, Attachment, AttachmentCategory, AttachmentCleanupJob,
+		AttachmentExportPin, AttachmentPreference, AttachmentTarget,
+		AttachmentUploadReceipt, AuthRoles, AuthTokens, CableAssertion, CableChannel,
+		CableConfiguration, CableConverter, CableDefinition, CableEndpoint,
+		CableEvidence, CableLink, CableMatingRule, CablePath, CablePort, CableProfile,
+		CableReceipt, CableRun, CableStockMovement, CableTip, CableValue, CaptureDraft,
+		CaptureSource, CatalogComponentObservation, CatalogObservationLine, Entity,
+		EntityField, EntityTemplate, EntityType, EquipmentRole, Export,
+		FederatedCredential, FederatedToken, GarageCommandReceipt,
+		GarageCompatibilityEvidence, GarageComponent, GarageComponentPriorUsage,
+		GarageConnectorDraft, GarageConnectorGrant, GarageCorrection,
+		GarageCoverageTerm, GarageDeadline, GarageDelivery, GarageDocument,
+		GarageDocumentEvidence, GarageEnergyEvent, GarageExpense, GarageInspection,
+		GarageInspectionChecklist, GarageInstallation, GarageInstallationAction,
+		GarageInstallationReading, GarageInstallationRevision, GarageIssue,
+		GarageIssueEvidence, GarageIssueFollowup, GarageIssueTransition,
+		GarageIssueVisit, GarageObservation, GaragePlatePeriod, GarageProvenance,
+		GarageProvider, GarageReminderRun, GarageRenewalTerm, GarageRestorationProject,
 		GarageRestorationTask, GarageServiceComponent, GarageStockMovement,
 		GarageValuationPoint, GarageWheelItem, GarageWheelMeasurement,
 		GarageWorkDocument, Group, GroupInvitationToken, HistoricalEvent,

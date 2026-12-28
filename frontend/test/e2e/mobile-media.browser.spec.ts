@@ -205,8 +205,7 @@ test.describe("mobile media", () => {
     await login(page, fixture);
     await page.goto(`/item/${fixture.itemId}/edit`);
 
-    await page.getByRole("combobox", { name: "Attachment category" }).click();
-    await page.getByRole("option", { name: "Receipt" }).click();
+    await page.getByRole("combobox", { name: "Attachment category" }).selectOption("receipt");
     await page.getByTestId("attach-file-input").setInputFiles([
       { name: "first.txt", mimeType: "text/plain", buffer: Buffer.from("one") },
       { name: "second.png", mimeType: "image/png", buffer: PNG },
@@ -215,6 +214,141 @@ test.describe("mobile media", () => {
     await expect(page.getByRole("listitem").filter({ hasText: "first.txt" })).toContainText("Receipt");
     await expect(page.getByRole("listitem").filter({ hasText: "second.png" })).toContainText("Receipt");
     expect((await attachmentsOf(request, fixture)).map(a => a.type)).toEqual(["receipt", "receipt"]);
+  });
+
+  test("keeps a duplicate and replaces its original from the edit page", async ({ page, request }) => {
+    const fixture = await seed(request);
+    await login(page, fixture);
+    await page.goto(`/item/${fixture.itemId}/edit`);
+    await page.getByRole("combobox", { name: "Attachment category" }).selectOption("receipt");
+
+    const original = { name: "original-receipt.txt", mimeType: "text/plain", buffer: Buffer.from("Receipt original") };
+    await page.getByTestId("attach-file-input").setInputFiles(original);
+    const row = page.getByRole("listitem").filter({ hasText: original.name });
+    await expect(row).toHaveCount(1);
+    await page.getByTestId("attach-file-input").setInputFiles(original);
+    await expect(page.getByRole("link", { name: "Open existing attachment" })).toHaveAttribute("href", /#attachment-/);
+    await page.getByRole("button", { name: "Keep existing" }).click();
+    await expect(row).toHaveCount(1);
+
+    await row.getByRole("button", { name: "Edit", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Attachment Edit" });
+    await dialog.getByRole("button", { name: "Replace file" }).click();
+    await dialog.getByLabel("New file").setInputFiles({
+      name: "updated-receipt.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("Receipt replacement"),
+    });
+    await dialog.getByRole("button", { name: "Replace file" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(row).toHaveCount(0);
+    await expect(page.getByRole("listitem").filter({ hasText: "updated-receipt.txt" })).toContainText("Receipt");
+  });
+
+  test("keeps both conflicting uploads without randomUUID and restores attachment search", async ({
+    page,
+    request,
+  }) => {
+    const fixture = await seed(request);
+    await login(page, fixture);
+    await page.goto(`/item/${fixture.itemId}/edit`);
+    const input = page.getByTestId("attach-file-input");
+    await input.setInputFiles({
+      name: "first-unique-document.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("same content"),
+    });
+    await expect(page.getByRole("listitem").filter({ hasText: "first-unique-document.txt" })).toHaveCount(1);
+    await input.setInputFiles({
+      name: "second-unique-document.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("same content"),
+    });
+    await page.evaluate(() => Object.defineProperty(crypto, "randomUUID", { value: undefined, configurable: true }));
+    await page.getByRole("button", { name: "Keep both" }).click();
+    await expect(page.getByRole("listitem").filter({ hasText: "second-unique-document.txt" })).toHaveCount(1);
+    expect((await attachmentsOf(request, fixture)).map(a => a.title)).toEqual(
+      expect.arrayContaining(["first-unique-document.txt", "second-unique-document.txt"])
+    );
+
+    await page.goto("/search?attachmentQuery=second-unique-document.txt");
+    await expect(page.getByRole("button", { name: /Attachment text: second-unique-document.txt/ })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("button", { name: /Attachment text: second-unique-document.txt/ })).toBeVisible();
+  });
+
+  test("keeps filters available on a photo-only location with no matches", async ({ page, request }) => {
+    const fixture = await seed(request);
+    const response = await request.post(`/api/v1/entities/${fixture.locationId}/attachments`, {
+      headers: { Authorization: fixture.token },
+      multipart: { file: { name: "location-photo.png", mimeType: "image/png", buffer: PNG }, type: "photo" },
+    });
+    expect(response.ok()).toBe(true);
+    await login(page, fixture);
+    await page.goto(`/location/${fixture.locationId}?tab=attachments`);
+    await expect(page.getByRole("button", { name: "location-photo.png" })).toBeVisible();
+    await page.locator("summary").filter({ hasText: "Search attachments" }).click();
+    const filters = page.locator("details").filter({ has: page.locator("summary").getByText("Search attachments") });
+    await filters.getByRole("combobox", { name: "Attachment category" }).selectOption("driver");
+    await filters.getByRole("button", { name: "Search attachments" }).click();
+    await expect(page.getByText("No attachments match these filters.")).toBeVisible();
+    await filters.getByRole("button", { name: "Show all" }).click();
+    await expect(page.getByRole("button", { name: "location-photo.png" })).toBeVisible();
+  });
+
+  test("resets built-in and custom upload categories between entities", async ({ page, request }) => {
+    const first = await seed(request);
+    const second = await seed(request);
+    const third = await seed(request);
+    const category = (await api(request, first.token, "post", "/attachment-categories", {
+      name: `Media transition ${first.itemId}`,
+      group: "media",
+    })) as { id: string };
+    await login(page, first);
+    await page.goto(`/item/${first.itemId}/edit`);
+    const picker = page.getByRole("combobox", { name: "Attachment category" });
+    const navigate = async (path: string) => {
+      // Push through the running router so the upload controls can be reused.
+      await page.evaluate(async to => {
+        const root = document.querySelector("#__nuxt") as Element & {
+          __vue_app__?: { config: { globalProperties: { $router: { push(path: string): Promise<unknown> } } } };
+        };
+        await root.__vue_app__!.config.globalProperties.$router.push(to);
+      }, path);
+    };
+
+    await picker.selectOption("driver");
+    await navigate(`/item/${second.itemId}/edit`);
+    await expect(picker).toHaveValue("attachment");
+    const input = page.getByTestId("attach-file-input");
+    await input.setInputFiles({ name: "ordinary.txt", mimeType: "text/plain", buffer: Buffer.from("ordinary") });
+    await expect(page.getByRole("listitem").filter({ hasText: "ordinary.txt" })).toBeVisible();
+    await input.setInputFiles(video("inferred.webm"));
+    await expect(page.getByRole("listitem").filter({ hasText: "inferred.webm" })).toBeVisible();
+    expect(await attachmentsOf(request, second)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ title: "ordinary.txt", type: "attachment" }),
+        expect.objectContaining({ title: "inferred.webm", type: "video" }),
+      ])
+    );
+
+    await picker.selectOption(category.id);
+    await navigate(`/item/${third.itemId}/edit`);
+    await expect(picker).toHaveValue("attachment");
+    await page.getByRole("button", { name: "Record Video" }).click();
+    const dialog = page.getByRole("dialog", { name: "Record or upload video" });
+    await page.getByTestId("record-video-input").setInputFiles(video("recorded.webm"));
+    await dialog.getByRole("button", { name: "Upload", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    expect(await attachmentsOf(request, third)).toEqual([
+      expect.objectContaining({ title: "recorded.webm", type: "video", customCategoryId: null }),
+    ]);
+
+    await navigate(`/item/${first.itemId}?tab=attachments`);
+    await expect(picker).toHaveValue("photo");
+    await picker.selectOption("driver");
+    await navigate(`/item/${second.itemId}?tab=attachments`);
+    await expect(picker).toHaveValue("photo");
   });
 
   test("deletes a video from the location page's viewer", async ({ page, request }) => {

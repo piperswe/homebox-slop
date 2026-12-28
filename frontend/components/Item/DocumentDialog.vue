@@ -21,6 +21,8 @@
     attachmentId: "",
     itemId: "",
     title: "",
+    filename: undefined as string | undefined,
+    originalFilename: undefined as string | null | undefined,
     src: "",
     kind: "pdf",
   });
@@ -50,6 +52,8 @@
       selected.attachmentId = params.attachmentId;
       selected.itemId = params.itemId;
       selected.title = params.title;
+      selected.filename = params.filename;
+      selected.originalFilename = params.originalFilename;
       selected.kind = params.kind;
       detected.value = undefined;
       selected.mimeType = params.mimeType;
@@ -96,7 +100,7 @@
         <a
           :class="buttonVariants({ size: 'icon' })"
           :href="selected.src"
-          :download="selected.title"
+          :download="selected.filename || selected.title"
           :aria-label="$t('global.download')"
         >
           <MdiDownload aria-hidden="true" />
@@ -110,6 +114,8 @@
         :key="selected.src"
         :source="selected.src"
         :title="selected.title"
+        :filename="selected.filename"
+        :original-filename="selected.originalFilename"
         :kind="selected.kind"
         :mime-type="selected.mimeType"
         :thumbnail-src="selected.thumbnailSrc"

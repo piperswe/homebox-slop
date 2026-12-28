@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcategory"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 )
 
@@ -25,6 +26,32 @@ type Attachment struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// Type holds the value of the "type" field.
 	Type attachment.Type `json:"type,omitempty"`
+	// CustomCategoryID holds the value of the "custom_category_id" field.
+	CustomCategoryID *uuid.UUID `json:"custom_category_id,omitempty"`
+	// Filename holds the value of the "filename" field.
+	Filename *string `json:"filename,omitempty"`
+	// LegacyFilename holds the value of the "legacy_filename" field.
+	LegacyFilename *string `json:"legacy_filename,omitempty"`
+	// TitleIsDefault holds the value of the "title_is_default" field.
+	TitleIsDefault bool `json:"title_is_default,omitempty"`
+	// Sha256 holds the value of the "sha256" field.
+	Sha256 *string `json:"sha256,omitempty"`
+	// Size holds the value of the "size" field.
+	Size *int64 `json:"size,omitempty"`
+	// Revision holds the value of the "revision" field.
+	Revision int `json:"revision,omitempty"`
+	// Description holds the value of the "description" field.
+	Description string `json:"description,omitempty"`
+	// DocumentDate holds the value of the "document_date" field.
+	DocumentDate string `json:"document_date,omitempty"`
+	// DateKind holds the value of the "date_kind" field.
+	DateKind string `json:"date_kind,omitempty"`
+	// Version holds the value of the "version" field.
+	Version string `json:"version,omitempty"`
+	// MetadataVersion holds the value of the "metadata_version" field.
+	MetadataVersion int `json:"metadata_version,omitempty"`
+	// Metadata holds the value of the "metadata" field.
+	Metadata string `json:"metadata,omitempty"`
 	// Primary holds the value of the "primary" field.
 	Primary bool `json:"primary,omitempty"`
 	// Title holds the value of the "title" field.
@@ -45,11 +72,13 @@ type Attachment struct {
 type AttachmentEdges struct {
 	// Entity holds the value of the entity edge.
 	Entity *Entity `json:"entity,omitempty"`
+	// CustomCategory holds the value of the custom_category edge.
+	CustomCategory *AttachmentCategory `json:"custom_category,omitempty"`
 	// Thumbnail holds the value of the thumbnail edge.
 	Thumbnail *Attachment `json:"thumbnail,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [3]bool
 }
 
 // EntityOrErr returns the Entity value or an error if the edge
@@ -63,12 +92,23 @@ func (e AttachmentEdges) EntityOrErr() (*Entity, error) {
 	return nil, &NotLoadedError{edge: "entity"}
 }
 
+// CustomCategoryOrErr returns the CustomCategory value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e AttachmentEdges) CustomCategoryOrErr() (*AttachmentCategory, error) {
+	if e.CustomCategory != nil {
+		return e.CustomCategory, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: attachmentcategory.Label}
+	}
+	return nil, &NotLoadedError{edge: "custom_category"}
+}
+
 // ThumbnailOrErr returns the Thumbnail value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e AttachmentEdges) ThumbnailOrErr() (*Attachment, error) {
 	if e.Thumbnail != nil {
 		return e.Thumbnail, nil
-	} else if e.loadedTypes[1] {
+	} else if e.loadedTypes[2] {
 		return nil, &NotFoundError{label: attachment.Label}
 	}
 	return nil, &NotLoadedError{edge: "thumbnail"}
@@ -79,9 +119,13 @@ func (*Attachment) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case attachment.FieldPrimary:
+		case attachment.FieldCustomCategoryID:
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
+		case attachment.FieldTitleIsDefault, attachment.FieldPrimary:
 			values[i] = new(sql.NullBool)
-		case attachment.FieldType, attachment.FieldTitle, attachment.FieldPath, attachment.FieldMimeType:
+		case attachment.FieldSize, attachment.FieldRevision, attachment.FieldMetadataVersion:
+			values[i] = new(sql.NullInt64)
+		case attachment.FieldType, attachment.FieldFilename, attachment.FieldLegacyFilename, attachment.FieldSha256, attachment.FieldDescription, attachment.FieldDocumentDate, attachment.FieldDateKind, attachment.FieldVersion, attachment.FieldMetadata, attachment.FieldTitle, attachment.FieldPath, attachment.FieldMimeType:
 			values[i] = new(sql.NullString)
 		case attachment.FieldCreatedAt, attachment.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -129,6 +173,89 @@ func (_m *Attachment) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field type", values[i])
 			} else if value.Valid {
 				_m.Type = attachment.Type(value.String)
+			}
+		case attachment.FieldCustomCategoryID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field custom_category_id", values[i])
+			} else if value.Valid {
+				_m.CustomCategoryID = new(uuid.UUID)
+				*_m.CustomCategoryID = *value.S.(*uuid.UUID)
+			}
+		case attachment.FieldFilename:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field filename", values[i])
+			} else if value.Valid {
+				_m.Filename = new(string)
+				*_m.Filename = value.String
+			}
+		case attachment.FieldLegacyFilename:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field legacy_filename", values[i])
+			} else if value.Valid {
+				_m.LegacyFilename = new(string)
+				*_m.LegacyFilename = value.String
+			}
+		case attachment.FieldTitleIsDefault:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field title_is_default", values[i])
+			} else if value.Valid {
+				_m.TitleIsDefault = value.Bool
+			}
+		case attachment.FieldSha256:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field sha256", values[i])
+			} else if value.Valid {
+				_m.Sha256 = new(string)
+				*_m.Sha256 = value.String
+			}
+		case attachment.FieldSize:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field size", values[i])
+			} else if value.Valid {
+				_m.Size = new(int64)
+				*_m.Size = value.Int64
+			}
+		case attachment.FieldRevision:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field revision", values[i])
+			} else if value.Valid {
+				_m.Revision = int(value.Int64)
+			}
+		case attachment.FieldDescription:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field description", values[i])
+			} else if value.Valid {
+				_m.Description = value.String
+			}
+		case attachment.FieldDocumentDate:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field document_date", values[i])
+			} else if value.Valid {
+				_m.DocumentDate = value.String
+			}
+		case attachment.FieldDateKind:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field date_kind", values[i])
+			} else if value.Valid {
+				_m.DateKind = value.String
+			}
+		case attachment.FieldVersion:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field version", values[i])
+			} else if value.Valid {
+				_m.Version = value.String
+			}
+		case attachment.FieldMetadataVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field metadata_version", values[i])
+			} else if value.Valid {
+				_m.MetadataVersion = int(value.Int64)
+			}
+		case attachment.FieldMetadata:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field metadata", values[i])
+			} else if value.Valid {
+				_m.Metadata = value.String
 			}
 		case attachment.FieldPrimary:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -186,6 +313,11 @@ func (_m *Attachment) QueryEntity() *EntityQuery {
 	return NewAttachmentClient(_m.config).QueryEntity(_m)
 }
 
+// QueryCustomCategory queries the "custom_category" edge of the Attachment entity.
+func (_m *Attachment) QueryCustomCategory() *AttachmentCategoryQuery {
+	return NewAttachmentClient(_m.config).QueryCustomCategory(_m)
+}
+
 // QueryThumbnail queries the "thumbnail" edge of the Attachment entity.
 func (_m *Attachment) QueryThumbnail() *AttachmentQuery {
 	return NewAttachmentClient(_m.config).QueryThumbnail(_m)
@@ -222,6 +354,55 @@ func (_m *Attachment) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("type=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Type))
+	builder.WriteString(", ")
+	if v := _m.CustomCategoryID; v != nil {
+		builder.WriteString("custom_category_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.Filename; v != nil {
+		builder.WriteString("filename=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.LegacyFilename; v != nil {
+		builder.WriteString("legacy_filename=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	builder.WriteString("title_is_default=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TitleIsDefault))
+	builder.WriteString(", ")
+	if v := _m.Sha256; v != nil {
+		builder.WriteString("sha256=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.Size; v != nil {
+		builder.WriteString("size=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("revision=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Revision))
+	builder.WriteString(", ")
+	builder.WriteString("description=")
+	builder.WriteString(_m.Description)
+	builder.WriteString(", ")
+	builder.WriteString("document_date=")
+	builder.WriteString(_m.DocumentDate)
+	builder.WriteString(", ")
+	builder.WriteString("date_kind=")
+	builder.WriteString(_m.DateKind)
+	builder.WriteString(", ")
+	builder.WriteString("version=")
+	builder.WriteString(_m.Version)
+	builder.WriteString(", ")
+	builder.WriteString("metadata_version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.MetadataVersion))
+	builder.WriteString(", ")
+	builder.WriteString("metadata=")
+	builder.WriteString(_m.Metadata)
 	builder.WriteString(", ")
 	builder.WriteString("primary=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Primary))

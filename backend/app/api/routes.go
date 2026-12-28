@@ -483,6 +483,22 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/entities/{id}/duplicate", chain.ToHandlerFunc(v1Ctrl.HandleEntityDuplicate(), userMW...))
 
 		// Entity attachment endpoints
+		r.Get("/attachment-categories", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentCatalog(), userMW...))
+		r.Get("/attachment-categories/{category}", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentCategoryGet(), userMW...))
+		r.Post("/attachment-categories", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentCategoryCreate(), accountOwnerMW...))
+		r.Patch("/attachment-categories/{id}", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentCategory(nil, true), accountOwnerMW...))
+		archiveCategory, restoreCategory := true, false
+		r.Post("/attachment-categories/{id}/archive", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentCategory(&archiveCategory, true), accountOwnerMW...))
+		r.Post("/attachment-categories/{id}/restore", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentCategory(&restoreCategory, true), accountOwnerMW...))
+		r.Post("/attachment-categories/suggestions", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentSuggestions(), userMW...))
+		r.Get("/attachment-preferences", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentPreferencesGet(), accountMW...))
+		r.Put("/attachment-preferences", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentPreferences(), accountMW...))
+		r.Delete("/attachment-preferences", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentPreferencesReset(), accountMW...))
+		r.Get("/attachments/search", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentsSearch(false), userMW...))
+		r.Get("/entities/{id}/attachments", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentsSearch(true), userMW...))
+		r.Post("/entities/{id}/attachments/{attachment_id}/replacement", chain.ToHandlerFunc(v1Ctrl.HandleEntityAttachmentReplace(), userMW...))
+		r.Get("/entities/{id}/attachments/{attachment_id}/metadata", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentDetailsGet(), userMW...))
+		r.Patch("/entities/{id}/attachments/{attachment_id}/metadata", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentDetails(), userMW...))
 		r.Post("/entities/{id}/attachments", chain.ToHandlerFunc(v1Ctrl.HandleEntityAttachmentCreate(), userMW...))
 		r.Post("/entities/{id}/attachments/external", chain.ToHandlerFunc(v1Ctrl.HandleEntityAttachmentExternalCreate(), userMW...))
 		r.Put("/entities/{id}/attachments/{attachment_id}", chain.ToHandlerFunc(v1Ctrl.HandleEntityAttachmentUpdate(), userMW...))

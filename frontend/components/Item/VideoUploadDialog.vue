@@ -29,7 +29,7 @@
   const previewVideo = ref<HTMLVideoElement>();
   const duration = ref<number | null>(null);
   const metadataPending = ref(false);
-  const options = shallowReactive<{ category: AttachmentTypes; form?: symbol }>({
+  const options = shallowReactive<{ category: AttachmentTypes; form?: symbol; customCategoryId?: string }>({
     category: AttachmentTypes.Video,
   });
 
@@ -99,8 +99,11 @@
       return;
     }
     const sent = file.value;
-    const result = await uploader.upload([sent], options.category, { form: options.form });
-    if (result && result !== "busy" && result.uploaded > 0 && file.value === sent) {
+    const result = await uploader.upload([sent], options.category, {
+      form: options.form,
+      customCategoryId: options.customCategoryId,
+    });
+    if (result && result !== "busy" && result.uploaded + (result.reused ?? 0) > 0 && file.value === sent) {
       discard();
       closeDialog(DialogID.ItemVideoUpload);
     }
@@ -148,6 +151,7 @@
     const cleanup = registerOpenDialogCallback(DialogID.ItemVideoUpload, params => {
       options.category = params.category;
       options.form = params.form;
+      options.customCategoryId = params.customCategoryId;
     });
 
     onUnmounted(() => {

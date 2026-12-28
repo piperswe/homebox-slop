@@ -1,6 +1,21 @@
 import type { LocationQueryRaw } from "vue-router";
 
+export const attachmentSearchDefaults = {
+  attachmentQuery: "",
+  attachmentCategory: "",
+  attachmentDescription: "",
+  attachmentDateFrom: "",
+  attachmentDateTo: "",
+  attachmentVersion: "",
+  attachmentVendor: "",
+  attachmentPlatform: "",
+  attachmentOS: "",
+  attachmentOSVersion: "",
+  attachmentArchitecture: "",
+};
+
 export const searchRouteDefaults = {
+  ...attachmentSearchDefaults,
   q: "",
   page: 1,
   archived: false,
@@ -52,6 +67,17 @@ export function readSearchRoute(query: Record<string, unknown>): SearchRouteStat
   const fields = strings(query.fields);
   const withPhoto = flag(query.onlyWithPhoto);
   return {
+    attachmentQuery: text(query.attachmentQuery),
+    attachmentCategory: text(query.attachmentCategory),
+    attachmentDescription: text(query.attachmentDescription),
+    attachmentDateFrom: text(query.attachmentDateFrom),
+    attachmentDateTo: text(query.attachmentDateTo),
+    attachmentVersion: text(query.attachmentVersion),
+    attachmentVendor: text(query.attachmentVendor),
+    attachmentPlatform: text(query.attachmentPlatform),
+    attachmentOS: text(query.attachmentOS),
+    attachmentOSVersion: text(query.attachmentOSVersion),
+    attachmentArchitecture: text(query.attachmentArchitecture),
     q: text(query.q),
     page: Number.isSafeInteger(page) && page > 0 ? page : 1,
     archived: flag(query.archived),

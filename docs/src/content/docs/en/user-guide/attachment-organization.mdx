@@ -1,0 +1,36 @@
+---
+title: Attachment categories and metadata
+description: Organize files and links, record driver compatibility, and find attachments across a collection.
+---
+
+Choose a category in the Attachments tab or editor. The picker groups built-in and custom categories, and **Review files** lets you confirm a category for each file in a batch. Suggestions use the filename and declared media type. A suggestion never changes an existing attachment. HomeBox does not send files to a suggestion service or open link targets.
+
+A **Driver** is a vendor package for a device. Use **Datasheet** for a dedicated specification sheet and **Technical reference** for broader material. An invoice requests payment, while a receipt records payment. Inspection reports record findings, while service history records work performed. Existing categories and their contents retain their classifications.
+
+Collection owners manage custom categories under **Collection → Attachment categories**. Archiving a category retains its existing assignments. Each member can favorite, reorder or hide categories and reset their picker settings. Hiding a category affects the picker. Existing files remain accessible in attachment lists and search.
+
+## Names, dates, and driver targets
+
+An attachment has a display title and an original filename. For example, show **Network driver for Windows 11** in a list and download **Install_Win11_10075.zip**. Renaming the title keeps the filename and content. Clearing a file title restores its download name as the title. For older records, HomeBox may know only the legacy name. Links have a title and URL, and have no filename.
+
+Open **Edit attachment** to record a description, calendar date, date kind, version, and additional details. Versions are text such as `01.02b` and are kept as entered. A date is a calendar day in `YYYY-MM-DD`, independent of timezone. Reclassifying a file preserves its metadata. A photo reclassified to another category may leave the gallery.
+
+One driver package can have several compatibility targets. For example, use one row for Windows 11 x86_64 and a second for Windows 11 ARM64. A search for Linux ARM64 will not match those rows. Put platform, operating system, version or range, architecture, and applicable hardware in the same row. Unknown values do not satisfy a specific filter. **Universal** explicitly matches concrete values for that dimension. OS version ranges are searchable by exact normalized text.
+
+Use **Browse attachments** to search across the collection. You can combine category, description, dates, version, vendor, platform, OS, and architecture. Target filters must match one compatibility row on an attachment. Published vendor checksums are editable reference data. The inspector's computed digest is derived from the actual bytes.
+
+## Identical uploads and replacement
+
+Web uploads check for identical bytes on the same item or location. When a match differs in explicitly supplied details, you can keep the existing attachment or confirm **Keep both**. Keeping both creates two independent attachment records while allowing them to share storage. The configured upload limit applies before comparison. The default limit is 10 MB.
+
+Use **Replace file** in the attachment editor, or the REST or MCP replacement operation, to change the file itself. A replacement creates a new attachment ID. When file-specific metadata is populated, choose to keep it, clear it, or supply a replacement value before uploading. A new filename is a replacement value. Custom titles carry forward. Titles that followed the old filename follow the new one.
+
+## REST and MCP
+
+Use `GET /api/v1/attachment-categories` for the catalog and field profiles. Use `GET /api/v1/attachments/search` for collection matches, or `GET /api/v1/entities/{id}/attachments` to scope the same filters to one entity. Read and patch metadata at `/api/v1/entities/{id}/attachments/{attachment_id}/metadata`. Send `expectedRevision` when editing and reload the record after a conflict. Omitted fields remain unchanged. Null clears an optional field. Use the original attachment URL for authorized file downloads.
+
+Multipart uploads accept `filename`, `title`, and JSON `details` in addition to the existing fields. Filename precedence is `filename`, legacy `name`, then the multipart file basename. REST callers opt into deduplication with `deduplicate=true`. MCP keeps deduplication enabled by default. Upload results include `attachmentId`, `sha256`, and `deduplicated`. A REST match with conflicting explicit values returns HTTP 409 with the matching ID and differences. MCP returns the match and differences in its response. To keep both, set `deduplicate=false` and use the same idempotency key for retries within 24 hours. A successful replay returns the original result ID.
+
+MCP exposes `attachment_categories_list`, `attachment_categories_get`, and `attachment_categories_suggest`, owner-only category writes, and current-account preference tools. Tool responses use structured metadata, and suggestions are returned as a list per submitted file in the `suggestions` field. Use `attachments_search`, `attachments_list`, and `attachments_get` to read attachments. For large files, `attachments_get` can return metadata alone using `mode=metadata_only`. Use `attachments_update` for reclassification without a byte upload. `attachments_replace` requires destructive inventory scope.
+
+Collection archives carry custom categories, file names, metadata, and compatibility targets. Picker preferences stay with the collection membership. Legacy archives restore their display names and leave the verified original filename unknown. Fileless import and export formats cannot carry the original attachment bytes.

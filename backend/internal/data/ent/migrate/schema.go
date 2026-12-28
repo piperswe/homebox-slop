@@ -47,11 +47,24 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "type", Type: field.TypeEnum, Enums: []string{"photo", "manual", "warranty", "attachment", "receipt", "thumbnail", "technical_reference", "service_manual", "safety_regulatory", "provenance", "configuration", "service_history", "video"}, Default: "attachment"},
+		{Name: "type", Type: field.TypeEnum, Enums: []string{"attachment", "photo", "video", "warranty", "receipt", "provenance", "order_confirmation", "invoice", "shipping_delivery", "appraisal_valuation", "insurance", "registration_licensing", "sale_disposal", "manual", "technical_reference", "service_manual", "safety_regulatory", "datasheet", "schematic", "mechanical_drawing", "model_3d", "pcb_design", "bill_of_materials", "parts_catalog", "installation_instructions", "compatibility_reference", "configuration", "firmware", "driver", "software", "source_code", "backup", "release_notes", "recovery_media", "service_history", "inspection_report", "calibration", "test_results", "diagnostic_data", "repair_documentation", "condition_evidence", "maintenance_schedule", "audio", "screenshot", "product_literature", "packaging", "identification", "correspondence", "research_notes", "map_route", "thumbnail"}, Default: "attachment"},
+		{Name: "filename", Type: field.TypeString, Nullable: true},
+		{Name: "legacy_filename", Type: field.TypeString, Nullable: true},
+		{Name: "title_is_default", Type: field.TypeBool, Default: false},
+		{Name: "sha256", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "size", Type: field.TypeInt64, Nullable: true},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "description", Type: field.TypeString, Size: 4000, Default: ""},
+		{Name: "document_date", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "date_kind", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "version", Type: field.TypeString, Size: 128, Default: ""},
+		{Name: "metadata_version", Type: field.TypeInt, Default: 1},
+		{Name: "metadata", Type: field.TypeString, Size: 2147483647, Default: "{}"},
 		{Name: "primary", Type: field.TypeBool, Default: false},
 		{Name: "title", Type: field.TypeString, Default: ""},
 		{Name: "path", Type: field.TypeString, Default: ""},
 		{Name: "mime_type", Type: field.TypeString, Default: "application/octet-stream"},
+		{Name: "custom_category_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "attachment_thumbnail", Type: field.TypeUUID, Unique: true, Nullable: true},
 		{Name: "entity_attachments", Type: field.TypeUUID, Nullable: true},
 	}
@@ -62,16 +75,72 @@ var (
 		PrimaryKey: []*schema.Column{AttachmentsColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
+				Symbol:     "attachments_attachment_categories_custom_category",
+				Columns:    []*schema.Column{AttachmentsColumns[20]},
+				RefColumns: []*schema.Column{AttachmentCategoriesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
 				Symbol:     "attachments_attachments_thumbnail",
-				Columns:    []*schema.Column{AttachmentsColumns[8]},
+				Columns:    []*schema.Column{AttachmentsColumns[21]},
 				RefColumns: []*schema.Column{AttachmentsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "attachments_entities_attachments",
-				Columns:    []*schema.Column{AttachmentsColumns[9]},
+				Columns:    []*schema.Column{AttachmentsColumns[22]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "attachment_entity_digest",
+				Unique:  false,
+				Columns: []*schema.Column{AttachmentsColumns[7], AttachmentsColumns[22]},
+			},
+			{
+				Name:    "attachment_category_lookup",
+				Unique:  false,
+				Columns: []*schema.Column{AttachmentsColumns[20]},
+			},
+			{
+				Name:    "attachment_entity_type",
+				Unique:  false,
+				Columns: []*schema.Column{AttachmentsColumns[3], AttachmentsColumns[22]},
+			},
+		},
+	}
+	// AttachmentCategoriesColumns holds the columns for the "attachment_categories" table.
+	AttachmentCategoriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Size: 100},
+		{Name: "name_key", Type: field.TypeString, Size: 400},
+		{Name: "catalog_group", Type: field.TypeString, Size: 32},
+		{Name: "archived", Type: field.TypeBool, Default: false},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "group_id", Type: field.TypeUUID},
+	}
+	// AttachmentCategoriesTable holds the schema information for the "attachment_categories" table.
+	AttachmentCategoriesTable = &schema.Table{
+		Name:       "attachment_categories",
+		Columns:    AttachmentCategoriesColumns,
+		PrimaryKey: []*schema.Column{AttachmentCategoriesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "attachment_categories_groups_group",
+				Columns:    []*schema.Column{AttachmentCategoriesColumns[8]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "attachment_category_group_name",
+				Unique:  true,
+				Columns: []*schema.Column{AttachmentCategoriesColumns[8], AttachmentCategoriesColumns[4]},
 			},
 		},
 	}
@@ -120,6 +189,126 @@ var (
 				Name:    "attachmentexportpin_expires_at",
 				Unique:  false,
 				Columns: []*schema.Column{AttachmentExportPinsColumns[4]},
+			},
+		},
+	}
+	// AttachmentPreferencesColumns holds the columns for the "attachment_preferences" table.
+	AttachmentPreferencesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "favorites", Type: field.TypeString, Size: 2147483647, Default: "[]"},
+		{Name: "hidden", Type: field.TypeString, Size: 2147483647, Default: "[]"},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// AttachmentPreferencesTable holds the schema information for the "attachment_preferences" table.
+	AttachmentPreferencesTable = &schema.Table{
+		Name:       "attachment_preferences",
+		Columns:    AttachmentPreferencesColumns,
+		PrimaryKey: []*schema.Column{AttachmentPreferencesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "attachment_preferences_groups_group",
+				Columns:    []*schema.Column{AttachmentPreferencesColumns[6]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "attachment_preferences_users_user",
+				Columns:    []*schema.Column{AttachmentPreferencesColumns[7]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "attachment_preference_member",
+				Unique:  true,
+				Columns: []*schema.Column{AttachmentPreferencesColumns[6], AttachmentPreferencesColumns[7]},
+			},
+		},
+	}
+	// AttachmentTargetsColumns holds the columns for the "attachment_targets" table.
+	AttachmentTargetsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "target_key", Type: field.TypeString, Size: 64},
+		{Name: "platform", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "os", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "architecture", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "os_version", Type: field.TypeString, Size: 128, Default: ""},
+		{Name: "detail", Type: field.TypeString, Size: 2147483647, Default: "{}"},
+		{Name: "attachment_id", Type: field.TypeUUID},
+	}
+	// AttachmentTargetsTable holds the schema information for the "attachment_targets" table.
+	AttachmentTargetsTable = &schema.Table{
+		Name:       "attachment_targets",
+		Columns:    AttachmentTargetsColumns,
+		PrimaryKey: []*schema.Column{AttachmentTargetsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "attachment_targets_attachments_attachment",
+				Columns:    []*schema.Column{AttachmentTargetsColumns[9]},
+				RefColumns: []*schema.Column{AttachmentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "attachment_target_distinct",
+				Unique:  true,
+				Columns: []*schema.Column{AttachmentTargetsColumns[9], AttachmentTargetsColumns[3]},
+			},
+			{
+				Name:    "attachment_target_filter",
+				Unique:  false,
+				Columns: []*schema.Column{AttachmentTargetsColumns[4], AttachmentTargetsColumns[5], AttachmentTargetsColumns[6], AttachmentTargetsColumns[7], AttachmentTargetsColumns[9]},
+			},
+		},
+	}
+	// AttachmentUploadReceiptsColumns holds the columns for the "attachment_upload_receipts" table.
+	AttachmentUploadReceiptsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "entity_id", Type: field.TypeUUID},
+		{Name: "principal", Type: field.TypeString, Size: 255},
+		{Name: "operation", Type: field.TypeString, Size: 32},
+		{Name: "request_key", Type: field.TypeString, Size: 255},
+		{Name: "payload_digest", Type: field.TypeString, Size: 64},
+		{Name: "result_id", Type: field.TypeUUID},
+		{Name: "deduplicated", Type: field.TypeBool},
+		{Name: "differences", Type: field.TypeJSON, Nullable: true},
+		{Name: "original_filename_unknown", Type: field.TypeBool, Default: false},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "group_id", Type: field.TypeUUID},
+	}
+	// AttachmentUploadReceiptsTable holds the schema information for the "attachment_upload_receipts" table.
+	AttachmentUploadReceiptsTable = &schema.Table{
+		Name:       "attachment_upload_receipts",
+		Columns:    AttachmentUploadReceiptsColumns,
+		PrimaryKey: []*schema.Column{AttachmentUploadReceiptsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "attachment_upload_receipts_groups_group",
+				Columns:    []*schema.Column{AttachmentUploadReceiptsColumns[13]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "attachment_upload_request",
+				Unique:  true,
+				Columns: []*schema.Column{AttachmentUploadReceiptsColumns[13], AttachmentUploadReceiptsColumns[3], AttachmentUploadReceiptsColumns[4], AttachmentUploadReceiptsColumns[5], AttachmentUploadReceiptsColumns[6]},
+			},
+			{
+				Name:    "attachment_upload_expiry",
+				Unique:  false,
+				Columns: []*schema.Column{AttachmentUploadReceiptsColumns[12]},
 			},
 		},
 	}
@@ -5811,8 +6000,12 @@ var (
 	Tables = []*schema.Table{
 		APIKeysTable,
 		AttachmentsTable,
+		AttachmentCategoriesTable,
 		AttachmentCleanupJobsTable,
 		AttachmentExportPinsTable,
+		AttachmentPreferencesTable,
+		AttachmentTargetsTable,
+		AttachmentUploadReceiptsTable,
 		AuthRolesTable,
 		AuthTokensTable,
 		CableAssertionsTable,
@@ -5931,8 +6124,14 @@ func init() {
 	APIKeysTable.Annotation.Checks = map[string]string{
 		"api_keys_cable_scope_check": "cable_scope IN ('none','read','write')",
 	}
-	AttachmentsTable.ForeignKeys[0].RefTable = AttachmentsTable
-	AttachmentsTable.ForeignKeys[1].RefTable = EntitiesTable
+	AttachmentsTable.ForeignKeys[0].RefTable = AttachmentCategoriesTable
+	AttachmentsTable.ForeignKeys[1].RefTable = AttachmentsTable
+	AttachmentsTable.ForeignKeys[2].RefTable = EntitiesTable
+	AttachmentCategoriesTable.ForeignKeys[0].RefTable = GroupsTable
+	AttachmentPreferencesTable.ForeignKeys[0].RefTable = GroupsTable
+	AttachmentPreferencesTable.ForeignKeys[1].RefTable = UsersTable
+	AttachmentTargetsTable.ForeignKeys[0].RefTable = AttachmentsTable
+	AttachmentUploadReceiptsTable.ForeignKeys[0].RefTable = GroupsTable
 	AuthRolesTable.ForeignKeys[0].RefTable = AuthTokensTable
 	AuthTokensTable.ForeignKeys[0].RefTable = UsersTable
 	CableAssertionsTable.ForeignKeys[0].RefTable = GroupsTable

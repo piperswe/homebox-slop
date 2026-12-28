@@ -2,11 +2,17 @@
 import type { UseConfirmDialogReturn, UseConfirmDialogRevealResult } from "@vueuse/core";
 import type { Ref } from "vue";
 
+type ConfirmationMessage =
+  string | { message: string; href?: string; confirmLabel?: string; cancelLabel?: string; linkLabel?: string };
+
 type Store = UseConfirmDialogReturn<any, boolean, boolean> & {
   text: Ref<string>;
   href: Ref<string>;
+  confirmLabel: Ref<string>;
+  cancelLabel: Ref<string>;
+  linkLabel: Ref<string>;
   setup: boolean;
-  open: (text: string | { message: string; href?: string }) => Promise<UseConfirmDialogRevealResult<boolean, boolean>>;
+  open: (text: ConfirmationMessage) => Promise<UseConfirmDialogRevealResult<boolean, boolean>>;
 };
 
 let pending: Promise<unknown> = Promise.resolve();
@@ -14,6 +20,9 @@ let pending: Promise<unknown> = Promise.resolve();
 const store: Partial<Store> = {
   text: ref("Are you sure you want to delete this item? "),
   href: ref(""),
+  confirmLabel: ref(""),
+  cancelLabel: ref(""),
+  linkLabel: ref(""),
   setup: false,
 };
 
@@ -42,9 +51,7 @@ export function useConfirm(): Store {
     store.onCancel = onCancel;
   }
 
-  async function openDialog(
-    msg: string | { message: string; href?: string }
-  ): Promise<UseConfirmDialogRevealResult<boolean, boolean>> {
+  async function openDialog(msg: ConfirmationMessage): Promise<UseConfirmDialogRevealResult<boolean, boolean>> {
     if (!store.reveal) {
       throw new Error("reveal is not defined");
     }
@@ -56,6 +63,9 @@ export function useConfirm(): Store {
     }
 
     store.href.value = "";
+    if (store.confirmLabel) store.confirmLabel.value = typeof msg === "string" ? "" : (msg.confirmLabel ?? "");
+    if (store.cancelLabel) store.cancelLabel.value = typeof msg === "string" ? "" : (msg.cancelLabel ?? "");
+    if (store.linkLabel) store.linkLabel.value = typeof msg === "string" ? "" : (msg.linkLabel ?? "");
     if (typeof msg === "string") {
       store.text.value = msg;
     } else {

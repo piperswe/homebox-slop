@@ -12,11 +12,27 @@ func (_m *Attachment) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *AttachmentCategory) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *AttachmentCleanupJob) GetID() uuid.UUID {
 	return _m.ID
 }
 
 func (_m *AttachmentExportPin) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *AttachmentPreference) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *AttachmentTarget) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *AttachmentUploadReceipt) GetID() uuid.UUID {
 	return _m.ID
 }
 

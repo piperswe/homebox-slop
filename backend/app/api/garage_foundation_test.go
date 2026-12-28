@@ -187,7 +187,7 @@ func TestGarageMCPGuardsMergeSplitAndReplace(t *testing.T) {
 
 	linked := garageLinkedAttachment(t, o, ordinary)
 	out, isError = o.callAs(o.token, "attachments_replace", map[string]any{
-		"id": linked.ID, "itemId": ordinary, "contentBase64": "bmV3IGZpbGU=",
+		"id": linked.ID, "itemId": ordinary, "contentBase64": "bmV3IGZpbGU=", "filename": "replacement.txt",
 	})
 	require.True(t, isError, out)
 	require.Contains(t, out, repo.ErrAttachmentReferenced.Error())

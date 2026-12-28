@@ -31,9 +31,18 @@ function fakeApi() {
       ),
       getLocation: vi.fn(async () => ok({ id: "loc" })),
       attachments: {
-        add: vi.fn<(...args: unknown[]) => Promise<ReturnType<typeof ok>>>(async (itemId, _file, title) =>
-          ok({ id: itemId, attachments: [{ id: `photo-${++attached}`, title, type: "photo" }] }, 201)
-        ),
+        add: vi.fn<(...args: unknown[]) => Promise<ReturnType<typeof ok>>>(async (itemId, _file, title) => {
+          const attachmentId = `photo-${++attached}`;
+          return ok(
+            {
+              id: itemId,
+              attachmentId,
+              deduplicated: false,
+              attachments: [{ id: attachmentId, title, type: "photo" }],
+            },
+            201
+          );
+        }),
       },
     },
   };
@@ -474,7 +483,15 @@ describe("useQuickAdd", () => {
       const uploaded = new Promise<void>(resolve => (finishUpload = resolve));
       api.items.attachments.add.mockImplementationOnce(async (itemId, _file, title) => {
         await uploaded;
-        return ok({ id: itemId, attachments: [{ id: "slow-photo", title, type: "photo" }] }, 201) as never;
+        return ok(
+          {
+            id: itemId,
+            attachmentId: "slow-photo",
+            deduplicated: false,
+            attachments: [{ id: "slow-photo", title, type: "photo" }],
+          },
+          201
+        ) as never;
       });
       const [first] = await tabs();
       const saving = first.save();

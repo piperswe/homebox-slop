@@ -69,7 +69,8 @@ describe("user should be able to create an item and add an attachment", () => {
     const resp = await api.items.attachments.delete(data.id, data.attachments[0]!.id);
     expect(resp.response.status).toBe(204);
 
-    api.items.delete(item.id);
+    const deleted = await api.items.delete(item.id);
+    expect(deleted.response.status).toBe(204);
     await cleanup();
   });
 

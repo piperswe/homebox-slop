@@ -89,3 +89,9 @@ describe("saved search and tree state", () => {
     });
   });
 });
+
+it("restores attachment filters from URLs and saved searches", () => {
+  const query = { attachmentQuery: "adapter.zip", attachmentArchitecture: "arm64" };
+  expect(readSearchRoute(query)).toMatchObject(query);
+  expect(parseSavedSearchQuery(JSON.stringify(query))).toEqual(query);
+});
