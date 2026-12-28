@@ -16,7 +16,7 @@ Homebox embeds a native [Model Context Protocol (MCP)](https://modelcontextproto
   - `max_bulk_action_items` (default `500`): maximum records per bulk tool call.
   - `body_limit_bytes` (default `146800640` / 140 MiB): accommodates 100 MB raw uploads encoded as base64 (~133.3 MB + framing).
   - `max_inline_attachment_bytes` (default `20971520` / 20 MiB): inline byte cap for `attachments_get`.
-  - `rate_limit_enabled` (default `false`), `rate_limit_rpm` (default `120`), `rate_limit_burst` (default `30`): optional per-user/IP token-bucket throttle returning structured `rate_limited` errors with `retryAfterSeconds`.
+  - `rate_limit_enabled` (default `false`), `rate_limit_rpm` (default `120`), `rate_limit_burst` (default `30`): optional per-user/IP token-bucket throttle returning structured `rate_limited` errors with `retryAfterSeconds`. Idle, fully refilled buckets expire during periodic request-time cleanup. The limiter tracks at most 16,384 identities; at capacity, new identities receive a rate-limit response until safe cleanup can free space. Existing identities retain their own quotas.
 
 ## Inventory skills
 

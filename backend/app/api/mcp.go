@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"net/http"
 	"strings"
@@ -275,28 +276,60 @@ type mcpTokenBucket struct {
 	last   time.Time
 }
 
+const (
+	maxMCPToolBuckets          = 16 * 1024
+	mcpToolBucketIdle          = time.Minute
+	mcpToolBucketSweepInterval = time.Minute
+)
+
 type mcpToolRateLimiter struct {
-	mu      sync.Mutex
-	buckets map[string]*mcpTokenBucket
-	perSec  float64
-	burst   float64
+	mu sync.Mutex
+	// Fixed-size digests avoid retaining variable-length proxy identity strings.
+	buckets   map[[sha256.Size]byte]*mcpTokenBucket
+	perSec    float64
+	burst     float64
+	nextSweep time.Time
 }
 
 func newMCPToolRateLimiter(rpm, burst int) *mcpToolRateLimiter {
 	return &mcpToolRateLimiter{
-		buckets: make(map[string]*mcpTokenBucket),
+		buckets: make(map[[sha256.Size]byte]*mcpTokenBucket),
 		perSec:  float64(rpm) / 60.0,
 		burst:   float64(burst),
 	}
 }
 
+// sweepIdleLocked lazily evicts only idle buckets that have fully refilled.
+// Dropping a partially refilled bucket would grant it extra quota. Sweep at
+// most once per interval, even when many new identities arrive at capacity.
+func (l *mcpToolRateLimiter) sweepIdleLocked(now time.Time) {
+	if now.Before(l.nextSweep) {
+		return
+	}
+	l.nextSweep = now.Add(mcpToolBucketSweepInterval)
+	for key, b := range l.buckets {
+		elapsed := now.Sub(b.last)
+		if elapsed >= mcpToolBucketIdle && b.tokens+elapsed.Seconds()*l.perSec >= l.burst {
+			delete(l.buckets, key)
+		}
+	}
+}
+
 func (l *mcpToolRateLimiter) allow(key string, now time.Time) (time.Duration, bool) {
+	identity := sha256.Sum256([]byte(key))
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
-	b, ok := l.buckets[key]
+	l.sweepIdleLocked(now)
+	b, ok := l.buckets[identity]
 	if !ok {
-		l.buckets[key] = &mcpTokenBucket{tokens: l.burst - 1, last: now}
+		if len(l.buckets) >= maxMCPToolBuckets {
+			// Fail closed for untracked identities rather than evict a live
+			// bucket and let identity churn reset its quota. Existing keys
+			// retain their normal budget. Retry after the next sweep.
+			return max(time.Second, min(mcpToolBucketSweepInterval, l.nextSweep.Sub(now))), false
+		}
+		l.buckets[identity] = &mcpTokenBucket{tokens: l.burst - 1, last: now}
 		return 0, true
 	}
 	elapsed := now.Sub(b.last).Seconds()
