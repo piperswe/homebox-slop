@@ -43,6 +43,7 @@ type TireSetsPage struct {
 	NextCursor  *uuid.UUID          `json:"nextCursor,omitempty" extensions:"x-nullable,x-omitempty"`
 }
 
+// TireSets lists available sets and mounted wheel positions at the given event or today.
 func (r *GarageRepository) TireSets(ctx context.Context, gid, item, cursor uuid.UUID, limit int, now time.Time, emergencyStop bool, point *garage.UsagePoint) (TireSetsPage, error) {
 	page := TireSetsPage{GroupID: gid, Positions: []WheelPositionView{}, TireSets: []TireSetView{}, MountedSets: []TireSetView{}}
 	tx, err := usageReadTx(ctx, r.db)
