@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -128,6 +129,59 @@ func TestAttachmentRepo_CreateReportsFailedSave(t *testing.T) {
 }
 
 type failKey struct{}
+
+func TestAttachmentUpdateIsAtomic(t *testing.T) {
+	ctx := t.Context()
+	item := useEntities(t, 1)[0]
+	original, err := tRepos.Attachments.Create(ctx, item.ID, ItemCreateAttachment{Title: "Original", Content: strings.NewReader("document")}, attachment.TypeManual, false)
+	require.NoError(t, err)
+	sibling, err := tRepos.Attachments.Create(ctx, item.ID, ItemCreateAttachment{Title: "Sibling", Content: strings.NewReader("photo")}, attachment.TypePhoto, true)
+	require.NoError(t, err)
+	owner, err := tClient.Entity.Get(ctx, item.ID)
+	require.NoError(t, err)
+	failure := errors.New("owner update failed")
+	tClient.Entity.Use(func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if ctx.Value(failKey{}) == "attachment-owner" && m.Op().Is(ent.OpUpdateOne) {
+				return nil, failure
+			}
+			return next.Mutate(ctx, m)
+		})
+	})
+	attachments := *tRepos.Attachments
+	attachments.bus = eventbus.New()
+	events := make(chan uuid.UUID, 2)
+	attachments.bus.Subscribe(eventbus.EventAttachmentMutation, func(data any) {
+		events <- data.(eventbus.GroupMutationEvent).GID
+	})
+	runCtx, stop := context.WithCancel(ctx)
+	defer stop()
+	go func() { _ = attachments.bus.Run(runCtx) }()
+
+	failing := context.WithValue(ctx, failKey{}, "attachment-owner")
+	_, err = attachments.UpdateMetadata(failing, tGroup.ID, item.ID, original.ID, new("Renamed"), new(attachment.TypePhoto.String()), new(true))
+	require.ErrorIs(t, err, failure)
+	got, err := attachments.GetForEntity(ctx, tGroup.ID, item.ID, original.ID)
+	require.NoError(t, err)
+	require.Equal(t, original.Title, got.Title)
+	require.Equal(t, original.Type, got.Type)
+	require.False(t, got.Primary)
+	other, err := attachments.GetForEntity(ctx, tGroup.ID, item.ID, sibling.ID)
+	require.NoError(t, err)
+	require.True(t, other.Primary)
+	ownerAfter, err := tClient.Entity.Get(ctx, item.ID)
+	require.NoError(t, err)
+	require.Equal(t, owner.UpdatedAt, ownerAfter.UpdatedAt)
+
+	marker := uuid.New()
+	attachments.publishAttachmentMutation(marker)
+	select {
+	case event := <-events:
+		require.Equal(t, marker, event)
+	case <-time.After(time.Second):
+		t.Fatal("attachment event bus did not deliver the marker")
+	}
+}
 
 // Every step that can fail has to say so, also when the rollback after it works.
 func TestAttachmentRepo_CreateReportsEveryFailure(t *testing.T) {

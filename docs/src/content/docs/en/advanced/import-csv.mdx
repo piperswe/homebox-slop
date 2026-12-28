@@ -41,12 +41,22 @@ This is the human-readable location path of the item that will be created. An ex
 
 Supports Path Separators for nested locations (e.g. `Home / Office / Desk`).
 
+`HB.location_path_json`
+
+An optional JSON array of names from the root to the containing location, for example `["Workshop", "Parts / Tools"]`. Exports use it when the display path would lose information. A nonblank JSON cell takes precedence over `HB.location`, while `HB.location_import_ref` retains priority. Use `[]` to supply an empty path, or clear the JSON cell to use the display path.
+
 `HB.location_import_ref`
 
 An optional exact import reference to the containing location (or the separate physical location of an item with an item parent). Standard exports include this when the location has an import reference. It takes precedence over the display path, including when two locations have identical names. If a filtered export omits the referenced location row, a nonempty unambiguous path can create it or reuse one unreferenced location. A different existing reference is never overwritten. Clear the reference when editing a location by path; use a unique reference for each location when same-name siblings must round-trip.
 
 `HB.tags` or `HB.labels`
 Separate existing or new tags with semicolons.
+
+`HB.tags_json`
+
+An optional JSON array of exact tag names, for example `["Parts; spares", " Workshop "]`. Exports use it when the display list would lose information. A nonblank JSON cell takes precedence over `HB.tags` or `HB.labels`. Use `[]` to clear tags, or clear the JSON cell to use the display list.
+
+Each JSON column supports up to 128 nonblank names, 255 bytes per name, and 16 KiB per cell. Spaces inside JSON strings are preserved.
 
 `HB.field.{field_name}` (e.g. `HB.field.Serial Number`)
 This is a special column that allows you to add custom fields to the item. The column name must start with `HB.field.`
