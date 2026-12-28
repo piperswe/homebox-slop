@@ -304,6 +304,13 @@ func (_u *GarageDocumentUpdate) sqlSave(ctx context.Context) (_node int, err err
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+
+	if _u.mutation.EntityCleared() || len(_u.mutation.EntityIDs()) > 0 {
+		return _node, &ValidationError{Name: "entity", err: errors.New("immutable GarageDocument.entity ownership edge cannot be updated")}
+	}
+	if _u.mutation.AttachmentCleared() || len(_u.mutation.AttachmentIDs()) > 0 {
+		return _node, &ValidationError{Name: "attachment", err: errors.New("immutable GarageDocument.attachment ownership edge cannot be updated")}
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{garagedocument.Label}
@@ -627,6 +634,13 @@ func (_u *GarageDocumentUpdateOne) sqlSave(ctx context.Context) (_node *GarageDo
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+
+	if _u.mutation.EntityCleared() || len(_u.mutation.EntityIDs()) > 0 {
+		return _node, &ValidationError{Name: "entity", err: errors.New("immutable GarageDocument.entity ownership edge cannot be updated")}
+	}
+	if _u.mutation.AttachmentCleared() || len(_u.mutation.AttachmentIDs()) > 0 {
+		return _node, &ValidationError{Name: "attachment", err: errors.New("immutable GarageDocument.attachment ownership edge cannot be updated")}
 	}
 	_node = &GarageDocument{config: _u.config}
 	_spec.Assign = _node.assignValues
