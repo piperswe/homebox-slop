@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import ItemAttachmentFilters from "~/components/Item/AttachmentFilters.vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import { Input } from "~/components/ui/input";
@@ -436,8 +437,29 @@
     return fieldTuples.value.filter(t => t[0] && t[1]).map(t => `${t[0]}=${t[1]}`);
   }
 
+  const attachmentFilters = shallowRef<ItemsQuery>({});
+  const attachmentFilterVersion = ref(0);
+
+  function filterEntitiesByAttachment(fields: Record<string, string>) {
+    attachmentFilters.value = {
+      attachmentCategory: fields.category,
+      attachmentDescription: fields.description,
+      attachmentDateFrom: fields.dateFrom,
+      attachmentDateTo: fields.dateTo,
+      attachmentVersion: fields.version,
+      attachmentVendor: fields.vendor,
+      attachmentPlatform: fields.platform,
+      attachmentOS: fields.os,
+      attachmentOSVersion: fields.osVersion,
+      attachmentArchitecture: fields.architecture,
+    };
+    page.value = 1;
+    void search();
+  }
+
   function searchOptions(forPage = page.value): ItemsQuery {
     return {
+      ...attachmentFilters.value,
       q: query.value || "",
       parentIds: locIDs.value,
       entityTypeIds: effectiveEntityTypeIDs.value,
@@ -770,6 +792,8 @@
   }
 
   function clearFilters() {
+    attachmentFilters.value = {};
+    attachmentFilterVersion.value++;
     dropImage();
     query.value = "";
     selectedLocations.value = [];
@@ -1208,6 +1232,12 @@
       </div>
     </div>
 
+    <div class="my-3 grid gap-2">
+      <NuxtLink class="text-sm underline" to="/attachment-search">{{
+        $t("attachment_catalog.browse_attachments")
+      }}</NuxtLink>
+      <ItemAttachmentFilters :key="attachmentFilterVersion" @applied="filterEntitiesByAttachment" />
+    </div>
     <SearchActiveFilters :chips="chips" @remove="removeFilter" @clear="clearAll()" />
 
     <section ref="results">

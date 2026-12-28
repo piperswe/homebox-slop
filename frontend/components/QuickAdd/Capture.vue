@@ -191,8 +191,10 @@
     if (files.length > 0) void add(files);
   }
 
+  const uploadWithChoice = useAttachmentUploadWithChoice();
+
   async function save() {
-    const outcome = await props.quickAdd.save();
+    const outcome = await props.quickAdd.save(uploadWithChoice);
     switch (outcome.kind) {
       case "saved":
         if (outcome.reused) toast.info(t("attachment_catalog.already_attached"));

@@ -12,6 +12,7 @@ import type {
   CableStock,
   CableMeasurement,
   CableCut,
+  AttachmentReplacementResult,
   CableConnections,
   ConnectionCommand,
   CablesFinder,
@@ -149,6 +150,32 @@ export class AttachmentsAPI extends BaseAPI {
     return this.http.put<AttachmentPreferences, AttachmentPreferences>({ url: route("/attachment-preferences"), body });
   }
 
+  resetPreferences() {
+    return this.http.delete<AttachmentPreferences>({ url: route("/attachment-preferences") });
+  }
+
+  replace(
+    id: string,
+    attachmentId: string,
+    file: File,
+    replacement: {
+      expectedRevision: number;
+      filename?: string;
+      decisions?: Record<string, "keep" | "clear">;
+      edit?: AttachmentEdit;
+    },
+    signal?: AbortSignal
+  ) {
+    const data = new FormData();
+    data.append("file", file);
+    data.append("replacement", JSON.stringify(replacement));
+    return this.http.post<FormData, AttachmentReplacementResult>({
+      url: route(`/entities/${id}/attachments/${attachmentId}/replacement`),
+      data,
+      signal,
+    });
+  }
+
   suggest(files: { filename?: string; mimeType?: string; entityId?: string }[]) {
     return this.http.post<typeof files, AttachmentSuggestion[][]>({
       url: route("/attachment-categories/suggestions"),
@@ -169,7 +196,7 @@ export class AttachmentsAPI extends BaseAPI {
 
   search(filters: Record<string, string | number>, entityId?: string) {
     return this.http.get<{
-      items: (ItemAttachment & { entityId: string })[];
+      items: (ItemAttachment & { entityId: string; isLocation: boolean })[];
       total: number;
       categories: Record<string, number>;
     }>({

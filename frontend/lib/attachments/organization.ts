@@ -3,7 +3,7 @@ export type AttachmentCategory = { id: string; group: string; label: string; hea
 export type CustomAttachmentCategory = {
   id: string;
   name: string;
-  catalog_group: string;
+  group: string;
   archived: boolean;
   revision: number;
 };

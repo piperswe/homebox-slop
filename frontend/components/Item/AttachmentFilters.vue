@@ -5,8 +5,8 @@
   import { Label } from "~/components/ui/label";
   import type { AttachmentCatalog } from "~/lib/attachments/organization";
 
-  const props = defineProps<{ entityId: string }>();
-  const emit = defineEmits<{ filtered: [ids: Set<string> | null] }>();
+  const props = defineProps<{ entityId?: string }>();
+  const emit = defineEmits<{ filtered: [ids: Set<string> | null]; applied: [fields: Record<string, string>] }>();
   const api = useUserApi();
   const { t } = useI18n();
   const fields = reactive({
@@ -22,20 +22,28 @@
     osVersion: "",
     architecture: "",
   });
+  const auth = useAuthContext();
+  const prefs = useViewPreferences();
+  let scope = 0;
   const catalog = shallowRef<AttachmentCatalog>();
   const pending = ref(false);
   const error = ref("");
   let sequence = 0;
   async function loadCatalog() {
     if (catalog.value) return;
+    const ticket = scope;
     const result = await api.items.attachments.catalog(true);
-    if (!result.error) catalog.value = result.data;
+    if (ticket === scope && !result.error) catalog.value = result.data;
   }
 
   async function apply() {
     const ticket = ++sequence;
     error.value = "";
     const id = props.entityId;
+    if (!id) {
+      emit("applied", { ...fields });
+      return;
+    }
     if (Object.values(fields).every(value => !value)) {
       emit("filtered", null);
       return;
@@ -67,19 +75,17 @@
     void apply();
   }
 
-  watch(
-    () => props.entityId,
-    () => {
-      catalog.value = undefined;
-      clear();
-    }
-  );
+  watch([() => props.entityId, () => prefs.value.collectionId, () => auth.sessionVersion], () => {
+    scope++;
+    catalog.value = undefined;
+    clear();
+  });
 </script>
 
 <template>
   <details class="rounded border p-2" @toggle="loadCatalog">
     <summary>{{ $t("attachment_catalog.search_attachments") }}</summary>
-    <form class="mt-2 grid gap-2 sm:grid-cols-2" @submit.prevent="apply">
+    <div class="mt-2 grid gap-2 sm:grid-cols-2">
       <Label class="grid gap-1"
         >{{ $t("components.item.upload_controls.category") }}
         <select v-model="fields.category" class="rounded border bg-background p-2">
@@ -118,12 +124,16 @@
         {{ $t(`attachment_catalog.${field}`) }}
         <select v-model="fields[field]" class="rounded border bg-background p-2">
           <option value="">{{ $t("attachment_catalog.show_all") }}</option>
-          <option v-for="option in options" :key="option" :value="option">{{ option }}</option>
+          <option v-for="option in options" :key="option" :value="option">
+            {{ $t(`attachment_catalog.target_values.${option}`) }}
+          </option>
         </select>
       </Label>
-      <Button type="submit" :disabled="pending">{{ $t("attachment_catalog.search_attachments") }}</Button>
+      <Button type="button" :disabled="pending" @click="apply">{{
+        $t("attachment_catalog.search_attachments")
+      }}</Button>
       <Button type="button" variant="outline" @click="clear">{{ $t("attachment_catalog.show_all") }}</Button>
       <p v-if="error" role="alert">{{ error }}</p>
-    </form>
+    </div>
   </details>
 </template>

@@ -29,7 +29,13 @@
   function preview() {
     if (kind.value === "external") return;
     const { id: attachmentId, title, mimeType, thumbnail } = props.attachment;
-    const target = { itemId: props.itemId, attachmentId, title, filename: attachmentFilename(props.attachment) };
+    const target = {
+      itemId: props.itemId,
+      attachmentId,
+      title,
+      filename: attachmentFilename(props.attachment),
+      originalFilename: props.attachment.filename ?? null,
+    };
     if (kind.value === "image") {
       openDialog(DialogID.ItemImage, {
         params: {

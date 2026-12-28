@@ -122,6 +122,7 @@
   // Photos
   type Photo = {
     filename?: string;
+    originalFilename?: string | null;
     thumbnailSrc?: string;
     originalSrc: string;
     attachmentId: string;
@@ -134,7 +135,7 @@
     if (!location.value?.attachments) {
       return [];
     }
-    return location.value.attachments.reduce((acc, cur) => {
+    return displayedAttachments.value.reduce((acc, cur) => {
       if (isGalleryPhoto(cur)) {
         const photo: Photo = {
           originalSrc: api.authURL(`/entities/${location.value!.id}/attachments/${cur.id}`),
@@ -143,6 +144,7 @@
           format: initialAttachmentFormat(cur),
           attachmentId: cur.id,
           filename: attachmentFilename(cur),
+          originalFilename: cur.filename ?? null,
         };
         if (cur.thumbnail) {
           photo.thumbnailSrc = api.authURL(`/entities/${location.value!.id}/attachments/${cur.thumbnail.id}`);
@@ -180,6 +182,7 @@
           attachmentId: img.attachmentId,
           title: img.title,
           filename: img.filename,
+          originalFilename: img.originalFilename,
           mimeType: img.originalType,
           kind,
           thumbnailSrc: img.thumbnailSrc,
@@ -194,6 +197,7 @@
         originalType: img.originalType,
         title: img.title,
         filename: img.filename,
+        originalFilename: img.originalFilename,
         thumbnailSrc: img.thumbnailSrc,
         attachmentId: img.attachmentId,
         itemId: entityId,

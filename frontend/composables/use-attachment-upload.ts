@@ -23,6 +23,135 @@ export type AttachmentUploader = ReturnType<typeof useAttachmentUploader>;
 
 const uploaderKey: InjectionKey<AttachmentUploader> = Symbol("attachment-uploader");
 
+export function useAttachmentUploadWithChoice(entityKind: "item" | "location" = "item") {
+  const { t } = useI18n();
+  const api = useUserApi();
+  const confirmDuplicate = useConfirm();
+  const base = useAppBase();
+  const auth = useAuthContext();
+  const preferences = useViewPreferences();
+  // Keep a retry token only while the outcome of an explicitly confirmed upload is unknown.
+  const keptBothKeys = new Map<string, { key: string; expires: number }>();
+  watch([() => auth.sessionVersion, () => preferences.value.collectionId], () => keptBothKeys.clear());
+
+  async function fileRetryKey(
+    id: string,
+    file: File,
+    type: AttachmentTypes,
+    customCategoryId?: string,
+    primary?: boolean,
+    tenant?: string
+  ) {
+    const { sha256 } = await import("@noble/hashes/sha2.js");
+    const hash = sha256.create();
+    const reader = file.stream().getReader();
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      hash.update(chunk.value);
+    }
+    const digest = Array.from(hash.digest(), byte => byte.toString(16).padStart(2, "0")).join("");
+    return JSON.stringify([tenant, id, file.name, type, customCategoryId, primary, digest]);
+  }
+
+  async function sendWithDuplicateChoice(
+    id: string,
+    file: File,
+    type: AttachmentTypes,
+    {
+      customCategoryId,
+      primary,
+      signal,
+      tenant,
+      filename = file.name,
+    }: {
+      customCategoryId?: string;
+      primary?: boolean;
+      signal?: AbortSignal;
+      tenant?: string;
+      filename?: string;
+    } = {}
+  ) {
+    if (filename !== file.name) file = new File([file], filename, { type: file.type, lastModified: file.lastModified });
+    const session = auth.sessionVersion;
+    const collection = preferences.value.collectionId;
+    const isCurrent = () =>
+      !signal?.aborted && session === auth.sessionVersion && collection === preferences.value.collectionId;
+    const details = customCategoryId ? { customCategoryId } : undefined;
+    for (const [key, entry] of keptBothKeys) {
+      if (entry.expires <= Date.now()) keptBothKeys.delete(key);
+    }
+    let retryIndex: string | undefined;
+    if (keptBothKeys.size) {
+      retryIndex = await fileRetryKey(id, file, type, customCategoryId, primary, tenant);
+      const previous = keptBothKeys.get(retryIndex);
+      if (previous) {
+        const result = await api.items.attachments.add(
+          id,
+          file,
+          file.name,
+          details ? null : type,
+          primary,
+          signal,
+          tenant,
+          {
+            details,
+            deduplicate: false,
+            idempotencyKey: previous.key,
+          }
+        );
+        if (!result.error) keptBothKeys.delete(retryIndex);
+        return result;
+      }
+    }
+    const result = await api.items.attachments.add(
+      id,
+      file,
+      file.name,
+      details ? null : type,
+      primary,
+      signal,
+      tenant,
+      { details }
+    );
+    const differs = result.status === 409 && !!result.data.differences?.length;
+    if (!isCurrent() || !result.data?.attachmentId || (!differs && !result.data.deduplicated)) return result;
+    const existing = result.data.attachmentId;
+    const answer = await confirmDuplicate.open({
+      message: differs
+        ? t("attachment_catalog.duplicate_choice", { fields: result.data.differences?.join(", ") })
+        : t("attachment_catalog.already_attached"),
+      href: `${base.replace(/\/$/, "")}/${entityKind}/${id}/edit#attachment-${existing}`,
+      confirmLabel: t("attachment_catalog.keep_both"),
+      cancelLabel: t("attachment_catalog.keep_existing"),
+      linkLabel: t("attachment_catalog.open_existing"),
+    });
+    if (!isCurrent()) return result;
+    if (answer.isCanceled) {
+      if (!differs) return result;
+      const current = await api.items.getLive(id, tenant, signal);
+      if (current.error || !current.data.attachments.some(attachment => attachment.id === existing)) return result;
+      return {
+        ...current,
+        data: { ...current.data, attachmentId: existing, sha256: result.data.sha256, deduplicated: true },
+      };
+    }
+    const key = crypto.randomUUID();
+    retryIndex ??= await fileRetryKey(id, file, type, customCategoryId, primary, tenant);
+    if (!isCurrent()) return result;
+    keptBothKeys.set(retryIndex, { key, expires: Date.now() + 24 * 60 * 60 * 1000 });
+    const kept = await api.items.attachments.add(id, file, file.name, details ? null : type, primary, signal, tenant, {
+      details,
+      deduplicate: false,
+      idempotencyKey: key,
+    });
+    if (!kept.error) keptBothKeys.delete(retryIndex);
+    return kept;
+  }
+
+  return sendWithDuplicateChoice;
+}
+
 /**
  * The upload state of one item page. It lives in the page that stays mounted
  * across the item's tabs, so a slow upload outlasts the controls that started
@@ -56,59 +185,12 @@ export function useAttachmentUploader(itemId: Ref<string>, entityKind: "item" | 
     }
   });
 
-  const confirmDuplicate = useConfirm();
-  const keptBothKeys = new WeakMap<File, string>();
-
-  async function sendWithDuplicateChoice(id: string, file: File, type: AttachmentTypes, customCategoryId?: string) {
-    const details = customCategoryId ? { customCategoryId } : undefined;
-    const previousKey = keptBothKeys.get(file);
-    if (previousKey) {
-      return api.items.attachments.add(id, file, file.name, details ? null : type, undefined, undefined, undefined, {
-        details,
-        deduplicate: false,
-        idempotencyKey: previousKey,
-      });
-    }
-    const result = await api.items.attachments.add(
-      id,
-      file,
-      file.name,
-      details ? null : type,
-      undefined,
-      undefined,
-      undefined,
-      { details }
-    );
-    if (result.status !== 409 || !result.data.attachmentId || !result.data.differences?.length) return result;
-    const existing = result.data.attachmentId;
-    const answer = await confirmDuplicate.open({
-      message: t("attachment_catalog.duplicate_choice", { fields: result.data.differences.join(", ") }),
-      href: `/${entityKind}/${id}/edit#attachment-${existing}`,
-      confirmLabel: t("attachment_catalog.keep_both"),
-      cancelLabel: t("attachment_catalog.keep_existing"),
-      linkLabel: t("attachment_catalog.open_existing"),
-    });
-    if (answer.isCanceled) {
-      const current = await api.items.get(id);
-      if (current.error || !current.data.attachments.some(attachment => attachment.id === existing)) return result;
-      return {
-        ...current,
-        data: { ...current.data, attachmentId: existing, sha256: result.data.sha256, deduplicated: true },
-      };
-    }
-    const key = crypto.randomUUID();
-    keptBothKeys.set(file, key);
-    return api.items.attachments.add(id, file, file.name, details ? null : type, undefined, undefined, undefined, {
-      details,
-      deduplicate: false,
-      idempotencyKey: key,
-    });
-  }
+  const sendWithDuplicateChoice = useAttachmentUploadWithChoice(entityKind);
 
   async function upload(
     files: File[] | null,
     category: AttachmentTypes,
-    { form, customCategoryId }: { form?: symbol; customCategoryId?: string } = {}
+    { form, customCategoryId, deferFinish }: { form?: symbol; customCategoryId?: string; deferFinish?: boolean } = {}
   ): Promise<UploadBatchResult | "busy" | null> {
     if (!files || files.length === 0) {
       return null;
@@ -127,7 +209,7 @@ export function useAttachmentUploader(itemId: Ref<string>, entityKind: "item" | 
     busy.value = true;
     try {
       const result = await uploadBatch<EntityOut & AttachmentUploadOutcome>(files, category, {
-        send: (file, type) => sendWithDuplicateChoice(id, file, type, customCategoryId),
+        send: (file, type) => sendWithDuplicateChoice(id, file, type, { customCategoryId }),
         maxUploadMB: maxUploadMB.value,
         onStored: entity => {
           const attachment = entity.attachments.find(attachment => attachment.id === entity.attachmentId);
@@ -143,15 +225,18 @@ export function useAttachmentUploader(itemId: Ref<string>, entityKind: "item" | 
         toast.error(t(`components.item.upload_controls.failure.${reason}`, { name, limit: maxUploadMB.value ?? 0 }));
       }
 
-      if (result.reused) toast.info(t("attachment_catalog.already_attached"));
-      if (result.uploaded > 0 || result.reused) {
-        if (result.uploaded > 0) toast.success(t("items.toast.attachment_uploaded"));
-        finished.value = { itemId: id, form };
-      }
+      if (!deferFinish) finishBatch(id, result.uploaded, result.reused ?? 0, form);
       return result;
     } finally {
       busy.value = false;
     }
+  }
+
+  function finishBatch(id: string, uploaded: number, reused: number, form?: symbol) {
+    if (id !== itemId.value) return;
+    if (reused) toast.info(t("attachment_catalog.already_attached"));
+    if (uploaded) toast.success(t("items.toast.attachment_uploaded"));
+    if (uploaded || reused) finished.value = { itemId: id, form };
   }
 
   /** Tells whichever tab is mounted that an attachment is gone. */
@@ -199,6 +284,8 @@ export function useAttachmentUploader(itemId: Ref<string>, entityKind: "item" | 
     removed,
     maxUploadMB,
     upload,
+    finishBatch,
+    itemId,
     addLink,
     remove,
     storedSince,

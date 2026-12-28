@@ -33,6 +33,7 @@
     source: string;
     title: string;
     filename?: string;
+    originalFilename?: string | null;
     mimeType?: string;
     kind: PreviewFormat;
     showPreview?: boolean;
@@ -403,9 +404,9 @@
       <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
         <dt>{{ $t("components.item.attachment_preview.name") }}</dt>
         <dd class="break-all">{{ title }}</dd>
-        <template v-if="filename && filename !== title">
+        <template v-if="originalFilename !== undefined">
           <dt>{{ $t("attachment_catalog.filename") }}</dt>
-          <dd class="break-all">{{ filename }}</dd>
+          <dd class="break-all">{{ originalFilename ?? $t("attachment_catalog.filename_unknown") }}</dd>
         </template>
         <dt>{{ $t("components.item.attachment_preview.type") }}</dt>
         <dd>{{ type || mimeType || "—" }}</dd>

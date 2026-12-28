@@ -1,10 +1,10 @@
 <!-- eslint-disable @typescript-eslint/no-explicit-any -->
 <script setup lang="ts">
+  import { attachmentFilename, attachmentCategoryLabel } from "~/lib/attachments/organization";
   import ItemAttachmentMetadataEditor from "~/components/Item/AttachmentMetadataEditor.vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import type { ItemAttachment, EntityFieldData, EntityOut, EntityUpdate } from "~~/lib/api/types/data-contracts";
-  import { attachmentCategoryLabel } from "~/lib/attachments/organization";
   import { AttachmentTypes } from "~~/lib/api/types/non-generated";
   import { useTagStore } from "~/stores/tags";
   import MdiLoading from "~icons/mdi/loading";
@@ -607,6 +607,8 @@
     });
   }
 
+  const uploadWithChoice = useAttachmentUploadWithChoice();
+
   async function applyLookup(result: { rows: DiffRow[]; barcode: ProductBarcode; image?: string }) {
     item.value = applyDiff(item.value, result.rows, result.barcode);
     if (result.rows.some(r => r.kind === "barcode" && r.selected)) appliedBarcode = result.barcode;
@@ -615,19 +617,19 @@
 
     // Added directly: uploadAttachment would also save the unreviewed form.
     const hasPhoto = item.value.attachments.some(a => a.type === "photo");
-    const { data, error } = await api.items.attachments.add(
+    const { data, error } = await uploadWithChoice(
       item.value.id,
       dataURLtoFile(result.image, "product_view.jpg"),
-      "product_view.jpg",
       AttachmentTypes.Photo,
-      !hasPhoto
+      { primary: hasPhoto ? undefined : true }
     );
     if (error) {
       toast.error(t("items.toast.failed_upload_attachment"));
       return;
     }
     item.value.attachments = data.attachments;
-    toast.success(t("items.toast.attachment_uploaded"));
+    if (data.deduplicated) toast.info(t("attachment_catalog.already_attached"));
+    else toast.success(t("items.toast.attachment_uploaded"));
   }
 
   const editingAttachment = shallowRef<ItemAttachment>();
@@ -1000,6 +1002,11 @@
                 <!-- On a phone the name takes its own line, so the buttons never crowd it. -->
                 <p class="min-w-0 basis-full break-words sm:flex-1 sm:basis-0">
                   {{ attachment.title }}
+                  <span
+                    v-if="attachmentFilename(attachment) !== attachment.title"
+                    class="block text-sm text-muted-foreground"
+                    >{{ attachmentFilename(attachment) }}</span
+                  >
                 </p>
                 <p class="mr-auto sm:mr-2">
                   {{ attachmentCategoryLabel(attachment, $t) }}

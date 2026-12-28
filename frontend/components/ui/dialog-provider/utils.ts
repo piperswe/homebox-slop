@@ -86,11 +86,11 @@ export type DialogParamsMap = {
     itemId: string;
     attachmentId: string;
     title?: string;
-    filename?: string;
+    filename?: string; originalFilename?: string | null;
   };
-  [DialogID.ItemDocument]: { itemId: string; attachmentId: string; title: string; filename?: string; kind: PreviewFormat; mimeType?: string; thumbnailSrc?: string; thumbnailId?: string };
-  [DialogID.ItemVideo]: { itemId: string; attachmentId: string; title: string; filename?: string };
-  [DialogID.ItemVideoUpload]: { category: AttachmentTypes; form?: symbol };
+  [DialogID.ItemDocument]: { itemId: string; attachmentId: string; title: string; filename?: string; originalFilename?: string | null; kind: PreviewFormat; mimeType?: string; thumbnailSrc?: string; thumbnailId?: string };
+  [DialogID.ItemVideo]: { itemId: string; attachmentId: string; title: string; filename?: string; originalFilename?: string | null };
+  [DialogID.ItemVideoUpload]: { category: AttachmentTypes; form?: symbol; customCategoryId?: string };
   [DialogID.CreateEntity]:
     | {
         baseType: "item";

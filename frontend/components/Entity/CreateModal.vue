@@ -325,6 +325,7 @@
   const entityTypeStore = useEntityTypeStore();
 
   const api = useUserApi();
+  const uploadWithChoice = useAttachmentUploadWithChoice();
 
   const locationsStore = useLocationStore();
   const locations = computed(() => locationsStore.allLocations);
@@ -1041,13 +1042,16 @@
         })
       );
       let uploadError = false;
+      let createdPhotos = 0;
       for (const photo of photos) {
-        const { error: attachError, data: uploaded } = await api.items.attachments.add(
+        const { error: attachError, data: uploaded } = await uploadWithChoice(
           data.id,
           photo.file,
-          photo.photoName,
           AttachmentTypes.Photo,
-          photo.primary || undefined
+          {
+            filename: photo.photoName,
+            primary: photo.primary || undefined,
+          }
         );
 
         if (attachError) {
@@ -1060,6 +1064,8 @@
           console.error(attachError);
         } else if (uploaded.deduplicated) {
           toast.info(t("attachment_catalog.already_attached"));
+        } else {
+          createdPhotos++;
         }
       }
       if (uploadError) {
@@ -1068,10 +1074,10 @@
             count: photos.length,
           })
         );
-      } else {
+      } else if (createdPhotos) {
         toast.success(
           t("components.entity.create_modal.toast.upload_success", {
-            count: photos.length,
+            count: createdPhotos,
           })
         );
       }

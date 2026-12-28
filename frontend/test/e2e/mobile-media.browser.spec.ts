@@ -205,8 +205,7 @@ test.describe("mobile media", () => {
     await login(page, fixture);
     await page.goto(`/item/${fixture.itemId}/edit`);
 
-    await page.getByRole("combobox", { name: "Attachment category" }).click();
-    await page.getByRole("option", { name: "Receipt" }).click();
+    await page.getByRole("combobox", { name: "Attachment category" }).selectOption("receipt");
     await page.getByTestId("attach-file-input").setInputFiles([
       { name: "first.txt", mimeType: "text/plain", buffer: Buffer.from("one") },
       { name: "second.png", mimeType: "image/png", buffer: PNG },
@@ -215,6 +214,35 @@ test.describe("mobile media", () => {
     await expect(page.getByRole("listitem").filter({ hasText: "first.txt" })).toContainText("Receipt");
     await expect(page.getByRole("listitem").filter({ hasText: "second.png" })).toContainText("Receipt");
     expect((await attachmentsOf(request, fixture)).map(a => a.type)).toEqual(["receipt", "receipt"]);
+  });
+
+  test("keeps a duplicate and replaces its original from the edit page", async ({ page, request }) => {
+    const fixture = await seed(request);
+    await login(page, fixture);
+    await page.goto(`/item/${fixture.itemId}/edit`);
+    await page.getByRole("combobox", { name: "Attachment category" }).selectOption("receipt");
+
+    const original = { name: "original-receipt.txt", mimeType: "text/plain", buffer: Buffer.from("Receipt original") };
+    await page.getByTestId("attach-file-input").setInputFiles(original);
+    const row = page.getByRole("listitem").filter({ hasText: original.name });
+    await expect(row).toHaveCount(1);
+    await page.getByTestId("attach-file-input").setInputFiles(original);
+    await expect(page.getByRole("link", { name: "Open existing attachment" })).toHaveAttribute("href", /#attachment-/);
+    await page.getByRole("button", { name: "Keep existing" }).click();
+    await expect(row).toHaveCount(1);
+
+    await row.getByRole("button", { name: "Edit", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Attachment Edit" });
+    await dialog.getByRole("button", { name: "Replace file" }).click();
+    await dialog.getByLabel("New file").setInputFiles({
+      name: "updated-receipt.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("Receipt replacement"),
+    });
+    await dialog.getByRole("button", { name: "Replace file" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(row).toHaveCount(0);
+    await expect(page.getByRole("listitem").filter({ hasText: "updated-receipt.txt" })).toContainText("Receipt");
   });
 
   test("deletes a video from the location page's viewer", async ({ page, request }) => {

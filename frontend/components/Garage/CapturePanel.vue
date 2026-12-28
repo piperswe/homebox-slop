@@ -202,27 +202,24 @@
     mapping.value = {};
   }
 
+  const uploadWithChoice = useAttachmentUploadWithChoice();
+
   function upload() {
     const selected = file.value;
     if (!selected) return;
     void perform(async (gid, signal) => {
       const size = task.value === "csv" ? 256 * 1024 : 8 * 1024 * 1024;
       if (!selected.size || selected.size > size) throw new Error(t("capture.file_size"));
-      const result = await api.items.attachments.add(
-        props.itemId,
-        selected,
-        selected.name,
-        AttachmentTypes.Attachment,
-        undefined,
+      const result = await uploadWithChoice(props.itemId, selected, AttachmentTypes.Attachment, {
         signal,
-        gid
-      );
+        tenant: gid,
+      });
       if (signal.aborted) return;
       if (result.error) throw new Error(fail(result.data));
       attachments.value = result.data.attachments ?? [];
       attachmentId.value = candidates.value.find(item => item.id === result.data.attachmentId)?.id ?? "";
       file.value = undefined;
-      feedback.value = t("capture.uploaded");
+      feedback.value = t(result.data.deduplicated ? "attachment_catalog.already_attached" : "capture.uploaded");
     });
   }
 

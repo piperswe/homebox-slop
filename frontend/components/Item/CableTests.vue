@@ -29,6 +29,7 @@
       attachments.value = value ?? [];
     }
   );
+  const uploadWithChoice = useAttachmentUploadWithChoice();
   async function upload(event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -36,12 +37,10 @@
     input.value = "";
     busy.value = true;
     try {
-      const result = await api.items.attachments.add(
+      const result = await uploadWithChoice(
         props.item.id,
         file,
-        file.name,
-        file.type.startsWith("image/") ? AttachmentTypes.Photo : AttachmentTypes.Attachment,
-        undefined
+        file.type.startsWith("image/") ? AttachmentTypes.Photo : AttachmentTypes.Attachment
       );
       if (result.error) {
         notice.value = "Upload failed. Check the item before retrying.";
@@ -50,7 +49,11 @@
       attachments.value = result.data.attachments;
       draft.value.attachmentId =
         attachments.value.find(attachment => attachment.id === result.data.attachmentId)?.id ?? null;
-      notice.value = draft.value.attachmentId ? "Attachment saved on item." : "Select the uploaded attachment.";
+      notice.value = result.data.deduplicated
+        ? t("attachment_catalog.already_attached")
+        : draft.value.attachmentId
+          ? "Attachment saved on item."
+          : "Select the uploaded attachment.";
     } finally {
       busy.value = false;
     }

@@ -355,7 +355,7 @@ export function useQuickAdd() {
     }
   }
 
-  async function save(): Promise<SaveOutcome> {
+  async function save(send?: ReturnType<typeof useAttachmentUploadWithChoice>): Promise<SaveOutcome> {
     if (locked.value || s.photos.length === 0) return { kind: "ignored" };
 
     const config: SessionConfig = { ...s.session.config, tagIds: [...s.session.config.tagIds] };
@@ -378,14 +378,16 @@ export function useQuickAdd() {
       const failed = await uploadPhotos(
         itemId,
         async (photo, primary, signal) => {
-          const result = await api.items.attachments.add(
-            itemId,
-            photo.file,
-            photo.photoName,
-            AttachmentTypes.Photo,
-            primary,
-            signal
-          );
+          const result = send
+            ? await send(itemId, photo.file, AttachmentTypes.Photo, { filename: photo.photoName, primary, signal })
+            : await api.items.attachments.add(
+                itemId,
+                photo.file,
+                photo.photoName,
+                AttachmentTypes.Photo,
+                primary,
+                signal
+              );
           if (!result.error && result.data.deduplicated) reused++;
           return result;
         },

@@ -15,6 +15,8 @@
   const api = useUserApi();
   const { t } = useI18n();
   const { authURL } = api;
+  const auth = useAuthContext();
+  let scope = 0;
   const tenant = useViewPreferences();
   const catalog = shallowRef<AttachmentCatalog>();
   const form = reactive({
@@ -30,7 +32,7 @@
     osVersion: "",
     architecture: "",
   });
-  const items = ref<(ItemAttachment & { entityId: string })[]>([]);
+  const items = ref<(ItemAttachment & { entityId: string; isLocation: boolean })[]>([]);
   const counts = ref<Record<string, number>>({});
   const total = ref(0);
   const offset = ref(0);
@@ -60,17 +62,27 @@
   }
 
   watch(
-    () => tenant.value.collectionId,
+    [() => tenant.value.collectionId, () => auth.sessionVersion],
     async () => {
+      const ticket = ++scope;
+      generation++;
+      pending.value = false;
+      counts.value = {};
+      total.value = 0;
+      offset.value = 0;
       items.value = [];
       catalog.value = undefined;
       form.category = "";
       const result = await api.items.attachments.catalog(true);
+      if (ticket !== scope) return;
       if (!result.error) catalog.value = result.data;
       await search();
     },
     { immediate: true }
   );
+  onViewerAttachmentDeleted(({ attachmentId }) => {
+    if (items.value.some(entry => entry.id === attachmentId)) void search(offset.value);
+  });
 </script>
 
 <template>
@@ -122,7 +134,9 @@
         {{ $t(`attachment_catalog.${field}`) }}
         <select v-model="form[field]" class="rounded border bg-background p-2">
           <option value="">{{ $t("attachment_catalog.show_all") }}</option>
-          <option v-for="option in options" :key="option" :value="option">{{ option }}</option>
+          <option v-for="option in options" :key="option" :value="option">
+            {{ $t(`attachment_catalog.target_values.${option}`) }}
+          </option>
         </select>
       </Label>
       <Button :disabled="pending" type="submit">{{ $t("attachment_catalog.search_attachments") }}</Button>
@@ -133,13 +147,26 @@
       <li v-for="entry in items" :key="entry.id" class="flex flex-wrap items-center gap-3 p-3">
         <div class="mr-auto min-w-0">
           <p>{{ entry.title }}</p>
+          <NuxtLink
+            class="text-sm underline"
+            :to="`/${entry.isLocation ? 'location' : 'item'}/${entry.entityId}?tab=attachments`"
+            >{{ $t("attachment_catalog.open_owner") }}</NuxtLink
+          >
           <p class="text-sm text-muted-foreground">{{ attachmentCategoryLabel(entry, t) }}</p>
           <p v-if="attachmentFilename(entry) !== entry.title" class="break-all text-sm">
             {{ attachmentFilename(entry) }}
           </p>
         </div>
         <ItemDocumentPreviewButton :item-id="entry.entityId" :attachment="entry" />
-        <Button v-if="entry.mimeType !== 'link/url'" as-child variant="outline">
+        <Button v-if="entry.mimeType === 'link/url'" as-child variant="outline">
+          <a
+            :href="authURL(`/entities/${entry.entityId}/attachments/${entry.id}`)"
+            target="_blank"
+            rel="noopener noreferrer"
+            >{{ $t("attachment_catalog.open_link") }}</a
+          >
+        </Button>
+        <Button v-else as-child variant="outline">
           <a
             :href="authURL(`/entities/${entry.entityId}/attachments/${entry.id}`)"
             :download="attachmentFilename(entry)"

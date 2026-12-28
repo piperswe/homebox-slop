@@ -37,14 +37,39 @@
   const error = ref("");
   const metadata = reactive<Record<string, string | number | null>>({});
   const targets = ref<AttachmentTarget[]>([]);
+  const replacing = ref(false);
+  const replacementFile = shallowRef<File>();
+  const decisions = reactive<Record<string, "keep" | "clear">>({});
+  const replacementFields = computed(() => {
+    const value = baseline.value;
+    if (!value) return [];
+    return [
+      ...(["version", "date", "dateKind"] as const).filter(key => value[key]),
+      ...["checksum", "checksumAlgorithm", "releaseDate", "captureDate"].filter(key => value.metadata?.[key]),
+      ...(value.targets?.length ? ["targets"] : []),
+    ];
+  });
   let operation = 0;
+  const reload = ref(0);
+  const preferences = useViewPreferences();
+  const auth = useAuthContext();
+  const baseline = shallowRef<AttachmentDetails>();
+  const conflict = ref(false);
+  watch([() => preferences.value.collectionId, () => auth.sessionVersion, () => props.entityId], () => {
+    operation++;
+    closeDialog(DialogID.AttachmentEdit);
+  });
 
   watch(
-    [() => props.attachment, activeDialog],
+    [() => props.attachment, activeDialog, reload],
     async ([attachment, dialog]) => {
       const ticket = ++operation;
       draft.value = undefined;
+      replacing.value = false;
+      replacementFile.value = undefined;
+      for (const key of Object.keys(decisions)) Reflect.deleteProperty(decisions, key);
       error.value = "";
+      conflict.value = false;
       if (!attachment || dialog !== DialogID.AttachmentEdit) return;
       const result = await api.items.attachments.details(props.entityId, attachment.id);
       if (ticket !== operation) return;
@@ -53,7 +78,8 @@
         return;
       }
       draft.value = result.data;
-      category.value = attachment.customCategoryId ?? attachment.type;
+      baseline.value = { ...result.data };
+      category.value = result.data.customCategoryId ?? result.data.type ?? attachment.type;
       for (const key of Object.keys(metadata)) Reflect.deleteProperty(metadata, key);
       Object.assign(metadata, result.data.metadata ?? {});
       targets.value = (result.data.targets ?? []).map(target => ({ ...target }));
@@ -64,7 +90,7 @@
   const categoryGroup = computed(
     () =>
       (catalog.value?.builtins ?? builtinAttachmentCategories).find(row => row.id === category.value)?.group ??
-      catalog.value?.custom.find(row => row.id === category.value)?.catalog_group
+      catalog.value?.custom.find(row => row.id === category.value)?.group
   );
   const primaryFields = computed(
     () =>
@@ -91,14 +117,44 @@
 
   function fieldValue(event: Event, kind: string): string | number | null {
     const value = (event.target as HTMLInputElement).value;
-    return value === "" ? null : kind === "number" ? Number(value) : value;
+    return value === "" ? null : kind === "number" && Number.isFinite(Number(value)) ? Number(value) : value;
+  }
+
+  async function replaceFile() {
+    const attachment = baseline.value;
+    const file = replacementFile.value;
+    if (!attachment || !file || busy.value || replacementFields.value.some(key => !decisions[key])) return;
+    const ticket = operation;
+    const entity = props.entityId;
+    busy.value = true;
+    error.value = "";
+    try {
+      const result = await api.items.attachments.replace(entity, attachment.id, file, {
+        filename: file.name,
+        expectedRevision: attachment.revision,
+        decisions: { ...decisions },
+      });
+      if (ticket !== operation) return;
+      if (result.error) {
+        conflict.value = result.status === 409;
+        error.value = t(conflict.value ? "attachment_catalog.save_conflict" : "items.toast.failed_update_attachment");
+        return;
+      }
+      const response = await api.items.getLive(entity);
+      if (ticket !== operation) return;
+      if (!response.error) emit("updated", response.data.attachments);
+      closeDialog(DialogID.AttachmentEdit);
+    } finally {
+      busy.value = false;
+    }
   }
 
   async function save() {
     if (!draft.value || !props.attachment || busy.value) return;
     const ticket = operation;
     const entity = props.entityId;
-    const original = props.attachment;
+    const original = baseline.value;
+    if (!original) return;
     const value = draft.value;
     error.value = "";
     busy.value = true;
@@ -112,7 +168,12 @@
         dateKind: value.dateKind || null,
         version: value.version || null,
         metadata: { ...metadata },
-        targets: targets.value,
+        targets: targets.value.map(target => ({
+          ...target,
+          platformOther: target.platform === "other" ? target.platformOther : undefined,
+          osOther: target.os === "other" ? target.osOther : undefined,
+          architectureOther: target.architecture === "other" ? target.architectureOther : undefined,
+        })),
       };
       if (category.value !== (original.customCategoryId ?? original.type)) {
         if (builtinAttachmentCategories.some(row => row.id === category.value)) body.type = category.value;
@@ -121,12 +182,13 @@
       const result = await api.items.attachments.editDetails(entity, original.id, body);
       if (ticket !== operation) return;
       if (result.error) {
+        conflict.value = result.status === 409;
         error.value = t(
           result.status === 409 ? "attachment_catalog.save_conflict" : "items.toast.failed_update_attachment"
         );
         return;
       }
-      const refreshed = await api.items.get(entity);
+      const refreshed = await api.items.getLive(entity);
       if (ticket !== operation) return;
       if (!refreshed.error) emit("updated", refreshed.data.attachments);
       closeDialog(DialogID.AttachmentEdit);
@@ -141,10 +203,40 @@
     <DialogContent class="max-h-[90svh] overflow-y-auto">
       <DialogHeader>
         <DialogTitle>{{ $t("items.edit.edit_attachment_dialog.title") }}</DialogTitle>
-        <DialogDescription>{{ draft?.filename ?? $t("attachment_catalog.filename_unknown") }}</DialogDescription>
+        <DialogDescription>{{
+          attachment?.mimeType === "link/url"
+            ? draft?.title
+            : (draft?.filename ?? $t("attachment_catalog.filename_unknown"))
+        }}</DialogDescription>
       </DialogHeader>
       <p v-if="error" role="alert">{{ error }}</p>
-      <template v-if="draft">
+      <Button v-if="conflict" type="button" variant="outline" @click="reload++">{{
+        $t("attachment_catalog.reload")
+      }}</Button>
+      <form v-if="draft && replacing" class="grid gap-3" @submit.prevent="replaceFile">
+        <p>{{ $t("attachment_catalog.replace_info") }}</p>
+        <Label class="grid gap-1"
+          >{{ $t("attachment_catalog.replacement_file") }}
+          <Input type="file" required @change="replacementFile = ($event.target as HTMLInputElement).files?.[0]" />
+        </Label>
+        <Label v-for="key in replacementFields" :key="key" class="grid gap-1">
+          {{ $t(`attachment_catalog.replacement_fields.${key}`) }}
+          <select v-model="decisions[key]" class="rounded border bg-background p-2" required>
+            <option disabled value="">{{ $t("attachment_catalog.choose_replacement_action") }}</option>
+            <option value="keep">{{ $t("attachment_catalog.keep_field") }}</option>
+            <option value="clear">{{ $t("attachment_catalog.clear_field") }}</option>
+          </select>
+        </Label>
+        <DialogFooter>
+          <Button type="button" variant="outline" :disabled="busy" @click="replacing = false">{{
+            $t("global.cancel")
+          }}</Button>
+          <Button v-write-guard type="submit" :disabled="busy || !replacementFile">{{
+            $t("attachment_catalog.replace_file")
+          }}</Button>
+        </DialogFooter>
+      </form>
+      <template v-else-if="draft">
         <FormTextField v-model="draft.title" :label="$t('items.edit.edit_attachment_dialog.attachment_title')" />
         <ItemAttachmentCategoryPicker v-model="category" @catalog="catalog = $event" />
         <p v-if="attachment?.type === 'photo' && category !== 'photo'" class="text-sm text-muted-foreground">
@@ -199,7 +291,7 @@
         <fieldset class="space-y-2 rounded border p-2">
           <legend>{{ $t("attachment_catalog.compatibility") }}</legend>
           <div v-for="(target, index) in targets" :key="index" class="grid gap-2 rounded border p-2">
-            <Label
+            <div
               v-for="[field, values] in [
                 ['platform', catalog?.platforms],
                 ['os', catalog?.operatingSystems],
@@ -208,17 +300,19 @@
               :key="field"
               class="grid gap-1"
             >
-              {{ $t(`attachment_catalog.${field}`) }}
-              <select v-model="target[field]" class="rounded border bg-background p-2">
+              <Label :for="`target-${index}-${field}`">{{ $t(`attachment_catalog.${field}`) }}</Label>
+              <select :id="`target-${index}-${field}`" v-model="target[field]" class="rounded border bg-background p-2">
                 <option value=""></option>
-                <option v-for="option in values" :key="option" :value="option">{{ option }}</option>
+                <option v-for="option in values" :key="option" :value="option">
+                  {{ $t(`attachment_catalog.target_values.${option}`) }}
+                </option>
               </select>
               <Input
                 v-if="target[field] === 'other'"
                 v-model="target[`${field}Other`]"
                 :aria-label="$t(`attachment_catalog.${field}`)"
               />
-            </Label>
+            </div>
             <FormTextField v-model="target.osVersion" :label="$t('attachment_catalog.os_version')" />
             <FormTextField v-model="target.deviceModel" :label="$t('attachment_catalog.fields.model')" />
             <FormTextField
@@ -252,6 +346,15 @@
           >
         </fieldset>
         <DialogFooter>
+          <Button
+            v-if="attachment?.mimeType !== 'link/url'"
+            v-write-guard
+            type="button"
+            variant="outline"
+            :disabled="busy"
+            @click="replacing = true"
+            >{{ $t("attachment_catalog.replace_file") }}</Button
+          >
           <Button v-write-guard :disabled="busy" @click="save">{{ $t("global.update") }}</Button>
         </DialogFooter>
       </template>

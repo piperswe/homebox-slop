@@ -22,6 +22,7 @@
     itemId: "",
     title: "",
     filename: undefined as string | undefined,
+    originalFilename: undefined as string | null | undefined,
     src: "",
     kind: "pdf",
   });
@@ -52,6 +53,7 @@
       selected.itemId = params.itemId;
       selected.title = params.title;
       selected.filename = params.filename;
+      selected.originalFilename = params.originalFilename;
       selected.kind = params.kind;
       detected.value = undefined;
       selected.mimeType = params.mimeType;
@@ -113,6 +115,7 @@
         :source="selected.src"
         :title="selected.title"
         :filename="selected.filename"
+        :original-filename="selected.originalFilename"
         :kind="selected.kind"
         :mime-type="selected.mimeType"
         :thumbnail-src="selected.thumbnailSrc"

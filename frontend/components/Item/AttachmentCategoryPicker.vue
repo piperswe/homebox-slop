@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { useEventBus } from "@vueuse/core";
   import { useI18n } from "vue-i18n";
   import { Input } from "~/components/ui/input";
   import { Label } from "~/components/ui/label";
@@ -14,6 +15,11 @@
   const api = useUserApi();
   const { t } = useI18n();
   const tenant = useViewPreferences();
+  const auth = useAuthContext();
+  const error = ref(false);
+  const bus = useEventBus<{ tenant?: string | null; session: number; preferences: AttachmentPreferences }>(
+    "attachment-preferences"
+  );
   const { readOnly } = useConnectivity();
   const search = ref("");
   const showAll = ref(false);
@@ -28,7 +34,7 @@
     })),
     ...(catalog.value?.custom ?? []).map(category => ({
       id: category.id,
-      group: category.catalog_group,
+      group: category.group,
       label: category.name,
       heading: category.name,
       archived: category.archived,
@@ -75,25 +81,38 @@
     }
     if (!preferencesResult.error) preferences.value = preferencesResult.data;
   }
-  watch(
-    () => tenant.value.collectionId,
-    () => void refresh(),
-    { immediate: true }
-  );
+  watch([() => tenant.value.collectionId, () => auth.sessionVersion], () => void refresh(), { immediate: true });
   onBeforeUnmount(() => {
     refreshID++;
   });
 
-  async function save(favorites: string[], hidden: string[]) {
+  bus.on(event => {
+    if (
+      event.tenant === tenant.value.collectionId &&
+      event.session === auth.sessionVersion &&
+      event.preferences.revision >= preferences.value.revision
+    )
+      preferences.value = event.preferences;
+  });
+
+  async function save(favorites: string[], hidden: string[], reset = false) {
     const ticket = refreshID;
-    const result = await api.items.attachments.savePreferences({
-      favorites,
-      hidden,
-      revision: preferences.value.revision,
-    });
+    error.value = false;
+    const result = reset
+      ? await api.items.attachments.resetPreferences()
+      : await api.items.attachments.savePreferences({
+          favorites,
+          hidden,
+          revision: preferences.value.revision,
+        });
     if (ticket !== refreshID) return;
-    if (!result.error) preferences.value = result.data;
-    else await refresh();
+    if (!result.error) {
+      preferences.value = result.data;
+      bus.emit({ tenant: tenant.value.collectionId, session: auth.sessionVersion, preferences: result.data });
+    } else {
+      error.value = true;
+      await refresh();
+    }
   }
 
   function toggleFavorite() {
@@ -176,10 +195,11 @@
             $t("attachment_catalog.move_down")
           }}</Button>
         </template>
-        <Button type="button" size="sm" variant="ghost" @click="save([], [])">{{
-          $t("attachment_catalog.reset")
-        }}</Button>
       </template>
+      <Button v-if="!readOnly" type="button" size="sm" variant="ghost" @click="save([], [], true)">{{
+        $t("attachment_catalog.reset")
+      }}</Button>
+      <p v-if="error" role="alert">{{ $t("attachment_catalog.preferences_error") }}</p>
     </div>
   </div>
 </template>

@@ -1,11 +1,12 @@
 <!-- eslint-disable @typescript-eslint/no-explicit-any -->
 <script setup lang="ts">
+  import { attachmentFilename, attachmentCategoryLabel } from "~/lib/attachments/organization";
+  import ItemVideoUploadDialog from "~/components/Item/VideoUploadDialog.vue";
   import ItemAttachmentUploadControls from "~/components/Item/AttachmentUploadControls.vue";
   import ItemAttachmentMetadataEditor from "~/components/Item/AttachmentMetadataEditor.vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import type { ItemAttachment, EntityFieldData, EntityOut, EntityUpdate } from "~~/lib/api/types/data-contracts";
-  import { attachmentCategoryLabel } from "~/lib/attachments/organization";
   import { AttachmentTypes } from "~~/lib/api/types/non-generated";
   import { useTagStore } from "~/stores/tags";
   import MdiLoading from "~icons/mdi/loading";
@@ -470,6 +471,11 @@
               >
                 <p class="col-span-4 my-auto">
                   {{ attachment.title }}
+                  <span
+                    v-if="attachmentFilename(attachment) !== attachment.title"
+                    class="block text-sm text-muted-foreground"
+                    >{{ attachmentFilename(attachment) }}</span
+                  >
                 </p>
                 <p class="my-auto">
                   {{ attachmentCategoryLabel(attachment, $t) }}
@@ -510,5 +516,6 @@
         </Card>
       </div>
     </section>
+    <ItemVideoUploadDialog />
   </div>
 </template>

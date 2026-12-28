@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import ItemAttachmentCategoryPicker from "~/components/Item/AttachmentCategoryPicker.vue";
+  import type { AttachmentSuggestion } from "~/lib/attachments/organization";
   import { Input } from "~/components/ui/input";
   import { Label } from "~/components/ui/label";
   import { Button } from "@/components/ui/button";
@@ -34,39 +35,72 @@
 
   const photoInput = ref<HTMLInputElement>();
   const reviewInput = ref<HTMLInputElement>();
-  const pending = ref<
-    { file: File; category: string; suggestions: { category: string; reason: string; evidence: string }[] }[]
-  >([]);
+  const pending = ref<{ file: File; category: string; suggestions: AttachmentSuggestion[] }[]>([]);
   const categoryNames = shallowRef<Map<string, string>>(new Map());
+
+  let reviewOperation = 0;
+  const route = useRoute();
+  const preferences = useViewPreferences();
+  const auth = useAuthContext();
+  watch([() => route.params.id, () => preferences.value.collectionId, () => auth.sessionVersion], () => {
+    reviewOperation++;
+    pending.value = [];
+  });
+
+  function dropFiles(event: DragEvent) {
+    const files = Array.from(event.dataTransfer?.files ?? []);
+    if (!files.length) return;
+    event.preventDefault();
+    event.stopPropagation();
+    void uploader.upload(files, selectedBuiltin.value, { form: props.form, customCategoryId: customCategoryId.value });
+  }
 
   async function review(event: Event) {
     const input = event.target as HTMLInputElement;
     const files = Array.from(input.files ?? []);
     input.value = "";
-    const result = await api.items.attachments.suggest(
-      files.map(file => ({ filename: file.name, mimeType: file.type }))
+    if (!files.length) return;
+    const ticket = ++reviewOperation;
+    const choice = category.value;
+    const requests = Array.from({ length: Math.ceil(files.length / 64) }, (_, index) =>
+      api.items.attachments.suggest(
+        files.slice(index * 64, (index + 1) * 64).map(file => ({
+          filename: file.name,
+          mimeType: file.type,
+        }))
+      )
     );
+    const results = await Promise.all(requests);
+    if (ticket !== reviewOperation) return;
     pending.value = files.map((file, index) => ({
       file,
-      category: category.value,
-      suggestions: result.error ? [] : (result.data[index] ?? []),
+      category: choice,
+      suggestions: results[Math.floor(index / 64)]?.data?.[index % 64] ?? [],
     }));
   }
 
   async function uploadReviewed() {
     const files = pending.value;
+    const ticket = reviewOperation;
+    const id = uploader.itemId.value;
+    let uploaded = 0;
+    let reused = 0;
     // Remove only files confirmed by the upload response.
     for (const row of files) {
+      if (ticket !== reviewOperation) return;
       const custom = builtins.has(row.category) ? undefined : row.category;
       const result = await uploader.upload(
         [row.file],
         custom ? AttachmentTypes.Attachment : (row.category as AttachmentTypes),
-        { form: props.form, customCategoryId: custom }
+        { customCategoryId: custom, deferFinish: true }
       );
-      if (result && result !== "busy" && result.failures.length === 0) {
-        pending.value = pending.value.filter(item => item !== row);
+      if (result && result !== "busy") {
+        uploaded += result.uploaded;
+        reused += result.reused ?? 0;
+        if (result.failures.length === 0) pending.value = pending.value.filter(item => item !== row);
       }
     }
+    if (ticket === reviewOperation) uploader.finishBatch(id, uploaded, reused, props.form);
   }
   const fileInput = ref<HTMLInputElement>();
 
@@ -92,6 +126,7 @@
       params: {
         category: selectedBuiltin.value === AttachmentTypes.Photo ? AttachmentTypes.Video : selectedBuiltin.value,
         form: props.form,
+        customCategoryId: customCategoryId.value,
       },
     });
   }
@@ -164,6 +199,8 @@
                 category: categoryNames.get(suggestion.category) ?? suggestion.category,
               })
             }}
+            · {{ $t(`attachment_catalog.suggestion_confidence.${suggestion.confidence}`) }} ·
+            {{ $t(`attachment_catalog.suggestion_reason.${suggestion.reason}`) }}: {{ suggestion.evidence }}
           </Button>
         </div>
       </div>
@@ -180,9 +217,7 @@
       class="grid min-h-24 w-full place-content-center border-2 border-dashed border-primary p-2 disabled:opacity-50"
       :disabled="busy"
       @dragover.prevent
-      @drop.stop.prevent="
-        uploader.upload(Array.from($event.dataTransfer?.files ?? []), selectedBuiltin, { form, customCategoryId })
-      "
+      @drop="dropFiles"
       @click="fileInput?.click()"
     >
       {{ $t("items.drag_and_drop_or_paste") }}

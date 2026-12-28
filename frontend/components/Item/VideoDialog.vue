@@ -19,6 +19,7 @@
     itemId: "",
     title: "",
     filename: undefined as string | undefined,
+    originalFilename: undefined as string | null | undefined,
     src: "",
     failed: false,
   });
@@ -41,6 +42,7 @@
       video.itemId = params.itemId;
       video.title = params.title;
       video.filename = params.filename;
+      video.originalFilename = params.originalFilename;
       video.src = api.authURL(`/entities/${params.itemId}/attachments/${params.attachmentId}`);
       video.failed = false;
       detected.value = "video";
@@ -88,6 +90,7 @@
         :source="video.src"
         :title="video.title"
         :filename="video.filename"
+        :original-filename="video.originalFilename"
         kind="video"
         :show-preview="video.failed || detected !== 'video'"
         @detected="detected = $event"

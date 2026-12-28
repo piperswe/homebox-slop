@@ -16,6 +16,7 @@
     attachmentId: string;
     title: string;
     filename?: string;
+    originalFilename?: string | null;
     fallback: boolean;
     failed: boolean;
     decoded: boolean;
@@ -55,6 +56,7 @@
       opened();
       image.title = params.title ?? "";
       image.filename = params.filename;
+      image.originalFilename = params.originalFilename;
       image.fallback = false;
       image.failed = false;
       image.decoded = false;
@@ -109,6 +111,7 @@
           :source="image.originalSrc"
           :title="image.title"
           :filename="image.filename"
+          :original-filename="image.originalFilename"
           :mime-type="image.originalType"
           :kind="image.failed ? 'binary' : 'image'"
           :show-preview="image.fallback || image.failed"
