@@ -673,3 +673,102 @@ func TestOEMServiceTargetsKeepIndependentBaselines(t *testing.T) {
 		})
 	}
 }
+
+func TestHistoricalServiceUsageBaselineDatabaseParity(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			checkHistoricalServiceUsageBaseline(t, f)
+		})
+	}
+}
+
+func checkHistoricalServiceUsageBaseline(t *testing.T, f garageFixture) {
+	t.Helper()
+	sc, item := usageFixture(t, f)
+	g := f.svc.Garage
+	meter := func(name string, mode garage.MeterMode) repo.MeterSummary {
+		t.Helper()
+		out, err := g.SaveMeter(sc, item.ID, uuid.Nil, repo.MeterUpdate{
+			RequestKey: name, MeterSettings: repo.MeterSettings{
+				Name: name, Mode: mode, Dimension: garage.Duration, DisplayUnit: "h", PriorKnown: mode == garage.Counter,
+			},
+		}, usageTestNow)
+		require.NoError(t, err)
+		return out
+	}
+	hours := meter("Historical engine-hours meter", garage.Counter)
+	meter("Historical trip-hours meter", garage.Trips)
+	reading := testCounterReading(item.ID, hours.ID, "2026-12-20", "147.5", "h", "historical-engine-hours")
+	_, err := g.RecordReading(sc, reading, usageTestNow)
+	require.NoError(t, err)
+	before, err := g.MeterHistory(sc, item.ID, hours.ID, uuid.Nil, 20, usageTestNow)
+	require.NoError(t, err)
+	plan, err := g.SaveSchedulePlan(sc, item.ID, uuid.Nil, repo.SchedulePlanUpdate{
+		SchedulePlanSettings: repo.SchedulePlanSettings{Name: "History-based maintenance", Basis: garage.ServicePlanPreventive, Enabled: true},
+		RequestKey:           "history-based-plan",
+	}, usageTestNow)
+	require.NoError(t, err)
+	_, err = g.SaveScheduleRule(sc, item.ID, plan.ID, uuid.Nil, repo.ScheduleRuleUpdate{
+		RequestKey: "historical-oil-rule",
+		ScheduleRuleDefinition: repo.ScheduleRuleDefinition{
+			Name: "Oil after historical service", Target: garage.ServiceTarget{Operation: scheduleOil, Effect: "fluid_exchanged"},
+			OperationRevision: 1, Mode: string(garage.ServiceRolling), Confirmed: true,
+			Limits: []repo.ScheduleLimitSettings{{Variant: catalogRepeat, MeterID: &hours.ID, Unit: "h", Amount: "50"}},
+		},
+	}, usageTestNow)
+	require.NoError(t, err)
+
+	dates := garage.HistoricalDate{Precision: "month", DateFrom: "2026-09-01", DateTo: "2026-09-30"}
+	in := repo.HistoricalServiceInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "historical-oil-work"}, Title: "Archived engine-oil record",
+		HistoricalDate: dates, Provenance: "service_book", Confidence: verifiedServiceEvidence,
+		ReportedReading: "6000", ReadingUnit: "min",
+		ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost},
+		Lines:       []repo.ServiceLineInput{serviceLine(scheduleOil, nil)},
+	}
+	var recordID uuid.UUID
+	save := func(key string, configure func(*repo.HistoricalServiceInput)) {
+		t.Helper()
+		in.RequestKey = key
+		configure(&in)
+		record, err := g.SaveHistoricalService(sc, item.ID, recordID, in, usageTestNow)
+		require.NoError(t, err)
+		recordID, in.ExpectedRevision = record.ID, record.Revision
+	}
+	get := func() garage.ServicePlanProgress {
+		t.Helper()
+		snapshot, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+		require.NoError(t, err)
+		require.Len(t, snapshot.Statuses, 1)
+		return snapshot.Statuses[0]
+	}
+	save("historical-known", func(*repo.HistoricalServiceInput) {})
+	status := get()
+	require.NotNil(t, status.Usage)
+	require.Equal(t, "47.5", status.Usage.Elapsed)
+	require.Equal(t, "2.5", status.Usage.Remaining)
+	require.Equal(t, &garage.ServiceDateRange{Earliest: dates.DateFrom, Latest: dates.DateTo}, status.Baseline)
+	require.NotNil(t, status.BaselineSource)
+	require.Equal(t, recordID, status.BaselineSource.RecordID)
+
+	save("historical-mismatch", func(in *repo.HistoricalServiceInput) { in.ReadingUnit = "km" })
+	status = get()
+	require.True(t, status.Usage == nil || status.Usage.Elapsed == "", "%+v", status.Usage)
+	save("historical-unverified", func(in *repo.HistoricalServiceInput) { in.ReadingUnit, in.Confidence = "min", "reported" })
+	status = get()
+	require.True(t, status.Usage == nil || status.Usage.Elapsed == "", "%+v", status.Usage)
+	save("historical-undated", func(in *repo.HistoricalServiceInput) {
+		in.Confidence, in.HistoricalDate = verifiedServiceEvidence, garage.HistoricalDate{Precision: "unknown"}
+	})
+	status = get()
+	require.True(t, status.Usage == nil || status.Usage.Elapsed == "", "%+v", status.Usage)
+	save("historical-verified-again", func(in *repo.HistoricalServiceInput) { in.HistoricalDate = dates })
+	require.Equal(t, "47.5", get().Usage.Elapsed)
+	meter("Unreferenced counter of the same dimension", garage.Counter)
+	status = get()
+	require.True(t, status.Usage == nil || status.Usage.Elapsed == "", "%+v", status.Usage)
+	after, err := g.MeterHistory(sc, item.ID, hours.ID, uuid.Nil, 20, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+}

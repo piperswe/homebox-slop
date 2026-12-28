@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 
+	entsql "entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
@@ -115,6 +116,43 @@ func boundedScheduleServiceLines(ctx context.Context, query *ent.ServiceLineQuer
 	return lines, nil
 }
 
+type historicalMeterKey struct {
+	item      uuid.UUID
+	dimension garage.Dimension
+}
+
+// Readings on historical service do not identify a meter. Associate one only
+// when there is exactly one counter for that dimension on the item, including
+// counters that are not referenced by any schedule.
+func loadHistoricalScheduleMeters(ctx context.Context, db *ent.Client, lines []*ent.ServiceLine, meters map[uuid.UUID]garage.ServiceMeterHistory) (map[historicalMeterKey]uuid.UUID, error) {
+	if len(meters) == 0 || !slices.ContainsFunc(lines, func(line *ent.ServiceLine) bool {
+		history := line.Edges.HistoricalEvent
+		return history != nil && history.Confidence == "verified" && history.ReportedReading != ""
+	}) {
+		return nil, nil
+	}
+	rows, err := db.UsageMeter.Query().Where(
+		usagemeter.IDIn(slices.Collect(maps.Keys(meters))...), usagemeter.ModeEQ(usagemeter.ModeCounter),
+		func(sel *entsql.Selector) {
+			other := entsql.Table(usagemeter.Table).As("other_counter")
+			sel.Where(entsql.NotExists(entsql.Select(other.C(usagemeter.FieldID)).From(other).Where(entsql.And(
+				entsql.ColumnsEQ(other.C(usagemeter.FieldEntityID), sel.C(usagemeter.FieldEntityID)),
+				entsql.ColumnsEQ(other.C(usagemeter.FieldDimension), sel.C(usagemeter.FieldDimension)),
+				entsql.ColumnsNEQ(other.C(usagemeter.FieldID), sel.C(usagemeter.FieldID)),
+				entsql.EQ(other.C(usagemeter.FieldMode), usagemeter.ModeCounter),
+			))))
+		},
+	).Select(usagemeter.FieldEntityID, usagemeter.FieldDimension).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[historicalMeterKey]uuid.UUID, len(rows))
+	for _, row := range rows {
+		out[historicalMeterKey{row.EntityID, garage.Dimension(row.Dimension)}] = row.ID
+	}
+	return out, nil
+}
+
 func scheduleServiceEvidence(line *ent.ServiceLine) (uuid.UUID, garage.ServiceCompletion) {
 	completion := garage.ServiceCompletion{
 		ID: line.ID, Target: garage.ServiceTarget{RoleID: optionalScheduleID(line.RoleID), Operation: line.OperationKey, Effect: line.Effect},
@@ -138,6 +176,28 @@ func scheduleServiceEvidence(line *ent.ServiceLine) (uuid.UUID, garage.ServiceCo
 		return history.EntityID, completion
 	}
 	return uuid.Nil, completion
+}
+
+func scheduleEvidenceWithHistoricalUsage(line *ent.ServiceLine, meters map[historicalMeterKey]uuid.UUID) (uuid.UUID, garage.ServiceCompletion) {
+	owner, completion := scheduleServiceEvidence(line)
+	history := line.Edges.HistoricalEvent
+	if history == nil || !completion.Verified || len(meters) == 0 ||
+		!garage.ValidServiceDay(history.DateFrom) || !garage.ValidServiceDay(history.DateTo) {
+		return owner, completion
+	}
+	for _, unit := range garage.MeterUnits() {
+		if unit.Key != history.ReadingUnit {
+			continue
+		}
+		meter := meters[historicalMeterKey{owner, unit.Dimension}]
+		if meter != uuid.Nil {
+			if value, err := garage.NormalizeQuantity(history.ReportedReading, unit.Key, unit.Dimension); err == nil {
+				completion.Usage = map[uuid.UUID]garage.ServiceUsageAnchor{meter: {Lifetime: value}}
+			}
+		}
+		break
+	}
+	return owner, completion
 }
 
 func scheduleBaselineSource(line *ent.ServiceLine) *garage.ServiceBaselineSource {
