@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -17,6 +18,9 @@ import (
 )
 
 const (
+	grantAuthorizationCode = "authorization_code"
+	grantRefreshToken      = "refresh_token"
+
 	codeTTL              = 5 * time.Minute
 	signInTTLSeconds     = int64(10 * 60)
 	pendingTTL           = 10 * time.Minute
@@ -119,7 +123,7 @@ type TokenResponse struct {
 	AccessToken  string `json:"access_token"`
 	TokenType    string `json:"token_type"`
 	ExpiresIn    int64  `json:"expires_in"`
-	RefreshToken string `json:"refresh_token"`
+	RefreshToken string `json:grantRefreshToken`
 	Scope        string `json:"scope"`
 }
 
@@ -203,6 +207,26 @@ func (p *Provider) buildClientInfo(clientID string, redirectURIs []string, clien
 	return info
 }
 
+func validRedirectCharacters(uri string) bool {
+	_, suffix, _ := strings.Cut(uri, "://")
+	pathStart := strings.IndexAny(suffix, "/?")
+	authorityEnd := len(uri)
+	if pathStart >= 0 {
+		authorityEnd = len(uri) - len(suffix) + pathStart
+	}
+	for i := range len(uri) {
+		ch := uri[i]
+		if ('a' <= ch && ch <= 'z') || ('A' <= ch && ch <= 'Z') || ('0' <= ch && ch <= '9') ||
+			strings.ContainsRune("-._~:/?@!$&'()*+,;=%", rune(ch)) {
+			continue
+		}
+		if i >= authorityEnd || (ch != '[' && ch != ']') {
+			return false
+		}
+	}
+	return true
+}
+
 // validateRedirectURI strictly validates an OAuth redirect URI per RFC 6749
 // §3.1.2 and RFC 9700. Called at BOTH /register and /authorize so previously
 // issued stateless client_id tokens cannot bypass hardened rules.
@@ -227,6 +251,15 @@ func validateRedirectURI(uri string) error {
 			Code:        errCodeInvalidClientMetadata,
 			Description: "redirect_uri must be a valid URL with host",
 			Status:      400,
+		}
+	}
+	if !validRedirectCharacters(uri) || strings.HasSuffix(u.Host, ":") {
+		return invalidClientMetadata("redirect_uri contains invalid characters")
+	}
+	if port := u.Port(); port != "" {
+		number, err := strconv.ParseUint(port, 10, 16)
+		if err != nil || number == 0 {
+			return invalidClientMetadata("redirect_uri has an invalid port")
 		}
 	}
 	if u.User != nil {
@@ -274,6 +307,22 @@ func validateRedirectURI(uri string) error {
 	return nil
 }
 
+func invalidClientMetadata(message string) *OAuthError {
+	return &OAuthError{Code: errCodeInvalidClientMetadata, Description: message, Status: 400}
+}
+
+func validMetadataList(values []string, supported ...string) bool {
+	if len(values) > len(supported) {
+		return false
+	}
+	for i, value := range values {
+		if !slices.Contains(supported, value) || slices.Contains(values[:i], value) {
+			return false
+		}
+	}
+	return true
+}
+
 func validateClientMetadata(meta ClientMetadata) error {
 	if len(meta.RedirectURIs) < 1 || len(meta.RedirectURIs) > maxRedirectURIs {
 		return &OAuthError{
@@ -282,7 +331,10 @@ func validateClientMetadata(meta ClientMetadata) error {
 			Status:      400,
 		}
 	}
-	for _, uri := range meta.RedirectURIs {
+	for i, uri := range meta.RedirectURIs {
+		if slices.Contains(meta.RedirectURIs[:i], uri) {
+			return invalidClientMetadata("redirect_uris must not contain duplicates")
+		}
 		if err := validateRedirectURI(uri); err != nil {
 			return err
 		}
@@ -293,6 +345,17 @@ func validateClientMetadata(meta ClientMetadata) error {
 			Description: fmt.Sprintf("client_name must be at most %d characters", maxClientNameLength),
 			Status:      400,
 		}
+	}
+	switch meta.TokenEndpointAuthMethod {
+	case "", "client_secret_post", "none":
+	default:
+		return invalidClientMetadata("unsupported token_endpoint_auth_method")
+	}
+	if !validMetadataList(meta.GrantTypes, grantAuthorizationCode, grantRefreshToken) {
+		return invalidClientMetadata("grant_types must list supported grant types without duplicates")
+	}
+	if !validMetadataList(meta.ResponseTypes, "code") {
+		return invalidClientMetadata("response_types must list supported response types without duplicates")
 	}
 	return nil
 }
@@ -313,11 +376,35 @@ func (p *Provider) RegisterClient(meta ClientMetadata) (*ClientInfo, error) {
 	if meta.ClientName != "" {
 		data["client_name"] = meta.ClientName
 	}
+	if len(meta.GrantTypes) != 0 {
+		data["grant_types"] = meta.GrantTypes
+	}
+	if len(meta.ResponseTypes) != 0 {
+		data["response_types"] = meta.ResponseTypes
+	}
 	clientID := Sign(TokenClient, data, p.Key, nil)
 	info := p.buildClientInfo(clientID, meta.RedirectURIs, meta.ClientName, authMethod)
-	info.GrantTypes = meta.GrantTypes
-	info.ResponseTypes = meta.ResponseTypes
+	info.GrantTypes = registrationDefaults(meta.GrantTypes, grantAuthorizationCode, grantRefreshToken)
+	info.ResponseTypes = registrationDefaults(meta.ResponseTypes, "code")
 	return info, nil
+}
+
+func registrationDefaults(values []string, defaults ...string) []string {
+	if len(values) == 0 {
+		return defaults
+	}
+	return slices.Clone(values)
+}
+
+func registrationStrings(value any) []string {
+	raw, _ := value.([]any)
+	values := make([]string, 0, len(raw))
+	for _, entry := range raw {
+		if str, ok := entry.(string); ok {
+			values = append(values, str)
+		}
+	}
+	return values
 }
 
 // GetClient verifies a stateless client_id and reconstructs its ClientInfo.
@@ -326,16 +413,14 @@ func (p *Provider) GetClient(clientID string) (*ClientInfo, bool) {
 	if !ok {
 		return nil, false
 	}
-	rawURIs, _ := data["redirect_uris"].([]any)
-	uris := make([]string, 0, len(rawURIs))
-	for _, u := range rawURIs {
-		if s, ok := u.(string); ok {
-			uris = append(uris, s)
-		}
-	}
+	uris := registrationStrings(data["redirect_uris"])
 	clientName, _ := data["client_name"].(string)
 	authMethod, _ := data["token_endpoint_auth_method"].(string)
-	return p.buildClientInfo(clientID, uris, clientName, authMethod), true
+	info := p.buildClientInfo(clientID, uris, clientName, authMethod)
+	// Older registrations did not store these arrays and could use both grants.
+	info.GrantTypes = registrationDefaults(registrationStrings(data["grant_types"]), grantAuthorizationCode, grantRefreshToken)
+	info.ResponseTypes = registrationDefaults(registrationStrings(data["response_types"]), "code")
+	return info, true
 }
 
 func randomHandle(n int) string {

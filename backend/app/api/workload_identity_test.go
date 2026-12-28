@@ -137,22 +137,32 @@ func TestTokenExchangeEndpoint(t *testing.T) {
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	})
 
+	const invalidRequestCode = "invalid_request"
 	errorCases := []struct {
 		name   string
 		form   url.Values
 		status int
 		code   string
 	}{
+		{"MissingGrantType", url.Values{
+			paramSubjectToken: {"x"}, paramClientID: {w.cred.ID.String()},
+		}, http.StatusBadRequest, invalidRequestCode},
+		{"MissingClientID", url.Values{
+			paramGrantType: {tokenExchangeGrant}, paramSubjectToken: {"x"},
+		}, http.StatusBadRequest, invalidRequestCode},
+		{"BlankClientIDAndWrongGrant", url.Values{
+			paramGrantType: {"client_credentials"}, paramClientID: {" "}, paramSubjectToken: {"x"},
+		}, http.StatusBadRequest, invalidRequestCode},
 		{"WrongGrantType", url.Values{
 			paramGrantType: {"client_credentials"}, paramSubjectToken: {"x"}, paramClientID: {w.cred.ID.String()},
 		}, http.StatusBadRequest, "unsupported_grant_type"},
 		{"UnsupportedTokenType", url.Values{
 			paramGrantType: {tokenExchangeGrant}, paramSubjectToken: {"x"}, paramClientID: {w.cred.ID.String()},
 			paramSubjectTokenType: {"urn:ietf:params:oauth:token-type:saml2"},
-		}, http.StatusBadRequest, "invalid_request"},
+		}, http.StatusBadRequest, invalidRequestCode},
 		{"MissingSubjectToken", url.Values{
 			paramGrantType: {tokenExchangeGrant}, paramClientID: {w.cred.ID.String()},
-		}, http.StatusBadRequest, "invalid_request"},
+		}, http.StatusBadRequest, invalidRequestCode},
 		{"BadClientID", url.Values{
 			paramGrantType: {tokenExchangeGrant}, paramSubjectToken: {"x"}, paramClientID: {"nope"},
 		}, http.StatusUnauthorized, "invalid_client"},
@@ -170,6 +180,16 @@ func TestTokenExchangeEndpoint(t *testing.T) {
 			assert.Equal(t, tc.code, out["error"])
 		})
 	}
+	t.Run("JSON missing grant", func(t *testing.T) {
+		body, err := json.Marshal(map[string]string{paramClientID: w.cred.ID.String(), paramSubjectToken: "x"})
+		require.NoError(t, err)
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/users/token-exchange", strings.NewReader(string(body)))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		w.exchange(rec, req)
+		require.Equal(t, http.StatusBadRequest, rec.Code)
+		require.JSONEq(t, `{"error":"invalid_request"}`, rec.Body.String())
+	})
 }
 
 func TestWorkloadIdentityTokenAuthentication(t *testing.T) {

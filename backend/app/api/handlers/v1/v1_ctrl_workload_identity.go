@@ -107,6 +107,11 @@ func (ctrl *V1Controller) HandleTokenExchange() errchain.HandlerFunc {
 			return oauthError("invalid_request", http.StatusBadRequest)
 		}
 
+		clientID := strings.TrimSpace(in.ClientID)
+		subjectToken := strings.TrimSpace(in.SubjectToken)
+		if strings.TrimSpace(in.GrantType) == "" || clientID == "" || subjectToken == "" {
+			return oauthError("invalid_request", http.StatusBadRequest)
+		}
 		if in.GrantType != grantTypeTokenExchange {
 			return oauthError("unsupported_grant_type", http.StatusBadRequest)
 		}
@@ -115,11 +120,7 @@ func (ctrl *V1Controller) HandleTokenExchange() errchain.HandlerFunc {
 		default:
 			return oauthError("invalid_request", http.StatusBadRequest)
 		}
-		subjectToken := strings.TrimSpace(in.SubjectToken)
-		if subjectToken == "" {
-			return oauthError("invalid_request", http.StatusBadRequest)
-		}
-		credentialID, err := uuid.Parse(strings.TrimSpace(in.ClientID))
+		credentialID, err := uuid.Parse(clientID)
 		if err != nil {
 			return oauthError("invalid_client", http.StatusUnauthorized)
 		}

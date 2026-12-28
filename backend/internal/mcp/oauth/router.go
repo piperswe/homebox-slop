@@ -135,18 +135,18 @@ func buildRedirectURL(redirectURI string, params url.Values) (string, error) {
 	if err := validateRedirectURI(redirectURI); err != nil {
 		return "", err
 	}
-	target, err := url.Parse(redirectURI)
-	if err != nil {
-		return "", err
+	query := params.Encode()
+	if query == "" {
+		return redirectURI, nil
 	}
-	q := target.Query()
-	for k, vals := range params {
-		for _, v := range vals {
-			q.Set(k, v)
-		}
+	_, raw, hasQuery := strings.Cut(redirectURI, "?")
+	if !hasQuery {
+		return redirectURI + "?" + query, nil
 	}
-	target.RawQuery = q.Encode()
-	return target.String(), nil
+	if raw == "" || strings.HasSuffix(raw, "&") {
+		return redirectURI + query, nil
+	}
+	return redirectURI + "&" + query, nil
 }
 
 func isSecureRequest(r *http.Request, opts RouterOptions) bool {

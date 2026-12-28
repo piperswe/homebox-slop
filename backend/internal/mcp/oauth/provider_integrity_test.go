@@ -137,3 +137,42 @@ func TestReviewOAuthTokensRequireExpiryAndBinding(t *testing.T) {
 	_, ok := Verify(TokenClient, c.ClientID, p.Key)
 	require.True(t, ok)
 }
+
+func TestRegisteredClientMetadataRoundTrip(t *testing.T) {
+	p := NewProvider("test-pepper-at-least-32-bytes-long-123456")
+	meta := ClientMetadata{
+		RedirectURIs: []string{testCallbackURI}, TokenEndpointAuthMethod: "none",
+		GrantTypes: []string{grantRefreshToken, grantAuthorizationCode}, ResponseTypes: []string{"code"},
+	}
+	info, err := p.RegisterClient(meta)
+	require.NoError(t, err)
+	got, ok := p.GetClient(info.ClientID)
+	require.True(t, ok)
+	require.Equal(t, info, got)
+	require.Equal(t, meta.GrantTypes, got.GrantTypes)
+	require.Equal(t, meta.ResponseTypes, got.ResponseTypes)
+
+	legacy, err := p.RegisterClient(ClientMetadata{RedirectURIs: []string{testCallbackURI}})
+	require.NoError(t, err)
+	got, ok = p.GetClient(legacy.ClientID)
+	require.True(t, ok)
+	require.Equal(t, legacy.ClientSecret, got.ClientSecret)
+	require.Equal(t, []string{grantAuthorizationCode, grantRefreshToken}, got.GrantTypes)
+	require.Equal(t, []string{"code"}, got.ResponseTypes)
+
+	for _, change := range []func(*ClientMetadata){
+		func(m *ClientMetadata) { m.TokenEndpointAuthMethod = "private_key_jwt" },
+		func(m *ClientMetadata) { m.GrantTypes = []string{"client_credentials"} },
+		func(m *ClientMetadata) { m.GrantTypes = []string{grantAuthorizationCode, grantAuthorizationCode} },
+		func(m *ClientMetadata) { m.ResponseTypes = []string{"token"} },
+		func(m *ClientMetadata) { m.ResponseTypes = []string{"code", "code"} },
+		func(m *ClientMetadata) { m.RedirectURIs = []string{testCallbackURI, testCallbackURI} },
+	} {
+		request := meta
+		change(&request)
+		_, err := p.RegisterClient(request)
+		var metadataError *OAuthError
+		require.ErrorAs(t, err, &metadataError)
+		require.Equal(t, errCodeInvalidClientMetadata, metadataError.Code)
+	}
+}

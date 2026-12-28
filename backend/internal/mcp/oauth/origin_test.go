@@ -3,6 +3,8 @@ package oauth
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -58,5 +60,28 @@ func TestLegacyOAuthResourceClaimsUseCanonicalOrigin(t *testing.T) {
 		require.Error(t, err)
 		_, err = provider.ExchangeRefreshToken(client, pair.RefreshToken, "")
 		require.Error(t, err)
+	}
+}
+
+func TestOAuthCallbackRetainsRegisteredURIBytes(t *testing.T) {
+	const callback = "https://example.test:8443/cb"
+	for _, raw := range []string{callback, callback + "?", callback + "?z=a%20b&a=%2f", callback + "?a=1&"} {
+		separator := "?"
+		if strings.HasSuffix(raw, "?") || strings.HasSuffix(raw, "&") {
+			separator = ""
+		} else if strings.Contains(raw, "?") {
+			separator = "&"
+		}
+		for _, params := range []url.Values{
+			{"code": {"fixture-code"}, "state": {"fixture+state"}},
+			{"error": {"access_denied"}},
+		} {
+			got, err := buildRedirectURL(raw, params)
+			require.NoError(t, err)
+			require.Equal(t, raw+separator+params.Encode(), got)
+		}
+	}
+	for _, raw := range []string{callback + " ", callback + "?display=hello world", "https://example.test:65536/cb"} {
+		require.Error(t, validateRedirectURI(raw))
 	}
 }
