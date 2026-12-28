@@ -1,0 +1,72 @@
+backend/internal/data/searchfold/postgres.go
+  s_63cfe4bc05be83::t_a4891d5add93da 1-112
+backend/internal/data/migrations/sqlite3/20261231000038_search_fold.sql
+  s_63cfe4bc05be83::t_a4891d5add93da 1-27
+backend/internal/data/search/database.go
+  s_63cfe4bc05be83::t_1ae1eab0db043f 19,47-48,53-58,76,79,84-85,96-98,100,105-109,111-120,138,143-159,245,275
+  s_63cfe4bc05be83::t_d2bb734a3d6e59 110
+backend/internal/data/search/embedding.go
+  s_63cfe4bc05be83::t_1ae1eab0db043f 25,601,604-610
+backend/app/api/setup.go
+  s_63cfe4bc05be83::t_c1213a472730ad 5,19,71-80
+backend/internal/core/services/service_exports.go
+  s_63cfe4bc05be83::t_cca1319383967f 34,187-192,209-214,221-225,2481
+backend/internal/core/services/service_search_fold_test.go
+  s_63cfe4bc05be83::t_024bfd9be2ed77 1-118
+backend/internal/data/ent/entity/entity.go
+  s_769f8d9d801a56::t_919e0a7d822de0 8,19-34,224-231,299-303,305,384-388
+backend/internal/data/ent/entity/where.go
+  s_769f8d9d801a56::t_59d1067f2d5980 59-98,274-698
+backend/internal/data/ent/entityfield/entityfield.go
+  s_769f8d9d801a56::t_c21c0b2693b4b3 9,20-23,58-59,92-96,98,152-156
+backend/internal/data/ent/entityfield/where.go
+  s_769f8d9d801a56::t_6fb1124e8223b6 59-68,109-233
+backend/internal/data/ent/migrate/schema.go
+  s_769f8d9d801a56::t_8a0cb61c2688d5 1706-1713,1762,1768,1774,1780,1789,1794,1799,1804,1809,1814,1821-1822,1842,5674-5675,5694,5700
+backend/internal/data/ent/runtime/runtime.go
+  s_769f8d9d801a56::t_ccf9bd9c526ac5 5-5970
+backend/internal/data/ent/schema/entity.go
+  s_63cfe4bc05be83::t_9103d3551c0b07 20
+backend/internal/data/ent/schema/entity_field.go
+  s_63cfe4bc05be83::t_3b053acf31078b 19
+backend/internal/data/ent/schema/search_fold.go
+  s_63cfe4bc05be83::t_9047f9562103eb 1-62
+backend/internal/data/ent/schema/tag.go
+  s_63cfe4bc05be83::t_ce94861b45895b 17
+backend/internal/data/ent/tag/tag.go
+  s_769f8d9d801a56::t_b87daa09a024a5 8,19-22,72-73,111-115,117,146-150
+backend/internal/data/ent/tag/where.go
+  s_769f8d9d801a56::t_e3f607e64a0207 59-68,104-228
+backend/internal/data/migrations/postgres/20261231000038_search_fold.sql
+  s_63cfe4bc05be83::t_75c63799f0bd15 1-106
+backend/internal/data/searchfold/fields.go
+  s_63cfe4bc05be83::t_7b5a16d4eb15ff 1-68
+docs/src/content/docs/en/quick-start/configure/database.mdx
+  s_63cfe4bc05be83::t_cf7ef9083b360a 59,61-73
+docs/src/content/docs/en/quick-start/configure/search.mdx
+  s_63cfe4bc05be83::t_0d25569f1c6ff0 22-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3d5e901cc9b4976b6ffc7e66cb34a55167b02994",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_769f8d9d801a56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be80-d74c-7a82-bb68-41ef1a2c350d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
