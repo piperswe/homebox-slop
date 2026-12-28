@@ -228,6 +228,10 @@ func TestGarageCaptureBudgetChargesProviderAttempts(t *testing.T) {
 }
 
 func TestGarageCaptureDatabaseParity(t *testing.T) {
+	t.Run("migration", func(t *testing.T) { runCaptureParity(t, false) })
+	t.Run("multiple-originals", func(t *testing.T) { runCaptureParity(t, true) })
+}
+func runCaptureParity(t *testing.T, multiple bool) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(dialect, func(t *testing.T) {
 			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), capturePreviousMigration)
@@ -246,9 +250,13 @@ func TestGarageCaptureDatabaseParity(t *testing.T) {
 			checkCSVConfirmation(t, f, ctx, item)
 			checkCaptureAppointment(t, f, ctx, item, meter.ID)
 			checkCaptureVisit(t, f, ctx, item, meter.ID)
-			checkCaptureArchive(t, f, ctx)
-			checkInvoiceMatch(t, f, ctx, item)
-			checkCaptureMigration(t, dialect, f, ctx)
+			if multiple {
+				checkInvoiceMatch(t, f, ctx, item)
+				checkCaptureArchive(t, f, ctx, 11)
+			} else {
+				checkCaptureArchive(t, f, ctx, 10)
+				checkCaptureMigration(t, dialect, f, ctx)
+			}
 		})
 	}
 }
@@ -465,7 +473,7 @@ func checkCSVConfirmation(t *testing.T, f garageFixture, ctx Context, item repo.
 	require.NoError(t, err)
 }
 
-func checkCaptureArchive(t *testing.T, f garageFixture, ctx Context) {
+func checkCaptureArchive(t *testing.T, f garageFixture, ctx Context, sources int) {
 	t.Helper()
 	dst, err := f.repos.Groups.GroupCreate(ctx, "Restored capture fixture", ctx.UID)
 	require.NoError(t, err)
@@ -488,7 +496,7 @@ func checkCaptureArchive(t *testing.T, f garageFixture, ctx Context) {
 	require.Equal(t, "completed", result.Status, result.Error)
 	got, err := f.client.CaptureSource.Query().Where(capturesource.GroupID(dst.ID)).All(ctx)
 	require.NoError(t, err)
-	require.Len(t, got, 10)
+	require.Len(t, got, sources)
 	require.Equal(t, 1, f.client.CaptureDraft.Query().CountX(ctx))
 	dest := ctx
 	dest.GID = dst.ID
@@ -779,6 +787,8 @@ func checkInvoiceMatch(t *testing.T, f garageFixture, ctx Context, item repo.Ent
 	require.NoError(t, err)
 	require.Equal(t, 1, list.Total)
 	require.Len(t, list.Candidates, 1)
+	before, err := s.OwnershipCosts(ctx, item.ID, repo.OwnershipFilter{}, usageTestNow)
+	require.NoError(t, err)
 	prior := list.Candidates[0]
 	require.False(t, prior.Linked)
 	require.Equal(t, "cad", prior.Currency)
@@ -786,6 +796,13 @@ func checkInvoiceMatch(t *testing.T, f garageFixture, ctx Context, item repo.Ent
 	other.GID = uuid.New()
 	_, err = s.CaptureMatches(other, item.ID, draft.ID, query, usageTestNow)
 	require.Error(t, err)
+	history := CaptureConfirmation{Reviewed: true, RequestKey: "history-no-match", Decisions: []CaptureDecision{{History: &repo.HistoricalServiceInput{}}}}
+	_, err = s.ConfirmCapture(ctx, item.ID, draft.ID, history, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrInvoiceMatchesChanged)
+	history.ReviewedNumber = &query.Number
+	history.Rejected = []repo.InvoiceRejection{{ID: prior.ID, Revision: prior.Revision + 1}}
+	_, err = s.ConfirmCapture(ctx, item.ID, draft.ID, history, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrInvoiceMatchesChanged)
 	fresh := CaptureConfirmation{Reviewed: true, RequestKey: "stale-no-match", Decisions: []CaptureDecision{{Visit: &repo.ServiceVisitInput{InvoiceNumber: "AP-45"}}}}
 	_, err = s.ConfirmCapture(ctx, item.ID, draft.ID, fresh, usageTestNow)
 	require.ErrorIs(t, err, repo.ErrInvoiceMatchesChanged)
@@ -844,6 +861,21 @@ func checkInvoiceMatch(t *testing.T, f garageFixture, ctx Context, item repo.Ent
 	fresh.Rejected = nil
 	_, err = s.ConfirmCapture(ctx, item.ID, again.ID, fresh, usageTestNow)
 	require.ErrorIs(t, err, repo.ErrCaptureAlreadyUsed)
+	_, err = s.ConfirmCapture(ctx, item.ID, again.ID, history, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrCaptureAlreadyUsed)
+	require.NoError(t, s.DismissCaptureDraft(ctx, item.ID, again.ID))
+	copyID := captureAttachmentFixture(t, f, ctx, item, "copy.png", buf.Bytes())
+	require.NotEqual(t, file, copyID)
+	preview, err = s.PreviewCapture(ctx, item.ID, CaptureSelection{AttachmentID: copyID, Task: config.CaptureInvoice})
+	require.NoError(t, err)
+	copied, err := s.RunCapture(ctx, item.ID, CaptureRun{CaptureSelection: preview.CaptureSelection, Provider: preview.Provider, Token: preview.Token, Consent: true}, usageTestNow)
+	require.NoError(t, err)
+	_, err = s.ConfirmCapture(ctx, item.ID, copied.ID, fresh, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrCaptureAlreadyUsed)
+	require.NoError(t, s.DismissCaptureDraft(ctx, item.ID, copied.ID))
+	after, err := s.OwnershipCosts(ctx, item.ID, repo.OwnershipFilter{}, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, before.Totals, after.Totals)
 	require.EqualValues(t, 12500, *visit.TotalMinor)
 	_, err = s.CaptureDraft(ctx, item.ID, draft.ID, usageTestNow)
 	require.True(t, ent.IsNotFound(err))

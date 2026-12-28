@@ -516,3 +516,50 @@ test("A13 nested Maintenance stays single after tab history", async ({ page, req
   await expect(page).toHaveURL(/\/maintenance$/);
   await expect(plans).toHaveCount(1);
 });
+
+test("A12 US23 independent uploads survive cancellation and atomic vehicle save", async ({ page, request }) => {
+  const { headers, session } = await setupGarage(request);
+  const { id } = await (await request.post("/api/v1/entities", { headers, data: { name: "Van", quantity: 1 } })).json();
+  const root = "/api/v1/entities/" + id;
+  expect(
+    (await request.put(root + "/vehicle", { headers, data: { kind: "automobile", requestKey: "upload-setup" } })).ok()
+  ).toBeTruthy();
+  await setSessionCookies(page, session);
+  for (const save of [false, true]) {
+    await page.goto("/item/" + id + "/edit");
+    const trim = page.getByLabel("Trim", { exact: true });
+    await trim.fill("Touring");
+    await page.getByRole("textbox", { name: /^Name / }).fill("Touring van");
+    const file = save ? "photo.png" : "notes.txt";
+    await page.getByTestId("attach-file-input").setInputFiles(
+      save
+        ? {
+            name: file,
+            mimeType: "image/png",
+            buffer: Buffer.from(
+              "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpEfQAAAABJRU5ErkJggg==",
+              "base64"
+            ),
+          }
+        : { name: file, mimeType: "text/plain", buffer: Buffer.from("workshop notes") }
+    );
+    await expect(page.getByRole("listitem").filter({ hasText: file })).toHaveCount(1);
+    const persisted = async () => (await request.get(root + "/detail-edit", { headers })).json();
+    const stored = await persisted();
+    expect(stored.item.name).toBe("Van");
+    expect(stored.vehicle.trim).not.toBe("Touring");
+    expect(stored.item.attachments).toHaveLength(save ? 2 : 1);
+    await expect(trim).toHaveValue("Touring");
+    if (!save) {
+      await page.getByRole("button", { name: "Cancel", exact: true }).first().click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+    } else {
+      await page.getByRole("button", { name: "Save changes" }).click();
+    }
+    await expect(page).toHaveURL(url => url.pathname === "/item/" + id);
+    const result = await persisted();
+    expect(result.item.name).toBe(save ? "Touring van" : "Van");
+    expect(result.item.attachments).toHaveLength(save ? 2 : 1);
+    if (save) expect(result.vehicle.trim).toBe("Touring");
+  }
+});

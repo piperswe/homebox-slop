@@ -18,3 +18,14 @@ export function useDetailPresentation() {
   });
   return { mode, attempt, result, retry: () => attempt.value++ };
 }
+
+// A tip can also be an ordinary inventory item. Its profile anchor resolves
+// against the destination's own permissions and capabilities.
+export function useCableDestination() {
+  const { mode } = useDetailPresentation();
+  return (id: string, tab: "specifications" | "stock" | "compatibility" | "testing" | "tip" = "specifications") => {
+    const base = "/item/" + id;
+    if (mode.value !== "adaptive") return base + "?tab=equipment";
+    return tab === "tip" ? base + "#cable-profile" : base + "?tab=" + tab;
+  };
+}

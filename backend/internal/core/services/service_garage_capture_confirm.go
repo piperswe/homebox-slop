@@ -38,11 +38,12 @@ type CaptureDecision struct {
 }
 
 type CaptureConfirmation struct {
-	Rejected   []repo.InvoiceRejection `json:"rejected,omitempty" extensions:"x-nullable,x-omitempty"`
-	Reuse      *InvoiceReuse           `json:"reuse,omitempty"    extensions:"x-nullable,x-omitempty"`
-	RequestKey string                  `json:"requestKey"`
-	Reviewed   bool                    `json:"reviewed"`
-	Decisions  []CaptureDecision       `json:"decisions"`
+	ReviewedNumber *string                 `json:"reviewedNumber,omitempty" extensions:"x-nullable,x-omitempty"`
+	Rejected       []repo.InvoiceRejection `json:"rejected,omitempty"       extensions:"x-nullable,x-omitempty"`
+	Reuse          *InvoiceReuse           `json:"reuse,omitempty"          extensions:"x-nullable,x-omitempty"`
+	RequestKey     string                  `json:"requestKey"`
+	Reviewed       bool                    `json:"reviewed"`
+	Decisions      []CaptureDecision       `json:"decisions"`
 }
 
 type CaptureAcceptance struct {
@@ -111,11 +112,9 @@ func (s *GarageService) ConfirmCapture(ctx Context, itemID, draftID uuid.UUID, i
 				return uuid.Nil, err
 			}
 		} else {
-			for _, decision := range in.Decisions {
-				if visit := (captureDecision{CaptureDecision: decision}).visitInput(); visit != nil {
-					if err := repo.CheckNewInvoice(ctx, tx, draft, visit.InvoiceNumber, in.Rejected); err != nil {
-						return uuid.Nil, err
-					}
+			if draft.Task == config.CaptureInvoice {
+				if err := checkInvoiceDecisions(ctx, tx, draft, in); err != nil {
+					return uuid.Nil, err
 				}
 			}
 			if err := s.applyCapture(ctx, tx, draft, source, in.Decisions, now); err != nil {
@@ -429,4 +428,40 @@ func reuseInvoice(ctx Context, tx *ent.Tx, draft *ent.CaptureDraft, source repo.
 		return err
 	}
 	return repo.ReuseCaptureInvoice(ctx, tx, draft, source, match.VisitID, match.Revision, match.Number, planned.key, planned.location, now)
+}
+
+func checkInvoiceDecisions(ctx Context, tx *ent.Tx, draft *ent.CaptureDraft, in CaptureConfirmation) error {
+	for _, decision := range in.Decisions {
+		var number string
+		switch visit := (captureDecision{CaptureDecision: decision}).visitInput(); {
+		case visit != nil:
+			number = visit.InvoiceNumber
+		case decision.History != nil:
+			if in.ReviewedNumber != nil {
+				number = *in.ReviewedNumber
+			} else {
+				// Clients predating the comparison UI may omit this field. Never
+				// interpret omission as the reviewer deliberately clearing a number.
+				var payload CaptureDraftPayload
+				if json.Unmarshal([]byte(draft.Payload), &payload) != nil {
+					return ErrCaptureReview
+				}
+				for _, field := range payload.Fields {
+					if field.Kind == config.CaptureInvoice {
+						number = field.Value
+						break
+					}
+				}
+			}
+		default:
+			continue
+		}
+		if len(number) > 800 || strings.ContainsRune(number, 0) {
+			return ErrCaptureReview
+		}
+		if err := repo.CheckNewInvoice(ctx, tx, draft, number, in.Rejected); err != nil {
+			return err
+		}
+	}
+	return nil
 }

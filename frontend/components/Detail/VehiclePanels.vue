@@ -2,8 +2,9 @@
   import { itemPath } from "~/lib/item-detail";
   import { Button } from "~/components/ui/button";
   import { TabsContent } from "reka-ui";
+  import CablePanel from "~/components/Item/CablePanel.vue";
   import Activity from "./Activity.vue";
-  import { GarageLifecycle, type ItemDetailContext } from "~/lib/api/types/data-contracts";
+  import { GarageLifecycle, type EntityOut, type ItemDetailContext } from "~/lib/api/types/data-contracts";
 
   import MaintenanceListView from "~/components/Maintenance/ListView.vue";
   import OwnershipCostPanel from "~/components/Garage/OwnershipCostPanel.vue";
@@ -126,6 +127,11 @@
       class="inline-flex min-h-10 items-center font-medium underline underline-offset-4"
       >{{ $t("detail_tabs.open_meters") }}</NuxtLink
     >
+    <CablePanel
+      v-if="context.cableAccess === 'write' || context.cableAccess === 'read'"
+      :item="context.item as EntityOut"
+      ports-only
+    />
     <WheelsPanel
       v-if="detail.profile.capabilities.wheelLayout !== 'none'"
       ref="wheels"
@@ -183,6 +189,7 @@
       v-if="visited.has('activity')"
       v-show="more === 'activity'"
       :revision="context"
+      :disposition-kind="detail.disposition?.kind"
       :active="activeTab === 'more' && more === 'activity'"
       :item-id="id"
       :time-zone="detail.timeZone"

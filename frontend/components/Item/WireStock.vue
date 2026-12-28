@@ -4,7 +4,7 @@
   import { cableUUID } from "~/lib/cable-profile";
   import type { CableStock, CableCut, CablesCutPlan } from "~/lib/api/types/data-contracts";
   const { length, optionLabel } = useCableDisplay();
-  const props = defineProps<{ itemId: string; revision: number }>();
+  const props = defineProps<{ itemId: string; revision: number; readonly?: boolean }>();
   const emit = defineEmits<{ changed: [] }>();
   const api = useUserApi();
   const stock = ref<CableStock>();
@@ -33,7 +33,7 @@
     { deep: true }
   );
   async function cut() {
-    if (!stock.value || busy.value) return;
+    if (props.readonly || !stock.value || busy.value) return;
     const preview = pending.value;
     const input = preview?.input ?? {
       ...lead,
@@ -61,7 +61,7 @@
     }
   }
   async function measure() {
-    if (!stock.value || busy.value) return;
+    if (props.readonly || !stock.value || busy.value) return;
     const payload = {
       restock: restock.value,
       remainingMm: remaining.value === "" ? null : remaining.value,
@@ -86,6 +86,7 @@
       busy.value = false;
     }
   }
+  const cableDestination = useCableDestination();
 </script>
 <template>
   <p role="status">{{ error }}</p>
@@ -114,13 +115,11 @@
       <label v-if="!correction && stock.movements[0]?.remainingMm != null" class="cable-label"
         ><input v-model="restock" class="cable-field" type="checkbox" /> Record increased balance as restock</label
       >
-      <Button type="submit" :disabled="busy">Record measurement</Button>
+      <Button type="submit" :disabled="busy || readonly">Record measurement</Button>
       <p v-for="m in stock.movements" :key="m.id">
         {{ fmtDate(m.occurredAt, "short", "datetime") }} · {{ optionLabel(m.operation) }} ·
         {{ length(m.remainingMm) }} · {{ m.snapshot }}
-        <NuxtLink v-if="m.leadId" :to="'/item/' + m.leadId + '?tab=equipment'" class="underline"
-          >Open cut lead</NuxtLink
-        >
+        <NuxtLink v-if="m.leadId" :to="cableDestination(m.leadId)" class="underline">Open cut lead</NuxtLink>
       </p>
     </details>
   </form>
@@ -133,7 +132,7 @@
   >
     <summary class="cable-disclosure">{{ $t("cables.ui.cut_wire") }}</summary>
     <form @submit.prevent="cut">
-      <fieldset :disabled="busy" class="flex flex-col gap-2">
+      <fieldset :disabled="busy || readonly" class="flex flex-col gap-2">
         <label v-if="stock.movements[0]?.operation === 'cut' && stock.movements[0]?.leadId" class="cable-label">
           <input v-model="reverse" class="cable-field" type="checkbox" /> Reverse the latest cut recorded in error
         </label>

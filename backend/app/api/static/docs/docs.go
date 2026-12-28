@@ -14872,6 +14872,11 @@ const docTemplate = `{
                 "protocol": {
                     "type": "string"
                 },
+                "requiredItemId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "requirements": {
                     "type": "array",
                     "items": {
@@ -32020,6 +32025,11 @@ const docTemplate = `{
                 },
                 "reviewed": {
                     "type": "boolean"
+                },
+                "reviewedNumber": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },

@@ -447,6 +447,7 @@
         reviewed: reviewed.value,
         requestKey: requestKey.value,
         decisions,
+        ...(props.draft.task === "invoice" && service.value === "history" ? { reviewedNumber: invoice.value } : {}),
         ...(dismissed.size ? { rejected: Array.from(dismissed, ([id, revision]) => ({ id, revision })) } : {}),
       });
     } catch (err) {
@@ -647,7 +648,7 @@
                 <option v-for="shop in providers" :key="shop.id" :value="shop.id">{{ shop.name }}</option>
               </select>
             </label>
-            <label v-if="service !== 'history'" class="grid gap-1"
+            <label v-if="service !== 'history' || draft.task === 'invoice'" class="grid gap-1"
               >{{ t("capture.fields.invoice") }}<input v-model="invoice" maxlength="200" :class="inputClass"
             /></label>
             <label class="grid gap-1"

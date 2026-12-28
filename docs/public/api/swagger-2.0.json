@@ -14869,6 +14869,11 @@
                 "protocol": {
                     "type": "string"
                 },
+                "requiredItemId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "requirements": {
                     "type": "array",
                     "items": {
@@ -32017,6 +32022,11 @@
                 },
                 "reviewed": {
                     "type": "boolean"
+                },
+                "reviewedNumber": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },

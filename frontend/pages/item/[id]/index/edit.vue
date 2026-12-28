@@ -1,5 +1,6 @@
 <!-- eslint-disable @typescript-eslint/no-explicit-any -->
 <script setup lang="ts">
+  import CablePanel from "~/components/Item/CablePanel.vue";
   import ProfileForm from "~/components/Garage/ProfileForm.vue";
   import DetailStatus from "~/components/Detail/Status.vue";
   import { usageRequestKey } from "~/lib/garage-usage";
@@ -80,6 +81,9 @@
   const draft = shallowRef<DetailDraft>();
   const definitions = shallowRef<GarageVehicleDefinitions>();
   const profileForm = ref<InstanceType<typeof ProfileForm>>();
+  const cableForm = ref<InstanceType<typeof CablePanel>>();
+  const setupCable = route.query.setup === "cable" && !!props.adaptiveContext?.canSetupCable;
+  const editingCable = computed(() => draft.value?.canEditCable || setupCable);
   const setupVehicle =
     route.query.setup === "vehicle" &&
     !!props.adaptiveContext?.garage.canEnable &&
@@ -259,6 +263,7 @@
       !!item.value &&
       (fieldSnapshot() !== pristine ||
         profileForm.value?.changed() ||
+        cableForm.value?.changed() ||
         (serialVisible.value && item.value.serialNumber !== originalSerial))
   );
   onBeforeRouteLeave(async () => {
@@ -316,6 +321,11 @@
   async function saveAdaptive(payload: EntityUpdate) {
     if (!draft.value || !groupId || editorRequest.signal.aborted) return;
     const id = itemId.value;
+    const cable = editingCable.value ? cableForm.value?.command() : undefined;
+    if (editingCable.value && !cable) {
+      saveError.value = t("cables.ui.load_details");
+      return;
+    }
     const profile = profileForm.value?.draft();
     if (setupVehicle && !profile) {
       saveError.value = t("garage.save_error");
@@ -363,6 +373,7 @@
       changeSerial: !draft.value.vehicle || serialVisible.value,
       changeVin: false,
       changeFrame: false,
+      ...(setupCable || cableForm.value?.changed() ? { cable } : {}),
       ...profile,
     };
     const fingerprint = JSON.stringify(command);
@@ -377,6 +388,7 @@
       lastBody = fingerprint;
     }
     command.requestKey = intent;
+    if (command.cable) command.cable.requestKey = intent;
     if (command.vehicle) command.vehicle.requestKey = intent;
     if (uncertain.value) command = JSON.parse(uncertain.value) as DetailEdit;
     saveError.value = "";
@@ -425,9 +437,11 @@
     await navigateTo(
       payload.entityTypeId && item.value.entityType?.isLocation
         ? "/location/" + id
-        : setupVehicle
-          ? "/item/" + id
-          : destination()
+        : setupCable
+          ? "/item/" + id + "?tab=specifications"
+          : setupVehicle
+            ? "/item/" + id
+            : destination()
     );
   }
 
@@ -1091,6 +1105,7 @@
       }}</Button>
       <p v-if="adaptive && readOnly" role="status">{{ t("garage.offline") }}</p>
       <div v-if="!requestPending" class="space-y-6" :inert="adaptive && (readOnly || saving || !!uncertain)">
+        <CablePanel v-if="editingCable && item && draft" ref="cableForm" embedded :current="draft.cable" :item="item" />
         <ProfileForm
           v-if="editingVehicle && definitions"
           ref="profileForm"

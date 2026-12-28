@@ -21,12 +21,19 @@
   } from "~/lib/cable-profile";
   const { t } = useI18n();
   const { optionLabel, length: displayLength } = useCableDisplay();
-  const emit = defineEmits<{ refresh: [] }>();
+  const emit = defineEmits<{ refresh: []; converted: [rows: { id: string; name: string }[]] }>();
   function refreshItemAndProfile() {
     emit("refresh");
     void load();
   }
-  const props = defineProps<{ item: EntityOut }>();
+  const props = defineProps<{
+    item: EntityOut;
+    embedded?: boolean;
+    current?: CableDetail | null;
+    adaptive?: boolean;
+    canSetup?: boolean;
+    portsOnly?: boolean;
+  }>();
   const api = useUserApi();
   const catalog = ref<CablesCatalog>();
   const saved = ref<CableDetail>();
@@ -44,17 +51,50 @@
   const describe = (key: string) => connectors.value.find(c => c.key === key)?.label ?? key;
   const panelVisible = ref(false);
   const loading = ref(false);
-  defineExpose({ panelVisible });
+  const route = useRoute();
+  const router = useRouter();
+  let initial = "";
+  function command() {
+    if (!draft.value || busy.value || !ready.value) return;
+    return {
+      profile: { ...draft.value, lengthMm: millimetres(length.value, unit.value) },
+      expectedRevision: saved.value?.revision ?? 0,
+      requestKey: "",
+    };
+  }
+  function changed() {
+    return !!initial && JSON.stringify(command()) !== initial;
+  }
+  defineExpose({ panelVisible, command, changed });
   function showLoadFailure() {
     panelVisible.value = true;
     ready.value = false;
     message.value = t("cables.ui.load_details");
   }
   async function load() {
-    let enabled = panelVisible.value;
+    let enabled = panelVisible.value || !!props.embedded || !!props.adaptive;
     loading.value = true;
     ready.value = false;
     try {
+      if (props.embedded || props.portsOnly) {
+        const defs = await api.items.cableCatalog();
+        if (defs.error) {
+          showLoadFailure();
+          return;
+        }
+        catalog.value = defs.data;
+        saved.value = props.current ?? undefined;
+        ready.value = true;
+        panelVisible.value = true;
+        if (props.embedded) {
+          const selected = window.history.state?.cableTemplate;
+          if (typeof selected === "string" && Object.hasOwn(templates, selected))
+            template.value = selected as keyof typeof templates;
+          edit();
+          initial = JSON.stringify(command());
+        }
+        return;
+      }
       const group = await api.group.get(undefined, true);
       if (group.error) {
         if (enabled) showLoadFailure();
@@ -85,6 +125,14 @@
   }
   onMounted(load);
   function edit() {
+    if (props.adaptive && !props.embedded) {
+      void router.push({
+        path: "/item/" + props.item.id + "/edit",
+        query: { setup: "cable" },
+        state: { itemReturn: route.fullPath, cableTemplate: template.value },
+      });
+      return;
+    }
     draft.value = saved.value ? structuredClone(toRaw(saved.value.profile)) : newProfile(template.value);
     length.value = draft.value.lengthMm ?? "";
     unit.value = "mm";
@@ -95,7 +143,13 @@
     while (p.endpoints.some(e => e.label === endpoint(i).label)) i++;
     p.endpoints.push(endpoint(i));
   }
+  function removeEnd(profile: CablesProfile, id: string) {
+    const count = profile.paths.filter(path => path.from === id || path.to === id).length;
+    if (!count || window.confirm(t("detail_tabs.remove_paths", { count }))) removeEndpoint(profile, id);
+  }
   function removeConfig(p: CablesProfile, id: string) {
+    const count = p.paths.filter(path => path.configurationId === id).length;
+    if (count && !window.confirm(t("detail_tabs.remove_paths", { count }))) return;
     p.configurations = p.configurations.filter(c => c.id !== id);
     p.paths = p.paths.filter(path => path.configurationId !== id);
   }
@@ -163,74 +217,91 @@
     class="mt-6 space-y-3 rounded-lg bg-card p-4 text-card-foreground shadow"
     :aria-label="$t('cables.ui.profile')"
   >
-    <h2 id="cable-profile" tabindex="-1" class="scroll-mt-24 text-lg font-semibold">
+    <h2 :id="embedded ? undefined : 'cable-profile'" tabindex="-1" class="scroll-mt-24 text-lg font-semibold">
       <span aria-hidden="true">{{ $t("cables.ui.profile") }}</span><span class="sr-only">{{
         $t("cables.ui.profile_for", { name: item.name })
       }}</span>
     </h2>
-    <CableScan v-if="ready && !draft" />
+    <CableScan v-if="ready && !draft && !portsOnly" />
+    <p v-if="embedded && !current" class="text-sm">{{ $t("cables.ui.template") }} · {{ optionLabel(template) }}</p>
     <p role="status">{{ loading ? $t("global.loading") : message }}</p>
     <Button v-if="!ready && !loading" variant="outline" class="border-foreground/70" type="button" @click="load">{{
       $t("cables.ui.reload")
     }}</Button>
     <template v-else-if="ready && catalog && !draft">
       <CablePorts v-if="item.quantity === 1" :item-id="item.id" :catalog="catalog" />
-      <div v-if="saved" class="space-y-1">
-        <p>
-          {{ optionLabel(saved.profile.kind) }} · {{ displayLength(saved.profile.lengthMm) }} ·
-          {{ optionLabel(saved.profile.lengthEvidence) }}
-        </p>
-        <p v-for="e in saved.profile.endpoints" :key="e.id">
-          {{ e.label }} · {{ describe(e.connector) }} · {{ optionLabel(e.termination) }} {{ e.subtype }} {{ e.details }}
-        </p>
-        <p v-for="path in saved.profile.paths" :key="path.id">
-          {{ saved.profile.endpoints.find(e => e.id === path.from)?.label }}
-          {{ { forward: "→", reverse: "←", both: "↔" }[path.direction] ?? "?" }}
-          {{ saved.profile.endpoints.find(e => e.id === path.to)?.label }} · {{ optionLabel(path.kind) }}
-          {{ path.protocols?.join(", ") }}
-        </p>
-        <WireStock
-          v-if="saved.profile.kind === 'bulk_wire_spool'"
-          :revision="saved.revision"
-          :item-id="item.id"
-          @changed="refreshItemAndProfile"
+      <template v-if="!portsOnly">
+        <div v-if="saved" class="space-y-1">
+          <p>
+            {{ optionLabel(saved.profile.kind) }} · {{ displayLength(saved.profile.lengthMm) }} ·
+            {{ optionLabel(saved.profile.lengthEvidence) }}
+          </p>
+          <p v-for="e in saved.profile.endpoints" :key="e.id">
+            {{ e.label }} · {{ describe(e.connector) }} · {{ optionLabel(e.termination) }} {{ e.subtype }}
+            {{ e.details }}
+          </p>
+          <p v-for="path in saved.profile.paths" :key="path.id">
+            {{ saved.profile.endpoints.find(e => e.id === path.from)?.label }}
+            {{ { forward: "→", reverse: "←", both: "↔" }[path.direction] ?? "?" }}
+            {{ saved.profile.endpoints.find(e => e.id === path.to)?.label }} · {{ optionLabel(path.kind) }}
+            {{ path.protocols?.join(", ") }}
+          </p>
+          <WireStock
+            v-if="saved.profile.kind === 'bulk_wire_spool'"
+            :revision="saved.revision"
+            :item-id="item.id"
+            @changed="refreshItemAndProfile"
+          />
+          <CableTests :item="item" :detail="saved" :catalog="catalog" @changed="saved.revision = $event" />
+        </div>
+        <div v-else class="space-y-2">
+          <p>
+            {{ $t("cables.ui.item_summary", { name: item.name, count: item.quantity, price: item.purchasePrice }) }}
+          </p>
+          <p v-if="suggestion.evidence.length">
+            {{
+              suggestion.ambiguous
+                ? $t("cables.ui.ambiguous_template")
+                : suggestion.starter === "custom"
+                  ? $t("cables.ui.hint_template")
+                  : $t("cables.ui.possible_template", { name: optionLabel(suggestion.starter) })
+            }}
+            {{ suggestion.evidence.join(" / ") }}. {{ $t("cables.ui.check_ends") }}
+          </p>
+          <p>
+            {{ item.quantity === 1 ? $t("cables.ui.profile_preserves") : $t("cables.ui.lot_preview") }}
+          </p>
+          <label class="cable-label"
+            >{{ $t("cables.ui.template")
+            }}<select v-model="template" class="cable-field">
+              <option v-for="(_, name) in templates" :key="name" :value="name">{{ optionLabel(name) }}</option>
+            </select></label
+          >
+        </div>
+        <CableBatchForm
+          v-if="(saved?.profile.kind ?? template) !== 'bulk_wire_spool' && !saved?.profile.configurations?.length"
+          :item="item"
+          :profile="saved?.profile"
+          :template="template"
+          @converted="rows => (adaptive ? emit('converted', rows) : refreshItemAndProfile())"
         />
-        <CableTests :item="item" :detail="saved" :catalog="catalog" @changed="saved.revision = $event" />
-      </div>
-      <div v-else class="space-y-2">
-        <p>{{ $t("cables.ui.item_summary", { name: item.name, count: item.quantity, price: item.purchasePrice }) }}</p>
-        <p v-if="suggestion.evidence.length">
-          {{
-            suggestion.ambiguous
-              ? $t("cables.ui.ambiguous_template")
-              : suggestion.starter === "custom"
-                ? $t("cables.ui.hint_template")
-                : $t("cables.ui.possible_template", { name: optionLabel(suggestion.starter) })
-          }}
-          {{ suggestion.evidence.join(" / ") }}. {{ $t("cables.ui.check_ends") }}
-        </p>
-        <p>
-          {{ item.quantity === 1 ? $t("cables.ui.profile_preserves") : $t("cables.ui.lot_preview") }}
-        </p>
-        <label class="cable-label"
-          >{{ $t("cables.ui.template")
-          }}<select v-model="template" class="cable-field">
-            <option v-for="(_, name) in templates" :key="name" :value="name">{{ optionLabel(name) }}</option>
-          </select></label
+        <Button
+          v-if="item.quantity === 1 && (!adaptive || canSetup)"
+          type="button"
+          variant="outline"
+          class="border-foreground/70"
+          @click="edit"
         >
-      </div>
-      <CableBatchForm
-        v-if="(saved?.profile.kind ?? template) !== 'bulk_wire_spool' && !saved?.profile.configurations?.length"
-        :item="item"
-        :profile="saved?.profile"
-        :template="template"
-        @converted="refreshItemAndProfile"
-      />
-      <Button v-if="item.quantity === 1" type="button" variant="outline" class="border-foreground/70" @click="edit">
-        {{ saved ? $t("cables.ui.edit_profile") : $t("cables.ui.add_profile") }}
-      </Button>
+          {{ saved ? $t("cables.ui.edit_profile") : $t("cables.ui.add_profile") }}
+        </Button>
+      </template>
     </template>
-    <form v-else-if="ready && draft && catalog" data-cable-editor @submit.prevent="save">
+    <component
+      :is="embedded ? 'div' : 'form'"
+      v-else-if="ready && draft && catalog"
+      data-cable-editor
+      @submit.prevent="!embedded && save()"
+    >
       <fieldset :disabled="busy">
         <label
           >Kind<select v-model="draft.kind">
@@ -302,7 +373,7 @@
                 snapshot=""
                 :required="false"
               />
-              <button v-if="draft.endpoints.length > 2" type="button" @click="removeEndpoint(draft, e.id)">
+              <button v-if="draft.endpoints.length > 2" type="button" @click="removeEnd(draft, e.id)">
                 Remove endpoint and related paths
               </button>
             </fieldset>
@@ -441,18 +512,20 @@
         <label>Jacket<input v-model="draft.jacket" /></label>
         <label>Environment rating<input v-model="draft.environmentRating" /></label>
         <label><input v-model="draft.reserved" type="checkbox" /> Reserved</label>
-        <button type="submit">Save cable profile</button>
-        <button
-          type="button"
-          @click="
-            draft = undefined;
-            load();
-          "
-        >
-          Cancel
-        </button>
+        <template v-if="!embedded"
+          ><button type="submit">Save cable profile</button>
+          <button
+            type="button"
+            @click="
+              draft = undefined;
+              load();
+            "
+          >
+            Cancel
+          </button>
+        </template>
       </fieldset>
-    </form>
+    </component>
   </section>
 </template>
 <style scoped>

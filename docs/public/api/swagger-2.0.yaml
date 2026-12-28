@@ -342,6 +342,10 @@ definitions:
         x-nullable: true
       protocol:
         type: string
+      requiredItemId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       requirements:
         items:
           $ref: '#/definitions/cables.Requirement'
@@ -12086,6 +12090,10 @@ definitions:
         x-omitempty: true
       reviewed:
         type: boolean
+      reviewedNumber:
+        type: string
+        x-nullable: true
+        x-omitempty: true
     type: object
   services.CaptureDecision:
     properties:

@@ -1577,7 +1577,7 @@ var (
 			},
 			{
 				Name:    "capturesource_service_visit_id",
-				Unique:  true,
+				Unique:  false,
 				Columns: []*schema.Column{CaptureSourcesColumns[15]},
 			},
 			{

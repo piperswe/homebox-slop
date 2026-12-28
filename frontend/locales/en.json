@@ -3141,6 +3141,17 @@
         }
     },
     "detail_tabs": {
+        "testing": "Testing",
+        "specifications": "Specifications",
+        "compatibility": "Compatibility",
+        "stock": "Stock",
+        "catalog_version": "Catalog version {version}",
+        "connections": "Active connections · {count}",
+        "require_item": "Only show routes that use {name}.",
+        "this_item": "This item",
+        "remove_paths": "This will remove {count} related paths. Continue?",
+        "setup_cable": "Set up cable",
+        "reserved": "Reserved",
         "uses": {
             "title": "Where used",
             "owner": "View original item",

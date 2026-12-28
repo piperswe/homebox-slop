@@ -387,6 +387,7 @@ export interface CablesFinder {
   minimumMm: number;
   outputMv?: number | null;
   protocol: string;
+  requiredItemId?: string | null;
   requirements: CablesRequirement[];
   signals: string[];
   source: CablesSocket;
@@ -6123,6 +6124,7 @@ export interface CaptureConfirmation {
   requestKey: string;
   reuse?: InvoiceReuse | null;
   reviewed: boolean;
+  reviewedNumber?: string | null;
 }
 
 export interface CaptureDecision {

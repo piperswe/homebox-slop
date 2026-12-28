@@ -5,7 +5,7 @@
   import type { templates } from "~/lib/cable-profile";
   import { cableUUID, newProfile } from "~/lib/cable-profile";
   const props = defineProps<{ item: EntityOut; profile?: CablesProfile; template: keyof typeof templates }>();
-  const emit = defineEmits<{ converted: [] }>();
+  const emit = defineEmits<{ converted: [rows: { id: string; name: string }[]] }>();
   const api = useUserApi();
   const split = ref(props.item.quantity > 1);
   const count = ref(Math.max(2, props.item.quantity));
@@ -91,22 +91,23 @@
         return;
       }
       completed.value = result.data;
-      if (body.split) emit("converted");
+      if (body.split)
+        emit(
+          "converted",
+          result.data.rows.map((row, i) => ({ id: row.id, name: units.value[i]?.name ?? row.id }))
+        );
     } finally {
       busy.value = false;
     }
   }
+  const cableDestination = useCableDestination();
 </script>
 <template>
   <details class="my-3 rounded border p-3">
     <summary class="cable-disclosure">{{ $t("cables.ui.batch") }}</summary>
     <div v-if="completed" role="status">
       <p>Saved {{ completed.rows.length }} individual cables.</p>
-      <NuxtLink
-        v-for="(row, i) in completed.rows"
-        :key="row.id"
-        class="block underline"
-        :to="'/item/' + row.id + '?tab=equipment'"
+      <NuxtLink v-for="(row, i) in completed.rows" :key="row.id" class="block underline" :to="cableDestination(row.id)"
         >{{ units[i]?.name }} · {{ row.asset || row.id }}</NuxtLink
       >
     </div>

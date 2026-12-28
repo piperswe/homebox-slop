@@ -4,7 +4,13 @@
   import { formatVehicleDate } from "~/lib/garage";
   import { itemPath, type ItemTab } from "~/lib/item-detail";
   import type { DetailEvent } from "~/lib/api/types/data-contracts";
-  const props = defineProps<{ itemId: string; timeZone: string; revision: object; active: boolean }>();
+  const props = defineProps<{
+    itemId: string;
+    timeZone: string;
+    dispositionKind?: string;
+    revision: object;
+    active: boolean;
+  }>();
   const { tenant, session, readOnly } = useGarageContext();
   const { items } = useUserApi();
   const route = useRoute();
@@ -106,9 +112,15 @@
       >
         <div class="min-w-0 break-words">
           <NuxtLink v-if="link(event)" :to="link(event)" class="font-medium underline underline-offset-4">{{
-            $t("garage.events." + event.kind)
+            event.kind === "disposition" && dispositionKind
+              ? $t("ownership.disposition.kinds." + dispositionKind)
+              : $t("garage.events." + event.kind)
           }}</NuxtLink>
-          <span v-else>{{ $t("garage.events." + event.kind) }}</span>
+          <span v-else>{{
+            event.kind === "disposition" && dispositionKind
+              ? $t("ownership.disposition.kinds." + dispositionKind)
+              : $t("garage.events." + event.kind)
+          }}</span>
           <p v-if="event.name">{{ event.name }}</p>
           <p v-if="event.dateFrom && event.precision !== 'instant'" class="text-sm">
             {{ event.dateFrom

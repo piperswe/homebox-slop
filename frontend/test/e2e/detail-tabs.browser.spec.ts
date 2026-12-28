@@ -181,6 +181,18 @@ test("keeps a cable draft mounted through item tabs and Maintenance", async ({ p
   await page.getByRole("button", { name: "Add cable profile" }).click();
   const colors = page.getByLabel("Colors", { exact: true });
   await colors.fill("Draft violet");
+  if (adaptiveDetail) {
+    await page.getByRole("button", { name: "Cancel", exact: true }).first().click();
+    const prompt = page.getByRole("alertdialog");
+    await expect(prompt).toContainText("Discard unsaved changes?");
+    await prompt.getByRole("button", { name: "Cancel" }).click();
+    await expect(colors).toHaveValue("Draft violet");
+    await page.getByRole("button", { name: "Cancel", exact: true }).first().click();
+    await prompt.getByRole("button", { name: "Confirm" }).click();
+    await expect(equipment).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("button", { name: "Add cable profile" })).toBeVisible();
+    return;
+  }
   await tabs.getByRole("tab", { name: "Overview", exact: true }).click();
   await expect(colors).toBeHidden();
   await equipment.click();

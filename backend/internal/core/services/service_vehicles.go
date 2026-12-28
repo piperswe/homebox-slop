@@ -93,6 +93,16 @@ func (s *GarageService) ItemDetail(ctx Context, id uuid.UUID) (repo.ItemDetailCo
 		return out, err
 	}
 	now := time.Now()
+	// Overview uses the same ordering and exclusions as More. Do not
+	// include private activity in a workload identity response.
+	out.Garage.Activity = []repo.VehicleActivity{}
+	if RequireGaragePrivateAccess(ctx) == nil {
+		if page, e := s.repos.Garage.DetailActivity(ctx, ctx.GID, id, "", 1); e == nil {
+			for _, event := range page.Events {
+				out.Garage.Activity = append(out.Garage.Activity, repo.VehicleActivity{Kind: event.Kind, At: event.At, Name: event.Name})
+			}
+		}
+	}
 	out.Latest, out.ReadingStale, err = s.repos.Garage.DetailReading(ctx, ctx.GID, id, now)
 	out.ReadingUnavailable = err != nil
 	if detail.Enabled && detail.Lifecycle == garage.Active {

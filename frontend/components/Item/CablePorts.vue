@@ -12,6 +12,7 @@
   import CableComponentPicker from "./CableComponentPicker.vue";
   const { t } = useI18n();
   const { optionLabel } = useCableDisplay();
+  const emit = defineEmits<{ changed: [] }>();
   const props = defineProps<{ itemId: string; catalog: CablesCatalog }>();
   const api = useUserApi();
   const data = ref<CableConnections>();
@@ -97,6 +98,7 @@
         return;
       }
       data.value = result.data;
+      emit("changed");
       draft.value = undefined;
       target.value = undefined;
       previous = "";

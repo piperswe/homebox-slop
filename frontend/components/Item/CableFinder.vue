@@ -11,7 +11,12 @@
   } from "~/lib/api/types/data-contracts";
   const { t } = useI18n();
   const { optionLabel, propertyLabel, length } = useCableDisplay();
-  const props = defineProps<{ catalog: CablesCatalog; query: CableQuery }>();
+  const props = defineProps<{
+    catalog: CablesCatalog;
+    query: CableQuery;
+    requiredItem?: { id: string; name: string };
+    revision?: number;
+  }>();
   const api = useUserApi();
   const route = useRoute();
   const reasonKeys = new Map([
@@ -104,7 +109,7 @@
     }
   }
   watch(
-    [sockets, deviceMode, intermediates, input, output, () => props.query],
+    [sockets, deviceMode, intermediates, input, output, () => props.query, () => props.revision],
     () => {
       generation++;
       results.value = undefined;
@@ -123,6 +128,7 @@
     try {
       const res = await api.items.findCables({
         ...sockets,
+        requiredItemId: props.requiredItem?.id,
         intermediates: intermediates.value,
         inputMv: input.value || null,
         outputMv: output.value || null,
@@ -143,6 +149,7 @@
       if (ticket === generation) busy.value = false;
     }
   }
+  const cableDestination = useCableDestination();
 </script>
 <template>
   <details
@@ -151,6 +158,7 @@
     @toggle="open = ($event.target as HTMLDetailsElement).open"
   >
     <summary class="cable-disclosure text-lg">{{ $t("cables.ui.finder") }}</summary>
+    <p v-if="requiredItem" class="mt-2">{{ $t("detail_tabs.require_item", { name: requiredItem.name }) }}</p>
     <form v-if="open" class="mt-4 space-y-4 border-t pt-4" @submit.prevent="find">
       <p class="text-sm text-muted-foreground">
         {{ $t("cables.ui.finder_help") }}
@@ -240,7 +248,8 @@
         >
           <ol class="list-inside list-decimal">
             <li v-for="leg in result.segments" :key="leg.id">
-              <NuxtLink :to="'/item/' + leg.id + '?tab=equipment'" class="underline">{{ leg.name }}</NuxtLink> ·
+              <strong v-if="requiredItem?.id === leg.id">{{ $t("detail_tabs.this_item") }} · </strong>
+              <NuxtLink :to="cableDestination(leg.id, 'compatibility')" class="underline">{{ leg.name }}</NuxtLink> ·
               {{ leg.from.label }} ({{ connector(leg.from.connector) }}) → {{ leg.to.label }} ({{
                 connector(leg.to.connector)
               }}) · {{ length(leg.lengthMm) }} ·
@@ -248,7 +257,7 @@
               <span v-if="leg.configuration">
                 · {{ $t("cables.ui.configuration", { name: leg.configuration.label }) }}
                 <template v-for="tip in leg.configuration.tips" :key="tip.interfaceId">
-                  <NuxtLink v-if="tip.itemId" :to="'/item/' + tip.itemId + '?tab=equipment'" class="underline">
+                  <NuxtLink v-if="tip.itemId" :to="cableDestination(tip.itemId, 'tip')" class="underline">
                     · {{ $t("cables.ui.required_tip") }} · {{ tip.snapshot }}</NuxtLink
                   >
                 </template></span

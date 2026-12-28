@@ -130,12 +130,6 @@ func ReuseCaptureInvoice(ctx context.Context, tx *ent.Tx, draft *ent.CaptureDraf
 	if err != nil || prior != nil {
 		return err
 	}
-	// A visit has one provenance source. Subsequent scans are indexed
-	// evidence and must never replace or duplicate that origin.
-	hasOrigin, err := tx.CaptureSource.Query().Where(capturesource.ServiceVisitID(id)).Exist(ctx)
-	if err != nil || hasOrigin {
-		return err
-	}
 	return SaveCaptureSource(ctx, tx, draft, doc, CaptureFact{Kind: captureVisitFact, ID: id, SourceKey: key, Location: location}, now)
 }
 
@@ -148,7 +142,7 @@ type InvoiceRejection struct {
 
 // Check every page the reviewer dismissed against the locked state. A scan
 // already used as evidence cannot create another charge even if its number
-// is edited or cleared. A visit has only one primary provenance source.
+// is edited or cleared. Each independent scan also retains its content-based source key.
 func CheckNewInvoice(ctx context.Context, tx *ent.Tx, draft *ent.CaptureDraft, number string, rejected []InvoiceRejection) error {
 	used, err := tx.ServiceEvidence.Query().Where(serviceevidence.AttachmentID(draft.AttachmentID), serviceevidence.HasVisitWith(servicevisit.EntityID(draft.EntityID), servicevisit.GroupID(draft.GroupID))).Exist(ctx)
 	if err != nil {

@@ -16,8 +16,14 @@
 
   import LabelTemplatePrintButton from "~/components/LabelTemplate/PrintButton.vue";
   import CableComponentPicker from "./CableComponentPicker.vue";
-  const props = defineProps<{ item: EntityOut; detail: CableDetail; catalog: CablesCatalog }>();
-  const emit = defineEmits<{ changed: [revision: number] }>();
+  const props = defineProps<{
+    item: EntityOut;
+    detail: CableDetail;
+    catalog: CablesCatalog;
+    initial?: CableHistory;
+    readonly?: boolean;
+  }>();
+  const emit = defineEmits<{ changed: [revision: number]; uploaded: [] }>();
 
   const { t } = useI18n();
   const { observation } = useCableDisplay();
@@ -47,6 +53,7 @@
         return;
       }
       attachments.value = result.data.attachments;
+      emit("uploaded");
       draft.value.attachmentId =
         attachments.value.find(attachment => attachment.id === result.data.attachmentId)?.id ?? null;
       notice.value = result.data.deduplicated
@@ -118,7 +125,16 @@
     }
     history.value = result.data;
   }
-  onMounted(load);
+  watch(
+    () => props.initial,
+    value => {
+      if (value) history.value = value;
+    },
+    { immediate: true }
+  );
+  onMounted(() => {
+    if (!props.initial) void load();
+  });
   function start(r?: CableResult) {
     if (!history.value) return;
     notice.value = "";
@@ -221,6 +237,7 @@
       </div>
       <div v-if="!draft" class="mt-3 space-y-3">
         <button
+          v-if="!readonly"
           ref="recordButton"
           :class="buttonVariants({ variant: 'outline' })"
           class="min-h-11 border-foreground/70"
@@ -248,10 +265,13 @@
             </p>
             <p>
               {{ r.citation }} {{ r.notes }} {{ r.rawText }}
-              {{ attachments?.find(a => a.id === r.attachmentId)?.title }}
+              <NuxtLink v-if="initial && r.attachmentId" class="underline" :to="'/item/' + item.id + '?tab=files'">{{
+                attachments?.find(a => a.id === r.attachmentId)?.title || $t("detail_tabs.files")
+              }}</NuxtLink>
+              <span v-else>{{ attachments?.find(a => a.id === r.attachmentId)?.title }}</span>
             </p>
             <Button
-              v-if="r.runId && !r.corrected"
+              v-if="!readonly && r.runId && !r.corrected"
               type="button"
               variant="outline"
               class="border-foreground/70"

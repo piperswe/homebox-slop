@@ -23,6 +23,7 @@ type Socket struct {
 	DeviceID    *uuid.UUID    `json:"deviceId"    extensions:"x-nullable"`
 }
 type Finder struct {
+	RequiredItemID *uuid.UUID    `json:"requiredItemId,omitempty" extensions:"x-nullable,x-omitempty"`
 	Source         Socket        `json:"source"`
 	Destination    Socket        `json:"destination"`
 	Protocol       string        `json:"protocol"`
@@ -31,8 +32,8 @@ type Finder struct {
 	MinimumMM      int64         `json:"minimumMm"`
 	Intermediates  int           `json:"intermediates"`
 	IncludeUnknown bool          `json:"includeUnknown"`
-	InputMV        *int64        `json:"inputMv"        extensions:"x-nullable"`
-	OutputMV       *int64        `json:"outputMv"       extensions:"x-nullable"`
+	InputMV        *int64        `json:"inputMv"                  extensions:"x-nullable"`
+	OutputMV       *int64        `json:"outputMv"                 extensions:"x-nullable"`
 }
 type Candidate struct {
 	ID             uuid.UUID
@@ -297,6 +298,9 @@ func (l leg) outputSocket() Socket {
 }
 
 func (q Finder) finish(chain []leg, gaps []string, matched bool) (Proposal, bool) {
+	if q.RequiredItemID != nil && !slices.ContainsFunc(chain, func(l leg) bool { return l.ID == *q.RequiredItemID }) {
+		return Proposal{}, false
+	}
 	var total int64
 	allKnown := true
 	result := Proposal{Confidence: Claimed, Reasons: slices.Clone(gaps)}

@@ -134,3 +134,25 @@ func TestReviewUnknownMixedVisitAppearsInEachCategory(t *testing.T) {
 	require.Zero(t, ledger.Total(CostPeriod{}, CostModification).MissingAmounts)
 	require.Equal(t, []CostPortion{{Category: CostMaintenance}}, ServiceCostPortions(nil, nil))
 }
+
+func TestAdaptiveOwnershipExample(t *testing.T) {
+	// A05. The winter service and fill are already part of the $3,200.
+	var ledger CostLedger
+	usd := func(n int64) *CostAmount { return &CostAmount{Currency: "usd", Exponent: 2, Minor: n} }
+	period := CostPeriod{From: "2026-01-01", To: "2026-12-31"}
+	record := func(day string, portions ...CostPortion) CostEvent {
+		event := CostEvent{CostEventKey: CostEventKey{Source: CostExpenseSource, ID: uuid.New()}, Date: day, DateTo: day, Portions: portions}
+		ledger.Record(event)
+		return event
+	}
+	record("2026-10-01", CostPortion{CostMaintenance, usd(297315)})
+	repair := record("2026-12-19", CostPortion{CostMaintenance, usd(12650)}, CostPortion{CostRepair, usd(5800)})
+	record("2026-12-26", CostPortion{CostFuel, usd(4235)})
+	ledger.Record(repair)
+	require.Equal(t, []CurrencyTotal{{"usd", "3200.00"}}, ledger.Total(period, "").Amounts)
+	cost := ledger.LifecycleCost(period, usd(2450000), usd(1580000), false)
+	require.Equal(t, "estimated", cost.Basis)
+	require.Equal(t, []CurrencyTotal{{"usd", "11900.00"}}, cost.Ownership)
+	require.True(t, ledger.LifecycleCost(period, usd(2450000), nil, true).Partial)
+	require.False(t, ledger.LifecycleCost(period, usd(2450000), usd(0), true).Partial)
+}

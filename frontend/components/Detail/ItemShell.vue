@@ -11,6 +11,13 @@
   import type { DetailTab } from "~/composables/use-detail-tabs";
   import { hasGarageDeletionHistory } from "~/lib/garage";
   import { itemMeterRevision } from "~/lib/garage-usage";
+  import CableFacts from "./CableFacts.vue";
+  import CableTests from "~/components/Item/CableTests.vue";
+  import CableBatchForm from "~/components/Item/CableBatchForm.vue";
+  import CableFinder from "~/components/Item/CableFinder.vue";
+  import CablePorts from "~/components/Item/CablePorts.vue";
+  import WireStock from "~/components/Item/WireStock.vue";
+  import { emptyQuery } from "~/lib/cable-search";
   import CablePanel from "~/components/Item/CablePanel.vue";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import PartsPanel from "~/components/Garage/PartsPanel.vue";
@@ -95,6 +102,25 @@
   const sessionAtMount = session.value;
   const router = useRouter();
   const context = shallowRef<ItemDetailContext>();
+  const converted = ref<{ id: string; name: string }[]>([]);
+  async function showConverted(rows: { id: string; name: string }[]) {
+    converted.value = rows;
+    await reload();
+    if (cablePage.value) await selectTab("specifications");
+  }
+  const cablePage = computed(() => context.value?.profile === "cable");
+  const { data: cableData, failed: cableFailed } = useCableDetail(context);
+  const spool = computed(() => context.value?.cableKind === "bulk_wire_spool");
+  const stockGeneration = ref(0);
+  function stockChanged() {
+    stockGeneration.value++;
+    void reload();
+  }
+  function testChanged(revision: number) {
+    if (cableData.value) cableData.value = { ...cableData.value, detail: { ...cableData.value.detail, revision } };
+    void reload();
+  }
+  const cableQuery = reactive(emptyQuery());
   const vehicle = computed(() => (context.value?.profile === "vehicle" ? context.value.garage : undefined));
   const failed = ref(false);
   const missingNetwork = ref(false);
@@ -804,7 +830,10 @@
     if (showPurchase.value || showEstimatedMarketValue.value || showWarranty.value || showSold.value) {
       result.push({ id: "financial", label: "detail_tabs.financial" });
     }
-    if ([cable.value, meters.value, parts.value, wheels.value].some(panel => panel?.panelVisible)) {
+    if (
+      (cablePage.value && spool.value) ||
+      [cable.value, meters.value, parts.value, wheels.value].some(panel => panel?.panelVisible)
+    ) {
       result.push({ id: "equipment", label: "detail_tabs.equipment" });
     }
     if (ownership.value?.panelVisible) result.push({ id: "ownership", label: "garage.tabs.ownership" });
@@ -819,7 +848,8 @@
     "#garage-ownership": "ownership",
   };
   const features = computed<DetailFeatures>(() => ({
-    profile: context.value?.profile === "conflict" ? "conflict" : vehicle.value ? "vehicle" : "ordinary",
+    profile: context.value?.profile ?? "ordinary",
+    cable: cablePage.value ? { testing: true, compatibility: !spool.value, spool: spool.value } : undefined,
     issues: !!(context.value?.canCreateIssue || context.value?.garage.hasIssueHistory),
     inventory: baseTabs.value
       .map(tab => tab.id)
@@ -831,6 +861,10 @@
     if (!props.adaptive) return baseTabs.value;
     const labels: Partial<Record<ItemTab, string>> = {
       files: "detail_tabs.files",
+      testing: "detail_tabs.testing",
+      specifications: "detail_tabs.specifications",
+      compatibility: "detail_tabs.compatibility",
+      stock: "detail_tabs.stock",
       more: "detail_tabs.more",
       maintenance: "global.maintenance",
       usage: "detail_tabs.usage",
@@ -913,6 +947,7 @@
       hasNested,
       () => item.value?.id,
       () => cable.value?.panelVisible,
+      cableData,
       showPurchase,
       showEstimatedMarketValue,
     ],
@@ -1184,6 +1219,7 @@
               </div>
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1">
                 <h1 class="text-wrap text-2xl">{{ item.name }}</h1>
+                <Badge v-if="vehicle" variant="secondary">{{ $t("garage.lifecycle." + vehicle.lifecycle) }}</Badge>
                 <Badge v-if="item.totalPrice != null" variant="secondary">
                   {{ $t("global.value") }}
                   <Currency :amount="item.totalPrice" />
@@ -1290,6 +1326,20 @@
         >{{ $t("garage.enable_vehicle") }}</NuxtLink
       >
     </Button>
+    <Button
+      v-if="!failed && !readOnly && context?.canSetupCable && !hasNested"
+      v-write-guard
+      as-child
+      variant="outline"
+      class="mt-3"
+    >
+      <NuxtLink :to="{ path: '/item/' + itemId, query: { tab: 'equipment' }, hash: '#cable-profile' }">{{
+        $t("detail_tabs.setup_cable")
+      }}</NuxtLink>
+    </Button>
+    <p v-if="cablePage && cableFailed && !hasNested" role="alert">
+      {{ $t("cables.ui.load_details") }} <Button variant="outline" @click="reload">{{ $t("global.retry") }}</Button>
+    </p>
     <p v-if="adaptive && target.unavailable" class="mt-3" role="status">{{ $t("detail_tabs.unavailable") }}</p>
     <DefineFinancialDetails>
       <BaseCard v-if="showPurchase" id="purchase-details" collapsable>
@@ -1367,7 +1417,74 @@
           <p v-else role="status">{{ $t(itemsPending ? "global.loading" : "detail_tabs.no_subitems") }}</p>
         </template>
       </VehiclePanels>
+      <template v-if="cablePage && cableData && !hasNested">
+        <TabsContent value="specifications" class="space-y-3">
+          <section
+            :aria-label="$t('cables.ui.profile')"
+            class="space-y-3 rounded-lg bg-card p-4 text-card-foreground shadow"
+          >
+            <h2 id="cable-profile" tabindex="-1" class="scroll-mt-24 text-lg font-semibold">
+              {{ $t("cables.ui.profile_for", { name: item.name }) }}
+            </h2>
+            <CableFacts :data="cableData" />
+            <div v-if="converted.length" role="status">
+              <NuxtLink
+                v-for="row in converted"
+                :key="row.id"
+                class="block underline"
+                :to="'/item/' + row.id + '?tab=specifications'"
+                >{{ row.name }}</NuxtLink
+              >
+            </div>
+            <NuxtLink
+              v-if="context?.cableAccess === 'write'"
+              class="inline-block underline"
+              :to="{ path: '/item/' + itemId + '/edit', state: { itemReturn: route.fullPath } }"
+              >{{ $t("cables.ui.edit_profile") }}</NuxtLink
+            >
+            <CableBatchForm
+              v-if="!spool && !cableData.detail.profile.configurations?.length && context?.cableAccess === 'write'"
+              :item="item"
+              :profile="cableData.detail.profile"
+              template="custom"
+              @converted="reload"
+            />
+          </section>
+        </TabsContent>
+        <TabsContent v-if="opened.has('testing')" value="testing">
+          <CableTests
+            :item="item"
+            :detail="cableData.detail"
+            :catalog="cableData.catalog"
+            :initial="cableData.history"
+            :readonly="context?.cableAccess !== 'write'"
+            @changed="testChanged"
+            @uploaded="reload"
+          />
+        </TabsContent>
+        <TabsContent v-if="!spool && opened.has('compatibility')" value="compatibility" class="space-y-4">
+          <CablePorts :item-id="item.id" :catalog="cableData.catalog" @changed="reload" />
+          <CableFinder
+            :catalog="cableData.catalog"
+            :query="cableQuery"
+            :required-item="{ id: item.id, name: item.name }"
+            :revision="cableData.detail.revision"
+          />
+        </TabsContent>
+        <TabsContent v-if="spool && opened.has('stock')" value="stock">
+          <WireStock
+            :key="stockGeneration"
+            :revision="cableData.detail.revision"
+            :item-id="item.id"
+            :readonly="context?.cableAccess !== 'write'"
+            @changed="stockChanged"
+          />
+        </TabsContent>
+      </template>
       <TabsContent v-if="!hasNested" value="overview">
+        <section v-if="cablePage && cableData" class="mb-4 rounded-lg bg-card p-4 text-card-foreground shadow">
+          <CableFacts summary :data="cableData" @select="selectTab" />
+        </section>
         <VehicleOverview
           v-if="vehicle && context"
           :context="context"
@@ -1431,7 +1548,7 @@
         </BaseCard>
       </TabsContent>
 
-      <TabsContent v-if="!hasNested" :value="vehicle ? 'files' : 'attachments'" class="space-y-4">
+      <TabsContent v-if="!hasNested" :value="vehicle || cablePage ? 'files' : 'attachments'" class="space-y-4">
         <NuxtLink
           v-if="vehicle?.canWrite"
           class="mr-4 inline-flex min-h-10 items-center text-sm underline"
@@ -1476,7 +1593,7 @@
           <DetailsSection v-if="attachmentDetails.length > 0" :details="attachmentDetails">
             <template v-for="group in attachmentGroups" :key="group.type" #[group.type]>
               <ItemAttachmentsList :attachments="group.attachments" :item-id="item.id">
-                <template v-if="adaptive && opened.has(vehicle ? 'files' : 'attachments')" #uses="{ file }"
+                <template v-if="adaptive && opened.has(vehicle || cablePage ? 'files' : 'attachments')" #uses="{ file }"
                   ><FileUses :file="file" :owner="item.id"
                 /></template>
               </ItemAttachmentsList>
@@ -1506,11 +1623,25 @@
         class="space-y-4"
       >
         <CablePanel
-          v-if="item && item.quantity >= 1 && !item.entityType?.isLocation"
+          v-if="
+            item &&
+            item.quantity >= 1 &&
+            !item.entityType?.isLocation &&
+            (!adaptive || (!hasNested && !cablePage && context?.cableAccess === 'write' && !context.identityLocked))
+          "
           ref="cable"
           :key="`cable-${itemId}`"
+          :adaptive="adaptive"
+          :can-setup="context?.canSetupCable"
           :item="item"
+          @converted="showConverted"
           @refresh="reload"
+        />
+        <CablePorts
+          v-if="cablePage && spool && cableData"
+          :item-id="item.id"
+          :catalog="cableData.catalog"
+          @changed="reload"
         />
         <MeterPanel
           v-if="item?.quantity === 1 && !item.entityType?.isLocation"

@@ -9872,6 +9872,10 @@ components:
           nullable: true
         protocol:
           type: string
+        requiredItemId:
+          type: string
+          x-omitempty: true
+          nullable: true
         requirements:
           type: array
           items:
@@ -21656,6 +21660,10 @@ components:
           nullable: true
         reviewed:
           type: boolean
+        reviewedNumber:
+          type: string
+          x-omitempty: true
+          nullable: true
     services.CaptureDecision:
       type: object
       properties:

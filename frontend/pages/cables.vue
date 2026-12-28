@@ -198,6 +198,7 @@
     generation++;
     controller?.abort();
   });
+  const cableDestination = useCableDestination();
 </script>
 <template>
   <main data-library class="mx-auto w-full max-w-screen-2xl space-y-4 p-3 sm:space-y-5 sm:p-6">
@@ -591,7 +592,9 @@
               "
               alt=""
             />
-            <NuxtLink :to="'/item/' + row.item.id + '?tab=equipment'" class="min-w-0 font-semibold underline"
+            <NuxtLink
+              :to="cableDestination(row.item.id, row.kind === 'bulk_wire_spool' ? 'stock' : 'specifications')"
+              class="min-w-0 font-semibold underline"
               >{{ row.item.name }} · #{{ row.item.assetId }}</NuxtLink
             >
           </div>
@@ -623,7 +626,7 @@
             <ul>
               <li v-for="tip in row.configuration.tips" :key="tip.interfaceId">
                 {{ $t("cables.ui.required_tip") }} ·
-                <NuxtLink v-if="tip.itemId" :to="'/item/' + tip.itemId + '?tab=equipment'" class="underline">{{
+                <NuxtLink v-if="tip.itemId" :to="cableDestination(tip.itemId, 'tip')" class="underline">{{
                   tip.snapshot || $t("cables.ui.view_tip")
                 }}</NuxtLink>
                 <span v-else>{{ $t("cables.ui.unavailable") }}</span>
