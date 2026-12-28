@@ -1,0 +1,19 @@
+backend/app/api/handlers/v1/v1_ctrl_entities_attachments.go
+  s_63cfe4bc05be83::t_1cae4c15efce09 50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "31cd923a4c08244bdf46fa4dbae81a064b8e6c63",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

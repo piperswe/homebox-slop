@@ -1,0 +1,60 @@
+frontend/decoders/parsers/structured.ts
+  s_14d0f693315efd::t_3d3d9c4c311e0a 1,51-52,201-206,208-210,212-232,234-239,241-250,253-259,261
+frontend/decoders/parsers/office.ts
+  s_14d0f693315efd::t_5b2b563dbcb1cc 216
+frontend/components/Item/AttachmentInspector.vue
+  s_14d0f693315efd::t_2fdc5e6298cea8 309-313,368,391
+frontend/decoders/libraw/preview.cpp
+  s_14d0f693315efd::t_5b2b563dbcb1cc 28-29,37-40,64,67-68,71,73
+frontend/decoders/parsers/avif-orientation.ts
+  s_14d0f693315efd::t_2fdc5e6298cea8 1-89
+  s_14d0f693315efd::t_27aebcdbe4e054 90-95
+frontend/decoders/parsers/drawing.ts
+  s_14d0f693315efd::t_5b2b563dbcb1cc 145-150,152-153,179-180,182-185,286,295-298,302-305,311,319,325,401,420
+frontend/test/fixtures/attachment-previews/make-dng.py
+  s_14d0f693315efd::t_2e864ffbcb1cae 7,16-17,66,81,83
+frontend/decoders/raster-worker.ts
+  s_14d0f693315efd::t_2fdc5e6298cea8 6,88-89
+frontend/test/e2e/attachment-previews.browser.spec.ts
+  s_14d0f693315efd::t_8a75ce61c13094 294-297,299-300,302-304,306-334
+  s_14d0f693315efd::t_989d68fc891c4b 335-336
+  s_14d0f693315efd::t_8c39d6a181759a 6,291-292,347,357
+frontend/decoders/README.md
+  s_14d0f693315efd::t_a46298c42d3fbf 124-126
+frontend/lib/attachments/preview-review.test.ts
+  s_63cfe4bc05be83::t_cf632d06fee268 45-73
+frontend/lib/attachments/route-preview.test.ts
+  s_14d0f693315efd::t_b3a48940055221 26-40
+frontend/test/fixtures/attachment-previews/README.md
+  s_14d0f693315efd::t_5a6d4a43c6c099 34-39
+frontend/test/fixtures/attachment-previews/make-packages.py
+  s_14d0f693315efd::t_2748d1a9a85dbe 5,146,160-161,163-166,169
+frontend/test/fixtures/attachment-previews/probe-raw.mjs
+  s_14d0f693315efd::t_f7080f76e3566e 41,70-73
+frontend/test/fixtures/attachment-previews/run-gate.mjs
+  s_14d0f693315efd::t_03483b608eacb7 2,83-94,152-156,163-164,253-254
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b0b5aba7af8ece87d02d446610af1bed484a767f",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
