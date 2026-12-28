@@ -136,7 +136,7 @@ import {Tabs, TabItem} from "@astrojs/starlight/components";
 
 `HBOX_WEB_MAX_UPLOAD_SIZE` defaults to 10 MB, which phone video reaches within seconds. Raise it if you want to attach clips, such as the five-minute recordings the app accepts, which can run to hundreds of MB or more.
 
-- Homebox holds an uploaded file in memory while storing it, so allow for at least twice the limit of free memory per upload in progress.
+- Homebox keeps up to 4 MiB of attachment file data in memory during multipart parsing. Larger files spill to temporary storage. Set `TMPDIR` to a writable, disk-backed directory with enough space for each concurrent upload. A RAM-backed `tmpfs` can still exhaust memory. Allow space for the stored copies as well.
 - A reverse proxy in front of Homebox has its own request body limit (for example nginx's `client_max_body_size`) and timeouts. Raise those too.
 
 ### Discogs attribution
