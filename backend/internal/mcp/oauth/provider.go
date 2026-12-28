@@ -92,10 +92,12 @@ func (req PendingRequest) clone() PendingRequest {
 }
 
 type pendingEntry struct {
-	req           PendingRequest
-	expiresAt     time.Time
-	consentNonce  string
-	consentUserID uuid.UUID
+	req            PendingRequest
+	expiresAt      time.Time
+	consentNonce   string
+	consentUserID  uuid.UUID
+	consentSession string
+	approving      bool
 }
 
 // ClientMetadata describes a dynamically registered OAuth client.
@@ -516,10 +518,10 @@ func (p *Provider) PeekPendingRequest(handle string) (PendingRequest, time.Time,
 	return entry.req.clone(), entry.expiresAt, true
 }
 
-// BindConsentNonce binds a fresh opaque nonce to (handle, userID) so consent
-// approval can only authorize the exact account displayed to the user.
-func (p *Provider) BindConsentNonce(handle string, userID uuid.UUID) (string, bool) {
-	if handle == "" || userID == uuid.Nil {
+// bindConsentNonce gives repeated reads in the same authenticated session
+// the same consent nonce for the lifetime of a pending request.
+func (p *Provider) bindConsentNonce(handle string, userID uuid.UUID, session string) (string, bool) {
+	if handle == "" || userID == uuid.Nil || session == "" {
 		return "", false
 	}
 	p.pendingMu.Lock()
@@ -529,36 +531,53 @@ func (p *Provider) BindConsentNonce(handle string, userID uuid.UUID) (string, bo
 		if ok {
 			delete(p.pendingRequests, handle)
 		}
+		return "", false
+	}
+	if entry.consentNonce != "" && entry.consentUserID == userID && entry.consentSession == session {
+		return entry.consentNonce, true
+	}
+	if entry.approving {
 		return "", false
 	}
 	nonce := randomHandle(24)
 	entry.consentNonce = nonce
 	entry.consentUserID = userID
+	entry.consentSession = session
 	p.pendingRequests[handle] = entry
 	return nonce, true
 }
 
-// ConsumePendingWithConsent atomically verifies the account-bound consent nonce
-// and consumes the pending request. If the nonce or userID does not match, the
-// pending request is NOT consumed so the user can review and re-approve.
-func (p *Provider) ConsumePendingWithConsent(handle, nonce string, userID uuid.UUID) (PendingRequest, bool, bool) {
-	if handle == "" || nonce == "" || userID == uuid.Nil {
-		return PendingRequest{}, false, false
+// approvePending reserves the authorized request until the grant is persisted.
+// A persistence failure releases the reservation without extending its expiry.
+func (p *Provider) approvePending(handle, nonce string, userID uuid.UUID, session string, persist func() error) (PendingRequest, bool, bool, error) {
+	if handle == "" || nonce == "" || userID == uuid.Nil || session == "" {
+		return PendingRequest{}, false, false, nil
 	}
 	p.pendingMu.Lock()
-	defer p.pendingMu.Unlock()
 	entry, ok := p.pendingRequests[handle]
-	if !ok || !entry.expiresAt.After(time.Now()) {
-		if ok {
-			delete(p.pendingRequests, handle)
-		}
-		return PendingRequest{}, false, false
+	if !ok || !entry.expiresAt.After(time.Now()) || entry.approving {
+		p.pendingMu.Unlock()
+		return PendingRequest{}, false, false, nil
 	}
-	if entry.consentNonce == "" || !SafeEqual(entry.consentNonce, nonce) || entry.consentUserID != userID {
-		return PendingRequest{}, true, false
+	if entry.consentNonce == "" || !SafeEqual(entry.consentNonce, nonce) || entry.consentUserID != userID || entry.consentSession != session {
+		p.pendingMu.Unlock()
+		return PendingRequest{}, true, false, nil
 	}
-	delete(p.pendingRequests, handle)
-	return entry.req, true, true
+	entry.approving = true
+	p.pendingRequests[handle] = entry
+	p.pendingMu.Unlock()
+
+	err := persist()
+
+	p.pendingMu.Lock()
+	if err == nil || !entry.expiresAt.After(time.Now()) {
+		delete(p.pendingRequests, handle)
+	} else {
+		entry.approving = false
+		p.pendingRequests[handle] = entry
+	}
+	p.pendingMu.Unlock()
+	return entry.req, true, true, err
 }
 
 // ConsumePendingRequest atomically removes and returns the pending request.
@@ -569,10 +588,7 @@ func (p *Provider) ConsumePendingRequest(handle string) (PendingRequest, bool) {
 	p.pendingMu.Lock()
 	defer p.pendingMu.Unlock()
 	entry, ok := p.pendingRequests[handle]
-	if !ok || !entry.expiresAt.After(time.Now()) {
-		if ok {
-			delete(p.pendingRequests, handle)
-		}
+	if !ok || !entry.expiresAt.After(time.Now()) || entry.approving {
 		return PendingRequest{}, false
 	}
 	delete(p.pendingRequests, handle)

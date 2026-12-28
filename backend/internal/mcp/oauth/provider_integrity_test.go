@@ -31,10 +31,12 @@ func TestReviewPendingScopeOwnership(t *testing.T) {
 			var consumed PendingRequest
 			if consent {
 				userID := uuid.New()
-				nonce, bound := p.BindConsentNonce(handle, userID)
+				session := hashValue("fixture-browser-session")
+				nonce, bound := p.bindConsentNonce(handle, userID, session)
 				require.True(t, bound)
 				var matched bool
-				consumed, ok, matched = p.ConsumePendingWithConsent(handle, nonce, userID)
+				consumed, ok, matched, err = p.approvePending(handle, nonce, userID, session, func() error { return nil })
+				require.NoError(t, err)
 				require.True(t, matched)
 			} else {
 				consumed, ok = p.ConsumePendingRequest(handle)

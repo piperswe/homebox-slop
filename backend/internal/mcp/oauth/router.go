@@ -315,7 +315,7 @@ func MountRoutes(r chi.Router, opts RouterOptions) { //nolint:gocyclo // declara
 
 			// Re-validate redirect_uri at authorize time to harden legacy stateless clients.
 			if err := validateRedirectURI(redirectURI); err != nil {
-				writeOAuthError(w, err)
+				writeJSON(w, http.StatusBadRequest, OAuthError{Code: errCodeInvalidRequest, Description: "Invalid redirect URI"})
 				return
 			}
 
@@ -406,11 +406,14 @@ func MountRoutes(r chi.Router, opts RouterOptions) { //nolint:gocyclo // declara
 				ExpiresAt:       expiresAt,
 			}
 
-			if su, _ := sessionUser(req); su != nil {
+			if su, cookie := sessionUser(req); su != nil {
 				meta.SessionEmail = su.Email
-				if nonce, ok := opts.Provider.BindConsentNonce(handle, su.UserID); ok {
-					meta.ConsentNonce = nonce
+				nonce, ok := opts.Provider.bindConsentNonce(handle, su.UserID, hashValue(cookie))
+				if !ok {
+					writeJSON(w, http.StatusBadRequest, OAuthError{Code: errCodeInvalidRequest, Description: errDescInvalidRequest})
+					return
 				}
+				meta.ConsentNonce = nonce
 			}
 
 			writeJSON(w, http.StatusOK, meta)
@@ -456,8 +459,15 @@ func MountRoutes(r chi.Router, opts RouterOptions) { //nolint:gocyclo // declara
 				selectedScopes = parsed
 			}
 
-			// Verify account-bound consent nonce and consume atomically.
-			pending, exists, matched := opts.Provider.ConsumePendingWithConsent(body.Request, body.ConsentNonce, su.UserID)
+			var grant string
+			pending, exists, matched, err := opts.Provider.approvePending(
+				body.Request, body.ConsentNonce, su.UserID, hashValue(cookieTok),
+				func() error {
+					var saveErr error
+					grant, saveErr = opts.Auth.NewGrantSession(req.Context(), cookieTok)
+					return saveErr
+				},
+			)
 			if !exists {
 				writeJSON(w, http.StatusBadRequest, OAuthError{Code: errCodeInvalidRequest, Description: errDescInvalidRequest})
 				return
@@ -470,7 +480,6 @@ func MountRoutes(r chi.Router, opts RouterOptions) { //nolint:gocyclo // declara
 				pending.Scopes = selectedScopes
 			}
 
-			grant, err := opts.Auth.NewGrantSession(req.Context(), cookieTok)
 			if err != nil {
 				log.Error().Err(err).Msg("failed to create MCP grant session")
 				writeJSON(w, http.StatusInternalServerError, OAuthError{Code: "server_error", Description: "Failed to create grant session"})
@@ -574,6 +583,11 @@ func MountRoutes(r chi.Router, opts RouterOptions) { //nolint:gocyclo // declara
 			w.Header().Set("Cache-Control", "no-store")
 			req.Body = http.MaxBytesReader(w, req.Body, 64*1024)
 			if err := req.ParseForm(); err != nil {
+				var maxErr *http.MaxBytesError
+				if errors.As(err, &maxErr) {
+					writeJSON(w, http.StatusRequestEntityTooLarge, OAuthError{Code: errCodeInvalidRequest, Description: "Request body too large"})
+					return
+				}
 				writeJSON(w, http.StatusBadRequest, OAuthError{Code: errCodeInvalidRequest, Description: "Invalid form body"})
 				return
 			}
