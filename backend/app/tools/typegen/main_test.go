@@ -46,3 +46,11 @@ func TestAttachmentCalendarDateStaysString(t *testing.T) {
 		}
 	}
 }
+
+func TestAttachmentCategoryVariantFieldsAreOptionalButNotNullable(t *testing.T) {
+	got := process("export interface V1AttachmentCategoryResponse { id: string; group: string; label: string; archived: boolean; }")
+	want := "export interface AttachmentCategoryResponse { id: string; group: string; label?: string; archived?: boolean; }"
+	if !strings.Contains(got, want) {
+		t.Fatalf("missing %q in %s", want, got)
+	}
+}

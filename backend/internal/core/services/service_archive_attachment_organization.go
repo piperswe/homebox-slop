@@ -65,8 +65,10 @@ func validateAttachmentOrganizationArchive(spool string, manifest Manifest, rows
 				return fmt.Errorf("attachment category %q requires a newer archive version", typ)
 			}
 			if typ != string(attachment.TypeThumbnail) && !repo.IsExternalAttachment(mime) {
-				if name, err := attachmentcatalog.Filename(fmt.Sprint(row["title"])); err == nil {
-					row["legacy_filename"] = name
+				if title, ok := row["title"].(string); ok {
+					if name, err := attachmentcatalog.Filename(title); err == nil {
+						row["legacy_filename"] = name
+					}
 				}
 			}
 			continue

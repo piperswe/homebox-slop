@@ -31789,25 +31789,30 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "archived": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "x-omitempty": true
                 },
                 "group": {
                     "type": "string"
                 },
                 "heading": {
-                    "type": "string"
+                    "type": "string",
+                    "x-omitempty": true
                 },
                 "id": {
                     "type": "string"
                 },
                 "label": {
-                    "type": "string"
+                    "type": "string",
+                    "x-omitempty": true
                 },
                 "name": {
-                    "type": "string"
+                    "type": "string",
+                    "x-omitempty": true
                 },
                 "revision": {
-                    "type": "integer"
+                    "type": "integer",
+                    "x-omitempty": true
                 }
             }
         },

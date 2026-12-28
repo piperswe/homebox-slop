@@ -309,11 +309,11 @@ func (ctrl *V1Controller) HandleAttachmentsSearch(entityScoped bool) errchain.Ha
 type AttachmentCategoryResponse struct {
 	ID       string `json:"id"`
 	Group    string `json:"group"`
-	Label    string `json:"label,omitempty"`
-	Heading  string `json:"heading,omitempty"`
-	Name     string `json:"name,omitempty"`
-	Archived *bool  `json:"archived,omitempty"`
-	Revision *int   `json:"revision,omitempty"`
+	Label    string `json:"label,omitempty"    extensions:"x-omitempty"`
+	Heading  string `json:"heading,omitempty"  extensions:"x-omitempty"`
+	Name     string `json:"name,omitempty"     extensions:"x-omitempty"`
+	Archived *bool  `json:"archived,omitempty" extensions:"x-omitempty"`
+	Revision *int   `json:"revision,omitempty" extensions:"x-omitempty"`
 }
 
 // HandleAttachmentCategoryGet returns a built-in or collection custom category.

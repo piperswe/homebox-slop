@@ -3119,7 +3119,7 @@ func (r *EntityRepository) SetPrimaryPhotos(ctx context.Context, gid uuid.UUID) 
 	}
 	updated := 0
 	for _, id := range entityIDs {
-		changed, err := ensurePrimaryPhoto(ctx, tx, id, uuid.Nil, uuid.Nil)
+		changed, err := ensurePrimaryPhoto(ctx, tx, id, uuid.Nil, uuid.Nil, uuid.Nil)
 		if err != nil {
 			return 0, err
 		}

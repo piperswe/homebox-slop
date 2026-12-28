@@ -13,13 +13,21 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/hay-kot/httpkit/errchain"
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
+	"github.com/sysadminsmedia/homebox/backend/internal/web/mid"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/hasher"
 )
+
+const attachmentTestGroupKey = "group"
+const attachmentTestSoftwareGroup = "software"
 
 func TestRESTAttachmentOrganization(t *testing.T) {
 	o := newContactOwner(t)
@@ -106,6 +114,30 @@ func TestRESTAttachmentOrganization(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "attachment", disposition)
 	require.Equal(t, "Treiber-ä.txt", params["filename"])
+	const unknown = `{"metadata":{"unknownField":null}}`
+	require.Equal(t, http.StatusUnprocessableEntity, request(http.MethodPatch, head+"/metadata",
+		`{"expectedRevision":2,"metadata":{"unknownField":null}}`).Code)
+	mutate := func(path, field, value string) *httptest.ResponseRecorder {
+		t.Helper()
+		var body bytes.Buffer
+		form := multipart.NewWriter(&body)
+		file, err := form.CreateFormFile("file", "new.txt")
+		require.NoError(t, err)
+		_, err = file.Write([]byte("new file bytes"))
+		require.NoError(t, err)
+		require.NoError(t, form.WriteField(field, value))
+		require.NoError(t, form.Close())
+		return garageRequest(o, o.token, http.MethodPost, path, form.FormDataContentType(), &body)
+	}
+	require.Equal(t, http.StatusUnprocessableEntity, mutate(root, "details", unknown).Code)
+	const replaceField = "replacement"
+	require.Equal(t, http.StatusConflict, mutate(head+"/replacement", replaceField, `{"expectedRevision":1,"filename":"new.txt"}`).Code)
+	require.Equal(t, http.StatusUnprocessableEntity, mutate(head+"/replacement", replaceField,
+		`{"expectedRevision":2,"filename":"new.txt","edit":`+unknown+`}`).Code)
+	replaced := jsonBody(mutate(head+"/replacement", replaceField,
+		`{"expectedRevision":2,"filename":"new.txt","decisions":{"targets":"clear"}}`), http.StatusCreated)
+	require.Equal(t, id, replaced["replacedId"])
+	require.NotEqual(t, id, replaced["attachment"].(map[string]any)["id"])
 }
 
 func TestRESTAttachmentCredentialBoundaries(t *testing.T) {
@@ -131,6 +163,14 @@ func TestRESTAttachmentCredentialBoundaries(t *testing.T) {
 		strings.NewReader(`{"name":"Member category","group":"general"}`))
 	require.Equal(t, http.StatusForbidden, rejected.Code, rejected.Body.String())
 
+	foreignGroup, err := o.a.repos.Groups.GroupCreate(ctx, "Other attachment collection", o.uid)
+	require.NoError(t, err)
+	foreignEntity, err := o.a.repos.Entities.Create(ctx, foreignGroup.ID, repo.EntityCreate{Name: "Foreign suggestions", Quantity: 1})
+	require.NoError(t, err)
+	suggest := garageRequest(o, login.Raw, http.MethodPost, "/attachment-categories/suggestions", "application/json",
+		strings.NewReader(`[{"filename":"driver.zip","entityId":"`+foreignEntity.ID.String()+`"}]`))
+	require.Equal(t, http.StatusNotFound, suggest.Code, suggest.Body.String())
+
 	for _, path := range []string{"/attachment-categories", "/attachment-preferences", "/attachments/search"} {
 		denied := garageRequest(o, login.AttachmentToken, http.MethodGet, path, "", nil)
 		require.Equal(t, http.StatusForbidden, denied.Code, path)
@@ -140,6 +180,11 @@ func TestRESTAttachmentCredentialBoundaries(t *testing.T) {
 	apiCatalog := garageRequest(o, key.Token, http.MethodGet, "/attachment-categories", "", nil)
 	require.Equal(t, http.StatusOK, apiCatalog.Code, apiCatalog.Body.String())
 	require.Contains(t, apiCatalog.Body.String(), `"canManage":false`)
+	o.r = chi.NewMux()
+	o.a.mountMCPRoutes(o.r, false)
+	raw, denied := o.callAs(login.Raw, "attachment_categories_create", map[string]any{"name": "Forbidden category", attachmentTestGroupKey: attachmentTestSoftwareGroup})
+	require.True(t, denied, raw)
+	require.Contains(t, raw, "only the owner")
 }
 
 func TestMCPAttachmentCatalogAndPreferencesContract(t *testing.T) {
@@ -149,7 +194,7 @@ func TestMCPAttachmentCatalogAndPreferencesContract(t *testing.T) {
 		Revision int
 	}
 	require.NoError(t, json.Unmarshal([]byte(o.ok("attachment_categories_create", map[string]any{
-		"name": "Driver catalog", "group": "software",
+		"name": "Driver catalog", attachmentTestGroupKey: attachmentTestSoftwareGroup,
 	})), &created))
 	require.NotEmpty(t, created.ID)
 	require.Contains(t, o.ok("attachment_categories_get", map[string]any{"id": created.ID}), "Driver catalog")
@@ -185,7 +230,7 @@ func TestMCPAttachmentWorkloadAndReadonly(t *testing.T) {
 	require.False(t, denied, raw)
 	require.Contains(t, raw, `"canManage": false`)
 	for _, name := range []string{"attachment_preferences_get", "attachment_categories_create"} {
-		raw, denied = o.callAs(identity, name, map[string]any{"name": "Denied category", "group": "software"})
+		raw, denied = o.callAs(identity, name, map[string]any{"name": "Denied category", attachmentTestGroupKey: attachmentTestSoftwareGroup})
 		require.True(t, denied, raw)
 	}
 
@@ -196,9 +241,21 @@ func TestMCPAttachmentWorkloadAndReadonly(t *testing.T) {
 	require.False(t, denied, raw)
 	require.Contains(t, raw, `"category": "driver"`)
 
+	a.bus = eventbus.New()
+	o.r = chi.NewMux()
+	a.mountRoutes(o.r, errchain.New(mid.Errors(zerolog.Nop())), a.repos)
+	for _, method := range []string{http.MethodPut, http.MethodDelete} {
+		rec := garageRequest(o, identity, method, "/attachment-preferences?revision=1", "application/json", strings.NewReader(`{"revision":1}`))
+		require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+	}
+	suggestionRequest := `[{"filename":"vendor driver.zip"}]`
+	rec := garageRequest(o, identity, http.MethodPost, "/attachment-categories/suggestions", "application/json", strings.NewReader(suggestionRequest))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "filename_match")
+
 	readonly := newMCPOwner(t, func(c *config.Config) { c.MCP.Readonly = true })
 	require.Contains(t, readonly.ok("attachment_categories_list", nil), "builtins")
-	raw, denied = readonly.callAs(readonly.token, "attachment_categories_create", map[string]any{"name": "Denied category", "group": "software"})
+	raw, denied = readonly.callAs(readonly.token, "attachment_categories_create", map[string]any{"name": "Denied category", attachmentTestGroupKey: attachmentTestSoftwareGroup})
 	require.True(t, denied, raw)
 }
 

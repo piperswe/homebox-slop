@@ -261,7 +261,17 @@ func TestAttachmentPrimaryChangesInvalidateOnlyChangedRevisions(t *testing.T) {
 		require.NoError(t, err)
 		return row
 	}
-	first, second, third := upload("first"), upload("second"), upload("third")
+	first := upload("first")
+	require.Equal(t, 1, first.Revision)
+	demote := false
+	sole, err := store.EditDetails(ctx, tGroup.ID, item.ID, first.ID,
+		AttachmentEdit{Primary: &demote, ExpectedRevision: &first.Revision})
+	require.NoError(t, err)
+	require.True(t, sole.Primary)
+	require.Equal(t, first.Revision, sole.Revision)
+	second, third := upload("second"), upload("third")
+	require.Equal(t, 1, second.Revision)
+	require.Equal(t, 1, third.Revision)
 	require.True(t, first.Primary)
 	preferred := true
 	promoted, err := store.EditDetails(ctx, tGroup.ID, item.ID, second.ID,
@@ -297,4 +307,44 @@ func TestAttachmentPrimaryChangesInvalidateOnlyChangedRevisions(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, fallback.Primary)
 	require.Equal(t, demoted.Revision+1, fallback.Revision)
+	unchanged, err = store.GetForEntity(ctx, tGroup.ID, item.ID, third.ID)
+	require.NoError(t, err)
+	require.Equal(t, third.Revision, unchanged.Revision)
+}
+
+func TestAttachmentPrimaryInitialRevisionForReclassificationAndLinks(t *testing.T) {
+	ctx := context.Background()
+	items := useEntities(t, 2)
+	store := tRepos.Attachments
+	document, _, err := store.Upload(ctx, tGroup.ID, items[0].ID,
+		ItemCreateAttachment{Content: bytes.NewBufferString("fixture")}, attachment.TypeAttachment, false,
+		AttachmentUploadOptions{Filename: "fixture.png"})
+	require.NoError(t, err)
+	converted, err := store.EditDetails(ctx, tGroup.ID, items[0].ID, document.ID,
+		AttachmentEdit{Type: selectedField(attachment.TypePhoto.String()), ExpectedRevision: &document.Revision})
+	require.NoError(t, err)
+	require.True(t, converted.Primary)
+	require.Equal(t, document.Revision+1, converted.Revision)
+	link, err := store.CreateOrganizedLink(ctx, tGroup.ID, items[1].ID, "https://example.org/photo.png",
+		"Photo link", MimeTypeLinkURL, attachment.TypePhoto, AttachmentEdit{})
+	require.NoError(t, err)
+	require.True(t, link.Primary)
+	require.Equal(t, 1, link.Revision)
+}
+
+func TestAttachmentReplacementIgnoresUnusableLegacyFilename(t *testing.T) {
+	ctx := context.Background()
+	item := useEntities(t, 1)[0]
+	store := tRepos.Attachments
+	row, _, err := store.Upload(ctx, tGroup.ID, item.ID, ItemCreateAttachment{Content: bytes.NewBufferString("original")},
+		attachment.TypeAttachment, false, AttachmentUploadOptions{Filename: "fixture.txt"})
+	require.NoError(t, err)
+	require.NoError(t, store.db.Attachment.UpdateOneID(row.ID).ClearFilename().SetLegacyFilename("..").Exec(ctx))
+	details, err := store.Details(ctx, tGroup.ID, item.ID, row.ID)
+	require.NoError(t, err)
+	require.Nil(t, details.LegacyFilename)
+	replaced, err := store.ReplaceOrganized(ctx, tGroup.ID, item.ID, row.ID,
+		AttachmentReplacement{ExpectedRevision: &row.Revision}, bytes.NewBufferString("replacement"))
+	require.NoError(t, err)
+	require.Nil(t, replaced.Attachment.LegacyFilename)
 }

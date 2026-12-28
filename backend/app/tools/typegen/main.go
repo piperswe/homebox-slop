@@ -208,7 +208,8 @@ func process(source string) string {
 			}
 		}
 		if colon := propertyColon(tokens, i); colon >= 0 {
-			optional := nullableType(tokens[colon+1:])
+			optional := nullableType(tokens[colon+1:]) || (interfaceName == "AttachmentCategoryResponse" &&
+				slices.Contains([]string{"label", "heading", "name", "archived", "revision"}, tok.value))
 			if colon == i+1 && optional {
 				edits = append(edits, replacement{tok.end, tok.end, "?"})
 			} else if colon != i+1 && !optional {

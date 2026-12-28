@@ -260,6 +260,14 @@ func (r *AttachmentRepo) editDetails(ctx context.Context, gid, entityID, id uuid
 		primary = *edit.Primary
 	}
 	primary = primary && typ == attachment.TypePhoto
+	if typ == attachment.TypePhoto && existing.Primary && !primary {
+		hasOtherPhoto, err := tx.Attachment.Query().Where(attachment.IDNEQ(id), attachment.TypeEQ(attachment.TypePhoto),
+			attachment.HasEntityWith(entity.ID(entityID))).Exist(ctx)
+		if err != nil {
+			return nil, err
+		}
+		primary = !hasOtherPhoto
+	}
 	title, defaultTitle := attachmentText(existing.Title, edit.Title), existing.TitleIsDefault
 	if edit.Title.Present {
 		title = strings.TrimSpace(title)
@@ -341,7 +349,7 @@ func (r *AttachmentRepo) editDetails(ctx context.Context, gid, entityID, id uuid
 		} else if edit.Primary != nil {
 			avoid = id
 		}
-		if _, err := ensurePrimaryPhoto(ctx, tx, entityID, preferred, avoid); err != nil {
+		if _, err := ensurePrimaryPhoto(ctx, tx, entityID, preferred, avoid, id); err != nil {
 			return nil, err
 		}
 	}

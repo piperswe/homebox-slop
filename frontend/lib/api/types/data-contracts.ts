@@ -6119,13 +6119,13 @@ export interface AttachmentCatalogResponse {
 }
 
 export interface AttachmentCategoryResponse {
-  archived: boolean;
+  archived?: boolean;
   group: string;
-  heading: string;
+  heading?: string;
   id: string;
-  label: string;
-  name: string;
-  revision: number;
+  label?: string;
+  name?: string;
+  revision?: number;
 }
 
 export interface Build {

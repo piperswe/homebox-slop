@@ -21491,18 +21491,23 @@ components:
       properties:
         archived:
           type: boolean
+          x-omitempty: true
         group:
           type: string
         heading:
           type: string
+          x-omitempty: true
         id:
           type: string
         label:
           type: string
+          x-omitempty: true
         name:
           type: string
+          x-omitempty: true
         revision:
           type: integer
+          x-omitempty: true
     v1.Build:
       type: object
       properties:

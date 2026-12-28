@@ -125,12 +125,18 @@ func ToItemAttachment(attachment *ent.Attachment) ItemAttachment {
 	if category := attachment.Edges.CustomCategory; category != nil {
 		categoryName = &category.Name
 	}
+	var legacyFilename *string
+	if attachment.LegacyFilename != nil {
+		if name, err := attachmentcatalog.Filename(*attachment.LegacyFilename); err == nil {
+			legacyFilename = &name
+		}
+	}
 	return ItemAttachment{
 		ID:                 attachment.ID,
 		CustomCategoryID:   attachment.CustomCategoryID,
 		CustomCategoryName: categoryName,
 		Filename:           attachment.Filename,
-		LegacyFilename:     attachment.LegacyFilename,
+		LegacyFilename:     legacyFilename,
 		Revision:           attachment.Revision,
 		Size:               attachment.Size,
 		CreatedAt:          attachment.CreatedAt,
@@ -324,7 +330,7 @@ func validateAttachmentType(typ attachment.Type) error {
 // fallback, avoiding the explicitly demoted photo when alternatives exist.
 // Reconciled photos get a new revision so older full edits cannot undo the choice.
 // All callers must hold the attachment storage transaction lock.
-func ensurePrimaryPhoto(ctx context.Context, tx *ent.Tx, itemID, preferred, avoid uuid.UUID) (bool, error) {
+func ensurePrimaryPhoto(ctx context.Context, tx *ent.Tx, itemID, preferred, avoid, alreadyRevised uuid.UUID) (bool, error) {
 	photos, err := tx.Attachment.Query().
 		Where(attachment.HasEntityWith(entity.ID(itemID)), attachment.TypeEQ(attachment.TypePhoto)).
 		Order(ent.Desc(attachment.FieldPrimary), ent.Asc(attachment.FieldCreatedAt), ent.Asc(attachment.FieldID)).
@@ -345,7 +351,11 @@ func ensurePrimaryPhoto(ctx context.Context, tx *ent.Tx, itemID, preferred, avoi
 	changed := false
 	for _, photo := range photos {
 		if photo.Primary != (photo.ID == selected) {
-			if err := tx.Attachment.UpdateOneID(photo.ID).SetPrimary(photo.ID == selected).AddRevision(1).Exec(ctx); err != nil {
+			update := tx.Attachment.UpdateOneID(photo.ID).SetPrimary(photo.ID == selected)
+			if photo.ID != alreadyRevised {
+				update.AddRevision(1)
+			}
+			if err := update.Exec(ctx); err != nil {
 				return false, err
 			}
 			changed = true
@@ -614,7 +624,7 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 	if typ == attachment.TypePhoto && primary {
 		preferred = saved.ID
 	}
-	if _, err := ensurePrimaryPhoto(ctx, tx, itemID, preferred, uuid.Nil); err != nil {
+	if _, err := ensurePrimaryPhoto(ctx, tx, itemID, preferred, uuid.Nil, saved.ID); err != nil {
 		return nil, err
 	}
 	// Return the primary value chosen in this transaction, including fallback.
@@ -772,7 +782,7 @@ func (r *AttachmentRepo) CreateOrganizedLink(ctx context.Context, gid, entityID 
 	}
 
 	if attType == attachment.TypePhoto {
-		if _, err := ensurePrimaryPhoto(ctx, tx, entityID, uuid.Nil, uuid.Nil); err != nil {
+		if _, err := ensurePrimaryPhoto(ctx, tx, entityID, uuid.Nil, uuid.Nil, att.ID); err != nil {
 			return nil, err
 		}
 		att, err = tx.Attachment.Get(ctx, att.ID)
@@ -825,7 +835,7 @@ func (r *AttachmentRepo) DeleteForEntity(ctx context.Context, gid, entityID, id 
 	if err := deleteAttachmentRows(ctx, tx, gid, []*ent.Attachment{doc}); err != nil {
 		return err
 	}
-	if _, err := ensurePrimaryPhoto(ctx, tx, doc.Edges.Entity.ID, uuid.Nil, uuid.Nil); err != nil {
+	if _, err := ensurePrimaryPhoto(ctx, tx, doc.Edges.Entity.ID, uuid.Nil, uuid.Nil, uuid.Nil); err != nil {
 		return err
 	}
 	if err := touchAttachmentOwner(ctx, tx, doc.Edges.Entity.ID); err != nil {

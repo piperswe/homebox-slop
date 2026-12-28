@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentcatalog"
@@ -162,6 +163,9 @@ func (r *AttachmentRepo) ReplaceOrganized(ctx context.Context, gid, entityID, id
 	}
 	for key, value := range incoming {
 		if value == nil {
+			if _, existed := metadata[key]; existed {
+				cleared = append(cleared, key)
+			}
 			delete(metadata, key)
 		} else {
 			metadata[key] = value
@@ -191,6 +195,7 @@ func (r *AttachmentRepo) ReplaceOrganized(ctx context.Context, gid, entityID, id
 			cleared = append(cleared, "targets")
 		}
 	}
+	slices.Sort(cleared)
 	if len(missing) != 0 {
 		return AttachmentReplacementResult{}, &AttachmentConflict{ID: old.ID, Revision: old.Revision, Fields: missing}
 	}

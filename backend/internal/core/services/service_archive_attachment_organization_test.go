@@ -113,13 +113,18 @@ func TestAttachmentOrganizationArchive(t *testing.T) {
 
 func TestLegacyArchiveRejectsNewAttachmentOrganizationFields(t *testing.T) {
 	version := Manifest{SchemaVersion: attachmentOrganizationArchiveVersion - 1}
-	legacy := map[string]any{"id": uuid.NewString(), "type": "manual", "title": "Manual.pdf", "mime_type": "application/pdf"}
-	newField := map[string]any{"type": "manual", "filename": "Manual.pdf"}
+	legacy := map[string]any{"id": uuid.NewString(), "type": attachment.TypeManual.String(), "title": "Manual.pdf", "mime_type": "application/pdf"}
+	newField := map[string]any{"type": attachment.TypeManual.String(), "filename": "Manual.pdf"}
 	require.ErrorContains(t, validateAttachmentOrganizationArchive("", version, []map[string]any{newField}), "requires archive version")
 	newType := map[string]any{"type": "driver"}
 	require.ErrorContains(t, validateAttachmentOrganizationArchive("", version, []map[string]any{newType}), "newer archive")
 	require.NoError(t, validateAttachmentOrganizationArchive("", version, []map[string]any{legacy}))
 	require.Equal(t, "Manual.pdf", legacy["legacy_filename"])
+	for _, title := range []any{nil, "", "..", "invalid\nname"} {
+		row := map[string]any{"id": uuid.NewString(), "type": attachment.TypeManual.String(), "title": title, "mime_type": "application/pdf"}
+		require.NoError(t, validateAttachmentOrganizationArchive("", version, []map[string]any{row}))
+		require.NotContains(t, row, "legacy_filename")
+	}
 }
 
 func TestBuyerHistoryOmitsPrivateAttachmentMetadata(t *testing.T) {

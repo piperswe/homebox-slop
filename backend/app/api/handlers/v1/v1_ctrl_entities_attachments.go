@@ -166,6 +166,9 @@ func (ctrl *V1Controller) handleAttachmentFileMutation(replace bool) errchain.Ha
 		}
 		attachmentType := r.FormValue("type")
 		if attachmentType != "" {
+			if edit.Type.Present && (edit.Type.Value == nil || *edit.Type.Value != attachmentType) {
+				return validate.NewRequestError(repo.ErrInvalidAttachmentType, http.StatusUnprocessableEntity)
+			}
 			edit.Type = repo.OptionalAttachmentField[string]{Present: true, Value: &attachmentType}
 		} else if edit.Type.Value != nil {
 			attachmentType = *edit.Type.Value

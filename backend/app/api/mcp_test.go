@@ -270,6 +270,7 @@ func TestMCPOAuthFullLocalLoginFlow(t *testing.T) {
 		if name == "attachment_categories_list" {
 			require.Contains(t, rec.Body.String(), "builtins")
 		} else {
+			require.Contains(t, rec.Body.String(), "unknown tool")
 			require.NotContains(t, rec.Body.String(), "favorites")
 		}
 	}
@@ -313,7 +314,8 @@ func TestMCPOAuthFullLocalLoginFlow(t *testing.T) {
 }
 
 func TestMCPOAuthConsentExpandedScopes(t *testing.T) {
-	_, r, sessionTok, _ := newMCPTestRouter(t)
+	o := newMCPOwner(t)
+	r, sessionTok := o.r, o.token
 
 	regRec := httptest.NewRecorder()
 	r.ServeHTTP(regRec, httptest.NewRequest(http.MethodPost, "/mcp/oauth/register", strings.NewReader(`{"redirect_uris":["http://127.0.0.1:4444/cb"],"client_name":"ChatGPT"}`)))
@@ -361,7 +363,7 @@ func TestMCPOAuthConsentExpandedScopes(t *testing.T) {
 		map[string]any{
 			"request":      handle,
 			"consentNonce": meta.ConsentNonce,
-			"scopes":       []string{oauth.ScopeInventoryDelete, oauth.ScopeAccountRead},
+			"scopes":       []string{oauth.ScopeInventoryDelete, oauth.ScopeAccountWrite, oauth.ScopeGroupsWrite},
 		},
 		"https://hb.example",
 		append(sessionCookies(sessionTok), binding...)...)
@@ -384,7 +386,7 @@ func TestMCPOAuthConsentExpandedScopes(t *testing.T) {
 	require.Equal(t, http.StatusOK, tokRec.Code, tokRec.Body.String())
 	var tokResp oauth.TokenResponse
 	require.NoError(t, json.Unmarshal(tokRec.Body.Bytes(), &tokResp))
-	require.Equal(t, oauth.ScopeInventoryDelete+" "+oauth.ScopeAccountRead, tokResp.Scope)
+	require.ElementsMatch(t, []string{oauth.ScopeInventoryDelete, oauth.ScopeAccountWrite, oauth.ScopeGroupsWrite}, strings.Fields(tokResp.Scope))
 
 	mcpRec := mcpPost(r, tokResp.AccessToken, map[string]any{
 		mcpJSONRPCKey: "2.0",
@@ -398,6 +400,25 @@ func TestMCPOAuthConsentExpandedScopes(t *testing.T) {
 	require.NotContains(t, mcpRec.Body.String(), "users_self_delete")
 	require.NotContains(t, mcpRec.Body.String(), "group_delete")
 	require.NotContains(t, mcpRec.Body.String(), "notifiers_create")
+	call := func(name string, args map[string]any) string {
+		t.Helper()
+		rec := mcpPost(r, tokResp.AccessToken, map[string]any{
+			mcpJSONRPCKey: "2.0", "id": 13, mcpMethodKey: mcpToolsCall,
+			mcpParamsKey: map[string]any{"name": name, mcpArgumentsKey: args},
+		})
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.NotContains(t, rec.Body.String(), `"isError":true`)
+		var result struct {
+			Result struct{ StructuredContent json.RawMessage }
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &result))
+		require.NotEmpty(t, result.Result.StructuredContent, rec.Body.String())
+		return string(result.Result.StructuredContent)
+	}
+	require.Contains(t, call("attachment_preferences_get", nil), "favorites")
+	require.Contains(t, call("attachment_preferences_set", map[string]any{"revision": 0, "favorites": []string{}, "hidden": []string{"driver"}}), "driver")
+	require.NotContains(t, call("attachment_categories_suggest", map[string]any{"files": []map[string]string{{testKeyFilename: "vendor driver.zip"}}}), "filename_match")
+	require.Contains(t, call("attachment_categories_create", map[string]any{"name": "Delegated category", attachmentTestGroupKey: attachmentTestSoftwareGroup}), "Delegated category")
 }
 
 func TestMCPAppsResourcesMetadataAndHelpers(t *testing.T) {
