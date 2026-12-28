@@ -89,6 +89,15 @@ func validDate(value string) bool {
 
 var currencyPattern = regexp.MustCompile("^[A-Z]{3}$")
 
+func KnownMetadataField(key string) bool {
+	for _, profile := range Profiles {
+		if _, ok := profile.Fields[key]; ok {
+			return true
+		}
+	}
+	return false
+}
+
 func ValidateMetadata(fields map[string]any) (string, error) {
 	if fields == nil {
 		fields = map[string]any{}
@@ -139,6 +148,18 @@ type Target struct {
 	DeviceModel       string   `json:"deviceModel,omitempty"`
 	HardwareRevision  string   `json:"hardwareRevision,omitempty"`
 	DeviceIDs         []string `json:"deviceIds,omitempty"`
+}
+
+func (target *Target) UnmarshalJSON(data []byte) error {
+	type rawTarget Target
+	var decoded rawTarget
+	decoder := json.NewDecoder(strings.NewReader(string(data)))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&decoded); err != nil {
+		return err
+	}
+	*target = Target(decoded)
+	return nil
 }
 
 var Platforms = []string{"pc", "mac", "server", "embedded", "other", "universal"}
