@@ -136,7 +136,7 @@ func TestOIDCCallback_LinksForTheSignedInUser(t *testing.T) {
 	assert.Equal(t, "alice-idp", *sub)
 
 	// Afterwards the identity signs in as alice.
-	assert.Equal(t, "/home", h.callback(t, uuid.Nil, ""))
+	assert.Equal(t, "/home?oidc_return=1", h.callback(t, uuid.Nil, ""))
 }
 
 // TestOIDCCallback_RefusesLinkForAnotherSession: the link intent cookie names

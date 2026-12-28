@@ -20,7 +20,7 @@
   const { t } = useI18n();
 
   definePageMeta({
-    middleware: ["auth"],
+    middleware: ["auth", "oidc-return"],
   });
   useHead({
     title: "HomeBox | " + t("menu.home"),

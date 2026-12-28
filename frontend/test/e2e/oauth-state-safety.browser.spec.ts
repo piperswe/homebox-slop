@@ -4,6 +4,7 @@ import { setSessionCookies } from "./session";
 test.use({ serviceWorkers: "block" });
 
 async function spaNavigate(page: Page, path: string) {
+  await expect.poll(() => page.locator("#__nuxt").evaluate(root => "__vue_app__" in root)).toBe(true);
   await page.evaluate(async target => {
     const root = document.querySelector("#__nuxt") as Element & {
       __vue_app__: {
@@ -442,4 +443,56 @@ test("successful password reset is single-flight and navigates to sign-in with t
   } finally {
     hold.resolve();
   }
+});
+
+test("ordinary OIDC restores the protected link once after a full-page return", async ({ page, request }) => {
+  const target = "/locations?fixture=oidc-deep-link#return-here";
+  const statusResponse = await request.get("/api/v1/status");
+  expect(statusResponse.ok()).toBeTruthy();
+  const status = await statusResponse.json();
+  await page.route("**/api/v1/status", route =>
+    route.fulfill({
+      json: {
+        ...status,
+        oidc: { enabled: true, initialized: true, autoRedirect: false, allowLocal: true, buttonText: "Fixture OIDC" },
+      },
+    })
+  );
+  let attempts = 0;
+  await page.route("**/api/v1/users/login/oidc", async route => {
+    attempts++;
+    await signedIn(page, request);
+    await route.fulfill({
+      contentType: "text/html",
+      body: '<!doctype html><meta http-equiv="refresh" content="0;url=/home?oidc_return=1">',
+    });
+  });
+  await page.goto(target);
+  await expect(page).toHaveURL(/\/$/);
+  await page.getByRole("button", { name: "Fixture OIDC", exact: true }).click();
+  await expect(page).toHaveURL(url => url.pathname + url.search + url.hash === target);
+  await page.reload();
+  await expect(page).toHaveURL(url => url.pathname + url.search + url.hash === target);
+  await spaNavigate(page, "/home?oidc_return=1");
+  await expect(page).toHaveURL(/\/home$/);
+  expect(attempts).toBe(1);
+});
+
+test("an expired OIDC return is ignored and an OIDC error clears the pending target", async ({ page, request }) => {
+  await signedIn(page, request);
+  await page.goto("/home");
+  const pending = "homebox/oidc-return:/";
+  const store = (expires: number) =>
+    page.evaluate(
+      ([key, deadline]) => sessionStorage.setItem(key, JSON.stringify({ path: "/locations", expires: deadline })),
+      [pending, expires] as const
+    );
+  await expect(page).toHaveURL(/\/home$/);
+  await store(Date.now() - 1);
+  await spaNavigate(page, "/home?oidc_return=1");
+  await expect(page).toHaveURL(/\/home$/);
+  await store(Date.now() + 60_000);
+  await spaNavigate(page, "/?oidc_error=oidc_auth_failed");
+  await expect(page).toHaveURL(/\/home$/);
+  await expect.poll(() => page.evaluate(key => sessionStorage.getItem(key), pending)).toBeNull();
 });

@@ -691,7 +691,7 @@ func (ctrl *V1Controller) HandleOIDCCallback() errchain.HandlerFunc {
 			http.Redirect(w, r, strings.TrimRight(ctrl.config.Web.AppBase, "/")+"/mcp/oauth/oidc/complete?request="+url.QueryEscape(mcpHandle), http.StatusFound)
 			return nil
 		}
-		http.Redirect(w, r, ctrl.config.Web.AppBase+"home", http.StatusFound)
+		http.Redirect(w, r, ctrl.config.Web.AppBase+"home?oidc_return=1", http.StatusFound)
 		return nil
 	}
 }

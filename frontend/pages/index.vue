@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { clearOIDCReturn, rememberOIDCReturn } from "~/lib/oidc-return";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import MdiGithub from "~icons/mdi/github";
@@ -52,6 +53,7 @@
         if (to.query.oauth_request || to.query.oauth_error) {
           return;
         }
+        if (typeof to.query.oidc_error === "string") clearOIDCReturn(useAppBase());
         if (ctx.isAuthorized()) {
           if (to.query.token) {
             return `/home?token=${encodeURIComponent(to.query.token as string)}`;
@@ -683,6 +685,7 @@
       window.location.href = `${base}mcp/oauth/oidc?request=${encodeURIComponent(oauthHandle.value)}`;
       return;
     }
+    rememberOIDCReturn(router, base, redirectTo.value);
     window.location.href = base + "api/v1/users/login/oidc";
   }
 
