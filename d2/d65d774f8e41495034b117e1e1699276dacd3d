@@ -1,0 +1,50 @@
+frontend/composables/use-camera-capture.ts
+  s_63cfe4bc05be83::t_a78fa38cf4d85b 1,12-14,20,23-24,27-50,52-55,58-69,72-79,81-84,86-95,97-106,108-113,118,125-128,158-167,175
+  s_63cfe4bc05be83::t_101c342f9f48ea 2
+frontend/components/App/ScannerModal.vue
+  s_63cfe4bc05be83::t_07f1a7da4c9f02 341
+  s_63cfe4bc05be83::t_ddc87600fd60cd 169,184-186,293-295,297-303,362-363,369-370,379-387,432-436,471-472,475
+frontend/components/QuickAdd/Capture.vue
+  s_63cfe4bc05be83::t_a78fa38cf4d85b 135
+  s_63cfe4bc05be83::t_ddc87600fd60cd 118,136-138,229,231,233
+frontend/composables/use-camera-capture.test.ts
+  s_63cfe4bc05be83::t_101c342f9f48ea 86-134
+frontend/lib/scan/deskew.ts
+  s_63cfe4bc05be83::t_a78fa38cf4d85b 1,54,77,79
+frontend/composables/use-box-camera.test.ts
+  s_63cfe4bc05be83::t_6212707ad3bc6c 25-30,70-74
+  s_63cfe4bc05be83::t_470cc50a72c7b4 1-24,31-69,75-98
+frontend/workers/barcode-detector.ts
+  s_63cfe4bc05be83::t_a78fa38cf4d85b 45-48,117
+frontend/lib/scan/deskew.test.ts
+  s_63cfe4bc05be83::t_fda92db4ee07d7 45-54,56-62,87-88,90,93,106
+  s_63cfe4bc05be83::t_101c342f9f48ea 7-11,13,29-30,91-92,94-105,107-113
+  s_63cfe4bc05be83::t_cac740622f1c40 12,37,55,89,114-115
+frontend/lib/camera/scan-session.ts
+  s_63cfe4bc05be83::t_07f1a7da4c9f02 29,43,114,118
+  s_63cfe4bc05be83::t_ddc87600fd60cd 113,115-117,119
+frontend/composables/use-box-camera.ts
+  s_63cfe4bc05be83::t_a491f3bfe8e1ba 5,28-31,37-38,50,54-55,59,64,66,86,90-92,94-99,101-104,117-118,124-141,143,146-149,152-153,157,160-175,177-186,189,191,193,206-214,216-221
+  s_63cfe4bc05be83::t_470cc50a72c7b4 1,3-4,6,106-110,224
+  s_63cfe4bc05be83::t_baed3050e5f83e 105
+frontend/lib/camera/handoff.test.ts
+  s_63cfe4bc05be83::t_07f1a7da4c9f02 1-48
+frontend/lib/camera/handoff.ts
+  s_63cfe4bc05be83::t_ddc87600fd60cd 1-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d2d65d774f8e41495034b117e1e1699276dacd3d",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
