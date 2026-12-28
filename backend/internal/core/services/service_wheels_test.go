@@ -523,7 +523,7 @@ func checkChangeoverPhysicalCoverage(t *testing.T, f garageFixture, ctx Context)
 	// A stored association from before coverage validation must remain readable
 	// and editable while the same date and physical evidence are retained.
 	legacy := in
-	legacy.ServiceCommand.RequestKey = uuid.NewString()
+	legacy.RequestKey = uuid.NewString()
 	line.PhysicalTarget = nil
 	legacy.Lines = []repo.ServiceLineInput{line}
 	legacyVisit, err := f.svc.Garage.SaveServiceVisit(ctx, host.ID, uuid.Nil, legacy, false, usageTestNow)

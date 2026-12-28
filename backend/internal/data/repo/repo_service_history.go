@@ -95,8 +95,7 @@ func (r *GarageRepository) SaveHistoricalService(ctx context.Context, tx *ent.Tx
 	if err := effects.addParts(ctx, tx, gid, itemID, p, in.DateFrom, in.DateTo, in.Lines, now); err != nil {
 		return uuid.Nil, err
 	}
-	unchangedDates := old != nil && old.DateFrom == in.DateFrom && old.DateTo == in.DateTo
-	if err := checkComponentServiceDates(ctx, tx.Client(), gid, itemID, in.DateFrom, in.DateTo, unchangedDates, p.lines()); err != nil {
+	if err := checkComponentServiceDates(ctx, tx.Client(), gid, itemID, in.DateFrom, in.DateTo, !dateChanged, p.lines()); err != nil {
 		return uuid.Nil, err
 	}
 	return id, writeServiceEvidence(ctx, tx, gid, p, in.Evidence)

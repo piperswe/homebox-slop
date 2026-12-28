@@ -2451,11 +2451,6 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 					return err
 				}
 			}
-			if spec.name == partsActions {
-				if err := validateWheelArchiveAction(version, row); err != nil {
-					return err
-				}
-			}
 			if err := remapPartsArchiveRow(spec.name, row, idMap, deletedStockSources); err != nil {
 				return err
 			}
@@ -2526,6 +2521,8 @@ func prepareArchiveRow(spec tableSpec, version int, row map[string]any) error {
 		delete(row, col)
 	}
 	switch spec.name {
+	case partsActions:
+		return validateWheelArchiveAction(version, row)
 	case "label_templates":
 		// Archive v21 includes shared designs only. Validate the raw
 		// archive value using the same conversion as the SQL binder.

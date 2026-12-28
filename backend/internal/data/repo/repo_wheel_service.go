@@ -1,11 +1,12 @@
 package repo
 
 import (
+	"slices"
+	"strings"
+
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
-	"slices"
-	"strings"
 )
 
 const (
