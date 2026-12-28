@@ -39,6 +39,7 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				"orderDirection":         propStr("asc or desc"),
 				"page":                   propInt("Page number (1-based)", intPtr(1), nil),
 				"pageSize":               propInt("Items per page (default 50, max 200)", intPtr(1), intPtr(200)),
+				"attachmentQuery":        propStr("Search attachment title, filename or description"),
 				"attachmentCategory":     propStr("Category key or custom UUID"),
 				"attachmentDescription":  propStr("Description substring"),
 				"attachmentDateFrom":     propStr("Earliest attachment date YYYY-MM-DD"),
@@ -114,6 +115,7 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				} else {
 					q.EntityTypeIDs = ids
 				}
+				q.AttachmentQuery, _ = getString(args, "attachmentQuery")
 				q.AttachmentCategory, _ = getString(args, "attachmentCategory")
 				q.AttachmentDescription, _ = getString(args, "attachmentDescription")
 				q.AttachmentDateFrom, _ = getString(args, "attachmentDateFrom")

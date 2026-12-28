@@ -67,6 +67,7 @@ type (
 	}
 
 	EntityQuery struct {
+		AttachmentQuery        string       `json:"attachmentQuery"`
 		AttachmentCategory     string       `json:"attachmentCategory"`
 		AttachmentDescription  string       `json:"attachmentDescription"`
 		AttachmentDateFrom     string       `json:"attachmentDateFrom"`
@@ -1122,7 +1123,7 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 	)
 
 	attachmentFilter := AttachmentSearch{
-		Category: q.AttachmentCategory, Description: q.AttachmentDescription, DateFrom: q.AttachmentDateFrom,
+		Query: q.AttachmentQuery, Category: q.AttachmentCategory, Description: q.AttachmentDescription, DateFrom: q.AttachmentDateFrom,
 		DateTo: q.AttachmentDateTo, Version: q.AttachmentVersion, Vendor: q.AttachmentVendor,
 		Platform: q.AttachmentPlatform, OS: q.AttachmentOS, OSVersion: q.AttachmentOSVersion,
 		Architecture: q.AttachmentArchitecture,

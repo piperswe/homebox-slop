@@ -2221,8 +2221,8 @@ export interface AttachmentConflict {
 export interface AttachmentDetails {
   createdAt: Date | string;
   customCategoryId?: string | null;
-  customCategoryName: string;
-  date: Date | string;
+  customCategoryName?: string | null;
+  date: string;
   dateKind: string;
   description: string;
   filename?: string | null;
@@ -2274,7 +2274,7 @@ export interface AttachmentReplacementResult {
 export interface AttachmentSearchHit {
   createdAt: Date | string;
   customCategoryId?: string | null;
-  customCategoryName: string;
+  customCategoryName?: string | null;
   entityId: string;
   filename?: string | null;
   id: string;
@@ -4184,7 +4184,7 @@ export interface IssueVisitInput {
 export interface ItemAttachment {
   createdAt: Date | string;
   customCategoryId?: string | null;
-  customCategoryName: string;
+  customCategoryName?: string | null;
   filename?: string | null;
   id: string;
   legacyFilename?: string | null;
@@ -6116,6 +6116,16 @@ export interface AttachmentCatalogResponse {
   operatingSystems: string[];
   platforms: string[];
   profiles: AttachmentcatalogProfile[];
+}
+
+export interface AttachmentCategoryResponse {
+  archived: boolean;
+  group: string;
+  heading: string;
+  id: string;
+  label: string;
+  name: string;
+  revision: number;
 }
 
 export interface Build {

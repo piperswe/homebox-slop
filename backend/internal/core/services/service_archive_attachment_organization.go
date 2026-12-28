@@ -65,7 +65,9 @@ func validateAttachmentOrganizationArchive(spool string, manifest Manifest, rows
 				return fmt.Errorf("attachment category %q requires a newer archive version", typ)
 			}
 			if typ != string(attachment.TypeThumbnail) && !repo.IsExternalAttachment(mime) {
-				row["legacy_filename"] = row["title"]
+				if name, err := attachmentcatalog.Filename(fmt.Sprint(row["title"])); err == nil {
+					row["legacy_filename"] = name
+				}
 			}
 			continue
 		}
@@ -88,7 +90,15 @@ func validateAttachmentOrganizationArchive(spool string, manifest Manifest, rows
 				}
 				raw, ok := value.(string)
 				name, err := attachmentcatalog.Filename(raw)
-				if !ok || err != nil || (key == "filename" && name != raw) {
+				if key == "legacy_filename" && ok {
+					if err != nil {
+						delete(row, key)
+					} else {
+						row[key] = name
+					}
+					continue
+				}
+				if !ok || err != nil || name != raw {
 					return fmt.Errorf("invalid archive filename")
 				}
 			}
@@ -111,14 +121,17 @@ func validateAttachmentOrganizationArchive(spool string, manifest Manifest, rows
 			return fmt.Errorf("external attachment requires a title")
 		}
 		fields := map[string]any{}
-		if raw := text("metadata"); raw != "" {
+		if _, exists := row["metadata"]; exists {
+			raw := text("metadata")
 			if err := json.Unmarshal([]byte(raw), &fields); err != nil || fields == nil {
 				return fmt.Errorf("invalid archive attachment metadata")
 			}
 		}
-		if _, err := attachmentcatalog.ValidateMetadata(fields); err != nil {
+		canonical, err := attachmentcatalog.ValidateMetadata(fields)
+		if err != nil {
 			return err
 		}
+		row["metadata"] = canonical
 		delete(row, "sha256")
 		delete(row, "size")
 	}

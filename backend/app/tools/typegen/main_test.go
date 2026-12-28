@@ -33,3 +33,16 @@ func TestProcessKeepsCommentsAndRenamesReferencesAndCollisions(t *testing.T) {
 		t.Fatalf("second pass changed the output:\n%s", second)
 	}
 }
+
+func TestAttachmentCalendarDateStaysString(t *testing.T) {
+	got := process("export interface RepoAttachmentDetails { date: string; createdAt: string; }\n" +
+		"export interface RepoOther { date: string; }\n")
+	for _, want := range []string{
+		"export interface AttachmentDetails { date: string; createdAt: Date | string; }",
+		"export interface Other { date: Date | string; }",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in %s", want, got)
+		}
+	}
+}

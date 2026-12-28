@@ -213,7 +213,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/attachmentcatalog.Category"
+                $ref: "#/components/schemas/v1.AttachmentCategoryResponse"
   "/v1/attachment-categories/{id}":
     patch:
       security:
@@ -299,7 +299,11 @@ paths:
       tags:
         - Attachments
       requestBody:
-        $ref: "#/components/requestBodies/repo.AttachmentPreferences"
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.AttachmentPreferences"
+        description: Ordered favorites, hidden categories and current revision
       responses:
         "200":
           description: OK
@@ -312,8 +316,14 @@ paths:
         - Bearer: []
       tags:
         - Attachments
-      requestBody:
-        $ref: "#/components/requestBodies/repo.AttachmentPreferences"
+      parameters:
+        - description: Current preference revision
+          name: revision
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 0
       responses:
         "200":
           description: OK
@@ -321,6 +331,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.AttachmentPreferences"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.AttachmentConflict"
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
   /v1/attachments/search:
     get:
       security:
@@ -607,6 +629,11 @@ paths:
         - description: "order direction; valid values: asc, desc. Defaults to desc for
             createdAt and updatedAt, asc otherwise"
           name: orderDirection
+          in: query
+          schema:
+            type: string
+        - description: Search attachment title, filename or description
+          name: attachmentQuery
           in: query
           schema:
             type: string
@@ -9238,12 +9265,6 @@ components:
             $ref: "#/components/schemas/repo.WorkDocumentInput"
       description: Command input
       required: true
-    repo.AttachmentPreferences:
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/repo.AttachmentPreferences"
-      description: Ordered favorites, hidden categories and current revision
     repo.AttachmentCategoryEdit:
       content:
         application/json:
@@ -13170,6 +13191,7 @@ components:
           nullable: true
         customCategoryName:
           type: string
+          nullable: true
         date:
           type: string
         dateKind:
@@ -13289,6 +13311,7 @@ components:
           nullable: true
         customCategoryName:
           type: string
+          nullable: true
         entityId:
           type: string
         filename:
@@ -17285,6 +17308,7 @@ components:
           nullable: true
         customCategoryName:
           type: string
+          nullable: true
         filename:
           type: string
           nullable: true
@@ -21462,6 +21486,23 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/attachmentcatalog.Profile"
+    v1.AttachmentCategoryResponse:
+      type: object
+      properties:
+        archived:
+          type: boolean
+        group:
+          type: string
+        heading:
+          type: string
+        id:
+          type: string
+        label:
+          type: string
+        name:
+          type: string
+        revision:
+          type: integer
     v1.Build:
       type: object
       properties:

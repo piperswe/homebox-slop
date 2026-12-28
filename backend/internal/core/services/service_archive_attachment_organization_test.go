@@ -173,12 +173,20 @@ func TestAttachmentOrganizationArchiveRejectsMalformedRows(t *testing.T) {
 			"metadata": "{}"}
 	}
 	require.NoError(t, validateAttachmentOrganizationArchive(spool, manifest, []map[string]any{base()}))
+	for _, unsafe := range []string{"", "..", "invalid\nname"} {
+		row := base()
+		row["title"], row["legacy_filename"] = unsafe, unsafe
+		require.NoError(t, validateAttachmentOrganizationArchive(spool, manifest, []map[string]any{row}))
+		require.Equal(t, unsafe, row["title"])
+		require.NotContains(t, row, "legacy_filename")
+	}
+
 	for _, check := range []struct {
 		field string
 		value any
 	}{
 		{"revision", json.Number("0")}, {"revision", true}, {"metadata", json.Number("10")},
-		{"metadata", "null"}, {"description", false}, {"document_date", json.Number("20260101")},
+		{"metadata", "null"}, {"metadata", ""}, {"description", false}, {"document_date", json.Number("20260101")},
 		{"legacy_filename", json.Number("2")}, {"filename", "../file.zip"}, {"custom_category_id", uuid.NewString()},
 	} {
 		t.Run(check.field, func(t *testing.T) {

@@ -66,7 +66,7 @@ type AttachmentDetails struct {
 	TitleIsDefault  bool                       `json:"titleIsDefault"`
 	SHA256          *string                    `json:"sha256"          extensions:"x-nullable"`
 	Description     string                     `json:"description"`
-	Date            string                     `json:"date"`
+	Date            string                     `json:"date"            swaggertype:"string"`
 	DateKind        string                     `json:"dateKind"`
 	Version         string                     `json:"version"`
 	MetadataVersion int                        `json:"metadataVersion"`

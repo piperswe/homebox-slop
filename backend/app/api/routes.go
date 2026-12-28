@@ -493,7 +493,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/attachment-categories/suggestions", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentSuggestions(), userMW...))
 		r.Get("/attachment-preferences", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentPreferencesGet(), accountMW...))
 		r.Put("/attachment-preferences", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentPreferences(), accountMW...))
-		r.Delete("/attachment-preferences", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentPreferences(), accountMW...))
+		r.Delete("/attachment-preferences", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentPreferencesReset(), accountMW...))
 		r.Get("/attachments/search", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentsSearch(false), userMW...))
 		r.Get("/entities/{id}/attachments", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentsSearch(true), userMW...))
 		r.Post("/entities/{id}/attachments/{attachment_id}/replacement", chain.ToHandlerFunc(v1Ctrl.HandleEntityAttachmentReplace(), userMW...))

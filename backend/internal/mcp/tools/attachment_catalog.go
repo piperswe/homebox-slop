@@ -10,6 +10,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentcatalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/mcp/oauth"
 )
 
 const (
@@ -27,6 +28,7 @@ func attachmentObjectList() map[string]any {
 func attachmentCategoryOutput() map[string]any {
 	return schemaObj(map[string]any{
 		"id": propStr("Category key"), "name": propStr("Category name"), "group": propStr("Catalog group"),
+		"label": propStr("Built-in selector label"), "heading": propStr("Built-in section heading"),
 		"archived": propBool("Whether assignments are disabled"), attachmentRevisionKey: propInt("Current revision", nil, nil),
 	}, "id", "group")
 }
@@ -84,8 +86,11 @@ func attachmentCatalogTools(env *Env) []ToolDef {
 	read := &ToolAnnotations{ReadOnly: true, Idempotent: true}
 	defs := []ToolDef{
 		{
-			OutputSchema: schemaObj(map[string]any{"builtins": attachmentObjectList(), "custom": attachmentObjectList(), "canManage": propBool("Whether the caller can manage categories")}, "builtins", "custom", "canManage"),
-			Name:         "attachment_categories_list", Description: "List attachment categories, groups, and metadata field definitions.", Annotations: read,
+			OutputSchema: schemaObj(map[string]any{"builtins": attachmentObjectList(), "custom": attachmentObjectList(), "canManage": propBool("Whether the caller can manage categories"),
+				"groups": propStrArray("Category groups", 0), "profiles": attachmentObjectList(),
+				"platforms": propStrArray("Hardware platforms", 0), "operatingSystems": propStrArray("Operating systems", 0),
+				"architectures": propStrArray("Processor architectures", 0), "dateKinds": propStrArray("Attachment date kinds", 0)}, "builtins", "custom", "canManage"),
+			Name: "attachment_categories_list", Description: "List attachment categories, groups, and metadata field definitions.", Annotations: read,
 			InputSchema: schemaObj(map[string]any{"archived": propBool("Include archived custom categories")}),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				sc, err := authContext(ctx)
@@ -151,7 +156,8 @@ func attachmentCatalogTools(env *Env) []ToolDef {
 					return nil, NewStructuredError(errCodeValidation, "provide between one and 64 files")
 				}
 				userID := sc.UID
-				if _, err := denyWorkloadIdentity(ctx); err != nil {
+				scopes, delegated := oauth.GrantScopesFromContext(ctx)
+				if services.IsWorkloadIdentityAuth(ctx) || (delegated && !oauth.ScopeAllows(scopes, oauth.ScopeAccountRead)) {
 					userID = uuid.Nil
 				}
 				out := make([][]repo.AttachmentSuggestion, 0, len(input.Files))

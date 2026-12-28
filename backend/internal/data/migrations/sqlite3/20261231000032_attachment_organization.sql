@@ -22,7 +22,7 @@ ALTER TABLE attachments ADD COLUMN metadata text NOT NULL DEFAULT '{}';
 ALTER TABLE attachments ADD COLUMN custom_category_id uuid
     CONSTRAINT attachments_attachment_categories_custom_category REFERENCES attachment_categories(id);
 UPDATE attachments SET legacy_filename = title
-WHERE type <> 'thumbnail' AND lower(trim(mime_type)) NOT LIKE 'link/url%';
+WHERE trim(title) <> '' AND type <> 'thumbnail' AND lower(trim(mime_type)) NOT LIKE 'link/url%';
 CREATE INDEX attachment_entity_digest ON attachments (sha256, entity_attachments);
 CREATE INDEX attachment_category_lookup ON attachments (custom_category_id);
 CREATE INDEX attachment_entity_type ON attachments (type, entity_attachments);

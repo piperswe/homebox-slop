@@ -69,7 +69,7 @@ func (r *AttachmentRepo) publishAttachmentMutation(gid uuid.UUID) {
 
 type (
 	ItemAttachment struct {
-		CustomCategoryName *string         `json:"customCategoryName"`
+		CustomCategoryName *string         `json:"customCategoryName"  extensions:"x-nullable"`
 		CustomCategoryID   *uuid.UUID      `json:"customCategoryId"    extensions:"x-nullable"`
 		Filename           *string         `json:"filename"            extensions:"x-nullable"`
 		LegacyFilename     *string         `json:"legacyFilename"      extensions:"x-nullable"`
@@ -729,6 +729,9 @@ func (r *AttachmentRepo) CreateOrganizedLink(ctx context.Context, gid, entityID 
 			return nil, err
 		}
 		return nil, ErrInvalidAttachmentReference
+	}
+	if err := validateAttachmentType(attType); err != nil {
+		return nil, err
 	}
 	edit = normalizeNewAttachmentCategory(edit)
 	if edit.CustomCategoryID.Value != nil && attType != attachment.TypeAttachment {

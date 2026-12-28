@@ -85,9 +85,16 @@ func (r *AttachmentRepo) ReplaceOrganized(ctx context.Context, gid, entityID, id
 		return AttachmentReplacementResult{}, fmt.Errorf("%w: conflicting filename decisions", ErrInvalidAttachmentDetails)
 	}
 	legacyName := old.LegacyFilename
+	if legacyName != nil {
+		if normalized, err := attachmentcatalog.Filename(*legacyName); err == nil {
+			legacyName = &normalized
+		} else {
+			legacyName = nil
+		}
+	}
 	if input.Filename != "" {
 		legacyName = nil
-	} else if old.Filename != nil || old.LegacyFilename != nil {
+	} else if old.Filename != nil || legacyName != nil {
 		switch input.Decisions["filename"] {
 		case "keep":
 			if old.Filename != nil {
@@ -119,6 +126,9 @@ func (r *AttachmentRepo) ReplaceOrganized(ctx context.Context, gid, entityID, id
 	incoming := map[string]any{}
 	if edit.Metadata.Value != nil {
 		for key, value := range *edit.Metadata.Value {
+			if !attachmentcatalog.KnownMetadataField(key) {
+				return AttachmentReplacementResult{}, fmt.Errorf("%w: unknown field %q", ErrInvalidAttachmentDetails, key)
+			}
 			incoming[key] = value
 		}
 	} else if edit.Metadata.Present {

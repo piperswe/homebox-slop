@@ -108,6 +108,9 @@ func (ctrl *V1Controller) HandleEntityAttachmentExternalCreate() errchain.Handle
 		span.SetAttributes(attribute.String("group.id", ctx.GID.String()))
 
 		attType := attachment.Type(strings.TrimSpace(body.AttachmentType))
+		if attType != "" && body.Details.Type.Value != nil && strings.TrimSpace(*body.Details.Type.Value) != string(attType) {
+			return ExternalAttachmentResponse{}, validate.NewRequestError(repo.ErrInvalidAttachmentType, http.StatusUnprocessableEntity)
+		}
 		created, err := ctrl.repo.Attachments.CreateOrganizedLink(ctx, ctx.GID, id, body.ExternalID, title, repo.MimeTypeLinkURL, attType, body.Details)
 		if err != nil {
 			recordCtrlSpanError(span, err)

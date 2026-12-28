@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"mime"
 	"mime/multipart"
@@ -16,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/hasher"
 )
 
@@ -46,16 +48,24 @@ func TestRESTAttachmentOrganization(t *testing.T) {
 	jsonBody(request(http.MethodPost, categories+"/"+categoryID+"/restore", `{"expectedRevision":2}`), http.StatusOK)
 
 	const preferences = "/attachment-preferences"
-	pref := jsonBody(request(http.MethodDelete, preferences, ""), http.StatusOK)
+	require.Equal(t, http.StatusUnprocessableEntity, request(http.MethodDelete, preferences, "").Code)
+	pref := jsonBody(request(http.MethodDelete, preferences+"?revision=0", ""), http.StatusOK)
 	require.EqualValues(t, 0, pref["revision"])
 	require.Equal(t, http.StatusUnprocessableEntity, request(http.MethodPut, preferences,
 		`{"revision":0,"favorites":["driver"],"hidden":["driver"]}`).Code)
 	jsonBody(request(http.MethodPut, preferences, `{"revision":0,"favorites":["driver"],"hidden":[]}`), http.StatusOK)
 	require.Equal(t, http.StatusConflict, request(http.MethodPut, preferences, `{"revision":0,"favorites":[],"hidden":[]}`).Code)
-	jsonBody(request(http.MethodDelete, preferences, ""), http.StatusOK)
+	require.Equal(t, http.StatusConflict, request(http.MethodDelete, preferences+"?revision=0", "").Code)
+	require.Contains(t, request(http.MethodGet, preferences, "").Body.String(), "driver")
+	jsonBody(request(http.MethodDelete, preferences+"?revision=1", ""), http.StatusOK)
 
 	require.Equal(t, http.StatusUnprocessableEntity, request(http.MethodPost, root+"/external",
 		`{"source_type":"link","external_id":"https://example.org/manual","title":"Manual","attachment_type":"driver","details":{"customCategoryId":"`+categoryID+`"}}`).Code)
+
+	for _, invalid := range []string{"bogus", "thumbnail"} {
+		require.Equal(t, http.StatusUnprocessableEntity, request(http.MethodPost, root+"/external",
+			`{"source_type":"link","external_id":"https://example.org/manual","title":"Manual","attachment_type":"`+invalid+`","details":{"type":"manual"}}`).Code)
+	}
 
 	upload := func(title, key, deduplicate string) *httptest.ResponseRecorder {
 		t.Helper()
@@ -84,6 +94,9 @@ func TestRESTAttachmentOrganization(t *testing.T) {
 	require.Equal(t, http.StatusConflict, upload("Different title", "review-retry", "false").Code)
 	require.Contains(t, request(http.MethodGet, "/entities?attachmentCategory=driver&attachmentOS=windows&attachmentArchitecture=arm64", "").Body.String(), id)
 	require.Equal(t, http.StatusUnprocessableEntity, request(http.MethodPatch, head+"/metadata", `{"title":"Missing revision"}`).Code)
+	require.Contains(t, request(http.MethodGet, "/entities?attachmentQuery=Treiber", "").Body.String(), id)
+	require.NotContains(t, request(http.MethodGet, "/entities?attachmentQuery=no-such-package", "").Body.String(), id)
+
 	meta := jsonBody(request(http.MethodPatch, head+"/metadata", `{"expectedRevision":1,"title":"Renamed driver"}`), http.StatusOK)
 	require.Equal(t, "Treiber-ä.txt", meta["filename"])
 	download := request(http.MethodGet, head, "")
@@ -127,4 +140,104 @@ func TestRESTAttachmentCredentialBoundaries(t *testing.T) {
 	apiCatalog := garageRequest(o, key.Token, http.MethodGet, "/attachment-categories", "", nil)
 	require.Equal(t, http.StatusOK, apiCatalog.Code, apiCatalog.Body.String())
 	require.Contains(t, apiCatalog.Body.String(), `"canManage":false`)
+}
+
+func TestMCPAttachmentCatalogAndPreferencesContract(t *testing.T) {
+	o := newMCPOwner(t)
+	var created struct {
+		ID       string
+		Revision int
+	}
+	require.NoError(t, json.Unmarshal([]byte(o.ok("attachment_categories_create", map[string]any{
+		"name": "Driver catalog", "group": "software",
+	})), &created))
+	require.NotEmpty(t, created.ID)
+	require.Contains(t, o.ok("attachment_categories_get", map[string]any{"id": created.ID}), "Driver catalog")
+	require.Contains(t, o.ok("attachment_categories_get", map[string]any{"id": "driver"}), "heading")
+	require.Contains(t, o.ok("attachment_categories_update", map[string]any{
+		"id": created.ID, "name": "Renamed category", testEnergyExpectedRevision: created.Revision,
+	}), "Renamed category")
+	require.Contains(t, o.ok("attachment_categories_archive", map[string]any{
+		"id": created.ID, testEnergyExpectedRevision: created.Revision + 1,
+	}), `"archived": true`)
+	require.Contains(t, o.ok("attachment_categories_restore", map[string]any{
+		"id": created.ID, testEnergyExpectedRevision: created.Revision + 2,
+	}), `"archived": false`)
+	const revision = "revision"
+	require.Contains(t, o.ok("attachment_preferences_set", map[string]any{
+		revision: 0, "favorites": []string{created.ID}, "hidden": []string{},
+	}), created.ID)
+	stale, isError := o.callAs(o.token, "attachment_preferences_reset", map[string]any{revision: 0})
+	require.True(t, isError, stale)
+	require.Contains(t, stale, "conflict")
+	require.Contains(t, o.ok("attachment_preferences_get", nil), created.ID)
+	require.NotContains(t, o.ok("attachment_preferences_reset", map[string]any{revision: 1}), created.ID)
+}
+
+func TestMCPAttachmentWorkloadAndReadonly(t *testing.T) {
+	workload := newWorkloadIdentityTest(t)
+	a, router, session, _ := configureMCPTestRouter(t, workload.app, services.UserAuthTokenDetail{Raw: workload.session})
+	identity := workload.exchangeToken(t)
+	owner, err := a.services.User.GetSelf(t.Context(), session)
+	require.NoError(t, err)
+	o := &mcpOwner{t: t, a: a, r: router, token: session, uid: owner.ID, gid: owner.DefaultGroupID}
+	raw, denied := o.callAs(identity, "attachment_categories_list", nil)
+	require.False(t, denied, raw)
+	require.Contains(t, raw, `"canManage": false`)
+	for _, name := range []string{"attachment_preferences_get", "attachment_categories_create"} {
+		raw, denied = o.callAs(identity, name, map[string]any{"name": "Denied category", "group": "software"})
+		require.True(t, denied, raw)
+	}
+
+	o.ok("attachment_preferences_set", map[string]any{"revision": 0, "favorites": []string{}, "hidden": []string{"driver"}})
+	suggestionInput := map[string]any{"files": []map[string]string{{testKeyFilename: "vendor driver.zip"}}}
+	require.NotContains(t, o.ok("attachment_categories_suggest", suggestionInput), `"category": "driver"`)
+	raw, denied = o.callAs(identity, "attachment_categories_suggest", suggestionInput)
+	require.False(t, denied, raw)
+	require.Contains(t, raw, `"category": "driver"`)
+
+	readonly := newMCPOwner(t, func(c *config.Config) { c.MCP.Readonly = true })
+	require.Contains(t, readonly.ok("attachment_categories_list", nil), "builtins")
+	raw, denied = readonly.callAs(readonly.token, "attachment_categories_create", map[string]any{"name": "Denied category", "group": "software"})
+	require.True(t, denied, raw)
+}
+
+func TestMCPAttachmentMutationContract(t *testing.T) {
+	o := newMCPOwner(t)
+	id := o.item("MCP attachment workflow", uuid.Nil).String()
+	args := map[string]any{testKeyItemID: id, testKeyFilename: "old.txt",
+		testKeyContentBase64: base64.StdEncoding.EncodeToString([]byte("original")),
+		"version":            "01", "metadata": map[string]any{"vendor": "Vendor", "checksum": "test-checksum"},
+	}
+	var upload struct{ AttachmentID string }
+	require.NoError(t, json.Unmarshal([]byte(o.ok("attachments_upload", args)), &upload))
+	args["idempotencyKey"], args[serviceTestTitleKey] = "duplicate-retry", "Different display name"
+	first := o.ok("attachments_upload", args)
+	require.Contains(t, first, "differences")
+	require.JSONEq(t, first, o.ok("attachments_upload", args))
+	raw, denied := o.callAs(o.token, "attachments_add_link", map[string]any{
+		testKeyItemID: id, "url": "https://example.org/manual", "type": "thumbnail", serviceTestTitleKey: "Manual",
+	})
+	require.True(t, denied, raw)
+	raw, denied = o.callAs(o.token, "attachments_update", map[string]any{
+		testKeyItemID: id, "id": upload.AttachmentID, "type": "",
+	})
+	require.True(t, denied, raw)
+	raw, denied = o.callAs(o.token, "attachments_update", map[string]any{
+		testKeyItemID: id, "id": upload.AttachmentID, testEnergyExpectedRevision: 99, "version": nil,
+	})
+	require.True(t, denied, raw)
+	require.Contains(t, raw, "conflict")
+	replacement := map[string]any{testKeyItemID: id, "id": upload.AttachmentID, testKeyFilename: "new.txt",
+		testKeyContentBase64: base64.StdEncoding.EncodeToString([]byte("replacement")), testEnergyExpectedRevision: 1,
+	}
+	raw, denied = o.callAs(o.token, "attachments_replace", replacement)
+	require.True(t, denied, raw)
+	require.Contains(t, raw, "conflict")
+	replacement["metadata"] = nil
+	replacement["decisions"] = map[string]string{"version": "clear"}
+	raw = o.ok("attachments_replace", replacement)
+	require.Contains(t, raw, "clearedFields")
+	require.Contains(t, raw, "new.txt")
+	require.NotContains(t, raw, "test-checksum")
 }

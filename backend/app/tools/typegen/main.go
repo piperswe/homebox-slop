@@ -199,7 +199,14 @@ func process(source string) string {
 	tokens := tokenize(source)
 	names := typeNames(tokens)
 	var edits []replacement
+	var interfaceName string
 	for i, tok := range tokens {
+		if i > 0 && tokens[i-1].value == "export" && i+1 < len(tokens) && (tok.value == "interface" || tok.value == "type") {
+			interfaceName = names[tokens[i+1].value]
+			if interfaceName == "" {
+				interfaceName = tokens[i+1].value
+			}
+		}
 		if colon := propertyColon(tokens, i); colon >= 0 {
 			optional := nullableType(tokens[colon+1:])
 			if colon == i+1 && optional {
@@ -210,6 +217,7 @@ func process(source string) string {
 			}
 			value := colon + 1
 			if value < len(tokens) && tokens[value].value == "string" && slices.Contains(dateFields, tok.value) &&
+				(tok.value != "date" || interfaceName != "AttachmentDetails") &&
 				(value+1 == len(tokens) || tokens[value+1].value == ";" || tokens[value+1].value == "|" || tokens[value+1].value == "}") {
 				edits = append(edits, replacement{tokens[value].start, tokens[value].end, "Date | string"})
 			}

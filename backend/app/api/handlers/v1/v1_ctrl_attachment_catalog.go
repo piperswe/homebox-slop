@@ -2,7 +2,6 @@ package v1
 
 import (
 	"errors"
-	"io"
 	"net/http"
 	"strconv"
 
@@ -14,6 +13,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentcatalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/mcp/oauth"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 )
 
@@ -85,7 +85,6 @@ func (ctrl *V1Controller) HandleAttachmentCatalog() errchain.HandlerFunc {
 //	@Param		body	body		repo.AttachmentPreferences	false	"Ordered favorites, hidden categories and current revision"
 //	@Success	200		{object}	repo.AttachmentPreferences
 //	@Router		/v1/attachment-preferences [put]
-//	@Router		/v1/attachment-preferences [delete]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleAttachmentPreferences() errchain.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
@@ -98,18 +97,14 @@ func (ctrl *V1Controller) HandleAttachmentPreferences() errchain.HandlerFunc {
 			return server.JSON(w, http.StatusOK, result)
 		}
 		var data repo.AttachmentPreferences
-		if err := server.Decode(r, &data); err != nil {
-			if r.Method != http.MethodDelete || !errors.Is(err, io.EOF) {
-				return validate.NewRequestError(err, http.StatusBadRequest)
-			}
-			current, err := ctrl.repo.Attachments.Preferences(ctx, ctx.GID, ctx.UID)
-			if err != nil {
-				return attachmentOrganizationError(w, err)
-			}
-			data.Revision = current.Revision
-		}
 		if r.Method == http.MethodDelete {
-			data.Favorites, data.Hidden = nil, nil
+			revision, err := strconv.Atoi(r.URL.Query().Get("revision"))
+			if err != nil || revision < 0 {
+				return validate.NewRequestError(errors.New("a nonnegative revision is required"), http.StatusUnprocessableEntity)
+			}
+			data.Revision = revision
+		} else if err := server.Decode(r, &data); err != nil {
+			return validate.NewRequestError(err, http.StatusBadRequest)
 		}
 		result, err := ctrl.repo.Attachments.SetPreferences(ctx, ctx.GID, ctx.UID, data)
 		if err != nil {
@@ -136,7 +131,8 @@ func (ctrl *V1Controller) HandleAttachmentSuggestions() errchain.HandlerFunc {
 			return validate.NewRequestError(repo.ErrInvalidAttachmentDetails, http.StatusUnprocessableEntity)
 		}
 		userID := ctx.UID
-		if services.IsWorkloadIdentityAuth(ctx) {
+		scopes, delegated := oauth.GrantScopesFromContext(ctx)
+		if services.IsWorkloadIdentityAuth(ctx) || (delegated && !oauth.ScopeAllows(scopes, oauth.ScopeAccountRead)) {
 			userID = uuid.Nil
 		}
 		result := make([][]repo.AttachmentSuggestion, 0, len(inputs))
@@ -309,12 +305,23 @@ func (ctrl *V1Controller) HandleAttachmentsSearch(entityScoped bool) errchain.Ha
 	}
 }
 
+// AttachmentCategoryResponse describes the common fields and the fields specific to either category kind.
+type AttachmentCategoryResponse struct {
+	ID       string `json:"id"`
+	Group    string `json:"group"`
+	Label    string `json:"label,omitempty"`
+	Heading  string `json:"heading,omitempty"`
+	Name     string `json:"name,omitempty"`
+	Archived *bool  `json:"archived,omitempty"`
+	Revision *int   `json:"revision,omitempty"`
+}
+
 // HandleAttachmentCategoryGet returns a built-in or collection custom category.
 //
 //	@Tags		Attachments
 //	@Produce	json
 //	@Param		category	path		string	true	"Built-in key or custom UUID"
-//	@Success	200			{object}	attachmentcatalog.Category
+//	@Success	200			{object}	AttachmentCategoryResponse
 //	@Router		/v1/attachment-categories/{category} [get]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleAttachmentCategoryGet() errchain.HandlerFunc {
@@ -358,4 +365,18 @@ func (ctrl *V1Controller) HandleAttachmentPreferencesGet() errchain.HandlerFunc 
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleAttachmentDetailsGet() errchain.HandlerFunc {
 	return ctrl.HandleAttachmentDetails()
+}
+
+// HandleAttachmentPreferencesReset clears preferences at the caller's observed revision.
+//
+//	@Tags		Attachments
+//	@Produce	json
+//	@Param		revision	query		int	true	"Current preference revision"	minimum(0)
+//	@Success	200			{object}	repo.AttachmentPreferences
+//	@Failure	409			{object}	repo.AttachmentConflict
+//	@Failure	422			{object}	validate.ErrorResponse
+//	@Router		/v1/attachment-preferences [delete]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleAttachmentPreferencesReset() errchain.HandlerFunc {
+	return ctrl.HandleAttachmentPreferences()
 }

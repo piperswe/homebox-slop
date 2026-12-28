@@ -741,6 +741,9 @@ func TestMCPAttachmentOrganizationSearch(t *testing.T) {
 	require.Contains(t, filtered, "matchingAttachmentIds")
 	require.NotContains(t, filtered, neighbor["id"].(string))
 	require.NotContains(t, o.ok("items_list", map[string]any{"attachmentOS": "linux", "attachmentArchitecture": "arm64"}), created)
+	require.Contains(t, o.ok("items_list", map[string]any{"attachmentQuery": "driver.pdf"}), created)
+	require.NotContains(t, o.ok("items_list", map[string]any{"attachmentQuery": "no-such-package"}), created)
+
 	require.Contains(t, o.ok("attachments_search", map[string]any{"entityId": item["id"], testAttachmentCategoryFilter: testDriverAttachmentType, testAttachmentSearchLimit: 1}), created)
 	require.NotContains(t, o.ok("attachments_search", map[string]any{"entityId": neighbor["id"], testAttachmentCategoryFilter: testDriverAttachmentType}), created)
 }

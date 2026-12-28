@@ -355,7 +355,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/attachmentcatalog.Category"
+                            "$ref": "#/definitions/v1.AttachmentCategoryResponse"
                         }
                     }
                 }
@@ -560,12 +560,12 @@ const docTemplate = `{
                 ],
                 "parameters": [
                     {
-                        "description": "Ordered favorites, hidden categories and current revision",
-                        "name": "body",
-                        "in": "body",
-                        "schema": {
-                            "$ref": "#/definitions/repo.AttachmentPreferences"
-                        }
+                        "minimum": 0,
+                        "type": "integer",
+                        "description": "Current preference revision",
+                        "name": "revision",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -573,6 +573,18 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/repo.AttachmentPreferences"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/repo.AttachmentConflict"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
                         }
                     }
                 }
@@ -992,6 +1004,12 @@ const docTemplate = `{
                         "type": "string",
                         "description": "order direction; valid values: asc, desc. Defaults to desc for createdAt and updatedAt, asc otherwise",
                         "name": "orderDirection",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search attachment title, filename or description",
+                        "name": "attachmentQuery",
                         "in": "query"
                     },
                     {
@@ -19623,7 +19641,8 @@ const docTemplate = `{
                     "x-nullable": true
                 },
                 "customCategoryName": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true
                 },
                 "date": {
                     "type": "string"
@@ -19796,7 +19815,8 @@ const docTemplate = `{
                     "x-nullable": true
                 },
                 "customCategoryName": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true
                 },
                 "entityId": {
                     "type": "string"
@@ -25603,7 +25623,8 @@ const docTemplate = `{
                     "x-nullable": true
                 },
                 "customCategoryName": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true
                 },
                 "filename": {
                     "type": "string",
@@ -31761,6 +31782,32 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/attachmentcatalog.Profile"
                     }
+                }
+            }
+        },
+        "v1.AttachmentCategoryResponse": {
+            "type": "object",
+            "properties": {
+                "archived": {
+                    "type": "boolean"
+                },
+                "group": {
+                    "type": "string"
+                },
+                "heading": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "label": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
                 }
             }
         },

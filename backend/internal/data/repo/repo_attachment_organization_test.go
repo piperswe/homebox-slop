@@ -5,12 +5,14 @@ import (
 	"bytes"
 	"context"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentcatalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentuploadreceipt"
 	"gocloud.dev/blob"
 )
 
@@ -195,4 +197,54 @@ func TestAttachmentOrganizationCopies(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, "shared driver bytes", string(content))
 	}
+}
+
+func TestAttachmentUploadReceiptExpiryAndWipe(t *testing.T) {
+	ctx := context.Background()
+	group, err := tRepos.Groups.GroupCreate(ctx, "Isolated attachment receipt tests", tUser.ID)
+	require.NoError(t, err)
+	item, err := tRepos.Entities.Create(ctx, group.ID, EntityCreate{Name: "Receipt test item", Quantity: 1})
+	require.NoError(t, err)
+	store := tRepos.Attachments
+	options := AttachmentUploadOptions{Filename: "original.txt", Principal: tUser.ID.String(), RequestKey: uuid.NewString()}
+	upload := func(content string) uuid.UUID {
+		t.Helper()
+		row, _, err := store.Upload(ctx, group.ID, item.ID, ItemCreateAttachment{Content: bytes.NewBufferString(content)}, attachment.TypeAttachment, false, options)
+		require.NoError(t, err)
+		return row.ID
+	}
+	initial := upload("initial bytes")
+	_, err = store.db.Sql().ExecContext(ctx, "UPDATE attachment_upload_receipts SET expires_at = ? WHERE group_id = ?", time.Now().Add(-time.Hour), group.ID)
+	require.NoError(t, err)
+	updated := upload("new bytes")
+	require.NotEqual(t, initial, updated)
+	require.Equal(t, updated, upload("new bytes"))
+	query := store.db.AttachmentUploadReceipt.Query().Where(attachmentuploadreceipt.GroupID(group.ID))
+	count, err := query.Count(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, count)
+	_, err = tRepos.Entities.WipeInventory(ctx, group.ID, false, false, false)
+	require.NoError(t, err)
+	count, err = query.Count(ctx)
+	require.NoError(t, err)
+	require.Zero(t, count)
+}
+
+func TestAttachmentDeduplicationRetriesUnreadableLegacyOriginal(t *testing.T) {
+	ctx := context.Background()
+	item := useEntities(t, 1)[0]
+	store := tRepos.Attachments
+	options := AttachmentUploadOptions{Filename: "legacy.txt"}
+	original, _, err := store.Upload(ctx, tGroup.ID, item.ID,
+		ItemCreateAttachment{Content: bytes.NewBufferString("old!")}, attachment.TypeAttachment, false, options)
+	require.NoError(t, err)
+	require.NoError(t, store.db.Attachment.UpdateOneID(original.ID).ClearSha256().Exec(ctx))
+	bucket, err := blob.OpenBucket(ctx, store.GetConnString())
+	require.NoError(t, err)
+	require.NoError(t, bucket.Delete(ctx, store.GetFullPath(original.Path)))
+	require.NoError(t, bucket.Close())
+	options.Deduplicate = true
+	_, _, err = store.Upload(ctx, tGroup.ID, item.ID,
+		ItemCreateAttachment{Content: bytes.NewBufferString("new!")}, attachment.TypeAttachment, false, options)
+	require.ErrorIs(t, err, ErrAttachmentRetry)
 }

@@ -83,6 +83,8 @@ func applyAssetSearch(method string, query *repo.EntityQuery) error {
 //	@Param		orderBy					query		string		false	"field to order by; valid values: relevance, name, createdAt, updatedAt, assetId, purchasePrice, estimatedMarketValue, location, quantity, insured, archived"
 //	@Param		orderDirection			query		string		false	"order direction; valid values: asc, desc. Defaults to desc for createdAt and updatedAt, asc otherwise"
 //
+//	@Param		attachmentQuery			query		string		false	"Search attachment title, filename or description"
+//
 //	@Param		attachmentCategory		query		string		false	"Filter by attachment Category"
 //	@Param		attachmentDescription	query		string		false	"Filter by attachment Description"
 //	@Param		attachmentDateFrom		query		string		false	"Filter by attachment DateFrom"
@@ -118,6 +120,7 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 		}
 
 		v := repo.EntityQuery{
+			AttachmentQuery:        params.Get("attachmentQuery"),
 			AttachmentCategory:     params.Get("attachmentCategory"),
 			AttachmentDescription:  params.Get("attachmentDescription"),
 			AttachmentDateFrom:     params.Get("attachmentDateFrom"),

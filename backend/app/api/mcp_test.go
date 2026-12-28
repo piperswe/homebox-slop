@@ -257,6 +257,35 @@ func TestMCPOAuthFullLocalLoginFlow(t *testing.T) {
 	require.NotContains(t, mcpRec.Body.String(), "group_delete")
 	require.NotContains(t, mcpRec.Body.String(), "notifiers_create")
 
+	require.Contains(t, mcpRec.Body.String(), "attachment_categories_list")
+	require.Contains(t, mcpRec.Body.String(), "attachments_search")
+	require.NotContains(t, mcpRec.Body.String(), "attachment_preferences_get")
+	require.NotContains(t, mcpRec.Body.String(), "attachments_upload")
+	for _, name := range []string{"attachment_categories_list", "attachment_preferences_get"} {
+		rec := mcpPost(r, tokResp.AccessToken, map[string]any{
+			mcpJSONRPCKey: "2.0", "id": 20, mcpMethodKey: mcpToolsCall,
+			mcpParamsKey: map[string]any{"name": name, mcpArgumentsKey: map[string]any{}},
+		})
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		if name == "attachment_categories_list" {
+			require.Contains(t, rec.Body.String(), "builtins")
+		} else {
+			require.NotContains(t, rec.Body.String(), "favorites")
+		}
+	}
+
+	owner, err := a.services.User.GetSelf(t.Context(), sessionTok)
+	require.NoError(t, err)
+	_, err = a.repos.Attachments.SetPreferences(t.Context(), owner.DefaultGroupID, owner.ID, repo.AttachmentPreferences{Hidden: []string{"driver"}})
+	require.NoError(t, err)
+	suggestion := map[string]any{mcpJSONRPCKey: "2.0", "id": 23, mcpMethodKey: mcpToolsCall,
+		mcpParamsKey: map[string]any{"name": "attachment_categories_suggest", mcpArgumentsKey: map[string]any{
+			"files": []map[string]string{{testKeyFilename: "vendor driver.zip"}},
+		}},
+	}
+	require.NotContains(t, mcpPost(r, sessionTok, suggestion).Body.String(), "filename_match")
+	require.Contains(t, mcpPost(r, tokResp.AccessToken, suggestion).Body.String(), "filename_match")
+
 	garageRec := mcpPost(r, tokResp.AccessToken, map[string]any{
 		mcpJSONRPCKey: "2.0",
 		"id":          12,
