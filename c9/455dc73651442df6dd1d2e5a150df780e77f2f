@@ -1,0 +1,21 @@
+frontend/test/e2e/pdf-viewer.browser.spec.ts
+  s_14d0f693315efd::t_34bc4f90f4c607 418
+  s_14d0f693315efd::t_b21d8296526ba9 459-462
+  s_14d0f693315efd::t_4a077c914d0601 305,370,408
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c9455dc73651442df6dd1d2e5a150df780e77f2f",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
