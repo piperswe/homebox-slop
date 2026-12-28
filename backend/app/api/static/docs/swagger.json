@@ -10564,7 +10564,7 @@
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/repo.UserSummary"
+                                "$ref": "#/definitions/repo.GroupMemberSummary"
                             }
                         }
                     }
@@ -22995,6 +22995,23 @@
                 }
             }
         },
+        "repo.GroupMemberSummary": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "role": {
+                    "$ref": "#/definitions/usergroup.Role"
+                }
+            }
+        },
         "repo.GroupStatistics": {
             "type": "object",
             "properties": {
@@ -28149,20 +28166,6 @@
                     "type": "string"
                 },
                 "oidcSubject": {
-                    "type": "string"
-                }
-            }
-        },
-        "repo.UserSummary": {
-            "type": "object",
-            "properties": {
-                "email": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
                     "type": "string"
                 }
             }

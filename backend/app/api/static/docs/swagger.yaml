@@ -6667,6 +6667,17 @@ definitions:
       uses:
         type: integer
     type: object
+  repo.GroupMemberSummary:
+    properties:
+      email:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      role:
+        $ref: '#/definitions/usergroup.Role'
+    type: object
   repo.GroupStatistics:
     properties:
       totalItemPrice:
@@ -10168,15 +10179,6 @@ definitions:
       oidcIssuer:
         type: string
       oidcSubject:
-        type: string
-    type: object
-  repo.UserSummary:
-    properties:
-      email:
-        type: string
-      id:
-        type: string
-      name:
         type: string
     type: object
   repo.UserUpdate:
@@ -18521,7 +18523,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/repo.UserSummary'
+              $ref: '#/definitions/repo.GroupMemberSummary'
             type: array
       security:
       - Bearer: []

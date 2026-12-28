@@ -138,6 +138,7 @@ export type DialogParamsMap = {
     onDone?: () => void;
   };
   [DialogID.CreateCollection]?: { redirectTo?: string };
+  [DialogID.CreateGroupInvite]: { collectionId: string; sessionVersion: number };
   [DialogID.JoinCollection]?: { redirectTo?: string; inviteCode?: string };
   [DialogID.PrintLabelTemplate]: {
     itemIds?: string[];

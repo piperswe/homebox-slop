@@ -642,6 +642,35 @@ func (r *GroupRepository) IsOwnerOf(ctx context.Context, userID, groupID uuid.UU
 		Exist(ctx)
 }
 
+// GroupMemberSummary includes a user's role in the collection being listed.
+type GroupMemberSummary struct {
+	UserSummary
+	Role usergroup.Role `json:"role"`
+}
+
+// Members returns identities and roles from one collection snapshot.
+func (r *GroupRepository) Members(ctx context.Context, gid uuid.UUID) ([]GroupMemberSummary, error) {
+	tx, err := usageReadTx(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	memberships, err := tx.UserGroup.Query().Where(usergroup.GroupID(gid)).
+		WithUser(func(q *ent.UserQuery) { q.Select(user.FieldID, user.FieldName, user.FieldEmail) }).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	members := make([]GroupMemberSummary, 0, len(memberships))
+	for _, membership := range memberships {
+		if membership.Edges.User == nil {
+			return nil, errors.New("collection membership has no assigned user")
+		}
+		members = append(members, GroupMemberSummary{UserSummary: mapUserSummary(membership.Edges.User), Role: membership.Role})
+	}
+	return members, tx.Commit()
+}
+
 // RemoveMember removes userID from groupID and, in the same transaction, moves
 // the user's default group off groupID. A user left with no memberships gets a
 // fresh personal collection: with zero groups every tenant-scoped route —

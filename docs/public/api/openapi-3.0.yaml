@@ -6828,7 +6828,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/repo.UserSummary"
+                  $ref: "#/components/schemas/repo.GroupMemberSummary"
   "/v1/groups/members/{id}/cables":
     put:
       security:
@@ -15483,6 +15483,17 @@ components:
           type: string
         uses:
           type: integer
+    repo.GroupMemberSummary:
+      type: object
+      properties:
+        email:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        role:
+          $ref: "#/components/schemas/usergroup.Role"
     repo.GroupStatistics:
       type: object
       properties:
@@ -18986,15 +18997,6 @@ components:
         oidcIssuer:
           type: string
         oidcSubject:
-          type: string
-    repo.UserSummary:
-      type: object
-      properties:
-        email:
-          type: string
-        id:
-          type: string
-        name:
           type: string
     repo.UserUpdate:
       type: object

@@ -201,13 +201,13 @@ func (ctrl *V1Controller) HandleGroupInvitationsGetAll() errchain.HandlerFunc {
 //	@Summary	Get All Group Members
 //	@Tags		Group
 //	@Produce	json
-//	@Success	200	{object}	[]repo.UserSummary
+//	@Success	200	{object}	[]repo.GroupMemberSummary
 //	@Router		/v1/groups/members [Get]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleGroupMembersGetAll() errchain.HandlerFunc {
-	fn := func(r *http.Request) ([]repo.UserSummary, error) {
+	fn := func(r *http.Request) ([]repo.GroupMemberSummary, error) {
 		auth := services.NewContext(r.Context())
-		return ctrl.repo.Users.GetUsersByGroupID(auth, auth.GID)
+		return ctrl.repo.Groups.Members(auth, auth.GID)
 	}
 
 	return adapters.Command(fn, http.StatusOK)

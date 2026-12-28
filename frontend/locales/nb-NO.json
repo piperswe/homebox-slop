@@ -69,6 +69,7 @@
         "invites": "Invitasjoner",
         "invites_delete_confirm": "Vil du slette denne invitasjonen?",
         "leave_collection": "Forlat samlingen",
+        "action_unavailable": "Samlingen kan ikke endres",
         "leave_confirm": "Vil du forlate denne samlingen?",
         "left_collection": "Du har forlatt samlingen.",
         "manage_collection": "Administrer samlingen",

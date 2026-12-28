@@ -10567,7 +10567,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/repo.UserSummary"
+                                "$ref": "#/definitions/repo.GroupMemberSummary"
                             }
                         }
                     }
@@ -22998,6 +22998,23 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.GroupMemberSummary": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "role": {
+                    "$ref": "#/definitions/usergroup.Role"
+                }
+            }
+        },
         "repo.GroupStatistics": {
             "type": "object",
             "properties": {
@@ -28152,20 +28169,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "oidcSubject": {
-                    "type": "string"
-                }
-            }
-        },
-        "repo.UserSummary": {
-            "type": "object",
-            "properties": {
-                "email": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
                     "type": "string"
                 }
             }

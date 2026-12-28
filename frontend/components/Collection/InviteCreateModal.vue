@@ -46,12 +46,26 @@
   import { Label } from "~/components/ui/label";
   import { toast } from "@/components/ui/sonner";
   import { useUserApi } from "~/composables/use-api";
+  import { collectionRequestError } from "~/composables/use-collection-members";
   import { darkThemes } from "~/lib/data/themes";
   import { formatLocale } from "~/lib/format-locale";
 
   const { t, locale } = useI18n();
-  const { activeDialog, closeDialog } = useDialog();
-  const api = useUserApi();
+  const { activeDialog, closeDialog, registerOpenDialogCallback } = useDialog();
+  const auth = useAuthContext();
+  const { selectedId } = useCollections();
+  let scope: { collectionId: string; sessionVersion: number } | undefined;
+  const scopeCurrent = () => scope?.collectionId === selectedId.value && scope?.sessionVersion === auth.sessionVersion;
+  const unregisterOpen = registerOpenDialogCallback(DialogID.CreateGroupInvite, params => {
+    scope = params;
+  });
+  watch(
+    [selectedId, () => auth.sessionVersion],
+    () => {
+      if (activeDialog.value === DialogID.CreateGroupInvite && !scopeCurrent()) closeDialog(DialogID.CreateGroupInvite);
+    },
+    { flush: "sync" }
+  );
 
   const loading = ref(false);
   let dialogGeneration = 0;
@@ -86,10 +100,13 @@
     },
     { flush: "sync" }
   );
-  onBeforeUnmount(() => dialogGeneration++);
+  onBeforeUnmount(() => {
+    dialogGeneration++;
+    unregisterOpen();
+  });
 
   async function create() {
-    if (loading.value) {
+    if (loading.value || !scope || !scopeCurrent()) {
       return;
     }
 
@@ -118,27 +135,22 @@
     const generation = dialogGeneration;
 
     try {
+      const api = useUserApi(scope.collectionId);
       const res = await api.group.createInvitation({
         expiresAt: expiresAtToSend,
         uses,
       });
 
-      if (generation !== dialogGeneration || res.refused) return;
+      if (generation !== dialogGeneration || !scopeCurrent() || res.refused) return;
       if (res.error) {
-        const body = res.data;
-        const serverError = body && typeof body === "object" && "error" in body ? body.error : undefined;
-        toast.error(
-          typeof serverError === "string" && serverError
-            ? serverError
-            : `${t("errors.api_failure").trimEnd()} ${res.status}`
-        );
+        toast.error(collectionRequestError(res, t("errors.api_failure")));
         return;
       }
 
       const data = res.data ?? undefined;
       closeDialog(DialogID.CreateGroupInvite, data);
     } catch (e) {
-      if (generation === dialogGeneration) toast.error((e as Error).message ?? String(e));
+      if (generation === dialogGeneration && scopeCurrent()) toast.error((e as Error).message ?? String(e));
     } finally {
       loading.value = false;
     }

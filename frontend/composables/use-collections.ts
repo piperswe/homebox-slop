@@ -12,12 +12,12 @@ const collections = ref<CollectionSummary[]>([]);
 const selectedId = ref<string | null>(null);
 const refreshing = ref(false);
 let generation = 0;
-let validatedOwner: string | null = null;
+const validatedOwner = ref<string | null>(null);
 
 /** Has the current user's membership list actually validated this tab's selection? */
 export function hasValidatedCollectionSelection(owner: string, selection: string | null) {
   return (
-    validatedOwner === owner &&
+    validatedOwner.value === owner &&
     selectedId.value === selection &&
     (selection === null ? collections.value.length === 0 : collections.value.some(c => c.id === selection))
   );
@@ -25,7 +25,7 @@ export function hasValidatedCollectionSelection(owner: string, selection: string
 
 export function resetCollections() {
   generation++;
-  validatedOwner = null;
+  validatedOwner.value = null;
   collections.value = [];
   selectedId.value = null;
   refreshing.value = false;
@@ -109,7 +109,7 @@ export const useCollections = () => {
         prefs.value.collectionId = null;
         console.warn("[useCollections] No collection selected - empty list");
       }
-      validatedOwner = user.id;
+      validatedOwner.value = user.id;
     } catch (e) {
       console.error("[useCollections] Error loading collections:", e);
     } finally {

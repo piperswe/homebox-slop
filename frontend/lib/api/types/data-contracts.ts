@@ -3624,6 +3624,13 @@ export interface RepoGroupInvitation {
   uses: number;
 }
 
+export interface GroupMemberSummary {
+  email: string;
+  id: string;
+  name: string;
+  role: UsergroupRole;
+}
+
 export interface GroupStatistics {
   totalItemPrice: number;
   totalItems: number;
@@ -5221,12 +5228,6 @@ export interface UserOut {
   name: string;
   oidcIssuer: string;
   oidcSubject: string;
-}
-
-export interface UserSummary {
-  email: string;
-  id: string;
-  name: string;
 }
 
 export interface UserUpdate {

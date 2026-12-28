@@ -142,6 +142,145 @@ test("an invite response from a dismissed dialog cannot close its replacement", 
   }
 });
 
+test("collection member errors and successful removal update the header and table together", async ({ page }) => {
+  const self = await page.request.get("/api/v1/users/self");
+  expect(self.ok()).toBeTruthy();
+  const { item: user } = await self.json();
+  const second = { id: "0f95dfcf-66ef-42d1-acd8-80027ae50967", name: "Another owner", email: "member@example.invalid" };
+  const own = { id: user.id, name: user.name, email: user.email, role: "owner" };
+  await page.route("**/api/v1/groups/all", route =>
+    route.fulfill({ json: [{ id: user.defaultGroupId, name: "Home" }] })
+  );
+  let fail = true;
+  await page.route("**/api/v1/groups/members", route => {
+    expect(route.request().headers()["x-tenant"]).toBe(user.defaultGroupId);
+    return fail
+      ? route.fulfill({ status: 500, json: { error: "Membership is unavailable" } })
+      : route.fulfill({ json: [own, { ...second, role: "owner" }] });
+  });
+  await page.route(`**/api/v1/groups/members/${second.id}`, route => {
+    expect(route.request().headers()["x-tenant"]).toBe(user.defaultGroupId);
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto("/collection/members");
+  await expect(page.getByRole("alert").filter({ hasText: "Membership is unavailable" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Collection action unavailable" })).toBeDisabled();
+  fail = false;
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Leave Collection" })).toBeEnabled();
+
+  const otherRow = page.getByRole("row", { name: /Another owner/ });
+  await otherRow.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(otherRow).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Collection action unavailable" })).toBeDisabled();
+  await expect(
+    page.getByRole("row").filter({ hasText: user.email }).getByRole("button", { name: "Delete" })
+  ).toBeDisabled();
+});
+
+test("the mounted member list ignores an earlier collection's response", async ({ page }) => {
+  const self = await page.request.get("/api/v1/users/self");
+  expect(self.ok()).toBeTruthy();
+  const { item: user } = await self.json();
+  const collectionName = `Members Fixture ${Date.now()}`;
+  const created = await page.request.post("/api/v1/groups", { data: { name: collectionName } });
+  expect(created.ok()).toBeTruthy();
+  const { id } = await created.json();
+  const original = user.defaultGroupId;
+  let release = () => {};
+  const held = new Promise<void>(resolve => (release = resolve));
+  const requested: string[] = [];
+  const owner = { id: user.id, name: user.name, email: user.email, role: "owner" };
+  const oldMember = {
+    id: "0f95dfcf-66ef-42d1-acd8-80027ae50967",
+    name: "Earlier Member",
+    email: "earlier@example.invalid",
+    role: "user",
+  };
+  await page.route("**/api/v1/groups/members", async route => {
+    const tenant = route.request().headers()["x-tenant"] ?? "";
+    requested.push(tenant);
+    if (tenant === original) {
+      await held;
+      return route.fulfill({ json: [owner, oldMember] }).catch(() => undefined);
+    }
+    expect(tenant).toBe(id);
+    return route.fulfill({ headers: { "X-HB-Cache": "hit" }, json: [owner] });
+  });
+  await page.route("**/api/v1/groups", route =>
+    route.request().method() === "POST" ? route.fulfill({ status: 201, json: { id } }) : route.fallback()
+  );
+  try {
+    await page.goto("/collection/members");
+    await expect.poll(() => requested).toContain(original);
+    const selector = page.getByRole("combobox", { name: "Select Collection", exact: true });
+    await selector.click();
+    await page.getByRole("button", { name: "Create New Collection" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Collection Name").fill("Reload available collections");
+    await page.evaluate(tenant => {
+      const key = "homebox/active-collection";
+      const oldValue = sessionStorage.getItem(key);
+      sessionStorage.setItem(key, tenant);
+      window.dispatchEvent(
+        new StorageEvent("storage", { key, oldValue, newValue: tenant, storageArea: sessionStorage })
+      );
+    }, id);
+    await dialog.getByRole("button", { name: "Create and Add Another" }).click();
+    await expect.poll(() => requested).toContain(id);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("row").filter({ hasText: user.email })).toBeVisible();
+    release();
+    await expect(page.getByText(oldMember.name, { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Collection action unavailable" })).toBeDisabled();
+  } finally {
+    release();
+    const response = await page.request.delete("/api/v1/groups", { headers: { "X-Tenant": id } });
+    expect(response.ok(), await response.text()).toBeTruthy();
+  }
+});
+
+test("used and expired collection invites hide and the one-time warning follows live tokens", async ({ page }) => {
+  const token = "fixture-visible-invite";
+  let tokenWasLogged = false;
+  page.on("console", message => {
+    if (message.text().includes(token)) tokenWasLogged = true;
+  });
+  let fail = true;
+  const expiry = Date.now() + 60_000;
+  await page.clock.install();
+  await page.route("**/api/v1/groups/invitations", async route => {
+    if (route.request().method() === "POST") {
+      return route.fulfill({ status: 201, json: { id: "new", token, uses: 1, expiresAt: new Date(expiry) } });
+    }
+    return fail
+      ? route.fulfill({ status: 500, json: { error: "Invite list is unavailable" } })
+      : route.fulfill({
+          json: [
+            { id: "used", uses: 0, expiresAt: "2099-01-01T00:00:00Z" },
+            { id: "expired", uses: 1, expiresAt: "2020-01-01T00:00:00Z" },
+          ],
+        });
+  });
+  await page.goto("/collection/invites");
+  await expect(page.getByRole("alert").filter({ hasText: "Invite list is unavailable" })).toBeVisible();
+  await expect(page.getByText("No invites", { exact: true })).toHaveCount(0);
+  fail = false;
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(page.getByText("No invites", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Create Invite", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Create", exact: true }).click();
+  const warning = page.getByText(/Invite tokens are only shown once/);
+  await expect(warning).toBeVisible();
+  await expect(page.getByText(token, { exact: true })).toBeVisible();
+  await page.clock.fastForward(60_100);
+  await expect(warning).toHaveCount(0);
+  await expect(page.getByText("No invites", { exact: true })).toBeVisible();
+  expect(tokenWasLogged).toBe(false);
+});
+
 test("collection search reports no match and Enter selects the filtered collection", async ({ page }) => {
   const collectionName = `Selector Fixture ${Date.now()}`;
   const created = await page.request.post("/api/v1/groups", { data: { name: collectionName } });

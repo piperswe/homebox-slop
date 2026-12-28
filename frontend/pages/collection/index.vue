@@ -13,7 +13,9 @@
   import MdiWrench from "~icons/mdi/wrench";
   import MdiLogout from "~icons/mdi/logout";
   import MdiDelete from "~icons/mdi/delete";
-  import type { UserSummary } from "~/lib/api/types/data-contracts";
+  import type { GroupMemberSummary } from "~/lib/api/types/data-contracts";
+  import { collectionMembersKey, collectionRequestError } from "~/composables/use-collection-members";
+  import { hasValidatedCollectionSelection } from "~/composables/use-collections";
 
   definePageMeta({
     middleware: ["auth"],
@@ -24,7 +26,7 @@
   useHead({ title: `HomeBox | ${t("menu.collection")}` });
 
   const route = useRoute();
-  const api = useUserApi();
+  const nuxt = useNuxtApp();
   const auth = useAuthContext();
   const confirm = useConfirm();
 
@@ -69,137 +71,167 @@
     },
   ]);
 
-  const { selectedCollection, selectedId, clear: clearCollection, load: reloadCollections } = useCollections();
+  const {
+    collections,
+    selectedCollection,
+    selectedId,
+    clear: clearCollection,
+    load: reloadCollections,
+  } = useCollections();
 
-  const members = ref<Array<UserSummary>>([]);
+  const members = ref<GroupMemberSummary[]>([]);
   const membersLoading = ref(false);
+  const membersError = ref<string | null>(null);
+  const liveMembers = ref(false);
   const actionLoading = ref(false);
+  let memberRequest: AbortController | undefined;
+  let scopeRevision = 0;
+  let disposed = false;
 
   const currentUserId = computed(() => auth.user?.id ?? "");
-
-  const membersCount = computed(() => members.value.length);
-
-  const isOnlyMember = computed(() => {
-    if (membersCount.value !== 1 || !currentUserId.value) return false;
-    const member = members.value[0];
-    return Boolean(member && member.id && member.id === currentUserId.value);
+  const actor = computed(() => (liveMembers.value ? members.value.find(m => m.id === currentUserId.value) : undefined));
+  const hasOtherOwner = computed(() => members.value.some(m => m.id !== currentUserId.value && m.role === "owner"));
+  const primaryAction = computed(() => {
+    if (!actor.value || !selectedCollection.value) return null;
+    if (
+      actor.value.role === "owner" &&
+      hasValidatedCollectionSelection(actor.value.id, selectedCollection.value.id) &&
+      collections.value.length > 1
+    ) {
+      return "delete";
+    }
+    return hasOtherOwner.value ? "leave" : null;
   });
-  const isActionDisabled = computed(() => !selectedCollection.value || membersLoading.value || actionLoading.value);
-
-  const loadMembers = async () => {
-    if (!selectedCollection.value) {
-      members.value = [];
-      return;
-    }
-
-    membersLoading.value = true;
-    try {
-      const res = await api.group.getMembers();
-      if (res.error) {
-        const msg = t("errors.api_failure") + String(res.error);
-        toast.error(msg);
-        members.value = [];
-      } else {
-        members.value = Array.isArray(res.data) ? (res.data as Array<UserSummary>) : [];
-      }
-    } catch (e) {
-      const msg = (e as Error).message ?? String(e);
-      toast.error(msg);
-      members.value = [];
-    } finally {
-      membersLoading.value = false;
-    }
-  };
-
-  watch(
-    () => selectedCollection.value?.id,
-    () => {
-      void loadMembers();
-    },
-    { immediate: true }
+  const primaryLabel = computed(() =>
+    t(
+      primaryAction.value === "delete"
+        ? "collection.delete_collection"
+        : primaryAction.value === "leave"
+          ? "collection.leave_collection"
+          : "collection.action_unavailable"
+    )
   );
 
-  const handleLeaveCollection = async () => {
-    if (!selectedCollection.value) return;
-    const leavingId = selectedCollection.value.id;
+  function requestError(response: { data: unknown; status: number }) {
+    return collectionRequestError(response, t("errors.api_failure"));
+  }
 
-    const result = await confirm.open(t("collection.leave_confirm"));
-    if (result.isCanceled) {
-      return;
+  async function loadMembers() {
+    memberRequest?.abort();
+    const id = selectedCollection.value?.id;
+    const session = auth.sessionVersion;
+    members.value = [];
+    membersError.value = null;
+    liveMembers.value = false;
+    membersLoading.value = !!id;
+    if (!id) return;
+
+    const controller = new AbortController();
+    memberRequest = controller;
+    const current = () =>
+      !disposed && !controller.signal.aborted && selectedId.value === id && auth.sessionVersion === session;
+    try {
+      const res = await nuxt.runWithContext(() => useUserApi(id).group.getMembers(id, controller.signal));
+      if (!current() || res.refused) return;
+      if (res.error || !Array.isArray(res.data)) {
+        membersError.value = requestError(res);
+        return;
+      }
+      members.value = res.data;
+      liveMembers.value = !res.fromCache;
+    } catch (e) {
+      if (current()) membersError.value = e instanceof Error ? e.message : String(e);
+    } finally {
+      if (current()) membersLoading.value = false;
     }
+  }
+
+  watch(
+    [() => selectedCollection.value?.id, () => auth.sessionVersion],
+    () => {
+      scopeRevision++;
+      void loadMembers();
+    },
+    {
+      immediate: true,
+      flush: "sync",
+    }
+  );
+  onBeforeUnmount(() => {
+    disposed = true;
+    memberRequest?.abort();
+  });
+
+  function allowsRemoval(id: string) {
+    if (!actor.value || members.value.length < 2 || !members.value.some(member => member.id === id)) return false;
+    return id === actor.value.id ? hasOtherOwner.value : actor.value.role === "owner";
+  }
+
+  async function mutateMembers(action: "delete" | "leave" | "remove", target: string) {
+    const id = selectedCollection.value?.id;
+    const user = actor.value?.id;
+    const session = auth.sessionVersion;
+    const revision = scopeRevision;
+    if (!id || !user || actionLoading.value) return;
+    const allowed = () => (action === "delete" ? primaryAction.value === "delete" : allowsRemoval(target));
+    if (!allowed()) return;
+    const current = () =>
+      !disposed &&
+      scopeRevision === revision &&
+      selectedId.value === id &&
+      auth.sessionVersion === session &&
+      currentUserId.value === user;
 
     actionLoading.value = true;
-
     try {
-      let userId = currentUserId.value;
-      if (!userId) {
-        const { data } = await api.user.self();
-        userId = data?.item?.id ?? "";
-      }
+      const result = await confirm.open(
+        t(
+          action === "delete"
+            ? "collection.delete_confirm"
+            : action === "leave"
+              ? "collection.leave_confirm"
+              : "collection.members.remove_confirm"
+        )
+      );
+      if (result.isCanceled || !current() || !allowed()) return;
 
-      if (!userId) {
-        const msg = t("errors.api_failure") + "Missing user id";
-        toast.error(msg);
-        return;
-      }
-
-      const res = await api.group.removeMember(userId, leavingId);
+      const res = await nuxt.runWithContext(() => {
+        const group = useUserApi(id).group;
+        return action === "delete" ? group.delete(id) : group.removeMember(target, id);
+      });
+      if (!current() || res.refused) return;
       if (res.error) {
-        const msg = t("errors.api_failure") + String(res.error);
-        toast.error(msg);
+        toast.error(requestError(res));
         return;
       }
-
-      toast.success(t("collection.left_collection"));
-      if (selectedId.value === leavingId) clearCollection();
-      await reloadCollections();
-      window.location.reload();
-    } catch (e) {
-      const msg = (e as Error).message ?? String(e);
-      toast.error(msg);
-    } finally {
-      actionLoading.value = false;
-    }
-  };
-
-  const handleDeleteCollection = async () => {
-    if (!selectedCollection.value) return;
-
-    const result = await confirm.open(t("collection.delete_confirm"));
-    if (result.isCanceled) {
-      return;
-    }
-
-    actionLoading.value = true;
-
-    try {
-      const res = await api.group.delete(selectedCollection.value.id);
-      if (res.error) {
-        const msg = t("errors.api_failure") + String(res.error);
-        toast.error(msg);
-        return;
+      if (action === "remove") {
+        members.value = members.value.filter(member => member.id !== target);
+        toast.success(t("collection.members.removed"));
+      } else {
+        toast.success(t(action === "delete" ? "collection.deleted_collection" : "collection.left_collection"));
+        clearCollection();
+        await reloadCollections();
+        if (!disposed && auth.sessionVersion === session) window.location.reload();
       }
-
-      toast.success(t("collection.deleted_collection"));
-      await reloadCollections();
-      window.location.reload();
     } catch (e) {
-      const msg = (e as Error).message ?? String(e);
-      toast.error(msg);
+      if (current()) toast.error(e instanceof Error ? e.message : String(e));
     } finally {
-      actionLoading.value = false;
+      if (!disposed) actionLoading.value = false;
     }
-  };
+  }
 
-  const handleCollectionPrimaryAction = async () => {
-    if (!selectedCollection.value) return;
+  function handleCollectionPrimaryAction() {
+    if (primaryAction.value) return mutateMembers(primaryAction.value, currentUserId.value);
+  }
 
-    if (isOnlyMember.value) {
-      await handleDeleteCollection();
-    } else {
-      await handleLeaveCollection();
-    }
-  };
+  provide(collectionMembersKey, {
+    members: shallowReadonly(members),
+    loading: shallowReadonly(membersLoading),
+    error: shallowReadonly(membersError),
+    load: loadMembers,
+    canRemove: id => !actionLoading.value && allowsRemoval(id),
+    remove: id => mutateMembers(id === currentUserId.value ? "leave" : "remove", id),
+  });
 </script>
 
 <template>
@@ -246,11 +278,11 @@
             variant="outline"
             size="icon"
             class="size-8"
-            :aria-label="$t(isOnlyMember ? 'collection.delete_collection' : 'collection.leave_collection')"
-            :disabled="isActionDisabled"
+            :aria-label="primaryLabel"
+            :disabled="!primaryAction || actionLoading"
             @click="handleCollectionPrimaryAction"
           >
-            <component :is="isOnlyMember ? MdiDelete : MdiLogout" class="size-4" />
+            <component :is="primaryAction === 'delete' ? MdiDelete : MdiLogout" class="size-4" />
           </Button>
         </div>
       </div>

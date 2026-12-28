@@ -69,6 +69,7 @@
         "invites": "Invites",
         "invites_delete_confirm": "Are you sure you want to delete this invite?",
         "leave_collection": "Leave Collection",
+        "action_unavailable": "Collection action unavailable",
         "leave_confirm": "Are you sure you want to leave this collection?",
         "left_collection": "You have left the collection.",
         "manage_collection": "Manage Collection",
