@@ -320,3 +320,158 @@ test("shows location contents first and links straight to location notes or file
   await expect(tabs.getByRole("tab", { name: "Contents" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel", { name: "Contents" })).toContainText("Failed to load items");
 });
+
+test("warranty-only details and template capture preserve meaningful typed values", async ({ page }) => {
+  await collection(page);
+  const name = "é".repeat(124);
+  const created = await page.request.post("/api/v1/entities", {
+    data: {
+      name,
+      quantity: 1,
+      fields: [
+        { type: "number", name: "Counted amount", numberValue: 0 },
+        { type: "boolean", name: "Inspected", booleanValue: false },
+        { type: "time", name: "Recorded at", timeValue: "2026-01-02T03:04:00Z" },
+      ],
+    },
+  });
+  expect(created.status()).toBe(201);
+  const item = await created.json();
+  const { id } = item;
+  const baseUpdate = { ...item, tagIds: [] };
+  const saved = await page.request.put(`/api/v1/entities/${id}`, {
+    data: { ...baseUpdate, warrantyDetails: "Coverage from the manufacturer" },
+  });
+  expect(saved.ok(), await saved.text()).toBeTruthy();
+  await page.goto(`/item/${id}`);
+  const showEmpty = page.getByRole("switch", { name: "Show Empty" });
+  if ((await showEmpty.getAttribute("aria-checked")) === "true") await showEmpty.click();
+  await page.getByRole("tab", { name: "Financial" }).click();
+  await expect(page.getByText("Coverage from the manufacturer", { exact: true })).toBeVisible();
+  const purchaseAndSale = await page.request.put(`/api/v1/entities/${id}`, {
+    data: {
+      ...baseUpdate,
+      warrantyDetails: "Coverage from the manufacturer",
+      soldNotes: "Notes without a sale date",
+      purchaseFrom: "Original seller",
+    },
+  });
+  expect(purchaseAndSale.ok(), await purchaseAndSale.text()).toBeTruthy();
+  await page.reload();
+  await expect(page.getByText("Notes without a sale date", { exact: true })).toBeVisible();
+  await expect(page.locator("#purchase-details").getByText("Purchase Price", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Sold Price", { exact: true })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "More actions", exact: true }).click();
+  const posted = page.waitForResponse(r => r.url().endsWith("/api/v1/templates") && r.request().method() === "POST");
+  await page.getByRole("menuitem", { name: "Save as Template" }).click();
+  const template = await posted;
+  expect(template.ok(), await template.text()).toBeTruthy();
+  const body = template.request().postDataJSON();
+  expect(Buffer.byteLength(body.name, "utf8")).toBeLessThanOrEqual(255);
+  expect(body.name).toMatch(/^Template: é+$/);
+  expect(body.defaultName).toBe(name);
+  expect(body.defaultLocationId).toBeUndefined();
+  expect(body.includeWarrantyFields).toBe(true);
+  expect(body.includeSoldFields).toBe(true);
+  expect(body.fields).toEqual([
+    expect.objectContaining({ type: "number", numberValue: 0 }),
+    expect.objectContaining({ type: "boolean", booleanValue: false }),
+    expect.objectContaining({ type: "time", timeValue: "2026-01-02T03:04:00Z" }),
+  ]);
+  const stored = await template.json();
+  const roundTrip = await page.request.get(`/api/v1/templates/${stored.id}`);
+  expect(roundTrip.ok()).toBeTruthy();
+  expect((await roundTrip.json()).fields).toMatchObject(
+    body.fields.map(({ id: _id, ...field }: { id: string }) => field)
+  );
+});
+
+test("item toolbar stays current with a query and trailing slash and copies updated query encoding", async ({
+  page,
+}) => {
+  await collection(page);
+  const created = await page.request.post("/api/v1/entities", {
+    data: { name: "Shareable route fixture", quantity: 1 },
+  });
+  expect(created.status()).toBe(201);
+  const { id } = await created.json();
+  const path = `/item/${id}`;
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async (text: string) => sessionStorage.setItem("fixture-clipboard", text) },
+    });
+  });
+  for (const [segment, title] of [
+    ["edit", "Edit"],
+    ["maintenance", "Maintenance"],
+  ] as const) {
+    await page.goto(`${path}/${segment}/?fixture=one`);
+    await expect(page.locator("#main-content").getByRole("link", { name: title, exact: true })).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+  }
+  await page.goto(`${path}?fixture=one`);
+  await expect(page.getByRole("tab", { name: "Overview" })).toBeVisible();
+  const changed = `${path}?fixture=literal%2B%2520`;
+  await page.evaluate(async target => {
+    const root = document.getElementById("__nuxt") as HTMLElement & {
+      __vue_app__: { config: { globalProperties: { $router: { push: (path: string) => Promise<unknown> } } } };
+    };
+    await root.__vue_app__.config.globalProperties.$router.push(target);
+  }, changed);
+  await page.getByRole("button", { name: "Copy to clipboard", exact: true }).first().click();
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem("fixture-clipboard")))
+    .toMatch(new RegExp(`${changed.replace("?", "\\?")}$`));
+});
+
+test("item financial details show confirmed zero purchase and sale prices", async ({ page }) => {
+  await collection(page);
+  const group = await (await page.request.get("/api/v1/groups")).json();
+  const settings = await page.request.put("/api/v1/groups", {
+    data: { name: group.name, currency: group.currency, garage: { enabled: true } },
+  });
+  expect(settings.ok()).toBeTruthy();
+  const reply = await page.request.post("/api/v1/entities", {
+    data: { name: "Recorded zero-cost vehicle", quantity: 1 },
+  });
+  expect(reply.status()).toBe(201);
+  const { id } = await reply.json();
+  const entity = `/api/v1/entities/${id}`;
+  const vehicle = await page.request.put(`${entity}/vehicle`, {
+    data: { kind: "automobile", requestKey: "recorded-zero-profile", expectedRevision: 0 },
+  });
+  expect(vehicle.ok(), await vehicle.text()).toBeTruthy();
+  const before = await (await page.request.get(`${entity}/ownership-costs`)).json();
+  const purchase = await page.request.put(`${entity}/ownership-costs/purchase`, {
+    data: {
+      date: "2025-03-01",
+      amountMinor: 0,
+      requestKey: "recorded-zero-purchase",
+      expectedUpdatedAt: before.itemUpdatedAt,
+    },
+  });
+  expect(purchase.ok(), await purchase.text()).toBeTruthy();
+  const purchased = await purchase.json();
+  const sale = await page.request.put(`${entity}/ownership-costs/disposition`, {
+    data: {
+      kind: "sale",
+      precision: "unknown",
+      amountMinor: 0,
+      reviewDisposition: true,
+      requestKey: "recorded-zero-sale",
+      expectedUpdatedAt: purchased.itemUpdatedAt,
+    },
+  });
+  expect(sale.ok(), await sale.text()).toBeTruthy();
+
+  await page.goto(`/item/${id}`);
+  const showEmpty = page.getByRole("switch", { name: "Show Empty" });
+  if ((await showEmpty.getAttribute("aria-checked")) === "true") await showEmpty.click();
+  await page.getByRole("tab", { name: "Financial" }).click();
+  await expect(page.locator("#purchase-details").getByText("Purchase Price", { exact: true })).toBeVisible();
+  await expect(page.getByText("Sold Price", { exact: true })).toBeVisible();
+});

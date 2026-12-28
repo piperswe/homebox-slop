@@ -269,18 +269,20 @@ type (
 		NotifyWarrantyExpiration bool       `json:"notifyWarrantyExpiration"`
 
 		// Purchase
-		PurchaseDate types.Date `json:"purchaseDate"`
-		PurchaseFrom string     `json:"purchaseFrom"`
+		PurchaseDate       types.Date `json:"purchaseDate"`
+		PurchaseFrom       string     `json:"purchaseFrom"`
+		PurchasePriceKnown bool       `json:"purchasePriceKnown"`
 
 		// Estimated Used-Market Value
 		EstimatedMarketValueDate          types.Date `json:"estimatedMarketValueDate"`
 		EstimatedMarketValueJustification string     `json:"estimatedMarketValueJustification"`
 
 		// Sold
-		SoldDate  types.Date `json:"soldDate"`
-		SoldTo    string     `json:"soldTo"`
-		SoldPrice float64    `json:"soldPrice"`
-		SoldNotes string     `json:"soldNotes"`
+		SoldDate       types.Date `json:"soldDate"`
+		SoldTo         string     `json:"soldTo"`
+		SoldPrice      float64    `json:"soldPrice"`
+		SoldNotes      string     `json:"soldNotes"`
+		SoldPriceKnown bool       `json:"soldPriceKnown"`
 
 		// Extras
 		Notes string `json:"notes"`
@@ -525,18 +527,20 @@ func mapEntityOut(e *ent.Entity) EntityOut {
 		Manufacturer: e.Manufacturer,
 
 		// Purchase
-		PurchaseDate: types.DateFromDBTime(e.PurchaseDate),
-		PurchaseFrom: e.PurchaseFrom,
+		PurchaseDate:       types.DateFromDBTime(e.PurchaseDate),
+		PurchaseFrom:       e.PurchaseFrom,
+		PurchasePriceKnown: e.GaragePurchasePriceKnown,
 
 		// Estimated Used-Market Value
 		EstimatedMarketValueDate:          types.DateFromDBTime(e.EstimatedMarketValueDate),
 		EstimatedMarketValueJustification: e.EstimatedMarketValueJustification,
 
 		// Sold
-		SoldDate:  types.DateFromDBTime(e.SoldDate),
-		SoldTo:    e.SoldTo,
-		SoldPrice: e.SoldPrice,
-		SoldNotes: e.SoldNotes,
+		SoldDate:       types.DateFromDBTime(e.SoldDate),
+		SoldTo:         e.SoldTo,
+		SoldPrice:      e.SoldPrice,
+		SoldNotes:      e.SoldNotes,
+		SoldPriceKnown: e.GarageSalePriceKnown,
 
 		// Extras
 		Notes:       e.Notes,

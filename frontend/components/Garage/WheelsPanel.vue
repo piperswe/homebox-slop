@@ -24,7 +24,7 @@
     canRegister?: boolean;
     layouts?: GarageWheelLayout[];
   }>();
-  const emit = defineEmits<{ changed: [] }>();
+  const emit = defineEmits<{ changed: [itemId: string] }>();
   const { t } = useI18n();
   const { tenant, session, readOnly } = useGarageContext();
   const api = useUserApi();
@@ -249,7 +249,7 @@
   async function saved() {
     fitting.value = undefined;
     editing.value = false;
-    emit("changed");
+    emit("changed", props.itemId);
     await load();
   }
   defineExpose({ panelVisible: isVisible, refreshSnapshots });
@@ -494,7 +494,7 @@
         :positions="measurementPositions"
         :selected="selected"
         :can-write="page.canWrite"
-        @changed="emit('changed')"
+        @changed="emit('changed', itemId)"
       />
     </template>
   </section>

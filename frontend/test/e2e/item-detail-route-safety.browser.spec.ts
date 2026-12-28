@@ -237,7 +237,7 @@ test("leaving Edit while its save is pending reloads after the committed save", 
   try {
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await started.promise;
-    await page.getByRole("link", { name: "Details", exact: true }).click();
+    await page.getByRole("link", { name: "Overview", exact: true }).click();
     await expect(page).toHaveURL(`/item/${f.a}`);
     await flush(page);
     expect(readsDuringSave).toBe(0);
@@ -358,7 +358,7 @@ test("an edit attachment-list deletion finishing on Details cannot resurrect its
     await row.getByRole("button", { name: "Delete", exact: true }).click();
     await confirm(page).click();
     await started.promise;
-    await page.getByRole("link", { name: "Details", exact: true }).click();
+    await page.getByRole("link", { name: "Overview", exact: true }).click();
     await expect(page).toHaveURL(`/item/${f.a}`);
     await page.getByRole("tab", { name: "Attachments", exact: true }).click();
     await expect(page.getByText("edit-list-fixture.png", { exact: true })).toBeVisible();

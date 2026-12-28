@@ -1,3 +1,4 @@
+import { truncateUtf8 } from "./utils";
 import type { BarcodeProduct, EntityFieldData } from "./api/types/data-contracts";
 import {
   barcodesEquivalent,
@@ -11,19 +12,6 @@ import {
 export const TEXT_KEYS = ["name", "description", "manufacturer", "modelNumber"] as const;
 export type TextKey = (typeof TEXT_KEYS)[number];
 
-/** The server limits are in UTF-8 bytes, not characters. */
-function truncate(value: string, maxBytes: number): string {
-  const encoder = new TextEncoder();
-  let bytes = 0;
-  let end = 0;
-  for (const char of value) {
-    bytes += encoder.encode(char).length;
-    if (bytes > maxBytes) break;
-    end += char.length;
-  }
-  return value.slice(0, end);
-}
-
 const MAX_FIELD_BYTES = 500;
 
 const MAX_LENGTH: Record<TextKey, number> = {
@@ -35,7 +23,7 @@ const MAX_LENGTH: Record<TextKey, number> = {
 
 function productValue(product: BarcodeProduct, key: TextKey): string {
   const value = key === "name" || key === "description" ? product.item[key] : product[key];
-  return truncate(value ?? "", MAX_LENGTH[key]);
+  return truncateUtf8(value ?? "", MAX_LENGTH[key]);
 }
 
 /** Provider extras, never allowed to write the managed barcode fields. */
@@ -44,7 +32,7 @@ function productFields(product: BarcodeProduct): EntityFieldData[] {
     .filter(f => f.name !== PRODUCT_BARCODE_FIELD && f.name !== PRODUCT_BARCODE_RAW_FIELD)
     .map(f => ({
       ...f,
-      textValue: truncate(f.textValue ?? "", MAX_FIELD_BYTES),
+      textValue: truncateUtf8(f.textValue ?? "", MAX_FIELD_BYTES),
     }));
 }
 

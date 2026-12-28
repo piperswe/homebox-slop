@@ -797,6 +797,8 @@ export interface EntAttachmentEdges {
 }
 
 export interface EntAuthRoles {
+  /** AuthTokensRoles holds the value of the "auth_tokens_roles" field. */
+  auth_tokens_roles: string;
   /**
    * Edges holds the relations/edges for other nodes in the graph.
    * The values are being populated by the AuthRolesQuery when eager-loading is set.
@@ -833,7 +835,7 @@ export interface EntAuthTokens {
 
 export interface EntAuthTokensEdges {
   /** Roles holds the value of the roles edge. */
-  roles: EntAuthRoles;
+  roles: EntAuthRoles[];
   /** User holds the value of the user edge. */
   user: EntUser;
 }
@@ -3133,12 +3135,14 @@ export interface EntityOut {
   purchaseDate: Date | string;
   purchaseFrom: string;
   purchasePrice: number;
+  purchasePriceKnown: boolean;
   quantity: number;
   serialNumber: string;
   /** Sold */
   soldDate: Date | string;
   soldNotes: string;
   soldPrice: number;
+  soldPriceKnown: boolean;
   soldTo: string;
   syncChildEntityLocations: boolean;
   tags: TagSummary[];
@@ -5908,6 +5912,7 @@ export interface AttachmentUploadResponse {
   purchaseDate: Date | string;
   purchaseFrom: string;
   purchasePrice: number;
+  purchasePriceKnown: boolean;
   quantity: number;
   serialNumber: string;
   sha256: string;
@@ -5915,6 +5920,7 @@ export interface AttachmentUploadResponse {
   soldDate: Date | string;
   soldNotes: string;
   soldPrice: number;
+  soldPriceKnown: boolean;
   soldTo: string;
   syncChildEntityLocations: boolean;
   tags: TagSummary[];
@@ -6213,12 +6219,14 @@ export interface ExternalAttachmentResponse {
   purchaseDate: Date | string;
   purchaseFrom: string;
   purchasePrice: number;
+  purchasePriceKnown: boolean;
   quantity: number;
   serialNumber: string;
   /** Sold */
   soldDate: Date | string;
   soldNotes: string;
   soldPrice: number;
+  soldPriceKnown: boolean;
   soldTo: string;
   syncChildEntityLocations: boolean;
   tags: TagSummary[];

@@ -15768,6 +15768,10 @@ const docTemplate = `{
         "ent.AuthRoles": {
             "type": "object",
             "properties": {
+                "auth_tokens_roles": {
+                    "description": "AuthTokensRoles holds the value of the \"auth_tokens_roles\" field.",
+                    "type": "string"
+                },
                 "edges": {
                     "description": "Edges holds the relations/edges for other nodes in the graph.\nThe values are being populated by the AuthRolesQuery when eager-loading is set.",
                     "allOf": [
@@ -15844,11 +15848,10 @@ const docTemplate = `{
             "properties": {
                 "roles": {
                     "description": "Roles holds the value of the roles edge.",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/ent.AuthRoles"
-                        }
-                    ]
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ent.AuthRoles"
+                    }
                 },
                 "user": {
                     "description": "User holds the value of the user edge.",
@@ -22450,6 +22453,9 @@ const docTemplate = `{
                 "purchasePrice": {
                     "type": "number"
                 },
+                "purchasePriceKnown": {
+                    "type": "boolean"
+                },
                 "quantity": {
                     "type": "number"
                 },
@@ -22465,6 +22471,9 @@ const docTemplate = `{
                 },
                 "soldPrice": {
                     "type": "number"
+                },
+                "soldPriceKnown": {
+                    "type": "boolean"
                 },
                 "soldTo": {
                     "type": "string"
@@ -31088,6 +31097,9 @@ const docTemplate = `{
                 "purchasePrice": {
                     "type": "number"
                 },
+                "purchasePriceKnown": {
+                    "type": "boolean"
+                },
                 "quantity": {
                     "type": "number"
                 },
@@ -31106,6 +31118,9 @@ const docTemplate = `{
                 },
                 "soldPrice": {
                     "type": "number"
+                },
+                "soldPriceKnown": {
+                    "type": "boolean"
                 },
                 "soldTo": {
                     "type": "string"
@@ -32074,6 +32089,9 @@ const docTemplate = `{
                 "purchasePrice": {
                     "type": "number"
                 },
+                "purchasePriceKnown": {
+                    "type": "boolean"
+                },
                 "quantity": {
                     "type": "number"
                 },
@@ -32089,6 +32107,9 @@ const docTemplate = `{
                 },
                 "soldPrice": {
                     "type": "number"
+                },
+                "soldPriceKnown": {
+                    "type": "boolean"
                 },
                 "soldTo": {
                     "type": "string"

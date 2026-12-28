@@ -1095,6 +1095,9 @@ definitions:
     type: object
   ent.AuthRoles:
     properties:
+      auth_tokens_roles:
+        description: AuthTokensRoles holds the value of the "auth_tokens_roles" field.
+        type: string
       edges:
         allOf:
         - $ref: '#/definitions/ent.AuthRolesEdges'
@@ -1145,9 +1148,10 @@ definitions:
   ent.AuthTokensEdges:
     properties:
       roles:
-        allOf:
-        - $ref: '#/definitions/ent.AuthRoles'
         description: Roles holds the value of the roles edge.
+        items:
+          $ref: '#/definitions/ent.AuthRoles'
+        type: array
       user:
         allOf:
         - $ref: '#/definitions/ent.User'
@@ -5701,6 +5705,8 @@ definitions:
         type: string
       purchasePrice:
         type: number
+      purchasePriceKnown:
+        type: boolean
       quantity:
         type: number
       serialNumber:
@@ -5712,6 +5718,8 @@ definitions:
         type: string
       soldPrice:
         type: number
+      soldPriceKnown:
+        type: boolean
       soldTo:
         type: string
       syncChildEntityLocations:
@@ -11612,6 +11620,8 @@ definitions:
         type: string
       purchasePrice:
         type: number
+      purchasePriceKnown:
+        type: boolean
       quantity:
         type: number
       serialNumber:
@@ -11625,6 +11635,8 @@ definitions:
         type: string
       soldPrice:
         type: number
+      soldPriceKnown:
+        type: boolean
       soldTo:
         type: string
       syncChildEntityLocations:
@@ -12287,6 +12299,8 @@ definitions:
         type: string
       purchasePrice:
         type: number
+      purchasePriceKnown:
+        type: boolean
       quantity:
         type: number
       serialNumber:
@@ -12298,6 +12312,8 @@ definitions:
         type: string
       soldPrice:
         type: number
+      soldPriceKnown:
+        type: boolean
       soldTo:
         type: string
       syncChildEntityLocations:

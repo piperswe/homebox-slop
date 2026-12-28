@@ -15,7 +15,8 @@
   import type { AnyDetail, Details } from "~~/components/global/DetailsSection/types";
   import { filterZeroValues } from "~~/components/global/DetailsSection/types";
   import { itemWrites } from "~~/lib/serial-queue";
-  import type { EntityOut } from "~~/lib/api/types/data-contracts";
+  import { truncateUtf8, getContrastTextColor } from "~/lib/utils";
+  import type { EntityOut, EntityTemplateCreate } from "~~/lib/api/types/data-contracts";
   import MdiPackageVariant from "~icons/mdi/package-variant";
   import MdiPlus from "~icons/mdi/plus";
   import MdiMinus from "~icons/mdi/minus";
@@ -72,7 +73,6 @@
   import { groupAttachments } from "~/lib/attachments/groups";
   import ItemAttachmentsList from "~/components/Item/AttachmentsList.vue";
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
-  import { getContrastTextColor } from "~/lib/utils";
   import { getIconComponent } from "~/lib/icons";
 
   const { t } = useI18n();
@@ -94,7 +94,7 @@
   const meterRevision = ref(0);
   provide(itemMeterRevision, readonly(meterRevision));
   function meterChanged(changedItem: string) {
-    if (changedItem === itemId.value) meterRevision.value++;
+    if (scopeCurrent.value && changedItem === itemId.value) meterRevision.value++;
   }
   const preferences = useViewPreferences();
 
@@ -452,7 +452,9 @@
     if (preferences.value.showEmpty) {
       return true;
     }
-    return item.value?.lifetimeWarranty || validDate(item.value?.warrantyExpires);
+    return (
+      item.value?.lifetimeWarranty || validDate(item.value?.warrantyExpires) || !!item.value?.warrantyDetails?.trim()
+    );
   });
 
   const warrantyDetails = computed(() => {
@@ -494,7 +496,12 @@
     if (preferences.value.showEmpty) {
       return true;
     }
-    return item.value?.purchaseFrom || item.value?.purchasePrice !== 0 || validDate(item.value?.purchaseDate);
+    return !!(
+      item.value?.purchaseFrom?.trim() ||
+      item.value?.purchasePrice ||
+      item.value?.purchasePriceKnown ||
+      validDate(item.value?.purchaseDate)
+    );
   });
 
   const purchaseDetails = computed<Details>(() => {
@@ -505,8 +512,9 @@
       },
       {
         name: "items.purchase_price",
-        text: String(item.value?.purchasePrice) || "",
+        text: String(item.value?.purchasePrice ?? 0),
         type: "currency",
+        showZero: item.value?.purchasePriceKnown,
       },
       {
         name: "items.purchase_date",
@@ -570,8 +578,12 @@
     if (preferences.value.showEmpty) {
       return true;
     }
-    return (
-      item.value?.soldTo || item.value?.soldPrice !== 0 || validDate(item.value?.soldDate) || item.value?.soldNotes
+    return !!(
+      item.value?.soldTo?.trim() ||
+      item.value?.soldPrice ||
+      item.value?.soldPriceKnown ||
+      validDate(item.value?.soldDate) ||
+      item.value?.soldNotes?.trim()
     );
   });
 
@@ -583,8 +595,9 @@
       },
       {
         name: "items.sold_price",
-        text: String(item.value?.soldPrice) || "",
+        text: String(item.value?.soldPrice ?? 0),
         type: "currency",
+        showZero: item.value?.soldPriceKnown,
       },
       {
         name: "items.sold_at",
@@ -869,54 +882,58 @@
   }
 
   async function saveAsTemplate() {
-    if (!item.value) {
-      return;
-    }
+    const source = item.value;
+    if (!source) return;
+    const target = pageContext.capture(source.id);
+    if (!target.current()) return;
 
-    const NIL_UUID = "00000000-0000-0000-0000-000000000000";
-
-    // Create template from item data
-    const templateData = {
-      name: `Template: ${item.value.name}`,
+    const templateData: EntityTemplateCreate = {
+      name: truncateUtf8(`Template: ${source.name}`, 255),
       description: "",
       notes: "",
-      defaultName: item.value.name,
-      defaultDescription: item.value.description || "",
-      defaultQuantity: item.value.quantity,
-      defaultInsured: item.value.insured,
-      defaultManufacturer: item.value.manufacturer || "",
-      defaultModelNumber: item.value.modelNumber || "",
-      defaultLifetimeWarranty: item.value.lifetimeWarranty,
-      defaultWarrantyDetails: item.value.warrantyDetails || "",
-      defaultLocationId: item.value.location?.id || item.value.parent?.id || "",
-      defaultTagIds: item.value.tags?.map(l => l.id) || [],
+      defaultName: source.name,
+      defaultDescription: source.description || "",
+      defaultQuantity: source.quantity,
+      defaultInsured: source.insured,
+      defaultManufacturer: source.manufacturer || "",
+      defaultModelNumber: source.modelNumber || "",
+      defaultLifetimeWarranty: source.lifetimeWarranty,
+      defaultWarrantyDetails: source.warrantyDetails || "",
+      defaultLocationId: source.location?.id ?? (source.parent?.entityType?.isLocation ? source.parent.id : undefined),
+      defaultTagIds: source.tags?.map(tag => tag.id) || [],
       includeWarrantyFields: !!(
-        item.value.warrantyDetails ||
-        item.value.lifetimeWarranty ||
-        item.value.warrantyExpires
+        source.warrantyDetails?.trim() ||
+        source.lifetimeWarranty ||
+        validDate(source.warrantyExpires)
       ),
-      includePurchaseFields: !!(item.value.purchaseFrom || item.value.purchasePrice || item.value.purchaseDate),
-      includeSoldFields: !!(item.value.soldTo || item.value.soldPrice || item.value.soldDate),
-      fields: item.value.fields.map(field => ({
-        id: NIL_UUID,
-        name: field.name,
-        type: "text",
-        textValue: field.textValue || "",
+      includePurchaseFields: !!(
+        source.purchaseFrom?.trim() ||
+        source.purchasePrice ||
+        source.purchasePriceKnown ||
+        validDate(source.purchaseDate)
+      ),
+      includeSoldFields: !!(
+        source.soldTo?.trim() ||
+        source.soldPrice ||
+        source.soldPriceKnown ||
+        validDate(source.soldDate) ||
+        source.soldNotes?.trim()
+      ),
+      fields: source.fields.map(field => ({
+        ...field,
+        id: "00000000-0000-0000-0000-000000000000",
       })),
     };
 
-    const { data, error } = await api.templates.create(templateData);
-    if (error) {
+    const response = await api.templates.create(templateData).catch(() => null);
+    if (!target.current()) return;
+    if (!response || response.error) {
       toast.error(t("components.template.toast.create_failed"));
       return;
     }
 
-    toast.success(
-      t("components.template.toast.saved_as_template", {
-        name: templateData.name,
-      })
-    );
-    navigateTo(`/template/${data.id}`);
+    toast.success(t("components.template.toast.saved_as_template", { name: templateData.name }));
+    navigateTo(`/template/${response.data.id}`);
   }
 
   async function createSubitem() {
@@ -1302,6 +1319,7 @@
           class="mt-6"
           :item-id="itemId"
           :show-empty="garageNavigation.enabled.value"
+          @changed="meterChanged"
         />
         <WheelsPanel
           v-if="item?.quantity === 1 && !item.entityType?.isLocation"
@@ -1310,6 +1328,7 @@
           class="mt-6"
           :item-id="itemId"
           :can-register="garageNavigation.enabled.value"
+          @changed="meterChanged"
         />
       </TabsContent>
       <TabsContent value="ownership" :force-mount="hasNested" v-bind="nestedPanelAttrs">

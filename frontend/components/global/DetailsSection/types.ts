@@ -18,6 +18,7 @@ type DateDetail = BaseDetail & {
 type CurrencyDetail = BaseDetail & {
   type: "currency";
   text: string;
+  showZero?: boolean;
 };
 
 type LinkDetail = BaseDetail & {
@@ -48,7 +49,7 @@ export function filterZeroValues(details: Details): Details {
         return validDate(detail.text);
       case "currency": {
         const amount = Number(detail.text);
-        return Number.isFinite(amount) && amount !== 0;
+        return Number.isFinite(amount) && (amount !== 0 || detail.showZero === true);
       }
       case "link":
         return !!detail.text && !!detail.href;
