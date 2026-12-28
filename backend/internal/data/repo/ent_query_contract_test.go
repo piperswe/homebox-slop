@@ -55,6 +55,15 @@ func TestEntTraversalSelectUsesDefaultUniqueness(t *testing.T) {
 		QueryEntityTemplate().Select(entitytemplate.FieldID).Scan(ctx, &ids))
 	require.Equal(t, []uuid.UUID{template.ID}, ids)
 
+	parents, err := tClient.TemplateField.Query().
+		Where(templatefield.HasEntityTemplateWith(entitytemplate.ID(template.ID))).
+		QueryEntityTemplate().Unique(false).WithFields().All(ctx)
+	require.NoError(t, err)
+	require.Len(t, parents, 2)
+	for _, parent := range parents {
+		require.Len(t, parent.Edges.Fields, 2)
+	}
+
 	projection := tClient.FederatedCredential.Query().Where(federatedcredential.ID(credential.ID)).Select(federatedcredential.FieldName)
 	ids, err = projection.IDs(ctx)
 	require.NoError(t, err)

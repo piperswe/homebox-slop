@@ -533,10 +533,12 @@ func (_q *EntityTemplateQuery) loadGroup(ctx context.Context, query *GroupQuery,
 }
 func (_q *EntityTemplateQuery) loadFields(ctx context.Context, query *TemplateFieldQuery, nodes []*EntityTemplate, init func(*EntityTemplate), assign func(*EntityTemplate, *TemplateField)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*EntityTemplate)
+	nodeids := make(map[uuid.UUID][]*EntityTemplate)
 	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
+		if len(nodeids[nodes[i].ID]) == 0 {
+			fks = append(fks, nodes[i].ID)
+		}
+		nodeids[nodes[i].ID] = append(nodeids[nodes[i].ID], nodes[i])
 		if init != nil {
 			init(nodes[i])
 		}
@@ -554,11 +556,13 @@ func (_q *EntityTemplateQuery) loadFields(ctx context.Context, query *TemplateFi
 		if fk == nil {
 			return fmt.Errorf(`foreign-key "entity_template_fields" is nil for node %v`, n.ID)
 		}
-		node, ok := nodeids[*fk]
+		parents, ok := nodeids[*fk]
 		if !ok {
 			return fmt.Errorf(`unexpected referenced foreign-key "entity_template_fields" returned %v for node %v`, *fk, n.ID)
 		}
-		assign(node, n)
+		for _, parent := range parents {
+			assign(parent, n)
+		}
 	}
 	return nil
 }

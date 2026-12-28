@@ -480,10 +480,12 @@ func (_q *FederatedCredentialQuery) loadUser(ctx context.Context, query *UserQue
 }
 func (_q *FederatedCredentialQuery) loadTokens(ctx context.Context, query *FederatedTokenQuery, nodes []*FederatedCredential, init func(*FederatedCredential), assign func(*FederatedCredential, *FederatedToken)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*FederatedCredential)
+	nodeids := make(map[uuid.UUID][]*FederatedCredential)
 	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
+		if len(nodeids[nodes[i].ID]) == 0 {
+			fks = append(fks, nodes[i].ID)
+		}
+		nodeids[nodes[i].ID] = append(nodeids[nodes[i].ID], nodes[i])
 		if init != nil {
 			init(nodes[i])
 		}
@@ -500,11 +502,13 @@ func (_q *FederatedCredentialQuery) loadTokens(ctx context.Context, query *Feder
 	}
 	for _, n := range neighbors {
 		fk := n.CredentialID
-		node, ok := nodeids[fk]
+		parents, ok := nodeids[fk]
 		if !ok {
 			return fmt.Errorf(`unexpected referenced foreign-key "credential_id" returned %v for node %v`, fk, n.ID)
 		}
-		assign(node, n)
+		for _, parent := range parents {
+			assign(parent, n)
+		}
 	}
 	return nil
 }
