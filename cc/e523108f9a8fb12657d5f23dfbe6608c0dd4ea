@@ -1,0 +1,19 @@
+frontend/test/e2e/item-detail-route-safety.browser.spec.ts
+  s_d165075b80c29f::t_0b3703e8d43c1c 1,263-264,317,319,363
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cce523108f9a8fb12657d5f23dfbe6608c0dd4ea",
+  "prompts": {},
+  "sessions": {
+    "s_d165075b80c29f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba98-eeec-7bf3-8837-9d23ca7f3d0d",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

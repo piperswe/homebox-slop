@@ -1,0 +1,31 @@
+frontend/test/run-passkeys.sh
+  s_63cfe4bc05be83::t_c85038ce5986a1 1-65
+frontend/test/e2e/passkeys.browser.spec.ts
+  s_63cfe4bc05be83::t_c85038ce5986a1 36-47,109-111
+Taskfile.yml
+  s_63cfe4bc05be83::t_c85038ce5986a1 311-314,316,319
+backend/internal/core/maintenance/catalog/scripts/build_release.py
+  s_63cfe4bc05be83::t_c85038ce5986a1 218-234,236-247,254
+backend/internal/core/maintenance/catalog/scripts/test_build_release.py
+  s_63cfe4bc05be83::t_c85038ce5986a1 1-82
+frontend/test/test_passkeys_runner.py
+  s_63cfe4bc05be83::t_c85038ce5986a1 1-113
+backend/internal/core/maintenance/catalog/catalog_test.go
+  s_63cfe4bc05be83::t_e7e09f7b76c2d2 164-185
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "262d3d72abd1542a96209f4b7d5295796170b511",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,70 @@
+frontend/test/e2e/legacy-labels.browser.spec.ts
+  s_63cfe4bc05be83::t_15d33de9301a78 62,79
+frontend/test/e2e/pdf-viewer.browser.spec.ts
+  s_63cfe4bc05be83::t_15d33de9301a78 146-150,171,186,203-207,237,258,272,286,298,464,469
+frontend/test/e2e/garage-ownership.browser.spec.ts
+  s_63cfe4bc05be83::t_15d33de9301a78 240
+frontend/locales/en.json
+  s_63cfe4bc05be83::t_15d33de9301a78 2814-2821
+frontend/pages/location/[id]/index/index.vue
+  s_63cfe4bc05be83::t_15d33de9301a78 2-4,211,227,242-246,250-259,324,373-444
+frontend/pages/cables.vue
+  s_63cfe4bc05be83::t_15d33de9301a78 594,626
+frontend/components/Garage/PartsPanel.vue
+  s_63cfe4bc05be83::t_15d33de9301a78 218-219,223,237,286-288
+frontend/components/Garage/WheelsPanel.vue
+  s_63cfe4bc05be83::t_15d33de9301a78 209
+frontend/components/Garage/OwnershipPanel.vue
+  s_63cfe4bc05be83::t_15d33de9301a78 82-85,89
+frontend/components/global/PageQRCode.vue
+  s_63cfe4bc05be83::t_659c2636a00dbd 61
+  s_63cfe4bc05be83::t_15d33de9301a78 20
+docs/src/content/docs/en/user-guide/locations.mdx
+  s_63cfe4bc05be83::t_15d33de9301a78 60-61,63-65
+frontend/components/Garage/MeterPanel.vue
+  s_63cfe4bc05be83::t_15d33de9301a78 227
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_63cfe4bc05be83::t_15d33de9301a78 1-186
+frontend/components/Item/WireStock.vue
+  s_63cfe4bc05be83::t_15d33de9301a78 121-123
+frontend/test/e2e/entity-value.browser.spec.ts
+  s_63cfe4bc05be83::t_15d33de9301a78 81,83
+frontend/components/Detail/TabList.vue
+  s_63cfe4bc05be83::t_15d33de9301a78 1-36
+frontend/components/Item/CableBatchForm.vue
+  s_63cfe4bc05be83::t_15d33de9301a78 105-109
+frontend/components/Item/CablePanel.vue
+  s_63cfe4bc05be83::t_15d33de9301a78 45-52,54-55,57-83,86,161,166,172-173,176,233
+frontend/composables/use-detail-tabs.ts
+  s_63cfe4bc05be83::t_15d33de9301a78 1-63
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_63cfe4bc05be83::t_15d33de9301a78 374
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_63cfe4bc05be83::t_15d33de9301a78 431
+frontend/pages/item/[id]/index.vue
+  s_63cfe4bc05be83::t_15d33de9301a78 2-4,634,651,666-670,674-739,1016,1091-1108,1117,1162,1164-1172,1174-1181,1183-1187,1189-1196,1198-1275
+frontend/components/Item/CableFinder.vue
+  s_63cfe4bc05be83::t_15d33de9301a78 243-246,251
+frontend/test/e2e/garage.browser.spec.ts
+  s_63cfe4bc05be83::t_15d33de9301a78 737
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_63cfe4bc05be83::t_15d33de9301a78 118,166,194,228,271,280,294,305,325,362,389,424,430,432,444
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_63cfe4bc05be83::t_15d33de9301a78 271,336,382,416-419,445,459,638,715,735,743,747,885,894
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c6fc9aacaa152f37f74baa393ffbe98318012e64",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
