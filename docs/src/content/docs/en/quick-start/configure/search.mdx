@@ -61,7 +61,7 @@ volumes:
 | HBOX_SEARCH_MEILISEARCH_HOST        | `http://localhost:7700` | URL of the Meilisearch instance                                               |
 | HBOX_SEARCH_MEILISEARCH_API_KEY     |                         | Meilisearch API key (the master key, or a key with index read/write access)   |
 | HBOX_SEARCH_MEILISEARCH_INDEX       | homebox_entities        | index uid Homebox stores entity documents in                                  |
-| HBOX_SEARCH_MEILISEARCH_MAX_HITS    | 1000                    | maximum matches retrieved per search before filters/pagination are applied    |
+| HBOX_SEARCH_MEILISEARCH_MAX_HITS    | 1000                    | maximum matches per search before database filters and pagination (1–10,000)    |
 
 Notes:
 

@@ -187,7 +187,7 @@ func escapeLike(s string) string {
 // the same regardless of driver. Counts are entity counts within the group; the
 // grouping key (tag name / field value) keeps its original casing while the
 // optional narrowing query matches case- and accent-insensitively, matching
-// both the free-text search and Meilisearch's facetQuery.
+// the database free-text search.
 
 // notEmpty is the "<col> is a non-empty string" predicate, used to mirror the
 // Meilisearch document builder, which only facets fields that have a text value.
@@ -201,6 +201,7 @@ func notEmpty(col string) *entsql.Predicate {
 func (e *DatabaseEngine) SearchTags(ctx context.Context, gid uuid.UUID, query string) ([]TagFacet, error) {
 	t := entsql.Table(tag.Table).As("t")
 	te := entsql.Table(entity.TagTable).As("te")
+	en := entsql.Table(entity.Table).As("e")
 	// entity.TagPrimaryKey is {tag_id, entity_id}; count distinct entities.
 	cnt := entsql.Count(entsql.Distinct(te.C(entity.TagPrimaryKey[1])))
 
@@ -208,7 +209,8 @@ func (e *DatabaseEngine) SearchTags(ctx context.Context, gid uuid.UUID, query st
 		Select(t.C(tag.FieldName), entsql.As(cnt, "count")).
 		From(t).
 		Join(te).On(te.C(entity.TagPrimaryKey[0]), t.C(tag.FieldID)).
-		Where(entsql.EQ(t.C(tag.GroupColumn), gid)).
+		Join(en).On(en.C(entity.FieldID), te.C(entity.TagPrimaryKey[1])).
+		Where(entsql.And(entsql.EQ(t.C(tag.GroupColumn), gid), entsql.EQ(en.C(entity.GroupColumn), gid))).
 		GroupBy(t.C(tag.FieldName)).
 		OrderBy(entsql.Desc(cnt), entsql.Asc(t.C(tag.FieldName)))
 	if q := strings.TrimSpace(query); q != "" {

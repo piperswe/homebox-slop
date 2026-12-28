@@ -507,6 +507,11 @@ func (c MeilisearchConf) MarshalJSON() ([]byte, error) {
 // Docker Compose service name) can only be checked once resolved, so the
 // Meilisearch client enforces the same rule on every connection it dials.
 func (c MeilisearchConf) Validate() error {
+	// Each matching ID becomes a SQL parameter. Leave room for other filters
+	// under the supported SQLite and PostgreSQL bind limits.
+	if c.MaxHits < 1 || c.MaxHits > 10000 {
+		return errors.New("search.meilisearch.max_hits must be between 1 and 10000")
+	}
 	if c.Host == "" {
 		return errors.New("search.meilisearch.host must not be empty")
 	}

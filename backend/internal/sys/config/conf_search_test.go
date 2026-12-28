@@ -56,7 +56,7 @@ func Test_MeilisearchConf_Validate(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := MeilisearchConf{Host: tt.host}.Validate()
+			err := MeilisearchConf{Host: tt.host, MaxHits: 1000}.Validate()
 			if tt.wantErr {
 				require.Error(t, err)
 			} else {
