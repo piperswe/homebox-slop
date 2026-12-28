@@ -35,9 +35,28 @@ and native decoder artifacts in `frontend/.attachment-native/`. Run
 `mise exec -- task wasm:build` before building an image from a source checkout.
 CI image jobs consume the API binary with both packages already embedded.
 
+CI builds LibRaw, LibreDWG and OCCT in separate jobs. Each job restores its exact
+finished artifacts before installing build tools, and saves them as soon as
+that family finishes. On a miss, the job restores the most recent compatible
+768 MiB sccache store for that family. Emscripten routes Clang through sccache
+for CMake, Make and direct compilations. Binary links still run on an exact
+artifact miss. An interrupted job can only reuse caches already saved by a
+previous job.
+
+To use an on-disk cache on a developer machine, set
+`HOMEBOX_DECODER_SCCACHE` to its absolute path and
+`HOMEBOX_DECODER_WORK_ROOT` to an absolute scratch directory. The build deletes
+its source/build tree on exit, and reuses the same path on the next invocation.
+Use a dedicated sccache server port if running cached builds concurrently on
+one machine. The build prints cache statistics before exiting.
+
+The label-printing job separately caches Cargo outputs and uses sccache for
+Rust library compilations for the WASM target and native tests. Cargo still
+builds and tests the package, including targets that require linking.
+
 ## Native source and relinking
 
-`native/build.sh` records every compiler and linker option. Mise verifies the SHA-256 of the immutable Emscripten 6.0.0 compiler archive on Linux and macOS. CMake 4.2.3 is pinned by the same tool configuration. The LibRaw, DNG SDK, libjpeg-turbo, GoPro GPR and OCCT downloads are SHA-256 checked. LibreDWG, OCCT import JS and their submodules are pinned by Git object ID.
+`native/build.sh` and the per-family scripts record the compiler and linker options. Mise verifies the SHA-256 of the immutable Emscripten 6.0.0 compiler archive on Linux and macOS. CMake 4.2.3 is pinned by the same tool configuration. The LibRaw, DNG SDK, libjpeg-turbo, GoPro GPR and OCCT downloads are SHA-256 checked. LibreDWG, OCCT import JS and their submodules are pinned by Git object ID.
 
 | Component | Version | Terms |
 | --- | --- | --- |

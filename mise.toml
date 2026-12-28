@@ -32,6 +32,7 @@ wrangler = "4.177.0"
 
 # Currency update script (.github/scripts/update_currencies.py)
 python = "3.13"
+sccache = "0.23.0"
 
 # The Emscripten release archives contain both the compiler and Binaryen.
 [tools."http:emscripten"]

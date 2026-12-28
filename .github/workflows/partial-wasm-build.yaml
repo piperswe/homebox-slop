@@ -13,13 +13,37 @@ jobs:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
       - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
-          install_args: rust task
+          install_args: rust task sccache
           cache_save: ${{ github.ref == 'refs/heads/main' }}
       - name: Cache wasm-bindgen CLI
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ptouch-wasm/target/tools
-          key: ${{ runner.os }}-${{ runner.arch }}-wasm-bindgen-${{ hashFiles('ptouch-wasm/Cargo.toml', 'ptouch-wasm/Cargo.lock', 'ptouch-wasm/rust-toolchain.toml', 'mise.lock') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-wasm-bindgen-${{ hashFiles('ptouch-wasm/Cargo.toml', 'ptouch-wasm/Cargo.lock', 'ptouch-wasm/rust-toolchain.toml') }}
+      - name: Cache label printing Cargo artifacts
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ptouch-wasm/target/debug
+            ptouch-wasm/target/wasm32-unknown-unknown
+            ~/.cargo/registry
+          key: ptouch-cargo-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ptouch-wasm/rust-toolchain.toml', 'ptouch-wasm/Cargo.lock') }}-${{ hashFiles('ptouch-wasm/src/**', 'ptouch-wasm/tests/**', 'ptouch-wasm/vendor/**', 'ptouch-wasm/Cargo.toml') }}
+          restore-keys: |
+            ptouch-cargo-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ptouch-wasm/rust-toolchain.toml', 'ptouch-wasm/Cargo.lock') }}-
+      - name: Configure Rust compiler cache
+        run: |
+          echo "SCCACHE_DIR=$RUNNER_TEMP/homebox-ptouch-sccache" >> "$GITHUB_ENV"
+          echo "SCCACHE_CACHE_SIZE=256M" >> "$GITHUB_ENV"
+          echo "RUSTC_WRAPPER=$(command -v sccache)" >> "$GITHUB_ENV"
+          echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
+      - name: Restore label printing compiler objects
+        id: rust-objects
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.SCCACHE_DIR }}
+          key: ptouch-sccache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ptouch-wasm/rust-toolchain.toml') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ptouch-sccache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ptouch-wasm/rust-toolchain.toml') }}-
       - run: mise exec -- task ptouch:build
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -30,28 +54,102 @@ jobs:
           retention-days: 7
       - run: cargo test --locked
         working-directory: ptouch-wasm
+      - name: Log label printing compiler stats
+        if: ${{ !cancelled() }}
+        run: sccache --show-stats
+      - name: Save label printing compiler objects
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.SCCACHE_DIR }}
+          key: ${{ steps.rust-objects.outputs.cache-primary-key }}
   attachments:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        decoder: [raw, dwg, occt]
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
-      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
-        with:
-          install_args: http:emscripten cmake python node task
-          cache_save: ${{ github.ref == 'refs/heads/main' }}
-      - name: Cache native preview decoders
+      - name: Fingerprint the native toolchain and decoder sources
+        id: toolchain
+        shell: bash
+        env:
+          DECODER: ${{ matrix.decoder }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import tomllib
+
+          with open("mise.toml", "rb") as config:
+              tools = tomllib.load(config)["tools"]
+          with open("mise.lock", "rb") as lock:
+              locked = tomllib.load(lock)["tools"]
+          versions = {
+              tool: [tools[tool], locked[tool]]
+              for tool in ("http:emscripten", "cmake", "python", "node")
+          }
+          print("digest=" + hashlib.sha256(json.dumps(versions, sort_keys=True).encode()).hexdigest())
+          decoder = os.environ["DECODER"]
+          root = Path("frontend/decoders/native")
+          sources = [root / "build.sh", root / "sccache-clang.sh", root / f"{decoder}.sh"]
+          if decoder == "raw":
+              sources.extend([root / "patch-raw.py", root.parent / "libraw" / "preview.cpp"])
+          else:
+              sources.append(root / "patch-cad.py")
+          print("sources=" + hashlib.sha256(b"".join(hashlib.sha256(path.read_bytes()).digest() for path in sources)).hexdigest())
+          PY
+      - name: Restore finished decoder
         id: native
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: frontend/.attachment-native
-          key: attachment-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('frontend/decoders/native/**', 'frontend/decoders/libraw/preview.cpp', 'mise.toml', 'mise.lock') }}
-      - name: Build attachment decoder WASM
+          key: attachment-native-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.decoder }}-${{ steps.toolchain.outputs.digest }}-${{ steps.toolchain.outputs.sources }}
+      - name: Set stable compiler paths
         if: steps.native.outputs.cache-hit != 'true'
         run: |
+          echo "HOMEBOX_DECODER_WORK_ROOT=$RUNNER_TEMP/homebox-decoder-build" >> "$GITHUB_ENV"
+          echo "HOMEBOX_DECODER_SCCACHE=$RUNNER_TEMP/homebox-decoder-sccache" >> "$GITHUB_ENV"
+      - name: Restore compiler objects
+        if: steps.native.outputs.cache-hit != 'true'
+        id: objects
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.HOMEBOX_DECODER_SCCACHE }}
+          key: attachment-sccache-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.decoder }}-${{ steps.toolchain.outputs.digest }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            attachment-sccache-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.decoder }}-${{ steps.toolchain.outputs.digest }}-
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        if: steps.native.outputs.cache-hit != 'true'
+        with:
+          install_args: http:emscripten cmake python node sccache
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build attachment decoder WASM
+        id: build-native
+        if: steps.native.outputs.cache-hit != 'true'
+        env:
+          DECODER: ${{ matrix.decoder }}
+        run: |
           mise bootstrap packages apply --yes apt:build-essential apt:autoconf apt:automake apt:libtool apt:texinfo apt:unzip
-          mise exec -- task attachment-decoders:native
+          mise exec -- bash frontend/decoders/native/build.sh frontend/.attachment-native "$DECODER"
+      - name: Save compiler objects
+        if: ${{ !cancelled() && (steps.build-native.outcome == 'success' || steps.build-native.outcome == 'failure') }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.HOMEBOX_DECODER_SCCACHE }}
+          key: ${{ steps.objects.outputs.cache-primary-key }}
+      - name: Save finished decoder immediately
+        if: steps.native.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.attachment-native
+          key: ${{ steps.native.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: attachment-native
+          name: attachment-native-${{ matrix.decoder }}
           include-hidden-files: true
           path: frontend/.attachment-native/
           if-no-files-found: error
