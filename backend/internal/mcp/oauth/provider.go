@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -77,6 +78,12 @@ type PendingRequest struct {
 	Scopes              []string
 	State               string
 	Binding             string
+}
+
+// clone takes independent ownership of the request's mutable scope slice.
+func (req PendingRequest) clone() PendingRequest {
+	req.Scopes = slices.Clone(req.Scopes)
+	return req
 }
 
 type pendingEntry struct {
@@ -368,7 +375,7 @@ func (p *Provider) StorePendingRequest(req PendingRequest) (string, time.Time, e
 	handle := randomHandle(32)
 	exp := now.Add(pendingTTL)
 	p.pendingRequests[handle] = pendingEntry{
-		req:       req,
+		req:       req.clone(),
 		expiresAt: exp,
 	}
 	return handle, exp, nil
@@ -408,7 +415,7 @@ func (p *Provider) PeekPendingRequest(handle string) (PendingRequest, time.Time,
 		delete(p.pendingRequests, handle)
 		return PendingRequest{}, time.Time{}, false
 	}
-	return entry.req, entry.expiresAt, true
+	return entry.req.clone(), entry.expiresAt, true
 }
 
 // BindConsentNonce binds a fresh opaque nonce to (handle, userID) so consent
@@ -487,7 +494,7 @@ func (p *Provider) IssueCode(req PendingRequest, hbToken string) string {
 	}
 	code := randomHandle(32)
 	p.codes[code] = codeEntry{
-		PendingRequest: req,
+		PendingRequest: req.clone(),
 		hbToken:        hbToken,
 		expiresAt:      now.Add(codeTTL),
 	}
@@ -645,16 +652,17 @@ func (p *Provider) VerifyAccessToken(token, expectedResource string) (*AuthInfo,
 		return nil, &OAuthError{Code: "invalid_token", Description: "Invalid or expired access token", Status: 401}
 	}
 	cid, _ := grant["client"].(string)
-	var exp int64
-	if e, ok := grant["exp"].(float64); ok {
-		exp = int64(e)
+	exp, hasExpiry := grant["exp"].(float64)
+	if strings.TrimSpace(cid) == "" || !hasExpiry {
+		return nil, &OAuthError{Code: "invalid_token", Description: "Invalid or expired access token", Status: 401}
 	}
+	// Open has already validated the required whole-second expiration.
 	return &AuthInfo{
 		HomeboxToken: hb,
 		ClientID:     cid,
 		Resource:     gr,
 		Scopes:       scopes,
-		ExpiresAt:    exp,
+		ExpiresAt:    int64(exp),
 	}, nil
 }
 
