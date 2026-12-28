@@ -16,7 +16,7 @@ func (GarageComponent) Mixin() []ent.Mixin { return []ent.Mixin{mixins.BaseMixin
 
 func (GarageComponent) Fields() []ent.Field {
 	return []ent.Field{
-		field.UUID("part_id", uuid.UUID{}).Unique().Immutable(),
+		field.UUID("part_id", uuid.UUID{}).Immutable(),
 		field.UUID("original_host_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("designated_host_id", uuid.UUID{}).Optional().Nillable(),
 		field.Enum("kind").Values("part", "accessory", "key").Default("part"),
@@ -35,12 +35,14 @@ func (GarageComponent) Edges() []ent.Edge {
 			Annotations(entsql.Annotation{OnDelete: entsql.Restrict}),
 		edge.To("designated_host", Entity.Type).Field("designated_host_id").Unique().
 			Annotations(entsql.Annotation{OnDelete: entsql.Restrict}),
-		edge.To("prior_usage", GarageComponentPriorUsage.Type),
+		edge.To("prior_usage", GarageComponentPriorUsage.Type).
+			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 	}
 }
 
 func (GarageComponent) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("original_host_id", "part_id"), index.Fields("designated_host_id", "part_id")}
+	// Edge-bound fields do not generate a unique column from field.Unique.
+	return []ent.Index{index.Fields("part_id").Unique(), index.Fields("original_host_id", "part_id"), index.Fields("designated_host_id", "part_id")}
 }
 
 type GarageComponentPriorUsage struct{ ent.Schema }
@@ -60,8 +62,7 @@ func (GarageComponentPriorUsage) Fields() []ent.Field {
 
 func (GarageComponentPriorUsage) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.From("component", GarageComponent.Type).Ref("prior_usage").Field("component_id").Unique().Required().Immutable().
-			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.From("component", GarageComponent.Type).Ref("prior_usage").Field("component_id").Unique().Required().Immutable(),
 	}
 }
 
