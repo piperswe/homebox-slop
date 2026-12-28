@@ -1,0 +1,23 @@
+frontend/test/e2e/attachment-previews.browser.spec.ts
+  s_63cfe4bc05be83::t_32951ed7242871 7,95-96,98-134
+  s_63cfe4bc05be83::t_cb01bb7ecb3f72 97
+  s_63cfe4bc05be83::t_d740eb16bf99a9 135
+frontend/components/Item/ImageDialog.vue
+  s_63cfe4bc05be83::t_3316910d945627 95,105,108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "03d69e2f755c160771c6038671adee8d537982e4",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
