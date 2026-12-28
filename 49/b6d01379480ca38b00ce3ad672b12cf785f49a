@@ -1,0 +1,31 @@
+frontend/plugins/otel.client.ts
+  s_63cfe4bc05be83::t_e32f2bb5f38f38 19,22-23,26-27,38-39
+  s_63cfe4bc05be83::t_20558825cbf7be 9-10
+frontend/lib/api/public.ts
+  s_63cfe4bc05be83::t_e32f2bb5f38f38 45-46
+frontend/composables/use-otel.ts
+  s_63cfe4bc05be83::t_e32f2bb5f38f38 7,28,45-46
+  s_63cfe4bc05be83::t_31cc8de12ae85f 6
+frontend/lib/requests/requests.ts
+  s_63cfe4bc05be83::t_e32f2bb5f38f38 83,166
+frontend/composables/use-otel.test.ts
+  s_63cfe4bc05be83::t_316b643d58a6ac 1-55
+frontend/plugins/otel.client.test.ts
+  s_63cfe4bc05be83::t_c4a45259d22d07 1-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "49b6d01379480ca38b00ce3ad672b12cf785f49a",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
