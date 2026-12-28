@@ -1,6 +1,7 @@
 export type StringLike = string | number | boolean;
 
 type BaseDetail = {
+  id?: string;
   name: string;
   literalName?: boolean;
   slot?: string;

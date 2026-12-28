@@ -214,6 +214,7 @@
       },
       ...(location.value.fields ?? []).map(field => {
         return {
+          id: field.id,
           name: field.name,
           literalName: true,
           text: field.textValue,

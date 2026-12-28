@@ -360,6 +360,7 @@
         const url = maybeUrl(field.textValue);
         if (url.isUrl) {
           return {
+            id: field.id,
             type: "link",
             name: field.name,
             literalName: true,
@@ -369,6 +370,7 @@
         }
 
         return {
+          id: field.id,
           name: field.name,
           literalName: true,
           text: field.textValue,

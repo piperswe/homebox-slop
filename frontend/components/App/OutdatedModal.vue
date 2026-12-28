@@ -26,7 +26,7 @@
 </template>
 
 <script setup lang="ts">
-  import { lt } from "semver";
+  import { lt, valid } from "semver";
   import {
     AlertDialog,
     AlertDialogAction,
@@ -52,40 +52,65 @@
   const latest = computed(() => props.status.latest.version);
   const current = computed(() => props.status.build.version);
 
-  const isDev = computed(() => import.meta.dev || !current.value?.includes("."));
-  const isOutdated = computed(() => current.value && latest.value && lt(current.value, latest.value));
-  const hasHiddenLatest = computed(() => localStorage.getItem("latestVersion") === latest.value);
-
-  const displayOutdatedWarning = computed(() => Boolean(!isDev.value && !hasHiddenLatest.value && isOutdated.value));
-
+  const ready = ref(false);
+  const dismissed = ref<string | null>(null);
   const open = ref(false);
+  onMounted(() => {
+    try {
+      dismissed.value = localStorage.getItem("latestVersion");
+    } catch {
+      // Storage can be disabled. Dismissal still works for this version in memory.
+    }
+    ready.value = true;
+  });
 
   watch(
-    displayOutdatedWarning,
-    displayOutdatedWarning => {
-      if (displayOutdatedWarning) {
-        open.value = true;
-      }
+    [ready, current, latest, dismissed],
+    ([mounted, build, available, hidden]) => {
+      const currentVersion = valid(build);
+      const latestVersion = valid(available);
+      open.value = Boolean(
+        mounted &&
+        !import.meta.dev &&
+        currentVersion &&
+        latestVersion &&
+        available !== hidden &&
+        lt(currentVersion, latestVersion)
+      );
     },
     { immediate: true }
   );
 
   const hide = () => {
+    dismissed.value = latest.value;
     open.value = false;
-    localStorage.setItem("latestVersion", latest.value);
+    try {
+      localStorage.setItem("latestVersion", latest.value);
+    } catch {
+      // The reactive dismissal still takes effect.
+    }
   };
 
   const { addAlert, removeAlert } = useDialog();
+  const alertId = "new-version-modal";
+  let registered = false;
+
+  function releaseAlert() {
+    if (!registered) return;
+    removeAlert(alertId);
+    registered = false;
+  }
 
   watch(
     open,
-    val => {
-      if (val) {
-        addAlert("new-version-modal");
-      } else {
-        removeAlert("new-version-modal");
+    visible => {
+      if (visible && !registered) {
+        addAlert(alertId);
+        registered = true;
       }
+      if (!visible) releaseAlert();
     },
-    { immediate: true }
+    { flush: "sync" }
   );
+  onBeforeUnmount(releaseAlert);
 </script>

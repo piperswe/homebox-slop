@@ -292,6 +292,8 @@
         },
         "form": {
             "min_length": "min {min}",
+            "too_short_bytes": "Use at least {min} bytes.",
+            "too_long_bytes": "Use at most {max} bytes.",
             "password": {
                 "toggle_show": "Toggle Password Show"
             }

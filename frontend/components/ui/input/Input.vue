@@ -17,10 +17,13 @@
     passive: true,
     defaultValue: props.defaultValue,
   });
+  const element = useTemplateRef<HTMLInputElement>("element");
+  defineExpose({ element });
 </script>
 
 <template>
   <input
+    ref="element"
     v-model="modelValue"
     :class="
       cn(

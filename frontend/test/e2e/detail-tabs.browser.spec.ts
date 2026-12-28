@@ -29,6 +29,48 @@ async function cableItem(page: Page) {
   return id as string;
 }
 
+test("custom detail names do not replace built-in controls and link labels render on locations", async ({ page }) => {
+  await collection(page);
+  const types = (await (await page.request.get("/api/v1/entity-types")).json()) as {
+    id: string;
+    isLocation: boolean;
+  }[];
+  const room = await page.request.post("/api/v1/entities", {
+    data: {
+      name: "Field notes room",
+      entityTypeId: types.find(type => type.isLocation)!.id,
+      quantity: 1,
+      fields: [
+        { name: "Reference", type: "text", textValue: "[Parts list](https://example.com/parts)" },
+        { name: "Reference", type: "text", textValue: "Second value" },
+      ],
+      notes: "Wrap this note",
+    },
+  });
+  expect(room.ok(), await room.text()).toBeTruthy();
+  const { id: locationID } = await room.json();
+  const item = await page.request.post("/api/v1/entities", {
+    data: {
+      name: "Field names kit",
+      quantity: 2,
+      fields: [
+        { name: "location", type: "text", textValue: "My custom location" },
+        { name: "quantity", type: "text", textValue: "My custom quantity" },
+      ],
+    },
+  });
+  expect(item.ok(), await item.text()).toBeTruthy();
+  const { id: itemID } = await item.json();
+
+  await page.goto(`/item/${itemID}`);
+  await expect(page.getByText("My custom location", { exact: true })).toBeVisible();
+  await expect(page.getByText("My custom quantity", { exact: true })).toBeVisible();
+  await page.goto(`/location/${locationID}?tab=details`);
+  await expect(page.getByRole("link", { name: "Parts list" })).toHaveAttribute("href", "https://example.com/parts");
+  await expect(page.getByText("Second value", { exact: true })).toBeVisible();
+  await expect(page.locator(".markdown-container")).toHaveCSS("overflow-wrap", "break-word");
+});
+
 test("switches item tabs by keyboard, keeps URL history, and opens old financial links", async ({ page }) => {
   await collection(page);
   const created = await page.request.post("/api/v1/entities", { data: { name: "Tabbed kit", quantity: 1 } });

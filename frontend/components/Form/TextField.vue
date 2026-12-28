@@ -23,12 +23,11 @@
       :min="min"
       :max="max"
       :step="step"
-      :minlength="minLength !== -1 ? minLength : undefined"
-      :maxlength="maxLength !== -1 ? maxLength : undefined"
+      :maxlength="nativeMaxLength"
       :passwordrules="passwordrules"
       :required="required"
       class="w-full"
-      @input="markDirty"
+      @input="handleInput"
     />
   </div>
   <div v-else v-bind="wrapperAttrs()" class="sm:grid sm:grid-cols-4 sm:items-start sm:gap-4" :class="wrapperClass()">
@@ -55,19 +54,18 @@
       :min="min"
       :max="max"
       :step="step"
-      :minlength="minLength !== -1 ? minLength : undefined"
-      :maxlength="maxLength !== -1 ? maxLength : undefined"
+      :maxlength="nativeMaxLength"
       :passwordrules="passwordrules"
       :required="required"
       class="col-span-3 mt-2 w-full"
-      @input="markDirty"
+      @input="handleInput"
     />
   </div>
 </template>
 
 <script lang="ts" setup>
   import { useI18n } from "vue-i18n";
-  import { utf8Length } from "@/lib/utils";
+  import { fieldLengthIndicator, fieldLengthIssue } from "./field-length";
   import { Label } from "~/components/ui/label";
   import { Input } from "~/components/ui/input";
 
@@ -165,49 +163,48 @@
     return rest;
   }
 
-  const input = ref<HTMLElement | null>(null);
-
-  whenever(
-    () => props.triggerFocus,
-    () => {
-      if (input.value) {
-        input.value.focus();
-      }
-    }
-  );
-
-  const value = useVModel(props, "modelValue");
+  const input = useTemplateRef<InstanceType<typeof Input>>("input");
+  const emit = defineEmits<{ "update:modelValue": [value: string | number | null] }>();
+  const value = useVModel(props, "modelValue", emit);
   const isDirty = ref(false);
+  const isText = computed(() => ["text", "search", "tel", "url", "email", "password"].includes(props.type));
+  const nativeMaxLength = computed(() => (isText.value && props.maxLength >= 0 ? props.maxLength : undefined));
 
-  function markDirty() {
-    isDirty.value = true;
+  function updateValidity(element: HTMLInputElement | null | undefined, text: string | number | null) {
+    const issue =
+      isText.value && typeof text === "string" ? fieldLengthIssue(text, props.minLength, props.maxLength) : undefined;
+    let message = "";
+    if (issue === "min") message = t("components.form.too_short_bytes", { min: props.minLength });
+    if (issue === "max") message = t("components.form.too_long_bytes", { max: props.maxLength });
+    element?.setCustomValidity(message);
   }
 
-  const hasLengthError = computed(() => {
-    if (typeof value.value !== "string" || !isDirty.value) {
-      return false;
+  function handleInput(event: Event) {
+    isDirty.value = true;
+    if (event.target instanceof HTMLInputElement) {
+      updateValidity(event.target, event.target.value);
     }
+  }
 
+  watchPostEffect(() => {
+    if (props.triggerFocus) input.value?.element?.focus();
+  });
+  watchPostEffect(() => updateValidity(input.value?.element, value.value));
+
+  const hasLengthError = computed(() => {
     return (
-      (props.maxLength !== -1 && utf8Length(value.value) > props.maxLength) ||
-      (props.minLength !== -1 && utf8Length(value.value) < props.minLength)
+      isDirty.value &&
+      isText.value &&
+      typeof value.value === "string" &&
+      Boolean(fieldLengthIssue(value.value, props.minLength, props.maxLength))
     );
   });
 
   const characterCountText = computed(() => {
-    if (typeof value.value !== "string") {
+    if (!isText.value || typeof value.value !== "string") {
       return "";
     }
-
-    if (props.maxLength !== -1) {
-      const minText = props.minLength !== -1 ? ` (${t("components.form.min_length", { min: props.minLength })})` : "";
-      return `${utf8Length(value.value)}/${props.maxLength}${minText}`;
-    }
-
-    if (props.minLength !== -1) {
-      return `${utf8Length(value.value)} (${t("components.form.min_length", { min: props.minLength })})`;
-    }
-
-    return "";
+    const minLabel = props.minLength >= 0 ? t("components.form.min_length", { min: props.minLength }) : "";
+    return fieldLengthIndicator(value.value, props.maxLength, minLabel);
   });
 </script>
