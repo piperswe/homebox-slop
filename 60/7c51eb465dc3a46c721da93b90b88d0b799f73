@@ -1,0 +1,22 @@
+backend/app/api/main.go
+  h_cb7f8177e9a94f 209-211
+backend/internal/data/repo/repo_grounded_search.go
+  h_cb7f8177e9a94f 8,15-16,68-95,121-131,138,162-169,171-172,220
+backend/internal/data/repo/repo_grounded_search_test.go
+  h_cb7f8177e9a94f 1-92
+backend/internal/data/repo/repo_item_attachments.go
+  h_cb7f8177e9a94f 24,60-66,398,497,659-663,740
+backend/internal/data/repo/repos_all.go
+  h_cb7f8177e9a94f 39-43,52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "607c51eb465dc3a46c721da93b90b88d0b799f73",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

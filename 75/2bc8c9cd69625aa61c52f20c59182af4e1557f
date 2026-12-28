@@ -1,0 +1,21 @@
+backend/internal/core/services/reporting/eventbus/eventbus.go
+  s_d0e9713bc58e59::t_1348d900ff6e1c 15-18,51-54
+backend/internal/core/services/reporting/eventbus/eventbus_test.go
+  s_d0e9713bc58e59::t_b4b825725fe0d0 33-35,57,72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "752bc8c9cd69625aa61c52f20c59182af4e1557f",
+  "prompts": {},
+  "sessions": {
+    "s_d0e9713bc58e59": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b9e9-e49d-7da3-b20b-953a0360ccca",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
