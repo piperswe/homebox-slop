@@ -1,7 +1,9 @@
 frontend/pages/item/[id]/index.vue
   s_76c863c6f885fe::t_afdb961b625606 92-93,122,132-147,149-153,156-161,173,175-183,191,194,209-210,221,239,247,271,276-277,283,610,824-830,854,856-868,933
+  s_a01f9599d4a4d7::t_22198ca35252e3 200,206
 frontend/pages/item/[id]/index/edit.vue
   s_63cfe4bc05be83::t_7bed0eab175924 70,90,92,94-95,98,123,130,149-150,210-217,219-221,232-235,237,281-284,286,289-293,298-299,307,309,600-603,605,607-609,612-618
+  s_a01f9599d4a4d7::t_22198ca35252e3 156-157,159,163,168,174
 frontend/composables/use-item-detail-context.ts
   s_63cfe4bc05be83::t_ae8bee8f8e11ce 1-50
 frontend/composables/use-serial-entity-save.ts
@@ -31,6 +33,14 @@ frontend/locales/nb-NO.json
       "agent_id": {
         "tool": "codex",
         "id": "01a2bb53-d801-73b3-8b84-49646dd02c76",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_a01f9599d4a4d7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be55-04be-7101-a0ba-3ff17e0678be",
         "model": "gpt-6.2-sol"
       },
       "human_author": "Piper McCorkle <contact@piperswe.me>"
