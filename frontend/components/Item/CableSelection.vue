@@ -1,9 +1,13 @@
 <script setup lang="ts">
+  import { useI18n } from "vue-i18n";
+  import { Button } from "~/components/ui/button";
   import type { CableSave, CableTestInput, EntitySummary } from "~/lib/api/types/data-contracts";
   import { cableUUID } from "~/lib/cable-profile";
   const props = defineProps<{ items: EntitySummary[] }>();
   const emit = defineEmits<{ refresh: [] }>();
   const api = useUserApi();
+  const { t } = useI18n();
+  const { quantity, optionLabel } = useCableDisplay();
   const { templates } = useLabelTemplates();
   const { find } = useLabelPresetLookup();
   const available = computed(() => templates.value?.filter(t => find(t.preset)?.tapeMm) ?? []);
@@ -47,12 +51,12 @@
         const res = await api.items.cableProfile(item.id);
         if (ticket !== generation) return;
         if (res.error) {
-          message.value = "Could not read " + item.name + ". Refresh the selection.";
+          message.value = t("cables.ui.read_profile_error", { name: item.name });
           return;
         }
         const { profile, revision } = res.data;
         const base = { requestKey: cableUUID(), expectedRevision: revision };
-        const row: Edit = { item, before: profile.colors, state: "Ready" };
+        const row: Edit = { item, before: profile.colors, state: "ready" };
         if (action.value === "colors") {
           row.save = { ...base, profile: { ...profile, colors: colors.value } };
         } else {
@@ -81,7 +85,7 @@
           const checked = await api.items.recordCableTest(item.id, { ...row.claim, preview: true });
           if (ticket !== generation) return;
           if (checked.error) {
-            message.value = "Could not preview the claim for " + item.name;
+            message.value = t("cables.ui.preview_claim_error", { name: item.name });
             return;
           }
         }
@@ -98,15 +102,15 @@
     try {
       for (const row of edits.value) {
         if (ticket !== generation) return;
-        if (row.state === "Saved") continue;
-        row.state = "Saving";
+        if (row.state === "saved") continue;
+        row.state = "saving";
         try {
           const result = row.save
             ? await api.items.saveCable(row.item.id, row.save)
             : await api.items.recordCableTest(row.item.id, row.claim!);
-          row.state = result.error ? (result.status === 409 ? "Changed since preview" : "Failed") : "Saved";
+          row.state = result.error ? (result.status === 409 ? "changed" : "failed") : "saved";
         } catch {
-          row.state = "Failed";
+          row.state = "failed";
         }
       }
     } finally {
@@ -115,36 +119,54 @@
   }
 </script>
 <template>
-  <section aria-label="Selected cables" class="space-y-2 rounded border p-3">
-    <p>{{ items.length }} selected on this page</p>
-    <label v-if="available.length"
-      >Tape label<select v-model="template">
-        <option value="">Choose a template</option>
-        <option v-for="t in available" :key="t.id" :value="t.id">{{ t.name }}</option>
+  <section :aria-label="$t('cables.ui.selected')" class="space-y-3 rounded-lg bg-card p-4 text-card-foreground shadow">
+    <p>{{ $t("cables.ui.selected_count", { count: items.length }) }}</p>
+    <label v-if="available.length" class="cable-label"
+      >{{ $t("cables.ui.tape_label")
+      }}<select v-model="template" class="cable-field">
+        <option value="">{{ $t("cables.ui.choose_template") }}</option>
+        <option v-for="labelTemplate in available" :key="labelTemplate.id" :value="labelTemplate.id">
+          {{ labelTemplate.name }}
+        </option>
       </select></label
     >
-    <button v-if="available.length" type="button" :disabled="!template" @click="enqueue">Queue labels</button>
-    <NuxtLink v-else to="/label-templates" class="underline">Create a tape label template</NuxtLink>
+    <Button
+      v-if="available.length"
+      type="button"
+      variant="outline"
+      class="border-foreground/70"
+      :disabled="!template"
+      @click="enqueue"
+      >{{ $t("cables.ui.queue_labels") }}</Button
+    >
+    <NuxtLink v-else to="/label-templates" class="underline">{{ $t("cables.ui.create_label") }}</NuxtLink>
     <form v-if="!edits.length" @submit.prevent="preview">
-      <fieldset :disabled="busy" class="flex flex-wrap items-end gap-2">
-        <label
-          >Shared edit<select v-model="action">
-            <option value="colors">Set colors</option>
-            <option value="power">Add claimed power rating</option>
+      <fieldset :disabled="busy" class="grid min-w-0 items-end gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <label class="cable-label"
+          >{{ $t("cables.ui.shared_edit")
+          }}<select v-model="action" class="cable-field">
+            <option value="colors">{{ $t("cables.ui.set_colors") }}</option>
+            <option value="power">{{ $t("cables.ui.add_rating") }}</option>
           </select></label
         >
-        <label v-if="action === 'colors'">New colors<input v-model.trim="colors" required maxlength="255" /></label>
+        <label v-if="action === 'colors'" class="cable-label"
+          >{{ $t("cables.ui.new_colors") }}<input v-model.trim="colors" class="cable-field" required maxlength="255"
+        /></label>
         <template v-else
-          ><label
-            >Manufacturer rating (W)<input
+          ><label class="cable-label"
+            >{{ $t("cables.ui.manufacturer_rating")
+            }}<input
               v-model.number="watts"
+              class="cable-field"
               required
               type="number"
               min="0.001"
               step="0.001" /></label
-          ><label>Manufacturer source<input v-model.trim="citation" required /></label
+          ><label class="cable-label"
+            >{{ $t("cables.ui.manufacturer_source")
+            }}<input v-model.trim="citation" class="cable-field" required /></label
         ></template>
-        <button type="submit">Preview edits</button>
+        <Button type="submit">{{ $t("cables.ui.preview_edits") }}</Button>
       </fieldset>
     </form>
     <div v-else>
@@ -152,16 +174,18 @@
         {{ row.item.name }} ·
         {{
           row.save
-            ? (row.before || "Unknown") + " → " + row.save.profile.colors
-            : "Claimed " + watts + " W · " + citation
+            ? (row.before || optionLabel("unknown")) + " → " + row.save.profile.colors
+            : $t("cables.ui.claimed_power", { power: quantity(Number(watts), "W"), citation })
         }}
-        · {{ row.state }}
+        · {{ optionLabel(row.state) }}
       </p>
-      <button v-if="edits.some(row => row.state !== 'Saved')" type="button" :disabled="busy" @click="commit">
-        {{ edits.some(row => row.state !== "Ready") ? "Retry unsaved rows" : "Confirm edits" }}
-      </button>
-      <button type="button" :disabled="busy" @click="emit('refresh')">Close and refresh</button>
+      <Button v-if="edits.some(row => row.state !== 'saved')" type="button" :disabled="busy" @click="commit">
+        {{ edits.some(row => row.state !== "ready") ? $t("cables.ui.retry_edits") : $t("cables.ui.confirm_edits") }}
+      </Button>
+      <Button type="button" variant="outline" class="border-foreground/70" :disabled="busy" @click="emit('refresh')">{{
+        $t("cables.ui.close_refresh")
+      }}</Button>
     </div>
-    <p role="status">{{ busy ? "Working…" : message }}</p>
+    <p role="status">{{ busy ? $t("cables.ui.working") : message }}</p>
   </section>
 </template>

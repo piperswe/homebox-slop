@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { Button } from "~/components/ui/button";
   import { formatCableAmount } from "~/lib/cable-money";
   import type { CableBatch, CableBatchPlan, CablesProfile, EntityOut, CableUnit } from "~/lib/api/types/data-contracts";
   import type { templates } from "~/lib/cable-profile";
@@ -98,7 +99,7 @@
 </script>
 <template>
   <details class="my-3 rounded border p-3">
-    <summary>Batch creation and lot conversion</summary>
+    <summary class="cable-disclosure">{{ $t("cables.ui.batch") }}</summary>
     <div v-if="completed" role="status">
       <p>Saved {{ completed.rows.length }} individual cables.</p>
       <NuxtLink v-for="(row, i) in completed.rows" :key="row.id" class="block underline" :to="'/item/' + row.id"
@@ -107,8 +108,9 @@
     </div>
     <form v-else class="space-y-3" @submit.prevent="submit">
       <fieldset :disabled="busy || !!pending" class="space-y-2">
-        <label v-if="!profile && item.quantity === 1"
-          ><input v-model="split" type="checkbox" /> Split this pair or kit into physical units</label
+        <label v-if="!profile && item.quantity === 1" class="cable-label"
+          ><input v-model="split" class="cable-field" type="checkbox" /> Split this pair or kit into physical
+          units</label
         >
         <p>
           {{
@@ -118,9 +120,10 @@
           }}
         </p>
         <p>Common specification · {{ profile?.kind ?? template }}. Per-unit lengths are measured in millimetres.</p>
-        <label
+        <label class="cable-label"
           >Physical unit count<input
             v-model.number="count"
+            class="cable-field"
             type="number"
             :min="split ? 2 : 1"
             max="500"
@@ -129,17 +132,26 @@
         /></label>
         <fieldset v-for="(row, i) in units" :key="i" class="grid gap-2 rounded border p-2 sm:grid-cols-2">
           <legend>Unit {{ i + 1 }}</legend>
-          <label v-if="split"
-            ><input v-model="keep" type="radio" :value="i" /> Keep original asset on unit {{ i + 1 }}</label
+          <label v-if="split" class="cable-label"
+            ><input v-model="keep" class="cable-field" type="radio" :value="i" /> Keep original asset on unit
+            {{ i + 1 }}</label
           >
-          <label>Unit name<input v-model.trim="row.name" required maxlength="255" /></label>
-          <label
-            >Serial<input v-model.trim="row.serial" :placeholder="split && i === keep ? item.serialNumber : ''"
+          <label class="cable-label"
+            >Unit name<input v-model.trim="row.name" class="cable-field" required maxlength="255"
           /></label>
-          <label>Colors<input v-model="row.colors" :placeholder="profile?.colors" /></label>
-          <label
+          <label class="cable-label"
+            >Serial<input
+              v-model.trim="row.serial"
+              class="cable-field"
+              :placeholder="split && i === keep ? item.serialNumber : ''"
+          /></label>
+          <label class="cable-label"
+            >Colors<input v-model="row.colors" class="cable-field" :placeholder="profile?.colors"
+          /></label>
+          <label class="cable-label"
             >Measured length (mm)<input
               v-model.number="row.lengthMm"
+              class="cable-field"
               type="number"
               min="1"
               :placeholder="String(profile?.lengthMm ?? '')"
@@ -147,18 +159,25 @@
         </fieldset>
         <template v-if="units.length">
           <template v-if="split">
-            <label v-for="photo in photos" :key="photo.id"
+            <label v-for="photo in photos" :key="photo.id" class="cable-label"
               >{{ photo.title || photo.path
-              }}<select v-model="assignments[photo.id]">
+              }}<select v-model="assignments[photo.id]" class="cable-field">
                 <option :value="undefined">Keep with original</option>
                 <option v-for="(row, i) in units" :key="i" :value="i">Unit {{ i + 1 }} · {{ row.name }}</option>
               </select></label
             >
           </template>
-          <label
-            >Common manufacturer power rating (W)<input v-model.number="watts" type="number" min="0.001" step="0.001"
+          <label class="cable-label"
+            >Common manufacturer power rating (W)<input
+              v-model.number="watts"
+              class="cable-field"
+              type="number"
+              min="0.001"
+              step="0.001"
           /></label>
-          <label v-if="watts !== ''">Manufacturer source<input v-model.trim="citation" required /></label>
+          <label v-if="watts !== ''" class="cable-label"
+            >Manufacturer source<input v-model.trim="citation" class="cable-field" required
+          /></label>
         </template>
       </fieldset>
       <div v-if="pending" role="status">
@@ -170,12 +189,19 @@
           sold
           {{ formatCableAmount(row.amount.sold, pending.plan.decimals) }}
         </p>
-        <button type="button" :disabled="busy" @click="pending = undefined">Edit units</button>
+        <Button
+          type="button"
+          variant="outline"
+          class="h-auto min-h-9 whitespace-normal border-foreground/70"
+          :disabled="busy"
+          @click="pending = undefined"
+          >Edit units</Button
+        >
       </div>
       <p role="alert">{{ message }}</p>
-      <button type="submit" :disabled="busy">
+      <Button type="submit" :disabled="busy">
         {{ pending ? "Confirm batch" : units.length ? "Preview batch" : "Prepare units" }}
-      </button>
+      </Button>
     </form>
   </details>
 </template>
