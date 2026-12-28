@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import { useI18n } from "vue-i18n";
+  import { Button } from "~/components/ui/button";
   import type {
     CableCounts,
     CablePage,
@@ -8,13 +10,14 @@
     EntitySummary,
   } from "~/lib/api/types/data-contracts";
   import { downloadCableCSV } from "~/lib/cable-transfer";
-  import { emptyQuery, parseCableQuery, requirement } from "~/lib/cable-search";
-  import { describeResult } from "~/lib/cable-tests";
+  import { emptyQuery, parseCableQuery, requirement, type CableQueryWarning } from "~/lib/cable-search";
   import { useFlatLocations } from "~/composables/use-location-helpers";
   import LocationSelector from "~/components/Location/Selector.vue";
   import CableSelection from "~/components/Item/CableSelection.vue";
   import CableScan from "~/components/Item/CableScan.vue";
   import CableFinder from "~/components/Item/CableFinder.vue";
+  const { t } = useI18n();
+  const { optionLabel, propertyLabel, length, observation } = useCableDisplay();
   definePageMeta({ middleware: ["auth"] });
   const { session } = useGarageContext();
   // Track the same collection used by the API headers, including same-tab switches.
@@ -34,7 +37,16 @@
   const locations = useFlatLocations();
   const location = ref<EntitySummary | null>(null);
   const phrase = ref("");
-  const warnings = ref<string[]>([]);
+  const warnings = ref<CableQueryWarning[]>([]);
+  const warningText = computed(() =>
+    warnings.value
+      .map(warning => {
+        if (warning.kind === "unrecognized") return warning.text;
+        if (warning.kind === "choose_two") return t("cables.ui.choose_two");
+        return t("cables.ui." + warning.kind, { name: warning.name });
+      })
+      .join(", ")
+  );
   const message = ref("");
   const busy = ref(false);
   const ends = ["from", "to"] as const;
@@ -121,7 +133,7 @@
     }
     if (request.signal.aborted) return;
     if (response.error) {
-      message.value = "Could not search. Check your filters and collection access.";
+      message.value = t("cables.ui.search_error");
       page.value = undefined;
       return;
     }
@@ -159,7 +171,7 @@
       const [defs, stats] = await Promise.all([api.items.cableCatalog(), api.items.cableCounts()]);
       if (ticket !== generation) return;
       if (defs.error) {
-        message.value = "Cable Library is unavailable in this collection.";
+        message.value = t("cables.ui.disabled");
         return;
       }
       catalog.value = defs.data;
@@ -173,7 +185,7 @@
           await search(0, { ...emptyQuery(), ...parsed, rankText: "" });
           return;
         } catch {
-          message.value = "Unable to read shared filters.";
+          message.value = t("cables.ui.invalid_filters");
           return;
         }
       }
@@ -187,256 +199,389 @@
   });
 </script>
 <template>
-  <main data-library class="mx-auto max-w-screen-2xl space-y-5 p-4">
-    <header class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-2xl font-semibold">Cable Library</h1>
-      <CableScan v-if="catalog" />
-    </header>
-    <p v-if="counts" class="text-sm text-muted-foreground">
-      {{ counts.profiles }} profiles · {{ counts.candidates }} possible unprofiled items ·
-      {{ counts.untested }} awaiting tests · {{ counts.installed }} active links · {{ counts.recentFailures }} failures
-      or errors in 30 days
-    </p>
-    <template v-if="catalog">
-      <CableFinder :catalog="catalog" :query="query" />
-      <form class="flex flex-wrap items-end gap-2" @submit.prevent="parse">
-        <label class="grow"
-          >Describe a cable<input
-            v-model="phrase"
-            placeholder="USB-C to USB-C, 40 Gbps and 100 W, under 2m"
-            required
-            maxlength="512"
-        /></label>
-        <button type="submit">Interpret filters</button>
-      </form>
-      <p v-if="query.locationId">
-        Location · {{ locations.find(l => l.id === query.locationId)?.treeString ?? query.locationId
-        }}{{ query.subtree ? " and nested containers" : "" }}
+  <main data-library class="mx-auto w-full max-w-screen-2xl space-y-4 p-3 sm:space-y-5 sm:p-6">
+    <header class="space-y-2">
+      <h1 class="text-2xl font-semibold">{{ $t("cables.settings.title") }}</h1>
+      <p v-if="counts" class="text-sm text-muted-foreground">
+        {{ $t("cables.ui.profiles", { count: counts.profiles }) }} ·
+        {{ $t("cables.ui.candidates", { count: counts.candidates }) }} ·
+        {{ $t("cables.ui.untested", { count: counts.untested }) }} ·
+        {{ $t("cables.ui.installed_count", { count: counts.installed }) }} ·
+        {{ $t("cables.ui.failure_count", { count: counts.recentFailures }) }}
       </p>
-      <p v-if="warnings.length" role="alert">Review unrecognized terms before searching · {{ warnings.join(", ") }}</p>
-      <form class="space-y-4 rounded-lg border p-4" @submit.prevent="search()">
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label
-            >Inventory<select
-              v-model="query.stock"
-              @change="
-                query.kind = '';
-                query.from = emptyQuery().from;
-                query.to = emptyQuery().to;
-                query.protocol = '';
-                query.signals = [];
-                query.pathKind = '';
-                query.directional = false;
-                query.requireTip = false;
-                query.minimumMm = null;
-                query.maximumMm = null;
-                query.remainingMm = null;
+    </header>
+    <template v-if="catalog">
+      <section class="space-y-3 rounded-lg bg-card p-4 text-card-foreground shadow sm:p-5">
+        <h2 class="text-lg font-semibold">{{ $t("cables.ui.intake") }}</h2>
+        <CableScan />
+      </section>
+      <section class="space-y-4 rounded-lg bg-card p-4 text-card-foreground shadow sm:p-5">
+        <h2 class="text-lg font-semibold">{{ $t("cables.ui.search_filters") }}</h2>
+        <form class="grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]" @submit.prevent="parse">
+          <label class="cable-label grow"
+            >{{ $t("cables.ui.describe")
+            }}<input
+              v-model="phrase"
+              class="cable-field"
+              placeholder="USB-C to USB-C, 40 Gbps and 100 W, under 2m"
+              required
+              maxlength="512"
+          /></label>
+          <Button type="submit" variant="outline" class="h-10 border-foreground/70">{{
+            $t("cables.ui.interpret")
+          }}</Button>
+        </form>
+        <p class="text-sm text-muted-foreground">{{ $t("cables.ui.phrase_help") }}</p>
+        <p v-if="query.locationId" class="text-sm">
+          {{
+            $t(query.subtree ? "cables.ui.with_subtree" : "cables.ui.with_location", {
+              name: locations.find(l => l.id === query.locationId)?.treeString ?? query.locationId,
+            })
+          }}
+        </p>
+        <p v-if="warnings.length" role="alert">{{ $t("cables.ui.unrecognized") }} · {{ warningText }}</p>
+        <form class="space-y-4 border-t pt-4" @submit.prevent="search()">
+          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label class="cable-label"
+              >{{ $t("cables.ui.inventory")
+              }}<select
+                v-model="query.stock"
+                class="cable-field"
+                @change="
+                  query.kind = '';
+                  query.from = emptyQuery().from;
+                  query.to = emptyQuery().to;
+                  query.protocol = '';
+                  query.signals = [];
+                  query.pathKind = '';
+                  query.directional = false;
+                  query.requireTip = false;
+                  query.minimumMm = null;
+                  query.maximumMm = null;
+                  query.remainingMm = null;
+                "
+              >
+                <option :value="false">{{ $t("cables.ui.finished") }}</option>
+                <option :value="true">{{ $t("cables.ui.wire_stock") }}</option>
+              </select></label
+            >
+            <label class="cable-label"
+              >{{ $t("cables.ui.name_search") }}<input v-model="query.text" class="cable-field" type="search"
+            /></label>
+            <label class="cable-label"
+              >{{ $t("cables.ui.asset_id")
+              }}<input
+                class="cable-field"
+                type="number"
+                min="1"
+                :value="query.asset || ''"
+                @input="query.asset = numberInput($event) ?? 0"
+            /></label>
+            <label class="cable-label"
+              >{{ $t("cables.ui.availability")
+              }}<select v-model="query.availability" class="cable-field">
+                <option value="">{{ $t("cables.ui.all") }}</option>
+                <option value="available">{{ optionLabel("available") }}</option>
+                <option value="installed">{{ optionLabel("installed") }}</option>
+              </select></label
+            >
+            <template v-if="!query.stock">
+              <label v-for="side in ends" :key="side" class="cable-label"
+                >{{ $t(side === "from" ? "cables.ui.connector_a" : "cables.ui.connector_b")
+                }}<select v-model="query[side].connector" class="cable-field">
+                  <option value="">{{ $t("cables.ui.any") }}</option>
+                  <option v-for="c in catalog.connectors" :key="c.key" :value="c.key">{{ c.label }}</option>
+                </select></label
+              >
+              <label class="cable-label"
+                >{{ $t("cables.ui.kind")
+                }}<select v-model="query.kind" class="cable-field">
+                  <option value="">{{ $t("cables.ui.any") }}</option>
+                  <option v-for="k in catalog.kinds.filter(k => k !== 'bulk_wire_spool')" :key="k" :value="k">
+                    {{ optionLabel(k) }}
+                  </option>
+                </select></label
+              >
+              <label class="cable-label"
+                >{{ $t("cables.ui.path_type")
+                }}<select v-model="query.pathKind" class="cable-field">
+                  <option value="">{{ $t("cables.ui.any") }}</option>
+                  <option v-for="k in ['direct', 'conversion', 'contactless', 'unknown']" :key="k" :value="k">
+                    {{ optionLabel(k) }}
+                  </option>
+                </select></label
+              >
+            </template>
+            <label v-else class="cable-label"
+              >{{ $t("cables.ui.remaining_at_least")
+              }}<input
+                class="cable-field"
+                type="number"
+                min="0"
+                :value="query.remainingMm"
+                @input="query.remainingMm = numberInput($event)"
+            /></label>
+            <label v-for="key in lengths" :key="key" class="cable-label"
+              >{{ $t("cables.ui." + key)
+              }}<input
+                class="cable-field"
+                type="number"
+                min="0"
+                :value="query[key]"
+                @input="query[key] = numberInput($event)"
+            /></label>
+            <label class="cable-label"
+              >{{ $t("cables.ui.construction")
+              }}<input
+                v-model="query.construction"
+                class="cable-field"
+                :placeholder="$t('cables.ui.construction_hint')"
+            /></label>
+            <label class="cable-label"
+              >{{ $t("cables.ui.sort")
+              }}<select v-model="query.sort" class="cable-field">
+                <option v-for="s in ['name', 'length', 'location', 'recent', 'rate']" :key="s" :value="s">
+                  {{ optionLabel(s) }}
+                </option>
+              </select></label
+            >
+          </div>
+          <details class="rounded-md border bg-background p-3">
+            <summary class="cable-disclosure">{{ $t("cables.ui.advanced") }}</summary>
+            <div class="grid gap-3 py-3 sm:grid-cols-2">
+              <template v-if="!query.stock">
+                <fieldset v-for="side in ends" :key="side" class="min-w-0 space-y-2">
+                  <legend>{{ side === "from" ? "A" : "B" }}</legend>
+                  <label class="cable-label"
+                    >{{ $t("cables.ui.termination")
+                    }}<select v-model="query[side].termination" class="cable-field">
+                      <option value="">{{ $t("cables.ui.any") }}</option>
+                      <option v-for="termination in catalog.terminations" :key="termination" :value="termination">
+                        {{ optionLabel(termination) }}
+                      </option>
+                    </select></label
+                  >
+                  <label class="cable-label"
+                    >{{ $t("cables.ui.role")
+                    }}<select v-model="query[side].role" class="cable-field">
+                      <option value="">{{ $t("cables.ui.any") }}</option>
+                      <option v-for="role in catalog.roles" :key="role" :value="role">{{ optionLabel(role) }}</option>
+                    </select></label
+                  >
+                  <label class="cable-label"
+                    >{{ $t("cables.ui.subtype") }}<input v-model="query[side].subtype" class="cable-field"
+                  /></label>
+                </fieldset>
+                <label class="cable-label"
+                  >{{ $t("cables.ui.protocol") }}<input v-model="query.protocol" class="cable-field"
+                /></label>
+                <label class="cable-label"
+                  >{{ $t("cables.ui.signals")
+                  }}<input
+                    class="cable-field"
+                    :value="query.signals.join(', ')"
+                    @change="query.signals = listInput($event)"
+                /></label>
+              </template>
+              <LocationSelector v-model="location" @update:model-value="query.locationId = $event?.id ?? null" />
+              <Button
+                v-if="query.locationId && !location"
+                type="button"
+                variant="outline"
+                class="h-auto min-h-9 min-w-0 whitespace-normal break-words border-foreground/70"
+                @click="query.locationId = null"
+              >
+                {{
+                  $t("cables.ui.clear_location", {
+                    name: locations.find(l => l.id === query.locationId)?.treeString ?? query.locationId,
+                  })
+                }}
+              </Button>
+              <label class="cable-label"
+                ><input v-model="query.subtree" class="cable-field" type="checkbox" />
+                {{ $t("cables.ui.subtree") }}</label
+              >
+              <label class="cable-label"
+                >{{ $t("cables.ui.ranking")
+                }}<input v-model="query.rankText" class="cable-field" :placeholder="$t('cables.ui.ranking_hint')"
+              /></label>
+            </div>
+          </details>
+          <div class="flex flex-wrap gap-4">
+            <label v-if="!query.stock" class="cable-label"
+              ><input v-model="query.requireTip" class="cable-field" type="checkbox" />
+              {{ $t("cables.ui.require_tip") }}</label
+            >
+            <label v-if="!query.stock" class="cable-label"
+              ><input v-model="query.directional" class="cable-field" type="checkbox" />
+              {{ $t("cables.ui.directional") }}</label
+            >
+            <label class="cable-label"
+              ><input v-model="query.includeUnknown" class="cable-field" type="checkbox" />
+              {{ $t("cables.ui.include_unknown") }}</label
+            >
+            <label class="cable-label"
+              ><input v-model="query.includeArchived" class="cable-field" type="checkbox" />
+              {{ $t("cables.ui.include_archived") }}</label
+            >
+            <label class="cable-label"
+              ><input v-model="query.includeSold" class="cable-field" type="checkbox" />
+              {{ $t("cables.ui.include_sold") }}</label
+            >
+          </div>
+          <fieldset
+            v-for="(r, i) in query.requirements"
+            :key="i"
+            class="grid min-w-0 items-end gap-2 rounded border p-3 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            <legend>{{ $t("cables.ui.requirement", { number: i + 1 }) }}</legend>
+            <label class="cable-label"
+              >{{ $t("cables.ui.capability")
+              }}<select
+                class="cable-field"
+                :value="r.property"
+                @change="setProperty(i, ($event.target as HTMLSelectElement).value)"
+              >
+                <option v-for="p in catalog.properties" :key="p.key" :value="p.key">
+                  {{ propertyLabel(p.key, catalog.properties) }}
+                </option>
+              </select></label
+            >
+            <label class="cable-label"
+              >{{ $t("cables.ui.evidence")
+              }}<select v-model="r.evidence" class="cable-field">
+                <option v-for="e in ['verified', 'claimed', 'certified', 'marker', 'any']" :key="e" :value="e">
+                  {{ optionLabel(e) }}
+                </option>
+              </select></label
+            >
+            <label class="cable-label"
+              >{{ $t("cables.ui.comparison")
+              }}<select v-model="r.comparator" class="cable-field" @change="changeOperator(r)">
+                <option v-for="op in operators(r)" :key="op" :value="op">{{ optionLabel(op) }}</option>
+              </select></label
+            >
+            <template v-if="!['unknown', 'unsupported'].includes(r.comparator)">
+              <label v-if="['number', 'range'].includes(definition(r)?.kind ?? '')" class="cable-label"
+                >{{ $t("cables.ui.value_unit", { unit: r.unit })
+                }}<input v-model.number="r.numberValue" class="cable-field" type="number" required
+              /></label>
+              <label v-else-if="definition(r)?.kind === 'boolean'" class="cable-label"
+                >{{ $t("cables.ui.value")
+                }}<select v-model="r.boolValue" class="cable-field" required>
+                  <option :value="true">{{ $t("global.yes") }}</option>
+                  <option :value="false">{{ $t("global.no") }}</option>
+                </select></label
+              >
+              <label v-else-if="definition(r)?.kind === 'set'" class="cable-label"
+                >{{ $t("cables.ui.members")
+                }}<input
+                  class="cable-field"
+                  :value="r.members.join(', ')"
+                  required
+                  @change="r.members = listInput($event)"
+              /></label>
+              <template v-else-if="r.mode">
+                <label v-for="f in fields" :key="f" class="cable-label"
+                  >{{ $t("cables.ui." + f)
+                  }}<input
+                    class="cable-field"
+                    :value="r.mode[f]"
+                    type="number"
+                    min="1"
+                    :required="f !== 'depthBits'"
+                    @input="r.mode[f] = numberInput($event)!"
+                /></label>
+                <label class="cable-label">HDR<input v-model="r.mode.hdr" class="cable-field" /></label
+                ><label class="cable-label"
+                  >{{ $t("cables.ui.chroma") }}<input v-model="r.mode.chroma" class="cable-field"
+                /></label>
+              </template>
+              <label v-else class="cable-label"
+                >{{ $t("cables.ui.value") }}<input v-model="r.keyValue" class="cable-field" required
+              /></label>
+            </template>
+            <Button
+              type="button"
+              variant="outline"
+              class="border-foreground/70"
+              @click="query.requirements.splice(i, 1)"
+              >{{ $t("cables.ui.remove_requirement") }}</Button
+            >
+          </fieldset>
+          <div class="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              class="border-foreground/70"
+              @click="setProperty(query.requirements.length, 'data.negotiated')"
+            >
+              {{ $t("cables.ui.add_requirement") }}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              class="border-foreground/70"
+              @click="
+                reset();
+                search();
               "
             >
-              <option :value="false">Finished cables</option>
-              <option :value="true">Wire stock</option>
-            </select></label
-          >
-          <label>Name, model or description<input v-model="query.text" type="search" /></label>
-          <label
-            >Asset ID<input
-              type="number"
-              min="1"
-              :value="query.asset || ''"
-              @input="query.asset = numberInput($event) ?? 0"
-          /></label>
-          <label
-            >Availability<select v-model="query.availability">
-              <option value="">All</option>
-              <option value="available">Available</option>
-              <option value="installed">Installed</option>
-            </select></label
-          >
-          <template v-if="!query.stock">
-            <label v-for="side in ends" :key="side"
-              >{{ side === "from" ? "Connector A" : "Connector B"
-              }}<select v-model="query[side].connector">
-                <option value="">Any</option>
-                <option v-for="c in catalog.connectors" :key="c.key" :value="c.key">{{ c.label }}</option>
-              </select></label
-            >
-            <label
-              >Kind<select v-model="query.kind">
-                <option value="">Any</option>
-                <option v-for="k in catalog.kinds.filter(k => k !== 'bulk_wire_spool')" :key="k">{{ k }}</option>
-              </select></label
-            >
-            <label
-              >Path type<select v-model="query.pathKind">
-                <option value="">Any</option>
-                <option v-for="k in ['direct', 'conversion', 'contactless', 'unknown']" :key="k">{{ k }}</option>
-              </select></label
-            >
-          </template>
-          <label v-else
-            >Remaining at least (mm)<input
-              type="number"
-              min="0"
-              :value="query.remainingMm"
-              @input="query.remainingMm = numberInput($event)"
-          /></label>
-          <label v-for="key in lengths" :key="key"
-            >{{ key === "minimumMm" ? "Minimum" : "Maximum" }} length (mm)<input
-              type="number"
-              min="0"
-              :value="query[key]"
-              @input="query[key] = numberInput($event)"
-          /></label>
-          <label>Construction<input v-model="query.construction" placeholder="active, passive…" /></label>
-          <label
-            >Sort by<select v-model="query.sort">
-              <option v-for="s in ['name', 'length', 'location', 'recent', 'rate']" :key="s">{{ s }}</option>
-            </select></label
-          >
-        </div>
-        <details>
-          <summary>Endpoint details, location and ranking</summary>
-          <div class="grid gap-3 py-3 sm:grid-cols-2">
-            <template v-if="!query.stock">
-              <fieldset v-for="side in ends" :key="side">
-                <legend>{{ side === "from" ? "A" : "B" }}</legend>
-                <label
-                  >Termination<select v-model="query[side].termination">
-                    <option value="">Any</option>
-                    <option v-for="t in catalog.terminations" :key="t">{{ t }}</option>
-                  </select></label
-                >
-                <label
-                  >Role<select v-model="query[side].role">
-                    <option value="">Any</option>
-                    <option v-for="role in catalog.roles" :key="role">{{ role }}</option>
-                  </select></label
-                >
-                <label>Subtype<input v-model="query[side].subtype" /></label>
-              </fieldset>
-              <label>Required protocol<input v-model="query.protocol" /></label>
-              <label
-                >Channel signals, comma separated<input
-                  :value="query.signals.join(', ')"
-                  @change="query.signals = listInput($event)"
-              /></label>
-            </template>
-            <LocationSelector v-model="location" @update:model-value="query.locationId = $event?.id ?? null" />
-            <button v-if="query.locationId && !location" type="button" @click="query.locationId = null">
-              Clear location {{ locations.find(l => l.id === query.locationId)?.treeString ?? query.locationId }}
-            </button>
-            <label><input v-model="query.subtree" type="checkbox" /> Include nested containers</label>
-            <label
-              >Optional embedding ranking (not shared)<input
-                v-model="query.rankText"
-                placeholder="Only eligible results are ranked"
-            /></label>
+              {{ $t("cables.ui.reset") }}
+            </Button>
+            <Button type="submit" :disabled="busy">{{ $t("cables.ui.search") }}</Button>
           </div>
-        </details>
-        <div class="flex flex-wrap gap-4">
-          <label v-if="!query.stock"
-            ><input v-model="query.requireTip" type="checkbox" /> Require an available detachable tip</label
-          >
-          <label v-if="!query.stock"><input v-model="query.directional" type="checkbox" /> Require A → B</label>
-          <label><input v-model="query.includeUnknown" type="checkbox" /> Include unknown capabilities</label>
-          <label><input v-model="query.includeArchived" type="checkbox" /> Include archived</label>
-          <label><input v-model="query.includeSold" type="checkbox" /> Include sold</label>
-        </div>
-        <fieldset
-          v-for="(r, i) in query.requirements"
-          :key="i"
-          class="grid gap-2 rounded border p-3 sm:grid-cols-2 lg:grid-cols-5"
-        >
-          <legend>Requirement {{ i + 1 }}</legend>
-          <label
-            >Capability<select :value="r.property" @change="setProperty(i, ($event.target as HTMLSelectElement).value)">
-              <option v-for="p in catalog.properties" :key="p.key" :value="p.key">{{ p.label }}</option>
-            </select></label
-          >
-          <label
-            >Evidence<select v-model="r.evidence">
-              <option v-for="e in ['verified', 'claimed', 'certified', 'marker', 'any']" :key="e">{{ e }}</option>
-            </select></label
-          >
-          <label
-            >Comparison<select v-model="r.comparator" @change="changeOperator(r)">
-              <option v-for="op in operators(r)" :key="op">{{ op }}</option>
-            </select></label
-          >
-          <template v-if="!['unknown', 'unsupported'].includes(r.comparator)">
-            <label v-if="['number', 'range'].includes(definition(r)?.kind ?? '')"
-              >Value ({{ r.unit }})<input v-model.number="r.numberValue" type="number" required
-            /></label>
-            <label v-else-if="definition(r)?.kind === 'boolean'"
-              >Value<select v-model="r.boolValue" required>
-                <option :value="true">Yes</option>
-                <option :value="false">No</option>
-              </select></label
-            >
-            <label v-else-if="definition(r)?.kind === 'set'"
-              >Members<input :value="r.members.join(', ')" required @change="r.members = listInput($event)"
-            /></label>
-            <template v-else-if="r.mode">
-              <label v-for="f in fields" :key="f"
-                >{{ f
-                }}<input
-                  :value="r.mode[f]"
-                  type="number"
-                  min="1"
-                  :required="f !== 'depthBits'"
-                  @input="r.mode[f] = numberInput($event)!"
-              /></label>
-              <label>HDR<input v-model="r.mode.hdr" /></label><label>Chroma<input v-model="r.mode.chroma" /></label>
-            </template>
-            <label v-else>Value<input v-model="r.keyValue" required /></label>
-          </template>
-          <button type="button" @click="query.requirements.splice(i, 1)">Remove requirement</button>
-        </fieldset>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" @click="setProperty(query.requirements.length, 'data.negotiated')">
-            Add requirement
-          </button>
-          <button
-            type="button"
-            @click="
-              reset();
-              search();
-            "
-          >
-            Reset
-          </button>
-          <button type="submit" :disabled="busy">Search cables</button>
-        </div>
-      </form>
+        </form>
+      </section>
+      <CableFinder :catalog="catalog" :query="query" />
     </template>
-    <p role="status">{{ busy ? "Searching…" : message }}</p>
-    <template v-if="page">
-      <p>
-        {{ page.total }} results <span v-if="page.applied.rankText && !page.ranked">· Using deterministic order</span>
+    <p role="status" class="text-sm">{{ busy ? $t("cables.ui.searching") : message }}</p>
+    <section v-if="page" class="space-y-3">
+      <h2 class="text-lg font-semibold">
+        {{ $t("cables.ui.results", { count: page.total }) }}
+        <span v-if="page.applied.rankText && !page.ranked">· {{ $t("cables.ui.deterministic") }}</span>
+      </h2>
+      <p v-if="!page.items.length" class="rounded-lg bg-card p-4 text-card-foreground shadow">
+        {{ $t(page.total ? "cables.ui.empty_page" : "cables.ui.empty") }}
       </p>
-      <p v-if="!page.total">
-        No cable matched all filters. Review the requirements or look for unprofiled items in inventory.
-      </p>
-      <label v-if="page.items.length"
-        ><input
-          type="checkbox"
-          :checked="selected.length === page.items.length"
-          @change="selected = selected.length === page.items.length ? [] : page.items.map(row => row.item.id)"
-        />
-        Select this page</label
-      >
-      <button v-if="page.items.length" type="button" class="underline" @click="downloadCableCSV(page.items)">
-        Download this page as summary CSV
-      </button>
+      <div v-if="page.items.length" class="flex flex-wrap items-center gap-3">
+        <label class="cable-label"
+          ><input
+            class="cable-field"
+            type="checkbox"
+            :checked="selected.length === page.items.length"
+            @change="selected = selected.length === page.items.length ? [] : page.items.map(row => row.item.id)"
+          />
+          {{ $t("cables.ui.select_page") }}</label
+        >
+        <Button
+          type="button"
+          variant="outline"
+          class="h-auto min-h-9 whitespace-normal border-foreground/70"
+          @click="downloadCableCSV(page.items)"
+        >
+          {{ $t("cables.ui.download") }}
+        </Button>
+      </div>
       <CableSelection
         v-if="selected.length"
         :items="page.items.filter(row => selected.includes(row.item.id)).map(row => row.item)"
         @refresh="search(0, page.applied)"
       />
       <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        <article v-for="row in page.items" :key="row.item.id" class="space-y-2 rounded-lg border p-4">
+        <article
+          v-for="row in page.items"
+          :key="row.item.id"
+          class="min-w-0 space-y-2 break-words rounded-lg bg-card p-4 text-card-foreground shadow"
+        >
           <div class="flex items-center gap-3">
-            <input v-model="selected" type="checkbox" :value="row.item.id" :aria-label="'Select ' + row.item.name" />
+            <input
+              v-model="selected"
+              class="cable-field"
+              type="checkbox"
+              :value="row.item.id"
+              :aria-label="$t('cables.ui.select_item', { name: row.item.name })"
+            />
             <img
               v-if="row.item.imageId"
               class="size-14 rounded object-cover"
@@ -445,98 +590,90 @@
               "
               alt=""
             />
-            <NuxtLink :to="'/item/' + row.item.id" class="font-semibold underline"
+            <NuxtLink :to="'/item/' + row.item.id" class="min-w-0 font-semibold underline"
               >{{ row.item.name }} · #{{ row.item.assetId }}</NuxtLink
             >
           </div>
           <p>
-            {{ row.kind }} · {{ row.endpoints.map(e => connector(e.connector)).join(" / ") }} ·
-            {{ row.lengthMm == null ? "Unknown length" : row.lengthMm + " mm" }}
+            {{ optionLabel(row.kind) }} · {{ row.endpoints.map(e => connector(e.connector)).join(" / ") }} ·
+            {{ length(row.lengthMm) }}
           </p>
           <p v-if="row.kind === 'bulk_wire_spool'">
-            Remaining · {{ row.remainingMm == null ? "Unknown" : row.remainingMm + " mm" }}
+            {{ $t("cables.ui.remaining", { length: length(row.remainingMm) }) }}
           </p>
           <p>
-            {{ row.item.location?.name || row.item.parent?.name || "No location" }} ·
+            {{ row.item.location?.name || row.item.parent?.name || $t("cables.ui.no_location") }} ·
             {{
               row.sold
-                ? "Sold"
+                ? optionLabel("sold")
                 : row.item.archived
-                  ? "Archived"
+                  ? optionLabel("archived")
                   : row.installed
-                    ? "Installed"
+                    ? optionLabel("installed")
                     : row.reserved
-                      ? "Reserved"
+                      ? optionLabel("reserved")
                       : row.tipUnavailable
-                        ? "Base only · required tip unavailable"
-                        : "Available"
+                        ? $t("cables.ui.tip_missing")
+                        : optionLabel("available")
             }}
           </p>
           <div v-if="row.configuration">
-            <p>Configuration · {{ row.configuration.label }}</p>
+            <p>{{ $t("cables.ui.configuration", { name: row.configuration.label }) }}</p>
             <ul>
               <li v-for="tip in row.configuration.tips" :key="tip.interfaceId">
-                Required tip ·
+                {{ $t("cables.ui.required_tip") }} ·
                 <NuxtLink v-if="tip.itemId" :to="'/item/' + tip.itemId" class="underline">{{
-                  tip.snapshot || "View tip"
+                  tip.snapshot || $t("cables.ui.view_tip")
                 }}</NuxtLink>
-                <span v-else>Unavailable</span>
+                <span v-else>{{ $t("cables.ui.unavailable") }}</span>
               </li>
             </ul>
           </div>
-          <p v-if="row.match.missing.length">Unknown · {{ row.match.missing.join(", ") }}</p>
-          <p v-if="row.lastTest">Last test · {{ new Date(row.lastTest).toLocaleDateString() }}</p>
-          <p v-if="!row.evidence.length">No evidence recorded</p>
+          <p v-if="row.match.missing.length">
+            {{
+              $t("cables.ui.missing", {
+                properties: row.match.missing.map(key => propertyLabel(key, catalog?.properties)).join(", "),
+              })
+            }}
+          </p>
+          <p v-if="row.lastTest">{{ $t("cables.ui.last_test", { date: fmtDate(row.lastTest) }) }}</p>
+          <p v-if="!row.evidence.length">{{ $t("cables.ui.no_evidence") }}</p>
           <details v-else>
-            <summary>{{ row.evidence.length }} observations</summary>
+            <summary class="cable-disclosure">
+              {{ $t("cables.ui.observations", { count: row.evidence.length }) }}
+            </summary>
             <p v-for="e in row.evidence" :key="e.id">
-              {{ row.match.assertions.includes(e.id) ? "Matched · " : "" }}{{ describeResult(e) }} · {{ e.observedAt }}
+              {{ row.match.assertions.includes(e.id) ? $t("cables.ui.matched") + " · " : ""
+              }}{{ observation(e, catalog?.properties) }} · {{ fmtDate(e.observedAt, "short", "datetime") }}
               {{ e.conditions }}
             </p>
           </details>
         </article>
       </div>
-      <nav aria-label="Cable pages" class="flex gap-3">
-        <button
+      <nav
+        v-if="page.applied.offset > 0 || page.total > page.applied.limit"
+        :aria-label="$t('cables.ui.pages')"
+        class="flex gap-3"
+      >
+        <Button
+          type="button"
+          variant="outline"
+          class="border-foreground/70"
           :disabled="busy || !page.applied.offset"
           @click="search(0, { ...page.applied, offset: Math.max(0, page.applied.offset - page.applied.limit) })"
         >
-          Previous
-        </button>
-        <button
+          {{ $t("cables.ui.previous") }}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          class="border-foreground/70"
           :disabled="busy || page.applied.offset + page.applied.limit >= page.total"
           @click="search(0, { ...page.applied, offset: page.applied.offset + page.applied.limit })"
         >
-          Next
-        </button>
+          {{ $t("cables.ui.next") }}
+        </Button>
       </nav>
-    </template>
+    </section>
   </main>
 </template>
-<style scoped>
-  [data-library] :is(input:not([type="checkbox"]), select, button) {
-    border: 1px solid var(--border);
-    border-radius: 0.4rem;
-    padding: 0.55rem;
-    background: var(--background);
-    min-width: 0;
-    max-width: 100%;
-  }
-  [data-library] label:not(:has(input[type="checkbox"])) {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    font-size: 0.875rem;
-  }
-  [data-library] :is(button, summary) {
-    cursor: pointer;
-  }
-  [data-library] button[type="submit"] {
-    background: var(--primary);
-    color: var(--primary-foreground);
-  }
-  [data-library] button:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-</style>

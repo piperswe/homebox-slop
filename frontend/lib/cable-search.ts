@@ -37,6 +37,11 @@ export function requirement(
   return { property, unit, evidence, comparator, members: [] };
 }
 
+export type CableQueryWarning =
+  | { kind: "ambiguous_location" | "unknown_location"; name: string }
+  | { kind: "choose_two" }
+  | { kind: "unrecognized"; text: string };
+
 // Parse locally. Remaining words stay visible for review and never trigger a
 // remote provider. Only deliberate ranking requests use the ranking field.
 export function parseCableQuery(
@@ -45,7 +50,7 @@ export function parseCableQuery(
   locations: readonly { id: string; name: string; treeString: string }[] = []
 ) {
   const query = emptyQuery();
-  const warnings: string[] = [];
+  const warnings: CableQueryWarning[] = [];
   let text = input.trim().toLowerCase();
   // Reserve the location suffix before parsing names like "HDMI" or "2m".
   text = text.replace(/(?:^|\s)(in|under location)\s+(.+)$/, (_, scope: string, suffix: string) => {
@@ -55,7 +60,7 @@ export function parseCableQuery(
       query.locationId = candidates[0]!.id;
       query.subtree = scope === "under location";
     } else {
-      warnings.push((candidates.length ? "Ambiguous location · " : "Unknown location · ") + name);
+      warnings.push({ kind: candidates.length ? "ambiguous_location" : "unknown_location", name });
     }
     return " ";
   });
@@ -76,7 +81,7 @@ export function parseCableQuery(
     });
   query.from.connector = ends[0] ?? "";
   query.to.connector = ends[1] ?? "";
-  if (ends.length > 2) warnings.push("Choose two connectors");
+  if (ends.length > 2) warnings.push({ kind: "choose_two" });
   const evidence = /\b(marker|declared)\b/.test(text)
     ? "marker"
     : /\b(claimed|rated|marked)\b/.test(text)
@@ -149,7 +154,7 @@ export function parseCableQuery(
       const scale = speed ? (unit.startsWith("g") ? 1e9 : 1e6) : 1000;
       const value = Math.round(amount * scale);
       if (!Number.isSafeInteger(value)) {
-        warnings.push(full);
+        warnings.push({ kind: "unrecognized", text: full });
         return " ";
       }
       const req = requirement(
@@ -167,6 +172,6 @@ export function parseCableQuery(
     .replace(/\b(to|and|with|cables?)\b|[,]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  if (rest) warnings.push(rest);
+  if (rest) warnings.push({ kind: "unrecognized", text: rest });
   return { query, warnings };
 }

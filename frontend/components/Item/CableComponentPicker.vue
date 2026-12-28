@@ -19,11 +19,14 @@
   }
 </script>
 <template>
-  <label>Search {{ label }}<input type="search" placeholder="Search inventory" @input="search" /></label>
-  <label
+  <label class="cable-label"
+    >{{ $t("cables.ui.search_component", { label })
+    }}<input class="cable-field" type="search" :placeholder="$t('cables.ui.search_inventory')" @input="search"
+  /></label>
+  <label class="cable-label"
     >{{ label
-    }}<select v-model="selection" :required="required" @change="remember">
-      <option v-if="!required" :value="null">Unknown</option>
+    }}<select v-model="selection" class="cable-field" :required="required" @change="remember">
+      <option v-if="!required" :value="null">{{ $t("cables.values.unknown") }}</option>
       <option v-if="selection && !results.some(i => i.id === selection)" :value="selection">
         {{ chosen || selection }}
       </option>
