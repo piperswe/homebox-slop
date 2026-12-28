@@ -1,0 +1,29 @@
+backend/internal/core/services/service_wheel_compatibility_test.go
+  s_14d0f693315efd::t_131c985b6ad579 1-129
+backend/internal/data/repo/repo_wheel_commands.go
+  s_63cfe4bc05be83::t_aadce7548281f6 17,106,110,113,116-138,140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "287b52c64cc0cab74a6c4480064157cf679c1d4c",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
