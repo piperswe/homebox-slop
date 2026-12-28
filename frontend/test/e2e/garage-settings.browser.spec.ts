@@ -413,7 +413,10 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
   await page.getByLabel("Require an available detachable tip").check();
   await page.getByRole("button", { name: "Search cables", exact: true }).click();
   await expect(page.getByText("Configuration · Camera")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Camera tip", exact: true })).toHaveAttribute("href", `/item/${tip}?tab=equipment`);
+  await expect(page.getByRole("link", { name: "Camera tip", exact: true })).toHaveAttribute(
+    "href",
+    `/item/${tip}?tab=equipment`
+  );
 
   await page.addInitScript(() => {
     const key = "homebox/preferences/location";
