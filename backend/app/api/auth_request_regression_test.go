@@ -15,6 +15,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
+const testRememberCookie = "hb.auth.remember"
+
 func TestAuthRefreshPreservesRememberedSessionAndResponse(t *testing.T) {
 	a, router, _, _ := newFullPasskeyTestRouter(t, nil)
 	for _, tc := range []struct {
@@ -34,7 +36,7 @@ func TestAuthRefreshPreservesRememberedSessionAndResponse(t *testing.T) {
 			req.Header.Set("Authorization", "Bearer "+old.Raw)
 			if tc.cookie != "" {
 				req.AddCookie(&http.Cookie{Name: "hb.auth.token", Value: old.Raw})
-				req.AddCookie(&http.Cookie{Name: "hb.auth.remember", Value: tc.cookie})
+				req.AddCookie(&http.Cookie{Name: testRememberCookie, Value: tc.cookie})
 			}
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, req)
@@ -50,7 +52,7 @@ func TestAuthRefreshPreservesRememberedSessionAndResponse(t *testing.T) {
 			require.NotContains(t, rec.Body.String(), `"remembered"`)
 			var remember string
 			for _, cookie := range rec.Result().Cookies() {
-				if cookie.Name == "hb.auth.remember" {
+				if cookie.Name == testRememberCookie {
 					remember = cookie.Value
 				}
 			}
@@ -88,7 +90,7 @@ func TestExplicitBearerTakesPrecedenceOverSessionCookie(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "/api/v1/users/self", nil)
 			req.Header["Authorization"] = tc.headers
 			req.AddCookie(&http.Cookie{Name: "hb.auth.token", Value: tc.cookie})
-			req.AddCookie(&http.Cookie{Name: "hb.auth.remember", Value: "false"})
+			req.AddCookie(&http.Cookie{Name: testRememberCookie, Value: "false"})
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, req)
 			require.Equal(t, tc.wantStatus, rec.Code, rec.Body.String())

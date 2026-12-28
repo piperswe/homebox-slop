@@ -68,7 +68,7 @@ func mcpJSON(r http.Handler, method, target string, payload any, origin string, 
 func sessionCookies(token string) []*http.Cookie {
 	return []*http.Cookie{
 		{Name: "hb.auth.token", Value: token},
-		{Name: "hb.auth.remember", Value: "true"},
+		{Name: testRememberCookie, Value: "true"},
 	}
 }
 

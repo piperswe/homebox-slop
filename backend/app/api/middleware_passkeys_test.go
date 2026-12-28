@@ -260,7 +260,7 @@ func TestLogin_RememberCookieMatchesStayLoggedInAndCSRF(t *testing.T) {
 	require.Equal(t, http.StatusOK, recFalse.Code)
 	var rememberFalse []string
 	for _, c := range recFalse.Result().Cookies() {
-		if c.Name == "hb.auth.remember" {
+		if c.Name == testRememberCookie {
 			rememberFalse = append(rememberFalse, c.Value)
 		}
 	}
@@ -274,7 +274,7 @@ func TestLogin_RememberCookieMatchesStayLoggedInAndCSRF(t *testing.T) {
 	require.Equal(t, http.StatusOK, recTrue.Code)
 	var rememberTrue []string
 	for _, c := range recTrue.Result().Cookies() {
-		if c.Name == "hb.auth.remember" {
+		if c.Name == testRememberCookie {
 			rememberTrue = append(rememberTrue, c.Value)
 		}
 	}
