@@ -80,6 +80,19 @@ const cases = [
 
 let failure = false;
 await withDecoderBrowser(base.href, async inspect => {
+  const workerBody = await readFile(new URL("security-worker.js", import.meta.url), "utf8");
+  const httpURL = new URL("network-must-stay-blocked.js", base).href;
+  const socketURL = httpURL.replace(/^http/, "ws");
+  assert.deepEqual(await inspect(manifest.structured.worker, { httpURL, socketURL }, undefined, workerBody), {
+    fetch: true,
+    xhr: true,
+    webSocket: true,
+    importScripts: true,
+    eval: true,
+    wasm: false,
+  });
+  console.log("PASS worker CSP");
+
   for (const [key, format, fixture, verify] of cases) {
     try {
       const { worker, wasm } = manifest[key];

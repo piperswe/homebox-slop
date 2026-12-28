@@ -7,7 +7,7 @@ export async function withDecoderBrowser(baseURL, run) {
   try {
     const page = await browser.newPage();
     await page.goto(baseURL);
-    const inspect = async (workerName, payload, wasmName) => {
+    const inspect = async (workerName, payload, wasmName, workerBody) => {
       const workerURL = new URL(`attachment-decoders/${workerName}`, baseURL).href;
       const wasmURL = wasmName ? new URL(`attachment-decoders/${wasmName}`, baseURL).href : null;
       const workerResponse = await page.request.get(workerURL);
@@ -17,6 +17,11 @@ export async function withDecoderBrowser(baseURL, run) {
         workerResponse.headers()["content-security-policy"],
         "default-src 'none'; connect-src 'none'; script-src 'wasm-unsafe-eval'; worker-src 'none'"
       );
+      if (workerBody) {
+        await page.route(workerURL, route => route.fulfill({ response: workerResponse, body: workerBody }), {
+          times: 1,
+        });
+      }
       return await page.evaluate(
         async ({ workerURL, wasmURL, payload }) => {
           const transfer = [];
