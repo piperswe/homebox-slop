@@ -10,10 +10,10 @@
   import MdiPencil from "~icons/mdi/pencil";
   import MdiContentSaveOutline from "~icons/mdi/content-save-outline";
   import MdiImageOutline from "~icons/mdi/image-outline";
-  import MdiFileEyeOutline from "~icons/mdi/file-eye-outline";
   import { inheritedLocationForChild } from "~~/lib/inherited-location";
   import { isPdfAttachment } from "~/lib/pdf/is-pdf";
-  import { isVideoAttachment } from "~/lib/attachments/media";
+  import ItemDocumentPreviewButton from "~/components/Item/DocumentPreviewButton.vue";
+  import { isTextAttachment, isVideoAttachment } from "~/lib/attachments/media";
   import { withAdded } from "~/lib/attachments/upload";
   import ItemAttachmentUploadControls from "~/components/Item/AttachmentUploadControls.vue";
   import MdiPlayCircleOutline from "~icons/mdi/play-circle-outline";
@@ -1145,27 +1145,7 @@
                   {{ $t(`items.${attachment.type}`) }}
                 </p>
                 <div class="flex shrink-0 justify-end gap-2">
-                  <Tooltip v-if="isPdfAttachment(attachment)">
-                    <TooltipTrigger as-child>
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        :aria-label="$t('items.edit.view_pdf')"
-                        @click="
-                          openDialog(DialogID.ItemPdf, {
-                            params: {
-                              itemId: item.id,
-                              attachmentId: attachment.id,
-                              title: attachment.title,
-                            },
-                          })
-                        "
-                      >
-                        <MdiFileEyeOutline aria-hidden="true" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{{ $t("items.edit.view_pdf") }}</TooltipContent>
-                  </Tooltip>
+                  <ItemDocumentPreviewButton :item-id="item.id" :attachment="attachment" variant="outline" />
                   <Tooltip v-if="isVideoAttachment(attachment)">
                     <TooltipTrigger as-child>
                       <Button
@@ -1188,7 +1168,12 @@
                     <TooltipContent>{{ $t("items.edit.view_video") }}</TooltipContent>
                   </Tooltip>
                   <Tooltip
-                    v-if="attachment.type === 'photo' && !isPdfAttachment(attachment) && !isVideoAttachment(attachment)"
+                    v-if="
+                      attachment.type === 'photo' &&
+                      !isPdfAttachment(attachment) &&
+                      !isTextAttachment(attachment) &&
+                      !isVideoAttachment(attachment)
+                    "
                   >
                     <TooltipTrigger as-child>
                       <Button

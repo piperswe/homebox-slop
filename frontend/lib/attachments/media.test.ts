@@ -5,10 +5,32 @@ import {
   exceedsUploadLimit,
   formatDuration,
   isExternalURLAttachment,
+  isTextAttachment,
   isVideoAttachment,
   isVideoFile,
   isVideoTooLong,
 } from "./media";
+
+describe("isTextAttachment", () => {
+  test.each([
+    [{ mimeType: "text/plain", title: "notes" }, true],
+    [{ mimeType: " TEXT/PLAIN ; charset=utf-16le", title: "notes.txt" }, true],
+    [{ mimeType: "application/octet-stream", title: "NOTES.TXT" }, true],
+    [{ title: "notes.txt" }, true],
+    [{ mimeType: "text/html; charset=utf-8", title: "snippet.txt" }, true],
+    [{ mimeType: "text/xml", title: "snippet.txt" }, true],
+    [{ mimeType: "text/html", title: "page.html" }, false],
+    [{ mimeType: "text/plain; charset=utf-8", title: "logo.SVG" }, false],
+    [{ mimeType: "application/pdf", title: "manual.txt" }, false],
+    [{ mimeType: "image/png", title: "photo.txt" }, false],
+    [{ mimeType: "video/mp4", title: "clip.txt" }, false],
+    [{ mimeType: "application/octet-stream", title: "data.bin" }, false],
+    [{ mimeType: "link/url", title: "notes.txt" }, false],
+    [{ mimeType: "text/plain", path: "https://example.test/notes.txt" }, false],
+  ])("%o -> %s", (attachment, expected) => {
+    expect(isTextAttachment(attachment)).toBe(expected);
+  });
+});
 
 describe("isVideoAttachment", () => {
   test.each([

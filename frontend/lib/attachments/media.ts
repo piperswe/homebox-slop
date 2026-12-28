@@ -30,6 +30,20 @@ export function isExternalURLAttachment(attachment: { mimeType?: string; path?: 
   );
 }
 
+/** Whether a stored attachment can be shown as plain text. */
+export function isTextAttachment(attachment: { mimeType?: string; title?: string; path?: string }): boolean {
+  const extension = extensionOf(attachment.title ?? "");
+  // The server can detect SVG as text/plain but serve it as an image using its title.
+  if (extension === "svg" || isExternalURLAttachment(attachment)) return false;
+
+  const mimeType = attachment.mimeType?.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  return (
+    mimeType === "text/plain" ||
+    (extension === "txt" &&
+      (mimeType === "" || mimeType === "application/octet-stream" || mimeType.startsWith("text/")))
+  );
+}
+
 /** Whether an attachment is a video stored in Homebox, which the built-in player can open. */
 export function isVideoAttachment(attachment: { mimeType?: string; title?: string; path?: string }): boolean {
   if (/^https?:\/\//.test(attachment.path ?? "")) {
