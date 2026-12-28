@@ -367,11 +367,13 @@ def main():
     bundle, dispositions = build(*load(args.frozen_root, args.independent_audit))
     output = canonical(bundle) + "\n"
     if args.check:
-        if args.output.read_text() != output:
+        if args.output.read_text(encoding="utf-8") != output:
             raise SystemExit("published catalog differs from deterministic projection")
     else:
-        args.output.write_text(output)
-    args.audit_output.write_text(json.dumps(dispositions, sort_keys=True, indent=2) + "\n")
+        args.output.write_text(output, encoding="utf-8", newline="\n")
+    args.audit_output.write_text(
+        json.dumps(dispositions, sort_keys=True, indent=2) + "\n", encoding="utf-8", newline="\n",
+    )
     print("Catalog SHA-256", sha(output.encode()))
     print("Rules by vehicle kind", dict(Counter(rule["applies"]["kind"] for rule in bundle["rules"])))
     print("Private evidence dispositions", dict(Counter(dispositions.values())))

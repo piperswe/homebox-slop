@@ -160,8 +160,8 @@ func TestNotifierBoundedDialClosesEstablishedLegacySocket(t *testing.T) {
 	conn, err := dial(t.Context(), "tcp", "synthetic")
 	require.NoError(t, err)
 	require.NotNil(t, conn)
-	cancel()
 	require.NoError(t, peer.SetReadDeadline(time.Now().Add(time.Second)))
+	cancel()
 	var buf [1]byte
 	_, err = peer.Read(buf[:])
 	require.ErrorIs(t, err, io.EOF)

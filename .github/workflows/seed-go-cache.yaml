@@ -11,6 +11,7 @@ on:
       - .github/actions/go-cache/**
       - .github/actions/save-go-cache/**
       - .github/workflows/partial-backend.yaml
+      - .github/workflows/partial-mcp-build.yaml
       - .github/workflows/seed-go-cache.yaml
   schedule:
     - cron: '24 8 * * 1'
