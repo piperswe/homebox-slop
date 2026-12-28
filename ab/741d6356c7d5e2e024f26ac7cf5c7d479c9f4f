@@ -1,0 +1,99 @@
+backend/app/api/mcp_maintenance_test.go
+  s_63cfe4bc05be83::t_bc2137f66a1f30 12,292-331
+  s_63cfe4bc05be83::t_882b8094687ac4 5,210-291
+  s_63cfe4bc05be83::t_da98bfd03b3d07 6-7,332
+backend/app/api/routes.go
+  s_63cfe4bc05be83::t_a740f23303bc0a 540
+backend/app/api/handlers/v1/v1_ctrl_maintenance.go
+  s_63cfe4bc05be83::t_bc2137f66a1f30 60-61,69-70
+  s_63cfe4bc05be83::t_a740f23303bc0a 4,9,12,55-59,62-68,71-79
+  s_63cfe4bc05be83::t_496d549cc1718f 80-84
+backend/internal/mcp/tools/items.go
+  s_63cfe4bc05be83::t_a740f23303bc0a 465,470-472
+backend/internal/mcp/tools/maintenance.go
+  s_63cfe4bc05be83::t_a740f23303bc0a 21-22,69-71,156-170
+  s_63cfe4bc05be83::t_4938b54dd93828 171
+backend/internal/data/repo/repo_maintenance.go
+  s_63cfe4bc05be83::t_a740f23303bc0a 236,240-243,249,259-262,264
+  s_63cfe4bc05be83::t_0ea429d8268e0a 36
+backend/app/api/static/docs/docs.go
+  s_15cdea2663ec2d::t_20c2361794b118 12431-12472,16889-16892,16921-16924,16929-16932,26060-26067,26071-26075,26086-26090,26094-26096,26111-26115,26126-26130,26145-26149,26160-26164,26176-26180,26207-26211,26221-26223,26257-26261
+backend/app/api/static/docs/openapi-3.json
+  s_15cdea2663ec2d::t_f99188b704e323 13365-13411,18221-18224,18253-18256,18261-18264,27392-27399,27403-27407,27418-27422,27426-27428,27443-27447,27458-27462,27477-27481,27492-27496,27508-27512,27539-27543,27553-27555,27589-27593
+backend/app/api/static/docs/openapi-3.yaml
+  s_15cdea2663ec2d::t_868faa299f43df 8067-8094,11265-11267,11290-11292,11296-11298,17611-17615,17619-17622,17630-17633,17636-17637,17647-17650,17658-17661,17671-17674,17682-17685,17693-17696,17716-17719,17726-17727,17751-17754
+backend/app/api/static/docs/swagger.json
+  s_15cdea2663ec2d::t_4b683660be6ab8 12428-12469,16886-16889,16918-16921,16926-16929,26057-26064,26068-26072,26083-26087,26091-26093,26108-26112,26123-26127,26142-26146,26157-26161,26173-26177,26204-26208,26218-26220,26254-26258
+backend/app/api/static/docs/swagger.yaml
+  s_15cdea2663ec2d::t_03d8afb4f56eac 1856-1858,1880-1882,1886-1889,8184-8188,8191-8194,8202-8205,8208-8209,8217-8220,8228-8231,8241-8244,8252-8255,8265-8268,8288-8291,8298-8299,8323-8326,20584-20609
+backend/internal/core/services/service_exports.go
+  s_63cfe4bc05be83::t_71caf6aaa8e751 40-41,224,313,1641-1645,1647,1653-1660,2412,2431,2521-2543,2573-2579
+backend/internal/core/services/service_exports_appointments.go
+  s_63cfe4bc05be83::t_e9bfbc476e6dd7 17
+backend/internal/core/services/service_exports_maintenance.go
+  s_63cfe4bc05be83::t_be100671329158 40
+backend/internal/core/services/service_maintenance_cost_archive_test.go
+  s_63cfe4bc05be83::t_6e39d19f7e8bd6 1-94
+backend/internal/data/ent/maintenanceentry/maintenanceentry.go
+  s_15cdea2663ec2d::t_507e8c131b0000 34-39,64-66,92-93,146-160
+backend/internal/data/ent/maintenanceentry/where.go
+  s_63cfe4bc05be83::t_77631059dfa9c0 99-113,494-658
+backend/internal/data/ent/migrate/schema.go
+  s_15cdea2663ec2d::t_9927fdf6c09eab 4474-4476,4487
+backend/internal/data/ent/schema/maintenance_entry.go
+  s_63cfe4bc05be83::t_824f3f5e2f19e9 36-38
+backend/internal/data/migrations/postgres/20261231000037_maintenance_cost_purpose.sql
+  s_63cfe4bc05be83::t_71b57672064dbd 1-13
+backend/internal/data/migrations/sqlite3/20261231000037_maintenance_cost_purpose.sql
+  s_63cfe4bc05be83::t_369c40409a05df 1-13
+backend/internal/data/repo/repo_entities.go
+  s_63cfe4bc05be83::t_a4a60e05ac843e 3499-3501
+backend/internal/data/repo/repo_maintenance_entry.go
+  s_63cfe4bc05be83::t_7e99cd3490bd8d 5,13,29-80,82,91-93,101,116-132,141-149,200-206,214-216,223-227,233,242-243,284-306
+docs/public/api/openapi-3.0.json
+  s_15cdea2663ec2d::t_238fce0d5ffcb7 13365-13411,18221-18224,18253-18256,18261-18264,27392-27399,27403-27407,27418-27422,27426-27428,27443-27447,27458-27462,27477-27481,27492-27496,27508-27512,27539-27543,27553-27555,27589-27593
+docs/public/api/openapi-3.0.yaml
+  s_15cdea2663ec2d::t_88c92c9efce752 8067-8094,11265-11267,11290-11292,11296-11298,17611-17615,17619-17622,17630-17633,17636-17637,17647-17650,17658-17661,17671-17674,17682-17685,17693-17696,17716-17719,17726-17727,17751-17754
+docs/public/api/swagger-2.0.json
+  s_15cdea2663ec2d::t_aaacf707799a8b 12428-12469,16886-16889,16918-16921,16926-16929,26057-26064,26068-26072,26083-26087,26091-26093,26108-26112,26123-26127,26142-26146,26157-26161,26173-26177,26204-26208,26218-26220,26254-26258
+docs/public/api/swagger-2.0.yaml
+  s_15cdea2663ec2d::t_4855bf97a7e1ec 1856-1858,1880-1882,1886-1889,8184-8188,8191-8194,8202-8205,8208-8209,8217-8220,8228-8231,8241-8244,8252-8255,8265-8268,8288-8291,8298-8299,8323-8326,20584-20609
+frontend/components/Garage/ServiceEditor.vue
+  s_63cfe4bc05be83::t_cd302015823a9f 68-80,82-84,277-292,302,705
+frontend/components/Maintenance/EditModal.vue
+  s_63cfe4bc05be83::t_0ca0453225835a 15-25,70-72,82-83,139-149,151-159,204-208,236-238,247-249
+frontend/components/Maintenance/ListView.vue
+  s_63cfe4bc05be83::t_5b04f8f621a178 174,177,244,246,364-369,407-412,425-430
+frontend/lib/api/classes/maintenance.ts
+  s_63cfe4bc05be83::t_129722cf43469f 3,37-44
+frontend/locales/en.json
+  s_63cfe4bc05be83::t_80cd1ca6b9a513 3428-3430,4646
+frontend/locales/nb-NO.json
+  s_63cfe4bc05be83::t_3d1a39de39dd31 3079-3081,4283
+frontend/test/e2e/maintenance-costs.browser.spec.ts
+  s_63cfe4bc05be83::t_8a3cce8193c30f 1-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ab741d6356c7d5e2e024f26ac7cf5c7d479c9f4f",
+  "prompts": {},
+  "sessions": {
+    "s_15cdea2663ec2d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be8d-7c09-7b43-8c98-9f6639b400a0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
