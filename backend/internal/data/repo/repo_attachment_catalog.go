@@ -5,12 +5,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentcatalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcategory"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentpreference"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usergroup"
 )
 
@@ -36,7 +40,7 @@ func (r *AttachmentRepo) EditCategory(ctx context.Context, gid, id uuid.UUID, da
 	}
 	defer func() { _ = tx.Rollback() }()
 	var previous *ent.AttachmentCategory
-	var name, group string
+	var name, catalogGroup string
 	if id != uuid.Nil {
 		previous, err = tx.AttachmentCategory.Query().Where(attachmentcategory.ID(id), attachmentcategory.GroupID(gid)).Only(ctx)
 		if err != nil {
@@ -45,38 +49,49 @@ func (r *AttachmentRepo) EditCategory(ctx context.Context, gid, id uuid.UUID, da
 		if data.ExpectedRevision == nil || *data.ExpectedRevision != previous.Revision {
 			return nil, &AttachmentConflict{ID: id, Revision: previous.Revision}
 		}
-		name, group = previous.Name, previous.CatalogGroup
+		name, catalogGroup = previous.Name, previous.CatalogGroup
 	}
 	if data.Name != nil {
 		name = strings.TrimSpace(*data.Name)
 	}
 	if data.Group != nil {
-		group = *data.Group
+		catalogGroup = *data.Group
 	}
-	nameKey, err := attachmentcatalog.NameKey(name, group)
+	nameKey, err := attachmentcatalog.NameKey(name, catalogGroup)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInvalidAttachmentDetails, err)
 	}
 	var saved *ent.AttachmentCategory
 	if previous == nil {
 		saved, err = tx.AttachmentCategory.Create().SetGroupID(gid).SetName(name).
-			SetNameKey(nameKey).SetCatalogGroup(group).Save(ctx)
+			SetNameKey(nameKey).SetCatalogGroup(catalogGroup).Save(ctx)
 	} else {
 		archived := previous.Archived
 		if data.Archived != nil {
 			archived = *data.Archived
 		}
-		if name == previous.Name && group == previous.CatalogGroup && archived == previous.Archived {
+		if name == previous.Name && catalogGroup == previous.CatalogGroup && archived == previous.Archived {
 			return previous, nil
 		}
 		saved, err = tx.AttachmentCategory.UpdateOne(previous).SetName(name).SetNameKey(nameKey).
-			SetCatalogGroup(group).SetArchived(archived).AddRevision(1).Save(ctx)
+			SetCatalogGroup(catalogGroup).SetArchived(archived).AddRevision(1).Save(ctx)
 	}
 	if ent.IsConstraintError(err) {
 		return nil, fmt.Errorf("%w: category name is already used", ErrInvalidAttachmentDetails)
 	}
 	if err != nil {
 		return nil, err
+	}
+	// Full inventory records include the category name, so a rename must
+	// advance their change-feed watermark with the category update.
+	if previous != nil && previous.Name != saved.Name {
+		err := tx.Entity.Update().Where(
+			entity.HasGroupWith(group.ID(gid)),
+			entity.HasAttachmentsWith(attachment.CustomCategoryIDEQ(id)),
+		).SetUpdatedAt(time.Now().UTC()).Exec(ctx)
+		if err != nil {
+			return nil, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, err

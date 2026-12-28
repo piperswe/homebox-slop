@@ -385,3 +385,51 @@ func TestMCPAttachmentStandaloneOAuthScopes(t *testing.T) {
 	raw, denied = o.callAs(writer, "attachments_get", map[string]any{"id": replaced.Attachment.ID, testKeyItemID: item})
 	require.True(t, denied, raw)
 }
+
+func TestMCPCategoryRenameAppearsInIncrementalInventory(t *testing.T) {
+	o := newMCPOwner(t)
+	affected := o.item("Categorized item", uuid.Nil)
+	unrelated := o.item("Uncategorized item", uuid.Nil)
+	var category repo.AttachmentCategoryView
+	require.NoError(t, json.Unmarshal([]byte(o.ok("attachment_categories_create", map[string]any{
+		"name": "Original category", attachmentTestGroupKey: attachmentTestSoftwareGroup,
+	})), &category))
+	o.ok("attachments_upload", map[string]any{
+		testKeyItemID: affected, testKeyFilename: "evidence.txt",
+		testKeyContentBase64: base64.StdEncoding.EncodeToString([]byte("evidence")),
+		"customCategoryId":   category.ID,
+	})
+
+	type feed struct {
+		Changes   []repo.EntityOut
+		Watermark struct {
+			ID        string
+			UpdatedAt string
+		}
+	}
+	read := func(args map[string]any) feed {
+		t.Helper()
+		var out feed
+		args["view"] = "full"
+		require.NoError(t, json.Unmarshal([]byte(o.ok("inventory_changes", args)), &out))
+		require.NotEmpty(t, out.Watermark.UpdatedAt)
+		return out
+	}
+	before := read(map[string]any{})
+	rename := func(name string, revision int) {
+		t.Helper()
+		o.ok("attachment_categories_update", map[string]any{"id": category.ID, "name": name, testEnergyExpectedRevision: revision})
+	}
+	rename("Renamed category", category.Revision)
+	after := read(map[string]any{"updatedAfter": before.Watermark.UpdatedAt, "afterId": before.Watermark.ID})
+	require.Len(t, after.Changes, 1, "unrelated entity %s must not appear", unrelated)
+	require.Equal(t, affected, after.Changes[0].ID)
+	require.Len(t, after.Changes[0].Attachments, 1)
+	require.NotNil(t, after.Changes[0].Attachments[0].CustomCategoryName)
+	require.Equal(t, "Renamed category", *after.Changes[0].Attachments[0].CustomCategoryName)
+	rename("Renamed category", category.Revision+1)
+	raw := o.ok("inventory_changes", map[string]any{"view": "full", "updatedAfter": after.Watermark.UpdatedAt, "afterId": after.Watermark.ID})
+	var unchanged feed
+	require.NoError(t, json.Unmarshal([]byte(raw), &unchanged))
+	require.Empty(t, unchanged.Changes)
+}
