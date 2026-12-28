@@ -1120,6 +1120,7 @@
         "csv": "CSV history",
         "attachment": "Original attachment",
         "choose_attachment": "Choose a saved attachment",
+        "more_documents": "Load more documents",
         "model": "Extraction model",
         "default_model": "Server default",
         "pages": "PDF pages separated by commas",
@@ -2649,6 +2650,7 @@
         "name": "Name",
         "navigate": "Navigate",
         "no": "No",
+        "overview": "Overview",
         "password": "Password",
         "paste_image": "Paste Image",
         "preview": "Preview",
@@ -2656,6 +2658,7 @@
         "read_docs": "Read the Docs",
         "remove": "Remove",
         "results": "Results",
+        "retry": "Retry",
         "return_home": "Return Home",
         "save": "Save",
         "search": "Search",
@@ -3012,19 +3015,25 @@
         "insured_filter": "Insurance"
     },
     "languages": {
+        "af-ZA": "Afrikaans",
+        "ar-AA": "Arabic",
         "bs-BA": "Bosnian (Bosnia and Herzegovina)",
         "ca": "Catalan",
         "cs-CZ": "Czech",
+        "cy-GB": "Welsh",
         "da-DK": "Danish",
         "de": "German",
         "en": "English",
         "es": "Spanish",
         "fi-FI": "Finnish",
         "fr": "French",
+        "hi-IN": "Hindi",
+        "hr-HR": "Croatian",
         "hu": "Hungarian",
         "id-ID": "Indonesian",
         "it": "Italian",
         "ja-JP": "Japanese",
+        "kmr": "Northern Kurdish",
         "ko-KR": "Korean",
         "lb-LU": "Luxembourgish (Luxembourg)",
         "lt-LT": "Lithuanian (Lithuania)",
@@ -4931,7 +4940,8 @@
             "brake_caliper": {
                 "service": "Service caliper sliding or moving parts",
                 "adjust": "Align brake caliper",
-                "repair": "Repair brake caliper"
+                "repair": "Repair brake caliper",
+                "replace": "Replace brake caliper"
             },
             "brake_fluid": {
                 "inspect": "Inspect brake fluid level or visible condition",
@@ -5024,6 +5034,9 @@
                 "measure": "Measure chain slack or elongation",
                 "replace": "Replace final-drive chain"
             },
+            "drivetrain": {
+                "inspect": "Inspect bicycle drivetrain"
+            },
             "ebike_system": {
                 "diagnose": "Diagnose electric bicycle assist system",
                 "inspect": "Inspect electric bicycle assist system"
@@ -5035,6 +5048,7 @@
                 "repair": "Repair electrical wiring or connector"
             },
             "engine_air_filter": {
+                "clean": "Clean engine air filter",
                 "inspect": "Inspect engine air filter",
                 "replace": "Replace engine air filter"
             },
@@ -5079,6 +5093,9 @@
                 "inspect_bicycle": "Inspect frame",
                 "repair": "Repair bicycle frame",
                 "inspect": "Inspect frame or structural body"
+            },
+            "frame_pivot_bearing": {
+                "service": "Service frame pivot bearings"
             },
             "front_differential_oil": {
                 "replace": "Change front differential oil"
@@ -5127,6 +5144,9 @@
             "paint_finish": {
                 "service": "Polish or correct paint"
             },
+            "pivot_axle": {
+                "service": "Service pivot axle"
+            },
             "power_steering_fluid": {
                 "replace": "Exchange power steering fluid"
             },
@@ -5169,6 +5189,9 @@
                 "inspect": "Inspect shift cable",
                 "replace": "Replace shift cable"
             },
+            "shock_link": {
+                "service": "Service shock link"
+            },
             "shock_strut": {
                 "replace": "Replace automotive shock or strut"
             },
@@ -5206,6 +5229,7 @@
             },
             "suspension_fork": {
                 "inspect": "Inspect suspension fork",
+                "replace": "Replace suspension fork",
                 "service": "Service suspension fork"
             },
             "tie_rod": {

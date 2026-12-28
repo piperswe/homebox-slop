@@ -427,7 +427,7 @@ test.describe("mobile media", () => {
       releaseRefresh();
 
       // The new quantity shows that the older answer has been applied.
-      await page.getByRole("tab", { name: "Overview" }).click();
+      await page.getByRole("tab", { name: "Overview", exact: true }).click();
       await expect(page.getByRole("definition").filter({ hasText: /^7/ })).toBeVisible();
       await page.getByRole("tab", { name: "Attachments" }).click();
       await expect(page.getByRole("button", { name: "View video" })).toBeVisible();

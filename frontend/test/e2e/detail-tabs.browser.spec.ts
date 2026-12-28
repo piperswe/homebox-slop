@@ -43,7 +43,7 @@ test("switches item tabs by keyboard, keeps URL history, and opens old financial
   const path = `/item/${id}`;
   await page.goto(`${path}?sample=literal%2B%2520&tab=invalid`);
   const tabs = page.getByRole("tablist", { name: "Item sections" });
-  const overview = tabs.getByRole("tab", { name: "Overview" });
+  const overview = tabs.getByRole("tab", { name: "Overview", exact: true });
   const attachments = tabs.getByRole("tab", { name: "Attachments" });
   await expect(overview).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("button", { name: "Record Video" })).toHaveCount(0);
@@ -84,7 +84,7 @@ test("keeps a cable draft mounted through item tabs and Maintenance", async ({ p
   await page.getByRole("button", { name: "Add cable profile" }).click();
   const colors = page.getByLabel("Colors", { exact: true });
   await colors.fill("Draft violet");
-  await tabs.getByRole("tab", { name: "Overview" }).click();
+  await tabs.getByRole("tab", { name: "Overview", exact: true }).click();
   await expect(colors).toBeHidden();
   await equipment.click();
   await expect(colors).toHaveValue("Draft violet");
@@ -122,7 +122,7 @@ test("clears a tab request when the user chooses Overview before Equipment loads
     const path = `/item/${id}`;
     await page.goto(`${path}?tab=equipment`);
     const tabs = page.getByRole("tablist", { name: "Item sections" });
-    const overview = tabs.getByRole("tab", { name: "Overview" });
+    const overview = tabs.getByRole("tab", { name: "Overview", exact: true });
     await expect(overview).toHaveAttribute("aria-selected", "true");
     await overview.click();
     await expect(page).toHaveURL(path);
