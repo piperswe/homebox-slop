@@ -52,6 +52,7 @@
   import MdiAlertCircleOutline from "~icons/mdi/alert-circle-outline";
 
   const { t } = useI18n();
+  const router = useRouter();
   const videoEl = ref<HTMLVideoElement>();
   const container = ref<HTMLDivElement>();
 
@@ -87,8 +88,8 @@
   });
 
   function handleBack() {
-    const router = useRouter();
-    router.back();
+    if (router.options.history.state.back) router.back();
+    else void router.replace("/home");
   }
 
   onMounted(() => {

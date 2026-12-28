@@ -99,7 +99,8 @@ func (s *GarageService) RecordReading(ctx Context, change repo.UsageReadingChang
 	})
 	if err != nil {
 		if errors.Is(err, garage.ErrUsageInput) || errors.Is(err, repo.ErrUsageRevision) ||
-			errors.Is(err, repo.ErrUsageSegment) || errors.Is(err, repo.ErrUsageSource) || errors.Is(err, repo.ErrGarageRequestConflict) {
+			errors.Is(err, repo.ErrUsageSegment) || errors.Is(err, repo.ErrUsageSource) || errors.Is(err, repo.ErrGarageRequestConflict) ||
+			errors.Is(err, repo.ErrGarageIdentity) || errors.Is(err, repo.ErrServiceReading) {
 			garage.CountRejectedReading(ctx)
 		}
 		return repo.ReadingView{}, err

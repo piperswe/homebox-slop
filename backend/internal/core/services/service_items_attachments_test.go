@@ -27,6 +27,7 @@ func TestEntityService_AddAttachment(t *testing.T) {
 	})
 	require.NoError(t, err)
 	assert.NotNil(t, loc)
+	t.Cleanup(func() { require.NoError(t, tRepos.Entities.Delete(context.Background(), loc.ID)) })
 
 	itmC := repo.EntityCreate{
 		Name:        fk.Str(10),
@@ -86,6 +87,7 @@ func TestEntityService_AddAttachment_InvalidStorage(t *testing.T) {
 	})
 	require.NoError(t, err)
 	assert.NotNil(t, loc)
+	t.Cleanup(func() { require.NoError(t, invalidRepos.Entities.Delete(context.Background(), loc.ID)) })
 
 	itmC := repo.EntityCreate{
 		Name:        fk.Str(10),

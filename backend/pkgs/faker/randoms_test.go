@@ -78,17 +78,27 @@ func Test_RandomNumber(t *testing.T) {
 	const MIN = 0
 	const MAX = 100
 
-	last := MIN - 1
-
 	for i := 0; i < Loops; i++ {
 		n := f.Num(MIN, MAX)
 
-		if n == last {
-			t.Errorf("RandomNumber() failed to generate unique number")
-		}
-
 		if n < MIN || n > MAX {
 			t.Errorf("RandomNumber() failed to generate a number between %v and %v", MIN, MAX)
+		}
+	}
+}
+
+func TestRandomEdgeInputs(t *testing.T) {
+	f := NewFaker()
+	if got := f.Num(5, 5); got != 5 {
+		t.Fatalf("Num(5, 5) = %d; want 5", got)
+	}
+	if got := f.Str(-1); got != "" {
+		t.Fatalf("Str(-1) = %q; want empty", got)
+	}
+	for range Loops {
+		got := f.Num(1, -1)
+		if got < -1 || got > 1 {
+			t.Fatalf("Num(1, -1) = %d; want -1 through 1", got)
 		}
 	}
 }

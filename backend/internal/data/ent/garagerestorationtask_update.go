@@ -718,6 +718,12 @@ func (_u *GarageRestorationTaskUpdate) sqlSave(ctx context.Context) (_node int, 
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.ProjectCleared() || len(_u.mutation.ProjectIDs()) > 0 {
+		return _node, &ValidationError{Name: "project", err: errors.New("immutable GarageRestorationTask.project edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageRestorationTask.created_at field cannot be updated")}
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{garagerestorationtask.Label}
@@ -1453,6 +1459,12 @@ func (_u *GarageRestorationTaskUpdateOne) sqlSave(ctx context.Context) (_node *G
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ProjectCleared() || len(_u.mutation.ProjectIDs()) > 0 {
+		return _node, &ValidationError{Name: "project", err: errors.New("immutable GarageRestorationTask.project edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageRestorationTask.created_at field cannot be updated")}
 	}
 	_node = &GarageRestorationTask{config: _u.config}
 	_spec.Assign = _node.assignValues

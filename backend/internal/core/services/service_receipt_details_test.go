@@ -211,18 +211,18 @@ func TestGarageReceiptCostCategoryInheritance(t *testing.T) {
 			heading.RelatedLine = &repo.ServiceLineRelation{Index: new(int(0))}
 			charge := serviceLine("receipt.core_charge", new(int64(2000)))
 			charge.RelatedLine = &repo.ServiceLineRelation{Index: new(int(1))}
-			credit := serviceLine("receipt.core_return", new(int64(-2000)))
+			credit := serviceLine("receipt.core_return", new(int64(-1000)))
 			credit.RelatedLine = &repo.ServiceLineRelation{Index: new(int(2))}
 			_, err := f.svc.Garage.SaveServiceVisit(sc, item.ID, uuid.Nil, repo.ServiceVisitInput{
 				ServiceCommand: repo.ServiceCommand{RequestKey: "receipt-category-chain"},
 				Title:          "Core return and oil service", Date: ownershipTestDay,
 				ServiceCost: garage.ServiceCost{
-					Payer: testServiceCurrentOwner, CostKind: testServiceActual, Currency: "usd", TotalMinor: new(int64(10000)),
+					Payer: testServiceCurrentOwner, CostKind: testServiceActual, Currency: "usd", TotalMinor: new(int64(11000)),
 				},
 				Lines: []repo.ServiceLineInput{work, heading, charge, credit, serviceLine("engine_oil.replace", new(int64(2000)))},
 			}, false, usageTestNow)
 			require.NoError(t, err)
-			for key, amount := range map[garage.CostCategory]string{garage.CostRepair: "80.00", garage.CostMaintenance: "20.00"} {
+			for key, amount := range map[garage.CostCategory]string{garage.CostRepair: "90.00", garage.CostMaintenance: "20.00"} {
 				report, err := f.svc.Garage.OwnershipCosts(sc, item.ID, repo.OwnershipFilter{Category: key}, usageTestNow)
 				require.NoError(t, err)
 				require.Equal(t, []garage.CurrencyTotal{{Currency: "usd", Amount: amount}}, report.Totals.Amounts)

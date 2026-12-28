@@ -3,7 +3,7 @@
   import { Button } from "@/components/ui/button";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
-  import type { EntityPatch, EntitySummary, TagOut } from "~/lib/api/types/data-contracts";
+  import type { EntityPatch, EntitySummary } from "~/lib/api/types/data-contracts";
   import LocationSelector from "~/components/Location/Selector.vue";
   import MdiLoading from "~icons/mdi/loading";
   import { toast } from "~/components/ui/sonner";
@@ -11,8 +11,9 @@
   import TagSelector from "~/components/Tag/Selector.vue";
   import { runSequentially } from "~/lib/item-selection";
   import { itemWrites } from "~/lib/serial-queue";
+  import { loadTagMembership, patchTagIds, tagChoices, type TagMembership } from "~/lib/bulk-tags";
 
-  const { closeDialog, registerOpenDialogCallback } = useDialog();
+  const { activeDialog, closeDialog, registerOpenDialogCallback } = useDialog();
 
   const api = useUserApi();
   const { t } = useI18n();
@@ -36,29 +37,65 @@
   const addTags = ref<string[]>([]);
   const removeTags = ref<string[]>([]);
 
-  const availableToAddTags = ref<TagOut[]>([]);
-  const availableToRemoveTags = ref<TagOut[]>([]);
+  const membership = shallowRef<TagMembership>(new Map());
+  const loadingTags = ref(false);
+  const creatingTag = ref(false);
+  const catalogReady = ref(false);
+  const tagOperation = computed(() => enabled.addTags || enabled.removeTags);
+  const choices = computed(() =>
+    tagChoices(
+      items.value.map(item => item.id),
+      membership.value
+    )
+  );
+  let tagLoadController: AbortController | undefined;
+  let dialogGeneration = 0;
 
-  const intersectTagIds = (items: EntitySummary[]): string[] => {
-    if (items.length === 0) return [];
-    const counts = new Map<string, number>();
-    for (const it of items) {
-      const seen = new Set<string>();
-      for (const l of it.tags || []) seen.add(l.id);
-      for (const id of seen) counts.set(id, (counts.get(id) || 0) + 1);
+  function cancelTagLoad() {
+    tagLoadController?.abort();
+    tagLoadController = undefined;
+    loadingTags.value = false;
+  }
+
+  async function refreshTagChoices() {
+    cancelTagLoad();
+    membership.value = new Map();
+    catalogReady.value = false;
+    if (!tagOperation.value || !items.value.length) return;
+    const controller = new AbortController();
+    tagLoadController = controller;
+    loadingTags.value = true;
+    const targets = items.value.map(item => item.id);
+    try {
+      await itemWrites.idle();
+      if (controller.signal.aborted) return;
+      const [catalog, current] = await Promise.all([
+        tagStore.refresh(true, controller.signal).catch(() => null),
+        loadTagMembership(targets, id => api.items.getLive(id, undefined, controller.signal), controller.signal),
+      ]);
+      if (controller.signal.aborted) return;
+      catalogReady.value = !!catalog && !catalog.error && !catalog.fromCache && Array.isArray(catalog.data);
+      membership.value = current;
+    } finally {
+      if (tagLoadController === controller) {
+        tagLoadController = undefined;
+        loadingTags.value = false;
+      }
     }
-    return [...counts.entries()].filter(([_, c]) => c === items.length).map(([id]) => id);
-  };
+  }
 
-  const unionTagIds = (items: EntitySummary[]): string[] => {
-    const s = new Set<string>();
-    for (const it of items) for (const l of it.tags || []) s.add(l.id);
-    return Array.from(s);
-  };
+  watch(activeDialog, dialog => {
+    if (dialog !== DialogID.ItemChangeDetails) {
+      dialogGeneration++;
+      cancelTagLoad();
+    }
+  });
 
   onMounted(() => {
     const cleanup = registerOpenDialogCallback(DialogID.ItemChangeDetails, params => {
-      items.value = params.items;
+      dialogGeneration++;
+      cancelTagLoad();
+      items.value = [...params.items];
       onDone.value = params.onDone;
       newLocation.value = null;
       addTags.value = [];
@@ -67,29 +104,39 @@
       enabled.addTags = params.addTags ?? false;
       enabled.removeTags = params.removeTags ?? false;
       saving.value = false;
+      creatingTag.value = false;
 
       // No preselected location: EntitySummary carries only the direct parent,
       // which may itself be an item, not the resolved location.
 
-      if (params.addTags && params.items.length > 0) {
-        const intersection = intersectTagIds(params.items);
-        availableToAddTags.value = allTags.value.filter(l => !intersection.includes(l.id));
-      }
-
-      if (params.removeTags && params.items.length > 0) {
-        const union = unionTagIds(params.items);
-        availableToRemoveTags.value = allTags.value.filter(l => union.includes(l.id));
-      }
+      void refreshTagChoices();
     });
 
-    onUnmounted(cleanup);
+    onUnmounted(() => {
+      cleanup();
+      dialogGeneration++;
+      cancelTagLoad();
+    });
   });
+
+  const canSave = computed(
+    () =>
+      !saving.value &&
+      !busy.value &&
+      !creatingTag.value &&
+      items.value.length > 0 &&
+      (!enabled.changeLocation || !!newLocation.value?.id) &&
+      (!tagOperation.value || (!loadingTags.value && catalogReady.value)) &&
+      (enabled.changeLocation ||
+        (enabled.addTags && addTags.value.length > 0) ||
+        (enabled.removeTags && removeTags.value.length > 0))
+  );
 
   const save = async () => {
     const location = newLocation.value;
-    const tagsToAdd = addTags.value;
-    const tagsToRemove = removeTags.value;
-    if (busy.value || !items.value.length || (enabled.changeLocation && !location)) {
+    const tagsToAdd = [...addTags.value];
+    const tagsToRemove = [...removeTags.value];
+    if (!canSave.value) {
       return;
     }
 
@@ -102,7 +149,8 @@
     const removing = enabled.removeTags;
     const done = onDone.value;
 
-    const targets = items.value;
+    const targets = [...items.value];
+    const generation = dialogGeneration;
     const patchItem = async (item: EntitySummary) => {
       const patch: EntityPatch = {
         id: item.id,
@@ -114,22 +162,16 @@
 
       if (adding || removing) {
         // The patch replaces the whole set and the listed tags can be out of date, so start from the server's.
-        const current = await api.items.get(item.id);
-        if (current.error || current.fromCache) {
+        const current = await api.items.getLive(item.id);
+        if (current.error || current.fromCache || !Array.isArray(current.data?.tags)) {
           return { error: true };
         }
 
-        let tagIds = current.data.tags.map(l => l.id);
-
-        if (adding) {
-          tagIds = tagIds.concat(tagsToAdd);
-        }
-
-        if (removing) {
-          tagIds = tagIds.filter(l => !tagsToRemove.includes(l));
-        }
-
-        patch.tagIds = Array.from(new Set(tagIds));
+        patch.tagIds = patchTagIds(
+          current.data.tags.map(tag => tag.id),
+          adding ? tagsToAdd : [],
+          removing ? tagsToRemove : []
+        );
       }
 
       return api.items.patch(item.id, patch);
@@ -151,6 +193,7 @@
     }
     done?.();
 
+    if (generation !== dialogGeneration) return;
     closeDialog(DialogID.ItemChangeDetails, true);
     enabled.changeLocation = false;
     enabled.addTags = false;
@@ -158,8 +201,8 @@
     items.value = [];
     addTags.value = [];
     removeTags.value = [];
-    availableToAddTags.value = [];
-    availableToRemoveTags.value = [];
+    membership.value = new Map();
+    catalogReady.value = false;
     saving.value = false;
   };
 </script>
@@ -173,20 +216,41 @@
         </DialogTitle>
       </DialogHeader>
       <LocationSelector v-if="enabled.changeLocation" v-model="newLocation" />
+      <p v-if="tagOperation && loadingTags" role="status" class="text-sm text-muted-foreground">
+        {{ $t("global.loading") }}
+      </p>
+      <div
+        v-else-if="tagOperation && (!catalogReady || choices.missing > 0)"
+        role="alert"
+        class="flex items-center justify-between gap-2 text-sm text-destructive"
+      >
+        <span>{{
+          !catalogReady
+            ? $t("components.item.view.change_details.tag_catalog_failed")
+            : $t("components.item.view.change_details.tag_membership_failed", { count: choices.missing })
+        }}</span>
+        <Button type="button" variant="outline" size="sm" :disabled="creatingTag" @click="refreshTagChoices">{{
+          $t("global.retry")
+        }}</Button>
+      </div>
       <TagSelector
-        v-if="enabled.addTags"
+        v-if="enabled.addTags && catalogReady && !loadingTags"
         v-model="addTags"
-        :tags="availableToAddTags"
+        :tags="allTags"
+        :excluded-tag-ids="choices.alreadyOnEveryItem"
         :name="$t('components.item.view.change_details.add_tags')"
+        @creating="creatingTag = $event"
       />
       <TagSelector
-        v-if="enabled.removeTags"
+        v-if="enabled.removeTags && catalogReady && !loadingTags"
         v-model="removeTags"
-        :tags="availableToRemoveTags"
+        :tags="allTags"
+        :eligible-tag-ids="choices.presentOnAnyItem"
+        :allow-create="false"
         :name="$t('components.item.view.change_details.remove_tags')"
       />
       <DialogFooter>
-        <Button type="submit" :disabled="saving || busy || (enabled.changeLocation && !newLocation)" @click="save">
+        <Button type="submit" :disabled="!canSave" @click="save">
           <span v-if="!saving">{{ $t("global.save") }}</span>
           <MdiLoading v-else class="animate-spin" />
         </Button>

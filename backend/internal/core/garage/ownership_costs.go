@@ -147,22 +147,42 @@ type CostEvent struct {
 // ServiceCostPortions partitions a single visit or allocation. Line amounts
 // explain the event total. The unallocated remainder keeps its full amount.
 func ServiceCostPortions(total *CostAmount, lines []CostPortion) []CostPortion {
-	fallback := CostMaintenance
-	if len(lines) > 0 {
-		fallback = lines[0].Category
-		for _, line := range lines[1:] {
-			if line.Category != fallback {
-				fallback = CostMaintenance
-				break
-			}
+	return ServiceCostPortionsWithFallback(total, lines, ServiceCostFallback(lines))
+}
+
+// ServiceCostFallback is the category for an unallocated known amount, or
+// an event without any categorized lines. Mixed work retains maintenance as
+// the fallback, regardless of its operation order.
+func ServiceCostFallback(lines []CostPortion) CostCategory {
+	if len(lines) == 0 {
+		return CostMaintenance
+	}
+	fallback := lines[0].Category
+	for _, line := range lines[1:] {
+		if line.Category != fallback {
+			return CostMaintenance
 		}
 	}
-	return ServiceCostPortionsWithFallback(total, lines, fallback)
+	return fallback
 }
 
 func ServiceCostPortionsWithFallback(total *CostAmount, lines []CostPortion, fallback CostCategory) []CostPortion {
 	if total == nil {
-		return []CostPortion{{Category: fallback}}
+		// Preserve each distinct work category without claiming any cost or
+		// attributing the same unknown economic event multiple times. The ledger
+		// counts missing amounts once per event in either filtered or all reports.
+		out := make([]CostPortion, 0, len(lines))
+		seen := make(map[CostCategory]bool, len(lines))
+		for _, line := range lines {
+			if !seen[line.Category] {
+				out = append(out, CostPortion{Category: line.Category})
+				seen[line.Category] = true
+			}
+		}
+		if len(out) == 0 {
+			return []CostPortion{{Category: fallback}}
+		}
+		return out
 	}
 	var out []CostPortion
 	remaining := total.Minor

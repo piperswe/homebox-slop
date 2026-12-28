@@ -36,7 +36,11 @@ func New(db *ent.Client, bus *eventbus.EventBus, storage config.Storage, pubSubC
 	if searchEngine == nil {
 		searchEngine = search.NewDatabaseEngine(db)
 	}
-	attachments := &AttachmentRepo{db, storage, pubSubConn, thumbnail}
+	attachments := &AttachmentRepo{db, storage, pubSubConn, thumbnail, bus}
+	entities := &EntityRepository{db, bus, attachments, searchEngine}
+	if embedding, ok := searchEngine.(*search.EmbeddingEngine); ok {
+		embedding.SetPhotoIndexer(entities.IndexGroupPhotos)
+	}
 	return &AllRepos{
 		Users:               &UserRepository{db},
 		AuthTokens:          &TokenRepository{db},
@@ -45,7 +49,7 @@ func New(db *ent.Client, bus *eventbus.EventBus, storage config.Storage, pubSubC
 		FederatedCreds:      NewFederatedCredentialRepository(db),
 		Passkeys:            NewPasskeyRepository(db),
 		Groups:              NewGroupRepository(db),
-		Entities:            &EntityRepository{db, bus, attachments, searchEngine},
+		Entities:            entities,
 		EntityTypes:         &EntityTypeRepository{db, bus},
 		EntityTemplates:     &EntityTemplatesRepository{db, bus},
 		Tags:                &TagRepository{db, bus},

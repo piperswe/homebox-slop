@@ -71,31 +71,13 @@ func ValidateInstallations(installations []Installation, today string) error {
 		}
 	}
 	slices.SortFunc(boundaries, compareInstallationBoundaries)
-	partEvents := make(map[installationPartDay][]UsagePoint)
-	for _, boundary := range boundaries {
-		if boundary.at.Time != "" {
-			key := installationPartDay{boundary.installation.PartID, boundary.at.Date}
-			partEvents[key] = append(partEvents[key], boundary.at)
-		}
-	}
+	clock := newInstallationClock(boundaries)
 	active := make(map[uuid.UUID]Installation)
 	occupied := make(map[installationSlot]uuid.UUID)
-	partClocks := make(map[uuid.UUID]UsagePoint)
-	slotClocks := make(map[installationSlot]UsagePoint)
-	for _, boundary := range boundaries {
+	for i, boundary := range boundaries {
 		installed := boundary.installation
 		slot := installationSlot{installed.HostID, installed.PositionID}
-		if err := validateInstallationClock(partClocks, installed.PartID, boundary.at); err != nil {
-			return err
-		}
-		if installed.PositionID != uuid.Nil {
-			if err := validateInstallationClock(slotClocks, slot, boundary.at); err != nil {
-				return err
-			}
-		}
-		if err := validateAssemblyClock(boundary.at, installed.HostID, active, partEvents); err != nil {
-			return err
-		}
+		clock.connectAssembly(i, active)
 		if !boundary.opening {
 			delete(active, installed.PartID)
 			delete(occupied, slot)
@@ -117,35 +99,7 @@ func ValidateInstallations(installations []Installation, today string) error {
 			occupied[slot] = installed.PartID
 		}
 	}
-	return nil
-}
-
-// Child events share chronology with an assembly's own fitment events.
-func validateAssemblyClock(at UsagePoint, host uuid.UUID, active map[uuid.UUID]Installation, partEvents map[installationPartDay][]UsagePoint) error {
-	if at.Time == "" {
-		return nil
-	}
-	for ; host != uuid.Nil; host = active[host].HostID {
-		for _, event := range partEvents[installationPartDay{host, at.Date}] {
-			first, second := event, at
-			if first.Order > second.Order {
-				first, second = second, first
-			}
-			if err := validateClock(&first, second); err != nil {
-				return fmt.Errorf("%w: local times disagree with the assembly's installation event order", ErrInstallationInput)
-			}
-		}
-	}
-	return nil
-}
-
-func validateInstallationClock[K comparable](clocks map[K]UsagePoint, key K, at UsagePoint) error {
-	last := clocks[key]
-	if err := validateClock(&last, at); err != nil {
-		return fmt.Errorf("%w: local times disagree with installation event order", ErrInstallationInput)
-	}
-	clocks[key] = last
-	return nil
+	return clock.validate()
 }
 
 func validateInstallation(installed Installation, today string) error {

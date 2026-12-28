@@ -39,6 +39,7 @@
     BreadcrumbSeparator,
   } from "@/components/ui/breadcrumb";
   import { Button, ButtonGroup } from "@/components/ui/button";
+  import { Badge } from "@/components/ui/badge";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { Label } from "@/components/ui/label";
   import { Switch } from "@/components/ui/switch";
@@ -46,15 +47,16 @@
   import { DialogID } from "~/components/ui/dialog-provider/utils";
   import BaseContainer from "@/components/Base/Container.vue";
   import ItemImageDialog from "~/components/Item/ImageDialog.vue";
-  import ItemPdfDialog from "~/components/Item/PdfDialog.vue";
+  import ItemDocumentDialog from "~/components/Item/DocumentDialog.vue";
   import ItemVideoDialog from "~/components/Item/VideoDialog.vue";
   import ItemVideoUploadDialog from "~/components/Item/VideoUploadDialog.vue";
   import ItemAttachmentUploadControls from "~/components/Item/AttachmentUploadControls.vue";
-  import { isVideoAttachment } from "~/lib/attachments/media";
+  import { isTextAttachment, isVideoAttachment } from "~/lib/attachments/media";
   import { withAdded } from "~/lib/attachments/upload";
   import ItemDuplicateSettings from "~/components/Item/DuplicateSettings.vue";
   import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
   import TagChip from "~/components/Tag/Chip.vue";
+  import Currency from "~/components/global/Currency.vue";
   import DateTime from "~/components/global/DateTime.vue";
   import PageQRCode from "~/components/global/PageQRCode.vue";
   import LabelTemplatePrintButton from "~/components/LabelTemplate/PrintButton.vue";
@@ -144,16 +146,17 @@
     }
   });
   // queued like the other reloads, so it cannot undo a change that is being saved
-  onPageRefresh(() => {
+  function reloadItemDetail() {
     const id = itemId.value;
     return itemWrites.run(async () => {
       const shown = item.value;
-      const data = unwrap(await api.items.get(id));
+      const data = unwrap(await keepingUploads(() => api.items.get(id)));
       if (itemId.value === id && item.value === shown) {
-        item.value = { ...data, attachments: uploader.withoutRemoved(data.attachments) };
+        item.value = data;
       }
     });
-  });
+  }
+  onPageRefresh(reloadItemDetail);
 
   watch(uploader.stored, upload => {
     if (upload && item.value?.id === upload.itemId) {
@@ -255,7 +258,7 @@
     }
     return (
       item.value.attachments.reduce((acc, cur) => {
-        if (cur.type === "photo" && !isVideoAttachment(cur)) {
+        if (cur.type === "photo" && !isVideoAttachment(cur) && !isTextAttachment(cur)) {
           const photo: Photo = {
             originalSrc: api.authURL(`/entities/${item.value!.id}/attachments/${cur.id}`),
             originalType: cur.mimeType,
@@ -663,6 +666,10 @@
     () => itemId.value
   );
 
+  async function refreshSubitems() {
+    await Promise.allSettled([refreshItemList(), reloadItemDetail()]);
+  }
+
   async function duplicateItem(settings?: DuplicateSettings) {
     if (!item.value) {
       return;
@@ -808,7 +815,7 @@
     <Title>{{ item.name }}</Title>
 
     <ItemImageDialog />
-    <ItemPdfDialog />
+    <ItemDocumentDialog />
     <ItemVideoDialog @deleted="onVideoDeleted" />
     <ItemVideoUploadDialog />
     <Dialog :dialog-id="DialogID.DuplicateTemporarySettings">
@@ -905,9 +912,13 @@
                 </Breadcrumb>
                 <span>({{ $t("items.own_location") }})</span>
               </div>
-              <h1 class="text-wrap pb-1 text-2xl">
-                {{ item ? item.name : "" }}
-              </h1>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1">
+                <h1 class="text-wrap text-2xl">{{ item.name }}</h1>
+                <Badge v-if="item.totalPrice != null" variant="secondary">
+                  {{ $t("global.value") }}
+                  <Currency :amount="item.totalPrice" />
+                </Badge>
+              </div>
               <div class="flex flex-wrap gap-2 pb-1">
                 <TagChip v-for="tag in itemTags" :key="tag.id" :tag="tag" size="sm" :ancestors="tag.ancestors" />
               </div>
@@ -1161,7 +1172,7 @@
       :show-offline="garageNavigation.enabled.value"
     />
     <section v-if="items && items.length > 0" class="mt-6">
-      <ItemViewSelectable :items="items" @refresh="refreshItemList" />
+      <ItemViewSelectable :items="items" @refresh="refreshSubitems" />
     </section>
   </BaseContainer>
 </template>

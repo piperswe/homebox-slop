@@ -10,10 +10,11 @@
   import MdiPencil from "~icons/mdi/pencil";
   import MdiContentSaveOutline from "~icons/mdi/content-save-outline";
   import MdiImageOutline from "~icons/mdi/image-outline";
-  import MdiFileEyeOutline from "~icons/mdi/file-eye-outline";
+  import { isTextAttachment } from "~/lib/attachments/media";
   import { isPdfAttachment } from "~/lib/pdf/is-pdf";
+  import ItemDocumentPreviewButton from "~/components/Item/DocumentPreviewButton.vue";
   import ItemImageDialog from "~/components/Item/ImageDialog.vue";
-  import ItemPdfDialog from "~/components/Item/PdfDialog.vue";
+  import ItemDocumentDialog from "~/components/Item/DocumentDialog.vue";
   import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
   import { Button } from "@/components/ui/button";
   import { useDialog } from "@/components/ui/dialog-provider";
@@ -366,7 +367,7 @@
 <template>
   <div v-if="item" class="pb-8">
     <ItemImageDialog />
-    <ItemPdfDialog />
+    <ItemDocumentDialog />
     <Title>{{ $t("global.edit") }}: {{ item.name }}</Title>
     <h1 class="sr-only">{{ $t("global.edit") }}: {{ item.name }}</h1>
     <Dialog :dialog-id="DialogID.AttachmentEdit">
@@ -583,28 +584,10 @@
                   {{ $t(`items.${attachment.type}`) }}
                 </p>
                 <div class="flex justify-end gap-2">
-                  <Tooltip v-if="isPdfAttachment(attachment)">
-                    <TooltipTrigger as-child>
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        :aria-label="$t('items.edit.view_pdf')"
-                        @click="
-                          openDialog(DialogID.ItemPdf, {
-                            params: {
-                              itemId: item.id,
-                              attachmentId: attachment.id,
-                              title: attachment.title,
-                            },
-                          })
-                        "
-                      >
-                        <MdiFileEyeOutline aria-hidden="true" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{{ $t("items.edit.view_pdf") }}</TooltipContent>
-                  </Tooltip>
-                  <Tooltip v-if="attachment.type === 'photo' && !isPdfAttachment(attachment)">
+                  <ItemDocumentPreviewButton :item-id="item.id" :attachment="attachment" variant="outline" />
+                  <Tooltip
+                    v-if="attachment.type === 'photo' && !isPdfAttachment(attachment) && !isTextAttachment(attachment)"
+                  >
                     <TooltipTrigger as-child>
                       <Button
                         variant="outline"

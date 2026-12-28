@@ -1,0 +1,40 @@
+{{/* Ent v0.14.6 omits immutable edges from SQL updates but exposes their
+     mutation methods. Reject those mutations before the write. Restrict this
+     guard to the entities whose update contracts are covered here. */}}
+{{ define "dialect/sql/update/spec/update_contracts" -}}
+    {{- $mutation := print $.Scope.Receiver ".mutation" }}
+    {{- if eq $.Name "GarageWheelMeasurement" "GarageWheelItem" "GarageWorkDocument" "GarageValuationPoint" "GarageRestorationTask" "GarageReminderRun" "GarageProvider" "GarageIssueFollowup" "GarageConnectorDraft" "GarageDeadline" "GarageCoverageTerm" "GarageCommandReceipt" "Export" }}
+        {{- range $edge := $.EdgesWithID }}
+            {{- if $edge.Immutable }}
+                if {{ $mutation }}.{{ $edge.MutationCleared }}() || len({{ $mutation }}.{{ $edge.StructField }}IDs()) > 0{{ if not $edge.Unique }} || len({{ $mutation }}.Removed{{ $edge.StructField }}IDs()) > 0{{ end }} {
+                    return _node, &ValidationError{Name: "{{ $edge.Name }}", err: errors.New("immutable {{ $.Name }}.{{ $edge.Name }} edge cannot be updated")}
+                }
+            {{- end }}
+        {{- end }}
+        {{- range $field := $.MutationFields }}
+            {{- if and $field.Immutable (not $field.UpdateDefault) }}
+                if _, set := {{ $mutation }}.{{ $field.MutationGet }}(); set{{ if $field.Optional }} || {{ $mutation }}.{{ $field.StructField }}Cleared(){{ end }} {
+                    return _node, &ValidationError{Name: "{{ $field.Name }}", err: errors.New("immutable {{ $.Name }}.{{ $field.Name }} field cannot be updated")}
+                }
+                {{- if $field.SupportsMutationAdd }}
+                    if _, added := {{ $mutation }}.{{ $field.MutationAdded }}(); added {
+                        return _node, &ValidationError{Name: "{{ $field.Name }}", err: errors.New("immutable {{ $.Name }}.{{ $field.Name }} field cannot be updated")}
+                    }
+                {{- end }}
+                {{- if $field.SupportsMutationAppend }}
+                    if _, appended := {{ $mutation }}.{{ $field.MutationAppended }}(); appended {
+                        return _node, &ValidationError{Name: "{{ $field.Name }}", err: errors.New("immutable {{ $.Name }}.{{ $field.Name }} field cannot be updated")}
+                    }
+                {{- end }}
+            {{- end }}
+        {{- end }}
+    {{- end }}
+    {{- if eq $.Name "FederatedCredential" }}
+        if {{ $mutation }}.UserCleared() && len({{ $mutation }}.UserIDs()) == 0 {
+            return _node, &ValidationError{Name: "user", err: errors.New("required FederatedCredential.user edge cannot be cleared")}
+        }
+        if {{ $mutation }}.TokensCleared() || len({{ $mutation }}.RemovedTokensIDs()) > 0 {
+            return _node, &ValidationError{Name: "tokens", err: errors.New("federated tokens must retain their credential")}
+        }
+    {{- end }}
+{{- end }}

@@ -49,7 +49,7 @@ test("failed notifier creation retains the entered form for retry", async ({ pag
   });
   await page.goto("/collection/notifiers");
   await page.getByRole("main").getByRole("button", { name: "Create", exact: true }).click();
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("dialog", { name: "Create Notifier" });
   await dialog.getByLabel("Name", { exact: true }).fill("Retry notifier");
   await dialog.getByLabel("URL", { exact: true }).fill("https://example.invalid/notifier");
   await dialog.getByRole("button", { name: "Submit", exact: true }).click();

@@ -40,6 +40,16 @@ type IOSheet struct {
 	Rows    []ExportCSVRow
 }
 
+func (s *IOSheet) validateImportHeaders() error {
+	if len(s.index) == 0 {
+		return ErrNoHomeboxHeaders
+	}
+	if !s.Has("HB.name") && !s.Has("HB.import_ref") {
+		return fmt.Errorf("CSV requires HB.name or HB.import_ref")
+	}
+	return nil
+}
+
 func (s *IOSheet) indexHeaders() {
 	s.index = make(map[string][]int, len(s.headers))
 	s.custom = s.custom[:0]
@@ -135,8 +145,8 @@ func (s *IOSheet) Read(data io.Reader) error {
 
 	s.headers = sheet[0]
 	s.indexHeaders()
-	if !s.Has("HB.name") && !s.Has("HB.import_ref") {
-		return fmt.Errorf("CSV requires HB.name or HB.import_ref")
+	if err := s.validateImportHeaders(); err != nil {
+		return err
 	}
 	s.Rows = make([]ExportCSVRow, len(sheet)-1)
 	s.cells = make([][]ExportItemFields, len(s.Rows))
@@ -268,14 +278,10 @@ func parseCSVField(field reflect.StructField, val string) (interface{}, error) {
 	case reflect.TypeOf(repo.AssetID(0)):
 		parsed := repo.AssetID(0)
 		if trimmed != "" {
-			// Keep legacy bare and hyphenated numeric asset IDs, but do
-			// not silently strip a minus sign or arbitrary punctuation.
-			parts := strings.Split(trimmed, "-")
-			if len(parts) > 2 || parts[0] == "" || parts[len(parts)-1] == "" || strings.ContainsAny(trimmed, "+\"") {
+			var ok bool
+			parsed, ok = repo.ParseAssetID(trimmed)
+			if !ok {
 				parseErr = fmt.Errorf("invalid asset ID")
-			} else {
-				numeric, err := strconv.ParseInt(strings.Join(parts, ""), 10, 64)
-				parsed, parseErr = repo.AssetID(numeric), err
 			}
 		}
 		v = parsed
@@ -358,6 +364,9 @@ func resolvePhysicalLocationID(
 
 // ReadItems writes the sheet to a writer.
 func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid uuid.UUID, repos *repo.AllRepos, hbURL string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	s.Rows = make([]ExportCSVRow, len(entities))
 
 	maxFieldCounts := map[string]int{}
@@ -365,17 +374,22 @@ func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid 
 	entitiesByID := lo.SliceToMap(entities, func(item repo.EntityOut) (uuid.UUID, repo.EntityOut) {
 		return item.ID, item
 	})
+	refs := csvExportRefs(entities)
+	locationRefs := csvLocationLinkRefs(entities, refs)
 	inheritedMemo := make(map[uuid.UUID]uuid.UUID, len(entities))
 	pathCache := map[uuid.UUID]LocationString{}
 
 	for i := range entities {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		item := entities[i]
 
 		var locString LocationString
 		var parentImportRef, locationImportRef string
 		if item.Parent != nil {
 			if parent, ok := entitiesByID[item.Parent.ID]; ok && parent.EntityType != nil && !parent.EntityType.IsLocation {
-				parentImportRef = parent.ImportRef
+				parentImportRef = refs[parent.ID]
 			}
 		}
 		locationID, err := resolvePhysicalLocationID(ctx, entitiesByID, item, inheritedMemo)
@@ -384,7 +398,7 @@ func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid 
 		}
 		if locationID != uuid.Nil {
 			if location, ok := entitiesByID[locationID]; ok {
-				locationImportRef = location.ImportRef
+				locationImportRef = locationRefs[location.ID]
 			}
 			if cached, ok := pathCache[locationID]; ok {
 				locString = cached
@@ -430,7 +444,7 @@ func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid 
 			Location: locString,
 			TagStr:   tagString,
 
-			ImportRef:         item.ImportRef,
+			ImportRef:         refs[item.ID],
 			ParentImportRef:   parentImportRef,
 			LocationImportRef: locationImportRef,
 			AssetID:           item.AssetID,

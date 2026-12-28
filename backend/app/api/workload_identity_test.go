@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/hay-kot/httpkit/errchain"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
@@ -228,7 +229,8 @@ func TestWorkloadIdentityTokenAuthentication(t *testing.T) {
 	})
 
 	t.Run("RevokedWithCredential", func(t *testing.T) {
-		uid := seen.UID
+		uid, err := uuid.Parse(w.userID)
+		require.NoError(t, err)
 		require.NoError(t, w.app.services.WorkloadIdentity.DeleteCredential(context.Background(), uid, w.cred.ID))
 		assert.Equal(t, http.StatusUnauthorized, status(serve(everyday, bearer(token))))
 	})

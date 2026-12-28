@@ -196,6 +196,12 @@ func (_u *GarageIssueFollowupUpdate) sqlSave(ctx context.Context) (_node int, er
 	if value, ok := _u.mutation.AddedRevision(); ok {
 		_spec.AddField(garageissuefollowup.FieldRevision, field.TypeInt, value)
 	}
+	if _u.mutation.IssueCleared() || len(_u.mutation.IssueIDs()) > 0 {
+		return _node, &ValidationError{Name: "issue", err: errors.New("immutable GarageIssueFollowup.issue edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageIssueFollowup.created_at field cannot be updated")}
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{garageissuefollowup.Label}
@@ -413,6 +419,12 @@ func (_u *GarageIssueFollowupUpdateOne) sqlSave(ctx context.Context) (_node *Gar
 	}
 	if value, ok := _u.mutation.AddedRevision(); ok {
 		_spec.AddField(garageissuefollowup.FieldRevision, field.TypeInt, value)
+	}
+	if _u.mutation.IssueCleared() || len(_u.mutation.IssueIDs()) > 0 {
+		return _node, &ValidationError{Name: "issue", err: errors.New("immutable GarageIssueFollowup.issue edge cannot be updated")}
+	}
+	if _, set := _u.mutation.CreatedAt(); set {
+		return _node, &ValidationError{Name: "created_at", err: errors.New("immutable GarageIssueFollowup.created_at field cannot be updated")}
 	}
 	_node = &GarageIssueFollowup{config: _u.config}
 	_spec.Assign = _node.assignValues

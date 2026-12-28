@@ -7575,7 +7575,7 @@ func (c *GarageCommandReceiptClient) QueryGroup(_m *GarageCommandReceipt) *Group
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecommandreceipt.Table, garagecommandreceipt.FieldID, id),
 			sqlgraph.To(group.Table, group.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, garagecommandreceipt.GroupTable, garagecommandreceipt.GroupColumn),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagecommandreceipt.GroupTable, garagecommandreceipt.GroupColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -14875,22 +14875,6 @@ func (c *GroupClient) QueryValueSnapshots(_m *Group) *ValueSnapshotQuery {
 			sqlgraph.From(group.Table, group.FieldID, id),
 			sqlgraph.To(valuesnapshot.Table, valuesnapshot.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, group.ValueSnapshotsTable, group.ValueSnapshotsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryGarageCommandReceipts queries the garage_command_receipts edge of a Group.
-func (c *GroupClient) QueryGarageCommandReceipts(_m *Group) *GarageCommandReceiptQuery {
-	query := (&GarageCommandReceiptClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(group.Table, group.FieldID, id),
-			sqlgraph.To(garagecommandreceipt.Table, garagecommandreceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, group.GarageCommandReceiptsTable, group.GarageCommandReceiptsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil

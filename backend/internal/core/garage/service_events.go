@@ -163,8 +163,11 @@ func EvaluateServiceEventTask(task ServiceContextTask, event ServiceEventOccurre
 			if err != nil || event.CompletedOn > today {
 				return ServiceTaskProgress{}, fmt.Errorf("%w: enter the completed event's local date", ErrServiceInterval)
 			}
-			until := completedOn.AddDate(0, 0, task.Days).Format(time.DateOnly)
-			result.setTaskWindow(today, event.CompletedOn, until)
+			until := completedOn.AddDate(0, 0, task.Days)
+			if until.Year() > 9999 {
+				until = time.Date(9999, time.December, 31, 0, 0, 0, 0, time.UTC)
+			}
+			result.setTaskWindow(today, event.CompletedOn, until.Format(time.DateOnly))
 		}
 	default:
 		return ServiceTaskProgress{}, fmt.Errorf("%w: unsupported event task phase", ErrServiceInterval)

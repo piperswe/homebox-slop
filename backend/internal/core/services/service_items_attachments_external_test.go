@@ -17,6 +17,7 @@ func newExternalLinkEntity(t *testing.T) repo.EntityOut {
 	loc, err := tRepos.Entities.CreateContainer(context.Background(), tGroup.ID, repo.EntityCreate{Name: fk.Str(10)})
 	require.NoError(t, err)
 
+	t.Cleanup(func() { require.NoError(t, tRepos.Entities.Delete(context.Background(), loc.ID)) })
 	entity, err := tRepos.Entities.Create(context.Background(), tGroup.ID, repo.EntityCreate{
 		Name:     fk.Str(10),
 		ParentID: loc.ID,
@@ -24,7 +25,7 @@ func newExternalLinkEntity(t *testing.T) repo.EntityOut {
 	require.NoError(t, err)
 
 	t.Cleanup(func() {
-		_ = tRepos.Entities.Delete(context.Background(), entity.ID)
+		require.NoError(t, tRepos.Entities.Delete(context.Background(), entity.ID))
 	})
 
 	return entity

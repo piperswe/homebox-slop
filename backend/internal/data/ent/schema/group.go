@@ -72,7 +72,6 @@ func (Group) Edges() []ent.Edge {
 		owned("exports", Export.Type),
 		owned("label_templates", LabelTemplate.Type),
 		owned("value_snapshots", ValueSnapshot.Type),
-		owned("garage_command_receipts", GarageCommandReceipt.Type),
 		// $scaffold_edge
 	}
 }

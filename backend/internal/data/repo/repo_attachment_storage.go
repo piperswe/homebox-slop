@@ -232,9 +232,18 @@ func (r *AttachmentRepo) claimCleanup(ctx context.Context, id uuid.UUID, now, ex
 		return nil, uuid.Nil, err
 	}
 
-	referenced, err := tx.Attachment.Query().Where(
-		attachment.PathIn(key, strings.ReplaceAll(key, "/", "\\")),
-	).Exist(ctx)
+	// Downloads resolve legacy path spellings via normalizePath, including
+	// mixed separators and boundary slashes. Match the same canonical key
+	// here before claiming a delete; matching just the two uniform separator
+	// spellings could collect bytes still referenced by a live attachment.
+	// The job key has already passed normalizePath's traversal validation.
+	referenced, err := tx.Attachment.Query().Where(func(s *entsql.Selector) {
+		s.Where(entsql.P(func(b *entsql.Builder) {
+			b.WriteString("TRIM(REPLACE(").Ident(s.C(attachment.FieldPath)).
+				WriteString(", ").Arg("\\").WriteString(", ").Arg("/").
+				WriteString("), ").Arg("/").WriteString(") = ").Arg(key)
+		}))
+	}).Exist(ctx)
 	if err != nil {
 		return nil, uuid.Nil, err
 	}

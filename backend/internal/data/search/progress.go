@@ -157,3 +157,32 @@ func (e *EmbeddingEngine) photoProgress(ctx context.Context, gid uuid.UUID, rows
 	out.Ready = out.Indexed+out.NoSignal == out.Total && out.Total <= maxGroundedEntries
 	return out, nil
 }
+
+// GroundedIdentities returns the sanitized rich-text identity string for each
+// active, non-location entity in gid. It builds documents from all rows in the
+// group (with the same eager loads as Progress) before filtering so location
+// paths match foreground search and Progress cache keys exactly.
+func (e *EmbeddingEngine) GroundedIdentities(ctx context.Context, gid uuid.UUID) (map[uuid.UUID]string, error) {
+	rows, err := e.db.Entity.Query().
+		Where(entity.HasGroupWith(group.ID(gid))).
+		Order(ent.Asc(entity.FieldID)).
+		WithTag().WithFields().WithParent().WithEntityType().WithLocation().
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	docs, err := e.experimentalDocs(ctx, gid, rows)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[uuid.UUID]string, len(rows))
+	for _, row := range rows {
+		if row.Archived || (row.Edges.EntityType != nil && row.Edges.EntityType.IsLocation) {
+			continue
+		}
+		if id := docs[row.ID].rich(); id != "" {
+			out[row.ID] = id
+		}
+	}
+	return out, nil
+}

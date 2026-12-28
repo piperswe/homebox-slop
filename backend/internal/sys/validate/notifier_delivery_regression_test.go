@@ -133,12 +133,15 @@ func TestNotifierClassifiedRegistryAndSchema(t *testing.T) {
 	for _, s := range sender.ListServices() {
 		require.Contains(t, notifierSchemes, s)
 	}
-	for _, s := range []string{"homeassistant", "xmpp", "xmpps", "signalgrid"} {
+	for _, s := range sender.ListServices() {
 		service, err := sender.NewService(s)
 		require.NoError(t, err)
-		if s == "xmpp" || s == "xmpps" {
+		switch s {
+		case "logger":
+			// Local logger has no network transport.
+		case "xmpp", "xmpps", "mqtt", "mqtts", "smtp":
 			require.Implements(t, (*types.DialContextSetter)(nil), service)
-		} else {
+		default:
 			require.Implements(t, (*types.HTTPClientSetter)(nil), service)
 		}
 		require.NoError(t, Check(struct {
@@ -157,8 +160,8 @@ func TestNotifierBoundedDialClosesEstablishedLegacySocket(t *testing.T) {
 	conn, err := dial(t.Context(), "tcp", "synthetic")
 	require.NoError(t, err)
 	require.NotNil(t, conn)
-	cancel()
 	require.NoError(t, peer.SetReadDeadline(time.Now().Add(time.Second)))
+	cancel()
 	var buf [1]byte
 	_, err = peer.Read(buf[:])
 	require.ErrorIs(t, err, io.EOF)

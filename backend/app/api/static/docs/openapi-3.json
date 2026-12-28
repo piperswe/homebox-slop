@@ -18965,6 +18965,11 @@
                     "completionId": {
                         "type": "string"
                     },
+                    "completionToday": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "condition": {
                         "$ref": "#/components/schemas/garage.ServiceConditionObservation"
                     },
@@ -22067,7 +22072,7 @@
                         }
                     },
                     "children": {
-                        "description": "Container-specific fields (for entities whose entity_type.is_location = true)",
+                        "description": "Child locations (for entities whose entity_type.is_location = true).",
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/repo.EntitySummary"
@@ -22215,7 +22220,10 @@
                         "nullable": true
                     },
                     "totalPrice": {
-                        "type": "number"
+                        "description": "Active inventory value for this entity's subtree, when computed.",
+                        "type": "number",
+                        "x-omitempty": true,
+                        "nullable": true
                     },
                     "updatedAt": {
                         "type": "string"
@@ -28533,6 +28541,11 @@
                         "items": {
                             "$ref": "#/components/schemas/repo.SchedulePlanView"
                         }
+                    },
+                    "previewRuleId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
                     },
                     "projectionLimited": {
                         "type": "boolean"

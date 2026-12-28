@@ -20,6 +20,6 @@ func (c *Client) Dialect() string {
 }
 
 // Exec executes a statement on the current Ent transaction.
-func (tx *Tx) Exec(ctx context.Context, query string) error {
-	return tx.config.driver.Exec(ctx, query, []any{}, nil)
+func (tx *Tx) Exec(ctx context.Context, query string, args ...any) error {
+	return tx.config.driver.Exec(ctx, query, args, nil)
 }

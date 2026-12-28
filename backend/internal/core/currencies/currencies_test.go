@@ -75,3 +75,22 @@ func TestCurrencyPrecisionClampsRemainUnchanged(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, MaxDecimals, hi)
 }
+
+func TestDefaultGBPUsesUnitedKingdom(t *testing.T) {
+	defaults, err := CollectDefaults()()
+	require.NoError(t, err)
+	for _, currency := range NewCurrencyService(defaults).Slice() {
+		if currency.Code == "GBP" {
+			require.Equal(t, "United Kingdom", currency.Local)
+			return
+		}
+	}
+	t.Fatal("GBP missing from the default currencies")
+}
+
+func TestCollectJSONDefaultsOmittedPrecision(t *testing.T) {
+	currencies, err := CollectJSON(strings.NewReader("[{\"code\":\"USD\"},{\"code\":\"JPY\",\"decimals\":0}]"))()
+	require.NoError(t, err)
+	require.Equal(t, 2, currencies[0].Decimals)
+	require.Zero(t, currencies[1].Decimals)
+}

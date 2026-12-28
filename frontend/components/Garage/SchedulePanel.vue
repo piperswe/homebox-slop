@@ -17,6 +17,7 @@
     type MeterList,
     type ScheduleConditionView,
     type ScheduleContextView,
+    type ScheduleDecisionUpdate,
     type SchedulePlanUpdate,
     type SchedulePlanView,
     type ScheduleRuleUpdate,
@@ -79,6 +80,11 @@
   const rulePlanId = ref("");
   const ruleEditId = ref<string>();
   const rulePreview = shallowRef<GarageServicePlanProgress[]>();
+  const previewRuleNames = shallowRef<Record<string, string>>({});
+  const previewPlanNames = shallowRef<Record<string, string>>({});
+  const previewContextNames = shallowRef<Record<string, string>>({});
+  const revisionsLoading = ref(false);
+  const previewLoading = ref(false);
   const revisionHistory = shallowRef<{
     rule: ScheduleRuleView;
     rules: ScheduleRuleView[];
@@ -103,7 +109,12 @@
     if (!status) return [];
     const context = data.value?.contexts.find(row => row.id === status.occurrence.contextId);
     const earliest = status.window?.earliest || context?.date || "";
-    const latest = status.occurrence.phase === "preparation" ? status.window?.latest : undefined;
+    const today = status.completionToday ?? data.value?.today;
+    if (!today) return [];
+    const latest =
+      status.occurrence.phase === "preparation" && status.window?.latest && status.window.latest < today
+        ? status.window.latest
+        : today;
     return [...(history.value?.visits ?? []), ...(history.value?.historical ?? [])].flatMap(visit => {
       const from = "date" in visit ? visit.date : visit.confidence === "verified" ? visit.dateFrom : undefined;
       const through = "date" in visit ? visit.date : visit.dateTo;
@@ -124,28 +135,50 @@
 
   let requests: AbortController | undefined;
   let readRequest: AbortController | undefined;
+  let previewRequest: AbortController | undefined;
+  let revisionRequest: AbortController | undefined;
+  function clearPreview() {
+    previewRequest?.abort();
+    previewRequest = undefined;
+    previewLoading.value = false;
+    rulePreview.value = undefined;
+  }
+  function closeRevisions() {
+    revisionRequest?.abort();
+    revisionRequest = undefined;
+    revisionsLoading.value = false;
+    revisionHistory.value = undefined;
+  }
+  watch(ruleDraft, clearPreview, { deep: true, flush: "sync" });
   const finishedCursor = "ffffffff-ffff-ffff-ffff-ffffffffffff";
   function closeEditors() {
     planDraft.value = undefined;
     clone.value = undefined;
     ruleDraft.value = undefined;
-    rulePreview.value = undefined;
-    revisionHistory.value = undefined;
+    clearPreview();
+    closeRevisions();
     contextDraft.value = undefined;
     conditionDraft.value = undefined;
     occurrence.value = undefined;
     error.value = "";
   }
 
-  function resetScope() {
+  function clearLoadedState() {
     requests?.abort();
     requests = new AbortController();
     data.value = undefined;
     meters.value = undefined;
     operations.value = [];
     roles.value = [];
+    history.value = undefined;
+    historyLoading.value = false;
+    historyError.value = false;
     busy.value = false;
     closeEditors();
+  }
+
+  function resetScope() {
+    clearLoadedState();
     return load();
   }
 
@@ -153,32 +186,48 @@
     readRequest?.abort();
     const controller = new AbortController();
     readRequest = controller;
-    history.value = undefined;
     historyLoading.value = false;
-    historyError.value = false;
     loading.value = false;
     loadError.value = false;
     const groupId = tenant.value;
     const itemId = props.itemId;
-    if (!groupId || !session.value || readOnly.value || !itemId) return;
+    if (!groupId || !session.value || readOnly.value || !itemId) return true;
     loading.value = true;
-    const result = await garageRequest(
-      api.garage.serviceSchedules(groupId, itemId, controller.signal),
-      controller.signal
-    );
-    if (!result || readRequest !== controller) return;
-    loading.value = false;
-    if (result.error) {
-      loadError.value = result.status !== 404 && result.status !== 409;
-      return;
+    try {
+      const result = await garageRequest(
+        api.garage.serviceSchedules(groupId, itemId, controller.signal),
+        controller.signal
+      );
+      if (!result || readRequest !== controller) return true;
+      if (result.error) {
+        if (result.status === 404 || result.status === 409) clearLoadedState();
+        else loadError.value = true;
+        // Keep previously loaded history and the editor together on a
+        // transient refresh failure; inaccessible resources are cleared.
+        return false;
+      }
+      if (result.data.groupId !== groupId || result.data.itemId !== itemId) {
+        loadError.value = true;
+        return false;
+      }
+      data.value = result.data;
+      clearPreview();
+      refreshOccurrence(result.data.statuses);
+      history.value = undefined;
+      historyError.value = false;
+      if (!result.data.enabled || result.data.projectionLimited) {
+        closeEditors();
+        return true;
+      }
+      const results = await Promise.all([loadReferences(groupId, itemId, controller.signal), loadHistory(true)]);
+      return readRequest !== controller || results.every(Boolean);
+    } catch {
+      if (readRequest !== controller || controller.signal.aborted) return true;
+      loadError.value = true;
+      return false;
+    } finally {
+      if (readRequest === controller) loading.value = false;
     }
-    if (result.data.groupId !== groupId || result.data.itemId !== itemId) return;
-    data.value = result.data;
-    rulePreview.value = undefined;
-    refreshOccurrence(result.data.statuses);
-    if (result.data.projectionLimited) closeEditors();
-    if (!result.data.enabled || result.data.projectionLimited) return;
-    await Promise.all([loadReferences(groupId, itemId, controller.signal), loadHistory()]);
   }
 
   async function loadReferences(groupId: string, itemId: string, signal: AbortSignal) {
@@ -190,11 +239,13 @@
       ]),
       signal
     );
-    if (!refs || signal.aborted) return;
+    if (!refs || signal.aborted) return true;
     if (!refs[0].error) operations.value = refs[0].data;
     if (!refs[1].error) roles.value = refs[1].data;
     if (refs[2]) meters.value = refs[2];
-    else loadError.value = true;
+    const success = !refs[0].error && !refs[1].error && !!refs[2];
+    if (!success) loadError.value = true;
+    return success;
   }
 
   async function loadMeterChoices(groupId: string, itemId: string, signal: AbortSignal) {
@@ -218,7 +269,10 @@
     return [...new Map([...previous, ...next].map(record => [record.id, record])).values()];
   }
 
-  async function loadHistory() {
+  async function loadHistory(freshSnapshot = false) {
+    // During a snapshot reload the old page is intentionally retained for
+    // coherent error recovery; do not start pagination from that old cursor.
+    if (loading.value && !freshSnapshot) return true;
     const controller = readRequest;
     const groupId = tenant.value;
     const itemId = props.itemId;
@@ -230,39 +284,48 @@
       historyLoading.value ||
       (prior && !prior.nextVisit && !prior.nextHistorical)
     )
-      return;
+      return true;
     const params = prior
       ? { cursor: prior.nextVisit || finishedCursor, historicalCursor: prior.nextHistorical || finishedCursor }
       : {};
     historyLoading.value = true;
     historyError.value = false;
-    const result = await garageRequest(
-      api.garage.serviceHistory(groupId, itemId, params, controller.signal),
-      controller.signal
-    );
-    if (!result || readRequest !== controller) return;
-    historyLoading.value = false;
-    if (result.error || result.data.groupId !== groupId || result.data.itemId !== itemId) {
+    try {
+      const result = await garageRequest(
+        api.garage.serviceHistory(groupId, itemId, params, controller.signal),
+        controller.signal
+      );
+      if (!result || readRequest !== controller) return true;
+      if (result.error || result.data.groupId !== groupId || result.data.itemId !== itemId) {
+        historyError.value = true;
+        return false;
+      }
+      const page = result.data;
+      history.value = prior
+        ? {
+            ...page,
+            visits: prior.nextVisit ? appendRecords(prior.visits, page.visits) : prior.visits,
+            historical: prior.nextHistorical ? appendRecords(prior.historical, page.historical) : prior.historical,
+            nextVisit: prior.nextVisit && page.nextVisit !== prior.nextVisit ? page.nextVisit : null,
+            nextHistorical:
+              prior.nextHistorical && page.nextHistorical !== prior.nextHistorical ? page.nextHistorical : null,
+          }
+        : page;
+      return true;
+    } catch {
+      if (readRequest !== controller || controller.signal.aborted) return true;
       historyError.value = true;
-      return;
+      return false;
+    } finally {
+      if (readRequest === controller) historyLoading.value = false;
     }
-    const page = result.data;
-    history.value = prior
-      ? {
-          ...page,
-          visits: prior.nextVisit ? appendRecords(prior.visits, page.visits) : prior.visits,
-          historical: prior.nextHistorical ? appendRecords(prior.historical, page.historical) : prior.historical,
-          nextVisit: prior.nextVisit && page.nextVisit !== prior.nextVisit ? page.nextVisit : null,
-          nextHistorical:
-            prior.nextHistorical && page.nextHistorical !== prior.nextHistorical ? page.nextHistorical : null,
-        }
-      : page;
   }
 
   function refreshOccurrence(current: GarageServicePlanProgress[]) {
-    const selected = occurrence.value?.occurrence;
-    if (!selected) return;
-    occurrence.value = current.find(
+    const previous = occurrence.value;
+    if (!previous) return;
+    const selected = previous.occurrence;
+    const next = current.find(
       ({ occurrence: key }) =>
         key.revisionId === selected.revisionId &&
         key.anchorId === selected.anchorId &&
@@ -271,14 +334,32 @@
         key.phase === selected.phase &&
         key.session === selected.session
     );
-    if (occurrence.value?.state === "completed") occurrenceDecision.value = "complete";
+    if (
+      !next ||
+      next.applicabilityReview ||
+      next.state === "cancelled" ||
+      (next.state === "completed" && (!next.checklistLinkId || next.checklistLinkId === wholeItemRole))
+    ) {
+      occurrence.value = undefined;
+      return;
+    }
+    occurrence.value = next;
+    if (next.state === "completed") occurrenceDecision.value = "complete";
+    else if (previous.state === "completed") {
+      occurrenceDecision.value = GarageServiceDecisionKind.ServiceSnooze;
+      lineId.value = "";
+    }
   }
 
   watch([tenant, session, readOnly, () => props.itemId], () => void resetScope(), { immediate: true, flush: "sync" });
-  onPageRefresh(load);
+  onPageRefresh(async () => {
+    if (!(await load())) throw new Error("Schedule refresh failed");
+  });
   onScopeDispose(() => {
     requests?.abort();
     readRequest?.abort();
+    clearPreview();
+    closeRevisions();
   });
   defineExpose({ refresh: load });
 
@@ -318,6 +399,46 @@
     });
   }
 
+  // Retain only unacknowledged one-shot commands for the current request
+  // scope. An identical retry must replay a possibly committed mutation;
+  // a newly acknowledged command or a different payload gets its own key.
+  const oneShotRequests = new WeakMap<AbortController, Map<string, { fingerprint: string; requestKey: string }>>();
+  function mutableOccurrenceSlot(operation: string, key: GarageServiceOccurrenceKey) {
+    return JSON.stringify([operation, key.revisionId, key.anchorId, key.slot, key.contextId, key.phase, key.session]);
+  }
+  function saveOneShot<P extends object, T>(
+    operation: string,
+    payload: P,
+    action: (
+      groupId: string,
+      itemId: string,
+      body: P & { requestKey: string },
+      signal: AbortSignal
+    ) => Promise<{ error: boolean; data: T }>,
+    mutableSlot?: string
+  ) {
+    const scope = requests;
+    if (!scope || scope.signal.aborted) return;
+    const fingerprint = JSON.stringify([operation, payload]);
+    const slot = mutableSlot ?? fingerprint;
+    return saved(async (groupId, itemId, signal) => {
+      let pending = oneShotRequests.get(scope);
+      if (!pending) {
+        pending = new Map();
+        oneShotRequests.set(scope, pending);
+      }
+      const previous = pending.get(slot);
+      const requestKey = previous?.fingerprint === fingerprint ? previous.requestKey : crypto.randomUUID();
+      // A changed decision or completion supersedes a previous uncertain
+      // intent for that same occurrence. Returning to its old payload later
+      // must apply a new command, not replay the superseded result.
+      pending.set(slot, { fingerprint, requestKey });
+      const response = await action(groupId, itemId, { ...payload, requestKey }, signal);
+      if (!response.error) pending.delete(slot);
+      return response;
+    });
+  }
+
   function editPlan(plan?: SchedulePlanView) {
     closeEditors();
     planEditId.value = plan?.id;
@@ -344,18 +465,10 @@
   function saveClone() {
     const plan = clone.value;
     if (!plan) return;
-    return saved((id, item, signal) =>
-      api.garage.cloneSchedulePlan(
-        id,
-        item,
-        plan.id,
-        {
-          name: cloneName.value,
-          expectedRevision: plan.revision,
-          requestKey: crypto.randomUUID(),
-        },
-        signal
-      )
+    return saveOneShot(
+      `clone:${plan.id}`,
+      { name: cloneName.value, expectedRevision: plan.revision },
+      (id, item, body, signal) => api.garage.cloneSchedulePlan(id, item, plan.id, body, signal)
     );
   }
 
@@ -404,33 +517,84 @@
 
   async function previewRule() {
     const draft = rulePayload();
-    if (!draft) return;
-    return run(
-      (id, item, signal) => api.garage.previewScheduleRule(id, item, rulePlanId.value, ruleEditId.value, draft, signal),
-      result => {
-        const id =
-          ruleEditId.value ??
-          result.plans.find(plan => plan.id === rulePlanId.value)?.rules.find(rule => rule.name === draft.name)?.id;
-        rulePreview.value = result.statuses.filter(status => status.ruleId === id);
+    const group = tenant.value;
+    const item = props.itemId;
+    const plan = rulePlanId.value;
+    const rule = ruleEditId.value;
+    if (!draft || !group || !canWrite.value || busy.value || data.value?.groupId !== group) return;
+    clearPreview();
+    const controller = new AbortController();
+    previewRequest = controller;
+    previewLoading.value = true;
+    error.value = "";
+    try {
+      const result = await garageRequest(
+        api.garage.previewScheduleRule(group, item, plan, rule, draft, controller.signal),
+        controller.signal
+      );
+      if (!result || previewRequest !== controller) return;
+      if (result.error || result.data.groupId !== group || result.data.itemId !== item || !result.data.previewRuleId) {
+        error.value = t("garage.schedules.save_error");
+        return;
       }
-    );
+      const snapshot = result.data;
+      const previewed = snapshot.plans.find(p => p.id === plan)?.rules.find(r => r.id === snapshot.previewRuleId);
+      if (!previewed || (rule && previewed.id !== rule)) {
+        error.value = t("garage.schedules.save_error");
+        return;
+      }
+      previewRuleNames.value = { [previewed.id]: previewed.name };
+      previewPlanNames.value = Object.fromEntries(snapshot.plans.map(p => [p.id, p.name]));
+      previewContextNames.value = Object.fromEntries(snapshot.contexts.map(context => [context.id, context.name]));
+      rulePreview.value = snapshot.statuses.filter(status => status.ruleId === previewed.id);
+    } catch {
+      if (previewRequest === controller && !controller.signal.aborted) error.value = t("garage.schedules.save_error");
+    } finally {
+      if (previewRequest === controller) {
+        previewRequest = undefined;
+        previewLoading.value = false;
+      }
+    }
   }
 
   async function showRevisions(rule: ScheduleRuleView, before?: number) {
     const group = tenant.value;
-    const scope = requests;
-    if (!group || !scope || data.value?.groupId !== group) return;
-    const result = await garageRequest(
-      api.garage.scheduleRuleRevisions(group, props.itemId, rule.planId, rule.id, before, scope.signal),
-      scope.signal
-    );
-    if (result?.error) error.value = t("garage.load_error");
-    else if (result)
+    const item = props.itemId;
+    if (!group || data.value?.groupId !== group) return;
+    if (
+      before &&
+      (revisionsLoading.value || revisionHistory.value?.rule.id !== rule.id || revisionHistory.value.next !== before)
+    )
+      return;
+    revisionRequest?.abort();
+    if (!before) revisionHistory.value = { rule, rules: [], next: 0 };
+    const controller = new AbortController();
+    revisionRequest = controller;
+    revisionsLoading.value = true;
+    try {
+      const result = await garageRequest(
+        api.garage.scheduleRuleRevisions(group, item, rule.planId, rule.id, before, controller.signal),
+        controller.signal
+      );
+      if (!result || revisionRequest !== controller || revisionHistory.value?.rule.id !== rule.id) return;
+      if (result.error) {
+        error.value = t("garage.load_error");
+        return;
+      }
+      const rows = before ? [...revisionHistory.value.rules, ...result.data.rules] : result.data.rules;
       revisionHistory.value = {
         rule,
-        rules: before ? [...(revisionHistory.value?.rules ?? []), ...result.data.rules] : result.data.rules,
-        next: result.data.nextBefore,
+        rules: [...new Map(rows.map(row => [row.revisionId, row])).values()],
+        next: result.data.nextBefore !== before ? result.data.nextBefore : 0,
       };
+    } catch {
+      if (revisionRequest === controller && !controller.signal.aborted) error.value = t("garage.load_error");
+    } finally {
+      if (revisionRequest === controller) {
+        revisionRequest = undefined;
+        revisionsLoading.value = false;
+      }
+    }
   }
 
   function editContext(context?: ScheduleContextView) {
@@ -483,18 +647,8 @@
     const scope = requests;
     const { isCanceled } = await confirm.open({ message: t("garage.schedules.confirm_delete", { name }) });
     if (isCanceled || !scope || scope.signal.aborted) return;
-    return saved((groupId, itemId, signal) =>
-      api.garage.deleteScheduleRecord(
-        groupId,
-        itemId,
-        resource,
-        id,
-        {
-          expectedRevision: revision,
-          requestKey: crypto.randomUUID(),
-        },
-        signal
-      )
+    return saveOneShot(`delete:${resource}:${id}`, { expectedRevision: revision }, (groupId, itemId, body, signal) =>
+      api.garage.deleteScheduleRecord(groupId, itemId, resource, id, body, signal)
     );
   }
 
@@ -517,60 +671,50 @@
     const kind = occurrenceDecision.value;
     if (kind === "complete") {
       if (!candidateLines.value.some(line => line.id === lineId.value)) return;
-      return saved((groupId, itemId, signal) =>
-        api.garage.linkScheduleCompletion(
-          groupId,
-          itemId,
-          {
-            occurrence: key,
-            serviceLineId: lineId.value,
-            expectedLink:
-              status.checklistLinkId && status.checklistLinkId !== wholeItemRole ? status.checklistLinkId : undefined,
-            requestKey: crypto.randomUUID(),
-          },
-          signal
-        )
-      );
-    }
-    return saved((groupId, itemId, signal) =>
-      api.garage.applyScheduleDecision(
-        groupId,
-        itemId,
+      return saveOneShot(
+        "completion",
         {
           occurrence: key,
-          kind,
-          reason: reason.value,
-          untilDate: kind === "snooze" && snoozeBy.value === "date" ? untilDate.value : "",
-          untilReading:
-            kind === "snooze" && snoozeBy.value === "reading" && snoozeMeter.value
-              ? {
-                  meterId: snoozeMeter.value.id,
-                  quantity: inputUsageDecimal(untilQuantity.value, locale.value),
-                  unit: snoozeMeter.value.displayUnit,
-                }
-              : undefined,
-          requestKey: crypto.randomUUID(),
+          serviceLineId: lineId.value,
+          expectedLink:
+            status.checklistLinkId && status.checklistLinkId !== wholeItemRole ? status.checklistLinkId : undefined,
         },
-        signal
-      )
+        (groupId, itemId, body, signal) => api.garage.linkScheduleCompletion(groupId, itemId, body, signal),
+        mutableOccurrenceSlot("completion", key)
+      );
+    }
+    return saveDecision({
+      occurrence: key,
+      kind,
+      reason: kind === "skip" ? reason.value : "",
+      untilDate: kind === "snooze" && snoozeBy.value === "date" ? untilDate.value : "",
+      untilReading:
+        kind === "snooze" && snoozeBy.value === "reading" && snoozeMeter.value
+          ? {
+              meterId: snoozeMeter.value.id,
+              quantity: inputUsageDecimal(untilQuantity.value, locale.value),
+              unit: snoozeMeter.value.displayUnit,
+            }
+          : undefined,
+    });
+  }
+
+  function saveDecision(payload: Omit<ScheduleDecisionUpdate, "requestKey">) {
+    return saveOneShot(
+      "decision",
+      payload,
+      (groupId, itemId, body, signal) => api.garage.applyScheduleDecision(groupId, itemId, body, signal),
+      mutableOccurrenceSlot("decision", payload.occurrence)
     );
   }
 
   function undoSkip(key: GarageServiceOccurrenceKey) {
-    return saved((groupId, itemId, signal) =>
-      api.garage.applyScheduleDecision(
-        groupId,
-        itemId,
-        {
-          occurrence: key,
-          kind: GarageServiceDecisionKind.ServiceClear,
-          reason: "",
-          untilDate: "",
-          requestKey: crypto.randomUUID(),
-        },
-        signal
-      )
-    );
+    return saveDecision({
+      occurrence: key,
+      kind: GarageServiceDecisionKind.ServiceClear,
+      reason: "",
+      untilDate: "",
+    });
   }
 </script>
 
@@ -700,8 +844,8 @@
           type="button"
           variant="outline"
           class="w-fit"
-          :disabled="historyLoading"
-          @click="loadHistory"
+          :disabled="loading || historyLoading"
+          @click="loadHistory()"
         >
           {{ t(historyError ? "garage.retry" : "garage.schedules.load_more_work") }}
         </Button>
@@ -816,14 +960,21 @@
       :operations="operations"
       :roles="roles"
       :meters="meters"
-      :busy="busy"
+      :busy="busy || previewLoading"
       @save="saveRule"
       @preview="previewRule"
       @cancel="closeEditors"
     />
     <section v-if="rulePreview" class="rounded border p-3" aria-live="polite">
       <h3 class="font-medium">{{ t("garage.schedules.preview_rule") }}</h3>
-      <ScheduleStatusList :item-id="itemId" :statuses="rulePreview" :rule-names="ruleNames" :plan-names="planNames" />
+      <ScheduleStatusList
+        :item-id="itemId"
+        :statuses="rulePreview"
+        :rule-names="previewRuleNames"
+        :plan-names="previewPlanNames"
+        :role-names="roleNames"
+        :context-names="previewContextNames"
+      />
     </section>
     <section v-if="revisionHistory" class="space-y-2 rounded border p-3">
       <h3 class="font-medium">{{ revisionHistory.rule.name }} · {{ t("garage.schedules.revisions") }}</h3>
@@ -861,12 +1012,13 @@
       </ul>
       <Button
         v-if="revisionHistory.next"
+        :disabled="revisionsLoading"
         size="sm"
         variant="outline"
         @click="showRevisions(revisionHistory.rule, revisionHistory.next)"
         >{{ t("garage.schedules.load_more") }}</Button
       >
-      <Button size="sm" variant="ghost" @click="revisionHistory = undefined">{{ t("global.close") }}</Button>
+      <Button size="sm" variant="ghost" @click="closeRevisions">{{ t("global.close") }}</Button>
     </section>
     <details class="space-y-2" :open="!!contextDraft || !!data?.projectionLimited">
       <summary class="cursor-pointer font-medium">{{ t("garage.schedules.events_storage") }}</summary>
@@ -939,6 +1091,20 @@
         @save="saveCondition"
         @cancel="closeEditors"
       />
+      <template v-if="conditionDraft && canWrite">
+        <p v-if="historyLoading" role="status" class="text-sm text-muted-foreground">{{ t("service_log.loading") }}</p>
+        <p v-if="historyError" role="alert" class="text-sm text-destructive">{{ t("service_log.load_error") }}</p>
+        <Button
+          v-if="historyError || history?.nextVisit"
+          type="button"
+          variant="outline"
+          class="w-fit"
+          :disabled="loading || historyLoading"
+          @click="loadHistory()"
+        >
+          {{ t(historyError ? "garage.retry" : "garage.schedules.load_more_work") }}
+        </Button>
+      </template>
     </details>
   </section>
 </template>

@@ -1,6 +1,7 @@
 package reporting
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/csv"
 	"errors"
@@ -18,84 +19,81 @@ const (
 )
 
 var (
+	errCSVHeaderTooLong       = errors.New("CSV/TSV header exceeds 1 MiB")
 	ErrNoHomeboxHeaders       = errors.New("no headers found")
 	ErrMissingRequiredHeaders = errors.New("missing required headers `" + HeaderHBLocation + "` or `" + HeaderHBName + "`")
 )
 
-// determineSeparator determines the separator used in the CSV file
-// It returns the separator as a rune and an error if it could not be determined
-//
-// It is assumed that the first row is the header row and that the separator is the same
-// for all rows.
-//
-// Supported separators are `,` and `\t`
-func determineSeparator(data []byte) (rune, error) {
-	// Count only separators outside quoted fields. Quotes may contain either
-	// separator and even newlines; doubled quotes do not close the field.
-	var quoted bool
+const maxCSVHeaderBytes = 1 << 20
+
+// readCSVHeader counts delimiters in the first record, including multiline
+// fields. Only a quote at the start of a field can open a quoted field.
+func readCSVHeader(input *bufio.Reader) ([]byte, rune, error) {
+	if prefix, _ := input.Peek(3); bytes.Equal(prefix, []byte{0xef, 0xbb, 0xbf}) {
+		_, _ = input.Discard(3)
+	}
+	var header []byte
+	quoted, fieldStart := false, true
 	commas, tabs := 0, 0
-	for i := 0; i < len(data); i++ {
-		switch data[i] {
-		case '"':
-			if quoted && i+1 < len(data) && data[i+1] == '"' {
-				i++
-			} else {
-				quoted = !quoted
+	for {
+		b, err := input.ReadByte()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return nil, 0, err
+		}
+		if len(header) == maxCSVHeaderBytes {
+			return nil, 0, errCSVHeaderTooLong
+		}
+		header = append(header, b)
+		if quoted {
+			if b == '"' {
+				next, _ := input.Peek(1)
+				if len(next) == 1 && next[0] == '"' {
+					if len(header) == maxCSVHeaderBytes {
+						return nil, 0, errCSVHeaderTooLong
+					}
+					_, _ = input.Discard(1)
+					header = append(header, '"')
+					continue
+				}
+				quoted = false
 			}
-		case '\n':
-			if !quoted {
-				i = len(data)
-			}
+			continue
+		}
+		if b == '\n' {
+			break
+		}
+		quoted = b == '"' && fieldStart
+		fieldStart = b == ',' || b == '\t'
+		switch b {
 		case ',':
-			if !quoted {
-				commas++
-			}
+			commas++
 		case '\t':
-			if !quoted {
-				tabs++
-			}
+			tabs++
 		}
 	}
 	switch {
 	case tabs > commas:
-		return '\t', nil
+		return header, '\t', nil
 	case commas > tabs:
-		return ',', nil
+		return header, ',', nil
 	case commas == 0:
-		return 0, errors.New("could not determine separator")
+		return nil, 0, errors.New("could not determine separator")
 	default:
-		return 0, errors.New("ambiguous CSV/TSV separators in header")
+		return nil, 0, errors.New("ambiguous CSV/TSV separators in header")
 	}
 }
 
-// separatorDetectionBufferSize is the buffer size for reading CSV headers
-// to detect the separator (comma vs tab)
-const separatorDetectionBufferSize = 4096
-
-// readRawCsv reads a CSV file and returns the raw data as a 2D string array
-// It determines the separator used in the CSV file and returns an error if
-// it could not be determined
 func readRawCsv(r io.Reader) ([][]string, error) {
-	// Buffer for reading the first line to detect separator
-	// We read up to 4KB which should be more than enough for any header row
-	firstLineBuffer := make([]byte, separatorDetectionBufferSize)
-	n, err := io.ReadFull(r, firstLineBuffer)
-	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF) {
-		return nil, err
-	}
-	firstLineBuffer = bytes.TrimPrefix(firstLineBuffer[:n], []byte{0xef, 0xbb, 0xbf})
-
-	// Determine separator from first line
-	sep, err := determineSeparator(firstLineBuffer)
+	input := bufio.NewReader(r)
+	header, sep, err := readCSVHeader(input)
 	if err != nil {
 		return nil, err
 	}
-
-	// Create a multi-reader combining what we already read and the rest
-	combinedReader := io.MultiReader(bytes.NewReader(firstLineBuffer), r)
-	reader := csv.NewReader(combinedReader)
+	reader := csv.NewReader(io.MultiReader(bytes.NewReader(header), input))
 	reader.Comma = sep
-
 	return reader.ReadAll()
 }
 
@@ -117,15 +115,15 @@ func parseHeaders(headers []string) (hbHeaders map[string]int, fieldHeaders []st
 		}
 	}
 
+	if len(hbHeaders) == 0 {
+		return nil, nil, ErrNoHomeboxHeaders
+	}
+
 	required := []string{HeaderHBLocation, HeaderHBName}
 	if !lo.EveryBy(required, func(h string) bool {
 		return lo.HasKey(hbHeaders, h)
 	}) {
 		return nil, nil, ErrMissingRequiredHeaders
-	}
-
-	if len(hbHeaders) == 0 {
-		return nil, nil, ErrNoHomeboxHeaders
 	}
 
 	return hbHeaders, fieldHeaders, nil

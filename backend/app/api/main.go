@@ -69,6 +69,13 @@ func build() string {
 	return fmt.Sprintf("%s, commit %s, built at %s", version, short, buildTime)
 }
 
+func webAddress(host, port string) string {
+	if strings.HasPrefix(host, "[") && strings.HasSuffix(host, "]") {
+		host = host[1 : len(host)-1]
+	}
+	return net.JoinHostPort(host, port)
+}
+
 func validatePostgresSSLMode(sslMode string) bool {
 	validModes := map[string]bool{
 		"":            true,
@@ -206,6 +213,9 @@ func run(cfg *config.Config) error {
 	var captureLimits *embed.InferenceLimits
 	if embedding, ok := searchEngine.(*search.EmbeddingEngine); ok {
 		captureLimits = embedding.InferenceLimits()
+		// Start continuous grounded photo indexing only after startup storage
+		// migrations (e.g. Windows legacy path rename) have completed.
+		embedding.StartPhotoWorker()
 	}
 	app.services = services.New(
 		app.repos,
@@ -302,7 +312,7 @@ func run(cfg *config.Config) error {
 
 	runner.AddFunc("server", func(ctx context.Context) error {
 		httpserver := http.Server{
-			Addr:         fmt.Sprintf("%s:%s", cfg.Web.Host, cfg.Web.Port),
+			Addr:         webAddress(cfg.Web.Host, cfg.Web.Port),
 			Handler:      router,
 			ReadTimeout:  cfg.Web.ReadTimeout,
 			WriteTimeout: cfg.Web.WriteTimeout,
@@ -322,7 +332,7 @@ func run(cfg *config.Config) error {
 			log.Info().Msgf("Server is running on %s", cfg.Web.Host)
 			return serveUntilCanceled(ctx, &httpserver, func() error { return httpserver.Serve(listener) }, shutdownComponentBudget)
 		}
-		log.Info().Msgf("Server is running on %s:%s", cfg.Web.Host, cfg.Web.Port)
+		log.Info().Msgf("Server is running on %s", webAddress(cfg.Web.Host, cfg.Web.Port))
 		return serveUntilCanceled(ctx, &httpserver, httpserver.ListenAndServe, shutdownComponentBudget)
 	})
 

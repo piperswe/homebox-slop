@@ -67,7 +67,8 @@ func MainNoExit(m *testing.M) int {
 	}, nil)
 	err = os.MkdirAll(os.TempDir()+"/homebox", 0o755)
 	if err != nil {
-		return 0
+		log.Printf("failed creating test storage directory: %v", err)
+		return 1
 	}
 
 	defer func() { _ = client.Close() }()

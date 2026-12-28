@@ -1,9 +1,13 @@
 package reporting
 
 import (
+	"bufio"
 	"bytes"
+	"context"
 	"encoding/csv"
+	"io"
 	"reflect"
+	"strings"
 	"testing"
 
 	_ "embed"
@@ -191,48 +195,48 @@ func Test_parseHeaders(t *testing.T) {
 		rawHeaders       []string
 		wantHbHeaders    map[string]int
 		wantFieldHeaders []string
-		wantErr          bool
+		wantErr          error
 	}{
 		{
-			name:             "no hombox headers",
+			name:             "no HomeBox headers",
 			rawHeaders:       []string{"Header 1", "Header 2", "Header 3"},
 			wantHbHeaders:    nil,
 			wantFieldHeaders: nil,
-			wantErr:          true,
+			wantErr:          ErrNoHomeboxHeaders,
+		},
+		{
+			name:       "missing required HomeBox header",
+			rawHeaders: []string{"Header 1", HeaderHBName},
+			wantErr:    ErrMissingRequiredHeaders,
 		},
 		{
 			name:       "field headers only",
-			rawHeaders: []string{"HB.location", "HB.name", "HB.field.1", headerHBField2, headerHBField3},
+			rawHeaders: []string{"HB.location", HeaderHBName, "HB.field.1", headerHBField2, headerHBField3},
 			wantHbHeaders: map[string]int{
 				"HB.location":  0,
-				"HB.name":      1,
+				HeaderHBName:   1,
 				"HB.field.1":   2,
 				headerHBField2: 3,
 				headerHBField3: 4,
 			},
 			wantFieldHeaders: []string{"HB.field.1", headerHBField2, headerHBField3},
-			wantErr:          false,
 		},
 		{
 			name:       "mixed headers",
-			rawHeaders: []string{"Header 1", "HB.name", "Header 2", headerHBField2, "Header 3", headerHBField3, "HB.location"},
+			rawHeaders: []string{"Header 1", HeaderHBName, "Header 2", headerHBField2, "Header 3", headerHBField3, "HB.location"},
 			wantHbHeaders: map[string]int{
-				"HB.name":      1,
+				HeaderHBName:   1,
 				headerHBField2: 3,
 				headerHBField3: 5,
 				"HB.location":  6,
 			},
 			wantFieldHeaders: []string{headerHBField2, headerHBField3},
-			wantErr:          false,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			gotHbHeaders, gotFieldHeaders, err := parseHeaders(tt.rawHeaders)
-			if (err != nil) != tt.wantErr {
-				t.Errorf("parseHeaders() error = %v, wantErr %v", err, tt.wantErr)
-				return
-			}
+			require.ErrorIs(t, err, tt.wantErr)
 			if !reflect.DeepEqual(gotHbHeaders, tt.wantHbHeaders) {
 				t.Errorf("parseHeaders() gotHbHeaders = %v, want %v", gotHbHeaders, tt.wantHbHeaders)
 			}
@@ -243,7 +247,7 @@ func Test_parseHeaders(t *testing.T) {
 	}
 }
 
-func Test_determineSeparator(t *testing.T) {
+func TestReadCSVHeaderSeparator(t *testing.T) {
 	type args struct {
 		data []byte
 	}
@@ -280,13 +284,13 @@ func Test_determineSeparator(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := determineSeparator(tt.args.data)
+			_, got, err := readCSVHeader(bufio.NewReader(bytes.NewReader(tt.args.data)))
 			if (err != nil) != tt.wantErr {
-				t.Errorf("determineSeparator() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("readCSVHeader() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
 			if got != tt.want {
-				t.Errorf("determineSeparator() = %v, want %v", got, tt.want)
+				t.Errorf("readCSVHeader() = %v, want %v", got, tt.want)
 			}
 		})
 	}
@@ -368,7 +372,7 @@ func TestBillOfMaterialsCSV_EstimatedMarketValue(t *testing.T) {
 	pos := 600.0
 	zero := 0.0
 	entities := []repo.EntityOut{
-		{EntitySummary: repo.EntitySummary{Name: "Positive", Quantity: 2, PurchasePrice: 1000, EstimatedMarketValue: &pos}},
+		{PurchaseDate: types.DateFromString("2025-06-21"), EntitySummary: repo.EntitySummary{Name: "Positive", Quantity: 2, PurchasePrice: 1000, EstimatedMarketValue: &pos}},
 		{EntitySummary: repo.EntitySummary{Name: "Zero", Quantity: 1, PurchasePrice: 800, EstimatedMarketValue: &zero}},
 		{EntitySummary: repo.EntitySummary{Name: "Unset", Quantity: 3, PurchasePrice: 100}},
 	}
@@ -379,7 +383,9 @@ func TestBillOfMaterialsCSV_EstimatedMarketValue(t *testing.T) {
 	records, err := csv.NewReader(bytes.NewReader(raw)).ReadAll()
 	require.NoError(t, err)
 	require.Len(t, records, 4)
-	assert.Equal(t, []string{"Name", "Description", "Manufacturer", "Serial Number", "Model Number", "Quantity", "Price", "Estimated Market Value", "Total Price"}, records[0])
+	assert.Equal(t, []string{"Name", "Description", "Manufacturer", "Serial Number", "Model Number", "Quantity", "Price", "Estimated Market Value", "Total Price", "Purchase Date"}, records[0])
+	assert.Equal(t, "2025-06-21", records[1][9])
+	assert.Empty(t, records[2][9])
 	// Positive: Price=1000, Estimated=600, Total=600 (not scaled by Quantity=2)
 	assert.Equal(t, "1000", records[1][6])
 	assert.Equal(t, "600", records[1][7])
@@ -435,4 +441,31 @@ func TestSheetQuotedSeparators(t *testing.T) {
 		require.Len(t, sheet.Rows[0].Fields, 1)
 		require.Equal(t, "value", sheet.Rows[0].Fields[0].Value)
 	}
+}
+
+func TestSheet_ReadReportsNoHomeboxHeaders(t *testing.T) {
+	var sheet IOSheet
+	err := sheet.Read(bytes.NewBufferString("name,description\nitem,details\n"))
+	require.ErrorIs(t, err, ErrNoHomeboxHeaders)
+}
+
+func TestSheet_ReadItemsCanceledWithoutParent(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	var sheet IOSheet
+	require.ErrorIs(t, sheet.ReadItems(ctx, []repo.EntityOut{{}}, uuid.Nil, nil, ""), context.Canceled)
+}
+
+func TestReadLongMultilineCSVHeader(t *testing.T) {
+	header := strings.Repeat("a", 6000) + "\nquoted, text"
+	records, err := readRawCsv(strings.NewReader("\"" + header + "\",HB.name\nignored,Widget\n"))
+	require.NoError(t, err)
+	require.Equal(t, [][]string{{header, "HB.name"}, {"ignored", "Widget"}}, records)
+}
+
+func TestReadCSVHeaderRejectsBareQuoteAndBoundsUnclosedQuote(t *testing.T) {
+	_, err := readRawCsv(strings.NewReader("HB.location,12\" pipe\n\t\t\t\n"))
+	require.ErrorIs(t, err, csv.ErrBareQuote)
+	_, err = readRawCsv(io.MultiReader(strings.NewReader("HB.location,\""), strings.NewReader(strings.Repeat("x", maxCSVHeaderBytes))))
+	require.ErrorIs(t, err, errCSVHeaderTooLong)
 }

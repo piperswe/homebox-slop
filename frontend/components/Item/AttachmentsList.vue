@@ -41,16 +41,7 @@
           <span class="ml-2 w-0 flex-1 truncate"> {{ attachment.title }}</span>
         </div>
         <div class="ml-4 flex shrink-0 gap-2">
-          <TooltipProvider v-if="isPdfAttachment(attachment)" :delay-duration="0">
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <Button size="icon" :aria-label="$t('items.edit.view_pdf')" @click="openPdfDialog(attachment)">
-                  <MdiFileEyeOutline aria-hidden="true" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent> {{ $t("items.edit.view_pdf") }} </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <ItemDocumentPreviewButton :item-id="itemId" :attachment="attachment" />
           <TooltipProvider v-if="isVideoAttachment(attachment)" :delay-duration="0">
             <Tooltip>
               <TooltipTrigger as-child>
@@ -92,10 +83,9 @@
 <script setup lang="ts">
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
-  import { isPdfAttachment } from "~/lib/pdf/is-pdf";
+  import ItemDocumentPreviewButton from "~/components/Item/DocumentPreviewButton.vue";
   import { isExternalURLAttachment, isVideoAttachment } from "~/lib/attachments/media";
   import MdiPlayCircleOutline from "~icons/mdi/play-circle-outline";
-  import MdiFileEyeOutline from "~icons/mdi/file-eye-outline";
   import type { ItemAttachment } from "~~/lib/api/types/data-contracts";
   import MdiPaperclip from "~icons/mdi/paperclip";
   import MdiLinkVariant from "~icons/mdi/link-variant";
@@ -117,12 +107,6 @@
 
   const api = useUserApi();
   const { openDialog } = useDialog();
-
-  function openPdfDialog(attachment: ItemAttachment) {
-    openDialog(DialogID.ItemPdf, {
-      params: { itemId: props.itemId, attachmentId: attachment.id, title: attachment.title },
-    });
-  }
 
   function openVideoDialog(attachment: ItemAttachment) {
     openDialog(DialogID.ItemVideo, {

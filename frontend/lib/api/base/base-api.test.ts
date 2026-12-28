@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { hasKey, parseDate } from "./base-api";
+import { BaseAPI, hasKey, parseDate } from "./base-api";
 
 describe("hasKey works as expected", () => {
   test("hasKey returns true if the key exists", () => {
@@ -49,4 +49,15 @@ test("invalid dates remain invalid and timestamp instants are preserved", () => 
   expect((dates.date as unknown as Date).getTime()).toBeNaN();
   expect(dates.createdAt).toEqual(new Date("2026-12-26T19:15:00Z"));
   expect(dates.updatedAt).toEqual(new Date("0001-01-01T00:00:00Z"));
+});
+
+test("drops requested properties independently of their value types", () => {
+  class TestAPI extends BaseAPI {
+    drop = this.dropFields;
+  }
+  const api = new TestAPI({} as ConstructorParameters<typeof BaseAPI>[0]);
+  const source = { count: 3, updatedAt: new Date(), label: "kept" };
+  expect(api.drop(source, ["count"])).toEqual({ label: "kept" });
+  expect(source.count).toBe(3);
+  expect(source.updatedAt).toBeInstanceOf(Date);
 });

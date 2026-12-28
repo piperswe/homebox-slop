@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -55,6 +54,7 @@ func (o *mcpOwner) callAs(token, name string, args map[string]any) (string, bool
 	})
 	require.Equal(o.t, 200, rec.Code, rec.Body.String())
 	var out struct {
+		Error  json.RawMessage `json:"error"`
 		Result struct {
 			Content []struct {
 				Text string `json:"text"`
@@ -63,6 +63,9 @@ func (o *mcpOwner) callAs(token, name string, args map[string]any) (string, bool
 		} `json:"result"`
 	}
 	require.NoError(o.t, json.Unmarshal(rec.Body.Bytes(), &out), rec.Body.String())
+	if len(out.Error) > 0 && string(out.Error) != "null" {
+		return string(out.Error), true
+	}
 	text := ""
 	if len(out.Result.Content) > 0 {
 		text = out.Result.Content[0].Text
@@ -513,7 +516,9 @@ func TestMCPLocationsDelete(t *testing.T) {
 		Title: "plan.txt", Content: strings.NewReader("plan " + uuid.NewString()),
 	}, attachment.TypeAttachment, false)
 	require.NoError(t, err)
-	file := filepath.Join(os.TempDir(), att.Path)
+	_, directory, _, err := config.ResolveFileStorage(o.a.repos.Attachments.GetConnString())
+	require.NoError(t, err)
+	file := filepath.Join(directory, att.Path)
 	require.FileExists(t, file)
 
 	o.ok("locations_delete", map[string]any{"id": shed})

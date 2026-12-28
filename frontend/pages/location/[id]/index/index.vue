@@ -4,7 +4,7 @@
   import type { AnyDetail, Details } from "~~/components/global/DetailsSection/types";
   import { filterZeroValues } from "~~/components/global/DetailsSection/types";
   import { groupAttachments } from "~/lib/attachments/groups";
-  import { isVideoAttachment } from "~/lib/attachments/media";
+  import { isTextAttachment, isVideoAttachment } from "~/lib/attachments/media";
   import MdiMapMarker from "~icons/mdi/map-marker";
   import MdiPlus from "~icons/mdi/plus";
   import MdiPencil from "~icons/mdi/pencil";
@@ -34,7 +34,7 @@
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
   import ItemAttachmentsList from "~/components/Item/AttachmentsList.vue";
   import ItemImageDialog from "~/components/Item/ImageDialog.vue";
-  import ItemPdfDialog from "~/components/Item/PdfDialog.vue";
+  import ItemDocumentDialog from "~/components/Item/DocumentDialog.vue";
   import ItemVideoDialog from "~/components/Item/VideoDialog.vue";
   import LocationCard from "~/components/Location/Card.vue";
   import TagChip from "~/components/Tag/Chip.vue";
@@ -74,7 +74,7 @@
     return { ...data, attachments: data.attachments.filter(a => !viewerDeletedIds.has(a.id)) };
   });
 
-  onDataRefresh(
+  const reloadLocation = onDataRefresh(
     location,
     pending,
     async () => {
@@ -127,7 +127,7 @@
       return [];
     }
     return location.value.attachments.reduce((acc, cur) => {
-      if (cur.type === "photo" && !isVideoAttachment(cur)) {
+      if (cur.type === "photo" && !isVideoAttachment(cur) && !isTextAttachment(cur)) {
         const photo: Photo = {
           originalSrc: api.authURL(`/entities/${location.value!.id}/attachments/${cur.id}`),
           originalType: cur.mimeType,
@@ -237,12 +237,16 @@
     async () => unwrap(await api.items.getAll({ parentIds: [locationId.value] })).items,
     () => locationId.value
   );
+
+  async function refreshContents() {
+    await Promise.allSettled([refreshItemList(), reloadLocation()]);
+  }
 </script>
 
 <template>
   <div>
     <ItemImageDialog />
-    <ItemPdfDialog />
+    <ItemDocumentDialog />
     <ItemVideoDialog @deleted="removeAttachment" />
 
     <div v-if="location">
@@ -297,13 +301,13 @@
                   <BreadcrumbItem> {{ location.name }} </BreadcrumbItem>
                 </BreadcrumbList>
               </Breadcrumb>
-              <h1 class="flex items-center gap-3 pb-1 text-2xl">
-                {{ location ? location.name : "" }}
-
-                <Badge v-if="location && location.totalPrice" variant="secondary">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1">
+                <h1 class="text-2xl">{{ location.name }}</h1>
+                <Badge v-if="location.totalPrice != null" variant="secondary">
+                  {{ $t("global.value") }}
                   <Currency :amount="location.totalPrice" />
                 </Badge>
-              </h1>
+              </div>
               <div class="flex flex-wrap gap-1 text-xs">
                 <div>
                   {{ $t("global.created") }}
@@ -384,7 +388,7 @@
 
       <!-- Items in this location -->
       <section v-if="location && items">
-        <ItemViewSelectable :items="items" @refresh="refreshItemList" />
+        <ItemViewSelectable :items="items" @refresh="refreshContents" />
       </section>
 
       <!-- Child locations -->

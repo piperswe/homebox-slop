@@ -15,7 +15,6 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/export"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/labeltemplate"
@@ -326,21 +325,6 @@ func (_c *GroupCreate) AddValueSnapshots(v ...*ValueSnapshot) *GroupCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddValueSnapshotIDs(ids...)
-}
-
-// AddGarageCommandReceiptIDs adds the "garage_command_receipts" edge to the GarageCommandReceipt entity by IDs.
-func (_c *GroupCreate) AddGarageCommandReceiptIDs(ids ...uuid.UUID) *GroupCreate {
-	_c.mutation.AddGarageCommandReceiptIDs(ids...)
-	return _c
-}
-
-// AddGarageCommandReceipts adds the "garage_command_receipts" edges to the GarageCommandReceipt entity.
-func (_c *GroupCreate) AddGarageCommandReceipts(v ...*GarageCommandReceipt) *GroupCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddGarageCommandReceiptIDs(ids...)
 }
 
 // Mutation returns the GroupMutation object of the builder.
@@ -687,22 +671,6 @@ func (_c *GroupCreate) createSpec() (*Group, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.GarageCommandReceiptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   group.GarageCommandReceiptsTable,
-			Columns: []string{group.GarageCommandReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(garagecommandreceipt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
 	return _node, _spec
 }
 
@@ -722,22 +690,25 @@ func (_c *GroupCreateBulk) Save(ctx context.Context) ([]*Group, error) {
 	nodes := make([]*Group, len(_c.builders))
 	mutators := make([]Mutator, len(_c.builders))
 	for i := range _c.builders {
-		func(i int, root context.Context) {
+		func(i int) {
 			builder := _c.builders[i]
 			builder.defaults()
 			var mut Mutator = MutateFunc(func(ctx context.Context, m Mutation) (Value, error) {
+				if err := ctx.Err(); err != nil {
+					return nil, err
+				}
 				mutation, ok := m.(*GroupMutation)
 				if !ok {
 					return nil, fmt.Errorf("unexpected mutation type %T", m)
 				}
+				builder.mutation = mutation
 				if err := builder.check(); err != nil {
 					return nil, err
 				}
-				builder.mutation = mutation
 				var err error
 				nodes[i], specs[i] = builder.createSpec()
 				if i < len(mutators)-1 {
-					_, err = mutators[i+1].Mutate(root, _c.builders[i+1].mutation)
+					_, err = mutators[i+1].Mutate(ctx, _c.builders[i+1].mutation)
 				} else {
 					spec := &sqlgraph.BatchCreateSpec{Nodes: specs}
 					// Invoke the actual operation on the latest mutation in the chain.
@@ -758,7 +729,7 @@ func (_c *GroupCreateBulk) Save(ctx context.Context) ([]*Group, error) {
 				mut = builder.hooks[i](mut)
 			}
 			mutators[i] = mut
-		}(i, ctx)
+		}(i)
 	}
 	if len(mutators) > 0 {
 		if _, err := mutators[0].Mutate(ctx, _c.builders[0].mutation); err != nil {

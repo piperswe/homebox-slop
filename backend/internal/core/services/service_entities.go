@@ -170,6 +170,9 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, sheet *reporting.IOSheet, work *repo.InventoryCSVTransaction) (int, error) {
 	span := trace.SpanFromContext(ctx)
 	saved := map[uuid.UUID]uuid.UUID{}
+	if err := bindCSVExportRefs(ctx, gid, sheet.Rows, work); err != nil {
+		return 0, err
+	}
 	if err := svc.preflightCableCSV(ctx, gid, sheet, work); err != nil {
 		return 0, err
 	}

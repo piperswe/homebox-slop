@@ -55,3 +55,17 @@ describe("exclusively without Web Locks", () => {
     expect(await turn()).toBe(true);
   });
 });
+
+it("does not run a task after its wait deadline", async () => {
+  vi.useFakeTimers();
+  try {
+    data.set("x/claim", JSON.stringify({ id: "other", until: Date.now() + 60 }));
+    const task = vi.fn(async () => "ran");
+    const rejection = expect(inTurn("x", task, 50)).rejects.toThrow("timed out");
+    await vi.advanceTimersByTimeAsync(500);
+    await rejection;
+    expect(task).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
+});

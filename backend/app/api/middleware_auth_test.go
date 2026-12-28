@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"testing"
 
 	"github.com/google/uuid"
@@ -38,7 +37,7 @@ func newAuthTestAppWithSQLite(t *testing.T, dsn string) (*app, services.UserAuth
 
 	repos := repo.New(client, eventbus.New(), config.Storage{
 		PrefixPath: "/",
-		ConnString: "file://" + os.TempDir(),
+		ConnString: "file://" + t.TempDir(),
 	}, "mem://{{ .Topic }}", config.Thumbnail{}, nil)
 
 	group, err := repos.Groups.GroupCreate(ctx, "auth-test", uuid.Nil)

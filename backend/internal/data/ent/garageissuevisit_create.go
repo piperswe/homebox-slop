@@ -338,22 +338,25 @@ func (_c *GarageIssueVisitCreateBulk) Save(ctx context.Context) ([]*GarageIssueV
 	nodes := make([]*GarageIssueVisit, len(_c.builders))
 	mutators := make([]Mutator, len(_c.builders))
 	for i := range _c.builders {
-		func(i int, root context.Context) {
+		func(i int) {
 			builder := _c.builders[i]
 			builder.defaults()
 			var mut Mutator = MutateFunc(func(ctx context.Context, m Mutation) (Value, error) {
+				if err := ctx.Err(); err != nil {
+					return nil, err
+				}
 				mutation, ok := m.(*GarageIssueVisitMutation)
 				if !ok {
 					return nil, fmt.Errorf("unexpected mutation type %T", m)
 				}
+				builder.mutation = mutation
 				if err := builder.check(); err != nil {
 					return nil, err
 				}
-				builder.mutation = mutation
 				var err error
 				nodes[i], specs[i] = builder.createSpec()
 				if i < len(mutators)-1 {
-					_, err = mutators[i+1].Mutate(root, _c.builders[i+1].mutation)
+					_, err = mutators[i+1].Mutate(ctx, _c.builders[i+1].mutation)
 				} else {
 					spec := &sqlgraph.BatchCreateSpec{Nodes: specs}
 					// Invoke the actual operation on the latest mutation in the chain.
@@ -374,7 +377,7 @@ func (_c *GarageIssueVisitCreateBulk) Save(ctx context.Context) ([]*GarageIssueV
 				mut = builder.hooks[i](mut)
 			}
 			mutators[i] = mut
-		}(i, ctx)
+		}(i)
 	}
 	if len(mutators) > 0 {
 		if _, err := mutators[0].Mutate(ctx, _c.builders[0].mutation); err != nil {

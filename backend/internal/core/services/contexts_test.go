@@ -2,11 +2,14 @@ package services
 
 import (
 	"context"
+	"os"
 	"testing"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
 func Test_SetAuthContext(t *testing.T) {
@@ -36,4 +39,46 @@ func Test_SetAuthContext_Nulls(t *testing.T) {
 
 	ctxUserToken := UseTokenCtx(ctx)
 	assert.Empty(t, ctxUserToken)
+}
+
+// Exercise the real membership-backed cable authorization rather than reading
+// repository-private context keys. Clearing a user must mask parent authority.
+func TestSetUserCtxClearsInheritedCableActor(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			ctx := context.Background()
+			group, err := f.repos.Groups.GroupCreate(ctx, "Context fixture", uuid.Nil)
+			require.NoError(t, err)
+			owner, err := f.repos.Users.Create(ctx, repo.UserCreate{
+				Name: "Fixture owner", Email: "owner-context@example.invalid", DefaultGroupID: group.ID, IsOwner: true,
+			})
+			require.NoError(t, err)
+			otherGroup, err := f.repos.Groups.GroupCreate(ctx, "Other context fixture", uuid.Nil)
+			require.NoError(t, err)
+			other, err := f.repos.Users.Create(ctx, repo.UserCreate{
+				Name: "Other fixture owner", Email: "other-context@example.invalid", DefaultGroupID: otherGroup.ID, IsOwner: true,
+			})
+			require.NoError(t, err)
+			for _, scope := range []string{repo.CableRead, repo.CableWrite} {
+				owner.CredentialCableScope = scope
+				parent := SetUserCtx(ctx, &owner, "synthetic session")
+				require.NoError(t, f.repos.Groups.CableAccess(parent, group.ID, false))
+				cleared := SetUserCtx(parent, nil, "")
+				require.Nil(t, UseUserCtx(cleared))
+				require.Empty(t, UseTokenCtx(cleared))
+				require.ErrorIs(t, f.repos.Groups.CableAccess(cleared, group.ID, false), repo.ErrCableAccess)
+				require.ErrorIs(t, f.repos.Groups.CableAccess(cleared, group.ID, true), repo.ErrCableAccess)
+				require.NoError(t, f.repos.Groups.CableAccess(parent, group.ID, false))
+				if scope == repo.CableWrite {
+					require.NoError(t, f.repos.Groups.CableAccess(parent, group.ID, true))
+				} else {
+					require.ErrorIs(t, f.repos.Groups.CableAccess(parent, group.ID, true), repo.ErrCableAccess)
+				}
+				replaced := SetUserCtx(cleared, &other, "synthetic other session")
+				require.NoError(t, f.repos.Groups.CableAccess(replaced, otherGroup.ID, true))
+				require.ErrorIs(t, f.repos.Groups.CableAccess(replaced, group.ID, false), repo.ErrCableAccess)
+			}
+		})
+	}
 }

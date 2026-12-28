@@ -50,12 +50,6 @@ func (_c *GarageCommandReceiptCreate) SetNillableUpdatedAt(v *time.Time) *Garage
 	return _c
 }
 
-// SetGroupID sets the "group_id" field.
-func (_c *GarageCommandReceiptCreate) SetGroupID(v uuid.UUID) *GarageCommandReceiptCreate {
-	_c.mutation.SetGroupID(v)
-	return _c
-}
-
 // SetCaller sets the "caller" field.
 func (_c *GarageCommandReceiptCreate) SetCaller(v string) *GarageCommandReceiptCreate {
 	_c.mutation.SetCaller(v)
@@ -89,6 +83,12 @@ func (_c *GarageCommandReceiptCreate) SetResultRef(v string) *GarageCommandRecei
 // SetExpiresAt sets the "expires_at" field.
 func (_c *GarageCommandReceiptCreate) SetExpiresAt(v time.Time) *GarageCommandReceiptCreate {
 	_c.mutation.SetExpiresAt(v)
+	return _c
+}
+
+// SetGroupID sets the "group_id" field.
+func (_c *GarageCommandReceiptCreate) SetGroupID(v uuid.UUID) *GarageCommandReceiptCreate {
+	_c.mutation.SetGroupID(v)
 	return _c
 }
 
@@ -168,9 +168,6 @@ func (_c *GarageCommandReceiptCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "GarageCommandReceipt.updated_at"`)}
 	}
-	if _, ok := _c.mutation.GroupID(); !ok {
-		return &ValidationError{Name: "group_id", err: errors.New(`ent: missing required field "GarageCommandReceipt.group_id"`)}
-	}
 	if _, ok := _c.mutation.Caller(); !ok {
 		return &ValidationError{Name: "caller", err: errors.New(`ent: missing required field "GarageCommandReceipt.caller"`)}
 	}
@@ -213,6 +210,9 @@ func (_c *GarageCommandReceiptCreate) check() error {
 	}
 	if _, ok := _c.mutation.ExpiresAt(); !ok {
 		return &ValidationError{Name: "expires_at", err: errors.New(`ent: missing required field "GarageCommandReceipt.expires_at"`)}
+	}
+	if _, ok := _c.mutation.GroupID(); !ok {
+		return &ValidationError{Name: "group_id", err: errors.New(`ent: missing required field "GarageCommandReceipt.group_id"`)}
 	}
 	if len(_c.mutation.GroupIDs()) == 0 {
 		return &ValidationError{Name: "group", err: errors.New(`ent: missing required edge "GarageCommandReceipt.group"`)}
@@ -287,7 +287,7 @@ func (_c *GarageCommandReceiptCreate) createSpec() (*GarageCommandReceipt, *sqlg
 	if nodes := _c.mutation.GroupIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
-			Inverse: true,
+			Inverse: false,
 			Table:   garagecommandreceipt.GroupTable,
 			Columns: []string{garagecommandreceipt.GroupColumn},
 			Bidi:    false,
@@ -320,22 +320,25 @@ func (_c *GarageCommandReceiptCreateBulk) Save(ctx context.Context) ([]*GarageCo
 	nodes := make([]*GarageCommandReceipt, len(_c.builders))
 	mutators := make([]Mutator, len(_c.builders))
 	for i := range _c.builders {
-		func(i int, root context.Context) {
+		func(i int) {
 			builder := _c.builders[i]
 			builder.defaults()
 			var mut Mutator = MutateFunc(func(ctx context.Context, m Mutation) (Value, error) {
+				if err := ctx.Err(); err != nil {
+					return nil, err
+				}
 				mutation, ok := m.(*GarageCommandReceiptMutation)
 				if !ok {
 					return nil, fmt.Errorf("unexpected mutation type %T", m)
 				}
+				builder.mutation = mutation
 				if err := builder.check(); err != nil {
 					return nil, err
 				}
-				builder.mutation = mutation
 				var err error
 				nodes[i], specs[i] = builder.createSpec()
 				if i < len(mutators)-1 {
-					_, err = mutators[i+1].Mutate(root, _c.builders[i+1].mutation)
+					_, err = mutators[i+1].Mutate(ctx, _c.builders[i+1].mutation)
 				} else {
 					spec := &sqlgraph.BatchCreateSpec{Nodes: specs}
 					// Invoke the actual operation on the latest mutation in the chain.
@@ -356,7 +359,7 @@ func (_c *GarageCommandReceiptCreateBulk) Save(ctx context.Context) ([]*GarageCo
 				mut = builder.hooks[i](mut)
 			}
 			mutators[i] = mut
-		}(i, ctx)
+		}(i)
 	}
 	if len(mutators) > 0 {
 		if _, err := mutators[0].Mutate(ctx, _c.builders[0].mutation); err != nil {

@@ -11,11 +11,8 @@ export class NotifiersAPI extends BaseAPI {
   }
 
   update(id: string, body: NotifierUpdate) {
-    if (body.url === "") {
-      body.url = null;
-    }
-
-    return this.http.put<NotifierUpdate, NotifierOut>({ url: route(`/notifiers/${id}`), body });
+    const payload = body.url === "" ? { ...body, url: null } : body;
+    return this.http.put<NotifierUpdate, NotifierOut>({ body: payload, url: route(`/notifiers/${id}`) });
   }
 
   delete(id: string) {
