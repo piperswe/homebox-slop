@@ -22,7 +22,7 @@ export function previewEml(email: Awaited<ReturnType<PostalMime["parse"]>>): Dec
     const selected = addresses.slice(0, remaining);
     remaining -= selected.length;
     return selected.length
-      ? [[["To", "Cc", "Bcc"][index]!, selected.map(address => address.address ?? address.name).join(", ")]]
+      ? [[["To", "Cc", "Bcc"][index]!, selected.map(address => address.address || address.name).join(", ")]]
       : [];
   });
   return {

@@ -82,3 +82,14 @@ it.each([0, 1])("tracks calendar and vCard field limits at 4000 + %i", extra => 
     Boolean(extra)
   );
 });
+
+it.each([
+  ["Jane Doe, bob@example.net", "Jane Doe, bob@example.net"],
+  ["Jane Doe", "Jane Doe"],
+  ["Team: Jane Doe, bob@example.net;", "Jane Doe, bob@example.net"],
+])("preserves name-only recipients in a parsed To header: %s", async (header, expected) => {
+  const bytes = new TextEncoder().encode(`To: ${header}\r\nSubject: Example\r\n\r\nBody`);
+  const result = await eml(bytes);
+  expect(result.sections?.[0]?.rows).toContainEqual(["To", expected]);
+  expect(result.partial).toBe(false);
+});
