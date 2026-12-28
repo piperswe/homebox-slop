@@ -89,6 +89,8 @@
   const api = useUserApi();
 
   const itemId = computed<string>(() => route.params.id as string);
+  const pageContext = useItemDetailContext(itemId);
+  const { scopeCurrent } = pageContext;
   const meterRevision = ref(0);
   provide(itemMeterRevision, readonly(meterRevision));
   function meterChanged(changedItem: string) {
@@ -117,7 +119,7 @@
   async function keepingUploads<R extends { error: boolean; data: EntityOut }>(request: () => Promise<R>): Promise<R> {
     const seq = uploader.stored.value?.seq ?? 0;
     const response = await request();
-    if (!response.error) {
+    if (!response.error && response.data) {
       const missed = uploader.storedSince(seq, response.data.id);
       response.data = {
         ...response.data,
@@ -127,20 +129,36 @@
     return response;
   }
 
-  const unavailable = useUnavailableOffline(() => refresh());
-  const { data: item, refresh } = useAsyncData(itemId.value, async () => {
-    const result = await keepingUploads(() => api.items.get(itemId.value));
-    if (unavailable(result)) return;
-    const { data, error } = result;
-    if (error) {
-      toast.error(t("items.toast.failed_load_item"));
-      navigateTo("/home");
-      return;
+  const unavailable = useUnavailableOffline(() => reload());
+  const { data: item, refresh } = useAsyncData(
+    () => `item-detail:${pageContext.scopeKey}:${itemId.value}`,
+    async () => {
+      const target = pageContext.capture(itemId.value);
+      if (!target.id || !target.current()) return;
+      const result = await keepingUploads(() => api.items.get(target.id));
+      if (!target.current()) return;
+      if (unavailable(result)) return;
+      const { data, error } = result;
+      if (error || data?.id !== target.id) {
+        toast.error(t("items.toast.failed_load_item"));
+        navigateTo("/home");
+        return;
+      }
+      return data;
     }
-    return data;
+  );
+  // The page's API client was created for its original collection; after a
+  // tenant change, hide the old item rather than reopening it under that client.
+  watch(scopeCurrent, current => {
+    if (!current) item.value = undefined;
   });
   // Changes and reloads each replace the whole item, so they must not overlap.
-  const reload = () => itemWrites.run(() => refresh());
+  const reload = () => {
+    const target = pageContext.capture(itemId.value);
+    return itemWrites.run(async () => {
+      if (target.current()) await refresh();
+    });
+  };
   onMounted(reload);
 
   // By route record: the URL may carry a trailing slash or a query.
@@ -152,11 +170,17 @@
   });
   // queued like the other reloads, so it cannot undo a change that is being saved
   function reloadItemDetail() {
-    const id = itemId.value;
+    const target = pageContext.capture(itemId.value);
     return itemWrites.run(async () => {
-      const shown = item.value;
-      const data = unwrap(await keepingUploads(() => api.items.get(id)));
-      if (itemId.value === id && item.value === shown) {
+      if (!target.current()) return;
+      const response = await keepingUploads(() => api.items.get(target.id)).catch(error => {
+        if (target.current()) throw error;
+      });
+      if (!target.current() || !response) return;
+      const data = unwrap(response);
+      if (data?.id === target.id) {
+        // Upload and removal changes are already reconciled by keepingUploads;
+        // a different item object alone is not evidence of a stale response.
         item.value = data;
       }
     });
@@ -164,7 +188,7 @@
   onPageRefresh(reloadItemDetail);
 
   watch(uploader.stored, upload => {
-    if (upload && item.value?.id === upload.itemId) {
+    if (scopeCurrent.value && upload && item.value?.id === upload.itemId) {
       item.value = {
         ...item.value,
         attachments: uploader.withoutRemoved(withAdded(item.value.attachments, [upload.attachment])),
@@ -173,13 +197,13 @@
   });
 
   watch(uploader.removed, () => {
-    if (!item.value) return;
+    if (!scopeCurrent.value || !item.value) return;
     const attachments = uploader.withoutRemoved(item.value.attachments);
     if (attachments.length !== item.value.attachments.length) item.value = { ...item.value, attachments };
   });
 
   watch(uploader.finished, batch => {
-    if (batch?.needsRefresh && batch.itemId === itemId.value && !isEditing.value) {
+    if (scopeCurrent.value && batch?.needsRefresh && batch.itemId === itemId.value && !isEditing.value) {
       void reloadItemDetail().catch(() => toast.error(t("items.toast.failed_load_item")));
     }
   });
@@ -194,6 +218,7 @@
   }
 
   async function patchQuantity(id: string, amount: number) {
+    if (!pageContext.sameScope()) return;
     let current = item.value?.id === id ? item.value : undefined;
     if (!current) {
       const resp = await api.items.get(id).catch(() => null);
@@ -211,6 +236,7 @@
     }
 
     // A dropped connection rejects rather than returning an error.
+    if (!pageContext.sameScope()) return;
     const resp = await keepingUploads(() => api.items.patch(id, { id, quantity: newQuantity })).catch(() => null);
 
     if (!resp || resp.error) {
@@ -218,7 +244,7 @@
       return;
     }
 
-    if (resp.data && item.value?.id === id) {
+    if (pageContext.sameScope() && resp.data?.id === id && item.value?.id === id) {
       item.value = resp.data;
     }
   }
@@ -242,17 +268,19 @@
   }
 
   async function patchArchived(id: string, archived: boolean) {
+    if (!pageContext.sameScope()) return;
     // A dropped connection rejects rather than returning an error.
     const patch = (confirmed = false) =>
       keepingUploads(() => api.items.patch(id, { id, archived, confirmGarageResume: confirmed })).catch(() => null);
     let resp = await patch();
-    if (!archived && (await confirmGarageResume(id, resp))) resp = await patch(true);
+    if (!archived && pageContext.sameScope() && (await confirmGarageResume(id, resp)) && pageContext.sameScope())
+      resp = await patch(true);
     if (!resp || resp.error) {
       toast.error(t(archived ? "items.toast.failed_archive_item" : "items.toast.failed_restore_item"));
       return;
     }
 
-    if (item.value?.id === id) {
+    if (pageContext.sameScope() && item.value?.id === id && resp.data?.id === id) {
       item.value = resp.data;
     }
     toast.success(t(archived ? "items.toast.item_archived" : "items.toast.item_restored"));
@@ -579,7 +607,7 @@
   });
 
   onViewerAttachmentDeleted(target => {
-    if (itemId.value !== target.itemId) return;
+    if (!scopeCurrent.value || itemId.value !== target.itemId) return;
     uploader.remove(target.attachmentId);
   });
 
@@ -793,8 +821,13 @@
   const confirm = useConfirm();
 
   async function deleteItem() {
-    const preview = await api.items.deletionPreview(itemId.value);
-    if (preview.error || !preview.data) {
+    const id = item.value?.id;
+    if (!id) return;
+    const target = pageContext.capture(id);
+    if (!target.current()) return;
+    const preview = await api.items.deletionPreview(id).catch(() => null);
+    if (!target.current()) return;
+    if (!preview || preview.error || !preview.data) {
       toast.error(t("items.toast.failed_delete_item"));
       return;
     }
@@ -818,17 +851,21 @@
       connections ? message + "\n\n" + t("cables.disconnect", { connections }) : message
     );
 
-    if (!confirmed.data) {
-      return;
-    }
+    if (confirmed.isCanceled || !confirmed.data || !target.current()) return;
 
-    const { error } = await api.items.delete(itemId.value, garageHistory, cables?.confirmation);
-    if (error) {
-      toast.error(t("items.toast.failed_delete_item"));
-      return;
-    }
-    toast.success(t("items.toast.item_deleted"));
-    navigateTo("/home");
+    await itemWrites.run(async () => {
+      if (!target.current()) return;
+      const response = await api.items.delete(id, garageHistory, cables?.confirmation).catch(() => null);
+      // A submitted request may finish after the user navigated elsewhere.
+      // Never navigate away from or repaint the new page in that case.
+      if (!target.current()) return;
+      if (!response || response.error || response.status !== 204) {
+        toast.error(t("items.toast.failed_delete_item"));
+        return;
+      }
+      toast.success(t("items.toast.item_deleted"));
+      navigateTo("/home");
+    });
   }
 
   async function saveAsTemplate() {
@@ -893,7 +930,7 @@
 </script>
 
 <template>
-  <BaseContainer v-if="item">
+  <BaseContainer v-if="scopeCurrent && item?.id === itemId">
     <!-- set page title -->
     <Title>{{ item.name }}</Title>
 
