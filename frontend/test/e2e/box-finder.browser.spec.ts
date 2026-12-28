@@ -342,10 +342,13 @@ test("falls back to ImageData frame capture when createImageBitmap is unavailabl
   page.on("pageerror", error => errors.push(error));
   const headers = await login(page);
   const { locationId, itemName } = await inventory(page, headers);
+  const location = await page.request.get(`/api/v1/entities/${locationId}`, { headers });
+  expect(location.ok()).toBe(true);
+  const { assetId } = await location.json();
 
   await page.goto(`/box-finder?location=${locationId}`);
   await expect(page.getByTestId("box-finder-status")).toContainText("Pan the camera", { timeout: 15_000 });
-  await show(page, locationId, "Code128");
+  await show(page, assetId, "Code128");
   await expect(page.getByTestId("box-finder-status")).toContainText("Found", {
     timeout: 15_000,
   });
