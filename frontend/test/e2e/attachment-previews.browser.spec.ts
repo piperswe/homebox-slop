@@ -88,61 +88,61 @@ async function trackPreviewWorkers(page: Page) {
 
 test.describe.configure({ mode: "serial" });
 
-test("renders provenance, generic and warranty images from attachment rows on item and location detail and edit", async ({
-  page,
-  request,
-}) => {
-  const fixture = await createFixture(request);
-  const png = await readFile(fixtureFile("color-chart.png"));
-  const files = [
-    { name: "ownership.png", type: "provenance", mime: "image/png" },
-    { name: "general.PNG", type: "attachment", mime: "application/octet-stream" },
-    { name: "warranty.png", type: "warranty", mime: "image/png" },
-  ];
-  for (const id of [fixture.itemId, fixture.locationId]) {
-    for (const file of files) await fixture.upload(id, file.name, file.type, png, file.mime);
-    await fixture.upload(id, "gallery.png", "photo", png, "image/png");
-  }
-  await setSessionCookies(page, fixture.session);
-  await page.route(/\/api\/v1\/entities\/[^/?]+(?:\?.*)?$/, async route => {
-    if (route.request().method() !== "GET") return route.continue();
-    const response = await route.fetch();
-    if (!response.ok()) return route.fulfill({ response });
-    const data = await response.json();
-    for (const attachment of data.attachments ?? []) {
-      if (attachment.title === "general.PNG") attachment.mimeType = "application/octet-stream";
-    }
-    await route.fulfill({ response, json: data });
-  });
+test.describe("image attachment entry points", () => {
+  test.describe.configure({ mode: "default" });
 
-  for (const [kind, id] of [
-    ["item", fixture.itemId],
-    ["location", fixture.locationId],
-  ]) {
-    for (const suffix of ["", "/edit"]) {
-      await page.goto(`/${kind}/${id}${suffix || "?tab=attachments"}`);
-      for (const file of files) {
-        const dialog = await openRow(page, file.name, "View Image");
-        const image = dialog.getByRole("img", { name: file.name });
-        await expect(image).toBeVisible();
-        await expect
-          .poll(() => image.evaluate((element: HTMLImageElement) => [element.naturalWidth, element.naturalHeight]))
-          .toEqual([96, 64]);
-        await expect(dialog.getByRole("link", { name: "Download" })).toBeVisible();
-        await dialog.getByRole("button", { name: "Close", exact: true }).click();
-        await expect(dialog).toHaveCount(0);
-        await expect(page.getByText(file.name, { exact: true })).toBeVisible();
-      }
+  for (const kind of ["item", "location"] as const) {
+    for (const view of ["detail", "edit"] as const) {
+      test(`renders provenance, generic and warranty images on the ${kind} ${view} page`, async ({ page, request }) => {
+        const fixture = await createFixture(request);
+        const id = kind === "item" ? fixture.itemId : fixture.locationId;
+        const png = await readFile(fixtureFile("color-chart.png"));
+        const files = [
+          { name: "ownership.png", type: "provenance", mime: "image/png" },
+          { name: "general.PNG", type: "attachment", mime: "application/octet-stream" },
+          { name: "warranty.png", type: "warranty", mime: "image/png" },
+        ];
+        for (const file of files) await fixture.upload(id, file.name, file.type, png, file.mime);
+        if (view === "detail") await fixture.upload(id, "gallery.png", "photo", png, "image/png");
+        await setSessionCookies(page, fixture.session);
+        await page.route(/\/api\/v1\/entities\/[^/?]+(?:\?.*)?$/, async route => {
+          if (route.request().method() !== "GET") return route.continue();
+          const response = await route.fetch();
+          if (!response.ok()) return route.fulfill({ response });
+          const data = await response.json();
+          for (const attachment of data.attachments ?? []) {
+            if (attachment.title === "general.PNG") attachment.mimeType = "application/octet-stream";
+          }
+          await route.fulfill({ response, json: data });
+        });
+
+        await page.goto(`/${kind}/${id}${view === "edit" ? "/edit" : "?tab=attachments"}`);
+        for (const file of files) {
+          const dialog = await openRow(page, file.name, "View Image");
+          const image = dialog.getByRole("img", { name: file.name });
+          await expect(image).toBeVisible();
+          await expect
+            .poll(() => image.evaluate((element: HTMLImageElement) => [element.naturalWidth, element.naturalHeight]))
+            .toEqual([96, 64]);
+          await expect(dialog.getByRole("link", { name: "Download" })).toBeVisible();
+          await dialog.getByRole("button", { name: "Close", exact: true }).click();
+          await expect(dialog).toHaveCount(0);
+          await expect(page.getByText(file.name, { exact: true })).toBeVisible();
+        }
+        if (view === "detail") {
+          const gallery = page.getByRole("button", { name: "gallery.png", exact: true });
+          await expect(gallery).toHaveCount(1);
+          await gallery.click();
+          const dialog = page.getByRole("dialog");
+          await expect(dialog.getByRole("img", { name: "gallery.png" })).toBeVisible();
+          await dialog.getByRole("button", { name: "Close", exact: true }).click();
+        }
+        const entity = await request.get(`/api/v1/entities/${id}`, { headers: fixture.headers });
+        const saved = (await entity.json()).attachments as { title: string; type: string }[];
+        for (const file of files)
+          expect(saved.find(attachment => attachment.title === file.name)?.type).toBe(file.type);
+      });
     }
-    await page.goto(`/${kind}/${id}?tab=attachments`);
-    const gallery = page.getByRole("button", { name: "gallery.png", exact: true });
-    await expect(gallery).toHaveCount(1);
-    await gallery.click();
-    await expect(page.getByRole("dialog").getByRole("img", { name: "gallery.png" })).toBeVisible();
-    await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
-    const entity = await request.get(`/api/v1/entities/${id}`, { headers: fixture.headers });
-    const saved = (await entity.json()).attachments as { title: string; type: string }[];
-    for (const file of files) expect(saved.find(attachment => attachment.title === file.name)?.type).toBe(file.type);
   }
 });
 
