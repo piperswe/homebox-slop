@@ -16,6 +16,9 @@ it("selects Vue plural choices before formatting ICU values", () => {
         days: "{count} day | {count} days",
         choices: "no items | one item | {count} items",
         quoted: "'{|}' | {count} items",
+        quotedTag: "'<|>' | {count} items",
+        selectPound: "{kind, select, other {'# plain}} | {count} items",
+        nestedSelect: "{count, plural, other {{kind, select, other {'# plain | nested}}}} | {count} items",
         nested: "{count, plural, one {Literal | pair} other {# choices}}",
         greeting: "Hello {name}; <unknown> text",
         unused: "One choice | {missing} choices",
@@ -29,6 +32,11 @@ it("selects Vue plural choices before formatting ICU values", () => {
   expect(t("choices", 5)).toBe("5 items");
   expect(t("quoted", 1)).toBe("{|}");
   expect(t("quoted", 3)).toBe("3 items");
+  expect(t("quotedTag", 1)).toBe("<|>");
+  expect(t("quotedTag", 2)).toBe("2 items");
+  expect(t("selectPound", { kind: "x", count: 1 }, 1)).toBe("'# plain");
+  expect(t("selectPound", { kind: "x", count: 2 }, 2)).toBe("2 items");
+  expect(t("nestedSelect", { kind: "x", count: 1 }, 1)).toBe("'# plain | nested");
   expect(t("nested", 1)).toBe("Literal | pair");
   expect(t("nested", 2)).toBe("2 choices");
   expect(t("greeting", { name: "Piper" })).toBe("Hello Piper; <unknown> text");

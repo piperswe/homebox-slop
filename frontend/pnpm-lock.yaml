@@ -37,6 +37,9 @@ importers:
 
   .:
     dependencies:
+      '@formatjs/icu-messageformat-parser':
+        specifier: 2.11.4
+        version: 2.11.4
       '@jsquash/avif':
         specifier: 2.1.1
         version: 2.1.1

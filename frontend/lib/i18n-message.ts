@@ -1,32 +1,32 @@
+import { isLiteralElement, parse } from "@formatjs/icu-messageformat-parser";
 import { IntlMessageFormat } from "intl-messageformat";
 import type { CompileError, MessageCompilerContext, MessageContext } from "vue-i18n";
 import { formatLocale } from "./format-locale";
 
 /** Vue's pipe choices can surround ICU expressions or apostrophe-quoted literals. */
-function pluralChoices(source: string): string[] {
+function pluralChoices(source: string, ast: ReturnType<typeof parse>): string[] {
   const choices: string[] = [];
   let begin = 0;
-  let depth = 0;
-  let quoted = false;
-  for (let i = 0; i < source.length; i++) {
-    const char = source[i];
-    const next = source[i + 1];
-    if (char === "'") {
-      if (next === "'") {
-        i++;
-      } else if (quoted || next === "{" || next === "}" || (next === "#" && depth > 0)) {
-        quoted = !quoted;
-      }
-    } else if (!quoted) {
-      if (char === "{") depth++;
-      else if (char === "}") depth--;
-      else if (char === "|" && depth === 0) {
+  for (const element of ast) {
+    if (!isLiteralElement(element) || !element.location) continue;
+    const { start, end } = element.location;
+    let quoted = false;
+    for (let i = start.offset; i < end.offset; i++) {
+      const char = source[i];
+      const next = source[i + 1];
+      if (char === "'") {
+        if (next === "'") {
+          i++;
+        } else if (quoted || next === "{" || next === "}" || next === "<" || next === ">") {
+          quoted = !quoted;
+        }
+      } else if (!quoted && char === "|") {
         choices.push(source.slice(begin, i).trim());
         begin = i + 1;
       }
     }
   }
-  return choices.length === 0 ? [source] : [...choices, source.slice(begin).trim()];
+  return choices.length === 0 ? [] : [...choices, source.slice(begin).trim()];
 }
 
 export function messageCompiler(message: unknown, { locale, key, onError }: MessageCompilerContext) {
@@ -36,17 +36,17 @@ export function messageCompiler(message: unknown, { locale, key, onError }: Mess
     return () => key;
   }
   try {
-    const formatters = pluralChoices(message).map(
-      choice =>
-        new IntlMessageFormat(choice, formatLocale(locale), undefined, {
-          ignoreTag: true,
-        })
-    );
-    if (formatters.length === 1) return (ctx: MessageContext) => formatters[0]!.format(ctx.values);
-
-    const choices = formatters.map((_, i) => String(i));
+    const language = formatLocale(locale);
+    const ast = parse(message, { captureLocation: true, ignoreTag: true, locale: new Intl.Locale(language) });
+    const choices = pluralChoices(message, ast);
+    if (choices.length === 0) {
+      const formatter = new IntlMessageFormat(ast, language);
+      return (ctx: MessageContext) => formatter.format(ctx.values);
+    }
+    const formatters = choices.map(choice => new IntlMessageFormat(choice, language, undefined, { ignoreTag: true }));
+    const indices = formatters.map((_, i) => String(i));
     return (ctx: MessageContext) => {
-      const selected = Number(ctx.plural(choices));
+      const selected = Number(ctx.plural(indices));
       return (formatters[selected] ?? formatters[0]!).format(ctx.values);
     };
   } catch (err) {

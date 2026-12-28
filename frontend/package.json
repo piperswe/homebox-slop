@@ -50,6 +50,7 @@
     "workbox-window": "^7.4.1"
   },
   "dependencies": {
+    "@formatjs/icu-messageformat-parser": "2.11.4",
     "@jsquash/avif": "2.1.1",
     "@jsquash/jxl": "1.3.0",
     "@kenjiuno/msgreader": "1.29.0",
