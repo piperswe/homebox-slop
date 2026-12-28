@@ -198,7 +198,7 @@ func checkGarageDocumentLinkRevision(t *testing.T, o *mcpOwner, item, document u
 func checkGarageImportVehicleErrors(t *testing.T, o *mcpOwner, item uuid.UUID) {
 	t.Helper()
 	profile := map[string]any{
-		"kind": "automobile", testServiceRequestKey: "import-profile", testEnergyExpectedRevision: 0,
+		"kind": testGarageAutomobile, testServiceRequestKey: "import-profile", testEnergyExpectedRevision: 0,
 		"vin": "", "frameNumber": "", "modelYear": 2017,
 	}
 	args := map[string]any{"id": item, appointmentToolInput: profile}

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"testing"
@@ -23,6 +24,8 @@ import (
 )
 
 const catalogToolSettings = "settings"
+
+const testGarageSearchParam = "search"
 
 func TestCatalogLifetimePreviewRESTAndMCP(t *testing.T) {
 	o := newContactOwner(t)
@@ -141,6 +144,35 @@ func TestCatalogRESTAndMCP(t *testing.T) {
 	require.NoError(t, json.Unmarshal(identity.Body.Bytes(), &page))
 	require.Len(t, page.Identities, 1)
 	require.Equal(t, 1, page.NextOffset)
+	for _, test := range []struct {
+		query string
+		make  string
+		want  []string
+	}{
+		{"Aston Martin DB12", "Aston Martin", []string{"DB12 V8"}},
+		{"Mercedes-Benz AMG C 43", "Mercedes-Benz", []string{"AMG C 43 4MATIC"}},
+		{"VinFast VF 8", "VinFast", []string{"VF 8 Eco", "VF 8 Plus"}},
+		{"VinFast VF 9", "VinFast", []string{"VF 9 Eco", "VF 9 Plus"}},
+	} {
+		const identityRoute = "/api/v1/garage/catalog/identities?"
+		values := url.Values{"kind": {testGarageAutomobile}, testGarageSearchParam: {test.query}}
+		response := do(http.MethodGet, identityRoute+values.Encode(), nil, o.gid)
+		require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+		require.NoError(t, json.Unmarshal(response.Body.Bytes(), &page))
+		models := make([]string, 0, len(page.Identities))
+		for _, row := range page.Identities {
+			require.Equal(t, test.make, row.Make)
+			require.Equal(t, "regulator", row.Basis)
+			require.Equal(t, "US", row.Market)
+			require.Equal(t, 2024, row.Year)
+			models = append(models, row.Model)
+		}
+		require.ElementsMatch(t, test.want, models)
+		if test.make == "Aston Martin" {
+			payload := map[string]any{"kind": testGarageAutomobile, testGarageSearchParam: test.query}
+			require.JSONEq(t, response.Body.String(), o.ok("vehicles_catalog_identities", payload))
+		}
+	}
 	readerBrowser := newMCPBrowser(t, o.r)
 	reader := readerBrowser.tokens(readerBrowser.consent(o.token, oauth.ScopeInventoryRead)).AccessToken
 	settings := map[string]any{"catalogHash": matched.CatalogHash, "duty": "normal", "expectedPlanRevision": 0, "newPlanName": "Manufacturer bike",
