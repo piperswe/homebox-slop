@@ -343,10 +343,10 @@
         } else {
           toast.error(t("index.oauth.toast.consent_failed"));
         }
-        // A consumed/expired request cannot be approved again. Re-read the
-        // current request after a definite HTTP rejection, but keep retryable
-        // transport failures on the existing card.
-        if (!networkError && response?.status >= 400) await loadOAuthRequest(handle, true);
+        // Keep scope selections while a transport or server failure is retryable.
+        if (!networkError && response?.status >= 400 && response.status < 500) {
+          await loadOAuthRequest(handle, true);
+        }
         return;
       }
       if (!isSafeOAuthRedirect(data.redirectUrl)) {

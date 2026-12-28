@@ -131,6 +131,46 @@ test("signed-in metadata missing a consent nonce cannot offer a dead approval bu
   await expect(page.getByTestId("oauth-allow-button")).toHaveCount(0);
 });
 
+test("retrying a failed grant save keeps the selected consent scopes", async ({ page, request }) => {
+  await signedIn(page, request);
+  const initial = meta("Consent retry fixture");
+  let reads = 0;
+  await page.route("**/mcp/oauth/request?*", route => {
+    reads++;
+    return route.fulfill({
+      json: {
+        ...initial,
+        availableScopes: [...initial.availableScopes, { name: "inventory:write", description: "Write inventory" }],
+      },
+    });
+  });
+  const submitted: string[][] = [];
+  await page.route("**/mcp/oauth/consent", route => {
+    submitted.push(route.request().postDataJSON().scopes);
+    return submitted.length === 1
+      ? route.fulfill({ status: 500, json: { error: "server_error" } })
+      : route.fulfill({ json: { redirectUrl: "http://127.0.0.1:19876/consent-retry" } });
+  });
+  await page.route("http://127.0.0.1:19876/consent-retry", route => route.fulfill({ body: "Consent saved" }));
+  await page.goto("/?oauth_request=retry-fixture");
+  await expect.poll(() => page.locator("#__nuxt").evaluate(root => "__vue_app__" in root)).toBe(true);
+  const write = page.getByTestId("oauth-scope-checkbox-inventory:write");
+  const allow = page.getByTestId("oauth-allow-button");
+  await write.click();
+  await expect(write).toHaveAttribute("aria-checked", "true");
+  await allow.click();
+  await expect.poll(() => submitted.length).toBe(1);
+  await expect(allow).toBeEnabled();
+  await expect(write).toHaveAttribute("aria-checked", "true");
+  await allow.click();
+  await expect(page.getByText("Consent saved")).toBeVisible();
+  expect(reads).toBe(1);
+  expect(submitted).toEqual([
+    ["inventory:read", "inventory:write"],
+    ["inventory:read", "inventory:write"],
+  ]);
+});
+
 test("a stale approval redirect cannot navigate away from a newer request", async ({ page, request }) => {
   await signedIn(page, request);
   await page.route("**/mcp/oauth/request?*", route =>

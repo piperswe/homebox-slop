@@ -567,16 +567,21 @@ func (p *Provider) approvePending(handle, nonce string, userID uuid.UUID, sessio
 	p.pendingRequests[handle] = entry
 	p.pendingMu.Unlock()
 
+	var retry bool
+	defer func() {
+		p.pendingMu.Lock()
+		defer p.pendingMu.Unlock()
+		if !retry || !entry.expiresAt.After(time.Now()) {
+			delete(p.pendingRequests, handle)
+		} else {
+			entry.approving = false
+			p.pendingRequests[handle] = entry
+		}
+	}()
+	// A panic leaves the grant write indeterminate. Discard that approval
+	// rather than issuing a second grant for an uncertain result.
 	err := persist()
-
-	p.pendingMu.Lock()
-	if err == nil || !entry.expiresAt.After(time.Now()) {
-		delete(p.pendingRequests, handle)
-	} else {
-		entry.approving = false
-		p.pendingRequests[handle] = entry
-	}
-	p.pendingMu.Unlock()
+	retry = err != nil
 	return entry.req, true, true, err
 }
 
