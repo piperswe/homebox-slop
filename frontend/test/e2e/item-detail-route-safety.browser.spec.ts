@@ -415,6 +415,7 @@ test("field saves correlate duplicate drafts and preserve changes made during th
   await page.goto(`/item/${f.a}/edit`);
   const advanced = page.getByRole("switch", { name: "Advanced" });
   if ((await advanced.getAttribute("aria-checked")) !== "true") await advanced.click();
+  await page.evaluate(() => Object.defineProperty(Crypto.prototype, "randomUUID", { value: undefined }));
   const add = page.getByRole("button", { name: "Add", exact: true });
   await add.click();
   await add.click();

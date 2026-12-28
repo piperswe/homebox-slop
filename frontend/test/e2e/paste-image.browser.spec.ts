@@ -129,7 +129,7 @@ async function attachmentCount(request: APIRequestContext, fixture: Fixture, id:
 test.describe.configure({ mode: "serial" });
 
 test.describe("paste image from clipboard", () => {
-  test("pastes into the entity create modal", async ({ page, request }) => {
+  test("pastes into the entity create modal without crypto.randomUUID", async ({ page, request }) => {
     test.skip(!(await supportsSyntheticPaste(page)), "browser cannot carry a file in a synthetic paste");
 
     const fixture = await seed(request);
@@ -142,6 +142,7 @@ test.describe("paste image from clipboard", () => {
     // real control - so anchor on the input itself.
     await expect(page.locator("input#photo-uploader")).toBeAttached();
 
+    await page.evaluate(() => Object.defineProperty(Crypto.prototype, "randomUUID", { value: undefined }));
     await pasteImage(page);
 
     // The pasted image shows up as a preview thumbnail before the item is created.

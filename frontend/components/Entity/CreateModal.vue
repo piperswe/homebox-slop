@@ -256,6 +256,7 @@
 </template>
 
 <script setup lang="ts">
+  import { newUUID } from "~/lib/uuid";
   import { useI18n } from "vue-i18n";
   import { DialogID } from "@/components/ui/dialog-provider/utils";
   import { toast } from "@/components/ui/sonner";
@@ -681,7 +682,7 @@
 
   const { shift } = useMagicKeys();
   function appendPhotos(photos: PhotoDraft[]) {
-    form.photos.push(...photos.map(photo => ({ ...photo, id: crypto.randomUUID() })));
+    form.photos.push(...photos.map(photo => ({ ...photo, id: newUUID() })));
   }
 
   function deletePhotoAt(index: number) {

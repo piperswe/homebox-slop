@@ -1,5 +1,6 @@
 <!-- eslint-disable @typescript-eslint/no-explicit-any -->
 <script setup lang="ts">
+  import { newUUID } from "~/lib/uuid";
   import ItemAttachmentFileDetails from "~/components/Item/AttachmentFileDetails.vue";
   import { attachmentCategoryLabel } from "~/lib/attachments/organization";
   import ItemAttachmentMetadataEditor from "~/components/Item/AttachmentMetadataEditor.vue";
@@ -691,7 +692,7 @@
   function addField() {
     item.value.fields.push({
       id: null,
-      clientRef: crypto.randomUUID(),
+      clientRef: newUUID(),
       name: "Field Name",
       type: "text",
       textValue: "",
