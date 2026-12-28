@@ -1,0 +1,22 @@
+backend/app/api/installation_clock_test.go
+  h_cb7f8177e9a94f 1-57
+backend/internal/core/garage/installation_clock.go
+  h_cb7f8177e9a94f 1-128
+backend/internal/core/garage/installation_clock_test.go
+  h_cb7f8177e9a94f 1-48
+backend/internal/core/garage/installations.go
+  h_cb7f8177e9a94f 74,77,80,102
+backend/internal/core/services/service_installation_clock_test.go
+  h_cb7f8177e9a94f 1-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4f94511af3b953d06648d706d7b4d8b4d262c7b9",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
