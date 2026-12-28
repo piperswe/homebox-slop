@@ -1,0 +1,29 @@
+frontend/components/Entity/CreateModal.vue
+  s_63cfe4bc05be83::t_995f697665bb22 259,685
+frontend/lib/cable-profile.ts
+  s_63cfe4bc05be83::t_3025b8c4546af4 3-5
+frontend/lib/uuid.ts
+  s_63cfe4bc05be83::t_de43a2e0d2e4dd 1-8
+frontend/pages/item/[id]/index/edit.vue
+  s_63cfe4bc05be83::t_3934befd941389 3,695
+frontend/test/e2e/item-detail-route-safety.browser.spec.ts
+  s_63cfe4bc05be83::t_5fd7540512843d 418
+frontend/test/e2e/paste-image.browser.spec.ts
+  s_63cfe4bc05be83::t_3c5e1869b35484 132,145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "92c509e632fb702d7c1d7c60a4861f015b3ce32f",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
