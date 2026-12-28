@@ -124,8 +124,8 @@ func (_u *FederatedTokenUpdate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *FederatedTokenUpdate) check() error {
-	if _u.mutation.CredentialCleared() && len(_u.mutation.CredentialIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "FederatedToken.credential"`)
+	if _u.mutation.CredentialCleared() && len(_u.mutation.CredentialIDs()) == 0 {
+		return &ConstraintError{msg: "required FederatedToken.credential edge cannot be cleared"}
 	}
 	return nil
 }
@@ -307,8 +307,8 @@ func (_u *FederatedTokenUpdateOne) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *FederatedTokenUpdateOne) check() error {
-	if _u.mutation.CredentialCleared() && len(_u.mutation.CredentialIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "FederatedToken.credential"`)
+	if _u.mutation.CredentialCleared() && len(_u.mutation.CredentialIDs()) == 0 {
+		return &ConstraintError{msg: "required FederatedToken.credential edge cannot be cleared"}
 	}
 	return nil
 }

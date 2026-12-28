@@ -36,7 +36,7 @@ type ServiceLineQuery struct {
 	withReferringLines  *ServiceLineQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the ServiceLineQuery builder.
@@ -73,7 +73,7 @@ func (_q *ServiceLineQuery) Order(o ...serviceline.OrderOption) *ServiceLineQuer
 // QueryVisit chains the current query on the "visit" edge.
 func (_q *ServiceLineQuery) QueryVisit() *ServiceVisitQuery {
 	query := (&ServiceVisitClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ServiceLineQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -88,14 +88,14 @@ func (_q *ServiceLineQuery) QueryVisit() *ServiceVisitQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryHistoricalEvent chains the current query on the "historical_event" edge.
 func (_q *ServiceLineQuery) QueryHistoricalEvent() *HistoricalEventQuery {
 	query := (&HistoricalEventClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ServiceLineQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -110,14 +110,14 @@ func (_q *ServiceLineQuery) QueryHistoricalEvent() *HistoricalEventQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryRole chains the current query on the "role" edge.
 func (_q *ServiceLineQuery) QueryRole() *EquipmentRoleQuery {
 	query := (&EquipmentRoleClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ServiceLineQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -132,14 +132,14 @@ func (_q *ServiceLineQuery) QueryRole() *EquipmentRoleQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryCustomRevision chains the current query on the "custom_revision" edge.
 func (_q *ServiceLineQuery) QueryCustomRevision() *ServiceOperationRevisionQuery {
 	query := (&ServiceOperationRevisionClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ServiceLineQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -154,14 +154,14 @@ func (_q *ServiceLineQuery) QueryCustomRevision() *ServiceOperationRevisionQuery
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryRelatedLine chains the current query on the "related_line" edge.
 func (_q *ServiceLineQuery) QueryRelatedLine() *ServiceLineQuery {
 	query := (&ServiceLineClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ServiceLineQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -176,14 +176,14 @@ func (_q *ServiceLineQuery) QueryRelatedLine() *ServiceLineQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryReferringLines chains the current query on the "referring_lines" edge.
 func (_q *ServiceLineQuery) QueryReferringLines() *ServiceLineQuery {
 	query := (&ServiceLineClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ServiceLineQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -198,7 +198,7 @@ func (_q *ServiceLineQuery) QueryReferringLines() *ServiceLineQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -323,7 +323,7 @@ func (_q *ServiceLineQuery) AllX(ctx context.Context) []*ServiceLine {
 
 // IDs executes the query and returns a list of ServiceLine IDs.
 func (_q *ServiceLineQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -402,7 +402,7 @@ func (_q *ServiceLineQuery) Clone() *ServiceLineQuery {
 		withReferringLines:  _q.withReferringLines.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -536,8 +536,8 @@ func (_q *ServiceLineQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -825,7 +825,7 @@ func (_q *ServiceLineQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

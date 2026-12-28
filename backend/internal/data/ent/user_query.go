@@ -46,7 +46,7 @@ type UserQuery struct {
 	withUserGroups           *UserGroupQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the UserQuery builder.
@@ -83,7 +83,7 @@ func (_q *UserQuery) Order(o ...user.OrderOption) *UserQuery {
 // QueryGroups chains the current query on the "groups" edge.
 func (_q *UserQuery) QueryGroups() *GroupQuery {
 	query := (&GroupClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *UserQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -98,14 +98,14 @@ func (_q *UserQuery) QueryGroups() *GroupQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryAuthTokens chains the current query on the "auth_tokens" edge.
 func (_q *UserQuery) QueryAuthTokens() *AuthTokensQuery {
 	query := (&AuthTokensClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *UserQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -120,14 +120,14 @@ func (_q *UserQuery) QueryAuthTokens() *AuthTokensQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryPasswordResetTokens chains the current query on the "password_reset_tokens" edge.
 func (_q *UserQuery) QueryPasswordResetTokens() *PasswordResetTokensQuery {
 	query := (&PasswordResetTokensClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *UserQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -142,14 +142,14 @@ func (_q *UserQuery) QueryPasswordResetTokens() *PasswordResetTokensQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryAPIKeys chains the current query on the "api_keys" edge.
 func (_q *UserQuery) QueryAPIKeys() *APIKeyQuery {
 	query := (&APIKeyClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *UserQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -164,14 +164,14 @@ func (_q *UserQuery) QueryAPIKeys() *APIKeyQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryFederatedCredentials chains the current query on the "federated_credentials" edge.
 func (_q *UserQuery) QueryFederatedCredentials() *FederatedCredentialQuery {
 	query := (&FederatedCredentialClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *UserQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -186,14 +186,14 @@ func (_q *UserQuery) QueryFederatedCredentials() *FederatedCredentialQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryPasskeyCredentials chains the current query on the "passkey_credentials" edge.
 func (_q *UserQuery) QueryPasskeyCredentials() *PasskeyCredentialQuery {
 	query := (&PasskeyCredentialClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *UserQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -208,14 +208,14 @@ func (_q *UserQuery) QueryPasskeyCredentials() *PasskeyCredentialQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryPasskeyChallenges chains the current query on the "passkey_challenges" edge.
 func (_q *UserQuery) QueryPasskeyChallenges() *PasskeyChallengeQuery {
 	query := (&PasskeyChallengeClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *UserQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -230,14 +230,14 @@ func (_q *UserQuery) QueryPasskeyChallenges() *PasskeyChallengeQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryNotifiers chains the current query on the "notifiers" edge.
 func (_q *UserQuery) QueryNotifiers() *NotifierQuery {
 	query := (&NotifierClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *UserQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -252,14 +252,14 @@ func (_q *UserQuery) QueryNotifiers() *NotifierQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryLabelTemplates chains the current query on the "label_templates" edge.
 func (_q *UserQuery) QueryLabelTemplates() *LabelTemplateQuery {
 	query := (&LabelTemplateClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *UserQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -274,14 +274,14 @@ func (_q *UserQuery) QueryLabelTemplates() *LabelTemplateQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryUserGroups chains the current query on the "user_groups" edge.
 func (_q *UserQuery) QueryUserGroups() *UserGroupQuery {
 	query := (&UserGroupClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *UserQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -296,7 +296,7 @@ func (_q *UserQuery) QueryUserGroups() *UserGroupQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -421,7 +421,7 @@ func (_q *UserQuery) AllX(ctx context.Context) []*User {
 
 // IDs executes the query and returns a list of User IDs.
 func (_q *UserQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -504,7 +504,7 @@ func (_q *UserQuery) Clone() *UserQuery {
 		withUserGroups:           _q.withUserGroups.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -682,8 +682,8 @@ func (_q *UserQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -1157,7 +1157,7 @@ func (_q *UserQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

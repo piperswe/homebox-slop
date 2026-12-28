@@ -31,7 +31,7 @@ type AttachmentQuery struct {
 	withFKs            bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the AttachmentQuery builder.
@@ -68,7 +68,7 @@ func (_q *AttachmentQuery) Order(o ...attachment.OrderOption) *AttachmentQuery {
 // QueryEntity chains the current query on the "entity" edge.
 func (_q *AttachmentQuery) QueryEntity() *EntityQuery {
 	query := (&EntityClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *AttachmentQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -83,14 +83,14 @@ func (_q *AttachmentQuery) QueryEntity() *EntityQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryCustomCategory chains the current query on the "custom_category" edge.
 func (_q *AttachmentQuery) QueryCustomCategory() *AttachmentCategoryQuery {
 	query := (&AttachmentCategoryClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *AttachmentQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -105,14 +105,14 @@ func (_q *AttachmentQuery) QueryCustomCategory() *AttachmentCategoryQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryThumbnail chains the current query on the "thumbnail" edge.
 func (_q *AttachmentQuery) QueryThumbnail() *AttachmentQuery {
 	query := (&AttachmentClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *AttachmentQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -127,7 +127,7 @@ func (_q *AttachmentQuery) QueryThumbnail() *AttachmentQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -252,7 +252,7 @@ func (_q *AttachmentQuery) AllX(ctx context.Context) []*Attachment {
 
 // IDs executes the query and returns a list of Attachment IDs.
 func (_q *AttachmentQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -328,7 +328,7 @@ func (_q *AttachmentQuery) Clone() *AttachmentQuery {
 		withThumbnail:      _q.withThumbnail.Clone(),
 		// clone intermediate query.
 		sql:     _q.sql.Clone(),
-		path:    _q.path,
+		path:    _q.path.clone(),
 		withFKs: _q.withFKs,
 	}
 }
@@ -430,8 +430,8 @@ func (_q *AttachmentQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -607,7 +607,7 @@ func (_q *AttachmentQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

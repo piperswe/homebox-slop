@@ -33,7 +33,7 @@ type GarageIssueEvidenceQuery struct {
 	withAttachment  *AttachmentQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the GarageIssueEvidenceQuery builder.
@@ -70,7 +70,7 @@ func (_q *GarageIssueEvidenceQuery) Order(o ...garageissueevidence.OrderOption) 
 // QueryObservation chains the current query on the "observation" edge.
 func (_q *GarageIssueEvidenceQuery) QueryObservation() *GarageObservationQuery {
 	query := (&GarageObservationClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageIssueEvidenceQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -85,14 +85,14 @@ func (_q *GarageIssueEvidenceQuery) QueryObservation() *GarageObservationQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryInspection chains the current query on the "inspection" edge.
 func (_q *GarageIssueEvidenceQuery) QueryInspection() *GarageInspectionQuery {
 	query := (&GarageInspectionClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageIssueEvidenceQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -107,14 +107,14 @@ func (_q *GarageIssueEvidenceQuery) QueryInspection() *GarageInspectionQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryTask chains the current query on the "task" edge.
 func (_q *GarageIssueEvidenceQuery) QueryTask() *GarageRestorationTaskQuery {
 	query := (&GarageRestorationTaskClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageIssueEvidenceQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -129,14 +129,14 @@ func (_q *GarageIssueEvidenceQuery) QueryTask() *GarageRestorationTaskQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryAttachment chains the current query on the "attachment" edge.
 func (_q *GarageIssueEvidenceQuery) QueryAttachment() *AttachmentQuery {
 	query := (&AttachmentClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageIssueEvidenceQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -151,7 +151,7 @@ func (_q *GarageIssueEvidenceQuery) QueryAttachment() *AttachmentQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -276,7 +276,7 @@ func (_q *GarageIssueEvidenceQuery) AllX(ctx context.Context) []*GarageIssueEvid
 
 // IDs executes the query and returns a list of GarageIssueEvidence IDs.
 func (_q *GarageIssueEvidenceQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -353,7 +353,7 @@ func (_q *GarageIssueEvidenceQuery) Clone() *GarageIssueEvidenceQuery {
 		withAttachment:  _q.withAttachment.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -465,8 +465,8 @@ func (_q *GarageIssueEvidenceQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -671,7 +671,7 @@ func (_q *GarageIssueEvidenceQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

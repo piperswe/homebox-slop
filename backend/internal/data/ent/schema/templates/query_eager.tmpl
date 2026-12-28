@@ -387,7 +387,7 @@ func ({{ $receiver }} *{{ $builder }}) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = {{ $receiver }}.sql
 	if unique := {{ $receiver }}.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if {{ $receiver }}.path != nil {
+	} else if {{ $receiver }}.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := {{ $receiver }}.ctx.Fields; len(fields) > 0 {

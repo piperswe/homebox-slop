@@ -29,7 +29,7 @@ type GarageDeliveryQuery struct {
 	withDestination *NotifierQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the GarageDeliveryQuery builder.
@@ -66,7 +66,7 @@ func (_q *GarageDeliveryQuery) Order(o ...garagedelivery.OrderOption) *GarageDel
 // QueryDeadline chains the current query on the "deadline" edge.
 func (_q *GarageDeliveryQuery) QueryDeadline() *GarageDeadlineQuery {
 	query := (&GarageDeadlineClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageDeliveryQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -81,14 +81,14 @@ func (_q *GarageDeliveryQuery) QueryDeadline() *GarageDeadlineQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryDestination chains the current query on the "destination" edge.
 func (_q *GarageDeliveryQuery) QueryDestination() *NotifierQuery {
 	query := (&NotifierClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageDeliveryQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -103,7 +103,7 @@ func (_q *GarageDeliveryQuery) QueryDestination() *NotifierQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -228,7 +228,7 @@ func (_q *GarageDeliveryQuery) AllX(ctx context.Context) []*GarageDelivery {
 
 // IDs executes the query and returns a list of GarageDelivery IDs.
 func (_q *GarageDeliveryQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -303,7 +303,7 @@ func (_q *GarageDeliveryQuery) Clone() *GarageDeliveryQuery {
 		withDestination: _q.withDestination.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -393,8 +393,8 @@ func (_q *GarageDeliveryQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -518,7 +518,7 @@ func (_q *GarageDeliveryQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

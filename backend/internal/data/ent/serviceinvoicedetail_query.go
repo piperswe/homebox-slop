@@ -27,7 +27,7 @@ type ServiceInvoiceDetailQuery struct {
 	withInvoice *ServiceInvoiceQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the ServiceInvoiceDetailQuery builder.
@@ -64,7 +64,7 @@ func (_q *ServiceInvoiceDetailQuery) Order(o ...serviceinvoicedetail.OrderOption
 // QueryInvoice chains the current query on the "invoice" edge.
 func (_q *ServiceInvoiceDetailQuery) QueryInvoice() *ServiceInvoiceQuery {
 	query := (&ServiceInvoiceClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ServiceInvoiceDetailQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -79,7 +79,7 @@ func (_q *ServiceInvoiceDetailQuery) QueryInvoice() *ServiceInvoiceQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -204,7 +204,7 @@ func (_q *ServiceInvoiceDetailQuery) AllX(ctx context.Context) []*ServiceInvoice
 
 // IDs executes the query and returns a list of ServiceInvoiceDetail IDs.
 func (_q *ServiceInvoiceDetailQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -278,7 +278,7 @@ func (_q *ServiceInvoiceDetailQuery) Clone() *ServiceInvoiceDetailQuery {
 		withInvoice: _q.withInvoice.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -357,8 +357,8 @@ func (_q *ServiceInvoiceDetailQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -446,7 +446,7 @@ func (_q *ServiceInvoiceDetailQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

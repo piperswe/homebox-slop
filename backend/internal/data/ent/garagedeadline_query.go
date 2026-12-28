@@ -45,7 +45,7 @@ type GarageDeadlineQuery struct {
 	withWheelMeasurement *GarageWheelMeasurementQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the GarageDeadlineQuery builder.
@@ -82,7 +82,7 @@ func (_q *GarageDeadlineQuery) Order(o ...garagedeadline.OrderOption) *GarageDea
 // QueryEntity chains the current query on the "entity" edge.
 func (_q *GarageDeadlineQuery) QueryEntity() *EntityQuery {
 	query := (&EntityClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageDeadlineQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -97,14 +97,14 @@ func (_q *GarageDeadlineQuery) QueryEntity() *EntityQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryAppointment chains the current query on the "appointment" edge.
 func (_q *GarageDeadlineQuery) QueryAppointment() *ServiceAppointmentQuery {
 	query := (&ServiceAppointmentClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageDeadlineQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -119,14 +119,14 @@ func (_q *GarageDeadlineQuery) QueryAppointment() *ServiceAppointmentQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryIssueFollowup chains the current query on the "issue_followup" edge.
 func (_q *GarageDeadlineQuery) QueryIssueFollowup() *GarageIssueFollowupQuery {
 	query := (&GarageIssueFollowupClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageDeadlineQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -141,14 +141,14 @@ func (_q *GarageDeadlineQuery) QueryIssueFollowup() *GarageIssueFollowupQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryScheduleRevision chains the current query on the "schedule_revision" edge.
 func (_q *GarageDeadlineQuery) QueryScheduleRevision() *ScheduleRuleRevisionQuery {
 	query := (&ScheduleRuleRevisionClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageDeadlineQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -163,14 +163,14 @@ func (_q *GarageDeadlineQuery) QueryScheduleRevision() *ScheduleRuleRevisionQuer
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryRenewalTerm chains the current query on the "renewal_term" edge.
 func (_q *GarageDeadlineQuery) QueryRenewalTerm() *GarageRenewalTermQuery {
 	query := (&GarageRenewalTermClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageDeadlineQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -185,14 +185,14 @@ func (_q *GarageDeadlineQuery) QueryRenewalTerm() *GarageRenewalTermQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryCoverageTerm chains the current query on the "coverage_term" edge.
 func (_q *GarageDeadlineQuery) QueryCoverageTerm() *GarageCoverageTermQuery {
 	query := (&GarageCoverageTermClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageDeadlineQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -207,14 +207,14 @@ func (_q *GarageDeadlineQuery) QueryCoverageTerm() *GarageCoverageTermQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryBaselineLine chains the current query on the "baseline_line" edge.
 func (_q *GarageDeadlineQuery) QueryBaselineLine() *ServiceLineQuery {
 	query := (&ServiceLineClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageDeadlineQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -229,14 +229,14 @@ func (_q *GarageDeadlineQuery) QueryBaselineLine() *ServiceLineQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryContext chains the current query on the "context" edge.
 func (_q *GarageDeadlineQuery) QueryContext() *ScheduleContextQuery {
 	query := (&ScheduleContextClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageDeadlineQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -251,14 +251,14 @@ func (_q *GarageDeadlineQuery) QueryContext() *ScheduleContextQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryConditionReport chains the current query on the "condition_report" edge.
 func (_q *GarageDeadlineQuery) QueryConditionReport() *ScheduleConditionReportQuery {
 	query := (&ScheduleConditionReportClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageDeadlineQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -273,14 +273,14 @@ func (_q *GarageDeadlineQuery) QueryConditionReport() *ScheduleConditionReportQu
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryWheelMeasurement chains the current query on the "wheel_measurement" edge.
 func (_q *GarageDeadlineQuery) QueryWheelMeasurement() *GarageWheelMeasurementQuery {
 	query := (&GarageWheelMeasurementClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageDeadlineQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -295,7 +295,7 @@ func (_q *GarageDeadlineQuery) QueryWheelMeasurement() *GarageWheelMeasurementQu
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -420,7 +420,7 @@ func (_q *GarageDeadlineQuery) AllX(ctx context.Context) []*GarageDeadline {
 
 // IDs executes the query and returns a list of GarageDeadline IDs.
 func (_q *GarageDeadlineQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -503,7 +503,7 @@ func (_q *GarageDeadlineQuery) Clone() *GarageDeadlineQuery {
 		withWheelMeasurement: _q.withWheelMeasurement.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -681,8 +681,8 @@ func (_q *GarageDeadlineQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -1121,7 +1121,7 @@ func (_q *GarageDeadlineQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

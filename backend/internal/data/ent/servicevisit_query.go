@@ -35,7 +35,7 @@ type ServiceVisitQuery struct {
 	withReading  *UsageReadingQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the ServiceVisitQuery builder.
@@ -72,7 +72,7 @@ func (_q *ServiceVisitQuery) Order(o ...servicevisit.OrderOption) *ServiceVisitQ
 // QueryGroup chains the current query on the "group" edge.
 func (_q *ServiceVisitQuery) QueryGroup() *GroupQuery {
 	query := (&GroupClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ServiceVisitQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -87,14 +87,14 @@ func (_q *ServiceVisitQuery) QueryGroup() *GroupQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryEntity chains the current query on the "entity" edge.
 func (_q *ServiceVisitQuery) QueryEntity() *EntityQuery {
 	query := (&EntityClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ServiceVisitQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -109,14 +109,14 @@ func (_q *ServiceVisitQuery) QueryEntity() *EntityQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryEntry chains the current query on the "entry" edge.
 func (_q *ServiceVisitQuery) QueryEntry() *MaintenanceEntryQuery {
 	query := (&MaintenanceEntryClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ServiceVisitQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -131,14 +131,14 @@ func (_q *ServiceVisitQuery) QueryEntry() *MaintenanceEntryQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryProvider chains the current query on the "provider" edge.
 func (_q *ServiceVisitQuery) QueryProvider() *GarageProviderQuery {
 	query := (&GarageProviderClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ServiceVisitQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -153,14 +153,14 @@ func (_q *ServiceVisitQuery) QueryProvider() *GarageProviderQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryReading chains the current query on the "reading" edge.
 func (_q *ServiceVisitQuery) QueryReading() *UsageReadingQuery {
 	query := (&UsageReadingClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ServiceVisitQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -175,7 +175,7 @@ func (_q *ServiceVisitQuery) QueryReading() *UsageReadingQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -300,7 +300,7 @@ func (_q *ServiceVisitQuery) AllX(ctx context.Context) []*ServiceVisit {
 
 // IDs executes the query and returns a list of ServiceVisit IDs.
 func (_q *ServiceVisitQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -378,7 +378,7 @@ func (_q *ServiceVisitQuery) Clone() *ServiceVisitQuery {
 		withReading:  _q.withReading.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -501,8 +501,8 @@ func (_q *ServiceVisitQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -740,7 +740,7 @@ func (_q *ServiceVisitQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

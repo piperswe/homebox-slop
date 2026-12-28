@@ -33,7 +33,7 @@ type CableStockMovementQuery struct {
 	withCorrects    *CableStockMovementQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the CableStockMovementQuery builder.
@@ -70,7 +70,7 @@ func (_q *CableStockMovementQuery) Order(o ...cablestockmovement.OrderOption) *C
 // QueryGroup chains the current query on the "group" edge.
 func (_q *CableStockMovementQuery) QueryGroup() *GroupQuery {
 	query := (&GroupClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CableStockMovementQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -85,14 +85,14 @@ func (_q *CableStockMovementQuery) QueryGroup() *GroupQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QuerySpool chains the current query on the "spool" edge.
 func (_q *CableStockMovementQuery) QuerySpool() *EntityQuery {
 	query := (&EntityClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CableStockMovementQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -107,14 +107,14 @@ func (_q *CableStockMovementQuery) QuerySpool() *EntityQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryLead chains the current query on the "lead" edge.
 func (_q *CableStockMovementQuery) QueryLead() *EntityQuery {
 	query := (&EntityClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CableStockMovementQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -129,14 +129,14 @@ func (_q *CableStockMovementQuery) QueryLead() *EntityQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryCorrections chains the current query on the "corrections" edge.
 func (_q *CableStockMovementQuery) QueryCorrections() *CableStockMovementQuery {
 	query := (&CableStockMovementClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CableStockMovementQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -151,14 +151,14 @@ func (_q *CableStockMovementQuery) QueryCorrections() *CableStockMovementQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryCorrects chains the current query on the "corrects" edge.
 func (_q *CableStockMovementQuery) QueryCorrects() *CableStockMovementQuery {
 	query := (&CableStockMovementClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CableStockMovementQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -173,7 +173,7 @@ func (_q *CableStockMovementQuery) QueryCorrects() *CableStockMovementQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -298,7 +298,7 @@ func (_q *CableStockMovementQuery) AllX(ctx context.Context) []*CableStockMoveme
 
 // IDs executes the query and returns a list of CableStockMovement IDs.
 func (_q *CableStockMovementQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -376,7 +376,7 @@ func (_q *CableStockMovementQuery) Clone() *CableStockMovementQuery {
 		withCorrects:    _q.withCorrects.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -499,8 +499,8 @@ func (_q *CableStockMovementQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -748,7 +748,7 @@ func (_q *CableStockMovementQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

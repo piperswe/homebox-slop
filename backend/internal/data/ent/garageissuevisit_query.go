@@ -29,7 +29,7 @@ type GarageIssueVisitQuery struct {
 	withVisit  *ServiceVisitQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the GarageIssueVisitQuery builder.
@@ -66,7 +66,7 @@ func (_q *GarageIssueVisitQuery) Order(o ...garageissuevisit.OrderOption) *Garag
 // QueryIssue chains the current query on the "issue" edge.
 func (_q *GarageIssueVisitQuery) QueryIssue() *GarageIssueQuery {
 	query := (&GarageIssueClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageIssueVisitQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -81,14 +81,14 @@ func (_q *GarageIssueVisitQuery) QueryIssue() *GarageIssueQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryVisit chains the current query on the "visit" edge.
 func (_q *GarageIssueVisitQuery) QueryVisit() *ServiceVisitQuery {
 	query := (&ServiceVisitClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageIssueVisitQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -103,7 +103,7 @@ func (_q *GarageIssueVisitQuery) QueryVisit() *ServiceVisitQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -228,7 +228,7 @@ func (_q *GarageIssueVisitQuery) AllX(ctx context.Context) []*GarageIssueVisit {
 
 // IDs executes the query and returns a list of GarageIssueVisit IDs.
 func (_q *GarageIssueVisitQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -303,7 +303,7 @@ func (_q *GarageIssueVisitQuery) Clone() *GarageIssueVisitQuery {
 		withVisit:  _q.withVisit.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -393,8 +393,8 @@ func (_q *GarageIssueVisitQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -521,7 +521,7 @@ func (_q *GarageIssueVisitQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

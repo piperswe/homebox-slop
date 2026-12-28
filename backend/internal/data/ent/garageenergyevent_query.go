@@ -31,7 +31,7 @@ type GarageEnergyEventQuery struct {
 	withReading *UsageReadingQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the GarageEnergyEventQuery builder.
@@ -68,7 +68,7 @@ func (_q *GarageEnergyEventQuery) Order(o ...garageenergyevent.OrderOption) *Gar
 // QueryEntity chains the current query on the "entity" edge.
 func (_q *GarageEnergyEventQuery) QueryEntity() *EntityQuery {
 	query := (&EntityClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageEnergyEventQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -83,14 +83,14 @@ func (_q *GarageEnergyEventQuery) QueryEntity() *EntityQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryExpense chains the current query on the "expense" edge.
 func (_q *GarageEnergyEventQuery) QueryExpense() *GarageExpenseQuery {
 	query := (&GarageExpenseClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageEnergyEventQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -105,14 +105,14 @@ func (_q *GarageEnergyEventQuery) QueryExpense() *GarageExpenseQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryReading chains the current query on the "reading" edge.
 func (_q *GarageEnergyEventQuery) QueryReading() *UsageReadingQuery {
 	query := (&UsageReadingClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageEnergyEventQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -127,7 +127,7 @@ func (_q *GarageEnergyEventQuery) QueryReading() *UsageReadingQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -252,7 +252,7 @@ func (_q *GarageEnergyEventQuery) AllX(ctx context.Context) []*GarageEnergyEvent
 
 // IDs executes the query and returns a list of GarageEnergyEvent IDs.
 func (_q *GarageEnergyEventQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -328,7 +328,7 @@ func (_q *GarageEnergyEventQuery) Clone() *GarageEnergyEventQuery {
 		withReading: _q.withReading.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -429,8 +429,8 @@ func (_q *GarageEnergyEventQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -596,7 +596,7 @@ func (_q *GarageEnergyEventQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

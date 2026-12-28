@@ -37,7 +37,7 @@ type {{ $builder }} struct {
 	{{- end }}
 	// intermediate query (i.e. traversal path).
 	{{ $.Storage }} {{ $.Storage.Builder }}
-	path func(context.Context) ({{ $.Storage.Builder }}, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the {{ $builder }} builder.
@@ -77,7 +77,7 @@ func ({{ $receiver }} *{{ $builder }}) Order(o ...{{ $.Package }}.OrderOption) *
 	// Query{{ pascal $e.Name }} chains the current query on the "{{ $e.Name }}" edge.
 	func ({{ $receiver }} *{{ $builder }}) Query{{ pascal $e.Name }}() *{{ $edge_builder }} {
 		query := (&{{ $e.Type.ClientName }}{config: {{ $receiver }}.config}).Query()
-		query.path = func(ctx context.Context) (fromU {{ $.Storage.Builder }}, err error) {
+		query.path = bindQueryPath({{ $receiver }}, func({{ $receiver }} *{{ $builder }}, ctx context.Context) (fromU {{ $.Storage.Builder }}, err error) {
 			if err := {{ $receiver }}.prepareQuery(ctx); err != nil {
 				return nil, err
 			}
@@ -86,7 +86,7 @@ func ({{ $receiver }} *{{ $builder }}) Order(o ...{{ $.Package }}.OrderOption) *
 				{{- xtemplate $tmpl . }}
 			{{- end -}}
 			return fromU, nil
-		}
+		})
 		return query
 	}
 {{ end }}
@@ -222,7 +222,7 @@ func ({{ $receiver }} *{{ $builder }}) AllX(ctx context.Context) []*{{ $.Name }}
 			{{ $receiver }}.ctx.Fields = nil
 		{{- end }}
 		{{- /* Since a graph traversal such as JOINs can return duplicate IDs, set the Unique modifier unless specified otherwise. */}}
-		if {{ $receiver }}.ctx.Unique == nil && {{ $receiver }}.path != nil {
+		if {{ $receiver }}.ctx.Unique == nil && {{ $receiver }}.path.resolve != nil {
 			{{ $receiver }}.Unique(true)
 		}
 		ctx = setContextOp(ctx, {{ $receiver }}.ctx, ent.OpQueryIDs)
@@ -310,7 +310,7 @@ func ({{ $receiver }} *{{ $builder }}) Clone() *{{ $builder }} {
 		{{- end }}
 		// clone intermediate query.
 		{{ $.Storage }}: {{ $receiver }}.{{ $.Storage }}.Clone(),
-		path: {{ $receiver }}.path,
+		path: {{ $receiver }}.path.clone(),
 		{{- with $.UnexportedForeignKeys }}
 			withFKs: {{ $receiver }}.withFKs,
 		{{- end }}
@@ -413,8 +413,8 @@ func ({{ $receiver }} *{{ $builder }}) prepareQuery(ctx context.Context) error {
 			{{- xtemplate $tmpl . }}
 		{{- end }}
 	{{- end }}
-	if {{ $receiver }}.path != nil {
-		prev, err := {{ $receiver }}.path(ctx)
+	if {{ $receiver }}.path.resolve != nil {
+		prev, err := {{ $receiver }}.path.resolve(ctx)
 		if err != nil {
 			return err
 		}

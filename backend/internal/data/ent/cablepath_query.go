@@ -34,7 +34,7 @@ type CablePathQuery struct {
 	withConfiguration *CableConfigurationQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the CablePathQuery builder.
@@ -71,7 +71,7 @@ func (_q *CablePathQuery) Order(o ...cablepath.OrderOption) *CablePathQuery {
 // QueryGroup chains the current query on the "group" edge.
 func (_q *CablePathQuery) QueryGroup() *GroupQuery {
 	query := (&GroupClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CablePathQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -86,14 +86,14 @@ func (_q *CablePathQuery) QueryGroup() *GroupQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryProfile chains the current query on the "profile" edge.
 func (_q *CablePathQuery) QueryProfile() *CableProfileQuery {
 	query := (&CableProfileClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CablePathQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -108,14 +108,14 @@ func (_q *CablePathQuery) QueryProfile() *CableProfileQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryFromEndpoint chains the current query on the "fromEndpoint" edge.
 func (_q *CablePathQuery) QueryFromEndpoint() *CableEndpointQuery {
 	query := (&CableEndpointClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CablePathQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -130,14 +130,14 @@ func (_q *CablePathQuery) QueryFromEndpoint() *CableEndpointQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryToEndpoint chains the current query on the "toEndpoint" edge.
 func (_q *CablePathQuery) QueryToEndpoint() *CableEndpointQuery {
 	query := (&CableEndpointClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CablePathQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -152,14 +152,14 @@ func (_q *CablePathQuery) QueryToEndpoint() *CableEndpointQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryConfiguration chains the current query on the "configuration" edge.
 func (_q *CablePathQuery) QueryConfiguration() *CableConfigurationQuery {
 	query := (&CableConfigurationClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CablePathQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -174,7 +174,7 @@ func (_q *CablePathQuery) QueryConfiguration() *CableConfigurationQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -299,7 +299,7 @@ func (_q *CablePathQuery) AllX(ctx context.Context) []*CablePath {
 
 // IDs executes the query and returns a list of CablePath IDs.
 func (_q *CablePathQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -377,7 +377,7 @@ func (_q *CablePathQuery) Clone() *CablePathQuery {
 		withConfiguration: _q.withConfiguration.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -500,8 +500,8 @@ func (_q *CablePathQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -736,7 +736,7 @@ func (_q *CablePathQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

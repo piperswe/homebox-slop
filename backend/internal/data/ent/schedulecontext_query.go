@@ -30,7 +30,7 @@ type ScheduleContextQuery struct {
 	withOccurrences *ScheduleContextQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the ScheduleContextQuery builder.
@@ -67,7 +67,7 @@ func (_q *ScheduleContextQuery) Order(o ...schedulecontext.OrderOption) *Schedul
 // QueryEntity chains the current query on the "entity" edge.
 func (_q *ScheduleContextQuery) QueryEntity() *EntityQuery {
 	query := (&EntityClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ScheduleContextQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -82,14 +82,14 @@ func (_q *ScheduleContextQuery) QueryEntity() *EntityQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QuerySeries chains the current query on the "series" edge.
 func (_q *ScheduleContextQuery) QuerySeries() *ScheduleContextQuery {
 	query := (&ScheduleContextClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ScheduleContextQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -104,14 +104,14 @@ func (_q *ScheduleContextQuery) QuerySeries() *ScheduleContextQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryOccurrences chains the current query on the "occurrences" edge.
 func (_q *ScheduleContextQuery) QueryOccurrences() *ScheduleContextQuery {
 	query := (&ScheduleContextClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ScheduleContextQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -126,7 +126,7 @@ func (_q *ScheduleContextQuery) QueryOccurrences() *ScheduleContextQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -251,7 +251,7 @@ func (_q *ScheduleContextQuery) AllX(ctx context.Context) []*ScheduleContext {
 
 // IDs executes the query and returns a list of ScheduleContext IDs.
 func (_q *ScheduleContextQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -327,7 +327,7 @@ func (_q *ScheduleContextQuery) Clone() *ScheduleContextQuery {
 		withOccurrences: _q.withOccurrences.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -428,8 +428,8 @@ func (_q *ScheduleContextQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -597,7 +597,7 @@ func (_q *ScheduleContextQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
