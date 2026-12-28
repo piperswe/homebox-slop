@@ -146,8 +146,22 @@ func mapMaintenanceEntry(entry *ent.MaintenanceEntry) MaintenanceEntry {
 		Cost:               entry.Cost,
 		EstimatedCost:      entry.EstimatedCost,
 		ActualCost:         entry.ActualCost,
-		LegacyCostEligible: entry.LegacyCostStatus == maintenanceCostHistorical && entry.Cost != 0,
+		LegacyCostEligible: maintenanceLegacyCostEligible(entry),
 	}
+}
+
+func maintenanceLegacyCostEligible(entry *ent.MaintenanceEntry) bool {
+	return entry.LegacyCostStatus == maintenanceCostHistorical && entry.Cost != 0
+}
+
+func maintenanceInventorySpend(entry *ent.MaintenanceEntry, completed bool) *float64 {
+	if entry.ActualCost != nil {
+		return entry.ActualCost
+	}
+	if completed && maintenanceLegacyCostEligible(entry) {
+		return &entry.Cost
+	}
+	return nil
 }
 
 func (r *MaintenanceEntryRepository) GetScheduled(ctx context.Context, gid uuid.UUID, dt types.Date) ([]MaintenanceEntry, error) {

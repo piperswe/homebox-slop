@@ -237,10 +237,7 @@ func (r *MaintenanceEntryRepository) maintenanceDetails(ctx context.Context, gid
 		if day := mapped.CompletedDate.String(); garage.HasInventoryDate(mapped.CompletedDate.Time()) && day <= today {
 			mapped.EffectiveStatus = MaintenanceFilterStatusCompleted
 		}
-		mapped.SpendAmount = mapped.ActualCost
-		if mapped.SpendAmount == nil && mapped.LegacyCostEligible && mapped.EffectiveStatus == MaintenanceFilterStatusCompleted {
-			mapped.SpendAmount = &mapped.Cost
-		}
+		mapped.SpendAmount = maintenanceInventorySpend(row, mapped.EffectiveStatus == MaintenanceFilterStatusCompleted)
 		if zone == "" {
 			mapped.Today = ""
 		}

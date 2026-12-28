@@ -116,6 +116,68 @@ func TestOwnershipDatabaseParity(t *testing.T) {
 	}
 }
 
+func TestOwnershipInventoryMaintenanceSpend(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			ctx, item := garageOwnershipFixture(t, f)
+			cost := func(value float64) repo.OptionalMaintenanceCost {
+				return repo.OptionalMaintenanceCost{Present: true, Value: &value}
+			}
+			completed := types.DateFromString(ownershipTestDay)
+			create := func(input repo.MaintenanceEntryCreate) repo.MaintenanceEntry {
+				t.Helper()
+				row, err := f.repos.MaintEntry.Create(ctx, ctx.GID, item.ID, input)
+				require.NoError(t, err)
+				return row
+			}
+			actual := create(repo.MaintenanceEntryCreate{Name: "Actual cost", CompletedDate: completed,
+				MaintenanceCostUpdate: repo.MaintenanceCostUpdate{ActualCost: cost(125)}})
+			historical := create(repo.MaintenanceEntryCreate{Name: "Historical cost", CompletedDate: completed, Cost: 75})
+			estimate := create(repo.MaintenanceEntryCreate{Name: "Estimate only", CompletedDate: completed,
+				MaintenanceCostUpdate: repo.MaintenanceCostUpdate{EstimatedCost: cost(50)}})
+			create(repo.MaintenanceEntryCreate{Name: "Scheduled work", ScheduledDate: types.DateFromString("2035-06-01"),
+				MaintenanceCostUpdate: repo.MaintenanceCostUpdate{EstimatedCost: cost(50)}})
+			patch := func(update repo.MaintenanceCostUpdate) {
+				t.Helper()
+				_, err := f.repos.MaintEntry.Patch(ctx, ctx.GID, historical.ID,
+					repo.MaintenanceEntryPatch{MaintenanceCostUpdate: update})
+				require.NoError(t, err)
+			}
+			check := func(historicalMinor *int64, total string, missing int) {
+				t.Helper()
+				report, err := f.svc.Garage.OwnershipCosts(ctx, item.ID, repo.OwnershipFilter{Category: garage.CostLegacy}, usageTestNow)
+				require.NoError(t, err)
+				require.Len(t, report.Events, 3)
+				amounts := make(map[uuid.UUID]*garage.CostAmount)
+				for _, event := range report.Events {
+					require.Len(t, event.Portions, 1)
+					amounts[event.ID] = event.Portions[0].Amount
+				}
+				require.Equal(t, &garage.CostAmount{Currency: "usd", Exponent: 2, Minor: 12500}, amounts[actual.ID])
+				require.Contains(t, amounts, estimate.ID)
+				require.Nil(t, amounts[estimate.ID])
+				require.Contains(t, amounts, historical.ID)
+				if historicalMinor == nil {
+					require.Nil(t, amounts[historical.ID])
+				} else {
+					require.Equal(t, &garage.CostAmount{Currency: "usd", Exponent: 2, Minor: *historicalMinor}, amounts[historical.ID])
+				}
+				require.Equal(t, []garage.CurrencyTotal{{Currency: "usd", Amount: total}}, report.Totals.Amounts)
+				require.Equal(t, missing, report.Totals.MissingAmounts)
+			}
+			patch(repo.MaintenanceCostUpdate{EstimatedCost: cost(50)})
+			check(new(int64(7500)), "200.00", 1)
+			patch(repo.MaintenanceCostUpdate{ActualCost: cost(90)})
+			check(new(int64(9000)), "215.00", 1)
+			patch(repo.MaintenanceCostUpdate{ActualCost: cost(0)})
+			check(new(int64(0)), "125.00", 1)
+			patch(repo.MaintenanceCostUpdate{ActualCost: repo.OptionalMaintenanceCost{Present: true}})
+			check(nil, "125.00", 2)
+		})
+	}
+}
+
 func TestOwnershipInventoryPricePresence(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(dialect, func(t *testing.T) {
