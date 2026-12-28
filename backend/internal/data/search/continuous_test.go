@@ -277,13 +277,13 @@ func TestFailingGroupBackoffIsolatedAndPulledForwardByMutation(t *testing.T) {
 	e.photoWorker.mu.Lock()
 	before := e.photoWorker.groupRetries[gBad.ID].nextRetryAt
 	e.photoWorker.mu.Unlock()
-	require.True(t, time.Until(before) > 100*time.Millisecond, "expected long backoff on failing group")
+	require.Greater(t, time.Until(before), 100*time.Millisecond, "expected long backoff on failing group")
 
 	e.photoWorker.schedule(gBad.ID)
 	e.photoWorker.mu.Lock()
 	after := e.photoWorker.groupRetries[gBad.ID].nextRetryAt
 	e.photoWorker.mu.Unlock()
-	require.True(t, !after.After(time.Now().Add(embeddingMinBackoff+20*time.Millisecond)), "mutation must pull backoff forward")
+	require.False(t, after.After(time.Now().Add(embeddingMinBackoff+20*time.Millisecond)), "mutation must pull backoff forward")
 }
 
 func TestWorkerRateLimitRespectsBackoffFloor(t *testing.T) {
@@ -302,7 +302,7 @@ func TestWorkerRateLimitRespectsBackoffFloor(t *testing.T) {
 
 	// Create a rate-limit error via applyWorkerRateLimit with zero RetryAt.
 	first := e.applyWorkerRateLimit(e.photoWorker, errors.New("429 no retry-after"))
-	require.True(t, time.Until(first) >= 20*time.Millisecond, "rate limit without Retry-After must still respect backoff floor")
+	require.GreaterOrEqual(t, time.Until(first), 20*time.Millisecond, "rate limit without Retry-After must still respect backoff floor")
 	second := e.applyWorkerRateLimit(e.photoWorker, errors.New("429 no retry-after"))
 	require.True(t, second.After(first), "repeated rate limits must increase backoff floor")
 	_ = g

@@ -271,14 +271,14 @@ func newEmbeddingEngineWithProvider(prov embed.Provider, cfg config.EmbeddingCon
 		queryTimeout:        queryTimeout,
 		indexTimeout:        indexTimeout,
 		circuitCooldown:     cooldown,
-		cache:           map[uuid.UUID]*cachedGroup{},
-		qcache:          newQueryLRUCache(embeddingQueryCache),
-		startWorker:     startWorker,
-		textWorker:      newIndexWorkerState(embeddingReindexDebounce, embeddingMaxBackoff),
-		photoWorker:     newIndexWorkerState(photoReindexDebounce, photoMaxBackoff),
-		textInitialDone: make(chan struct{}),
-		ctx:             ctx,
-		cancel:          cancel,
+		cache:               map[uuid.UUID]*cachedGroup{},
+		qcache:              newQueryLRUCache(embeddingQueryCache),
+		startWorker:         startWorker,
+		textWorker:          newIndexWorkerState(embeddingReindexDebounce, embeddingMaxBackoff),
+		photoWorker:         newIndexWorkerState(photoReindexDebounce, photoMaxBackoff),
+		textInitialDone:     make(chan struct{}),
+		ctx:                 ctx,
+		cancel:              cancel,
 	}
 
 	if cfg.ImageSearch {
@@ -726,6 +726,93 @@ func (e *EmbeddingEngine) recordGroupFailure(w *indexWorkerState, gid uuid.UUID,
 	log.Warn().Err(err).Str("group_id", gid.String()).Time("retry_at", retryAt).Msg(label + ": group indexing failed")
 }
 
+func (e *EmbeddingEngine) claimDueWork(w *indexWorkerState) (blocked, doAll bool, due []uuid.UUID) {
+	now := time.Now()
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if !w.globalRetryAt.IsZero() && now.Before(w.globalRetryAt) {
+		return true, false, nil
+	}
+	if w.pendingAll {
+		w.pendingAll = false
+		return false, true, nil
+	}
+	for gid := range w.pendingGroups {
+		if r, ok := w.groupRetries[gid]; !ok || r.nextRetryAt.IsZero() || !now.Before(r.nextRetryAt) {
+			due = append(due, gid)
+			delete(w.pendingGroups, gid)
+		}
+	}
+	return false, false, due
+}
+
+func (e *EmbeddingEngine) handleIndexAllResult(w *indexWorkerState, res indexAllResult, label string) {
+	if res.enumFailed {
+		retryAt := e.applyWorkerRateLimit(w, res.err)
+		w.mu.Lock()
+		w.pendingAll = true
+		w.mu.Unlock()
+		log.Warn().Err(res.err).Time("retry_at", retryAt).Msg(label + ": initial group enumeration failed; retrying")
+		return
+	}
+	if res.rateLimited {
+		retryAt := e.applyWorkerRateLimit(w, res.err)
+		log.Info().Time("retry_at", retryAt).Msg(label + ": rate limited during full pass; scheduled retry")
+	} else if len(res.failed) == 0 {
+		w.mu.Lock()
+		w.globalRetryAt = time.Time{}
+		w.globalBackoff = embeddingMinBackoff
+		w.mu.Unlock()
+	}
+	if len(res.unreached) > 0 {
+		w.mu.Lock()
+		for _, gid := range res.unreached {
+			w.pendingGroups[gid] = struct{}{}
+		}
+		w.mu.Unlock()
+	}
+	for _, gf := range res.failed {
+		e.recordGroupFailure(w, gf.gid, gf.err, label)
+	}
+}
+
+func (e *EmbeddingEngine) processDueGroups(w *indexWorkerState, due []uuid.UUID, indexGroup func(context.Context, uuid.UUID) error, label string) {
+	anySucceeded := false
+	rateLimited := false
+	for _, gid := range due {
+		if e.ctx.Err() != nil {
+			return
+		}
+		if rateLimited {
+			w.mu.Lock()
+			w.pendingGroups[gid] = struct{}{}
+			w.mu.Unlock()
+			continue
+		}
+		if err := indexGroup(e.ctx, gid); err != nil {
+			if e.ctx.Err() != nil {
+				return
+			}
+			if indexRateLimited(err) {
+				rateLimited = true
+			}
+			e.recordGroupFailure(w, gid, err, label)
+			continue
+		}
+		anySucceeded = true
+		w.mu.Lock()
+		delete(w.groupRetries, gid)
+		delete(w.tooLargeLogged, gid)
+		w.mu.Unlock()
+	}
+	if anySucceeded && !rateLimited {
+		w.mu.Lock()
+		w.globalRetryAt = time.Time{}
+		w.globalBackoff = embeddingMinBackoff
+		w.mu.Unlock()
+	}
+}
+
 func (e *EmbeddingEngine) runIndexLoop(
 	w *indexWorkerState,
 	startWait <-chan struct{},
@@ -796,27 +883,11 @@ func (e *EmbeddingEngine) runIndexLoop(
 			retryCh = nil
 		}
 
-		now := time.Now()
-		w.mu.Lock()
-		if !w.globalRetryAt.IsZero() && now.Before(w.globalRetryAt) {
-			w.mu.Unlock()
+		blocked, doAll, due := e.claimDueWork(w)
+		if blocked {
 			rearm()
 			continue
 		}
-		doAll := w.pendingAll
-		var due []uuid.UUID
-		if doAll {
-			w.pendingAll = false
-		} else {
-			for gid := range w.pendingGroups {
-				if r, ok := w.groupRetries[gid]; !ok || r.nextRetryAt.IsZero() || !now.Before(r.nextRetryAt) {
-					due = append(due, gid)
-					delete(w.pendingGroups, gid)
-				}
-			}
-		}
-		w.mu.Unlock()
-
 		if doAll {
 			res := indexAll(e.ctx)
 			if onInitialDone != nil {
@@ -825,72 +896,11 @@ func (e *EmbeddingEngine) runIndexLoop(
 			if e.ctx.Err() != nil {
 				return
 			}
-			switch {
-			case res.enumFailed:
-				retryAt := e.applyWorkerRateLimit(w, res.err)
-				w.mu.Lock()
-				w.pendingAll = true
-				w.mu.Unlock()
-				log.Warn().Err(res.err).Time("retry_at", retryAt).Msg(label + ": initial group enumeration failed; retrying")
-			default:
-				if res.rateLimited {
-					retryAt := e.applyWorkerRateLimit(w, res.err)
-					log.Info().Time("retry_at", retryAt).Msg(label + ": rate limited during full pass; scheduled retry")
-				} else if len(res.failed) == 0 {
-					w.mu.Lock()
-					w.globalRetryAt = time.Time{}
-					w.globalBackoff = embeddingMinBackoff
-					w.mu.Unlock()
-				}
-				if len(res.unreached) > 0 {
-					w.mu.Lock()
-					for _, gid := range res.unreached {
-						w.pendingGroups[gid] = struct{}{}
-					}
-					w.mu.Unlock()
-				}
-				for _, gf := range res.failed {
-					e.recordGroupFailure(w, gf.gid, gf.err, label)
-				}
-			}
+			e.handleIndexAllResult(w, res, label)
 			rearm()
 			continue
 		}
-
-		anySucceeded := false
-		rateLimited := false
-		for _, gid := range due {
-			if e.ctx.Err() != nil {
-				return
-			}
-			if rateLimited {
-				w.mu.Lock()
-				w.pendingGroups[gid] = struct{}{}
-				w.mu.Unlock()
-				continue
-			}
-			if err := indexGroup(e.ctx, gid); err != nil {
-				if e.ctx.Err() != nil {
-					return
-				}
-				if indexRateLimited(err) {
-					rateLimited = true
-				}
-				e.recordGroupFailure(w, gid, err, label)
-				continue
-			}
-			anySucceeded = true
-			w.mu.Lock()
-			delete(w.groupRetries, gid)
-			delete(w.tooLargeLogged, gid)
-			w.mu.Unlock()
-		}
-		if anySucceeded && !rateLimited {
-			w.mu.Lock()
-			w.globalRetryAt = time.Time{}
-			w.globalBackoff = embeddingMinBackoff
-			w.mu.Unlock()
-		}
+		e.processDueGroups(w, due, indexGroup, label)
 		rearm()
 	}
 }

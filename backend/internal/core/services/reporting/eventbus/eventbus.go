@@ -16,8 +16,8 @@ const (
 	EventEntityMutation     Event = "entity.mutation"
 	EventAttachmentMutation Event = "attachment.mutation"
 	EventUserMutation       Event = "user.mutation"
-	EventExportMutation Event = "export.mutation"
-	EventImportMutation Event = "import.mutation"
+	EventExportMutation     Event = "export.mutation"
+	EventImportMutation     Event = "import.mutation"
 
 	EventLabelTemplateMutation Event = "label_template.mutation"
 )
@@ -52,8 +52,8 @@ func New() *EventBus {
 			EventEntityMutation:     {},
 			EventAttachmentMutation: {},
 			EventUserMutation:       {},
-			EventExportMutation: {},
-			EventImportMutation: {},
+			EventExportMutation:     {},
+			EventImportMutation:     {},
 
 			EventLabelTemplateMutation: {},
 		},
