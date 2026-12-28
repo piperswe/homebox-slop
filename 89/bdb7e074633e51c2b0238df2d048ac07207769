@@ -1,0 +1,14 @@
+frontend/test/e2e/garage-service.browser.spec.ts
+  h_cb7f8177e9a94f 903-981,985-1046
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "89bdb7e074633e51c2b0238df2d048ac07207769",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

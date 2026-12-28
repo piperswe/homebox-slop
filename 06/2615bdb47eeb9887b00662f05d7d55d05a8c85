@@ -1,0 +1,21 @@
+backend/internal/core/services/reporting/io_sheet_test.go
+  s_63cfe4bc05be83::t_bf1005ec7700d1 383-385,387-388,391-392,395-397
+backend/internal/core/services/reporting/bill_of_materials.go
+  s_63cfe4bc05be83::t_bf1005ec7700d1 21,47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "062615bdb47eeb9887b00662f05d7d55d05a8c85",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

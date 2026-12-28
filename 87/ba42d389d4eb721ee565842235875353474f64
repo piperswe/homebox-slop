@@ -1,0 +1,128 @@
+backend/internal/data/repo/repo_service_views.go
+  s_63cfe4bc05be83::t_63f48e415e982c 84-85,87
+backend/internal/core/garage/service_plans.go
+  s_63cfe4bc05be83::t_63f48e415e982c 133-141
+backend/internal/data/repo/repo_schedule_definition.go
+  s_63cfe4bc05be83::t_63f48e415e982c 121
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  s_63cfe4bc05be83::t_dcf58ab074b1cc 272
+  s_63cfe4bc05be83::t_2e981dc02272d5 117,132,271,273
+backend/internal/data/repo/repo_energy.go
+  s_63cfe4bc05be83::t_4c4ae176e17748 141,146
+backend/internal/data/repo/repo_issues.go
+  s_63cfe4bc05be83::t_d2a3964090d136 144-148,281,283,288-290
+backend/app/api/handlers/v1/v1_ctrl_workload_identity_body_test.go
+  s_63cfe4bc05be83::t_de9ec74f35740b 13-18
+  s_63cfe4bc05be83::t_5b593a4b247751 1-12,19-35
+backend/internal/data/repo/repo_schedule_condition.go
+  s_63cfe4bc05be83::t_63f48e415e982c 60
+backend/internal/core/services/service_schedules.go
+  s_63cfe4bc05be83::t_63f48e415e982c 6,49,58
+backend/internal/data/repo/repo_service_lines.go
+  s_63cfe4bc05be83::t_63f48e415e982c 88,110,118-120,236,267,280,333,340-345
+  s_63cfe4bc05be83::t_33ab7ac224758f 346
+backend/internal/data/repo/repo_garage.go
+  s_63cfe4bc05be83::t_d2a3964090d136 144-150
+  s_63cfe4bc05be83::t_91e3e5952515ab 11-12
+backend/internal/data/repo/repo_garage_connectors.go
+  s_63cfe4bc05be83::t_d2a3964090d136 4,7,99,104,109,115-120,266,270-277
+  s_63cfe4bc05be83::t_b55fb904ef6cb9 278-279
+backend/internal/data/repo/repo_installation_evidence.go
+  s_63cfe4bc05be83::t_4c4ae176e17748 94,100-102,111
+backend/internal/data/repo/repo_garage_connector_ingest.go
+  s_63cfe4bc05be83::t_d2a3964090d136 78,277,339,343-346,350-365,375-382,384
+backend/internal/core/services/service_catalog.go
+  s_63cfe4bc05be83::t_63f48e415e982c 69
+backend/internal/web/mid/errors.go
+  s_63cfe4bc05be83::t_dcf58ab074b1cc 64
+  s_63cfe4bc05be83::t_7857dffa260b90 51,61-63,65-69,85-92
+backend/internal/data/repo/repo_energy_restore.go
+  s_63cfe4bc05be83::t_4c4ae176e17748 57-60,70
+backend/internal/core/services/reporting/io_sheet.go
+  s_63cfe4bc05be83::t_dcf58ab074b1cc 40-41,51-61,65-69,170-171,179,232
+  s_63cfe4bc05be83::t_0ab218a461b449 36-39
+backend/internal/core/garage/ownership_exports.go
+  s_63cfe4bc05be83::t_63f48e415e982c 32-34,70-72,75-78
+backend/internal/data/repo/repo_disposition.go
+  s_63cfe4bc05be83::t_4c4ae176e17748 135-137
+backend/internal/data/repo/repo_garage_reminder_run.go
+  s_63cfe4bc05be83::t_d2a3964090d136 99-101,103,111,113-118
+backend/internal/data/repo/repo_entities.go
+  s_63cfe4bc05be83::t_dcf58ab074b1cc 1522-1524,1534-1536,3075-3077,3113-3115,3842-3845,3849,3852,3856,3873-3874,3880-3882
+  s_63cfe4bc05be83::t_9ed9f29b685ae9 3883
+backend/internal/data/repo/repo_buyer_history.go
+  s_63cfe4bc05be83::t_d2a3964090d136 27-28,94-95
+backend/internal/data/repo/repo_garage_coverage_wheels.go
+  s_63cfe4bc05be83::t_d2a3964090d136 11,74,85,89-91
+backend/internal/data/repo/repo_ownership_buyer_records.go
+  s_63cfe4bc05be83::t_d2a3964090d136 5,46-59,61-63
+backend/internal/data/repo/repo_catalog_observations.go
+  s_63cfe4bc05be83::t_63f48e415e982c 83-89,283
+backend/internal/core/services/service_ownership_costs_test.go
+  s_63cfe4bc05be83::t_63f48e415e982c 695,698,704
+backend/internal/data/repo/repo_schedule_rules.go
+  s_63cfe4bc05be83::t_63f48e415e982c 336
+backend/internal/data/repo/repo_restoration.go
+  s_63cfe4bc05be83::t_63f48e415e982c 234-263
+backend/app/api/setup.go
+  s_63cfe4bc05be83::t_dcf58ab074b1cc 136
+  s_63cfe4bc05be83::t_f93fb1831f5efd 32,75,78,85-92
+backend/internal/core/services/service_entities.go
+  s_63cfe4bc05be83::t_dcf58ab074b1cc 367,381
+backend/internal/data/repo/repo_service_receipts.go
+  s_63cfe4bc05be83::t_63f48e415e982c 166,202
+backend/internal/data/repo/repo_service_packages.go
+  s_63cfe4bc05be83::t_63f48e415e982c 100,124-125,128,140,174
+backend/internal/core/garage/reminders/notices.go
+  s_63cfe4bc05be83::t_63f48e415e982c 164-165
+backend/app/api/handlers/v1/v1_ctrl_entities_attachments.go
+  s_63cfe4bc05be83::t_dcf58ab074b1cc 149,245,271,285-290,325-326,347,378,395-398
+  s_63cfe4bc05be83::t_b5c56f159ce2e4 89,148,150
+backend/internal/core/garage/service_interval_history.go
+  s_63cfe4bc05be83::t_63f48e415e982c 158,162
+backend/internal/data/repo/repo_schedule_restore.go
+  s_63cfe4bc05be83::t_63f48e415e982c 119,121-130
+  s_63cfe4bc05be83::t_08681f8b1fc6de 116-118,120
+backend/app/api/cli_reset_password.go
+  s_63cfe4bc05be83::t_0aa3da079f2019 80-85,91-94,107
+backend/app/api/handlers/v1/v1_ctrl_actions.go
+  s_63cfe4bc05be83::t_b21f09f9f7bedd 88
+backend/app/api/handlers/v1/v1_ctrl_entities_attachments_external.go
+  s_63cfe4bc05be83::t_7655808a701e58 4,13,79,85,105-107
+backend/app/api/handlers/v1/v1_ctrl_garage_connectors.go
+  s_63cfe4bc05be83::t_93a371931fa30e 196-200,205
+backend/app/api/handlers/v1/v1_ctrl_label_templates.go
+  s_63cfe4bc05be83::t_a01c497aaaf786 759-763,775-779,1191-1195,1207-1211
+backend/app/api/handlers/v1/v1_ctrl_workload_identity.go
+  s_63cfe4bc05be83::t_673f2a6d701ac7 6,65-66,69-71
+backend/app/api/image_search_test.go
+  s_63cfe4bc05be83::t_5e8a398dc47244 158-164
+backend/app/api/inventory_http_contract_test.go
+  s_63cfe4bc05be83::t_f30ac082a55722 1-50
+backend/internal/core/services/reporting/io_update.go
+  s_63cfe4bc05be83::t_000448099f0f58 33-35
+backend/internal/core/services/service_items_attachments.go
+  s_63cfe4bc05be83::t_4ea648af7a61b8 113
+backend/internal/data/repo/repo_attachment_access.go
+  s_63cfe4bc05be83::t_653d47d145f00b 34-46
+backend/internal/data/repo/repo_energy_trends.go
+  s_63cfe4bc05be83::t_88356c06e86da7 15,175-176,182-187,194,198,225-228,230,233-237,240
+backend/internal/data/repo/repo_mounted_usage.go
+  s_63cfe4bc05be83::t_f71ea0273dedf7 7,87,91,118-126,132-165,167,172,176,179,182,214,216,218,227,244,248,252,255,257
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "87ba42d389d4eb721ee565842235875353474f64",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+backend/internal/data/repo/ent_update_contract_test.go
+  s_63cfe4bc05be83::t_fca7738017498f 38-40
+  s_63cfe4bc05be83::t_848d7820bd0d29 1-37,41-91
+backend/internal/data/ent/schema/templates/update_contracts.tmpl
+  s_63cfe4bc05be83::t_9454b5b9d2a2b6 1-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "994b0f4ba88266c74aec091a04aa8f11245f66db",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+.github/workflows/docker-source-check.yaml
+  s_14d0f693315efd::t_f0f3fccf686ce1 10-12,15,29-36,54,58-65
+.github/workflows/upgrade-test.yaml
+  s_14d0f693315efd::t_f0f3fccf686ce1 16-18,20,27-34
+frontend/decoders/native/build.sh
+  s_14d0f693315efd::t_afcf4bf914ef30 10,121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5b2be563b6c1308439bed23d20f6df97c4152871",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

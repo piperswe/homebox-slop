@@ -1,0 +1,20 @@
+backend/internal/core/garage/ownership_costs.go
+  h_cb7f8177e9a94f 150-163,166,171-185
+backend/internal/core/garage/ownership_costs_test.go
+  h_cb7f8177e9a94f 117-136
+backend/internal/core/services/service_ownership_mixed_unpriced_test.go
+  h_cb7f8177e9a94f 1-70
+backend/internal/data/repo/repo_ownership_ledger.go
+  h_cb7f8177e9a94f 277
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eab02db58b997210febc862090cdd64511cf4430",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

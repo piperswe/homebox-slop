@@ -1,0 +1,36 @@
+frontend/components/Item/DecodedAttachment.vue
+  s_14d0f693315efd::t_0bd7290d7f47c7 2,5-6
+frontend/decoders/README.md
+  s_14d0f693315efd::t_388b4af3d7be1c 155-158
+frontend/components/Item/AttachmentInspector.vue
+  s_14d0f693315efd::t_0bd7290d7f47c7 2,24-25
+frontend/decoders/parser-worker.ts
+  s_14d0f693315efd::t_0bd7290d7f47c7 28-36
+frontend/lib/attachments/async-viewer.ts
+  s_14d0f693315efd::t_0bd7290d7f47c7 1-10
+frontend/components/Item/PreviewLoadError.vue
+  s_14d0f693315efd::t_0bd7290d7f47c7 1-9
+frontend/test/e2e/attachment-previews.browser.spec.ts
+  s_14d0f693315efd::t_0c475ef8f35b10 516-520
+  s_14d0f693315efd::t_7986be493f1c81 501-515,521-536
+frontend/components/Item/DocumentDialog.vue
+  s_14d0f693315efd::t_0bd7290d7f47c7 2,12-13
+frontend/test/fixtures/attachment-previews/run-gate.mjs
+  s_14d0f693315efd::t_b65008a20950bb 249-262
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d764a53e6f6fc69cd43d42a50de7687e847bc89a",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

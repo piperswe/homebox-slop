@@ -1,0 +1,34 @@
+frontend/components/Item/DocumentDialog.vue
+  s_09cac83c9cef19::t_8286fbce960d63 19,54,117
+frontend/test/e2e/attachment-previews.browser.spec.ts
+  s_09cac83c9cef19::t_8286fbce960d63 537-556,562-567,570-573
+  s_14d0f693315efd::t_a2574bbd33e15e 557-561,568-569
+frontend/components/Item/AttachmentInspector.vue
+  s_09cac83c9cef19::t_8286fbce960d63 37,126-127,173,175-178,333
+frontend/components/Item/VideoDialog.vue
+  s_14d0f693315efd::t_9119e574de7937 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c747d74eebda4a689633facc122a3a08b8dce7e2",
+  "prompts": {},
+  "sessions": {
+    "s_09cac83c9cef19": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4a7091a-e77f-4e2f-80ea-0fb4647b235c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

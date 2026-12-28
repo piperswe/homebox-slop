@@ -1,0 +1,21 @@
+frontend/decoders/parsers/mail.ts
+  s_14d0f693315efd::t_bd8533e2d131ec 25
+frontend/lib/attachments/mail-preview.test.ts
+  s_14d0f693315efd::t_e9b54e97d64183 85-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bddf2057a30121baac4eddefc444453d84ddfd49",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

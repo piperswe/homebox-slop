@@ -1,0 +1,25 @@
+.github/workflows/partial-backend.yaml
+  s_14d0f693315efd::t_8fd520d3c41a91 104-107
+backend/internal/core/maintenance/catalog/catalog_test.go
+  s_14d0f693315efd::t_b9fdd8bff92994 110-131
+backend/internal/core/maintenance/catalog/scripts/build_release.py
+  s_14d0f693315efd::t_7263f0f1cf7368 218-234,236-247,254
+backend/internal/core/maintenance/catalog/scripts/test_build_release.py
+  s_14d0f693315efd::t_f0029a7f5793cd 1-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "836a7bedf930db5e444e43f445274bb266dd04d7",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
