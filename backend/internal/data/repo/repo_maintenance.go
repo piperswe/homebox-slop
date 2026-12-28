@@ -72,6 +72,15 @@ func (r *MaintenanceEntryRepository) GetAllMaintenance(ctx context.Context, grou
 	return r.listMaintenance(ctx, groupID, nil, filters, time.Now())
 }
 
+func maintenanceCalendar(collection *ent.Group, now time.Time) (today, zone string, err error) {
+	settings := GarageSettings{Enabled: collection.GarageEnabled, TimeZone: collection.GarageTimeZone}
+	if !settings.UsesCollectionCalendar() {
+		return now.UTC().Format(time.DateOnly), "", nil
+	}
+	today, err = serviceDay(settings.TimeZone, now)
+	return today, settings.TimeZone, err
+}
+
 func (r *MaintenanceEntryRepository) listMaintenance(ctx context.Context, gid uuid.UUID, itemID *uuid.UUID, filters MaintenanceFilters, now time.Time) ([]MaintenanceEntryWithDetails, error) {
 	g, err := r.db.Group.Get(ctx, gid)
 	if ent.IsNotFound(err) {
@@ -80,16 +89,11 @@ func (r *MaintenanceEntryRepository) listMaintenance(ctx context.Context, gid uu
 	if err != nil {
 		return nil, err
 	}
-	today := now.UTC().Format(time.DateOnly)
-	zone := ""
-	settings := GarageSettings{Enabled: g.GarageEnabled, TimeZone: g.GarageTimeZone}
-	if settings.UsesCollectionCalendar() {
-		zone = settings.TimeZone
-		today, err = serviceDay(zone, now)
-		if err != nil {
-			return nil, err
-		}
-	} else if filters.LocalDate != "" {
+	today, zone, err := maintenanceCalendar(g, now)
+	if err != nil {
+		return nil, err
+	}
+	if zone == "" && filters.LocalDate != "" {
 		if !garage.ValidServiceDay(filters.LocalDate) {
 			return nil, fmt.Errorf("%w: invalid local calendar day", garage.ErrServiceInput)
 		}

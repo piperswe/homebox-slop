@@ -73,9 +73,23 @@ func (c MaintenanceCostUpdate) validCosts() bool {
 	return true
 }
 
-func maintenanceLegacyRecorded(date types.Date) bool {
+func maintenanceLegacyStatus(ctx context.Context, db *ent.Client, gid uuid.UUID, cost float64, date types.Date, now time.Time) (string, error) {
 	day := date.String()
-	return garage.ValidServiceDay(day) && day <= time.Now().UTC().Format(time.DateOnly)
+	if cost == 0 || !garage.ValidServiceDay(day) {
+		return maintenanceCostUnclassified, nil
+	}
+	collection, err := db.Group.Get(ctx, gid)
+	if err != nil {
+		return "", err
+	}
+	today, _, err := maintenanceCalendar(collection, now)
+	if err != nil {
+		return "", err
+	}
+	if day <= today {
+		return maintenanceCostHistorical, nil
+	}
+	return maintenanceCostUnclassified, nil
 }
 
 type MaintenanceEntryCreate struct {
@@ -197,6 +211,10 @@ func (r *MaintenanceEntryRepository) GetScheduled(ctx context.Context, gid uuid.
 }
 
 func (r *MaintenanceEntryRepository) Create(ctx context.Context, gid, itemID uuid.UUID, input MaintenanceEntryCreate) (MaintenanceEntry, error) {
+	return r.create(ctx, gid, itemID, input, time.Now())
+}
+
+func (r *MaintenanceEntryRepository) create(ctx context.Context, gid, itemID uuid.UUID, input MaintenanceEntryCreate, now time.Time) (MaintenanceEntry, error) {
 	// Verify the target item belongs to the caller's group before creating an
 	// entry against it. Without this check, a caller in group A could POST a
 	// maintenance entry to any item UUID guessed in group B; the entry would
@@ -216,12 +234,12 @@ func (r *MaintenanceEntryRepository) Create(ctx context.Context, gid, itemID uui
 		return MaintenanceEntry{}, &ent.NotFoundError{}
 	}
 
-	legacyStatus := maintenanceCostUnclassified
-	switch {
-	case input.supplied():
-		legacyStatus = maintenanceCostSuperseded
-	case input.Cost != 0 && maintenanceLegacyRecorded(input.CompletedDate):
-		legacyStatus = maintenanceCostHistorical
+	legacyStatus := maintenanceCostSuperseded
+	if !input.supplied() {
+		legacyStatus, err = maintenanceLegacyStatus(ctx, tx.Client(), gid, input.Cost, input.CompletedDate, now)
+		if err != nil {
+			return MaintenanceEntry{}, err
+		}
 	}
 	item, err := tx.MaintenanceEntry.Create().
 		SetEntityID(itemID).
@@ -270,6 +288,10 @@ func (p MaintenanceEntryPatch) valid() bool {
 
 // Patch applies an atomic partial update to an editable entry in the collection.
 func (r *MaintenanceEntryRepository) Patch(ctx context.Context, gid, id uuid.UUID, input MaintenanceEntryPatch) (MaintenanceEntry, error) {
+	return r.patch(ctx, gid, id, input, time.Now())
+}
+
+func (r *MaintenanceEntryRepository) patch(ctx context.Context, gid, id uuid.UUID, input MaintenanceEntryPatch, now time.Time) (MaintenanceEntry, error) {
 	if !input.valid() {
 		return MaintenanceEntry{}, validate.NewRequestError(errors.New("supply valid maintenance fields to update"), http.StatusBadRequest)
 	}
@@ -318,11 +340,11 @@ func (r *MaintenanceEntryRepository) Patch(ctx context.Context, gid, id uuid.UUI
 			update.SetActualCost(*input.ActualCost.Value)
 		}
 	} else if input.Cost != nil && *input.Cost != current.Cost && current.LegacyCostStatus != maintenanceCostSuperseded {
-		if *input.Cost != 0 && maintenanceLegacyRecorded(dates.CompletedDate) {
-			update.SetLegacyCostStatus(maintenanceCostHistorical)
-		} else {
-			update.SetLegacyCostStatus(maintenanceCostUnclassified)
+		status, err := maintenanceLegacyStatus(ctx, tx.Client(), gid, *input.Cost, dates.CompletedDate, now)
+		if err != nil {
+			return MaintenanceEntry{}, err
 		}
+		update.SetLegacyCostStatus(status)
 	}
 	item, err := update.Save(ctx)
 	if err != nil {
