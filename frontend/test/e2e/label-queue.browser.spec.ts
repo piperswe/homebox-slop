@@ -88,7 +88,7 @@ function installPrinter() {
         if (state.ends.length + 1 === window.holdPage) window.releasePage = complete;
         else complete();
       }
-      return { status: "ok" };
+      return { status: "ok", bytesWritten: data.byteLength };
     },
   };
 
