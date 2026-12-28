@@ -1,0 +1,28 @@
+backend/internal/data/repo/repo_installation_restore.go
+  s_63cfe4bc05be83::t_7dd6fba3139d73 1-155
+  s_63cfe4bc05be83::t_a657865da4f1c0 156-159
+backend/internal/core/garage/installations.go
+  s_63cfe4bc05be83::t_7dd6fba3139d73 58,105-106,265,280-281
+backend/internal/data/repo/repo_parts_restore.go
+  s_63cfe4bc05be83::t_7dd6fba3139d73 83-85
+backend/internal/core/services/service_parts_test.go
+  s_63cfe4bc05be83::t_d11d9c3a30882f 41,688-741
+backend/internal/data/repo/repo_installation_restore_test.go
+  s_63cfe4bc05be83::t_f69c65133da341 1-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3e918f8bccade5dd46347eabafb648a9767d3781",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
