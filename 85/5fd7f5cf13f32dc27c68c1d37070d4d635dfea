@@ -1,0 +1,29 @@
+backend/internal/core/garage/connector.go
+  s_63cfe4bc05be83::t_3c33cc86b21d2b 4,6,11,15-38
+backend/internal/core/services/service_garage_connectors.go
+  s_63cfe4bc05be83::t_51010527b9d0ee 20-21,46
+backend/internal/garageadapter/bmw.go
+  s_63cfe4bc05be83::t_653389efce41ee 61-73,77
+backend/internal/garageadapter/bmw_budget_test.go
+  s_63cfe4bc05be83::t_04a1f4c5d2bc6f 103-128
+backend/internal/garageadapter/homebox.go
+  s_63cfe4bc05be83::t_4bf716e6c3285c 24
+backend/internal/garageadapter/homebox_test.go
+  s_63cfe4bc05be83::t_9e867f180a6c0b 78-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "855fd7f5cf13f32dc27c68c1d37070d4d635dfea",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
