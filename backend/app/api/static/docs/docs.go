@@ -28198,6 +28198,15 @@ const docTemplate = `{
                 "value": {
                     "type": "number",
                     "x-nullable": true
+                },
+                "withSubItems": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.ValueSubItemTotal"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },
@@ -28324,6 +28333,15 @@ const docTemplate = `{
                 "total": {
                     "type": "number",
                     "minimum": 0
+                }
+            }
+        },
+        "repo.ValueSubItemTotal": {
+            "type": "object",
+            "properties": {
+                "value": {
+                    "type": "number",
+                    "x-nullable": true
                 }
             }
         },

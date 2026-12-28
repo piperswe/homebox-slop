@@ -10207,6 +10207,11 @@ definitions:
       value:
         type: number
         x-nullable: true
+      withSubItems:
+        allOf:
+        - $ref: '#/definitions/repo.ValueSubItemTotal'
+        x-nullable: true
+        x-omitempty: true
     type: object
   repo.ValueLocation:
     properties:
@@ -10292,6 +10297,12 @@ definitions:
     - date
     - itemCount
     - total
+    type: object
+  repo.ValueSubItemTotal:
+    properties:
+      value:
+        type: number
+        x-nullable: true
     type: object
   repo.ValueTag:
     properties:

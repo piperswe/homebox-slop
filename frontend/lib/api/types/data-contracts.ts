@@ -5242,6 +5242,7 @@ export interface ValueItem {
   quantity: number;
   tagIds: string[];
   value?: number | null;
+  withSubItems?: ValueSubItemTotal | null;
 }
 
 export interface ValueLocation {
@@ -5286,6 +5287,10 @@ export interface ValueSnapshotImport {
   itemCount: number;
   /** @min 0 */
   total: number;
+}
+
+export interface ValueSubItemTotal {
+  value?: number | null;
 }
 
 export interface ValueTag {
