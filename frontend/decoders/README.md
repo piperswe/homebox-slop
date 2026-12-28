@@ -133,3 +133,22 @@ The packaged libheif decoder can be replaced independently. Use the matching
 and [libheif source release](https://github.com/strukturag/libheif/releases/tag/v1.23.7)
 to rebuild it. Substitute the rebuilt worker glue and WASM before running
 `build-assets.mjs` to regenerate the asset hashes.
+
+## On-demand loading
+
+Item and location pages can open the file inspector without downloading a decoder.
+Native text and PDF viewers are async Vue components. PDF.js, its worker and PDF
+data load when a PDF opens. Three.js and the mesh canvas load when a decoded mesh
+is displayed, and the markup component loads its sanitizer when a result has HTML.
+Workbox excludes those viewer chunks and all assets under `attachment-decoders/`
+from its installation precache.
+
+Worker entry points isolate spreadsheets, legacy Office, ZIP-based Office,
+individual mesh formats, individual raster codecs, mail, Markdown, YAML, TOML,
+and calendars. The common worker contains the lightweight text, structured and
+static metadata parsers. ZIP-based formats share ZIP support, and compound
+formats can use a small directory classifier for ambiguous files. The manifest
+and JavaScript for a worker load when that decoder is needed. WASM is requested
+only for its matching worker. Native HEIF, AVIF or JXL display leaves the fallback
+unloaded unless the original image fails. The build checks the actual inputs
+retained in each worker bundle and checks the production precache.

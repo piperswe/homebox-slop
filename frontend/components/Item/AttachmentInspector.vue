@@ -1,6 +1,4 @@
 <script setup lang="ts">
-  import DecodedAttachment from "./DecodedAttachment.vue";
-  import PdfViewer from "./PdfViewer.vue";
   import { Button } from "~/components/ui/button";
   import {
     ATTACHMENT_HEAD_BYTES,
@@ -22,6 +20,8 @@
     attachmentPreviewLimits,
   } from "~/lib/attachments/decoder-client";
   import type { DecodedPreview } from "~/decoders/parsers/types";
+  const PdfViewer = defineAsyncComponent(() => import("./PdfViewer.vue"));
+  const DecodedAttachment = defineAsyncComponent(() => import("./DecodedAttachment.vue"));
 
   const props = defineProps<{
     source: string;
@@ -331,8 +331,9 @@
       if (props.kind === "text") format = "text";
       else if (isRaspberryPiRawJpeg(bytes) || (props.kind === "raw" && signature === "image")) format = "raw";
       else if (signature === "bmff") format = isoMediaType(bytes) ?? format;
-      else if (signature === "zip-container") format = "zip";
-      else if (signature === "cfb") {
+      else if (signature === "zip-container") {
+        if (!["sheet", "docx", "odt", "pptx", "odp", "epub", "3mf"].includes(format)) format = "zip";
+      } else if (signature === "cfb") {
         if (!["doc", "sheet", "ppt", "msg", "msi"].includes(format)) format = "doc";
       } else if (signature) format = signature === "tiff" && props.kind === "raw" ? "raw" : signature;
       if (format === "audio" || format === "image" || format === "video" || format === "pdf") {

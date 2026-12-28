@@ -398,3 +398,103 @@ test("preserves literal text and renders a long GPX track without an oversized w
     )
     .toBe(true);
 });
+
+test("loads only the preview assets needed for the active attachment", async ({ page, request, browserName }) => {
+  test.skip(browserName !== "chromium", "Checks the production Workbox and Chromium worker requests");
+  const fixture = await createFixture(request);
+  const inputs = [
+    ["simple.txt", "text/plain", Buffer.from("Lightweight text")],
+    ["firmware.bin", "application/octet-stream", Buffer.from([0x0e, 0x1c, 0x37])],
+    ["data.json", "application/json", Buffer.from('{"isolated":true}')],
+    ["notes.md", "text/markdown", Buffer.from("# Deferred markup")],
+    [
+      "spreadsheet.xlsx",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      await readFile(fixtureFile("cells.xlsx")),
+    ],
+    ["manual.pdf", "application/pdf", await readFile(fixtureFile("document.pdf"))],
+    ["part.obj", "model/obj", await readFile(fixtureFile("triangle.obj"))],
+    ["sensor.dng", "image/x-adobe-dng", await readFile(fixtureFile("small.dng"))],
+  ] as const;
+  for (const [name, mime, data] of inputs) await fixture.upload(fixture.itemId, name, "manual", data, mime);
+  await fixture.upload(fixture.locationId, "location.pdf", "manual", inputs[5][2], "application/pdf");
+  await setSessionCookies(page, fixture.session);
+
+  const assets: string[] = [];
+  page.context().on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (/\/attachment-decoders\/|\/_nuxt\/(?:.*\/)?preview-|\/pdfjs\//.test(path)) {
+      assets.push(path.split("/").at(-1)!);
+    }
+  });
+  await page.goto(`/location/${fixture.locationId}`);
+  await expect(page.getByText("location.pdf", { exact: true })).toBeVisible();
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  expect(assets).toEqual([]);
+  await page.goto(`/item/${fixture.itemId}`);
+  await expect(page.getByText("simple.txt", { exact: true })).toBeVisible();
+  expect(assets).toEqual([]);
+
+  async function close(dialog: ReturnType<Page["getByRole"]>) {
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  }
+  let dialog = await openRow(page, "simple.txt", "View text file");
+  await expect(dialog.getByText("Lightweight text")).toBeVisible();
+  expect(assets.every(name => name.startsWith("preview-TextViewer-"))).toBe(true);
+  await close(dialog);
+
+  assets.length = 0;
+  dialog = await openRow(page, "firmware.bin", "View attachment");
+  await expect(dialog.getByText("SHA-256", { exact: false }).first()).toBeVisible();
+  expect(assets).toEqual([]);
+  await close(dialog);
+
+  async function preview(name: string) {
+    assets.length = 0;
+    const dialog = await openRow(page, name, "View attachment");
+    await dialog.getByRole("button", { name: "Load preview" }).click();
+    return dialog;
+  }
+  function workers() {
+    return assets.filter(name => !name.startsWith("preview-") && name !== "manifest.json");
+  }
+  dialog = await preview("data.json");
+  await expect(dialog.getByText(/"isolated": true/)).toBeVisible();
+  expect(workers()).toEqual([expect.stringMatching(/^core\./)]);
+  expect(assets).not.toContainEqual(expect.stringMatching(/^preview-(?:AttachmentMarkup|AttachmentMesh|Pdf)/));
+  await close(dialog);
+
+  dialog = await preview("notes.md");
+  await expect(dialog.frameLocator("iframe[sandbox]").getByRole("heading", { name: "Deferred markup" })).toBeVisible();
+  expect(workers()).toEqual([expect.stringMatching(/^markdown\./)]);
+  expect(assets).toContainEqual(expect.stringMatching(/^preview-AttachmentMarkup-/));
+  await close(dialog);
+
+  dialog = await preview("spreadsheet.xlsx");
+  await expect(dialog.getByText("Fixture cell", { exact: true })).toBeVisible();
+  expect(workers()).toEqual([expect.stringMatching(/^sheet\./)]);
+  await close(dialog);
+
+  assets.length = 0;
+  dialog = await openRow(page, "manual.pdf", "View PDF");
+  await expect(dialog.locator("canvas").first()).toBeVisible();
+  expect(assets).toContainEqual(expect.stringMatching(/^preview-pdf\.worker/));
+  expect(assets).not.toContainEqual(expect.stringMatching(/^(?:obj\.|sheet\.|preview-AttachmentMesh-)/));
+  await close(dialog);
+
+  dialog = await preview("part.obj");
+  await expect.poll(() => workers()).toEqual([expect.stringMatching(/^obj\./)]);
+  await expect.poll(() => assets).toContainEqual(expect.stringMatching(/^preview-AttachmentMesh-/));
+  await close(dialog);
+
+  assets.length = 0;
+  dialog = await openRow(page, "sensor.dng", "View Image");
+  await dialog.getByRole("button", { name: "Load preview" }).click();
+  await expect(dialog.locator("canvas")).toBeVisible();
+  expect(workers()).toHaveLength(2);
+  expect(workers()).toContainEqual(expect.stringMatching(/^libraw-512\.[a-f0-9]+\.js$/));
+  expect(workers()).toContainEqual(expect.stringMatching(/^libraw-512\.[a-f0-9]+\.wasm$/));
+  await close(dialog);
+});

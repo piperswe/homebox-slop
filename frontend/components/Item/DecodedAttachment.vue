@@ -1,7 +1,7 @@
 <script setup lang="ts">
-  import DOMPurify from "dompurify";
   import { Button } from "~/components/ui/button";
   import type { DecodedPreview } from "~/decoders/parsers/types";
+  const AttachmentMarkup = defineAsyncComponent(() => import("./AttachmentMarkup.vue"));
   const AttachmentMesh = defineAsyncComponent(() => import("./AttachmentMesh.vue"));
 
   const props = defineProps<{ result: DecodedPreview; title: string }>();
@@ -45,61 +45,6 @@
     return `${x} ${-y! - h!} ${w} ${h}`;
   });
 
-  const srcdoc = computed(() => {
-    const html = activeSection.value?.html;
-    if (!html) return "";
-    const content = DOMPurify.sanitize(html, {
-      ALLOWED_TAGS: [
-        "p",
-        "div",
-        "span",
-        "section",
-        "article",
-        "main",
-        "header",
-        "footer",
-        "h1",
-        "h2",
-        "h3",
-        "h4",
-        "h5",
-        "h6",
-        "a",
-        "em",
-        "strong",
-        "b",
-        "i",
-        "u",
-        "s",
-        "blockquote",
-        "pre",
-        "code",
-        "hr",
-        "br",
-        "ol",
-        "ul",
-        "li",
-        "dl",
-        "dt",
-        "dd",
-        "table",
-        "thead",
-        "tbody",
-        "tr",
-        "th",
-        "td",
-        "caption",
-        "sup",
-        "sub",
-        "ruby",
-        "rt",
-      ],
-      ALLOWED_ATTR: ["colspan", "rowspan"],
-      ALLOW_DATA_ATTR: false,
-      ALLOW_ARIA_ATTR: false,
-    });
-    return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'">${content}`;
-  });
   watch(
     () => props.result,
     () => {
@@ -198,14 +143,7 @@
           </option>
         </select>
       </label>
-      <iframe
-        v-if="srcdoc"
-        :title="title"
-        :srcdoc="srcdoc"
-        sandbox=""
-        referrerpolicy="no-referrer"
-        class="min-h-[40svh] w-full rounded bg-white"
-      />
+      <AttachmentMarkup v-if="activeSection?.html" :html="activeSection.html" :title="title" />
       <pre v-else-if="activeSection?.text" class="whitespace-pre-wrap break-words rounded bg-muted p-3 text-sm">{{
         activeSection.text
       }}</pre>

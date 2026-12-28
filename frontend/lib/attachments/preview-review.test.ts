@@ -161,6 +161,11 @@ describe("attachment preview regressions", () => {
     expect(result.paths?.some(path => path.points.at(-1)?.[1] === 7)).toBe(true);
   });
 
+  it("keeps a visible KiCad label literally named hide", () => {
+    const result = kicad('(kicad_sch (label "hide" (at 4 5 0)))', "schematic");
+    expect(result.paths?.[0]?.label).toBe("hide");
+  });
+
   it("retains later sheets after a saturated first sheet and ignores embedded Word streams", () => {
     const book = utils.book_new();
     utils.book_append_sheet(book, utils.aoa_to_sheet(Array.from({ length: 2500 }, (_, i) => [i])), "Full");

@@ -21,7 +21,22 @@ async function emit(name, extension, data) {
   return file;
 }
 
-async function bundle(entry) {
+const isolatedPackages = {
+  xlsx: ["sheet"],
+  three: ["dxf", "obj", "stl", "glb", "3mf"],
+  "markdown-it": ["markdown"],
+  yaml: ["yaml"],
+  "smol-toml": ["toml"],
+  "ical.js": ["ics"],
+  "postal-mime": ["eml"],
+  "@kenjiuno/msgreader": ["msg"],
+  "@jsquash/avif": ["avif"],
+  "@jsquash/jxl": ["jxl"],
+  "libheif-js": ["heif"],
+  utif: ["tiff"],
+};
+
+async function bundle(entry, defines = {}) {
   const result = await build({
     absWorkingDir: frontend,
     entryPoints: [`decoders/${entry}`],
@@ -29,12 +44,42 @@ async function bundle(entry) {
     platform: "browser",
     format: "iife",
     write: false,
+    metafile: true,
     minify: true,
     target: "es2022",
     legalComments: "inline",
-    define: { "import.meta.url": "self.location.href" },
+    define: { "import.meta.url": "self.location.href", ...defines },
     external: ["fs", "path"],
+    plugins: [
+      {
+        name: "decoder-import-boundary",
+        setup(builder) {
+          builder.onResolve({ filter: /^[@A-Za-z]/ }, async args => {
+            if (args.pluginData || !args.importer.startsWith(join(frontend, "decoders"))) return;
+            const result = await builder.resolve(args.path, {
+              importer: args.importer,
+              resolveDir: args.resolveDir,
+              kind: args.kind,
+              pluginData: true,
+            });
+            return { ...result, sideEffects: false };
+          });
+        },
+      },
+    ],
   });
+  const key = JSON.parse(defines.PARSER ?? defines.RASTER ?? "null");
+  if (key) {
+    for (const output of Object.values(result.metafile.outputs)) {
+      for (const [input, { bytesInOutput }] of Object.entries(output.inputs)) {
+        for (const [dependency, allowed] of Object.entries(isolatedPackages)) {
+          if (bytesInOutput && input.includes(`/node_modules/${dependency}/`) && !allowed.includes(key)) {
+            throw new Error(`${key} unexpectedly includes preview dependency ${dependency}`);
+          }
+        }
+      }
+    }
+  }
   return result.outputFiles[0].contents;
 }
 
@@ -48,24 +93,41 @@ async function withNative(key, worker, wasm) {
 
 await mkdir(stage, { recursive: true });
 try {
-  const [structured, raster, dwg, occt, raw] = await Promise.all([
-    bundle("parser-worker.ts"),
-    bundle("raster-worker.ts"),
+  const [dwg, occt, raw] = await Promise.all([
     bundle("dwg-worker.ts"),
     bundle("occt-worker.ts"),
     readFile(join(frontend, "decoders/libraw/worker.js")),
   ]);
-  assets.structured = { worker: await emit("structured", "js", structured) };
-  const rasterWorker = await emit("raster", "js", raster);
-  assets.tiff = { worker: rasterWorker };
-
+  for (const key of [
+    "core",
+    "compound",
+    "zip",
+    "glb",
+    "3mf",
+    "obj",
+    "stl",
+    "office",
+    "office-legacy",
+    "sheet",
+    "epub",
+    "eml",
+    "msg",
+    "markdown",
+    "yaml",
+    "toml",
+    "ics",
+    "dxf",
+  ]) {
+    assets[key] = { worker: await emit(key, "js", await bundle("parser-worker.ts", { PARSER: JSON.stringify(key) })) };
+  }
   for (const [key, file] of Object.entries({
+    tiff: null,
     avif: "@jsquash/avif/codec/dec/avif_dec.wasm",
     heif: "libheif-js/libheif-wasm/libheif.wasm",
     jxl: "@jsquash/jxl/codec/dec/jxl_dec.wasm",
   })) {
-    const wasm = await readFile(join(frontend, "node_modules", file));
-    assets[key] = { worker: rasterWorker, wasm: await emit(key, "wasm", wasm) };
+    assets[key] = { worker: await emit(key, "js", await bundle("raster-worker.ts", { RASTER: JSON.stringify(key) })) };
+    if (file) assets[key].wasm = await emit(key, "wasm", await readFile(join(frontend, "node_modules", file)));
   }
 
   for (const memory of [256, 512]) {

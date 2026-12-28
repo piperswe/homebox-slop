@@ -32,6 +32,31 @@ export default defineNuxtConfig({
     dirs: [],
   },
 
+  vite: {
+    build: {
+      rollupOptions: {
+        output: {
+          chunkFileNames(chunk) {
+            const deferred = chunk.moduleIds.some(id =>
+              /(?:\/node_modules\/(?:.*\/)?(?:three|pdfjs-dist)\/|\/components\/Item\/(?:AttachmentMesh|AttachmentMarkup|DecodedAttachment|PdfViewer|PdfPage|TextViewer)\.vue)/.test(
+                id
+              )
+            );
+            return deferred ? "_nuxt/preview-[name]-[hash].js" : "_nuxt/[hash].js";
+          },
+        },
+      },
+    },
+    worker: {
+      rollupOptions: {
+        output: {
+          entryFileNames: chunk =>
+            /pdf\.worker/.test(chunk.name) ? "_nuxt/preview-[name]-[hash].js" : "_nuxt/[name]-[hash].js",
+        },
+      },
+    },
+  },
+
   build: {
     transpile: ["vue-i18n"],
   },
@@ -115,7 +140,14 @@ export default defineNuxtConfig({
       // The app shell. Per-route copies of index.html are not needed, and the
       // pdf.js data is too large to fetch before anyone opens a PDF.
       globPatterns: ["index.html", "_nuxt/**/*.{js,mjs,css,json,wasm,woff2}", "*.{png,svg,ico,jpg,js,webmanifest}"],
-      globIgnores: ["sw.js", "workbox-*.js", "garage-cache-upgrade.js", "attachment-decoders/**"],
+      globIgnores: [
+        "sw.js",
+        "workbox-*.js",
+        "garage-cache-upgrade.js",
+        "attachment-decoders/**",
+        "_nuxt/**/preview-*.js",
+        "_nuxt/**/pdf.worker*",
+      ],
       importScripts: ["garage-cache-upgrade.js"],
       maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
       // The module's default rewrites index.html to "/", which is the wrong

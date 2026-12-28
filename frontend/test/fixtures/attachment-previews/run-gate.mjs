@@ -237,7 +237,7 @@ await withDecoderBrowser(base.href, async inspect => {
   const workerBody = await readFile(new URL("security-worker.js", import.meta.url), "utf8");
   const httpURL = new URL("network-must-stay-blocked.js", base).href;
   const socketURL = httpURL.replace(/^http/, "ws");
-  assert.deepEqual(await inspect(manifest.structured.worker, { httpURL, socketURL }, undefined, workerBody), {
+  assert.deepEqual(await inspect(manifest.core.worker, { httpURL, socketURL }, undefined, workerBody), {
     fetch: true,
     xhr: true,
     webSocket: true,
@@ -249,7 +249,18 @@ await withDecoderBrowser(base.href, async inspect => {
 
   for (const [key, format, fixture, verify, source, maxPixels = 24e6, resultFormat = format] of cases) {
     try {
-      const { worker, wasm } = manifest[key];
+      const parser = ["doc", "ppt"].includes(format)
+        ? "office-legacy"
+        : ["docx", "odt", "pptx", "odp"].includes(format)
+          ? "office"
+          : ["obj", "stl", "glb", "3mf"].includes(format)
+            ? format
+            : format === "msi"
+              ? "compound"
+              : ["sheet", "zip", "epub", "eml", "msg", "markdown", "yaml", "toml", "ics", "dxf"].includes(format)
+                ? format
+                : "core";
+      const { worker, wasm } = manifest[key === "structured" ? parser : key];
       const file = source === undefined ? await readFile(new URL(fixture, import.meta.url)) : Buffer.from(source);
       const input = (fixture.endsWith(".gz") ? gunzipSync(file) : file).toString("base64");
       const result = await inspect(

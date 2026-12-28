@@ -1,26 +1,56 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 
 const root = process.argv[2];
 const directory = join(root, "attachment-decoders");
 const manifest = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8"));
 assert.deepEqual(Object.keys(manifest).sort(), [
+  "3mf",
   "avif",
+  "compound",
+  "core",
   "dwg-256",
   "dwg-512",
+  "dxf",
+  "eml",
+  "epub",
+  "glb",
   "heif",
+  "ics",
   "jxl",
+  "markdown",
+  "msg",
+  "obj",
   "occt-256",
   "occt-512",
+  "office",
+  "office-legacy",
   "raw-256",
   "raw-512",
-  "structured",
+  "sheet",
+  "stl",
   "tiff",
+  "toml",
+  "yaml",
+  "zip",
 ]);
+assert.equal(new Set(["avif", "heif", "jxl", "tiff"].map(key => manifest[key].worker)).size, 4);
+assert.ok((await readFile(join(directory, manifest.core.worker))).length < 100_000);
 const precache = await readFile(join(root, "sw.js"), "utf8");
 assert.ok(!precache.includes("attachment-decoders/"), "Workbox precaches attachment decoder assets");
+assert.ok(!precache.includes("/preview-"), "Workbox precaches viewer chunks");
+assert.ok(!precache.includes("pdfjs/"), "Workbox precaches PDF decoder data");
+const chunks = await readdir(join(root, "_nuxt"));
+for (const name of ["AttachmentMarkup", "AttachmentMesh", "DecodedAttachment", "PdfViewer", "pdf.worker"]) {
+  assert.ok(
+    chunks.some(chunk => chunk.startsWith(`preview-${name}`)),
+    `Missing deferred chunk: ${name}`
+  );
+}
+const index = await readFile(join(root, "index.html"), "utf8");
+assert.ok(!index.includes("/preview-"), "The production entry point eagerly loads viewer chunks");
 function wasmMemoryLimits(bytes) {
   let offset = 8;
   function readVarUint() {

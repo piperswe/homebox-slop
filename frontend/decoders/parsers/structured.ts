@@ -1,15 +1,8 @@
 import { SaxesParser } from "saxes";
-import MarkdownIt from "markdown-it";
-import { parseDocument } from "yaml";
-import { parse as parseToml } from "smol-toml";
-import ICAL from "ical.js";
-import PostalMime from "postal-mime";
-import MsgReader from "@kenjiuno/msgreader";
 import type { PreviewArchive } from "./archive";
 import { descendants, elements, nodeText, parseXML, type XMLNode } from "./xml";
 import { MAX_PAGES, MAX_ROWS, MAX_TEXT, type DecodedPreview, type PreviewPath, type PreviewSection } from "./types";
 
-const markdown = new MarkdownIt({ html: false, linkify: false });
 const utf8 = new TextDecoder();
 const utf16 = new TextDecoder("utf-16le");
 
@@ -45,7 +38,7 @@ function jsonText(value: unknown) {
   return JSON.stringify(value, (_key, item) => (typeof item === "bigint" ? item.toString() : item), 2);
 }
 
-export function structured(format: string, bytes: Uint8Array): DecodedPreview {
+export function structured(format: string, bytes: Uint8Array, transform?: (text: string) => unknown): DecodedPreview {
   if (format === "gpx" || format === "kml") {
     if (bytes.length > 8 * 1024 * 1024) throw new Error("Route exceeds the preview limit");
     const text = utf8.decode(bytes);
@@ -58,7 +51,7 @@ export function structured(format: string, bytes: Uint8Array): DecodedPreview {
       sections: [
         {
           title: format.toUpperCase(),
-          html: format === "markdown" ? markdown.render(text) : text,
+          html: format === "markdown" ? String(transform?.(text) ?? "") : text,
         },
       ],
       partial: bytes.length > MAX_TEXT,
@@ -68,12 +61,7 @@ export function structured(format: string, bytes: Uint8Array): DecodedPreview {
   if (format === "rtf") return textResult(format, rtf(text), bytes.length > MAX_TEXT);
   if (bytes.length > MAX_TEXT) throw new Error("Structured file exceeds the preview limit");
   if (format === "json") return textResult(format, jsonText(JSON.parse(text)));
-  if (format === "yaml") {
-    const doc = parseDocument(text, { schema: "core", customTags: [] });
-    if (doc.errors.length) throw doc.errors[0];
-    return textResult(format, jsonText(doc.toJS({ maxAliasCount: 20 })));
-  }
-  if (format === "toml") return textResult(format, jsonText(parseToml(text)));
+  if ((format === "yaml" || format === "toml") && transform) return textResult(format, jsonText(transform(text)));
   if (format === "ini") {
     const sections = [{ title: "INI", rows: [] as string[][] }];
     let section = sections[0]!;
@@ -96,8 +84,8 @@ export function structured(format: string, bytes: Uint8Array): DecodedPreview {
       partial: rows === MAX_ROWS || sections.length === MAX_PAGES,
     };
   }
-  if (format === "ics" || format === "vcf") {
-    const lines = format === "ics" ? calendar(text) : contacts(text);
+  if (format === "vcf") {
+    const lines = contacts(text);
     return { format, sections: lines, partial: lines.length === MAX_PAGES };
   }
   if (format === "plist") {
@@ -153,21 +141,6 @@ export function rtf(text: string) {
   return output;
 }
 
-function calendar(text: string): PreviewSection[] {
-  const root = new ICAL.Component(ICAL.parse(text));
-  return root
-    .getAllSubcomponents()
-    .filter(component => ["vevent", "vtodo", "vjournal"].includes(component.name))
-    .slice(0, MAX_PAGES)
-    .map(component => ({
-      title: String(component.getFirstPropertyValue("summary") ?? component.name),
-      rows: ["dtstart", "dtend", "due", "location", "description", "rrule"].flatMap(key => {
-        const value = component.getFirstPropertyValue(key);
-        return value ? [[key.toUpperCase(), String(value).slice(0, 4000)]] : [];
-      }),
-    }));
-}
-
 function contacts(text: string): PreviewSection[] {
   const cards = text
     .replace(/\r?\n[ \t]/g, "")
@@ -204,7 +177,19 @@ const validRoutePoint = ([lon, lat]: RoutePoint) =>
   Number.isFinite(lon) && Number.isFinite(lat) && Math.abs(lon) <= 180 && Math.abs(lat) <= 90;
 
 function streamGpx(text: string): DecodedPreview {
-  const paths: PreviewPath[] = [];
+  const tracks: PreviewPath[] = [];
+  const routes: PreviewPath[] = [];
+  const waypoints: PreviewPath[] = [];
+  function append(points: RoutePoint[], group: PreviewPath[]) {
+    if (!points.length) return;
+    if (tracks.length + routes.length + waypoints.length === MAX_PAGES) {
+      partial = true;
+      if (group !== waypoints && waypoints.length) waypoints.pop();
+      else if (group === tracks && routes.length) routes.pop();
+      else return;
+    }
+    group.push({ points });
+  }
   const stack: string[] = [];
   const parser = new SaxesParser({ xmlns: false });
   let path: RoutePoint[] | undefined;
@@ -227,20 +212,20 @@ function streamGpx(text: string): DecodedPreview {
     ) {
       const point: RoutePoint = [Number(attributes.lon || NaN), Number(attributes.lat || NaN)];
       if (!validRoutePoint(point)) return;
-      if (paths.length === MAX_PAGES || (path && path.length === maxRoutePoints)) partial = true;
-      else if (name === "wpt") paths.push({ points: [point] });
+      if (name === "wpt") append([point], waypoints);
+      else if (path && path.length === maxRoutePoints) partial = true;
       else path?.push(point);
     }
   });
   parser.on("closetag", () => {
     const name = stack.pop();
     if ((name === "trkseg" && stack.at(-1) === "trk" && stack.length === 2) || (name === "rte" && stack.length === 1)) {
-      if (path?.length) paths.push({ points: path });
+      if (path) append(path, name === "trkseg" ? tracks : routes);
       path = undefined;
     }
   });
   parser.write(text).close();
-  return { format: "gpx", paths, partial };
+  return { format: "gpx", paths: [...tracks, ...routes, ...waypoints], partial };
 }
 
 function mapTrack(format: "kml", root: XMLNode): DecodedPreview {
@@ -344,79 +329,6 @@ function binaryPlist(bytes: Uint8Array) {
     throw new Error("Unsupported binary plist object");
   }
   return item(root, 0);
-}
-
-export async function mail(format: "eml" | "msg", bytes: Uint8Array<ArrayBuffer>): Promise<DecodedPreview> {
-  if (format === "eml") {
-    const email = await new PostalMime({
-      maxNestingDepth: 32,
-      maxHeadersSize: 65536,
-    }).parse(bytes);
-    return {
-      format,
-      sections: [
-        {
-          title: email.subject ?? "EML",
-          rows: [
-            ["From", email.from?.address ?? ""],
-            [
-              "To",
-              email.to
-                ?.map(address => address.address)
-                .filter(Boolean)
-                .join(", ") ?? "",
-            ],
-            ["Date", email.date ?? ""],
-            ...email.attachments.slice(0, 50).map(part => ["Attachment", part.filename ?? part.mimeType]),
-          ],
-          text: email.text?.slice(0, MAX_TEXT),
-          html: email.html?.slice(0, MAX_TEXT),
-        },
-      ],
-    };
-  }
-  // The published CJS entry wraps the class in a default property. Bundlers
-  // reading the same module as ESM may expose that wrapper as their default.
-  const Reader = typeof MsgReader === "function" ? MsgReader : (Reflect.get(MsgReader, "default") as typeof MsgReader);
-  const message = new Reader(bytes.buffer).getFileData();
-  if (message.error) throw new Error(message.error);
-  const date = message.clientSubmitTime ?? message.messageDeliveryTime;
-  const recipients = (message.recipients ?? [])
-    .slice(0, 50)
-    .map(recipient => [
-      (recipient.recipType ?? "to").toUpperCase(),
-      recipient.smtpAddress ?? recipient.email ?? recipient.name ?? "",
-    ]);
-  let html = message.bodyHtml;
-  if (!html && message.html) {
-    const encodings: Record<number, string> = {
-      932: "shift_jis",
-      1250: "windows-1250",
-      1251: "windows-1251",
-      1252: "windows-1252",
-    };
-    html = new TextDecoder(encodings[message.internetCodepage ?? 65001] ?? "utf-8").decode(
-      message.html.subarray(0, MAX_TEXT)
-    );
-  }
-  return {
-    format,
-    sections: [
-      {
-        title: message.subject ?? "MSG",
-        rows: [
-          ["From", message.senderEmail ?? message.senderName ?? ""],
-          ...recipients,
-          ...(date ? [["Date", date]] : []),
-          ...(message.attachments ?? [])
-            .slice(0, 50)
-            .map(part => ["Attachment", part.fileName ?? part.fileNameShort ?? ""]),
-        ],
-        text: message.body?.slice(0, MAX_TEXT),
-        html: html?.slice(0, MAX_TEXT),
-      },
-    ],
-  };
 }
 
 export async function ebook(archive: PreviewArchive): Promise<DecodedPreview> {

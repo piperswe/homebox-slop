@@ -143,13 +143,14 @@ export function kicad(text: string, format: "schematic" | "pcb"): DecodedPreview
     }
     if (["text", "label", "global_label", "hierarchical_label", "property", "text_box"].includes(kind)) {
       const effects = get(node, "effects");
+      const labelIndex = kind === "property" || node[0] === "fp_text" ? 2 : 1;
       const hidden =
-        node.includes("hide") ||
+        node.slice(labelIndex + 1).includes("hide") ||
         effects.includes("hide") ||
         get(effects, "hide")[1] === "yes" ||
         get(node, "hide")[1] === "yes";
       const at = convert(point(get(node, "at")));
-      const label = String(node[kind === "property" || node[0] === "fp_text" ? 2 : 1] ?? "").slice(0, 256);
+      const label = String(node[labelIndex] ?? "").slice(0, 256);
       if (hidden) return;
       if (label && at.every(Number.isFinite) && paths.length < 50_000) paths.push({ points: [at], layer, label });
     }

@@ -18,6 +18,8 @@ interface HeifImage {
 }
 
 type PixelImage = NonNullable<DecodedPreview["image"]>;
+declare const RASTER: "tiff" | "heif" | "avif" | "jxl";
+
 type RasterFormat = "tiff" | "heif" | "avif" | "jxl";
 interface RasterRequest {
   format: RasterFormat;
@@ -31,7 +33,7 @@ async function decode({ format, input, wasm, limits, page = 0 }: RasterRequest) 
   const maxDecodePixels = format === "tiff" ? Math.floor(limits.expansion / 4) : 50_000_000;
   let source: PixelImage;
   let pages = 1;
-  if (format === "tiff") {
+  if (RASTER === "tiff") {
     const directories = UTIF.decode(input);
     pages = Math.min(directories.length, 100);
     const directory = directories[page];
@@ -47,7 +49,7 @@ async function decode({ format, input, wasm, limits, page = 0 }: RasterRequest) 
     };
   } else {
     if (!wasm) throw new Error("The image decoder is unavailable");
-    if (format === "heif") {
+    if (RASTER === "heif") {
       const heif = (await initHeif({ wasmBinary: wasm })) as unknown as {
         HeifDecoder: new () => { decode(bytes: Uint8Array): HeifImage[] };
       };
@@ -71,8 +73,8 @@ async function decode({ format, input, wasm, limits, page = 0 }: RasterRequest) 
         for (const image of images) image.free();
       }
     } else {
-      const init = format === "avif" ? initAvif : initJxl;
-      const decode = format === "avif" ? decodeAvif : decodeJxl;
+      const init = RASTER === "avif" ? initAvif : initJxl;
+      const decode = RASTER === "avif" ? decodeAvif : decodeJxl;
       await init(await WebAssembly.compile(wasm));
       const image = await decode(input);
       if (!image) throw new Error("Image decoding failed");
@@ -86,7 +88,7 @@ async function decode({ format, input, wasm, limits, page = 0 }: RasterRequest) 
 
   checkDimensions(source.width, source.height, maxDecodePixels);
   const image = scaleImage(source, limits.pixels);
-  return { format, pages, image: format === "avif" ? orientAvif(input, image) : image };
+  return { format, pages, image: RASTER === "avif" ? orientAvif(input, image) : image };
 }
 
 self.onmessage = async ({ data }: MessageEvent<RasterRequest>) => {

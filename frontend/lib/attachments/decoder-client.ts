@@ -1,3 +1,4 @@
+import { detectAttachmentSignature } from "./preview-formats";
 import type { DecodedPreview, PreviewLimits } from "../../decoders/parsers/types";
 import { isOrdinaryTiff, type PreviewFormat } from "./preview-formats";
 
@@ -124,6 +125,41 @@ export function attachmentDecoderClient(appBase: string, limits: Limits, signal:
     }
   }
 
+  async function parse(format: PreviewFormat, input: Uint8Array, depth = 0): Promise<RasterResult> {
+    if (depth > 2) throw new Error("Inconsistent attachment format");
+    const signature = detectAttachmentSignature(input.subarray(0, 65536), input.subarray(-512));
+    let key: string = format;
+    if (["doc", "ppt"].includes(format)) key = "office-legacy";
+    else if (["docx", "odt", "pptx", "odp"].includes(format)) key = "office";
+    else if (
+      ![
+        "obj",
+        "stl",
+        "glb",
+        "3mf",
+        "sheet",
+        "zip",
+        "epub",
+        "eml",
+        "msg",
+        "markdown",
+        "yaml",
+        "toml",
+        "ics",
+        "dxf",
+      ].includes(format)
+    ) {
+      key =
+        signature === "cfb" && format !== "text"
+          ? "compound"
+          : signature === "zip-container" && format !== "text"
+            ? "zip"
+            : "core";
+    }
+    const result = await invoke<RasterResult | { redirect: PreviewFormat }>(key, format, input);
+    return "redirect" in result ? parse(result.redirect, input, depth + 1) : result;
+  }
+
   async function decode(format: PreviewFormat, input: Uint8Array, page?: number): Promise<RasterResult> {
     if (format === "raw" || format === "tiff" || format === "binary") {
       if (format !== "tiff" || ((page === 0 || page === undefined) && !isOrdinaryTiff(input))) {
@@ -163,14 +199,14 @@ export function attachmentDecoderClient(appBase: string, limits: Limits, signal:
     if (format === "dxf") {
       try {
         if (input.subarray(0, 22).includes(0)) return await invoke(`dwg-${limits.memory}`, format, input);
-        return await invoke("structured", format, input);
+        return await parse(format, input);
       } catch (error) {
         if (signal.aborted || input.subarray(0, 22).includes(0)) throw error;
         return await invoke(`dwg-${limits.memory}`, format, input);
       }
     }
     if (format === "step" || format === "iges") return await invoke(`occt-${limits.memory}`, format, input);
-    return await invoke("structured", format, input);
+    return await parse(format, input);
   }
 
   return { decode };

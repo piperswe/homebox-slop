@@ -45,14 +45,15 @@ function geometry(geometry: BufferGeometry, limit: number): MeshData {
   }
 }
 
-export function loadTriangleFile(format: "obj" | "stl", bytes: Uint8Array<ArrayBuffer>, limit: number): DecodedPreview {
-  if (format === "stl") {
-    if (bytes.length >= 84) {
-      const triangles = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(80, true);
-      if (84 + triangles * 50 === bytes.length && triangles > limit) throw new Error("STL triangle limit exceeded");
-    }
-    return { format, mesh: geometry(new STLLoader().parse(bytes.buffer), limit) };
+export function stl(bytes: Uint8Array<ArrayBuffer>, limit: number): DecodedPreview {
+  if (bytes.length >= 84) {
+    const triangles = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(80, true);
+    if (84 + triangles * 50 === bytes.length && triangles > limit) throw new Error("STL triangle limit exceeded");
   }
+  return { format: "stl", mesh: geometry(new STLLoader().parse(bytes.buffer), limit) };
+}
+
+export function obj(bytes: Uint8Array<ArrayBuffer>, limit: number): DecodedPreview {
   const root = new OBJLoader().parse(new TextDecoder().decode(bytes));
   const entries: { vertices: ArrayLike<number>; faces?: ArrayLike<number> }[] = [];
   root.traverse((object: Object3D) => {
@@ -62,7 +63,7 @@ export function loadTriangleFile(format: "obj" | "stl", bytes: Uint8Array<ArrayB
     mesh.geometry.dispose();
     for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) material.dispose();
   });
-  return { format, mesh: combine(entries, limit) };
+  return { format: "obj", mesh: combine(entries, limit) };
 }
 
 export async function manufacturingModel(archive: PreviewArchive, limit: number): Promise<DecodedPreview> {

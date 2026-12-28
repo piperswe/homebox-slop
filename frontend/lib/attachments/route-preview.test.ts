@@ -52,6 +52,26 @@ describe("route preview limits", () => {
     expect(result.partial).toBe(count === 100);
   });
 
+  it.each([100, 150])("keeps the track when %i waypoints appear first", count => {
+    const waypoints = '<wpt lat="45" lon="-120"/>'.repeat(count);
+    const result = structured("gpx", bytes(`<gpx>${waypoints}<trk><trkseg>${trackPoints(500)}</trkseg></trk></gpx>`));
+    expect(result.paths?.[0]?.points).toHaveLength(500);
+    expect(result.paths).toHaveLength(100);
+    expect(result.partial).toBe(true);
+  });
+
+  it("keeps a track and route ahead of waypoint-first GPX data", () => {
+    const waypoints = '<wpt lat="45" lon="-120"/>'.repeat(99);
+    const route = '<rte><rtept lat="45" lon="-120"/><rtept lat="45" lon="-121"/></rte>';
+    const result = structured(
+      "gpx",
+      bytes(`<gpx>${waypoints}${route}<trk><trkseg>${trackPoints(500)}</trkseg></trk></gpx>`)
+    );
+    expect(result.paths?.slice(0, 2).map(path => path.points.length)).toEqual([500, 2]);
+    expect(result.paths).toHaveLength(100);
+    expect(result.partial).toBe(true);
+  });
+
   it.each([100, 101])("handles %i KML paths at the page boundary", count => {
     const line = "<LineString><coordinates>-120,45 -121,46</coordinates></LineString>";
     const result = structured("kml", bytes(`<kml><MultiGeometry>${line.repeat(count)}</MultiGeometry></kml>`));

@@ -4,12 +4,12 @@
   import { Button, buttonVariants } from "@/components/ui/button";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID, type DialogParamsMap } from "~/components/ui/dialog-provider/utils";
-  import PdfViewer from "~/components/Item/PdfViewer.vue";
-  import TextViewer from "~/components/Item/TextViewer.vue";
   import type { PreviewFormat } from "~/lib/attachments/preview-formats";
   import MdiClose from "~icons/mdi/close";
   import MdiDownload from "~icons/mdi/download";
   import MdiDelete from "~icons/mdi/delete";
+  const PdfViewer = defineAsyncComponent(() => import("./PdfViewer.vue"));
+  const TextViewer = defineAsyncComponent(() => import("./TextViewer.vue"));
 
   const { activeDialog, closeDialog, registerOpenDialogCallback } = useDialog();
 
