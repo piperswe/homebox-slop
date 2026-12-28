@@ -456,6 +456,11 @@ var (
 				Columns: []*schema.Column{CableAssertionsColumns[14]},
 			},
 			{
+				Name:    "cable_assertions_collection_id",
+				Unique:  true,
+				Columns: []*schema.Column{CableAssertionsColumns[14], CableAssertionsColumns[0]},
+			},
+			{
 				Name:    "cableassertion_profile_id_observed_at",
 				Unique:  false,
 				Columns: []*schema.Column{CableAssertionsColumns[15], CableAssertionsColumns[12]},
@@ -575,6 +580,11 @@ var (
 				Name:    "cableconfiguration_group_id",
 				Unique:  false,
 				Columns: []*schema.Column{CableConfigurationsColumns[5]},
+			},
+			{
+				Name:    "cable_configurations_collection_id",
+				Unique:  true,
+				Columns: []*schema.Column{CableConfigurationsColumns[5], CableConfigurationsColumns[0]},
 			},
 			{
 				Name:    "cableconfiguration_profile_id",
@@ -723,6 +733,11 @@ var (
 				Name:    "cableendpoint_group_id",
 				Unique:  false,
 				Columns: []*schema.Column{CableEndpointsColumns[10]},
+			},
+			{
+				Name:    "cable_endpoints_collection_id",
+				Unique:  true,
+				Columns: []*schema.Column{CableEndpointsColumns[10], CableEndpointsColumns[0]},
 			},
 			{
 				Name:    "cableendpoint_profile_id_ordinal",
@@ -1049,6 +1064,11 @@ var (
 				Name:    "cableport_group_id",
 				Unique:  false,
 				Columns: []*schema.Column{CablePortsColumns[9]},
+			},
+			{
+				Name:    "cable_ports_collection_id",
+				Unique:  true,
+				Columns: []*schema.Column{CablePortsColumns[9], CablePortsColumns[0]},
 			},
 			{
 				Name:    "cableport_entity_id",

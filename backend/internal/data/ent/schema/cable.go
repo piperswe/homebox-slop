@@ -223,7 +223,7 @@ func (CableValue) Mixin() []ent.Mixin { return []ent.Mixin{mixins.BaseMixin{}} }
 func (CableValue) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("group_id", uuid.UUID{}).Immutable(),
-		field.UUID("assertion_id", uuid.UUID{}),
+		field.UUID("assertion_id", uuid.UUID{}).Immutable(),
 		field.String("member_key").Optional().Nillable(),
 		field.Int64("width_px").Optional().Nillable(),
 		field.Int64("height_px").Optional().Nillable(),
@@ -365,6 +365,7 @@ func (CableEndpoint) Edges() []ent.Edge {
 func (CableEndpoint) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("group_id"),
+		index.Fields("group_id", "id").Unique().StorageKey("cable_endpoints_collection_id"),
 		index.Fields("profile_id", "ordinal").Unique(),
 		index.Fields("profile_id", "label").Unique(),
 		index.Fields("group_id", "connector_key"),
@@ -383,6 +384,7 @@ func (CableConfiguration) Edges() []ent.Edge {
 func (CableConfiguration) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("group_id"),
+		index.Fields("group_id", "id").Unique().StorageKey("cable_configurations_collection_id"),
 		index.Fields("profile_id"),
 	}
 }
@@ -507,6 +509,7 @@ func (CableAssertion) Edges() []ent.Edge {
 func (CableAssertion) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("group_id"),
+		index.Fields("group_id", "id").Unique().StorageKey("cable_assertions_collection_id"),
 		index.Fields("profile_id", "observed_at"),
 		index.Fields("group_id", "property_key", "is_current", "number_value"),
 		index.Fields("path_id"),
@@ -521,7 +524,7 @@ func (CableAssertion) Indexes() []ent.Index {
 func (CableValue) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.To("group", Group.Type).Field("group_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
-		edge.To("assertion", CableAssertion.Type).Field("assertion_id").Unique().Required().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("assertion", CableAssertion.Type).Field("assertion_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 	}
 }
 
@@ -562,6 +565,7 @@ func (CablePort) Edges() []ent.Edge {
 func (CablePort) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("group_id"),
+		index.Fields("group_id", "id").Unique().StorageKey("cable_ports_collection_id"),
 		index.Fields("entity_id"),
 	}
 }
