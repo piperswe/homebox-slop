@@ -1,0 +1,89 @@
+frontend/lib/mobile/pull.ts
+  s_63cfe4bc05be83::t_65f317088ffd41 30
+frontend/pages/template/[id].vue
+  s_63cfe4bc05be83::t_c3b23b8be61938 22-23,31,76-96,152-181,183-188,190-206,253,360-362
+frontend/test/e2e/dialog-state.browser.spec.ts
+  s_63cfe4bc05be83::t_51cd01177aa9ac 47,55,57-59,66,68,72,76-77,79,84,90,92-93,820-929,931-944
+  s_63cfe4bc05be83::t_27b0a9de01e941 930
+  s_4d76bc81adda8a::t_14a1d2d40676a1 466,469,479,481,483-484,487-488,491,498,506,508,511-512,516,529,552-555,580-582,585-587,599-601,609-616,621,645-652,660-676,690-692,711-713,756-758,792-819
+  s_63cfe4bc05be83::t_def50ba047bf59 44-46
+  s_63cfe4bc05be83::t_e2eaf7ee1488c7 48-50,52-54
+  s_63cfe4bc05be83::t_d86483b61dd1be 56
+  s_63cfe4bc05be83::t_6cf8f16a232c06 60-65
+  s_63cfe4bc05be83::t_1e2e27b07473b2 67
+  s_63cfe4bc05be83::t_3e16648c7a946d 69-71
+  s_63cfe4bc05be83::t_79a29a7c614124 73-75
+  s_63cfe4bc05be83::t_40b334379ed546 78
+  s_63cfe4bc05be83::t_77855a584644f9 80-83
+  s_63cfe4bc05be83::t_556442a08e4ddb 85-89
+  s_63cfe4bc05be83::t_251522cb060ddd 91
+  s_63cfe4bc05be83::t_138a0602e3828a 94
+  s_63cfe4bc05be83::t_935939a4cf052e 42-43,51
+frontend/components/Tag/Selector.vue
+  s_63cfe4bc05be83::t_b02bfc8f409fae 34-43,82,86,94-96,151-171,207,215,218,222-237,240-243,247-250,255,259-260,263,265-269,271
+  s_63cfe4bc05be83::t_27b0a9de01e941 25-32
+  s_63cfe4bc05be83::t_35bf39330d305b 24
+frontend/components/Template/CreateModal.vue
+  s_63cfe4bc05be83::t_2780ee48992359 33,106,130,134,140-144,201-205,207-229,233-235,237-248,250-263,268,273,280,284,287-302
+  s_63cfe4bc05be83::t_c3b23b8be61938 129,236,249
+frontend/pages/garage/index.vue
+  s_63cfe4bc05be83::t_65f317088ffd41 69,71-73,77-81,88,91-109,114-115,126-131,142-157
+  s_63cfe4bc05be83::t_a71514dba0eb40 67-68,75,289
+frontend/lib/offline/guard.test.ts
+  s_63cfe4bc05be83::t_a71514dba0eb40 11-18,43,60-74
+  s_63cfe4bc05be83::t_10c9c26a89bd12 75
+frontend/lib/requests/requests.test.ts
+  s_4d76bc81adda8a::t_14a1d2d40676a1 3,129-135,138
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_63cfe4bc05be83::t_a71514dba0eb40 1381-1432
+frontend/lib/template-input.ts
+  s_63cfe4bc05be83::t_c3b23b8be61938 1-6
+frontend/lib/requests/requests.ts
+  s_63cfe4bc05be83::t_65f317088ffd41 238,249
+frontend/components/Maintenance/ListView.vue
+  s_63cfe4bc05be83::t_d86cbd408607ec 66,75,84-89,94-95,109-112,152-155,211-217
+frontend/lib/offline/guard.ts
+  s_63cfe4bc05be83::t_65f317088ffd41 22,51-53
+frontend/components/App/PullToRefresh.vue
+  s_63cfe4bc05be83::t_65f317088ffd41 7,100,117,119
+frontend/plugins/connectivity.client.ts
+  s_63cfe4bc05be83::t_65f317088ffd41 17,102
+frontend/lib/mobile/pull.test.ts
+  s_63cfe4bc05be83::t_a71514dba0eb40 39
+frontend/composables/use-connectivity.ts
+  s_63cfe4bc05be83::t_65f317088ffd41 107-121
+frontend/lib/api/classes/tags.ts
+  s_63cfe4bc05be83::t_b02bfc8f409fae 9-10
+frontend/components/Maintenance/EditModal.vue
+  s_63cfe4bc05be83::t_d86cbd408607ec 27-29,72,80-99,104,111-116,126,131-137,170-175
+frontend/composables/use-coverage.ts
+  s_4d76bc81adda8a::t_14a1d2d40676a1 33-40
+  s_63cfe4bc05be83::t_d86cbd408607ec 3-4,32,41,49-54,74-93
+frontend/locales/en.json
+  s_63cfe4bc05be83::t_2780ee48992359 957
+  s_63cfe4bc05be83::t_b02bfc8f409fae 905
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5f4171ddd242f4f9466b3eaea4f7c09d5ce14efc",
+  "prompts": {},
+  "sessions": {
+    "s_4d76bc81adda8a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bdcc-3a5d-7731-9470-aef6722a3b88",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
