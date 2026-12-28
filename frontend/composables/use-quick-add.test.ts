@@ -113,6 +113,21 @@ describe("useQuickAdd", () => {
     expect(api.items.create).not.toHaveBeenCalled();
   });
 
+  it("keeps the draft if upload claim storage is unavailable", async () => {
+    const quickAdd = await session();
+    const write = localStorage.setItem;
+    vi.spyOn(localStorage, "setItem").mockImplementation((key, value) => {
+      if (key.includes("/upload/") && key.endsWith("/claim")) {
+        throw new DOMException("Upload claim unavailable", "QuotaExceededError");
+      }
+      write(key, value);
+    });
+    expect(await quickAdd.save()).toEqual({ kind: "busy" });
+    expect(api.items.create).not.toHaveBeenCalled();
+    expect(quickAdd.state.photos).toHaveLength(1);
+    expect(quickAdd.interrupted.value).toEqual([]);
+  });
+
   it("counts up after each save, clears the photos and keeps the defaults", async () => {
     const quickAdd = await session({ tagIds: ["shared", "deleted"] });
     expect((await quickAdd.save()).kind).toBe("saved");

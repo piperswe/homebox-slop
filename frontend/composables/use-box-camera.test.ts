@@ -96,3 +96,12 @@ it("reports an autoplay rejection as playback failure", async () => {
   expect(camera.error.value).toBe("scanner.error");
   expect(cameraStream.track.stop).toHaveBeenCalled();
 });
+
+it.each(["NotAllowedError", "SecurityError"])("reports acquisition %s as permission denied", async name => {
+  const { camera, target } = setup(async () => {
+    throw Object.assign(new Error("camera permission denied"), { name });
+  });
+  target.value = video();
+  await camera.start();
+  expect(camera.error.value).toBe("scanner.permission_denied");
+});

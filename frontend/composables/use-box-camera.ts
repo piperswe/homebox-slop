@@ -92,8 +92,9 @@ export function useBoxCamera(
     console.error("[box-finder] camera failed", errorValue);
     release();
     deviceId = null;
+    const name = (errorValue as { name?: string })?.name;
     error.value =
-      permissionStage && (errorValue as { name?: string })?.name === "NotAllowedError"
+      permissionStage && (name === "NotAllowedError" || name === "SecurityError")
         ? "scanner.permission_denied"
         : "scanner.error";
   }

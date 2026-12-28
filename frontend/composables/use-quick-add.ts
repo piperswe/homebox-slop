@@ -449,7 +449,7 @@ export function useQuickAdd() {
           return { kind: "saved", name, itemId, failed: failed.length, reused };
         },
         UPLOAD_LEASE_MS,
-        { renew: true }
+        { strict: true, renew: true }
       );
     } finally {
       s.running = null;

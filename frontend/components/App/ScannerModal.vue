@@ -296,7 +296,7 @@
     closeDialog(DialogID.Scanner);
     try {
       await cameraCleanup;
-      await navigateTo(to);
+      if (navigationFinished === navigation.promise && !open.value) await navigateTo(to);
     } finally {
       if (navigationFinished === navigation.promise) navigationFinished = undefined;
       navigation.resolve();
@@ -444,6 +444,7 @@
     open,
     async isOpen => {
       if (isOpen) {
+        navigationFinished = undefined;
         detectedBarcode.value = "";
         await startScanner();
       } else {

@@ -67,6 +67,7 @@
   }
 
   async function load(appending = false, preserve = false) {
+    if (appending && (initialLoading.value || loadingMore.value || !page.value?.nextCursor)) return;
     controller?.abort();
     const control = new AbortController();
     controller = control;
@@ -478,9 +479,13 @@
             </div>
           </li>
         </ul>
-        <Button v-if="page.nextCursor" variant="outline" :disabled="loadingMore" @click="load(true)">{{
-          t("garage.load_more")
-        }}</Button>
+        <Button
+          v-if="page.nextCursor"
+          variant="outline"
+          :disabled="initialLoading || loadingMore"
+          @click="load(true)"
+          >{{ t("garage.load_more") }}</Button
+        >
       </section>
       <WheelMeasurements
         v-if="page.positions.length || (physical && ['wheel', 'tire'].includes(physical.kind))"
