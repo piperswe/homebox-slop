@@ -24,19 +24,19 @@ type EntityTypeRepository struct {
 
 type (
 	EntityTypeCreate struct {
-		Name              string     `json:"name" validate:"required,max_bytes=255"`
+		Name              string     `json:"name"                        validate:"required,max_bytes=255"`
 		IsLocation        bool       `json:"isLocation"`
 		Color             *string    `json:"color,omitempty"             extensions:"x-nullable,x-omitempty"`
-		Icon              *string    `json:"icon,omitempty"              validate:"omitempty,max_bytes=255" extensions:"x-nullable,x-omitempty"`
+		Icon              *string    `json:"icon,omitempty"              validate:"omitempty,max_bytes=255"  extensions:"x-nullable,x-omitempty"`
 		DefaultTemplateID *uuid.UUID `json:"defaultTemplateId,omitempty"`
 	}
 
 	EntityTypeUpdate struct {
 		ID                uuid.UUID  `json:"id"`
-		Name              string     `json:"name" validate:"required,max_bytes=255"`
+		Name              string     `json:"name"                        validate:"required,max_bytes=255"`
 		IsLocation        bool       `json:"isLocation"`
 		Color             *string    `json:"color,omitempty"             extensions:"x-nullable,x-omitempty"`
-		Icon              *string    `json:"icon,omitempty"              validate:"omitempty,max_bytes=255" extensions:"x-nullable,x-omitempty"`
+		Icon              *string    `json:"icon,omitempty"              validate:"omitempty,max_bytes=255"  extensions:"x-nullable,x-omitempty"`
 		DefaultTemplateID *uuid.UUID `json:"defaultTemplateId,omitempty"`
 	}
 

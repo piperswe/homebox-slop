@@ -12531,6 +12531,10 @@ paths:
           description: Created
           schema:
             $ref: '#/definitions/repo.EntityOut'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
@@ -12652,6 +12656,10 @@ paths:
             $ref: '#/definitions/repo.EntityOut'
         "400":
           description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
           schema:
             $ref: '#/definitions/validate.ErrorResponse'
       security:
@@ -15889,6 +15897,10 @@ paths:
             items:
               $ref: '#/definitions/repo.EntityPath'
             type: array
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Get the full path of an entity

@@ -26,7 +26,7 @@ type MaintenanceEntryCreate struct {
 	CompletedDate types.Date `json:"completedDate"`
 	ScheduledDate types.Date `json:"scheduledDate"`
 	Name          string     `json:"name"          validate:"required,max_bytes=255"`
-	Description   string     `json:"description" validate:"max_bytes=2500"`
+	Description   string     `json:"description"   validate:"max_bytes=2500"`
 	Cost          float64    `json:"cost,string"`
 }
 
@@ -40,8 +40,8 @@ func (mc MaintenanceEntryCreate) Validate() error {
 type MaintenanceEntryUpdate struct {
 	CompletedDate types.Date `json:"completedDate"`
 	ScheduledDate types.Date `json:"scheduledDate"`
-	Name          string     `json:"name" validate:"required,max_bytes=255"`
-	Description   string     `json:"description" validate:"max_bytes=2500"`
+	Name          string     `json:"name"          validate:"required,max_bytes=255"`
+	Description   string     `json:"description"   validate:"max_bytes=2500"`
 	Cost          float64    `json:"cost,string"`
 }
 

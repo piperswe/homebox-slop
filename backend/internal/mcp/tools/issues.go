@@ -130,9 +130,9 @@ func issueTools(env *Env) []ToolDef {
 
 func issueEvidenceSchema() map[string]any {
 	return map[string]any{"type": schemaTypeArray, appointmentMaxItems: 25, keyItems: schemaObj(map[string]any{
-		"attachmentId": propSafeID("Collection attachment UUID"),
-		"kind":         propStr("evidence, or before or after for a restoration task"),
-	}, "attachmentId", "kind")}
+		garageImportAttachmentID: propSafeID("Collection attachment UUID"),
+		"kind":                   propStr("evidence, or before or after for a restoration task"),
+	}, garageImportAttachmentID, "kind")}
 }
 
 func issueChildTool[T any](name, desc, parentArg string, payload map[string]any, env *Env,

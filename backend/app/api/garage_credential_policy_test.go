@@ -20,7 +20,7 @@ func TestGaragePrivateAccessMatchesRESTAndMCP(t *testing.T) {
 	path := "/entities/" + item.String() + "/garage-ownership"
 	ctx := t.Context()
 	cred, err := o.a.repos.FederatedCreds.Create(ctx, o.uid, repo.FederatedCredentialCreate{
-		Name: "Fixture automation", Issuer: "https://issuer.example", Subject: "fixture", Audience: "homebox",
+		Name: "Fixture automation", Issuer: "https://issuer.example", Subject: "fixture", Audience: testWorkloadAudience,
 	})
 	require.NoError(t, err)
 	federated := hasher.GenerateFederatedTokenCtx(ctx)

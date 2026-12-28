@@ -47,6 +47,23 @@ func startEntityCtrlSpan(ctx context.Context, name string, attrs ...attribute.Ke
 	return entityCtrlTracer().Start(ctx, name, trace.WithAttributes(attrs...))
 }
 
+func applyAssetSearch(method string, query *repo.EntityQuery) error {
+	raw, marked := strings.CutPrefix(query.Search, "#")
+	if method == http.MethodPost || !marked {
+		return nil
+	}
+	id, ok := repo.ParseAssetID(raw)
+	if !ok {
+		return nil
+	}
+	if id.Nil() {
+		return validate.NewRequestError(errors.New("asset ID must be positive"), http.StatusBadRequest)
+	}
+	query.Search = ""
+	query.AssetID = id
+	return nil
+}
+
 // HandleEntitiesGetAll godoc
 //
 //	@Summary	Query All Entities
@@ -114,23 +131,13 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 		v.FilterChildren = queryBool(params.Get("filterChildren"))
 		v.Insured = queryOptionalBool(params.Get("insured"))
 
-		if r.Method != http.MethodPost && strings.HasPrefix(v.Search, "#") {
-			aidStr := strings.TrimPrefix(v.Search, "#")
-
-			aid, ok := repo.ParseAssetID(aidStr)
-			if ok {
-				v.Search = ""
-				v.AssetID = aid
-			}
-		}
-
 		return v
 	}
 
 	return func(w http.ResponseWriter, r *http.Request) error {
 		query := extractQuery(r)
-		if r.Method != http.MethodPost && query.Search == "" && query.AssetID == 0 && strings.HasPrefix(r.URL.Query().Get("q"), "#") {
-			return validate.NewRequestError(errors.New("asset ID must be positive"), http.StatusBadRequest)
+		if err := applyAssetSearch(r.Method, &query); err != nil {
+			return err
 		}
 		if r.Method == http.MethodPost {
 			if !ctrl.repo.Entities.ImageSearchEnabled() {
@@ -253,6 +260,7 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 //	@Produce	json
 //	@Param		id	path		string	true	"Entity ID"
 //	@Success	200	{object}	[]repo.EntityPath
+//	@Failure	404	{object}	validate.ErrorResponse
 //	@Router		/v1/entities/{id}/path [GET]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleEntityFullPath() errchain.HandlerFunc {

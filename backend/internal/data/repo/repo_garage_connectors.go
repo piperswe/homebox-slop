@@ -270,11 +270,7 @@ func expiredConnectorDraft(now time.Time) predicate.GarageConnectorDraft {
 // SQLite may store RFC3339 timestamps or Go time.String values with an offset.
 // julianday normalizes offsets, with the sub-millisecond precision of SQLite's date parser.
 func whereSQLiteInstantLTE(s *sql.Selector, field string, now time.Time) {
-	column := s.C(field)
-	offsetStart := "(instr(substr(" + column + ", 12), ' ') + 12)"
-	legacy := "substr(" + column + ", 1, " + offsetStart + " - 2) || " +
-		"substr(" + column + ", " + offsetStart + ", 3) || ':' || substr(" + column + ", " + offsetStart + " + 3, 2)"
-	s.Where(sql.ExprP("coalesce(julianday("+column+"), julianday("+legacy+")) <= julianday(?)", now.UTC().Format(time.RFC3339Nano)))
+	s.Where(sql.ExprP(statsTimeExpr(dialect.SQLite, s.C(field))+" <= julianday(?)", statsTimeArg(dialect.SQLite, now)))
 }
 
 func pendingConnectorDraft(ctx context.Context, tx *ent.Tx, gid, itemID, draftID uuid.UUID, now time.Time) (*ent.GarageConnectorDraft, error) {

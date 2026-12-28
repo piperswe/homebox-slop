@@ -218,31 +218,16 @@ func encodeJSONBounded(w *limitedWriter, v any, depth int) error {
 		if len(x)+2 > w.max-w.buf.Len() {
 			return errJSONLimitExceeded
 		}
-		b, err := json.Marshal(x)
-		if err != nil {
-			return err
-		}
-		_, err = w.Write(b)
-		return err
+		return writeMarshaledJSON(w, x)
 	case float32:
 		return encodeJSONBounded(w, float64(x), depth)
 	case float64:
 		if math.IsNaN(x) || math.IsInf(x, 0) {
 			return w.writeString("null")
 		}
-		b, err := json.Marshal(x)
-		if err != nil {
-			return err
-		}
-		_, err = w.Write(b)
-		return err
+		return writeMarshaledJSON(w, x)
 	case int, int64, int32, uint, uint64, uint32:
-		b, err := json.Marshal(x)
-		if err != nil {
-			return err
-		}
-		_, err = w.Write(b)
-		return err
+		return writeMarshaledJSON(w, x)
 	case []any:
 		if err := w.writeByte('['); err != nil {
 			return err
@@ -289,13 +274,17 @@ func encodeJSONBounded(w *limitedWriter, v any, depth int) error {
 		}
 		return w.writeByte('}')
 	default:
-		b, err := json.Marshal(x)
-		if err != nil {
-			return err
-		}
-		_, err = w.Write(b)
+		return writeMarshaledJSON(w, x)
+	}
+}
+
+func writeMarshaledJSON(w *limitedWriter, v any) error {
+	data, err := json.Marshal(v)
+	if err != nil {
 		return err
 	}
+	_, err = w.Write(data)
+	return err
 }
 
 type codemodeLimits struct {

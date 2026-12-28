@@ -376,7 +376,7 @@ func inventoryTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 							"value":    map[string]any{"description": "Comparison value (preserves leading zeros for strings)"},
 							"valueMax": map[string]any{"description": "Upper bound for op=between"},
 						},
-						"required": []string{"name"},
+						requiredKey: []string{"name"},
 					},
 				},
 				"view":           propEnum("Response detail level: summary (default, lightweight) or full", "summary", "full"),

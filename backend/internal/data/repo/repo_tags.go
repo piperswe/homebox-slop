@@ -39,7 +39,7 @@ type (
 		Name        string    `json:"name"        validate:"required,min=1,max_bytes=255"`
 		ParentID    uuid.UUID `json:"parentId"    extensions:"x-nullable"`
 		Description string    `json:"description" validate:"max_bytes=1000"`
-		Color       string    `json:"color" validate:"max_bytes=255"`
+		Color       string    `json:"color"       validate:"max_bytes=255"`
 		Icon        string    `json:"icon"        validate:"max_bytes=255"`
 	}
 
@@ -51,7 +51,7 @@ type (
 		ParentID    uuid.UUID `json:"parentId"    extensions:"x-nullable"`
 		Name        string    `json:"name"        validate:"required,min=1,max_bytes=255"`
 		Description string    `json:"description" validate:"max_bytes=1000"`
-		Color       string    `json:"color" validate:"max_bytes=255"`
+		Color       string    `json:"color"       validate:"max_bytes=255"`
 		Icon        string    `json:"icon"        validate:"max_bytes=255"`
 		// IsVehicle is left unchanged when nil.
 		IsVehicle *bool `json:"isVehicle" extensions:"x-nullable"`

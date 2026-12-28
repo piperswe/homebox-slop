@@ -47,6 +47,7 @@ func sanitizeAttachmentName(name string) string {
 //	@Param		name	formData	string	true	"name of the file including extension"
 //	@Success	201		{object}	repo.EntityOut
 //	@Failure	422		{object}	validate.ErrorResponse
+//	@Failure	404	{object}	validate.ErrorResponse
 //	@Router		/v1/entities/{id}/attachments [POST]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {

@@ -134,7 +134,7 @@ func setupStorageDir(cfg *config.Config) error {
 func setupDatabaseURL(cfg *config.Config) (string, error) {
 	databaseURL := ""
 	switch normalizeDatabaseDriver(cfg.Database.Driver) {
-	case config.DriverSqlite3, "sqlite":
+	case config.DriverSqlite3:
 		databaseURL = cfg.Database.SqlitePath
 		dbFilePath, err := sqliteFilesystemPath(databaseURL)
 		if err != nil {

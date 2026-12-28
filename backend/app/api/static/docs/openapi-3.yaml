@@ -848,6 +848,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.EntityOut"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
         "422":
           description: Unprocessable Entity
           content:
@@ -886,6 +892,12 @@ paths:
                 $ref: "#/components/schemas/repo.EntityOut"
         "400":
           description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
+        "404":
+          description: Not Found
           content:
             application/json:
               schema:
@@ -4343,6 +4355,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/repo.EntityPath"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
   "/v1/entities/{id}/restoration-projects":
     get:
       security:

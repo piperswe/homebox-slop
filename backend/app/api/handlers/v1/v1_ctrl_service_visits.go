@@ -567,7 +567,7 @@ func (ctrl *V1Controller) HandleDeleteServiceInvoice() errchain.HandlerFunc {
 func (ctrl *V1Controller) HandleServiceAnswerSuggestion() errchain.HandlerFunc {
 	type filters struct {
 		Operation string `schema:"operation" validate:"required"`
-		Revision  int    `schema:"revision" validate:"required,min=1"`
+		Revision  int    `schema:"revision"  validate:"required,min=1"`
 		RoleID    string `schema:"roleId"`
 	}
 	return privateGarageResponse(adapters.QueryID("id", func(r *http.Request, id uuid.UUID, input filters) (repo.ServiceAnswerSuggestion, error) {

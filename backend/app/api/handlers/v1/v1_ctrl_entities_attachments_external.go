@@ -37,6 +37,7 @@ type externalAttachmentRequest struct {
 //	@Param			payload	body		externalAttachmentRequest	true	"External document reference"
 //	@Success		201		{object}	repo.EntityOut
 //	@Failure		400		{object}	validate.ErrorResponse
+//	@Failure		404		{object}	validate.ErrorResponse
 //	@Router			/v1/entities/{id}/attachments/external [POST]
 //	@Security		Bearer
 func (ctrl *V1Controller) HandleEntityAttachmentExternalCreate() errchain.HandlerFunc {
