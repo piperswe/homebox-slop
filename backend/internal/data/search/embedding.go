@@ -142,6 +142,9 @@ type indexWorkerState struct {
 	maxBackoff     time.Duration
 	mu             sync.Mutex
 	pendingAll     bool
+	fullPass       bool
+	claimedGroups  map[uuid.UUID]struct{}
+	status         map[uuid.UUID]indexGroupStatus
 	pendingGroups  map[uuid.UUID]struct{}
 	groupRetries   map[uuid.UUID]groupRetryState
 	tooLargeLogged map[uuid.UUID]struct{}
@@ -155,6 +158,8 @@ func newIndexWorkerState(debounce, maxBackoff time.Duration) *indexWorkerState {
 		debounce:       debounce,
 		maxBackoff:     maxBackoff,
 		pendingGroups:  map[uuid.UUID]struct{}{},
+		status:         map[uuid.UUID]indexGroupStatus{},
+		claimedGroups:  map[uuid.UUID]struct{}{},
 		groupRetries:   map[uuid.UUID]groupRetryState{},
 		tooLargeLogged: map[uuid.UUID]struct{}{},
 		globalBackoff:  embeddingMinBackoff,
@@ -337,7 +342,7 @@ func newEmbeddingEngineWithProvider(prov embed.Provider, cfg config.EmbeddingCon
 			e.textWorker,
 			nil,
 			func() { e.textInitialOnce.Do(func() { close(e.textInitialDone) }) },
-			e.reindexAllDetailed,
+			func(ctx context.Context) indexAllResult { return e.reindexAllDetailed(ctx, e.textWorker) },
 			e.ReindexGroup,
 			"embedding search",
 		)
@@ -375,7 +380,7 @@ func (e *EmbeddingEngine) StartPhotoWorker() {
 		e.photoWorker,
 		e.textInitialDone,
 		nil,
-		e.reindexAllPhotosDetailed,
+		func(ctx context.Context) indexAllResult { return e.reindexAllPhotosDetailed(ctx, e.photoWorker) },
 		e.reindexGroupPhotos,
 		"grounded photo indexing",
 	)
@@ -735,11 +740,13 @@ func (e *EmbeddingEngine) claimDueWork(w *indexWorkerState) (blocked, doAll bool
 	}
 	if w.pendingAll {
 		w.pendingAll = false
+		w.fullPass = true
 		return false, true, nil
 	}
 	for gid := range w.pendingGroups {
 		if r, ok := w.groupRetries[gid]; !ok || r.nextRetryAt.IsZero() || !now.Before(r.nextRetryAt) {
 			due = append(due, gid)
+			w.claimedGroups[gid] = struct{}{}
 			delete(w.pendingGroups, gid)
 		}
 	}
@@ -747,6 +754,11 @@ func (e *EmbeddingEngine) claimDueWork(w *indexWorkerState) (blocked, doAll bool
 }
 
 func (e *EmbeddingEngine) handleIndexAllResult(w *indexWorkerState, res indexAllResult, label string) {
+	defer func() {
+		w.mu.Lock()
+		w.fullPass = false
+		w.mu.Unlock()
+	}()
 	if res.enumFailed {
 		retryAt := e.applyWorkerRateLimit(w, res.err)
 		w.mu.Lock()
@@ -785,11 +797,12 @@ func (e *EmbeddingEngine) processDueGroups(w *indexWorkerState, due []uuid.UUID,
 		}
 		if rateLimited {
 			w.mu.Lock()
+			delete(w.claimedGroups, gid)
 			w.pendingGroups[gid] = struct{}{}
 			w.mu.Unlock()
 			continue
 		}
-		if err := indexGroup(e.ctx, gid); err != nil {
+		if err := w.runGroup(e.ctx, gid, indexGroup); err != nil {
 			if e.ctx.Err() != nil {
 				return
 			}
@@ -905,7 +918,7 @@ func (e *EmbeddingEngine) runIndexLoop(
 	}
 }
 
-func (e *EmbeddingEngine) reindexAllDetailed(ctx context.Context) indexAllResult {
+func (e *EmbeddingEngine) reindexAllDetailed(ctx context.Context, worker *indexWorkerState) indexAllResult {
 	groups, err := e.db.Group.Query().Order(ent.Asc(group.FieldID)).IDs(ctx)
 	if err != nil {
 		return indexAllResult{enumFailed: true, err: fmt.Errorf("embedding reindex: loading groups: %w", err)}
@@ -916,7 +929,7 @@ func (e *EmbeddingEngine) reindexAllDetailed(ctx context.Context) indexAllResult
 			res.unreached = append(res.unreached, groups[i:]...)
 			return res
 		}
-		err := e.ReindexGroup(ctx, gid)
+		err := worker.runGroup(ctx, gid, e.ReindexGroup)
 		if err != nil {
 			res.err = preferIndexError(res.err, err)
 			res.failed = append(res.failed, groupFailure{gid: gid, err: err})
@@ -930,7 +943,7 @@ func (e *EmbeddingEngine) reindexAllDetailed(ctx context.Context) indexAllResult
 	return res
 }
 
-func (e *EmbeddingEngine) reindexAllPhotosDetailed(ctx context.Context) indexAllResult {
+func (e *EmbeddingEngine) reindexAllPhotosDetailed(ctx context.Context, worker *indexWorkerState) indexAllResult {
 	groups, err := e.db.Group.Query().Order(ent.Asc(group.FieldID)).IDs(ctx)
 	if err != nil {
 		return indexAllResult{enumFailed: true, err: fmt.Errorf("photo indexing: loading groups: %w", err)}
@@ -941,7 +954,7 @@ func (e *EmbeddingEngine) reindexAllPhotosDetailed(ctx context.Context) indexAll
 			res.unreached = append(res.unreached, groups[i:]...)
 			return res
 		}
-		err := e.reindexGroupPhotos(ctx, gid)
+		err := worker.runGroup(ctx, gid, e.reindexGroupPhotos)
 		if err != nil {
 			res.err = preferIndexError(res.err, err)
 			res.failed = append(res.failed, groupFailure{gid: gid, err: err})
@@ -973,7 +986,7 @@ func (e *EmbeddingEngine) reindexGroupPhotos(ctx context.Context, gid uuid.UUID)
 
 // ReindexAll embeds all changed/missing entities across every group.
 func (e *EmbeddingEngine) ReindexAll(ctx context.Context) error {
-	res := e.reindexAllDetailed(ctx)
+	res := e.reindexAllDetailed(ctx, nil)
 	return res.err
 }
 
