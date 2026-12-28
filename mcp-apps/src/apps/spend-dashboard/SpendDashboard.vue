@@ -20,7 +20,7 @@ import type { SpendBucket, SpendSummary } from "@/shared/types";
 
 type Dimension = "location" | "vendor" | "tag" | "month";
 
-const { config, toolInput, toolResult, remotePending, error, callTool, openLink } =
+const { config, toolInput, toolResult, remotePending, error, clearTransportError, callTool, openLink } =
   useMcpApp<SpendSummary>("homebox-spend-dashboard");
 
 const summary = ref<SpendSummary | null>(null);
@@ -150,15 +150,14 @@ const lineChart = computed(() => {
 });
 
 function canDrillDown(_bucket: SpendBucket): boolean {
-  return true;
+  return !loading.value && !remotePending.value;
 }
 
 async function refreshSummary() {
   const request = summaryRequests.start();
   loading.value = true;
-  error.value = null;
+  clearTransportError();
   localError.value = null;
-  summary.value = null;
   clearDrillDown();
   try {
     // Preserve original filters (locationIds, tagIds, topN) when updating dates.
@@ -173,9 +172,11 @@ async function refreshSummary() {
     } else {
       delete args.endDate;
     }
-    baseArgs.value = args;
     const result = await callTool<SpendSummary>("reporting_spend_summary", args);
-    if (summaryRequests.isCurrent(request)) summary.value = result;
+    if (summaryRequests.isCurrent(request)) {
+      baseArgs.value = args;
+      summary.value = result;
+    }
   } catch (err) {
     if (summaryRequests.isCurrent(request)) {
       localError.value = err instanceof Error ? err.message : String(err);

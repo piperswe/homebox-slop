@@ -23,8 +23,15 @@ func parseFlexibleTime(s string) (time.Time, error) {
 // timeArg parses the date argument key, returning def when it is absent. A value
 // that cannot be parsed is an error rather than being silently ignored.
 func timeArg(args map[string]any, key string, def time.Time) (time.Time, error) {
-	s, ok := getString(args, key)
-	if !ok || s == "" {
+	raw, exists := args[key]
+	if !exists || raw == nil {
+		return def, nil
+	}
+	s, ok := raw.(string)
+	if !ok {
+		return time.Time{}, fmt.Errorf("%s must be a date/time string", key)
+	}
+	if s == "" {
 		return def, nil
 	}
 	t, err := parseFlexibleTime(s)

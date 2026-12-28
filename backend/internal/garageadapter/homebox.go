@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -27,7 +28,7 @@ func NewHomeBox(base, grant string) (HomeBox, error) {
 	if err != nil || u.Opaque != "" || u.Hostname() == "" || u.User != nil || u.ForceQuery || u.RawQuery != "" || u.Fragment != "" {
 		return HomeBox{}, ErrSourceConfig
 	}
-	isLoopback := u.Hostname() == "localhost" || net.ParseIP(u.Hostname()).IsLoopback()
+	isLoopback := strings.EqualFold(u.Hostname(), "localhost") || net.ParseIP(u.Hostname()).IsLoopback()
 	if u.Scheme != "https" && (u.Scheme != "http" || !isLoopback) {
 		return HomeBox{}, ErrSourceConfig
 	}
@@ -55,9 +56,15 @@ func (h HomeBox) post(ctx context.Context, path string, payload any) (string, er
 	request.Header.Set("Authorization", "Bearer "+h.grant)
 	response, err := h.client.Do(request)
 	if err != nil {
-		return "", fmt.Errorf("cannot reach HomeBox")
+		if err := ctx.Err(); err != nil {
+			return "", errors.Join(ErrSourceConnect, err)
+		}
+		return "", ErrSourceConnect
 	}
 	defer func() { _ = response.Body.Close() }()
+	if response.StatusCode == http.StatusUnauthorized || response.StatusCode == http.StatusForbidden {
+		return "", ErrConsent
+	}
 	if response.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("HomeBox returned HTTP %d", response.StatusCode)
 	}

@@ -167,6 +167,10 @@ func isMissingField(e repo.EntityOut, byID map[uuid.UUID]repo.EntityOut, field s
 	}
 }
 
+func valuationAgeCutoff(now time.Time, days int) time.Time {
+	return now.UTC().Truncate(24*time.Hour).AddDate(0, 0, -days)
+}
+
 func classifyValuation(e repo.EntityOut, staleBefore time.Time) string {
 	if e.EstimatedMarketValue == nil {
 		return "missing"
@@ -418,7 +422,7 @@ func inventoryTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 				}
 				if staleBefore.IsZero() {
 					if days, ok := getInt(args, "maxValuationAgeDays"); ok && days > 0 {
-						staleBefore = time.Now().UTC().AddDate(0, 0, -days)
+						staleBefore = valuationAgeCutoff(time.Now(), days)
 					}
 				}
 

@@ -24,6 +24,11 @@ func captureTools(env *Env) []ToolDef {
 	run["token"] = propStr("Exact, current preview token")
 	run["provider"] = propStr("Exact destination from the preview")
 	run["consent"] = propBool("True only after the user approves the destination, model and selected pages")
+	prepareSchema := schemaObj(run, "id", "task", "model", "pages", "provider", "token", "consent")
+	prepareSchema["anyOf"] = []any{
+		map[string]any{"required": []string{"attachmentId"}},
+		map[string]any{"required": []string{"documentId"}},
+	}
 	return []ToolDef{
 		{
 			Name: "vehicles_preview_capture", Write: true,
@@ -43,8 +48,8 @@ func captureTools(env *Env) []ToolDef {
 		},
 		{
 			Name: "vehicles_prepare_capture", Write: true,
-			Description: "With explicit user consent to the current preview, send the selected content to the previewed capture model. Returns a draft reference for review in Garage. No history is written.",
-			InputSchema: schemaObj(run, "id", "attachmentId", "task", "model", "pages", "provider", "token", "consent"),
+			Description: "With explicit user consent to the current preview, send the selected content to the previewed capture model. Repeat the documentId for a document-backed preview. Returns a draft reference for review in Garage. No history is written.",
+			InputSchema: prepareSchema,
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				auth, itemID, _, err := serviceArgs(ctx, args)
 				if err != nil {

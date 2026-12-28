@@ -427,7 +427,7 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 				}
 				if staleBefore.IsZero() {
 					if days, ok := getInt(args, "maxValuationAgeDays"); ok && days > 0 {
-						staleBefore = time.Now().UTC().AddDate(0, 0, -days)
+						staleBefore = valuationAgeCutoff(time.Now(), days)
 					}
 				}
 

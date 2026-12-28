@@ -5,6 +5,7 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
@@ -16,7 +17,14 @@ func isBarcodeFieldName(name string) bool {
 	case "barcode", "upc", "ean", "gtin", "isbn", "sku", "asset code", "asset_code":
 		return true
 	}
-	return strings.Contains(n, "barcode") || strings.Contains(n, "upc") || strings.Contains(n, "ean")
+	for _, token := range strings.FieldsFunc(n, func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsNumber(r)
+	}) {
+		if token == "barcode" || token == "upc" || token == "ean" {
+			return true
+		}
+	}
+	return false
 }
 
 func identityTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool registration
