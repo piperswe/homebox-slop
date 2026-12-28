@@ -1,0 +1,19 @@
+backend/internal/core/services/service_catalog_fixed_early_test.go
+  s_63cfe4bc05be83::t_2aed14f93ccc4a 1-153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2793bb1a30373b4fca6a75d60fe65152e1e73c07",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
