@@ -1,0 +1,41 @@
+frontend/components/Garage/ServiceDirectory.vue
+  s_4e5d21a49d29dd::t_e186830651f1d7 121-142,145-154,194,425,439-440
+frontend/locales/en.json
+  s_73888fab0a4295::t_473e7f7c0cce48 5042-5043
+frontend/locales/nb-NO.json
+  s_73888fab0a4295::t_92c2770600e995 5037-5038
+frontend/test/e2e/garage-directory-fields.browser.spec.ts
+  s_8497bedd2a1ddc::t_822052b895e55f 1-116
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6a420add8b23c713ce58e3219105f59d4218b4f3",
+  "prompts": {},
+  "sessions": {
+    "s_4e5d21a49d29dd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b9ce-3133-7d52-86ea-68f8c8db7d0c",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_73888fab0a4295": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b9cd-563b-7002-9692-47d8abd287aa",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_8497bedd2a1ddc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b9cd-3464-7db2-9b9d-37a6d2c2019f",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

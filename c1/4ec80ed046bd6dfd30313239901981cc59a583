@@ -1,0 +1,51 @@
+.scaffold/model/scaffold.yaml
+  s_63cfe4bc05be83::t_1fc92d09aa986e 32
+.vscode/launch.json
+  s_63cfe4bc05be83::t_e5edca1c81385e 20
+backend/.golangci.yml
+  s_63cfe4bc05be83::t_e80b9d4c30c32e 37
+backend/.goreleaser.riscv64.yaml
+  s_63cfe4bc05be83::t_dadbd68574adf9 26
+backend/app/api/cli_reset_password.go
+  s_63cfe4bc05be83::t_96989a9416f89d 47-49,147-149
+backend/app/api/cli_reset_password_test.go
+  s_63cfe4bc05be83::t_26471497a5a46f 15,24-30
+backend/app/api/handlers/debughandlers/debug.go
+  s_63cfe4bc05be83::t_8da1757200f1d5 12
+backend/app/api/handlers/debughandlers/debug_test.go
+  s_63cfe4bc05be83::t_53c354dbc0c54c 1-17
+backend/app/tools/skillsexport/main.go
+  s_63cfe4bc05be83::t_d6b40c8e4f9d85 5-6,10,42-58,61-62,64-67,70-110
+backend/app/tools/skillsexport/main_test.go
+  s_63cfe4bc05be83::t_bc58bec19ebbac 6,29-52
+backend/pkgs/httputil/localnet.go
+  s_63cfe4bc05be83::t_28ad1f807bae7c 8,24-25
+backend/pkgs/httputil/localnet_test.go
+  s_63cfe4bc05be83::t_c42d919eb67625 1-18
+backend/pkgs/mailer/templates.go
+  s_63cfe4bc05be83::t_cf3f1312b58966 26-28
+backend/pkgs/textutils/normalize.go
+  s_63cfe4bc05be83::t_79a12fcd4d8d68 77,84-96
+backend/pkgs/textutils/normalize_test.go
+  s_63cfe4bc05be83::t_bc8a5b18c47aa6 180-189
+ptouch-wasm/src/session.rs
+  s_63cfe4bc05be83::t_7ba2697c4121a2 82,135,140-143,226-229,235-236
+ptouch-wasm/tests/session.rs
+  s_63cfe4bc05be83::t_d768ef5324052a 69-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c14ec80ed046bd6dfd30313239901981cc59a583",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+backend/internal/core/garage/service_condition.go
+  h_cb7f8177e9a94f 4,148,156,162-183
+backend/internal/core/garage/service_events_test.go
+  h_cb7f8177e9a94f 169-214
+backend/internal/core/services/service_schedule_ordered_condition_test.go
+  h_cb7f8177e9a94f 1-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "631902677917cd9cf809872bd3b4a97e74dfc061",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

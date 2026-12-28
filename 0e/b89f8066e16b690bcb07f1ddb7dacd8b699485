@@ -1,0 +1,19 @@
+frontend/test/e2e/garage-capture.browser.spec.ts
+  s_63cfe4bc05be83::t_041d6331aba7b5 380,413-415
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0eb89f8066e16b690bcb07f1ddb7dacd8b699485",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

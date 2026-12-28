@@ -1,0 +1,25 @@
+frontend/lib/api/__test__/user/templates.test.ts
+  s_63cfe4bc05be83::t_ba51a5d7927c4c 7-14,162,164,278,329
+frontend/lib/api/__test__/factories/index.ts
+  s_63cfe4bc05be83::t_ba51a5d7927c4c 42,44
+frontend/components/LabelTemplate/Editor/ToolRail.vue
+  s_63cfe4bc05be83::t_ba51a5d7927c4c 60,73-76,250
+frontend/locales/en.json
+  s_63cfe4bc05be83::t_ba51a5d7927c4c 928
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ce94326c65197a85ecfe2742e42e21cd3136044e",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

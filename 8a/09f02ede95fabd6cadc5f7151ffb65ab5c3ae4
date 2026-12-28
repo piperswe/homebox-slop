@@ -1,0 +1,323 @@
+backend/internal/core/garage/service_events.go
+  s_14d0f693315efd::t_c62c3923e082a7 166-170
+frontend/lib/scan/decoder.test.ts
+  s_14d0f693315efd::t_c62c3923e082a7 367-401
+backend/internal/core/garage/installation_clock_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 1-48
+frontend/lib/api/base/base-api.test.ts
+  s_14d0f693315efd::t_c62c3923e082a7 2,53-62
+  s_14d0f693315efd::t_02004cfb354c46 63
+frontend/pages/collection/index/tools.vue
+  s_14d0f693315efd::t_c62c3923e082a7 545,547
+frontend/pages/collection/index/invites.vue
+  s_14d0f693315efd::t_c62c3923e082a7 13,19-20,62
+backend/internal/core/garage/operation_search_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 245-249
+backend/internal/core/services/service_ownership_mixed_unpriced_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 1-70
+frontend/lib/scan/result.ts
+  s_14d0f693315efd::t_c62c3923e082a7 43-44,47-53,55-56,60-62,64
+backend/internal/core/services/service_installation_clock_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 1-64
+docs/public/api/swagger-2.0.json
+  s_14d0f693315efd::t_c62c3923e082a7 20882,21030-21033
+backend/app/api/routes_swagger_host_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 9-10,117-138
+  s_14d0f693315efd::t_2eb68c3041c06b 139
+backend/app/api/service_operation_display_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 40-41
+.github/scripts/test_update_currencies.py
+  s_14d0f693315efd::t_c62c3923e082a7 2,4,143-179,212-228
+  s_14d0f693315efd::t_c0a488f9b618a1 229
+backend/internal/core/garage/installation_clock.go
+  s_14d0f693315efd::t_c62c3923e082a7 1-128
+frontend/test/e2e/mobile-shell.browser.spec.ts
+  s_14d0f693315efd::t_c62c3923e082a7 163-169
+backend/app/api/static/docs/docs.go
+  s_14d0f693315efd::t_c62c3923e082a7 20885,21033-21036
+backend/internal/data/search/index_workers.go
+  s_14d0f693315efd::t_c62c3923e082a7 9,80
+frontend/lib/scan/bulk-move.ts
+  s_14d0f693315efd::t_c62c3923e082a7 29-34,61
+backend/internal/core/maintenance/catalog/scripts/build_release.py
+  s_14d0f693315efd::t_c62c3923e082a7 370,373-376
+backend/app/api/static/docs/swagger.json
+  s_14d0f693315efd::t_c62c3923e082a7 20882,21030-21033
+frontend/components/Location/Tree/Node.vue
+  s_14d0f693315efd::t_c62c3923e082a7 67
+frontend/lib/ptouch/queue.ts
+  s_14d0f693315efd::t_c62c3923e082a7 27,51
+backend/internal/core/currencies/currencies_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 78-96
+backend/internal/core/garage/capture/source.go
+  s_14d0f693315efd::t_c62c3923e082a7 128-144,182-191,193-194
+backend/internal/core/services/reporting/import.go
+  s_14d0f693315efd::t_c62c3923e082a7 4,22,27-36,38-61,63-70,72,74,79,81,83,85,90-91,95,118-120
+  s_14d0f693315efd::t_7950eb26f63353 121
+frontend/components/Scanner/ARView.vue
+  s_14d0f693315efd::t_c62c3923e082a7 55,91-92
+backend/internal/core/services/reporting/bill_of_materials.go
+  s_14d0f693315efd::t_c62c3923e082a7 12-21,47
+mcp-apps/tests/requests.test.ts
+  s_14d0f693315efd::t_c62c3923e082a7 64-73
+backend/internal/core/garage/ownership_costs.go
+  s_14d0f693315efd::t_c62c3923e082a7 150-163,166,171-185
+backend/internal/core/garage/capture/capture_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 24
+backend/internal/core/services/service_items_attachments_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 30,90
+backend/internal/data/types/date.go
+  s_14d0f693315efd::t_c62c3923e082a7 5,28-30,104-108
+backend/app/api/middleware_auth_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 40
+frontend/composables/use-page-refresh.ts
+  s_14d0f693315efd::t_c62c3923e082a7 36
+backend/internal/data/repo/repo_entities.go
+  s_14d0f693315efd::t_c62c3923e082a7 278-281,414,783-789
+  s_14d0f693315efd::t_628df025f48e2f 790-791
+backend/internal/data/repo/ent_update_contract_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 1-95
+frontend/test/config.ts
+  s_14d0f693315efd::t_c62c3923e082a7 1
+backend/internal/sys/validate/notifier_delivery_regression_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 164
+frontend/test/vitest.config.ts
+  s_14d0f693315efd::t_c62c3923e082a7 5-6,8,15-18
+.github/scripts/update_currencies.py
+  s_14d0f693315efd::t_c62c3923e082a7 7,9,37,94,98,100,102,106,110-114,116-125,127-130,193-195,248-249,323-334
+backend/app/tools/typegen/main_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 1-35
+frontend/components/QuickAdd/Notices.vue
+  s_14d0f693315efd::t_c62c3923e082a7 48-53
+frontend/lib/ptouch/driver.test.ts
+  s_14d0f693315efd::t_c62c3923e082a7 183-186
+backend/app/api/mcp_tools_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 57,66-68,519-521
+frontend/pages/collection/index/notifiers.vue
+  s_14d0f693315efd::t_c62c3923e082a7 136
+backend/app/api/installation_clock_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 1-57
+frontend/lib/api/classes/group.ts
+  s_14d0f693315efd::t_c62c3923e082a7 8,37
+backend/internal/data/repo/repo_entities_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 47-57,537,556,730,736,746,878-882,889,896,900,906,919,928,932,940,950,955,958,962,965,969,973,978,981,987-991,998,1001,1013,1016,1025,1030,1034,1039,1043
+frontend/locales/en.json
+  s_14d0f693315efd::t_c62c3923e082a7 2892
+frontend/test/e2e/dialog-state.browser.spec.ts
+  s_14d0f693315efd::t_c62c3923e082a7 52
+backend/internal/core/services/service_vehicles.go
+  s_14d0f693315efd::t_c62c3923e082a7 31
+backend/app/api/listener_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 102-108
+frontend/test/e2e/entity-value.browser.spec.ts
+  s_14d0f693315efd::t_c62c3923e082a7 1-83
+backend/internal/data/types/date_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 130-145
+frontend/lib/ptouch/usb.test.ts
+  s_14d0f693315efd::t_c62c3923e082a7 25,108,112-152
+backend/internal/core/services/service_garage_capture_review_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 1-24
+frontend/plugins/scroll.client.ts
+  s_14d0f693315efd::t_c62c3923e082a7 3
+backend/internal/core/services/service_items_attachments_external_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 20,28
+frontend/test/e2e/import-refresh.browser.spec.ts
+  s_14d0f693315efd::t_c62c3923e082a7 166-192
+backend/internal/core/currencies/currencies.json
+  s_14d0f693315efd::t_c62c3923e082a7 1866
+frontend/locales/nb-NO.json
+  s_14d0f693315efd::t_c62c3923e082a7 2849
+backend/pkgs/faker/random.go
+  s_14d0f693315efd::t_c62c3923e082a7 5,22,24,38,41,43-50
+frontend/nuxt.config.ts
+  s_14d0f693315efd::t_c62c3923e082a7 192
+backend/internal/core/garage/capture/source_visual_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 1-109
+backend/internal/data/repo/repo_users_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 5,11,24-31,37,54,64-68,72-77,80,84,92,103-109,111,113,115-119,123-130,132,135,137-138
+backend/app/api/setup.go
+  s_14d0f693315efd::t_c62c3923e082a7 149
+backend/internal/data/repo/asset_id_type_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 116-149
+backend/internal/core/currencies/currencies.go
+  s_14d0f693315efd::t_c62c3923e082a7 44-47,49,62-72
+backend/internal/data/repo/repo_entity_location.go
+  s_14d0f693315efd::t_c62c3923e082a7 5,320,333-384
+  s_14d0f693315efd::t_8c32b37c0f290e 385
+frontend/lib/value/model.test.ts
+  s_14d0f693315efd::t_c62c3923e082a7 218-219
+backend/internal/core/services/service_usage.go
+  s_14d0f693315efd::t_c62c3923e082a7 102-103
+backend/app/api/middleware_passkeys_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 233,236,239,247,250,253
+backend/app/api/demo.go
+  s_14d0f693315efd::t_c62c3923e082a7 61
+backend/app/api/static/docs/swagger.yaml
+  s_14d0f693315efd::t_c62c3923e082a7 5216-5217,5324,5326-5327
+frontend/lib/api/base/base-api.ts
+  s_14d0f693315efd::t_c62c3923e082a7 86
+backend/internal/core/services/main_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 87-88
+frontend/lib/api/classes/notifiers.test.ts
+  s_14d0f693315efd::t_c62c3923e082a7 1-21
+backend/app/api/handlers/v1/v1_ctrl_labelmaker.go
+  s_14d0f693315efd::t_c62c3923e082a7 145-146,149
+backend/internal/core/cables/registry.go
+  s_14d0f693315efd::t_c62c3923e082a7 43-50,53-54
+backend/internal/core/services/reporting/io_sheet.go
+  s_14d0f693315efd::t_c62c3923e082a7 43-52,148-149,281-283,367-369,383-385
+backend/internal/core/services/service_buyer_history.go
+  s_14d0f693315efd::t_c62c3923e082a7 8,69-71
+frontend/lib/mobile/refresh.ts
+  s_14d0f693315efd::t_c62c3923e082a7 1-2,43,46-57
+frontend/lib/quick-add/lock.test.ts
+  s_14d0f693315efd::t_c62c3923e082a7 58-71
+docs/public/api/swagger-2.0.yaml
+  s_14d0f693315efd::t_c62c3923e082a7 5216-5217,5324,5326-5327
+frontend/lib/ptouch/usb.ts
+  s_14d0f693315efd::t_c62c3923e082a7 25,37,90-93,106,111-112,114-119,121-122,124,129-131,138-142
+backend/internal/data/repo/repo_maintenance_entry_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 89-91,108,111,115,120,125
+backend/internal/core/garage/vehicles_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 1-14
+backend/app/api/bgrunner_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 15-27
+backend/app/api/routes.go
+  s_14d0f693315efd::t_c62c3923e082a7 81-83,102,619-621,654-655
+backend/app/api/routes_spa_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 36
+frontend/components/Value/Breakdown.vue
+  s_14d0f693315efd::t_c62c3923e082a7 20
+frontend/test/e2e/label-queue.browser.spec.ts
+  s_14d0f693315efd::t_c62c3923e082a7 91
+backend/app/api/static/docs/openapi-3.yaml
+  s_14d0f693315efd::t_c62c3923e082a7 13995,14105,14107-14108
+backend/pkgs/faker/randoms_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 89-101,103
+  s_14d0f693315efd::t_ccc16b381902ca 102,104
+frontend/pages/item/[id]/index.vue
+  s_14d0f693315efd::t_c62c3923e082a7 42,59,149,153,155,158-159,675-678,921-927,1191
+backend/app/api/asset_ids_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 50-53
+backend/internal/data/repo/asset_id_type.go
+  s_14d0f693315efd::t_c62c3923e082a7 4,7,16-18,20-29,31,33,51-55,57,65-74
+frontend/lib/ptouch/queue.test.ts
+  s_14d0f693315efd::t_c62c3923e082a7 183-209
+mcp-apps/src/shared/result.ts
+  s_14d0f693315efd::t_c62c3923e082a7 12-19,21
+backend/internal/data/contention.go
+  s_14d0f693315efd::t_c62c3923e082a7 16
+frontend/lib/scan/bulk-move.test.ts
+  s_14d0f693315efd::t_c62c3923e082a7 3,93-139
+  s_14d0f693315efd::t_560b104d001de0 140-141
+frontend/components/Tag/Tree/Node.vue
+  s_14d0f693315efd::t_c62c3923e082a7 48
+backend/internal/core/garage/vehicles.go
+  s_14d0f693315efd::t_c62c3923e082a7 128
+docs/public/api/openapi-3.0.yaml
+  s_14d0f693315efd::t_c62c3923e082a7 13995,14105,14107-14108
+frontend/lib/mobile/refresh.test.ts
+  s_14d0f693315efd::t_c62c3923e082a7 56-71,89-90,93,117
+backend/internal/core/services/reporting/io_sheet_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 4,6,8,10,198,201,205-210,214,217,226,228,239,250,287,289,293,375,386-388,445-471
+backend/internal/core/services/service_receipt_details_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 214,220,225
+backend/internal/data/repo/main_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 70-71
+backend/internal/core/services/service_garage_reminders.go
+  s_14d0f693315efd::t_c62c3923e082a7 109-111,113
+backend/app/api/handlers/v1/controller.go
+  s_14d0f693315efd::t_c62c3923e082a7 195
+backend/internal/core/services/service_buyer_history_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 1-16
+backend/internal/core/services/service_user_oidc_link_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 67,70,80,83,92-93,105
+backend/app/api/handlers/v1/v1_ctrl_passkeys.go
+  s_14d0f693315efd::t_c62c3923e082a7 118
+backend/app/api/static/docs/openapi-3.json
+  s_14d0f693315efd::t_c62c3923e082a7 22075,22223-22226
+backend/app/api/handlers/v1/v1_ctrl_assets.go
+  s_14d0f693315efd::t_c62c3923e082a7 29-31,33,52
+frontend/pages/location/[id]/index/index.vue
+  s_14d0f693315efd::t_c62c3923e082a7 77,258-261,323-326,329,410
+backend/internal/core/services/service_garage_capture_review.go
+  s_14d0f693315efd::t_c62c3923e082a7 6,80,95-103,110,127-128,130,133-137
+backend/internal/core/services/service_passkeys.go
+  s_14d0f693315efd::t_c62c3923e082a7 27,267-268
+  s_14d0f693315efd::t_7435ab55a183a8 269
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  s_14d0f693315efd::t_c62c3923e082a7 756-851
+backend/internal/core/garage/operation_search.go
+  s_14d0f693315efd::t_c62c3923e082a7 10,50,56
+backend/app/api/workload_identity_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 14,232-233
+backend/internal/data/repo/repo_group_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 29,34,39-42
+backend/internal/core/cables/profile_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 51-67
+backend/internal/data/repo/repo_password_reset_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 26-28,31,48-50,52,55,58,63,166-167,215-216,219
+frontend/lib/ptouch/driver.ts
+  s_14d0f693315efd::t_c62c3923e082a7 143-151
+backend/app/api/main.go
+  s_14d0f693315efd::t_c62c3923e082a7 72-78,315,335
+docs/public/api/openapi-3.0.json
+  s_14d0f693315efd::t_c62c3923e082a7 22075,22223-22226
+frontend/components/Location/Tree/Root.vue
+  s_14d0f693315efd::t_c62c3923e082a7 48
+frontend/lib/quick-add/lock.ts
+  s_14d0f693315efd::t_c62c3923e082a7 58-63,65-66,68
+frontend/lib/scan/decoder.ts
+  s_14d0f693315efd::t_c62c3923e082a7 81-86,105,123,195,210-211,231,261-263,267-271,281-283,291-292,375-378
+frontend/lib/scan/feedback.test.ts
+  s_14d0f693315efd::t_c62c3923e082a7 40
+backend/internal/core/services/service_entity_value_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 1-117
+backend/internal/core/services/service_attachment_claims_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 98-99,109,112,118
+backend/app/api/bgrunner.go
+  s_14d0f693315efd::t_c62c3923e082a7 5,28-33,43-45
+frontend/components/global/StatCard/StatCard.vue
+  s_14d0f693315efd::t_c62c3923e082a7 8-9,16,28-29
+  s_14d0f693315efd::t_27f8eb7236aa24 30
+.gitattributes
+  s_14d0f693315efd::t_c62c3923e082a7 9
+.github/workflows/seed-go-cache.yaml
+  s_14d0f693315efd::t_c62c3923e082a7 14
+backend/internal/core/garage/ownership_costs_test.go
+  s_14d0f693315efd::t_c62c3923e082a7 117-136
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_14d0f693315efd::t_c62c3923e082a7 215
+backend/internal/data/repo/repo_ownership_ledger.go
+  s_14d0f693315efd::t_c62c3923e082a7 277
+frontend/components/QuickAdd/Setup.vue
+  s_14d0f693315efd::t_c62c3923e082a7 50-55,81
+frontend/lib/value/model.ts
+  s_14d0f693315efd::t_c62c3923e082a7 186-187
+backend/internal/core/garage/installations.go
+  s_14d0f693315efd::t_c62c3923e082a7 74,77,80,102
+frontend/components/Tag/Tree/Root.vue
+  s_14d0f693315efd::t_c62c3923e082a7 46
+frontend/lib/api/classes/notifiers.ts
+  s_14d0f693315efd::t_c62c3923e082a7 14-15
+backend/app/tools/typegen/main.go
+  s_14d0f693315efd::t_c62c3923e082a7 6-8,11,13-15,18-20,25,28-29,32,34,37-113,115-116,118-131,133-146,148-161,163-171,173-193,195-196,198-233
+backend/internal/data/ent/schema/templates/update_contracts.tmpl
+  s_14d0f693315efd::t_e3236893cd9862 1-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8a09f02ede95fabd6cadc5f7151ffb65ab5c3ae4",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

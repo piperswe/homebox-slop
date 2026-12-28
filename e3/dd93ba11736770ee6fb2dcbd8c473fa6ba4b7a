@@ -1,0 +1,50 @@
+backend/internal/core/cables/registry.go
+  s_63cfe4bc05be83::t_fe00d9756420b0 43-50,53-54
+backend/internal/core/services/reporting/import.go
+  s_63cfe4bc05be83::t_fe00d9756420b0 120-123
+backend/internal/core/services/reporting/bill_of_materials.go
+  s_63cfe4bc05be83::t_fe00d9756420b0 12-21,38
+backend/internal/core/services/service_buyer_history.go
+  s_63cfe4bc05be83::t_fe00d9756420b0 8,70
+  s_63cfe4bc05be83::t_25b7e51988c1df 69
+  s_63cfe4bc05be83::t_bd2731fcb67b71 71
+backend/internal/data/repo/asset_id_type_test.go
+  s_63cfe4bc05be83::t_bd2731fcb67b71 116-149
+backend/internal/core/garage/vehicles_test.go
+  s_63cfe4bc05be83::t_bd2731fcb67b71 1-14
+backend/internal/core/cables/profile_test.go
+  s_63cfe4bc05be83::t_bd2731fcb67b71 51-67
+backend/internal/core/services/service_buyer_history_test.go
+  s_63cfe4bc05be83::t_bd2731fcb67b71 1-16
+backend/internal/core/garage/vehicles.go
+  s_63cfe4bc05be83::t_fe00d9756420b0 128
+backend/internal/core/services/reporting/io_sheet.go
+  s_63cfe4bc05be83::t_fe00d9756420b0 46,49,149,281-283,367-369,383-385
+  s_63cfe4bc05be83::t_d11721d87c1e7f 43-45,47-48,50-52,148
+backend/app/api/handlers/v1/v1_ctrl_assets.go
+  s_63cfe4bc05be83::t_d311fbcfd4dd43 29-31,33,52
+backend/app/api/handlers/v1/v1_ctrl_labelmaker.go
+  s_63cfe4bc05be83::t_25b7e51988c1df 145-146,149
+backend/internal/data/repo/asset_id_type.go
+  s_63cfe4bc05be83::t_fe00d9756420b0 4,7,16-18,20-29,31,33,51-55,57,65-74
+backend/internal/core/services/reporting/io_sheet_test.go
+  s_63cfe4bc05be83::t_9576788eb0884c 443-448,454
+  s_63cfe4bc05be83::t_bd2731fcb67b71 5,195,198,202-207,236,383-385,387,389,391,393,395-397,442,449-453
+  s_63cfe4bc05be83::t_25b7e51988c1df 372
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e3dd93ba11736770ee6fb2dcbd8c473fa6ba4b7a",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

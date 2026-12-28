@@ -1,0 +1,71 @@
+frontend/lib/ptouch/usb.ts
+  s_63cfe4bc05be83::t_32eaed9f1ec2fe 25,37,90-93,106,111-119,121-130,135-137,144-148
+frontend/lib/ptouch/usb.test.ts
+  s_63cfe4bc05be83::t_3df06c9e75ddac 25,108,112-142
+frontend/lib/scan/feedback.test.ts
+  s_63cfe4bc05be83::t_3df06c9e75ddac 40
+frontend/lib/ptouch/driver.ts
+  s_63cfe4bc05be83::t_32eaed9f1ec2fe 143-151
+frontend/lib/ptouch/queue.test.ts
+  s_63cfe4bc05be83::t_3df06c9e75ddac 183-209
+frontend/components/QuickAdd/Notices.vue
+  s_63cfe4bc05be83::t_32eaed9f1ec2fe 48-53
+frontend/lib/api/base/base-api.ts
+  s_63cfe4bc05be83::t_32eaed9f1ec2fe 86
+frontend/components/Tag/Tree/Node.vue
+  s_63cfe4bc05be83::t_32eaed9f1ec2fe 48
+frontend/components/Location/Tree/Root.vue
+  s_63cfe4bc05be83::t_32eaed9f1ec2fe 48
+frontend/locales/en.json
+  s_63cfe4bc05be83::t_32eaed9f1ec2fe 2859
+frontend/lib/quick-add/lock.ts
+  s_63cfe4bc05be83::t_32eaed9f1ec2fe 58-63,65-66,68
+frontend/lib/ptouch/queue.ts
+  s_63cfe4bc05be83::t_32eaed9f1ec2fe 27,51
+frontend/components/Tag/Tree/Root.vue
+  s_63cfe4bc05be83::t_32eaed9f1ec2fe 46
+frontend/components/Location/Tree/Node.vue
+  s_63cfe4bc05be83::t_32eaed9f1ec2fe 67
+frontend/components/Scanner/ARView.vue
+  s_63cfe4bc05be83::t_32eaed9f1ec2fe 55,91-92
+frontend/plugins/scroll.client.ts
+  s_63cfe4bc05be83::t_32eaed9f1ec2fe 3
+frontend/lib/api/base/base-api.test.ts
+  s_63cfe4bc05be83::t_084d669492c694 2,53-63
+frontend/lib/ptouch/driver.test.ts
+  s_63cfe4bc05be83::t_176ddc2b0eead8 183-186
+frontend/lib/quick-add/lock.test.ts
+  s_63cfe4bc05be83::t_6f0f0b8b76a494 58-71
+frontend/lib/scan/decoder.test.ts
+  s_63cfe4bc05be83::t_fdb04def12a220 367-401
+frontend/lib/scan/decoder.ts
+  s_63cfe4bc05be83::t_8cd3cb8091fdf1 81-86,105,123,195,210-211,231,261-263,267-271,281-283,291-292,375-378
+frontend/lib/scan/result.ts
+  s_29843473c1348e::t_589a2acf6a8cf4 43-44,47-53,55-56,60-62,64
+frontend/locales/nb-NO.json
+  s_63cfe4bc05be83::t_fc6515c19bbda2 2849
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1cdff0731b4b1bb4d4bb6fa445671456d9dd92b0",
+  "prompts": {},
+  "sessions": {
+    "s_29843473c1348e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba8d-14c6-7b91-9c7e-cb2b29d31843",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

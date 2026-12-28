@@ -1,0 +1,20 @@
+backend/internal/core/services/service_wheel_additive_test.go
+  h_cb7f8177e9a94f 1-46
+backend/internal/data/ent/migrate/schema.go
+  h_cb7f8177e9a94f 6136-6140
+backend/internal/data/ent/schema/garage_wheel.go
+  h_cb7f8177e9a94f 6,42-51
+backend/internal/data/repo/repo_wheel_additive_test.go
+  h_cb7f8177e9a94f 1-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8c96831fae9e1a285833f9c239907859a2bd28c2",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

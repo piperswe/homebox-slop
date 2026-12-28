@@ -1,0 +1,61 @@
+.dockerignore
+  s_14d0f693315efd::t_b34d60a2316870 38,40
+  s_14d0f693315efd::t_5f9312bd07508b 39
+frontend/decoders/README.md
+  s_14d0f693315efd::t_65323f585605d5 11,14-17,19-20,23-27,30-34
+  s_14d0f693315efd::t_198c9cfa55ffee 37
+frontend/decoders/native/build.sh
+  s_14d0f693315efd::t_9f1ed017ed89b7 68-72
+  s_14d0f693315efd::t_78cfe8ab0b700b 5,7-15,17-28,31-48,82,86,120,135,155,157,181-182
+Taskfile.yml
+  s_14d0f693315efd::t_9f1ed017ed89b7 136,207-213,215,217-235,259,266-268
+  s_14d0f693315efd::t_d487179a11e30d 214,216,345-347
+.devcontainer/Dockerfile
+  s_14d0f693315efd::t_d89826a5778074 5
+.github/workflows/binaries-publish.yaml
+  s_14d0f693315efd::t_bb281a3d949c67 21,27-31,35-36,38
+.github/workflows/docker-publish.yaml
+  s_14d0f693315efd::t_8a75c4ba0c7de2 18
+.github/workflows/partial-frontend-build.yaml
+  s_14d0f693315efd::t_6f0ee8eed73965 26-29,34,36
+.github/workflows/partial-frontend.yaml
+  s_14d0f693315efd::t_8830acd1ecdf42 35-43
+.github/workflows/partial-wasm-build.yaml
+  s_14d0f693315efd::t_33aa3abb3b3a12 1,33-59
+.github/workflows/pull-requests.yaml
+  s_14d0f693315efd::t_c6a89f5e0e29dd 42
+Dockerfile
+  s_14d0f693315efd::t_f671900ae6735a 26-27,35-36
+Dockerfile.hardened
+  s_14d0f693315efd::t_2c275998301921 30-31,40-41
+Dockerfile.rootless
+  s_14d0f693315efd::t_621ebb5c1e919e 24-25,33-34
+docs/src/content/docs/en/contribute/development/index.mdx
+  s_14d0f693315efd::t_cbadb0ac476156 5-10,12-20,40-41
+flake.nix
+  s_14d0f693315efd::t_2a66c4b180df86 30-35
+frontend/decoders/native/patch-cad.py
+  s_14d0f693315efd::t_07881db4741455 1-33
+frontend/decoders/native/patch-raw.py
+  s_14d0f693315efd::t_49b2e3acb4c3e7 37-40
+mise.lock
+  s_14d0f693315efd::t_1c081553abc7a1 5-51,137-160
+mise.toml
+  s_14d0f693315efd::t_2cc9b5b57f05c1 27-29,36-47,55-58,65-69,78-82,89-93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8a0e3bfaa1d028626fe448528062ac49c549d7cc",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

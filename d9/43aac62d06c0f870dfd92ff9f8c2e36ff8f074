@@ -1,0 +1,14 @@
+backend/internal/core/services/service_wheel_additive_test.go
+  h_cb7f8177e9a94f 8,12-24,26-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d943aac62d06c0f870dfd92ff9f8c2e36ff8f074",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

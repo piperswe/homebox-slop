@@ -1,0 +1,21 @@
+backend/internal/data/repo/repo_password_reset_test.go
+  s_63cfe4bc05be83::t_e5ffa66079f04e 27,49,166-167,215-216,219
+backend/internal/data/repo/repo_users_test.go
+  s_63cfe4bc05be83::t_e5ffa66079f04e 5,11,24-31,37,54,67,84,92,103-109,111,113,115-119,123-130,132,135,137-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c3fc78f85b0b3e59be75c80417e5701c2a5bdde4",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

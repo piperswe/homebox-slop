@@ -1,0 +1,180 @@
+frontend/decoders/parsers/xml.ts
+  s_14d0f693315efd::t_b3df7c17f7a50e 1-45,47
+  s_14d0f693315efd::t_9433a03ce7086b 46
+backend/app/api/routes_spa_test.go
+  s_14d0f693315efd::t_d01e5a50ca6764 88-120
+frontend/test/fixtures/attachment-previews/README.md
+  s_14d0f693315efd::t_bc3a303538f44c 1-19
+frontend/decoders/parsers/binary.ts
+  s_14d0f693315efd::t_30a78a3572f636 1-108,110-123,125,128-154,156-167,169-187,189-211,214-222,224,226-277,279-283,285-286
+  s_14d0f693315efd::t_20306c604ad7d4 109
+  s_14d0f693315efd::t_44e89cf70084f1 124
+  s_14d0f693315efd::t_17dd2af6ab64bb 126-127
+  s_14d0f693315efd::t_6b40929f5f408b 155
+  s_14d0f693315efd::t_c82c4701573d8a 168
+  s_14d0f693315efd::t_ec7bc1c60e5ee2 188
+  s_14d0f693315efd::t_93eb56d5463e90 212-213
+  s_14d0f693315efd::t_f508819641f916 223
+  s_14d0f693315efd::t_bd462bf82359a5 225
+  s_14d0f693315efd::t_e6bca1867414be 278
+  s_14d0f693315efd::t_1a0dec46f662a1 284
+frontend/test/fixtures/attachment-previews/triangle.obj
+  s_14d0f693315efd::t_7a91cc6c2ea140 1-4
+frontend/test/fixtures/attachment-previews/plot.gbr
+  s_14d0f693315efd::t_7a91cc6c2ea140 1-8
+frontend/decoders/parsers/drawing.ts
+  s_14d0f693315efd::t_0581830831ef41 1-33,35-42,44,46-66,68-111,115-162,164-179,182-183,186-204,206,208-239,241-250,252-276,279-322
+  s_14d0f693315efd::t_f1843d3c936fac 34
+  s_14d0f693315efd::t_76ef236aa3c149 43
+  s_14d0f693315efd::t_4b9abadc2cbf27 45
+  s_14d0f693315efd::t_097181213ecb9e 67
+  s_14d0f693315efd::t_0e33c07423ba49 112-114
+  s_14d0f693315efd::t_2ee0107cad1500 163
+  s_14d0f693315efd::t_26825791ba46ca 180-181
+  s_14d0f693315efd::t_445da0ab610cd5 184-185
+  s_14d0f693315efd::t_c442f35eb3955a 205
+  s_14d0f693315efd::t_06945c45ece305 207
+  s_14d0f693315efd::t_9b3490dc8ebc93 240
+  s_14d0f693315efd::t_5fe2219c17515d 251
+  s_14d0f693315efd::t_6f39a37846596f 277-278
+frontend/test/fixtures/attachment-previews/route.gpx
+  s_14d0f693315efd::t_7a91cc6c2ea140 1
+frontend/decoders/native/Dockerfile
+  s_14d0f693315efd::t_cf66d2c8895219 1-10
+frontend/test/fixtures/attachment-previews/security-worker.js
+  s_14d0f693315efd::t_65d96f744dcbec 31
+  s_14d0f693315efd::t_201a19814b82eb 1-30,32-35
+frontend/decoders/libraw/worker.js
+  s_14d0f693315efd::t_65d96f744dcbec 1
+  s_14d0f693315efd::t_041b5df6729d1f 2-52
+frontend/decoders/native/patch-raw.py
+  s_14d0f693315efd::t_cf66d2c8895219 1-36
+frontend/server/middleware/attachment-decoders.ts
+  s_14d0f693315efd::t_b34d60a2316870 2,6-8
+  s_14d0f693315efd::t_08ad54241ac544 1,3-5
+frontend/decoders/parsers/archive.ts
+  s_14d0f693315efd::t_b3df7c17f7a50e 1-86,88-108
+  s_14d0f693315efd::t_a4016e67a326df 87
+frontend/test/fixtures/attachment-previews/hole.drl
+  s_14d0f693315efd::t_7a91cc6c2ea140 1-8
+backend/app/api/routes.go
+  s_14d0f693315efd::t_b34d60a2316870 610-614,665-667
+  s_14d0f693315efd::t_6a77caf781037d 582-583,599-609,615,668,677-680
+  s_14d0f693315efd::t_8bd89c867f0719 669
+frontend/decoders/README.md
+  s_14d0f693315efd::t_b34d60a2316870 1-53
+  s_14d0f693315efd::t_7eb257c35251a1 54-100
+frontend/decoders/parsers/structured.ts
+  s_14d0f693315efd::t_c3b05351b63954 1-28,30-41,43-50,52-107,109-171,174-317,319-320,326-339,341-343,346-369
+  s_14d0f693315efd::t_c73b1b5c2aa41c 29
+  s_14d0f693315efd::t_49cc2dd18a5570 42
+  s_14d0f693315efd::t_e36ea024352452 51
+  s_14d0f693315efd::t_550813bc617fbf 108
+  s_14d0f693315efd::t_ee52c8a677681d 172-173
+  s_14d0f693315efd::t_0b6437ba512ec9 318
+  s_14d0f693315efd::t_4c1078b45deffd 321-325
+  s_14d0f693315efd::t_cb04d8dea5c45f 340
+  s_14d0f693315efd::t_656b01efed18b3 344-345
+frontend/decoders/raster-worker.ts
+  s_14d0f693315efd::t_0c280467e94d3f 1-45,49-91
+  s_14d0f693315efd::t_b4ebdddd84a720 46-48
+frontend/lib/attachments/preview-formats.ts
+  s_14d0f693315efd::t_65d96f744dcbec 173
+  s_14d0f693315efd::t_0bef4eaabb5210 122-129,193-195,197-202,204-207
+  s_14d0f693315efd::t_a5dc28056b84e4 1-105,107-121,130-135,137-140,142,144-150,152-154,156-159,162-167,169-172,174-192,208
+  s_14d0f693315efd::t_a2926e0e7fa136 136,143,151,155,160-161
+  s_14d0f693315efd::t_657d8147261038 106,141,168,196,203
+frontend/decoders/dwg-worker.ts
+  s_14d0f693315efd::t_0c280467e94d3f 1-11,14-15,19,24-29
+  s_14d0f693315efd::t_7de2245fec25cc 12-13
+  s_14d0f693315efd::t_c6b2d417ac09a1 16-18
+  s_14d0f693315efd::t_c86897a88658db 20-23
+frontend/decoders/parsers/raster.ts
+  s_14d0f693315efd::t_0c280467e94d3f 1-27,30-32
+  s_14d0f693315efd::t_c3b02bfa173551 28-29
+frontend/decoders/parsers/office.ts
+  s_14d0f693315efd::t_4da8f5307ff5c8 1-37,39-91,93-95,97-102,105-108,110-121,147-164,173-215
+  s_14d0f693315efd::t_65d96f744dcbec 96,103-104
+  s_14d0f693315efd::t_064fdae8237dc6 109,122-146,165-172
+  s_14d0f693315efd::t_5769de6fb55ed2 38,92
+frontend/test/fixtures/attachment-previews/firmware.hex
+  s_14d0f693315efd::t_7a91cc6c2ea140 1-2
+frontend/test/fixtures/attachment-previews/triangle.stl
+  s_14d0f693315efd::t_7a91cc6c2ea140 1-9
+frontend/test/fixtures/attachment-previews/probe-raw.mjs
+  s_14d0f693315efd::t_dd7c0ff3cdf5b1 25,62-68
+  s_14d0f693315efd::t_726fd5f2e15d25 22-24
+  s_14d0f693315efd::t_d07862432607d4 26-28,59-61
+  s_14d0f693315efd::t_622e1210d5b3f9 69-71
+  s_14d0f693315efd::t_4d4bc26fabec9f 1-21,29-58,72-74
+frontend/decoders/native/build.sh
+  s_14d0f693315efd::t_8e31802069f629 111-113
+  s_14d0f693315efd::t_cf66d2c8895219 1-110,114-146
+frontend/decoders/build-assets.mjs
+  s_14d0f693315efd::t_b34d60a2316870 1-119
+frontend/test/fixtures/attachment-previews/route.kml
+  s_14d0f693315efd::t_7a91cc6c2ea140 1
+frontend/test/fixtures/attachment-previews/run-gate.mjs
+  s_14d0f693315efd::t_e26b2a45b71c8a 60
+  s_14d0f693315efd::t_bc3a303538f44c 1-23,25-47,49-53,55-59,61-80
+  s_14d0f693315efd::t_7d0f6c91828fd0 24
+  s_14d0f693315efd::t_51c449e1014371 48
+  s_14d0f693315efd::t_4cdb90e2556328 54
+frontend/decoders/parsers/types.ts
+  s_14d0f693315efd::t_b3df7c17f7a50e 1-32
+frontend/decoders/parsers/mesh.ts
+  s_14d0f693315efd::t_bb9912644ec31d 1-71,73-136,138-145,147-173,175-282
+  s_14d0f693315efd::t_2077ae780a7f3b 72
+  s_14d0f693315efd::t_092ad544ab549b 137
+  s_14d0f693315efd::t_1f750a49ad5fdf 146
+  s_14d0f693315efd::t_b884e261d71aeb 174
+frontend/test/fixtures/attachment-previews/make-dng.py
+  s_14d0f693315efd::t_12ad0cb57eeb87 1-74
+frontend/test/fixtures/attachment-previews/make-packages.py
+  s_14d0f693315efd::t_7a91cc6c2ea140 1-86
+frontend/decoders/parser-worker.ts
+  s_14d0f693315efd::t_bb9912644ec31d 7,25,53-54,84-87
+  s_14d0f693315efd::t_0c280467e94d3f 1-4,8-24,27-36,49-51,72-79,81-83,88-93
+  s_14d0f693315efd::t_c8cbe993d751c1 5-6,26,37-43,46-48,55-71
+  s_14d0f693315efd::t_940769fd323c61 44-45
+  s_14d0f693315efd::t_2f9ff2acbbb16e 52
+  s_14d0f693315efd::t_9fc06866665950 80
+frontend/nuxt.config.ts
+  s_14d0f693315efd::t_6a77caf781037d 118
+  s_14d0f693315efd::t_ad356b2ce2dc56 69-78
+frontend/decoders/libraw/preview.cpp
+  s_14d0f693315efd::t_ced03ca8723ec7 3-94,104-112
+  s_14d0f693315efd::t_da8ca19ec2a4d6 1-2,95-103
+frontend/decoders/check-assets.mjs
+  s_14d0f693315efd::t_370af3118fae03 1-32
+frontend/package.json
+  s_14d0f693315efd::t_6e801cd7f3fa6a 26,29,51-53,55,76,78,87-88,93,96,98,102-103,109-110
+frontend/pnpm-lock.yaml
+  s_14d0f693315efd::t_cf03c4253b6a91 40-48,52-54,115-117,121-123,148-153,166-168,175-177,181-183,193-198,214-219,248-250,257-259,937-939,968-973,980-985,992-997,1004-1009,1016-1021,1028-1033,1040-1045,1052-1057,1064-1069,1076-1081,1088-1093,1100-1105,1112-1117,1124-1129,1136-1141,1148-1153,1160-1165,1172-1177,1184-1189,1196-1201,1208-1213,1220-1225,1232-1237,1244-1249,1256-1261,1268-1273,1525-1537,1658-1661,2663-2665,2705-2710,2720-2722,3125-3127,3148-3151,3179-3182,3461-3464,3947-3951,4265-4267,4565-4567,4954-4957,5133-5135,5483-5485,5612-5615,6081-6084,6321-6323,6737-6739,7033-7035,7178-7183,8046-8047,8101-8103,8107-8109,8113-8115,8119-8121,8125-8127,8131-8133,8137-8139,8143-8145,8149-8151,8155-8157,8161-8163,8167-8169,8173-8175,8179-8181,8185-8187,8191-8193,8197-8199,8203-8205,8209-8211,8215-8217,8221-8223,8227-8229,8233-8235,8239-8241,8245-8247,8251-8253,8540-8554,8687-8688,9889-9890,9932-9943,9950-9951,10508-10509,10543-10544,10566-10567,10861-10865,11320-11348,11742-11743,12045-12046,12498-12499,12664-12665,13246-13247,13348-13349,13774,13912-13913,14217-14218,14662-14665,14739,14884-14885,15107-15108,15111
+frontend/test/fixtures/attachment-previews/.gitattributes
+  s_14d0f693315efd::t_a6a97ddb05db47 1-4
+frontend/test/fixtures/attachment-previews/board.kicad_pcb
+  s_14d0f693315efd::t_3fec9f1d41dfe6 1-11
+frontend/test/fixtures/attachment-previews/wires.kicad_sch
+  s_14d0f693315efd::t_2d1a3ff6593665 1-9
+frontend/decoders/occt-worker.ts
+  s_14d0f693315efd::t_521ba8e8ba63f4 1-52
+frontend/test/fixtures/attachment-previews/probe-worker.mjs
+  s_14d0f693315efd::t_876b3928fed6ee 1-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "022725784f2ed95a4a9985ee4b73c9043a33ddcb",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

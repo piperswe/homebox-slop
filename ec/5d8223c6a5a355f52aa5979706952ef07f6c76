@@ -1,0 +1,31 @@
+frontend/components/Item/AttachmentInspector.vue
+  s_14d0f693315efd::t_c478409f06f3d5 36,351
+frontend/components/Item/ImageDialog.vue
+  s_14d0f693315efd::t_8fdbde6b6ca50a 20,30,58,97,112
+frontend/test/e2e/attachment-previews.browser.spec.ts
+  s_63cfe4bc05be83::t_a6decbbb6db3a9 335-339,355-358
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ec5d8223c6a5a355f52aa5979706952ef07f6c76",
+  "prompts": {},
+  "sessions": {
+    "s_14d0f693315efd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baa3-0aa1-7122-8992-6f7508b59357",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

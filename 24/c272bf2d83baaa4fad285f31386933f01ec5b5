@@ -1,0 +1,30 @@
+frontend/components/Item/CableObservations.vue
+  s_7448655adb4d08::t_cb757334f9485e 22-38
+  s_7448655adb4d08::t_a368d30add77d3 1-21,39-48
+frontend/composables/use-cable-display.ts
+  s_7448655adb4d08::t_081a6b6b84f306 27,54-57,63-73,79
+frontend/lib/cable-conditions.ts
+  s_7448655adb4d08::t_0002236039a091 1-4
+frontend/locales/en.json
+  s_7448655adb4d08::t_3bb9b014897210 1297
+frontend/locales/nb-NO.json
+  s_7448655adb4d08::t_999d810c45bcf4 1283
+frontend/pages/cables.vue
+  s_7448655adb4d08::t_cb4965014e4cd5 18,21,642
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "24c272bf2d83baaa4fad285f31386933f01ec5b5",
+  "prompts": {},
+  "sessions": {
+    "s_7448655adb4d08": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bb0f-f4f5-7ee3-878d-76b216ddeaf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
