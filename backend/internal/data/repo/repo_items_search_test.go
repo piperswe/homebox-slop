@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/google/uuid"
@@ -228,4 +229,22 @@ func TestPhotoWarmupBudgetsOnlyPhotoPaths(t *testing.T) {
 		{id: first, paths: []attachmentref.PhotoPaths{{Primary: firstPath}}, budget: 1},
 		{id: second, paths: []attachmentref.PhotoPaths{{Primary: secondPath}}, budget: 1},
 	}, jobs)
+}
+
+func TestSearchPhotoDoesNotMarkTransientStorageFailureAsMissing(t *testing.T) {
+	paths := attachmentref.PhotoPaths{Primary: "thumb", Fallback: "original"}
+	transient := errors.New("temporary storage read failure")
+	_, err := readSearchPhoto(t.Context(), paths, func(path string) ([]byte, error) {
+		require.Equal(t, paths.Primary, path)
+		return nil, transient
+	})
+	require.ErrorIs(t, err, transient)
+	data, err := readSearchPhoto(t.Context(), paths, func(path string) ([]byte, error) {
+		if path == paths.Primary {
+			return []byte("corrupt thumbnail"), nil
+		}
+		return []byte("original image data"), nil
+	})
+	require.NoError(t, err)
+	require.Equal(t, []byte("original image data"), data)
 }

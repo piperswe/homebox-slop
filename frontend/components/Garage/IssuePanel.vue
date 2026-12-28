@@ -21,7 +21,7 @@
   } from "~/lib/api/types/data-contracts";
   import { usageDate } from "~/lib/garage-usage";
 
-  const props = defineProps<{ groupId: string; itemId: string; canWrite: boolean; initialIssue?: string }>();
+  const props = defineProps<{ groupId: string; itemId: string; canWrite: boolean }>();
   const emit = defineEmits<{ count: [count: number] }>();
   const { locale } = useI18n();
   const api = useUserApi();
@@ -133,17 +133,13 @@
   }
 
   defineExpose({
+    openIssue: async (id: string) => {
+      if (selection.value !== id) await Promise.all([select(id), load()]);
+    },
     refreshObservation: async (issueId: string) => {
       if (selection.value === issueId) await readIssue(issueId);
     },
   });
-
-  watch(
-    () => props.initialIssue,
-    id => {
-      if (id && selection.value !== id) void select(id);
-    }
-  );
 
   async function select(id: string) {
     selection.value = id;
@@ -155,11 +151,7 @@
     await readIssue(id);
   }
 
-  async function ready() {
-    await load();
-    if (props.initialIssue) await select(props.initialIssue);
-  }
-  onMounted(() => void ready());
+  onMounted(() => void load());
 
   function edit(current?: IssueDetail) {
     closeEditor();

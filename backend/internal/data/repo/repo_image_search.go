@@ -14,6 +14,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 	"gocloud.dev/blob"
+	"gocloud.dev/gcerrors"
 )
 
 var ErrImageSearchDisabled = errors.New("experimental image search is disabled")
@@ -245,7 +246,10 @@ func photoVectorPaths(gid uuid.UUID, row *ent.Entity) []attachmentref.PhotoPaths
 // The provider is called only after this storage decision.
 func readSearchPhoto(ctx context.Context, paths attachmentref.PhotoPaths, read func(string) ([]byte, error)) ([]byte, error) {
 	data, err := read(paths.Primary)
-	if paths.Fallback == "" || ctx.Err() != nil {
+	if cancel := ctx.Err(); cancel != nil {
+		return nil, cancel
+	}
+	if paths.Fallback == "" || (err != nil && gcerrors.Code(err) != gcerrors.NotFound) {
 		return data, err
 	}
 	if err == nil && embed.CheckPhoto(data) == nil {

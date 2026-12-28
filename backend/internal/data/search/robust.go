@@ -197,6 +197,7 @@ func resolveIntentLocation(query string, rows []*ent.Entity) (string, map[uuid.U
 		ids        map[uuid.UUID]bool
 	}
 	matches := map[string]match{}
+	negatedNames := make(map[string]bool)
 	for _, row := range rows {
 		if !locationRow(row) || row.Archived || row.Edges.Parent == nil {
 			continue
@@ -214,6 +215,7 @@ func resolveIntentLocation(query string, rows []*ent.Entity) (string, map[uuid.U
 			}
 			left, qualified, negated := locationQualifier(words, start)
 			if negated {
+				negatedNames[name] = true
 				continue
 			}
 			if !qualified && len(parts) == 1 {
@@ -231,6 +233,9 @@ func resolveIntentLocation(query string, rows []*ent.Entity) (string, map[uuid.U
 		}
 	}
 	var best match
+	for name := range negatedNames {
+		delete(matches, name)
+	}
 	for _, entry := range matches {
 		if len(entry.name) > len(best.name) {
 			best = entry

@@ -1,13 +1,6 @@
 <template>
-  <AlertDialog
-    :open="isRevealed"
-    @update:open="
-      open => {
-        if (!open && isRevealed) cancel(false);
-      }
-    "
-  >
-    <AlertDialogContent>
+  <AlertDialog :open="isRevealed">
+    <AlertDialogContent @escape-key-down.prevent="cancel(false)">
       <AlertDialogHeader>
         <AlertDialogTitle>{{ $t("global.confirm") }}</AlertDialogTitle>
         <AlertDialogDescription>

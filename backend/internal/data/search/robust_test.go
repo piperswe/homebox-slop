@@ -472,6 +472,8 @@ func TestResolveIntentLocationUsesTheQualifiedOccurrence(t *testing.T) {
 		{"camera inside our room 2", "camera", numbered.ID},
 		{"camera from my room 2", "camera", numbered.ID},
 		{"camera without lens in the dining room", "camera without lens", dining.ID},
+		{"dining room table not in dining room", "dining room table not in dining room", uuid.Nil},
+		{"dining room table excluding the dining room", "dining room table excluding the dining room", uuid.Nil},
 		{"cable excluding the dining room", "cable excluding the dining room", uuid.Nil},
 		{"cable not in room 2", "cable not in room 2", uuid.Nil},
 		{"cable outside the garage", "cable outside the garage", uuid.Nil},

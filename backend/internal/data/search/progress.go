@@ -10,7 +10,6 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 )
 
 // IndexProgress reports only the requesting collection's current index, not
@@ -128,7 +127,7 @@ func (e *EmbeddingEngine) photoProgress(ctx context.Context, gid uuid.UUID, rows
 		}
 		if len(encoded) == 0 {
 			sizes[key] = 0
-		} else if _, err := embed.DecodeVector(encoded); err == nil {
+		} else if _, valid := decodeGroundedVector(encoded); valid {
 			sizes[key] = len(encoded)
 		}
 	}

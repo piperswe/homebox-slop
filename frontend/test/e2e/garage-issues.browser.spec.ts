@@ -74,6 +74,11 @@ test("confirms a failed measured check and retains the linked visit on reopening
   await page.goto(`/garage/${item.id}?tab=issues`);
   const panel = page.getByRole("region", { name: "Issues and restoration" });
   await expect(panel.getByText("No open issues", { exact: true })).toBeVisible();
+  await recordGarage(request, headers, root + "/issues", {
+    requestKey: "second-issue-for-inspection-navigation",
+    title: "Other open issue",
+    severity: "low",
+  });
   await panel.getByRole("button", { name: "Inspections", exact: true }).press("Enter");
   await panel.getByRole("button", { name: "New checklist" }).click();
   await panel.getByLabel("Checklist name").fill("Road test");
@@ -87,9 +92,14 @@ test("confirms a failed measured check and retains the linked visit on reopening
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await expect(panel.getByText("1.25 mm")).toBeVisible();
   const before = await (await request.get(root + "/issues", { headers })).json();
-  expect(before.openCount).toBe(0);
+  expect(before.openCount).toBe(1);
   await panel.getByRole("button", { name: "Review failed check" }).click();
   await panel.getByRole("button", { name: "Confirm new issue" }).click();
+  await expect(panel.getByRole("heading", { name: "Wheel runout" })).toBeVisible();
+  await panel.getByRole("button", { name: "Other open issue", exact: true }).click();
+  await expect(panel.getByRole("heading", { name: "Other open issue" })).toBeVisible();
+  await panel.getByRole("button", { name: "Inspections", exact: true }).click();
+  await panel.getByRole("button", { name: "View confirmed issue" }).click();
   await expect(panel.getByRole("heading", { name: "Wheel runout" })).toBeVisible();
 
   await panel.getByRole("button", { name: "Link repair visit" }).click();
@@ -341,7 +351,8 @@ test("requires explicit deletion of items with only issue, inspection or restora
       await expect(dialog.getByText(expected)).toBeVisible();
       return dialog;
     };
-    await (await openDelete()).getByRole("button", { name: "Cancel", exact: true }).click();
+    await openDelete();
+    await page.keyboard.press("Escape");
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
     expect(await (await readHistory()).json()).toEqual(before);
     await (await openDelete()).getByRole("button", { name: "Confirm", exact: true }).click();

@@ -66,17 +66,25 @@ func (e *EmbeddingEngine) persistedGrounded(ctx context.Context, gid uuid.UUID, 
 	if len(b) > maxGroundedVectorBytes {
 		return nil, false, nil
 	}
-	vec, err := embed.DecodeVector(b)
-	if err != nil {
+	vec, ok := decodeGroundedVector(b)
+	if !ok {
 		return nil, false, nil
-	}
-	for _, v := range vec {
-		if math.IsNaN(float64(v)) || math.IsInf(float64(v), 0) {
-			return nil, false, nil
-		}
 	}
 	e.cacheImageVectors(memkey, [][]float32{vec})
 	return vec, true, nil
+}
+
+func decodeGroundedVector(encoded []byte) ([]float32, bool) {
+	vec, err := embed.DecodeVector(encoded)
+	if err != nil {
+		return nil, false
+	}
+	for _, value := range vec {
+		if math.IsNaN(float64(value)) || math.IsInf(float64(value), 0) {
+			return nil, false
+		}
+	}
+	return vec, true
 }
 
 func (e *EmbeddingEngine) persistGrounded(ctx context.Context, gid, entityID, attachmentID uuid.UUID, key string, vec []float32) error {

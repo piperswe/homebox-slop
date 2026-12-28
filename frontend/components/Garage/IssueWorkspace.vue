@@ -8,14 +8,13 @@
   const emit = defineEmits<{ count: [n: number] }>();
   const sections = ["issues", "inspections", "restoration"] as const;
   const section = ref<(typeof sections)[number]>("issues");
-  const selected = ref<string>();
   const opened = reactive(new Set<(typeof sections)[number]>(["issues"]));
   watch(section, value => opened.add(value));
   const issuePanel = ref<InstanceType<typeof IssuePanel>>();
   const heading = useId();
   function showIssue(id: string) {
-    selected.value = id;
     section.value = "issues";
+    void issuePanel.value?.openIssue(id);
   }
 
   defineExpose({ refreshObservation: (issueId: string) => issuePanel.value?.refreshObservation(issueId) });
@@ -42,7 +41,6 @@
       :group-id="groupId"
       :item-id="itemId"
       :can-write="canWrite"
-      :initial-issue="selected"
       @count="value => emit('count', value)"
     />
     <IssueInspectionsPanel

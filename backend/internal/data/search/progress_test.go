@@ -2,6 +2,7 @@ package search
 
 import (
 	"context"
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -52,6 +53,14 @@ func TestEmbeddingProgressCurrentDocumentAndTenant(t *testing.T) {
 	require.True(t, ready.Photos.Ready)
 	require.Equal(t, calls, prov.docCalls, "polling does not invoke provider")
 	require.Zero(t, prov.queryCalls)
+	for _, invalid := range []float32{float32(math.NaN()), float32(math.Inf(1)), float32(math.Inf(-1))} {
+		require.NoError(t, e.persistGrounded(ctx, g.ID, item.ID, photo.ID, e.groundedKey(item.ID, photo.ID, photo.Path, identity), []float32{invalid}))
+		corrupt, err := e.Progress(ctx, g.ID)
+		require.NoError(t, err)
+		require.Zero(t, corrupt.Photos.Indexed)
+		require.Equal(t, 1, corrupt.Photos.NoSignal)
+		require.False(t, corrupt.Photos.Ready)
+	}
 	foreign, err := e.Progress(ctx, other.ID)
 	require.NoError(t, err)
 	require.Equal(t, 1, foreign.Text.Total)
