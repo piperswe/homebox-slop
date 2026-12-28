@@ -30,9 +30,13 @@ var meterUnits = []MeterUnit{
 	{"L", Volume, "1"}, {"gal_us", Volume, "3.785411784"},
 }
 
+// Converted display decimals use the same fractional precision as entries.
+// This is a presentation bound, not a limit on stored rational quantities.
+const quantityFractionDigits = 6
+
 var (
 	ErrUsageInput = errors.New("invalid usage history")
-	entryDecimal  = regexp.MustCompile(`^[0-9]{1,12}(\.[0-9]{1,6})?$`)
+	entryDecimal  = regexp.MustCompile(fmt.Sprintf(`^[0-9]{1,12}(\.[0-9]{1,%d})?$`, quantityFractionDigits))
 )
 
 func MeterUnits() []MeterUnit {
@@ -92,6 +96,6 @@ func DisplayQuantity(normalized, unit string, dimension Dimension) (string, erro
 	if !ok {
 		return "", fmt.Errorf("%w: invalid normalized quantity", ErrUsageInput)
 	}
-	display := value.Quo(value, factor).FloatString(9)
+	display := value.Quo(value, factor).FloatString(quantityFractionDigits)
 	return strings.TrimRight(strings.TrimRight(display, "0"), "."), nil
 }
