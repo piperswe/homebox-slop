@@ -37,7 +37,8 @@ import (
 
 // ExportSchemaVersion is the on-disk version of the export zip layout.
 // Bump this when older importers would omit records or misinterpret the layout.
-const ExportSchemaVersion = labelContactArchiveVersion
+const ExportSchemaVersion = attachmentOrganizationArchiveVersion
+const attachmentOrganizationArchiveVersion = 22
 const labelContactArchiveVersion = 21
 
 const garageExportGroupScope = "group_id = ?"
@@ -224,6 +225,10 @@ var exportTables = slices.Concat([]tableSpec{
 		fkCols: map[string]string{"entity_id": entitiesTable},
 	},
 	{
+		name: "attachment_categories", firstVersion: attachmentOrganizationArchiveVersion,
+		scope: "group_id = ?", pkCol: "id", groupCols: []string{archiveGroupColumn},
+	},
+	{
 		// Two-part scope: the regular attachments owned by an entity in this
 		// group, PLUS the thumbnail rows those attachments point at (which
 		// have entity_attachments=NULL and are linked only via
@@ -235,8 +240,13 @@ var exportTables = slices.Concat([]tableSpec{
 			" WHERE attachment_thumbnail IS NOT NULL" +
 			" AND entity_attachments IN (SELECT id FROM entities WHERE group_entities = ?))",
 		pkCol:     "id",
-		fkCols:    map[string]string{"entity_attachments": entitiesTable},
+		fkCols:    map[string]string{"entity_attachments": entitiesTable, "custom_category_id": "attachment_categories"},
 		deferCols: map[string]string{"attachment_thumbnail": attachmentsTable},
+	},
+	{
+		name: "attachment_targets", firstVersion: attachmentOrganizationArchiveVersion,
+		scope: "attachment_id IN (SELECT id FROM attachments WHERE entity_attachments IN (SELECT id FROM entities WHERE group_entities = ?))",
+		pkCol: "id", fkCols: map[string]string{archiveAttachmentColumn: attachmentsTable},
 	},
 	{
 		name:   "tag_entities",
@@ -250,7 +260,7 @@ var exportTables = slices.Concat([]tableSpec{
 		name:           "notifiers",
 		scope:          garageExportGroupScope,
 		pkCol:          "id",
-		groupCols:      []string{"group_id"},
+		groupCols:      []string{archiveGroupColumn},
 		userCols:       []string{"user_id"},
 		omitFromExport: true,
 	},
@@ -259,7 +269,7 @@ var exportTables = slices.Concat([]tableSpec{
 		name:        "value_snapshots",
 		scope:       garageExportGroupScope,
 		pkCol:       "id",
-		groupCols:   []string{"group_id"},
+		groupCols:   []string{archiveGroupColumn},
 		keepOnWipe:  true,
 		mergeKey:    "date",
 		beforeMerge: demoteSecondAutomaticPoint,
@@ -295,6 +305,11 @@ type ContactArchiveSettings struct {
 }
 
 // Manifest is the contents of manifest.json inside the export zip.
+const (
+	archiveGroupColumn      = "group_id"
+	archiveAttachmentColumn = "attachment_id"
+)
+
 type Manifest struct {
 	CablesEnabled  bool                    `json:"cablesEnabled,omitempty"`
 	SchemaVersion  int                     `json:"schemaVersion"`
@@ -975,8 +990,8 @@ func (s *ExportService) publishExportJob(ctx context.Context, gid, exportID uuid
 	return topic.Send(ctx, &pubsub.Message{
 		Body: []byte("collection_export:" + exportID.String()),
 		Metadata: map[string]string{
-			"group_id":  gid.String(),
-			"export_id": exportID.String(),
+			archiveGroupColumn: gid.String(),
+			"export_id":        exportID.String(),
 		},
 	})
 }
@@ -993,9 +1008,9 @@ func (s *ExportService) publishImportJob(ctx context.Context, gid, userID, impor
 	return topic.Send(ctx, &pubsub.Message{
 		Body: []byte("collection_import:" + gid.String()),
 		Metadata: map[string]string{
-			"group_id":  gid.String(),
-			"user_id":   userID.String(),
-			"import_id": importID.String(),
+			archiveGroupColumn: gid.String(),
+			"user_id":          userID.String(),
+			"import_id":        importID.String(),
 		},
 	})
 }
@@ -1252,6 +1267,9 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 		return err
 	}
 
+	if err := validateAttachmentOrganizationArchive(spool, mf, plan.rows); err != nil {
+		return err
+	}
 	release, err := s.stageAttachmentRestore(ctx, bucket, readBudget, plan.files)
 	if err != nil {
 		return err
@@ -1307,6 +1325,9 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 		}
 	}
 	if err := s.replayImportRows(ctx, tx, spool, gid, userID, currency, mf, plan.rows); err != nil {
+		return err
+	}
+	if err := pruneRestoredAttachmentPreferences(ctx, tx, s.dialect, gid); err != nil {
 		return err
 	}
 	if err := s.validateRestoredInventory(ctx, tx, gid, mf); err != nil {
@@ -1547,24 +1568,25 @@ func checkRestoredReferences(ctx context.Context, tx *sql.Tx, dbDialect string) 
 	return rows.Err()
 }
 
-func (s *ExportService) restoreBlob(ctx context.Context, bucket *blob.Bucket, budget *importReadBudget, f *zip.File, key, mimeType string) error {
+func (s *ExportService) restoreBlob(ctx context.Context, bucket *blob.Bucket, budget *importReadBudget, f *zip.File, key, mimeType string, digest io.Writer) (int64, error) {
 	zf, err := budget.open(f, maxImportEntryBytes)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer func() { _ = zf.Close() }()
 	writeCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	w, err := bucket.NewWriter(writeCtx, s.repos.Attachments.GetFullPath(key), &blob.WriterOptions{ContentType: mimeType})
 	if err != nil {
-		return err
+		return 0, err
 	}
-	if _, err := io.Copy(w, zf); err != nil {
+	size, err := io.Copy(io.MultiWriter(w, digest), zf)
+	if err != nil {
 		cancel()
 		_ = w.Close()
-		return err
+		return 0, err
 	}
-	return w.Close()
+	return size, w.Close()
 }
 
 // deleteUpload removes the staged import zip from blob storage.
@@ -2629,6 +2651,9 @@ func remapArchiveAttachment(row map[string]any, source, destination uuid.UUID, n
 // Reusing exportTables means new tables are wiped automatically once they're
 // added to the export schema — no separate list to keep in sync.
 func wipeGroup(ctx context.Context, db sqlExecer, dialect string, gid uuid.UUID) error {
+	if _, err := db.ExecContext(ctx, rebindPlaceholders("DELETE FROM attachment_upload_receipts WHERE group_id = ?", dialect), gid.String()); err != nil {
+		return err
+	}
 	for i := len(exportTables) - 1; i >= 0; i-- {
 		spec := exportTables[i]
 		if spec.scope == "" || spec.keepOnWipe {

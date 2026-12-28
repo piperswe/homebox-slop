@@ -69,20 +69,37 @@ func applyAssetSearch(method string, query *repo.EntityQuery) error {
 //	@Summary	Query All Entities
 //	@Tags		Entities
 //	@Produce	json
-//	@Param		q				query		string		false	"search string; matches names, descriptions, serial/model numbers, manufacturers, notes, purchase sources, tag names, and custom field values. Use #<assetId> to look up by asset ID and double quotes for exact phrases"
-//	@Param		page			query		int			false	"page number"
-//	@Param		pageSize		query		int			false	"items per page"
-//	@Param		tags			query		[]string	false	"tags Ids"	collectionFormat(multi)
-//	@Param		matchAllTags	query		bool		false	"require all selected tags to match (AND) instead of any (OR)"
-//	@Param		parentIds		query		[]string	false	"parent Ids"																	collectionFormat(multi)
-//	@Param		parentItemIds	query		[]string	false	"parent item IDs; matches direct children wherever they are stored"				collectionFormat(multi)
-//	@Param		entityTypeIds	query		[]string	false	"entity type IDs; when provided this filter takes precedence over isLocation"	collectionFormat(multi)
-//	@Param		insured			query		bool		false	"only insured (true) or only uninsured (false) entities; omit for both"
-//	@Param		nameBefore		query		string		false	"only entities whose lower-cased name sorts before this value"
-//	@Param		onlyArchived	query		bool		false	"only archived entities"
-//	@Param		orderBy			query		string		false	"field to order by; valid values: relevance, name, createdAt, updatedAt, assetId, purchasePrice, estimatedMarketValue, location, quantity, insured, archived"
-//	@Param		orderDirection	query		string		false	"order direction; valid values: asc, desc. Defaults to desc for createdAt and updatedAt, asc otherwise"
-//	@Success	200				{object}	repo.EntityListResult
+//	@Param		q						query		string		false	"search string; matches names, descriptions, serial/model numbers, manufacturers, notes, purchase sources, tag names, and custom field values. Use #<assetId> to look up by asset ID and double quotes for exact phrases"
+//	@Param		page					query		int			false	"page number"
+//	@Param		pageSize				query		int			false	"items per page"
+//	@Param		tags					query		[]string	false	"tags Ids"	collectionFormat(multi)
+//	@Param		matchAllTags			query		bool		false	"require all selected tags to match (AND) instead of any (OR)"
+//	@Param		parentIds				query		[]string	false	"parent Ids"																	collectionFormat(multi)
+//	@Param		parentItemIds			query		[]string	false	"parent item IDs; matches direct children wherever they are stored"				collectionFormat(multi)
+//	@Param		entityTypeIds			query		[]string	false	"entity type IDs; when provided this filter takes precedence over isLocation"	collectionFormat(multi)
+//	@Param		insured					query		bool		false	"only insured (true) or only uninsured (false) entities; omit for both"
+//	@Param		nameBefore				query		string		false	"only entities whose lower-cased name sorts before this value"
+//	@Param		onlyArchived			query		bool		false	"only archived entities"
+//	@Param		orderBy					query		string		false	"field to order by; valid values: relevance, name, createdAt, updatedAt, assetId, purchasePrice, estimatedMarketValue, location, quantity, insured, archived"
+//	@Param		orderDirection			query		string		false	"order direction; valid values: asc, desc. Defaults to desc for createdAt and updatedAt, asc otherwise"
+//
+//	@Param		attachmentQuery			query		string		false	"Search attachment title, filename or description"
+//
+//	@Param		attachmentCategory		query		string		false	"Filter by attachment Category"
+//	@Param		attachmentDescription	query		string		false	"Filter by attachment Description"
+//	@Param		attachmentDateFrom		query		string		false	"Filter by attachment DateFrom"
+//	@Param		attachmentDateTo		query		string		false	"Filter by attachment DateTo"
+//	@Param		attachmentVersion		query		string		false	"Filter by attachment Version"
+//	@Param		attachmentVendor		query		string		false	"Filter by attachment Vendor"
+//	@Param		attachmentPlatform		query		string		false	"Filter by attachment Platform"
+//	@Param		attachmentOS			query		string		false	"Filter by attachment OS"
+//	@Param		attachmentOSVersion		query		string		false	"Filter by attachment OSVersion"
+//	@Param		attachmentArchitecture	query		string		false	"Filter by attachment Architecture"
+//
+//	@Success	200						{object}	repo.EntityListResult
+//
+//	@Failure	422						{object}	validate.ErrorResponse
+//
 //	@Router		/v1/entities [GET]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
@@ -103,23 +120,34 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 		}
 
 		v := repo.EntityQuery{
-			Page:             queryIntOrNegativeOne(params.Get("page")),
-			PageSize:         queryIntOrNegativeOne(params.Get("pageSize")),
-			Search:           params.Get("q"),
-			ParentIDs:        queryUUIDList(params, "parentIds"),
-			ParentItemIDs:    queryUUIDList(params, "parentItemIds"),
-			EntityTypeIDs:    queryUUIDList(params, "entityTypeIds"),
-			TagIDs:           queryUUIDList(params, "tags"),
-			NegateTags:       queryBool(params.Get("negateTags")),
-			MatchAllTags:     queryBool(params.Get("matchAllTags")),
-			OnlyWithoutPhoto: queryBool(params.Get("onlyWithoutPhoto")),
-			OnlyWithPhoto:    queryBool(params.Get("onlyWithPhoto")),
-			IncludeArchived:  queryBool(params.Get("includeArchived")),
-			OnlyArchived:     queryBool(params.Get("onlyArchived")),
-			Fields:           filterFieldItems(params["fields"]),
-			NameBefore:       params.Get("nameBefore"),
-			OrderBy:          params.Get("orderBy"),
-			OrderDirection:   params.Get("orderDirection"),
+			AttachmentQuery:        params.Get("attachmentQuery"),
+			AttachmentCategory:     params.Get("attachmentCategory"),
+			AttachmentDescription:  params.Get("attachmentDescription"),
+			AttachmentDateFrom:     params.Get("attachmentDateFrom"),
+			AttachmentDateTo:       params.Get("attachmentDateTo"),
+			AttachmentVersion:      params.Get("attachmentVersion"),
+			AttachmentVendor:       params.Get("attachmentVendor"),
+			AttachmentPlatform:     params.Get("attachmentPlatform"),
+			AttachmentOS:           params.Get("attachmentOS"),
+			AttachmentOSVersion:    params.Get("attachmentOSVersion"),
+			AttachmentArchitecture: params.Get("attachmentArchitecture"),
+			Page:                   queryIntOrNegativeOne(params.Get("page")),
+			PageSize:               queryIntOrNegativeOne(params.Get("pageSize")),
+			Search:                 params.Get("q"),
+			ParentIDs:              queryUUIDList(params, "parentIds"),
+			ParentItemIDs:          queryUUIDList(params, "parentItemIds"),
+			EntityTypeIDs:          queryUUIDList(params, "entityTypeIds"),
+			TagIDs:                 queryUUIDList(params, "tags"),
+			NegateTags:             queryBool(params.Get("negateTags")),
+			MatchAllTags:           queryBool(params.Get("matchAllTags")),
+			OnlyWithoutPhoto:       queryBool(params.Get("onlyWithoutPhoto")),
+			OnlyWithPhoto:          queryBool(params.Get("onlyWithPhoto")),
+			IncludeArchived:        queryBool(params.Get("includeArchived")),
+			OnlyArchived:           queryBool(params.Get("onlyArchived")),
+			Fields:                 filterFieldItems(params["fields"]),
+			NameBefore:             params.Get("nameBefore"),
+			OrderBy:                params.Get("orderBy"),
+			OrderDirection:         params.Get("orderDirection"),
 		}
 
 		// Parse isLocation filter: "true" = locations only, "false" = items only, absent = default (items only)
@@ -208,6 +236,9 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 
 		items, err := ctrl.repo.Entities.QueryByGroup(ctx, ctx.GID, query)
 		if err != nil {
+			if errors.Is(err, repo.ErrInvalidAttachmentDetails) {
+				return validate.NewRequestError(err, http.StatusUnprocessableEntity)
+			}
 			if errors.Is(err, repo.ErrImageSearchBusy) {
 				return validate.NewRequestError(err, http.StatusTooManyRequests)
 			}

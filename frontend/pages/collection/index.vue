@@ -62,6 +62,12 @@
       icon: MdiShape,
     },
     {
+      id: "attachment-categories",
+      label: "attachment_catalog.category_management",
+      to: "/collection/attachment-categories",
+      icon: MdiShape,
+    },
+    {
       id: "tools",
       label: "collection.tabs.tools",
       to: "/collection/tools",

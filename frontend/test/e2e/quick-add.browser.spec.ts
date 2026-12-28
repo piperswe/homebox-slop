@@ -34,7 +34,8 @@ function installCamera(mode: "allow" | "deny") {
     const context = canvas.getContext("2d")!;
     let frame = 0;
     const paint = () => {
-      context.fillStyle = frame++ % 2 ? "#224466" : "#335577";
+      context.fillStyle = `rgb(${frame % 251}, ${Math.floor(frame / 251) % 251}, 130)`;
+      frame++;
       context.fillRect(0, 0, canvas.width, canvas.height);
     };
     paint();
@@ -122,14 +123,26 @@ const nextName = (page: Page) => page.getByTestId("quick-add-next-name");
 async function shoot(page: Page, count: number) {
   await shutter(page).click();
   await expect(shutter(page)).toHaveText(`Take photo (${count}/5)`);
+  // Let the virtual camera publish a new frame before another shutter click.
+  await page.waitForTimeout(100);
 }
 
 async function pick(page: Page, count: number) {
+  const samples = await page.evaluate(total => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 8;
+    const ctx = canvas.getContext("2d")!;
+    return Array.from({ length: total }, (_, index) => {
+      ctx.fillStyle = `rgb(${20 + index * 32}, 120, 60)`;
+      ctx.fillRect(0, 0, 8, 8);
+      return canvas.toDataURL("image/png").split(",")[1]!;
+    });
+  }, count);
   await page.getByTestId("quick-add-library").setInputFiles(
-    Array.from({ length: count }, (_, i) => ({
-      name: `pick-${i}.png`,
+    samples.map((sample, index) => ({
+      name: `pick-${index}.png`,
       mimeType: "image/png",
-      buffer: PNG,
+      buffer: Buffer.from(sample, "base64"),
     }))
   );
 }

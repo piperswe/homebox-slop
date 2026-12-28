@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcategory"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
@@ -20,13 +21,14 @@ import (
 // AttachmentQuery is the builder for querying Attachment entities.
 type AttachmentQuery struct {
 	config
-	ctx           *QueryContext
-	order         []attachment.OrderOption
-	inters        []Interceptor
-	predicates    []predicate.Attachment
-	withEntity    *EntityQuery
-	withThumbnail *AttachmentQuery
-	withFKs       bool
+	ctx                *QueryContext
+	order              []attachment.OrderOption
+	inters             []Interceptor
+	predicates         []predicate.Attachment
+	withEntity         *EntityQuery
+	withCustomCategory *AttachmentCategoryQuery
+	withThumbnail      *AttachmentQuery
+	withFKs            bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -78,6 +80,28 @@ func (_q *AttachmentQuery) QueryEntity() *EntityQuery {
 			sqlgraph.From(attachment.Table, attachment.FieldID, selector),
 			sqlgraph.To(entity.Table, entity.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, attachment.EntityTable, attachment.EntityColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryCustomCategory chains the current query on the "custom_category" edge.
+func (_q *AttachmentQuery) QueryCustomCategory() *AttachmentCategoryQuery {
+	query := (&AttachmentCategoryClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(attachment.Table, attachment.FieldID, selector),
+			sqlgraph.To(attachmentcategory.Table, attachmentcategory.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, attachment.CustomCategoryTable, attachment.CustomCategoryColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -294,13 +318,14 @@ func (_q *AttachmentQuery) Clone() *AttachmentQuery {
 		return nil
 	}
 	return &AttachmentQuery{
-		config:        _q.config,
-		ctx:           _q.ctx.Clone(),
-		order:         append([]attachment.OrderOption{}, _q.order...),
-		inters:        append([]Interceptor{}, _q.inters...),
-		predicates:    append([]predicate.Attachment{}, _q.predicates...),
-		withEntity:    _q.withEntity.Clone(),
-		withThumbnail: _q.withThumbnail.Clone(),
+		config:             _q.config,
+		ctx:                _q.ctx.Clone(),
+		order:              append([]attachment.OrderOption{}, _q.order...),
+		inters:             append([]Interceptor{}, _q.inters...),
+		predicates:         append([]predicate.Attachment{}, _q.predicates...),
+		withEntity:         _q.withEntity.Clone(),
+		withCustomCategory: _q.withCustomCategory.Clone(),
+		withThumbnail:      _q.withThumbnail.Clone(),
 		// clone intermediate query.
 		sql:     _q.sql.Clone(),
 		path:    _q.path,
@@ -316,6 +341,17 @@ func (_q *AttachmentQuery) WithEntity(opts ...func(*EntityQuery)) *AttachmentQue
 		opt(query)
 	}
 	_q.withEntity = query
+	return _q
+}
+
+// WithCustomCategory tells the query-builder to eager-load the nodes that are connected to
+// the "custom_category" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *AttachmentQuery) WithCustomCategory(opts ...func(*AttachmentCategoryQuery)) *AttachmentQuery {
+	query := (&AttachmentCategoryClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCustomCategory = query
 	return _q
 }
 
@@ -409,8 +445,9 @@ func (_q *AttachmentQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*A
 		nodes       = []*Attachment{}
 		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
+		loadedTypes = [3]bool{
 			_q.withEntity != nil,
+			_q.withCustomCategory != nil,
 			_q.withThumbnail != nil,
 		}
 	)
@@ -441,6 +478,12 @@ func (_q *AttachmentQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*A
 	if query := _q.withEntity; query != nil {
 		if err := _q.loadEntity(ctx, query, nodes, nil,
 			func(n *Attachment, e *Entity) { n.Edges.Entity = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCustomCategory; query != nil {
+		if err := _q.loadCustomCategory(ctx, query, nodes, nil,
+			func(n *Attachment, e *AttachmentCategory) { n.Edges.CustomCategory = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -478,6 +521,38 @@ func (_q *AttachmentQuery) loadEntity(ctx context.Context, query *EntityQuery, n
 		nodes, ok := nodeids[n.ID]
 		if !ok {
 			return fmt.Errorf(`unexpected foreign-key "entity_attachments" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *AttachmentQuery) loadCustomCategory(ctx context.Context, query *AttachmentCategoryQuery, nodes []*Attachment, init func(*Attachment), assign func(*Attachment, *AttachmentCategory)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Attachment)
+	for i := range nodes {
+		if nodes[i].CustomCategoryID == nil {
+			continue
+		}
+		fk := *nodes[i].CustomCategoryID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(attachmentcategory.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "custom_category_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -542,6 +617,9 @@ func (_q *AttachmentQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != attachment.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withCustomCategory != nil {
+			_spec.Node.AddColumnOnce(attachment.FieldCustomCategoryID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

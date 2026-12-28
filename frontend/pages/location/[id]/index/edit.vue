@@ -1,5 +1,9 @@
 <!-- eslint-disable @typescript-eslint/no-explicit-any -->
 <script setup lang="ts">
+  import { attachmentFilename, attachmentCategoryLabel } from "~/lib/attachments/organization";
+  import ItemVideoUploadDialog from "~/components/Item/VideoUploadDialog.vue";
+  import ItemAttachmentUploadControls from "~/components/Item/AttachmentUploadControls.vue";
+  import ItemAttachmentMetadataEditor from "~/components/Item/AttachmentMetadataEditor.vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import type { ItemAttachment, EntityFieldData, EntityOut, EntityUpdate } from "~~/lib/api/types/data-contracts";
@@ -13,11 +17,8 @@
   import ItemVideoDialog from "~/components/Item/VideoDialog.vue";
   import ItemImageDialog from "~/components/Item/ImageDialog.vue";
   import ItemDocumentDialog from "~/components/Item/DocumentDialog.vue";
-  import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
   import { Button } from "@/components/ui/button";
   import { useDialog } from "@/components/ui/dialog-provider";
-  import { Checkbox } from "@/components/ui/checkbox";
-  import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
   import { Switch } from "@/components/ui/switch";
   import { Label } from "@/components/ui/label";
@@ -30,7 +31,6 @@
   import TagSelector from "~/components/Tag/Selector.vue";
   import BaseCard from "@/components/Base/Card.vue";
   import { Card } from "~/components/ui/card";
-  import DropZone from "~/components/global/DropZone.vue";
   import PasteImageButton from "~/components/Form/PasteImageButton.vue";
   import EntitySelector from "~/components/Entity/Selector.vue";
   import { useEntityTypeStore } from "~/stores/entityTypes";
@@ -38,7 +38,7 @@
 
   const { t } = useI18n();
 
-  const { openDialog, closeDialog, activeDialog, activeAlerts } = useDialog();
+  const { openDialog, activeDialog, activeAlerts } = useDialog();
 
   definePageMeta({
     middleware: ["auth"],
@@ -200,65 +200,56 @@
   ];
 
   // - Attachments
-  const attDropZone = ref<HTMLDivElement>();
-  const { isOverDropZone: attDropZoneActive } = useDropZone(attDropZone);
-
-  const refAttachmentInput = ref<HTMLInputElement>();
-
-  function clickUpload() {
-    if (!refAttachmentInput.value) {
-      return;
-    }
-    refAttachmentInput.value.click();
-  }
-
-  function uploadImage(e: Event) {
-    const files = (e.target as HTMLInputElement).files;
-    if (!files || !files.item(0)) {
-      return;
-    }
-
-    const first = files.item(0);
-    if (!first) {
-      return;
-    }
-
-    uploadAttachment([first], null);
-  }
-
-  const locationAttachmentTypes = Object.values(AttachmentTypes);
+  const uploader = useAttachmentUploader(locationId, "location");
+  const attachmentCategory = ref<string>(AttachmentTypes.Attachment);
+  const builtinCategories = new Set<string>(Object.values(AttachmentTypes));
 
   async function pastePhotos(files: File[]) {
-    for (const file of files) {
-      await uploadAttachment([file], AttachmentTypes.Photo);
-    }
+    await uploader.upload(files, AttachmentTypes.Photo);
   }
 
   usePasteImage(pastePhotos, () => !activeDialog.value && activeAlerts.value.length === 0);
 
-  async function uploadAttachment(files: File[] | null, type: AttachmentTypes | null) {
-    if (!files || files.length === 0 || !files[0]) {
+  watch(uploader.stored, upload => {
+    if (
+      upload?.itemId === locationId.value &&
+      item.value &&
+      !item.value.attachments.some(entry => entry.id === upload.attachment.id)
+    ) {
+      item.value.attachments.push(upload.attachment);
+    }
+  });
+  watch(uploader.finished, async batch => {
+    if (batch?.itemId === locationId.value) await saveLocation(false);
+  });
+
+  async function dropLocationAttachment(event: DragEvent) {
+    const transfer = event.dataTransfer;
+    if (!transfer) return;
+    const choice = attachmentCategory.value;
+    const customCategoryId = builtinCategories.has(choice) ? undefined : choice;
+    const type = customCategoryId ? AttachmentTypes.Attachment : (choice as AttachmentTypes);
+    if (transfer.files.length > 0) {
+      await uploader.upload(Array.from(transfer.files), type, { customCategoryId });
       return;
     }
-
-    // Dropped and pasted files arrive without a button to disable.
-    if (readOnly.value) {
-      toast.error(t("offline.write_blocked"), { id: "offline-read-only" });
-      return;
-    }
-
-    const { data, error, status } = await api.items.attachments.add(locationId.value, files[0], files[0].name, type);
-
-    if (error) {
-      toast.error(status === 413 ? t("items.toast.attachment_too_large") : t("items.toast.failed_upload_attachment"));
-      return;
-    }
-
-    toast.success(t("items.toast.attachment_uploaded"));
-
-    await saveLocation(false);
-
-    item.value.attachments = data.attachments;
+    const dropped =
+      transfer
+        .getData("text/uri-list")
+        .split("\n")
+        .find(line => line && !line.startsWith("#")) ?? transfer.getData("text/plain");
+    const url = URL.parse(dropped.trim());
+    if (!url || !["http:", "https:"].includes(url.protocol) || readOnly.value) return;
+    const result = await api.items.attachments.addExternalLink(
+      locationId.value,
+      "link",
+      url.href,
+      url.hostname + url.pathname,
+      type,
+      customCategoryId ? { customCategoryId } : undefined
+    );
+    if (result.error) toast.error(t("items.toast.failed_upload_attachment"));
+    else item.value.attachments = result.data.attachments;
   }
 
   const confirm = useConfirm();
@@ -281,57 +272,11 @@
     item.value.attachments = item.value.attachments.filter(a => a.id !== attachmentId);
   }
 
-  const editState = reactive({
-    loading: false,
-    obj: {},
-    id: "",
-    title: "",
-    type: "",
-    primary: false,
-  });
-
-  const attachmentOpts = computed(() =>
-    Object.values(AttachmentTypes).map(value => ({
-      text: t(`items.${value}`),
-      value,
-    }))
-  );
+  const editingAttachment = shallowRef<ItemAttachment>();
 
   function openAttachmentEditDialog(attachment: ItemAttachment) {
-    editState.id = attachment.id;
-    editState.title = attachment.title;
-    editState.type = attachment.type;
-    editState.primary = attachment.primary;
+    editingAttachment.value = attachment;
     openDialog(DialogID.AttachmentEdit);
-    editState.obj = attachmentOpts.value.find(o => o.value === attachment.type) || attachmentOpts.value[0]!;
-  }
-
-  async function updateAttachment() {
-    if (editState.loading) return;
-    editState.loading = true;
-    try {
-      const { error, data } = await api.items.attachments.update(locationId.value, editState.id, {
-        title: editState.title,
-        type: editState.type,
-        primary: editState.primary,
-      });
-
-      if (error) {
-        toast.error(t("items.toast.failed_update_attachment"));
-        return;
-      }
-
-      item.value.attachments = data.attachments;
-      closeDialog(DialogID.AttachmentEdit);
-      editState.id = "";
-      editState.title = "";
-      editState.type = "";
-      toast.success(t("items.toast.attachment_updated"));
-    } catch {
-      toast.error(t("items.toast.failed_update_attachment"));
-    } finally {
-      editState.loading = false;
-    }
   }
 
   function addField() {
@@ -369,48 +314,11 @@
     <ItemVideoDialog />
     <Title>{{ $t("global.edit") }}: {{ item.name }}</Title>
     <h1 class="sr-only">{{ $t("global.edit") }}: {{ item.name }}</h1>
-    <Dialog :dialog-id="DialogID.AttachmentEdit">
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{{ $t("items.edit.edit_attachment_dialog.title") }}</DialogTitle>
-        </DialogHeader>
-
-        <FormTextField v-model="editState.title" :label="$t('items.edit.edit_attachment_dialog.attachment_title')" />
-        <div>
-          <Label for="attachment-type">
-            {{ $t("items.edit.edit_attachment_dialog.attachment_type") }}
-          </Label>
-          <Select v-model:model-value="editState.type">
-            <SelectTrigger id="attachment-type">
-              <SelectValue :placeholder="$t('items.edit.edit_attachment_dialog.select_type')" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="opt in attachmentOpts" :key="opt.value" :value="opt.value">
-                {{ opt.text }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div v-if="editState.type == 'photo'" class="mt-3 flex items-center gap-2">
-          <Checkbox
-            id="primary"
-            v-model="editState.primary"
-            :label="$t('items.edit.edit_attachment_dialog.primary_photo')"
-          />
-          <label class="cursor-pointer text-sm" for="primary">
-            <span class="font-semibold">{{ $t("items.edit.edit_attachment_dialog.primary_photo") }}</span>
-            {{ $t("items.edit.edit_attachment_dialog.primary_photo_sub") }}
-          </label>
-        </div>
-
-        <DialogFooter>
-          <Button v-write-guard :disabled="editState.loading" @click="updateAttachment">
-            <MdiLoading v-if="editState.loading" class="animate-spin" />
-            {{ $t("global.update") }}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ItemAttachmentMetadataEditor
+      :entity-id="locationId"
+      :attachment="editingAttachment"
+      @updated="item.attachments = $event"
+    />
 
     <section class="relative">
       <div
@@ -535,7 +443,7 @@
           </div>
         </BaseCard>
 
-        <Card ref="attDropZone" class="overflow-visible shadow-xl">
+        <Card class="overflow-visible shadow-xl" @dragover.prevent @drop.prevent="dropLocationAttachment">
           <div class="px-4 py-5 sm:px-6">
             <h3 class="text-lg font-medium leading-6">
               {{ $t("items.attachments") }}
@@ -545,24 +453,8 @@
             </p>
           </div>
           <div class="border-t p-4">
-            <div v-if="attDropZoneActive" class="grid grid-cols-2 gap-4">
-              <DropZone
-                v-for="type in locationAttachmentTypes"
-                :key="type"
-                @drop="files => uploadAttachment(files, type)"
-              >
-                {{ $t(`items.${type}`) }}
-              </DropZone>
-            </div>
-            <div v-else class="flex flex-col items-center gap-2">
-              <button
-                v-write-guard
-                class="grid h-24 w-full place-content-center border-2 border-dashed border-primary"
-                @click="clickUpload"
-              >
-                <input ref="refAttachmentInput" hidden type="file" @change="uploadImage" />
-                <p>{{ $t("items.drag_and_drop_or_paste") }}</p>
-              </button>
+            <div class="flex flex-col items-center gap-2">
+              <ItemAttachmentUploadControls v-model="attachmentCategory" dropzone />
               <div v-write-guard class="contents">
                 <PasteImageButton @paste="pastePhotos" />
               </div>
@@ -573,14 +465,20 @@
             <ul role="list" class="divide-y rounded-md border">
               <li
                 v-for="attachment in item.attachments"
+                :id="`attachment-${attachment.id}`"
                 :key="attachment.id"
                 class="grid grid-cols-6 justify-between py-3 pl-3 pr-4 text-sm"
               >
                 <p class="col-span-4 my-auto">
                   {{ attachment.title }}
+                  <span
+                    v-if="attachmentFilename(attachment) !== attachment.title"
+                    class="block text-sm text-muted-foreground"
+                    >{{ attachmentFilename(attachment) }}</span
+                  >
                 </p>
                 <p class="my-auto">
-                  {{ $t(`items.${attachment.type}`) }}
+                  {{ attachmentCategoryLabel(attachment, $t) }}
                 </p>
                 <div class="flex justify-end gap-2">
                   <ItemDocumentPreviewButton :item-id="item.id" :attachment="attachment" variant="outline" />
@@ -618,5 +516,6 @@
         </Card>
       </div>
     </section>
+    <ItemVideoUploadDialog />
   </div>
 </template>

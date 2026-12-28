@@ -19,10 +19,16 @@ import (
 )
 
 type externalAttachmentRequest struct {
-	SourceType     string `json:"source_type"`
-	ExternalID     string `json:"external_id"`
-	Title          string `json:"title"`
-	AttachmentType string `json:"attachment_type"`
+	SourceType     string                               `json:"source_type"`
+	ExternalID     string                               `json:"external_id"`
+	Title          repo.OptionalAttachmentField[string] `json:"title,omitzero"  swaggertype:"primitive,string"`
+	Details        repo.AttachmentEdit                  `json:"details"`
+	AttachmentType string                               `json:"attachment_type"`
+}
+
+type ExternalAttachmentResponse struct {
+	repo.EntityOut
+	AttachmentID uuid.UUID `json:"attachmentId"`
 }
 
 // HandleEntityAttachmentExternalCreate godoc
@@ -35,13 +41,16 @@ type externalAttachmentRequest struct {
 //	@Produce		json
 //	@Param			id		path		string						true	"Entity ID"
 //	@Param			payload	body		externalAttachmentRequest	true	"External document reference"
-//	@Success		201		{object}	repo.EntityOut
+//	@Success		201		{object}	ExternalAttachmentResponse
 //	@Failure		400		{object}	validate.ErrorResponse
 //	@Failure		404		{object}	validate.ErrorResponse
+//
+//	@Failure		422		{object}	validate.ErrorResponse
+//
 //	@Router			/v1/entities/{id}/attachments/external [POST]
 //	@Security		Bearer
 func (ctrl *V1Controller) HandleEntityAttachmentExternalCreate() errchain.HandlerFunc {
-	fn := func(r *http.Request, id uuid.UUID, body externalAttachmentRequest) (repo.EntityOut, error) {
+	fn := func(r *http.Request, id uuid.UUID, body externalAttachmentRequest) (ExternalAttachmentResponse, error) {
 		_, span := startEntityCtrlSpan(r.Context(), "controller.V1.HandleEntityAttachmentExternalCreate")
 		defer span.End()
 
@@ -49,35 +58,44 @@ func (ctrl *V1Controller) HandleEntityAttachmentExternalCreate() errchain.Handle
 		body.ExternalID = strings.TrimSpace(body.ExternalID)
 
 		if body.SourceType == "" {
-			return repo.EntityOut{}, validate.NewRequestError(
+			return ExternalAttachmentResponse{}, validate.NewRequestError(
 				validate.NewFieldErrors().Append("source_type", "source_type is required"),
 				http.StatusBadRequest,
 			)
 		}
 		if body.ExternalID == "" {
-			return repo.EntityOut{}, validate.NewRequestError(
+			return ExternalAttachmentResponse{}, validate.NewRequestError(
 				validate.NewFieldErrors().Append("external_id", "external_id is required"),
 				http.StatusBadRequest,
 			)
 		}
 		if _, ok := repo.MimeTypeForSourceType(body.SourceType); !ok {
-			return repo.EntityOut{}, validate.NewRequestError(
+			return ExternalAttachmentResponse{}, validate.NewRequestError(
 				validate.NewFieldErrors().Append("source_type", fmt.Sprintf("unknown source_type %q", body.SourceType)),
 				http.StatusBadRequest,
 			)
 		}
 		if body.SourceType == "link" {
 			if _, ok := repo.ParseExternalAttachmentURL(body.ExternalID); !ok {
-				return repo.EntityOut{}, validate.NewRequestError(
+				return ExternalAttachmentResponse{}, validate.NewRequestError(
 					validate.NewFieldErrors().Append("external_id", "external_id must be a valid http/https URL"),
 					http.StatusBadRequest,
 				)
 			}
 		}
 
-		title := strings.TrimSpace(body.Title)
-		if title == "" {
-			title = repo.RedactExternalAttachmentURL(body.ExternalID)
+		if body.Title.Present && body.Details.Title.Present {
+			return ExternalAttachmentResponse{}, validate.NewRequestError(repo.ErrInvalidAttachmentDetails, http.StatusUnprocessableEntity)
+		}
+		if body.Details.Title.Present {
+			body.Title = body.Details.Title
+		}
+		title := repo.RedactExternalAttachmentURL(body.ExternalID)
+		if body.Title.Present {
+			title = ""
+			if body.Title.Value != nil {
+				title = strings.TrimSpace(*body.Title.Value)
+			}
 		}
 
 		span.SetAttributes(
@@ -90,26 +108,24 @@ func (ctrl *V1Controller) HandleEntityAttachmentExternalCreate() errchain.Handle
 		span.SetAttributes(attribute.String("group.id", ctx.GID.String()))
 
 		attType := attachment.Type(strings.TrimSpace(body.AttachmentType))
-		switch attType {
-		case attachment.TypePhoto, attachment.TypeManual, attachment.TypeWarranty,
-			attachment.TypeAttachment, attachment.TypeReceipt,
-			attachment.TypeTechnicalReference, attachment.TypeServiceManual, attachment.TypeSafetyRegulatory, attachment.TypeProvenance, attachment.TypeConfiguration, attachment.TypeServiceHistory, attachment.TypeVideo:
-			// valid
-		default:
-			attType = attachment.TypeAttachment
+		if attType != "" && body.Details.Type.Value != nil && strings.TrimSpace(*body.Details.Type.Value) != string(attType) {
+			return ExternalAttachmentResponse{}, validate.NewRequestError(repo.ErrInvalidAttachmentType, http.StatusUnprocessableEntity)
 		}
-
-		item, err := ctrl.svc.Entities.AttachmentAddExternalLink(ctx, id, body.SourceType, body.ExternalID, title, attType)
+		created, err := ctrl.repo.Attachments.CreateOrganizedLink(ctx, ctx.GID, id, body.ExternalID, title, repo.MimeTypeLinkURL, attType, body.Details)
 		if err != nil {
 			recordCtrlSpanError(span, err)
 			log.Err(err).Msg("failed to add external link attachment")
 			if ent.IsNotFound(err) || errors.Is(err, repo.ErrInvalidAttachmentReference) {
-				return repo.EntityOut{}, attachmentNotFound()
+				return ExternalAttachmentResponse{}, attachmentNotFound()
 			}
-			return repo.EntityOut{}, validate.NewRequestError(err, http.StatusInternalServerError)
+			if errors.Is(err, repo.ErrInvalidAttachmentType) || errors.Is(err, repo.ErrInvalidAttachmentDetails) {
+				return ExternalAttachmentResponse{}, validate.NewRequestError(err, http.StatusUnprocessableEntity)
+			}
+			return ExternalAttachmentResponse{}, validate.NewRequestError(err, http.StatusInternalServerError)
 		}
 
-		return item, nil
+		entity, err := ctrl.repo.Entities.GetOneByGroup(ctx, ctx.GID, id)
+		return ExternalAttachmentResponse{EntityOut: entity, AttachmentID: created.ID}, err
 	}
 
 	return adapters.ActionID("id", fn, http.StatusCreated)

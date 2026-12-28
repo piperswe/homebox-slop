@@ -99,7 +99,12 @@ describe("createItem", () => {
 });
 
 const uploaded = (sent: DraftPhoto, itemId = "item") =>
-  reply(201, { id: itemId, attachments: [{ id: sent.id, title: sent.photoName, type: "photo" }] });
+  reply(201, {
+    id: itemId,
+    attachmentId: sent.id,
+    deduplicated: false,
+    attachments: [{ id: sent.id, title: sent.photoName, type: "photo" }],
+  });
 
 describe("uploadPhotos", () => {
   it.each([
@@ -111,10 +116,15 @@ describe("uploadPhotos", () => {
     expect(await uploadPhotos("item", async () => response, [photo("a")])).toEqual([photo("a")]);
   });
 
-  it("keeps a second photo if only the previously confirmed attachment is present", async () => {
-    const first = photo("a");
-    const second = { ...photo("b"), photoName: first.photoName };
-    expect(await uploadPhotos("item", async () => uploaded(first), [first, second])).toEqual([second]);
+  it("accepts a reused ID even when the stored display title differs", async () => {
+    const second = photo("b");
+    const response = reply(200, {
+      id: "item",
+      attachmentId: "already",
+      deduplicated: true,
+      attachments: [{ id: "already", title: "Different display title", type: "photo" }],
+    });
+    expect(await uploadPhotos("item", async () => response, [second])).toEqual([]);
   });
 
   it("sends the chosen primary first, one at a time", async () => {
@@ -131,11 +141,11 @@ describe("uploadPhotos", () => {
       },
       [photo("a"), photo("b", true), photo("c")]
     );
-    expect(calls).toEqual(["b:true", "a:false", "c:false"]);
+    expect(calls).toEqual(["b:true", "a:undefined", "c:undefined"]);
     expect(failed).toEqual([]);
   });
 
-  it("makes the first photo that gets through the primary and carries on after failures", async () => {
+  it("leaves automatic primary selection to the server after failures", async () => {
     const calls: string[] = [];
     const failed = await uploadPhotos(
       "item",
@@ -146,7 +156,7 @@ describe("uploadPhotos", () => {
       },
       [photo("a", true), photo("b"), photo("c"), photo("d")]
     );
-    expect(calls).toEqual(["a:true", "b:true", "c:true", "d:false"]);
+    expect(calls).toEqual(["a:true", "b:undefined", "c:undefined", "d:undefined"]);
     expect(failed.map(p => p.id)).toEqual(["a", "b"]);
   });
 

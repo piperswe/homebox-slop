@@ -88,6 +88,20 @@ func TestOAuthToolScopes(t *testing.T) {
 	assert.True(t, notifiers["notifiers_delete"])
 	assert.False(t, notifiers["users_self_delete"])
 
+	for _, tool := range []string{"attachment_categories_list", "attachment_categories_get", "attachment_categories_suggest", "attachments_search", "attachments_list", "attachments_get"} {
+		assert.True(t, read[tool], tool)
+	}
+	assert.False(t, read["attachments_upload"])
+	assert.False(t, read["attachment_preferences_get"])
+	assert.False(t, write["attachments_replace"])
+	assert.True(t, inventoryDelete["attachments_replace"])
+	assert.True(t, account["attachment_preferences_get"])
+	assert.True(t, account["attachment_preferences_reset"])
+	assert.False(t, account["attachment_categories_create"])
+	assert.True(t, groups["attachment_categories_create"])
+	assert.True(t, groups["attachment_categories_archive"])
+	assert.False(t, groups["attachment_preferences_set"])
+
 	allDelegated := names(oauth.SupportedScopes()...)
 	assert.False(t, allDelegated["users_self_delete"])
 

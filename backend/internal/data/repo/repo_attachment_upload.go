@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"crypto/md5"
+	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"io"
@@ -24,7 +25,9 @@ const blobClaimGrace = 5 * time.Minute
 
 type stagedAttachment struct {
 	UploadResult
-	token uuid.UUID
+	token  uuid.UUID
+	sha256 string
+	size   int64
 }
 
 // Check cancellation between reads, including for local files whose writes
@@ -46,7 +49,8 @@ func (r *AttachmentRepo) stageAttachment(ctx context.Context, gid uuid.UUID, con
 	// backing file for the second pass, spooling only one-shot streams.
 	digest := blake3.NewDeriveKey(gid.String())
 	checksum := md5.New()
-	sink := io.MultiWriter(digest, checksum)
+	fileDigest := sha256.New()
+	sink := io.MultiWriter(digest, checksum, fileDigest)
 	source, ok := content.(io.ReadSeeker)
 	var start int64
 	var err error
@@ -68,14 +72,15 @@ func (r *AttachmentRepo) stageAttachment(ctx context.Context, gid uuid.UUID, con
 	if err != nil {
 		return stagedAttachment{}, err
 	}
-	if _, err := io.Copy(io.Discard, stream); err != nil {
+	tailSize, err := io.Copy(io.Discard, stream)
+	if err != nil {
 		return stagedAttachment{}, err
 	}
 	if _, err := source.Seek(start, io.SeekStart); err != nil {
 		return stagedAttachment{}, err
 	}
 	path := r.path(gid, hex.EncodeToString(digest.Sum(nil)))
-	staged := stagedAttachment{UploadResult{Path: path, ContentType: detectContentType(head)}, uuid.New()}
+	staged := stagedAttachment{UploadResult: UploadResult{Path: path, ContentType: detectContentType(head)}, token: uuid.New(), sha256: hex.EncodeToString(fileDigest.Sum(nil)), size: int64(len(head)) + tailSize}
 
 	// Even a caller with no deadline cannot hold a claim indefinitely.
 	uploadCtx, cancel := context.WithTimeout(ctx, 15*time.Minute)
@@ -104,10 +109,15 @@ func (r *AttachmentRepo) stageAttachment(ctx context.Context, gid uuid.UUID, con
 		if err != nil {
 			return stagedAttachment{}, err
 		}
-		if _, err := io.Copy(struct{ io.Writer }{writer}, uploadReader{uploadCtx, source}); err != nil {
+		writtenDigest := sha256.New()
+		written, err := io.Copy(io.MultiWriter(struct{ io.Writer }{writer}, writtenDigest), uploadReader{uploadCtx, source})
+		if err != nil || written != staged.size || staged.sha256 != hex.EncodeToString(writtenDigest.Sum(nil)) {
 			cancel()
 			_ = writer.Close()
-			return stagedAttachment{}, err
+			if err != nil {
+				return stagedAttachment{}, err
+			}
+			return stagedAttachment{}, errors.New("attachment contents changed during upload")
 		}
 		if err := writer.Close(); err != nil {
 			return stagedAttachment{}, err

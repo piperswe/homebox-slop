@@ -20,6 +20,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentuploadreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
@@ -66,29 +67,40 @@ type (
 	}
 
 	EntityQuery struct {
-		IsLocation       *bool        `json:"isLocation"` // nil=all, true=locations only, false=items only
-		Search           string       `json:"search"`
-		ImageQuery       []byte       `json:"-"`
-		Insured          *bool        `json:"insured"`    // nil=all
-		NameBefore       string       `json:"nameBefore"` // only names sorting before this, ignoring case
-		SortBy           string       `json:"sortBy"`
-		OrderBy          string       `json:"orderBy"`
-		OrderDirection   string       `json:"orderDirection"`
-		EntityTypeIDs    []uuid.UUID  `json:"entityTypeIds"`
-		ParentIDs        []uuid.UUID  `json:"parentIds"`
-		TagIDs           []uuid.UUID  `json:"tagIds"`
-		ParentItemIDs    []uuid.UUID  `json:"parentItemIds"`
-		Fields           []FieldQuery `json:"fields"`
-		Page             int
-		PageSize         int
-		AssetID          AssetID `json:"assetId"`
-		MatchAllTags     bool    `json:"matchAllTags"` // require every selected tag (AND) instead of any (OR); ignored when NegateTags is set
-		NegateTags       bool    `json:"negateTags"`
-		OnlyWithoutPhoto bool    `json:"onlyWithoutPhoto"`
-		OnlyWithPhoto    bool    `json:"onlyWithPhoto"`
-		IncludeArchived  bool    `json:"includeArchived"`
-		OnlyArchived     bool    `json:"onlyArchived"`   // only archived entities; overrides IncludeArchived
-		FilterChildren   bool    `json:"filterChildren"` // when true, only return root entities (no parent)
+		AttachmentQuery        string       `json:"attachmentQuery"`
+		AttachmentCategory     string       `json:"attachmentCategory"`
+		AttachmentDescription  string       `json:"attachmentDescription"`
+		AttachmentDateFrom     string       `json:"attachmentDateFrom"`
+		AttachmentDateTo       string       `json:"attachmentDateTo"`
+		AttachmentVersion      string       `json:"attachmentVersion"`
+		AttachmentVendor       string       `json:"attachmentVendor"`
+		AttachmentPlatform     string       `json:"attachmentPlatform"`
+		AttachmentOS           string       `json:"attachmentOS"`
+		AttachmentOSVersion    string       `json:"attachmentOSVersion"`
+		AttachmentArchitecture string       `json:"attachmentArchitecture"`
+		IsLocation             *bool        `json:"isLocation"` // nil=all, true=locations only, false=items only
+		Search                 string       `json:"search"`
+		ImageQuery             []byte       `json:"-"`
+		Insured                *bool        `json:"insured"`    // nil=all
+		NameBefore             string       `json:"nameBefore"` // only names sorting before this, ignoring case
+		SortBy                 string       `json:"sortBy"`
+		OrderBy                string       `json:"orderBy"`
+		OrderDirection         string       `json:"orderDirection"`
+		EntityTypeIDs          []uuid.UUID  `json:"entityTypeIds"`
+		ParentIDs              []uuid.UUID  `json:"parentIds"`
+		TagIDs                 []uuid.UUID  `json:"tagIds"`
+		ParentItemIDs          []uuid.UUID  `json:"parentItemIds"`
+		Fields                 []FieldQuery `json:"fields"`
+		Page                   int
+		PageSize               int
+		AssetID                AssetID `json:"assetId"`
+		MatchAllTags           bool    `json:"matchAllTags"` // require every selected tag (AND) instead of any (OR); ignored when NegateTags is set
+		NegateTags             bool    `json:"negateTags"`
+		OnlyWithoutPhoto       bool    `json:"onlyWithoutPhoto"`
+		OnlyWithPhoto          bool    `json:"onlyWithPhoto"`
+		IncludeArchived        bool    `json:"includeArchived"`
+		OnlyArchived           bool    `json:"onlyArchived"`   // only archived entities; overrides IncludeArchived
+		FilterChildren         bool    `json:"filterChildren"` // when true, only return root entities (no parent)
 	}
 
 	DuplicateOptions struct {
@@ -189,16 +201,17 @@ type (
 	}
 
 	EntitySummary struct {
-		ImportRef   string    `json:"-"`
-		ID          uuid.UUID `json:"id"`
-		AssetID     AssetID   `json:"assetId,string"`
-		Name        string    `json:"name"`
-		Description string    `json:"description"`
-		Quantity    float64   `json:"quantity"`
-		Insured     bool      `json:"insured"`
-		Archived    bool      `json:"archived"`
-		CreatedAt   time.Time `json:"createdAt"`
-		UpdatedAt   time.Time `json:"updatedAt"`
+		MatchingAttachmentIDs []uuid.UUID `json:"matchingAttachmentIds,omitempty" extensions:"x-omitempty"`
+		ImportRef             string      `json:"-"`
+		ID                    uuid.UUID   `json:"id"`
+		AssetID               AssetID     `json:"assetId,string"`
+		Name                  string      `json:"name"`
+		Description           string      `json:"description"`
+		Quantity              float64     `json:"quantity"`
+		Insured               bool        `json:"insured"`
+		Archived              bool        `json:"archived"`
+		CreatedAt             time.Time   `json:"createdAt"`
+		UpdatedAt             time.Time   `json:"updatedAt"`
 
 		// Identifications, so clients can match a looked-up product against a
 		// whole inventory without fetching every entity.
@@ -302,7 +315,7 @@ func withEntitySummaryEdges(q *ent.EntityQuery) *ent.EntityQuery {
 			aq.Where(
 				attachment.Primary(true),
 			)
-			aq.WithThumbnail()
+			aq.WithThumbnail().WithCustomCategory()
 		})
 }
 
@@ -650,7 +663,7 @@ func (r *EntityRepository) getOneTx(ctx context.Context, tx *ent.Tx, where ...pr
 			})
 		}).
 		WithAttachments(func(aq *ent.AttachmentQuery) {
-			aq.WithThumbnail()
+			aq.WithThumbnail().WithCustomCategory()
 		}).
 		Only(ctx)
 	if err != nil {
@@ -1109,6 +1122,27 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 		entity.HasGroupWith(group.ID(gid)),
 	)
 
+	attachmentFilter := AttachmentSearch{
+		Query: q.AttachmentQuery, Category: q.AttachmentCategory, Description: q.AttachmentDescription, DateFrom: q.AttachmentDateFrom,
+		DateTo: q.AttachmentDateTo, Version: q.AttachmentVersion, Vendor: q.AttachmentVendor,
+		Platform: q.AttachmentPlatform, OS: q.AttachmentOS, OSVersion: q.AttachmentOSVersion,
+		Architecture: q.AttachmentArchitecture,
+	}
+	var matchingAttachmentPredicates []predicate.Attachment
+	if attachmentFilter != (AttachmentSearch{}) {
+		metadata, err := attachmentSearchPredicates(attachmentFilter)
+		if err != nil {
+			return PaginationResult[EntitySummary]{}, err
+		}
+		category, err := attachmentCategoryPredicates(attachmentFilter)
+		if err != nil {
+			return PaginationResult[EntitySummary]{}, err
+		}
+		matchingAttachmentPredicates = append([]predicate.Attachment{attachment.TypeNEQ(attachment.TypeThumbnail)}, metadata...)
+		matchingAttachmentPredicates = append(matchingAttachmentPredicates, category...)
+		qb.Where(entity.HasAttachmentsWith(matchingAttachmentPredicates...))
+	}
+
 	// Filter by exact entity types when provided; otherwise use legacy
 	// location-vs-item behavior for backward compatibility.
 	if len(q.EntityTypeIDs) > 0 {
@@ -1293,6 +1327,26 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 	fetchSpan.SetAttributes(attribute.Int("query.results.count", len(entities)))
 	fetchSpan.End()
 
+	if len(matchingAttachmentPredicates) != 0 && len(entities) != 0 {
+		ids := lo.Map(entities, func(e EntitySummary, _ int) uuid.UUID { return e.ID })
+		files, err := r.db.Attachment.Query().Where(matchingAttachmentPredicates...).
+			Where(attachment.HasEntityWith(entity.IDIn(ids...), entity.HasGroupWith(group.ID(gid)))).
+			Select(attachment.FieldID).WithEntity(func(q *ent.EntityQuery) { q.Select(entity.FieldID) }).
+			Order(ent.Asc(attachment.FieldID)).All(ctx)
+		if err != nil {
+			return PaginationResult[EntitySummary]{}, err
+		}
+		byEntity := make(map[uuid.UUID][]uuid.UUID)
+		for _, file := range files {
+			if owner := file.Edges.Entity; owner != nil {
+				byEntity[owner.ID] = append(byEntity[owner.ID], file.ID)
+			}
+		}
+		for i := range entities {
+			entities[i].MatchingAttachmentIDs = byEntity[entities[i].ID]
+		}
+	}
+
 	// Populate ItemCount for location-type entities
 	if q.IsLocation != nil && *q.IsLocation && len(entities) > 0 {
 		childCtx, childSpan := entityTracer().Start(ctx, "repo.EntityRepository.QueryByGroup.childItemCounts",
@@ -1421,7 +1475,7 @@ func (r *EntityRepository) QueryByAssetID(ctx context.Context, gid uuid.UUID, as
 			WithLocation().
 			WithEntityType().
 			WithAttachments(func(aq *ent.AttachmentQuery) {
-				aq.WithThumbnail()
+				aq.WithThumbnail().WithCustomCategory()
 			}).
 			All(ctx),
 	)
@@ -1496,7 +1550,7 @@ func (r *EntityRepository) GetAll(ctx context.Context, gid uuid.UUID) ([]EntityO
 		WithEntityType().
 		WithFields().
 		WithAttachments(func(aq *ent.AttachmentQuery) {
-			aq.WithThumbnail()
+			aq.WithThumbnail().WithCustomCategory()
 		}).
 		All(ctx))
 	if err != nil {
@@ -2145,6 +2199,10 @@ func (r *EntityRepository) WipeInventory(ctx context.Context, gid uuid.UUID, wip
 	defer func() { _ = tx.Rollback() }()
 
 	if _, err := tx.GarageCommandReceipt.Delete().Where(garagecommandreceipt.GroupID(gid)).Exec(ctx); err != nil {
+		return 0, err
+	}
+
+	if _, err := tx.AttachmentUploadReceipt.Delete().Where(attachmentuploadreceipt.GroupID(gid)).Exec(ctx); err != nil {
 		return 0, err
 	}
 
@@ -3061,7 +3119,7 @@ func (r *EntityRepository) SetPrimaryPhotos(ctx context.Context, gid uuid.UUID) 
 	}
 	updated := 0
 	for _, id := range entityIDs {
-		changed, err := ensurePrimaryPhoto(ctx, tx, id, uuid.Nil, uuid.Nil)
+		changed, err := ensurePrimaryPhoto(ctx, tx, id, uuid.Nil, uuid.Nil, uuid.Nil)
 		if err != nil {
 			return 0, err
 		}
@@ -3352,13 +3410,7 @@ func (r *EntityRepository) duplicateInTx(ctx context.Context, tx *ent.Tx, gid, i
 			if originalAttachment.Type == attachment.TypeThumbnail {
 				continue
 			}
-			builder := tx.Attachment.Create().
-				SetEntityID(newEntityID).
-				SetType(originalAttachment.Type).
-				SetTitle(originalAttachment.Title).
-				SetPath(originalAttachment.Path).
-				SetMimeType(originalAttachment.MimeType).
-				SetPrimary(originalAttachment.Primary)
+			builder := attachmentCopyBuilder(tx, newEntityID, originalAttachment).SetPrimary(originalAttachment.Primary)
 			if originalAttachment.Edges.Thumbnail != nil {
 				thumb, err := AttachmentThumbnail(gid, originalAttachment)
 				if err != nil {
@@ -3373,7 +3425,10 @@ func (r *EntityRepository) duplicateInTx(ctx context.Context, tx *ent.Tx, gid, i
 				}
 				builder.SetThumbnailID(cloned.ID)
 			}
-			_, err = builder.Save(attCtx)
+			saved, err := builder.Save(attCtx)
+			if err == nil {
+				err = cloneAttachmentTargets(attCtx, tx, originalAttachment.ID, saved.ID)
+			}
 			if err != nil {
 				recordSpanError(attSpan, err)
 				attSpan.End()

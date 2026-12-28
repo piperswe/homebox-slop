@@ -15,6 +15,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/samber/lo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentpreference"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
@@ -734,6 +735,10 @@ func removeGroupMembership(ctx context.Context, tx *ent.Tx, groupID, userID uuid
 		return nil, &ent.NotFoundError{}
 	}
 
+	if _, err := tx.AttachmentPreference.Delete().Where(attachmentpreference.GroupID(groupID),
+		attachmentpreference.UserID(userID)).Exec(ctx); err != nil {
+		return nil, err
+	}
 	return reassignDefaultGroups(ctx, tx, groupID, []uuid.UUID{userID})
 }
 

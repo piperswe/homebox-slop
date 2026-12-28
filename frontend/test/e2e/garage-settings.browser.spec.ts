@@ -365,6 +365,8 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
 });
 
 test("Cable Library round trips a proprietary connector and a modular tip", async ({ page }) => {
+  // These multi-page round trips can exceed the default test budget on hosted WebKit.
+  test.setTimeout(60_000);
   await registerOwner(page);
   await page.goto("/collection/settings");
   await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
@@ -670,6 +672,8 @@ test("Cable Library converts a pair and retains the chosen identity", async ({ p
 });
 
 test("Cable Library finds a directional lead from a device port and records history", async ({ page }) => {
+  // These multi-page round trips can exceed the default test budget on hosted WebKit.
+  test.setTimeout(60_000);
   await registerOwner(page);
   await page.goto("/collection/settings");
   await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();

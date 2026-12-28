@@ -331,12 +331,12 @@ func normalizeCablePhotos(ctx context.Context, db *ent.Client, gid uuid.UUID, ro
 		}
 	}
 	if len(demote) > 0 {
-		if err := db.Attachment.Update().Where(attachment.IDIn(demote...)).SetPrimary(false).Exec(ctx); err != nil {
+		if err := db.Attachment.Update().Where(attachment.IDIn(demote...)).SetPrimary(false).AddRevision(1).Exec(ctx); err != nil {
 			return err
 		}
 	}
 	if len(promote) > 0 {
-		return db.Attachment.Update().Where(attachment.IDIn(promote...)).SetPrimary(true).Exec(ctx)
+		return db.Attachment.Update().Where(attachment.IDIn(promote...)).SetPrimary(true).AddRevision(1).Exec(ctx)
 	}
 	return nil
 }

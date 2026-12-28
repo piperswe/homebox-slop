@@ -13,6 +13,7 @@ export type UploadFailure = { name: string; reason: UploadFailureReason };
 
 export type UploadBatchResult = {
   uploaded: number;
+  reused?: number;
   failures: UploadFailure[];
 };
 
@@ -55,7 +56,8 @@ export async function uploadBatch<E>(
         result.failures.push({ name: file.name, reason: status === 413 ? "rejectedTooLarge" : "failed" });
         continue;
       }
-      result.uploaded++;
+      if ((data as { deduplicated?: boolean }).deduplicated) result.reused = (result.reused ?? 0) + 1;
+      else result.uploaded++;
       onStored?.(data);
     } catch {
       // fetch rejects when the server drops the connection on an oversized body.

@@ -3,6 +3,8 @@ package services
 import (
 	"archive/zip"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -22,6 +24,7 @@ import (
 type attachmentRestoreFile struct {
 	entry         *zip.File
 	key, mimeType string
+	row           map[string]any
 }
 
 type attachmentRestorePlan struct {
@@ -77,7 +80,7 @@ func planAttachmentRestore(zr *zip.Reader, budget *importReadBudget, manifest Ma
 			return plan, fmt.Errorf("archive is missing evidence for attachment %s", id)
 		}
 		key, _ := row["path"].(string)
-		plan.files = append(plan.files, attachmentRestoreFile{f, key, mimeType})
+		plan.files = append(plan.files, attachmentRestoreFile{f, key, mimeType, row})
 	}
 	return plan, nil
 }
@@ -202,10 +205,14 @@ func (s *ExportService) stageAttachmentRestore(ctx context.Context, bucket *blob
 			finish()
 			return nil, err
 		}
-		if err := s.restoreBlob(ctx, bucket, budget, file.entry, file.key, file.mimeType); err != nil {
+		digest := sha256.New()
+		size, err := s.restoreBlob(ctx, bucket, budget, file.entry, file.key, file.mimeType, digest)
+		if err != nil {
 			finish()
 			return nil, err
 		}
+		file.row["sha256"] = hex.EncodeToString(digest.Sum(nil))
+		file.row["size"] = size
 	}
 	return finish, nil
 }

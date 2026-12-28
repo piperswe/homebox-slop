@@ -1,18 +1,21 @@
 package v1
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"mime"
 	"net/http"
-	"path/filepath"
 	"strconv"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/hay-kot/httpkit/errchain"
 	"github.com/hay-kot/httpkit/server"
 	"github.com/rs/zerolog/log"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentcatalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
@@ -27,14 +30,6 @@ import (
 	_ "gocloud.dev/blob/s3blob"
 )
 
-func sanitizeAttachmentName(name string) string {
-	name = filepath.Base(name)
-	name = strings.ReplaceAll(name, "..", "")
-	name = strings.ReplaceAll(name, "/", "")
-	name = strings.ReplaceAll(name, "\\", "")
-	return name
-}
-
 // HandleEntityAttachmentCreate godoc
 //
 //	@Summary	Create Entity Attachment
@@ -45,13 +40,46 @@ func sanitizeAttachmentName(name string) string {
 //	@Param		file	formData	file	true	"File attachment"
 //	@Param		type	formData	string	false	"Type of file"
 //	@Param		primary	formData	bool	false	"Is this the primary attachment"
-//	@Param		name	formData	string	true	"name of the file including extension"
-//	@Success	201		{object}	repo.EntityOut
+//	@Param		name	formData	string	false	"name of the file including extension"
 //	@Failure	422		{object}	validate.ErrorResponse
 //	@Failure	404		{object}	validate.ErrorResponse
 //	@Router		/v1/entities/{id}/attachments [POST]
+//
+//	@Param		filename			formData	string	false	"Original filename; takes precedence over name"
+//	@Param		title				formData	string	false	"Separate display title"
+//	@Param		deduplicate			formData	bool	false	"Reuse an identical attachment on this entity; defaults to false"
+//	@Param		idempotencyKey		formData	string	false	"Retry key for this upload"
+//
+//	@Param		customCategoryId	formData	string	false	"Custom category UUID"
+//
+//	@Param		details				formData	string	false	"JSON attachment metadata"
+//	@Success	200					{object}	services.AttachmentUploadResponse
+//	@Success	201					{object}	services.AttachmentUploadResponse
+//	@Failure	409					{object}	repo.AttachmentUploadOutcome
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
+	return ctrl.handleAttachmentFileMutation(false)
+}
+
+// HandleEntityAttachmentReplace replaces an attachment's original bytes.
+//
+//	@Tags		Attachments
+//	@Accept		multipart/form-data
+//	@Produce	json
+//	@Param		id				path		string	true	"Entity ID"
+//	@Param		attachment_id	path		string	true	"Attachment ID"
+//	@Param		file			formData	file	true	"Replacement bytes"
+//	@Param		replacement		formData	string	true	"JSON replacement decisions and expected revision"
+//	@Success	201				{object}	repo.AttachmentReplacementResult
+//	@Failure	409				{object}	repo.AttachmentConflict
+//	@Router		/v1/entities/{id}/attachments/{attachment_id}/replacement [post]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleEntityAttachmentReplace() errchain.HandlerFunc {
+	return ctrl.handleAttachmentFileMutation(true)
+}
+
+//nolint:gocyclo // Keep multipart limits, cleanup, and upload or replacement response handling together.
+func (ctrl *V1Controller) handleAttachmentFileMutation(replace bool) errchain.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		spanCtx, span := startEntityCtrlSpan(r.Context(), "controller.V1.HandleEntityAttachmentCreate")
 		defer span.End()
@@ -100,10 +128,17 @@ func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
 				return multipartFormError(&http.MaxBytesError{Limit: limit << 20})
 			}
 		}
-		attachmentName := strings.TrimSpace(sanitizeAttachmentName(r.FormValue("name")))
-		if attachmentName == "" {
-			log.Debug().Msg("failed to get name from form")
-			errs = errs.Append("name", "name is required")
+		filename := r.FormValue("filename")
+		explicitFilename := filename != ""
+		if filename == "" {
+			filename = r.FormValue("name")
+		}
+		if filename == "" && header != nil && !replace {
+			filename = header.Filename
+		}
+		attachmentName, nameErr := attachmentcatalog.Filename(filename)
+		if nameErr != nil && (!replace || filename != "") {
+			errs = errs.Append("filename", "a valid filename is required")
 		}
 		parseSpan.End()
 
@@ -112,26 +147,61 @@ func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
 			return server.JSON(w, http.StatusUnprocessableEntity, errs)
 		}
 
-		attachmentType := r.FormValue("type")
-		if attachmentType == "" {
-			ext := filepath.Ext(attachmentName)
-
-			switch strings.ToLower(ext) {
-			case ".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tiff", ".avif", ".ico", ".heic", ".jxl":
-				attachmentType = attachment.TypePhoto.String()
-			case ".mp4", ".m4v", ".mov", ".webm", ".3gp", ".3g2", ".ogv":
-				attachmentType = attachment.TypeVideo.String()
-			default:
-				attachmentType = attachment.TypeAttachment.String()
+		var edit repo.AttachmentEdit
+		if raw := r.FormValue("details"); raw != "" {
+			if err := json.Unmarshal([]byte(raw), &edit); err != nil {
+				return validate.NewRequestError(err, http.StatusUnprocessableEntity)
 			}
 		}
-
-		primary, err := strconv.ParseBool(r.FormValue("primary"))
-		if err != nil {
-			log.Debug().Msg("failed to parse primary from form")
-			primary = false
+		if _, present := r.MultipartForm.Value["title"]; present {
+			title := r.FormValue("title")
+			edit.Title = repo.OptionalAttachmentField[string]{Present: true, Value: &title}
 		}
-
+		if raw := r.FormValue("customCategoryId"); raw != "" {
+			id, err := uuid.Parse(raw)
+			if err != nil {
+				return validate.NewRequestError(err, http.StatusUnprocessableEntity)
+			}
+			if edit.CustomCategoryID.Present && (edit.CustomCategoryID.Value == nil || *edit.CustomCategoryID.Value != id) {
+				return validate.NewRequestError(repo.ErrInvalidAttachmentDetails, http.StatusUnprocessableEntity)
+			}
+			edit.CustomCategoryID = repo.OptionalAttachmentField[uuid.UUID]{Present: true, Value: &id}
+		}
+		attachmentType := r.FormValue("type")
+		if attachmentType != "" {
+			if edit.Type.Present && (edit.Type.Value == nil || *edit.Type.Value != attachmentType) {
+				return validate.NewRequestError(repo.ErrInvalidAttachmentType, http.StatusUnprocessableEntity)
+			}
+			edit.Type = repo.OptionalAttachmentField[string]{Present: true, Value: &attachmentType}
+		} else if edit.Type.Value != nil {
+			attachmentType = *edit.Type.Value
+		}
+		if attachmentType == "" {
+			switch {
+			case edit.CustomCategoryID.Value != nil:
+				attachmentType = attachment.TypeAttachment.String()
+			default:
+				attachmentType = string(repo.InferUploadAttachmentType(attachmentName))
+			}
+		}
+		primary := false
+		if edit.Primary != nil {
+			primary = *edit.Primary
+		}
+		if raw := r.FormValue("primary"); raw != "" {
+			primary, err = strconv.ParseBool(raw)
+			if err != nil {
+				return validate.NewRequestError(err, http.StatusUnprocessableEntity)
+			}
+			edit.Primary = &primary
+		}
+		deduplicate := false
+		if raw := r.FormValue("deduplicate"); raw != "" {
+			deduplicate, err = strconv.ParseBool(raw)
+			if err != nil {
+				return validate.NewRequestError(err, http.StatusUnprocessableEntity)
+			}
+		}
 		id, err := ctrl.routeID(r)
 		if err != nil {
 			recordCtrlSpanError(span, err)
@@ -148,27 +218,47 @@ func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
 		ctx := services.NewContext(spanCtx)
 		span.SetAttributes(attribute.String("group.id", ctx.GID.String()))
 
-		item, err := ctrl.svc.Entities.AttachmentAdd(
-			ctx,
-			id,
-			attachmentName,
-			attachment.Type(attachmentType),
-			primary,
-			file,
-		)
-		if err != nil {
-			recordCtrlSpanError(span, err)
-			log.Err(err).Msg("failed to add attachment")
-			if ent.IsNotFound(err) || errors.Is(err, repo.ErrInvalidAttachmentReference) {
-				return attachmentNotFound()
+		if replace {
+			attachmentID, err := ctrl.routeUUID(r, "attachment_id")
+			if err != nil {
+				return err
 			}
-			if errors.Is(err, repo.ErrInvalidAttachmentType) {
+			var input repo.AttachmentReplacement
+			if err := json.Unmarshal([]byte(r.FormValue("replacement")), &input); err != nil {
 				return validate.NewRequestError(err, http.StatusUnprocessableEntity)
 			}
-			return validate.NewRequestError(err, http.StatusInternalServerError)
+			for _, field := range []string{"details", "title", "customCategoryId", "type", "primary", "deduplicate"} {
+				if _, present := r.MultipartForm.Value[field]; present {
+					return validate.NewRequestError(fmt.Errorf("%w: set %s in replacement JSON", repo.ErrInvalidAttachmentDetails, field), http.StatusUnprocessableEntity)
+				}
+			}
+			if attachmentName != "" {
+				if input.Filename != "" && input.Filename != attachmentName {
+					return validate.NewRequestError(repo.ErrInvalidAttachmentDetails, http.StatusUnprocessableEntity)
+				}
+				input.Filename = attachmentName
+			}
+			result, err := ctrl.repo.Attachments.ReplaceOrganized(ctx, ctx.GID, id, attachmentID, input, file)
+			if err != nil {
+				return attachmentOrganizationError(w, err)
+			}
+			return server.JSON(w, http.StatusCreated, result)
 		}
-
-		return server.JSON(w, http.StatusCreated, item)
+		item, err := ctrl.svc.Entities.AttachmentUpload(ctx, id, attachmentName, attachment.Type(attachmentType), primary, file,
+			repo.AttachmentUploadOptions{Deduplicate: deduplicate, Principal: services.AttachmentUploadPrincipal(ctx),
+				RequestKey: r.FormValue("idempotencyKey"), Filename: attachmentName, ExplicitFilename: explicitFilename, Edit: edit})
+		if err != nil {
+			recordCtrlSpanError(span, err)
+			return attachmentOrganizationError(w, err)
+		}
+		if len(item.Differences) != 0 {
+			return server.JSON(w, http.StatusConflict, item.AttachmentUploadOutcome)
+		}
+		status := http.StatusCreated
+		if item.Deduplicated {
+			status = http.StatusOK
+		}
+		return server.JSON(w, status, item)
 	}
 }
 
@@ -328,13 +418,14 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 		allowSlowResponse(w, r)
 
 		disposition := "attachment"
-		if isSafeInlineType(doc.MimeType) {
+		if doc.Type != attachment.TypeDriver && isSafeInlineType(doc.MimeType) {
 			disposition = "inline"
 		}
-		w.Header().Set("Content-Disposition", attachmentContentDisposition(disposition, doc.Title))
+		filename := repo.EffectiveAttachmentFilename(doc)
+		w.Header().Set("Content-Disposition", attachmentContentDisposition(disposition, filename))
 		// ServeContent otherwise guesses from the title's extension, using a
 		// system MIME table that a minimal container may not have.
-		if videoType := videoContentType(doc.MimeType, doc.Title); videoType != "" {
+		if videoType := videoContentType(doc.MimeType, filename); videoType != "" {
 			w.Header().Set("Content-Type", videoType)
 		} else if disposition == "inline" {
 			w.Header().Set("Content-Type", doc.MimeType)
@@ -346,7 +437,7 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 
 		_, serveSpan := startEntityCtrlSpan(getCtx, "controller.V1.handleEntityAttachmentsHandler.serveContent",
 			attribute.String("attachment.disposition", disposition))
-		http.ServeContent(w, r, doc.Title, doc.CreatedAt, file)
+		http.ServeContent(w, r, filename, doc.CreatedAt, file)
 		serveSpan.End()
 		return nil
 
@@ -388,14 +479,7 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 		val, err := ctrl.svc.Entities.AttachmentUpdate(ctx, ctx.GID, ID, &attachment)
 		if err != nil {
 			recordCtrlSpanError(span, err)
-			if ent.IsNotFound(err) || errors.Is(err, repo.ErrInvalidAttachmentReference) {
-				return attachmentNotFound()
-			}
-			if errors.Is(err, repo.ErrInvalidAttachmentType) {
-				return validate.NewRequestError(err, http.StatusUnprocessableEntity)
-			}
-			log.Err(err).Msg("failed to update attachment")
-			return validate.NewRequestError(err, http.StatusInternalServerError)
+			return attachmentOrganizationError(w, err)
 		}
 
 		return server.JSON(w, http.StatusOK, val)

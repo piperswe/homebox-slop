@@ -135,3 +135,11 @@ func IsWorkloadIdentityAuth(ctx context.Context) bool {
 	_, ok := ctx.Value(ContextWorkloadIdentity).(uuid.UUID)
 	return ok
 }
+
+// AttachmentUploadPrincipal scopes an upload retry key to the authenticated caller.
+func AttachmentUploadPrincipal(ctx Context) string {
+	if credential, ok := ctx.Value(ContextWorkloadIdentity).(uuid.UUID); ok {
+		return "workload:" + credential.String()
+	}
+	return "user:" + ctx.UID.String()
+}
