@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../playwright";
 import { prepareZXingModule, readBarcodes } from "zxing-wasm/reader";
 
 const require = createRequire(import.meta.url);
@@ -59,7 +59,7 @@ test("page and asset QR dialog encodes a navigable URL exactly once", async ({ p
   expect(created.ok()).toBeTruthy();
   const { id, assetId } = (await created.json()) as { id: string; assetId: string };
   try {
-    await page.goto(`/item/${id}?sample=literal%2B%2520`);
+    await page.goto(`/item/${id}?sample=literal%2B%2520&tab=attachments`);
     await page.getByRole("button", { name: "Show QR Code" }).click();
     const dialog = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Page URL" }) });
     const qr = dialog.getByRole("img", { name: "QR code linking to this page" });
@@ -76,7 +76,7 @@ test("page and asset QR dialog encodes a navigable URL exactly once", async ({ p
       expect(decoded).toHaveLength(1);
       expect(decoded[0]!.text).toBe(expected);
     }
-    await check(page.url());
+    await check(new URL(`/item/${id}?sample=literal%2B%2520`, page.url()).href);
     await dialog.getByRole("radio", { name: "Asset ID" }).click();
     await check(new URL(`/a/${assetId}`, page.url()).href);
   } finally {

@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "../playwright";
 import type {
   HistoricalService,
   MaintenanceEntryWithDetails,
@@ -428,6 +428,7 @@ test("corrects a fit and shows confirmed mounted distance through today", async 
   });
   expect(latest.ok(), await latest.text()).toBeTruthy();
   await panel.getByRole("link", { name: "Fixture amplifier", exact: true }).click();
+  await expect(page).toHaveURL(`/item/${part}?tab=equipment`);
   await page.getByRole("button", { name: "Confirmed mounted usage", exact: true }).click();
   await expect(page.getByText("300 mi", { exact: false })).toBeVisible();
   await expect(page.getByText(`Through ${today}`, { exact: true })).toBeVisible();

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "../playwright";
 import { setSessionCookies } from "./session";
 
 async function account(request: APIRequestContext, tag: string, settings: Record<string, unknown>) {

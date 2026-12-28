@@ -28198,6 +28198,15 @@ const docTemplate = `{
                 "value": {
                     "type": "number",
                     "x-nullable": true
+                },
+                "withSubItems": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.ValueSubItemTotal"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },
@@ -28324,6 +28333,15 @@ const docTemplate = `{
                 "total": {
                     "type": "number",
                     "minimum": 0
+                }
+            }
+        },
+        "repo.ValueSubItemTotal": {
+            "type": "object",
+            "properties": {
+                "value": {
+                    "type": "number",
+                    "x-nullable": true
                 }
             }
         },
@@ -29388,6 +29406,9 @@ const docTemplate = `{
                 },
                 "total": {
                     "type": "integer"
+                },
+                "worker": {
+                    "$ref": "#/definitions/search.IndexWorkerProgress"
                 }
             }
         },
@@ -29405,6 +29426,42 @@ const docTemplate = `{
                 },
                 "text": {
                     "$ref": "#/definitions/search.IndexCounts"
+                }
+            }
+        },
+        "search.IndexWorkerProgress": {
+            "type": "object",
+            "properties": {
+                "failure": {
+                    "type": "string",
+                    "enum": [
+                        "provider_access",
+                        "rate_limited",
+                        "provider_unavailable",
+                        "provider_rejected",
+                        "timeout",
+                        "index_limit",
+                        "index_error"
+                    ]
+                },
+                "lastAttemptAt": {
+                    "type": "string"
+                },
+                "lastSuccessAt": {
+                    "type": "string"
+                },
+                "nextRetryAt": {
+                    "type": "string"
+                },
+                "state": {
+                    "type": "string",
+                    "enum": [
+                        "idle",
+                        "queued",
+                        "working",
+                        "backing_off",
+                        "blocked"
+                    ]
                 }
             }
         },

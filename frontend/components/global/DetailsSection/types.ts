@@ -2,6 +2,7 @@ export type StringLike = string | number | boolean;
 
 type BaseDetail = {
   name: string;
+  literalName?: boolean;
   slot?: string;
 };
 

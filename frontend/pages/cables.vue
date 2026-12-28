@@ -591,7 +591,7 @@
               "
               alt=""
             />
-            <NuxtLink :to="'/item/' + row.item.id" class="min-w-0 font-semibold underline"
+            <NuxtLink :to="'/item/' + row.item.id + '?tab=equipment'" class="min-w-0 font-semibold underline"
               >{{ row.item.name }} · #{{ row.item.assetId }}</NuxtLink
             >
           </div>
@@ -623,7 +623,7 @@
             <ul>
               <li v-for="tip in row.configuration.tips" :key="tip.interfaceId">
                 {{ $t("cables.ui.required_tip") }} ·
-                <NuxtLink v-if="tip.itemId" :to="'/item/' + tip.itemId" class="underline">{{
+                <NuxtLink v-if="tip.itemId" :to="'/item/' + tip.itemId + '?tab=equipment'" class="underline">{{
                   tip.snapshot || $t("cables.ui.view_tip")
                 }}</NuxtLink>
                 <span v-else>{{ $t("cables.ui.unavailable") }}</span>

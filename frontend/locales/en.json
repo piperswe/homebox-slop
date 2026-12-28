@@ -1120,6 +1120,7 @@
         "csv": "CSV history",
         "attachment": "Original attachment",
         "choose_attachment": "Choose a saved attachment",
+        "more_documents": "Load more documents",
         "model": "Extraction model",
         "default_model": "Server default",
         "pages": "PDF pages separated by commas",
@@ -2449,7 +2450,9 @@
             "historical": "Imported history",
             "more_corrections": "Older corrections",
             "sources": {
-                "manual": "Manual"
+                "manual": "Manual",
+                "BMW CarData": "BMW CarData",
+                "OBD-II (ELM327)": "OBD-II (ELM327)"
             },
             "transitions": {
                 "rollover": "Counter rolled over",
@@ -2649,6 +2652,7 @@
         "name": "Name",
         "navigate": "Navigate",
         "no": "No",
+        "overview": "Overview",
         "password": "Password",
         "paste_image": "Paste Image",
         "preview": "Preview",
@@ -2656,6 +2660,7 @@
         "read_docs": "Read the Docs",
         "remove": "Remove",
         "results": "Results",
+        "retry": "Retry",
         "return_home": "Return Home",
         "save": "Save",
         "search": "Search",
@@ -2809,6 +2814,14 @@
             "insured": "Insured",
             "uninsured": "Uninsured"
         }
+    },
+    "detail_tabs": {
+        "contents": "Contents",
+        "equipment": "Equipment",
+        "financial": "Financial",
+        "item_label": "Item sections",
+        "location_label": "Location sections",
+        "no_subitems": "No subitems."
     },
     "items": {
         "add": "Add",
@@ -3004,19 +3017,25 @@
         "insured_filter": "Insurance"
     },
     "languages": {
+        "af-ZA": "Afrikaans",
+        "ar-AA": "Arabic",
         "bs-BA": "Bosnian (Bosnia and Herzegovina)",
         "ca": "Catalan",
         "cs-CZ": "Czech",
+        "cy-GB": "Welsh",
         "da-DK": "Danish",
         "de": "German",
         "en": "English",
         "es": "Spanish",
         "fi-FI": "Finnish",
         "fr": "French",
+        "hi-IN": "Hindi",
+        "hr-HR": "Croatian",
         "hu": "Hungarian",
         "id-ID": "Indonesian",
         "it": "Italian",
         "ja-JP": "Japanese",
+        "kmr": "Northern Kurdish",
         "ko-KR": "Korean",
         "lb-LU": "Luxembourgish (Luxembourg)",
         "lt-LT": "Lithuanian (Lithuania)",
@@ -3628,10 +3647,27 @@
         "text": "Text embeddings",
         "text_note": "Includes all inventory entities, including locations and archived entities. Only current documents for the configured model count as indexed.",
         "photo": "Grounded photo embeddings",
-        "photo_note": "Includes up to three eligible photos per active item. Photos are prepared by background warm-up after visual searches; incomplete coverage does not imply that a job is running.",
+        "photo_note": "Includes up to three eligible photos per active item. Photos are indexed continuously in the background; no visual search is needed to start indexing.",
         "photo_disabled": "Persistent grounded photo search is not enabled. No photo coverage is available.",
         "ready": "Ready",
         "pending": "Incomplete",
+        "worker": "Background worker:",
+        "worker_idle": "Idle",
+        "worker_queued": "Queued",
+        "worker_working": "Working",
+        "worker_backing_off": "Backing off",
+        "worker_blocked": "Blocked",
+        "failure_provider_access": "The inference provider refused access or payment. Check its credentials, permissions, or budget; indexing will retry automatically.",
+        "failure_rate_limited": "The inference provider is rate limiting requests. Indexing will retry automatically.",
+        "failure_provider_unavailable": "The inference provider is temporarily unavailable. Indexing will retry automatically.",
+        "failure_provider_rejected": "The inference provider rejected the request. Check the provider configuration; indexing will retry automatically.",
+        "failure_timeout": "The indexing attempt timed out. Indexing will retry automatically.",
+        "failure_index_limit": "This collection exceeds the grounded photo index limit. Indexing will try again when the collection changes.",
+        "failure_index_error": "Indexing failed. The worker will retry automatically.",
+        "shared_backoff": "Pending work is waiting for the shared indexing retry window.",
+        "last_attempt": "Last attempt: {time}",
+        "last_success": "Last successful pass: {time}",
+        "next_retry": "Next retry: {time}",
         "indexed": "{indexed} / {total} processed",
         "vectors": "{count} with vectors",
         "stale": "{count} stale",
@@ -3799,10 +3835,13 @@
         "table": {
             "as_of": "As of",
             "item": "Item",
+            "item_only": "Item only",
             "location": "Location",
             "quantity": "Qty",
+            "sub_items_hint": "Including sub-items adds estimates for all active nested items, even those hidden by filters. Filtered totals count each matching item once.",
             "tags": "Tags",
-            "value": "Est. value"
+            "value": "Est. value",
+            "with_sub_items": "Including sub-items"
         },
         "tag_hint": "Parent tags include child tags. An item with several tags appears under each, so rows can add up to more than the total.",
         "untagged": "Untagged"
@@ -4920,7 +4959,8 @@
             "brake_caliper": {
                 "service": "Service caliper sliding or moving parts",
                 "adjust": "Align brake caliper",
-                "repair": "Repair brake caliper"
+                "repair": "Repair brake caliper",
+                "replace": "Replace brake caliper"
             },
             "brake_fluid": {
                 "inspect": "Inspect brake fluid level or visible condition",
@@ -5013,6 +5053,9 @@
                 "measure": "Measure chain slack or elongation",
                 "replace": "Replace final-drive chain"
             },
+            "drivetrain": {
+                "inspect": "Inspect bicycle drivetrain"
+            },
             "ebike_system": {
                 "diagnose": "Diagnose electric bicycle assist system",
                 "inspect": "Inspect electric bicycle assist system"
@@ -5024,6 +5067,7 @@
                 "repair": "Repair electrical wiring or connector"
             },
             "engine_air_filter": {
+                "clean": "Clean engine air filter",
                 "inspect": "Inspect engine air filter",
                 "replace": "Replace engine air filter"
             },
@@ -5068,6 +5112,9 @@
                 "inspect_bicycle": "Inspect frame",
                 "repair": "Repair bicycle frame",
                 "inspect": "Inspect frame or structural body"
+            },
+            "frame_pivot_bearing": {
+                "service": "Service frame pivot bearings"
             },
             "front_differential_oil": {
                 "replace": "Change front differential oil"
@@ -5116,6 +5163,9 @@
             "paint_finish": {
                 "service": "Polish or correct paint"
             },
+            "pivot_axle": {
+                "service": "Service pivot axle"
+            },
             "power_steering_fluid": {
                 "replace": "Exchange power steering fluid"
             },
@@ -5158,6 +5208,9 @@
                 "inspect": "Inspect shift cable",
                 "replace": "Replace shift cable"
             },
+            "shock_link": {
+                "service": "Service shock link"
+            },
             "shock_strut": {
                 "replace": "Replace automotive shock or strut"
             },
@@ -5195,6 +5248,7 @@
             },
             "suspension_fork": {
                 "inspect": "Inspect suspension fork",
+                "replace": "Replace suspension fork",
                 "service": "Service suspension fork"
             },
             "tie_rod": {

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../playwright";
 import type { InstallationReadingInput, TireSetsPage, VehicleDetail } from "../../lib/api/types/data-contracts";
 import { setSessionCookies } from "./session";
 
@@ -371,7 +371,7 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
     [wheel, tireName],
     [tire, "Browser individual tube"],
   ]) {
-    await page.goto(`/item/${host}`);
+    await page.goto(`/item/${host}?tab=equipment`);
     const station = panel.getByRole("table", { name: "Current wheel positions" });
     await expect(station.getByRole("link", { name: component })).toBeVisible();
     const records = panel.getByRole("table", { name: "Pressure and tread observations" });

@@ -5242,6 +5242,7 @@ export interface ValueItem {
   quantity: number;
   tagIds: string[];
   value?: number | null;
+  withSubItems?: ValueSubItemTotal | null;
 }
 
 export interface ValueLocation {
@@ -5286,6 +5287,10 @@ export interface ValueSnapshotImport {
   itemCount: number;
   /** @min 0 */
   total: number;
+}
+
+export interface ValueSubItemTotal {
+  value?: number | null;
 }
 
 export interface ValueTag {
@@ -5610,6 +5615,7 @@ export interface SearchIndexCounts {
   ready: boolean;
   stale: number;
   total: number;
+  worker: SearchIndexWorkerProgress;
 }
 
 export interface SearchIndexProgress {
@@ -5617,6 +5623,21 @@ export interface SearchIndexProgress {
   experimental: boolean;
   photos: SearchIndexCounts;
   text: SearchIndexCounts;
+}
+
+export interface SearchIndexWorkerProgress {
+  failure:
+    | "provider_access"
+    | "rate_limited"
+    | "provider_unavailable"
+    | "provider_rejected"
+    | "timeout"
+    | "index_limit"
+    | "index_error";
+  lastAttemptAt: string;
+  lastSuccessAt: string;
+  nextRetryAt: string;
+  state: "idle" | "queued" | "working" | "backing_off" | "blocked";
 }
 
 export interface CaptureAcceptance {

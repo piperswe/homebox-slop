@@ -118,7 +118,9 @@
       <p v-for="m in stock.movements" :key="m.id">
         {{ fmtDate(m.occurredAt, "short", "datetime") }} · {{ optionLabel(m.operation) }} ·
         {{ length(m.remainingMm) }} · {{ m.snapshot }}
-        <NuxtLink v-if="m.leadId" :to="'/item/' + m.leadId" class="underline">Open cut lead</NuxtLink>
+        <NuxtLink v-if="m.leadId" :to="'/item/' + m.leadId + '?tab=equipment'" class="underline"
+          >Open cut lead</NuxtLink
+        >
       </p>
     </details>
   </form>

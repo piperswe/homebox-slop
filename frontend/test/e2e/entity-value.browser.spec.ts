@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../playwright";
 import { setSessionCookies } from "./session";
 
 test.use({ serviceWorkers: "block" });
@@ -78,6 +78,8 @@ test("location and item pages show recursive values and refresh after archiving"
   await page.getByRole("link", { name: "Tool kit", exact: true }).click();
   await expect(page).toHaveURL(`/item/${kit}`);
   await expect(value(50)).toBeVisible();
+  await page.getByRole("tab", { name: "Contents" }).click();
   await archive("Spare tool");
+  await expect(page.getByText("No subitems.")).toBeVisible();
   await expect(value(20)).toBeVisible();
 });

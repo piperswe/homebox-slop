@@ -240,14 +240,15 @@
         >
           <ol class="list-inside list-decimal">
             <li v-for="leg in result.segments" :key="leg.id">
-              <NuxtLink :to="'/item/' + leg.id" class="underline">{{ leg.name }}</NuxtLink> · {{ leg.from.label }} ({{
-                connector(leg.from.connector)
-              }}) → {{ leg.to.label }} ({{ connector(leg.to.connector) }}) · {{ length(leg.lengthMm) }} ·
+              <NuxtLink :to="'/item/' + leg.id + '?tab=equipment'" class="underline">{{ leg.name }}</NuxtLink> ·
+              {{ leg.from.label }} ({{ connector(leg.from.connector) }}) → {{ leg.to.label }} ({{
+                connector(leg.to.connector)
+              }}) · {{ length(leg.lengthMm) }} ·
               {{ leg.location || $t("cables.ui.no_location") }}
               <span v-if="leg.configuration">
                 · {{ $t("cables.ui.configuration", { name: leg.configuration.label }) }}
                 <template v-for="tip in leg.configuration.tips" :key="tip.interfaceId">
-                  <NuxtLink v-if="tip.itemId" :to="'/item/' + tip.itemId" class="underline">
+                  <NuxtLink v-if="tip.itemId" :to="'/item/' + tip.itemId + '?tab=equipment'" class="underline">
                     · {{ $t("cables.ui.required_tip") }} · {{ tip.snapshot }}</NuxtLink
                   >
                 </template></span

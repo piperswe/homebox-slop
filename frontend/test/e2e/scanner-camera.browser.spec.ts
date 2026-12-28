@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../playwright";
 import { renderBarcode, type RasterBarcode } from "./barcode";
 import { expectCameraFrame, expectPlayingCamera } from "./camera-preview";
 

@@ -2,12 +2,11 @@
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
   import { getIconComponent } from "~/lib/icons";
   import { getContrastTextColor } from "~/lib/utils";
-  import type { Index } from "~~/lib/value/model";
-  import type { ValueItem } from "~~/lib/api/types/data-contracts";
+  import type { Index, InventoryRow } from "~~/lib/value/model";
 
   defineProps<{
     index: Index;
-    items: ValueItem[];
+    rows: InventoryRow[];
     money: (value: number) => string;
   }>();
 
@@ -30,9 +29,20 @@
         </TableRow>
       </TableHeader>
       <TableBody>
-        <TableRow v-for="item in items" :key="item.id">
+        <TableRow v-for="{ key, item, value, asOf, includesSubItems } in rows" :key="key">
           <TableCell class="font-medium">
-            <NuxtLink :to="`/item/${item.id}`" class="hover:underline">{{ item.name }}</NuxtLink>
+            <div>
+              <NuxtLink :to="`/item/${item.id}`" class="hover:underline">{{ item.name }}</NuxtLink>
+              <span
+                v-if="includesSubItems"
+                class="mt-0.5 block w-fit rounded bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground"
+              >
+                {{ $t("value.table.with_sub_items") }}
+              </span>
+              <span v-else-if="item.withSubItems" class="mt-0.5 block text-xs font-normal text-muted-foreground">
+                {{ $t("value.table.item_only") }}
+              </span>
+            </div>
           </TableCell>
           <TableCell class="text-muted-foreground">{{ index.locationPath(item.locationId) || "—" }}</TableCell>
           <TableCell>
@@ -51,12 +61,18 @@
               </button>
             </div>
           </TableCell>
-          <TableCell class="text-right">{{ item.quantity }}</TableCell>
+          <TableCell>
+            <span v-if="!includesSubItems" class="w-full text-right">{{ item.quantity }}</span>
+          </TableCell>
           <!-- A blank estimate is not zero. -->
-          <TableCell class="whitespace-nowrap text-right tabular-nums">{{
-            item.value != null ? money(item.value) : "—"
-          }}</TableCell>
-          <TableCell class="whitespace-nowrap">{{ (item.asOf && fmtDate(item.asOf, "long")) || "—" }}</TableCell>
+          <TableCell class="whitespace-nowrap tabular-nums">
+            <span class="w-full text-right" :class="{ 'font-semibold': includesSubItems }">
+              {{ value != null ? money(value) : "—" }}
+            </span>
+          </TableCell>
+          <TableCell class="whitespace-nowrap">
+            <span v-if="!includesSubItems">{{ (asOf && fmtDate(asOf, "long")) || "—" }}</span>
+          </TableCell>
         </TableRow>
       </TableBody>
     </Table>

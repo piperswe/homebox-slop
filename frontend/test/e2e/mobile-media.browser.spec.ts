@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../playwright";
 
 /** One second of 16x16 red VP8, which every test browser can play. */
 const WEBM = Buffer.from(
@@ -115,7 +115,7 @@ test.describe("mobile media", () => {
   test("previews, uploads, plays and deletes a video from the item page", async ({ page, request }) => {
     const fixture = await seed(request);
     await login(page, fixture);
-    await page.goto(`/item/${fixture.itemId}`);
+    await page.goto(`/item/${fixture.itemId}?tab=attachments`);
 
     await page.getByRole("button", { name: "Record Video" }).click();
     const dialog = page.getByRole("dialog", { name: "Record or upload video" });
@@ -163,7 +163,7 @@ test.describe("mobile media", () => {
     });
     const fixture = await seed(request);
     await login(page, fixture);
-    await page.goto(`/item/${fixture.itemId}`);
+    await page.goto(`/item/${fixture.itemId}?tab=attachments`);
 
     await page.getByRole("button", { name: "Record Video" }).click();
     const dialog = page.getByRole("dialog", { name: "Record or upload video" });
@@ -191,7 +191,7 @@ test.describe("mobile media", () => {
   test("adds a photo from the item page", async ({ page, request }) => {
     const fixture = await seed(request);
     await login(page, fixture);
-    await page.goto(`/item/${fixture.itemId}`);
+    await page.goto(`/item/${fixture.itemId}?tab=attachments`);
 
     await page.getByTestId("add-photo-input").setInputFiles({ name: "image.png", mimeType: "image/png", buffer: PNG });
 
@@ -225,7 +225,7 @@ test.describe("mobile media", () => {
     });
     expect(response.ok()).toBe(true);
     await login(page, fixture);
-    await page.goto(`/location/${fixture.locationId}`);
+    await page.goto(`/location/${fixture.locationId}?tab=attachments`);
 
     await page.getByRole("button", { name: "View video" }).click();
     const player = page.getByRole("dialog", { name: "clip.webm" });
@@ -268,7 +268,7 @@ test.describe("mobile media", () => {
   test("does not reopen a dialog left open when navigating back", async ({ page, request }) => {
     const fixture = await seed(request);
     await login(page, fixture);
-    await page.goto(`/item/${fixture.itemId}`);
+    await page.goto(`/item/${fixture.itemId}?tab=attachments`);
     const dialog = page.getByRole("dialog", { name: "Record or upload video" });
     await page.getByRole("button", { name: "Record Video" }).click();
     await expect(dialog).toBeVisible();
@@ -277,7 +277,7 @@ test.describe("mobile media", () => {
     await expect(page).toHaveURL("/home");
     await expect(page.getByRole("heading", { name: "Quick Statistics" })).toBeVisible();
     await page.goForward({ waitUntil: "domcontentloaded" });
-    await expect(page).toHaveURL(`/item/${fixture.itemId}`);
+    await expect(page).toHaveURL(`/item/${fixture.itemId}?tab=attachments`);
 
     await expect(page.getByRole("button", { name: "Record Video" })).toBeVisible();
     await expect(dialog).toBeHidden();
@@ -291,7 +291,7 @@ test.describe("mobile media", () => {
     });
     expect(response.ok()).toBe(true);
     await login(page, fixture);
-    await page.goto(`/item/${fixture.itemId}`);
+    await page.goto(`/item/${fixture.itemId}?tab=attachments`);
     await page.getByRole("link", { name: "Edit", exact: true }).click();
     await page
       .getByRole("listitem")
@@ -302,7 +302,7 @@ test.describe("mobile media", () => {
     await expect(player).toBeVisible();
 
     await page.goBack();
-    await expect(page).toHaveURL(`/item/${fixture.itemId}`);
+    await expect(page).toHaveURL(`/item/${fixture.itemId}?tab=attachments`);
     await player.getByRole("button", { name: "Delete" }).click();
     await page.getByRole("button", { name: "Confirm" }).click();
 
@@ -322,7 +322,7 @@ test.describe("mobile media", () => {
       });
       expect(response.ok()).toBe(true);
       await login(page, fixture);
-      await page.goto(`/item/${fixture.itemId}`);
+      await page.goto(`/item/${fixture.itemId}?tab=attachments`);
       await page.route(/\/attachments\//, route =>
         route.request().method() === "DELETE"
           ? route.fulfill({
@@ -359,7 +359,7 @@ test.describe("mobile media", () => {
     test("does not bring back a file deleted while the rest of its batch uploads", async ({ page, request }) => {
       const fixture = await seed(request);
       await login(page, fixture);
-      await page.goto(`/item/${fixture.itemId}`);
+      await page.goto(`/item/${fixture.itemId}?tab=attachments`);
 
       // Hold the second upload until the first file has been deleted.
       let release = () => {};
@@ -386,7 +386,7 @@ test.describe("mobile media", () => {
     test("keeps a file stored while the detail page was refreshing", async ({ page, request }) => {
       const fixture = await seed(request);
       await login(page, fixture);
-      await page.goto(`/item/${fixture.itemId}`);
+      await page.goto(`/item/${fixture.itemId}?tab=attachments`);
 
       let releaseUpload = () => {};
       const uploadHeld = new Promise<void>(resolve => (releaseUpload = resolve));
@@ -421,12 +421,15 @@ test.describe("mobile media", () => {
       await page.getByRole("link", { name: "Details", exact: true }).click();
       await answered;
 
+      await page.getByRole("tab", { name: "Attachments" }).click();
       releaseUpload();
       await expect(page.getByRole("button", { name: "View video" })).toBeVisible();
       releaseRefresh();
 
       // The new quantity shows that the older answer has been applied.
+      await page.getByRole("tab", { name: "Overview", exact: true }).click();
       await expect(page.getByRole("definition").filter({ hasText: /^7/ })).toBeVisible();
+      await page.getByRole("tab", { name: "Attachments" }).click();
       await expect(page.getByRole("button", { name: "View video" })).toBeVisible();
     });
 
@@ -438,7 +441,7 @@ test.describe("mobile media", () => {
       });
       expect(response.ok()).toBe(true);
       await login(page, fixture);
-      await page.goto(`/item/${fixture.itemId}`);
+      await page.goto(`/item/${fixture.itemId}?tab=attachments`);
       await page.route(/\/attachments\//, route =>
         route.request().method() === "DELETE" ? route.abort() : route.fallback()
       );
