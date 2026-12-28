@@ -36,7 +36,8 @@ type AttachmentSearch struct {
 
 type AttachmentSearchHit struct {
 	ItemAttachment
-	EntityID uuid.UUID `json:"entityId"`
+	EntityID   uuid.UUID `json:"entityId"`
+	IsLocation bool      `json:"isLocation"`
 }
 
 type AttachmentSearchResult struct {
@@ -89,13 +90,14 @@ func (r *AttachmentRepo) Search(ctx context.Context, gid, entityID uuid.UUID, fi
 	if limit == 0 {
 		limit = 50
 	}
-	rows, err := query.WithEntity(func(q *ent.EntityQuery) { q.Select(entity.FieldID) }).WithThumbnail(WithThumbnailRelationships).WithCustomCategory().
+	rows, err := query.WithEntity(func(q *ent.EntityQuery) { q.Select(entity.FieldID).WithEntityType() }).WithThumbnail(WithThumbnailRelationships).WithCustomCategory().
 		Order(ent.Desc(attachment.FieldCreatedAt), ent.Asc(attachment.FieldID)).Offset(filter.Offset).Limit(limit).All(ctx)
 	if err != nil {
 		return AttachmentSearchResult{}, err
 	}
 	for _, row := range rows {
-		result.Items = append(result.Items, AttachmentSearchHit{ItemAttachment: ToItemAttachment(row), EntityID: row.Edges.Entity.ID})
+		result.Items = append(result.Items, AttachmentSearchHit{ItemAttachment: ToItemAttachment(row), EntityID: row.Edges.Entity.ID,
+			IsLocation: row.Edges.Entity.Edges.EntityType != nil && row.Edges.Entity.Edges.EntityType.IsLocation})
 	}
 	return result, nil
 }

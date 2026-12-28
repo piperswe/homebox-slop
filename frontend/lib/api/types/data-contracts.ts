@@ -2278,6 +2278,7 @@ export interface AttachmentSearchHit {
   entityId: string;
   filename?: string | null;
   id: string;
+  isLocation: boolean;
   legacyFilename?: string | null;
   mimeType: string;
   path: string;

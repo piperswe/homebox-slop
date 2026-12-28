@@ -13296,6 +13296,8 @@ components:
           nullable: true
         id:
           type: string
+        isLocation:
+          type: boolean
         legacyFilename:
           type: string
           nullable: true

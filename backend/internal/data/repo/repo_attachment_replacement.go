@@ -134,7 +134,11 @@ func (r *AttachmentRepo) ReplaceOrganized(ctx context.Context, gid, entityID, id
 		var field OptionalAttachmentField[string]
 		if value, exists := incoming[key]; exists {
 			field.Present = true
-			if text, ok := value.(string); ok {
+			if value != nil {
+				text, ok := value.(string)
+				if !ok {
+					return AttachmentReplacementResult{}, fmt.Errorf("%w: invalid replacement value for %s", ErrInvalidAttachmentDetails, key)
+				}
 				field.Value = &text
 			}
 		}

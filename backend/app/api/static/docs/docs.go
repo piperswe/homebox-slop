@@ -19808,6 +19808,9 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "isLocation": {
+                    "type": "boolean"
+                },
                 "legacyFilename": {
                     "type": "string",
                     "x-nullable": true

@@ -123,6 +123,34 @@ func attachmentTargets(ctx context.Context, client *ent.AttachmentTargetClient, 
 	return targets, nil
 }
 
+func attachmentTargetsChanged(ctx context.Context, client *ent.AttachmentTargetClient, id uuid.UUID, next []attachmentcatalog.Target) (bool, error) {
+	current, err := attachmentTargets(ctx, client, id)
+	if err != nil {
+		return false, err
+	}
+	if len(current) != len(next) {
+		return true, nil
+	}
+	seen := make(map[string]attachmentcatalog.Target, len(next))
+	for _, target := range next {
+		normalized, key, err := target.Normalize()
+		if err != nil {
+			return false, fmt.Errorf("%w: %w", ErrInvalidAttachmentDetails, err)
+		}
+		if _, exists := seen[key]; exists {
+			return false, ErrInvalidAttachmentDetails
+		}
+		seen[key] = normalized
+	}
+	for _, target := range current {
+		_, key, err := target.Normalize()
+		if err != nil || !reflect.DeepEqual(target, seen[key]) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func setAttachmentTargets(ctx context.Context, tx *ent.Tx, id uuid.UUID, targets []attachmentcatalog.Target) error {
 	if len(targets) > 64 {
 		return fmt.Errorf("%w: at most 64 compatibility targets", ErrInvalidAttachmentDetails)
@@ -273,7 +301,18 @@ func (r *AttachmentRepo) editDetails(ctx context.Context, gid, entityID, id uuid
 			return nil, fmt.Errorf("%w: %w", ErrInvalidAttachmentDetails, err)
 		}
 	}
-	if !edit.Targets.Present && title == existing.Title && defaultTitle == existing.TitleIsDefault &&
+	var targets []attachmentcatalog.Target
+	targetsChanged := false
+	if edit.Targets.Present {
+		if edit.Targets.Value != nil {
+			targets = *edit.Targets.Value
+		}
+		targetsChanged, err = attachmentTargetsChanged(ctx, tx.AttachmentTarget, id, targets)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if !targetsChanged && title == existing.Title && defaultTitle == existing.TitleIsDefault &&
 		typ == existing.Type && reflect.DeepEqual(category, existing.CustomCategoryID) && primary == existing.Primary &&
 		description == existing.Description && date == existing.DocumentDate && dateKind == existing.DateKind &&
 		version == existing.Version && metadata == existing.Metadata {
@@ -290,11 +329,7 @@ func (r *AttachmentRepo) editDetails(ctx context.Context, gid, entityID, id uuid
 	if err := update.Exec(ctx); err != nil {
 		return nil, err
 	}
-	if edit.Targets.Present {
-		var targets []attachmentcatalog.Target
-		if edit.Targets.Value != nil {
-			targets = *edit.Targets.Value
-		}
+	if targetsChanged {
 		if err := setAttachmentTargets(ctx, tx, id, targets); err != nil {
 			return nil, err
 		}

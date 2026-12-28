@@ -19805,6 +19805,9 @@
                 "id": {
                     "type": "string"
                 },
+                "isLocation": {
+                    "type": "boolean"
+                },
                 "legacyFilename": {
                     "type": "string",
                     "x-nullable": true
